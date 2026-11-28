@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.16 (2026-11-28)
+
 - **New Transformation:** Perfected Constraint (a Generic Evolved Stage on a Glowing Form): Draining from Life (`draining.toLife`, the
   Draining Aspect), no Reduced Momentum, the Extra and Greater Dice a Category, stacks of Power running out kept for 3(bT) Life each
   (`power.keepForLife`). An Evolved Stage's "Equal to Original Form" Tier read as "Same as".
