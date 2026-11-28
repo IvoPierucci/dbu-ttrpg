@@ -96,6 +96,9 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
     `enterStateOneOf`, the `power-spent` Moment, `power.delayLoss`, `draining.half` (the Draining Aspect), Manage's As Instant (`instantMode`),
     `payCounter(..., { defence })` for the Intervene's Option, a Basic Attack's borrowed Super Profile (`borrowedSuper`).
   - Ruling: a [Triggered/Start of Turn, 1/Encounter] effect has no Triggered/Automatic button (`chosen`) - docs/RULINGS.md; ten changed.
+  - Then Godly Powers (Legendary Form: the `divine-spent` Moment, Divine Ki on rolls / Might Clashes / from a Ki Surge, `divineKi.usable`,
+    `outOfSequenceOn(n)`) and Perfected Constraint (Generic Evolved: `draining.toLife`, `power.keepForLife`; "Equal to Original Form" read).
+    Stacks of Power lost any way - clock, spent, taken off - answered by durations.mjs `registerPowerLossHooks` (rulings in docs/RULINGS.md).
   - Not done: High Majin Power (1) takes its 4(bT) Life before the Power Up out of sequence, so cancelling it still costs the Life (a
     block's Slot writes run before its verbs). All of today's work is untested in Foundry.
 - **2026-11-28 (the second contributor's Claude):** the Adversary Transformations' gaps closed, all generic:
