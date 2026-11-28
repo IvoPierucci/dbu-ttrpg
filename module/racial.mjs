@@ -895,6 +895,9 @@ export async function choiceRowsOf(item) {
   const file = getTrait(item?.flags?.["dbu-ttrpg"]?.sourceId ?? "");
   // And the Racial Trait a `grantsRacialOf` gave (Majin Genes').
   const talentRow = await talentChoiceRow(item, file) ?? racialGrantRow(item, file);
+  // And the Wild Cards (Whimsical Majin's): a row each.
+  const wildRows = wildCardRows(item, file);
+  if (wildRows.length) return [...wildRows, ...(await grantRowsOf(item, file))];
   // And what it gives that is chosen - an Other Trait, a Unique Ability, a Factor Trait (grantRowsOf).
   const grantRows = await grantRowsOf(item, file);
   if (!file?.choose) return [...(talentRow ? [talentRow] : []), ...grantRows];
@@ -950,6 +953,8 @@ export async function changeChoice(item, which, value) {
   if (which === "talent") return changeTalentChoice(item, file, value);
   // The Racial Trait a `grantsRacialOf` gave: the old one off, the new one on.
   if (which === "racial") return changeRacialGrant(item, file, value);
+  // A Wild Card: the same, by its number.
+  if (String(which).startsWith("wild")) return changeWildCard(item, file, Number(String(which).slice(4)) || 0, value);
   // What it gives that is chosen (grantRowsOf).
   if ((which === "unique") || (which === "factor") || String(which).startsWith("other|")) return changeGrant(item, file, which, value);
   if (!file?.choose) return false;
@@ -1727,6 +1732,8 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   // Majin Genes (2), Genetic Focus: Majins (2): "Gain access to a Majin Secondary Trait of your choice" - which, asked; changeable on
   // its Options tab; gone with it.
   if (trait.grantsRacialOf) await grantRacialOf(actor, item, trait);
+  // Wild and Wondrous (1): "select 3 Majin Secondary Racial Traits that you do not possess. These become known as your Wild Cards".
+  if (trait.wildCardsOf) await askWildCards(actor, item, trait);
   // Were-Beast (2): "the Secondary Racial Trait you exchanged for this Factor Trait becomes known as your 'Normal Trait'" - which, asked.
   if (trait.asksNormalTrait) await askNormalTrait(actor, item);
   // "Gain access to the Evil Saiyan Enhancement" (`grantsTransformation:` - Heart of Evil's, Emperor's every Stage of Metamorphosis): each
@@ -2001,6 +2008,76 @@ async function changeRacialGrant(item, file, value) {
     if (given) await given.setFlag("dbu-ttrpg", "grantedRacial", true);
   }
   await item.update({ "system.chosen": [...(item.system.chosen ?? []).filter(entry => entry.key !== key),
+    ...(trait ? [{ key, value, label: `${file.name}: ${trait.name}` }] : [])] });
+  return true;
+}
+
+/**
+ * The Wild Cards (`wildCardsOf: <race>`, `wildCardsImportance`, `wildCardCount`): that many of those Racial Traits not had, each given
+ * by the Trait and marked a Wild Card - had only while switched on (aside.mjs; chat.mjs wildCards). Asked as it is gained; each a row of
+ * its Options tab after - Majin Mania (4) changing what is had, chosen again there.
+ */
+function wildFileOf(file) {
+  return { grantsRacialOf: file?.wildCardsOf, grantsRacialImportance: file?.wildCardsImportance ?? "" };
+}
+
+function wildCountOf(file) {
+  return Math.max(1, Number(file?.wildCardCount) || 3);
+}
+
+function wildCardRows(item, file) {
+  if (!file?.wildCardsOf) return [];
+  const chosen = item.system.chosen ?? [];
+  return Array.from({ length: wildCountOf(file) }, (unused, at) => {
+    const current = chosen.find(entry => entry.key === `${file.id}#wild${at + 1}`)?.value ?? "";
+    const offered = racialGrantChoices(wildFileOf(file), item.actor ?? null, current);
+    return { which: `wild${at + 1}`, current, label: `Wild Card ${at + 1}`,
+      options: offered.map(trait => ({ value: trait.id, label: trait.name, selected: trait.id === current })) };
+  });
+}
+
+async function askWildCards(actor, item, file) {
+  const offered = racialGrantChoices(wildFileOf(file), actor);
+  const count = wildCountOf(file);
+  if (!offered.length) return null;
+  const escape = Handlebars.escapeExpression;
+  const picked = await foundry.applications.api.DialogV2.wait({
+    classes: ["dbu-dialog"], window: { title: `${item.name} - your Wild Cards` },
+    content: Array.from({ length: count }, (unused, at) => `<label class="dbu-respond-option"><span class="dbu-respond-name">Wild Card ${at + 1}</span>
+      <select name="wild${at + 1}"><option value=""></option>${offered.map(each => `<option value="${escape(each.id)}">${escape(each.name)}</option>`)
+        .join("")}</select></label>`).join(""),
+    buttons: [{ action: "take", label: "Choose", default: true, callback: (event, button, dialog) => Array.from({ length: count },
+      (unused, at) => dialog.element.querySelector(`[name="wild${at + 1}"]`)?.value ?? "") },
+      { action: "later", label: "Later, by hand" }],
+    rejectClose: false
+  });
+  if (!Array.isArray(picked)) return null;
+  const seen = new Set();
+  for (const [at, value] of picked.entries()) {
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    await changeWildCard(item, file, at + 1, value);
+  }
+  return true;
+}
+
+async function changeWildCard(item, file, which, value) {
+  const actor = item?.actor;
+  if (!actor || !file?.wildCardsOf || (which < 1) || (which > wildCountOf(file))) return false;
+  const key = `${file.id}#wild${which}`;
+  const old = (item.system.chosen ?? []).find(entry => entry.key === key)?.value ?? "";
+  if (old === value) return false;
+  const trait = value ? racialGrantChoices(wildFileOf(file), actor, old).find(each => each.id === value) : null;
+  if (value && !trait) return false;
+  const gone = Array.from(actor.items).filter(each => (each.flags?.["dbu-ttrpg"]?.grantedBy === item.id)
+    && (each.flags?.["dbu-ttrpg"]?.wildCard === which)).map(each => each.id);
+  if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone);
+  if (trait) {
+    const given = await addRacialTrait(actor, trait, { grantedBy: item.id });
+    if (given) await given.update({ "flags.dbu-ttrpg.wildCard": which, "flags.dbu-ttrpg.wildOn": false });
+  }
+  const fresh = actor.items.get(item.id) ?? item;
+  await fresh.update({ "system.chosen": [...(fresh.system.chosen ?? []).filter(entry => entry.key !== key),
     ...(trait ? [{ key, value, label: `${file.name}: ${trait.name}` }] : [])] });
   return true;
 }

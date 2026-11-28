@@ -1,0 +1,23 @@
+id: wild-round-instant
+name: Wild Round: a Standard Maneuver
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+# Whimsical Majin's, open while its Trait applies.
+special: true
+source: Core Rule
+description: >
+  Any Standard Maneuver of yours as an Instant Maneuver, its Action Cost paid - till the start of your next turn.
+text: >
+  Wild Round: Until the start of your next turn, you can use any Standard Maneuver as an Instant Maneuver (you must still pay the Action Cost).
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Use a Standard Maneuver of yours as an Instant Maneuver, paying its Action Cost.
+
+---
+
+[on used]
+standardAsInstant();

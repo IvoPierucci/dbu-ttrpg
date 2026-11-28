@@ -139,9 +139,9 @@ check("and the attacker is the one making the Attacking Maneuver",
 // the sixth: the attacker rolling the Wound of their own attack against themselves.
 // The seventh is Homing's retry window - the same attacker's Strike, asked before it is rolled. The eighth and ninth,
 // the Wound Roll at the God Meteor and its window: an attack of their own at it. The tenth, Focused Strike's reroll
-// of the attacker's Strike.
+// of the attacker's Strike. The eleventh, Majin Mishaps (2)'s Strike again.
 check("only the attacker's own rolls are marked",
-  (CHAT.match(/attackingManeuver: true/g) ?? []).length, 10);
+  (CHAT.match(/attackingManeuver: true/g) ?? []).length, 11);
 check("the card says a roll was Urgent rather than dropping the choice",
   /outcome = "urgent";/.test(CHAT) && /refusedWilling/.test(CHAT), true);
 check("and the declaration enforces the Ki Wager floor",

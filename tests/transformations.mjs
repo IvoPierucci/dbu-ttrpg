@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock and Peak Condition 2026-11-28)", files.length, 81);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition and Whimsical Majin 2026-11-28)", files.length, 82);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2019,6 +2019,41 @@ allow counter.free;`).program.blocks[0].requires;
      (Number(slots["surgency"]?.add) || 0) >= 2 * bT, getTrait("peak-condition-ideal-condition").script.includes("soakValue += 1(T);")
        && getTrait("peak-condition-ideal-condition").script.includes("defenseValue += 1(T);"), Boolean(without && tier)],
     [["1", "1", "1", "1"], 2, 2, 1, true, true, true]);
+}
+
+// --- Whimsical Majin (the user's link, 2026-11-28): an Enhancement of the Majins, its Wild Cards --------------------------------------
+{
+  const { traitAside } = await import(modUrl("aside.mjs"));
+  const wm = transformation("whimsical-majin", { active: true });
+  const wild = traitItem(wm, "whimsical-majin-wild-and-wondrous");
+  const secondary = traitsOfKind("races").find(trait => (trait.owner === "majin") && (String(trait.importance ?? "") === "secondary"));
+  const card = on => ({ id: on ? "wc1" : "wc2", type: "racial", flags: { "dbu-ttrpg": { sourceId: secondary?.id ?? "", grantedBy: wild.id, wildCard: 1, wildOn: on } },
+    system: {} });
+  const out = transformation("whimsical-majin", { active: false });
+  const outWild = traitItem(out, "whimsical-majin-wild-and-wondrous");
+  const outCard = { ...card(true), id: "wc3", flags: { "dbu-ttrpg": { ...card(true).flags["dbu-ttrpg"], grantedBy: outWild.id } } };
+  check("Whimsical Majin: a Wild Card had while switched on in it, aside while off, aside outside it",
+    [traitAside(card(true), [wm, wild, card(true)]), traitAside(card(false), [wm, wild, card(false)]), traitAside(outCard, [out, outWild, outCard])],
+    ["", "wild", "transformation"]);
+  const mastered = transformation("whimsical-majin", { active: true, mastery: 1 });
+  const ids = ["wild-and-wondrous", "majin-mishaps", "wild-round", "wild-side-awakened"];
+  const plain = holding([wm, ...ids.map(id => traitItem(wm, `whimsical-majin-${id}`))]).system.effects?.slots ?? {};
+  const full = holding([mastered, ...ids.map(id => traitItem(mastered, `whimsical-majin-${id}`))]).system.effects?.slots ?? {};
+  check("its Traits: the Wild Card swap once an Encounter (once a Round Mastered); Mishaps' counter mark and reroll; Wild Side Awakened's Surgency and Wound",
+    [Object.values(T.bonusesOf(wm)).map(T.bonusWritten), getTrait("whimsical-majin-wild-and-wondrous").wildCardsOf,
+     [plain["maneuver.wild-card-swap"], plain["maneuver.wild-card-swap-round"], full["maneuver.wild-card-swap"], full["maneuver.wild-card-swap-round"]],
+     [plain["counterMark.mishap-counter-mark"], plain["mishap.reroll"], getTrait("mishap-counter-mark")?.counterMark],
+     [Boolean(full["wound.instantOrOutOfSequence"]?.add), full["whimsical.mastered"]]],
+    [["1(T)", "1(T)"], "majin", [true, undefined, undefined, true], [true, true, true], [true, true]]);
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
+  check("its machinery: Wild Cards on and off; any Standard as an Instant; the Strike or Dodge again; the counter mark kept and cleared; the hit-for-nothing's maker",
+    [CH.includes("export async function wildCards(actor, mode) {") && CH.includes('await actor.setFlag(SCOPE, "wildBurst", { at: now, left: 2 });'),
+     CH.includes('if (game.combat?.started) await spendActions(actor, cost, "standard");'),
+     CH.includes("mishap: (hit && !automatic && (defense === \"dodge\") && answer && mishapOpen(target, attacker)) ? \"offered\" : null,")
+       && CH.includes("mishapStrikeButtons(message, container, attack);"),
+     MN.includes('.filter(([key, value]) => key.startsWith("counterMark.") && (value === true))') && CH.includes("(getTrait(key)?.counterMark === true)"),
+     CH.includes('await answerFor(target, "hit-unharmed", { attackerUuid: attack?.attackerUuid ?? "" });')],
+    [true, true, true, true, true]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

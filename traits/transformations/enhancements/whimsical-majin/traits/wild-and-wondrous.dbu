@@ -1,0 +1,32 @@
+id: whimsical-majin-wild-and-wondrous
+name: Wild and Wondrous
+order: 1
+slot: trait
+# (1)'s choice holds outside the Transformation; what it gives is had only inside it.
+permanent: 1
+wildCardsOf: majin
+wildCardsImportance: secondary
+wildCardCount: 3
+description: >
+  Your whimsical, ever-shifting nature allows you to constantly change your abilities and fighting style, letting you confuse and mystify your enemies and amaze your allies.
+text: >
+  Wild and Wondrous: Your whimsical, ever-shifting nature allows you to constantly change your abilities and fighting style, letting you confuse and mystify your enemies and amaze your allies.
+  (1)-[Permanent, Passive]: Upon gaining access to this Enhancement, select 3 Majin Secondary Racial Traits that you do not possess. These become known as your Wild Cards. If the 4th effect of Majin Mania would change which Majin Secondary Racial Traits you have access to, immediately pick 3 different Wild Cards to replace those you had previously.
+  (2)-[Triggered/Transform]: Select a Wild Card and gain access to that Wild Card until you leave this Transformation.
+  (3)-[1/Encounter]: As an Instant Maneuver, you can lose access to a Wild Card you possess to gain access to another Wild Card until you leave this Transformation.
+
+---
+
+# (1) Its header's `wildCardsOf`: 3 Majin Secondary Racial Traits not had, chosen as it is gained, each given by it and marked a Wild Card - had
+# only while switched on, and only in the Transformation (aside.mjs). Majin Mania (4) changing what is had: chosen again on its Options tab.
+
+# (2) Entering it: one Wild Card switched on, the others off, till you leave - which, asked (chat.mjs wildCards).
+[triggered/transform, effect 2]
+wildCards(pick);
+
+# (3) As an Instant, once an Encounter: one Wild Card on for another - its own Maneuver (maneuvers/); Wild Side Awakened (1) makes it once a
+# Round (its own).
+[passive, effect 3]
+if ($M < 1) {
+    allow maneuver.wild-card-swap;
+}

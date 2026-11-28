@@ -2342,7 +2342,7 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
   // What lowers it.
   const CHAT = read("module", "chat.mjs");
   const damageAt = CHAT.slice(CHAT.indexOf("async function applyAttackDamage("),
-    CHAT.indexOf("async function applyAttackDamage(") + 27500);
+    CHAT.indexOf("async function applyAttackDamage(") + 29000);
   check("knocked through a Health Threshold - by an attack, or by any Life Point reduction",
     [damageAt.includes("if (knockedThrough) await sayApparelBreak(target, breaks);"),
      /if \(knockedThrough\) await sayApparelBreak\(target\);\n[^]{0,200}return \{ taken, knockedThrough \};/.test(CHAT)],

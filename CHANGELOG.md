@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **New Transformation:** Whimsical Majin (an Enhancement, Majin): its 3 Wild Cards - Majin Secondary Racial Traits had only while switched
+  on (`wildCardsOf`, chat.mjs `wildCards`), one on entering, swapped as an Instant, all with Wild Round; Majin Mishaps' Strike or Dodge
+  again (2(T)), a mark for a Counter Maneuver's duration (`counterMark.<id>`), the Basic Attack when an attack does nothing; any Standard
+  Maneuver as an Instant (`standardAsInstant`); Wild Side Awakened's Wound on Instant / Out-of-Sequence attacks.
 - **New Transformation:** Peak Condition (a Lesser Awakening of the Body): Surgency 2(bT), Healthy Soak and Defense Value 1(T), 2 Life and
   Ki a Power Level, the Surge Maneuver a use more. Nine [Triggered/Start of Turn, 1/Encounter] effects lose their Automatic button.
 

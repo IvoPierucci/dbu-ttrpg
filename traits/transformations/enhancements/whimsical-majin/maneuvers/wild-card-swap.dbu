@@ -1,0 +1,24 @@
+id: wild-card-swap
+name: Wild and Wondrous: Wild Card
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+# Whimsical Majin's, open while its Trait applies.
+special: true
+source: Core Rule
+description: >
+  One Wild Card of yours for another, till you leave Whimsical Majin.
+text: >
+  (3)-[1/Encounter]: As an Instant Maneuver, you can lose access to a Wild Card you possess to gain access to another Wild Card until you leave this Transformation.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: One Wild Card you have lost, another gained, till you leave Whimsical Majin.
+
+---
+
+[on used]
+wildCards(swap);

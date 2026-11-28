@@ -1215,6 +1215,16 @@ const PATTERNS = [
   { match: /^warlock\.(baneArea|elementalArea|mightyArea|elementalSpare|compressedShot|cataclysmic|annihilation)$/, phase: PHASES.CORE, kind: F,
     ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "A Wizarding Trait's offer on an attack, asked as it is declared (maneuvers.mjs askBoughtAreas, use-maneuver.mjs magicSuperProfile)." },
+  // Whimsical Majin: Wild Side Awakened's mark on the keywords it changes, Majin Mishaps (2)'s reroll.
+  { match: /^(whimsical\.mastered|mishap\.reroll)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
+    doc: "Whimsical Majin's: Wild Side Awakened held (its Traits' changed keywords), Majin Mishaps (2)'s Strike or Dodge again (chat.mjs)." },
+  // A mark gained for the duration of each Counter Maneuver you use - Majin Mishaps (1)'s (maneuvers.mjs recordManeuverType), off as the
+  // attack it answered is done or the turn ends.
+  { match: /^counterMark\.([\w-]+)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
+    doc: "The Condition (a mark) named, gained for the duration of each Counter Maneuver you use." },
+  // Wild Side Awakened (4): the Wound of an attack made as an Instant or Out-of-Sequence Maneuver.
+  { match: /^wound\.instantOrOutOfSequence$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "Added to the Wound Roll of an Attacking Maneuver made as an Instant or Out-of-Sequence Maneuver (chat.mjs profileWoundParts)." },
   // Elemental Expert (2): the Squares an Elemental Profile marks, for so many Combat Rounds rather than till the start of your next turn.
   { match: /^elementalSquares\.rounds$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "The Combat Rounds the Squares marked by a Profile with 'Elemental' in its name stay so (chat.mjs squareClock)." },

@@ -1,0 +1,15 @@
+id: wild-round-mark
+name: Wild Round
+kind: conditions
+maxStacks: 1
+combatCondition: no
+source: Whimsical Majin
+description: >
+  Wild Round: any Standard Maneuver as an Instant Maneuver (its Action Cost still paid) till the start of your next turn.
+text: >
+  Wild Round: Until the start of your next turn, you can use any Standard Maneuver as an Instant Maneuver (you must still pay the Action Cost).
+
+---
+
+[passive]
+allow maneuver.wild-round-instant;

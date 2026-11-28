@@ -3958,6 +3958,19 @@ const MANEUVER_KINDS = new Set(["standard", "instant", "counter", "outOfSequence
  * @param {string} [options.messageId]  the card this Maneuver was played on or from
  */
 export async function recordManeuverType(actor, type, { messageId = "", maneuverId = "", profile = "" } = {}) {
+  // And any mark an effect names for the same duration (`counterMark.<id>` - Majin Mishaps (1)'s Soak and Defense Value).
+  if (type === "counter") {
+    const marks = Object.entries(actor?.system?.effects?.slots ?? {})
+      .filter(([key, value]) => key.startsWith("counterMark.") && (value === true)).map(([key]) => key.slice("counterMark.".length));
+    if (marks.length) {
+      const { setCondition } = await import("./conditions.mjs");
+      const { expiresAt } = await import("./effects/moments-runtime.mjs");
+      for (const mark of marks) {
+        await setCondition(actor, mark, 1);
+        await expiresAt(actor, mark, "turn");
+      }
+    }
+  }
   // Shinjin-Raised (2): "Increase your Combat Rolls and Soak Value by 1(T) for the duration of any of your Counter Maneuvers" - its mark,
   // off as the attack it answered is done (chat.mjs attackDurationEnds), or as the turn ends.
   if ((type === "counter") && (actor?.system?.effects?.slots?.["shinjinRaised.counter"] === true)) {

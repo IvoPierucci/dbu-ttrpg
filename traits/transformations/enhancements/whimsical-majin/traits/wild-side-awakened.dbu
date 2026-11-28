@@ -1,0 +1,32 @@
+id: whimsical-majin-wild-side-awakened
+name: Wild Side Awakened
+order: 4
+slot: mastery
+mastery: 1
+description: >
+  You become even more unpredictable and chaotic, embodying pure chaos incarnate.
+text: >
+  Wild Side Awakened: You become even more unpredictable and chaotic, embodying pure chaos incarnate.
+  (1)-[Passive]: The 3rd effect of Wild and Wondrous loses the [1/Encounter] Keyword and gains the [1/Round] Keyword.
+  (2)-[Passive]: The 4th effect of Majin Mishaps loses the [1/Encounter] Keyword and gains the [1/Round, 3/Encounter] Keywords.
+  (3)-[Passive]: Increase your Surgency by 2(T).
+  (4)-[Passive]: Increase the Wound Rolls of any of your Attacking Maneuvers made as an Instant Maneuver or Out-of-Sequence Maneuver by 2(T).
+
+---
+
+# (1) Wild and Wondrous (3) once a Round, not once an Encounter - its own Maneuver.
+[passive, effect 1]
+allow whimsical.mastered;
+allow maneuver.wild-card-swap-round;
+
+# (2) Majin Mishaps (4) once a Round, three times an Encounter.
+[triggered/healing-surge, 1/round, 3/encounter, outOfSequence, effect 2]
+standardOutOfSequence();
+
+# (3) Surgency 2(T).
+[passive, effect 3]
+surgency += 2(T);
+
+# (4) The Wound of an attack made as an Instant or Out-of-Sequence Maneuver 2(T) (chat.mjs profileWoundParts).
+[passive, effect 4]
+wound.instantOrOutOfSequence += 2(T);

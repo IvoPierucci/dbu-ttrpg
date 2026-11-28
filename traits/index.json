@@ -2163,6 +2163,16 @@
     "transformations/awakenings/warlock/unique/manipulation-sorcery.dbu",
     "transformations/awakenings/warlock/warlock.dbu",
     "transformations/awakenings/peak-condition/peak-condition.dbu",
-    "transformations/awakenings/peak-condition/traits/ideal-condition.dbu"
+    "transformations/awakenings/peak-condition/traits/ideal-condition.dbu",
+    "transformations/enhancements/whimsical-majin/conditions/mishap-counter-mark.dbu",
+    "transformations/enhancements/whimsical-majin/conditions/wild-round-mark.dbu",
+    "transformations/enhancements/whimsical-majin/maneuvers/wild-card-swap-round.dbu",
+    "transformations/enhancements/whimsical-majin/maneuvers/wild-card-swap.dbu",
+    "transformations/enhancements/whimsical-majin/maneuvers/wild-round-instant.dbu",
+    "transformations/enhancements/whimsical-majin/traits/majin-mishaps.dbu",
+    "transformations/enhancements/whimsical-majin/traits/wild-and-wondrous.dbu",
+    "transformations/enhancements/whimsical-majin/traits/wild-round.dbu",
+    "transformations/enhancements/whimsical-majin/traits/wild-side-awakened.dbu",
+    "transformations/enhancements/whimsical-majin/whimsical-majin.dbu"
   ]
 }

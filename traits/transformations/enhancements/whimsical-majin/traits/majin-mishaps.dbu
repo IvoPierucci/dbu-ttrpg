@@ -1,0 +1,40 @@
+id: whimsical-majin-majin-mishaps
+name: Majin Mishaps
+order: 2
+slot: trait
+description: >
+  Your malleable, gooey body shifts in unpredictable ways, giving you combat advantages no one can see coming.
+text: >
+  Majin Mishaps: Your malleable, gooey body shifts in unpredictable ways, giving you combat advantages no one can see coming.
+  (1)-[Passive]: Increase your Soak Value and Defense Value by 1(T) for the duration of any Counter Maneuvers you use.
+  (2)-[Triggered, 1/Round]: If you make a Strike or Dodge Roll against an Opponent and lose the Clash, you may reroll that Combat Roll and increase the Dice Score by 2(T).
+  (3)-[Triggered, 1/Round]: If you take no Damage from an Opponent’s Attacking Maneuver that targets you, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver. If you do, you must target the Opponent whose Attacking Maneuver triggered this effect for that Attacking Maneuver.
+  (4)-[Triggered, 1/Encounter]: If you use a Healing Surge, you may use a Standard Maneuver with an Action Cost of 1 Action as an Out-of-Sequence Maneuver.
+
+---
+
+# (1) A Counter Maneuver used: its mark - Soak Value and Defense Value 1(T) - till the attack it answered is done, or the turn ends
+# (maneuvers.mjs recordManeuverType's `counterMark`).
+[passive, effect 1]
+allow counterMark.mishap-counter-mark;
+
+# (2) A Strike or Dodge Roll lost to an Opponent, once a Round: rolled again, 2(T) higher - a button on the attack's card before the Wound
+# Roll, theirs or yours (chat.mjs mishapButtons, mishapStrikeButtons).
+[passive, effect 2]
+allow mishap.reroll;
+
+# (3) No Damage from an Opponent's attack at you - hit for nothing, or not hit - once a Round: the Basic Attack out of sequence at its maker,
+# on its card.
+[triggered/hit-unharmed, 1/round, outOfSequence, effect 3]
+requires dodgedOpponent;
+adaptationOffer(basic-attack, 0, atAttacker);
+
+[triggered/dodged-attack, 1/round, outOfSequence, effect 3]
+requires dodgedOpponent;
+adaptationOffer(basic-attack, 0, atAttacker);
+
+# (4) A Healing Surge, once an Encounter: a Standard Maneuver of 1 Action out of sequence, which asked - Wild Side Awakened (2) writes it
+# otherwise.
+[triggered/healing-surge, 1/encounter, outOfSequence, effect 4]
+requires $M < 1;
+standardOutOfSequence();

@@ -1,0 +1,22 @@
+id: whimsical-majin-wild-round
+name: Wild Round
+order: 3
+slot: burst
+description: >
+  You can temporarily confound and stupefy your enemies with even more tricks than normal.
+text: >
+  Wild Round: You can temporarily confound and stupefy your enemies with even more tricks than normal.
+  (1)-[Triggered/Transform]: Gain access to all of your Wild Cards. At the end of your next turn, lose access to 2 of these Wild Cards (you decide). Additionally, until the start of your next turn, you can use any Standard Maneuver as an Instant Maneuver (you must still pay the Action Cost).
+
+---
+
+# Burst Limit: every Wild Card switched on - 2 of them lost at the end of your next turn, which asked - and till the start of your next turn,
+# any Standard Maneuver as an Instant, its Action Cost still paid (its mark: maneuvers/wild-round-instant.dbu).
+[triggered/transform, 1/encounter, effect 1]
+wildCards(all);
+gain(wild-round-mark);
+expires(wild-round-mark, start-of-next-turn);
+
+# Each of your turns ends: Wild Round's count kept - at the end of the next one, the 2 lost (chat.mjs wildCards).
+[automatic/end-of-turn]
+wildCards(turnEnd);

@@ -43,6 +43,8 @@ export function traitAside(item, items, actor = item?.parent) {
   if (giver?.system?.transformation && (transformationQuestion("traitApplies", giver, list) !== true)) return "transformation";
   // Given by a Transformation itself - a Metamorphosis Stage's Evolution Traits, "to possess while in that Stage": had while it is in use.
   if ((giver?.type === "transformation") && (transformationQuestion("itemInUse", giver) !== true)) return "transformation";
+  // A Wild Card (Whimsical Majin's Wild and Wondrous): had while it is switched on, not otherwise (chat.mjs wildCards).
+  if (flags.wildCard && !flags.wildOn) return "wild";
   // A Villainous Trait switched off - by hand, or by a Weakpoint hit: had, and doing nothing (the user's).
   if (flags.villainousOff) return "villainous";
   if (flags.bestialOff && list.some(other => other.id === flags.bestialOff)) return "bestial";

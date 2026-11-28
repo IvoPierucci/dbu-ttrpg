@@ -513,6 +513,8 @@ async function runVerb(actor, call, context) {
     case "weaponFixer": return (await import("../chat.mjs")).weaponFixer(actor);
     case "surgeOutOfSequence": return (await import("../chat.mjs")).surgeOutOfSequence(actor);
     case "standardOutOfSequence": return (await import("../chat.mjs")).standardOutOfSequence(actor);
+    case "wildCards": return (await import("../chat.mjs")).wildCards(actor, String(args[0] ?? ""));
+    case "standardAsInstant": return (await import("../chat.mjs")).standardAsInstant(actor);
     case "swaggerChoose": return (await import("../chat.mjs")).swaggerChoose(actor);
     case "swaggerSpend": return (await import("../chat.mjs")).swaggerSpend(actor);
     case "sakeDrink": return (await import("../chat.mjs")).sakeDrink(actor);

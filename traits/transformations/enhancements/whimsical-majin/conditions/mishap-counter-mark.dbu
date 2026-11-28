@@ -1,0 +1,18 @@
+id: mishap-counter-mark
+name: Majin Mishaps
+kind: conditions
+maxStacks: 1
+combatCondition: no
+# Off as the attack the Counter Maneuver answered is done (chat.mjs attackDurationEnds), or as the turn ends.
+counterMark: true
+source: Whimsical Majin
+description: >
+  Majin Mishaps: Soak Value and Defense Value 1(T) higher for the duration of your Counter Maneuver.
+text: >
+  Majin Mishaps (1): Increase your Soak Value and Defense Value by 1(T) for the duration of any Counter Maneuvers you use.
+
+---
+
+[passive]
+soakValue += 1(T);
+defenseValue += 1(T);

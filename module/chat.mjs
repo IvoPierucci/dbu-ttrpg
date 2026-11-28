@@ -957,6 +957,107 @@ export async function standardOutOfSequence(actor) {
   return (await useManeuver(actor, picked, { outOfSequence: true })) ? undefined : UNSPENT;
 }
 
+/**
+ * Wild Round (Whimsical Majin's Burst Limit): "until the start of your next turn, you can use any Standard Maneuver as an Instant Maneuver
+ * (you must still pay the Action Cost)" - which, asked; made as an Instant, its Actions paid as it is.
+ */
+export async function standardAsInstant(actor) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const { definitionOf, useManeuver } = await import("./use-maneuver.mjs");
+  const offered = Array.from(actor.items ?? []).filter(item => item.type === "maneuver").map(item => definitionOf(item))
+    .filter(maneuver => maneuver && (maneuver.type === "standard") && !maneuver.actionCostOpen && !(maneuver.actionCostMax > 1))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (!offered.length) return UNSPENT;
+  const escape = Handlebars.escapeExpression;
+  const id = await foundry.applications.api.DialogV2.wait({
+    classes: ["dbu-dialog"], window: { title: `${actor.name}: a Standard Maneuver as an Instant` },
+    content: `<select name="maneuver">${offered.map(maneuver => `<option value="${escape(maneuver.id)}">${escape(maneuver.name)} - `
+      + `${Number(maneuver.actionCost) || 1} Action${((Number(maneuver.actionCost) || 1) === 1) ? "" : "s"}</option>`).join("")}</select>`,
+    buttons: [{ action: "use", label: "Use", default: true,
+      callback: (event, button, dialog) => dialog.element.querySelector('select[name="maneuver"]')?.value ?? null },
+      { action: "cancel", label: "Cancel" }],
+    rejectClose: false
+  });
+  const picked = offered.find(maneuver => maneuver.id === id);
+  if (!picked) return UNSPENT;
+  const cost = Math.max(1, Number(picked.actionCost) || 1);
+  if (game.combat?.started && (actionsWithin(actor, "standard") < cost)) {
+    ui.notifications.warn(`${actor.name} has not the ${cost} Action${(cost === 1) ? "" : "s"} for ${picked.name}.`);
+    return UNSPENT;
+  }
+  if (!await useManeuver(actor, { ...picked, type: "instant" })) return UNSPENT;
+  if (game.combat?.started) await spendActions(actor, cost, "standard");
+}
+
+/**
+ * Whimsical Majin's Wild Cards (Wild and Wondrous): the Majin Secondary Racial Traits its Trait gave, each had only while switched on
+ * (`wildOn` - aside.mjs). `pick`: entering it, one of them on, the rest off ((2)) - none, where Wild Round put them all on as it was entered.
+ * `swap`: one on for one off ((3)). `all`: every one on, and 2 of them lost at the end of your next turn (Wild Round). `turnEnd`: that
+ * count, kept.
+ */
+export async function wildCards(actor, mode) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const cards = Array.from(actor?.items ?? []).filter(item => item.flags?.[SCOPE]?.wildCard);
+  const burst = actor?.getFlag?.(SCOPE, "wildBurst") ?? null;
+  if (mode === "turnEnd") {
+    if (!burst?.left) return;
+    if (burst.left > 1) return actor.setFlag(SCOPE, "wildBurst", { ...burst, left: burst.left - 1 });
+    await actor.unsetFlag(SCOPE, "wildBurst");
+    const on = cards.filter(card => card.flags[SCOPE].wildOn);
+    const lose = Math.min(2, on.length);
+    if (!lose) return;
+    const gone = (lose >= on.length) ? on.map(card => card.id) : await pickWildCards(actor, `Wild Round: ${lose} Wild Cards lost`, on, lose);
+    return setWildOn(actor, cards, on.map(card => card.id).filter(id => !gone.includes(id)));
+  }
+  if (!cards.length) {
+    ui.notifications.warn(`${actor.name}: no Wild Cards chosen yet - its Trait's pencil.`);
+    return UNSPENT;
+  }
+  const now = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}:${game.combat?.turn ?? 0}`;
+  if (mode === "all") {
+    await actor.setFlag(SCOPE, "wildBurst", { at: now, left: 2 });
+    return setWildOn(actor, cards, cards.map(card => card.id));
+  }
+  if (mode === "pick") {
+    if (burst?.at === now) return;
+    const [id] = (cards.length === 1) ? [cards[0].id] : await pickWildCards(actor, "Wild and Wondrous: a Wild Card", cards, 1);
+    if (!id) return UNSPENT;
+    return setWildOn(actor, cards, [id]);
+  }
+  if (mode === "swap") {
+    const on = cards.filter(card => card.flags[SCOPE].wildOn);
+    const off = cards.filter(card => !card.flags[SCOPE].wildOn);
+    if (!on.length || !off.length) {
+      ui.notifications.warn(`${actor.name}: ${on.length ? "no other Wild Card to gain" : "no Wild Card had to lose"}.`);
+      return UNSPENT;
+    }
+    const [lost] = (on.length === 1) ? [on[0].id] : await pickWildCards(actor, "Wild and Wondrous: the Wild Card lost", on, 1);
+    const [gained] = lost ? ((off.length === 1) ? [off[0].id] : await pickWildCards(actor, "Wild and Wondrous: the Wild Card gained", off, 1)) : [];
+    if (!lost || !gained) return UNSPENT;
+    return setWildOn(actor, cards, [...on.map(card => card.id).filter(id => id !== lost), gained]);
+  }
+  return UNSPENT;
+}
+
+async function setWildOn(actor, cards, ids) {
+  return actor.updateEmbeddedDocuments("Item", cards.map(card => ({ _id: card.id, [`flags.${SCOPE}.wildOn`]: ids.includes(card.id) })));
+}
+
+/** So many of these Wild Cards, ticked - [] where it was dropped or the count is not met. */
+async function pickWildCards(actor, title, cards, count) {
+  const escape = Handlebars.escapeExpression;
+  const picked = await foundry.applications.api.DialogV2.wait({
+    classes: ["dbu-dialog"], window: { title: `${actor.name}: ${title}` },
+    content: `<p class="dbu-respond-hint">${count} of them</p>${cards.map(card => `<label class="dbu-respond-option">
+      <input type="checkbox" name="${escape(card.id)}"/><span class="dbu-respond-name">${escape(card.name)}</span></label>`).join("")}`,
+    buttons: [{ action: "take", label: "Done", default: true, callback: (event, button, dialog) => cards
+      .filter(card => dialog.element.querySelector(`input[name="${CSS.escape(card.id)}"]`)?.checked).map(card => card.id) },
+      { action: "cancel", label: "Cancel" }],
+    rejectClose: false
+  });
+  return (Array.isArray(picked) && (picked.length === count)) ? picked : [];
+}
+
 /** Honorable Demon (4): "use a Surge of your choice as an Out-of-Sequence Maneuver" - the Surge Maneuver, its kind asked by it. */
 export async function surgeOutOfSequence(actor) {
   const used = await ownOutOfSequence(actor, "surge");
@@ -22355,6 +22456,107 @@ async function angelicRedodge(message, target) {
   if (!hit) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
 }
 
+/**
+ * Majin Mishaps (2): "If you make a Strike or Dodge Roll against an Opponent and lose the Clash, you may reroll that Combat Roll and increase
+ * the Dice Score by 2(T)" - once a Round, Strike or Dodge alike (`mishap.reroll`, `mishapRound`).
+ */
+function mishapOpen(target, attacker) {
+  return Boolean(target && attacker && (target.uuid !== attacker.uuid) && !target.system?.defeated && areOpponents(target, attacker)
+    && (target.system?.effects?.slots?.["mishap.reroll"] === true) && (target.getFlag?.(SCOPE, "mishapRound") !== roundKey()));
+}
+
+/** Majin Mishaps (2), as the one hit: the Dodge Roll again, 2(T) higher; exceeding the Strike it was measured against, dodged. */
+async function mishapRedodge(message, target) {
+  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  const branch = attack?.result?.targets?.find(entry => entry.uuid === target.uuid);
+  if (!branch || (branch.mishap !== "offered")) return;
+  await requestActorUpdate(target, { [`flags.${SCOPE}.mishapRound`]: roundKey() });
+  const answer = await rollSide(target, [...DEFENCES.dodge.parts(target, attack),
+    { label: "Majin Mishaps", written: "+2(T)", value: 2 * Math.max(1, Number(target.system.tierOfPower) || 1) }],
+  { extraDice: target.system.dice.extra.formula, criticalDice: target.system.dice.critical.formula, combatRoll: true,
+    slot: "dodge", urgent: Boolean(attack.urgentRolls) });
+  const hit = !(answer && (answer.total > (Number(branch.against) || 0)));
+  await rewriteBranch(message, target.uuid, () => ({ answer, hit, mishap: "done" }));
+  if (!hit) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
+}
+
+/** Majin Mishaps (2)'s buttons on the attack's card, for the one hit; true while the Wound Roll must wait. */
+function mishapButtons(message, container, attack) {
+  const waiting = (attack.result?.targets ?? []).filter(branch => branch.mishap === "offered");
+  for (const branch of waiting) {
+    const target = fromUuidSync(branch.uuid);
+    if (!target?.isOwner) continue;
+    for (const [label, tooltip, act] of [
+      [`Majin Mishaps - ${target.name}`, `Dodge again +2(T), against a Strike of ${Number(branch.against) || 0} (once a Round)`,
+        () => mishapRedodge(message, target)],
+      [`Take the hit - ${target.name}`, "", () => rewriteBranch(message, target.uuid, () => ({ mishap: "declined" }))]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "dbu-clash-button";
+      button.textContent = label;
+      if (tooltip) button.dataset.tooltip = tooltip;
+      button.addEventListener("click", () => {
+        button.disabled = true;
+        return act();
+      });
+      container.append(button);
+    }
+  }
+  return waiting.length > 0;
+}
+
+/** Majin Mishaps (2), as the attacker: each Opponent the Strike lost to, a button before the Wound Roll - the Strike again, 2(T) higher. */
+function mishapStrikeButtons(message, container, attack) {
+  const result = attack?.result;
+  const attacker = fromUuidSync(attack?.attackerUuid ?? "");
+  if (!result || result.wound || !attacker?.isOwner || (attacker.system.effects?.slots?.["mishap.reroll"] !== true)) return;
+  const used = attacker.getFlag?.(SCOPE, "mishapRound") === roundKey();
+  for (const branch of result.targets ?? []) {
+    const target = fromUuidSync(branch.uuid ?? "");
+    if (!target || branch.hit || !branch.answer || branch.mishapStrike || !areOpponents(target, attacker)) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dbu-clash-button";
+    button.textContent = `Majin Mishaps - ${target.name}`;
+    button.disabled = used;
+    button.dataset.tooltip = used ? "Once a Combat Round." : `Reroll the Strike +2(T) against their ${branch.answer.total ?? 0} (1/Round)`;
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      await mishapRestrike(message, attacker, target.uuid);
+    });
+    container.append(button);
+  }
+}
+
+async function mishapRestrike(message, attacker, uuid) {
+  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  const own = targetResult(attack, uuid);
+  if (!attack?.result || attack.result.wound || !own || own.hit || !own.answer || own.mishapStrike) return;
+  if (attacker.getFlag?.(SCOPE, "mishapRound") === roundKey()) return ui.notifications.warn(`${attacker.name}: Majin Mishaps - once a Combat Round.`);
+  await requestActorUpdate(attacker, { [`flags.${SCOPE}.mishapRound`]: roundKey() });
+  const roll = await rollSide(attacker, [{ label: "Strike", value: attack.result.strike?.bonus ?? 0 },
+    { label: "Majin Mishaps", written: "+2(T)", value: 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1) }], {
+    extraDice: attacker.system.dice.extra.formula,
+    criticalDice: attacker.system.dice.critical.formula,
+    combatRoll: true, collect: false, attackingManeuver: true, slot: "strike",
+    linked: attack.technique?.linked?.strike ?? ""
+  });
+  const against = Math.max(0, roll.total - (Number(own.longRange) || 0));
+  const hit = against > (Number(own.answer.total) || 0);
+  let incomingDamage = own.incomingDamage;
+  if (hit) {
+    const target = fromUuidSync(uuid);
+    if (target) {
+      const incoming = atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" });
+      spendChosen(target, incoming);
+      incomingDamage = incoming.slots?.["incoming.damage"] ?? null;
+    }
+  }
+  requestEdit(message, { type: "attack", attack: { ...attack,
+    result: { ...attack.result, targets: replaceTarget(attack, uuid, { mishapStrike: { total: roll.total, outcome: roll.outcome },
+      ...(hit ? { hit: true, against, incomingDamage } : {}) }) } } });
+}
+
 /** Angelic Defense (2)'s buttons on the attack's card, for the one hit; true while the Wound Roll must wait. */
 function angelicButtons(message, container, attack) {
   const waiting = (attack.result?.targets ?? []).filter(branch => branch.angelic === "offered");
@@ -24468,6 +24670,10 @@ async function attackDurationEnds(attack) {
     const pledged = (attack?.metalCut ?? []).filter(entry => entry.uuid === uuid).length;
     if (pledged && target?.isOwner) await setResource(target, "power", Math.max(0, (Number(target.system.resources?.power?.stacks) || 0) - pledged));
     if (target?.isOwner && ((Number(target.system?.conditions?.["shinjin-counter-mark"]) || 0) > 0)) await setCondition(target, "shinjin-counter-mark", 0);
+    // And any other mark of a Counter Maneuver's duration (`counterMark.<id>` - its file says `counterMark: true`).
+    for (const [key, stacks] of Object.entries(target?.isOwner ? (target.system?.conditions ?? {}) : {})) {
+      if (((Number(stacks) || 0) > 0) && (getTrait(key)?.counterMark === true)) await setCondition(target, key, 0);
+    }
   }
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
   if (!attacker?.isOwner) return;
@@ -31570,6 +31776,8 @@ export async function postAttack(actor, target, maneuver,
           // Whether it spent its Action Cost at all, and how much Diminishing Offense it counted -
           // what a Duel Escape gives back.
           outOfSequence: Boolean(asOutOfSequence),
+          // Made as an Instant Maneuver - Wild Side Awakened (4) reads it.
+          ...(((maneuver.type === "instant") && !asOutOfSequence) ? { madeInstant: true } : {}),
           attacksCounted: counts,
           tags: maneuver.tags ?? [],
           // "Do not suffer from... the penalty from Diminishing Offense." Carried on the
@@ -34076,6 +34284,8 @@ async function resolveAttackWork(message, attack) {
       disarming: (hit && !automatic && disarmingOpen(target, attacker)) ? "offered" : null,
       // Angelic Defense (2): hit through a Dodge, and the Dodge again is theirs to take - the Wound Roll waits on it.
       angelic: (hit && !automatic && (defense === "dodge") && answer && angelicOpen(target, attacker)) ? "offered" : null,
+      // Majin Mishaps (2): hit through a Dodge, and the Dodge again is theirs to take - the Wound Roll waits on it.
+      mishap: (hit && !automatic && (defense === "dodge") && answer && mishapOpen(target, attacker)) ? "offered" : null,
       // Alternative Warrior Race (4): hit, and the roll is theirs to make - the Wound Roll waits on it.
       altWarrior: (hit && !automatic && altWarriorOpen(target, attacker, attack)) ? "offered" : null,
       // Perfect Defense (2): hit by a Basic Attack, the Adaptation Points held - the Wound Roll waits on it.
@@ -35580,6 +35790,14 @@ function profileWoundParts(attacker, attack) {
   // True God of Time (7): the Damage Attribute of whoever's Freeze Attack began this Frozen Turn.
   const lent = attacker.getFlag?.(SCOPE, "frozenTurn")?.lent;
   if (lent?.value) parts.push({ label: `${lent.name}'s Damage Attribute (True God of Time)`, value: Number(lent.value) || 0 });
+
+  // Wild Side Awakened (4): "Increase the Wound Rolls of any of your Attacking Maneuvers made as an Instant Maneuver or Out-of-Sequence
+  // Maneuver by 2(T)" (`wound.instantOrOutOfSequence`).
+  const quick = Number(attacker.system.effects?.slots?.["wound.instantOrOutOfSequence"]?.add) || 0;
+  if (quick && (attack.outOfSequence || attack.madeInstant)) {
+    const giver = (attacker.system.effects.slots["wound.instantOrOutOfSequence"]?.parts ?? []).map(part => part.source).find(Boolean) ?? "Effects";
+    parts.push({ label: `${giver} (${attack.madeInstant ? "an Instant" : "out of sequence"})`, value: quick });
+  }
 
   // And for this attack alone (`damageAttributeAgain` - True God of War (5)'s Divine Weapon).
   const again = Math.max(0, Number(attack.damageAttributeAgain) || 0);
@@ -39619,7 +39837,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Death: "If you are the target of an Attacking Maneuver while Defeated, treat the intent as if it was Death."
   if (wasDefeated && armsUser && (armsUser.uuid !== target.uuid)) await deathByAttack(target);
   // "If you are hit by an Attacking Maneuver and take no Damage" - Bio-Suit's.
-  if (own.hit && (damage <= 0) && !isAbsoluteMiss(own)) await answerFor(target, "hit-unharmed");
+  if (own.hit && (damage <= 0) && !isAbsoluteMiss(own)) await answerFor(target, "hit-unharmed", { attackerUuid: attack?.attackerUuid ?? "" });
   // Genetic Survivor (Artificial Warrior): hit, and "the Damage from that Attacking Maneuver (if any) does not knock you through a Health
   // Threshold".
   if (own.hit && !isAbsoluteMiss(own) && !knockedThrough) await answerFor(target, "hit-not-knocked");
@@ -42570,6 +42788,8 @@ function renderAttack(message, html) {
 
   // Focused Strike (2): an Opponent it missed - the Strike again, against their defence.
   focusedButtons(message, container, attack);
+  // Majin Mishaps (2): the same, 2(T) higher, once a Round.
+  mishapStrikeButtons(message, container, attack);
 
   // Glass Shards (2): "gain the Homing Advantage", at Shard Carriers alone.
   // Energy Control (2): a rank more, bought for it - never past Homing's 3.
@@ -42615,6 +42835,8 @@ function renderAttack(message, html) {
   if (!result.wound && disarmingButtons(message, container, attack)) return;
   // Angelic Defense (2): the same, for a Dodge made again.
   if (!result.wound && angelicButtons(message, container, attack)) return;
+  // Majin Mishaps (2): the same.
+  if (!result.wound && mishapButtons(message, container, attack)) return;
   // Alternative Warrior Race (4): the same, for its Strike or Dodge Roll.
   if (!result.wound && altWarriorButtons(message, container, attack)) return;
   // Perfect Defense (2): the same, for the Adaptation Points spent or not.

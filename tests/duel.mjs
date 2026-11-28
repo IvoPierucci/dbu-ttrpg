@@ -174,7 +174,7 @@ const U = await import(modUrl("united-attack.mjs"));
   check("settled where every Clash is", CHAT.includes("if (clash.duelEscape && clash.result && !clash.duelEscape.applied) {"), true);
   check("a tie is the defender's: only a win for the challenger escapes",
     CHAT.includes('const won = whoWonClash(clash.result) === "challenger";\n  if (!won) {'), true);
-  check("the attack records what it spent", CHAT.includes("outOfSequence: Boolean(asOutOfSequence),\n          attacksCounted: counts,"),
+  check("the attack records what it spent", CHAT.includes("outOfSequence: Boolean(asOutOfSequence),\n          // Made as an Instant Maneuver - Wild Side Awakened (4) reads it.\n          ...(((maneuver.type === \"instant\") && !asOutOfSequence) ? { madeInstant: true } : {}),\n          attacksCounted: counts,"),
     true);
   check("no wager button while the attacker has not answered",
     CHAT.includes("if (!duelRunning(attack) || duelEscapeOpen(attack.duel)) return;"), true);
