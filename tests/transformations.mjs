@@ -1966,7 +1966,8 @@ allow counter.free;`).program.blocks[0].requires;
   const sorcery = getTrait("manipulation-sorcery");
   check("Warlock: IN/MA +1, 7 Stacks; seven Wizarding Traits one a Stack; Master of Magic's Magic Modifier for Surgency and its Surge Z(bT) higher",
     [Object.values(T.bonusesOf(wl)).map(T.bonusWritten), file.maxStacks, file.groupPicks, ids.every(id => getTrait(`warlock-${id}`)?.group === "wizarding-traits"),
-     slots["surgency.magic"], master.script.includes("surge(ki, 1, 0, 0, 1, $Z * 1(bT));")],
+     slots["surgency.magic"], master.script.includes("surge(ki, 1, 0, 0, 1, $Z * 1(bT));")
+       && master.script.includes("[triggered/start-of-turn, 1/encounter, chosen, effect 3]")],
     [["3", "3"], 7, "wizarding-traits Z", true, true, true]);
   check("its Wizarding Traits: Magic Wound 2(T), the three AoE flags, Transfiguration 3(T) cheaper, Cognitive 1(T), the UAs, Magical UAs 2 TP cheaper, Simple/Combination Magic Strike, Surgency 2(T)",
     [slots["warlock.baneArea"], slots["warlock.elementalArea"], slots["warlock.mightyArea"], slots["maneuver.transfiguration"],

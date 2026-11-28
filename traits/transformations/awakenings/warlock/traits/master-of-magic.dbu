@@ -18,6 +18,7 @@ allow surgency.magic;
 
 # (2) The Transformation's `groupPicks`: a Wizarding Trait a Stack, chosen on its row.
 
-# (3) The start of your turn, once an Encounter: a Ki Surge, your Surgency Z(bT) higher for it - its Triggered/Automatic button.
-[triggered/start-of-turn, 1/encounter, effect 3]
+# (3) The start of your turn, once an Encounter: a Ki Surge, your Surgency Z(bT) higher for it - ticked on the turn's card, never Automatic,
+# no button (the user's, 2026-11-28: "es 1/encounter").
+[triggered/start-of-turn, 1/encounter, chosen, effect 3]
 surge(ki, 1, 0, 0, 1, $Z * 1(bT));
