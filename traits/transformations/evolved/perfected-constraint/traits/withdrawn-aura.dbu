@@ -29,7 +29,7 @@ allow momentum.noReduced;
 dice.extra.category += 1;
 dice.greater.category += 1;
 
-# (5) Stacks of Power running out: 3(bT) Life Points each to keep them till the end of your next turn - asked as they would go (durations.mjs
-# edgeReached), once a stack.
+# (5) Stacks of Power lost - run out by their clock (durations.mjs edgeReached), spent, or taken off by an effect (registerPowerLossHooks; the
+# user's, 2026-11-28): 3(bT) Life Points each to keep them till the end of your next turn, asked; kept by their clock, once a stack.
 [passive, effect 5]
 allow power.keepForLife;

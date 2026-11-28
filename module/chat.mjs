@@ -4100,7 +4100,7 @@ async function settleBlockade(message, clash) {
  * Blockade's Resource is handed out by a Clash landing, which no Moment describes. Capped
  * at what the library declares, like every other write to the bag.
  */
-export async function setResource(actor, name, stacks, { lost = false } = {}) {
+export async function setResource(actor, name, stacks, { lost = false, options = {} } = {}) {
   const { replaceObject } = await import("./conditions.mjs");
   const { resourceLimits } = await import("./effects/traits.mjs");
 
@@ -4112,7 +4112,7 @@ export async function setResource(actor, name, stacks, { lost = false } = {}) {
   if (capped > 0) held[name] = { stacks: capped, max };
   else delete held[name];
 
-  const done = await actor.update({ "system.resources": replaceObject(held) });
+  const done = await actor.update({ "system.resources": replaceObject(held) }, options);
   // Adaptation Points spent - not lost (Demon Genes (3)'s `lost`): adaptation-spent, how many (Genetic Focus: Angel's).
   if ((name === "adaptation") && !lost && (capped < before)) await answerFor(actor, "adaptation-spent", { spent: before - capped });
   // Overwhelm spent - Suppression of Power (6)'s overwhelm-spent.
@@ -14179,7 +14179,8 @@ async function clashStage(message, actor) {
   const powerTicked = ["power1", "power2"].filter(name => (ready.boxes ?? []).includes(name)).length;
   const powerHeld = Number(actor.system.resources?.power?.stacks) || 0;
   const powerSpent = Math.min(powerTicked, powerHeld);
-  if (powerSpent) await setResource(actor, "power", powerHeld - powerSpent);
+  // Overflowing Power (2)'s - what Initial Power (4) leaves alone (durations.mjs registerPowerLossHooks).
+  if (powerSpent) await setResource(actor, "power", powerHeld - powerSpent, { options: { dbuOverflowing: true } });
   if (powerSpent) await answerFor(actor, "power-spent", { spent: powerSpent });
   // Attained Godhood (5): "When making a Might Clash, you may spend up to 2(bT) Divine Ki Points to increase the Dice Score by an equal
   // amount" - how many, asked, once a Round.

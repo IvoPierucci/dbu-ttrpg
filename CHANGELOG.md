@@ -8,6 +8,7 @@ What each version brought, in broad strokes. Every change is described in its co
 - **New Transformation:** Perfected Constraint (a Generic Evolved Stage on a Glowing Form): Draining from Life (`draining.toLife`, the
   Draining Aspect), no Reduced Momentum, the Extra and Greater Dice a Category, stacks of Power running out kept for 3(bT) Life each
   (`power.keepForLife`). An Evolved Stage's "Equal to Original Form" Tier read as "Same as".
+  Withdrawn Aura (5) and Initial Power (4) answer stacks of Power spent or taken off by an effect too (durations.mjs `registerPowerLossHooks`).
 - **New Transformation:** Godly Powers (a Legendary Form, Any): 3 God Maneuvers; Divine Ki spent said (`divine-spent` Moment) - half
   back as Ki; its price and a Strike Roll's on the Wound; Divine Ki on Strike/Dodge Rolls and Might Clashes, from a Ki Surge, usable out of
   God Ki (`divineKi.usable`); a Divine wager's Wound doubled; Realm of the Gods' start-of-turn choice; a Clash won against one out of God

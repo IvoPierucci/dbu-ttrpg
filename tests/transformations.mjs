@@ -2086,7 +2086,7 @@ allow counter.free;`).program.blocks[0].requires;
     [["1(T)", "1(T)", "1(T)", "1(T)", "1(T)"], 2, true, true, 3, true]);
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), DU = fs.readFileSync(path.join(ROOT, "module", "durations.mjs"), "utf8");
   check("its machinery: Power boxes in a Clash's window; Power kept a Round; the Draining Aspect halved; the Resource filled on its clock",
-    [CH.includes("const powered = powerClashOpen(actor, opened);") && CH.includes('if (powerSpent) await setResource(actor, "power", powerHeld - powerSpent);'),
+    [CH.includes("const powered = powerClashOpen(actor, opened);") && CH.includes('if (powerSpent) await setResource(actor, "power", powerHeld - powerSpent, { options: { dbuOverflowing: true } });'),
      DU.includes("if (powerDone.length && await powerDelayed(actor, powerDone.length)) {"),
      getTrait("aspect-draining").script.includes('if (flagged("draining.half")) {'),
      getTrait("power-boost-improved-power").script.includes("fillResourceFor(power, next-turn);")],
@@ -2168,6 +2168,15 @@ allow counter.free;`).program.blocks[0].requires;
   check("its machinery: the Draining Aspect's Life; the stacks of Power kept, a clock to the end of the next turn, once a stack",
     [getTrait("aspect-draining").script.includes('if (flagged("draining.toLife")) {') && getTrait("aspect-draining").script.includes("life.value -= 3 * $level * $topReq;"),
      DU.includes("...lifeDone.map(entry => ({ ...entry, edge: EDGES.END, edges: 1, lifeKept: true }))")], [true, true]);
+  // The user's, 2026-11-28: spent or taken off by an effect too - Initial Power (4) as well, but not Overflowing Power (2)'s spending.
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), DT = fs.readFileSync(path.join(ROOT, "module", "dbu-ttrpg.mjs"), "utf8");
+  check("Power lost any other way: asked by a hook, a clock's own and an Encounter's ends left out; Overflowing Power's spending marked; given back with clocks of their own",
+    [DU.includes("export function registerPowerLossHooks() {") && DT.includes("registerPowerLossHooks();"),
+     DU.includes('return actor.update({ "system.resources": replaceObject(resources) }, { dbuPowerClock: true });'),
+     DU.includes("if (options.dbuPowerClock || options.dbuPowerKept || options.dbuEncounterStart || !globalThis.game?.combat?.started) return;"),
+     DU.includes("if (!overflowing && await powerDelayed(actor, lost)) kept = { edge: EDGES.ROUND, edges: 2, delayed: true };"),
+     CH.includes('await setResource(actor, "power", powerHeld - powerSpent, { options: { dbuOverflowing: true } });')],
+    [true, true, true, true, true]);
 }
 
 // --- What a check of the day's work found (2026-11-28) -------------------------------------------------------------------------------

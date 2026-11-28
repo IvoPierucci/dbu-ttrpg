@@ -268,7 +268,7 @@ const check = (label, actual, expected) => {
   check("and written through the one place that clamps a Resource",
     USE.includes("await setResource(actor, chosen.name, chosen.stacks);"), true);
   check("which is shared rather than copied",
-    CHAT.includes("export async function setResource(actor, name, stacks, { lost = false } = {}) {"), true);
+    CHAT.includes("export async function setResource(actor, name, stacks, { lost = false, options = {} } = {}) {"), true);
 }
 
 console.log(`${failed} failing`);

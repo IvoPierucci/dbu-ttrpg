@@ -181,7 +181,8 @@ export async function edgeReached(actor, edge) {
   if (!done.length) return [];
 
   // Initial Power (4): "If you would lose any Power stacks ... you may choose to delay losing those Power stacks for 1 Combat Round" - so many
-  // times an Encounter (`power.delayLoss`), asked; kept, on a clock to the end of the next Combat Round.
+  // times an Encounter (`power.delayLoss`), asked; kept, on a clock to the end of the next Combat Round. (Lost any other way: the
+  // Power-lost hook, registerPowerLossHooks.)
   const powerDone = done.filter(entry => (entry.kind === KINDS.RESOURCE) && (entry.key === "power") && !entry.on && !entry.delayed);
   if (powerDone.length && await powerDelayed(actor, powerDone.length)) {
     const fresh = actor.system.timed ?? [];
@@ -204,6 +205,48 @@ export async function edgeReached(actor, edge) {
     ran.push(entry.source || entry.key);
   }
   return ran;
+}
+
+/**
+ * Stacks of Power lost any other way than their clock - spent on an effect, taken off by one (the user's, 2026-11-28: "también debería salir
+ * cuando un efecto te lo saca o lo gastás"): Initial Power (4) asked - not where Overflowing Power (2) spent them (`dbuOverflowing`) - then
+ * Withdrawn Aura (5). Kept, they are given back, the clocks of as many off and their own on: to the end of the next Combat Round (Initial
+ * Power) or of your next turn (Withdrawn Aura). Not as an Encounter starts or ends, nor out of one.
+ */
+export function registerPowerLossHooks() {
+  Hooks.on("preUpdateActor", (actor, changes, options) => {
+    if (!foundry.utils.hasProperty(changes, "system.resources")) return;
+    options.dbuPowerBefore = Number(actor.system?.resources?.power?.stacks) || 0;
+  });
+  Hooks.on("updateActor", async (actor, changes, options, userId) => {
+    if ((userId !== globalThis.game?.user?.id) || (options.dbuPowerBefore === undefined)) return;
+    if (options.dbuPowerClock || options.dbuPowerKept || options.dbuEncounterStart || !globalThis.game?.combat?.started) return;
+    // The Encounter's end clears the Resources with its uses.
+    if (foundry.utils.hasProperty(changes, "system.talentUses.encounter")) return;
+    const lost = options.dbuPowerBefore - (Number(actor.system?.resources?.power?.stacks) || 0);
+    if (lost > 0) await powerLost(actor, lost, { overflowing: Boolean(options.dbuOverflowing) });
+  });
+}
+
+async function powerLost(actor, lost, { overflowing = false } = {}) {
+  let kept = null;
+  if (!overflowing && await powerDelayed(actor, lost)) kept = { edge: EDGES.ROUND, edges: 2, delayed: true };
+  else if (await powerKeptForLife(actor, lost)) {
+    kept = { edge: EDGES.END, edges: edgesToWait(EDGES.END, { next: true, theirTurn: isTheirTurnNow(actor) }), lifeKept: true };
+  }
+  if (!kept) return false;
+  const { resourceLimits } = await import("./effects/traits.mjs");
+  const held = { ...(actor.system.resources ?? {}) };
+  const max = Number(resourceLimits(actor).power) || Number(held.power?.max) || 0;
+  held.power = { ...(held.power ?? {}), stacks: (Number(held.power?.stacks) || 0) + lost, ...(max ? { max } : {}) };
+  // The clocks of the stacks that went, off; the kept stacks' own, on.
+  let dropped = 0;
+  const left = (actor.system.timed ?? []).filter(entry => !((entry.kind === KINDS.RESOURCE) && (entry.key === "power") && !entry.on
+    && (dropped < lost) && (++dropped > 0)));
+  const clock = { kind: KINDS.RESOURCE, key: "power", source: "Power kept", ...kept };
+  await actor.update({ "system.resources": replaceObject(held), "system.timed": [...left, ...Array.from({ length: lost }, () => ({ ...clock }))] },
+    { dbuPowerKept: true });
+  return true;
 }
 
 /** Withdrawn Aura (5)'s question: 3(bT) Life Points a stack paid, and kept. */
@@ -450,7 +493,8 @@ async function takeOff(owner, entry) {
     if (left > 0) resources[entry.key] = { ...held, stacks: left };
     else delete resources[entry.key];
 
-    return actor.update({ "system.resources": replaceObject(resources) });
+    // Run out by its clock - what answers that is asked in edgeReached, not again by the Power-lost hook (registerPowerLossHooks).
+    return actor.update({ "system.resources": replaceObject(resources) }, { dbuPowerClock: true });
   }
 
   if (entry.kind === KINDS.DOT) {

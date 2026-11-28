@@ -21,7 +21,7 @@ text: >
 [triggered/power, effect 3]
 ki.value += 2(bT);
 
-# (4) Stacks of Power running out, M times an Encounter: kept a Combat Round more - to the end of the next one - asked as they would go
-# (durations.mjs edgeReached). Overflowing Power (2)'s spending is not running out.
+# (4) Stacks of Power lost, M times an Encounter: kept a Combat Round more - to the end of the next one - asked as they would go: run out by
+# their clock (durations.mjs edgeReached), or spent or taken off by an effect (registerPowerLossHooks) - but spent by Overflowing Power (2).
 [passive, effect 4]
 power.delayLoss += $M;
