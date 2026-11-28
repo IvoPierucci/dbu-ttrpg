@@ -1,0 +1,23 @@
+id: peak-condition
+name: Peak Condition
+type: awakening
+subtype: lesser
+origin: body
+racial: Any
+prerequisites: N/A
+tier: 1+
+maxStacks: 1
+bonuses: AG +1, FO +1, TE +1, MA +1
+description: >
+  Reaching a state of prime fighting prowess, you’re in the best fighting condition you’ve ever been in through your entire life. This Transformation can be gained through any means of removing one of your main limitations, should be a major RP reward or something gained through Dragon Balls. (Examples: King Piccolo wishing for youth, Vegeta balancing himself and fixing his bad training habits, Buu getting fit – so on.)
+text: >
+  Reaching a state of prime fighting prowess, you’re in the best fighting condition you’ve ever been in through your entire life. This Transformation can be gained through any means of removing one of your main limitations, should be a major RP reward or something gained through Dragon Balls. (Examples: King Piccolo wishing for youth, Vegeta balancing himself and fixing his bad training habits, Buu getting fit – so on.)
+
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Body / Prerequisite(s): N/A / Maximum No of Stacks: 1 / Tier of Power Requirement. 1+
+  AG +1 · FO +1 · TE +1 · SC – · IN – · MA +1 · PE –
+
+  Ideal Condition: Your body has reached (or returned to) its prime, leaving you in your best physical shape ever.
+  (1)-[Passive]: Increase your Surgency by 2(bT).
+  (2)-[Passive]: While you are in the Healthy Health Threshold, increase your Soak Value and Defense Value by 1(T).
+  (3)-[Passive]: Increase your Maximum Life Points and Maximum Ki Points by 2 for each Power Level reached.
+  (4)-[1/Encounter]: Use a Surge of your choice as an Instant Maneuver.

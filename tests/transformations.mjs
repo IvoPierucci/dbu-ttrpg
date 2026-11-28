@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate and Warlock 2026-11-28)", files.length, 80);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock and Peak Condition 2026-11-28)", files.length, 81);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2005,6 +2005,20 @@ allow counter.free;`).program.blocks[0].requires;
      MN.includes('declared = await askShapedArea(actor, declared, { title: "Mighty Magic", flag: "warlockMightyRound", shapes: ["line", "cone"] });')
        && MN.includes('["simple", "combination", "megaFlare"].includes(String(declared.profile ?? ""))')],
     [true, true, true, true, true]);
+}
+
+// --- Peak Condition (the user's link, 2026-11-28): a Lesser Awakening of the Body -------------------------------------------------------
+{
+  const pc = transformation("peak-condition", { stacks: 1 });
+  const without = holding([]);
+  const withIt = holding([pc, traitItem(pc, "peak-condition-ideal-condition")]);
+  const slots = withIt.system.effects?.slots ?? {};
+  const bT = Math.max(1, Number(withIt.system.baseTierOfPower) || 1), tier = Math.max(1, Number(withIt.system.tierOfPower) || 1);
+  check("Peak Condition: AG/FO/TE/MA +1; Surgency 2(bT); Healthy Soak and Defense Value 1(T); 2 Life and Ki a Power Level; the Surge Maneuver a use more",
+    [Object.values(T.bonusesOf(pc)).map(T.bonusWritten), slots["life.perLevel"]?.add, slots["ki.perLevel"]?.add, slots["surge.uses"]?.add,
+     (Number(slots["surgency"]?.add) || 0) >= 2 * bT, getTrait("peak-condition-ideal-condition").script.includes("soakValue += 1(T);")
+       && getTrait("peak-condition-ideal-condition").script.includes("defenseValue += 1(T);"), Boolean(without && tier)],
+    [["1", "1", "1", "1"], 2, 2, 1, true, true, true]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

@@ -1,0 +1,35 @@
+id: peak-condition-ideal-condition
+name: Ideal Condition
+order: 1
+slot: trait
+description: >
+  Your body has reached (or returned to) its prime, leaving you in your best physical shape ever.
+text: >
+  Ideal Condition: Your body has reached (or returned to) its prime, leaving you in your best physical shape ever.
+  (1)-[Passive]: Increase your Surgency by 2(bT).
+  (2)-[Passive]: While you are in the Healthy Health Threshold, increase your Soak Value and Defense Value by 1(T).
+  (3)-[Passive]: Increase your Maximum Life Points and Maximum Ki Points by 2 for each Power Level reached.
+  (4)-[1/Encounter]: Use a Surge of your choice as an Instant Maneuver.
+
+---
+
+# (1) Surgency 2(bT).
+[passive, effect 1]
+surgency += 2(bT);
+
+# (2) In the Healthy Health Threshold: Soak Value and Defense Value 1(T).
+[passive, effect 2]
+if (!belowThreshold("bruised")) {
+    soakValue += 1(T);
+    defenseValue += 1(T);
+}
+
+# (3) 2 Maximum Life and Ki Points a Power Level.
+[passive, effect 3]
+life.perLevel += 2;
+ki.perLevel += 2;
+
+# (4) A Surge of your choice as an Instant Maneuver, once an Encounter - the Surge Maneuver is one (an Instant, either Surge): a use more on
+# it, as Neko Majin-Dama (8)'s.
+[passive, effect 4]
+surge.uses += 1;

@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **New Transformation:** Peak Condition (a Lesser Awakening of the Body): Surgency 2(bT), Healthy Soak and Defense Value 1(T), 2 Life and
+  Ki a Power Level, the Surge Maneuver a use more. Nine [Triggered/Start of Turn, 1/Encounter] effects lose their Automatic button.
 
 ## 0.3.15 (2026-11-28)
 

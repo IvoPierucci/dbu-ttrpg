@@ -2161,6 +2161,8 @@
     "transformations/awakenings/warlock/traits/mighty-magic.dbu",
     "transformations/awakenings/warlock/traits/wondrous-white-magic.dbu",
     "transformations/awakenings/warlock/unique/manipulation-sorcery.dbu",
-    "transformations/awakenings/warlock/warlock.dbu"
+    "transformations/awakenings/warlock/warlock.dbu",
+    "transformations/awakenings/peak-condition/peak-condition.dbu",
+    "transformations/awakenings/peak-condition/traits/ideal-condition.dbu"
   ]
 }
