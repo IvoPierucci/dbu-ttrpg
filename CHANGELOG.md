@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Fixes from a check of the day's work:** Wild Round's Instants are a button on each Standard Maneuver's row (an Instant Maneuver
+  opening another could not be used); an old Wild Round count no longer drops Wild Cards on a later entering; Majin Mishaps' Dodge again
+  only while still hit; Mighty Magic's Cataclysmic as an AoE no longer takes a Signature Technique's Super Profile Ki off.
 - **New Transformation:** Majin Power (a Variant of Power Boost, Majin): Paranormal Power - Power spent on a Healing Surge (3(bT) each,
   `surge.powerSpend`), the Parry or Deflect free with 2+ Power (`payCounter` now hands the Intervene's Option on), a Healing Surge as an
   Instant below Injured; its own Masteries, a new `power-spent` Moment (High Majin Power (3)'s Ki).

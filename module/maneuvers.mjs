@@ -2188,7 +2188,7 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
     declared = await askMagicBlasterArea(actor, declared, area(), noArea);
   }
   // Warlock's Wizarding Traits. Baneful Black Magic (3): "If you use a Magic Attack, you may apply a Destructive Sphere, Line, or Cone AoE to
-  // that Attacking Maneuver" - once an Encounter (sparing Allies caught in it for 1(bT) Ki each: the table's, on the map).
+  // that Attacking Maneuver" - once an Encounter; the Allies caught in it spared for 1(bT) Ki each, asked (askSparedAllies).
   if (!noArea && magic && !area() && (slots["warlock.baneArea"] === true)) {
     declared = await askShapedArea(actor, declared, { title: "Baneful Black Magic", flag: "warlockBaneEncounter", encounter: true,
       shapes: ["sphere", "line", "cone"], magnitude: "destructive", spareKiPerBaseTier: 1 });

@@ -8509,6 +8509,7 @@ async function magicSuperProfile(actor, maneuver, declared) {
       && (actor.getFlag?.("dbu-ttrpg", "mightyAnnihilationEncounter") !== encounter)
       ? [{ id: "complete-annihilation", flag: "mightyAnnihilationEncounter", why: "a Mega Flare with half your Max Capacity wagered" }] : [])
   ].filter(offer => !had || (offer.id !== had));
+  // (A Basic Attack's borrowed one is Complete Annihilation alone - Cataclysmic there is its AoE; `had` names it.)
   if (!offers.length) return unchanged;
   const { askPlayerChoice } = await import("./chat.mjs");
   const picked = await askPlayerChoice(actor, `${actor.name}: Mighty Magic`, [...offers.map((offer, at) => ({ value: String(at),
@@ -8517,12 +8518,15 @@ async function magicSuperProfile(actor, maneuver, declared) {
   const offer = offers[Number(picked)];
   if (!offer || (picked === "no")) return unchanged;
   await actor.setFlag("dbu-ttrpg", offer.flag, encounter);
-  const was = had ? superProfileKiPerTier(had, "") : 0;
+  // What it stands in place of: none where Cataclysmic goes on as an AoE (an AoE put on it as declared, or not a Signature Technique) - a
+  // Signature Technique's own Super Profile stays then, and its Ki with it.
+  const asArea = (offer.id === "cataclysmic-attack") && (Boolean(declared.area) || !technique);
+  const was = (had && !asArea) ? superProfileKiPerTier(had, "") : 0;
   const out = { ...declared, superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier(offer.id, "") - was) * tier) };
   // Cataclysmic's whole effect is its AoE: an AoE put on it as it was declared (Baneful Black Magic, Mighty Magic (2)) or its Profile's - the
   // whole Battlefield; a Signature Technique's own, its Super Profile.
   if (offer.id === "cataclysmic-attack") {
-    if (declared.area || !technique) return { maneuver, declared: { ...out, area: { ...area, wholeBattlefield: true }, areaAdded: true } };
+    if (asArea) return { maneuver, declared: { ...out, area: { ...area, wholeBattlefield: true }, areaAdded: true } };
     return { maneuver: { ...maneuver, superProfile: offer.id }, declared: out };
   }
   if (technique) return { maneuver: { ...maneuver, superProfile: offer.id }, declared: out };

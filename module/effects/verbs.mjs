@@ -231,10 +231,6 @@ export const VERBS = Object.freeze({
     doc: "Whimsical Majin's Wild Cards: pick (one on, entering it), swap (one for another), all (Wild Round), turnEnd (its count kept) - "
        + "chat.mjs wildCards."
   },
-  standardAsInstant: {
-    args: [0, 0],
-    doc: "Any Standard Maneuver of the character's as an Instant, its Action Cost still paid (Wild Round; chat.mjs standardAsInstant)."
-  },
   surgeOutOfSequence: {
     args: [0, 0],
     doc: "A Surge of the character's choice, the Surge Maneuver out of sequence (Honorable Demon (4); chat.mjs surgeOutOfSequence)."

@@ -1226,8 +1226,9 @@ const PATTERNS = [
   { match: /^power\.delayLoss$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "Times an Encounter stacks of Power running out may be kept a Combat Round more, asked (durations.mjs edgeReached) - Initial Power (4)." },
   // Whimsical Majin: Wild Side Awakened's mark on the keywords it changes, Majin Mishaps (2)'s reroll.
-  { match: /^(whimsical\.mastered|mishap\.reroll)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
-    doc: "Whimsical Majin's: Wild Side Awakened held (its Traits' changed keywords), Majin Mishaps (2)'s Strike or Dodge again (chat.mjs)." },
+  { match: /^(whimsical\.mastered|mishap\.reroll|standard\.asInstant)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
+    doc: "Whimsical Majin's: Wild Side Awakened held (its Traits' changed keywords), Majin Mishaps (2)'s Strike or Dodge again (chat.mjs), Wild "
+       + "Round's any Standard Maneuver as an Instant (the Maneuvers tab's button)." },
   // A mark gained for the duration of each Counter Maneuver you use - Majin Mishaps (1)'s (maneuvers.mjs recordManeuverType), off as the
   // attack it answered is done or the turn ends.
   { match: /^counterMark\.([\w-]+)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,

@@ -958,38 +958,6 @@ export async function standardOutOfSequence(actor) {
 }
 
 /**
- * Wild Round (Whimsical Majin's Burst Limit): "until the start of your next turn, you can use any Standard Maneuver as an Instant Maneuver
- * (you must still pay the Action Cost)" - which, asked; made as an Instant, its Actions paid as it is.
- */
-export async function standardAsInstant(actor) {
-  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
-  const { definitionOf, useManeuver } = await import("./use-maneuver.mjs");
-  const offered = Array.from(actor.items ?? []).filter(item => item.type === "maneuver").map(item => definitionOf(item))
-    .filter(maneuver => maneuver && (maneuver.type === "standard") && !maneuver.actionCostOpen && !(maneuver.actionCostMax > 1))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  if (!offered.length) return UNSPENT;
-  const escape = Handlebars.escapeExpression;
-  const id = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: `${actor.name}: a Standard Maneuver as an Instant` },
-    content: `<select name="maneuver">${offered.map(maneuver => `<option value="${escape(maneuver.id)}">${escape(maneuver.name)} - `
-      + `${Number(maneuver.actionCost) || 1} Action${((Number(maneuver.actionCost) || 1) === 1) ? "" : "s"}</option>`).join("")}</select>`,
-    buttons: [{ action: "use", label: "Use", default: true,
-      callback: (event, button, dialog) => dialog.element.querySelector('select[name="maneuver"]')?.value ?? null },
-      { action: "cancel", label: "Cancel" }],
-    rejectClose: false
-  });
-  const picked = offered.find(maneuver => maneuver.id === id);
-  if (!picked) return UNSPENT;
-  const cost = Math.max(1, Number(picked.actionCost) || 1);
-  if (game.combat?.started && (actionsWithin(actor, "standard") < cost)) {
-    ui.notifications.warn(`${actor.name} has not the ${cost} Action${(cost === 1) ? "" : "s"} for ${picked.name}.`);
-    return UNSPENT;
-  }
-  if (!await useManeuver(actor, { ...picked, type: "instant" })) return UNSPENT;
-  if (game.combat?.started) await spendActions(actor, cost, "standard");
-}
-
-/**
  * Whimsical Majin's Wild Cards (Wild and Wondrous): the Majin Secondary Racial Traits its Trait gave, each had only while switched on
  * (`wildOn` - aside.mjs). `pick`: entering it, one of them on, the rest off ((2)) - none, where Wild Round put them all on as it was entered.
  * `swap`: one on for one off ((3)). `all`: every one on, and 2 of them lost at the end of your next turn (Wild Round). `turnEnd`: that
@@ -1020,6 +988,8 @@ export async function wildCards(actor, mode) {
   }
   if (mode === "pick") {
     if (burst?.at === now) return;
+    // Wild Round's count from an earlier entering, left before it ran out: not this one's.
+    if (burst) await actor.unsetFlag(SCOPE, "wildBurst");
     const [id] = (cards.length === 1) ? [cards[0].id] : await pickWildCards(actor, "Wild and Wondrous: a Wild Card", cards, 1);
     if (!id) return UNSPENT;
     return setWildOn(actor, cards, [id]);
@@ -22498,7 +22468,7 @@ function mishapOpen(target, attacker) {
 async function mishapRedodge(message, target) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   const branch = attack?.result?.targets?.find(entry => entry.uuid === target.uuid);
-  if (!branch || (branch.mishap !== "offered")) return;
+  if (!branch || (branch.mishap !== "offered") || !branch.hit) return;
   await requestActorUpdate(target, { [`flags.${SCOPE}.mishapRound`]: roundKey() });
   const answer = await rollSide(target, [...DEFENCES.dodge.parts(target, attack),
     { label: "Majin Mishaps", written: "+2(T)", value: 2 * Math.max(1, Number(target.system.tierOfPower) || 1) }],
@@ -22511,7 +22481,8 @@ async function mishapRedodge(message, target) {
 
 /** Majin Mishaps (2)'s buttons on the attack's card, for the one hit; true while the Wound Roll must wait. */
 function mishapButtons(message, container, attack) {
-  const waiting = (attack.result?.targets ?? []).filter(branch => branch.mishap === "offered");
+  // Still hit - Angelic Defense's Dodge, taken first, may have dodged it.
+  const waiting = (attack.result?.targets ?? []).filter(branch => (branch.mishap === "offered") && branch.hit);
   for (const branch of waiting) {
     const target = fromUuidSync(branch.uuid);
     if (!target?.isOwner) continue;

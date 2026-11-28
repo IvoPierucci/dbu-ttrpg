@@ -11,7 +11,7 @@ text: >
 ---
 
 # Burst Limit: every Wild Card switched on - 2 of them lost at the end of your next turn, which asked - and till the start of your next turn,
-# any Standard Maneuver as an Instant, its Action Cost still paid (its mark: maneuvers/wild-round-instant.dbu).
+# any Standard Maneuver as an Instant, its Action Cost still paid (its mark: an Instant button on each one's row of the Maneuvers tab).
 [triggered/transform, 1/encounter, effect 1]
 wildCards(all);
 gain(wild-round-mark);

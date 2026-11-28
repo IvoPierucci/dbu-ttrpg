@@ -96,6 +96,11 @@
                     data-item-id="{{maneuver.itemId}}"
                     data-tooltip="Desperate Distraction: as an Instant Maneuver, below Injured (1/Round)">Instant</button>
             {{/if}}
+            {{#if maneuver.standardInstant}}
+            <button type="button" class="maneuver-control" data-action="standardInstant"
+                    data-item-id="{{maneuver.itemId}}"
+                    data-tooltip="Wild Round: as an Instant Maneuver, its Action Cost still paid">Instant</button>
+            {{/if}}
             {{#if maneuver.soarInstant}}
             <button type="button" class="maneuver-control" data-action="soarInstant"
                     data-item-id="{{maneuver.itemId}}"

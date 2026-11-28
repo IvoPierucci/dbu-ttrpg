@@ -11,5 +11,6 @@ text: >
 
 ---
 
+# Its Instant button on each Standard Maneuver's row of the Maneuvers tab (actor-character-sheet.mjs _onStandardInstant).
 [passive]
-allow maneuver.wild-round-instant;
+allow standard.asInstant;

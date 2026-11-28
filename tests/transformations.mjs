@@ -2048,7 +2048,8 @@ allow counter.free;`).program.blocks[0].requires;
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
   check("its machinery: Wild Cards on and off; any Standard as an Instant; the Strike or Dodge again; the counter mark kept and cleared; the hit-for-nothing's maker",
     [CH.includes("export async function wildCards(actor, mode) {") && CH.includes('await actor.setFlag(SCOPE, "wildBurst", { at: now, left: 2 });'),
-     CH.includes('if (game.combat?.started) await spendActions(actor, cost, "standard");'),
+     fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8").includes('if (game.combat?.started) await spendActions(this.actor, cost, "standard");')
+       && getTrait("wild-round-mark").script.includes("allow standard.asInstant;"),
      CH.includes("mishap: (hit && !automatic && (defense === \"dodge\") && answer && mishapOpen(target, attacker)) ? \"offered\" : null,")
        && CH.includes("mishapStrikeButtons(message, container, attack);"),
      MN.includes('.filter(([key, value]) => key.startsWith("counterMark.") && (value === true))') && CH.includes("(getTrait(key)?.counterMark === true)"),
@@ -2117,6 +2118,18 @@ allow counter.free;`).program.blocks[0].requires;
     [CH.includes('...(poweredLife ? ["@powered[Paranormal Power]"] : [])].join(" + ");') && CH.includes('await answerFor(actor, "power-spent", { spent });'),
      CH.includes("!await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return;")],
     [true, true]);
+}
+
+// --- What a check of the day's work found (2026-11-28) -------------------------------------------------------------------------------
+{
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+  const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+  check("Wild Round's count from an earlier entering cleared; its Instants a button on each Standard Maneuver (an Instant cannot follow an Instant); Majin Mishaps' Dodge again only while hit; Cataclysmic as an AoE keeps a Technique's Super Profile and its Ki",
+    [CH.includes('if (burst) await actor.unsetFlag(SCOPE, "wildBurst");'),
+     SH.includes("standardInstant: (maneuver.type === \"standard\") && !maneuver.actionCostOpen") && !CH.includes("export async function standardAsInstant("),
+     CH.includes('.filter(branch => (branch.mishap === "offered") && branch.hit);') && CH.includes('if (!branch || (branch.mishap !== "offered") || !branch.hit) return;'),
+     UM.includes("const was = (had && !asArea) ? superProfileKiPerTier(had, \"\") : 0;")],
+    [true, true, true, true]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------
