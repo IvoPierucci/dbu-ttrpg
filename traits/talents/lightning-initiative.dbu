@@ -22,6 +22,7 @@ if (initiativeAdvantage) {
 allow movement.noExploitFromSlower;
 
 # (3) As your turn begins with Initiative Advantage: an Action more this Combat Round, once an Encounter.
-[triggered/start-of-turn, 1/encounter, effect 3]
+# Ticked on the turn's card, never Automatic, no button (the user's, 2026-11-28: a moment worth choosing).
+[triggered/start-of-turn, 1/encounter, chosen, effect 3]
 requires initiativeAdvantage;
 actions.remaining += 1;

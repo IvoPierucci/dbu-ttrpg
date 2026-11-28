@@ -45,9 +45,10 @@ if (inState("god-ki") && optionChosen("class-up-berserker")) {
     allow energyCharge.divineExtra;
 }
 
-# (3) The start of your turn, once an Encounter: already in the God Ki State, 1/4 of the maximum in Divine Ki Points (past the maximum
-# if need be); not in it, the God Ki State till the end of your next turn - its Triggered/Automatic button.
-[triggered/start-of-turn, 1/encounter, effect 3]
+# (3) The start of your turn, once an Encounter: already in the God Ki State, 1/4 of the maximum in Divine Ki Points (past the maximum if
+# need be); not in it, the God Ki State till the end of your next turn.
+# Ticked on the turn's card, never Automatic, no button (the user's, 2026-11-28: a moment worth choosing).
+[triggered/start-of-turn, 1/encounter, chosen, effect 3]
 if (inState("god-ki")) {
     divineKi.past += floor(divineKi.max / 4);
 } else {

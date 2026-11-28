@@ -69,8 +69,11 @@ the rule and how it is applied in the code.
 - **Uses left replace the limit's number** in the keywords ("[Triggered, 0/Encounter]"): yellow while all are left, orange once
   some are spent, red at none.
 - **"Triggered" reads "Automatic"** (blue, as is its button) while the effect's Triggered/Automatic button is set Automatic.
-- **A [Triggered/Start of Turn, 1/Encounter] effect has no Triggered/Automatic button** (the owner, 2026-11-28, on Master of Magic (3):
-  "es 1/encounter"): it is ticked on the turn's card, never Automatic - the block's `chosen`, as Masterful Strike (2) already was.
+- **A [Triggered/Start of Turn, 1/Encounter] effect has no Triggered/Automatic button** (the owner, 2026-11-28): it is ticked on the
+  turn's card, never Automatic - the block's `chosen`. Its one use is a moment worth choosing: what it makes lasts the whole Encounter
+  (Inherited Creativity, Heart of Courage), its State is temporary (Battle Tension, Divine Class, Sparking Limit Break, Violent Mental
+  State), or the Action is better saved (Lightning Initiative, Masterful Dodge, Long-Awaited Perfection). Master of Magic (3) and
+  Masterful Strike (2) too. Kept Automatic-able: Genetic Focus: Saiyan's (the owner: it is fine as it is).
 - **Each amount's value for this character follows it in brackets** - the owner's spreadsheet convention: "1(T) [3]", "Z(bT) [6]",
   "1/2 of your Max Capacity [48]". Rounded down unless the text says up. Shown by default; Settings can hide them.
 - The row's buttons are all one height (18px), the row centred on one line.

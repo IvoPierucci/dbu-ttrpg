@@ -19,8 +19,9 @@ if (inState("raging") || inState("surging") || inState("feral")) {
     wound += 2(T);
 }
 
-# (2) Your turn begins, Injured or worse: Surging till the end of your next turn. Automatic by default, its Triggered/Automatic button.
-[triggered/start-of-turn, 1/encounter, effect 2]
+# (2) Your turn begins, Injured or worse: Surging till the end of your next turn.
+# Ticked on the turn's card, never Automatic, no button (the user's, 2026-11-28: a moment worth choosing).
+[triggered/start-of-turn, 1/encounter, chosen, effect 2]
 requires belowThreshold("injured");
 enterState(surging, 1, next-turn);
 

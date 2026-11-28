@@ -60,7 +60,7 @@ life.value += floor(life.max / 4);
 tension.stacks -= 2;
 
 # (8) Your turn begins with 5 stacks, once an Encounter: Entrusted until the end of your next turn - the turn after this one.
-# Automatic by default, its Triggered/Automatic button.
-[triggered/start-of-turn, 1/encounter, effect 8]
+# Ticked on the turn's card, never Automatic, no button (the user's, 2026-11-28: a moment worth choosing).
+[triggered/start-of-turn, 1/encounter, chosen, effect 8]
 requires stacksAtLeast(5, "tension");
 enterState(entrusted, 1, next-turn);

@@ -30,7 +30,8 @@ criticalTarget.wound -= 1;
 adaptation.stacks += 1;
 
 # (4) At the start of your turn, once an Encounter: 3 Adaptation Points for an Action.
-[triggered/start-of-turn, 1/encounter, effect 4]
+# Ticked on the turn's card, never Automatic, no button (the user's, 2026-11-28: a moment worth choosing).
+[triggered/start-of-turn, 1/encounter, chosen, effect 4]
 requires stacksAtLeast(3, "adaptation");
 adaptation.stacks -= 3;
 actions.remaining += 1;

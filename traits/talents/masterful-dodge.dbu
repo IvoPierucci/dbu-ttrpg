@@ -16,9 +16,9 @@ text: >
 # (1) Any Dodge Roll's Base Die rolled twice, the higher kept (chat.mjs rollSide, evaluateCheck).
 allow dodge.baseDieTwice;
 
-# (2) As your turn starts, once an Encounter: Masterful Dodge (a mark) till the start of your next turn - every penalty on your
-# Dodge Rolls left off, what effects take off your Defense Value among them (chat.mjs strikePenaltiesIgnored). Automatic by
-# default, its Triggered/Automatic button; set Triggered, ticked on the turn's card.
-[triggered/start-of-turn, 1/encounter, effect 2]
+# (2) As your turn starts, once an Encounter: Masterful Dodge (a mark) till the start of your next turn - every penalty on your Dodge Rolls
+# left off, what effects take off your Defense Value among them (chat.mjs strikePenaltiesIgnored).
+# Ticked on the turn's card, never Automatic, no button (the user's, 2026-11-28: a moment worth choosing).
+[triggered/start-of-turn, 1/encounter, chosen, effect 2]
 gain(masterful-dodge-mark);
 expires(masterful-dodge-mark, start-of-next-turn);

@@ -16,5 +16,6 @@ signature.kiCost -= 1(T);
 
 # (4) At the start of a turn: a Signature Technique made then - no Technique Points spent, its cap the base Tier's, no
 # Disadvantages - gone at the end of the Combat Encounter (moments-runtime.mjs encounterTechnique).
-[triggered/start-of-turn, 1/encounter, effect 4]
+# Ticked on the turn's card, never Automatic, no button (the user's, 2026-11-28: a moment worth choosing).
+[triggered/start-of-turn, 1/encounter, chosen, effect 4]
 encounterTechnique();

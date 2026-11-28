@@ -33,9 +33,10 @@ if (inState("entrusted") && hasResource("tension")) {
 # (chat.mjs courageWins).
 allow courage.winClash;
 
-# (5) Your turn begins with a Combat Condition it would ignore: Heart of Courage (a mark) till the end of your next turn -
-# the turn after this one. Automatic by default, its Triggered/Automatic button.
-[triggered/start-of-turn, 1/encounter, effect 5]
+# (5) Your turn begins with a Combat Condition it would ignore: Heart of Courage (a mark) till the end of your next turn - the turn after
+# this one.
+# Ticked on the turn's card, never Automatic, no button (the user's, 2026-11-28: a moment worth choosing).
+[triggered/start-of-turn, 1/encounter, chosen, effect 5]
 requires conditionedBesides("pinned", "prone", "suffocating", "transfigured");
 gain(courage-mark);
 expires(courage-mark, next-turn);
