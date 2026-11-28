@@ -1946,10 +1946,10 @@ allow counter.free;`).program.blocks[0].requires;
     [Object.values(T.bonusesOf(bbf)).map(T.bonusWritten), [file.resource, file.resourceMax], file.script.includes("[triggered/lucky-higher, effect 1]"),
      [slots["fate.luckyAgain"], slots["fate.lowerWound"], slots["fate.natural"]], file.script.includes("actionOnRoll(1d10, 10);")],
     [["1", "1"], ["chance", 3], true, [true, true, true], true]);
-  check("its machinery: Lucky again for 2 Chance (no Chance from it); the lucky-higher Moment on a higher reroll; the Wound twice and the lower; the Natural Result up a Chance",
+  check("its machinery: Lucky again for 2 Chance (no Chance from it); the lucky-higher Moment on a higher reroll (only where whoever's Lucky it was holds Blessed by Fate); the whole Wound Roll twice and the lower; the Natural Result up a Chance",
     [CH.includes("const LUCKY_CHANCE = \":chance\";"), CH.includes("return { verb: \"reroll\", forced: true, label: option.name, lucky: holder.uuid, noChance: byChance };"),
      CH.includes("const answered = await fire(holder, \"lucky-higher\", {}, { quiet: false });"),
-     CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own);"),
+     CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,") && CH.includes("() => rollSide(attacker, woundParts(attacker, attack), { ...woundOptions, collect: false }));"),
      CH.includes("if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);"),
      MR.includes('case "actionOnRoll": {')],
     [true, true, true, true, true, true]);

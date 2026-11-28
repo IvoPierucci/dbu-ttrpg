@@ -35996,7 +35996,8 @@ async function rollAttackWoundWork(message, attack) {
   // One Wound Roll for the whole Maneuver, like the Strike. What differs between the
   // people it reached is what each of them did about it - their Soak, their Damage
   // Reduction, and a Power Flare that answers it for them alone.
-  let wound = await rollSide(attacker, woundParts(attacker, attack), {
+  // Kept, so Blessed by Fate (4) can make the same Wound Roll a second time (fatedWound).
+  const woundOptions = {
     // Arcosian Genes' Genetic Aggressor: what was spent on its Strike Roll.
     strikeAdapted: Number(attack.result?.strike?.adapted) || 0,
     // Power of the Bottle (4): the Toppling spent on its Strike.
@@ -36033,7 +36034,8 @@ async function rollAttackWoundWork(message, attack) {
     linked: attack.technique?.linked?.wound ?? "",
     // Delayed's and Personal Bomb's: the Wound Roll made when it hit, not a new one.
     fixedTotal: Number.isFinite(attack.fixedWound) ? attack.fixedWound : null
-  });
+  };
+  let wound = await rollSide(attacker, woundParts(attacker, attack), woundOptions);
   // Wrath of the Dragon (1): "Increase the Dice Score of your Wound Roll by 2(T) if you scored a Critical Result on that Wound
   // Roll."
   if (wound && (wound.outcome === "critical") && (attacker.system.effects?.slots?.["wrath.criticalWound"] === true)) {
@@ -36255,7 +36257,8 @@ async function rollAttackWoundWork(message, attack) {
           outsideMelee: !attack.portal && Boolean(whyNotWithinMelee(attacker, target, "")),
           alreadyConditioned: conditionAlreadyOn(attack, target) }) }].filter(p => p.value);
     // Blessed by Fate (4): the Wound Roll twice, the lower - asked of the one hit, once for this attack, kept as it is settled again.
-    const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own);
+    const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,
+      () => rollSide(attacker, woundParts(attacker, attack), { ...woundOptions, collect: false }));
     if (fated) woundParts.push({ label: "Blessed by Fate (the lower Wound Roll)", value: fated });
     own.fatedWound = fated;
     const analysis = woundParts.reduce((sum, p) => sum + p.value, 0);
@@ -43454,10 +43457,11 @@ function adaptationDodgeButtons(message, container, attack) {
  */
 /**
  * Blessed by Fate (4): "If you are hit by an Opponent's Attacking Maneuver, you may spend a stack of Chance to force that Opponent to roll
- * their Wound Roll twice and take the lower result." Asked of the one hit: a stack spent, the Base Die rolled again, the lower kept - what
- * it takes off the Wound Roll (0 where the second is not lower).
+ * their Wound Roll twice and take the lower result." Asked of the one hit: a stack spent, the whole Wound Roll made a second time (`again` -
+ * every die, as the first was made, its effects not asked again: Dead-Link's way), the lower kept - what it takes off the Wound Roll for
+ * them (0 where the second is not lower).
  */
-async function fatedWound(target, attacker, wound, own) {
+async function fatedWound(target, attacker, wound, own, again) {
   if (!target || !attacker || !own?.hit || isAbsoluteMiss(own) || !areOpponents(attacker, target)) return 0;
   if (target.system?.effects?.slots?.["fate.lowerWound"] !== true) return 0;
   const held = Number(target.system?.resources?.chance?.stacks) || 0;
@@ -43467,10 +43471,8 @@ async function fatedWound(target, attacker, wound, own) {
     rejectClose: false });
   if (!yes) return 0;
   await setResource(target, "chance", held - 1);
-  const roll = new Roll(DBUCharacterData.BASE_DIE);
-  await roll.evaluate();
-  const first = Number(wound?.natural) || 0;
-  return Math.min(0, roll.total - first);
+  const second = await again();
+  return Math.min(0, (Number(second?.total) || 0) - (Number(wound?.total) || 0));
 }
 
 async function evilPointsAsked(actor, slot, what) {

@@ -19,8 +19,9 @@ text: >
 
 ---
 
-# (1) A d10 rerolled through Lucky's (1), the second result higher: a stack of Chance - not where the reroll was bought with Chance (3) nor
-# once (5) raised it (chat.mjs luckyHigher, the lucky-higher Moment). Its Triggered/Automatic button.
+# (1) A d10 rerolled through Lucky's (1), the second result higher: a stack of Chance to whoever's Lucky it was - theirs only where they
+# hold Blessed by Fate too (the user's) - not where the reroll was bought with Chance (3) nor once (5) raised it (chat.mjs luckyHigher,
+# the lucky-higher Moment). Its Triggered/Automatic button.
 [triggered/lucky-higher, effect 1]
 chance.stacks += 1;
 
@@ -31,8 +32,8 @@ chance.stacks += 1;
 [passive, effect 3]
 allow fate.luckyAgain;
 
-# (4) Hit by an Opponent's Attacking Maneuver: a stack of Chance for their Wound Roll twice, the lower - asked as the Wound is settled on
-# you (chat.mjs fatedWound).
+# (4) Hit by an Opponent's Attacking Maneuver: a stack of Chance for their Wound Roll twice - the whole roll made again, every die - the
+# lower kept for you; asked as the Wound is settled on you (chat.mjs fatedWound).
 [passive, effect 4]
 allow fate.lowerWound;
 
