@@ -89,6 +89,15 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
     kept until said (`owedExchange`). `chooseExceptRacial: true` for "an additional Saving Throw". `skillRanked` offers None.
   - Greater Mutation (3) / Mastered Reincarnated (1) built: `allow restoreReplaced.<factor>;`. Syncs of one character run one at a time
     (no duplicate Traits). Settings' Debug holds Refresh Racial Traits and Refresh Talents.
+  - New Transformations: Super Regeneration, God Class Up, Blessed by Fate, Warlock (every effect built, none left to the table but
+    Manipulation Sorcery's Majin Mark / Karmic Empowerment Awakening - neither written), Peak Condition, Whimsical Majin (Wild Cards:
+    `wildCardsOf`, chat.mjs `wildCards`), Power Boost and its Variant Majin Power. New generic pieces: the surge verb's 6th number
+    (Surgency raised), `strike.magicProfile.<id>`, `counterMark.<id>` (a mark for a Counter Maneuver's duration), `fillResourceFor`,
+    `enterStateOneOf`, the `power-spent` Moment, `power.delayLoss`, `draining.half` (the Draining Aspect), `standard.asInstant` (a row button),
+    `payCounter(..., { defence })` for the Intervene's Option, a Basic Attack's borrowed Super Profile (`borrowedSuper`).
+  - Ruling: a [Triggered/Start of Turn, 1/Encounter] effect has no Triggered/Automatic button (`chosen`) - docs/RULINGS.md; ten changed.
+  - Not done: High Majin Power (1) takes its 4(bT) Life before the Power Up out of sequence, so cancelling it still costs the Life (a
+    block's Slot writes run before its verbs). All of today's work is untested in Foundry.
 - **2026-11-28 (the second contributor's Claude):** the Adversary Transformations' gaps closed, all generic:
   - `costs N counter` paid in every window: offerTriggers (dodged-attack, hit-not-knocked...), answerDeclare, Respond (applyResponses,
     after the Counter played) and the hit (applyHitChoice) - payTickedCounterCosts.
