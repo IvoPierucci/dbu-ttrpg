@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.15 (2026-11-28)
+
 - **New Transformation:** Warlock (a Lesser Awakening of the Mind, 7 Stacks, needing 2+ Ranks in Use Magic): Master of Magic and a Wizarding
   Trait a Stack (seven), with the Manipulation Sorcery Unique Ability. The surge verb takes a sixth number (Surgency raised for that Surge);
   new `strike.magicProfile.<id>` (a Magic Attack's Strike by Profile) and `warlock.baneArea|elementalArea|mightyArea` (AoEs asked as an
