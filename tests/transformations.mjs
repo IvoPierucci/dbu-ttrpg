@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up and Blessed by Fate 2026-11-28)", files.length, 79);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate and Warlock 2026-11-28)", files.length, 80);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -1827,7 +1827,7 @@ allow counter.free;`).program.blocks[0].requires;
      [onlyRubbery.system.effects.slots["incoming.damage.directOrHigher"]?.add, withRubbery.system.effects.slots["incoming.damage.directOrHigher"]?.add,
       S["incoming.damage.directOrHigher"]?.add],
      getTrait("super-majin-majin-mania").grantsRacialOf, getTrait("super-majin-majin-mania").script.includes("surge(healing, 1, 0, 0, 2);"),
-     MR.includes("lifePerThresholdBT: Number(args[3]) || 0, surgencyShare: Number(args[4]) || 1 });")],
+     MR.includes("lifePerThresholdBT: Number(args[3]) || 0, surgencyShare: Number(args[4]) || 1,")],
     ["awakening", "greater", { agility: "1", force: "2", tenacity: "1", magic: "2" }, true,
      [5 * onlyRubbery.system.baseTierOfPower, 0, undefined], "majin", true, true]);
 }
@@ -1953,6 +1953,36 @@ allow counter.free;`).program.blocks[0].requires;
      CH.includes("if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);"),
      MR.includes('case "actionOnRoll": {')],
     [true, true, true, true, true, true]);
+}
+
+// --- Warlock (the user's link, 2026-11-28): a Lesser Awakening of the Mind; a Wizarding Trait a Stack --------------------------------
+{
+  const wl = transformation("warlock", { stacks: 3 });
+  const file = T.transformationFile("warlock");
+  const master = getTrait("warlock-master-of-magic");
+  const ids = ["baneful-black-magic", "elemental-expert", "magic-touch", "magical-manipulation", "marvelous-magic", "mighty-magic", "wondrous-white-magic"];
+  const withIt = holding([wl, traitItem(wl, "warlock-master-of-magic"), ...ids.map(id => traitItem(wl, `warlock-${id}`))]);
+  const slots = withIt.system.effects?.slots ?? {};
+  const sorcery = getTrait("manipulation-sorcery");
+  check("Warlock: IN/MA +1, 7 Stacks; seven Wizarding Traits one a Stack; Master of Magic's Magic Modifier for Surgency and its Surge Z(bT) higher",
+    [Object.values(T.bonusesOf(wl)).map(T.bonusWritten), file.maxStacks, file.groupPicks, ids.every(id => getTrait(`warlock-${id}`)?.group === "wizarding-traits"),
+     slots["surgency.magic"], master.script.includes("surge(ki, 1, 0, 0, 1, $Z * 1(bT));")],
+    [["3", "3"], 7, "wizarding-traits Z", true, true, true]);
+  check("its Wizarding Traits: Magic Wound 2(T), the three AoE flags, Transfiguration 3(T) cheaper, Cognitive 1(T), the UAs, Magical UAs 2 TP cheaper, Simple/Combination Magic Strike, Surgency 2(T)",
+    [slots["warlock.baneArea"], slots["warlock.elementalArea"], slots["warlock.mightyArea"], slots["maneuver.transfiguration"],
+     getTrait("warlock-magical-manipulation").grantsUnique, getTrait("warlock-marvelous-magic").grantsUniqueChoice,
+     getTrait("warlock-mighty-magic").script.includes("strike.magicProfile.simple += 1(T);"),
+     getTrait("warlock-wondrous-white-magic").script.includes("surgency += 2(T);"),
+     [sorcery?.uaType, sorcery?.kiCostPerTier, [].concat(sorcery?.clashDefenderSaves ?? []).join(",")]],
+    [true, true, true, true, ["manipulation-sorcery", "mind-control"], 25, true, true, ["magical", 12, "cognitive,morale"]]);
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
+  check("its machinery: a Surge's Surgency raised for it; a Magic Attack's Strike by Profile; the AoEs asked as the attack is declared",
+    [CH.includes("if (surgencyAdd) surgency = (Number(surgency) || 0) + Number(surgencyAdd);"),
+     CH.includes("...((attack?.foundation === \"magic\") ? [`strike.magicProfile.${id}`] : [])"),
+     MN.includes('declared = await askShapedArea(actor, declared, { title: "Baneful Black Magic", flag: "warlockBaneEncounter", encounter: true,'),
+     MN.includes('declared = await askMagicBlasterArea(actor, declared, area(), noArea, { title: "Elemental Expert", flag: "warlockElementalRound" });'),
+     MN.includes('declared = await askShapedArea(actor, declared, { title: "Mighty Magic", flag: "warlockMightyRound", shapes: ["line", "cone"] });')],
+    [true, true, true, true, true]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

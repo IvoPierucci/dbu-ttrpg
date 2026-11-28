@@ -1,0 +1,27 @@
+id: warlock-elemental-expert
+name: Elemental Expert
+order: 3
+slot: trait
+# One of these a Stack (the Transformation's row asks).
+group: wizarding-traits
+groupLabel: Wizarding Traits
+description: >
+  You are especially adept in a specific magical combat technique, and you can manipulate that type of spell more effectively than others.
+text: >
+  Elemental Expert: You are especially adept in a specific magical combat technique, and you can manipulate that type of spell more effectively than others.
+  (1)-[Passive]: You may choose not to target Allies caught in the AoEs for your Attacking Maneuvers of the Profiles with ‘Elemental’ in the name.
+  (2)-[Passive]: Any Environmental Qualities applied by the effects of your use of Profiles with ‘Elemental’ in the name last for 3 Combat Rounds instead of until the start of your next turn.
+  (3)-[Triggered]: If you use an Attacking Maneuver of a Profile with ‘Elemental’ in the name, you may apply the Compressed Element Disadvantage to that Attacking Maneuver to apply a stack of Power Shot to that Attacking Maneuver.
+  (4)-[Triggered, 1/Round]: When using an Attacking Maneuver of a Profile with ‘Elemental’ in the name, you may apply a Cone, Line, or Sphere AoE to that Attacking Maneuver. If it already possessed an AoE, you may instead increase the Magnitude of that AoE by 1.
+
+---
+
+# (1) Allies caught in the AoE of an Elemental Profile not targeted, and (2) its Environmental Qualities for 3 Combat Rounds: the table's -
+# who is caught, and the Squares' Qualities, are the map's.
+# (3) The Compressed Element Disadvantage for a stack of Power Shot on an Elemental attack: the table's - a Disadvantage is a Signature
+# Technique's, built on its sheet.
+
+# (4) An attack of an Elemental Profile, once a Round: a Cone, Line or Sphere where it has no AoE, its Magnitude 1 higher where it has one -
+# asked as it is declared (maneuvers.mjs askBoughtAreas).
+[passive, effect 4]
+allow warlock.elementalArea;

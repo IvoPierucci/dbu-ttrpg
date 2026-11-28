@@ -1,0 +1,31 @@
+id: warlock-marvelous-magic
+name: Marvelous Magic
+order: 6
+slot: trait
+# One of these a Stack (the Transformation's row asks).
+group: wizarding-traits
+groupLabel: Wizarding Traits
+# (3) A Magical Unique Ability of 25 TP or less, chosen as it is gained.
+grantsUniqueChoice: 25
+grantsUniqueChoiceType: magical
+description: >
+  You possess potent knowledge of powerful magic beyond compare, and can invoke it with great ease.
+text: >
+  Marvelous Magic: You possess potent knowledge of powerful magic beyond compare, and can invoke it with great ease.
+  (1)-[Passive]: Reduce the Technique Point Cost for all Magical Unique Abilities by 2. This effect applies retroactively, meaning you gain Technique Points equal to the reduction if it was not applied previously (you do not gain Technique Points from Unique Abilities gained for free due to effects).
+  (2)-[Passive]: Reduce the Technique Point Cost of all Advancements for Magical Unique Abilities by 1. This effect applies retroactively, meaning you gain Technique Points equal to the reduction if it was not applied previously (you do not gain Technique Points from Advancements gained for free due to effects).
+  (3)-[Passive]: Upon gaining this Wizarding Trait, select a Magical Unique Ability with a TP Cost of 25 or less that you meet the Prerequisites of. Gain access to that Unique Ability. If the Unique Ability’s TP Cost was below 25, you may use any remaining Technique Points to obtain Advancements (that you meet the Prerequisites of) for that Unique Ability.
+  (4)-[1/Round]: You may use a Magical Unique Ability that is a Standard Maneuver with an Action Cost of 1 Action as an Instant Maneuver.
+
+---
+
+# (1) The TP Cost of every Magical Unique Ability 2 lower - every one counted again as the sheet is drawn, so it is as good as given back
+# (unique.mjs uniqueTPOf; never below half its listed cost).
+[passive, effect 1]
+unique.magical.tpCost -= 2;
+
+# (2) Their Advancements 1 TP cheaper each: the table's - no Slot reads an Advancement's TP apart.
+# (3) Its header's `grantsUniqueChoice`: a Magical Unique Ability of 25 TP or less, chosen as it is gained, free. What is left of the 25 on
+# its Advancements: the table's.
+# (4) A Magical Unique Ability, a Standard Maneuver of 1 Action, as an Instant once a Round: the table's - used from the Maneuvers tab
+# as an Instant.

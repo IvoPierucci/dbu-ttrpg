@@ -2151,6 +2151,16 @@
     "transformations/awakenings/god-class-up/god-class-up.dbu",
     "transformations/awakenings/god-class-up/traits/divine-class.dbu",
     "transformations/awakenings/blessed-by-fate/blessed-by-fate.dbu",
-    "transformations/awakenings/blessed-by-fate/traits/extremely-lucky.dbu"
+    "transformations/awakenings/blessed-by-fate/traits/extremely-lucky.dbu",
+    "transformations/awakenings/warlock/traits/baneful-black-magic.dbu",
+    "transformations/awakenings/warlock/traits/elemental-expert.dbu",
+    "transformations/awakenings/warlock/traits/magic-touch.dbu",
+    "transformations/awakenings/warlock/traits/magical-manipulation.dbu",
+    "transformations/awakenings/warlock/traits/marvelous-magic.dbu",
+    "transformations/awakenings/warlock/traits/master-of-magic.dbu",
+    "transformations/awakenings/warlock/traits/mighty-magic.dbu",
+    "transformations/awakenings/warlock/traits/wondrous-white-magic.dbu",
+    "transformations/awakenings/warlock/unique/manipulation-sorcery.dbu",
+    "transformations/awakenings/warlock/warlock.dbu"
   ]
 }

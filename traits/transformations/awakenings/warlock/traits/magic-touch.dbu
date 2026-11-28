@@ -1,0 +1,33 @@
+id: warlock-magic-touch
+name: Magic Touch
+order: 4
+slot: trait
+# One of these a Stack (the Transformation's row asks).
+group: wizarding-traits
+groupLabel: Wizarding Traits
+description: >
+  With a touch of your hand, you can turn anyone – or anything – into whatever you desire.
+text: >
+  Magic Touch: With a touch of your hand, you can turn anyone – or anything – into whatever you desire.
+  (1)-[Passive]: Gain access to the Transfiguration Maneuver.
+  (2)-[Passive]: Reduce the Ki Point Cost of the Transfiguration Maneuver by 3(T).
+  (3)-[Passive]: While in the Healthy Health Threshold, increase your Strike Rolls by 1(T).
+  (4)-[Triggered, 1/Round]: If you lose the initial Clash for the effects of the Transfiguration Maneuver, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver. If you do, you must target the Character you lost the clash against.
+
+---
+
+# (1)(2) The Transfiguration Maneuver, 3(T) cheaper.
+[passive, effect 1]
+allow maneuver.transfiguration;
+
+[passive, effect 2]
+transfiguration.kiCost -= 3(T);
+
+# (3) In the Healthy Health Threshold: Strike Rolls 1(T).
+[passive, effect 3]
+if (!belowThreshold("bruised")) {
+    strike += 1(T);
+}
+
+# (4) The Transfiguration's first Clash lost, once a Round: the Basic Attack out of sequence at whoever won it - the table's (the Basic
+# Attack used from the Maneuvers tab), as nothing yet answers that Clash lost.

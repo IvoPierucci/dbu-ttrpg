@@ -1,0 +1,22 @@
+id: warlock-magical-manipulation
+name: Magical Manipulation
+order: 5
+slot: trait
+# One of these a Stack (the Transformation's row asks).
+group: wizarding-traits
+groupLabel: Wizarding Traits
+grantsUnique: manipulation-sorcery, mind-control
+description: >
+  You possess the ability to manipulate your enemies, turning them into your subordinates.
+text: >
+  Magical Manipulation: You possess the ability to manipulate your enemies, turning them into your subordinates.
+  (1)-[Passive]: Increase your Cognitive Save by 1(T).
+  (2)-[Passive]: Gain access to the Manipulation Sorcery and Mind Control Unique Abilities.
+
+---
+
+# (1) Cognitive Save 1(T).
+[passive, effect 1]
+save.cognitive += 1(T);
+
+# (2) Its header's `grantsUnique`: Manipulation Sorcery (this Transformation's own, unique/) and Mind Control, free, gone with it.

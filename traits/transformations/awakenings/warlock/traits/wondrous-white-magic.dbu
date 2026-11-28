@@ -1,0 +1,28 @@
+id: warlock-wondrous-white-magic
+name: Wondrous White Magic
+order: 8
+slot: trait
+# One of these a Stack (the Transformation's row asks).
+group: wizarding-traits
+groupLabel: Wizarding Traits
+description: >
+  You are gifted with an incredible healing touch, allowing you to bring your allies back from the brink of death.
+text: >
+  Wondrous White Magic: You are gifted with an incredible healing touch, allowing you to bring your allies back from the brink of death.
+  (1)-[Prerequisite]: You have access to the Healing Hands Unique Ability.
+  (2)-[Passive]: Instead of your Magic Modifier, you may apply your Surgency through the effects of the Healing Hands Unique Ability.
+  (3)-[Passive]: Instead of targeting a Character within your Melee Range, you may target any Character who is not at Long Range through the effects of the Healing Hands Unique Ability.
+  (4)-[Passive]: Increase your Surgency by 2(T).
+  (5)-[Triggered, 1/Round]: If an Ally regains Life Points through the effects of your use of the Healing Hands Unique Ability, they may use the Power Up Maneuver or Transformation Maneuver (they decide) as an Out-of-Sequence Maneuver.
+  (6)-[Triggered, 1/Encounter]: If an Ally (who is not at Long Range) takes Damage from an Opponent’s Attacking Maneuver, you may use the Healing Hands Unique Ability as an Out-of-Sequence Maneuver. If you do, you must target that Ally with its effects.
+
+---
+
+# (1) Healing Hands - warned, never refused.
+# (4) Surgency 2(T).
+[passive, effect 4]
+surgency += 2(T);
+
+# (2) The Surgency in place of the Magic Modifier in Healing Hands, (3) its target anyone not at Long Range, (5) the Ally healed's Power Up
+# or Transformation Maneuver out of sequence, and (6) Healing Hands out of sequence at an Ally who takes Damage: the table's - Healing
+# Hands' heal is worked out in its own window, and the reach is the map's.

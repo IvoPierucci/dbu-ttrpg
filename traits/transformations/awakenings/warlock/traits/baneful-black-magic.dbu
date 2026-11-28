@@ -1,0 +1,28 @@
+id: warlock-baneful-black-magic
+name: Baneful Black Magic
+order: 2
+slot: trait
+# One of these a Stack (the Transformation's row asks).
+group: wizarding-traits
+groupLabel: Wizarding Traits
+description: >
+  Your combat magic is unrivaled, and you inflict magical damage on your enemies with skill, relaxing in comfort as your opponents fall into the abyss.
+text: >
+  Baneful Black Magic: Your combat magic is unrivaled, and you inflict magical damage on your enemies with skill, relaxing in comfort as your opponents fall into the abyss.
+  (1)-[Passive]: Increase the Wound Rolls of your Magic Attacks by 2(T).
+  (2)-[Triggered, 1/Round]: If you hit an Opponent in the Healthy Health Threshold with a Magic Attack, apply the Damage Attribute an additional time for that Attacking Maneuver.
+  (3)-[Triggered, 1/Encounter]: If you use a Magic Attack, you may apply a Destructive Sphere, Line, or Cone AoE to that Attacking Maneuver. If you do, you may spend 1(bT) Ki Points for each Ally caught in that AoE to not target them with that Attacking Maneuver.
+
+---
+
+# (1) The Wound Rolls of your Magic Attacks 2(T).
+[passive, effect 1]
+wound.magic += 2(T);
+
+# (2) The Damage Attribute again on a Magic Attack that hits an Opponent in the Healthy Health Threshold, once a Round: the table's - the
+# Wound Roll is one for all it hits, and which of them was Healthy is known only as each is hit.
+
+# (3) A Magic Attack with no AoE, once an Encounter: a Destructive Sphere, Line or Cone, asked as it is declared (maneuvers.mjs
+# askBoughtAreas). Sparing the Allies caught in it for 1(bT) Ki each: the table's, on the map.
+[passive, effect 3]
+allow warlock.baneArea;

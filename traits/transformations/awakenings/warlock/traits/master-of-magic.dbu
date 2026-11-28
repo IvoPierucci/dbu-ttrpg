@@ -1,0 +1,23 @@
+id: warlock-master-of-magic
+name: Master of Magic
+order: 1
+slot: trait
+description: >
+  A scholar of the arcane, your magical know-how is second to none.
+text: >
+  Master of Magic: A scholar of the arcane, your magical know-how is second to none.
+  (1)-[Passive]: You may use your Magic Modifier instead of your Force Modifier when calculating Surgency (see — Surges).
+  (2)-[Passive]: Each time you gain a stack of Warlock, gain access to a Wizarding Trait of your choice.
+  (3)-[Triggered/Start of Turn, 1/Encounter]: Use a Ki Surge. If you do, increase your Surgency by Z(bT) for the duration of this Surge.
+
+---
+
+# (1) The Magic Modifier in place of the Force Modifier for your Surgency, where it is the higher (actor-character.mjs).
+[passive, effect 1]
+allow surgency.magic;
+
+# (2) The Transformation's `groupPicks`: a Wizarding Trait a Stack, chosen on its row.
+
+# (3) The start of your turn, once an Encounter: a Ki Surge, your Surgency Z(bT) higher for it - its Triggered/Automatic button.
+[triggered/start-of-turn, 1/encounter, effect 3]
+surge(ki, 1, 0, 0, 1, $Z * 1(bT));

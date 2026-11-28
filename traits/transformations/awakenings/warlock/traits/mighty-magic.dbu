@@ -1,0 +1,31 @@
+id: warlock-mighty-magic
+name: Mighty Magic
+order: 7
+slot: trait
+# One of these a Stack (the Transformation's row asks).
+group: wizarding-traits
+groupLabel: Wizarding Traits
+description: >
+  Your basic spells are incredibly strong, allowing you to eradicate your enemies with ruthless efficiency.
+text: >
+  Mighty Magic: Your basic spells are incredibly strong, allowing you to eradicate your enemies with ruthless efficiency.
+  (1)-[Passive]: Increase the Strike Rolls for your Magic Attacks of the Simple and Combination Profiles by 1(T).
+  (2)-[Triggered, 1/Round]: When making an Attacking Maneuver of the Simple, Combination, or Mega Flare Profile as a Magic Attack, you may apply a Line or Cone AoE to that Attacking Maneuver.
+  (3)-[Triggered, 1/Encounter]: If you use a Magic Attack with an AoE that is not of a Profile with ‘Elemental’ in the name, you may apply the Cataclysmic Super Profile to that Attacking Maneuver.
+  (4)-[Triggered, 1/Encounter]: If you use an Attacking Maneuver of the Mega Flare Profile (Magic) with a Ki Wager of at least 1/2 of your Max Capacity, you may apply the Complete Annihilation Super Profile to that Attacking Maneuver.
+
+---
+
+# (1) The Strike of a Magic Attack of the Simple or Combination Profile 1(T) (chat.mjs profileSlotStrike).
+[passive, effect 1]
+strike.magicProfile.simple += 1(T);
+strike.magicProfile.combination += 1(T);
+
+# (2) A Magic Attack of the Simple, Combination or Mega Flare Profile with no AoE, once a Round: a Line or Cone, asked as it is declared
+# (maneuvers.mjs askBoughtAreas).
+[passive, effect 2]
+allow warlock.mightyArea;
+
+# (3) The Cataclysmic Super Profile on a Magic Attack with an AoE not Elemental, and (4) Complete Annihilation on a Mega Flare with a Ki
+# Wager of half the Max Capacity, once an Encounter each: the table's - a Super Profile offered on an attack is a Signature Technique's
+# (use-maneuver.mjs grantedSuperProfile), and these name any Magic Attack.

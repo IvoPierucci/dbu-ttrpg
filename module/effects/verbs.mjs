@@ -1365,7 +1365,7 @@ export const VERBS = Object.freeze({
        + "of your next turn."
   },
   surge: {
-    args: [0, 5],
+    args: [0, 6],
     names: [0],
     doc: "Take a Surge. Name \"healing\" or \"ki\" to force which, or neither to be asked. A number after it multiplies "
        + "the Life Points a Healing Surge gives back - Majin Regeneration's \"double the amount\" - and a third, a die rolled "

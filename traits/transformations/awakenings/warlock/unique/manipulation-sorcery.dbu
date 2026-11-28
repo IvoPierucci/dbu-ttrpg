@@ -1,0 +1,27 @@
+id: manipulation-sorcery
+name: Manipulation Sorcery
+uaType: magical
+prerequisite: Magical Manipulation Wizardry Trait
+tpCost: 0
+type: standard
+actionCost: 3
+kiCostPerTier: 12
+requiresTarget: true
+minions: Non-Minion
+# "Make a Clash (Cognitive vs Cognitive/Morale) against them." Won: "they gain the Majin Mark Awakening or Karmic Empowerment Awakening (you
+# decide) as a Level 1 Temporary Awakening and become your Ally" - the table's: neither Awakening is written yet, and Allies are the Settings
+# tab's list. Not at one of the Pure Good Z-Soul; once a Character, ever; free of it as you are Defeated or at 0 Ki: the table's too.
+clashSaves: cognitive
+clashDefenderSaves: cognitive, morale
+source: Warlock
+description: >
+  A Clash (Cognitive vs Cognitive/Morale) at an Opponent not of the Pure Good Z-Soul: won, the Majin Mark or Karmic Empowerment Awakening
+  as a Level 1 Temporary Awakening, and your Ally.
+text: >
+  Manipulation Sorcery — You turn an enemy against their own comrades, making them work for you.
+  –Ability Type: Magical –Prerequisites: Magical Manipulation Wizardry Trait –TP Cost: N/A –KP Cost: 12(T) –Maneuver Type: Standard –Action Cost: 3 Actions –Minions: Non-Minion –Passive Bonus: N/A
+  –Effect: Target an Opponent who does not possess the Pure Good Z-Soul. Make a Clash (Cognitive vs Cognitive/Morale) against them. If you win, they gain the Majin Mark Awakening or Karmic Empowerment Awakening (you decide) as a Level 1 Temporary Awakening and become your Ally.
+  If you are Defeated or your Ki Points reach 0, the targets of Manipulation Sorcery become free from your control and lose the Awakening they gained from this effect.
+  You can only target a Character with this Unique Ability once. Even if you are in a different Combat Encounter, if you have targeted a Character with this Unique Ability previously, you cannot use it against them again.
+
+---

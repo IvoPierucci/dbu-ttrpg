@@ -2187,6 +2187,22 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   if (magic && (slots["magicBlaster.area"] === true)) {
     declared = await askMagicBlasterArea(actor, declared, area(), noArea);
   }
+  // Warlock's Wizarding Traits. Baneful Black Magic (3): "If you use a Magic Attack, you may apply a Destructive Sphere, Line, or Cone AoE to
+  // that Attacking Maneuver" - once an Encounter (sparing Allies caught in it for 1(bT) Ki each: the table's, on the map).
+  if (!noArea && magic && !area() && (slots["warlock.baneArea"] === true)) {
+    declared = await askShapedArea(actor, declared, { title: "Baneful Black Magic", flag: "warlockBaneEncounter", encounter: true,
+      shapes: ["sphere", "line", "cone"], magnitude: "destructive" });
+  }
+  // Elemental Expert (4): "When using an Attacking Maneuver of a Profile with 'Elemental' in the name, you may apply a Cone, Line, or Sphere
+  // AoE to that Attacking Maneuver. If it already possessed an AoE, you may instead increase the Magnitude of that AoE by 1" - once a Round.
+  if ((slots["warlock.elementalArea"] === true) && /elemental/i.test(`${declared.profile ?? ""} ${PROFILES[declared.profile]?.label ?? ""}`)) {
+    declared = await askMagicBlasterArea(actor, declared, area(), noArea, { title: "Elemental Expert", flag: "warlockElementalRound" });
+  }
+  // Mighty Magic (2): "When making an Attacking Maneuver of the Simple, Combination, or Mega Flare Profile as a Magic Attack, you may apply a
+  // Line or Cone AoE to that Attacking Maneuver" - once a Round.
+  if (!noArea && magic && !area() && (slots["warlock.mightyArea"] === true) && ["simple", "combination", "mega-flare"].includes(String(declared.profile ?? ""))) {
+    declared = await askShapedArea(actor, declared, { title: "Mighty Magic", flag: "warlockMightyRound", shapes: ["line", "cone"] });
+  }
   // Greed of the Hera (4): "If you would use an Attacking Maneuver with a Minor or Standard AoE, you may spend up to 4(bT) Ki
   // Points. For every 2(bT) Ki Points spent, increase the Magnitude of that Attacking Maneuver by 1."
   if ((slots["greed.magnitude"] === true) && area() && (magnitudeIndex(area()) <= MAGNITUDES.indexOf("standard"))) {
@@ -2209,29 +2225,48 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
  * Magic Blaster (2): an AoE of your choice - Standard, no Magnitude named - where the Magic attack has none, or its Magnitude 1 higher where
  * it has one. Asked, once a Round; free.
  */
-async function askMagicBlasterArea(actor, declared, area, noArea) {
+async function askMagicBlasterArea(actor, declared, area, noArea, { title = "Magic Blaster", flag = "magicBlasterAreaRound" } = {}) {
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
-  if (actor.getFlag?.("dbu-ttrpg", "magicBlasterAreaRound") === round) return declared;
+  if (actor.getFlag?.("dbu-ttrpg", flag) === round) return declared;
   // Where what offered it forbids an AoE - a Feint's - only the Magnitude of one it has.
   if (area) {
-    const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: "Magic Blaster" },
+    const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title },
       content: `<p data-tooltip="Once a Round.">The Magnitude of its ${Handlebars.escapeExpression(areaLabel({ ...area,
         magnitudeSteps: (Number(area.magnitudeSteps) || 0) + (Number(declared.boughtMagnitude) || 0) }))} 1 higher?</p>`, rejectClose: false });
     if (!yes) return declared;
-    await actor.setFlag("dbu-ttrpg", "magicBlasterAreaRound", round);
+    await actor.setFlag("dbu-ttrpg", flag, round);
     return { ...declared, boughtMagnitude: (Number(declared.boughtMagnitude) || 0) + 1 };
   }
   if (noArea) return declared;
   const shape = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: "Magic Blaster" },
+    classes: ["dbu-dialog"], window: { title },
     content: `<p data-tooltip="Once a Round. A Standard AoE.">An AoE of your choice?</p>`,
     buttons: [{ action: "sphere", label: "Sphere" }, { action: "cone", label: "Cone" }, { action: "line", label: "Line" },
       { action: "no", label: "No" }],
     rejectClose: false
   });
   if (!["sphere", "cone", "line"].includes(shape)) return declared;
-  await actor.setFlag("dbu-ttrpg", "magicBlasterAreaRound", round);
+  await actor.setFlag("dbu-ttrpg", flag, round);
   return { ...declared, area: { shape }, areaAdded: true };
+}
+
+/**
+ * An AoE of the shapes an effect names, on an attack with none - its Magnitude where it names one (Baneful Black Magic's Destructive),
+ * Standard otherwise. Asked, free; once a Round, or once an Encounter (`encounter`).
+ */
+async function askShapedArea(actor, declared, { title, flag, encounter = false, shapes = ["sphere", "cone", "line"], magnitude = "" }) {
+  const when = encounter ? (game.combat?.id ?? "none") : `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+  if (actor.getFlag?.("dbu-ttrpg", flag) === when) return declared;
+  const names = { sphere: "Sphere", cone: "Cone", line: "Line" };
+  const shape = await foundry.applications.api.DialogV2.wait({
+    classes: ["dbu-dialog"], window: { title },
+    content: `<p data-tooltip="Once ${encounter ? "an Encounter" : "a Round"}.">A ${magnitude ? `${magnitude.charAt(0).toUpperCase()}${magnitude.slice(1)}` : "Standard"} AoE?</p>`,
+    buttons: [...shapes.map(each => ({ action: each, label: names[each] ?? each })), { action: "no", label: "No" }],
+    rejectClose: false
+  });
+  if (!shapes.includes(shape)) return declared;
+  await actor.setFlag("dbu-ttrpg", flag, when);
+  return { ...declared, area: { shape, ...(magnitude ? { magnitude } : {}) }, areaAdded: true };
 }
 
 /**

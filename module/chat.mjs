@@ -33326,9 +33326,11 @@ function profileStrikeParts(attacker, attack) {
 /** What an effect adds to the Strike Roll of an attack of one Profile - main, second or applied: Glass Combat's, Surging. */
 function profileSlotStrike(attacker, attack) {
   const slots = attacker.system.effects?.slots ?? {};
+  // And a Magic Attack's alone (`strike.magicProfile.<id>` - Mighty Magic (1)'s Simple and Combination).
+  const keys = id => [`strike.profile.${id}`, ...((attack?.foundation === "magic") ? [`strike.magicProfile.${id}`] : [])];
   return [attack?.profile, ...extraProfilesOf(attack)].filter(Boolean)
-    .map(id => ({ id, value: Number(slots[`strike.profile.${id}`]?.add) || 0 })).filter(entry => entry.value)
-    .map(entry => ({ label: `${(slots[`strike.profile.${entry.id}`]?.parts ?? []).map(part => part.source).find(Boolean)
+    .flatMap(id => keys(id).map(key => ({ id, key, value: Number(slots[key]?.add) || 0 }))).filter(entry => entry.value)
+    .map(entry => ({ label: `${(slots[entry.key]?.parts ?? []).map(part => part.source).find(Boolean)
       ?? "Effects"} (${PROFILES[entry.id]?.label ?? entry.id})`, value: entry.value }));
 }
 
@@ -41229,7 +41231,7 @@ export async function pokoMinion(actor) {
 
 export async function takeSurge(actor, { source = "Surge", kind: forced = null, dicePerBaseTier = 0, lifeMultiplier = 1,
                                           extraDie = 0, viaManeuver = "", surgencyShare = 1, lifePerThresholdBT = 0,
-                                          forceUp = false } = {}) {
+                                          forceUp = false, surgencyAdd = 0 } = {}) {
   // An effect that names a Surge is not offering a choice between the two: "use a Ki
   // Surge as an Instant Maneuver" is one Surge, and asking which would be wrong.
   const kind = forced ?? await foundry.applications.api.DialogV2.wait({
@@ -41264,6 +41266,8 @@ export async function takeSurge(actor, { source = "Surge", kind: forced = null, 
   let surgency = actor.system.surgency;
   // Genie (4): a share of it, rounded up.
   if (surgencyShare !== 1) surgency = Math.ceil((Number(surgency) || 0) * surgencyShare);
+  // "Increase your Surgency by Z(bT) for the duration of this Surge" - Master of Magic (3)'s, the surge verb's sixth number.
+  if (surgencyAdd) surgency = (Number(surgency) || 0) + Number(surgencyAdd);
 
   if (kind === "healing") {
     // Goblin (3): its Life Points put to their least instead of an attack's Damage - Unrelenting (3)'s Healing Surge, Defeated, its

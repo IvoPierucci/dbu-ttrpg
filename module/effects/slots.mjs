@@ -1210,6 +1210,12 @@ const PATTERNS = [
   // Result up a stack each (chat.mjs luckyRerollOptions, fatedWound, chanceNaturalOptions).
   { match: /^fate\.(luckyAgain|lowerWound|natural)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"],
     valid: () => true, doc: "Blessed by Fate's uses of Chance: read where Lucky, a Wound Roll and a reroll's Natural Result are settled." },
+  // Warlock's Wizarding Traits: AoEs asked on an attack as it is declared (maneuvers.mjs askBoughtAreas) - Baneful Black Magic (3), Elemental
+  // Expert (4), Mighty Magic (2).
+  { match: /^warlock\.(baneArea|elementalArea|mightyArea)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"],
+    valid: () => true, doc: "A Wizarding Trait's AoE on an attack, asked as it is declared (maneuvers.mjs askBoughtAreas)." },
+  { match: /^strike\.magicProfile\.([\w-]+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "Added to the Strike of a Magic Attack of that Profile (chat.mjs profileSlotStrike) - Mighty Magic (1)." },
   // A Resource's `resourceOverflowWhen`: while set, it takes the stacks another it overflows can no longer hold (moments-runtime.mjs
   // gainOneOf) - Bottomless Combat Prowess (3)'s, in the Flow State.
   { match: /^overflow\.[A-Za-z]+$/, phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
