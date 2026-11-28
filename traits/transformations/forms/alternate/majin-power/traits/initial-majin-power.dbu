@@ -1,0 +1,28 @@
+id: majin-power-initial-majin-power
+name: Initial Majin Power
+order: 3
+slot: mastery
+mastery: 1
+aspects: -Exhausting, -Draining, +Realization, +Scaling (LV M)
+description: >
+  No matter how much damage you take, you never seem to be hurt for long.
+text: >
+  Initial Majin Power (1): No matter how much damage you take, you never seem to be hurt for long.
+  (1)-[Permanent]: Majin Power loses the Exhausting and Draining Aspects.
+  (2)-[Permanent]: Majin Power gains the Realization Aspect and M levels of the Scaling Aspect (max. 2).
+  (3)-[Triggered/Threshold]: Gain a stack of Power until the end of your next turn.
+  (4)-[Triggered, 1/Round]: If you spend 2+ stacks of Power on a Healing Surge through the 3rd effect of Paranormal Power, you may increase the Healing Surge by 1 Dice Category.
+
+---
+
+# (1)(2) Its header's aspects: Exhausting and Draining lost; Realization and M levels of Scaling (Maximum Majin Power takes the third off).
+
+# (3) Knocked through a Health Threshold: a stack of Power till the end of your next turn.
+[triggered/threshold, effect 3]
+requires roomFor("power");
+power.stacks += 1;
+expires(power, next-turn);
+
+# (4) 2+ stacks of Power spent on a Healing Surge, once a Round: its dice a Category larger - asked there (chat.mjs takeSurge).
+[passive, effect 4]
+allow surge.powerCategory;

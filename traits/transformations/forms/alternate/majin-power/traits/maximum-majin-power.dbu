@@ -1,0 +1,33 @@
+id: majin-power-maximum-majin-power
+name: Maximum Majin Power
+order: 5
+slot: mastery
+mastery: 3
+aspects: +Natural (LV1), -Scaling (LV1)
+description: >
+  Even as you regenerate from yet another superficial scratch, you use your strange, goo-like anatomy to launch surprise attacks.
+text: >
+  Maximum Majin Power (3): Even as you regenerate from yet another superficial scratch, you use your strange, goo-like anatomy to launch surprise attacks.
+  (1)-[Permanent]: Majin Power gains 1 level of the Natural Aspect.
+  (2)-[Passive]: Increase your maximum number of Power stacks by 1.
+  (3)-[Triggered]: If you spend at least 1 stack of Power on a Healing Surge through the 3rd effect of Paranormal Power, you may use the Basic Attack Maneuver or Signature Technique Maneuver as an Out-of-Sequence Maneuver.
+  (4)-[Triggered/Power]: You may spend 4(bT) Ki Points to gain an additional stack of Power from this use of the Power Up Maneuver.
+
+---
+
+# (1) Its header's aspects: Natural 1 - and Initial Majin Power's Scaling 2 at most.
+
+# (2) The most stacks of Power 1 higher.
+[passive, effect 2]
+power.max += 1;
+
+# (3) A stack of Power or more spent on a Healing Surge: the Basic Attack or a Signature Technique out of sequence, on its card.
+[passive, effect 3]
+allow surge.powerAttack;
+
+# (4) The Power Up: 4(bT) Ki Points for a stack more, till the end of your next turn - asked.
+[triggered/power, effect 4]
+requires ki.value >= 4(bT) && roomFor("power");
+ki.value -= 4(bT);
+power.stacks += 1;
+expires(power, next-turn);

@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **New Transformation:** Majin Power (a Variant of Power Boost, Majin): Paranormal Power - Power spent on a Healing Surge (3(bT) each,
+  `surge.powerSpend`), the Parry or Deflect free with 2+ Power (`payCounter` now hands the Intervene's Option on), a Healing Surge as an
+  Instant below Injured; its own Masteries, a new `power-spent` Moment (High Majin Power (3)'s Ki).
 - **New Transformation:** Power Boost (an Alternate Form, Any): Draining a level a stack of Power, Power's most raised, Power spent on a
   Save Clash an Opponent opens (`clash.powerSpend`), a Might Clash in a Sphere growing with Power, Superior or Surging at full Power
   (`enterStateOneOf`), Power filled on its clock (`fillResourceFor`); Masteries: Power kept a Round (`power.delayLoss`), Draining halved

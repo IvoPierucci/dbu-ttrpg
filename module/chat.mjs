@@ -14140,6 +14140,7 @@ async function clashStage(message, actor) {
   const powerHeld = Number(actor.system.resources?.power?.stacks) || 0;
   const powerSpent = Math.min(powerTicked, powerHeld);
   if (powerSpent) await setResource(actor, "power", powerHeld - powerSpent);
+  if (powerSpent) await answerFor(actor, "power-spent", { spent: powerSpent });
   const fairyTaken = Boolean(fairy) && (ready.boxes ?? []).includes("fairy");
   if (fairyTaken) {
     await requestActorUpdate(actor, { [`flags.${SCOPE}.${(((opened.category ?? "skill") === "save") ? "fairySaveRound" : "fairySkillRound")}`]: roundKey() });
@@ -32590,7 +32591,7 @@ async function playIntervene(message, attack, { who, ally, effect }) {
   // A Counter Action and the chosen effect's Ki, in that order: the Action is the one
   // that can be short, and a refused Maneuver must cost nothing.
   if (!protector && !refinedFree && !pacifistFree && !syncFree && !furyFree && !markWall && !shinjinFree
-    && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1)) return;
+    && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return;
   if (!await spendManeuverCost(actor, maneuver, interveneOptionCost(effect, actor))) return;
   // Battle Goo (3): "if a Goop uses the Intervene Maneuver, they are destroyed after using the Maneuver" (combat.mjs).
   if (actor.getFlag?.(SCOPE, "minionKind") === "goop") await requestActorUpdate(actor, { [`flags.${SCOPE}.goopIntervened`]: true });
@@ -41707,6 +41708,26 @@ export async function takeSurge(actor, { source = "Surge", kind: forced = null, 
         adaptedLife = spent * 2 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
       }
     }
+    // Paranormal Power (3): "If you use a Healing Surge, you may spend any number of Power Stacks. For each Power Stack spent, increase the
+    // amount of Life Points you regain by 3(bT)" - how many, asked. Initial Majin Power (4): 2+ of them, once a Round, its dice a Category larger.
+    let poweredLife = 0;
+    let powerSpentOnSurge = 0;
+    const powerHeldNow = Number(actor.system.resources?.power?.stacks) || 0;
+    if ((actor.system.effects?.slots?.["surge.powerSpend"] === true) && (powerHeldNow > 0)) {
+      const spent = Math.min(powerHeldNow, await askPlayerAmount(actor, `${actor.name}: Paranormal Power`, powerHeldNow,
+        "Stacks of Power - 3(bT) more Life Points each"));
+      if (spent > 0) {
+        await setResource(actor, "power", powerHeldNow - spent);
+        poweredLife = spent * 3 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
+        powerSpentOnSurge = spent;
+        await answerFor(actor, "power-spent", { spent });
+      }
+    }
+    const powerCategory = (powerSpentOnSurge >= 2) && (actor.system.effects?.slots?.["surge.powerCategory"] === true)
+      && (actor.getFlag?.(SCOPE, "powerCategoryRound") !== roundKey())
+      && ((await askPlayerChoice(actor, `${actor.name}: Initial Majin Power`, [{ value: "yes", label: "The Healing Surge's dice a Category larger - d12 (once a Round)" },
+        { value: "no", label: "No" }])) === "yes");
+    if (powerCategory) await requestActorUpdate(actor, { [`flags.${SCOPE}.powerCategoryRound`]: roundKey() });
     // A Healing Surge of its own size where an effect names one - Divine Breathing's "5d10(bT)", still "a Healing Surge
     // for effects" with Surgency, so what adds to one adds to it.
     const dice = (dicePerBaseTier > 0)
@@ -41724,16 +41745,17 @@ export async function takeSurge(actor, { source = "Surge", kind: forced = null, 
       + (Number(lifePerThresholdBT) || 0) * Math.max(1, Number(actor.system.baseTierOfPower) || 1));
     // Revenge Bomber's "increase the Dice Score by 1d6(T)".
     const tierDie = extraDie ? `${Math.max(1, Number(actor.system.tierOfPower) || 1)}d${extraDie}` : "";
-    const formula = [`${dice}d10`, ...extra.map(d => d.formula), ...(tierDie ? [tierDie] : []), "@surgency",
-      ...(regen ? ["@regen[Health Thresholds]"] : []), ...(adaptedLife ? ["@adapted[Genetic Focus: Namekians]"] : [])].join(" + ");
-    let roll = new Roll(formula, { surgency, regen, adapted: adaptedLife });
+    const formula = [`${dice}d${powerCategory ? 12 : 10}`, ...extra.map(d => d.formula), ...(tierDie ? [tierDie] : []), "@surgency",
+      ...(regen ? ["@regen[Health Thresholds]"] : []), ...(adaptedLife ? ["@adapted[Genetic Focus: Namekians]"] : []),
+      ...(poweredLife ? ["@powered[Paranormal Power]"] : [])].join(" + ");
+    let roll = new Roll(formula, { surgency, regen, adapted: adaptedLife, powered: poweredLife });
     await roll.evaluate();
     // Chaotic Entity (2): "After seeing the result, you may reroll your Healing Surge" - once a Round, asked.
     if ((actor.system.effects?.slots?.["surge.healingReroll"] === true) && (actor.getFlag?.(SCOPE, "healingRerollRound") !== roundKey())
       && ((await askPlayerChoice(actor, `${actor.name}: Healing Surge - ${roll.total}`, [{ value: "keep", label: `Keep ${roll.total}` },
         { value: "reroll", label: "Reroll it (Chaotic Entity, once a Round)" }])) === "reroll")) {
       await requestActorUpdate(actor, { [`flags.${SCOPE}.healingRerollRound`]: roundKey() });
-      roll = new Roll(formula, { surgency, regen, adapted: adaptedLife });
+      roll = new Roll(formula, { surgency, regen, adapted: adaptedLife, powered: poweredLife });
       await roll.evaluate();
     }
 
@@ -41778,6 +41800,10 @@ export async function takeSurge(actor, { source = "Surge", kind: forced = null, 
       flavor: `${source} - Healing Surge${(multiplier > 1) ? ` x${multiplier}` : ""} - ${restored} Life Points restored${goop ? GOOP_SAID : ""}`
     });
     if (crossedUp) await answerFor(actor, "surge-threshold");
+    // Maximum Majin Power (3): a stack of Power or more spent on it - the Basic Attack or a Signature Technique out of sequence, on its card.
+    if (powerSpentOnSurge && (actor.system.effects?.slots?.["surge.powerAttack"] === true)) {
+      await offerOneOf(actor, ["basic-attack", "signature-technique"], { name: "Maximum Majin Power" });
+    }
     // Genetic Focus: Majins (6): asked, once an Encounter.
     await focusMajinSurge(actor);
     // Feline Rally (3).
@@ -44162,8 +44188,8 @@ async function counterFree(actor, maneuver, amount = 1, extra = {}) {
 }
 
 /** A Counter Maneuver's Counter Actions paid - or not, where an effect makes it free (counterFree). True where it may go ahead. */
-export async function payCounter(actor, maneuver, amount = 1) {
-  if (await counterFree(actor, maneuver, amount)) return true;
+export async function payCounter(actor, maneuver, amount = 1, extra = {}) {
+  if (await counterFree(actor, maneuver, amount, extra)) return true;
   return spendActions(actor, amount, "counter");
 }
 

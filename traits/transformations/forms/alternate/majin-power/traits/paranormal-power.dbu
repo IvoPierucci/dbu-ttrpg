@@ -1,0 +1,41 @@
+id: majin-power-paranormal-power
+name: Paranormal Power
+order: 2
+slot: trait
+replaces: Overflowing Power
+description: >
+  You are insanely tenacious and impossibly difficult to put down for very long- comrades hail your resilience, while foes fear the force of your undying power.
+text: >
+  Paranormal Power (Overflowing Power): You are insanely tenacious and impossibly difficult to put down for very long- comrades hail your resilience, while foes fear the force of your undying power.
+  (1)-[Passive]: For each stack of Power you possess after the first, increase your Soak Value by 1(T).
+  (2)-[1/Round]: If you have 2+ stacks of Power, you may use the Deflect option of the Intervene Maneuver or the Parry option of the Defend Maneuver without spending a Counter Action.
+  (3)-[Triggered]: If you use a Healing Surge, you may spend any number of Power Stacks. For each Power Stack spent, increase the amount of Life Points you regain by 3(bT).
+  (4)-[Triggered, 1/Encounter]: If you are below the Injured Health Threshold, you may use a Healing Surge as an Instant Maneuver.
+  (5)-[Triggered, 1/Encounter]: If you use a Healing Surge, you may use the Power Up Maneuver as an Out-of-Sequence Maneuver.
+
+---
+
+# (1) Soak Value 1(T) for each stack of Power after the first.
+[passive, effect 1]
+soakValue += max(0, power.stacks - 1) * 1(T);
+
+# (2) With 2+ stacks of Power, once a Round: the Parry of the Defend Maneuver or the Deflect of the Intervene Maneuver without a Counter
+# Action (chat.mjs payCounter - its Option).
+[triggered/counter-maneuver, 1/round, effect 2]
+requires power.stacks >= 2 && ((counterManeuver("defend") && defendingWith("parry")) || (counterManeuver("intervene") && defendingWith("deflect")));
+allow counter.free;
+
+# (3) A Healing Surge: stacks of Power spent on it, 3(bT) Life Points each - how many, asked (chat.mjs takeSurge).
+[passive, effect 3]
+allow surge.powerSpend;
+
+# (4) Below the Injured Health Threshold, once an Encounter: a Healing Surge as an Instant - its own Maneuver (maneuvers/).
+[passive, effect 4]
+if (belowThreshold("injured")) {
+    allow maneuver.paranormal-healing-surge;
+}
+
+# (5) A Healing Surge, once an Encounter: the Power Up out of sequence - High Majin Power (2) writes it M times an Encounter.
+[triggered/healing-surge, 1/encounter, outOfSequence, effect 5]
+requires $M < 2;
+maneuverOutOfSequence(power-up);

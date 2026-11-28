@@ -1,0 +1,24 @@
+id: paranormal-healing-surge
+name: Paranormal Power: Healing Surge
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+# Paranormal Power (4)'s, open below the Injured Health Threshold.
+special: true
+source: Core Rule
+description: >
+  Below the Injured Health Threshold, use a Healing Surge as an Instant Maneuver.
+text: >
+  (4)-[Triggered, 1/Encounter]: If you are below the Injured Health Threshold, you may use a Healing Surge as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Use a Healing Surge.
+
+---
+
+[on used]
+surge(healing);

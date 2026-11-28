@@ -415,6 +415,9 @@ const TABLE = [
   { key: "lucky-higher", label: "Your Lucky reroll comes out higher than the first", provides: [],
     doc: "Fired on whoever's Lucky it was as a d10 rerolled through Lucky's (1) is higher than the first (chat.mjs luckyHigher) - Blessed by "
        + "Fate (1)'s stack of Chance. Not where its reroll was paid with Chance, nor once its Natural Result was raised with Chance." },
+  { key: "power-spent", label: "You spend stacks of Power", provides: [],
+    doc: "Fired as stacks of Power are spent for an effect - a Healing Surge's (Paranormal Power (3)), a Clash's (Overflowing Power (2)) - with "
+       + "`spent`, how many: High Majin Power (3)'s Ki Points." },
   { key: "damage-cut", label: "You would receive Damage from an Attacking Maneuver - lowered by an amount", provides: [],
     doc: "Offered in Take Damage's \"Before the Damage\" (chat.mjs dealDamageWindow): ticked, it fires there and the Damage taken is lowered by "
        + "what it wrote in `damage.cut` - Unending (3)'s \"reduce the Damage by your Surgency\". Always the player's (WINDOW_MOMENTS)." },

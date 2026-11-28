@@ -146,7 +146,7 @@ const blocks = id => compile(getTrait(id).script).program.blocks.filter(b => b.m
      CB.includes('if ((Number(actor.system.conditions?.["marked-minion"]) || 0) > 0) await setCondition(actor, "marked-minion", 0);'),
      CH.includes('&& (markMaster.uuid === allyActor.uuid) && (markMaster.system?.effects?.slots?.["minionMark.wall"] === true)'),
      CH.includes("const half = Math.floor((Number(actor.system.life?.value) || 0) / 2);"),
-     CH.includes('!furyFree && !markWall && !shinjinFree\n    && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1)) return;')],
+     CH.includes('!furyFree && !markWall && !shinjinFree\n    && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return;')],
     Array(8).fill(true));
 }
 

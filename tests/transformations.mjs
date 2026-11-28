@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin and Power Boost 2026-11-28)", files.length, 83);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost and Majin Power 2026-11-28)", files.length, 84);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2089,6 +2089,34 @@ allow counter.free;`).program.blocks[0].requires;
      getTrait("aspect-draining").script.includes('if (flagged("draining.half")) {'),
      getTrait("power-boost-improved-power").script.includes("fillResourceFor(power, next-turn);")],
     [true, true, true, true]);
+}
+
+// --- Majin Power (the user's link, 2026-11-28): a Variant of Power Boost for Majins -----------------------------------------------------
+{
+  const file = T.transformationFile("majin-power");
+  check("Majin Power: Power Boost's Improved Power, Paranormal Power for Overflowing Power, its own Mastery Traits",
+    T.traitFilesFor(file).map(trait => trait.name).sort(),
+    ["High Majin Power", "Improved Power", "Initial Majin Power", "Maximum Majin Power", "Paranormal Power"]);
+  const aspectsAt = mastery => {
+    const at = transformation("majin-power", { active: true, mastery });
+    const owner = { items: [at, ...T.traitFilesFor(file).map(trait => traitItem(at, trait.id))], system: { resources: { power: { stacks: 3 } } } };
+    for (const item of owner.items) item.parent = owner;
+    const all = T.combineAspects(owner);
+    return [all.find(a => a.id === "draining")?.level ?? 0, all.some(a => a.id === "exhausting"), all.find(a => a.id === "scaling")?.level ?? 0,
+      all.find(a => a.id === "natural")?.level ?? 0];
+  };
+  check("its Aspects: Draining 1 whatever the Power (not Power Boost's); Mastered, Draining and Exhausting gone, Scaling M (2 at most), Natural at 3",
+    [aspectsAt(0), aspectsAt(1), aspectsAt(3)], [[1, true, 0, 0], [0, false, 1, 0], [0, false, 2, 1]]);
+  const mp = transformation("majin-power", { active: true, mastery: 3 });
+  const slots = holding([mp, ...T.traitFilesFor(file).map(trait => traitItem(mp, trait.id))]).system.effects?.slots ?? {};
+  check("its Traits: Power's most 2 higher; Power on a Healing Surge, its Category, its attack; no Power spent on a Save Clash (Overflowing Power's)",
+    [slots["power.max"]?.add, slots["surge.powerSpend"], slots["surge.powerCategory"], slots["surge.powerAttack"], slots["clash.powerSpend"]],
+    [2, true, true, true, undefined]);
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  check("its machinery: Power spent on a Healing Surge, said as spent; the Intervene's Option to what frees a Counter Maneuver",
+    [CH.includes('...(poweredLife ? ["@powered[Paranormal Power]"] : [])].join(" + ");') && CH.includes('await answerFor(actor, "power-spent", { spent });'),
+     CH.includes("!await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return;")],
+    [true, true]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

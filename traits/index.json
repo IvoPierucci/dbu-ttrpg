@@ -2180,6 +2180,12 @@
     "transformations/forms/alternate/power-boost/traits/improved-power.dbu",
     "transformations/forms/alternate/power-boost/traits/initial-power.dbu",
     "transformations/forms/alternate/power-boost/traits/maximum-power.dbu",
-    "transformations/forms/alternate/power-boost/traits/overflowing-power.dbu"
+    "transformations/forms/alternate/power-boost/traits/overflowing-power.dbu",
+    "transformations/forms/alternate/majin-power/majin-power.dbu",
+    "transformations/forms/alternate/majin-power/maneuvers/paranormal-healing-surge.dbu",
+    "transformations/forms/alternate/majin-power/traits/high-majin-power.dbu",
+    "transformations/forms/alternate/majin-power/traits/initial-majin-power.dbu",
+    "transformations/forms/alternate/majin-power/traits/maximum-majin-power.dbu",
+    "transformations/forms/alternate/majin-power/traits/paranormal-power.dbu"
   ]
 }

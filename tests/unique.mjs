@@ -934,7 +934,7 @@ const check = (label, actual, expected) => {
      [0, 1, 2].map(n => [at?.(items(n), 1, "dragon-like"), at?.(items(n), 2, "dragon-like")]),
      CH.includes("...dragonLikeParts(attacker, target),"),
      [fury.optionOf, compile(fury.script).errors.length, rage.optionOf, compile(rage.script).errors.length],
-     CH.includes("!syncFree && !furyFree && !markWall && !shinjinFree\n    && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1)) return;")
+     CH.includes("!syncFree && !furyFree && !markWall && !shinjinFree\n    && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return;")
        && CH.includes("isStudiedBy(actor, attack?.attackerUuid ?? \"\")"),
      UA.includes("const noAction = free || synced || raged || relied;") && UA.includes("(await import(\"./chat.mjs\")).isStudiedBy(joiner, leader.uuid);")],
     [["Namekian", 1], ["dark-vassal", "body", "bestial", 2, 1, 0], [[false, false], [true, false], [true, true]], true,

@@ -1,0 +1,28 @@
+id: majin-power-high-majin-power
+name: High Majin Power
+order: 4
+slot: mastery
+mastery: 2
+description: >
+  Your wellspring of power seems to never run dry.
+text: >
+  High Majin Power (2): Your wellspring of power seems to never run dry.
+  (1)-[Triggered/Start of Turn]: If you are in the Healthy Health Threshold and have no stacks of Power, you may reduce your Life Points by 4(bT) to use the Power Up Maneuver as an Out-of-Sequence Maneuver.
+  (2)-[Passive]: The [1/Encounter] Keyword becomes [M/Encounter] for the 5th effect of Paranormal Power.
+  (3)-[Triggered, 1/Round]: If you spend a Power stack for any effect, regain 2(bT) Ki Points for each Power stack spent.
+
+---
+
+# (1) Your turn begins Healthy without a stack of Power: 4(bT) Life Points for the Power Up out of sequence.
+[triggered/start-of-turn, outOfSequence, effect 1]
+requires !belowThreshold("bruised") && power.stacks < 1;
+life.value -= 4(bT);
+maneuverOutOfSequence(power-up);
+
+# (2) Paranormal Power (5) M times an Encounter.
+[triggered/healing-surge, $M/encounter, outOfSequence, effect 2]
+maneuverOutOfSequence(power-up);
+
+# (3) Stacks of Power spent for any effect, once a Round: 2(bT) Ki Points each (the power-spent Moment).
+[triggered/power-spent, 1/round, effect 3]
+ki.value += spent * 2(bT);

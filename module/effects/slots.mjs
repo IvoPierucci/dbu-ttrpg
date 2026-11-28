@@ -1216,6 +1216,10 @@ const PATTERNS = [
     ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "A Wizarding Trait's offer on an attack, asked as it is declared (maneuvers.mjs askBoughtAreas, use-maneuver.mjs magicSuperProfile)." },
   // Power Boost: Overflowing Power (2)'s Power on a Clash, High Power (1)'s Draining halved, Initial Power (4)'s Power kept a Round.
+  // Majin Power: Paranormal Power (3)'s Power on a Healing Surge; Initial Majin Power (4)'s dice a Category larger for 2+; Maximum Majin
+  // Power (3)'s Basic Attack or Signature Technique after one (chat.mjs takeSurge).
+  { match: /^surge\.(powerSpend|powerCategory|powerAttack)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
+    doc: "Majin Power's: stacks of Power spent on a Healing Surge for 3(bT) Life Points each, and what spending them there opens (chat.mjs takeSurge)." },
   { match: /^(clash\.powerSpend|draining\.half)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "Power Boost's: up to 2 stacks of Power spent on a Clash an Opponent opened on your Saving Throws (chat.mjs); the Draining Aspect's "
        + "Ki Points halved (traits/aspects/draining.dbu)." },

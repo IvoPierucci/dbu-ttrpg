@@ -791,7 +791,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     + "Surge, asked; (7) above a Threshold, once an Encounter, its button",
     [t.importance, compile(t.script).errors.length, g.surgency - plain.surgency, g.effects.slots["surgency.magic"], add(g, "meleeRange.stretch"),
      g.effects.slots["rubbery.move"], compile(t.script).program.blocks.filter(b => b.mode !== "passive").map(b => `${b.moment}/${b.budget?.encounter ?? ""}`),
-     CH.includes('...(adaptedLife ? ["@adapted[Genetic Focus: Namekians]"] : [])].join(" + ");')],
+     CH.includes('...(adaptedLife ? ["@adapted[Genetic Focus: Namekians]"] : []),')],
     ["primary", 0, plain.tierOfPower, true, 3, true, ["stretch/", "surge-threshold/1"], true]);
 }
 
