@@ -1,0 +1,27 @@
+id: perfected-constraint
+name: Perfected Constraint
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Original Form has the Glowing Aspect
+tier: Equal to Original Form
+stress: +4
+aspects: Perfect Ki Control, Draining (LV2), Peaked, Exhausting
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+description: >
+  You’ve learned to do the seemingly impossible: fully contain all of your energy. At the cost of draining your stamina, you can ensure that every ounce of energy gets put to good use. You’ve come to the height of mastery by compressing your power.
+text: >
+  You’ve learned to do the seemingly impossible: fully contain all of your energy. At the cost of draining your stamina, you can ensure that every ounce of energy gets put to good use. You’ve come to the height of mastery by compressing your power.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Original Form has the Glowing Aspect / Stress Test Requirement: +4 / Tier of Power Requirement: Equal to Original Form
+  Aspects: Perfect Ki Control, Draining (LV2), Peaked, Exhausting
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Withdrawn Aura: You pull your aura into yourself, preventing energy from leaking out of you.
+  (1)-[Permanent]: You cannot use this Transformation in conjunction with the Sparking Aura Enhancement.
+  (2)-[Passive]: The Draining Aspect reduces your Life Points instead of your Ki Points. This also prevents you from losing Divine Ki Points from the Draining Aspect.
+  (3)-[Passive]: Ignore Reduced Momentum.
+  (4)-[Passive]: Increase your Tier of Power Extra Dice and your Greater Dice by 1 Dice Category.
+  (5)-[Triggered]: If you would lose any number of Power Stacks, you may spend 3(bT) Life Points for each stack of Power. If you do, you do not lose those stacks of Power until the end of your next turn.

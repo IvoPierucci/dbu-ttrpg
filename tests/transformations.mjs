@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power and Godly Powers 2026-11-28)", files.length, 85);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers and Perfected Constraint 2026-11-28)", files.length, 86);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2151,6 +2151,23 @@ allow counter.free;`).program.blocks[0].requires;
      AC.includes('(this.effects?.slots?.["divineKi.usable"] === true);'), CH.includes("else if (await godlyWins(clash, challenger, defender,"),
      getTrait("godly-powers-godly-training").script.includes("outOfSequenceOn(2);")],
     [true, true, true, true, true]);
+}
+
+// --- Perfected Constraint (the user's link, 2026-11-28): a Generic Evolved Stage on a Glowing Form --------------------------------------
+{
+  const file = T.transformationFile("perfected-constraint");
+  const pc = transformation("perfected-constraint", { active: true });
+  const ssj1 = transformation("super-saiyan-1", { active: true });
+  check("Perfected Constraint: Evolved, Generic, +4; its Tier the Original's (\"Equal to Original Form\" - Super Saiyan 1's 2)",
+    [T.kindOf(file), file.evolvedType, file.stress, T.tierRequirementOf(pc, file, [ssj1, pc], ssj1)], ["evolved", "Generic", "+4", 2]);
+  const slots = holding([pc, traitItem(pc, "perfected-constraint-withdrawn-aura")]).system.effects?.slots ?? {};
+  check("Withdrawn Aura: Draining from Life; no Reduced Momentum; the Extra and Greater Dice a Category; Power kept for Life",
+    [slots["draining.toLife"], slots["momentum.noReduced"], slots["dice.extra.category"]?.add, slots["dice.greater.category"]?.add, slots["power.keepForLife"]],
+    [true, true, 1, 1, true]);
+  const DU = fs.readFileSync(path.join(ROOT, "module", "durations.mjs"), "utf8");
+  check("its machinery: the Draining Aspect's Life; the stacks of Power kept, a clock to the end of the next turn, once a stack",
+    [getTrait("aspect-draining").script.includes('if (flagged("draining.toLife")) {') && getTrait("aspect-draining").script.includes("life.value -= 3 * $level * $topReq;"),
+     DU.includes("...lifeDone.map(entry => ({ ...entry, edge: EDGES.END, edges: 1, lifeKept: true }))")], [true, true]);
 }
 
 // --- What a check of the day's work found (2026-11-28) -------------------------------------------------------------------------------

@@ -1,0 +1,35 @@
+id: perfected-constraint-withdrawn-aura
+name: Withdrawn Aura
+order: 1
+slot: trait
+description: >
+  You pull your aura into yourself, preventing energy from leaking out of you.
+text: >
+  Withdrawn Aura: You pull your aura into yourself, preventing energy from leaking out of you.
+  (1)-[Permanent]: You cannot use this Transformation in conjunction with the Sparking Aura Enhancement.
+  (2)-[Passive]: The Draining Aspect reduces your Life Points instead of your Ki Points. This also prevents you from losing Divine Ki Points from the Draining Aspect.
+  (3)-[Passive]: Ignore Reduced Momentum.
+  (4)-[Passive]: Increase your Tier of Power Extra Dice and your Greater Dice by 1 Dice Category.
+  (5)-[Triggered]: If you would lose any number of Power Stacks, you may spend 3(bT) Life Points for each stack of Power. If you do, you do not lose those stacks of Power until the end of your next turn.
+
+---
+
+# (1) Not with the Sparking Aura Enhancement: said - warned, never refused; Sparking Aura is not written yet.
+
+# (2) The Draining Aspect's from your Life Points, not your Ki Points (traits/aspects/draining.dbu) - so no Divine Ki Points from it either.
+[passive, effect 2]
+allow draining.toLife;
+
+# (3) No Reduced Momentum (chat.mjs).
+[passive, effect 3]
+allow momentum.noReduced;
+
+# (4) The Tier of Power Extra Dice and the Greater Dice a Category larger.
+[passive, effect 4]
+dice.extra.category += 1;
+dice.greater.category += 1;
+
+# (5) Stacks of Power running out: 3(bT) Life Points each to keep them till the end of your next turn - asked as they would go (durations.mjs
+# edgeReached), once a stack.
+[passive, effect 5]
+allow power.keepForLife;

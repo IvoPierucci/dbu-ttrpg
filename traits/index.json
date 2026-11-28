@@ -2192,6 +2192,8 @@
     "transformations/forms/legendary/godly-powers/traits/attained-godhood.dbu",
     "transformations/forms/legendary/godly-powers/traits/divine-energy.dbu",
     "transformations/forms/legendary/godly-powers/traits/godly-training.dbu",
-    "transformations/forms/legendary/godly-powers/traits/realm-of-the-gods.dbu"
+    "transformations/forms/legendary/godly-powers/traits/realm-of-the-gods.dbu",
+    "transformations/evolved/perfected-constraint/perfected-constraint.dbu",
+    "transformations/evolved/perfected-constraint/traits/withdrawn-aura.dbu"
   ]
 }

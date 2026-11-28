@@ -1230,9 +1230,10 @@ const PATTERNS = [
   // Power (3)'s Basic Attack or Signature Technique after one (chat.mjs takeSurge).
   { match: /^surge\.(powerSpend|powerCategory|powerAttack)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "Majin Power's: stacks of Power spent on a Healing Surge for 3(bT) Life Points each, and what spending them there opens (chat.mjs takeSurge)." },
-  { match: /^(clash\.powerSpend|draining\.half)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
+  { match: /^(clash\.powerSpend|draining\.half|draining\.toLife|power\.keepForLife)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "Power Boost's: up to 2 stacks of Power spent on a Clash an Opponent opened on your Saving Throws (chat.mjs); the Draining Aspect's "
-       + "Ki Points halved (traits/aspects/draining.dbu)." },
+       + "Ki Points halved (traits/aspects/draining.dbu) - or taken from the Life Points instead (Withdrawn Aura (2)); stacks of Power running "
+       + "out kept for 3(bT) Life Points each (Withdrawn Aura (5), durations.mjs edgeReached)." },
   { match: /^power\.delayLoss$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "Times an Encounter stacks of Power running out may be kept a Combat Round more, asked (durations.mjs edgeReached) - Initial Power (4)." },
   // Whimsical Majin: Wild Side Awakened's mark on the keywords it changes, Majin Mishaps (2)'s reroll.

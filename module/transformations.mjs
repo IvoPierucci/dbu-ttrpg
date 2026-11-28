@@ -1020,12 +1020,13 @@ export function tierRequirementOf(item, file = fileOf(item), items = item?.paren
   let tier = own ? Number(own[1]) : 0;
   if (kindOf(file) === "evolved") {
     // "Relative to the Original Form's Tier of Power Requirement - before what changes it, its Higher Scales" (the user's, 2026-11-12):
-    // "+1 higher than that of Original Form", "Same as Original Form"; a number of its own (Golden Oozaru's 3+) is that number.
+    // "+1 higher than that of Original Form", "Same as Original Form" ("Equal to Original Form" - Perfected Constraint's); a number of its
+    // own (Golden Oozaru's 3+) is that number.
     const on = (original !== undefined) ? original : originalFormOf(Array.from(items ?? []).filter(each => each.id !== item?.id));
     const base = on ? (Number(/^(\d+)/.exec(writtenTier(on))?.[1]) || 0) : 0;
     const plus = /\+\s*(\d+)/.exec(written);
     if (plus && !own) tier = base + Number(plus[1]);
-    else if (/same/i.test(written)) tier = base;
+    else if (/same|equal/i.test(written)) tier = base;
   }
   const scales = Math.max(0, Number(item?.system?.scales) || 0);
   return Math.max(0, tier + scales - (item?.system?.prelude ? 1 : 0));

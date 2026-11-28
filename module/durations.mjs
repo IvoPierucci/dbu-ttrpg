@@ -189,12 +189,34 @@ export async function edgeReached(actor, edge) {
     done.splice(0, done.length, ...done.filter(entry => !powerDone.includes(entry)));
   }
 
+  // Withdrawn Aura (5): "If you would lose any number of Power Stacks, you may spend 3(bT) Life Points for each stack of Power. If you do, you
+  // do not lose those stacks of Power until the end of your next turn" - asked; kept on a clock to the end of your next turn, once a stack.
+  const lifeDone = done.filter(entry => (entry.kind === KINDS.RESOURCE) && (entry.key === "power") && !entry.on && !entry.lifeKept);
+  if (lifeDone.length && await powerKeptForLife(actor, lifeDone.length)) {
+    const fresh = actor.system.timed ?? [];
+    await actor.update({ "system.timed": [...fresh, ...lifeDone.map(entry => ({ ...entry, edge: EDGES.END, edges: 1, lifeKept: true }))] });
+    done.splice(0, done.length, ...done.filter(entry => !lifeDone.includes(entry)));
+  }
+
   const ran = [];
   for (const entry of done) {
     await takeOff(actor, entry);
     ran.push(entry.source || entry.key);
   }
   return ran;
+}
+
+/** Withdrawn Aura (5)'s question: 3(bT) Life Points a stack paid, and kept. */
+async function powerKeptForLife(actor, count) {
+  if (actor.system?.effects?.slots?.["power.keepForLife"] !== true) return false;
+  const cost = 3 * Math.max(1, Number(actor.system?.baseTierOfPower) || 1) * count;
+  const { askPlayerChoice, reduceLifePoints } = await import("./chat.mjs");
+  const picked = await askPlayerChoice(actor, `${actor.name}: Withdrawn Aura`, [
+    { value: "keep", label: `${cost} Life Points: keep ${count} stack${(count === 1) ? "" : "s"} of Power till the end of your next turn` },
+    { value: "lose", label: "Lose them" }]);
+  if (picked !== "keep") return false;
+  await reduceLifePoints(actor, cost, { reason: "Withdrawn Aura - stacks of Power kept", own: true });
+  return true;
 }
 
 /** Initial Power (4)'s question, while it has a use left this Encounter: kept, and the use spent. */

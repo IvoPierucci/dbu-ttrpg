@@ -16,10 +16,19 @@ text: >
 ---
 
 # At the start of each of your turns, 3(T) Ki Points a level - T the highest Tier of Power Requirement of those you are in ($topReq). Halved
-# where an effect says (`draining.half` - High Power (1)), rounded down.
+# where an effect says (`draining.half` - High Power (1)), rounded down; from the Life Points instead where one says (`draining.toLife` -
+# Withdrawn Aura (2)).
 [automatic/start-of-turn]
-if (flagged("draining.half")) {
-    ki.value -= floor(3 * $level * $topReq / 2);
+if (flagged("draining.toLife")) {
+    if (flagged("draining.half")) {
+        life.value -= floor(3 * $level * $topReq / 2);
+    } else {
+        life.value -= 3 * $level * $topReq;
+    }
 } else {
-    ki.value -= 3 * $level * $topReq;
+    if (flagged("draining.half")) {
+        ki.value -= floor(3 * $level * $topReq / 2);
+    } else {
+        ki.value -= 3 * $level * $topReq;
+    }
 }
