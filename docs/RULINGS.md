@@ -161,6 +161,9 @@ the rule and how it is applied in the code.
 - **Elite with Godly Training (4)** (Godly Powers): one after the other. Godly Training (4) halves the Ki Surge's Ki for as many Divine
   Ki Points; Elite then gives 1/2 of the Ki Points actually regained - the halved amount. A Ki Surge of 40: 20 Ki, 20 + 10 Divine Ki.
   (chat.mjs takeSurge asks Godly Training before it fires `ki-surge` with what was regained.)
+- **"If you would lose stacks of Power"** (Withdrawn Aura (5), Initial Power (4) - the owner, 2026-11-28) counts every way they go: run out
+  by their clock, spent on an effect, or taken off by one (durations.mjs edgeReached and registerPowerLossHooks). Initial Power's own
+  exception - Overflowing Power (2)'s spending - stays.
 
 ## Adversary Transformations (the second contributor's owner, 2026-11-28)
 
