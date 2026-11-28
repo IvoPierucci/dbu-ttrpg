@@ -1595,8 +1595,8 @@ export async function racialItemFrom(trait, actor = null, { presetOption = "", p
       }
     },
     grants: { unique, talents,
-      // Denizen of the Demon Realm's: one of that type and TP Cost or less, chosen.
-      uniqueChoice, uniqueChoiceType }
+      // Denizen of the Demon Realm's: one of that type and TP Cost or less, chosen. Marvelous Magic's: what is left of it for its Advancements.
+      uniqueChoice, uniqueChoiceType, uniqueChoiceLeftover: trait.grantsUniqueChoiceLeftover === true }
   };
 }
 
@@ -2157,8 +2157,9 @@ async function giveGrants(actor, item, grants, name, answers = undefined) {
       ? (uniqueChoiceOffered(cap, held, grants.uniqueChoiceType).find(each => each.id === answers.unique) ?? null)
       : await askUniqueChoice(actor, name, cap, held, grants.uniqueChoiceType);
     if (picked) {
-      created.push(freeUnique(uniqueItemFrom, picked, item,
-        { chosenType: (picked.uaType === "both") ? (grants.uniqueChoiceType || "") : "" }));
+      const data = freeUnique(uniqueItemFrom, picked, item, { chosenType: (picked.uaType === "both") ? (grants.uniqueChoiceType || "") : "" });
+      if (grants.uniqueChoiceLeftover && Number.isFinite(cap)) data.system.unique.advancementBudget = Math.max(0, cap - (Number(picked.tpCost) || 0));
+      created.push(data);
       held.add(picked.id);
     }
   }

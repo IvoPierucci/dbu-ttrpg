@@ -1259,6 +1259,10 @@ async function settleClashEffects(messageId, clash) {
     await settleDevilmite(message, clash);
   }
 
+  if (clash.manipulation && clash.result && !clash.manipulation.applied) {
+    await settleManipulation(message, clash);
+  }
+
   if (clash.shardBurst && clash.result && !clash.shardBurst.applied) {
     await settleShardBurst(message, clash);
   }
@@ -2948,6 +2952,14 @@ async function settleTransfiguration(message, clash) {
     return;
   }
 
+  // Magic Touch (4): "If you lose the initial Clash for the effects of the Transfiguration Maneuver, you may use the Basic Attack Maneuver as an
+  // Out-of-Sequence Maneuver. If you do, you must target the Character you lost the clash against" - on this card, once a Round.
+  if ((caster.system?.effects?.slots?.["transfiguration.lostAttack"] === true) && (caster.getFlag?.(SCOPE, "transfigurationLostRound") !== roundKey())) {
+    requestEdit(message, { type: "offer", offer: { actorUuid: caster.uuid, actorName: caster.name, maneuverId: "basic-attack",
+      maneuverName: "Basic Attack", targetUuid: target.uuid, reason: `Magic Touch - the Clash lost to ${target.name} (once a Round)`,
+      grants: { roundFlag: "transfigurationLostRound" } } });
+  }
+
   // "If they do, and they beat the initial Clash." Beating, not tying: a tie is already
   // the Defender's and the Maneuver already fails, so what the Counter Action buys is the
   // part beyond that - and the entry asks for a beat by name.
@@ -4530,6 +4542,14 @@ export function requestEdit(message, request) {
 
 export function registerChatHooks() {
   Hooks.on("renderChatMessageHTML", onRenderChatMessage);
+  // Manipulation Sorcery: "If you are Defeated or your Ki Points reach 0, the targets of Manipulation Sorcery become free from your control" -
+  // by the GM, as it is written.
+  Hooks.on("updateActor", async actor => {
+    if (!game.users.activeGM || (game.users.activeGM !== game.user)) return;
+    if (!(actor.getFlag?.(SCOPE, "manipulated") ?? []).length) return;
+    if (!actor.system?.defeated && ((Number(actor.system?.ki?.value) || 0) > 0)) return;
+    await freeManipulated(actor);
+  });
   // A card an Instant makes goes before the Maneuver it answers (anchorNewMessage); a targeted Maneuver's card carries its use
   // (stampManeuverUse) - for the GM's Targets.
   Hooks.on("preCreateChatMessage", document => { anchorNewMessage(document); stampManeuverUse(document); });
@@ -14747,10 +14767,19 @@ export async function postHealing(actor, maneuver, plan) {
     // they gained, OR stop suffering from a Combat Condition (except Suffocating)" - theirs to choose.
     if (plan.healerLife && (who.uuid !== actor.uuid) && isStudiedBy(actor, who.uuid)) await healerChoice(who, amount);
   }
+  // Wondrous White Magic (5): "If an Ally regains Life Points through the effects of your use of the Healing Hands Unique Ability, they may use
+  // the Power Up Maneuver or Transformation Maneuver (they decide) as an Out-of-Sequence Maneuver" - on this card, once a Round of yours.
+  const rises = (actor.system.effects?.slots?.["healingHands.allyRises"] === true) && (actor.getFlag?.(SCOPE, "whiteRisesRound") !== roundKey())
+    ? lines.filter(line => (line.amount > 0) && (line.uuid !== actor.uuid) && areAllies(fromUuidSync(line.uuid), actor)) : [];
+  const offers = rises.flatMap(line => [["power-up", "Power Up"], ["transformation", "Transformation"]].map(([id, name]) => ({
+    actorUuid: line.uuid, actorName: line.name, maneuverId: id, maneuverName: name,
+    reason: `Wondrous White Magic - healed by ${actor.name} (once a Round of theirs)`,
+    grants: { giverFlag: { uuid: actor.uuid, flag: "whiteRisesRound" } } })));
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
     content: `<p>${Handlebars.escapeExpression(maneuver.name)}</p>`,
     flags: { [SCOPE]: { [HEAL_FLAG]: { healerUuid: actor.uuid, dice: plan.dice, rolled: roll.total,
-      modifier: plan.modifier, lines } } } });
+      modifier: plan.modifier, modifierLabel: plan.modifierLabel ?? "Magic Modifier", lines },
+      ...(offers.length ? { [OOS_OFFERS_FLAG]: offers } : {}) } } });
 }
 
 /** Healer's either-or, asked of the Studied Ally healed. */
@@ -14779,7 +14808,7 @@ function renderHealing(message, html) {
   if (maySeeRolls(fromUuidSync(heal.healerUuid))) {
     const rolled = document.createElement("div");
     rolled.className = "dbu-settled-note";
-    rolled.textContent = `${heal.dice}: ${heal.rolled}${heal.modifier ? ` + ${heal.modifier} Magic Modifier` : ""}`;
+    rolled.textContent = `${heal.dice}: ${heal.rolled}${heal.modifier ? ` + ${heal.modifier} ${heal.modifierLabel ?? "Magic Modifier"}` : ""}`;
     container.append(rolled);
   }
   for (const line of heal.lines) {
@@ -22090,6 +22119,52 @@ async function takeAlliesChange({ oneUuid, otherUuid } = {}) {
   ui.notifications.info(`${one.name} and ${other.name} are no longer Allies.`);
 }
 
+/** Two Characters made Allies: each named on the other's Allies list (Manipulation Sorcery's). */
+async function joinAllies(one, other) {
+  const { allyKey } = await import("./allies.mjs");
+  for (const [who, joined] of [[one, other], [other, one]]) {
+    const key = allyKey(joined);
+    const base = who.isToken ? (game.actors?.get(who.id) ?? who) : who;
+    if (!key || (base.system?.allies ?? []).includes(key)) continue;
+    await requestActorUpdate(base, { "system.allies": [...(base.system.allies ?? []), key] });
+  }
+}
+
+/**
+ * Manipulation Sorcery's Clash settled: "If you win, they gain the Majin Mark Awakening or Karmic Empowerment Awakening (you decide) as a
+ * Level 1 Temporary Awakening and become your Ally" - Allies on both lists, and kept on yours as held. The Awakening, said: neither is written.
+ */
+async function settleManipulation(message, clash) {
+  await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, manipulation: { ...clash.manipulation, applied: true } });
+  const caster = fromUuidSync(clash.challengerUuid);
+  const target = fromUuidSync(clash.defenderUuid);
+  if (!caster || !target) return;
+  if (whoWonClash(clash.result) !== "challenger") return settledNote(message, `${target.name} keeps their own will.`);
+  await joinAllies(caster, target);
+  const held = caster.getFlag?.(SCOPE, "manipulated") ?? [];
+  if (!held.includes(target.uuid)) await requestActorUpdate(caster, { [`flags.${SCOPE}.manipulated`]: [...held, target.uuid] });
+  return settledNote(message, `${target.name} becomes ${caster.name}'s Ally, until ${caster.name} is Defeated or out of Ki Points. `
+    + "The Majin Mark or Karmic Empowerment Awakening (Level 1, Temporary) is the table's: neither is written yet.");
+}
+
+/** Manipulation Sorcery: its caster Defeated or at 0 Ki - every target of it free, no longer their Ally. */
+async function freeManipulated(actor) {
+  const held = actor.getFlag?.(SCOPE, "manipulated") ?? [];
+  await actor.unsetFlag(SCOPE, "manipulated");
+  const { allyKey } = await import("./allies.mjs");
+  for (const uuid of held) {
+    const other = fromUuidSync(uuid);
+    if (!other) continue;
+    for (const [who, gone] of [[actor, other], [other, actor]]) {
+      const key = allyKey(gone);
+      const base = who.isToken ? (game.actors?.get(who.id) ?? who) : who;
+      if (!(base.system?.allies ?? []).includes(key)) continue;
+      await requestActorUpdate(base, { "system.allies": (base.system.allies ?? []).filter(each => each !== key) });
+    }
+    ui.notifications.info(`${other.name} is free of ${actor.name}'s Manipulation Sorcery.`);
+  }
+}
+
 /**
  * Explosive Wave: "Make a Might Clash against all Characters within a Minor Sphere AoE (centered on you)" - a card naming
  * them and a Might Clash each, carrying a Knockback's collision button, since what it does is move them.
@@ -24215,6 +24290,25 @@ function offerAllyDamageBasic(message, attacker, target) {
     requestEdit(message, { type: "offer", offer: { actorUuid: ally.uuid, actorName: ally.name, maneuverId: "basic-attack",
       maneuverName: "Basic Attack", targetUuid: target.uuid, reason: `${attacker.name} damaged ${target.name} - once a Round`,
       grants: { roundFlag: "allyDamageRound" } } });
+  }
+}
+
+/**
+ * Wondrous White Magic (6): "If an Ally (who is not at Long Range) takes Damage from an Opponent's Attacking Maneuver, you may use the Healing
+ * Hands Unique Ability as an Out-of-Sequence Maneuver. If you do, you must target that Ally with its effects." Offered on the attack's card to
+ * each Ally holding it, once an Encounter.
+ */
+function offerWhiteMagicHeal(message, target) {
+  if (!message || !target) return;
+  const offers = message.getFlag(SCOPE, OOS_OFFERS_FLAG) ?? [];
+  for (const healer of alliesOnScene(target)) {
+    if ((healer.uuid === target.uuid) || healer.system?.defeated || (healer.system?.effects?.slots?.["healingHands.guardian"] !== true)) continue;
+    if ((healer.getFlag?.(SCOPE, "whiteHealEncounter") === (game.combat?.id ?? "none")) || atLongRange(healer, target)) continue;
+    const item = Array.from(healer.items ?? []).find(each => (each.type === "maneuver") && (each.system?.unique?.libraryId === "healing-hands"));
+    if (!item || offers.some(offer => (offer.uniqueItem === item.id) && (offer.actorUuid === healer.uuid))) continue;
+    requestEdit(message, { type: "offer", offer: { actorUuid: healer.uuid, actorName: healer.name, maneuverName: item.name, uniqueItem: item.id,
+      healTargetUuid: target.uuid, reason: `Wondrous White Magic - ${target.name} hurt (once an Encounter)`,
+      grants: { encounterFlag: "whiteHealEncounter" } } });
   }
 }
 
@@ -30404,6 +30498,20 @@ async function takeOutOfSequence(message, actor, offer) {
     ui.notifications.warn("Brigand Combat has been used this Combat Round.");
     return null;
   }
+  // A Unique Ability of theirs, out of sequence, at whom it names - Wondrous White Magic (6)'s Healing Hands; its once taken here.
+  if (offer.uniqueItem) {
+    const item = actor.items.get(offer.uniqueItem);
+    if (!item) return null;
+    const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
+    const used = await useManeuver(actor, { ...definitionOf(item), ...(offer.healTargetUuid ? { healTargetUuid: offer.healTargetUuid } : {}) },
+      { outOfSequence: true });
+    if (used) {
+      if (offer.grants?.encounterFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.encounterFlag}`]: game.combat?.id ?? "none" });
+      if (offer.grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.roundFlag}`]: roundKey() });
+      requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
+    }
+    return used;
+  }
   // A Search handed out by someone Hidden powering up: "even if they do not have access" to it.
   if (offer.search) return takeSearch(message, actor, offer);
   // Any Standard Maneuver of 1 Action - Inherited Freedom's: which, asked first, before anything is paid.
@@ -31072,7 +31180,7 @@ export async function postAttack(actor, target, maneuver,
                                    tensionCharges = 0, warriorTension = false, boom = null, rangerRetreat = "",
                                    unstudy = [], mimicry = null, revengeSpent = 0, revengeCharge = false, areaAdded = false,
                                    rapidFist = false, angryNatural = 0, profileCritical = false, adamantineHeal = false, piloting = null,
-                                   energyHoming = false, zoonerExposed = 0, niceFatigue = 0 },
+                                   energyHoming = false, zoonerExposed = 0, niceFatigue = 0, sparedAllies = [], borrowedSuper = "" },
                                  { asOutOfSequence = false, provokedBy = null, viaExploit = false,
                                    reflecting = null, modifiers = [],
                                    defencesAllowed = [] } = {}) {
@@ -31376,9 +31484,11 @@ export async function postAttack(actor, target, maneuver,
       // Angelic Technique (2): the Basic Attack's one Advantage, carried as a Technique's would be - borrowed, it is no Signature
       // Technique for anything asking that.
       // And Caste Combat's Pawn's - Full Wager, Power Shot's two ranks - the same way.
-      : ((angelicAdvantage || borrowedAdvantages.length)
+      // And a Super Profile on a Magic Attack that is not one - Mighty Magic (4)'s Complete Annihilation (use-maneuver.mjs magicSuperProfile).
+      : ((angelicAdvantage || borrowedAdvantages.length || borrowedSuper)
         ? { ...techniqueAttack(actor, { name: maneuver.name, level: "", ultimate: false,
-              advantages: [...(angelicAdvantage ? [angelicAdvantage] : []), ...borrowedAdvantages] },
+              advantages: [...(angelicAdvantage ? [angelicAdvantage] : []), ...borrowedAdvantages],
+              ...(borrowedSuper ? { superProfile: borrowedSuper } : {}) },
             { profile, foundation, advantages: [...new Set([...(advantages ?? []), ...(angelicAdvantage ? [angelicAdvantage] : [])]),
               ...borrowedAdvantages], weapon, thrown, charges, squaresCharged },
             { targets: everyone, shaken: everyone.filter(who => (Number(who?.system?.conditions?.shaken) || 0) > 0) }),
@@ -31649,6 +31759,8 @@ export async function postAttack(actor, target, maneuver,
           wagerFromLife: Boolean(wagerFromLife && kiWager),
           // The Damage Attribute applied so many more times, for this attack alone (profileWoundParts).
           ...((damageAttributeAgain && !reflecting) ? { damageAttributeAgain } : {}),
+          // Allies left out of its AoE for Ki - Baneful Black Magic (3): never offered as caught (addAreaTargets).
+          ...((sparedAllies?.length && !reflecting) ? { sparedAllies } : {}),
           // What its declaration put on it (Crimson Sacrifice (5)).
           ...((momentDice && !reflecting) ? { momentDice } : {}),
           ...((momentWound && !reflecting) ? { momentWound } : {}),
@@ -32546,9 +32658,10 @@ async function markArea(message, attack, { others = false } = {}) {
     }
   }
   const qualities = rider.areaSquareQualities ?? (rider.squareQuality ? [rider.squareQuality] : []);
+  const clock = squareClock(attacker, rider);
   for (const each of who) {
     if (rider.squareMark) {
-      await markUntilNextTurn(attacker, each, rider.squareMark.condition, rider.squareMark.stacks, "start", rider.label);
+      await markUntilNextTurn(attacker, each, rider.squareMark.condition, rider.squareMark.stacks, clock.edge, rider.label, true, clock.extra);
     }
     for (const quality of qualities) await applySquareQuality(each, quality);
   }
@@ -32559,7 +32672,7 @@ async function markArea(message, attack, { others = false } = {}) {
       ? (getTrait(rider.squareMark.condition)?.name ?? rider.squareMark.condition)
       : qualities.map(id => getTrait(id)?.name ?? id).join(" and ");
     await settledNote(message, `${rider.label}: every Square in the ${areaLabel(area)} takes it (${what})`
-      + `${rider.squareMark ? " until the start of " + attack.attackerName + "'s next turn" : ""}. Empty Squares are the `
+      + `${rider.squareMark ? (clock.said ? ` ${clock.said}` : " until the start of " + attack.attackerName + "'s next turn") : ""}. Empty Squares are the `
       + `table's.${rider.areaNote ? " " + rider.areaNote : ""}`);
   }
   return requestEdit(message, { type: "attack", attack: { ...fresh, areaMarked: true,
@@ -34750,11 +34863,20 @@ function awaitingWhom(attack) {
  * repeated is the price: the Ki was paid once when the Maneuver was declared, and the
  * Action and the attack itself are counted once for the same reason.
  */
+/** Elemental Expert (1): "You may choose not to target Allies caught in the AoEs for your Attacking Maneuvers of the Profiles with 'Elemental'
+ * in the name" - said where who is caught is named. */
+function elementalSpares(attacker, attack) {
+  return (attacker?.system?.effects?.slots?.["warlock.elementalSpare"] === true)
+    && [attack?.profile, ...extraProfilesOf(attack)].some(id => /elemental/i.test(PROFILES[id]?.label ?? ""));
+}
+
 async function addAreaTargets(message, attack, attacker) {
   // Volatile Explosion: "If you are within the AoE of this Signature Technique, you are also
   // considered a target" - whether they are is the table's, so they are offered as one.
   const volatile = attack.technique?.features?.includes("volatile-explosion");
-  const already = new Set([...(volatile ? [] : [attack.attackerUuid]), ...attackTargets(attack).map(t => t.uuid)]);
+  const already = new Set([...(volatile ? [] : [attack.attackerUuid]), ...attackTargets(attack).map(t => t.uuid),
+    // Baneful Black Magic (3): the Allies its Ki was paid for - not targeted.
+    ...(attack.sparedAllies ?? [])]);
 
   // Everyone on the scene with a character sheet, minus the attacker and whoever is
   // already in this exchange. Tokens rather than the Actors directory, since an
@@ -34786,7 +34908,8 @@ async function addAreaTargets(message, attack, attacker) {
     window: { title: `${attack.maneuverName} - Add targets` },
     content: `<p class="dbu-respond-hint">Who else does the
       ${Handlebars.escapeExpression(areaLabel(area))} catch? They join this attack and
-      answer the same Strike Roll, each defending it their own way.</p>${rows}`,
+      answer the same Strike Roll, each defending it their own way.</p>${elementalSpares(attacker, attack)
+        ? `<p class="dbu-respond-hint">Elemental Expert: your Allies caught in it need not be targeted.</p>` : ""}${rows}`,
     buttons: [
       {
         action: "confirm",
@@ -34993,6 +35116,8 @@ async function answerHit(message, attack, attacker, struck, script = null) {
     area: Boolean(attackArea(attack)), oblivious: struck.some(({ own }) => own.oblivious),
     // Glass Shards (1): of the Glass Profile, and whom it hit.
     glass: [attack.profile, ...extraProfilesOf(attack)].includes("glass"), struck: struck.map(entry => entry.uuid),
+    // Baneful Black Magic (2): one hit in the Healthy Health Threshold, and its Foundation.
+    healthy: struck.some(({ actor: hit }) => (hit?.system?.threshold?.key ?? "healthy") === "healthy"), foundation: attack.foundation,
     // Parasitic Biology (3): the Revenge Points spent on it.
     revengeSpent: Number(attack.revengeSpentDone) || 0 });
   // Variable Champion (2): the other kind of attack, out of sequence - on this card.
@@ -35030,6 +35155,10 @@ async function answerHit(message, attack, attacker, struck, script = null) {
   if (answered?.slots?.["wound.overwhelmDouble"] === true) {
     answer.searing = true;
     answer.marks.overwhelmDouble = true;
+  }
+  // Baneful Black Magic (2): the Damage Attribute an additional time for this attack (profileWoundParts' `damageAttributeAgain`).
+  if (answered?.slots?.["wound.damageAttributeAgain"] === true) {
+    answer.marks.damageAttributeAgain = (Number(attack.damageAttributeAgain) || 0) + 1;
   }
   // Refined Combat's Hand to Hand and Blaster: "When you hit a Studied Opponent with a Physical (an Energy) Attack, you may
   // increase the Wound Roll by 1/2 of your Surgency. If you do, that Opponent stops being Studied after you complete this
@@ -38220,7 +38349,17 @@ async function applyCollisionDamage(message, clash) {
  *
  * @param {?string} edge "start" or "end" of the attacker's next turn, or null for none
  */
-async function markUntilNextTurn(attacker, target, key, stacks, edge, source, next = true) {
+/**
+ * How long a Profile's marked Square lasts: till the start of the attacker's next turn - or, for a Profile with "Elemental" in its name, so
+ * many Combat Rounds where an effect says (`elementalSquares.rounds` - Elemental Expert (2)'s 3): this Round and the rest after it.
+ */
+function squareClock(attacker, rider) {
+  const rounds = Math.max(0, Math.trunc(Number(attacker?.system?.effects?.slots?.["elementalSquares.rounds"]?.add) || 0));
+  if (!rounds || !/elemental/i.test(rider?.label ?? "")) return { edge: "start", extra: 0, said: "" };
+  return { edge: "round", extra: rounds - 1, said: `for ${rounds} Combat Rounds` };
+}
+
+async function markUntilNextTurn(attacker, target, key, stacks, edge, source, next = true, extra = 0) {
   const { gainCondition } = await import("./effects/moments-runtime.mjs");
   const { lasting, EDGES, KINDS } = await import("./durations.mjs");
   const { allConditions } = await import("./conditions.mjs");
@@ -38240,9 +38379,11 @@ async function markUntilNextTurn(attacker, target, key, stacks, edge, source, ne
     await lasting(attacker, {
       kind: KINDS.CONDITION,
       key,
-      edge: (edge === "end") ? EDGES.END : EDGES.START,
+      edge: (edge === "end") ? EDGES.END : (edge === "round") ? EDGES.ROUND : EDGES.START,
       // Burning Fury's "until the end of your turn" - this one, not the next.
-      next,
+      next: (edge === "round") ? false : next,
+      // So many Combat Rounds more - Elemental Expert (2)'s (squareClock).
+      ...(extra ? { extra } : {}),
       on: target.uuid,
       source
     });
@@ -39606,6 +39747,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   if (own.hit && !isAbsoluteMiss(own)) await drainOnDamage(target, Math.max(0, damage - Math.max(0, Number(absorbed) || 0)));
   // An Ally of the attacker's answering their Damage with a Basic Attack at the same Opponent (`allyDamage.basicAttack`).
   if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) offerAllyDamageBasic(message, armsUser, target);
+  // Wondrous White Magic (6): an Ally hurt by an Opponent's attack - Healing Hands at them, out of sequence, offered here.
+  if ((damage > 0) && armsUser && areOpponents(armsUser, target)) offerWhiteMagicHeal(message, target);
 
   // "If you successfully Damage an Opponent" - which is answered here and nowhere
   // earlier. The Clash arrives as its own card, because it is a Clash: two characters,
@@ -39695,8 +39838,9 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   if (attacker && attackArea(attack) && squareRider(attack) && !attack.areaMarked) await markArea(message, attack);
   if (attacker && (damage > 0) && !isAbsoluteMiss(own)) {
     if (riders.squareMark && !attackArea(attack)) {
+      const clock = squareClock(attacker, riders);
       await markUntilNextTurn(attacker, target, riders.squareMark.condition,
-        riders.squareMark.stacks, "start", riders.label);
+        riders.squareMark.stacks, clock.edge, riders.label, true, clock.extra);
     }
     if (riders.squareQuality && !attackArea(attack)) await applySquareQuality(target, riders.squareQuality);
     for (const id of [...new Set([attack.profile, ...extraProfilesOf(attack)].filter(Boolean))]) {

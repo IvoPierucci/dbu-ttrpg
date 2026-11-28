@@ -8,6 +8,7 @@ groupLabel: Wizarding Traits
 # (3) A Magical Unique Ability of 25 TP or less, chosen as it is gained.
 grantsUniqueChoice: 25
 grantsUniqueChoiceType: magical
+grantsUniqueChoiceLeftover: true
 description: >
   You possess potent knowledge of powerful magic beyond compare, and can invoke it with great ease.
 text: >
@@ -24,8 +25,13 @@ text: >
 [passive, effect 1]
 unique.magical.tpCost -= 2;
 
-# (2) Their Advancements 1 TP cheaper each: the table's - no Slot reads an Advancement's TP apart.
-# (3) Its header's `grantsUniqueChoice`: a Magical Unique Ability of 25 TP or less, chosen as it is gained, free. What is left of the 25 on
-# its Advancements: the table's.
-# (4) A Magical Unique Ability, a Standard Maneuver of 1 Action, as an Instant once a Round: the table's - used from the Maneuvers tab
-# as an Instant.
+# (2) Their Advancements 1 TP cheaper each, the same way.
+[passive, effect 2]
+unique.magical.advancementTpCost -= 1;
+
+# (3) Its header's `grantsUniqueChoice`: a Magical Unique Ability of 25 TP or less, chosen as it is gained, free - and what is left of the 25
+# not charged on its Advancements (`grantsUniqueChoiceLeftover`).
+
+# (4) A Magical Unique Ability, a Standard Maneuver of 1 Action, as an Instant once a Round - its Instant button on the Unique Abilities tab.
+[passive, effect 4]
+allow unique.magicalInstant;

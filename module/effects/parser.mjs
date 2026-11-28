@@ -642,7 +642,7 @@ const BARE_PREDICATES = new Set(["opponentInMelee", "allOpponentsLowerTier", "ta
   // The largest in the Combat Encounter (King's Stature's).
   "largestInEncounter",
   // Someone Oblivious of you hit (Stealthy Trick's).
-  "hitOblivious",
+  "hitOblivious", "hitHealthy", "hitMagic",
   // Your Terrify's Clash won (Terrifying Pressure's).
   "wonTerrify",
   // Knocked through by a Called Shot or an attack through the Exploit (Scarlet Spotter's).

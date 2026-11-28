@@ -26,6 +26,10 @@ strike.magicProfile.combination += 1(T);
 [passive, effect 2]
 allow warlock.mightyArea;
 
-# (3) The Cataclysmic Super Profile on a Magic Attack with an AoE not Elemental, and (4) Complete Annihilation on a Mega Flare with a Ki
-# Wager of half the Max Capacity, once an Encounter each: the table's - a Super Profile offered on an attack is a Signature Technique's
-# (use-maneuver.mjs grantedSuperProfile), and these name any Magic Attack.
+# (3) A Magic Attack with an AoE, not Elemental: Cataclysmic Attack, and (4) a Mega Flare Magic Attack with half your Max Capacity wagered:
+# Complete Annihilation - once an Encounter each, asked as it is declared, its KP paid (use-maneuver.mjs magicSuperProfile).
+[passive, effect 3]
+allow warlock.cataclysmic;
+
+[passive, effect 4]
+allow warlock.annihilation;

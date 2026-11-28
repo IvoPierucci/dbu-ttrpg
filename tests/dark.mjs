@@ -188,15 +188,17 @@ const dark = PROFILES.elementalDark;
     apply.includes("if (attacker && (damage > 0) && !isAbsoluteMiss(own)) {"), true);
   check("the Damage step puts the Profile's mark on them, to the start of the attacker's turn",
     apply.includes("await markUntilNextTurn(attacker, target, riders.squareMark.condition,")
-      && apply.includes("riders.squareMark.stacks, \"start\", riders.label);"), true);
+      && apply.includes("riders.squareMark.stacks, clock.edge, riders.label, true, clock.extra);")
+      // The start of the attacker's next turn unless an effect lengthens an Elemental one (Elemental Expert (2) - squareClock).
+      && CHAT.includes('if (!rounds || !/elemental/i.test(rider?.label ?? "")) return { edge: "start", extra: 0, said: "" };'), true);
 
   const mark = source(CHAT, "markUntilNextTurn");
   check("the stacks go on them", mark.includes("gainCondition(target, key, stacks)"), true);
   check("and a clock per stack gained on the attacker, to the edge the entry names", [
     mark.includes("for (let i = 0; i < gained; i++)"),
     mark.includes("await lasting(attacker, {"),
-    mark.includes('edge: (edge === "end") ? EDGES.END : EDGES.START,'),
-    mark.includes("source, next = true) {") && mark.includes("      next,"),
+    mark.includes('edge: (edge === "end") ? EDGES.END : (edge === "round") ? EDGES.ROUND : EDGES.START,'),
+    mark.includes("source, next = true, extra = 0) {") && mark.includes('      next: (edge === "round") ? false : next,'),
     mark.includes("on: target.uuid")
   ], [true, true, true, true, true]);
   check("and no clock for a stack the cap refused",

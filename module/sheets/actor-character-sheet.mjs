@@ -499,6 +499,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       thiefInstant: DBUCharacterSheet._onThiefInstant,
       flipInstant: DBUCharacterSheet._onFlipInstant,
       soarInstant: DBUCharacterSheet._onSoarInstant,
+      magicalInstant: DBUCharacterSheet._onMagicalInstant,
       heranInstant: DBUCharacterSheet._onHeranInstant,
       desperateInstant: DBUCharacterSheet._onDesperateInstant,
       desperateSupport: DBUCharacterSheet._onDesperateSupport,
@@ -2613,6 +2614,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         // A Counter or an Out-of-Sequence one is played from the card it answers, not from here - as the
         // Maneuvers tab's are.
         playable: !["counter", "outOfSequence"].includes(item.system.type),
+        // Marvelous Magic (4): a Magical one, a Standard Maneuver of 1 Action - its Instant (once a Round).
+        magicalInstant: !grantedBy && (actor.system.effects?.slots?.["unique.magicalInstant"] === true) && (uniqueTypeOf(unique) === "magical")
+          && (item.system.type === "standard") && ((Number(item.system.actionCost) || 0) === 1),
         maneuverType: MANEUVER_TYPES[item.system.type]?.label ?? item.system.type,
         type: UNIQUE_TYPES[uniqueTypeOf(unique)]?.label ?? UNIQUE_TYPES[unique.uaType]?.label ?? "",
         kp: maneuverKiCost(definitionOf(item), null, actor),
@@ -9164,6 +9168,19 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const { useManeuver, definitionOf } = await import("../use-maneuver.mjs");
     if (!await useManeuver(this.actor, { ...definitionOf(item), type: "instant" })) return;
     return this.actor.setFlag("dbu-ttrpg", "soarInstantRound", round);
+  }
+
+  /** Marvelous Magic (4): a Magical Unique Ability, a Standard Maneuver of 1 Action, as an Instant Maneuver, once a Round. */
+  static async _onMagicalInstant(event, target) {
+    const item = this.actor.items.get(target.dataset.itemId);
+    if (!item || (this.actor.system.effects?.slots?.["unique.magicalInstant"] !== true)) return;
+    const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+    if (this.actor.getFlag("dbu-ttrpg", "magicalInstantRound") === round) {
+      return ui.notifications.warn(`${this.actor.name}: a Magical Unique Ability as an Instant already this Combat Round.`);
+    }
+    const { useManeuver, definitionOf } = await import("../use-maneuver.mjs");
+    if (!await useManeuver(this.actor, { ...definitionOf(item), type: "instant" })) return;
+    return this.actor.setFlag("dbu-ttrpg", "magicalInstantRound", round);
   }
 
   /** Heran Genes (2): the Power Up as an Instant Maneuver, Injured or Critical, once a Round. */

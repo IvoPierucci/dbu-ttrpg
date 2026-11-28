@@ -65,8 +65,13 @@ export function uniqueTPOf(unique, slots = null) {
   const notOwned = unique?.notOwned === true;
   const free = notOwned || (unique?.free === true);
   const charged = free ? 0 : base;
-  const advancements = notOwned ? 0 : (unique?.advancements ?? []).filter(entry => entry.bought && !entry.free)
-    .reduce((sum, entry) => sum + advancementTPOf(entry), 0);
+  // Marvelous Magic (2): every Advancement of its type so many TP cheaper (`unique.<type>.advancementTpCost`), none below nothing.
+  const each = type ? Math.trunc(Number(slots?.[`unique.${type}.advancementTpCost`]?.add) || 0) : 0;
+  const bought = notOwned ? 0 : (unique?.advancements ?? []).filter(entry => entry.bought && !entry.free)
+    .reduce((sum, entry) => sum + Math.max(0, advancementTPOf(entry) + each), 0);
+  // Marvelous Magic (3): "If the Unique Ability's TP Cost was below 25, you may use any remaining Technique Points to obtain Advancements" - what
+  // was left of the grant (`advancementBudget`), not charged.
+  const advancements = Math.max(0, bought - Math.max(0, Number(unique?.advancementBudget) || 0));
   return { listed, change, reduction, floor, base, free, notOwned, charged, advancements, total: charged + advancements };
 }
 
@@ -144,7 +149,7 @@ export function withLibrary(system, { getTrait, traitsOfKind } = {}) {
     "requiresTarget", "usageLimit", "source", "text", "script", "clashSkill", "clashDefenderSkills", "clashSaves", "clashDefenderSaves",
     "togglesState", "exploitable"]) system[key] = fresh[key];
   system.tags = [...new Set([...(system.tags ?? []), ...fresh.tags])];
-  for (const key of ["uaType", "tpCost", "prerequisite", "materialize", "precognition", "sustained", "upkeepHalf", "fakesDeath", "fakeMoon", "moonRounds", "finishSign", "floods", "meteor", "requiresState", "heals", "fusionDance", "selfShock", "illusion", "smashes", "debilitates", "judoToss", "upkeepKiPerBaseTier", "avatarSize", "lullaby", "enhances", "mindControl", "mindReading", "multiForm", "paraPara", "petrifies", "portals", "positionChange", "punisherGuard", "seals", "secondSight", "shapeshift", "solarFlare", "spiritSword", "stardust", "kamikaze", "techniqueBlock", "telekinesis", "telepathy", "explosiveWeb", "timeFreeze", "tornado", "trapAttack", "warpedEvolution", "summonsWeather", "worldForging", "upkeepKiPerTier", "sphereMagnitude", "spendsAllActions", "upkeepAllActions", "instantRelease", "cage", "keepsPools", "cyclone", "upkeepActions", "pullsAtEnd", "dodgesExploits", "devilmite", "dashes", "downBurst", "gathers", "shiftsEnvironment", "kiPerAction", "explodes", "waves", "barrier", "binds", "bluffs", "evade"]) {
+  for (const key of ["uaType", "tpCost", "prerequisite", "materialize", "precognition", "sustained", "upkeepHalf", "fakesDeath", "fakeMoon", "moonRounds", "finishSign", "floods", "meteor", "requiresState", "heals", "fusionDance", "selfShock", "illusion", "smashes", "debilitates", "judoToss", "upkeepKiPerBaseTier", "avatarSize", "lullaby", "enhances", "mindControl", "mindReading", "multiForm", "paraPara", "petrifies", "portals", "positionChange", "punisherGuard", "seals", "secondSight", "shapeshift", "solarFlare", "spiritSword", "stardust", "kamikaze", "techniqueBlock", "telekinesis", "telepathy", "explosiveWeb", "timeFreeze", "tornado", "trapAttack", "warpedEvolution", "summonsWeather", "worldForging", "upkeepKiPerTier", "sphereMagnitude", "spendsAllActions", "upkeepAllActions", "instantRelease", "cage", "keepsPools", "cyclone", "upkeepActions", "pullsAtEnd", "dodgesExploits", "devilmite", "manipulates", "dashes", "downBurst", "gathers", "shiftsEnvironment", "kiPerAction", "explodes", "waves", "barrier", "binds", "bluffs", "evade"]) {
     unique[key] = fresh.unique[key];
   }
   const merge = (stored, files, kept, held) => {
@@ -282,6 +287,7 @@ export function uniqueItemFrom(definition, children = [], { chosenType = "", app
         pullsAtEnd: definition.pullsAtEnd === true,
         dodgesExploits: definition.dodgesExploits === true,
         devilmite: definition.devilmite === true,
+        manipulates: definition.manipulates === true,
         dashes: definition.dashes === true,
         downBurst: definition.downBurst === true,
         gathers: definition.gathers === true,

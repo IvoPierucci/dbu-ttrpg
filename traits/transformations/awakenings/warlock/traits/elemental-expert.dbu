@@ -16,10 +16,17 @@ text: >
 
 ---
 
-# (1) Allies caught in the AoE of an Elemental Profile not targeted, and (2) its Environmental Qualities for 3 Combat Rounds: the table's -
-# who is caught, and the Squares' Qualities, are the map's.
-# (3) The Compressed Element Disadvantage for a stack of Power Shot on an Elemental attack: the table's - a Disadvantage is a Signature
-# Technique's, built on its sheet.
+# (1) Allies caught in the AoE of an Elemental Profile: need not be targeted - said where who is caught is named (chat.mjs addAreaTargets).
+[passive, effect 1]
+allow warlock.elementalSpare;
+
+# (2) The Squares an Elemental Profile marks: for 3 Combat Rounds, not till the start of your next turn (chat.mjs squareClock).
+[passive, effect 2]
+elementalSquares.rounds += 3;
+
+# (3) An attack of an Elemental Profile Compressed Element can go on: it, for a stack of Power Shot - asked as it is declared.
+[passive, effect 3]
+allow warlock.compressedShot;
 
 # (4) An attack of an Elemental Profile, once a Round: a Cone, Line or Sphere where it has no AoE, its Magnitude 1 higher where it has one -
 # asked as it is declared (maneuvers.mjs askBoughtAreas).

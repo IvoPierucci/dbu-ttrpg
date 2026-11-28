@@ -1976,12 +1976,33 @@ allow counter.free;`).program.blocks[0].requires;
      [sorcery?.uaType, sorcery?.kiCostPerTier, [].concat(sorcery?.clashDefenderSaves ?? []).join(",")]],
     [true, true, true, true, ["manipulation-sorcery", "mind-control"], 25, true, true, ["magical", 12, "cognitive,morale"]]);
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
+  const UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8"), UQ = fs.readFileSync(path.join(ROOT, "module", "unique.mjs"), "utf8");
+  check("what was the table's, built: Baneful (2) on a Healthy hit, (3) Allies spared; Elemental (1)(2)(3); Magic Touch (4); Marvelous (2)(3)(4); Mighty (3)(4); White Magic (2)(3)(5)(6); Manipulation Sorcery",
+    [getTrait("warlock-baneful-black-magic").script.includes("requires hitMagic && hitHealthy;"),
+     [slots["warlock.elementalSpare"], slots["elementalSquares.rounds"]?.add, slots["warlock.compressedShot"], slots["transfiguration.lostAttack"]],
+     [slots["unique.magical.advancementTpCost"]?.add, getTrait("warlock-marvelous-magic").grantsUniqueChoiceLeftover, slots["unique.magicalInstant"]],
+     [slots["warlock.cataclysmic"], slots["warlock.annihilation"]],
+     [slots["healingHands.surgency"], slots["healingHands.reach"], slots["healingHands.allyRises"], slots["healingHands.guardian"]],
+     sorcery?.manipulates],
+    [true, [true, 3, true, true], [-1, true, true], [true, true], [true, true, true, true], true]);
+  check("and its machinery: the Damage Attribute again from the hit; Allies left out; the Squares' clock; the lost Clash's Basic Attack; the heal's offers; Allies made and freed; Advancements' TP",
+    [CH.includes('answer.marks.damageAttributeAgain = (Number(attack.damageAttributeAgain) || 0) + 1;'),
+     CH.includes("...(attack.sparedAllies ?? [])]);") && MN.includes("const spared = spareKiPerBaseTier ? await askSparedAllies(actor, title, spareKiPerBaseTier) : [];"),
+     CH.includes('return { edge: "round", extra: rounds - 1, said: `for ${rounds} Combat Rounds` };'),
+     CH.includes('grants: { roundFlag: "transfigurationLostRound" } } });'),
+     CH.includes('grants: { giverFlag: { uuid: actor.uuid, flag: "whiteRisesRound" } } })));') && CH.includes("offerWhiteMagicHeal(message, target);"),
+     CH.includes("await joinAllies(caster, target);") && CH.includes("await freeManipulated(actor);"),
+     UQ.includes("const advancements = Math.max(0, bought - Math.max(0, Number(unique?.advancementBudget) || 0));"),
+     UM.includes("if (declared && maneuver.attacking) ({ maneuver, declared } = await magicSuperProfile(actor, maneuver, declared));"),
+     CH.includes("...(borrowedSuper ? { superProfile: borrowedSuper } : {}) },")],
+    [true, true, true, true, true, true, true, true, true]);
   check("its machinery: a Surge's Surgency raised for it; a Magic Attack's Strike by Profile; the AoEs asked as the attack is declared",
     [CH.includes("if (surgencyAdd) surgency = (Number(surgency) || 0) + Number(surgencyAdd);"),
      CH.includes("...((attack?.foundation === \"magic\") ? [`strike.magicProfile.${id}`] : [])"),
      MN.includes('declared = await askShapedArea(actor, declared, { title: "Baneful Black Magic", flag: "warlockBaneEncounter", encounter: true,'),
      MN.includes('declared = await askMagicBlasterArea(actor, declared, area(), noArea, { title: "Elemental Expert", flag: "warlockElementalRound" });'),
-     MN.includes('declared = await askShapedArea(actor, declared, { title: "Mighty Magic", flag: "warlockMightyRound", shapes: ["line", "cone"] });')],
+     MN.includes('declared = await askShapedArea(actor, declared, { title: "Mighty Magic", flag: "warlockMightyRound", shapes: ["line", "cone"] });')
+       && MN.includes('["simple", "combination", "megaFlare"].includes(String(declared.profile ?? ""))')],
     [true, true, true, true, true]);
 }
 

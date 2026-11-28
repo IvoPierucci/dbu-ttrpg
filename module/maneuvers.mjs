@@ -2191,16 +2191,26 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   // that Attacking Maneuver" - once an Encounter (sparing Allies caught in it for 1(bT) Ki each: the table's, on the map).
   if (!noArea && magic && !area() && (slots["warlock.baneArea"] === true)) {
     declared = await askShapedArea(actor, declared, { title: "Baneful Black Magic", flag: "warlockBaneEncounter", encounter: true,
-      shapes: ["sphere", "line", "cone"], magnitude: "destructive" });
+      shapes: ["sphere", "line", "cone"], magnitude: "destructive", spareKiPerBaseTier: 1 });
   }
   // Elemental Expert (4): "When using an Attacking Maneuver of a Profile with 'Elemental' in the name, you may apply a Cone, Line, or Sphere
   // AoE to that Attacking Maneuver. If it already possessed an AoE, you may instead increase the Magnitude of that AoE by 1" - once a Round.
   if ((slots["warlock.elementalArea"] === true) && /elemental/i.test(`${declared.profile ?? ""} ${PROFILES[declared.profile]?.label ?? ""}`)) {
     declared = await askMagicBlasterArea(actor, declared, area(), noArea, { title: "Elemental Expert", flag: "warlockElementalRound" });
   }
+  // Elemental Expert (3): "If you use an Attacking Maneuver of a Profile with 'Elemental' in the name, you may apply the Compressed Element
+  // Disadvantage to that Attacking Maneuver to apply a stack of Power Shot to that Attacking Maneuver" - asked, where Compressed Element's
+  // Requirement holds.
+  const compressedRequires = String(getTrait("compressed-element")?.requires ?? "");
+  if ((slots["warlock.compressedShot"] === true) && !declared.compressedElement
+    && [declared.profile, ...(declared.appliedProfiles ?? [])].some(id => id && compressedRequires.includes(`profile:${id}`))
+    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: "Elemental Expert" },
+      content: "<p>Compressed Element on it (no Square effect) for a stack of Power Shot?</p>", rejectClose: false })) {
+    declared = { ...declared, compressedElement: true, advantages: [...(declared.advantages ?? []), "power-shot"] };
+  }
   // Mighty Magic (2): "When making an Attacking Maneuver of the Simple, Combination, or Mega Flare Profile as a Magic Attack, you may apply a
   // Line or Cone AoE to that Attacking Maneuver" - once a Round.
-  if (!noArea && magic && !area() && (slots["warlock.mightyArea"] === true) && ["simple", "combination", "mega-flare"].includes(String(declared.profile ?? ""))) {
+  if (!noArea && magic && !area() && (slots["warlock.mightyArea"] === true) && ["simple", "combination", "megaFlare"].includes(String(declared.profile ?? ""))) {
     declared = await askShapedArea(actor, declared, { title: "Mighty Magic", flag: "warlockMightyRound", shapes: ["line", "cone"] });
   }
   // Greed of the Hera (4): "If you would use an Attacking Maneuver with a Minor or Standard AoE, you may spend up to 4(bT) Ki
@@ -2254,7 +2264,8 @@ async function askMagicBlasterArea(actor, declared, area, noArea, { title = "Mag
  * An AoE of the shapes an effect names, on an attack with none - its Magnitude where it names one (Baneful Black Magic's Destructive),
  * Standard otherwise. Asked, free; once a Round, or once an Encounter (`encounter`).
  */
-async function askShapedArea(actor, declared, { title, flag, encounter = false, shapes = ["sphere", "cone", "line"], magnitude = "" }) {
+async function askShapedArea(actor, declared, { title, flag, encounter = false, shapes = ["sphere", "cone", "line"], magnitude = "",
+  spareKiPerBaseTier = 0 }) {
   const when = encounter ? (game.combat?.id ?? "none") : `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", flag) === when) return declared;
   const names = { sphere: "Sphere", cone: "Cone", line: "Line" };
@@ -2266,7 +2277,39 @@ async function askShapedArea(actor, declared, { title, flag, encounter = false, 
   });
   if (!shapes.includes(shape)) return declared;
   await actor.setFlag("dbu-ttrpg", flag, when);
-  return { ...declared, area: { shape, ...(magnitude ? { magnitude } : {}) }, areaAdded: true };
+  const spared = spareKiPerBaseTier ? await askSparedAllies(actor, title, spareKiPerBaseTier) : [];
+  return { ...declared, area: { shape, ...(magnitude ? { magnitude } : {}) }, areaAdded: true, ...(spared.length ? { sparedAllies: spared } : {}) };
+}
+
+/**
+ * Baneful Black Magic (3): "you may spend 1(bT) Ki Points for each Ally caught in that AoE to not target them with that Attacking Maneuver" -
+ * the Allies on the scene ticked, their Ki paid now; they are then never offered as caught (chat.mjs addAreaTargets).
+ */
+async function askSparedAllies(actor, title, perBaseTier) {
+  const allies = [...new Map((canvas?.tokens?.placeables ?? []).map(token => token.actor)
+    .filter(other => other && (other.uuid !== actor.uuid) && areAllies(other, actor)).map(other => [other.uuid, other])).values()];
+  if (!allies.length) return [];
+  const each = perBaseTier * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
+  const escape = Handlebars.escapeExpression;
+  const picked = await foundry.applications.api.DialogV2.wait({
+    classes: ["dbu-dialog"], window: { title },
+    content: `<p class="dbu-respond-hint">Allies caught in it, not targeted - ${each} Ki each</p>${allies.map(other =>
+      `<label class="dbu-respond-option"><input type="checkbox" name="${escape(other.uuid)}"/>
+        <span class="dbu-respond-name">${escape(other.name)}</span></label>`).join("")}`,
+    buttons: [{ action: "spare", label: "Spare", default: true, callback: (event, button, dialog) => allies
+      .filter(other => dialog.element.querySelector(`input[name="${CSS.escape(other.uuid)}"]`)?.checked).map(other => other.uuid) },
+      { action: "none", label: "None" }],
+    rejectClose: false
+  });
+  if (!Array.isArray(picked) || !picked.length) return [];
+  const cost = each * picked.length;
+  if ((Number(actor.system.ki?.value) || 0) < cost) {
+    ui.notifications.warn(`${actor.name} has not the ${cost} Ki Points to spare them.`);
+    return [];
+  }
+  await actor.update({ "system.ki.value": (Number(actor.system.ki?.value) || 0) - cost,
+    "system.capacity.spent": (Number(actor.system.capacity?.spent) || 0) + cost });
+  return picked;
 }
 
 /**

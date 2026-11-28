@@ -672,6 +672,8 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
         tpChange: new fields.NumberField({ required: true, integer: true, initial: 0 }),
         /** Its own price not charged; what is bought onto it still is (the user's). */
         free: new fields.BooleanField({ required: true, initial: false }),
+        /** TP its Advancements are not charged for - what was left of the grant that gave it (Marvelous Magic (3), unique.mjs uniqueTPOf). */
+        advancementBudget: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 }),
         /**
          * A Genetic Donor's (the user's): one you may use but do not possess - Genetic Catalogue's "You may use a Unique Ability
          * possessed by your Genetic Donors". No Passive Bonus of it applies, and it costs no TP at all (unique.mjs). Set on its copy
@@ -848,6 +850,8 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
         dodgesExploits: new fields.BooleanField({ required: true, initial: false }),
         /** Its Clash won, read off the target's alignment - Devilmite Beam's (chat.mjs settleDevilmite). */
         devilmite: new fields.BooleanField({ required: true, initial: false }),
+        /** Its Clash won, the target its user's Ally - Manipulation Sorcery's (chat.mjs settleManipulation). */
+        manipulates: new fields.BooleanField({ required: true, initial: false }),
         /** Offered on a Knockback Clash you won - Dragon Dash's (chat.mjs dashStage). */
         dashes: new fields.BooleanField({ required: true, initial: false }),
         /** Its Clash (Impulsive) against everyone around, won Hidden - Down Burst's (chat.mjs postDownBurst). */

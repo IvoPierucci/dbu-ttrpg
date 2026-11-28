@@ -19,10 +19,21 @@ text: >
 ---
 
 # (1) Healing Hands - warned, never refused.
+# (2) Your Surgency in place of your Magic Modifier in Healing Hands, and (3) its target anyone not at Long Range - asked in its window.
+[passive, effect 2]
+allow healingHands.surgency;
+
+[passive, effect 3]
+allow healingHands.reach;
+
 # (4) Surgency 2(T).
 [passive, effect 4]
 surgency += 2(T);
 
-# (2) The Surgency in place of the Magic Modifier in Healing Hands, (3) its target anyone not at Long Range, (5) the Ally healed's Power Up
-# or Transformation Maneuver out of sequence, and (6) Healing Hands out of sequence at an Ally who takes Damage: the table's - Healing
-# Hands' heal is worked out in its own window, and the reach is the map's.
+# (5) An Ally healed by your Healing Hands, once a Round: their Power Up or Transformation Maneuver out of sequence - on its card.
+[passive, effect 5]
+allow healingHands.allyRises;
+
+# (6) An Ally not at Long Range hurt by an Opponent's attack, once an Encounter: Healing Hands out of sequence at them - on the attack's card.
+[passive, effect 6]
+allow healingHands.guardian;

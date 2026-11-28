@@ -9,6 +9,13 @@ What each version brought, in broad strokes. Every change is described in its co
   Trait a Stack (seven), with the Manipulation Sorcery Unique Ability. The surge verb takes a sixth number (Surgency raised for that Surge);
   new `strike.magicProfile.<id>` (a Magic Attack's Strike by Profile) and `warlock.baneArea|elementalArea|mightyArea` (AoEs asked as an
   attack is declared); Magic Blaster's AoE question takes its title and once-a-Round flag.
+  Then everything it had left to the table, built: Baneful (2) the Damage Attribute again on a Healthy hit (new `hitHealthy`/`hitMagic`,
+  `wound.damageAttributeAgain`), (3) Allies spared for 1(bT) Ki each; Elemental Expert (1) Allies need not be targeted, (2) its Squares for 3
+  Combat Rounds (`elementalSquares.rounds`), (3) Compressed Element for a Power Shot; Magic Touch (4) the Basic Attack on the Transfiguration
+  lost; Marvelous Magic (2) Advancements 1 TP cheaper (`unique.<type>.advancementTpCost`), (3) the 25's remainder on its Advancements
+  (`grantsUniqueChoiceLeftover`), (4) an Instant on the Unique Abilities tab; Mighty Magic (3)(4) Cataclysmic / Complete Annihilation on a
+  Magic Attack, a Basic Attack too (`borrowedSuper`); Wondrous White Magic (2)(3) in Healing Hands' window, (5)(6) offers on the existing
+  cards; Manipulation Sorcery makes Allies and frees them (`manipulates`). Mighty Magic (2) now reads the Mega Flare Profile (`megaFlare`).
 - **New Transformation:** Blessed by Fate (a Lesser Awakening of the Mind, needing Lucky): the Chance Resource; Lucky again for 2 Chance,
   an Opponent's Wound Roll twice and the lower, a Lucky reroll's Natural Result up a Chance. New `lucky-higher` Moment and `actionOnRoll` verb.
 - **New Transformation:** God Class Up (a Lesser Awakening of the Mind, needing Class Up). New Slots `maneuver.divineKiCostOnce` (a Maneuver paid in Divine Ki cheaper, asked, once a Round - Hero read as Triggered, the owner's), `energyCharge.divineExtra` (an Energy Charge paid in Divine Ki: one more, asked), `divineKi.past`

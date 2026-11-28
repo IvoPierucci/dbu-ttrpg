@@ -123,7 +123,7 @@ const check = (label, actual, expected) => {
   // The first Maneuver to open one from the sheet. Every other Saving Throw Clash in these
   // rules arrives out of a card that already exists.
   check("the door opens one when the Maneuver names the Saving Throws",
-    USE.includes("    : maneuver.clashSaves?.length\n    ? await postSaveClash("), true);
+    USE.includes("    : (maneuver.clashSaves?.length && (!maneuver.manipulates || await manipulationWarned(actor, targetActor)))\n    ? await postSaveClash("), true);
   check("and these are the Maneuvers that name any",
     allManeuvers().filter(m => (m.clashSaves ?? []).length).map(m => m.id).sort(),
     ["insult", "internal-attack"]);
@@ -157,7 +157,7 @@ const check = (label, actual, expected) => {
   const waited = [...CHAT.matchAll(/^  if \(clash\.(\w+) && clash\.result && !clash\.\1\.applied\) \{$/gm)]
     .map(m => m[1]).sort();
   check("these are the settlements a Clash can carry",
-    waited, ["analytic", "angelicOffense", "bind", "bindEscape", "blockade", "bluffAttack", "concealed", "conditionHandOff", "cutthroatClash", "cutthroatShove", "danceEffect", "debilitate", "debilitateEscape", "debuffer", "demonicImpediment", "desperateDodge", "devilmite", "dirtyTrick", "disarm", "disarming", "disarmingHit", "downBurst", "drain", "duelEscape", "explosion", "fakeDeath", "feint", "gearClash", "glassSlowed", "godBind", "godBindEscape", "goof", "grapple", "handcuff", "hides", "honorbound", "illusion", "insult", "internalAttack", "kiDeception", "lullaby", "magicTrick", "mastersPlace", "mindControl", "mindReading", "negativeImpair", "nobleDragon", "paraPara", "petrify", "pickpocket", "positionChange", "pseudoSenses", "psychic", "punishCoward", "reveals", "ride", "roar", "sacrificialShaken", "sealing", "search", "searchMark", "sense", "shardBurst", "silentFootsteps", "snare", "solarFlare", "stagger", "stealthStrike", "talk", "techniqueClash", "terrify", "thrownProne", "thrust", "transfiguration", "trapGuard", "treatment", "unaware", "warped", "wave", "whack", "winEffects", "winNote"]);
+    waited, ["analytic", "angelicOffense", "bind", "bindEscape", "blockade", "bluffAttack", "concealed", "conditionHandOff", "cutthroatClash", "cutthroatShove", "danceEffect", "debilitate", "debilitateEscape", "debuffer", "demonicImpediment", "desperateDodge", "devilmite", "dirtyTrick", "disarm", "disarming", "disarmingHit", "downBurst", "drain", "duelEscape", "explosion", "fakeDeath", "feint", "gearClash", "glassSlowed", "godBind", "godBindEscape", "goof", "grapple", "handcuff", "hides", "honorbound", "illusion", "insult", "internalAttack", "kiDeception", "lullaby", "magicTrick", "manipulation", "mastersPlace", "mindControl", "mindReading", "negativeImpair", "nobleDragon", "paraPara", "petrify", "pickpocket", "positionChange", "pseudoSenses", "psychic", "punishCoward", "reveals", "ride", "roar", "sacrificialShaken", "sealing", "search", "searchMark", "sense", "shardBurst", "silentFootsteps", "snare", "solarFlare", "stagger", "stealthStrike", "talk", "techniqueClash", "terrify", "thrownProne", "thrust", "transfiguration", "trapGuard", "treatment", "unaware", "warped", "wave", "whack", "winEffects", "winNote"]);
 
   // Run it: the payload a caller attaches has to come out the other side.
   // The `export` goes: a function declaration is what `new Function` can take, and an

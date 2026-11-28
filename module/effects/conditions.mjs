@@ -269,6 +269,9 @@ const PREDICATES = {
 
   /** The Attacking Maneuver hit someone Oblivious of you, as it hit (Stealthy Trick's) - hit-opponent's context. */
   hitOblivious: scope => Boolean(scope.context?.oblivious),
+  // An Opponent hit in the Healthy Health Threshold, and a Magic Attack - Baneful Black Magic (2)'s (chat.mjs answerHit).
+  hitHealthy: scope => Boolean(scope.context?.healthy),
+  hitMagic: scope => scope.context?.foundation === "magic",
 
   /** Are you in a named State. */
   inState: (scope, name) => Boolean(scope.data?.states?.[String(name).toLowerCase()]),

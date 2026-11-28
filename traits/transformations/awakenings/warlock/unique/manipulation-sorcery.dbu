@@ -8,9 +8,11 @@ actionCost: 3
 kiCostPerTier: 12
 requiresTarget: true
 minions: Non-Minion
-# "Make a Clash (Cognitive vs Cognitive/Morale) against them." Won: "they gain the Majin Mark Awakening or Karmic Empowerment Awakening (you
-# decide) as a Level 1 Temporary Awakening and become your Ally" - the table's: neither Awakening is written yet, and Allies are the Settings
-# tab's list. Not at one of the Pure Good Z-Soul; once a Character, ever; free of it as you are Defeated or at 0 Ki: the table's too.
+# "Make a Clash (Cognitive vs Cognitive/Morale) against them." Won (`manipulates` - chat.mjs settleManipulation): your Ally, on both Allies
+# lists, until you are Defeated or at 0 Ki Points (freed then, by the GM). One of the Pure Good Z-Soul (Alignment 2) and one targeted before
+# are warned of, never refused. "The Majin Mark Awakening or Karmic Empowerment Awakening ... as a Level 1 Temporary Awakening": the table's -
+# neither Awakening is written yet.
+manipulates: true
 clashSaves: cognitive
 clashDefenderSaves: cognitive, morale
 source: Warlock

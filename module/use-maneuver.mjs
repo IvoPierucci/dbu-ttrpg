@@ -2932,6 +2932,7 @@ function makeDefinition(item) {
     spendsAllActions: item.system.unique?.spendsAllActions === true,
     bluffs: item.system.unique?.bluffs === true,
     devilmite: item.system.unique?.devilmite === true,
+    manipulates: item.system.unique?.manipulates === true,
     kiCostPerTierChange: Number(item.system.unique?.kiCostPerTierChange) || 0,
     outsideDiminishing: item.system.outsideDiminishing,
     tailAttack: item.system.tailAttack,
@@ -3885,9 +3886,11 @@ async function askHeal(actor, maneuver) {
   const unnatural = who => who?.system?.effects?.slots?.unnatural === false;
   const escape = Handlebars.escapeExpression;
 
-  const targeted = Array.from(game.user.targets ?? []).map(token => token.actor)
+  // Wondrous White Magic (6): the Ally it is used at, named by the offer - none else.
+  const forced = maneuver.healTargetUuid ? fromUuidSync(maneuver.healTargetUuid) : null;
+  const targeted = forced ?? Array.from(game.user.targets ?? []).map(token => token.actor)
     .find(other => other && (other.uuid !== actor.uuid)) ?? null;
-  const pool = zone ? [...new Map((game.combat?.started
+  const pool = (zone && !forced) ? [...new Map((game.combat?.started
     ? (game.combat.combatants ?? []).map(combatant => combatant.actor)
     : Array.from(game.user.targets ?? []).map(token => token.actor))
     .filter(other => other && (isCharacter(other)) && (other.uuid !== actor.uuid))
@@ -3905,6 +3908,8 @@ async function askHeal(actor, maneuver) {
   const priestTip = farKi ? ` data-tooltip="${escape((await import("./racial.mjs")).traitEffectLine(actor, "priest", 4) || "Priest (4)")}"` : "";
   const own = maneuverKiCost(maneuver, null, actor);
   const capacityNow = Math.max(0, Number(actor.system.capacity?.remaining) || 0);
+  // Wondrous White Magic (2): "Instead of your Magic Modifier, you may apply your Surgency" - asked here.
+  const surgencyHeal = (actor.system.effects?.slots?.["healingHands.surgency"] === true) ? Math.max(0, Number(actor.system.surgency) || 0) : 0;
   const rows = pool.map(other => {
     const closed = natural && unnatural(other) ? `${natural.name}: Unnatural` : "";
     return `<label class="dbu-respond-option" ${closed ? `data-tooltip="${escape(closed)}"` : ""}>
@@ -3931,6 +3936,9 @@ async function askHeal(actor, maneuver) {
       ${farKi ? `<label class="dbu-respond-option"${priestTip}><input type="checkbox" name="far"/>
         <span class="dbu-respond-name">Priest</span>
         <span class="dbu-respond-source">${farKi} KP more: an Ally not at Long Range, 1/2 your Surgency on top</span></label>` : ""}
+      ${surgencyHeal ? `<label class="dbu-respond-option"><input type="checkbox" name="surgency"/>
+        <span class="dbu-respond-name">Wondrous White Magic</span>
+        <span class="dbu-respond-source">Your Surgency (${surgencyHeal}) in place of your Magic Modifier</span></label>` : ""}
       ${patch ? `<label class="dbu-respond-option"><input type="checkbox" name="patch"/>
         <span class="dbu-respond-name">${escape(patch.name)}</span>
         <span class="dbu-respond-source">A damaged piece of their Apparel, whole again</span></label>` : ""}`,
@@ -3944,6 +3952,7 @@ async function askHeal(actor, maneuver) {
           desperate: Boolean(el.querySelector('input[name="desperate"]')?.checked),
           desperateFor: el.querySelector('select[name="desperateFor"]')?.value ?? targeted?.uuid ?? "",
           patch: Boolean(el.querySelector('input[name="patch"]')?.checked),
+          surgency: Boolean(surgencyHeal) && Boolean(el.querySelector('input[name="surgency"]')?.checked),
           far: Boolean(farKi) && Boolean(el.querySelector('input[name="far"]')?.checked)
         };
       } },
@@ -3965,9 +3974,13 @@ async function askHeal(actor, maneuver) {
   else {
     if (!targeted) return null;
     // Priest (4): an Ally, anywhere but at Long Range; otherwise within your Melee Range.
-    const far = chosen.far
+    // Wondrous White Magic (3): "you may target any Character who is not at Long Range" - and (6) the Ally its offer names, wherever.
+    const reach = actor.system.effects?.slots?.["healingHands.reach"] === true;
+    const far = forced ? ""
+      : chosen.far
       ? ((atLongRange(actor, targeted) && `${targeted.name} is at Long Range.`)
         || (!areAllies(targeted, actor) && `${targeted.name} is not an Ally.`))
+      : reach ? (atLongRange(actor, targeted) ? `${targeted.name} is at Long Range.` : "")
       : whyNotWithinMelee(actor, targeted, maneuver.name);
     if (far) {
       ui.notifications.warn(far);
@@ -4008,21 +4021,22 @@ async function askHeal(actor, maneuver) {
   }
 
   // The roll, from its window.
-  const modifier = noModifier ? 0 : (Number(actor.system.attributes?.magic?.mod) || 0);
+  const modifier = noModifier ? 0 : chosen.surgency ? surgencyHeal : (Number(actor.system.attributes?.magic?.mod) || 0);
+  const modifierLabel = chosen.surgency ? "Surgency" : "Magic Modifier";
   const dice = `${baseTier}d10`;
   const moreDice = extraDice ? `${extraDice * baseTier}d10` : "";
   const { prepareRoll } = await import("./chat.mjs");
   const ready = await prepareRoll(actor, [], maneuver.name, chosen.might ? "And each one's Might" : "", {
     offerWilling: false, formula: { base: dice,
       dice: moreDice ? [{ label: find("healDice")?.name ?? "Dice", formula: moreDice }] : [],
-      parts: [...(modifier ? [{ label: "Magic Modifier", value: modifier }] : []),
+      parts: [...(modifier ? [{ label: modifierLabel, value: modifier }] : []),
         ...(desperateKi ? [{ label: desperate.name, value: desperateKi }] : []),
         ...(priestLife ? [{ label: "Priest (1/2 Surgency)", value: priestLife }] : []),
         ...(healerLife ? [{ label: "Healer (Surgency)", value: healerLife }] : []),
         ...(clanLife ? [{ label: "Genes of a Dragon Clan", value: clanLife }] : [])] } });
   if (!ready) return null;
 
-  return { uuids, dice: [dice, moreDice].filter(Boolean).join(" + "), modifier,
+  return { uuids, dice: [dice, moreDice].filter(Boolean).join(" + "), modifier, modifierLabel,
     mightKi: chosen.might ? mightKi : 0, desperateKi, desperateFor, patch: chosen.patch, priestKi, priestLife, healerLife, clanLife };
 }
 
@@ -6952,6 +6966,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }
   // Greed of the Hera's and Mage's: a Cone or a Line where there is no AoE, then Magnitudes - each asked once a Round.
   if (declared && maneuver.attacking) declared = await (await import("./maneuvers.mjs")).askBoughtAreas(actor, maneuver, declared);
+  // Mighty Magic (3)(4): Cataclysmic or Complete Annihilation on a Magic Attack - asked once its AoE is known.
+  if (declared && maneuver.attacking) ({ maneuver, declared } = await magicSuperProfile(actor, maneuver, declared));
   // Surging (3): your Focus, or an AoE that includes them.
   const unfocused = declared ? (await import("./maneuvers.mjs")).whyNotFocus(actor, maneuver, declared, targetActor) : "";
   if (unfocused) {
@@ -7548,7 +7564,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       })
     // "Make a Morale Clash against them." A Clash of Saving Throws opened from the sheet
     // rather than out of a card, which is what every other one in these rules comes from.
-    : maneuver.clashSaves?.length
+    : (maneuver.clashSaves?.length && (!maneuver.manipulates || await manipulationWarned(actor, targetActor)))
     ? await postSaveClash(actor, targetActor, {
         maneuverName: maneuver.name,
         saves: maneuver.clashSaves,
@@ -7557,7 +7573,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         ...(maneuver.insult ? { insult: { applied: false } } : {}),
         ...(maneuver.internalAttack ? { internalAttack: { applied: false, inside: false } } : {}),
         // Devilmite Beam's: won, read off their alignment.
-        ...(maneuver.devilmite ? { devilmite: { applied: false } } : {})
+        ...(maneuver.devilmite ? { devilmite: { applied: false } } : {}),
+        // Manipulation Sorcery's: won, your Ally (manipulationWarned said what it is not for).
+        ...(maneuver.manipulates ? { manipulation: { applied: false } } : {})
       })
     // Thrown at a Feature: no Strike Roll and no Wound Roll, because the entry settles
     // both before the dice - "you always automatically hit a Feature and only inflict
@@ -8448,6 +8466,67 @@ export function coreManeuverItems({ adversary = false } = {}) {
     // And an Adversary's Villainous Maneuvers, "that all Adversaries have access to".
     .filter(m => (m.source === "Core Rule") || !m.source || (adversary && (m.source === "Villainous Maneuver")))
     .map(maneuverItemFrom);
+}
+
+/**
+ * Manipulation Sorcery: "Target an Opponent who does not possess the Pure Good Z-Soul" and "You can only target a Character with this Unique
+ * Ability once" - warned, never refused; and the one targeted kept, ever.
+ */
+async function manipulationWarned(actor, target) {
+  if (!target) return true;
+  const ever = actor.getFlag?.("dbu-ttrpg", "manipulatedEver") ?? [];
+  if ((Number(target.system?.alignment) || 0) >= 2) ui.notifications.warn(`${target.name} is Pure Good: Manipulation Sorcery is not for them.`);
+  if (ever.includes(target.uuid)) ui.notifications.warn(`${actor.name} has already used Manipulation Sorcery on ${target.name}.`);
+  else await actor.setFlag("dbu-ttrpg", "manipulatedEver", [...ever, target.uuid]);
+  return true;
+}
+
+/**
+ * Mighty Magic (3): "If you use a Magic Attack with an AoE that is not of a Profile with 'Elemental' in the name, you may apply the Cataclysmic
+ * Super Profile to that Attacking Maneuver" and (4): "If you use an Attacking Maneuver of the Mega Flare Profile (Magic) with a Ki Wager of at
+ * least 1/2 of your Max Capacity, you may apply the Complete Annihilation Super Profile" - once an Encounter each, asked as the attack is
+ * declared, its KP paid. On a Signature Technique its Super Profile; on any other attack, Cataclysmic's AoE over the whole Battlefield, and
+ * Complete Annihilation carried as a borrowed one (chat.mjs postAttack's `borrowedSuper`).
+ */
+async function magicSuperProfile(actor, maneuver, declared) {
+  const unchanged = { maneuver, declared };
+  if (!declared || !maneuver.attacking || (declared.foundation !== "magic")) return unchanged;
+  const slots = actor.system.effects?.slots ?? {};
+  const encounter = game.combat?.id ?? "none";
+  const technique = Boolean(maneuver.signature && !maneuver.signatureTechnique);
+  const had = technique ? (maneuver.superProfile ?? "") : (declared.borrowedSuper ?? "");
+  const ids = [declared.profile, maneuver.secondProfile].filter(Boolean);
+  const elemental = ids.some(id => /elemental/i.test(PROFILES[id]?.label ?? ""));
+  const { techniqueAttack } = await import("./technique-attack.mjs");
+  const area = declared.area ?? (technique ? techniqueAttack(actor, maneuver, declared).area : null) ?? PROFILES[declared.profile]?.area ?? null;
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const offers = [
+    ...((slots["warlock.cataclysmic"] === true) && area && !elemental && !area.wholeBattlefield
+      && (actor.getFlag?.("dbu-ttrpg", "mightyCataclysmEncounter") !== encounter)
+      ? [{ id: "cataclysmic-attack", flag: "mightyCataclysmEncounter", why: "a Magic Attack with an AoE, not Elemental" }] : []),
+    ...((slots["warlock.annihilation"] === true) && ids.includes("megaFlare")
+      && ((Number(declared.kiWager) || 0) * 2 >= (Number(actor.system.capacity?.max) || 0)) && ((Number(actor.system.capacity?.max) || 0) > 0)
+      && (actor.getFlag?.("dbu-ttrpg", "mightyAnnihilationEncounter") !== encounter)
+      ? [{ id: "complete-annihilation", flag: "mightyAnnihilationEncounter", why: "a Mega Flare with half your Max Capacity wagered" }] : [])
+  ].filter(offer => !had || (offer.id !== had));
+  if (!offers.length) return unchanged;
+  const { askPlayerChoice } = await import("./chat.mjs");
+  const picked = await askPlayerChoice(actor, `${actor.name}: Mighty Magic`, [...offers.map((offer, at) => ({ value: String(at),
+    label: `${SUPER_PROFILES[offer.id]?.label ?? offer.id}${had ? ` in place of ${SUPER_PROFILES[had]?.label ?? had}` : ""} - ${offer.why} `
+      + `(${superProfileKiPerTier(offer.id, "") * tier} Ki, its Prerequisite still needed; once an Encounter)` })), { value: "no", label: "No" }]);
+  const offer = offers[Number(picked)];
+  if (!offer || (picked === "no")) return unchanged;
+  await actor.setFlag("dbu-ttrpg", offer.flag, encounter);
+  const was = had ? superProfileKiPerTier(had, "") : 0;
+  const out = { ...declared, superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier(offer.id, "") - was) * tier) };
+  // Cataclysmic's whole effect is its AoE: an AoE put on it as it was declared (Baneful Black Magic, Mighty Magic (2)) or its Profile's - the
+  // whole Battlefield; a Signature Technique's own, its Super Profile.
+  if (offer.id === "cataclysmic-attack") {
+    if (declared.area || !technique) return { maneuver, declared: { ...out, area: { ...area, wholeBattlefield: true }, areaAdded: true } };
+    return { maneuver: { ...maneuver, superProfile: offer.id }, declared: out };
+  }
+  if (technique) return { maneuver: { ...maneuver, superProfile: offer.id }, declared: out };
+  return { maneuver, declared: { ...out, borrowedSuper: offer.id } };
 }
 
 /**

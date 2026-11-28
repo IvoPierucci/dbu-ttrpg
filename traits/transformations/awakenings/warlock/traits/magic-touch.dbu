@@ -29,5 +29,6 @@ if (!belowThreshold("bruised")) {
     strike += 1(T);
 }
 
-# (4) The Transfiguration's first Clash lost, once a Round: the Basic Attack out of sequence at whoever won it - the table's (the Basic
-# Attack used from the Maneuvers tab), as nothing yet answers that Clash lost.
+# (4) The Transfiguration's first Clash lost, once a Round: the Basic Attack out of sequence at whoever won it - offered on its card.
+[passive, effect 4]
+allow transfiguration.lostAttack;
