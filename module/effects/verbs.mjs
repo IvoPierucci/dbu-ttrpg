@@ -952,6 +952,14 @@ export const VERBS = Object.freeze({
     doc: "Multiply the Narrative Stamina held - \"double your Narrative Stamina\" (2); past its most, until "
        + "the next Combat Round refills it."
   },
+  fillResourceFor: {
+    args: [2, 2],
+    doc: "A Resource to its most, each stack gained on the clock named - Improved Power (6)'s Power, till the end of your next turn."
+  },
+  enterStateOneOf: {
+    args: [3, 3],
+    doc: "One of two States, which asked, for the duration named - Overflowing Power (4)'s Superior or Surging till the end of your turn."
+  },
   fillResource: {
     args: [1, 6],
     names: [0, 1, 2, 3, 4, 5],

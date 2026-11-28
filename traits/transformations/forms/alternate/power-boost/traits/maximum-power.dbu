@@ -1,0 +1,34 @@
+id: power-boost-maximum-power
+name: Maximum Power
+order: 5
+slot: mastery
+mastery: 3
+# Initial Power (2)'s Scaling: M levels, 2 at most - the third Mastery's taken back.
+aspects: -Scaling (LV1)
+description: >
+  You have incorporated as much power into your body as you can, allowing you to maintain this power increase with relative simplicity.
+text: >
+  Maximum Power (3): You have incorporated as much power into your body as you can, allowing you to maintain this power increase with relative simplicity.
+  (1)-[Passive]: Increase your maximum number of Power Stacks by 1.
+  (2)-[Passive]: While in the Superior or Surging State, increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Triggered/Power]: You may spend 4(bT) Ki Points to gain an additional stack of Power from this use of the Power Up Maneuver.
+
+---
+
+# (1) The most stacks of Power 1 higher again.
+[passive, effect 1]
+power.max += 1;
+
+# (2) In the Superior or the Surging State: Wound Rolls and Soak Value 1(T).
+[passive, effect 2]
+if (inState("superior") || inState("surging")) {
+    wound += 1(T);
+    soakValue += 1(T);
+}
+
+# (3) The Power Up: 4(bT) Ki Points for a stack more, till the end of your next turn - asked.
+[triggered/power, effect 3]
+requires ki.value >= 4(bT) && roomFor("power");
+ki.value -= 4(bT);
+power.stacks += 1;
+expires(power, next-turn);

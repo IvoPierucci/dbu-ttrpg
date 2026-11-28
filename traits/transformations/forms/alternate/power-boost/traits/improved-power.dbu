@@ -1,0 +1,46 @@
+id: power-boost-improved-power
+name: Improved Power
+order: 1
+slot: trait
+description: >
+  Fine control of your ki allows you to move in unpredictable ways or increase your strength temporarily.
+text: >
+  Improved Power: Fine control of your ki allows you to move in unpredictable ways or increase your strength temporarily.
+  (1)-[Passive]: Increase your maximum number of Power stacks by 1.
+  (2)-[Passive]: For each stack of Power you possess, increase your Wound Rolls by 1(T).
+  (3)-[Passive]: While you possess 2+ stacks of Power, increase your Strike Rolls, Dodge Rolls and Soak Value by 1(T).
+  (4)-[Passive]: While you possess 3+ stacks of Power, increase your Might and Damage Reduction by 1(T).
+  (5)-[Passive]: For each stack of Power you possess, increase the Dice Category for your Tier of Power Extra Dice (max. +2 Categories).
+  (6)-[Triggered/Power, 1/Encounter]: Instead of gaining a stack of Power through this use of the Power Up Maneuver, maximize your Power stacks.
+
+---
+
+# (1) The most stacks of Power 1 higher.
+[passive, effect 1]
+power.max += 1;
+
+# (2) Wound Rolls 1(T) a stack of Power.
+[passive, effect 2]
+wound += power.stacks * 1(T);
+
+# (3) 2+ stacks: Strike, Dodge and Soak Value 1(T). (4) 3+: Might and Damage Reduction 1(T).
+[passive, effect 3]
+if (power.stacks >= 2) {
+    strike += 1(T);
+    dodge += 1(T);
+    soakValue += 1(T);
+}
+
+[passive, effect 4]
+if (power.stacks >= 3) {
+    might += 1(T);
+    damageReduction += 1(T);
+}
+
+# (5) The Tier of Power Extra Dice a Category a stack, 2 at most.
+[passive, effect 5]
+dice.extra.category += min(power.stacks, 2);
+
+# (6) The Power Up, once an Encounter: your Power stacks at their most - each stack gained till the end of your next turn, as the Power Up's.
+[triggered/power, 1/encounter, effect 6]
+fillResourceFor(power, next-turn);

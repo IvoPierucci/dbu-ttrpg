@@ -1,0 +1,50 @@
+id: power-boost
+name: Power Boost
+type: form
+subtype: alternate
+racial: Any
+prerequisites: N/A
+tier: 2+
+stress: 12
+# Draining (LV*): a level a stack of Power - Overflowing Power (1)'s grantsAspectTo.
+aspects: Enhanced Save (Impulsive/Morale), Glowing, Difficult (LV2), Light Dependent, Exhausting
+bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T)
+description: >
+  Climbing higher and higher, your power soars to new heights. As the energy at your fingertips skyrockets, you awaken to a new understanding of strength. So what if your hair didn’t turn gold, or you didn’t transform into a rampaging beast. Despite the lack of physical changes, you got what you needed: a Power Boost.
+text: >
+  Climbing higher and higher, your power soars to new heights. As the energy at your fingertips skyrockets, you awaken to a new understanding of strength. So what if your hair didn’t turn gold, or you didn’t transform into a rampaging beast. Despite the lack of physical changes, you got what you needed: a Power Boost.
+
+  Racial Requirement: Any / Transformation Type: Form / Form Type: Alternate / Prerequisite(s): N/A / Stress Test Requirement: 12 / Tier of Power Requirement. 2+
+  Aspects: Enhanced Save (Impulsive/Morale), Draining (LV*), Glowing, Difficult (LV2), Light Dependent, Exhausting
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN +1(T) · MA +1(T) · PE –
+
+  Improved Power: Fine control of your ki allows you to move in unpredictable ways or increase your strength temporarily.
+  (1)-[Passive]: Increase your maximum number of Power stacks by 1.
+  (2)-[Passive]: For each stack of Power you possess, increase your Wound Rolls by 1(T).
+  (3)-[Passive]: While you possess 2+ stacks of Power, increase your Strike Rolls, Dodge Rolls and Soak Value by 1(T).
+  (4)-[Passive]: While you possess 3+ stacks of Power, increase your Might and Damage Reduction by 1(T).
+  (5)-[Passive]: For each stack of Power you possess, increase the Dice Category for your Tier of Power Extra Dice (max. +2 Categories).
+  (6)-[Triggered/Power, 1/Encounter]: Instead of gaining a stack of Power through this use of the Power Up Maneuver, maximize your Power stacks.
+
+  Overflowing Power: Your extreme and overwhelming strength cannot be contained and exude powerful shock waves from your body.
+  (1)-[Passive]: Your level of the Draining Aspect is equal to your number of Power stacks.
+  (2)-[Triggered]: If your Opponent initiates a Clash against you that uses your Saving Throws, you may spend up to 2 stacks of Power to increase your Dice Score for that Clash by 1(T) for each stack spent.
+  (3)-[Triggered/Power, 1/Round]: Make a Might Clash against all Opponents within a Sphere AoE. If you win, they lose Life Points equal to 1/2 of your Might. Increase the Magnitude of this AoE by 1 Magnitude for every 2 stacks of Power you possess.
+  (4)-[Triggered/Start of Turn, 1/Encounter]: If you have your maximum number of Power stacks, you may enter the Superior State or Surging State until the end of your turn.
+
+  MASTERY TRAIT
+
+  Initial Power (1): You have incorporated this increased power into yourself, taking away the downsides.
+  (1)-[Permanent]: This Transformation loses the Exhausting Aspect.
+  (2)-[Permanent]: Power Boost gains the Realization Aspect and M levels of the Scaling Aspect (max. 2).
+  (3)-[Triggered/Power]: Regain 2(bT) Ki Points.
+  (4)-[Triggered, M/Encounter]: If you would lose any Power stacks, except through the 2nd effect of Overflowing Power, you may choose to delay losing those Power stacks for 1 Combat Round.
+
+  High Power (2): You have incorporated much more power into yourself, allowing you to handle this Transformation’s power increase with greater ease.
+  (1)-[Passive]: Halve the amount of Ki Points you lose from this Transformation’s Draining Aspect.
+  (2)-[1/Round]: Use the Power Up Maneuver as an Instant Maneuver.
+
+  Maximum Power (3): You have incorporated as much power into your body as you can, allowing you to maintain this power increase with relative simplicity.
+  (1)-[Passive]: Increase your maximum number of Power Stacks by 1.
+  (2)-[Passive]: While in the Superior or Surging State, increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Triggered/Power]: You may spend 4(bT) Ki Points to gain an additional stack of Power from this use of the Power Up Maneuver.

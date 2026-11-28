@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition and Whimsical Majin 2026-11-28)", files.length, 82);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin and Power Boost 2026-11-28)", files.length, 83);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2054,6 +2054,41 @@ allow counter.free;`).program.blocks[0].requires;
      MN.includes('.filter(([key, value]) => key.startsWith("counterMark.") && (value === true))') && CH.includes("(getTrait(key)?.counterMark === true)"),
      CH.includes('await answerFor(target, "hit-unharmed", { attackerUuid: attack?.attackerUuid ?? "" });')],
     [true, true, true, true, true]);
+}
+
+// --- Power Boost (the user's link, 2026-11-28): an Alternate Form of Power stacks ---------------------------------------------------
+{
+  const drainingAt = stacks => {
+    const pb = transformation("power-boost", { active: true });
+    const over = traitItem(pb, "power-boost-overflowing-power");
+    const owner = { items: [pb, over], system: { resources: stacks ? { power: { stacks } } : {} } };
+    pb.parent = owner; over.parent = owner;
+    return T.combineAspects(owner).find(a => a.id === "draining")?.level ?? 0;
+  };
+  check("Power Boost: Draining a level a stack of Power (LV*)", [drainingAt(0), drainingAt(1), drainingAt(3)], [0, 1, 3]);
+  const aspectsAt = mastery => {
+    const at = transformation("power-boost", { active: true, mastery });
+    const owner = { items: [at, ...["initial-power", "high-power", "maximum-power"].map(id => traitItem(at, `power-boost-${id}`))], system: { resources: {} } };
+    for (const item of owner.items) item.parent = owner;
+    const all = T.combineAspects(owner);
+    return [all.some(a => a.id === "exhausting"), all.find(a => a.id === "scaling")?.level ?? 0, all.some(a => a.id === "realization")];
+  };
+  check("its Masteries: Exhausting gone, Realization, M levels of Scaling - 2 at most", [aspectsAt(0), aspectsAt(1), aspectsAt(2), aspectsAt(3)],
+    [[true, 0, false], [false, 1, true], [false, 2, true], [false, 2, true]]);
+  const pb = transformation("power-boost", { active: true, mastery: 3 });
+  const ids = ["improved-power", "overflowing-power", "initial-power", "high-power", "maximum-power"];
+  const slots = holding([pb, ...ids.map(id => traitItem(pb, `power-boost-${id}`))]).system.effects?.slots ?? {};
+  check("its Traits: Power's most 2 higher with Maximum Power; Power on a Save Clash; Draining halved; Power kept M times; the Power Up as an Instant",
+    [Object.values(T.bonusesOf(pb)).map(T.bonusWritten), slots["power.max"]?.add, slots["clash.powerSpend"], slots["draining.half"],
+     slots["power.delayLoss"]?.add, slots["maneuver.high-power-power-up"]],
+    [["1(T)", "1(T)", "1(T)", "1(T)", "1(T)"], 2, true, true, 3, true]);
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), DU = fs.readFileSync(path.join(ROOT, "module", "durations.mjs"), "utf8");
+  check("its machinery: Power boxes in a Clash's window; Power kept a Round; the Draining Aspect halved; the Resource filled on its clock",
+    [CH.includes("const powered = powerClashOpen(actor, opened);") && CH.includes('if (powerSpent) await setResource(actor, "power", powerHeld - powerSpent);'),
+     DU.includes("if (powerDone.length && await powerDelayed(actor, powerDone.length)) {"),
+     getTrait("aspect-draining").script.includes('if (flagged("draining.half")) {'),
+     getTrait("power-boost-improved-power").script.includes("fillResourceFor(power, next-turn);")],
+    [true, true, true, true]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

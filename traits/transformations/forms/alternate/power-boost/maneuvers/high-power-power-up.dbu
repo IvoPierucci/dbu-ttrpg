@@ -1,0 +1,24 @@
+id: high-power-power-up
+name: High Power
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# High Power (2)'s, open while it applies.
+special: true
+source: Core Rule
+description: >
+  Use the Power Up Maneuver as an Instant Maneuver.
+text: >
+  (2)-[1/Round]: Use the Power Up Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Use the Power Up Maneuver.
+
+---
+
+[on used]
+maneuverOutOfSequence(power-up);

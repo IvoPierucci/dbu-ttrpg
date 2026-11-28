@@ -1,0 +1,40 @@
+id: power-boost-overflowing-power
+name: Overflowing Power
+order: 2
+slot: trait
+grantsAspectTo: This = Draining (LV1) if power.stacks >= 1; This = Draining (LV1) if power.stacks >= 2; This = Draining (LV1) if power.stacks >= 3; This = Draining (LV1) if power.stacks >= 4
+description: >
+  Your extreme and overwhelming strength cannot be contained and exude powerful shock waves from your body.
+text: >
+  Overflowing Power: Your extreme and overwhelming strength cannot be contained and exude powerful shock waves from your body.
+  (1)-[Passive]: Your level of the Draining Aspect is equal to your number of Power stacks.
+  (2)-[Triggered]: If your Opponent initiates a Clash against you that uses your Saving Throws, you may spend up to 2 stacks of Power to increase your Dice Score for that Clash by 1(T) for each stack spent.
+  (3)-[Triggered/Power, 1/Round]: Make a Might Clash against all Opponents within a Sphere AoE. If you win, they lose Life Points equal to 1/2 of your Might. Increase the Magnitude of this AoE by 1 Magnitude for every 2 stacks of Power you possess.
+  (4)-[Triggered/Start of Turn, 1/Encounter]: If you have your maximum number of Power stacks, you may enter the Superior State or Surging State until the end of your turn.
+
+---
+
+# (1) Its header's grantsAspectTo: a level of Draining a stack of Power - 4 at most, the most Power can be with Maximum Power (3).
+
+# (2) A Clash an Opponent opens on your Saving Throws: up to 2 stacks of Power spent, 1(T) each - boxes in its roll's window (chat.mjs).
+[passive, effect 2]
+allow clash.powerSpend;
+
+# (3) The Power Up, once a Round: a Might Clash at every Opponent within a Sphere - Standard, a Magnitude more for every 2 stacks of Power -
+# won, they lose 1/2 of your Might in Life Points (chat.mjs areaClash).
+[triggered/power, 1/round, effect 3]
+if (power.stacks >= 4) {
+    areaClash(might, huge, halfMight);
+}
+if ((power.stacks >= 2) && (power.stacks < 4)) {
+    areaClash(might, large, halfMight);
+}
+if (power.stacks < 2) {
+    areaClash(might, standard, halfMight);
+}
+
+# (4) The start of your turn with your Power at its most, once an Encounter: the Superior or the Surging State till the end of your turn,
+# which asked. Ticked on the turn's card, never Automatic, no button (the user's, 2026-11-28).
+[triggered/start-of-turn, 1/encounter, chosen, effect 4]
+requires power.stacks >= 1 && !roomFor("power");
+enterStateOneOf(superior, surging, turn);

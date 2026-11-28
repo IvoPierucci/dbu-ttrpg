@@ -1215,6 +1215,12 @@ const PATTERNS = [
   { match: /^warlock\.(baneArea|elementalArea|mightyArea|elementalSpare|compressedShot|cataclysmic|annihilation)$/, phase: PHASES.CORE, kind: F,
     ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "A Wizarding Trait's offer on an attack, asked as it is declared (maneuvers.mjs askBoughtAreas, use-maneuver.mjs magicSuperProfile)." },
+  // Power Boost: Overflowing Power (2)'s Power on a Clash, High Power (1)'s Draining halved, Initial Power (4)'s Power kept a Round.
+  { match: /^(clash\.powerSpend|draining\.half)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
+    doc: "Power Boost's: up to 2 stacks of Power spent on a Clash an Opponent opened on your Saving Throws (chat.mjs); the Draining Aspect's "
+       + "Ki Points halved (traits/aspects/draining.dbu)." },
+  { match: /^power\.delayLoss$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "Times an Encounter stacks of Power running out may be kept a Combat Round more, asked (durations.mjs edgeReached) - Initial Power (4)." },
   // Whimsical Majin: Wild Side Awakened's mark on the keywords it changes, Majin Mishaps (2)'s reroll.
   { match: /^(whimsical\.mastered|mishap\.reroll)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "Whimsical Majin's: Wild Side Awakened held (its Traits' changed keywords), Majin Mishaps (2)'s Strike or Dodge again (chat.mjs)." },

@@ -1,0 +1,27 @@
+id: power-boost-initial-power
+name: Initial Power
+order: 3
+slot: mastery
+mastery: 1
+aspects: -Exhausting, +Realization, +Scaling (LV M)
+description: >
+  You have incorporated this increased power into yourself, taking away the downsides.
+text: >
+  Initial Power (1): You have incorporated this increased power into yourself, taking away the downsides.
+  (1)-[Permanent]: This Transformation loses the Exhausting Aspect.
+  (2)-[Permanent]: Power Boost gains the Realization Aspect and M levels of the Scaling Aspect (max. 2).
+  (3)-[Triggered/Power]: Regain 2(bT) Ki Points.
+  (4)-[Triggered, M/Encounter]: If you would lose any Power stacks, except through the 2nd effect of Overflowing Power, you may choose to delay losing those Power stacks for 1 Combat Round.
+
+---
+
+# (1)(2) Its header's aspects: Exhausting lost; Realization and M levels of Scaling (Maximum Power takes the third off: 2 at most).
+
+# (3) The Power Up: 2(bT) Ki Points.
+[triggered/power, effect 3]
+ki.value += 2(bT);
+
+# (4) Stacks of Power running out, M times an Encounter: kept a Combat Round more - to the end of the next one - asked as they would go
+# (durations.mjs edgeReached). Overflowing Power (2)'s spending is not running out.
+[passive, effect 4]
+power.delayLoss += $M;

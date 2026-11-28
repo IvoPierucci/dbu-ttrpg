@@ -934,6 +934,28 @@ async function runVerb(actor, call, context) {
       return actor.update({ "system.narrativeStamina.value": next });
     }
 
+    case "fillResourceFor": {
+      const { resourceCeiling, resourceDefinitions } = await import("./traits.mjs");
+      const name = String(args[0] ?? "").toLowerCase();
+      const most = Number(resourceCeiling(resourceDefinitions()[name], actor)) || 0;
+      const had = Number(actor.system.resources?.[name]?.stacks) || 0;
+      if (!most || (had >= most)) return UNSPENT;
+      const held = { ...(actor.system.resources ?? {}) };
+      held[name] = { ...(held[name] ?? {}), stacks: most, max: Math.max(Number(held[name]?.max) || 0, most) };
+      const { replaceObject } = await import("../conditions.mjs");
+      await actor.update({ "system.resources": replaceObject(held) });
+      await expiresAt(actor, name, args[1], most - had);
+      return stacksGained(actor, [name]);
+    }
+    case "enterStateOneOf": {
+      const { askPlayerChoice } = await import("../chat.mjs");
+      const { getTrait } = await import("./traits.mjs");
+      const states = [String(args[0] ?? ""), String(args[1] ?? "")].filter(Boolean);
+      const picked = await askPlayerChoice(actor, `${actor.name}: which State`, [...states.map(id => ({ value: id, label: getTrait(id)?.name ?? id })),
+        { value: "none", label: "Neither" }]);
+      if (!states.includes(picked)) return UNSPENT;
+      return enterState(actor, picked, 1, args[2]);
+    }
     case "fillResource": {
       // To its most - Emperor (4)'s. None below it, nothing done and nothing spent.
       const { resourceCeiling, resourceDefinitions } = await import("./traits.mjs");

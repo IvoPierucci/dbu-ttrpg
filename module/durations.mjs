@@ -180,12 +180,38 @@ export async function edgeReached(actor, edge) {
   // more than one edge to wait.
   if (!done.length) return [];
 
+  // Initial Power (4): "If you would lose any Power stacks ... you may choose to delay losing those Power stacks for 1 Combat Round" - so many
+  // times an Encounter (`power.delayLoss`), asked; kept, on a clock to the end of the next Combat Round.
+  const powerDone = done.filter(entry => (entry.kind === KINDS.RESOURCE) && (entry.key === "power") && !entry.on && !entry.delayed);
+  if (powerDone.length && await powerDelayed(actor, powerDone.length)) {
+    const fresh = actor.system.timed ?? [];
+    await actor.update({ "system.timed": [...fresh, ...powerDone.map(entry => ({ ...entry, edge: EDGES.ROUND, edges: 2, delayed: true }))] });
+    done.splice(0, done.length, ...done.filter(entry => !powerDone.includes(entry)));
+  }
+
   const ran = [];
   for (const entry of done) {
     await takeOff(actor, entry);
     ran.push(entry.source || entry.key);
   }
   return ran;
+}
+
+/** Initial Power (4)'s question, while it has a use left this Encounter: kept, and the use spent. */
+async function powerDelayed(actor, count) {
+  const most = Math.max(0, Math.trunc(Number(actor.system?.effects?.slots?.["power.delayLoss"]?.add) || 0));
+  if (!most) return false;
+  const encounter = globalThis.game?.combat?.id ?? "none";
+  const used = actor.getFlag?.("dbu-ttrpg", "powerDelay") ?? {};
+  const spent = (used.encounter === encounter) ? (Number(used.count) || 0) : 0;
+  if (spent >= most) return false;
+  const { askPlayerChoice } = await import("./chat.mjs");
+  const picked = await askPlayerChoice(actor, `${actor.name}: Initial Power`, [
+    { value: "keep", label: `Keep ${count} stack${(count === 1) ? "" : "s"} of Power a Combat Round more (${most - spent} left this Encounter)` },
+    { value: "lose", label: "Lose them" }]);
+  if (picked !== "keep") return false;
+  await actor.setFlag("dbu-ttrpg", "powerDelay", { encounter, count: spent + 1 });
+  return true;
 }
 
 /**

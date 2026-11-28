@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **New Transformation:** Power Boost (an Alternate Form, Any): Draining a level a stack of Power, Power's most raised, Power spent on a
+  Save Clash an Opponent opens (`clash.powerSpend`), a Might Clash in a Sphere growing with Power, Superior or Surging at full Power
+  (`enterStateOneOf`), Power filled on its clock (`fillResourceFor`); Masteries: Power kept a Round (`power.delayLoss`), Draining halved
+  (`draining.half`, the Draining Aspect), the Power Up as an Instant, 4(bT) Ki for a stack more.
 - **New Transformation:** Whimsical Majin (an Enhancement, Majin): its 3 Wild Cards - Majin Secondary Racial Traits had only while switched
   on (`wildCardsOf`, chat.mjs `wildCards`), one on entering, swapped as an Instant, all with Wild Round; Majin Mishaps' Strike or Dodge
   again (2(T)), a mark for a Counter Maneuver's duration (`counterMark.<id>`), the Basic Attack when an attack does nothing; any Standard

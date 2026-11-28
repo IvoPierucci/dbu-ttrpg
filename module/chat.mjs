@@ -12785,6 +12785,7 @@ function clashParts(kind, actor, clash, uuid) {
     ...thiefClashBonus(actor, clash, uuid), ...beatdownClashBonus(actor, clash, uuid), ...mightClashBonus(actor, clash),
     ...bagClashBonus(actor, clash, uuid),
     ...corsairClashBonus(actor, clash, uuid), ...scholarClashBonus(actor, clash, uuid), ...scholarRevengeBonus(clash, uuid),
+    ...powerClashBonus(actor, clash, uuid),
     ...rootedClashBonus(actor, clash, uuid), ...silkBindingBonus(actor, clash, uuid), ...angelRaisedClashBonus(actor, clash, uuid),
     ...vsOpponentClashBonus(actor, clash, uuid),
     ...adversaryBumpBonus(actor, clash, uuid),
@@ -12883,6 +12884,23 @@ function scholarRevengeOpen(actor, clash) {
   if (((clash?.category ?? "skill") !== "skill") || (actor?.system?.effects?.slots?.["scholar.revenge"] !== true)) return 0;
   if (actor.getFlag?.(SCOPE, "scholarRound") === roundKey()) return 0;
   return Math.min(2, Number(actor.system.resources?.revengepoints?.stacks) || 0);
+}
+
+/**
+ * Overflowing Power (2): "If your Opponent initiates a Clash against you that uses your Saving Throws, you may spend up to 2 stacks of Power to
+ * increase your Dice Score for that Clash by 1(T) for each stack spent" - boxes, up to 2 and what is held.
+ */
+function powerClashOpen(actor, clash) {
+  if ((clash?.category !== "save") || (actor?.uuid !== clash?.defenderUuid) || (actor?.system?.effects?.slots?.["clash.powerSpend"] !== true)) return 0;
+  const challenger = fromUuidSync(clash.challengerUuid ?? "");
+  if (!challenger || !areOpponents(challenger, actor)) return 0;
+  return Math.min(2, Number(actor.system.resources?.power?.stacks) || 0);
+}
+
+/** Overflowing Power (2)'s, on the side that spent them. */
+function powerClashBonus(actor, clash, uuid) {
+  const spent = Number((clash?.powerSpent ?? []).find(entry => entry.uuid === uuid)?.stacks) || 0;
+  return spent ? [{ label: `Overflowing Power (${spent} Power)`, written: `+${spent}(T)`, value: spent * Math.max(1, Number(actor?.system?.tierOfPower) || 1) }] : [];
 }
 
 /** Scholar's Intellect (2)'s, on the side that spent them. */
@@ -14066,6 +14084,8 @@ async function clashStage(message, actor) {
   const reserved = reservedClashEntry(actor, opened);
   // Scholar's Intellect (2): a Revenge Point a box, up to 2, once a Round.
   const scholar = scholarRevengeOpen(actor, opened);
+  // Overflowing Power (2): a stack of Power a box, up to 2.
+  const powered = powerClashOpen(actor, opened);
   // Fairy (5), (6): a box, each once a Round.
   const fairy = fairyClashOpen(actor, opened);
   // An Adversary Action for 1(T) or 2 (`clash.adversaryBump`) - a box.
@@ -14086,7 +14106,9 @@ async function clashStage(message, actor) {
         ...(reserved ? [{ name: "reserved", label: "Reserved Combatant: Holding Back ignored",
           tip: "For this Unique Ability - its stacks still held. Three times a Round." }] : []),
         ...Array.from({ length: scholar }, (_, index) => ({ name: `scholar${index + 1}`,
-          label: `Scholar's Intellect: ${index ? "a 2nd" : "a"} Revenge Point, +1`, tip: "Once a Round - up to 2 Revenge Points." }))],
+          label: `Scholar's Intellect: ${index ? "a 2nd" : "a"} Revenge Point, +1`, tip: "Once a Round - up to 2 Revenge Points." })),
+        ...Array.from({ length: powered }, (_, index) => ({ name: `power${index + 1}`,
+          label: `Overflowing Power: ${index ? "a 2nd" : "a"} stack of Power, +1(T)`, tip: "Up to 2 stacks of Power, spent." }))],
       formula: { base: DBUCharacterData.BASE_DIE,
       // The roll its kind makes - a Strike Roll, a Dodge Roll for the one defending with it: that roll's own dice with them.
       dice: [...(made => (made?.combatRoll ? combatDiceGroups(actor, null, made.slot ?? null) : []))(
@@ -14114,6 +14136,10 @@ async function clashStage(message, actor) {
   const scholarPoints = ["scholar1", "scholar2"].filter(name => (ready.boxes ?? []).includes(name)).length;
   const scholarSpent = scholarPoints ? await spendRevenge(actor, scholarPoints) : 0;
   if (scholarSpent) await requestActorUpdate(actor, { [`flags.${SCOPE}.scholarRound`]: roundKey() });
+  const powerTicked = ["power1", "power2"].filter(name => (ready.boxes ?? []).includes(name)).length;
+  const powerHeld = Number(actor.system.resources?.power?.stacks) || 0;
+  const powerSpent = Math.min(powerTicked, powerHeld);
+  if (powerSpent) await setResource(actor, "power", powerHeld - powerSpent);
   const fairyTaken = Boolean(fairy) && (ready.boxes ?? []).includes("fairy");
   if (fairyTaken) {
     await requestActorUpdate(actor, { [`flags.${SCOPE}.${(((opened.category ?? "skill") === "save") ? "fairySaveRound" : "fairySkillRound")}`]: roundKey() });
@@ -14138,6 +14164,8 @@ async function clashStage(message, actor) {
     ...(corsairTaken ? { corsairBy: [...new Set([...(clash.corsairBy ?? []), actor.uuid])] } : {}),
     ...(scholarSpent ? { scholarSpent: [...(clash.scholarSpent ?? []).filter(entry => entry.uuid !== actor.uuid),
       { uuid: actor.uuid, points: scholarSpent }] } : {}),
+    ...(powerSpent ? { powerSpent: [...(clash.powerSpent ?? []).filter(entry => entry.uuid !== actor.uuid),
+      { uuid: actor.uuid, stacks: powerSpent }] } : {}),
     // Per sense, a list of who said so - not an object keyed by them: a uuid has dots in
     // it, and a write would turn it into nested keys.
     sensesBy: Object.fromEntries(Object.keys(DBUCharacterData.SENSES).map(sense => [sense,

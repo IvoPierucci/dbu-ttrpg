@@ -1,0 +1,21 @@
+id: power-boost-high-power
+name: High Power
+order: 4
+slot: mastery
+mastery: 2
+description: >
+  You have incorporated much more power into yourself, allowing you to handle this Transformation’s power increase with greater ease.
+text: >
+  High Power (2): You have incorporated much more power into yourself, allowing you to handle this Transformation’s power increase with greater ease.
+  (1)-[Passive]: Halve the amount of Ki Points you lose from this Transformation’s Draining Aspect.
+  (2)-[1/Round]: Use the Power Up Maneuver as an Instant Maneuver.
+
+---
+
+# (1) The Draining Aspect's Ki Points halved, rounded down (traits/aspects/draining.dbu).
+[passive, effect 1]
+allow draining.half;
+
+# (2) The Power Up as an Instant, once a Round - its own Maneuver (maneuvers/).
+[passive, effect 2]
+allow maneuver.high-power-power-up;

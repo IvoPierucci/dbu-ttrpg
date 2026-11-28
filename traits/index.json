@@ -2173,6 +2173,13 @@
     "transformations/enhancements/whimsical-majin/traits/wild-and-wondrous.dbu",
     "transformations/enhancements/whimsical-majin/traits/wild-round.dbu",
     "transformations/enhancements/whimsical-majin/traits/wild-side-awakened.dbu",
-    "transformations/enhancements/whimsical-majin/whimsical-majin.dbu"
+    "transformations/enhancements/whimsical-majin/whimsical-majin.dbu",
+    "transformations/forms/alternate/power-boost/maneuvers/high-power-power-up.dbu",
+    "transformations/forms/alternate/power-boost/power-boost.dbu",
+    "transformations/forms/alternate/power-boost/traits/high-power.dbu",
+    "transformations/forms/alternate/power-boost/traits/improved-power.dbu",
+    "transformations/forms/alternate/power-boost/traits/initial-power.dbu",
+    "transformations/forms/alternate/power-boost/traits/maximum-power.dbu",
+    "transformations/forms/alternate/power-boost/traits/overflowing-power.dbu"
   ]
 }
