@@ -96,10 +96,10 @@
                     data-item-id="{{maneuver.itemId}}"
                     data-tooltip="Desperate Distraction: as an Instant Maneuver, below Injured (1/Round)">Instant</button>
             {{/if}}
-            {{#if maneuver.standardInstant}}
-            <button type="button" class="maneuver-control" data-action="standardInstant"
-                    data-item-id="{{maneuver.itemId}}"
-                    data-tooltip="Wild Round: as an Instant Maneuver, its Action Cost still paid">Instant</button>
+            {{#if maneuver.instantMode}}
+            {{! Manage's As Instant on: made as an Instant Maneuver, its Action Cost less the box's. }}
+            <button type="button" class="maneuver-control" data-action="useAsInstant" data-item-id="{{maneuver.itemId}}"
+                    data-tooltip="As Instant: made as an Instant Maneuver, its Action Cost less what Manage takes off">Instant</button>
             {{/if}}
             {{#if maneuver.soarInstant}}
             <button type="button" class="maneuver-control" data-action="soarInstant"
@@ -211,6 +211,19 @@
       </div>
       <p class="dbu-manage-note">On: the next Standard Maneuver of that many Actions or fewer is used out of sequence - "OOS" on its row - and this
         goes off. An effect that gives you an Out-of-Sequence Maneuver turns it on at 1.</p>
+      <div class="dbu-combat-window-body dbu-oos">
+        <label class="dbu-oos-toggle">
+          <input type="checkbox" name="flags.dbu-ttrpg.instantMode.on" {{#if maneuverManage.instant.on}}checked{{/if}}
+                 {{#unless editable}}disabled{{/unless}}/>
+          As Instant
+        </label>
+        <label class="dbu-oos-actions">Action Cost
+          <input type="number" name="flags.dbu-ttrpg.instantMode.reduce" value="{{maneuverManage.instant.reduce}}" min="0" max="9"
+                 step="1" {{#unless editable}}disabled{{/unless}}/>
+          Actions less</label>
+      </div>
+      <p class="dbu-manage-note">On: every Standard Maneuver and Unique Ability of yours has an Instant button, made as an Instant Maneuver for its
+        Action Cost less that many Actions - till this is turned off. Wild Round turns it on at 0, and off as your next turn starts.</p>
       <footer>
         <button type="button" class="dbu-manage" data-action="openCombatWindow" data-window="maneuverHide">Hide Maneuvers</button>
         <button type="button" class="dbu-manage" data-action="closeCombatWindow">Close</button>

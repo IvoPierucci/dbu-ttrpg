@@ -933,6 +933,16 @@ async function runVerb(actor, call, context) {
       return actor.update({ "system.narrativeStamina.value": next });
     }
 
+    case "instantModeOn": {
+      const { instantGranted } = await import("../use-maneuver.mjs");
+      return actor.update(instantGranted(Number(args[0]) || 0, String(args[1] ?? "")));
+    }
+    case "instantModeOff": {
+      const { instantMode, INSTANT_MODE } = await import("../use-maneuver.mjs");
+      const mode = instantMode(actor);
+      if (!mode.on || (mode.source !== String(args[0] ?? ""))) return UNSPENT;
+      return actor.setFlag("dbu-ttrpg", INSTANT_MODE, { on: false, reduce: mode.reduce, source: "" });
+    }
     case "fillResourceFor": {
       const { resourceCeiling, resourceDefinitions } = await import("./traits.mjs");
       const name = String(args[0] ?? "").toLowerCase();

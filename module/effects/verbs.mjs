@@ -948,6 +948,14 @@ export const VERBS = Object.freeze({
     doc: "Multiply the Narrative Stamina held - \"double your Narrative Stamina\" (2); past its most, until "
        + "the next Combat Round refills it."
   },
+  instantModeOn: {
+    args: [1, 2],
+    doc: "Manage's As Instant on, that many Actions off each one's Action Cost, and whose it is - Wild Round's 0 (use-maneuver.mjs instantGranted)."
+  },
+  instantModeOff: {
+    args: [1, 1],
+    doc: "Manage's As Instant off, where the effect named turned it on (Wild Round's, at the start of your next turn)."
+  },
   fillResourceFor: {
     args: [2, 2],
     doc: "A Resource to its most, each stack gained on the clock named - Improved Power (6)'s Power, till the end of your next turn."

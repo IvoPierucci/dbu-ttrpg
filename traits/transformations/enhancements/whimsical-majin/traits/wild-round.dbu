@@ -11,11 +11,14 @@ text: >
 ---
 
 # Burst Limit: every Wild Card switched on - 2 of them lost at the end of your next turn, which asked - and till the start of your next turn,
-# any Standard Maneuver as an Instant, its Action Cost still paid (its mark: an Instant button on each one's row of the Maneuvers tab).
+# any Standard Maneuver as an Instant, its Action Cost still paid: Manage's As Instant on, 0 Actions off (each Standard Maneuver's and
+# Unique Ability's Instant button), turned off as your next turn starts.
 [triggered/transform, 1/encounter, effect 1]
 wildCards(all);
-gain(wild-round-mark);
-expires(wild-round-mark, start-of-next-turn);
+instantModeOn(0, wild-round);
+
+[automatic/start-of-turn]
+instantModeOff(wild-round);
 
 # Each of your turns ends: Wild Round's count kept - at the end of the next one, the 2 lost (chat.mjs wildCards).
 [automatic/end-of-turn]

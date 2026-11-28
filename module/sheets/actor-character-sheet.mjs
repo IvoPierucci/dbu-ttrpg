@@ -100,11 +100,15 @@ import {
   definitionOf,
   delayedManeuver,
   escapeGrapple,
+  fitsAsInstant,
   fitsOutOfSequence,
   importCoreManeuvers,
+  instantActionCost,
+  instantMode,
   maneuverItemFrom,
   outOfSequenceMode,
   releaseGrapple,
+  useAsInstant,
   useBuddyAttack,
   useOwnedManeuver
 } from "../use-maneuver.mjs";
@@ -500,7 +504,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       flipInstant: DBUCharacterSheet._onFlipInstant,
       soarInstant: DBUCharacterSheet._onSoarInstant,
       magicalInstant: DBUCharacterSheet._onMagicalInstant,
-      standardInstant: DBUCharacterSheet._onStandardInstant,
+      useAsInstant: DBUCharacterSheet._onUseAsInstant,
       heranInstant: DBUCharacterSheet._onHeranInstant,
       desperateInstant: DBUCharacterSheet._onDesperateInstant,
       desperateSupport: DBUCharacterSheet._onDesperateSupport,
@@ -1742,7 +1746,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       });
       const current = context.maneuverGroups.find(group => group.active);
       context.maneuverManage = { label: current?.label ?? "", picks: (current?.all ?? []).map(maneuver => ({ itemId: maneuver.itemId,
-        name: maneuver.name, img: maneuver.img, shown: !hidden.has(maneuver.itemId) })), outOfSequence: outOfSequenceMode(this.actor) };
+        name: maneuver.name, img: maneuver.img, shown: !hidden.has(maneuver.itemId) })), outOfSequence: outOfSequenceMode(this.actor),
+        instant: instantMode(this.actor) };
     }
     context.techniques = this._prepareTechniques();
     context.uniqueAbilities = await this.#prepareUniqueAbilities(context.techniques);
@@ -2392,9 +2397,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
             // an Instant Maneuver."
             desperateInstant: (maneuver.id === "dirty-trick")
               && (this.actor.system.effects?.slots?.["dirtyTrick.desperateInstant"] === true),
-            // Wild Round (Whimsical Majin): "you can use any Standard Maneuver as an Instant Maneuver (you must still pay the Action Cost)".
-            standardInstant: (maneuver.type === "standard") && !maneuver.actionCostOpen && !(maneuver.actionCostMax > 1)
-              && (this.actor.system.effects?.slots?.["standard.asInstant"] === true),
+            // Manage's As Instant on: an Instant button, the Action Cost less its box (the user's, 2026-11-28).
+            instantMode: fitsAsInstant(maneuver, instantMode(this.actor)),
             // Frequent Flyer (1): "You may use the Soar Maneuver as an Instant Maneuver" - once a Round.
             soarInstant: (maneuver.id === "soar") && (this.actor.system.effects?.slots?.["soar.asInstant"] === true),
             // Heran Genes (2): "While you are below the Injured Health Threshold, you may use the Power Up Maneuver as an Instant" - once a Round.
@@ -2618,6 +2622,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         // A Counter or an Out-of-Sequence one is played from the card it answers, not from here - as the
         // Maneuvers tab's are.
         playable: !["counter", "outOfSequence"].includes(item.system.type),
+        // Manage's As Instant on: its Instant button too - a Unique Ability is a Maneuver (the user's, 2026-11-28).
+        instantMode: !grantedBy && fitsAsInstant(definitionOf(item), instantMode(actor)),
+        instantCost: instantActionCost(definitionOf(item), instantMode(actor)),
         // Marvelous Magic (4): a Magical one, a Standard Maneuver of 1 Action - its Instant (once a Round).
         magicalInstant: !grantedBy && (actor.system.effects?.slots?.["unique.magicalInstant"] === true) && (uniqueTypeOf(unique) === "magical")
           && (item.system.type === "standard") && ((Number(item.system.actionCost) || 0) === 1),
@@ -9174,18 +9181,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     return this.actor.setFlag("dbu-ttrpg", "soarInstantRound", round);
   }
 
-  /** Wild Round: any Standard Maneuver as an Instant Maneuver, its Action Cost still paid - as it is made. */
-  static async _onStandardInstant(event, target) {
-    const item = this.actor.items.get(target.dataset.itemId);
-    if (!item || (this.actor.system.effects?.slots?.["standard.asInstant"] !== true)) return;
-    const { useManeuver, definitionOf } = await import("../use-maneuver.mjs");
-    const maneuver = definitionOf(item);
-    const cost = Math.max(1, Number(maneuver.actionCost) || 1);
-    if (game.combat?.started && (actionsWithin(this.actor, "standard") < cost)) {
-      return ui.notifications.warn(`${this.actor.name} has not the ${cost} Action${(cost === 1) ? "" : "s"} for ${item.name}.`);
-    }
-    if (!await useManeuver(this.actor, { ...maneuver, type: "instant" })) return;
-    if (game.combat?.started) await spendActions(this.actor, cost, "standard");
+  /** Manage's As Instant: this Maneuver or Unique Ability made as an Instant Maneuver, its Action Cost less the box's paid. */
+  static async _onUseAsInstant(event, target) {
+    return useAsInstant(this.actor, target.dataset.itemId);
   }
 
   /** Marvelous Magic (4): a Magical Unique Ability, a Standard Maneuver of 1 Action, as an Instant Maneuver, once a Round. */

@@ -41,6 +41,10 @@
           {{/if}}{{/if}}
           <span class="maneuver-cost">{{row.actions}}</span>
           <span class="maneuver-cost">{{row.kp}} KP</span>
+          {{#if row.instantMode}}
+          <button type="button" class="maneuver-control" data-action="useAsInstant" data-item-id="{{row.itemId}}"
+                  data-tooltip="As Instant: made as an Instant Maneuver for {{row.instantCost}} Action(s)">Instant</button>
+          {{/if}}
           {{#if row.magicalInstant}}
           <button type="button" class="maneuver-control" data-action="magicalInstant" data-item-id="{{row.itemId}}"
                   data-tooltip="Marvelous Magic: as an Instant Maneuver (1/Round)">Instant</button>

@@ -46,6 +46,10 @@ the rule and how it is applied in the code.
   happens.
 - **Out-of-Sequence Maneuvers from the sheet:** the Maneuvers tab's **Manage** has a toggle and an Actions box. Never add a
   per-Maneuver "OOS" button.
+- **Maneuvers as Instants from the sheet** (the owner, 2026-11-28): Manage's **As Instant**, beside Out of Sequence - a toggle and
+  how many Actions it takes off the Action Cost. On, every Standard Maneuver and Unique Ability (a Unique Ability is a Maneuver) has an
+  Instant button; it stays on till turned off. An effect turns it on with its own number - Wild Round's 0 ("you must still pay the
+  Action Cost") - and off when it ends (`instantModeOn` / `instantModeOff`). Prefer it to a new per-Maneuver Instant button.
 - **No extra chat cards.** Offers go on the card that already exists (turn, Round, attack, Transformation). Use the
   `oosOffers` rows or its **Apply effects** button.
 - **Entering a Transformation:** its card is the Transform Moment's card.

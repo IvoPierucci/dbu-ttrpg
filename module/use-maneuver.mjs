@@ -8222,6 +8222,56 @@ export function outOfSequenceGranted(actions = 1) {
 }
 
 /**
+ * As Instant (the user's, 2026-11-28 - beside Out of Sequence in Manage): on, every Standard Maneuver of yours - a Unique Ability among them
+ * - has an Instant button; used by it, it is made as an Instant Maneuver, its Action Cost paid less the box's Actions (Wild Round's 0: "you
+ * must still pay the Action Cost"). It stays on till it is turned off - by hand, or by the effect that turned it on (`source`).
+ */
+export const INSTANT_MODE = "instantMode";
+
+/** The toggle, the Actions taken off, and what turned it on, as the character holds them. */
+export function instantMode(actor) {
+  const mode = actor?.getFlag?.("dbu-ttrpg", INSTANT_MODE) ?? {};
+  return { on: mode.on === true, reduce: Math.max(0, Math.floor(Number(mode.reduce) || 0)), source: String(mode.source ?? "") };
+}
+
+/** Whether a Maneuver has its Instant button with the toggle as it is: a Standard Maneuver of a set Action Cost. */
+export function fitsAsInstant(maneuver, mode) {
+  return Boolean(mode?.on) && (maneuver?.type === "standard") && !maneuver.actionCostOpen && !(Number(maneuver.actionCostMax) > 1);
+}
+
+/** What it costs made so: its Actions less the box's, none below nothing. */
+export function instantActionCost(maneuver, mode) {
+  return Math.max(0, Math.max(1, Number(maneuver?.actionCost) || 1) - (Number(mode?.reduce) || 0));
+}
+
+/** The update an effect giving it makes: the toggle on, that many Actions off, and whose it is. */
+export function instantGranted(reduce = 0, source = "") {
+  return { [`flags.dbu-ttrpg.${INSTANT_MODE}`]: { on: true, reduce: Math.max(0, Number(reduce) || 0), source } };
+}
+
+/**
+ * A Maneuver of yours used by its Instant button: made as an Instant Maneuver, and its Action Cost - less the box's - paid as it is. A
+ * Signature Technique through its door, as ever.
+ */
+export async function useAsInstant(actor, itemId) {
+  const item = actor?.items?.get(itemId);
+  if (!item || (item.type !== "maneuver")) return false;
+  const mode = instantMode(actor);
+  const technique = (item.system.tags ?? []).includes("signature") && !item.system.signatureTechnique;
+  const door = technique ? actor.items.find(each => (each.type === "maneuver") && each.system.signatureTechnique) : item;
+  const maneuver = door ? definitionOf(door) : null;
+  if (!maneuver || !fitsAsInstant(maneuver, mode)) return false;
+  const cost = instantActionCost(maneuver, mode);
+  if (game.combat?.started && cost && (actionsWithin(actor, "standard") < cost)) {
+    ui.notifications.warn(`${actor.name} has not the ${cost} Action${(cost === 1) ? "" : "s"} for ${item.name} as an Instant.`);
+    return false;
+  }
+  const used = await useManeuver(actor, { ...maneuver, type: "instant" }, technique ? { techniqueId: item.id } : {});
+  if (used && cost && game.combat?.started) await spendActions(actor, cost, "standard");
+  return used;
+}
+
+/**
  * Use one Signature Technique, through the character's Signature Technique Maneuver.
  *
  * @param {{via?: string}} options  how it is reached: "counter", "exploit", "throw", or "" for the

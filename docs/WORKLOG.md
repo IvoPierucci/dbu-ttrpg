@@ -93,7 +93,7 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
     Manipulation Sorcery's Majin Mark / Karmic Empowerment Awakening - neither written), Peak Condition, Whimsical Majin (Wild Cards:
     `wildCardsOf`, chat.mjs `wildCards`), Power Boost and its Variant Majin Power. New generic pieces: the surge verb's 6th number
     (Surgency raised), `strike.magicProfile.<id>`, `counterMark.<id>` (a mark for a Counter Maneuver's duration), `fillResourceFor`,
-    `enterStateOneOf`, the `power-spent` Moment, `power.delayLoss`, `draining.half` (the Draining Aspect), `standard.asInstant` (a row button),
+    `enterStateOneOf`, the `power-spent` Moment, `power.delayLoss`, `draining.half` (the Draining Aspect), Manage's As Instant (`instantMode`),
     `payCounter(..., { defence })` for the Intervene's Option, a Basic Attack's borrowed Super Profile (`borrowedSuper`).
   - Ruling: a [Triggered/Start of Turn, 1/Encounter] effect has no Triggered/Automatic button (`chosen`) - docs/RULINGS.md; ten changed.
   - Not done: High Majin Power (1) takes its 4(bT) Life before the Power Up out of sequence, so cancelling it still costs the Life (a
