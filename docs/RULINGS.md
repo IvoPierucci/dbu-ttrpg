@@ -158,6 +158,9 @@ the rule and how it is applied in the code.
 
 - **Hero is [Triggered, 1/Round]**, not the printed [1/Round]: asked as a Maneuver is paid in Divine Ki Points, once a Combat
   Round - not the first one by itself. The file's text says Triggered.
+- **Elite with Godly Training (4)** (Godly Powers): one after the other. Godly Training (4) halves the Ki Surge's Ki for as many Divine
+  Ki Points; Elite then gives 1/2 of the Ki Points actually regained - the halved amount. A Ki Surge of 40: 20 Ki, 20 + 10 Divine Ki.
+  (chat.mjs takeSurge asks Godly Training before it fires `ki-surge` with what was regained.)
 
 ## Adversary Transformations (the second contributor's owner, 2026-11-28)
 
