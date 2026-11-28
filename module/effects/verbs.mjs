@@ -509,6 +509,12 @@ export const VERBS = Object.freeze({
     args: [0, 0],
     doc: "Troll (4): Feral till the end of your next turn - Feral already, Surging till the start of it, asked (chat.mjs trollPower)."
   },
+  actionOnRoll: {
+    args: [2, 2],
+    wantsUse: true,
+    doc: "Roll that die (`1d10`); at that number or more, an Action - the roll shown with its result (Blessed by Fate (6): \"Roll a 1d10. On a "
+       + "result of 10, gain 1 Action\" is `actionOnRoll(1d10, 10)`)."
+  },
   demonGenesRoll: {
     args: [0, 0],
     doc: "Demon Genes (1), (3) and its Option: the 1d10 - Superior or Impediment till the end of the turn; at a 1 the Adaptation Points or "

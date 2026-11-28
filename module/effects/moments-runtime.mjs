@@ -959,6 +959,16 @@ async function runVerb(actor, call, context) {
     case "trollPower": return (await import("../chat.mjs")).trollPower(actor);
     case "bioBerserk": return (await import("../chat.mjs")).bioBerserk(actor);
     case "demonGenesRoll": return (await import("../chat.mjs")).demonGenesRoll(actor);
+    case "actionOnRoll": {
+      // The die rolled and shown; at the number or more, an Action - one fewer spent this Round.
+      const roll = await new Roll(String(args[0] ?? "1d10")).evaluate();
+      const at = Number(args[1]) || 10;
+      const gained = (Number(roll.total) || 0) >= at;
+      await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }),
+        flavor: `${call?.use?.name || "An effect"} - ${gained ? "an Action gained" : `no Action (${at} needed)`}` });
+      if (gained) await actor.update({ "system.actionsSpent.standard": Math.max(0, (Number(actor.system.actionsSpent?.standard) || 0) - 1) });
+      return gained;
+    }
     case "heranGenesTrade": return (await import("../chat.mjs")).heranGenesTrade(actor);
     case "shadowGenesTrade": return (await import("../chat.mjs")).shadowGenesTrade(actor);
     case "undeadRise": return (await import("../chat.mjs")).undeadRise(actor);

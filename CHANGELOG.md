@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **New Transformation:** Blessed by Fate (a Lesser Awakening of the Mind, needing Lucky): the Chance Resource; Lucky again for 2 Chance,
+  an Opponent's Wound Roll twice and the lower, a Lucky reroll's Natural Result up a Chance. New `lucky-higher` Moment and `actionOnRoll` verb.
 - **New Transformation:** God Class Up (a Lesser Awakening of the Mind, needing Class Up). New Slots `maneuver.divineKiCostOnce` (a Maneuver paid in Divine Ki cheaper, asked, once a Round - Hero read as Triggered, the owner's), `energyCharge.divineExtra` (an Energy Charge paid in Divine Ki: one more, asked), `divineKi.past`
   (Divine Ki regained past its most); `regained` readable in a script on `ki-surge`.
 

@@ -7052,7 +7052,7 @@ function offerableTo(situation, message) {
       const reason = whyNot(effect, situation);
       return reason ? { ...effect, blocked: reason, available: false } : effect;
     }), ...resolveRerollOption(situation.actor, situation.side), ...damaRerollOption(situation.actor), ...nekoGenesRerollOption(situation),
-    ...luckyRerollOptions(situation.actor), ...lightOptions(situation),
+    ...luckyRerollOptions(situation.actor), ...chanceNaturalOptions(situation), ...lightOptions(situation),
     ...taiChiRerollOptions(situation, message), ...nudgeOptions(situation), ...cantLoseOptions(situation, message),
     ...guidanceOptions(situation)];
 }
@@ -7149,6 +7149,38 @@ function nudgeOptions(situation) {
       text: `Your ${nudger.roll}'s Natural Result ${step > 0 ? "1 higher" : "1 lower"} - a Critical or a Botch, if it comes to one.`,
       costLabel: `Natural Result ${step > 0 ? "+1" : "-1"}`, available: !blocked, ...(blocked ? { blocked } : {}) }));
   });
+}
+
+/** Blessed by Fate (5)'s option, by the key it is picked with - the holder's uuid after it. */
+const CHANCE_NATURAL = "chance-natural";
+
+/**
+ * Blessed by Fate (5): "If you reroll the Base Die of a Combat Roll through the 1st effect of Lucky, you may spend any number of Chance
+ * stacks to increase the Natural Result of that reroll by 1 for each stack spent. If you apply this effect, you cannot gain any stacks of
+ * Chance from this reroll." Beside the Karmic Effects on that roll - a stack each time it is taken.
+ */
+function chanceNaturalOptions(situation) {
+  const side = situation?.side;
+  if (!side?.luckyBy || (situation.kind !== "attack") || !Number.isFinite(side.natural)) return [];
+  const holder = fromUuidSync(side.luckyBy);
+  if (!holder || (holder.system?.effects?.slots?.["fate.natural"] !== true)) return [];
+  const held = Number(holder.system?.resources?.chance?.stacks) || 0;
+  return [{ key: `${CHANCE_NATURAL}:${holder.uuid}`, trait: true, when: "after", name: "Blessed by Fate",
+    text: "A stack of Chance: the Lucky reroll's Natural Result 1 higher - no Chance from this reroll.", costLabel: "Natural Result +1",
+    available: held > 0, ...(held > 0 ? {} : { blocked: "No Chance" }) }];
+}
+
+async function takeChanceNatural(message, situation, key) {
+  const option = chanceNaturalOptions(situation).find(effect => (effect.key === key) && effect.available);
+  if (!option) return;
+  const holder = fromUuidSync(key.slice(CHANCE_NATURAL.length + 1));
+  const held = Number(holder?.system?.resources?.chance?.stacks) || 0;
+  if (!holder || !held) return;
+  // The stack this reroll gave, if it gave one, taken back with it: "you cannot gain any stacks of Chance from this reroll".
+  const back = situation.side.chanceGained ? 1 : 0;
+  await requestActorUpdate(holder, { "system.resources.chance.stacks": Math.max(0, held - 1 - back) });
+  return resettleAttack(message, { ...situation, side: { ...situation.side, chanceGained: false } },
+    { spent: [], slots: {}, queue: [{ verb: "reroll", forced: true, shift: 1, label: option.name }] });
 }
 
 /** Dragon of Light (3)'s option, by the key it is picked with in the window - the holder's uuid after it. */
@@ -7309,23 +7341,52 @@ function luckyRerollOptions(actor) {
     ...alliesOnScene(actor).filter(ally => !ally.system?.defeated && (ally.system?.effects?.slots?.["lucky.allies"] === true)
       && (ally.system?.effects?.slots?.["lucky.reroll"] === true))
   ];
-  return holders.map(holder => {
+  return holders.flatMap(holder => {
     const spent = holder.getFlag?.(SCOPE, "luckyRound") === roundKey();
-    return { key: `${LUCKY_REROLL}:${holder.uuid}`, trait: true, when: "after",
-      name: (holder.uuid === actor.uuid) ? "Lucky" : `Lucky (${holder.name})`,
+    const name = (holder.uuid === actor.uuid) ? "Lucky" : `Lucky (${holder.name})`;
+    // Blessed by Fate (3): "[1/Round] You may spend 2 stacks of Chance to trigger the 1st effect of Lucky, ignoring its [1/Round]
+    // Keyword" - once its own use is spent; no Chance gained from that reroll.
+    const chance = Number(holder.system?.resources?.chance?.stacks) || 0;
+    const again = spent && (holder.system?.effects?.slots?.["fate.luckyAgain"] === true)
+      && (holder.getFlag?.(SCOPE, "luckyChanceRound") !== roundKey());
+    return [{ key: `${LUCKY_REROLL}:${holder.uuid}`, trait: true, when: "after", name,
       text: "Re-roll the d10 after seeing the result.", costLabel: "Reroll the Base Die",
-      available: !spent, ...(spent ? { blocked: "Once a Combat Round" } : {}) };
+      available: !spent, ...(spent ? { blocked: "Once a Combat Round" } : {}) },
+      ...(again ? [{ key: `${LUCKY_REROLL}:${holder.uuid}${LUCKY_CHANCE}`, trait: true, when: "after", name: `${name} - 2 Chance`,
+        text: "Blessed by Fate (3): 2 stacks of Chance, Lucky again this Round - no Chance from this reroll.", costLabel: "Reroll the Base Die",
+        available: chance >= 2, ...((chance >= 2) ? {} : { blocked: "Not 2 stacks of Chance" }) }] : [])];
   });
 }
+
+/** Blessed by Fate (3)'s use of Lucky, by the suffix on Lucky's key. */
+const LUCKY_CHANCE = ":chance";
 
 /** Lucky taken: its Round spent - whoever's it is - and the roll worked out again with its Base Die rerolled. */
 async function spendLucky(actor, key) {
   const option = luckyRerollOptions(actor).find(effect => effect.key === key);
   if (!option?.available) return null;
-  const holder = fromUuidSync(key.slice(LUCKY_REROLL.length + 1));
+  const byChance = key.endsWith(LUCKY_CHANCE);
+  const holder = fromUuidSync(key.slice(LUCKY_REROLL.length + 1, byChance ? -LUCKY_CHANCE.length : undefined));
   if (!holder) return null;
-  await requestActorUpdate(holder, { [`flags.${SCOPE}.luckyRound`]: roundKey() });
-  return { verb: "reroll", forced: true, label: option.name };
+  if (byChance) {
+    await requestActorUpdate(holder, { [`flags.${SCOPE}.luckyChanceRound`]: roundKey(),
+      "system.resources.chance.stacks": Math.max(0, (Number(holder.system?.resources?.chance?.stacks) || 0) - 2) });
+  }
+  else await requestActorUpdate(holder, { [`flags.${SCOPE}.luckyRound`]: roundKey() });
+  // Whose Lucky it was (Blessed by Fate (1)'s Chance on a higher second result, (5)'s Natural Result), and whether Chance may come of it.
+  return { verb: "reroll", forced: true, label: option.name, lucky: holder.uuid, noChance: byChance };
+}
+
+/**
+ * Blessed by Fate (1): "Each time you reroll a d10 through the 1st effect of Lucky and the second result is higher than the first
+ * result, gain a stack of Chance (max. 3)" - the `lucky-higher` Moment, on whoever's Lucky it was (its Triggered/Automatic button).
+ */
+async function luckyHigher(call, before, after) {
+  if (!call?.lucky || call.noChance || !(after > before)) return false;
+  const holder = fromUuidSync(call.lucky);
+  if (!holder) return false;
+  const answered = await fire(holder, "lucky-higher", {}, { quiet: false });
+  return Boolean(answered?.fired);
 }
 
 async function takeLuckyReroll(message, situation, key) {
@@ -7464,6 +7525,7 @@ async function takeDamaOnCheck(message, actor, check) {
 /** A lone Check's Base Die rerolled by a Trait (Earthling Resolve, Neko Majin-Dama): the card posted again in its place. */
 async function rerolledCheck(message, actor, check, call) {
   const again = await rerollBaseDie(actor, check, call);
+  await luckyHigher(call, Number(check.natural) || 0, again.kept ? 0 : (Number(again.natural) || 0));
   const told = await recheck(actor, check, again.total);
   await ChatMessage.create({
     speaker: message.speaker,
@@ -7671,6 +7733,7 @@ export async function takeAfterTheFact(message, situation, key) {
   if (key === DAMA_REROLL) return takeDamaReroll(message, situation);
   if (key === NEKO_GENES_REROLL) return takeNekoGenesReroll(message, situation);
   if (String(key).startsWith(`${LUCKY_REROLL}:`)) return takeLuckyReroll(message, situation, key);
+  if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);
   if (String(key).startsWith(`${NUDGE}:`)) return takeNudge(message, situation, key);
   if (String(key).startsWith(`${LIGHT}:`)) return takeLight(message, situation, key);
   if (String(key).startsWith(`${CANT_LOSE}:`)) return takeCantLose(message, situation, key);
@@ -8182,8 +8245,16 @@ async function applyAfterTheFact(actor, side, { slots, queue }) {
       fromOutcome(partLine({ label: "Botch", written: "-2(bT)", value: -penalty, rank: "botch" })));
   }
   const reroll = (queue ?? []).find(call => call.verb === "reroll");
+  let luckyBy = side.luckyBy ?? "";
+  let chanceGained = Boolean(side.chanceGained);
   if (reroll) {
+    const was = Number(natural) || 0;
     const again = await rerollBaseDie(actor, side, reroll);
+    // Lucky's reroll: whose it was, for Blessed by Fate (5); (1)'s Chance where the second is higher.
+    if (reroll.lucky && !reroll.shift) {
+      luckyBy = reroll.lucky;
+      chanceGained = await luckyHigher(reroll, was, again.kept ? 0 : (Number(again.natural) || 0));
+    }
     total = again.total;
     outcome = again.outcome;
     // The new Natural Result, so what reads it next - Earthling Resolve's 2 or less - reads this die.
@@ -8222,6 +8293,8 @@ async function applyAfterTheFact(actor, side, { slots, queue }) {
     outcome,
     natural,
     beforeOutcome,
+    luckyBy,
+    chanceGained,
     succeeded: (slots["clash.succeed"] === true) || side.succeeded,
     lines,
     breakdown: breakdownText(lines, settled)
@@ -36181,6 +36254,10 @@ async function rollAttackWoundWork(message, attack) {
         value: techniqueWoundAgainst(attacker, attack, { longRange: !attack.portal && atLongRange(attacker, target),
           outsideMelee: !attack.portal && Boolean(whyNotWithinMelee(attacker, target, "")),
           alreadyConditioned: conditionAlreadyOn(attack, target) }) }].filter(p => p.value);
+    // Blessed by Fate (4): the Wound Roll twice, the lower - asked of the one hit, once for this attack, kept as it is settled again.
+    const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own);
+    if (fated) woundParts.push({ label: "Blessed by Fate (the lower Wound Roll)", value: fated });
+    own.fatedWound = fated;
     const analysis = woundParts.reduce((sum, p) => sum + p.value, 0);
     // Kept, so the card names them and a Wound settled again keeps them.
     const woundAgainst = analysis ? { woundBonus: analysis, woundNamed: woundParts.map(signedPart),
@@ -43375,6 +43452,27 @@ function adaptationDodgeButtons(message, container, attack) {
  * Power of Evil (2)(3): "you may spend up to 5(bT) Evil Points to increase the Wound Roll of that Attacking Maneuver by an equal amount" /
  * "to gain an equal amount of Damage Reduction for the duration of that Attacking Maneuver" - how many, asked; spent (evil-points-spent).
  */
+/**
+ * Blessed by Fate (4): "If you are hit by an Opponent's Attacking Maneuver, you may spend a stack of Chance to force that Opponent to roll
+ * their Wound Roll twice and take the lower result." Asked of the one hit: a stack spent, the Base Die rolled again, the lower kept - what
+ * it takes off the Wound Roll (0 where the second is not lower).
+ */
+async function fatedWound(target, attacker, wound, own) {
+  if (!target || !attacker || !own?.hit || isAbsoluteMiss(own) || !areOpponents(attacker, target)) return 0;
+  if (target.system?.effects?.slots?.["fate.lowerWound"] !== true) return 0;
+  const held = Number(target.system?.resources?.chance?.stacks) || 0;
+  if (held <= 0) return 0;
+  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${target.name} - Blessed by Fate` },
+    content: `<p>${Handlebars.escapeExpression(attacker.name)}'s Wound Roll against you: a stack of Chance (${held} held) to make them roll it twice and take the lower?</p>`,
+    rejectClose: false });
+  if (!yes) return 0;
+  await setResource(target, "chance", held - 1);
+  const roll = new Roll(DBUCharacterData.BASE_DIE);
+  await roll.evaluate();
+  const first = Number(wound?.natural) || 0;
+  return Math.min(0, roll.total - first);
+}
+
 async function evilPointsAsked(actor, slot, what) {
   if (actor?.system?.effects?.slots?.[slot] !== true) return 0;
   const held = Number(actor.system.resources?.evilpoints?.stacks) || 0;

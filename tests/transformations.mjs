@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration and God Class Up 2026-11-28)", files.length, 78);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up and Blessed by Fate 2026-11-28)", files.length, 79);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -1933,6 +1933,26 @@ allow counter.free;`).program.blocks[0].requires;
      AM.includes('if (p === "regained") return scope.context?.regained ?? 0;'),
      CH.includes('await answerFor(actor, "ki-surge", { surgeManeuver: viaManeuver === "surge", regained: kiRestored });')],
     [true, true, true, true]);
+}
+
+// --- Blessed by Fate (the user's link, 2026-11-28): a Lesser Awakening of the Mind, needing Lucky ---------------------------------------
+{
+  const bbf = transformation("blessed-by-fate", { stacks: 1 });
+  const file = getTrait("blessed-by-fate-extremely-lucky");
+  const withIt = holding([bbf, traitItem(bbf, "blessed-by-fate-extremely-lucky")]);
+  const slots = withIt.system.effects?.slots ?? {};
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MR = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
+  check("Blessed by Fate: AG/TE +1; Chance, 3 at most; (1) a stack as Lucky rolls higher; (3)(4)(5) their flags; (6) a d10, an Action on a 10",
+    [Object.values(T.bonusesOf(bbf)).map(T.bonusWritten), [file.resource, file.resourceMax], file.script.includes("[triggered/lucky-higher, effect 1]"),
+     [slots["fate.luckyAgain"], slots["fate.lowerWound"], slots["fate.natural"]], file.script.includes("actionOnRoll(1d10, 10);")],
+    [["1", "1"], ["chance", 3], true, [true, true, true], true]);
+  check("its machinery: Lucky again for 2 Chance (no Chance from it); the lucky-higher Moment on a higher reroll; the Wound twice and the lower; the Natural Result up a Chance",
+    [CH.includes("const LUCKY_CHANCE = \":chance\";"), CH.includes("return { verb: \"reroll\", forced: true, label: option.name, lucky: holder.uuid, noChance: byChance };"),
+     CH.includes("const answered = await fire(holder, \"lucky-higher\", {}, { quiet: false });"),
+     CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own);"),
+     CH.includes("if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);"),
+     MR.includes('case "actionOnRoll": {')],
+    [true, true, true, true, true, true]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

@@ -1,0 +1,46 @@
+id: blessed-by-fate-extremely-lucky
+name: Extremely Lucky
+order: 1
+slot: trait
+# (1) Chance, the Resource its uses spend: 3 at most.
+resource: chance
+resourceLabel: Chance
+resourceMax: 3
+description: >
+  You are often the center of the most improbable events known to man, allowing you to succeed despite all odds being stacked against you.
+text: >
+  Extremely Lucky: You are often the center of the most improbable events known to man, allowing you to succeed despite all odds being stacked against you.
+  (1)-[Triggered, Ruling]: Each time you reroll a d10 through the 1st effect of Lucky and the second result is higher than the first result, gain a stack of Chance (max. 3).
+  (2)-[Passive]: You may use the 1st effect of Lucky to reroll any number of d10s rolled through Combat Recovery or a Surge, instead of just a singular d10, but you cannot gain any stacks of Chance from those rerolls if you reroll more than 1 d10 through this effect.
+  (3)-[1/Round]: You may spend 2 stacks of Chance to trigger the 1st effect of Lucky, ignoring its [1/Round] Keyword. If you apply this effect, you cannot gain any stacks of Chance from this reroll.
+  (4)-[Triggered]: If you are hit by an Opponent's Attacking Maneuver, you may spend a stack of Chance to force that Opponent to roll their Wound Roll twice and take the lower result.
+  (5)-[Triggered]: If you reroll the Base Die of a Combat Roll through the 1st effect of Lucky, you may spend any number of Chance stacks to increase the Natural Result of that reroll by 1 for each stack spent. If you apply this effect, you cannot gain any stacks of Chance from this reroll.
+  (6)-[Triggered/Start of Turn]: Roll a 1d10. On a result of 10, gain 1 Action.
+
+---
+
+# (1) A d10 rerolled through Lucky's (1), the second result higher: a stack of Chance - not where the reroll was bought with Chance (3) nor
+# once (5) raised it (chat.mjs luckyHigher, the lucky-higher Moment). Its Triggered/Automatic button.
+[triggered/lucky-higher, effect 1]
+chance.stacks += 1;
+
+# (2) Lucky on the d10s of Combat Recovery or a Surge, any number of them: the table's - those rolls are made as one and have no window to
+# reroll a die of them in; rerolled by hand, (1)'s Chance only for a single d10, as it says.
+
+# (3) Lucky again this Round for 2 stacks of Chance, once a Round - beside Lucky in the window after the roll (chat.mjs luckyRerollOptions).
+[passive, effect 3]
+allow fate.luckyAgain;
+
+# (4) Hit by an Opponent's Attacking Maneuver: a stack of Chance for their Wound Roll twice, the lower - asked as the Wound is settled on
+# you (chat.mjs fatedWound).
+[passive, effect 4]
+allow fate.lowerWound;
+
+# (5) A Combat Roll's Base Die rerolled through Lucky: stacks of Chance, its Natural Result 1 higher each - beside the Karmic Effects on
+# that roll; the stack (1) gave from it taken back with the first (chat.mjs chanceNaturalOptions).
+[passive, effect 5]
+allow fate.natural;
+
+# (6) The start of your turn: a d10 - on a 10, an Action. Its Triggered/Automatic button.
+[triggered/start-of-turn, effect 6]
+actionOnRoll(1d10, 10);

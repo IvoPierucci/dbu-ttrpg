@@ -1206,6 +1206,10 @@ const PATTERNS = [
   // no Bonus Momentum for knocking them through (chat.mjs); Wild Swings (2)'s Absolute Attack, asked (chat.mjs askWildSwings).
   { match: /^(statstick\.double|statstick\.noSpecial|dauntless\.noBonus|wildSwings\.absolute)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"],
     valid: () => true, doc: "A Villainous Trait's: read where it applies." },
+  // Blessed by Fate's Chance: (3) Lucky again for 2 stacks, (4) an Opponent's Wound Roll twice and the lower, (5) a Lucky reroll's Natural
+  // Result up a stack each (chat.mjs luckyRerollOptions, fatedWound, chanceNaturalOptions).
+  { match: /^fate\.(luckyAgain|lowerWound|natural)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"],
+    valid: () => true, doc: "Blessed by Fate's uses of Chance: read where Lucky, a Wound Roll and a reroll's Natural Result are settled." },
   // A Resource's `resourceOverflowWhen`: while set, it takes the stacks another it overflows can no longer hold (moments-runtime.mjs
   // gainOneOf) - Bottomless Combat Prowess (3)'s, in the Flow State.
   { match: /^overflow\.[A-Za-z]+$/, phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
