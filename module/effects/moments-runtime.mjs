@@ -30,6 +30,8 @@ const STATEFUL = {
   "ki.value": { path: "system.ki.value", read: a => a.system.ki.value, cap: a => a.system.ki.ceiling ?? a.system.ki.max },
   "divineKi.value": { path: "system.divineKi.value", read: a => Number(a.system.divineKi?.value) || 0,
     cap: a => Number(a.system.divineKi?.max) || 0 },
+  // The same, where the effect says it "can allow you to exceed your maximum" - God Class Up (3)'s.
+  "divineKi.past": { path: "system.divineKi.value", read: a => Number(a.system.divineKi?.value) || 0 },
   // Counter Actions turned into Actions this Round - Celestial Potential's.
   "actions.fromCounter": { path: "system.actionsSpent.fromCounter",
     read: a => Number(a.system.actionsSpent?.fromCounter) || 0 },

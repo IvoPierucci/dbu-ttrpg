@@ -2802,8 +2802,12 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
     return false;
   }
   // Cosmic Flow (3): "If you would use Divine Ki Points to pay the Ki Point Cost of an Attacking Maneuver, reduce the Ki Point Cost by 2(T)".
-  const divineOff = (maneuver?.attacking && divine?.active && (divine.use || maneuver?.godManeuver))
-    ? Math.max(0, -(Number(actor.system.effects?.slots?.["attack.divineKiCost"]?.add) || 0)) : 0;
+  // God Class Up's Hero: any Maneuver's, the first paid in Divine Ki each Combat Round (`maneuver.divineKiCostOnce`).
+  const paysDivine = divine?.active && (divine.use || maneuver?.godManeuver);
+  const onceUsed = (actor.system.talentUses?.round ?? []).includes("divineKiCost:once");
+  const onceOff = (paysDivine && !onceUsed) ? Math.max(0, -(Number(actor.system.effects?.slots?.["maneuver.divineKiCostOnce"]?.add) || 0)) : 0;
+  const divineOff = ((maneuver?.attacking && paysDivine)
+    ? Math.max(0, -(Number(actor.system.effects?.slots?.["attack.divineKiCost"]?.add) || 0)) : 0) + onceOff;
   if (divineOff && ((Number(divine.value) || 0) >= Math.max(0, cost - divineOff))) {
     const paid = Math.max(0, cost - divineOff);
     const halved = Math.ceil(Math.min(fromCapacity, paid) / 2);
@@ -2811,7 +2815,8 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
       ui.notifications.warn(`${actor.name} has ${capacity.remaining} Capacity left this round and ${maneuver.name} costs ${halved} in Divine Ki.`);
       return false;
     }
-    await actor.update({ "system.divineKi.value": divine.value - paid, "system.capacity.spent": capacity.spent + halved });
+    await actor.update({ "system.divineKi.value": divine.value - paid, "system.capacity.spent": capacity.spent + halved,
+      ...(onceOff ? { "system.talentUses.round": [...(actor.system.talentUses?.round ?? []), "divineKiCost:once"] } : {}) });
     DIVINE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { cost: paid, capacity: halved });
     return true;
   }

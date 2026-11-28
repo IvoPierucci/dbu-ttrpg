@@ -148,6 +148,8 @@ const TABLE = [
   // Golden Fruit (2)'s "Regain 4(bT) Divine Ki Points".
   { key: "divineKi.value", phase: PHASES.REACTIVE, kind: N, ops: NUMERIC,
     doc: "Divine Ki Points you have now - never past their most." },
+  { key: "divineKi.past", phase: PHASES.REACTIVE, kind: N, ops: NUMERIC,
+    doc: "Divine Ki Points regained past their most, where the effect allows it (God Class Up (3))." },
   { key: "capacity.spent", phase: PHASES.REACTIVE, kind: N, ops: NUMERIC,
     doc: "Capacity used this round. Adding to it spends Capacity." },
 
@@ -621,6 +623,11 @@ const TABLE = [
   { key: "exploit.alliesTargeted", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "An Opponent's Attacking Maneuver at an Ally of yours within a Huge Sphere AoE centered on you: your Exploit Maneuver, offered on "
        + "its card (Cosmic Flow (1))." },
+  { key: "maneuver.divineKiCostOnce", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "Any Maneuver's Ki Point Cost, where Divine Ki Points pay it - the first so paid each Combat Round (God Class Up's Hero: -1(T) a Power "
+       + "stack). Read in maneuvers.mjs spendManeuverCost." },
+  { key: "energyCharge.divineExtra", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "The Energy Charge Maneuver paid in Divine Ki Points: an additional Energy Charge, asked (God Class Up's Berserker)." },
   { key: "attack.divineKiCost", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "An Attacking Maneuver's Ki Point Cost, where Divine Ki Points pay it (Cosmic Flow (3): -2(T))." },
   { key: "wound.halfDivineWager", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],

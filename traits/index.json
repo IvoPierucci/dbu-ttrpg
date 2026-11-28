@@ -2147,6 +2147,8 @@
     "qualities/desolated.dbu",
     "transformations/awakenings/super-regeneration/super-regeneration.dbu",
     "transformations/awakenings/super-regeneration/traits/unending.dbu",
-    "transformations/awakenings/super-regeneration/traits/untiring.dbu"
+    "transformations/awakenings/super-regeneration/traits/untiring.dbu",
+    "transformations/awakenings/god-class-up/god-class-up.dbu",
+    "transformations/awakenings/god-class-up/traits/divine-class.dbu"
   ]
 }

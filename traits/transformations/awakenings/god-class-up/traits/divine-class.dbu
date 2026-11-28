@@ -1,0 +1,55 @@
+id: god-class-up-divine-class
+name: Divine Class
+order: 1
+slot: trait
+# (1) A God Maneuver of your choice, asked as it is gained.
+choose: godManeuver
+description: >
+  So devoted are you to your chosen path, you've gone a step beyond and now walk grounds where no mortal treads.
+text: >
+  Divine Class: So devoted are you to your chosen path, you've gone a step beyond and now walk grounds where no mortal treads.
+  (1)-[Passive]: Upon gaining this Awakening, select a God Maneuver. You have access to this God Maneuver while in the God Ki Special State.
+  (2)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+
+  • Hero [1/Round]: While in the God Ki Special State, reduce the Ki Point Cost of any Maneuver by 1(T) for each Power Stack you possess. This Ki Point Cost reduction only applies if you would pay the Ki Point Cost with Divine Ki Points.
+  • Elite [Passive]: While in the God Ki Special State, if you would regain Ki Points through a Ki Surge, regain an amount of Divine Ki Points equal to 1/2 of the Ki Points you regained.
+  • Berserker [Triggered]: While in the God Ki Special State, if you would spend Divine Ki Points to use the Energy Charge Maneuver, gain an additional Energy Charge. That use of the Energy Charge Maneuver also counts as 2 uses for the Mandatory Charge Disadvantage.
+
+  (3)-[Triggered/Start of Turn, 1/Encounter]: Enter the God Ki Special State until the end of your next turn. If you were already in the God Ki Special State when you used this effect, regain Divine Ki Points equal to 1/4 of your maximum (this can allow you to exceed your maximum amount of Divine Ki Points).
+
+---
+
+# (1) The God Maneuver chosen, open in the God Ki Special State.
+[passive, effect 1]
+if (inState("god-ki")) {
+    allow maneuver.$choice;
+}
+
+# (2) As Class Up's Class Selection chose (its Option on that Trait - `optionChosen`):
+# Hero: in the God Ki State, the first Maneuver each Combat Round paid in Divine Ki Points 1(T) cheaper a Power stack (maneuvers.mjs
+# spendManeuverCost, `maneuver.divineKiCostOnce`).
+[passive, effect 2]
+if (inState("god-ki") && optionChosen("class-up-hero")) {
+    maneuver.divineKiCostOnce -= power.stacks * 1(T);
+}
+
+# Elite: in the God Ki State, a Ki Surge's Ki Points regained give 1/2 of them (rounded down) in Divine Ki Points.
+[automatic/ki-surge, effect 2]
+requires inState("god-ki") && optionChosen("class-up-elite");
+divineKi.value += floor(regained / 2);
+
+# Berserker: in the God Ki State, the Energy Charge Maneuver paid in Divine Ki Points: an additional Energy Charge, asked as it is used
+# (use-maneuver.mjs) - a Charge more, so a use more for Mandatory Charge.
+[passive, effect 2]
+if (inState("god-ki") && optionChosen("class-up-berserker")) {
+    allow energyCharge.divineExtra;
+}
+
+# (3) The start of your turn, once an Encounter: already in the God Ki State, 1/4 of the maximum in Divine Ki Points (past the maximum
+# if need be); not in it, the God Ki State till the end of your next turn - its Triggered/Automatic button.
+[triggered/start-of-turn, 1/encounter, effect 3]
+if (inState("god-ki")) {
+    divineKi.past += floor(divineKi.max / 4);
+} else {
+    enterState(god-ki, 1, next-turn);
+}

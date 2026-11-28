@@ -41350,7 +41350,7 @@ export async function takeSurge(actor, { source = "Surge", kind: forced = null, 
     })
   });
   // What answers a Ki Surge - Never Surrender's, through the Surge Maneuver.
-  await answerFor(actor, "ki-surge", { surgeManeuver: viaManeuver === "surge" });
+  await answerFor(actor, "ki-surge", { surgeManeuver: viaManeuver === "surge", regained: kiRestored });
   if (kiRestored > 0) await answerFor(actor, "ki-regained", { regained: kiRestored });
   // Feline Rally (3).
   await felineRallySurge(actor);

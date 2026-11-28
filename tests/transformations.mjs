@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration 2026-11-28)", files.length, 77);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration and God Class Up 2026-11-28)", files.length, 78);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -1913,6 +1913,26 @@ allow counter.free;`).program.blocks[0].requires;
      MR.includes("export function defeatedLeft(actor) {"), CH.includes("if ((moment === \"defeated\") && !defeatedLeftOf(actor)) return false;"),
      CH.includes('const { slots } = await fireMoment(target, "damage-cut", {}, { blocks: chosen.cut });')],
     [false, true, true, true]);
+}
+
+// --- God Class Up (the user's link, 2026-11-28): a Lesser Awakening of the Mind, needing Class Up --------------------------------------
+{
+  const gcu = transformation("god-class-up", { stacks: 1 });
+  const file = getTrait("god-class-up-divine-class");
+  const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+  const MN = read("module", "maneuvers.mjs"), UM = read("module", "use-maneuver.mjs"), AM = read("module", "effects", "amounts.mjs"), CH = read("module", "chat.mjs");
+  check("God Class Up: AG/FO/TE/MA +1; a God Maneuver chosen, open in God Ki; Class Up's Option read (Hero, Elite, Berserker); (3) God Ki or Divine Ki past its most",
+    [Object.values(T.bonusesOf(gcu)).map(T.bonusWritten), file.choose, ["class-up-hero", "class-up-elite", "class-up-berserker"].every(id => file.script.includes(`optionChosen("${id}")`)),
+     file.script.includes("maneuver.divineKiCostOnce -= power.stacks * 1(T);"), file.script.includes("divineKi.value += floor(regained / 2);"),
+     file.script.includes("allow energyCharge.divineExtra;"), file.script.includes("divineKi.past += floor(divineKi.max / 4);"),
+     file.script.includes("enterState(god-ki, 1, next-turn);")],
+    [["1", "1", "1", "1"], "godManeuver", true, true, true, true, true, true]);
+  check("its machinery: the first Maneuver a Round paid in Divine Ki cheaper; the Energy Charge paid in Divine Ki asks a Charge more; a Ki Surge's Ki regained readable",
+    [MN.includes('const onceUsed = (actor.system.talentUses?.round ?? []).includes("divineKiCost:once");'),
+     UM.includes('if ((actor.system.effects?.slots?.["energyCharge.divineExtra"] === true) && ((Number(actor.system.divineKi?.value) || 0) < divineBefore)) {'),
+     AM.includes('if (p === "regained") return scope.context?.regained ?? 0;'),
+     CH.includes('await answerFor(actor, "ki-surge", { surgeManeuver: viaManeuver === "surge", regained: kiRestored });')],
+    [true, true, true, true]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

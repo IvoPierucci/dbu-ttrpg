@@ -5356,9 +5356,17 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (!declared) return false;
 
     await payActions(actor, maneuver);
+    const divineBefore = Number(actor.system.divineKi?.value) || 0;
     if (!await spendManeuverCost(actor, maneuver, maneuverKiCost(maneuver, null, actor))) {
       await refundActions(actor, actionCostOf(maneuver).amount, actionCostOf(maneuver).kind);
       return false;
+    }
+    // God Class Up's Berserker: paid in Divine Ki Points, an additional Energy Charge - Triggered, so asked; it counts as a use for
+    // Mandatory Charge as every Charge does (technique-use.mjs).
+    if ((actor.system.effects?.slots?.["energyCharge.divineExtra"] === true) && ((Number(actor.system.divineKi?.value) || 0) < divineBefore)) {
+      const more = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Energy Charge` },
+        content: "<p>Paid in Divine Ki Points: an additional Energy Charge (God Class Up's Berserker)?</p>", rejectClose: false });
+      if (more) await declareCharge(actor);
     }
 
     await recordManeuverUse(actor, maneuver);

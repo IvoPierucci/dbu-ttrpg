@@ -196,6 +196,9 @@ export function resolvePath(p, scope) {
   if (p === "gained") return scope.context?.gained ?? 1;
   // And how many were just spent - Genetic Focus: Angel's "If you spend an Adaptation Point" (adaptation-spent).
   if (p === "spent") return scope.context?.spent ?? 1;
+  // And how many Ki or Life Points were just regained, where a Moment says - God Class Up's Elite: "regain an amount of Divine Ki Points
+  // equal to 1/2 of the Ki Points you regained" (ki-surge, ki-regained).
+  if (p === "regained") return scope.context?.regained ?? 0;
 
   // Bio-Berserker (2): the Opponents in your Field of Aggression - a Large Sphere around you - as the scene stands.
   if (p === "fieldOfAggression") return opponentsWithin(scope.data?.parent, SPHERE_RADIUS.large - 1).length;

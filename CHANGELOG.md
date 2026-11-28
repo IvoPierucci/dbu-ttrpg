@@ -5,7 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **New Transformation:** God Class Up (a Lesser Awakening of the Mind, needing Class Up). New Slots `maneuver.divineKiCostOnce` (the first
+  Maneuver a Round paid in Divine Ki cheaper), `energyCharge.divineExtra` (an Energy Charge paid in Divine Ki: one more, asked), `divineKi.past`
+  (Divine Ki regained past its most); `regained` readable in a script on `ki-surge`.
 
 ## 0.3.14 (2026-11-28)
 
