@@ -415,6 +415,9 @@ const TABLE = [
   { key: "lucky-higher", label: "Your Lucky reroll comes out higher than the first", provides: [],
     doc: "Fired on whoever's Lucky it was as a d10 rerolled through Lucky's (1) is higher than the first (chat.mjs luckyHigher) - Blessed by "
        + "Fate (1)'s stack of Chance. Not where its reroll was paid with Chance, nor once its Natural Result was raised with Chance." },
+  { key: "divine-spent", label: "You spend Divine Ki Points", provides: [],
+    doc: "Fired as Divine Ki Points are spent - a Maneuver's price, a Ki Wager, a roll's, a Clash's (chat.mjs divineSpent) - with `spent`: "
+       + "Godly Training (3)'s Ki Points." },
   { key: "power-spent", label: "You spend stacks of Power", provides: [],
     doc: "Fired as stacks of Power are spent for an effect - a Healing Surge's (Paranormal Power (3)), a Clash's (Overflowing Power (2)) - with "
        + "`spent`, how many: High Majin Power (3)'s Ki Points." },

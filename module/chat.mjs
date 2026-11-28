@@ -1028,6 +1028,53 @@ async function pickWildCards(actor, title, cards, count) {
   return (Array.isArray(picked) && (picked.length === count)) ? picked : [];
 }
 
+/** Divine Ki Points spent - what answers it (Godly Training (3)), with how many. */
+export async function divineSpent(actor, spent) {
+  if (actor && (Number(spent) > 0)) await answerFor(actor, "divine-spent", { spent: Number(spent) });
+}
+
+/**
+ * Realm of the Gods (4): "Apply one of the following effects: Regain 4(bT) Divine Ki Points. Spend 2(bT) Divine Ki Points to enter the
+ * Superior State until the start of your next turn" - which, asked; both where an effect says (`realm.both` - Attained Godhood (2)).
+ */
+export async function divineKiOrSuperior(actor) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const baseTier = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
+  const regain = 4 * baseTier, cost = 2 * baseTier;
+  const held = Number(actor.system.divineKi?.value) || 0;
+  const most = Number(actor.system.divineKi?.max) || 0;
+  const both = actor.system.effects?.slots?.["realm.both"] === true;
+  const picked = await askPlayerChoice(actor, `${actor.name}: Realm of the Gods`, [
+    { value: "regain", label: `Regain ${regain} Divine Ki Points` },
+    ...((held >= cost) ? [{ value: "superior", label: `Spend ${cost} Divine Ki Points: the Superior State till the start of your next turn` }] : []),
+    ...((both && ((held + regain) >= cost)) ? [{ value: "both", label: "Both" }] : []),
+    { value: "none", label: "Neither" }]);
+  if (!["regain", "superior", "both"].includes(picked)) return UNSPENT;
+  let value = held;
+  if (picked !== "superior") value = Math.min(Math.max(most, value), value + regain);
+  if (picked !== "regain") value -= cost;
+  await requestActorUpdate(actor, { "system.divineKi.value": Math.max(0, value) });
+  if (picked !== "regain") {
+    await divineSpent(actor, cost);
+    const { enterState } = await import("./effects/moments-runtime.mjs");
+    await enterState(actor, "superior", 1, "start-of-next-turn");
+  }
+}
+
+/** Divine Ki Points paid, then a Maneuver of yours out of sequence - Among Gods (3)'s Power Up; given back where it is not used. */
+export async function outOfSequenceForDivine(actor, amount, id) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const held = Number(actor.system.divineKi?.value) || 0;
+  if (!actor.system.divineKi?.active || (held < amount)) {
+    ui.notifications.warn(`${actor.name} needs ${amount} Divine Ki Points they can spend for this.`);
+    return UNSPENT;
+  }
+  await requestActorUpdate(actor, { "system.divineKi.value": held - amount });
+  if (await ownOutOfSequence(actor, id)) return divineSpent(actor, amount);
+  await requestActorUpdate(actor, { "system.divineKi.value": (Number(actor.system.divineKi?.value) || 0) + amount });
+  return UNSPENT;
+}
+
 /** Honorable Demon (4): "use a Surge of your choice as an Out-of-Sequence Maneuver" - the Surge Maneuver, its kind asked by it. */
 export async function surgeOutOfSequence(actor) {
   const used = await ownOutOfSequence(actor, "surge");
@@ -12289,6 +12336,21 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
   // Power of the Bottle (4), Mad Dog Attack (6)(7): stacks spent on this roll, 1(T) each - how many, asked.
   const stacked = (collect && combatRoll) ? await stacksOnRoll(actor, slot, attackingManeuver) : null;
   if (stacked?.value) parts.push({ label: stacked.label, value: stacked.value });
+  // Divine Energy (2): "When making a Strike or Dodge Roll, you may spend up to 4(bT) Divine Ki Points to increase the Dice Score by an equal
+  // amount" - how many, asked, while they can be spent (`roll.divineSpend`).
+  let divineOnRoll = 0;
+  const divineHeld = Number(actor.system.divineKi?.value) || 0;
+  if (collect && combatRoll && ["strike", "dodge"].includes(slot) && (actor.system.effects?.slots?.["roll.divineSpend"] === true)
+    && actor.system.divineKi?.active && (divineHeld > 0)) {
+    const most = Math.min(divineHeld, 4 * Math.max(1, Number(actor.system.baseTierOfPower) || 1));
+    divineOnRoll = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Divine Energy`, most,
+      `Divine Ki Points on this ${(slot === "strike") ? "Strike" : "Dodge"} Roll, 1 each`)) || 0));
+    if (divineOnRoll) {
+      await requestActorUpdate(actor, { "system.divineKi.value": divineHeld - divineOnRoll });
+      parts.push({ label: `Divine Ki (${divineOnRoll})`, value: divineOnRoll });
+      await divineSpent(actor, divineOnRoll);
+    }
+  }
   // Power of the Bottle (4): what was spent on the Strike, on its Wound Roll as well.
   if ((slot === "wound") && attackingManeuver && strikeToppled) {
     parts.push({ label: `Toppling (${strikeToppled}, spent on the Strike)`, value: strikeToppled * Math.max(1, Number(actor.system.tierOfPower) || 1) });
@@ -12693,6 +12755,8 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
     // Adaptation Points spent on it - Offensive Design (4) counts an attack's Strike and Wound together.
     ...(adapted ? { adapted } : {}),
     ...(stacked?.spent?.toppling ? { toppled: stacked.spent.toppling } : {}),
+    // Divine Energy (2)'s, on a Strike Roll - Godly Training (2) puts it on the Wound.
+    ...(divineOnRoll ? { divineSpent: divineOnRoll } : {}),
     actorUuid: actor.uuid,
     actorName: actor.name,
     natural,
@@ -12755,7 +12819,7 @@ function clashParts(kind, actor, clash, uuid) {
     ...thiefClashBonus(actor, clash, uuid), ...beatdownClashBonus(actor, clash, uuid), ...mightClashBonus(actor, clash),
     ...bagClashBonus(actor, clash, uuid),
     ...corsairClashBonus(actor, clash, uuid), ...scholarClashBonus(actor, clash, uuid), ...scholarRevengeBonus(clash, uuid),
-    ...powerClashBonus(actor, clash, uuid),
+    ...powerClashBonus(actor, clash, uuid), ...divineMightBonus(actor, clash, uuid),
     ...rootedClashBonus(actor, clash, uuid), ...silkBindingBonus(actor, clash, uuid), ...angelRaisedClashBonus(actor, clash, uuid),
     ...vsOpponentClashBonus(actor, clash, uuid),
     ...adversaryBumpBonus(actor, clash, uuid),
@@ -12871,6 +12935,12 @@ function powerClashOpen(actor, clash) {
 function powerClashBonus(actor, clash, uuid) {
   const spent = Number((clash?.powerSpent ?? []).find(entry => entry.uuid === uuid)?.stacks) || 0;
   return spent ? [{ label: `Overflowing Power (${spent} Power)`, written: `+${spent}(T)`, value: spent * Math.max(1, Number(actor?.system?.tierOfPower) || 1) }] : [];
+}
+
+/** Attained Godhood (5)'s, on the side that spent them. */
+function divineMightBonus(actor, clash, uuid) {
+  const spent = Number((clash?.divineMight ?? []).find(entry => entry.uuid === uuid)?.spent) || 0;
+  return spent ? [{ label: `Divine Ki (${spent})`, value: spent }] : [];
 }
 
 /** Scholar's Intellect (2)'s, on the side that spent them. */
@@ -14111,6 +14181,20 @@ async function clashStage(message, actor) {
   const powerSpent = Math.min(powerTicked, powerHeld);
   if (powerSpent) await setResource(actor, "power", powerHeld - powerSpent);
   if (powerSpent) await answerFor(actor, "power-spent", { spent: powerSpent });
+  // Attained Godhood (5): "When making a Might Clash, you may spend up to 2(bT) Divine Ki Points to increase the Dice Score by an equal
+  // amount" - how many, asked, once a Round.
+  let divineMightSpent = 0;
+  const divineHeldNow = Number(actor.system.divineKi?.value) || 0;
+  if ((opened.category === "might") && (actor.system.effects?.slots?.["clash.divineMight"] === true) && actor.system.divineKi?.active
+    && (divineHeldNow > 0) && (actor.getFlag?.(SCOPE, "divineMightRound") !== roundKey())) {
+    const most = Math.min(divineHeldNow, 2 * Math.max(1, Number(actor.system.baseTierOfPower) || 1));
+    divineMightSpent = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Attained Godhood`, most,
+      "Divine Ki Points on this Might Clash, 1 each (once a Round)")) || 0));
+    if (divineMightSpent) {
+      await requestActorUpdate(actor, { "system.divineKi.value": divineHeldNow - divineMightSpent, [`flags.${SCOPE}.divineMightRound`]: roundKey() });
+      await divineSpent(actor, divineMightSpent);
+    }
+  }
   const fairyTaken = Boolean(fairy) && (ready.boxes ?? []).includes("fairy");
   if (fairyTaken) {
     await requestActorUpdate(actor, { [`flags.${SCOPE}.${(((opened.category ?? "skill") === "save") ? "fairySaveRound" : "fairySkillRound")}`]: roundKey() });
@@ -14137,6 +14221,8 @@ async function clashStage(message, actor) {
       { uuid: actor.uuid, points: scholarSpent }] } : {}),
     ...(powerSpent ? { powerSpent: [...(clash.powerSpent ?? []).filter(entry => entry.uuid !== actor.uuid),
       { uuid: actor.uuid, stacks: powerSpent }] } : {}),
+    ...(divineMightSpent ? { divineMight: [...(clash.divineMight ?? []).filter(entry => entry.uuid !== actor.uuid),
+      { uuid: actor.uuid, spent: divineMightSpent }] } : {}),
     // Per sense, a list of who said so - not an object keyed by them: a uuid has dots in
     // it, and a write would turn it into nested keys.
     sensesBy: Object.fromEntries(Object.keys(DBUCharacterData.SENSES).map(sense => [sense,
@@ -14213,6 +14299,11 @@ async function resolveSkillClash(message, clash) {
     challengerResult = { ...challengerResult, succeeded: false };
     defenderSide = { ...defenderSide, succeeded: true, lines: [...(defenderSide.lines ?? []), noteLine("Heart of Courage - won instead")] };
   }
+  // Among Gods (4): the same, at one out of God Ki - once a Round, M times an Encounter.
+  else if (await godlyWins(clash, challenger, defender, { challenger: challengerResult, defender: defenderSide })) {
+    challengerResult = { ...challengerResult, succeeded: false };
+    defenderSide = { ...defenderSide, succeeded: true, lines: [...(defenderSide.lines ?? []), noteLine("Among Gods - succeeded")] };
+  }
 
   requestEdit(message, {
     type: "clash",
@@ -14235,6 +14326,27 @@ async function courageWins(clash, challenger, defender, result) {
     [{ value: "win", label: "Win it instead (once an Encounter)" }, { value: "no", label: "No" }]);
   if (answer !== "win") return false;
   await requestActorUpdate(defender, { [`flags.${SCOPE}.courageClash`]: encounter });
+  return true;
+}
+
+/**
+ * Among Gods (4): "If an Opponent who is not in the God Ki Special State initiates a Clash against you that uses your Might or Saving Throw,
+ * you may automatically succeed at that Clash" - asked as it is lost, once a Round, so many times an Encounter (`clash.godlyWin`).
+ */
+async function godlyWins(clash, challenger, defender, result) {
+  if (!["might", "save"].includes(clash?.category ?? "") || (whoWonClash(result) !== "challenger")) return false;
+  if (!challenger || !defender || (challenger.uuid === defender.uuid) || !areOpponents(challenger, defender)) return false;
+  if ((Number(challenger.system?.states?.["god-ki"]) || 0) > 0) return false;
+  const most = Math.max(0, Math.trunc(Number(defender.system?.effects?.slots?.["clash.godlyWin"]?.add) || 0));
+  if (!most) return false;
+  const encounter = game.combat?.id ?? "none";
+  const used = defender.getFlag?.(SCOPE, "godlyWin") ?? {};
+  const count = (used.encounter === encounter) ? (Number(used.count) || 0) : 0;
+  if ((count >= most) || (used.round === roundKey())) return false;
+  const answer = await askPlayerChoice(defender, `${defender.name}: Among Gods - ${clash.maneuverName ?? "a Clash"} lost`,
+    [{ value: "win", label: `Succeed instead (${most - count} left this Encounter, once a Round)` }, { value: "no", label: "No" }]);
+  if (answer !== "win") return false;
+  await requestActorUpdate(defender, { [`flags.${SCOPE}.godlyWin`]: { encounter, round: roundKey(), count: count + 1 } });
   return true;
 }
 
@@ -31386,7 +31498,8 @@ export async function postAttack(actor, target, maneuver,
                                    tensionCharges = 0, warriorTension = false, boom = null, rangerRetreat = "",
                                    unstudy = [], mimicry = null, revengeSpent = 0, revengeCharge = false, areaAdded = false,
                                    rapidFist = false, angryNatural = 0, profileCritical = false, adamantineHeal = false, piloting = null,
-                                   energyHoming = false, zoonerExposed = 0, niceFatigue = 0, sparedAllies = [], borrowedSuper = "" },
+                                   energyHoming = false, zoonerExposed = 0, niceFatigue = 0, sparedAllies = [], borrowedSuper = "",
+                                   divineWound = false },
                                  { asOutOfSequence = false, provokedBy = null, viaExploit = false,
                                    reflecting = null, modifiers = [],
                                    defencesAllowed = [] } = {}) {
@@ -31969,6 +32082,8 @@ export async function postAttack(actor, target, maneuver,
           ...((damageAttributeAgain && !reflecting) ? { damageAttributeAgain } : {}),
           // Allies left out of its AoE for Ki - Baneful Black Magic (3): never offered as caught (addAreaTargets).
           ...((sparedAllies?.length && !reflecting) ? { sparedAllies } : {}),
+          // Godly Training (2): its Divine Ki on its Wound, taken as it was declared (divineWoundParts).
+          ...((divineWound && !reflecting) ? { divineWound: true } : {}),
           // What its declaration put on it (Crimson Sacrifice (5)).
           ...((momentDice && !reflecting) ? { momentDice } : {}),
           ...((momentWound && !reflecting) ? { momentWound } : {}),
@@ -33737,6 +33852,24 @@ function slotPart(actor, key, when, fallback) {
  * Limitless (2): "Increase the Wound Roll of any Attacking Maneuver you make with a Ki Wager by 1/2 of the amount of Ki Points spent on the
  * Ki Wager" (rounded down; Ki Points - not a wager made in Life); Back to Basics (4+ Power) the same on a Signature Technique.
  */
+/**
+ * Realm of the Gods (1): "Double the bonus to your Wound Roll from a Ki Wager that uses Divine Ki Points" - the wager once more. Godly Training
+ * (2): "If you spend Divine Ki Points on an Attacking Maneuver either due to the Ki Point Cost or the second effect of Divine Energy, increase
+ * the Wound Roll of that Attacking Maneuver by the amount of Divine Ki Points spent" - taken as it was declared (`divineWound`): what its price
+ * took in Divine Ki (its Divine wager left out) and what its Strike Roll did.
+ */
+function divineWoundParts(attacker, attack) {
+  const slots = attacker?.system?.effects?.slots ?? {};
+  const wager = (attack?.wagerFromDivine && !attack?.wagerFromLife) ? (Number(attack?.kiWager) || 0) : 0;
+  const parts = [];
+  if (wager && (slots["wound.divineWagerDouble"] === true)) parts.push({ label: "Divine Ki wagered, doubled", value: wager });
+  if (attack?.divineWound) {
+    const spent = Math.max(0, (Number(attack.paid?.divine) || 0) - wager) + (Number(attack.result?.strike?.divineSpent) || 0);
+    if (spent) parts.push({ label: "Divine Ki spent on it", value: spent });
+  }
+  return parts;
+}
+
 function halfWagerParts(attacker, attack) {
   const slots = attacker?.system?.effects?.slots ?? {};
   const wager = attack?.wagerFromLife ? 0 : (Number(attack?.kiWager) || 0);
@@ -35586,6 +35719,7 @@ function woundParts(attacker, attack) {
     ...slotPart(attacker, "wound.tenthWager", tenthWager(attacker, attack), "Ki Wager 1/10+"),
     // Limitless (2): half the Ki Points wagered; Back to Basics' on a Signature Technique alone.
     ...halfWagerParts(attacker, attack),
+    ...divineWoundParts(attacker, attack),
     // Power of the Weak (5): the Ki of whoever is Bonded to them.
     ...(attack.bondWound ?? []).map(entry => ({ label: `Power of the Weak (${entry.name})`, value: Number(entry.value) || 0 })),
     ...twoWorldsWoundParts(attacker, attack),
@@ -41801,21 +41935,34 @@ export async function takeSurge(actor, { source = "Surge", kind: forced = null, 
     : (Math.floor(ki.max / DBUCharacterData.KI_SURGE_FRACTION) + surgency) * regainedTimes;
   // Limitless (3): "Halve the Ki Points you regain through Ki Surges and Combat Recovery" (rounded down).
   if ((actor.system.effects?.slots?.["kiRegain.halved"] === true) && (actor.system.effects?.slots?.["kiRegain.kept"] !== true)) kiGain = Math.floor(kiGain / 2);
+  // Godly Training (4): "If you use a Ki Surge, halve the amount of Ki Points you regain to regain an equal amount of Divine Ki Points" - asked.
+  let divineGain = 0;
+  if ((actor.system.effects?.slots?.["surge.kiToDivine"] === true) && (kiGain >= 2)
+    && ((await askPlayerChoice(actor, `${actor.name}: Godly Training - Ki Surge`, [
+      { value: "yes", label: `${Math.floor(kiGain / 2)} Ki Points and ${Math.floor(kiGain / 2)} Divine Ki Points` },
+      { value: "no", label: `${kiGain} Ki Points` }])) === "yes")) {
+    kiGain = Math.floor(kiGain / 2);
+    divineGain = kiGain;
+  }
   const capacityGain = Math.floor(capacity.max / DBUCharacterData.KI_SURGE_FRACTION);
 
   const kiRestored = Math.min(ki.ceiling ?? ki.max, ki.value + kiGain) - ki.value;
   // Capacity comes back by giving back what has been spent this round.
   const capacityRestored = Math.max(0, Math.min(capacity.spent, capacityGain));
 
+  const divineHad = Number(actor.system.divineKi?.value) || 0;
+  const divineRestored = divineGain ? Math.max(0, Math.min(Math.max(Number(actor.system.divineKi?.max) || 0, divineHad), divineHad + divineGain) - divineHad) : 0;
   await actor.update({
     "system.ki.value": ki.value + kiRestored,
-    "system.capacity.spent": capacity.spent - capacityRestored
+    "system.capacity.spent": capacity.spent - capacityRestored,
+    ...(divineRestored ? { "system.divineKi.value": divineHad + divineRestored } : {})
   });
 
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     content: checkCard({
-      parts: `${Handlebars.escapeExpression(source)} &middot; Ki Surge &middot; ${capacityRestored} Capacity regained`,
+      parts: `${Handlebars.escapeExpression(source)} &middot; Ki Surge &middot; ${capacityRestored} Capacity regained`
+        + `${divineRestored ? ` &middot; ${divineRestored} Divine Ki Points` : ""}`,
       total: `+${kiRestored} KP`,
       outcome: "surge"
     })

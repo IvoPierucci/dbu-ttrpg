@@ -2900,6 +2900,7 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
     await actor.update({ "system.divineKi.value": divine.value - paid, "system.capacity.spent": capacity.spent + halved,
       ...(onceOff ? { "system.talentUses.round": [...(actor.system.talentUses?.round ?? []), "divineKiCost:once"] } : {}) });
     DIVINE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { cost: paid, capacity: halved });
+    await (await import("./chat.mjs")).divineSpent(actor, paid);
     return true;
   }
   if (divine?.active && (divine.use || maneuver?.godManeuver) && ((Number(divine.value) || 0) >= cost)) {
@@ -2910,6 +2911,7 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
     }
     await actor.update({ "system.divineKi.value": divine.value - cost, "system.capacity.spent": capacity.spent + halved });
     DIVINE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { cost, capacity: halved });
+    await (await import("./chat.mjs")).divineSpent(actor, cost);
     return true;
   }
 
@@ -4164,6 +4166,7 @@ export async function spendLifeWager(actor, declared) {
   if (divine > 0) {
     await actor.update({ "system.divineKi.value": Math.max(0, (Number(actor.system.divineKi?.value) || 0) - divine),
       "system.capacity.spent": actor.system.capacity.spent + Math.ceil(divine / 2) });
+    await (await import("./chat.mjs")).divineSpent(actor, divine);
     return;
   }
   const wager = declared?.wagerFromLife ? (declared.kiWager ?? 0) : 0;

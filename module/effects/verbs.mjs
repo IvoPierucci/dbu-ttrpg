@@ -948,6 +948,19 @@ export const VERBS = Object.freeze({
     doc: "Multiply the Narrative Stamina held - \"double your Narrative Stamina\" (2); past its most, until "
        + "the next Combat Round refills it."
   },
+  outOfSequenceOn: {
+    args: [1, 1],
+    doc: "Manage's Out of Sequence on, at that many Actions - an effect giving an Out-of-Sequence Maneuver (use-maneuver.mjs outOfSequenceGranted)."
+  },
+  divineKiOrSuperior: {
+    args: [0, 0],
+    doc: "Realm of the Gods (4): 4(bT) Divine Ki Points regained, or 2(bT) spent for the Superior State till the start of your next turn - or both "
+       + "with `realm.both` (chat.mjs divineKiOrSuperior)."
+  },
+  outOfSequenceForDivine: {
+    args: [2, 2],
+    doc: "Divine Ki Points paid, then a Maneuver of yours out of sequence - given back where it is not used (chat.mjs outOfSequenceForDivine)."
+  },
   instantModeOn: {
     args: [1, 2],
     doc: "Manage's As Instant on, that many Actions off each one's Action Cost, and whose it is - Wild Round's 0 (use-maneuver.mjs instantGranted)."

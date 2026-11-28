@@ -1,0 +1,37 @@
+id: godly-powers-attained-godhood
+name: Attained Godhood
+order: 4
+slot: mastery
+mastery: 2
+aspects: +Natural (LV2)
+# (4) A God Maneuver, asked as it is gained.
+choose: godManeuver
+description: >
+  Truly one of the gods now, you simply always have your full divine power at your fingertips.
+text: >
+  Attained Godhood (2): Truly one of the gods now, you simply always have your full divine power at your fingertips.
+  (1)-[Permanent]: Godly Powers gains the Natural (LV2) Aspect.
+  (2)-[Passive]: For the 4th effect of Realm of the Gods, you may apply both choices instead of selecting one.
+  (3)-[Passive]: Ignore the 2nd effect of the Superior State.
+  (4)-[Permanent, Passive]: Upon gaining this Mastery Trait, select a God Maneuver. You gain access to that God Maneuver while in this Transformation.
+  (5)-[Triggered, 1/Round]: When making a Might Clash, you may spend up to 2(bT) Divine Ki Points to increase the Dice Score by an equal amount.
+
+---
+
+# (1) Its header's aspects: Natural 2.
+
+# (2) Realm of the Gods (4): both.
+[passive, effect 2]
+allow realm.both;
+
+# (3) The Superior State's 2nd effect - 2(T) more Damage from an Opponent's attack - ignored.
+[passive, effect 3]
+allow superior.noExtraDamage;
+
+# (4) The God Maneuver chosen as it is gained: open while in it.
+[passive, effect 4]
+allow maneuver.$choice;
+
+# (5) A Might Clash, once a Round: up to 2(bT) Divine Ki Points on it, 1 each - asked as it is rolled (chat.mjs clashStage).
+[passive, effect 5]
+allow clash.divineMight;

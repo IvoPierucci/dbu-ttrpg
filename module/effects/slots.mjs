@@ -1216,6 +1216,16 @@ const PATTERNS = [
     ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "A Wizarding Trait's offer on an attack, asked as it is declared (maneuvers.mjs askBoughtAreas, use-maneuver.mjs magicSuperProfile)." },
   // Power Boost: Overflowing Power (2)'s Power on a Clash, High Power (1)'s Draining halved, Initial Power (4)'s Power kept a Round.
+  // Godly Powers: Divine Ki Points' uses - on a Strike or Dodge Roll, a Might Clash, from a Ki Surge, a Ki Wager's Wound doubled, usable out of
+  // God Ki, Realm of the Gods (4)'s both, Godly Training (2)'s Wound (an attack's, from its declaration).
+  { match: /^(roll\.divineSpend|clash\.divineMight|surge\.kiToDivine|wound\.divineWagerDouble|divineKi\.usable|realm\.both)$/, phase: PHASES.CORE,
+    kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
+    doc: "Godly Powers' Divine Ki: spent on a Strike or Dodge Roll (chat.mjs rollSide) or a Might Clash (clashStage), gained from a Ki Surge "
+       + "(takeSurge), a Divine Ki Wager's Wound once more, the Divine Ki Points usable outside God Ki (actor-character.mjs)." },
+  { match: /^attack\.divineWound$/, phase: PHASES.REACTIVE, kind: F, ops: ["allow", "set"], valid: () => true,
+    doc: "Written at declare-maneuver: the Divine Ki Points spent on this attack's Ki Point Cost and its Strike Roll on its Wound (Godly Training (2))." },
+  { match: /^clash\.godlyWin$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "Times an Encounter (once a Round) a Might or Saving Throw Clash an Opponent out of God Ki opened is won, asked (chat.mjs godlyWins)." },
   // Majin Power: Paranormal Power (3)'s Power on a Healing Surge; Initial Majin Power (4)'s dice a Category larger for 2+; Maximum Majin
   // Power (3)'s Basic Attack or Signature Technique after one (chat.mjs takeSurge).
   { match: /^surge\.(powerSpend|powerCategory|powerAttack)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,

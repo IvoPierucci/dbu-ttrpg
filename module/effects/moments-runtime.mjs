@@ -933,6 +933,12 @@ async function runVerb(actor, call, context) {
       return actor.update({ "system.narrativeStamina.value": next });
     }
 
+    case "outOfSequenceOn": {
+      const { outOfSequenceGranted } = await import("../use-maneuver.mjs");
+      return actor.update(outOfSequenceGranted(Math.max(1, Number(args[0]) || 1)));
+    }
+    case "divineKiOrSuperior": return (await import("../chat.mjs")).divineKiOrSuperior(actor);
+    case "outOfSequenceForDivine": return (await import("../chat.mjs")).outOfSequenceForDivine(actor, Number(args[0]) || 0, String(args[1] ?? ""));
     case "instantModeOn": {
       const { instantGranted } = await import("../use-maneuver.mjs");
       return actor.update(instantGranted(Number(args[0]) || 0, String(args[1] ?? "")));

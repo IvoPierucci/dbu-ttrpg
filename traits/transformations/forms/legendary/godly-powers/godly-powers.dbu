@@ -1,0 +1,55 @@
+id: godly-powers
+name: Godly Powers
+type: form
+subtype: legendary
+racial: Any
+prerequisites: N/A
+tier: 4+
+stress: 25
+aspects: Enhanced Save (All), God Ki, Glowing, Draining (LV2), Difficult (LV1)
+bonuses: AG +4(T), FO +4(T), TE +4(T), IN +2(T), MA +4(T)
+description: >
+  Divine energy flows through you, illuminating even the darkest corners of your being. Maybe you’re a god, or perhaps you’ve ascended to such a level of power as to temporarily join their ranks. Whatever the case may be, you find yourself evolving far beyond the strength of mere mortals, and you inspire fear and awe in those whose power is your lesser.
+text: >
+  Divine energy flows through you, illuminating even the darkest corners of your being. Maybe you’re a god, or perhaps you’ve ascended to such a level of power as to temporarily join their ranks. Whatever the case may be, you find yourself evolving far beyond the strength of mere mortals, and you inspire fear and awe in those whose power is your lesser.
+
+  Racial Requirement: Any / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): N/A / Stress Test Requirement: 25 / Tier of Power Requirement: 4+
+  Aspects: Enhanced Save (All), God Ki, Glowing, Draining (LV2), Difficult (LV1)
+  AG +4(T) · FO +4(T) · TE +4(T) · SC – · IN +2(T) · MA +4(T) · PE –
+
+  Godly Training: You have been trained in the use of Divine Ki, allowing you to display godly might in battle.
+  (1)-[Permanent]: Upon gaining access to this Transformation, select 3 God Maneuvers (see — God Ki). You gain access to these God Maneuvers.
+  (2)-[Triggered]: If you spend Divine Ki Points on an Attacking Maneuver either due to the Ki Point Cost or the second effect of Divine Energy, increase the Wound Roll of that Attacking Maneuver by the amount of Divine Ki Points spent.
+  (3)-[Triggered]: When you spend Divine Ki Points, regain Ki Points equal to 1/2 of the Divine Ki Points spent.
+  (4)-[Triggered]: If you use a Ki Surge, halve the amount of Ki Points you regain to regain an equal amount of Divine Ki Points.
+  (5)-[Triggered/Power, 1/Encounter]: You may use a God Maneuver that is a Standard Maneuver with an Action Cost of up to 2 Actions as an Out-of-Sequence Maneuver.
+
+  Realm of the Gods: Your power has skyrocketed, boosting you beyond mortal power into territories reserved for the divine.
+  (1)-[Passive]: Double the bonus to your Wound Roll from a Ki Wager that uses Divine Ki Points.
+  (2)-[Passive]: While you possess 2+ stacks of Power, double the bonus from the 3rd effect of the God Ki Special State.
+  (3)-[Passive]: While in the Superior State, increase your Wound Rolls and Soak Value by 1(T).
+  (4)-[Triggered/Start of Turn]: Apply one of the following effects:
+  • Regain 4(bT) Divine Ki Points.
+  • Spend 2(bT) Divine Ki Points to enter the Superior State until the start of your next turn.
+  (5)-[Triggered/Superior, 1/Encounter]: Use a Ki Surge as an Out-of-Sequence Maneuver.
+
+  MASTERY TRAIT
+
+  Among Gods (1): You have mastered the use of Divine Ki, securing your place in the realm of the gods.
+  (1)-[Permanent]: Godly Powers loses M levels of the Draining Aspect and gains M levels of the Scaling Aspect.
+  (2)-[Passive]: While in the Superior State, increase your Strike and Dodge Rolls by 1(T).
+  (3)-[1/Round]: You may spend 2(bT) Divine Ki Points to use the Power Up Maneuver as an Instant Maneuver.
+  (4)-[Triggered, 1/Round, M/Encounter]: If an Opponent who is not in the God Ki Special State initiates a Clash against you that uses your Might or Saving Throw, you may automatically succeed at that Clash.
+
+  Attained Godhood (2): Truly one of the gods now, you simply always have your full divine power at your fingertips.
+  (1)-[Permanent]: Godly Powers gains the Natural (LV2) Aspect.
+  (2)-[Passive]: For the 4th effect of Realm of the Gods, you may apply both choices instead of selecting one.
+  (3)-[Passive]: Ignore the 2nd effect of the Superior State.
+  (4)-[Permanent, Passive]: Upon gaining this Mastery Trait, select a God Maneuver. You gain access to that God Maneuver while in this Transformation.
+  (5)-[Triggered, 1/Round]: When making a Might Clash, you may spend up to 2(bT) Divine Ki Points to increase the Dice Score by an equal amount.
+
+  LEGENDARY TRAIT
+
+  Divine Energy: You have gained access to Divine Ki, allowing you to use a small portion of it, even in your mortal state.
+  (1)-[Triggered/Start of Turn, 1/Encounter]: If you are not in the God Ki Special State, you gain access to your Divine Ki Points until the start of your next turn.
+  (2)-[Triggered]: When making a Strike or Dodge Roll, you may spend up to 4(bT) Divine Ki Points to increase the Dice Score by an equal amount.

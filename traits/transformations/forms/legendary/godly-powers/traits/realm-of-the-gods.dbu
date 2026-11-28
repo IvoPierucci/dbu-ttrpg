@@ -1,0 +1,44 @@
+id: godly-powers-realm-of-the-gods
+name: Realm of the Gods
+order: 2
+slot: trait
+description: >
+  Your power has skyrocketed, boosting you beyond mortal power into territories reserved for the divine.
+text: >
+  Realm of the Gods: Your power has skyrocketed, boosting you beyond mortal power into territories reserved for the divine.
+  (1)-[Passive]: Double the bonus to your Wound Roll from a Ki Wager that uses Divine Ki Points.
+  (2)-[Passive]: While you possess 2+ stacks of Power, double the bonus from the 3rd effect of the God Ki Special State.
+  (3)-[Passive]: While in the Superior State, increase your Wound Rolls and Soak Value by 1(T).
+  (4)-[Triggered/Start of Turn]: Apply one of the following effects:
+  • Regain 4(bT) Divine Ki Points.
+  • Spend 2(bT) Divine Ki Points to enter the Superior State until the start of your next turn.
+  (5)-[Triggered/Superior, 1/Encounter]: Use a Ki Surge as an Out-of-Sequence Maneuver.
+
+---
+
+# (1) A Ki Wager in Divine Ki Points: its Wound bonus twice (chat.mjs divineWoundParts).
+[passive, effect 1]
+allow wound.divineWagerDouble;
+
+# (2) 2+ stacks of Power in the God Ki State: its 3rd effect - Wound Rolls and Soak Value 3(T) - once more.
+[passive, effect 2]
+if (inState("god-ki") && (power.stacks >= 2)) {
+    wound += 3(T);
+    soakValue += 3(T);
+}
+
+# (3) In the Superior State: Wound Rolls and Soak Value 1(T).
+[passive, effect 3]
+if (inState("superior")) {
+    wound += 1(T);
+    soakValue += 1(T);
+}
+
+# (4) The start of your turn: 4(bT) Divine Ki Points, or 2(bT) spent for the Superior State till the start of your next turn - which, asked
+# (both with Attained Godhood (2)).
+[triggered/start-of-turn, effect 4]
+divineKiOrSuperior();
+
+# (5) Entering the Superior State, once an Encounter: a Ki Surge.
+[triggered/state/superior, 1/encounter, outOfSequence, effect 5]
+surge(ki);

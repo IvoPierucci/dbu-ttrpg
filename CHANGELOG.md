@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **New Transformation:** Godly Powers (a Legendary Form, Any): 3 God Maneuvers; Divine Ki spent said (`divine-spent` Moment) - half
+  back as Ki; its price and a Strike Roll's on the Wound; Divine Ki on Strike/Dodge Rolls and Might Clashes, from a Ki Surge, usable out of
+  God Ki (`divineKi.usable`); a Divine wager's Wound doubled; Realm of the Gods' start-of-turn choice; a Clash won against one out of God
+  Ki; `outOfSequenceOn(n)` turns Manage's Out of Sequence on from a script.
 - **As Instant** in the Maneuvers tab's Manage, beside Out of Sequence: on, every Standard Maneuver and Unique Ability has an Instant
   button, its Action Cost less the box's Actions; stays on till turned off. Wild Round turns it on at 0 and off as your next turn starts
   (`instantModeOn` / `instantModeOff`).

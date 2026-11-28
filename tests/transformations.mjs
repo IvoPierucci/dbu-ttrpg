@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost and Majin Power 2026-11-28)", files.length, 84);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power and Godly Powers 2026-11-28)", files.length, 85);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2119,6 +2119,38 @@ allow counter.free;`).program.blocks[0].requires;
     [CH.includes('...(poweredLife ? ["@powered[Paranormal Power]"] : [])].join(" + ");') && CH.includes('await answerFor(actor, "power-spent", { spent });'),
      CH.includes("!await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return;")],
     [true, true]);
+}
+
+// --- Godly Powers (the user's link, 2026-11-28): a Legendary Form of Divine Ki ---------------------------------------------------------
+{
+  const file = T.transformationFile("godly-powers");
+  const aspectsAt = mastery => {
+    const at = transformation("godly-powers", { active: true, mastery });
+    const owner = { items: [at, ...T.traitFilesFor(file).map(trait => traitItem(at, trait.id))], system: { resources: {} } };
+    for (const item of owner.items) item.parent = owner;
+    const all = T.combineAspects(owner);
+    return [all.find(a => a.id === "draining")?.level ?? 0, all.find(a => a.id === "scaling")?.level ?? 0, all.find(a => a.id === "natural")?.level ?? 0];
+  };
+  check("Godly Powers: Legendary, 25, 4+; Draining 2 less M, Scaling M, Natural 2 at the second Mastery", [T.kindOf(file), file.subtype,
+    aspectsAt(0), aspectsAt(1), aspectsAt(2)], ["form", "legendary", [2, 0, 0], [1, 1, 0], [0, 2, 2]]);
+  const gp = transformation("godly-powers", { active: true, mastery: 2 });
+  // Its God Maneuvers chosen as it is gained - written in, as the window does.
+  const chosen = trait => { const item = traitItem(gp, trait.id);
+    item.system.chosen = [{ key: trait.id, value: "divine-attack" }, { key: `${trait.id}#2`, value: "divine-flex" }, { key: `${trait.id}#3`, value: "divine-pulse" }];
+    return item; };
+  const slots = holding([gp, ...T.traitFilesFor(file).map(chosen)]).system.effects?.slots ?? {};
+  check("its Traits: Divine Ki on a roll, a Might Clash, from a Ki Surge; a Divine wager doubled; both of Realm (4); Superior's 2nd effect gone; a Clash won M times",
+    [slots["roll.divineSpend"], slots["clash.divineMight"], slots["surge.kiToDivine"], slots["wound.divineWagerDouble"], slots["realm.both"],
+     slots["superior.noExtraDamage"], slots["clash.godlyWin"]?.add, slots["maneuver.among-gods-power-up"],
+     [getTrait("godly-powers-godly-training").choose, getTrait("godly-powers-godly-training").choose3]],
+    [true, true, true, true, true, true, 2, true, ["godManeuver", "godManeuver"]]);
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
+  const AC = fs.readFileSync(path.join(ROOT, "module", "data", "actor-character.mjs"), "utf8");
+  check("its machinery: Divine Ki spent said (price, wager, roll, Clash); its Wound - the price less a Divine wager, and the Strike's; usable out of God Ki; won instead out of God Ki",
+    [(MN.match(/divineSpent\(actor, /g) ?? []).length >= 3, CH.includes("const spent = Math.max(0, (Number(attack.paid?.divine) || 0) - wager) + (Number(attack.result?.strike?.divineSpent) || 0);"),
+     AC.includes('(this.effects?.slots?.["divineKi.usable"] === true);'), CH.includes("else if (await godlyWins(clash, challenger, defender,"),
+     getTrait("godly-powers-godly-training").script.includes("outOfSequenceOn(2);")],
+    [true, true, true, true, true]);
 }
 
 // --- What a check of the day's work found (2026-11-28) -------------------------------------------------------------------------------

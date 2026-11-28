@@ -1,0 +1,23 @@
+id: godly-powers-divine-energy
+name: Divine Energy
+order: 5
+slot: legendary
+description: >
+  You have gained access to Divine Ki, allowing you to use a small portion of it, even in your mortal state.
+text: >
+  Divine Energy: You have gained access to Divine Ki, allowing you to use a small portion of it, even in your mortal state.
+  (1)-[Triggered/Start of Turn, 1/Encounter]: If you are not in the God Ki Special State, you gain access to your Divine Ki Points until the start of your next turn.
+  (2)-[Triggered]: When making a Strike or Dodge Roll, you may spend up to 4(bT) Divine Ki Points to increase the Dice Score by an equal amount.
+
+---
+
+# (1) The start of your turn out of God Ki, once an Encounter: your Divine Ki Points usable till the start of your next turn - its mark. Ticked
+# on the turn's card, never Automatic, no button (the user's, 2026-11-28).
+[triggered/start-of-turn, 1/encounter, chosen, effect 1]
+requires !inState("god-ki");
+gain(divine-energy-mark);
+expires(divine-energy-mark, start-of-next-turn);
+
+# (2) A Strike or Dodge Roll, while your Divine Ki Points can be spent: up to 4(bT) of them on it, 1 each - asked (chat.mjs rollSide).
+[passive, effect 2]
+allow roll.divineSpend;

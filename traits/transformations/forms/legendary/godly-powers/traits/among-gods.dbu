@@ -1,0 +1,34 @@
+id: godly-powers-among-gods
+name: Among Gods
+order: 3
+slot: mastery
+mastery: 1
+aspects: -Draining (LV M), +Scaling (LV M)
+description: >
+  You have mastered the use of Divine Ki, securing your place in the realm of the gods.
+text: >
+  Among Gods (1): You have mastered the use of Divine Ki, securing your place in the realm of the gods.
+  (1)-[Permanent]: Godly Powers loses M levels of the Draining Aspect and gains M levels of the Scaling Aspect.
+  (2)-[Passive]: While in the Superior State, increase your Strike and Dodge Rolls by 1(T).
+  (3)-[1/Round]: You may spend 2(bT) Divine Ki Points to use the Power Up Maneuver as an Instant Maneuver.
+  (4)-[Triggered, 1/Round, M/Encounter]: If an Opponent who is not in the God Ki Special State initiates a Clash against you that uses your Might or Saving Throw, you may automatically succeed at that Clash.
+
+---
+
+# (1) Its header's aspects: M levels of Draining off, M of Scaling on.
+
+# (2) In the Superior State: Strike and Dodge Rolls 1(T).
+[passive, effect 2]
+if (inState("superior")) {
+    strike += 1(T);
+    dodge += 1(T);
+}
+
+# (3) 2(bT) Divine Ki Points for the Power Up as an Instant, once a Round - its own Maneuver (maneuvers/).
+[passive, effect 3]
+allow maneuver.among-gods-power-up;
+
+# (4) A Might or Saving Throw Clash an Opponent out of God Ki opened, lost: won instead, asked - once a Round, M times an Encounter (chat.mjs
+# godlyWins).
+[passive, effect 4]
+clash.godlyWin += $M;

@@ -7295,6 +7295,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     + (declared.glassForced ? 1 : 0) : 0;
   // Law-Defying Battle (5): "enter the Determined State for the duration of that Attacking Maneuver" - it hits automatically; no turn lost.
   if (declared && (declaring?.slots?.["attack.determined"] === true)) declared = { ...declared, autoHit: true, determinedNow: true };
+  // Godly Training (2): its Divine Ki Points on its Wound (chat.mjs divineWoundParts).
+  if (declared && (declaring?.slots?.["attack.divineWound"] === true)) declared = { ...declared, divineWound: true };
   // Crimson Sacrifice (5): dice on its Strike and Wound, and Wound, for this attack alone.
   if (declared && maneuver.attacking) {
     const dice = key => (declaring?.slots?.[key] ?? []).map(die => ({ formula: die.formula, source: die.source ?? "" })).filter(die => die.formula);

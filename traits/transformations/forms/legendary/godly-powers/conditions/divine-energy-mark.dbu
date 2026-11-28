@@ -1,0 +1,15 @@
+id: divine-energy-mark
+name: Divine Energy
+kind: conditions
+maxStacks: 1
+combatCondition: no
+source: Godly Powers
+description: >
+  Divine Energy: your Divine Ki Points usable out of the God Ki State till the start of your next turn.
+text: >
+  Divine Energy (1): If you are not in the God Ki Special State, you gain access to your Divine Ki Points until the start of your next turn.
+
+---
+
+[passive]
+allow divineKi.usable;

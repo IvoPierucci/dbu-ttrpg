@@ -1,0 +1,45 @@
+id: godly-powers-godly-training
+name: Godly Training
+order: 1
+slot: trait
+# (1) Three God Maneuvers, asked as it is gained.
+permanent: 1
+choose: godManeuver
+choose2: godManeuver
+choose3: godManeuver
+description: >
+  You have been trained in the use of Divine Ki, allowing you to display godly might in battle.
+text: >
+  Godly Training: You have been trained in the use of Divine Ki, allowing you to display godly might in battle.
+  (1)-[Permanent]: Upon gaining access to this Transformation, select 3 God Maneuvers (see — God Ki). You gain access to these God Maneuvers.
+  (2)-[Triggered]: If you spend Divine Ki Points on an Attacking Maneuver either due to the Ki Point Cost or the second effect of Divine Energy, increase the Wound Roll of that Attacking Maneuver by the amount of Divine Ki Points spent.
+  (3)-[Triggered]: When you spend Divine Ki Points, regain Ki Points equal to 1/2 of the Divine Ki Points spent.
+  (4)-[Triggered]: If you use a Ki Surge, halve the amount of Ki Points you regain to regain an equal amount of Divine Ki Points.
+  (5)-[Triggered/Power, 1/Encounter]: You may use a God Maneuver that is a Standard Maneuver with an Action Cost of up to 2 Actions as an Out-of-Sequence Maneuver.
+
+---
+
+# (1) The three God Maneuvers chosen as it is gained - [Permanent]: had in it and out of it.
+[passive, effect 1]
+allow maneuver.$choice;
+allow maneuver.$choice2;
+allow maneuver.$choice3;
+
+# (2) An Attacking Maneuver, as it is declared: the Divine Ki Points its Ki Point Cost took and its Strike Roll took (Divine Energy (2)) on its
+# Wound (chat.mjs divineWoundParts).
+[triggered/declare-maneuver, effect 2]
+requires attackingManeuver;
+allow attack.divineWound;
+
+# (3) Divine Ki Points spent: 1/2 as many Ki Points (the divine-spent Moment).
+[triggered/divine-spent, effect 3]
+ki.value += floor(spent / 2);
+
+# (4) A Ki Surge: half its Ki Points, and as many Divine Ki Points - asked there (chat.mjs takeSurge).
+[passive, effect 4]
+allow surge.kiToDivine;
+
+# (5) The Power Up, once an Encounter: a God Maneuver, a Standard Maneuver of 2 Actions or fewer, out of sequence - Manage's Out of Sequence on at
+# 2 (the house's way for an Out-of-Sequence Maneuver); that it is a God Maneuver, the player's to keep to.
+[triggered/power, 1/encounter, outOfSequence, effect 5]
+outOfSequenceOn(2);

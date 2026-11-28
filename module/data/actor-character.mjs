@@ -2835,7 +2835,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       this.divineKi.max = Math.floor(this.ki.max / 2);
       // God of a Domain (2): "Increase your maximum number of Divine Ki Points by 1/2."
       if (this.effects?.slots?.["divineKi.halfMore"] === true) this.divineKi.max = Math.floor(this.divineKi.max * 3 / 2);
-      this.divineKi.active = (Number(this.states?.["god-ki"]) || 0) > 0;
+      // Or usable out of it where an effect says (`divineKi.usable` - Divine Energy (1)'s, till the start of your next turn).
+      this.divineKi.active = ((Number(this.states?.["god-ki"]) || 0) > 0) || (this.effects?.slots?.["divineKi.usable"] === true);
       // A way into it, though not in it yet (the user's, 2026-11-15): an effect that enters it says so (`allow godKi.access;` -
       // Golden Fruit's); a Transformation with the God Ki Aspect will. Its Divine Ki on the header then; paying with it, in it alone.
       this.divineKi.access = this.divineKi.active || (this.effects?.slots?.["godKi.access"] === true);

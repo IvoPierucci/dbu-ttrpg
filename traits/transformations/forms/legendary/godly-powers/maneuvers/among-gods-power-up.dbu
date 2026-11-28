@@ -1,0 +1,24 @@
+id: among-gods-power-up
+name: Among Gods
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# Among Gods (3)'s, open while it applies.
+special: true
+source: Core Rule
+description: >
+  Spend 2(bT) Divine Ki Points to use the Power Up Maneuver as an Instant Maneuver.
+text: >
+  (3)-[1/Round]: You may spend 2(bT) Divine Ki Points to use the Power Up Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A (2(bT) Divine Ki Points)
+  –Effect: Use the Power Up Maneuver.
+
+---
+
+[on used]
+outOfSequenceForDivine(2(bT), power-up);
