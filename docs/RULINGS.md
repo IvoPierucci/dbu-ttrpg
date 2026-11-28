@@ -145,6 +145,11 @@ the rule and how it is applied in the code.
 - **Kaioken's Life Point Cost** is charged by itself when an Attacking Maneuver is declared.
 - **"Until the end of your next turn" for Studied** is kept by the Round: through the end of the next Combat Round.
 
+## God Class Up (the owner's, 2026-11-28)
+
+- **Hero is [Triggered, 1/Round]**, not the printed [1/Round]: asked as a Maneuver is paid in Divine Ki Points, once a Combat
+  Round - not the first one by itself. The file's text says Triggered.
+
 ## Adversary Transformations (the second contributor's owner, 2026-11-28)
 
 - **Melee Range is the adjacent Squares** (the 8 around you): the predicate `opponentInMelee` (conditions.mjs).

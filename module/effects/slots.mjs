@@ -624,8 +624,8 @@ const TABLE = [
     doc: "An Opponent's Attacking Maneuver at an Ally of yours within a Huge Sphere AoE centered on you: your Exploit Maneuver, offered on "
        + "its card (Cosmic Flow (1))." },
   { key: "maneuver.divineKiCostOnce", phase: PHASES.CORE, kind: N, ops: ["add"],
-    doc: "Any Maneuver's Ki Point Cost, where Divine Ki Points pay it - the first so paid each Combat Round (God Class Up's Hero: -1(T) a Power "
-       + "stack). Read in maneuvers.mjs spendManeuverCost." },
+    doc: "Any Maneuver's Ki Point Cost, where Divine Ki Points pay it - asked as it is paid, once a Combat Round (God Class Up's Hero, "
+       + "Triggered: -1(T) a Power stack). Read in maneuvers.mjs spendManeuverCost." },
   { key: "energyCharge.divineExtra", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "The Energy Charge Maneuver paid in Divine Ki Points: an additional Energy Charge, asked (God Class Up's Berserker)." },
   { key: "attack.divineKiCost", phase: PHASES.CORE, kind: N, ops: ["add"],

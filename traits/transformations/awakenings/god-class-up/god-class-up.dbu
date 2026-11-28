@@ -20,7 +20,7 @@ text: >
   (1)-[Passive]: Upon gaining this Awakening, select a God Maneuver. You have access to this God Maneuver while in the God Ki Special State.
   (2)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
 
-  • Hero [1/Round]: While in the God Ki Special State, reduce the Ki Point Cost of any Maneuver by 1(T) for each Power Stack you possess. This Ki Point Cost reduction only applies if you would pay the Ki Point Cost with Divine Ki Points.
+  • Hero [Triggered, 1/Round]: While in the God Ki Special State, reduce the Ki Point Cost of any Maneuver by 1(T) for each Power Stack you possess. This Ki Point Cost reduction only applies if you would pay the Ki Point Cost with Divine Ki Points.
   • Elite [Passive]: While in the God Ki Special State, if you would regain Ki Points through a Ki Surge, regain an amount of Divine Ki Points equal to 1/2 of the Ki Points you regained.
   • Berserker [Triggered]: While in the God Ki Special State, if you would spend Divine Ki Points to use the Energy Charge Maneuver, gain an additional Energy Charge. That use of the Energy Charge Maneuver also counts as 2 uses for the Mandatory Charge Disadvantage.
 

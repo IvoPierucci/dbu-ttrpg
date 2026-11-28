@@ -2802,10 +2802,14 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
     return false;
   }
   // Cosmic Flow (3): "If you would use Divine Ki Points to pay the Ki Point Cost of an Attacking Maneuver, reduce the Ki Point Cost by 2(T)".
-  // God Class Up's Hero: any Maneuver's, the first paid in Divine Ki each Combat Round (`maneuver.divineKiCostOnce`).
+  // God Class Up's Hero - Triggered, 1/Round (the user's): any Maneuver paid in Divine Ki, asked whether it is this one, once a Combat
+  // Round (`maneuver.divineKiCostOnce`).
   const paysDivine = divine?.active && (divine.use || maneuver?.godManeuver);
   const onceUsed = (actor.system.talentUses?.round ?? []).includes("divineKiCost:once");
-  const onceOff = (paysDivine && !onceUsed) ? Math.max(0, -(Number(actor.system.effects?.slots?.["maneuver.divineKiCostOnce"]?.add) || 0)) : 0;
+  const onceCut = (paysDivine && !onceUsed && (cost > 0)) ? Math.max(0, -(Number(actor.system.effects?.slots?.["maneuver.divineKiCostOnce"]?.add) || 0)) : 0;
+  const onceOff = (onceCut && ((Number(divine.value) || 0) >= Math.max(0, cost - onceCut))
+    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - ${maneuver.name}` },
+      content: `<p>Paid in Divine Ki Points: ${onceCut} cheaper (God Class Up's Hero - once a Combat Round)?</p>`, rejectClose: false })) ? onceCut : 0;
   const divineOff = ((maneuver?.attacking && paysDivine)
     ? Math.max(0, -(Number(actor.system.effects?.slots?.["attack.divineKiCost"]?.add) || 0)) : 0) + onceOff;
   if (divineOff && ((Number(divine.value) || 0) >= Math.max(0, cost - divineOff))) {

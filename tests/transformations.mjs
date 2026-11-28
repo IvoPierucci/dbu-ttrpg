@@ -1927,8 +1927,8 @@ allow counter.free;`).program.blocks[0].requires;
      file.script.includes("allow energyCharge.divineExtra;"), file.script.includes("divineKi.past += floor(divineKi.max / 4);"),
      file.script.includes("enterState(god-ki, 1, next-turn);")],
     [["1", "1", "1", "1"], "godManeuver", true, true, true, true, true, true]);
-  check("its machinery: the first Maneuver a Round paid in Divine Ki cheaper; the Energy Charge paid in Divine Ki asks a Charge more; a Ki Surge's Ki regained readable",
-    [MN.includes('const onceUsed = (actor.system.talentUses?.round ?? []).includes("divineKiCost:once");'),
+  check("its machinery: a Maneuver paid in Divine Ki cheaper, asked, once a Round (Triggered - the user's); the Energy Charge paid in Divine Ki asks a Charge more; a Ki Surge's Ki regained readable",
+    [MN.includes('const onceUsed = (actor.system.talentUses?.round ?? []).includes("divineKiCost:once");') && MN.includes("(God Class Up's Hero - once a Combat Round)?"),
      UM.includes('if ((actor.system.effects?.slots?.["energyCharge.divineExtra"] === true) && ((Number(actor.system.divineKi?.value) || 0) < divineBefore)) {'),
      AM.includes('if (p === "regained") return scope.context?.regained ?? 0;'),
      CH.includes('await answerFor(actor, "ki-surge", { surgeManeuver: viaManeuver === "surge", regained: kiRestored });')],

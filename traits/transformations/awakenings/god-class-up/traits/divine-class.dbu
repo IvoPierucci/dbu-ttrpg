@@ -11,7 +11,7 @@ text: >
   (1)-[Passive]: Upon gaining this Awakening, select a God Maneuver. You have access to this God Maneuver while in the God Ki Special State.
   (2)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
 
-  • Hero [1/Round]: While in the God Ki Special State, reduce the Ki Point Cost of any Maneuver by 1(T) for each Power Stack you possess. This Ki Point Cost reduction only applies if you would pay the Ki Point Cost with Divine Ki Points.
+  • Hero [Triggered, 1/Round]: While in the God Ki Special State, reduce the Ki Point Cost of any Maneuver by 1(T) for each Power Stack you possess. This Ki Point Cost reduction only applies if you would pay the Ki Point Cost with Divine Ki Points.
   • Elite [Passive]: While in the God Ki Special State, if you would regain Ki Points through a Ki Surge, regain an amount of Divine Ki Points equal to 1/2 of the Ki Points you regained.
   • Berserker [Triggered]: While in the God Ki Special State, if you would spend Divine Ki Points to use the Energy Charge Maneuver, gain an additional Energy Charge. That use of the Energy Charge Maneuver also counts as 2 uses for the Mandatory Charge Disadvantage.
 
@@ -26,8 +26,8 @@ if (inState("god-ki")) {
 }
 
 # (2) As Class Up's Class Selection chose (its Option on that Trait - `optionChosen`):
-# Hero: in the God Ki State, the first Maneuver each Combat Round paid in Divine Ki Points 1(T) cheaper a Power stack (maneuvers.mjs
-# spendManeuverCost, `maneuver.divineKiCostOnce`).
+# Hero (Triggered, 1/Round - the user's, 2026-11-28, in place of the printed [1/Round]): in the God Ki State, a Maneuver paid in Divine Ki
+# Points 1(T) cheaper a Power stack - asked as it is paid, once a Combat Round (maneuvers.mjs spendManeuverCost, `maneuver.divineKiCostOnce`).
 [passive, effect 2]
 if (inState("god-ki") && optionChosen("class-up-hero")) {
     maneuver.divineKiCostOnce -= power.stacks * 1(T);
