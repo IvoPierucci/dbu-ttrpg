@@ -6708,3 +6708,11 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-ki-pick .dbu-respond-option { display: flex; align-items: center; gap: 6px; }
 .dbu-ki-pick .dbu-ki-chip { cursor: default; margin: 0; }
 .dbu-wager-cost { display: flex; align-items: center; gap: 4px; }
+
+/* An amount asked (chat.mjs showAmount): what it is for on its own line, the number under it at a width of its own - never squeezed out
+   by a long label (the user's, 2026-11-29) - its chip and the most beside it. */
+.application.dbu-dialog .dbu-amount { display: flex; flex-direction: column; gap: 4px; }
+.application.dbu-dialog .dbu-amount-label { margin: 0; font-weight: bold; }
+.application.dbu-dialog .dbu-amount-row { display: flex; align-items: center; gap: 6px; }
+.application.dbu-dialog .dbu-amount-input { flex: 0 0 72px; width: 72px; min-width: 72px; height: 26px; text-align: center; }
+.application.dbu-dialog .dbu-amount-of { font-size: 11px; opacity: 0.7; }

@@ -15,6 +15,8 @@ What each version brought, in broad strokes. Every change is described in its co
   Control's Homing its chip beside its toggle; a Triggered effect's script that spends Ki, asked too (an Automatic one's is a loss).
   A Transformation with the God Ki Aspect makes Divine Ki pay as Ki while it is in use, ticked Active as well as entered; Divine Ki
   had but not usable is shown greyed on the chip's window, "only in the God Ki State".
+- **An amount asked** (Tough Warrior, Scalding Assault, every one): the label on its own line, the number under it at a width
+  of its own - a long label no longer squeezes it out of reach.
 
 ## 0.3.17 (2026-11-28)
 

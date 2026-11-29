@@ -103,7 +103,7 @@ check("a Maneuver's price: its chip's pool, asked where no window had one; Divin
 const CH = read("module", "chat.mjs"), RT = read("module", "effects", "moments-runtime.mjs"), UM = read("module", "use-maneuver.mjs");
 check("an effect's Ki price: payEffectKi at each place that pays one; the amount windows' chip; affordability by any pool",
   [(CH.match(/await payEffectKi\(/g) ?? []).length >= 18, (CH.match(/kiPay: true/g) ?? []).length >= 6,
-   CH.includes('<input type="number" name="amount" min="0" max="${max}" step="1" value="${max}" autofocus/>${payer ? kiChipHtml("amountPool") : ""}</label>'),
+   CH.includes('payer ? kiChipHtml("amountPool") : ""}<span class="dbu-amount-of">of ${max}</span></div>${'),
    CH.includes("const paidUp = !short && canPayKi(actor, cost) && await payEffectKi(actor, cost, { reason: `${item.name} - kept up` });"),
    !CH.includes('"system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost')],
   [true, true, true, true, true]);
@@ -122,6 +122,13 @@ access.system.divineKi = { active: false, access: true, value: 20 };
 check("Divine Ki had but not usable: greyed, 'only in the God Ki State'",
   K.kiPayers(access, { amount: 5 }).map(each => [each.id, each.ok, each.why]), [["ki", true, ""], ["dkp", false, "only in the God Ki State"]]);
 check("the God Ki Aspect: Divine Ki usable as Ki while its Transformation is in use", read("traits", "aspects", "god-ki.dbu").includes("allow divineKi.usable;"), true);
+
+// The amount window (2026-11-29, Scalding Assault's): what it is for on its own line, the number under it at a width of its own.
+check("an amount asked: the label on its own line, the number never squeezed, its chip and its most beside it; Scalding Assault's label short",
+  [CH.includes('<div class="dbu-amount"><p class="dbu-amount-label">${escape(label)}</p>'),
+   CH.includes('<input type="number" class="dbu-amount-input" name="amount" min="0" max="${max}" step="1" value="${max}" autofocus/>'),
+   read("styles", "dbu-ttrpg.css").includes(".application.dbu-dialog .dbu-amount-input { flex: 0 0 72px; width: 72px; min-width: 72px;"),
+   CH.includes('"Life Points on the Wound Roll", { note: `Up to your Surgency [${most}] - once a Round` })')], [true, true, true, true]);
 
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

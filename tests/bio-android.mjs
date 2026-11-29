@@ -1865,7 +1865,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      (C.match(/note: adaptationNote\(/g) ?? []).length + (U.match(/note: adaptationNote\(/g) ?? []).length,
      C.includes('most, "Ki Points - as much Damage Reduction", { note: mostNote("4(bT)", full, most), kiPay: true });'),
      C.includes('return `Up to ${written} [${full}]${(most < full) ? ` - ${most} ${short}` : ""}`;'),
-     C.includes('note ? `<p class="dbu-respond-source">${escape(note)}</p>` : ""}`,'),
+     C.includes('note ? `<p class="dbu-respond-source">${escape(note)}</p>` : ""}</div>`,'),
      C.includes("if (askScript) return answer(askScript.amount({ title, max, label, per, note }));"),
      C.includes("${question.note ? esc(question.note) : `up to ${question.max}`}")],
     [true, 5, true, true, true, true, true]);

@@ -9371,9 +9371,12 @@ export async function showAmount({ title, max, label, note = "", kiPay = false, 
   const payer = kiPay ? fromUuidSync(actorUuid) : null;
   const amount = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"], window: { title },
-    content: `<label class="dbu-respond-option"><span class="dbu-respond-name">${escape(label)}</span>
-      <input type="number" name="amount" min="0" max="${max}" step="1" value="${max}" autofocus/>${payer ? kiChipHtml("amountPool") : ""}</label>${
-      note ? `<p class="dbu-respond-source">${escape(note)}</p>` : ""}`,
+    // What it is for on a line of its own, the number under it at a width of its own (the user's, 2026-11-29: a long label left the
+    // number no room to be typed in), its chip beside it, the most there may be after it.
+    content: `<div class="dbu-amount"><p class="dbu-amount-label">${escape(label)}</p>
+      <div class="dbu-amount-row"><input type="number" class="dbu-amount-input" name="amount" min="0" max="${max}" step="1" value="${max}" autofocus/>${
+        payer ? kiChipHtml("amountPool") : ""}<span class="dbu-amount-of">of ${max}</span></div>${
+      note ? `<p class="dbu-respond-source">${escape(note)}</p>` : ""}</div>`,
     render: (event, dialog) => {
       if (payer) wireKiChips(dialog.element, payer, { amountPool: () => ({ amount: Math.max(0,
         Math.floor(Number(dialog.element.querySelector('[name="amount"]')?.value) || 0)), title }) });
@@ -44214,7 +44217,7 @@ async function lifeOnWoundAsked(actor, attack) {
     const most = Math.max(0, Math.min(Number(actor.system.surgency) || 0, Number(actor.system.life?.value) || 0));
     if (!most) return none;
     const spent = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Scalding Assault`, most,
-      `Life Points on the Wound Roll (up to your Surgency, ${most}; once a Round)`)) || 0));
+      "Life Points on the Wound Roll", { note: `Up to your Surgency [${most}] - once a Round` })) || 0));
     if (!spent) return none;
     await requestActorUpdate(actor, { "system.life.value": (Number(actor.system.life?.value) || 0) - spent,
       [`flags.${SCOPE}.scaldingLifeRound`]: roundKey() });
@@ -44224,7 +44227,7 @@ async function lifeOnWoundAsked(actor, attack) {
   const most = Math.max(0, Math.min(Number(attack?.baseKiCost) || 0, Number(actor.system.life?.value) || 0));
   if (!most) return none;
   const spent = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Dangerous Amplification`, most,
-    `Life Points on the Wound Roll (up to ${most})`)) || 0));
+    "Life Points on the Wound Roll", { note: `Up to the Ki Point Cost [${most}]` })) || 0));
   if (!spent) return none;
   await requestActorUpdate(actor, { "system.life.value": (Number(actor.system.life?.value) || 0) - spent });
   const base = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
