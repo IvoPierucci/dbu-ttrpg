@@ -18,6 +18,9 @@ the rule and how it is applied in the code.
     stay per piece.
 - **Skill Bonus** = floor(governing Attribute **Score** / 2) + 2 per Rank + Size step, then effects. Raising the Skill
   Check or the Skill Bonus is the same to the player, so hovers show one sum.
+- **The Attribute Score and Skill Rank caps go by the Tier of Power, not the Base Tier** (the second contributor's owner,
+  2026-11-29). A Progression row keeps the cap of the Level it was earned at, raised by however far the current Tier stands above
+  the Base (a Transformation's, Breakthrough's); the sheet warns past it, as ever (`actor-character-sheet.mjs` atCurrentTier).
 - **Sphere AoE radius in Squares:** Minor 1, Standard 3, Large 4, Huge 5, Destructive 6 (`guidance.mjs SPHERE_RADIUS`).
 
 ## Keywords

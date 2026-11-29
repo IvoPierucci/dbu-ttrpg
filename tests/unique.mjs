@@ -1171,6 +1171,37 @@ const check = (label, actual, expected) => {
      ["Acrobatics, Stealth, +2 Perception", true, 2], ["Flight, Survival", 2, false, 4], true]);
 }
 
+// --- The caps go by the Tier of Power, not the Base (the user's, 2026-11-29) ----------------------------------------------------------
+{
+  const SH = read("module", "sheets", "actor-character-sheet.mjs");
+  const cut = name => {
+    const from = SH.indexOf(`  static #${name}(`);
+    return SH.slice(from, SH.indexOf("\n  }\n", from) + 4).replace(`static #${name}(`, `function ${name}(`)
+      .replaceAll("DBUCharacterSheet.#attributeName(", "attributeName(");
+  };
+  const from = SH.indexOf("  #atCurrentTier(benefit) {");
+  const raised = SH.slice(from, SH.indexOf("\n  }\n", from) + 4)
+    .replace("#atCurrentTier(benefit) {", "function atCurrentTier(benefit, system) {").replace("const system = this.actor.system;", "");
+  const lib = new Function("DBUCharacterData", `${cut("attributeName")}\n${cut("attributeBenefit")}\n${cut("skillBenefit")}\n${raised}\n`
+    + "return { attributeBenefit, skillBenefit, atCurrentTier };")(DBUCharacterData);
+  const zero = Object.fromEntries(Object.keys(DBUCharacterData.ATTRIBUTE_ABBREVIATIONS).map(key => [key, 0]));
+  const { SKILLS } = DBUCharacterData;
+  // Power Level 2, Base Tier 1, a Transformation raising it to 2: the Attribute cap 8 → 11, the Rank cap 2 → 3.
+  const system = { baseTierOfPower: 1, tierOfPower: 2, attributeScoreCap: 11 };
+  const score = lib.atCurrentTier(lib.attributeBenefit({ lvl: 2, attributes: { ...zero, force: 1 } }, { force: 8 }), system);
+  const rank = lib.atCurrentTier(lib.skillBenefit({ lvl: 3, choice: "Skill Improvement", skillRanks: ["flight", "", "", ""] },
+    { flight: 2 }, SKILLS), system);
+  const unraised = lib.atCurrentTier(lib.attributeBenefit({ lvl: 2, attributes: { ...zero, force: 1 } }, { force: 8 }),
+    { baseTierOfPower: 1, tierOfPower: 1, attributeScoreCap: 8 });
+  check("the Progression's caps go by the Tier of Power: a Tier raised above the Base raises the Attribute Score and Skill Rank caps; "
+    + "the Base Tier alone keeps them; the Racial Skill Ranks' window and its sequence check too",
+    [[score.over, JSON.parse(score.data).cap], [rank.over, JSON.parse(rank.data).cap], [unraised.over, JSON.parse(unraised.data).cap],
+     DBUCharacterData.rankSequenceIsLegal("flight", ["flight", "flight", "flight"], [], 1),
+     DBUCharacterData.rankSequenceIsLegal("flight", ["flight", "flight", "flight"], []),
+     SH.includes("if (!isAdversary(this.actor)) return this.#atCurrentTier(benefit);")],
+    [[false, 11], [false, 3], [true, 8], true, false, true]);
+}
+
 // --- The race's Skill Ranks in the Skill Improvement's window -----------------------------------------------------------------------
 {
   const SH = read("module", "sheets", "actor-character-sheet.mjs"), PR = read("templates", "parts", "actor-progression.hbs");

@@ -740,14 +740,15 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
    * as we go. Checking only the final total against the final cap would let a racial
    * Rank slip in on top of Ranks that already filled an earlier Tier's allowance.
    */
-  static rankSequenceIsLegal(key, racialRanks, progression) {
+  static rankSequenceIsLegal(key, racialRanks, progression, raise = 0) {
+    // `raise`: how far the current Tier of Power stands above the Base one - the caps go by the Tier, not the Base (the user's).
     let count = racialRanks.filter(rank => rank === key).length;
-    if (count > DBUCharacterData.skillRankCap(DBUCharacterData.tierOfPowerFor(1))) return false;
+    if (count > DBUCharacterData.skillRankCap(DBUCharacterData.tierOfPowerFor(1) + raise)) return false;
 
     for (const entry of progression) {
       if (entry.choice !== "Skill Improvement") continue;
       count += entry.skillRanks.filter(rank => rank === key).length;
-      if (count > DBUCharacterData.skillRankCap(DBUCharacterData.tierOfPowerFor(entry.lvl))) return false;
+      if (count > DBUCharacterData.skillRankCap(DBUCharacterData.tierOfPowerFor(entry.lvl) + raise)) return false;
     }
     return true;
   }
