@@ -526,7 +526,9 @@ const PREDICATE_NAMES = new Set([
   // That many Weapons wielded or more (Dual Wielding Specialist's).
   "weaponsWieldedAtLeast", "grantedOthersAtLeast",
   // One with that Aspect in use (Unstoppable Legend's Super Saiyan Form); that Transformation in use; Enhancements, a Tier of Power asked.
-  "aspectInUse", "inTransformation", "enhancementsAtLeast", "transformedTierAtLeast", "ignoresAspect"
+  "aspectInUse", "inTransformation", "enhancementsAtLeast", "transformedTierAtLeast", "ignoresAspect",
+  // The Maneuver declared has that many ranks of an Advantage or more (Refined Control's "the Efficiency Advantage or 2+ ranks of Homing").
+  "advantageRanksAtLeast"
 ]);
 
 /** The ones written without brackets, because they take nothing. */
@@ -554,6 +556,8 @@ const BARE_PREDICATES = new Set(["opponentInMelee", "allOpponentsLowerTier", "ta
   "attackOrUnique", "bySurgeManeuver",
   // Ki Multiplier from elsewhere; no Ki regained by Surge or Combat Recovery (Power Battery's).
   "kiMultiplied", "kiLocked",
+  // Ki Points above 1/2 of the Maximum before Ki Multiplier (Refined Control's).
+  "kiAboveHalfBase",
   // The one Defeated, your Lock On Target; no Counter Action left (Lingering Instincts').
   "defeatedLockOn", "noCounterActions",
   // In a Grapple as the Grappler (Judo Training's); in one at all (Human Shield's).

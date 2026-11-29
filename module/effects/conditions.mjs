@@ -409,6 +409,20 @@ const PREDICATES = {
 
   /** No Ki Points regained through a Ki Surge or Combat Recovery (Power Battery's). */
   kiLocked: scope => scope.data?.effects?.slots?.["ki.noRegain"] === true,
+  /**
+   * "While your Ki Points exceed 1/2 of your Maximum Ki Points (before applying Ki Multiplier)" - Refined Control (4)'s. The Maximum
+   * before Ki Multiplier kept by the last preparation (actor-character.mjs `_dbuKiMaxBase`), the Maximum where there is none yet.
+   */
+  kiAboveHalfBase: scope => {
+    const base = Number(scope.data?.parent?._dbuKiMaxBase ?? scope.data?.ki?.max) || 0;
+    return (Number(scope.data?.ki?.value) || 0) > (base / 2);
+  },
+  /** The Maneuver declared has `amount` ranks of that Advantage or more - one id a rank on its list (item-maneuver.mjs advantages). */
+  advantageRanksAtLeast: (scope, id, amount = 1) => {
+    const wanted = String(id?.value ?? id ?? "").trim().toLowerCase();
+    const list = [].concat(scope.context?.maneuver?.advantages ?? []);
+    return list.filter(each => String(each).toLowerCase() === wanted).length >= (Number(amount?.value ?? amount) || 1);
+  },
 
   /** Does this character still have their tail - Saiyan Heritage's Tailed, not lost (the Options tab's Tail lost box). */
   tailed: scope => !scope.data?.parent?.getFlag?.("dbu-ttrpg", "tailLost"),

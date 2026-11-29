@@ -1,0 +1,31 @@
+id: master-of-ki
+name: Master of Ki
+type: awakening
+subtype: greater
+origin: mind
+racial: Any
+prerequisites: Energy Control Talent
+tier: 2+
+maxStacks: 1
+aspects: 
+bonuses: AG +1, FO +1, TE +1, IN +1, MA +1
+# Its description on the site reads "D" (copied as it is).
+description: >
+  D
+text: >
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Greater / Awakening Origin: Mind / Prerequisite(s): Energy Control Talent / Maximum No of Stacks: 1 / Tier of Power Requirement. 2+
+  AG +1 · FO +1 · TE +1 · SC – · IN +1 · MA +1 · PE –
+
+  Refined Control: D
+  (1)-[Passive]: Upon gaining access to this Awakening, gain access to a Talent of the Technique Talents Category.
+  (2)-[Passive]: Double the reduction to your Ki Point Costs through the effects of the Perfect Ki Control Aspect.
+  (3)-[Passive]: Increase your Surgency by 1(T).
+  (4)-[Passive]: While your Ki Points exceed 1/2 of your Maximum Ki Points (before applying Ki Multiplier), increase your Combat Rolls and Soak Value by 1(T).
+  (5)-[Passive]: Increase the Wound Rolls of your Signature Techniques with the Efficiency Advantage or 2+ ranks of the Homing Advantage by 2(T).
+  (6)-[Triggered, 1/Round]: If you use a Signature Technique with the Efficiency Advantage or 2+ ranks of the Homing Advantage, add a single Advantage with a TP cost of up to 10 TP to that Signature Technique.
+  (7)-[Triggered, 1/Round]: If you are hit by an Opponent’s Attacking Maneuver, you may reduce the Damage you’d receive by 1/2 of your Surgency.
+  (8)-[1/Character]: Upon gaining access to this Transformation, or when Fully Mastering a Form or Enhancement with the Transcendent Aspect, you may select a Fully Mastered Form or Enhancement with the Transcendent Aspect. Permanently give that selected Transformation the Perfect Ki Control Aspect.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

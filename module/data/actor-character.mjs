@@ -2845,6 +2845,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Doubled on the finished pool, for the same reason.
     // Or always, Power Battery's: "you always benefit from Ki Multiplier ... even when you are not in a Form".
     const kiMultiplied = this.debug.kiMultiplier || (this.effects?.slots?.["kiMultiplier.always"] === true);
+    // Kept before it, for "1/2 of your Maximum Ki Points (before applying Ki Multiplier)" next preparation (conditions.mjs kiAboveHalfBase).
+    if (this.parent) this.parent._dbuKiMaxBase = this.ki.max;
     if (kiMultiplied) this.ki.max *= DBUCharacterData.KI_MULTIPLIER_KI;
     // Fusion of Ki (1): "Until you leave this State, both Linked Characters use the Maximum Linked Ki Points ... for their Maximum
     // Ki Point Pool" - the two summed as it was entered, kept on each (fusion-of-ki.mjs).

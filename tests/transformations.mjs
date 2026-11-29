@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers and Perfected Constraint 2026-11-28)", files.length, 86);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28)", files.length, 87);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2172,6 +2172,40 @@ allow counter.free;`).program.blocks[0].requires;
      withAcrobatics.includes("acrobatics"), withAcrobatics.includes("stealth"), withBluff.includes("acrobatics"), withBluff.includes(""),
      RC.includes("if (!named && !presets && togetherChoices(source)) {"), RC.includes("render: (event, dialog) => page.wire(dialog.element),")],
     [3, 2, 2, 0, 0, true, true, false, true, true, true]);
+}
+
+// --- Master of Ki (the user's link, 2026-11-28): a Greater Mind Awakening -------------------------------------------------------------
+{
+  const file = T.transformationFile("master-of-ki");
+  const trait = getTrait("master-of-ki-refined-control");
+  const mk = transformation("master-of-ki", { active: true, stacks: 1 });
+  const slots = holding([mk, ...T.traitFilesFor(file).map(each => traitItem(mk, each.id ?? each))]).system.effects?.slots ?? {};
+  check("Master of Ki: a Greater Mind Awakening, Tier 2+, its bonuses; Refined Control a Technique Talent and a Transcendent choice",
+    [T.kindOf(file), file.subtype, file.origin, file.tier, file.bonuses, trait.grantsTalentChoiceFrom, trait.choose, trait.grantsAspectTo],
+    ["awakening", "greater", "mind", "2+", ["AG +1", "FO +1", "TE +1", "IN +1", "MA +1"], "technique", "transcendentMastered", "$choice = Perfect Ki Control"]);
+  check("its Traits: Surgency 1(T); the Advantage box open; (5) on declaring with Efficiency or 2+ Homing; (7) a damage cut; (4) above half before Ki Multiplier",
+    [slots["signature.efficientAdvantage"], trait.script.includes('requires usingSignature && (advantageRanksAtLeast("efficiency", 1) || advantageRanksAtLeast("homing", 2));'),
+     trait.script.includes("[triggered/damage-cut, 1/round, effect 7]"), trait.script.includes("if (kiAboveHalfBase) {")],
+    [true, true, true, true]);
+  const C = await import(pathToFileURL(path.join(ROOT, "module", "effects", "conditions.mjs")).href);
+  const { compile } = await import(pathToFileURL(path.join(ROOT, "module", "effects", "parser.mjs")).href);
+  const ask = (text, scope) => C.evaluate(compile(`[passive]\nrequires ${text};\nsurgency += 1;`).program.blocks[0].requires, { errors: [], ...scope });
+  check("advantageRanksAtLeast counts a rank an entry; kiAboveHalfBase reads the Maximum before Ki Multiplier",
+    [ask('advantageRanksAtLeast("homing", 2)', { context: { maneuver: { advantages: ["homing", "homing"] } } }),
+     ask('advantageRanksAtLeast("homing", 2)', { context: { maneuver: { advantages: ["homing", "efficiency"] } } }),
+     ask('advantageRanksAtLeast("efficiency", 1)', { context: { maneuver: { advantages: ["homing", "efficiency"] } } }),
+     ask("kiAboveHalfBase", { data: { ki: { value: 60, max: 200 }, parent: { _dbuKiMaxBase: 100 } } }),
+     ask("kiAboveHalfBase", { data: { ki: { value: 50, max: 200 }, parent: { _dbuKiMaxBase: 100 } } })],
+    [true, false, true, true, false]);
+  // (8): the Transformation chosen gains Perfect Ki Control - here a Fully Mastered Lightspeed Mode.
+  const ls = transformation("lightspeed-mode", { active: false, grade: 1, mastery: 9 });
+  const refined = traitItem(mk, trait.id);
+  refined.system.chosen = [{ key: trait.id, value: "lightspeed-mode" }];
+  const actor = holding([mk, ls, refined]);
+  const lsItem = ls;
+  check("(8) the Transformation chosen gains Perfect Ki Control; none chosen, none",
+    [T.aspectsOf(lsItem, actor.items).some(aspect => aspect.id === "perfect-ki-control"),
+     T.aspectsOf(lsItem, [mk, ls, traitItem(mk, trait.id)]).some(aspect => aspect.id === "perfect-ki-control")], [true, false]);
 }
 
 // --- Adversary Transformations kept out of a Character's Add window (the user's, 2026-11-28) -------------------------------------------

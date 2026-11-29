@@ -871,6 +871,26 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
         <span class="dbu-respond-source">a Copied Technique's Advantage, this use</span></label>`);
     }
   }
+  // "If you use a Signature Technique with the Efficiency Advantage or 2+ ranks of the Homing Advantage, add a single Advantage with a TP
+  // cost of up to 10 TP to that Signature Technique" - once a Round (`signature.efficientAdvantage`, Refined Control (6)); its next rank
+  // where it has it.
+  let efficientOffered = [];
+  if ((actor.system.effects?.slots?.["signature.efficientAdvantage"] === true) && ((ranks("efficiency") >= 1) || (ranks("homing") >= 2))
+    && (actor.getFlag?.("dbu-ttrpg", "efficientAdvantageRound") !== round)) {
+    const { featureCatalogue, featureTP, maxRanks } = await import("./technique.mjs");
+    efficientOffered = featureCatalogue().advantages.filter(def => (def.choose !== "text") && (ranks(def.id) < maxRanks(def)))
+      .map(def => ({ def, rank: ranks(def.id) + 1,
+        tp: ranks(def.id) ? featureTP(def, ranks(def.id) + 1) - featureTP(def, ranks(def.id)) : featureTP(def, 1) }))
+      .filter(entry => (entry.tp > 0) && (entry.tp <= 10));
+    if (efficientOffered.length) {
+      const escape = Handlebars.escapeExpression;
+      fields.push(`<label class="dbu-respond-option" data-tooltip="Efficiency or 2+ ranks of Homing: an Advantage of up to 10 TP, this use - once a Round">
+        <span class="dbu-respond-name">An Advantage</span>
+        <select name="efficientAdvantage"><option value="">None</option>${efficientOffered.map(({ def, rank, tp }) =>
+          `<option value="${escape(def.id)}">${escape(def.name)}${(rank > 1) ? ` (rank ${rank})` : ""} - ${tp} TP</option>`).join("")}</select>
+        <span class="dbu-respond-source">up to 10 TP, this use</span></label>`);
+    }
+  }
   // Eye of the Dragon (2): "if this is the first time in the Combat Encounter you have used this Signature Technique, you
   // may apply both effects from the second effect of Quick to Master" - once a Round; the search picks the Advantage.
   const usedTechniques = actor.getFlag?.("dbu-ttrpg", "techniquesUsed");
@@ -1041,6 +1061,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
             eyeBoth: Boolean(eyeBoth) && box("eyeBoth"),
             earthling: earthlingPicked(form),
             quickThinking: form.querySelector('[name="quickThinking"]')?.value ?? "",
+            efficientAdvantage: form.querySelector('[name="efficientAdvantage"]')?.value ?? "",
             flexAccToPs: Math.min(flexAccMost, num("flexAccToPs")), flexPsToAcc: Math.min(flexPsMost, num("flexPsToAcc")),
             flexEfficiency: flexEfficiency && box("flexEfficiency"),
             flexProfile: form.querySelector('[name="flexProfile"]')?.value ?? "",
@@ -1107,6 +1128,25 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
     answers.advantages = [...(answers.advantages ?? declared.advantages ?? []), thought.id];
   }
   delete answers.quickThinking;
+  // The Advantage of up to 10 TP a Technique with Efficiency or 2+ Homing takes, once a Round - its choice asked as Quick Thinking's is.
+  const efficient = efficientOffered.find(entry => entry.def.id === answers.efficientAdvantage)?.def;
+  if (efficient) {
+    if (efficient.choose && !(technique.featureChoices ?? {})[efficient.id] && !(answers.featureChoices ?? {})[efficient.id]) {
+      const { featureChoiceOptions } = await import("./technique.mjs");
+      const offered = featureChoiceOptions(efficient, { ranks: 1, actor,
+        sig: { foundation: declared.foundation ?? "", features: (declared.advantages ?? []).map(id => ({ id })) } });
+      const picked = offered.length ? await foundry.applications.api.DialogV2.wait({
+        classes: ["dbu-dialog"], window: { title: efficient.name }, content: "",
+        buttons: [...offered.map(([value, label]) => ({ action: value, label })), { action: "cancel", label: "Cancel" }],
+        rejectClose: false
+      }) : null;
+      if (!offered.some(([value]) => value === picked)) return null;
+      answers.featureChoices = { ...(declared.featureChoices ?? {}), ...(answers.featureChoices ?? {}), [efficient.id]: picked };
+    }
+    answers.advantages = [...(answers.advantages ?? declared.advantages ?? []), efficient.id];
+    await actor.setFlag("dbu-ttrpg", "efficientAdvantageRound", round);
+  }
+  delete answers.efficientAdvantage;
   // Flexible Technique (1): ranks traded one for one - or a rank of Efficiency, its Ki off where the price is made.
   if (answers.flexAccToPs || answers.flexPsToAcc || answers.flexEfficiency) {
     const list = [...(answers.advantages ?? declared.advantages ?? [])];

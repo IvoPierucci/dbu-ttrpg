@@ -1,0 +1,60 @@
+id: master-of-ki-refined-control
+name: Refined Control
+order: 1
+slot: trait
+# (1) A Talent of the Technique Talents Category, asked as it is gained (racial.mjs addRacialTrait) - its Prerequisites the table's.
+grantsTalentChoiceFrom: technique
+# (8) A Fully Mastered Form or Enhancement with the Transcendent Aspect, asked as it is gained - None, to choose it later on its Options
+# row, when one is Fully Mastered: that one gains the Perfect Ki Control Aspect for good (transformations.mjs aspectsGivenTo). Once a
+# Character: changing it after is the table's.
+choose: transcendentMastered
+grantsAspectTo: $choice = Perfect Ki Control
+description: >
+  D
+text: >
+  Refined Control: D
+  (1)-[Passive]: Upon gaining access to this Awakening, gain access to a Talent of the Technique Talents Category.
+  (2)-[Passive]: Double the reduction to your Ki Point Costs through the effects of the Perfect Ki Control Aspect.
+  (3)-[Passive]: Increase your Surgency by 1(T).
+  (4)-[Passive]: While your Ki Points exceed 1/2 of your Maximum Ki Points (before applying Ki Multiplier), increase your Combat Rolls and Soak Value by 1(T).
+  (5)-[Passive]: Increase the Wound Rolls of your Signature Techniques with the Efficiency Advantage or 2+ ranks of the Homing Advantage by 2(T).
+  (6)-[Triggered, 1/Round]: If you use a Signature Technique with the Efficiency Advantage or 2+ ranks of the Homing Advantage, add a single Advantage with a TP cost of up to 10 TP to that Signature Technique.
+  (7)-[Triggered, 1/Round]: If you are hit by an Opponent’s Attacking Maneuver, you may reduce the Damage you’d receive by 1/2 of your Surgency.
+  (8)-[1/Character]: Upon gaining access to this Transformation, or when Fully Mastering a Form or Enhancement with the Transcendent Aspect, you may select a Fully Mastered Form or Enhancement with the Transcendent Aspect. Permanently give that selected Transformation the Perfect Ki Control Aspect.
+
+---
+
+# Its description on the site reads "D" (copied as it is).
+
+# (2) Perfect Ki Control's reduction doubled: 1(T) more off Attacking Maneuvers while that Aspect is in use - its minimum of 2(T) kept
+# (traits/aspects/perfect-ki-control.dbu).
+[passive, effect 2]
+if (aspectInUse("perfect-ki-control")) {
+    attack.kiCost -= 1(T);
+}
+
+# (3)
+[passive, effect 3]
+surgency += 1(T);
+
+# (4) Ki Points above 1/2 of the Maximum before Ki Multiplier: Combat Rolls and Soak Value 1(T).
+[passive, effect 4]
+if (kiAboveHalfBase) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}
+
+# (5) A Signature Technique with Efficiency or 2+ ranks of Homing: 2(T) on its Wound - as it is declared.
+[automatic/declare-maneuver, effect 5]
+requires usingSignature && (advantageRanksAtLeast("efficiency", 1) || advantageRanksAtLeast("homing", 2));
+attack.woundAdd += 2(T);
+
+# (6) And on such a one, once a Round: an Advantage of up to 10 TP - a box in its declaration window (use-maneuver.mjs
+# askTechniqueDeclaration), its next rank where it has it.
+[passive, effect 6]
+allow signature.efficientAdvantage;
+
+# (7) Hit by an Opponent's Attacking Maneuver, once a Round: the Damage 1/2 of your Surgency less - ticked in Take Damage's Before the
+# Damage (the damage-cut Moment).
+[triggered/damage-cut, 1/round, effect 7]
+damage.cut += floor(surgency / 2);

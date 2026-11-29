@@ -1120,6 +1120,9 @@ function grantsFor(items, key, file, only = null, item = null) {
     for (const entry of headerEntries(trait[key])) {
       const named = namedEntry(entry);
       if (!named) continue;
+      // "$choice": the one its `choose:` was answered with (Refined Control (8)'s Transformation) - none chosen, nothing.
+      if (named.target === "$choice") named.target = (each.system?.chosen ?? []).find(chosen => chosen.key === trait.id)?.value ?? "";
+      if (!named.target) continue;
       // "This": the Transformation the Trait is of - a Variant's inherited Trait its own ("This Transformation gains the Armored Aspect").
       const own = /^this$/i.test(named.target) ? Boolean(item && each.system?.transformation && (each.system.transformation === item.id))
         : namesTransformation(named.target, file, items);

@@ -5,6 +5,12 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **New Transformation:** Master of Ki (a Greater Mind Awakening, Tier 2+): a Technique Talent; Perfect Ki Control's reduction doubled;
+  Surgency; Combat Rolls and Soak above half the Ki before Ki Multiplier (`kiAboveHalfBase`); a Signature Technique with Efficiency or
+  2+ Homing (`advantageRanksAtLeast`) 2(T) on its Wound and, once a Round, an Advantage of up to 10 TP in its declaration window
+  (`signature.efficientAdvantage`); half the Surgency off the Damage, once a Round; Perfect Ki Control for good on a Fully Mastered
+  Transcendent Transformation chosen (`choose: transcendentMastered`, `grantsAspectTo: $choice = ...`).
+
 - **Burst Limits:** one an Encounter between all of them - using one spends every other's, New Level of Power's own aside. No
   Triggered/Automatic button on one, and never Automatic (registry.mjs `burstLimitBlock`).
 - **Choices asked together:** a Trait or Talent with two or three choices (`choose`, `choose2`, `choose3`) - Godly Training's 3 God

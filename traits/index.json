@@ -2194,6 +2194,8 @@
     "transformations/forms/legendary/godly-powers/traits/godly-training.dbu",
     "transformations/forms/legendary/godly-powers/traits/realm-of-the-gods.dbu",
     "transformations/evolved/perfected-constraint/perfected-constraint.dbu",
-    "transformations/evolved/perfected-constraint/traits/withdrawn-aura.dbu"
+    "transformations/evolved/perfected-constraint/traits/withdrawn-aura.dbu",
+    "transformations/awakenings/master-of-ki/master-of-ki.dbu",
+    "transformations/awakenings/master-of-ki/traits/refined-control.dbu"
   ]
 }

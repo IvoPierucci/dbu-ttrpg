@@ -30,7 +30,7 @@ Don't read these from the site yourself; ask an owner for the text or link.
 - **Transformations named by Full Power Super Saiyan's Styles:** Future, Xeno and Ancestral Super Saiyan, All-Out Form.
   Superior Super Saiyan exists.
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
-  (Battle Yardrat's "Y", All-Out Super Saiyan's "T", 13 Bio-Android Genetic Focus descriptions).
+  (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
 ### Left to the table on purpose
 Each file says so in its comments, with the word "the table's". To list them all:
