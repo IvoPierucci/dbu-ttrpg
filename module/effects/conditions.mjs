@@ -420,7 +420,8 @@ const PREDICATES = {
   /** The Maneuver declared has `amount` ranks of that Advantage or more - one id a rank on its list (item-maneuver.mjs advantages). */
   advantageRanksAtLeast: (scope, id, amount = 1) => {
     const wanted = String(id?.value ?? id ?? "").trim().toLowerCase();
-    const list = [].concat(scope.context?.maneuver?.advantages ?? []);
+    // As declared - what its window added too - where the Moment carries it; the Maneuver's own otherwise.
+    const list = [].concat(scope.context?.advantages ?? scope.context?.maneuver?.advantages ?? []);
     return list.filter(each => String(each).toLowerCase() === wanted).length >= (Number(amount?.value ?? amount) || 1);
   },
 

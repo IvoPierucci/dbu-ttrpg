@@ -2197,6 +2197,16 @@ allow counter.free;`).program.blocks[0].requires;
      ask("kiAboveHalfBase", { data: { ki: { value: 60, max: 200 }, parent: { _dbuKiMaxBase: 100 } } }),
      ask("kiAboveHalfBase", { data: { ki: { value: 50, max: 200 }, parent: { _dbuKiMaxBase: 100 } } })],
     [true, false, true, true, false]);
+  // (5), (6) in the one window that adds Advantages (the user's, 2026-11-28): the box shown, open only while the attack qualifies with
+  // what the window adds - Energy Control's Homing a toggle there, paid with the price, not asked again.
+  const UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8"), CHM = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  check("one window for what adds an Advantage: the efficient box followed live, Energy Control's Homing a toggle, both counted for (5)",
+    [UM.includes('root.querySelector("[data-energy-homing]")?.checked ? "homing" : ""];'), UM.includes("const open = (efficiency >= 1) || (homing >= 2);"),
+     UM.includes("const efficient = qualifies ? efficientOffered.find(entry => entry.def.id === answers.efficientAdvantage)?.def : null;"),
+     UM.includes("answers.energyHomingAsked = true;"), UM.includes("...(declaredAdvantages ? { advantages: declaredAdvantages } : {}),"),
+     CHM.includes("const homingAsked = homingAvailable && Boolean(declared?.energyHomingAsked);"),
+     ask('advantageRanksAtLeast("homing", 2)', { context: { advantages: ["homing", "homing"], maneuver: { advantages: ["homing"] } } })],
+    [true, true, true, true, true, true, true]);
   // (8): the Transformation chosen gains Perfect Ki Control - here a Fully Mastered Lightspeed Mode.
   const ls = transformation("lightspeed-mode", { active: false, grade: 1, mastery: 9 });
   const refined = traitItem(mk, trait.id);

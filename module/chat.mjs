@@ -18872,13 +18872,27 @@ export async function energyControlAsk(actor, maneuver, declared, price) {
     && ((slots["techniqueMaster.freeControl"] === true) || (actor.getFlag?.(SCOPE, "energyControlCostRound") !== roundKey()));
   const area = declared?.area ?? declared?.technique?.area ?? PROFILES[declared?.profile]?.area;
   const ranks = featureRanks(declared?.technique?.features ?? declared?.advantages ?? [], "homing");
-  const homingOpen = (slots["energyControl.homing"] === true) && signature && Boolean(declared) && !area && (ranks < 3)
+  const homingAvailable = (slots["energyControl.homing"] === true) && signature && Boolean(declared) && !area && (ranks < 3)
     && (actor.getFlag?.(SCOPE, "energyControlHomingRound") !== roundKey());
-  if (!costOpen && !homingOpen) return none;
+  // Asked already in the Technique's declaration window, beside all else that adds an Advantage (the user's, 2026-11-28): paid here.
+  const homingAsked = homingAvailable && Boolean(declared?.energyHomingAsked);
+  const homingOpen = homingAvailable && !homingAsked;
+  if (!costOpen && !homingOpen && !(homingAsked && declared.energyHomingWanted)) return none;
   // Technique Master (2): with no 1/Round, its Triggered/Automatic button - Automatic, taken without asking (the user's).
   const costAuto = costOpen && (slots["techniqueMaster.freeControl"] === true)
     && triggersFor(actor, ["energy-control-cost"]).some(entry => automaticIds(actor).has(entry.blockId));
-  if (costAuto && !homingOpen) return { discount: Math.min(2 * tier, Number(price)), homing: false };
+  const payHoming = async wanted => {
+    if (!wanted) return false;
+    const paid = await spendManeuverCost(actor, { name: "Energy Control" }, 2 * tier);
+    if (paid) await actor.setFlag(SCOPE, "energyControlHomingRound", roundKey());
+    return Boolean(paid);
+  };
+  if ((!costOpen || costAuto) && !homingOpen) {
+    const homing = await payHoming(homingAsked && declared.energyHomingWanted);
+    const discount = costAuto ? Math.min(2 * tier, Number(price)) : 0;
+    if (discount && !(slots["techniqueMaster.freeControl"] === true)) await actor.setFlag(SCOPE, "energyControlCostRound", roundKey());
+    return { discount, homing };
+  }
   const escape = Handlebars.escapeExpression;
   const picked = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
@@ -18897,11 +18911,7 @@ export async function energyControlAsk(actor, maneuver, declared, price) {
     rejectClose: false
   });
   const discount = (costOpen && (costAuto || picked?.cost)) ? Math.min(2 * tier, Number(price)) : 0;
-  let homing = false;
-  if (homingOpen && picked?.homing) {
-    homing = await spendManeuverCost(actor, { name: "Energy Control" }, 2 * tier);
-    if (homing) await actor.setFlag(SCOPE, "energyControlHomingRound", roundKey());
-  }
+  const homing = await payHoming(homingOpen ? Boolean(picked?.homing) : (homingAsked && declared.energyHomingWanted));
   if (discount) await actor.setFlag(SCOPE, "energyControlCostRound", roundKey());
   return { discount, homing: Boolean(homing) };
 }

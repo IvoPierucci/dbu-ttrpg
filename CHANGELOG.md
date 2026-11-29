@@ -10,6 +10,10 @@ What each version brought, in broad strokes. Every change is described in its co
   2+ Homing (`advantageRanksAtLeast`) 2(T) on its Wound and, once a Round, an Advantage of up to 10 TP in its declaration window
   (`signature.efficientAdvantage`); half the Surgency off the Damage, once a Round; Perfect Ki Control for good on a Fully Mastered
   Transcendent Transformation chosen (`choose: transcendentMastered`, `grantsAspectTo: $choice = ...`).
+- **One window for what adds an Advantage:** a Signature Technique's declaration window now holds Energy Control (2)'s Homing as a
+  toggle (paid with the price, not asked again) beside Quick Thinking, Earthling-Raised and Flexible Technique; Master of Ki's
+  Advantage box is shown there and opens only while the attack has Efficiency or 2+ Homing - what the window adds counted, live - and
+  its (5) Wound counts them too.
 
 - **Burst Limits:** one an Encounter between all of them - using one spends every other's, New Level of Power's own aside. No
   Triggered/Automatic button on one, and never Automatic (registry.mjs `burstLimitBlock`).

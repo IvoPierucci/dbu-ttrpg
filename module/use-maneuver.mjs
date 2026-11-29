@@ -874,8 +874,11 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
   // "If you use a Signature Technique with the Efficiency Advantage or 2+ ranks of the Homing Advantage, add a single Advantage with a TP
   // cost of up to 10 TP to that Signature Technique" - once a Round (`signature.efficientAdvantage`, Refined Control (6)); its next rank
   // where it has it.
+  // In the same window as all else that adds an Advantage (the user's, 2026-11-28): shown whenever it may be used this Round, open only
+  // while the attack qualifies - its own Advantages and what this window adds (Energy Control's Homing, Flexible Technique's Efficiency,
+  // Quick Thinking's and Earthling-Raised's pick), followed live (render, below).
   let efficientOffered = [];
-  if ((actor.system.effects?.slots?.["signature.efficientAdvantage"] === true) && ((ranks("efficiency") >= 1) || (ranks("homing") >= 2))
+  if ((actor.system.effects?.slots?.["signature.efficientAdvantage"] === true)
     && (actor.getFlag?.("dbu-ttrpg", "efficientAdvantageRound") !== round)) {
     const { featureCatalogue, featureTP, maxRanks } = await import("./technique.mjs");
     efficientOffered = featureCatalogue().advantages.filter(def => (def.choose !== "text") && (ranks(def.id) < maxRanks(def)))
@@ -884,12 +887,24 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
       .filter(entry => (entry.tp > 0) && (entry.tp <= 10));
     if (efficientOffered.length) {
       const escape = Handlebars.escapeExpression;
-      fields.push(`<label class="dbu-respond-option" data-tooltip="Efficiency or 2+ ranks of Homing: an Advantage of up to 10 TP, this use - once a Round">
+      fields.push(`<label class="dbu-respond-option" data-efficient-box data-base-efficiency="${ranks("efficiency")}" data-base-homing="${ranks("homing")}"
+        data-tooltip="Efficiency or 2+ ranks of Homing: an Advantage of up to 10 TP, this use - once a Round">
         <span class="dbu-respond-name">An Advantage</span>
-        <select name="efficientAdvantage"><option value="">None</option>${efficientOffered.map(({ def, rank, tp }) =>
+        <select name="efficientAdvantage" data-efficient-pick><option value="">None</option>${efficientOffered.map(({ def, rank, tp }) =>
           `<option value="${escape(def.id)}">${escape(def.name)}${(rank > 1) ? ` (rank ${rank})` : ""} - ${tp} TP</option>`).join("")}</select>
         <span class="dbu-respond-source">up to 10 TP, this use</span></label>`);
     }
+  }
+  // Energy Control (2): "you may spend 2(T) Ki Points to apply a rank of the Homing Advantage" - a toggle here, beside the rest that adds
+  // an Advantage (the user's, 2026-11-28): a Technique with no Area of Effect, below its 3 ranks, once a Round. Paid with the price
+  // (chat.mjs energyControlAsk, `energyHomingAsked`).
+  const homingArea = declared.area ?? declared.technique?.area ?? (await import("./maneuvers.mjs")).PROFILES[declared.profile]?.area;
+  const energyHomingOpen = (actor.system.effects?.slots?.["energyControl.homing"] === true) && !homingArea && (ranks("homing") < 3)
+    && (actor.getFlag?.("dbu-ttrpg", "energyControlHomingRound") !== round);
+  if (energyHomingOpen) {
+    const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+    fields.push(`<label class="dbu-respond-option"${tip("energy-control", 2)}><input type="checkbox" name="energyHoming" data-energy-homing/>
+      <span class="dbu-respond-name">Energy Control</span><span class="dbu-respond-source">a rank of Homing - ${2 * tier} Ki</span></label>`);
   }
   // Eye of the Dragon (2): "if this is the first time in the Combat Encounter you have used this Signature Technique, you
   // may apply both effects from the second effect of Quick to Master" - once a Round; the search picks the Advantage.
@@ -1041,6 +1056,31 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
       content: `<div class="dbu-respond-options">${fields.join("")}</div>`,
       // Earthling-Raised's search, wired as the Add Racial Trait window's is.
       render: async (event, dialog) => {
+        // What adds an Advantage enables what needs one (the user's, 2026-11-28): the efficient box open only while Efficiency or 2+
+        // ranks of Homing are on the attack - its own, and what this window adds.
+        const root = dialog.element;
+        const box = root.querySelector("[data-efficient-box]");
+        if (box) {
+          const pick = box.querySelector("[data-efficient-pick]");
+          const added = () => [root.querySelector('[name="quickThinking"]')?.value ?? "", earthlingPicked(root),
+            root.querySelector('[name="flexEfficiency"]')?.checked ? "efficiency" : "",
+            root.querySelector("[data-energy-homing]")?.checked ? "homing" : ""];
+          const follow = () => {
+            const extra = added();
+            const efficiency = (Number(box.dataset.baseEfficiency) || 0) + extra.filter(id => id === "efficiency").length;
+            const homing = (Number(box.dataset.baseHoming) || 0) + extra.filter(id => id === "homing").length;
+            const open = (efficiency >= 1) || (homing >= 2);
+            pick.disabled = !open;
+            if (!open) pick.value = "";
+            box.classList.toggle("dbu-dim", !open);
+            box.dataset.tooltip = open ? "An Advantage of up to 10 TP, this use - once a Round"
+              : "Needs Efficiency or 2+ ranks of Homing on this attack - add them above to open it";
+          };
+          root.addEventListener("change", follow);
+          root.addEventListener("input", follow);
+          root.addEventListener("click", () => setTimeout(follow));
+          follow();
+        }
         const input = dialog.element.querySelector("[data-earthling-search]");
         if (!input) return;
         const { wireNameSearch } = await import("./search.mjs");
@@ -1062,6 +1102,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
             earthling: earthlingPicked(form),
             quickThinking: form.querySelector('[name="quickThinking"]')?.value ?? "",
             efficientAdvantage: form.querySelector('[name="efficientAdvantage"]')?.value ?? "",
+            energyHoming: energyHomingOpen && box("energyHoming"),
             flexAccToPs: Math.min(flexAccMost, num("flexAccToPs")), flexPsToAcc: Math.min(flexPsMost, num("flexPsToAcc")),
             flexEfficiency: flexEfficiency && box("flexEfficiency"),
             flexProfile: form.querySelector('[name="flexProfile"]')?.value ?? "",
@@ -1080,6 +1121,8 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
   }
 
   if (answers.finalChance) answers.finalChanceLife = life;
+  // What this window adds to the attack's Advantages - for what asks for one (the efficient box's Efficiency or 2+ Homing).
+  const addedHere = [answers.quickThinking ?? "", answers.earthling ?? "", answers.flexEfficiency ? "efficiency" : "", answers.energyHoming ? "homing" : ""];
   // Earthling-Raised's, for this use alone: the Energy Charge, or the Advantage on it.
   if (answers.earthling === "charge") answers.earthlingCharge = raisedName;
   else if (earthlingOffered.some(entry => entry.def.id === answers.earthling)) {
@@ -1129,7 +1172,9 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
   }
   delete answers.quickThinking;
   // The Advantage of up to 10 TP a Technique with Efficiency or 2+ Homing takes, once a Round - its choice asked as Quick Thinking's is.
-  const efficient = efficientOffered.find(entry => entry.def.id === answers.efficientAdvantage)?.def;
+  const qualifies = ((ranks("efficiency") + addedHere.filter(id => id === "efficiency").length) >= 1)
+    || ((ranks("homing") + addedHere.filter(id => id === "homing").length) >= 2);
+  const efficient = qualifies ? efficientOffered.find(entry => entry.def.id === answers.efficientAdvantage)?.def : null;
   if (efficient) {
     if (efficient.choose && !(technique.featureChoices ?? {})[efficient.id] && !(answers.featureChoices ?? {})[efficient.id]) {
       const { featureChoiceOptions } = await import("./technique.mjs");
@@ -1147,6 +1192,12 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
     await actor.setFlag("dbu-ttrpg", "efficientAdvantageRound", round);
   }
   delete answers.efficientAdvantage;
+  // Energy Control's Homing, asked here: its Ki paid with the price, not asked again (chat.mjs energyControlAsk).
+  if (energyHomingOpen) {
+    answers.energyHomingAsked = true;
+    answers.energyHomingWanted = Boolean(answers.energyHoming);
+  }
+  delete answers.energyHoming;
   // Flexible Technique (1): ranks traded one for one - or a rank of Efficiency, its Ki off where the price is made.
   if (answers.flexAccToPs || answers.flexPsToAcc || answers.flexEfficiency) {
     const list = [...(answers.advantages ?? declared.advantages ?? [])];
@@ -7316,7 +7367,10 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Paid in Divine Ki Points, of a Favored Element - True God of an Element (5)'s.
     divinePaid: (Number(declared.paid?.divine) || 0) > 0,
     favoredProfile: (await import("./maneuvers.mjs")).favoredElement(actor, declared.profile) } : {};
+  // The Advantages on it as declared - those this use added in its window, and Energy Control's Homing (advantageRanksAtLeast).
+  const declaredAdvantages = declared ? [...(declared.advantages ?? []), ...(declared.energyHoming ? ["homing"] : [])] : null;
   await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [], ...wagerContext,
+    ...(declaredAdvantages ? { advantages: declaredAdvantages } : {}),
     ...(glassDeclared ? { glass: true } : {}), ...(declared?.glassForced ? { glassForced: true } : {}) });
   // What its effects give back is said on its own card, each source on hover (chat.mjs gainsHtml) - not on cards of their own.
   const poolsBefore = { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };

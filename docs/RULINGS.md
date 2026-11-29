@@ -148,6 +148,9 @@ the rule and how it is applied in the code.
   - A Peaked Variant inherits no Mastery Trait.
 - **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded down**. Only one Burst Limit per
   Encounter in total.
+- **What adds an Advantage to a Signature Technique** (the user's, 2026-11-28) is all in its declaration window, and one needing an
+  Advantage opens as another adds it there: Energy Control's Homing is a toggle in it; Master of Ki's box opens with Efficiency or the
+  Homing that reaches 2 ranks, and its (5) counts them.
 - **Several picks from one list** (the user's, 2026-11-28: Godly Powers' God Maneuvers) are asked in **one window**, a select each,
   as the Wild Cards are - never one window per pick (racial.mjs `askTogether`, for any two or three `choose`/`choose2`/`choose3`).
   A later list that depends on an earlier pick follows it in the same window: Functional Purpose's "a Skill you have 2+ Skill Ranks
