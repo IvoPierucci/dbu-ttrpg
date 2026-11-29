@@ -2151,15 +2151,27 @@ allow counter.free;`).program.blocks[0].requires;
      AC.includes('(this.effects?.slots?.["divineKi.usable"] === true);'), CH.includes("else if (await godlyWins(clash, challenger, defender,"),
      getTrait("godly-powers-godly-training").script.includes("outOfSequenceOn(2);")],
     [true, true, true, true, true]);
-  // Its 3 God Maneuvers asked together, in one window, as the Wild Cards are (the user's, 2026-11-28) - any `choose` repeated so.
-  const { sameKindChoices } = await import(pathToFileURL(path.join(ROOT, "module", "racial.mjs")).href);
+  // Its 3 God Maneuvers asked together, in one window, as the Wild Cards are (the user's, 2026-11-28) - any two or three `choose`, each
+  // later list following the earlier picks: Functional Purpose's "2+ Skill Ranks" counts the Rank just picked above it.
+  const RM = await import(pathToFileURL(path.join(ROOT, "module", "racial.mjs")).href);
   const RC = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
-  check("the same list two or three times asked in one window: Godly Training's 3, Divine Role's 2, Skills of a Genius's 3; not Functional Purpose's 2+ Ranks",
-    [sameKindChoices(getTrait("godly-powers-godly-training")), sameKindChoices(getTrait("suppressed-divinity-divine-role")),
-     sameKindChoices({ choose: "skill", choose2: "skill", choose3: "skill" }), sameKindChoices({ choose: "skill", choose2: "skillRanked" }),
-     sameKindChoices({ choose: "skillRanked", choose2: "skillRanked" }), sameKindChoices({ choose: "godManeuver" }),
-     RC.includes("const together = (!named && !presets && sameKindChoices(source)) ? await askChoices(source, sameKindChoices(source), { actor }) : undefined;")],
-    [3, 2, 3, 0, 0, 0, true]);
+  globalThis.Handlebars ??= { escapeExpression: text => String(text ?? "") };
+  const fields = {};
+  const fakeRoot = { querySelector: selector => { const name = /name="([^"]+)"/.exec(selector)?.[1];
+    return fields[name] ??= { value: "", options: [], listeners: [], addEventListener(kind, fn) { this.listeners.push(fn); },
+      set innerHTML(html) { this.options = [...html.matchAll(/value="([^"]*)"/g)].map(match => match[1]);
+        if (!this.options.includes(this.value)) this.value = this.options[0] ?? ""; } }; }, querySelectorAll: () => [] };
+  const fp = getTrait("functional-purpose");
+  const page = await RM.traitPage(fp, { system: { skills: { acrobatics: { ranks: 1 }, stealth: { ranks: 2 } } } }, []);
+  page.wire(fakeRoot);
+  const listFor = first => { fields.choice1.value = first; fields.choice1.listeners.forEach(fn => fn()); return fields.choice2.options; };
+  const withAcrobatics = listFor("acrobatics"), withBluff = listFor("bluff");
+  check("two or three choices asked in one window, the later lists following the first: Functional Purpose's 2+ Ranks counts the Rank just picked",
+    [RM.togetherChoices(getTrait("godly-powers-godly-training")), RM.togetherChoices(getTrait("suppressed-divinity-divine-role")),
+     RM.togetherChoices(fp), RM.togetherChoices(getTrait("favored-technique")), RM.togetherChoices({ choose: "godManeuver" }),
+     withAcrobatics.includes("acrobatics"), withAcrobatics.includes("stealth"), withBluff.includes("acrobatics"), withBluff.includes(""),
+     RC.includes("if (!named && !presets && togetherChoices(source)) {"), RC.includes("render: (event, dialog) => page.wire(dialog.element),")],
+    [3, 2, 2, 0, 0, true, true, false, true, true, true]);
 }
 
 // --- Perfected Constraint (the user's link, 2026-11-28): a Generic Evolved Stage on a Glowing Form --------------------------------------

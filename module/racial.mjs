@@ -806,41 +806,36 @@ export async function askChoice(source, kind = source.choose, context = {}) {
 }
 
 /**
- * Several `choose:` of the same list at once (`choose`, `choose2`, `choose3` all one kind - Godly Training's 3 God Maneuvers, Skills of a
- * Genius's 3 Skills; the user's, 2026-11-28): one window, a select a choice, as the Wild Cards are asked. Each a different one. The
- * answers in order, or null when backed out of. `sameKindChoices` says which Traits are asked so.
+ * A Trait's or a Talent's two or three `choose:` (`choose`, `choose2`, `choose3`) asked in one window, a select each, as the Wild Cards
+ * are (the user's, 2026-11-28: Godly Training's 3 God Maneuvers, then Functional Purpose's two). Each later list follows what the earlier
+ * ones are set to - Functional Purpose's "a Skill you have 2+ Skill Ranks in" counts the Rank just picked above it - the page of its
+ * race's window (traitPage), drawn in a window of its own. Two of one list, each a different one. `togetherChoices` says which are asked
+ * so: not Favored Technique's Advantage, which asks a choice of its own after it.
  */
-export function sameKindChoices(source) {
+export function togetherChoices(source) {
   const kinds = [source?.choose, source?.choose && source.choose2, source?.choose && source.choose2 && source.choose3].filter(Boolean);
-  return ((kinds.length > 1) && kinds.every(kind => kind === kinds[0]) && (kinds[0] !== "skillRanked")) ? kinds.length : 0;
+  return ((kinds.length > 1) && !kinds.includes("advantageUpTo10")) ? kinds.length : 0;
 }
 
-export async function askChoices(source, count, context = {}) {
-  const offered = await choicesFor(source.choose, source, context);
-  if (offered.length < count) {
-    ui.notifications.warn(`${source.name}: not enough to choose for "${source.choose}".`);
-    return null;
-  }
-  const escape = Handlebars.escapeExpression;
-  const ordinalOf = n => (n === 3) ? "3rd choice" : (n === 2) ? "2nd choice" : "1st choice";
-  const picked = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: source.name },
-    content: `<p class="dbu-respond-hint">Choose ${count}, each a different one.</p>${Array.from({ length: count }, (unused, at) =>
-      `<label class="dbu-respond-option"><span class="dbu-respond-name">${ordinalOf(at + 1)}</span>
-      <select name="choice${at + 1}">${offered.map(([value, label], index) => `<option value="${escape(value)}" ${(index === at) ? "selected" : ""}>${
-        escape(label)}</option>`).join("")}</select></label>`).join("")}`,
-    buttons: [{ action: "confirm", label: "Choose", default: true, callback: (event, button, dialog) => Array.from({ length: count },
-      (unused, at) => dialog.element.querySelector(`[name="choice${at + 1}"]`)?.value ?? "") },
+/** The answers by which ({1, 2, 3}, as traitPage's `choices`), or null when backed out of. */
+export async function askTogether(source, actor) {
+  const page = await traitPage(source, actor, []);
+  if (!page) return null;
+  const kinds = [source.choose, source.choose2, source.choose3].slice(0, togetherChoices(source));
+  const answers = await foundry.applications.api.DialogV2.wait({
+    classes: ["dbu-dialog"], window: { title: source.name }, content: page.html,
+    render: (event, dialog) => page.wire(dialog.element),
+    buttons: [{ action: "confirm", label: "Choose", default: true, callback: (event, button, dialog) => page.read(dialog.element, true) },
       { action: "cancel", label: "Cancel" }],
     rejectClose: false
   });
-  if (!Array.isArray(picked)) return null;
-  if (new Set(picked).size !== picked.length) {
-    ui.notifications.warn(`${source.name}: choose ${count} different ones.`);
+  if (!answers?.choices) return null;
+  const picked = kinds.map((kind, at) => [kind, answers.choices[at + 1] ?? ""]);
+  if (picked.some(([kind, value], at) => value && picked.slice(0, at).some(([other, earlier]) => (other === kind) && (earlier === value)))) {
+    ui.notifications.warn(`${source.name}: choose a different one each time.`);
     return null;
   }
-  const pairs = picked.map(value => offered.find(([each]) => each === value));
-  return pairs.every(Boolean) ? pairs.map(([value, label]) => ({ value, label })) : null;
+  return answers.choices;
 }
 
 /** Ask an Option effect: "choose one of the following effects" - or two, a Multi-Option's. The ids chosen, or null. */
@@ -1097,10 +1092,12 @@ export async function answered(source, chosen, actor = null, preset = "", preset
     return pair ? { value: pair[0], label: pair[1] } : null;
   };
   const named = preset ? (await choicesFor(source.choose, source, { actor })).find(([value]) => value === preset) : null;
-  // The same list two or three times, none given yet: asked together, in one window (askChoices).
-  const together = (!named && !presets && sameKindChoices(source)) ? await askChoices(source, sameKindChoices(source), { actor }) : undefined;
-  if (together === null) return null;
-  const asked = async (which, kind, context) => together ? together[which - 1] : await askChoice(source, kind, context);
+  // Two or three choices, none given yet: asked together, in one window (askTogether) - then read as a page's answers.
+  if (!named && !presets && togetherChoices(source)) {
+    presets = await askTogether(source, actor);
+    if (!presets) return null;
+  }
+  const asked = (which, kind, context) => askChoice(source, kind, context);
   const first = named ? { value: named[0], label: named[1] } : await given(1, source.choose, []);
   const choice = (first !== undefined) ? first : await asked(1, source.choose, { actor });
   if (!choice) return null;

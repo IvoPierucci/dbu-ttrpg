@@ -7,9 +7,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **Burst Limits:** one an Encounter between all of them - using one spends every other's, New Level of Power's own aside. No
   Triggered/Automatic button on one, and never Automatic (registry.mjs `burstLimitBlock`).
-- **Choices of one list asked together:** a Trait whose `choose`, `choose2` (and `choose3`) are the same list - Godly Training's 3 God
-  Maneuvers, Divine Role's 2, Skills of a Genius's 3 Skills - asks them in one window, a select each, as the Wild Cards are
-  (racial.mjs `askChoices`).
+- **Choices asked together:** a Trait or Talent with two or three choices (`choose`, `choose2`, `choose3`) - Godly Training's 3 God
+  Maneuvers, Divine Role's 2, Skills of a Genius's 3 Skills, Functional Purpose's two - asks them in one window, a select each, as the
+  Wild Cards are; a later list follows the earlier picks (racial.mjs `askTogether`, the race window's page).
 
 ## 0.3.16 (2026-11-28)
 
