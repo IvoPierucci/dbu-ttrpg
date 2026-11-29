@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **A card says Out-of-Sequence:** a Maneuver used out of sequence (Manage's toggle, an offer) says so on whichever card it posts,
+  not "Standard" - only the attack card was told.
 - **Artificial Warrior (1):** the Power Up's Adaptation Point has its Triggered/Automatic button (Automatic: gained by itself).
 - **Steaming Fury (2):** the Sphere's Squares Obscured - everyone standing in it gets the Smoked mark, Allies and Opponents
   alike, found by their tokens (only the Majin and the targeted did).

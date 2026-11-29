@@ -8505,7 +8505,9 @@ export async function postManeuver(actor, maneuver,
                                    { asOutOfSequence = false, foundation = null,
                                      rapidMovement = false, spent = null, note = "", gains = "",
                                      curePoison = null, ride = null, repair = null, noExploit = false } = {}) {
-  const type = MANEUVER_TYPES[maneuver.type];
+  // Used out of sequence, however its card is posted - Manage's toggle, an offer (`usedOutOfSequence`, use-maneuver.mjs).
+  asOutOfSequence = asOutOfSequence || Boolean(maneuver?.usedOutOfSequence);
+  const type = MANEUVER_TYPES[maneuver.type] ?? MANEUVER_TYPES.standard;
   const label = asOutOfSequence ? MANEUVER_TYPES.outOfSequence.label : type.label;
   const cost = (type.action && !asOutOfSequence)
     ? `${maneuver.actionCost} ${type.action} action(s)`

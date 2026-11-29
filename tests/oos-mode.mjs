@@ -113,5 +113,19 @@ check("drawn: the row's Instant button; Manage's As Instant ticked, its box",
   [instantRows.includes('data-action="useAsInstant" data-item-id="m1"'), instantManage.includes('name="flags.dbu-ttrpg.instantMode.on" checked'),
    /name="flags\.dbu-ttrpg\.instantMode\.reduce" value="1"/.test(instantManage)], [true, true, true]);
 
+// Its card says it (the user's report, 2026-11-29: a Maneuver used out of sequence through Manage posted "Standard"): out of sequence is
+// carried on the Maneuver, and every card's type read off it - not only the attack's. Run here, the card's line as postManeuver works it.
+{
+  const from = CH.indexOf("export async function postManeuver(");
+  const lines = CH.slice(CH.indexOf("  // Used out of sequence, however its card is posted", from), CH.indexOf("  const cost = (type.action", from));
+  const labelOf = new Function("MANEUVER_TYPES", "maneuver", "asOutOfSequence", `${lines}; return label;`);
+  const TYPES = { standard: { label: "Standard Maneuver" }, instant: { label: "Instant Maneuver" }, outOfSequence: { label: "Out-of-Sequence" } };
+  check("a card's type: Out-of-Sequence when used so - Manage's toggle on the Maneuver, or the caller's word; else its own; an Instant one Instant",
+    [labelOf(TYPES, { type: "standard", usedOutOfSequence: true }, false), labelOf(TYPES, { type: "standard" }, true),
+     labelOf(TYPES, { type: "standard" }, false), labelOf(TYPES, { type: "instant" }, false)],
+    ["Out-of-Sequence", "Out-of-Sequence", "Standard Maneuver", "Instant Maneuver"]);
+  check("the use marks it as it begins", UM.includes("if (outOfSequence) maneuver = { ...maneuver, usedOutOfSequence: true };"), true);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

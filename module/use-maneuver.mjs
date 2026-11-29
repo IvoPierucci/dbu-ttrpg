@@ -5206,6 +5206,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     ui.notifications.warn("Time is frozen: no Out-of-Sequence Maneuvers.");
     return false;
   }
+  // Used out of sequence - Manage's toggle, an offer: carried on the Maneuver itself, so whichever card it is posted on says so, not
+  // "Standard" (the user's report, 2026-11-29: only the attack card was told).
+  if (outOfSequence) maneuver = { ...maneuver, usedOutOfSequence: true };
   // Whether this use is an Ultimate that began as a Super - Ascended Signature. Set when the
   // Technique is picked.
   let ascended = false;
