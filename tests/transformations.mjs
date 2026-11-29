@@ -2275,6 +2275,16 @@ allow counter.free;`).program.blocks[0].requires;
   check("written as one is used; no Triggered/Automatic button on a Burst Limit",
     [MR.includes('for (const use of spent) if (burstLimitBlock(actor, use.sourceId, use) === "shared") encounter.push(BURST_USE);'),
      SH.includes("&& !burstLimitBlock(this.actor, entry.sourceId, entry.program.blocks[0]))")], [true, true]);
+  // A second look (2026-11-28): offered on the card of entering its own Transformation alone, and two ticked at once neither taken;
+  // a United Attack joiner's window offers neither Energy Control's Homing nor the efficient Advantage; Automatic declares hear the window's.
+  const CHB = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), UMB = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+  check("a Burst Limit on the card of its own Transformation alone, one ticked at a time; the joiner's window without them",
+    [CHB.includes('const transformContext = { evolvedEntered: T.kindOf(T.fileOf(item)) === "evolved", enteredId: item.id };'),
+     CHB.includes("|| (transformationOwnerOf(actor, entry.sourceId) === entered));"),
+     CHB.includes('if (ticked.filter(entry => burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0]) === "shared").length > 1) {'),
+     UMB.includes("target, { joining: true });"), UMB.includes('const energyHomingOpen = !joining && (actor.system.effects?.slots?.["energyControl.homing"] === true)'),
+     (UMB.match(/\.\.\.\(declaredAdvantages \? \{ advantages: declaredAdvantages \} : \{\}\),/g) ?? []).length],
+    [true, true, true, true, true, 2]);
 }
 
 // --- What a check of the day's work found (2026-11-28) -------------------------------------------------------------------------------

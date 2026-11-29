@@ -725,7 +725,7 @@ function earthlingPicked(form) {
     .find(option => String(option.dataset.name ?? "").toLowerCase().startsWith(typed))?.dataset.featureOption ?? "";
 }
 
-async function askTechniqueDeclaration(actor, technique, declared, target) {
+async function askTechniqueDeclaration(actor, technique, declared, target, { joining = false } = {}) {
   // Each Trait's field with its printed effect on hover (the user's).
   const { traitEffectLine } = await import("./racial.mjs");
   const tip = (id, n) => {
@@ -878,7 +878,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
   // while the attack qualifies - its own Advantages and what this window adds (Energy Control's Homing, Flexible Technique's Efficiency,
   // Quick Thinking's and Earthling-Raised's pick), followed live (render, below).
   let efficientOffered = [];
-  if ((actor.system.effects?.slots?.["signature.efficientAdvantage"] === true)
+  if (!joining && (actor.system.effects?.slots?.["signature.efficientAdvantage"] === true)
     && (actor.getFlag?.("dbu-ttrpg", "efficientAdvantageRound") !== round)) {
     const { featureCatalogue, featureTP, maxRanks } = await import("./technique.mjs");
     efficientOffered = featureCatalogue().advantages.filter(def => (def.choose !== "text") && (ranks(def.id) < maxRanks(def)))
@@ -899,7 +899,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target) {
   // an Advantage (the user's, 2026-11-28): a Technique with no Area of Effect, below its 3 ranks, once a Round. Paid with the price
   // (chat.mjs energyControlAsk, `energyHomingAsked`).
   const homingArea = declared.area ?? declared.technique?.area ?? (await import("./maneuvers.mjs")).PROFILES[declared.profile]?.area;
-  const energyHomingOpen = (actor.system.effects?.slots?.["energyControl.homing"] === true) && !homingArea && (ranks("homing") < 3)
+  const energyHomingOpen = !joining && (actor.system.effects?.slots?.["energyControl.homing"] === true) && !homingArea && (ranks("homing") < 3)
     && (actor.getFlag?.("dbu-ttrpg", "energyControlHomingRound") !== round);
   if (energyHomingOpen) {
     const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
@@ -3409,7 +3409,8 @@ export async function askJoinedDeclaration(joiner, attack, added) {
   const target = fromUuidSync(attack.targetUuid ?? "") ?? null;
   const technique = { name: `United Attack - ${attack.maneuverName}`, ultimate: Boolean(attack.technique?.ultimate),
     superProfile: "", secondProfile: "", actionCost: 1 };
-  const answers = await askTechniqueDeclaration(joiner, technique, { profile: attack.profile, advantages: asked }, target);
+  // A joiner's: what adds an Advantage to the attack is the attacker's, not offered here (`joining`).
+  const answers = await askTechniqueDeclaration(joiner, technique, { profile: attack.profile, advantages: asked }, target, { joining: true });
   if (!answers) return null;
   const charged = await askFeatures(technique, joiner, asked);
   if (charged === null) return null;
@@ -7378,6 +7379,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     maneuver,
     targets: targetActor ? [targetActor] : [],
     ...wagerContext,
+    // Automatic ones read them too - Refined Control (5)'s Wound with what the window added.
+    ...(declaredAdvantages ? { advantages: declaredAdvantages } : {}),
     ...(glassDeclared ? { glass: true } : {}), ...(declared?.glassForced ? { glassForced: true } : {})
   }, { quiet: true });
   // What answering it put on the attack - God of Judgment's Energy Charge - within the Profile's ceiling, as any Charge.

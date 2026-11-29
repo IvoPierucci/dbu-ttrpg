@@ -1132,6 +1132,11 @@ export function burstLimitBlock(actor, sourceId, block) {
   return owner?.system?.newLevel ? "newLevel" : "shared";
 }
 
+/** The Transformation Item a Trait Item is of - a Burst Limit's, for the card of entering that one alone. */
+export function transformationOwnerOf(actor, sourceId) {
+  return Array.from(actor?.items ?? []).find(each => each.id === sourceId)?.system?.transformation ?? "";
+}
+
 /** A block's moment, without its parameter. */
 export function momentOf(block) {
   return String(block?.moment ?? "").split(/[(/]/)[0];

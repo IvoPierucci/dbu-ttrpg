@@ -14,7 +14,7 @@ import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelPar
   woundResourceStacks, woundResources } from "./duel.mjs";
 import { featureDef } from "./technique.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
-import { automaticIds, chosenAsItHappens, qualitiesSuffered, reactiveFor, usesLeft } from "./effects/registry.mjs";
+import { automaticIds, burstLimitBlock, chosenAsItHappens, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
 import { bondOf, evaluate as evaluateCondition, partnerOf as partnerOfSync } from "./effects/conditions.mjs";
 import { permits } from "./effects/interpreter.mjs";
 import { actionsLeft, actionsWithin, convertActions, convertibleActions, frozenBy, frozenTurnOf, refundActions, spendActions, strikeLightning, weatherToRoll }
@@ -40440,6 +40440,13 @@ function momentTriggers(actor, card) {
     // Spectator (5): none but the Spectator State's own at a turn's or a Round's start.
     .filter(entry => !((Number(actor.system?.states?.spectator) || 0) > 0)
       || !["start-of-turn", "start-of-round"].includes(card.moment) || (entry.sourceId === "state:spectator"));
+  // Entering one: a Burst Limit is "upon entering it through the Transformation Maneuver" - that one's, not another's in use with it.
+  const entered = (card.moment === "transform") ? (card.transformContext?.enteredId ?? "") : "";
+  if (entered) {
+    const kept = own.filter(entry => !burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0])
+      || (transformationOwnerOf(actor, entry.sourceId) === entered));
+    return [...kept, ...lethal];
+  }
   if ((card.moment !== "start-of-round") || ((game.combat?.round ?? 0) < 2)) return [...own, ...lethal];
   return [...own, ...triggersFor(actor, ["end-of-round"]).filter(entry => !automatic.has(entry.blockId) && !entry.armed)];
 }
@@ -40772,6 +40779,12 @@ async function answerMoment(message, card, actor) {
   if (applied === false) return;
   // One Out-of-Sequence Maneuver for one trigger (the user's) - two ticked, neither taken, and the card still open.
   const ticked = triggers.filter(entry => !before.has(entry.blockId) && (actor.system.armedTalents ?? []).includes(entry.blockId));
+  // One Burst Limit an Encounter between all (the user's, 2026-11-28): two ticked at once, neither taken.
+  if (ticked.filter(entry => burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0]) === "shared").length > 1) {
+    await actor.update({ "system.armedTalents": (actor.system.armedTalents ?? []).filter(id => !ticked.some(entry => entry.blockId === id)) });
+    ui.notifications.warn("Only one Burst Limit an Encounter: choose one.");
+    return;
+  }
   if (ticked.filter(entry => entry.program.blocks?.[0]?.modifiers?.outOfSequence).length > 1) {
     await actor.update({ "system.armedTalents": (actor.system.armedTalents ?? []).filter(id => !ticked.some(entry => entry.blockId === id)) });
     ui.notifications.warn("Only one Out-of-Sequence Maneuver for one trigger: choose one.");
@@ -41622,7 +41635,8 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     // with Apply effects on this card (the user's, 2026-11-21: no window), set once it is entered so the button finds them.
     if (item) {
       // Whether it was an Evolved Stage - Controlled Chaos (4)'s.
-      const transformContext = { evolvedEntered: T.kindOf(T.fileOf(item)) === "evolved" };
+      // And which one: a Burst Limit is offered on the card of entering its own Transformation alone (momentTriggers).
+      const transformContext = { evolvedEntered: T.kindOf(T.fileOf(item)) === "evolved", enteredId: item.id };
       await card.setFlag(SCOPE, MOMENT_FLAG, { moment: "transform", title: `${actor.name} enters ${into.name}`, quietTitle: true, subjectUuid: actor.uuid, subjectName: actor.name,
         subjects: [actor.uuid], pending: false, detail: "", applied: [], weathered: [], transformContext });
       await (await import("./effects/moments-runtime.mjs")).fireMoment(actor, "transform", { ...transformContext, cardId: card.id });

@@ -16,7 +16,8 @@ What each version brought, in broad strokes. Every change is described in its co
   its (5) Wound counts them too.
 
 - **Burst Limits:** one an Encounter between all of them - using one spends every other's, New Level of Power's own aside. No
-  Triggered/Automatic button on one, and never Automatic (registry.mjs `burstLimitBlock`).
+  Triggered/Automatic button on one, and never Automatic (registry.mjs `burstLimitBlock`). Offered on the card of entering its own
+  Transformation alone, and two ticked at once neither is taken.
 - **Choices asked together:** a Trait or Talent with two or three choices (`choose`, `choose2`, `choose3`) - Godly Training's 3 God
   Maneuvers, Divine Role's 2, Skills of a Genius's 3 Skills, Functional Purpose's two - asks them in one window, a select each, as the
   Wild Cards are; a later list follows the earlier picks (racial.mjs `askTogether`, the race window's page).
