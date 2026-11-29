@@ -2151,6 +2151,15 @@ allow counter.free;`).program.blocks[0].requires;
      AC.includes('(this.effects?.slots?.["divineKi.usable"] === true);'), CH.includes("else if (await godlyWins(clash, challenger, defender,"),
      getTrait("godly-powers-godly-training").script.includes("outOfSequenceOn(2);")],
     [true, true, true, true, true]);
+  // Its 3 God Maneuvers asked together, in one window, as the Wild Cards are (the user's, 2026-11-28) - any `choose` repeated so.
+  const { sameKindChoices } = await import(pathToFileURL(path.join(ROOT, "module", "racial.mjs")).href);
+  const RC = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
+  check("the same list two or three times asked in one window: Godly Training's 3, Divine Role's 2, Skills of a Genius's 3; not Functional Purpose's 2+ Ranks",
+    [sameKindChoices(getTrait("godly-powers-godly-training")), sameKindChoices(getTrait("suppressed-divinity-divine-role")),
+     sameKindChoices({ choose: "skill", choose2: "skill", choose3: "skill" }), sameKindChoices({ choose: "skill", choose2: "skillRanked" }),
+     sameKindChoices({ choose: "skillRanked", choose2: "skillRanked" }), sameKindChoices({ choose: "godManeuver" }),
+     RC.includes("const together = (!named && !presets && sameKindChoices(source)) ? await askChoices(source, sameKindChoices(source), { actor }) : undefined;")],
+    [3, 2, 3, 0, 0, 0, true]);
 }
 
 // --- Perfected Constraint (the user's link, 2026-11-28): a Generic Evolved Stage on a Glowing Form --------------------------------------

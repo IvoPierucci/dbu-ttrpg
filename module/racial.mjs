@@ -805,6 +805,44 @@ export async function askChoice(source, kind = source.choose, context = {}) {
   return pair ? { value: pair[0], label: pair[1] } : null;
 }
 
+/**
+ * Several `choose:` of the same list at once (`choose`, `choose2`, `choose3` all one kind - Godly Training's 3 God Maneuvers, Skills of a
+ * Genius's 3 Skills; the user's, 2026-11-28): one window, a select a choice, as the Wild Cards are asked. Each a different one. The
+ * answers in order, or null when backed out of. `sameKindChoices` says which Traits are asked so.
+ */
+export function sameKindChoices(source) {
+  const kinds = [source?.choose, source?.choose && source.choose2, source?.choose && source.choose2 && source.choose3].filter(Boolean);
+  return ((kinds.length > 1) && kinds.every(kind => kind === kinds[0]) && (kinds[0] !== "skillRanked")) ? kinds.length : 0;
+}
+
+export async function askChoices(source, count, context = {}) {
+  const offered = await choicesFor(source.choose, source, context);
+  if (offered.length < count) {
+    ui.notifications.warn(`${source.name}: not enough to choose for "${source.choose}".`);
+    return null;
+  }
+  const escape = Handlebars.escapeExpression;
+  const ordinalOf = n => (n === 3) ? "3rd choice" : (n === 2) ? "2nd choice" : "1st choice";
+  const picked = await foundry.applications.api.DialogV2.wait({
+    classes: ["dbu-dialog"], window: { title: source.name },
+    content: `<p class="dbu-respond-hint">Choose ${count}, each a different one.</p>${Array.from({ length: count }, (unused, at) =>
+      `<label class="dbu-respond-option"><span class="dbu-respond-name">${ordinalOf(at + 1)}</span>
+      <select name="choice${at + 1}">${offered.map(([value, label], index) => `<option value="${escape(value)}" ${(index === at) ? "selected" : ""}>${
+        escape(label)}</option>`).join("")}</select></label>`).join("")}`,
+    buttons: [{ action: "confirm", label: "Choose", default: true, callback: (event, button, dialog) => Array.from({ length: count },
+      (unused, at) => dialog.element.querySelector(`[name="choice${at + 1}"]`)?.value ?? "") },
+      { action: "cancel", label: "Cancel" }],
+    rejectClose: false
+  });
+  if (!Array.isArray(picked)) return null;
+  if (new Set(picked).size !== picked.length) {
+    ui.notifications.warn(`${source.name}: choose ${count} different ones.`);
+    return null;
+  }
+  const pairs = picked.map(value => offered.find(([each]) => each === value));
+  return pairs.every(Boolean) ? pairs.map(([value, label]) => ({ value, label })) : null;
+}
+
 /** Ask an Option effect: "choose one of the following effects" - or two, a Multi-Option's. The ids chosen, or null. */
 export async function askOptions(trait, options, count = Math.max(1, Number(trait.options) || 1), effect = 0) {
   const escape = Handlebars.escapeExpression;
@@ -1059,14 +1097,18 @@ export async function answered(source, chosen, actor = null, preset = "", preset
     return pair ? { value: pair[0], label: pair[1] } : null;
   };
   const named = preset ? (await choicesFor(source.choose, source, { actor })).find(([value]) => value === preset) : null;
+  // The same list two or three times, none given yet: asked together, in one window (askChoices).
+  const together = (!named && !presets && sameKindChoices(source)) ? await askChoices(source, sameKindChoices(source), { actor }) : undefined;
+  if (together === null) return null;
+  const asked = async (which, kind, context) => together ? together[which - 1] : await askChoice(source, kind, context);
   const first = named ? { value: named[0], label: named[1] } : await given(1, source.choose, []);
-  const choice = (first !== undefined) ? first : await askChoice(source, source.choose, { actor });
+  const choice = (first !== undefined) ? first : await asked(1, source.choose, { actor });
   if (!choice) return null;
   chosen.push({ key: source.id, value: choice.value, label: `${source.name}: ${choice.label}` });
   // A second choice after it - `choose2:`, `$choice2` - asked with the first known (Functional Purpose's).
   if (source.choose2) {
     const preset2 = await given(2, source.choose2, [choice.value]);
-    const second = (preset2 !== undefined) ? preset2 : await askChoice(source, source.choose2, { actor, earlier: [choice.value] });
+    const second = (preset2 !== undefined) ? preset2 : await asked(2, source.choose2, { actor, earlier: [choice.value] });
     if (!second) return null;
     chosen.push({ key: `${source.id}#2`, value: second.value, label: `${source.name}: ${second.label}` });
     script = fillChoice(script, "$choice2", second.value);
@@ -1077,7 +1119,7 @@ export async function answered(source, chosen, actor = null, preset = "", preset
     // A third after both - `choose3:`, `$choice3` - Skills of a Genius's "select 3 Skills".
     if (source.choose3) {
       const preset3 = await given(3, source.choose3, [choice.value, second.value]);
-      const last = (preset3 !== undefined) ? preset3 : await askChoice(source, source.choose3, { actor, earlier: [choice.value, second.value] });
+      const last = (preset3 !== undefined) ? preset3 : await asked(3, source.choose3, { actor, earlier: [choice.value, second.value] });
       if (!last) return null;
       chosen.push({ key: `${source.id}#3`, value: last.value, label: `${source.name}: ${last.label}` });
       script = fillChoice(script, "$choice3", last.value);

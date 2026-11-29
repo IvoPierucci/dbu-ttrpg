@@ -148,6 +148,8 @@ the rule and how it is applied in the code.
   - A Peaked Variant inherits no Mastery Trait.
 - **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded down**. Only one Burst Limit per
   Encounter in total.
+- **Several picks from one list** (the user's, 2026-11-28: Godly Powers' God Maneuvers) are asked in **one window**, a select each,
+  as the Wild Cards are - never one window per pick (racial.mjs `askChoices`, for any `choose`/`choose2`/`choose3` of the same kind).
 - **Burst Limits** (the user's, 2026-11-28): one an Encounter **between all of them**. So a Burst Limit has no Triggered/Automatic
   button and is never Automatic: which one, and when, is the player's to choose on the Transform card. Using one spends every
   other's (`BURST_USE`, registry.mjs `burstLimitBlock`). An Enhancement under New Level of Power counts its own use alone ("may
