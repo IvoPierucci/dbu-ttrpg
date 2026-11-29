@@ -78,6 +78,22 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-11-29 (Ivo's Claude):** after 0.3.17, not pushed yet (see `git log origin/main..`):
+  - **What pays Ki** (`module/ki-pools.mjs`, ruling in RULINGS.md): a chip beside every Ki price - Ki, DKP, NS, EP, SK, LP - and its
+    window; `kiPayers`, `askKiPool`, `payKi`, `canPayKi`, `kiHeldMost`. The attack window's chips replace Wager Life Points, Wager
+    Divine Ki, Pay with Narrative Stamina and the Maneuvers tab's Divine Ki box; `spendManeuverCost` reads `costPool` or asks;
+    `chat.mjs payEffectKi` for every effect's price; `askPlayerAmount(..., { kiPay: true })` answers `{ amount, pool }`; a Triggered
+    script's `ki.value -=` is a price asked in `writeStateful` (`paying`). **A new place that spends Ki: go through payKi /
+    payEffectKi / spendManeuverCost, never write `system.ki.value` down by hand** (a loss - a drain, Draining - is not a price).
+  - The God Ki Aspect makes Divine Ki usable while its Transformation is in use (`divineKi.usable`), ticked Active as well as entered.
+  - Holding Back lowered no Tier of Power: the base Tier is now settled before the Tier phase, and `tierOfPower` read whole
+    (`withEffects`, a `set` honoured) - actor-character.mjs.
+  - A Maneuver used out of sequence is marked `usedOutOfSequence` as its use begins; postManeuver reads it.
+  - The amount window (`showAmount`) laid out on two lines; Steaming Fury (2) Smokes everyone in its Sphere; Artificial Warrior (1)
+    `toggle`; Master of Ki; the Technique window's Advantage chips (Energy Control's Homing, Refined Control's box opened live).
+  - A thought on the Round not starting (above): every question asked at a turn's end waits for the player (a query with a 2-minute
+    timeout) before combatTurnChange begins the Round - Overwhelming Mutant's, Withdrawn Aura's, a Power-lost question. A player
+    who never sees the window holds the Round that long. Not tried; written for whoever looks.
 - **2026-11-29 (the second contributor's Claude):**
   - Sheet fix: `breakdown.mjs` `ordered` drops empty rows (floorLine's null), which stopped a sheet opening.
   - **Being looked into:** the user reports a new Combat Round not starting in a GM + player test combat (no Actions or Capacity back,
