@@ -740,15 +740,14 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
    * as we go. Checking only the final total against the final cap would let a racial
    * Rank slip in on top of Ranks that already filled an earlier Tier's allowance.
    */
-  static rankSequenceIsLegal(key, racialRanks, progression, raise = 0) {
-    // `raise`: how far the current Tier of Power stands above the Base one - the caps go by the Tier, not the Base (the user's).
+  static rankSequenceIsLegal(key, racialRanks, progression) {
     let count = racialRanks.filter(rank => rank === key).length;
-    if (count > DBUCharacterData.skillRankCap(DBUCharacterData.tierOfPowerFor(1) + raise)) return false;
+    if (count > DBUCharacterData.skillRankCap(DBUCharacterData.tierOfPowerFor(1))) return false;
 
     for (const entry of progression) {
       if (entry.choice !== "Skill Improvement") continue;
       count += entry.skillRanks.filter(rank => rank === key).length;
-      if (count > DBUCharacterData.skillRankCap(DBUCharacterData.tierOfPowerFor(entry.lvl) + raise)) return false;
+      if (count > DBUCharacterData.skillRankCap(DBUCharacterData.tierOfPowerFor(entry.lvl))) return false;
     }
     return true;
   }
@@ -2674,11 +2673,13 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       // Unique Abilities/Advancements" (fusion-make.mjs).
       + (this.fusionMade ? Math.max(0, Number(this.fusion?.tpGained) || 0) : 0);
 
-    // Attribute Score cap for the current Tier of Power: 8 at ToP 1, +3 per tier after.
+    // Attribute Score cap for the Base Tier of Power: 8 at ToP 1, +3 per tier after. The Base, not the current Tier (the user's,
+    // 2026-11-29: "Se calculan según tu base ToP. Cambios del current ToP no tendrían que afectar los caps") - Breakthrough's or a
+    // Transformation's raise leaves it where it is.
     // The published table only lists ToP 1-5 (8/11/14/17/20); the formula holds beyond
     // that, so ToP 6 and 7 are 23 and 26. Informational only - nothing enforces it yet,
     // except where a Talent is explicitly bounded by it.
-    this.attributeScoreCap = withEffects(this, "attributeScoreCap", 8 + (this.tierOfPower - 1) * 3);
+    this.attributeScoreCap = withEffects(this, "attributeScoreCap", 8 + (this.baseTierOfPower - 1) * 3);
 
     // The Attribute Modifiers first, so the bulk of the pass reads them finished - Powerful Physique's "1/4 of your Force
     // Modifier" with its own 1(T) in it. They were worked out after it, and read there as nothing.
@@ -2722,7 +2723,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       ...(this.fusionMade ? (this.fusion?.ranks ?? []) : [])
     ];
 
-    const rankCap = DBUCharacterData.skillRankCap(this.tierOfPower);
+    // By the Base Tier of Power, as the Attribute Score cap above (the user's).
+    const rankCap = DBUCharacterData.skillRankCap(this.baseTierOfPower);
 
     this.skills = Object.fromEntries(Object.entries(this.skillTable).map(([key, skill]) => {
       // And the Ranks an effect gives - Divine Magic's.

@@ -277,7 +277,7 @@ check("ToP Mod and Crit Target gone from both, Custom Buffs doing them (the user
       && PROGRESSION.includes('<table class="progression-table dbu-progress-row">'));
   check("Progression's one row: Level, each Score, TP left, Total TP - overspent in red",
     [...row.matchAll(/<th scope="col(?:group)?"[^>]*>([^<]+?)\s*(?:<span[^>]*>[^<]*<\/span>)?<\/th>/g)].map(m => m[1]).join("|") === "Level|Attribute Scores|TP Left|Total TP|AGI|FOR"
-      && /<th scope="colgroup" colspan="2" class="dbu-score-group"\s+data-tooltip="Score cap at ToP [^"]*">Attribute Scores <span class="dbu-score-cap">&middot; cap [^<]*<\/span><\/th>/.test(row)
+      && /<th scope="colgroup" colspan="2" class="dbu-score-group"\s+data-tooltip="Score cap at Base ToP [^"]*">Attribute Scores <span class="dbu-score-cap">&middot; cap [^<]*<\/span><\/th>/.test(row)
       && [...row.matchAll(/<td[^>]*>(-?\d+)<\/td>/g)].map(m => m[1]).join("|") === "7|9|5|-4|30"
       && /class="dbu-over"/.test(row)
       && SHEET.includes("context.tpSummary = { total, spent, left: total - spent, over: (spent > total) && !isAdversary(this.actor),")

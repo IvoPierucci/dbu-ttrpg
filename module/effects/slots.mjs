@@ -134,7 +134,7 @@ const TABLE = [
 
   // --- Attributes --------------------------------------------------------------
   { key: "attributeScoreCap", phase: PHASES.CORE, kind: N, ops: NUMERIC,
-    doc: "The Attribute Score Limit for the current Tier of Power." },
+    doc: "The Attribute Score Limit for the Base Tier of Power (not raised by the current Tier's)." },
 
   // --- Pools -------------------------------------------------------------------
   // The pools as they stand, rather than what they can reach. These are written by

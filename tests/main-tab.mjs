@@ -75,11 +75,16 @@ check("drawn: Attribute cards rolled from their name (as Might's box), the Modif
 // The Score cap on Progression.
 const PROG = read("templates", "parts", "actor-progression.hbs");
 check("the Score cap on Progression: in the Scores' heading, its ToP on hover; beside the Stress Bonus where no race draws that row",
-  [PROG.includes('data-tooltip="Score cap at ToP {{system.tierOfPower}}: {{system.attributeScoreCap}}">Attribute Scores <span class="dbu-score-cap">&middot; cap {{system.attributeScoreCap}}</span></th>'),
+  [PROG.includes('data-tooltip="Score cap at Base ToP {{system.baseTierOfPower}}: {{system.attributeScoreCap}}">Attribute Scores <span class="dbu-score-cap">&middot; cap {{system.attributeScoreCap}}</span></th>'),
    /\{\{#unless racialGrants\}\}\s*<label class="dbu-readout"[^>]*>Score cap\s*<span class="dbu-readout-box">\{\{system\.attributeScoreCap\}\}<\/span>/.test(PROG)], [true, true]);
 check("the sheet builds the blocks; the Adversary tab keeps its groups",
   [read("module", "sheets", "actor-character-sheet.mjs").includes("context.skillColumns = skillColumns(context.skillGroups, this.actor.system.skillRankCap,"),
    read("module", "sheets", "actor-character-sheet.mjs").includes("skillGroups: context.skillGroups.map(group =>")], [true, true]);
+
+// The caps go by the Base Tier of Power (the user's, 2026-11-29): Breakthrough's or a Transformation's raise of the Tier leaves them.
+check("the Attribute Score cap and the Skill Rank cap by the Base Tier of Power, not the current Tier",
+  [DATA.includes('withEffects(this, "attributeScoreCap", 8 + (this.baseTierOfPower - 1) * 3)'),
+   DATA.includes("const rankCap = DBUCharacterData.skillRankCap(this.baseTierOfPower);")], [true, true]);
 
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

@@ -1889,10 +1889,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const slots = racialSkillRankCount(this.actor.system.race, this.#minionMade());
     const picks = (this.actor.system.racialSkillRanks ?? []).filter(key => key && SKILLS[key]).slice(0, slots);
     const progression = this.actor.system.progression;
-    // At the Tier of Power, not the Base (the user's): raised by however far the Tier stands above the Base.
-    const raise = Math.max(0, (Number(this.actor.system.tierOfPower) || 1) - (Number(this.actor.system.baseTierOfPower) || 1));
-    const cap = DBUCharacterData.skillRankCap(DBUCharacterData.tierOfPowerFor(1) + raise);
-    const overflow = Object.keys(SKILLS).filter(key => !DBUCharacterData.rankSequenceIsLegal(key, [key], progression, raise));
+    const cap = DBUCharacterData.skillRankCap(DBUCharacterData.tierOfPowerFor(1));
+    const overflow = Object.keys(SKILLS).filter(key => !DBUCharacterData.rankSequenceIsLegal(key, [key], progression));
     const label = Object.entries(SKILLS).filter(([key]) => picks.includes(key)).map(([, skill]) => skill.label).join(", ");
     return { label, left: label ? Math.max(0, slots - picks.length) : 0, over: picks.some(key => overflow.includes(key)),
       data: JSON.stringify({ title: "Racial Skill Ranks", cap, slots, pairs: 0, before: {}, picks, overflow }) };
@@ -3571,30 +3569,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
    * Any other sheet's, as it is.
    */
   #unlimited(benefit) {
-    if (!benefit) return benefit;
-    if (!isAdversary(this.actor)) return this.#atCurrentTier(benefit);
+    if (!benefit || !isAdversary(this.actor)) return benefit;
     return { ...benefit, over: false, data: JSON.stringify({ ...JSON.parse(benefit.data), cap: DBUCharacterSheet.NO_CAP }) };
-  }
-
-  /**
-   * The caps go by the Tier of Power, not the Base Tier (the user's, 2026-11-29: "Los caps de skill ranks y de Attribute score van
-   * por ToP no por base ToP"). A row's cap is still its own Level's - what it was earned at - raised by however far the current
-   * Tier stands above the Base one (a Transformation's, Breakthrough's). The Attribute Score Limit's raise also carries what
-   * effects add to `attributeScoreCap` itself. The window is told the raised cap, and `over` counted against it.
-   */
-  #atCurrentTier(benefit) {
-    const system = this.actor.system;
-    const base = Math.max(1, Number(system.baseTierOfPower) || 1);
-    const tierRaise = Math.max(0, (Number(system.tierOfPower) || base) - base);
-    const scoreRaise = Math.max(0, (Number(system.attributeScoreCap) || 0) - (8 + ((base - 1) * 3)));
-    if (!(tierRaise || scoreRaise)) return benefit;
-    const data = JSON.parse(benefit.data);
-    const rowTier = DBUCharacterData.tierOfPowerFor(Number(data.lvl) || 1);
-    const cap = (benefit.kind === "attributes") ? 8 + ((rowTier - 1) * 3) + scoreRaise
-      : DBUCharacterData.skillRankCap(rowTier + tierRaise);
-    const counts = (data.picks ?? []).reduce((map, key) => ({ ...map, [key]: (map[key] ?? 0) + 1 }), {});
-    const over = Object.entries(counts).some(([key, n]) => ((data.before?.[key] ?? 0) + n) > cap);
-    return { ...benefit, over, data: JSON.stringify({ ...data, cap }) };
   }
 
   /**
