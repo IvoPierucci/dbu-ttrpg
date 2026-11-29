@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **A Transformation Trait's text is read from its file every time,** as its script already was: a fix to its text reaches a
+  character who has it already, without taking the Transformation off (Refresh Racial Traits never touched these).
 - **The Ki Point Cost and the Ki Wager paid each by its own chip** ("two instances of paying Ki"): Narrative Stamina for one, Ki for the
   other; Narrative Stamina offered for the wager too. The Cost's row now sits above the Wager's. The attack's chips were also left
   behind on the way to paying - on Auto the Stamina paid it all whatever they said; carried now.

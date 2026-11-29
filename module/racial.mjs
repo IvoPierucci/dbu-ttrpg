@@ -179,6 +179,18 @@ function exchangedNamed(item, lines) {
   return lines.map((line, index) => (index === at) ? { ...line, html: named + line.html.slice(head[0].length) } : line);
 }
 
+/**
+ * The text a Trait's Item shows: a Transformation's Trait's read from its file every time, as its script is (transformations.mjs
+ * transformationTraitScript) - a fix to its file reaches a character who has it already (the user's, 2026-11-29); any other's, its own
+ * Item's, as it was copied in.
+ */
+export function traitTextOf(item) {
+  const own = String(item?.system?.text ?? "");
+  if (!item?.system?.transformation) return own;
+  const file = getTrait(item?.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+  return (file?.text !== undefined) ? String(file.text) : own;
+}
+
 function printedTraitLines(item) {
   const picked = (item?.system?.chosen ?? []).filter(entry => entry.key === "option")
     .map(entry => getTrait(entry.value)).filter(Boolean);
@@ -187,7 +199,7 @@ function printedTraitLines(item) {
   const addendum = String(file?.addendum ?? "").trim();
   // The box's own text, where an Item made before it had a place of its own still carries it after its Addendum effect - left out,
   // shown folded below instead.
-  const printed = printedLines(item?.system?.text || "");
+  const printed = printedLines(traitTextOf(item));
   const lines = [];
   for (let at = 0, inBox = false; at < printed.length; at++) {
     if (/^\(\d+\)-/.test(printed[at])) inBox = false;
@@ -262,7 +274,7 @@ export function maneuversOpenedBy(item) {
 export function effectLineOf(item, n) {
   const number = Number(n);
   if (!item || !number) return "";
-  const lines = printedLines(item.system?.text || "");
+  const lines = printedLines(traitTextOf(item));
   const at = lines.findIndex(line => line.startsWith(`(${number})-`));
   if (at < 0) return "";
   const line = lines[at];
@@ -286,7 +298,7 @@ export function entryEffectLine(entry) {
   const n = entry?.program?.blocks?.[0]?.modifiers?.effect;
   if (n) return effectLineOf(item, n);
   // A text not written as numbered effects - an older Talent's, Power of the Z-Warrior's - is shown whole.
-  const lines = printedLines(item?.system?.text || "");
+  const lines = printedLines(traitTextOf(item));
   return lines.some(line => /^\(\d+\)-/.test(line)) ? "" : plainText(lines.join(" "));
 }
 

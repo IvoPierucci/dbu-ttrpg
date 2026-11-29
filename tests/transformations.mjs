@@ -2440,6 +2440,17 @@ allow counter.free;`).program.blocks[0].requires;
     check("Desperate Hero's S: 1 in Future Super Saiyan, 2 inherited in Super Saiyan 2; an Evolved Stage in use 1 higher, 2 and 3; two (a Pinnacle atop) still 1 higher",
       [sScript(false), sScript(true), sScript(false, true), sScript(true, true), sScript(true, true, true)], ["1", "2", "2", "3", "3"]);
   }
+  // A Transformation's Trait's text read from its file every time (the user's, 2026-11-29): an Item made before a fix shows the fix; any
+  // other Trait its own Item's text.
+  {
+    const { traitTextOf } = await import(modUrl("racial.mjs"));
+    const old = traitItem(transformation("lone-warrior"), "lone-warrior-mind-power-ki");
+    old.system.text = "Mind Power ~ Ki: an old copy.";
+    const racial = { system: { text: "its own" }, flags: { "dbu-ttrpg": { sourceId: "lone-warrior-mind-power-ki" } } };
+    check("a Transformation Trait's text from its file - Lone Warrior's conditions as a list - not its Item's old copy; another Trait's its own",
+      [traitTextOf(old).split(String.fromCharCode(10)).map(line => line.trim()).includes("* You are facing an Opponent whose base Tier of Power exceeds yours."),
+       traitTextOf(racial)], [true, "its own"]);
+  }
   const TR = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MR = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
   check("their machinery: leavesStates left on leaving; Energy Charges raised by a slot; Life for Ki, safe or not; Life just below a Threshold; a resource's stacks in a Clash; areaClash's turn and Exploit",
