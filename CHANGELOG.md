@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **A rerolled Base Die shows as one:** Karmic Chance (and every reroll) changes the Base Die's own row - "1 → 7" - instead of
+  leaving the old die (its Botch's 1) drawn beside a row of the difference; a lone Check rerolled by a player who did not make
+  its card (a GM's Steadfast Check) has the old card taken off by the GM.
 - **Rerolling a Stress Test:** its roll's card has the Reroll button (Karmic Chance and every other reroll of a lone Check); turned
   round, what it settled is taken back and the other given - entered or failed, to enter or to remain in.
 - **A Maneuver's Ki checked before its Modifiers are paid:** a Called Shot (its Action, its once a Round) is no longer spent on a

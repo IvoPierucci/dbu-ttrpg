@@ -1972,4 +1972,29 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [[false, 0], ["loaded", "sheet 1", "sheet 2"], true, 1, true, true, true]);
 }
 
+// Karmic Chance on a botched Strike (the user's report, 2026-11-29, a player's reroll): the Botch off, and the Base Die's own row the new
+// die - "1 → 7" - not the old 1 left standing beside a row of the difference. Run here: rerollBaseDie and the two helpers, cut out.
+{
+  const B = await import(modUrl("breakdown.mjs"));
+  const CHK = read("module", "chat.mjs").replace(/\r\n/g, "\n");
+  const take = name => { const at = CHK.search(new RegExp(`(async )?function ${name}\\(`)); return CHK.slice(at, CHK.indexOf("\n}\n", at) + 2); };
+  class Roll { constructor() {} async evaluate() { this.total = 7; return this; } }
+  const tools = new Function("Roll", "DBUCharacterData", "partLine", "noteLine", "fromOutcome", "diceLine", "keepTheFirstRoll", "shiftNatural",
+    `${take("swapBaseRow")}\n${take("isSwapRow")}\n${take("rerollBaseDie")}; return { swapBaseRow, isSwapRow, rerollBaseDie };`)(
+    Roll, { BASE_DIE: "1d10", BOTCH_PENALTY: 2 }, B.partLine, B.noteLine, B.fromOutcome, B.diceLine, async () => false, null);
+  const who = { system: { criticalTarget: 10, botchRange: 1, botch: { penalty: 6 }, dice: { critical: { formula: "1d10" } } } };
+  const lines = [B.baseDieLine("1d10", { rolled: 1, natural: 1 }), B.partLine({ label: "Strike", value: 14 }),
+    B.fromOutcome(B.partLine({ label: "Botch", value: -6, rank: "botch" }))];
+  const side = { natural: 1, beforeOutcome: 15, total: 9, outcome: "botch", lines, rules: { naturalAdd: 0, botchRange: 1, criticalTarget: 10 } };
+  const again = await tools.rerollBaseDie(who, side, { verb: "reroll" });
+  const swapped = tools.swapBaseRow(B.withoutOutcome(lines), 1, again.natural, "Karmic Chance");
+  const shown = [...swapped, ...again.lines.filter(line => !tools.isSwapRow(line))];
+  check("a botched Strike rerolled to a 7: 21, no Botch; its Base Die row 1 → 7, no difference row, no Botch row",
+    [again.total, again.outcome, shown.map(line => [line.kind, line.shown ?? line.written, line.value, line.source])],
+    [21, "", [["base", "1 → 7", 7, "Base die (Karmic Chance)"], ["part", "+14", 14, "Strike"]]]);
+  check("the card a player rerolls but did not make: taken off by the GM (checkReplaced), never left beside the new one",
+    [CHK.includes('case "checkReplaced": {'), (CHK.match(/await requestEdit\(message, \{ type: "checkReplaced" \}\);/g) ?? []).length,
+     CHK.includes("if (message.isAuthor || game.user.isGM) await message.delete();")], [true, 3, false]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\n0 failing");

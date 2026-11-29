@@ -242,6 +242,13 @@ function applyRequest(request) {
     case "cancel": return applyCancel(request.messageId, request.actorUuid);
     case "clash": return applyClash(request.messageId, request.clash);
     case "attack": return applyAttack(request.messageId, request.attack);
+    // A lone Check's card, rerolled and posted again by a player who did not make it (the user's report, 2026-11-29: the GM's Steadfast
+    // Check stayed beside the player's reroll): taken off by the GM - only a card that is a Check.
+    case "checkReplaced": {
+      const old = game.messages.get(request.messageId);
+      if (old && (old.getFlag(SCOPE, CHECK_FLAG) || old.getFlag?.("core", "initiativeRoll"))) return old.delete();
+      return null;
+    }
     case "moment": return applyMoment(request.messageId, request.moment);
     case "cure": return applyCure(request.messageId, request.cure);
     case "scan": return applyScan(request.messageId, request.scan);
@@ -7669,6 +7676,9 @@ async function rerolledCheck(message, actor, check, call) {
   const again = await rerollBaseDie(actor, check, call);
   await luckyHigher(call, Number(check.natural) || 0, again.kept ? 0 : (Number(again.natural) || 0));
   const told = await recheck(actor, check, again.total);
+  // The roll's own rows where it kept them, its Base Die's swapped (swapBaseRow).
+  const swapped = (!again.kept && check.lines) ? swapBaseRow(withoutOutcome(check.lines), Number(check.natural) || 0, again.natural, call.label ?? "Reroll") : null;
+  if (swapped) again.lines = [...swapped, ...again.lines.filter(line => !isSwapRow(line))];
   await ChatMessage.create({
     speaker: message.speaker,
     flavor: told?.flavor ?? check.flavor,
@@ -7681,7 +7691,8 @@ async function rerolledCheck(message, actor, check, call) {
     flags: { [SCOPE]: { [CHECK_FLAG]: { ...check, natural: again.natural, beforeOutcome: again.beforeOutcome,
       total: again.total, outcome: again.outcome, lines: again.lines, ...(told?.steadfast ? { steadfast: told.steadfast } : {}) } } }
   });
-  if (message.isAuthor || game.user.isGM) await message.delete();
+  // The card it replaces, taken off - by the GM where the reroller did not make it (requestEdit, `checkReplaced`).
+  await requestEdit(message, { type: "checkReplaced" });
 }
 
 /**
@@ -7930,6 +7941,9 @@ async function takeOnCheck(message, actor, check, key) {
   spendChosen(actor, answered);
   await payKarmic(message, actor, effect);
   const told = await recheck(actor, check, again.total);
+  // The card's rows: the roll's own where it kept them (a Skill Check's), the Base Die's swapped, what the new die decided after.
+  const swapped = (!again.kept && check.lines) ? swapBaseRow(withoutOutcome(check.lines), Number(check.natural) || 0, again.natural, effect.name) : null;
+  if (swapped) again.lines = [...swapped, ...again.lines.filter(line => !isSwapRow(line))];
 
   await ChatMessage.create({
     speaker: message.speaker,
@@ -7951,7 +7965,8 @@ async function takeOnCheck(message, actor, check, key) {
     }
   });
 
-  if (message.isAuthor || game.user.isGM) await message.delete();
+  // The card it replaces, taken off - by the GM where the reroller did not make it (requestEdit, `checkReplaced`).
+  await requestEdit(message, { type: "checkReplaced" });
 }
 
 /**
@@ -8207,6 +8222,22 @@ async function resettleWound(message, situation, attack, result, given = null) {
  *                       botchPenalty when the roll uses one of its own
  * @returns {Promise<{total: number, outcome: string, notes: string[]}>}
  */
+/**
+ * A roll's rows with its Base Die's row showing a new die: "1 → 7", named for what rolled it - or null where it has no such row. And
+ * whether a row is the difference row rerollBaseDie and shiftNatural write ("Karmic Chance: 1 → 7"), which the swapped row says instead.
+ */
+function swapBaseRow(lines, before, natural, label) {
+  const at = (lines ?? []).findIndex(line => line?.kind === "base");
+  if (at < 0) return null;
+  const rows = [...lines];
+  rows[at] = { ...rows[at], value: natural, shown: `${before} → ${natural}`, source: `Base die (${label})` };
+  return rows;
+}
+
+function isSwapRow(line) {
+  return (line?.kind === "part") && / → /.test(String(line.written ?? "")) && !line.outcome;
+}
+
 async function rerollBaseDie(actor, side, { forced = false, label = "Karmic Chance", shift = 0 } = {}) {
   // The same rules the first roll was made under. What moved the first die's Natural
   // Result - a Skill's own, the Eyeglasses' - moves this one too: it is still a Natural
@@ -8405,7 +8436,10 @@ async function applyAfterTheFact(actor, side, { slots, queue }) {
     // The rows the old Base Die decided come off with it - unless it was kept, in which
     // case it decided them still and they stay.
     const before = again.kept ? lines : withoutOutcome(lines);
-    lines.splice(0, lines.length, ...before, ...again.lines);
+    // And the Base Die's own row shows the new die - "1 → 7" - rather than the old die left standing with a row of the difference
+    // beside it (the user's report, 2026-11-29: the Botch's 1 still drawn, the reroll read as a "+N").
+    const swapped = again.kept ? null : swapBaseRow(before, was, again.natural, reroll.label ?? "Karmic Chance");
+    lines.splice(0, lines.length, ...(swapped ?? before), ...(swapped ? again.lines.filter(line => !isSwapRow(line)) : again.lines));
   }
 
   for (const granted of slots["roll.dice"] ?? []) {
@@ -43368,7 +43402,8 @@ async function rollCriticalDie(message, button, criticalDice) {
   });
 
   // Author or GM only; for anyone else the button just stays disabled locally.
-  if (message.isAuthor || game.user.isGM) await message.delete();
+  // The card it replaces, taken off - by the GM where the reroller did not make it (requestEdit, `checkReplaced`).
+  await requestEdit(message, { type: "checkReplaced" });
   await resettleCheck(check?.settles, total, check?.against ?? null);
 }
 
