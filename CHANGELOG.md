@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.22 (2026-11-29)
+
 - **Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan** (the user's links): a Lesser and two Greater Awakenings
   and an Alternate Form of the Super Saiyan line, with the Guerilla Combat and Stand Against Evil Maneuvers and the Desperate Hero
   Special State. Full Power Super Saiyan's You Can't Destroy What I Am! (2)-(4) now apply.
