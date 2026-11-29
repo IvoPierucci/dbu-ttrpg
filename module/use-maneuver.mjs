@@ -714,6 +714,43 @@ async function askDropPower(actor) {
  *
  * @returns {Promise<?object>} the answers to add to the declaration, or null if cancelled
  */
+/**
+ * Whether Energy Control (2)'s 2(T) Ki for a rank of Homing can be paid on top of the attack's own price, as it will be made: its Ki
+ * Point Cost with its Ki Wager, less Energy Control (1)'s 2(T) where that is open. Paid from Ki (and an Adversary's Narrative Stamina), or
+ * from Divine Ki where the sheet spends it - each a payment of its own - and within the Capacity left (Divine Ki at half the Rate).
+ * `{ ok, cost, why }`.
+ */
+async function energyHomingAffordable(actor, technique, declared) {
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const cost = 2 * tier;
+  const slots = actor.system.effects?.slots ?? {};
+  const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+  const costOff = (slots["energyControl.cost"] === true)
+    && ((slots["techniqueMaster.freeControl"] === true) || (actor.getFlag?.("dbu-ttrpg", "energyControlCostRound") !== round)) ? 2 * tier : 0;
+  // Its Ki Wager already in it (maneuverKiCost); Energy Control (1) takes off the cost, never the wager - near enough here, as it is a bound.
+  const price = Math.max(0, (Number(maneuverKiCost(technique, declared, actor)) || 0) - costOff);
+  const { staminaForKi } = await import("./adversary.mjs");
+  const ki = (Number(actor.system.ki?.value) || 0) + (Number(staminaForKi(actor)) || 0);
+  const divine = actor.system.divineKi;
+  const divineOn = Boolean(divine?.active && divine.use);
+  const divineLeft = Number(divine?.value) || 0;
+  const capacity = Number(actor.system.capacity?.remaining) || 0;
+  // The price paid first - in Divine Ki where the sheet spends it and there is enough, else in Ki - then the Homing the same way.
+  const priceDivine = divineOn && (divineLeft >= price);
+  const kiAfter = ki - (priceDivine ? 0 : price);
+  const divineAfter = divineLeft - (priceDivine ? price : 0);
+  const capacityAfter = capacity - (priceDivine ? Math.ceil(price / 2) : price);
+  const homingDivine = divineOn && (divineAfter >= cost);
+  if (!homingDivine && (kiAfter < cost)) {
+    return { ok: false, cost, why: `${cost} Ki Points for it, after the attack's ${price}: ${Math.max(0, kiAfter)} left` };
+  }
+  const capacityNeed = homingDivine ? Math.ceil(cost / 2) : cost;
+  if (capacityAfter < capacityNeed) {
+    return { ok: false, cost, why: `${capacityNeed} Capacity for it, after the attack's: ${Math.max(0, capacityAfter)} left this Round` };
+  }
+  return { ok: true, cost, why: "" };
+}
+
 /** What Earthling-Raised's search picked - "charge", an Advantage's id - or "" where nothing was. */
 function earthlingPicked(form) {
   const input = form.querySelector("[data-earthling-search]");
@@ -901,10 +938,17 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   const homingArea = declared.area ?? declared.technique?.area ?? (await import("./maneuvers.mjs")).PROFILES[declared.profile]?.area;
   const energyHomingOpen = !joining && (actor.system.effects?.slots?.["energyControl.homing"] === true) && !homingArea && (ranks("homing") < 3)
     && (actor.getFlag?.("dbu-ttrpg", "energyControlHomingRound") !== round);
+  // Where its 2(T) cannot be paid on top of the attack's own price - the Ki (and an Adversary's Narrative Stamina), or the Divine Ki
+  // where the sheet spends it; and the Capacity left - shown off and not to be ticked (the user's, 2026-11-28). The price as it will be
+  // made: its Ki Point Cost and Ki Wager, Energy Control (1)'s 2(T) off where it is open.
+  const homingPay = energyHomingOpen ? await energyHomingAffordable(actor, technique, declared) : null;
   if (energyHomingOpen) {
-    const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-    fields.push(`<label class="dbu-respond-option"${tip("energy-control", 2)}><input type="checkbox" name="energyHoming" data-energy-homing/>
-      <span class="dbu-respond-name">Energy Control</span><span class="dbu-respond-source">a rank of Homing - ${2 * tier} Ki</span></label>`);
+    const escape = Handlebars.escapeExpression;
+    const off = !homingPay.ok;
+    fields.push(`<label class="dbu-respond-option${off ? " dbu-dim" : ""}"${off ? ` data-tooltip="${escape(homingPay.why)}"` : tip("energy-control", 2)}>
+      <input type="checkbox" name="energyHoming" data-energy-homing${off ? " disabled" : ""}/>
+      <span class="dbu-respond-name">Energy Control</span><span class="dbu-respond-source">a rank of Homing - ${homingPay.cost} Ki${
+        off ? " (cannot pay)" : ""}</span></label>`);
   }
   // Eye of the Dragon (2): "if this is the first time in the Combat Encounter you have used this Signature Technique, you
   // may apply both effects from the second effect of Quick to Master" - once a Round; the search picks the Advantage.
@@ -1102,7 +1146,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             earthling: earthlingPicked(form),
             quickThinking: form.querySelector('[name="quickThinking"]')?.value ?? "",
             efficientAdvantage: form.querySelector('[name="efficientAdvantage"]')?.value ?? "",
-            energyHoming: energyHomingOpen && box("energyHoming"),
+            energyHoming: energyHomingOpen && homingPay.ok && box("energyHoming"),
             flexAccToPs: Math.min(flexAccMost, num("flexAccToPs")), flexPsToAcc: Math.min(flexPsMost, num("flexPsToAcc")),
             flexEfficiency: flexEfficiency && box("flexEfficiency"),
             flexProfile: form.querySelector('[name="flexProfile"]')?.value ?? "",

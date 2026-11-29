@@ -2285,6 +2285,13 @@ allow counter.free;`).program.blocks[0].requires;
      UMB.includes("target, { joining: true });"), UMB.includes('const energyHomingOpen = !joining && (actor.system.effects?.slots?.["energyControl.homing"] === true)'),
      (UMB.match(/\.\.\.\(declaredAdvantages \? \{ advantages: declaredAdvantages \} : \{\}\),/g) ?? []).length],
     [true, true, true, true, true, 2]);
+  // Energy Control's Homing, unpayable on top of the attack's price: shown off, not to be ticked, and not read (the user's, 2026-11-28).
+  check("Energy Control's Homing off where its 2(T) cannot be paid after the attack's price - Ki, Divine Ki, Capacity",
+    [UMB.includes("const homingPay = energyHomingOpen ? await energyHomingAffordable(actor, technique, declared) : null;"),
+     UMB.includes('<input type="checkbox" name="energyHoming" data-energy-homing${off ? " disabled" : ""}/>'),
+     UMB.includes('energyHoming: energyHomingOpen && homingPay.ok && box("energyHoming"),'),
+     UMB.includes("if (!homingDivine && (kiAfter < cost)) {"), UMB.includes("if (capacityAfter < capacityNeed) {")],
+    [true, true, true, true, true]);
 }
 
 // --- What a check of the day's work found (2026-11-28) -------------------------------------------------------------------------------
