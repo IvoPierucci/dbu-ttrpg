@@ -271,5 +271,29 @@ const check = (label, actual, expected) => {
     CHAT.includes("export async function setResource(actor, name, stacks, { lost = false, options = {} } = {}) {"), true);
 }
 
+// A whole character prepared (the user's report, 2026-11-29: the stacks lowered no Tier of Power). The base Tier is settled before the
+// Tier phase - "stacks < baseTierOfPower" read a base Tier not worked out yet - and the Tier honours what sets it, the full stacks' 1.
+{
+  class ActorStub extends DataModel { static defineSchema() { return {}; } }
+  const rows = [{ lvl: 1, choice: "Skill Improvement", locked: true, attributes: {}, skillRanks: ["concealment", "concealment"] }];
+  for (let lvl = 2; lvl <= 12; lvl++) rows.push({ lvl, choice: "Attribute Addition", locked: false, attributes: { insight: 1, agility: 1 }, skillRanks: [] });
+  const { getTrait } = await import(modUrl("effects/traits.mjs"));
+  const prepared = stacks => {
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = [{ id: "hb", type: "maneuver", name: "Holding Back", uuid: "A.hb", flags: {}, system: { script: getTrait("holding-back").script, tags: [] } }];
+    for (const item of parent.items) item.parent = parent;
+    parent.uuid = "Actor.me";
+    parent.getFlag = () => null;
+    const model = new DBUCharacterData({ powerLevel: 12, progression: rows, resources: stacks ? { holdingback: { stacks, max: 3 } } : {} },
+      { parent, strict: false });
+    parent.system = model;
+    model.prepareBaseData?.();
+    model.prepareDerivedData();
+    return [model.baseTierOfPower, model.tierOfPower];
+  };
+  check("a character at base Tier 3: none, 1, 2, all 3 stacks - Tier 3, 2, 1, and 1 at the full stacks",
+    [prepared(0), prepared(1), prepared(2), prepared(3)], [[3, 3], [3, 2], [3, 1], [3, 1]]);
+}
+
 console.log(`${failed} failing`);
 process.exit(failed ? 1 : 0);

@@ -2430,6 +2430,23 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Greedy Rabbit (3)'s: the Active ones.
     this.majinDama = { integrated: damas.length, active: damas.filter(item => item.system?.equipped).length };
 
+    // Settled before the Tier phase, not after it (the user's report, 2026-11-29: Holding Back's stacks lowered no Tier of Power - its
+    // "stacks < baseTierOfPower" read a base Tier not worked out yet, so every stack read as all of them).
+    // Base Tier of Power follows from Power Level alone: 1 for Levels 1-4, then one
+    // more per five Levels, reaching 7 at Level 30.
+    // Weakness (Minion Rules): "all Minions having their base Tier of Power reduced by 1 (if their base Tier of Power is
+    // already 1, reduce their Saving Throws and Combat Rolls by 1)" - the second an effect of its own (registry.mjs).
+    this.baseTierOfPower = this.typicalMinion ? Math.max(1, DBUCharacterData.tierOfPowerFor(this.powerLevel) - 1)
+      : DBUCharacterData.tierOfPowerFor(this.powerLevel);
+    // A Fusion: "the Fusion's base Tier of Power does not exceed 7", whatever its Power Level.
+    if (this.fusionMade) this.baseTierOfPower = Math.min(FUSION_MAX_BASE_TIER, this.baseTierOfPower);
+    // Law-Defying Battle (2): "Your base Tier of Power becomes 8" - a Trait had, not set aside (`baseTierBecomes:`).
+    for (const item of Array.from(this.parent?.items ?? [])) {
+      if (item.type !== "racial") continue;
+      const fixed = Number(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.baseTierBecomes) || 0;
+      if (fixed && !traitAside(item, this.parent.items, this.parent)) this.baseTierOfPower = fixed;
+    }
+
     // The earliest phase: conditions may read Scores, but amounts may only use (bT),
     // which follows from Power Level alone. (T) is not settled yet.
     runPhase(this, "tier");
@@ -2464,20 +2481,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     this.lifeModifierGained = (Number(this.resources?.lifemodifier?.stacks) || 0) + slot(this, "lifeModifier.gained");
     this.racialLifeModifier += this.lifeModifierGained;
 
-    // Base Tier of Power follows from Power Level alone: 1 for Levels 1-4, then one
-    // more per five Levels, reaching 7 at Level 30.
-    // Weakness (Minion Rules): "all Minions having their base Tier of Power reduced by 1 (if their base Tier of Power is
-    // already 1, reduce their Saving Throws and Combat Rolls by 1)" - the second an effect of its own (registry.mjs).
-    this.baseTierOfPower = this.typicalMinion ? Math.max(1, DBUCharacterData.tierOfPowerFor(this.powerLevel) - 1)
-      : DBUCharacterData.tierOfPowerFor(this.powerLevel);
-    // A Fusion: "the Fusion's base Tier of Power does not exceed 7", whatever its Power Level.
-    if (this.fusionMade) this.baseTierOfPower = Math.min(FUSION_MAX_BASE_TIER, this.baseTierOfPower);
-    // Law-Defying Battle (2): "Your base Tier of Power becomes 8" - a Trait had, not set aside (`baseTierBecomes:`).
-    for (const item of Array.from(this.parent?.items ?? [])) {
-      if (item.type !== "racial") continue;
-      const fixed = Number(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.baseTierBecomes) || 0;
-      if (fixed && !traitAside(item, this.parent.items, this.parent)) this.baseTierOfPower = fixed;
-    }
+
 
 
     // The ground's Hardness Rank as the Square's Qualities leave it. Derived rather than
@@ -2514,7 +2518,9 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // there before is no longer read.
     this.tierOfPower = Math.min(
       this.baseTierOfPower + DBUCharacterData.BREAKTHROUGH_LIMIT,
-      Math.max(1, this.baseTierOfPower + slot(this, "tierOfPower"))
+      // What sets it as well as what adds to it - Holding Back's full stacks "set your Tier of Power to 1", read by the add alone till now
+      // (the user's report, 2026-11-29).
+      Math.max(1, withEffects(this, "tierOfPower", this.baseTierOfPower, { min: 1 }))
     );
     // The Tier of Power a Ki Point Cost's (T) is counted at. Breakthrough: "When you temporarily increase your Tier of Power, you do
     // not increase your Ki Point Costs" - so never above the Base Tier; lowered, it follows (the user's report: a Custom Buff's

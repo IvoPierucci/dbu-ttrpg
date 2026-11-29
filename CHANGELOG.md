@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Holding Back lowers the Tier of Power again:** the base Tier is worked out before the Tier phase (its stacks read a base
+  Tier not settled yet), and the Tier honours what sets it - the full stacks' Tier 1.
 - **What pays Ki - a chip:** beside the Ki Wager and the Ki Point Cost in an attack's window, a chip with the initials of what pays it -
   Ki (yellow), DKP (light blue), NS (orange), EP (purple), SK (grey), LP (green); clicked, a window of the others that could pay, those
   that cannot greyed with why. It replaces the Maneuvers tab's "Pay with Divine Ki Points" and the window's Wager Life Points, Wager
