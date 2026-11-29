@@ -517,3 +517,21 @@ export async function refreshRaceTraits(actor) {
   await syncRaceTraits(actor);
   return removed;
 }
+
+/**
+ * Every Racial Trait the character has - its race's, a Factor's, an Other Trait - its script made again from its file (racial.mjs
+ * refreshedTraitScript), its Option and choices kept: the Refresh Racial Traits button's second half (the user's, 2026-11-29). Not a
+ * Transformation's Traits, read from their files every time already. How many changed.
+ */
+export async function refreshTraitScripts(actor) {
+  const { refreshedTraitScript } = await import("./racial.mjs");
+  const changes = [];
+  for (const item of Array.from(actor?.items ?? [])) {
+    if ((item.type !== "racial") || item.system?.transformation) continue;
+    const script = await refreshedTraitScript(actor, item);
+    if ((script === null) || (script.trim() === String(item.system?.script ?? "").trim())) continue;
+    changes.push({ _id: item.id, "system.script": script });
+  }
+  if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
+  return changes.length;
+}

@@ -5,7 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Refresh Racial Traits brings each Racial Trait up to date with its file:** its effects made again, its Option and choices kept
+  (what was written by hand on its Effect tab is replaced) - a fix to a Trait reaches a character that already has it, a race's own
+  Trait included, which cannot be taken off and added again.
 
 ## 0.3.19 (2026-11-29)
 

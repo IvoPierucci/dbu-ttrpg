@@ -1997,4 +1997,24 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      CHK.includes("if (message.isAuthor || game.user.isGM) await message.delete();")], [true, 3, false]);
 }
 
+// Refresh Racial Traits brings a Trait's fixes to a character that has it (the user's, 2026-11-29: Artificial Warrior (1)'s button, on a
+// Bio-Android made before it - a race's own Trait cannot be taken off to be added again): its script made again from the file, its Option kept.
+{
+  const RACIAL = await import(modUrl("racial.mjs"));
+  const { getTrait } = await import(modUrl("effects/traits.mjs"));
+  const trait = getTrait("artificial-warrior");
+  const made = await RACIAL.racialItemFrom(trait, null, { answers: { choices: {}, options: { 4: ["genetic-survivor"] }, optionChoices: {} } });
+  const old = made.data.system.script.replace("[triggered/power, toggle, effect 1]", "[triggered/power, effect 1]");
+  const item = { id: "aw", type: "racial", flags: { "dbu-ttrpg": { sourceId: "artificial-warrior" } }, system: { script: old, chosen: made.data.system.chosen } };
+  const fresh = await RACIAL.refreshedTraitScript(null, item);
+  check("Artificial Warrior made before its button: refreshed, (1) has `toggle`, its Option (Genetic Survivor) kept, nothing else changed",
+    [old.includes("toggle, effect 1"), fresh.includes("[triggered/power, toggle, effect 1]"), fresh.includes("#@ option genetic-survivor"),
+     fresh === made.data.system.script],
+    [false, true, true, true]);
+  const RT = read("module", "race-traits.mjs"), SH = read("module", "sheets", "actor-character-sheet.mjs");
+  check("the Refresh Racial Traits button does it for every Racial Trait but a Transformation's",
+    [RT.includes("export async function refreshTraitScripts(actor) {"), RT.includes('if ((item.type !== "racial") || item.system?.transformation) continue;'),
+     SH.includes("const rewritten = await refreshTraitScripts(this.actor);")], [true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\n0 failing");

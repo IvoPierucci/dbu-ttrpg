@@ -2,7 +2,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
 import { waitForContent } from "../content-ready.mjs";
-import { answerRaceTraitQuestions, exchangeChoices, exchangeRaceTrait, exchangeable, isRaceTraitItem, raceTraitPlan, raceTraitsOwed, refreshRaceTraits, slotOf,
+import { answerRaceTraitQuestions, exchangeChoices, exchangeRaceTrait, exchangeable, isRaceTraitItem, raceTraitPlan, raceTraitsOwed, refreshRaceTraits, refreshTraitScripts, slotOf,
   syncRaceTraits, unansweredRaceTraits }
   from "../race-traits.mjs";
 import { portalsMaxOf } from "../chat.mjs";
@@ -4618,7 +4618,10 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   static async _onRefreshRacialTraits() {
     if (!this.isEditable) return;
     const removed = await refreshRaceTraits(this.actor);
-    ui.notifications.info(`${this.actor.name}: Racial Traits refreshed${removed ? ` - ${removed} held twice taken off` : ""}.`);
+    // And each one's script made again from its file, its Option and choices kept (race-traits.mjs refreshTraitScripts).
+    const rewritten = await refreshTraitScripts(this.actor);
+    ui.notifications.info(`${this.actor.name}: Racial Traits refreshed${removed ? ` - ${removed} held twice taken off` : ""}${
+      rewritten ? ` - ${rewritten} brought up to date with their files` : ""}.`);
   }
 
   /**

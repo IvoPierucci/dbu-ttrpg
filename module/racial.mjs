@@ -1653,6 +1653,44 @@ export async function racialItemFrom(trait, actor = null, { presetOption = "", p
 }
 
 /**
+ * A Racial Trait Item's script made again from its file (the user's, 2026-11-29: "Refresh Racial Traits" brings a Trait's fixes to a
+ * character that has it - a race's own Trait cannot be taken off to be added again): its Option(s) and choices as the Item recorded them
+ * (`chosen`), answered from there - nothing asked - and its Past Life's Skill and Attribute written in. The new script, or null where the
+ * file is gone. What was written by hand on its Effect tab is replaced, as the file now says.
+ */
+export async function refreshedTraitScript(actor, item) {
+  const trait = getTrait(item?.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+  if (!trait) return null;
+  const chosen = item.system?.chosen ?? [];
+  const valueOf = key => chosen.find(entry => entry.key === key)?.value;
+  const choices = {};
+  for (const [which, key] of [[1, trait.id], [2, `${trait.id}#2`], [3, `${trait.id}#3`]]) {
+    const value = valueOf(key);
+    if (value !== undefined) choices[which] = value;
+  }
+  const picked = new Set(chosen.filter(entry => entry.key === "option").map(entry => entry.value));
+  const options = {};
+  const optionChoices = {};
+  for (const group of optionGroupsOf(trait)) {
+    options[group.effect] = group.options.filter(option => picked.has(option.id)).map(option => option.id);
+    for (const option of group.options) {
+      const value = valueOf(option.id);
+      if (picked.has(option.id) && (value !== undefined)) optionChoices[option.id] = value;
+    }
+  }
+  // An Item older than its choices being recorded - a choice its file asks with none kept, an Option with none named - is left as it is:
+  // made again, that part would come out empty.
+  if (trait.choose && !(1 in choices) && String(item.system?.script ?? "").trim()) return null;
+  if (optionGroupsOf(trait).length && !picked.size && String(item.system?.script ?? "").includes("#@ option")) return null;
+  const made = await racialItemFrom(trait, actor, { answers: { choices, options, optionChoices } });
+  if (!made) return null;
+  const past = item.flags?.["dbu-ttrpg"]?.pastLife;
+  let script = String(made.data.system.script ?? "");
+  if (past) script = script.replaceAll("$pastSkill", past.skill ?? "").replaceAll("$pastAttribute", past.attribute ?? "");
+  return script;
+}
+
+/**
  * Add a Racial Trait to a character: its Item, and what it gives - each Unique Ability free and without its
  * Requirements, marked as given by it so it goes with it; each Talent, kept if it is ever lost. One already held is not
  * given twice; a Talent or Unique Ability not written yet is named.
