@@ -165,7 +165,9 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
 
   // Life and Ki as they were, to say what the effects gave back once it is written (the user's).
   const pools = quiet ? null : { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
-  await writeStateful(actor, slots);
+  // What a Triggered effect spends of Ki is a price, the player's to pay with what pays Ki (the user's, 2026-11-28): asked in the
+  // chip's window where something besides Ki could (ki-pools.mjs). An Automatic one's Ki taken (the Draining Aspect's) is a loss.
+  await writeStateful(actor, slots, { paying: mode === "triggered" });
   const regained = pools ? regainedLines(actor, slots, pools) : [];
   // A verb that did nothing because the player chose nothing - Patient Sniper's "None" - leaves its use unspent.
   const declined = new Set();
@@ -240,8 +242,20 @@ function resourceUpdates(actor, slots) {
 }
 
 /** Put what the Moment changed onto the character. */
-async function writeStateful(actor, slots) {
+// `paying`: the Ki it takes is a price (a Triggered effect's), paid as the player says (the user's, 2026-11-28).
+async function writeStateful(actor, slots, { paying = false } = {}) {
   const updates = {};
+  // A price in Ki: what its script took off, and what pays it - the rest given back to the Ki Points and taken from the pool chosen.
+  let kiPrice = 0;
+  if (paying && ("ki.value" in slots) && !(slots["ki.value"]?.parts ?? []).some(part => part.op === "set")) {
+    kiPrice = -(slots["ki.value"]?.parts ?? []).filter(part => (part.op === "add") && (Number(part.value) < 0))
+      .reduce((sum, part) => sum + Number(part.value), 0);
+  }
+  let kiPool = "ki";
+  if (kiPrice > 0) {
+    const { askKiPool } = await import("../ki-pools.mjs");
+    kiPool = (await askKiPool(actor, { amount: kiPrice, capacity: 0 })) || "ki";
+  }
 
   // Resources first, since the rest of this is one update and this is part of it.
   const resources = resourceUpdates(actor, slots);
@@ -292,6 +306,13 @@ async function writeStateful(actor, slots) {
         && !/^(condition|quality|battlefield|high):/.test(part.sourceId ?? "")).reduce((sum, part) => sum + Number(part.value), 0);
       if (healed > 0) raised -= healed;
     }
+    // Its Ki price paid elsewhere (`kiPool`): given back to the Ki Points, taken from that pool below.
+    if ((key === "ki.value") && (kiPrice > 0) && (kiPool !== "ki")) {
+      const elsewhere = (kiPool === "ns") ? Math.min(kiPrice, Number(actor.system.narrativeStamina?.value) || 0) : kiPrice;
+      raised += elsewhere;
+      if (kiPool === "dkp") updates["system.divineKi.value"] = Math.max(0, (Number(actor.system.divineKi?.value) || 0) - elsewhere);
+      if (kiPool === "ns") updates["system.narrativeStamina.value"] = Math.max(0, (Number(actor.system.narrativeStamina?.value) || 0) - elsewhere);
+    }
     // Raised no further than the most there may be; what was already above it is left.
     const settled = (cap && (raised > before)) ? Math.min(raised, Math.max(before, cap(actor))) : raised;
     if (write) {
@@ -323,7 +344,9 @@ async function writeStateful(actor, slots) {
   const evilParts = slots["evilpoints.stacks"]?.parts ?? [];
   const spentEvil = (resources && evilParts.length && !evilParts.some(part => part.op === "set"))
     ? Math.max(0, (Number(actor.system.resources?.evilpoints?.stacks) || 0) - (Number(resources.evilpoints?.stacks) || 0)) : 0;
-  if (!foundry.utils.isEmpty(updates)) await actor.update(updates);
+  if (!foundry.utils.isEmpty(updates)) await actor.update(updates, (kiPrice > 0) ? { dbuNoStamina: true } : {});
+  // Divine Ki spent on it, said (chat.mjs divineSpent).
+  if ((kiPrice > 0) && (kiPool === "dkp")) await (await import("../chat.mjs")).divineSpent(actor, kiPrice);
   if (gained.length) await stacksGained(actor, gained, counts);
   if (spentAdaptation) await (await import("../chat.mjs")).answerFor(actor, "adaptation-spent", { spent: spentAdaptation });
   if (spentOverwhelm) await (await import("../chat.mjs")).answerFor(actor, "overwhelm-spent", { spent: spentOverwhelm });

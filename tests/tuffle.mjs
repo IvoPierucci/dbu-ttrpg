@@ -185,7 +185,7 @@ const foe = { documentName: "Actor", uuid: "A.foe", id: "foe", type: "character"
      RC.includes("if (file.choose3) own = fillChoice(own, \"$choice3\", third);"),
      RC.includes(".filter(([, skill]) => !attributes.length || attributes.includes(skill.attribute))"),
      CH.includes("const genius = await geniusWoundKi(attacker, struck);"),
-     CH.includes("await requestActorUpdate(attacker, { \"system.ki.value\": attacker.system.ki.value - spent, [`flags.${SCOPE}.geniusWoundRound`]: roundKey() });"),
+     CH.includes("if (!await payEffectKi(attacker, spent, { reason: \"Skills of a Genius\", capacity: 0, pool: asked.pool,"),
      CH.includes("...((Number(attack.geniusWound) || 0) ? [{ label: \"Skills of a Genius\", value: Number(attack.geniusWound) }] : []),")],
     Array(7).fill(true));
 }

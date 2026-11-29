@@ -186,3 +186,15 @@ export function hasOtherKi(actor) {
 }
 
 export { SCOPE as KI_SCOPE };
+
+/** Whether anything could pay this price - Ki or what stands in for it (a check before a button pays, the Ki alone no more). */
+export function canPayKi(actor, amount, capacity = amount) {
+  return kiPayers(actor, { amount, capacity }).some(each => each.ok);
+}
+
+/** The most any one pool holds to pay with - Ki, Divine Ki, or Ki with the Narrative Stamina - for a question's most. */
+export function kiHeldMost(actor) {
+  const system = actor?.system ?? {};
+  const ki = Number(system.ki?.value) || 0;
+  return Math.max(ki, system.divineKi?.active ? (Number(system.divineKi.value) || 0) : 0, ki + (Number(staminaForKi(actor)) || 0));
+}

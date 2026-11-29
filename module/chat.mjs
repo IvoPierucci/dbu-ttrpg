@@ -5,6 +5,7 @@ import { hasRace, karmaAvailable, racesOf } from "./fusion.mjs";
 import { DANCE_CARD, DANCE_SIDE, danceFuse, danceMishap, danceOutcome, danceRoll, settleDanceSide } from "./fusion-dance.mjs";
 import { renderKiSync } from "./fusion-of-ki.mjs";
 import { staminaLeft, staminaToStay, thresholdLines } from "./adversary.mjs";
+import { canPayKi, kiChipHtml, kiHeldMost, payKi, wireKiChips } from "./ki-pools.mjs";
 import { desperationCost, desperationEffect, desperationHolders, payDesperation } from "./desperation.mjs";
 import { alliesRuling, alliesWithin, bestTier, guidanceRangeGap, guidingAllies, opponentsWithin, SPHERE_RADIUS, withinGuidance } from "./guidance.mjs";
 import { entryEffectLine } from "./racial.mjs";
@@ -838,13 +839,13 @@ async function heartOfEvilAgainst(roller, what) {
     const away = squaresBetween(token.document ?? token, at);
     if ((away === null) || (away > SPHERE_RADIUS.large - 1)) continue;
     const step = 3 * Math.max(1, Number(holder.system.baseTierOfPower) || 1);
-    const ki = Number(holder.system.ki?.value) || 0;
+    const ki = kiHeldMost(holder);
     const steps = [1, 2].filter(n => (n * step) <= ki);
     if (!steps.length) continue;
     const picked = Number(await askPlayerChoice(holder, `${holder.name}: Heart of Evil - ${roller.name}'s ${what}`,
       [{ value: "0", label: "Nothing" }, ...steps.map(n => ({ value: String(n), label: `${n * step} Ki Points: ${n} off it` }))])) || 0;
     if (!steps.includes(picked)) continue;
-    await requestActorUpdate(holder, { "system.ki.value": ki - (picked * step) });
+    if (!await payEffectKi(holder, picked * step, { reason: "Heart of Evil", capacity: 0 })) continue;
     off += picked;
   }
   return off;
@@ -1844,14 +1845,13 @@ async function toughReductionFor(target, attack, uuid) {
   const none = { value: 0, step: 0 };
   if ((target?.system?.effects?.slots?.["reduction.byKi"] !== true) || (target.getFlag?.(SCOPE, "toughRound") === roundKey())) return none;
   const full = 4 * Math.max(1, Number(target.system.baseTierOfPower) || 1);
-  const most = Math.min(full, Number(target.system.ki?.value) || 0, Number(target.system.capacity?.remaining) || 0);
+  const most = Math.min(full, kiHeldMost(target), Number(target.system.capacity?.remaining) || 0);
   if (most <= 0) return none;
-  const spent = Math.min(most, await askPlayerAmount(target, `${target.name}: Tough Warrior - hit by ${attack.maneuverName ?? "an attack"}`,
-    most, "Ki Points - as much Damage Reduction", { note: mostNote("4(bT)", full, most) }));
+  const asked = await askPlayerAmount(target, `${target.name}: Tough Warrior - hit by ${attack.maneuverName ?? "an attack"}`,
+    most, "Ki Points - as much Damage Reduction", { note: mostNote("4(bT)", full, most), kiPay: true });
+  const spent = Math.min(most, asked.amount);
   if (spent <= 0) return none;
-  const { ki, capacity } = target.system;
-  await requestActorUpdate(target, { "system.ki.value": ki.value - spent, "system.capacity.spent": capacity.spent + spent,
-    [`flags.${SCOPE}.toughRound`]: roundKey() });
+  if (!await payEffectKi(target, spent, { reason: "Tough Warrior", pool: asked.pool, extra: { [`flags.${SCOPE}.toughRound`]: roundKey() } })) return none;
   // Superior Durability (3): "spend the maximum amount of Ki Points through its second effect, you can reduce the Damage
   // Category of that Attacking Maneuver by 1 Category" - asked, once a Round.
   const step = (spent >= full) && (target.system.effects?.slots?.["reduction.byKiCategory"] === true)
@@ -5799,7 +5799,9 @@ export async function upkeepUniques(actor) {
     const left = actionsLeft(actor, "standard");
     const actionsHeld = allActions ? left : (game.combat?.started ? fixedActions : 0);
     const short = game.combat?.started && ((allActions && !left) || (fixedActions && (left < fixedActions)));
-    if ((ki.value < cost) || (cost > capacity.remaining) || short) {
+    // Kept up by what pays it (the user's, 2026-11-28): anything that could, the chip's window asked; none, or put away, it ends.
+    const paidUp = !short && canPayKi(actor, cost) && await payEffectKi(actor, cost, { reason: `${item.name} - kept up` });
+    if (!paidUp) {
       if (item.system.unique.binds) await releaseBinding(actor, item);
       else {
         await item.update({ "system.unique.applied": false });
@@ -5809,7 +5811,6 @@ export async function upkeepUniques(actor) {
       }
       continue;
     }
-    await actor.update({ "system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost });
     if (actionsHeld) await spendActions(actor, actionsHeld, "standard");
     // Binding: "If you do, you may spend 2(T) Ki Points to reduce that target's Life Points by 1/2 of your Might."
     const bind = item.system.unique.binds ? { targetUuid: item.system.unique.boundUuid, used: false } : null;
@@ -5914,13 +5915,12 @@ async function shrinkSustained(message, actor) {
   const at = MAGNITUDES.indexOf(String(item.system.unique.area ?? "").toLowerCase());
   if (at <= 0) return;
   const ki = upkeep.shrink.ki;
-  const { ki: pool, capacity } = actor.system;
-  if ((pool.value < ki) || (ki > capacity.remaining)) {
+  if (!canPayKi(actor, ki)) {
     ui.notifications.warn(`${actor.name} needs ${ki} Ki Points and the Capacity for them.`);
     return;
   }
+  if (!await payEffectKi(actor, ki, { reason: item.name })) return;
   await message.setFlag(SCOPE, UPKEEP_FLAG, { ...upkeep, shrink: { ...upkeep.shrink, done: true } });
-  await actor.update({ "system.ki.value": pool.value - ki, "system.capacity.spent": capacity.spent + ki });
   const smaller = MAGNITUDES[at - 1].charAt(0).toUpperCase() + MAGNITUDES[at - 1].slice(1);
   await item.update({ "system.unique.area": smaller });
   await settledNote(message, `${item.name}: ${smaller} Sphere.`);
@@ -6069,13 +6069,12 @@ async function squeeze(message, { ki, life, volley }) {
   const item = binder?.items?.get(bind.itemId);
   const target = item ? boundTo(binder, item) : null;
   if (!bind || bind.used || !target) return;
-  const { ki: pool, capacity } = binder.system;
-  if ((pool.value < ki) || (ki > capacity.remaining)) {
+  if (!canPayKi(binder, ki)) {
     ui.notifications.warn(`${binder.name} needs ${ki} Ki Points and the Capacity for them.`);
     return;
   }
+  if (!await payEffectKi(binder, ki, { reason: item.name })) return;
   await message.setFlag(SCOPE, BIND_FLAG, { ...bind, used: true, volley });
-  await binder.update({ "system.ki.value": pool.value - ki, "system.capacity.spent": capacity.spent + ki });
   const { taken } = await reduceLifePoints(target, life, { reason: item.name });
   // Psycho Thread: "they lose Ki Points equal to 1/2 of the amount of Life Points lost."
   if (taken && boughtTraits(item.system.unique, getTrait).some(trait => trait.drainsKi)
@@ -9337,36 +9336,59 @@ export function mostNote(written, full, most, short = "with your Ki and Capacity
   return `Up to ${written} [${full}]${(most < full) ? ` - ${most} ${short}` : ""}`;
 }
 
-export async function askPlayerAmount(actor, title, max, label, { per = 0, note = "" } = {}) {
-  if (askScript) return askScript.amount({ title, max, label, per, note });
+export async function askPlayerAmount(actor, title, max, label, { per = 0, note = "", kiPay = false } = {}) {
+  // `kiPay`: an amount of Ki to pay - the chip beside it (ki-pools.mjs), and `{ amount, pool }` answered.
+  const answer = value => kiPay ? ((value && (typeof value === "object")) ? { amount: Number(value.amount) || 0, pool: value.pool || "ki" }
+    : { amount: Number(value) || 0, pool: "ki" }) : (Number(value) || 0);
+  if (askScript) return answer(askScript.amount({ title, max, label, per, note }));
   const player = playerOf(actor);
-  if (!player || (max <= 0)) return 0;
-  if (player === game.user) return showAmount({ title, max, label, note });
-  try { return Number(await player.query(AMOUNT_QUERY, { title, max, label, note }, { timeout: 120000 })) || 0; }
+  if (!player || (max <= 0)) return answer(0);
+  if (player === game.user) return answer(await showAmount({ title, max, label, note, kiPay, actorUuid: actor.uuid }));
+  try { return answer(await player.query(AMOUNT_QUERY, { title, max, label, note, kiPay, actorUuid: actor.uuid }, { timeout: 120000 })); }
   catch (error) {
     console.warn(`DBU TTRPG | ${actor.name}'s amount could not be asked`, error);
-    return 0;
+    return answer(0);
   }
+}
+
+/**
+ * A price in Ki an effect asks (the user's, 2026-11-28): paid from what pays it - the pool given (an amount's chip), or asked in the
+ * chip's window where something besides Ki could pay it (ki-pools.mjs payKi). `extra`: what is written with it (a Round's use). The
+ * pool it was paid from, or "" where it was not.
+ */
+export async function payEffectKi(actor, amount, { reason = "", capacity = amount, pool = null, extra = {} } = {}) {
+  return payKi(actor, amount, { reason, capacity, pool, through: (changes, options) => (actor.isOwner
+    ? actor.update({ ...changes, ...extra }, options) : requestActorUpdate(actor, { ...changes, ...extra })) });
 }
 
 /**
  * The amount itself, on the player's client: a number up to `max`. `note` said under it - how many are held to spend (the user's:
  * Adaptation Points), or the most as written and in number ("Up to 4(bT) [12]", Tough Warrior's).
  */
-export async function showAmount({ title, max, label, note = "" }) {
+export async function showAmount({ title, max, label, note = "", kiPay = false, actorUuid = "" }) {
   const escape = Handlebars.escapeExpression;
+  // An amount of Ki: its chip beside it - what pays it (ki-pools.mjs).
+  const payer = kiPay ? fromUuidSync(actorUuid) : null;
   const amount = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"], window: { title },
     content: `<label class="dbu-respond-option"><span class="dbu-respond-name">${escape(label)}</span>
-      <input type="number" name="amount" min="0" max="${max}" step="1" value="${max}" autofocus/></label>${
+      <input type="number" name="amount" min="0" max="${max}" step="1" value="${max}" autofocus/>${payer ? kiChipHtml("amountPool") : ""}</label>${
       note ? `<p class="dbu-respond-source">${escape(note)}</p>` : ""}`,
+    render: (event, dialog) => {
+      if (payer) wireKiChips(dialog.element, payer, { amountPool: () => ({ amount: Math.max(0,
+        Math.floor(Number(dialog.element.querySelector('[name="amount"]')?.value) || 0)), title }) });
+    },
     buttons: [
       { action: "ok", label: "Spend", default: true,
-        callback: (event, button, dialog) => Number(dialog.element.querySelector('[name="amount"]')?.value) || 0 },
+        callback: (event, button, dialog) => {
+          const value = Number(dialog.element.querySelector('[name="amount"]')?.value) || 0;
+          return payer ? { amount: value, pool: dialog.element.querySelector('input[name="amountPool"]')?.value ?? "ki" } : value;
+        } },
       { action: "none", label: "None", callback: () => 0 }],
     rejectClose: false
   });
-  return Math.max(0, Math.min(max, Math.floor(Number(amount) || 0)));
+  const clamp = value => Math.max(0, Math.min(max, Math.floor(Number(value) || 0)));
+  return (amount && (typeof amount === "object")) ? { amount: clamp(amount.amount), pool: amount.pool } : clamp(amount);
 }
 
 /**
@@ -9377,13 +9399,14 @@ export async function showAmount({ title, max, label, note = "" }) {
 export async function kiForLife(actor) {
   const { ki, capacity, life } = actor?.system ?? {};
   if (!ki || !capacity || !life) return;
-  const most = Math.max(0, Math.min(Math.floor((Number(capacity.max) || 0) / 2), Number(ki.value) || 0,
+  const most = Math.max(0, Math.min(Math.floor((Number(capacity.max) || 0) / 2), kiHeldMost(actor),
     Number(capacity.remaining) || 0, (Number(life.ceiling ?? life.max) || 0) - (Number(life.value) || 0)));
   if (!most) return;
-  const spent = await askPlayerAmount(actor, `${actor.name}: Discarded Divinity`, most, "Ki Points for Life Points");
+  const asked = await askPlayerAmount(actor, `${actor.name}: Discarded Divinity`, most, "Ki Points for Life Points", { kiPay: true });
+  const spent = Math.min(most, asked.amount);
   if (!spent) return;
-  await requestActorUpdate(actor, { "system.ki.value": ki.value - spent, "system.capacity.spent": capacity.spent + spent,
-    "system.life.value": Math.min(life.ceiling ?? life.max, life.value + spent) });
+  if (!await payEffectKi(actor, spent, { reason: "Discarded Divinity", pool: asked.pool,
+    extra: { "system.life.value": Math.min(life.ceiling ?? life.max, life.value + spent) } })) return;
 }
 
 /** The query a Botch or Critical window is asked through, of the player's own client. */
@@ -10983,10 +11006,7 @@ async function applyHitChoice(message, attack, choice) {
   }
   if (entry.flare && (choice.wager !== null)) {
     const wager = Math.min(choice.wager, maxKiWager(actor));
-    if (wager > 0) {
-      const { ki, capacity } = actor.system;
-      await requestActorUpdate(actor, { "system.ki.value": ki.value - wager, "system.capacity.spent": capacity.spent + wager });
-    }
+    if ((wager > 0) && !await payEffectKi(actor, wager, { reason: "the Ki Wager" })) return;
     await requestEdit(message, { type: "flareWager", uuid: actor.uuid, wager, foundation: entry.own?.defenceFoundation ?? "energy" });
   }
   if (choice.man === "block" && entry.block) {
@@ -17204,12 +17224,11 @@ function renderShapeshift(message, html) {
   button.textContent = "Reshape";
   button.dataset.tooltip = `${shape.ki} KP: its effects applied again at once`;
   button.addEventListener("click", async () => {
-    const { ki, capacity } = actor.system;
-    if ((ki.value < shape.ki) || (shape.ki > capacity.remaining)) return ui.notifications.warn(`${actor.name} has not the Ki Points for that.`);
+    if (!canPayKi(actor, shape.ki)) return ui.notifications.warn(`${actor.name} has not the Ki Points for that.`);
     const plan = await chooseShape(actor, item.system.unique, item.name, shape.actions);
     if (!plan) return;
     button.disabled = true;
-    await actor.update({ "system.ki.value": ki.value - shape.ki, "system.capacity.spent": capacity.spent + shape.ki });
+    if (!await payEffectKi(actor, shape.ki, { reason: item.name })) { button.disabled = false; return; }
     requestEdit(message, { type: "shapeshift", shapeshift: { ...shape, reshaped: true } });
     await applyShape(actor, item, plan);
   });
@@ -18883,7 +18902,9 @@ export async function energyControlAsk(actor, maneuver, declared, price) {
     && triggersFor(actor, ["energy-control-cost"]).some(entry => automaticIds(actor).has(entry.blockId));
   const payHoming = async wanted => {
     if (!wanted) return false;
-    const paid = await spendManeuverCost(actor, { name: "Energy Control" }, 2 * tier);
+    // What pays it: its chip in the declaration window (`energyHomingPool`) - asked where none was drawn (spendManeuverCost).
+    const paid = await spendManeuverCost(actor, { name: "Energy Control", ...(homingAsked && declared?.energyHomingPool
+      ? { costPool: declared.energyHomingPool } : {}) }, 2 * tier);
     if (paid) await actor.setFlag(SCOPE, "energyControlHomingRound", roundKey());
     return Boolean(paid);
   };
@@ -20397,10 +20418,10 @@ export async function mindsetShed(actor) {
     if (stacks) ui.notifications.info(`${actor.name}: Shooting Mindset - not ${each} Ki Points to spend.`);
     return UNSPENT;
   }
-  const off = Math.min(most, await askPlayerAmount(actor, `${actor.name}: Shooting Mindset`, most, `stacks of Focus Fatigue off - ${each} Ki Points each`));
+  const asked = await askPlayerAmount(actor, `${actor.name}: Shooting Mindset`, most, `stacks of Focus Fatigue off - ${each} Ki Points each`, { kiPay: true });
+  const off = Math.min(most, asked.amount);
   if (off <= 0) return UNSPENT;
-  const { ki, capacity } = actor.system;
-  await requestActorUpdate(actor, { "system.ki.value": ki.value - off * each, "system.capacity.spent": capacity.spent + off * each });
+  if (!await payEffectKi(actor, off * each, { reason: "Shooting Mindset", pool: asked.pool })) return UNSPENT;
   await setResource(actor, "focusfatigue", stacks - off);
 }
 
@@ -24133,7 +24154,7 @@ export async function negativeEnergy(actor) {
   const byKi = String(picked ?? "").startsWith("ki:");
   const n = Number(String(picked ?? "").replace("ki:", "")) || 0;
   if (n <= 0) return;
-  if (byKi) await actor.update({ "system.ki.value": (Number(actor.system.ki?.value) || 0) - (n * step) });
+  if (byKi && !await payEffectKi(actor, n * step, { reason: energy, capacity: 0 })) return;
   else await reduceLifePoints(actor, n * step, { reason: "Negative Ki", own: true, momentum: false });
   const held = Number(actor.system.resources?.negativeenergy?.stacks) || 0;
   await setResource(actor, "negativeenergy", held + n);
@@ -24522,13 +24543,13 @@ async function spendBlasterKi(attacker, attack, struck) {
   const allies = new Set(alliesOnScene(attacker).map(ally => ally.uuid));
   if (!struck.some(({ uuid }) => !allies.has(uuid))) return null;
   const full = 5 * Math.max(1, Number(attacker.system.baseTierOfPower) || 1);
-  const most = Math.min(full, Number(attacker.system.ki?.value) || 0, Number(attacker.system.capacity?.remaining) || 0);
+  const most = Math.min(full, kiHeldMost(attacker), Number(attacker.system.capacity?.remaining) || 0);
   if (most <= 0) return null;
-  const spent = Math.min(most, await askPlayerAmount(attacker, `${attacker.name}: ${which.name}`, most, "Ki Points - as much on the Wound Roll",
-    { per: 1, note: mostNote("5(bT)", full, most) }));
+  const asked = await askPlayerAmount(attacker, `${attacker.name}: ${which.name}`, most, "Ki Points - as much on the Wound Roll",
+    { per: 1, note: mostNote("5(bT)", full, most), kiPay: true });
+  const spent = Math.min(most, asked.amount);
   if (spent <= 0) return null;
-  const { ki, capacity } = attacker.system;
-  await requestActorUpdate(attacker, { "system.ki.value": ki.value - spent, "system.capacity.spent": capacity.spent + spent });
+  if (!await payEffectKi(attacker, spent, { reason: which.name, pool: asked.pool })) return null;
   return { spent, name: which.name };
 }
 
@@ -24543,12 +24564,14 @@ async function geniusWoundKi(attacker, struck) {
     || (attacker.getFlag?.(SCOPE, "geniusWoundRound") === roundKey())) return 0;
   if (!struck.some(({ uuid }) => areOpponents(attacker, fromUuidSync(uuid)))) return 0;
   const full = 2 * spite * Math.max(1, Number(attacker.system.baseTierOfPower) || 1);
-  const most = Math.min(full, Number(attacker.system.ki?.value) || 0);
+  const most = Math.min(full, kiHeldMost(attacker));
   if (most <= 0) return 0;
-  const spent = Math.min(most, await askPlayerAmount(attacker, `${attacker.name}: Skills of a Genius`, most, "Ki Points - as much on the Wound Roll",
-    { per: 1, note: mostNote(`2x(bT), x = ${spite} Spite`, full, most, "with your Ki") }));
+  const asked = await askPlayerAmount(attacker, `${attacker.name}: Skills of a Genius`, most, "Ki Points - as much on the Wound Roll",
+    { per: 1, note: mostNote(`2x(bT), x = ${spite} Spite`, full, most, "with your Ki"), kiPay: true });
+  const spent = Math.min(most, asked.amount);
   if (spent <= 0) return 0;
-  await requestActorUpdate(attacker, { "system.ki.value": attacker.system.ki.value - spent, [`flags.${SCOPE}.geniusWoundRound`]: roundKey() });
+  if (!await payEffectKi(attacker, spent, { reason: "Skills of a Genius", capacity: 0, pool: asked.pool,
+    extra: { [`flags.${SCOPE}.geniusWoundRound`]: roundKey() } })) return 0;
   return spent;
 }
 
@@ -24561,13 +24584,11 @@ async function assassinateCategory(attacker, struck) {
   if ((attacker?.system?.effects?.slots?.["assassinate.category"] !== true) || !struck.some(({ own }) => own?.oblivious)
     || (attacker.getFlag?.(SCOPE, "assassinateRound") === roundKey())) return false;
   const cost = 5 * Math.max(1, Number(attacker.system.baseTierOfPower) || 1);
-  const { ki, capacity } = attacker.system;
-  if (((Number(ki?.value) || 0) < cost) || ((Number(capacity?.remaining) || 0) < cost)) return false;
+  if (!canPayKi(attacker, cost)) return false;
   const answer = await askPlayerChoice(attacker, `${attacker.name}: Assassinate - ${cost} Ki for the Damage Category 1 higher?`,
     [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]);
   if (answer !== "yes") return false;
-  await requestActorUpdate(attacker, { "system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost,
-    [`flags.${SCOPE}.assassinateRound`]: roundKey() });
+  if (!await payEffectKi(attacker, cost, { reason: "Assassinate", extra: { [`flags.${SCOPE}.assassinateRound`]: roundKey() } })) return false;
   return true;
 }
 
@@ -25352,14 +25373,12 @@ function spectralButtons(message, attack, container) {
     if (!target?.isOwner || (uuid === attack.attackerUuid) || (target.system?.effects?.slots?.["spectral.counter"] !== true)) continue;
     if (((Number(target.system.states?.incorporeal) || 0) > 0) || incorporealLocked(target) || (target.getFlag?.(SCOPE, "spectralRound") === roundKey())) continue;
     const cost = 10 * Math.max(1, Number(target.system.baseTierOfPower) || 1);
-    if ((Number(target.system.ki?.value) || 0) < cost) continue;
+    if (!canPayKi(target, cost)) continue;
     cardButton(container, `Spectral Monster - ${target.name}`, `A Counter Action and ${cost} Ki Points, once a Round: Incorporeal.`, async () => {
-      const { ki, capacity } = target.system;
-      if ((ki.value < cost) || (capacity.remaining < cost)) return ui.notifications.warn(`${target.name} cannot pay ${cost} Ki Points.`);
+      if (!canPayKi(target, cost)) return ui.notifications.warn(`${target.name} cannot pay ${cost} Ki Points.`);
       const { spendActions } = await import("./combat.mjs");
       if (!await spendActions(target, 1, "counter")) return;
-      await requestActorUpdate(target, { "system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost,
-        [`flags.${SCOPE}.spectralRound`]: roundKey() });
+      if (!await payEffectKi(target, cost, { reason: "Spectral Monster", extra: { [`flags.${SCOPE}.spectralRound`]: roundKey() } })) return;
       await spectralEnter(target);
     });
   }
@@ -26569,9 +26588,8 @@ function dissipatingButtons(message, attack, container) {
     button.dataset.tooltip = `${cost} Ki Points: Defense Value as at Nano for this attack (+${value}).`;
     button.addEventListener("click", async () => {
       button.disabled = true;
-      const { ki, capacity } = target.system;
-      if ((ki.value < cost) || (capacity.remaining < cost)) return ui.notifications.warn(`${target.name} cannot pay ${cost} Ki Points.`);
-      await requestActorUpdate(target, { "system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost });
+      if (!canPayKi(target, cost)) return ui.notifications.warn(`${target.name} cannot pay ${cost} Ki Points.`);
+      if (!await payEffectKi(target, cost, { reason: "Dissipating Dodge" })) { button.disabled = false; return; }
       const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
       requestEdit(message, { type: "attack", attack: { ...fresh, balanced: [...(fresh.balanced ?? []),
         { uuid, value, source: "Dissipating Dodge", only: "Defense Value", written: "" }] } });
@@ -26747,13 +26765,11 @@ async function impalingCategory(attacker, attack, struck) {
   const allies = new Set(alliesOnScene(attacker).map(ally => ally.uuid));
   if (!struck.some(({ uuid }) => (uuid !== attacker.uuid) && !allies.has(uuid))) return false;
   const cost = 4 * Math.max(1, Number(attacker.system.baseTierOfPower) || 1);
-  const { ki, capacity } = attacker.system;
-  if (((Number(ki?.value) || 0) < cost) || ((Number(capacity?.remaining) || 0) < cost)) return false;
+  if (!canPayKi(attacker, cost)) return false;
   const answer = await askPlayerChoice(attacker, `${attacker.name}: Impaling Horn - ${cost} Ki for the Damage Category 1 higher?`,
     [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]);
   if (answer !== "yes") return false;
-  await requestActorUpdate(attacker, { "system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost,
-    [`flags.${SCOPE}.impalingRound`]: roundKey() });
+  if (!await payEffectKi(attacker, cost, { reason: "Impaling Horn", extra: { [`flags.${SCOPE}.impalingRound`]: roundKey() } })) return false;
   return true;
 }
 
@@ -27628,9 +27644,8 @@ function weakButtons(message, attack, container) {
         group.forEach(each => { each.disabled = true; });
         const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
         if ((fresh.weak ?? []).some(entry => entry.uuid === uuid)) return;
-        const { ki, capacity } = target.system;
-        if ((ki.value < cost) || (capacity.remaining < cost)) return ui.notifications.warn(`${target.name} cannot pay ${cost} Ki Points.`);
-        await requestActorUpdate(target, { "system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost });
+        if (!canPayKi(target, cost)) return ui.notifications.warn(`${target.name} cannot pay ${cost} Ki Points.`);
+        if (!await payEffectKi(target, cost, { reason: "Power of the Weak" })) { group.forEach(each => { each.disabled = false; }); return; }
         // Spiritual Warrior (2): "increase your Soak Value by 1(T) for every 2(bT) Ki Points spent through that effect".
         const soak = (target.system.effects?.slots?.["warrior.weakSoak"] === true) ? steps * tier : 0;
         requestEdit(message, { type: "attack", attack: { ...fresh, weak: [...(fresh.weak ?? []), { uuid, steps, value: steps * tier, soak }] } });
@@ -27675,10 +27690,8 @@ async function payBalanced(message, actor) {
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG);
   const { cost, tier, used } = balancedCost(actor);
   if (!fresh || fresh.result || used || (fresh.balanced ?? []).some(entry => (entry.uuid === actor.uuid) && !entry.source)) return;
-  const { ki, capacity } = actor.system;
-  if ((ki.value < cost) || (capacity.remaining < cost)) return ui.notifications.warn(`${actor.name} cannot pay ${cost} Ki Points.`);
-  await requestActorUpdate(actor, { "system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost,
-    [`flags.${SCOPE}.balancedRound`]: roundKey() });
+  if (!canPayKi(actor, cost)) return ui.notifications.warn(`${actor.name} cannot pay ${cost} Ki Points.`);
+  if (!await payEffectKi(actor, cost, { reason: "Balanced Defender", extra: { [`flags.${SCOPE}.balancedRound`]: roundKey() } })) return;
   await requestEdit(message, { type: "attack", attack: { ...fresh, balanced: [...(fresh.balanced ?? []), { uuid: actor.uuid, value: tier }] } });
 }
 
@@ -28282,13 +28295,12 @@ function bondButtons(message, attack, container) {
       button.dataset.tooltip = (spent >= 2) ? "Twice a Combat Round." : tooltip;
       button.addEventListener("click", async () => {
         button.disabled = true;
-        const amount = await askPlayerAmount(yardrat, `${yardrat.name}: Power of the Weak`, most, "Ki Points",
-          { note: mostNote("3(bT)", 3 * base, most) });
+        const asked = await askPlayerAmount(yardrat, `${yardrat.name}: Power of the Weak`, most, "Ki Points",
+          { note: mostNote("3(bT)", 3 * base, most), kiPay: true });
+        const amount = asked.amount;
         if (!amount) { button.disabled = false; return; }
-        const { ki, capacity } = yardrat.system;
-        if ((ki.value < amount) || (capacity.remaining < amount)) return ui.notifications.warn(`${yardrat.name} cannot pay ${amount} Ki Points.`);
-        await requestActorUpdate(yardrat, { "system.ki.value": ki.value - amount, "system.capacity.spent": capacity.spent + amount,
-          [`flags.${SCOPE}.${kind}Round`]: { round: roundKey(), n: spent + 1 } });
+        if (!await payEffectKi(yardrat, amount, { reason: "Power of the Weak", pool: asked.pool,
+          extra: { [`flags.${SCOPE}.${kind}Round`]: { round: roundKey(), n: spent + 1 } } })) { button.disabled = false; return; }
         const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
         requestEdit(message, { type: "attack", attack: { ...fresh,
           [kind]: [...(fresh[kind] ?? []), { by: yardrat.uuid, name: yardrat.name, uuid: who.uuid, value: amount }] } });
@@ -39322,7 +39334,7 @@ async function submitDuelWager(message, actor) {
   });
   if (!Number.isFinite(amount)) return;
   const wager = Math.max(0, Math.min(Math.floor(amount), cap));
-  if (wager) await actor.update({ "system.ki.value": actor.system.ki.value - wager });
+  if (wager && !await payEffectKi(actor, wager, { reason: "the Duel's Ki Wager", capacity: 0 })) return;
 
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const next = { ...fresh, duel: { ...fresh.duel,

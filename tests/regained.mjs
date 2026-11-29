@@ -27,7 +27,7 @@ check("as much as it came to: capped at 2 of the 6", regainedLines(actor, { "lif
 check("nothing regained, at its most already: nothing said", regainedLines(actor, slots, { life: 50, ki: 40 }), []);
 check("a loss is not said", regainedLines(actor, { "life.value": { parts: [{ op: "add", value: -5, source: "Poisoned" }] } }, { life: 55, ki: 40 }), []);
 check("written before Life and Ki change, said in the Automatic message", [
-  RUNTIME.includes("const pools = quiet ? null : { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };\n  await writeStateful(actor, slots);\n  const regained = pools ? regainedLines(actor, slots, pools) : [];"),
+  RUNTIME.includes("const pools = quiet ? null : { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };\n  // What a Triggered effect spends of Ki is a price, the player's to pay with what pays Ki (the user's, 2026-11-28): asked in the\n  // chip's window where something besides Ki could (ki-pools.mjs). An Automatic one's Ki taken (the Draining Aspect's) is a loss.\n  await writeStateful(actor, slots, { paying: mode === \"triggered\" });\n  const regained = pools ? regainedLines(actor, slots, pools) : [];"),
   RUNTIME.includes("if (!quiet) await announce(actor, entries, spent, moment, regained);")], [true, true]);
 check("the number taken off for whoever may not watch them",
   CHAT.includes('for (const number of html.querySelectorAll("[data-private-of]")) {\n    if (!maySeeRolls(fromUuidSync(number.dataset.privateOf))) number.remove();'), true);

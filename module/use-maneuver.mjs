@@ -949,7 +949,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
     fields.push(`<label class="dbu-respond-option${off ? " dbu-dim" : ""}"${off ? ` data-tooltip="${escape(homingPay.why)}"` : tip("energy-control", 2)}>
       <input type="checkbox" name="energyHoming" data-energy-homing${off ? " disabled" : ""}/>
       <span class="dbu-respond-name">Energy Control</span><span class="dbu-respond-source">a rank of Homing - ${homingPay.cost} Ki${
-        off ? " (cannot pay)" : ""}</span></label>`);
+        off ? " (cannot pay)" : ""}</span>${off ? "" : (await import("./ki-pools.mjs")).kiChipHtml("energyHomingPool")}</label>`);
   }
   // Eye of the Dragon (2): "if this is the first time in the Combat Encounter you have used this Signature Technique, you
   // may apply both effects from the second effect of Quick to Master" - once a Round; the search picks the Advantage.
@@ -1104,6 +1104,11 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
         // What adds an Advantage enables what needs one (the user's, 2026-11-28): the efficient box open only while Efficiency or 2+
         // ranks of Homing are on the attack - its own, and what this window adds.
         const root = dialog.element;
+        // Energy Control's Homing: what pays its 2(T) (ki-pools.mjs).
+        if (root.querySelector('[data-ki-chip="energyHomingPool"]')) {
+          const { wireKiChips } = await import("./ki-pools.mjs");
+          wireKiChips(root, actor, { energyHomingPool: () => ({ amount: homingPay?.cost ?? 0, title: "Energy Control's Homing" }) });
+        }
         const box = root.querySelector("[data-efficient-box]");
         if (box) {
           const pick = box.querySelector("[data-efficient-pick]");
@@ -1148,6 +1153,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             quickThinking: form.querySelector('[name="quickThinking"]')?.value ?? "",
             efficientAdvantage: form.querySelector('[name="efficientAdvantage"]')?.value ?? "",
             energyHoming: energyHomingOpen && homingPay.ok && box("energyHoming"),
+            energyHomingPool: form.querySelector('input[name="energyHomingPool"]')?.value ?? "ki",
             flexAccToPs: Math.min(flexAccMost, num("flexAccToPs")), flexPsToAcc: Math.min(flexPsMost, num("flexPsToAcc")),
             flexEfficiency: flexEfficiency && box("flexEfficiency"),
             flexProfile: form.querySelector('[name="flexProfile"]')?.value ?? "",
@@ -1243,6 +1249,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
     answers.energyHomingWanted = Boolean(answers.energyHoming);
   }
   delete answers.energyHoming;
+  if (!answers.energyHomingWanted) delete answers.energyHomingPool;
   // Flexible Technique (1): ranks traded one for one - or a rank of Efficiency, its Ki off where the price is made.
   if (answers.flexAccToPs || answers.flexPsToAcc || answers.flexEfficiency) {
     const list = [...(answers.advantages ?? declared.advantages ?? [])];

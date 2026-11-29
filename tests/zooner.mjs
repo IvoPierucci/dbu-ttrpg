@@ -157,7 +157,7 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
      CH.includes("const fatigue = (reflecting ? 0 : (Number(niceFatigue) || 0)) + (mindsetCalled ? 1 : 0);"),
      CH.includes("...((zoonerCalled || mindsetCalled) ? { zoonerCalled: true } : {}),"),
      CH.includes("+ (Number(actor.system.effects?.slots?.[\"charges.category\"]?.add) || 0)"),
-     CH.includes("await requestActorUpdate(actor, { \"system.ki.value\": ki.value - off * each, \"system.capacity.spent\": capacity.spent + off * each });")],
+     CH.includes("if (!await payEffectKi(actor, off * each, { reason: \"Shooting Mindset\", pool: asked.pool })) return UNSPENT;")],
     Array(11).fill(true));
 }
 

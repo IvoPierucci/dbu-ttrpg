@@ -99,5 +99,21 @@ check("a Maneuver's price: its chip's pool, asked where no window had one; Divin
    MAN.includes('const paysDivine = divine?.active && ((pool === "dkp") || maneuver?.godManeuver);'),
    !read("templates", "parts", "actor-maneuvers.hbs").includes('name="system.divineKi.use"')], [true, true, true, true]);
 
+// Stage 2: every effect's price in Ki by what pays it - an amount's chip, or the chip's window at payment; a Triggered script's Ki price.
+const CH = read("module", "chat.mjs"), RT = read("module", "effects", "moments-runtime.mjs"), UM = read("module", "use-maneuver.mjs");
+check("an effect's Ki price: payEffectKi at each place that pays one; the amount windows' chip; affordability by any pool",
+  [(CH.match(/await payEffectKi\(/g) ?? []).length >= 18, (CH.match(/kiPay: true/g) ?? []).length >= 6,
+   CH.includes('<input type="number" name="amount" min="0" max="${max}" step="1" value="${max}" autofocus/>${payer ? kiChipHtml("amountPool") : ""}</label>'),
+   CH.includes("const paidUp = !short && canPayKi(actor, cost) && await payEffectKi(actor, cost, { reason: `${item.name} - kept up` });"),
+   !CH.includes('"system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost')],
+  [true, true, true, true, true]);
+check("a Triggered effect's script spending Ki: its price asked and paid elsewhere where chosen - an Automatic one's a loss",
+  [RT.includes('await writeStateful(actor, slots, { paying: mode === "triggered" });'),
+   RT.includes("kiPool = (await askKiPool(actor, { amount: kiPrice, capacity: 0 })) || \"ki\";"),
+   RT.includes('if (kiPool === "dkp") updates["system.divineKi.value"]')], [true, true, true]);
+check("Energy Control's Homing: its chip beside the toggle, its pool to the payment",
+  [UM.includes('(await import("./ki-pools.mjs")).kiChipHtml("energyHomingPool")'),
+   CH.includes("? { costPool: declared.energyHomingPool } : {}) }, 2 * tier);")], [true, true]);
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);
