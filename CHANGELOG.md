@@ -10,6 +10,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Choices asked together:** a Trait or Talent with two or three choices (`choose`, `choose2`, `choose3`) - Godly Training's 3 God
   Maneuvers, Divine Role's 2, Skills of a Genius's 3 Skills, Functional Purpose's two - asks them in one window, a select each, as the
   Wild Cards are; a later list follows the earlier picks (racial.mjs `askTogether`, the race window's page).
+- **Adversary Transformations** (Prerequisite "This character is an Adversary") are no longer offered in a Character's Add window; an
+  Adversary still sees them, and one already had stays (transformations.mjs `adversaryOnly`).
 
 ## 0.3.16 (2026-11-28)
 

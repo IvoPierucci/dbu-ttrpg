@@ -157,6 +157,8 @@ the rule and how it is applied in the code.
   other's (`BURST_USE`, registry.mjs `burstLimitBlock`). An Enhancement under New Level of Power counts its own use alone ("may
   trigger its Burst Limit even if one has already been used").
 - **Requirements** (Race, Tier of Power, Prerequisites) are never enforced. Entering or staying is the table's.
+  - One exception to the offering, not the having (the user's, 2026-11-28): an Adversary Transformation (Prerequisite "This
+    character is an Adversary") is left out of a Character's Add window. One already had - an Adversary made a Character - stays.
 - **Aspects** exist once each, in `traits/aspects/<id>.dbu`. A Transformation only names them; never write an Aspect's
   effect inside a Trait. Grant one with `grantsAspectTo:`.
 - **Kaioken's Life Point Cost** is charged by itself when an Attacking Maneuver is declared.

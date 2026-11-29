@@ -813,6 +813,14 @@ export function racialRequirementOf(file) {
   return String(first?.racial ?? own).trim();
 }
 
+/**
+ * Whether a Transformation is an Adversary's alone - its Prerequisite "This character is an Adversary" (the Adversary Transformations).
+ * Left out of a Character's Add window (the user's, 2026-11-28); one had already - a Character that was an Adversary - stays as it is.
+ */
+export function adversaryOnly(file) {
+  return String(file?.prerequisites ?? "").toLowerCase().includes("this character is an adversary");
+}
+
 /** Why a character's Races do not meet its Racial Requirement - said, never refused (the user's) - or "". */
 export function racialUnmet(file, races = []) {
   const need = racialRequirementOf(file);

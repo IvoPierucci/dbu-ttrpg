@@ -2174,6 +2174,16 @@ allow counter.free;`).program.blocks[0].requires;
     [3, 2, 2, 0, 0, true, true, false, true, true, true]);
 }
 
+// --- Adversary Transformations kept out of a Character's Add window (the user's, 2026-11-28) -------------------------------------------
+{
+  const only = T.transformationFiles().filter(file => T.adversaryOnly(file)).map(file => file.id).sort();
+  const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+  check("the 16 whose Prerequisite is \"This character is an Adversary\" are an Adversary's alone, no other; the Add window offers them to an Adversary only",
+    [only.length, only.includes("raid-boss"), only.includes("terrifying-teamwork"), only.includes("adversary-burst"), only.includes("kaioken"),
+     SH.includes("const files = transformationFiles().filter(file => isAdversary(this.actor) || !adversaryOnly(file))")],
+    [16, true, true, true, false, true]);
+}
+
 // --- Perfected Constraint (the user's link, 2026-11-28): a Generic Evolved Stage on a Glowing Form --------------------------------------
 {
   const file = T.transformationFile("perfected-constraint");

@@ -9,7 +9,7 @@ import { portalsMaxOf } from "../chat.mjs";
 import { isAdversary, isCharacter, isFusion, mayBeMaster, typicalMinion } from "../actor-types.mjs";
 import { fusionContext, racesOf } from "../fusion.mjs";
 import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransformation, aspectFile, aspectsOf, bonusesOf, bonusWritten,
-  combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, racialUnmet,
+  adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, racialUnmet,
   removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
   lettersOf, awakeningCount, keepTemporary, endTemporary, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet,
   rowChoicesOf, setRowChoice, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
@@ -7692,7 +7692,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
    */
   static async _onAddTransformation() {
     if (!this.isEditable) return;
-    const files = transformationFiles().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    // An Adversary Transformation offered to an Adversary only (the user's, 2026-11-28) - one already had stays on the sheet.
+    const files = transformationFiles().filter(file => isAdversary(this.actor) || !adversaryOnly(file))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
     if (!files.length) {
       ui.notifications.info("There are no Transformations to add yet.");
       return;
