@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.17 (2026-11-28)
+
 - **New Transformation:** Master of Ki (a Greater Mind Awakening, Tier 2+): a Technique Talent; Perfect Ki Control's reduction doubled;
   Surgency; Combat Rolls and Soak above half the Ki before Ki Multiplier (`kiAboveHalfBase`); a Signature Technique with Efficiency or
   2+ Homing (`advantageRanksAtLeast`) 2(T) on its Wound and, once a Round, an Advantage of up to 10 TP in its declaration window
