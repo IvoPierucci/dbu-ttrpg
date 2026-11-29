@@ -2179,6 +2179,29 @@ allow counter.free;`).program.blocks[0].requires;
     [true, true, true, true, true]);
 }
 
+// --- Burst Limits (the user's, 2026-11-28): one an Encounter between all of them, never Automatic, no button -------------------------
+{
+  const { reactiveFor, burstLimitBlock, BURST_USE } = await import(modUrl("effects/registry.mjs"));
+  const burstAt = (used, newLevel = false) => {
+    const kaioken = transformation("kaioken", { active: true, grade: 1, newLevel });
+    const actor = holding([kaioken, traitItem(kaioken, "kaioken-scarlet-multiplier")]);
+    actor.system.talentUses = { round: [], encounter: used };
+    const id = reactiveFor(actor).find(each => each.program.blocks[0].moment === "transform")?.blockId;
+    // Set Automatic by hand, as an old sheet might have it.
+    actor.getFlag = (scope, key) => ((key === "automatic") ? [id] : undefined);
+    const entry = reactiveFor(actor).find(each => each.program.blocks[0].moment === "transform");
+    return entry ? [entry.available, entry.armed, burstLimitBlock(actor, entry.sourceId, entry.program.blocks[0])] : null;
+  };
+  check("Kaioken's Burst Limit: open; spent by another's (the Encounter's one); open under New Level of Power; never Automatic, even set so",
+    [burstAt([]), burstAt([BURST_USE]), burstAt([BURST_USE], true)],
+    [[true, false, "shared"], [false, false, "shared"], [true, false, "newLevel"]]);
+  const MR = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
+  const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+  check("written as one is used; no Triggered/Automatic button on a Burst Limit",
+    [MR.includes('for (const use of spent) if (burstLimitBlock(actor, use.sourceId, use) === "shared") encounter.push(BURST_USE);'),
+     SH.includes("&& !burstLimitBlock(this.actor, entry.sourceId, entry.program.blocks[0]))")], [true, true]);
+}
+
 // --- What a check of the day's work found (2026-11-28) -------------------------------------------------------------------------------
 {
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");

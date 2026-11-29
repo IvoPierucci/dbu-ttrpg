@@ -148,6 +148,10 @@ the rule and how it is applied in the code.
   - A Peaked Variant inherits no Mastery Trait.
 - **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded down**. Only one Burst Limit per
   Encounter in total.
+- **Burst Limits** (the user's, 2026-11-28): one an Encounter **between all of them**. So a Burst Limit has no Triggered/Automatic
+  button and is never Automatic: which one, and when, is the player's to choose on the Transform card. Using one spends every
+  other's (`BURST_USE`, registry.mjs `burstLimitBlock`). An Enhancement under New Level of Power counts its own use alone ("may
+  trigger its Burst Limit even if one has already been used").
 - **Requirements** (Race, Tier of Power, Prerequisites) are never enforced. Entering or staying is the table's.
 - **Aspects** exist once each, in `traits/aspects/<id>.dbu`. A Transformation only names them; never write an Aspect's
   effect inside a Trait. Grant one with `grantsAspectTo:`.

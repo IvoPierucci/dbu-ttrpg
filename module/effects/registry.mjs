@@ -1115,6 +1115,23 @@ export function chosenAsItHappens(block) {
     || ((block?.mode === "triggered") && (momentOf(block) === "defeated"));
 }
 
+/**
+ * A Burst Limit (the user's, 2026-11-28): a Triggered/Transform block of a Trait of the Burst Limit slot. "Only one Burst Limit per Encounter in
+ * total" - so it is never Automatic and has no Triggered/Automatic button (which, and when, is the player's to choose), and every one counts
+ * the uses of all (`BURST_USE`, written as one is used - moments-runtime.mjs recordUses). "shared" for one; "newLevel" for one of an
+ * Enhancement under New Level of Power - "may trigger its Burst Limit even if one has already been used": its own use alone; "" otherwise.
+ */
+export const BURST_USE = "burst-limit";
+
+export function burstLimitBlock(actor, sourceId, block) {
+  if ((block?.mode !== "triggered") || (momentOf(block) !== "transform")) return "";
+  const items = Array.from(actor?.items ?? []);
+  const item = items.find(each => each.id === sourceId);
+  if (getTrait(item?.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.slot !== "burst") return "";
+  const owner = items.find(each => each.id === item?.system?.transformation);
+  return owner?.system?.newLevel ? "newLevel" : "shared";
+}
+
 /** A block's moment, without its parameter. */
 export function momentOf(block) {
   return String(block?.moment ?? "").split(/[(/]/)[0];
@@ -1181,17 +1198,23 @@ export function reactiveFor(actor, options = {}) {
         program: { ...entry.program, blocks: [b] },
         blockId: `${entry.sourceId}#${b.index}`,
         armed: (b.mode === "automatic") || armed.has(`${entry.sourceId}#${b.index}`)
-          || (automatic.has(`${entry.sourceId}#${b.index}`) && !chosenAsItHappens(b))
+          || (automatic.has(`${entry.sourceId}#${b.index}`) && !chosenAsItHappens(b) && !burstLimitBlock(actor, entry.sourceId, b))
           // An Option in use of several, one at a time - Dynamic Hype's: answers by itself, chosen as it was put in use.
           || Boolean(b.inUseOption)
           // A Talent armed under the old per-Talent key still counts, so nothing a
           // player armed before this change quietly stops working.
           || armed.has(entry.sourceId),
-        uses: usesLeft(actor, entry.sourceId, b, siblings(entry.program, b), shared.get(`${entry.sourceId}#${b.index}`)),
-        available: usesLeft(actor, entry.sourceId, b, siblings(entry.program, b), shared.get(`${entry.sourceId}#${b.index}`)).available,
+        uses: usesLeft(actor, entry.sourceId, b, siblings(entry.program, b), sharedWith(actor, entry, b, shared)),
+        available: usesLeft(actor, entry.sourceId, b, siblings(entry.program, b), sharedWith(actor, entry, b, shared)).available,
         budget: b.budget
       }))
   );
+}
+
+/** What a block's uses are counted with: what `sharesUses` pairs it with, and - a Burst Limit - every Burst Limit's (BURST_USE). */
+function sharedWith(actor, entry, b, shared) {
+  const own = shared.get(`${entry.sourceId}#${b.index}`) ?? [];
+  return (burstLimitBlock(actor, entry.sourceId, b) === "shared") ? [...own, BURST_USE] : own;
 }
 
 /**

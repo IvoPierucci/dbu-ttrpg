@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Burst Limits:** one an Encounter between all of them - using one spends every other's, New Level of Power's own aside. No
+  Triggered/Automatic button on one, and never Automatic (registry.mjs `burstLimitBlock`).
 
 ## 0.3.16 (2026-11-28)
 

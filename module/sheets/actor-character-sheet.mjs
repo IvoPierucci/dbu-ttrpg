@@ -26,7 +26,7 @@ import { addCustomVillainousTrait, ownedVillainousTraits, villainousTraitFiles }
 import { factorName, addRacialTrait, optionGroupsOf, bestialLimit, bestialOff, otherGroupName, otherTraitUnfit, otherTraitsInOrder, racialTraitUnfit, minionRacialUnfit, ownedOtherTraits, factorSummary, optionNameOfBlock, sharedOptionEffect, ownedRacialTraits, racialTraitKind, racialTraitLines, maneuversOpenedBy, plainText, racialTraitRace,
   racialTraitsInOrder,
   removeRacialTrait } from "../racial.mjs";
-import { reactiveFor, chosenAsItHappens, automaticIds, STATE_CODE_TRIGGERS, stateTriggerBlocks } from "../effects/registry.mjs";
+import { reactiveFor, chosenAsItHappens, burstLimitBlock, automaticIds, STATE_CODE_TRIGGERS, stateTriggerBlocks } from "../effects/registry.mjs";
 import { grantedUniques } from "../unique.mjs";
 import { getTrait, printedLines, resourceCeiling, resourceDefinitions, traitsOfKind }
   from "../effects/traits.mjs";
@@ -7165,7 +7165,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
           // Nor an Option in use of several - Dynamic Hype's: by itself, being chosen is the asking (the user's).
           && !entry.program.blocks[0]?.inUseOption
           // Nor one that needs a Talent not held - Tai Chi Practitioner (2)'s, Tai Chi Expert's to give (the user's).
-          && this.#talentNeedHeld(entry.program.blocks[0]))
+          && this.#talentNeedHeld(entry.program.blocks[0])
+          // Nor a Burst Limit: one an Encounter between all of them - which, and when, the player's (the user's, 2026-11-28).
+          && !burstLimitBlock(this.actor, entry.sourceId, entry.program.blocks[0]))
         .map(entry => {
           const effect = entry.program.blocks[0]?.modifiers?.effect;
           // Where one effect number holds several Options (a Multi-Option's), its Option's name too.

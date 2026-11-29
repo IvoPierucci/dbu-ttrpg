@@ -1434,6 +1434,9 @@ async function recordUses(actor, spent, definition, context, disarmed = spent) {
 
   const round = [...(actor.system.talentUses?.round ?? []), ...ids];
   const encounter = [...(actor.system.talentUses?.encounter ?? []), ...ids];
+  // A Burst Limit used: the one of the Encounter, every other's spent with it (registry.mjs burstLimitBlock) - not under New Level of Power.
+  const { burstLimitBlock, BURST_USE } = await import("./registry.mjs");
+  for (const use of spent) if (burstLimitBlock(actor, use.sourceId, use) === "shared") encounter.push(BURST_USE);
 
   // A Moment with a limit of its own records that it fired, separately from the effects
   // that answered it.

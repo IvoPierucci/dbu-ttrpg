@@ -137,7 +137,7 @@ export function collectReactive(entries, moment, scope, { mode = null } = {}) {
       // The effect's own label carries into the roll's breakdown, so a player can see
       // which Trait moved the number without anyone building a UI for it.
       parts.push({ label: entry.sourceName, block: b.index });
-      spent.push({ sourceId: entry.sourceId, block: b.index });
+      spent.push({ sourceId: entry.sourceId, block: b.index, mode: b.mode, moment: b.moment });
     }
   }
 
