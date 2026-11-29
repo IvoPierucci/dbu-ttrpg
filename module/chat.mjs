@@ -6477,7 +6477,9 @@ const CARD_SETTLERS = {
   get toss() { return [TOSS_FLAG, unsettleToss, settleToss]; },
   // The Metamoran Fusion Dance's two Checks, each on its own (fusion-dance.mjs) - nothing to take back but the result written.
   get danceA() { return [DANCE_SIDE.a, () => null, (message, made, success, total) => settleDanceSide(message, "a", success, total)]; },
-  get danceB() { return [DANCE_SIDE.b, () => null, (message, made, success, total) => settleDanceSide(message, "b", success, total)]; }
+  get danceB() { return [DANCE_SIDE.b, () => null, (message, made, success, total) => settleDanceSide(message, "b", success, total)]; },
+  // A Stress Test (the user's report, 2026-11-29: no Reroll on it): what it settled - entering, or staying in - taken back and the other given.
+  get stress() { return [STRESS_FLAG, unsettleStress, settleStress]; }
 };
 
 /** A card's Check its window was closed on: the Roll button it leaves, and what that rolls. */
@@ -41560,7 +41562,7 @@ async function narrativeDouble(actor) {
  * with the Natural Aspect ("Do not leave this Transformation if you are suffering from Stress Exhaustion"), and the Form an Evolved Stage
  * that fails into it was on (Golden Beast (1), `failsInto: original`). What was left, by name.
  */
-async function stressTestFailed(actor, failed = null) {
+async function stressTestFailed(actor, failed = null, leftIds = null) {
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, "stress-exhaustion", 1);
   const T = await import("./transformations.mjs");
@@ -41570,7 +41572,60 @@ async function stressTestFailed(actor, failed = null) {
   const lost = T.transformationsInUse(actor).filter(item => (T.kindOf(T.fileOf(item)) !== "awakening")
     && !T.aspectsOf(item, actor.items).some(aspect => aspect.id === "natural") && (item.id !== keepForm?.id));
   if (lost.length) await T.leaveTransformations(actor, lost.map(item => item.id));
+  if (Array.isArray(leftIds)) leftIds.push(...lost.map(item => item.id));
   return lost.map(item => item.name);
+}
+
+/**
+ * A Stress Test's roll as a lone Check (the user's report, 2026-11-29: no Reroll on it - Karmic Chance's "any die" among them): its Base
+ * Die and its Requirement on the roll's card (CHECK_FLAG), what it settled on the card that says so (STRESS_FLAG) - judged again as the
+ * reroll lands (resettleCheck): turned round, taken back and the other given. `record`: { kind: "enter" | "stay", ... }.
+ */
+const STRESS_FLAG = "stressTest";
+
+async function markStressCheck(rollMessage, outcome, actor, roll, requirement, record) {
+  const die = roll?.dice?.[0];
+  if (!rollMessage || !outcome || !Number.isFinite(die?.total)) return;
+  await outcome.setFlag(SCOPE, STRESS_FLAG, { actorUuid: actor.uuid, ...record });
+  await rollMessage.setFlag(SCOPE, CHECK_FLAG, { actorUuid: actor.uuid, natural: die.total, beforeOutcome: roll.total, total: roll.total,
+    outcome: "", flavor: rollMessage.flavor ?? "", rules: { die: `${die.number}d${die.faces}`, naturalAdd: 0, plain: true },
+    settles: { kind: "stress", messageId: outcome.id }, against: { tn: Number(requirement) || 0 } });
+}
+
+// Its total kept as `rolled`, not `total`: resettleCheck judges again only where the outcome turned round - a higher total that still passes
+// leaves it as it was (entering twice would give Legend Realized twice).
+/** What a Stress Test settled, taken back: entered, left again; failed, its Stress Exhaustion off (not one had before) and what it left put back. */
+async function unsettleStress(made) {
+  const actor = fromUuidSync(made?.actorUuid ?? "");
+  if (!actor || !made.done) return;
+  const T = await import("./transformations.mjs");
+  if (made.done.success) {
+    if ((made.kind === "enter") && made.into?.itemId && actor.items.get(made.into.itemId)) await T.leaveTransformations(actor, [made.into.itemId]);
+    return;
+  }
+  const { setCondition } = await import("./conditions.mjs");
+  if (!made.done.wasExhausted) await setCondition(actor, "stress-exhaustion", 0);
+  const back = (made.done.leftIds ?? []).filter(id => actor.items.get(id));
+  if (back.length) await actor.updateEmbeddedDocuments("Item", back.map(id => ({ _id: id, "system.active": true })));
+}
+
+/** And the other outcome given: passed, entered (or stayed in); failed, Stress Exhaustion and what it leaves. Said on its card. */
+async function settleStress(message, made, success, total) {
+  const actor = fromUuidSync(made?.actorUuid ?? "");
+  if (!actor) return;
+  const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
+  const leftIds = [];
+  if (success) {
+    if (made.kind === "enter") await postTransformation(actor, made.maneuver ?? { name: "Transformation Maneuver" }, { ...made.into, roll: false },
+      made.actionsSpent ?? 1);
+    else await settledNote(message, `Rerolled: ${actor.name} passes the Stress Test (${total}) and stays in ${made.names ?? "it"}.`);
+  }
+  else {
+    const failed = (made.kind === "enter") && made.into?.itemId ? actor.items.get(made.into.itemId) : null;
+    const lost = await stressTestFailed(actor, failed, leftIds);
+    await settledNote(message, `Rerolled: ${actor.name} fails the Stress Test (${total}) - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`);
+  }
+  await message.setFlag(SCOPE, STRESS_FLAG, { ...made, done: { success, rolled: total, leftIds, wasExhausted } });
 }
 
 /**
@@ -41588,15 +41643,25 @@ export async function forcedStressTest(actor, reason = "Stress Test") {
   const bonus = Number(actor.system.stressBonus) || 0;
   const roll = await new Roll(`${DBUCharacterData.BASE_DIE} ${(bonus < 0) ? "-" : "+"} ${Math.abs(bonus)}`).evaluate();
   const automatic = actor.system.effects?.slots?.["stress.autoSucceed"] === true;
-  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
+  const rollMessage = await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
     flavor: `${reason}: Stress Test to remain in ${names} - ${roll.total} against ${worked.requirement}${automatic ? " - passed automatically" : ""}` });
-  if (automatic || (roll.total >= worked.requirement)) return true;
+  if (automatic) return true;
+  // Its outcome said on a card of its own, and recorded there for a Reroll on the roll's card to turn round (markStressCheck).
+  const said = async (success, text, extra = {}) => markStressCheck(rollMessage, await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(text)}</div>` }), actor, roll, worked.requirement,
+    { kind: "stay", names, done: { success, rolled: roll.total, leftIds: [], wasExhausted: false, ...extra } });
+  if (roll.total >= worked.requirement) {
+    await said(true, `${reason}: ${actor.name} passes the Stress Test to remain in ${names}.`);
+    return true;
+  }
   if (await stressRescue(actor, names)) return true;
   const lifted = T.transformationsInUse(actor).find(item => ["form", "evolved"].includes(T.kindOf(T.fileOf(item))));
   if ((roll.total + 2 >= worked.requirement) && lifted && await stressLifeForTwo(actor, { itemId: lifted.id, name: names })) return true;
-  const lost = await stressTestFailed(actor);
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
-    `${reason}: ${actor.name} fails the Stress Test to remain in ${names} - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` });
+  const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
+  const leftIds = [];
+  const lost = await stressTestFailed(actor, null, leftIds);
+  await said(false, `${reason}: ${actor.name} fails the Stress Test to remain in ${names} - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`,
+    { leftIds, wasExhausted });
   return false;
 }
 
@@ -41669,19 +41734,27 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   const roll = await new Roll(formula).evaluate();
   // Maximum Metamorese (3): "You automatically succeed on any and all Stress Tests." New Level of Power: on its own.
   const automatic = (actor.system.effects?.slots?.["stress.autoSucceed"] === true) || into.automatic;
-  await roll.toMessage({ speaker, whisper: whisperTo(actor),
+  const rollMessage = await roll.toMessage({ speaker, whisper: whisperTo(actor),
     flavor: `${into.name}: Stress Test - ${roll.total} against ${into.requirement}${automatic ? " - passed automatically" : ""}` });
+  // What it settled, recorded on the card that says so, for a Reroll on the roll's card to turn round (markStressCheck) - not a test passed
+  // by itself.
+  const record = (card, success, extra = {}) => automatic ? card : markStressCheck(rollMessage, card, actor, roll, into.requirement,
+    { kind: "enter", into: { ...into }, maneuver: { name: maneuver.name, says: maneuver.says ?? "" }, actionsSpent,
+      done: { success, rolled: roll.total, leftIds: [], wasExhausted: false, ...extra } }).then(() => card);
   // Divine Fusion Method (5): "If you fail a Stress Test, you may choose to instead have succeeded at that Stress Test" - once an Encounter.
   const rescued = !automatic && (roll.total < into.requirement) && await stressRescue(actor, into.name);
-  if (automatic || rescued || (roll.total >= into.requirement)) return entered();
+  if (automatic || rescued) return entered();
+  if (roll.total >= into.requirement) return record(await entered(), true);
   // Unstoppable Legend (2): "after seeing the result, reduce your Life Points by 1/10th of your Maximum Life Points to increase the Dice
   // Score of that Stress Test by 2" - into one with the Super Saiyan Form Aspect; asked where 2 would make it.
   if ((roll.total + 2 >= into.requirement) && await stressLifeForTwo(actor, into)) return entered();
   // "If you fail ... while transformed, Stress Exhaustion - and the Transformation you had is lost" (the user's): stressTestFailed.
-  const lost = await stressTestFailed(actor, into.itemId ? actor.items.get(into.itemId) : null);
-  return ChatMessage.create({ speaker, content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
+  const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
+  const leftIds = [];
+  const lost = await stressTestFailed(actor, into.itemId ? actor.items.get(into.itemId) : null, leftIds);
+  return record(await ChatMessage.create({ speaker, content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `${maneuver.name}: ${actor.name} fails the Stress Test for ${into.name} - Stress Exhaustion${lost.length
-      ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` });
+      ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` }), false, { leftIds, wasExhausted });
 }
 
 /**

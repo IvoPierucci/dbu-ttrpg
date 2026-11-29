@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Rerolling a Stress Test:** its roll's card has the Reroll button (Karmic Chance and every other reroll of a lone Check); turned
+  round, what it settled is taken back and the other given - entered or failed, to enter or to remain in.
 - **A Maneuver's Ki checked before its Modifiers are paid:** a Called Shot (its Action, its once a Round) is no longer spent on a
   Signature Technique whose Ki cannot be paid; the Modifiers' own Ki counted with it.
 - **A card says Out-of-Sequence:** a Maneuver used out of sequence (Manage's toggle, an offer) says so on whichever card it posts,

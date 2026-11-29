@@ -2178,6 +2178,18 @@ allow counter.free;`).program.blocks[0].requires;
     [3, 2, 2, 0, 0, true, true, false, true, true, true]);
 }
 
+// --- A Stress Test's Reroll (the user's report, 2026-11-29: no Reroll on it, Karmic Chance's "any die" among them) ------------------------
+{
+  const CHR = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");
+  check("a Stress Test's roll a lone Check, what it settled recorded on its card, and judged again by resettleCheck - entering and staying in alike",
+    [CHR.includes("get stress() { return [STRESS_FLAG, unsettleStress, settleStress]; }"),
+     CHR.includes('settles: { kind: "stress", messageId: outcome.id }, against: { tn: Number(requirement) || 0 } });'),
+     (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("if (roll.total >= into.requirement) return record(await entered(), true);"),
+     CHR.includes('if (made.done.success) {') && CHR.includes("if (!made.done.wasExhausted) await setCondition(actor, \"stress-exhaustion\", 0);"),
+     CHR.includes("done: { success, rolled: total, leftIds, wasExhausted }")],
+    [true, true, 3, true, true, true]);
+}
+
 // --- Steaming Fury (2) (the user's, 2026-11-29): the Sphere's Squares Obscured - everyone standing in it, Allies too ----------------------
 {
   const CHS = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");
