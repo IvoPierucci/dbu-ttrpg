@@ -667,6 +667,10 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      chosenAsItHappens(first("focus-surging-power")[0]), chosenAsItHappens(first("surging-power")[0]), !chosenAsItHappens(first("shadow-dragon-genes")[0]),
      chosenAsItHappens(first("phantom-genes")[0])],
     [true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false]);
+  // Artificial Warrior (1), the Power Up's Adaptation Point: its button (the user's, 2026-11-29) - Automatic, gained by itself, or Triggered.
+  check("Artificial Warrior (1): a Triggered/Automatic button, its Power Up window's all the same (`toggle`)",
+    [chosenAsItHappens(first("artificial-warrior")[0]), first("artificial-warrior")[0].moment, Boolean(first("artificial-warrior")[0].modifiers?.toggle)],
+    [false, "power", true]);
 }
 
 // --- Bio-Focus: Genetic Focus: Cerealian -------------------------------------------------------------------------------------------

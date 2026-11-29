@@ -5,6 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Artificial Warrior (1):** the Power Up's Adaptation Point has its Triggered/Automatic button (Automatic: gained by itself).
 - **Steaming Fury (2):** the Sphere's Squares Obscured - everyone standing in it gets the Smoked mark, Allies and Opponents
   alike, found by their tokens (only the Majin and the targeted did).
 - **Holding Back lowers the Tier of Power again:** the base Tier is worked out before the Tier phase (its stacks read a base
