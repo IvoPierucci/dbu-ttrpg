@@ -5,6 +5,12 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.20 (2026-11-29)
+
+- **The Attribute Score and Skill Rank caps go by the Tier of Power, not the Base Tier:** a Progression row's cap is its Level's,
+  raised by however far the Tier stands above the Base (a Transformation's, Breakthrough's); the Racial Skill Ranks' window too.
 - **Refresh Racial Traits brings each Racial Trait up to date with its file:** its effects made again, its Option and choices kept
   (what was written by hand on its Effect tab is replaced) - a fix to a Trait reaches a character that already has it, a race's own
   Trait included, which cannot be taken off and added again.
