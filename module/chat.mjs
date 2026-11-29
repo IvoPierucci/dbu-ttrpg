@@ -12345,6 +12345,10 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
   // Buff's): given as every roll's are, read as its own.
   if (combatRoll && combatRollOf(slot) && (typeof extraDice === "string") && extraDice
     && (extraDice === actor?.system?.dice?.extra?.formula)) extraDice = tierDice(actor, combatRollOf(slot));
+  // Impediment's: "Do not apply your Tier of Power Extra Dice (this only applies to a single instance)" - the times below none, the roll's
+  // own instance off (extraTimes).
+  if (combatRoll && (typeof extraDice === "string") && extraDice && (extraDice === tierDice(actor, combatRollOf(slot)))
+    && (extraTimes(actor, combatRollOf(slot), signatureRoll) < 0)) extraDice = "";
   // Artful Strike (1): a Strike Roll's Critical Extra Dice, where an effect raises those alone.
   if ((slot === "strike") && actor?.system?.dice?.criticalStrike && (criticalDice === actor.system.dice.critical?.formula)) {
     criticalDice = actor.system.dice.criticalStrike.formula;
@@ -34018,8 +34022,10 @@ function strikeParts(attacker, attack) {
  * the groups given), and any Greater Dice on every Combat Roll - what rollSide adds.
  */
 function combatDiceGroups(actor, groups = null, slot = null, signature = false) {
+  // Impediment's instance off - the roll's own, where nothing applies it again (extraTimes).
+  const ownOff = !groups && (extraTimes(actor, combatRollOf(slot), signature) < 0);
   return [
-    ...(groups ?? [{ label: "Extra Dice (Tier of Power)", formula: tierDice(actor, combatRollOf(slot)) }]),
+    ...(groups ?? (ownOff ? [] : [{ label: "Extra Dice (Tier of Power)", formula: tierDice(actor, combatRollOf(slot)) }])),
     ...[...(actor.system.effects?.slots?.["combatRolls.dice"] ?? []), ...supporterDice(actor)]
       .map(die => ({ label: die.source || "Greater Dice", formula: die.formula })),
     // Which roll it is - "strike", "dodge", "wound" - where the window knows: that roll's own dice with them.
@@ -34058,6 +34064,18 @@ function tierDice(actor, roll = null) {
  *
  * `signature`: a Signature Technique's Strike or Wound Roll - its own dice and its own times with them.
  */
+/**
+ * How many more times than once a Combat Roll applies the Tier of Power Extra Dice (`dice.extra.times`, this roll's and a Signature
+ * Technique's with it): Super Saiyan Form's 1 - or below none, Impediment's -1, which takes the roll's own instance away (combatDiceGroups,
+ * rollSide). Uncapped below; the groups added are never fewer than none.
+ */
+function extraTimes(actor, roll = null, signature = false) {
+  const slots = actor?.system?.effects?.slots ?? {};
+  const technique = signature && ["strike", "wound"].includes(roll);
+  return ["dice.extra.times", roll ? `dice.extra.times.${roll}` : "", ...(technique ? ["dice.extra.times.signature", `dice.extra.times.signature.${roll}`] : [])]
+    .filter(Boolean).reduce((sum, key) => sum + (Number(slots[key]?.add) || 0), 0);
+}
+
 function rollOwnDice(actor, roll = null, signature = false) {
   const slots = actor?.system?.effects?.slots ?? {};
   // A Signature Technique's rolls are its Strike and its Wound - no Dodge is one.

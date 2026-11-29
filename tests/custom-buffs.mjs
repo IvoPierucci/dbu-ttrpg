@@ -532,7 +532,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
     [["actor"], true, 2, 1, true, true]);
   const sheet = read("module", "sheets", "actor-character-sheet.mjs");
   check("a Parry's window shows a Strike Roll's own dice, as its roll takes them; the Combat tab's Strike and Dodge show theirs",
-    [chat.includes('formula: tierDice(actor, combatRollOf(slot)) }]),'),
+    [chat.includes('formula: tierDice(actor, combatRollOf(slot)) }])),'),
      sheet.includes("const extraOf = slot => ({ strike: system.dice?.extraStrike, dodge: system.dice?.extraDodge, wound: system.dice?.extraWound })[slot]?.formula"),
      sheet.includes("line: `${die}${extraOf(slot) ? ` + ${extraOf(slot)}` : \"\"}`")], [true, true, true]);
 }

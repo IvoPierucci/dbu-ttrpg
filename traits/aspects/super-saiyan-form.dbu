@@ -16,7 +16,9 @@ text: >
 
 ---
 
+# "Apply your Tier of Power Extra Dice an additional time": once more on every Combat Roll (chat.mjs rollOwnDice, `dice.extra.times`) -
+# written to `dice.extra.instances` before, which no roll read (the user's report, 2026-11-29).
 [passive]
-dice.extra.instances += 1;
+dice.extra.times += 1;
 ki.max *= 1.25;
 capacity.maxFraction += 0.25;

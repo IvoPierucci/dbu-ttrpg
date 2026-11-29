@@ -20,10 +20,13 @@ text: >
 # Superior also losing its first effect - is written in the Superior State,
 # since that is the effect being given up.
 
+# One instance of the Tier of Power Extra Dice off every Combat Roll (`dice.extra.times` below none takes the roll's own away - chat.mjs
+# extraTimes); none to take - Tier 1, which has no Tier of Power Extra Dice - 2(bT) off the Combat Rolls instead. It read
+# `dice.extra.instances`, which held nothing, so it always took the 2(bT) and never the dice (found with Super Saiyan Form's, 2026-11-29).
 [passive]
 if (!inState("Superior")) {
-    if (dice.extra.instances > 0) {
-        dice.extra.instances -= 1;
+    if (tierOfPower > 1) {
+        dice.extra.times -= 1;
     } else {
         combatRolls -= 2(bT);
     }

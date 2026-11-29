@@ -2178,6 +2178,28 @@ allow counter.free;`).program.blocks[0].requires;
     [3, 2, 2, 0, 0, true, true, false, true, true, true]);
 }
 
+// --- Super Saiyan Form's Extra Dice once more (the user's report, 2026-11-29); Impediment's one instance off -------------------------------
+{
+  const prepared = conditions => {
+    const ssj = transformation("super-saiyan-1", { active: true });
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = [ssj];
+    for (const item of parent.items) item.parent = parent;
+    parent.uuid = "Actor.me";
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), conditions }, { parent, strict: false });
+    parent.system = model;
+    model.prepareBaseData?.();
+    model.prepareDerivedData();
+    return Number(model.effects.slots["dice.extra.times"]?.add) || 0;
+  };
+  check("Super Saiyan 1: the Tier of Power Extra Dice applied once more (dice.extra.times, what the rolls read); with Impediment, back to once",
+    [prepared({}), prepared({ impediment: 1 })], [1, 0]);
+  const CHD = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  check("the rolls take the own instance off below none (Impediment alone), in the roll and in its window",
+    [CHD.includes("&& (extraTimes(actor, combatRollOf(slot), signatureRoll) < 0)) extraDice = \"\";"),
+     CHD.includes("const ownOff = !groups && (extraTimes(actor, combatRollOf(slot), signature) < 0);")], [true, true]);
+}
+
 // --- A Stress Test's Reroll (the user's report, 2026-11-29: no Reroll on it, Karmic Chance's "any die" among them) ------------------------
 {
   const CHR = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");

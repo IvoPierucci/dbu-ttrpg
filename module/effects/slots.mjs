@@ -542,8 +542,8 @@ const TABLE = [
   { key: "dice.critical.wound.category", phase: PHASES.CORE, kind: N, ops: NUMERIC,
     doc: "Critical Extra Dice of a Wound Roll alone, as a category step - held to the same ceiling as every other raise." },
   { key: "dice.extra.instances", phase: PHASES.CORE, kind: N, ops: NUMERIC, clamp: [0, 2],
-    doc: "How many times the Tier of Power Extra Dice apply. One by default, and no "
-       + "effect may take it past two." },
+    doc: "Not read by any roll - kept so an old script still compiles. The Tier of Power Extra Dice applied again (or one instance "
+       + "taken off) is `dice.extra.times` (chat.mjs rollOwnDice, extraTimes)." },
 
   // --- Economy -----------------------------------------------------------------
   { key: "attack.kiCost", phase: PHASES.CORE, kind: N, ops: NUMERIC,
