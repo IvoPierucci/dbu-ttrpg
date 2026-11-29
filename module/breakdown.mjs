@@ -248,9 +248,14 @@ function signed(value) {
   return (value >= 0) ? `+${value}` : String(value);
 }
 
-/** The lines in reading order: dice, then what was added, the Botch, what was taken. */
+/**
+ * The lines in reading order: dice, then what was added, the Botch, what was taken.
+ * An empty line is dropped: floorLine hands back nothing when the floor did not bite
+ * (a Slot whose base is zero), and a caller pushing that straight in must not stop the
+ * sheet from drawing.
+ */
 function ordered(lines) {
-  return [...lines].sort((a, b) => a.rank - b.rank);
+  return lines.filter(Boolean).sort((a, b) => a.rank - b.rank);
 }
 
 /**
