@@ -18,6 +18,11 @@ What each version brought, in broad strokes. Every change is described in its co
 - **An amount asked** (Tough Warrior, Scalding Assault, every one): the label on its own line, the number under it at a width
   of its own - a long label no longer squeezes it out of reach.
 
+## 0.3.18 (2026-11-29)
+
+- **Fix:** a character sheet whose workings held a floor that did not bite (a Slot with a base of zero) no longer fails to open
+  ("Cannot read properties of null (reading 'rank')" in `breakdown.mjs`).
+
 ## 0.3.17 (2026-11-28)
 
 - **New Transformation:** Master of Ki (a Greater Mind Awakening, Tier 2+): a Technique Talent; Perfect Ki Control's reduction doubled;

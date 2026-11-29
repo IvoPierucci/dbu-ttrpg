@@ -231,6 +231,15 @@ check("the one-line form says the same things",
     html.includes("&lt;b&gt;Ku&lt;/b&gt;"), true);
 }
 
+// --- A floor that did not bite ---------------------------------------------------
+// floorLine hands back nothing when the floor left the number alone, and workingsTable
+// pushes it straight in. The table drops it rather than throwing, which once stopped a
+// character sheet from opening ("Cannot read properties of null (reading 'rank')").
+{
+  check("a floor that did not bite is left out, not thrown on",
+    rows([partLine({ label: "Base", value: 0 }), floorLine(0, 0, "nothing goes below zero")], 0).length, 2);
+}
+
 // --- Sharing the rolled dice back out ------------------------------------------
 // They are rolled as one formula, so which term belongs to which source is worked out
 // by counting dice in each group's formula. Our formulas are always "NdM" joined with

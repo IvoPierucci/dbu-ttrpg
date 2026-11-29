@@ -6,7 +6,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## State of the system (2026-11-26)
 
-- Version **0.3.17** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
+- Version **0.3.18** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
 - **Built:**
   - Characters, Minions, Adversaries, Fusions and Vehicles (Actor types), with the full character sheet.
   - Every race and Racial Trait, Factors, Other Traits (Evolution, Bestial, Monstrous, Vocations), all Talent Categories,
@@ -78,6 +78,13 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-11-29 (the second contributor's Claude):**
+  - Sheet fix: `breakdown.mjs` `ordered` drops empty rows (floorLine's null), which stopped a sheet opening.
+  - **Being looked into:** the user reports a new Combat Round not starting in a GM + player test combat (no Actions or Capacity back,
+    no Start of Combat Round card, its effects not run); the only console line was Foundry 14's deprecation of `-=` deletion keys
+    (`stateSums.-=raging`, `conditions.mjs` stateSumChange), which only warns. Not reproduced here with the test actors (GM + player,
+    player ending the turn: the Round began). `combat.mjs` combatTurnChange begins the Round after the leaving turn's end, so anything
+    there that throws or waits on an answer holds it back.
 - **2026-11-28 (Ivo's Claude):**
   - A race's own Traits are asked in one window, a page a Trait (`module/race-window.mjs` askPages, `racial.mjs` traitPage), then made
     with the answers (`racialItemFrom(..., {answers})`, `addRacialTrait(..., {made, grants})`). Picked ones (Majins, Minions), Factor
