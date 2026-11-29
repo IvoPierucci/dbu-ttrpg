@@ -52,6 +52,10 @@ export function kiPayers(actor, { amount = 0, capacity = amount, use = "effect",
     const ok = (held >= need) && capOk(half);
     out.push({ id: "dkp", ...KI_POOLS.dkp, left: held, ok, why: (held < need) ? `${need} Divine Ki Points, ${held} held` : (ok ? "" : capWhy(half)) });
   }
+  // Had but not usable as Ki now - a way into God Ki, not in it: shown greyed with why, so the chip says it rather than doing nothing.
+  else if (divine?.access && (use !== "lifeOnly")) {
+    out.push({ id: "dkp", ...KI_POOLS.dkp, left: Number(divine.value) || 0, ok: false, why: "only in the God Ki State" });
+  }
   // Narrative Stamina: as far as it goes, the rest in Ki - an Elite's or a Villain's (adversary.mjs staminaForKi).
   const ns = Number(stamina ?? staminaForKi(actor)) || 0;
   if (ns > 0 && (use !== "wager")) {

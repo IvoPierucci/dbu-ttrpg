@@ -13,6 +13,8 @@ What each version brought, in broad strokes. Every change is described in its co
   Every effect's Ki price goes the same way: an amount asked of Ki (Tough Warrior, Discarded Divinity, Shooting Mindset, Ki on the
   Wound, Power of the Weak) has the chip beside it; a card's button, an upkeep, a yes - the chip's window as it is paid; Energy
   Control's Homing its chip beside its toggle; a Triggered effect's script that spends Ki, asked too (an Automatic one's is a loss).
+  A Transformation with the God Ki Aspect makes Divine Ki pay as Ki while it is in use, ticked Active as well as entered; Divine Ki
+  had but not usable is shown greyed on the chip's window, "only in the God Ki State".
 
 ## 0.3.17 (2026-11-28)
 

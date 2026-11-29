@@ -2139,6 +2139,10 @@ allow counter.free;`).program.blocks[0].requires;
     item.system.chosen = [{ key: trait.id, value: "divine-attack" }, { key: `${trait.id}#2`, value: "divine-flex" }, { key: `${trait.id}#3`, value: "divine-pulse" }];
     return item; };
   const slots = holding([gp, ...T.traitFilesFor(file).map(chosen)]).system.effects?.slots ?? {};
+  // Ticked Active, not entered through the Maneuver (Sereh's, 2026-11-29): the God Ki Aspect makes its Divine Ki pay as Ki all the same.
+  const ticked = holding([gp, ...T.traitFilesFor(file).map(chosen)]).system;
+  check("Godly Powers ticked on: its Divine Ki usable as Ki (the God Ki Aspect), no God Ki State entered", [ticked.divineKi?.active, ticked.divineKi?.access,
+    (Number(ticked.states?.["god-ki"]) || 0) > 0], [true, true, false]);
   check("its Traits: Divine Ki on a roll, a Might Clash, from a Ki Surge; a Divine wager doubled; both of Realm (4); Superior's 2nd effect gone; a Clash won M times",
     [slots["roll.divineSpend"], slots["clash.divineMight"], slots["surge.kiToDivine"], slots["wound.divineWagerDouble"], slots["realm.both"],
      slots["superior.noExtraDamage"], slots["clash.godlyWin"]?.add, slots["maneuver.among-gods-power-up"],

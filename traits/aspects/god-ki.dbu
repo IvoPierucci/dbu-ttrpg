@@ -15,9 +15,11 @@ text: >
 ---
 
 # "While you are in this Transformation, you are in the God Ki State": the way in open, and it entered as the Transformation is (left with
-# it: the table's).
+# it: the table's). And while it is in use, however it was put in use - ticked Active on its row as well as entered through the
+# Maneuver - its Divine Ki Points pay as Ki (the user's report, 2026-11-29: Godly Powers ticked on, the chip offered no DKP).
 [passive]
 allow godKi.access;
+allow divineKi.usable;
 
 [automatic/transform]
 enterState(god-ki, 1, encounter);

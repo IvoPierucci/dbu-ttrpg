@@ -115,5 +115,13 @@ check("Energy Control's Homing: its chip beside the toggle, its pool to the paym
   [UM.includes('(await import("./ki-pools.mjs")).kiChipHtml("energyHomingPool")'),
    CH.includes("? { costPool: declared.energyHomingPool } : {}) }, 2 * tier);")], [true, true]);
 
+// Sereh's report (2026-11-29): Godly Powers ticked on, no DKP on the chip. The God Ki Aspect makes Divine Ki pay as Ki while it is in use;
+// had but not usable, DKP is shown greyed with why.
+const access = someone();
+access.system.divineKi = { active: false, access: true, value: 20 };
+check("Divine Ki had but not usable: greyed, 'only in the God Ki State'",
+  K.kiPayers(access, { amount: 5 }).map(each => [each.id, each.ok, each.why]), [["ki", true, ""], ["dkp", false, "only in the God Ki State"]]);
+check("the God Ki Aspect: Divine Ki usable as Ki while its Transformation is in use", read("traits", "aspects", "god-ki.dbu").includes("allow divineKi.usable;"), true);
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);
