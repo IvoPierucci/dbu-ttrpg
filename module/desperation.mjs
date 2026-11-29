@@ -131,14 +131,16 @@ export async function bringOutYourPower(ally) {
  */
 export async function nowsYourChance(message, attack, holder) {
   const effect = desperationEffect("your-chance");
-  const most = Math.min(Number(holder.system?.ki?.value) || 0, Math.floor((Number(holder.system?.capacity?.max) || 0) / 2));
+  const { kiHeldMost } = await import("./ki-pools.mjs");
+  const most = Math.min(kiHeldMost(holder), Math.floor((Number(holder.system?.capacity?.max) || 0) / 2));
   if (most <= 0) return ui.notifications.warn(`${holder.name} has no Ki Points to give it.`);
-  const { askPlayerAmount, requestActorUpdate, requestEdit } = await import("./chat.mjs");
-  const ki = Math.min(most, await askPlayerAmount(holder, `${holder.name}: ${effect.name} - ${attack.attackerName}'s attack`, most,
-    "Ki Points - as much on its Wound Roll"));
+  const { askPlayerAmount, payEffectKi, requestEdit } = await import("./chat.mjs");
+  // What pays it: the chip beside the amount (ki-pools.mjs; the user's, 2026-11-28).
+  const asked = await askPlayerAmount(holder, `${holder.name}: ${effect.name} - ${attack.attackerName}'s attack`, most,
+    "Ki Points - as much on its Wound Roll", { kiPay: true });
+  const ki = Math.min(most, asked.amount);
   if (!(ki > 0) || !await payDesperation(holder, "your-chance")) return;
-  await requestActorUpdate(holder, { "system.ki.value": (Number(holder.system.ki?.value) || 0) - ki,
-    "system.capacity.spent": (Number(holder.system.capacity?.spent) || 0) + ki });
+  if (!await payEffectKi(holder, ki, { reason: effect.name, pool: asked.pool })) return;
   return requestEdit(message, { type: "attack", attack: { ...attack,
     woundExtra: [...(attack.woundExtra ?? []), { label: `Now's Your Chance! (${holder.name})`, value: ki, by: holder.uuid }] } });
 }

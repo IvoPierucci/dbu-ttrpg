@@ -1546,8 +1546,9 @@ export async function askGlassApply(actor, declared) {
       await member.setFlag("dbu-ttrpg", "glassApplyRound", round);
     }
     else {
-      await requestActorUpdate(member, { "system.ki.value": (Number(member.system.ki?.value) || 0) - ki,
-        "system.capacity.spent": (Number(member.system.capacity?.spent) || 0) + ki, "flags.dbu-ttrpg.glassApplyRound": round });
+      // Another's, through the GM: by what pays it all the same (chat.mjs payEffectKi).
+      const { payEffectKi } = await import("./chat.mjs");
+      if (!await payEffectKi(member, ki, { reason: "Glass Combat", extra: { "flags.dbu-ttrpg.glassApplyRound": round } })) continue;
     }
     return { ...declared, appliedProfiles: [...(declared.appliedProfiles ?? []), "glass"] };
   }
@@ -2304,12 +2305,13 @@ async function askSparedAllies(actor, title, perBaseTier) {
   });
   if (!Array.isArray(picked) || !picked.length) return [];
   const cost = each * picked.length;
-  if ((Number(actor.system.ki?.value) || 0) < cost) {
+  const { canPayKi } = await import("./ki-pools.mjs");
+  if (!canPayKi(actor, cost)) {
     ui.notifications.warn(`${actor.name} has not the ${cost} Ki Points to spare them.`);
     return [];
   }
-  await actor.update({ "system.ki.value": (Number(actor.system.ki?.value) || 0) - cost,
-    "system.capacity.spent": (Number(actor.system.capacity?.spent) || 0) + cost });
+  // By what pays it (ki-pools.mjs; the user's, 2026-11-28).
+  if (!await (await import("./chat.mjs")).payEffectKi(actor, cost, { reason: title })) return [];
   return picked;
 }
 
