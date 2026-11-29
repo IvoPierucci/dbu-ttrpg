@@ -1,0 +1,24 @@
+id: stand-against-evil-charge
+name: Stand Against Evil
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# A Special Maneuver, open while its Trait effect applies (its `allow`): below the Injured Health Threshold.
+special: true
+source: Core Rule
+description: >
+  While you are below the Injured Health Threshold, you may use the Energy Charge Maneuver as an Instant Maneuver.
+text: >
+  While you are below the Injured Health Threshold, you may use the Energy Charge Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Use the Energy Charge Maneuver.
+
+---
+
+[on used]
+maneuverOutOfSequence(energy-charge);

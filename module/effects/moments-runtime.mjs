@@ -823,6 +823,25 @@ async function runVerb(actor, call, context) {
       return requestActorUpdate(actor, { "system.life.value": set });
     }
 
+    case "lifeJustBelow": {
+      // Your Life Points 1 lower than the line of the Health Threshold named - where it begins, which is the one above it's `above`
+      // (Critical's line, Injured's 1/10) - up from Defeated too: Lone Warrior (5).
+      const life = actor.system?.life;
+      if (!life) return UNSPENT;
+      const { default: DBUCharacterData } = await import("../data/actor-character.mjs");
+      const keys = Object.keys(DBUCharacterData.THRESHOLDS);
+      const at = keys.indexOf(String(args[0] ?? "critical").toLowerCase());
+      if (at < 1) return UNSPENT;
+      const set = Math.floor((Number(life.max) || 0) * DBUCharacterData.THRESHOLDS[keys[at - 1]].above) - 1;
+      if (set === (Number(life.value) || 0)) return;
+      return actor.update({ "system.life.value": set }, { dbuForceUp: true });
+    }
+
+    case "lifeToKi": {
+      const { lifeToKi } = await import("../chat.mjs");
+      return lifeToKi(actor, Number(args[0]) || 0, String(args[1] ?? "") === "safe", context);
+    }
+
     case "followAlly": {
       const { followAlly } = await import("../chat.mjs");
       return followAlly(actor);
@@ -1085,8 +1104,9 @@ async function runVerb(actor, call, context) {
     case "instantOneOf": return (await import("../chat.mjs")).instantOneOf(actor, args.map(each => String(each ?? "")).filter(Boolean));
     case "offerOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.map(each => String(each ?? "")).filter(Boolean),
       call?.use ?? null, context);
+    // Opened by a Special Maneuver's script: its Clashes so marked (`bySpecial`) - what Rebellious Spirit (9)'s Rebellion may be spent on.
     case "areaClash": return (await import("../chat.mjs")).areaClash(actor, String(args[0] ?? ""), String(args[1] ?? "standard"),
-      args.slice(2).map(each => String(each ?? "")).filter(Boolean));
+      args.slice(2).map(each => String(each ?? "")).filter(Boolean), { bySpecial: Boolean(context?.maneuver?.special), maneuverId: String(context?.maneuver?.id ?? "") });
     case "stopTranscended": return (await import("../chat.mjs")).stopTranscended(actor, String(args[0] ?? ""));
     case "smallDuplicates": return (await import("../chat.mjs")).smallDuplicates(actor, Number(context?.actionsSpent) || 1);
     // The Domain Maneuvers (Divinity Unleashed's God of a Domain (3)).

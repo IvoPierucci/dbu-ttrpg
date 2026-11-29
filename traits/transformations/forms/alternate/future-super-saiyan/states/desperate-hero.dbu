@@ -1,0 +1,41 @@
+id: desperate-hero
+name: Desperate Hero
+kind: states
+# A Special State of Future Super Saiyan's, entered through Stand Against Evil (4) - and Full Power Super Saiyan's You Can't Destroy What I
+# Am! (4). Never offered on the sheet.
+specialState: true
+# Its Triggered effects Automatic until set back on the Settings tab, as every State's but Surging's (the user's).
+automaticByDefault: true
+source: Future Super Saiyan
+description: >
+  Wound Rolls and Surgency S(T); a Ki Surge heals as much as your Surgency; hit by an Opponent's attack, the Basic Attack back at them.
+text: >
+  Desperate Hero Special State
+  Desperate Hero
+
+  (1)-[Passive]: Increase your Wound Rolls and Surgency by S(T).
+  (2)-[Triggered]: If you use a Ki Surge, regain Life Points equal to your Surgency.
+  (3)-[Triggered, 1/Round]: If you take Damage from an Opponent’s Attacking Maneuver, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver. If you do, you must target the Opponent that used that Attacking Maneuver.
+  (4)-[Triggered, 1/Encounter]: If an Attacking Maneuver would knock you through a Health Threshold after calculating the Damage, reduce the Damage until the amount you receive puts you exactly 1 Life Point below the lowest Health Threshold you would have passed through as a result of that Attacking Maneuver.
+  (5)-[Triggered/Desperate Hero, 1/Encounter]: Gain a Battle Born stack.
+
+---
+
+# (1) Wound Rolls and Surgency S(T): written in the Trait of the Transformation that entered it, where S is known - Stand Against Evil's
+# (Future Super Saiyan's Stage, 1) and You Can't Destroy What I Am!'s (Full Power Super Saiyan's, raised by its (2)).
+
+# (2) A Ki Surge: Life Points as much as your Surgency.
+[triggered/ki-surge, effect 2]
+life.value += surgency;
+
+# (3) Damage from an Opponent's Attacking Maneuver, once a Round: the Basic Attack out of sequence - a button on that card. At the Opponent
+# that used it: the table's to target.
+[triggered/opponent-damage, 1/round, outOfSequence, effect 3]
+offerOneOf(basic-attack);
+
+# (4) The Damage cut to leave you 1 below the lowest Health Threshold it would have taken you through: the table's - nothing offers a cut of
+# the Damage worked out against the Thresholds yet.
+
+# (5) Entering it, once an Encounter: a stack of Battle Born, put where you say.
+[triggered/state/desperate-hero, 1/encounter, effect 5]
+gainOneOf(battlebornstrike, battleborndodge, battlebornwound);

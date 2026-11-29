@@ -1,0 +1,86 @@
+id: saiyan-elite-saiyans-are-a-true-warrior-race
+name: Saiyans Are a True Warrior Race
+order: 1
+slot: trait
+description: >
+  The pounding pulse of your blood thrumming through your veins calls you into battle, where you reign supreme as one of the strongest warriors you know.
+text: >
+  Saiyans Are a True Warrior Race: The pounding pulse of your blood thrumming through your veins calls you into battle, where you reign supreme as one of the strongest warriors you know.
+  (1)-[Passive]: For each Health Threshold you are below, increase your maximum number of Energy Charges by 1.
+  (2)-[Passive]: While you are at the Healthy Health Threshold, increase your Wound Rolls by 3(T).
+  (3)-[Passive]: While you are below the Bruised Health Threshold, increase your Combat Rolls and Soak Value by 1(T).
+  (4)-[Passive]: While you are below the Injured Health Threshold, increase your Stress Bonus by 1. Double this bonus while you are below the Critical Health Threshold
+  (5)-[Passive]: Halve the Ki Point Cost of the Energy Charge Maneuver.
+  (6)-[Triggered, 1/Round]: If you succeed at a Steadfast Check, regain 2(bT) Life Points for every 3 Battle Born stacks you possess (max. 6(bT)).
+  (7)-[Triggered, 1/Encounter]: If you use a Signature Technique, for every 2 stacks of Battle Born you possess, you may apply an Energy Charge to that Attacking Maneuver (max. 3). After concluding that Attacking Maneuver, lose 2 stacks of Battle Born for every Energy Charge gained through this effect.
+  (8)-[Triggered/Undying, 1/Encounter]: If you entered the Undying State through the 2nd effect of Saiyan Heritage, enter the Surging State until the end of your turn.
+
+---
+
+# (1) The most Energy Charges an Attacking Maneuver of yours holds: 1 higher for each Health Threshold you are below - Bruised, Injured,
+# Critical (maneuvers.mjs maxEnergyCharges reads energyCharges.max).
+[passive, effect 1]
+if (belowThreshold("bruised")) {
+    energyCharges.max += 1;
+}
+if (belowThreshold("injured")) {
+    energyCharges.max += 1;
+}
+if (belowThreshold("critical")) {
+    energyCharges.max += 1;
+}
+
+# (2) At the Healthy Health Threshold: Wound Rolls 3(T).
+[passive, effect 2]
+if (trulyHealthy) {
+    wound += 3(T);
+}
+
+# (3) Below Bruised: Combat Rolls and Soak Value 1(T).
+[passive, effect 3]
+if (belowThreshold("bruised")) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}
+
+# (4) Below Injured: Stress Bonus 1 - doubled, 2, below Critical.
+[passive, effect 4]
+if (belowThreshold("injured")) {
+    stressBonus += 1;
+}
+if (belowThreshold("critical")) {
+    stressBonus += 1;
+}
+
+# (5) The Energy Charge Maneuver at half its Ki Point Cost.
+[passive, effect 5]
+energy-charge.kiCost *= 0.5;
+
+# (6) A Steadfast Check passed, once a Round: 2(bT) Life Points for every 3 stacks of Battle Born, 6(bT) at most.
+[triggered/steadfast-passed, 1/round, effect 6]
+requires max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 3;
+life.value += min(3, floor(max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) / 3)) * 2(bT);
+
+# (7) A Signature Technique, once an Encounter: an Energy Charge for every 2 stacks of Battle Born (3 at most) - as many as you pick, one
+# box each count, offered as it is declared; 2 stacks of Battle Born lost for each once the attack is over (chat.mjs settleOwedBattleBorn).
+[triggered/declare-maneuver, 1/encounter, effect 7]
+requires usingSignature && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 2;
+attack.energyCharges += 1;
+oweBattleBorn(2);
+
+[triggered/declare-maneuver, 1/encounter, effect 7]
+requires usingSignature && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 4;
+attack.energyCharges += 2;
+oweBattleBorn(4);
+
+[triggered/declare-maneuver, 1/encounter, effect 7]
+requires usingSignature && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 6;
+attack.energyCharges += 3;
+oweBattleBorn(6);
+
+# (8) Saiyan Heritage (2) answered (its `heritage` Moment) and its Steadfast Check made - in the Undying State by it: Surging till the end of
+# your turn, once an Encounter. The Undying asked as the Moment fires, which is straight after the Check (my reading of "entered the
+# Undying State through the 2nd effect").
+[triggered/heritage, 1/encounter, effect 8]
+requires inState("undying");
+enterState(surging, 1, turn);

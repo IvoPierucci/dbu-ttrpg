@@ -742,11 +742,14 @@ export const VERBS = Object.freeze({
        + "used \"as an Instant Maneuver\" (Exponential Power (1), Speed Star (1))."
   },
   areaClash: {
-    args: [2, 4],
-    names: [0, 1, 2, 3],
-    doc: "A Clash at every Opponent within a Sphere AoE centered on you (`minor`, `standard` ...): `might`, `cognitive`, or "
+    args: [2, 6],
+    names: [0, 1, 2, 3, 4, 5],
+    doc: "A Clash at every Opponent within a Sphere AoE centered on you (`minor`, `standard` ...) - or, `targets`, at the Opponents you "
+       + "target (a Sphere on a Square you target, Guerilla Combat's: which it takes in, the table's): `might`, `strike` (Strike vs "
+       + "Strike/Dodge), `cognitive`, or "
        + "`cognitiveVsMorale` (theirs Cognitive or Morale); won, each outcome - a Condition till the start of your next turn, or "
-       + "`halfMight` (their Life Points 1/2 of your Might lower), `fullMight` (by all of it), or none where winning only moves them (the table's) (chat.mjs areaClash; `impulsiveVsCorporeal` too) - Darkness Mixer's, Focused Evil (5)'s."
+       + "`halfMight` (their Life Points 1/2 of your Might lower), `fullMight` (by all of it), or none where winning only moves them (the table's) (chat.mjs areaClash; `impulsiveVsCorporeal` too) - Darkness Mixer's, Focused Evil (5)'s. `turn` among them: "
+       + "what is won lasts till the end of this turn instead; `exploit`: lost, that Opponent's Exploit offered."
   },
   stopTranscended: {
     args: [1, 1],
@@ -928,6 +931,19 @@ export const VERBS = Object.freeze({
     args: [0, 0],
     doc: "Whoever the Moment knocked through a Health Threshold: their Life Points set to 1 lower than the line of the Health "
        + "Threshold they are now in (\"set their Life Points to 1 lower than that threshold\")."
+  },
+  lifeJustBelow: {
+    args: [1, 1],
+    names: [0],
+    doc: "Your Life Points set to 1 lower than the line of the Health Threshold named - up from Defeated too (Lone Warrior (5)'s \"set "
+       + "your Life Points to 1 below the Critical Health Threshold\"; moments-runtime.mjs)."
+  },
+  lifeToKi: {
+    args: [1, 2],
+    names: [1],
+    doc: "Your Life Points lowered by an amount you choose, up to the one given, to regain as many Ki Points; `safe` after it: any Health "
+       + "Threshold it knocks you through passed without a Steadfast Check, and no Reduced Momentum (Future Super Saiyan's Stand "
+       + "Against Evil (3); chat.mjs lifeToKi)."
   },
   spendAdversaryActions: {
     args: [1, 2],

@@ -569,6 +569,32 @@ function traitsInUse(owner, items) {
 }
 
 /**
+ * The S a Transformation's Traits read (the user's, 2026-11-29): a Form's, the highest Stage of its Line in use, 1 higher with an Evolved
+ * Stage in use on it - however many: a Pinnacle one "is still only treated as 1 Stage higher than the original Transformation for
+ * calculating S" (Evolved Stages); an Evolved Stage's, its Original Form's so counted. Another's, its own.
+ */
+function stageLetter(owner, items, own) {
+  const kind = kindOf(fileOf(owner));
+  const evolved = Array.from(items ?? []).some(each => (each.type === TRANSFORMATION_TYPE) && inUse(each)
+    && (kindOf(fileOf(each)) === "evolved")) ? 1 : 0;
+  if (kind === "evolved") {
+    const original = originalFormOf(items);
+    return original ? Math.max(stageOf(fileOf(original), items), stageInUseAbove(original, items)) + evolved : own;
+  }
+  if (kind !== "form") return own;
+  const above = stageInUseAbove(owner, items);
+  return (inUse(owner) || (above > 0)) ? Math.max(own, above) + evolved : own;
+}
+
+/** The highest Stage in use of a Transformation's own Line - a higher one inheriting its Traits - or 0. */
+function stageInUseAbove(owner, items) {
+  const line = owner ? lineOf(fileOf(owner), items) : "";
+  if (!line) return 0;
+  return Math.max(0, ...Array.from(items ?? []).filter(each => (each.type === TRANSFORMATION_TYPE) && inUse(each)
+    && (lineOf(fileOf(each), items) === line)).map(each => stageOf(fileOf(each), items)));
+}
+
+/**
  * Multiple per Stage: of the Transformations had at one Stage of a Line (Super Saiyan 1, Superior Super Saiyan), the one a higher Stage in use
  * inherits from - its row's choice (`inherit<Stage>`), asked as it is entered (askInheritance); the first had, where none was chosen.
  */
@@ -708,6 +734,10 @@ export function transformationTraitScript(item, items = item?.parent?.items) {
   }
   const owner = Array.from(items ?? []).find(each => each.id === item.system?.transformation);
   const letters = lettersOf(owner, fileOf(owner));
+  // S, inherited by a higher Stage of its Line in use, is that Stage's - Stand Against Evil's S(T) in Super Saiyan 2 is 2(T) - and each
+  // Evolved Stage in use raises it by 1 (the user's, 2026-11-29): "S" is the Transformation Stage you are in, not the one the Trait was
+  // first written for. One Evolved Stage or a Pinnacle atop another, 1 all the same.
+  letters.S = stageLetter(owner, items, letters.S);
   // "For each level of the Rampaging Aspect this Transformation possesses" - $aspect.<id>, its level on its Transformation (0 without it).
   const levels = owner ? aspectsOf(owner, items) : [];
   return rowWritten(owner, fileOf(owner), parts.filter(Boolean).join("\n\n"))
@@ -1378,6 +1408,16 @@ export async function leftTransformation(actor, item, { into = null } = {}) {
       if (entry.duration) await runVerbNamed(actor, "expires", [entry.key, entry.duration, entry.stacks]);
     }
     ui.notifications?.info(`${actor.name}: ${item.name} left - ${due.map(entry => `${entry.stacks} ${entry.key}`).join(", ")}.`);
+  }
+  // A State that lasts only while this one is used - `leavesStates:` on its file or on a Trait of it (Future Super Saiyan's Desperate Hero
+  // "until ... you leave this Transformation"): left with it.
+  const ownTraits = Array.from(actor.items ?? []).filter(each => each.system?.transformation === item.id)
+    .map(each => getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? ""));
+  const statesLeft = [fileOf(item)?.leavesStates, ...ownTraits.map(trait => trait?.leavesStates)]
+    .flatMap(spec => String(spec ?? "").split(",")).map(each => each.trim().toLowerCase()).filter(Boolean);
+  if (statesLeft.some(key => (Number(actor.system.states?.[key]) || 0) > 0)) {
+    const { runVerbNamed } = await import("./effects/moments-runtime.mjs");
+    for (const key of new Set(statesLeft)) if ((Number(actor.system.states?.[key]) || 0) > 0) await runVerbNamed(actor, "leaveState", [key]);
   }
   // Had only while this one is in use - Unsealed Instinct's "access to Autonomous Ultra Instinct while in the True Angel Transformation"
   // (`whileIn`, chat.mjs enterLinked): left with it, and taken back.

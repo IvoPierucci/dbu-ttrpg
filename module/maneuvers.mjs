@@ -4588,7 +4588,9 @@ function baseKiCost(maneuver, actor) {
  * of Energy Charges for this Profile is 10".
  */
 export function maxEnergyCharges(profileId, fallback, actor = null) {
-  const most = PROFILES[profileId]?.maxEnergyCharges ?? fallback;
+  // Raised by effects (`energyCharges.max`) - Saiyan Elite (1)'s, one for each Health Threshold you are below.
+  const most = (PROFILES[profileId]?.maxEnergyCharges ?? fallback)
+    + Math.max(0, Number(actor?.system?.effects?.slots?.["energyCharges.max"]?.add) || 0);
   // Power of the Hera (1): "Increase the maximum amount of Energy Charges you can apply to your Attacking Maneuver by your
   // maximum amount of Power stacks."
   if (actor?.system?.effects?.slots?.["charges.byPowerMax"] !== true) return most;

@@ -2196,6 +2196,18 @@
     "transformations/evolved/perfected-constraint/perfected-constraint.dbu",
     "transformations/evolved/perfected-constraint/traits/withdrawn-aura.dbu",
     "transformations/awakenings/master-of-ki/master-of-ki.dbu",
-    "transformations/awakenings/master-of-ki/traits/refined-control.dbu"
+    "transformations/awakenings/master-of-ki/traits/refined-control.dbu",
+    "transformations/awakenings/lone-warrior/lone-warrior.dbu",
+    "transformations/awakenings/lone-warrior/traits/mind-power-ki.dbu",
+    "transformations/awakenings/rebellious-spirit/maneuvers/guerilla-combat.dbu",
+    "transformations/awakenings/rebellious-spirit/rebellious-spirit.dbu",
+    "transformations/awakenings/rebellious-spirit/traits/this-will-change-everything.dbu",
+    "transformations/awakenings/saiyan-elite/saiyan-elite.dbu",
+    "transformations/awakenings/saiyan-elite/traits/saiyans-are-a-true-warrior-race.dbu",
+    "transformations/forms/alternate/future-super-saiyan/future-super-saiyan.dbu",
+    "transformations/forms/alternate/future-super-saiyan/maneuvers/stand-against-evil-charge.dbu",
+    "transformations/forms/alternate/future-super-saiyan/states/desperate-hero.dbu",
+    "transformations/forms/alternate/future-super-saiyan/traits/change-the-future.dbu",
+    "transformations/forms/alternate/future-super-saiyan/traits/stand-against-evil.dbu"
   ]
 }

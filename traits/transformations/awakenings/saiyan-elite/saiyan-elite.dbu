@@ -1,0 +1,31 @@
+id: saiyan-elite
+name: Saiyan Elite
+type: awakening
+subtype: greater
+origin: body
+racial: Saiyan
+prerequisites: N/A
+tier: 1+
+maxStacks: 1
+bonuses: AG +1, FO +2, TE +1, MA +2
+description: >
+  You are a proud member of a true warrior race, and you are one of the strongest members of that race known to the universe. Your power is nearly limitless, and no task seems beyond your capabilities. You aren’t just powerful, you’re one of the Saiyan Elite.
+text: >
+  You are a proud member of a true warrior race, and you are one of the strongest members of that race known to the universe. Your power is nearly limitless, and no task seems beyond your capabilities. You aren’t just powerful, you’re one of the Saiyan Elite.
+
+  Racial Requirement: Saiyan / Transformation Type: Awakening / Awakening Type: Greater / Awakening Origin: Body / Prerequisite(s): N/A / Maximum No of Stacks: 1 / Tier of Power Requirement. 1+
+  AG +1 · FO +2 · TE +1 · SC – · IN – · MA +2 · PE –
+
+  Saiyans Are a True Warrior Race: The pounding pulse of your blood thrumming through your veins calls you into battle, where you reign supreme as one of the strongest warriors you know.
+  (1)-[Passive]: For each Health Threshold you are below, increase your maximum number of Energy Charges by 1.
+  (2)-[Passive]: While you are at the Healthy Health Threshold, increase your Wound Rolls by 3(T).
+  (3)-[Passive]: While you are below the Bruised Health Threshold, increase your Combat Rolls and Soak Value by 1(T).
+  (4)-[Passive]: While you are below the Injured Health Threshold, increase your Stress Bonus by 1. Double this bonus while you are below the Critical Health Threshold
+  (5)-[Passive]: Halve the Ki Point Cost of the Energy Charge Maneuver.
+  (6)-[Triggered, 1/Round]: If you succeed at a Steadfast Check, regain 2(bT) Life Points for every 3 Battle Born stacks you possess (max. 6(bT)).
+  (7)-[Triggered, 1/Encounter]: If you use a Signature Technique, for every 2 stacks of Battle Born you possess, you may apply an Energy Charge to that Attacking Maneuver (max. 3). After concluding that Attacking Maneuver, lose 2 stacks of Battle Born for every Energy Charge gained through this effect.
+  (8)-[Triggered/Undying, 1/Encounter]: If you entered the Undying State through the 2nd effect of Saiyan Heritage, enter the Surging State until the end of your turn.
+
+---
+
+# Its own effects are its Trait's (traits/); its numbers are read from the header above (transformations.mjs).

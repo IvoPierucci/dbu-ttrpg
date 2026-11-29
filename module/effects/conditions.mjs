@@ -50,6 +50,17 @@ export function useResourceCeiling(fn) {
  * Whether another is an Opponent of theirs - not an Ally (allies.mjs) - and not at Long Range: fewer than 9 Squares,
  * measured on the map; unmeasurable, near.
  */
+/**
+ * Everyone else in the Combat Encounter - its Combatants, once one has begun - or, outside one, on the scene: one actor each, Defeated
+ * or not (desperateBattle, allyDefeated).
+ */
+function encounterOthers(self) {
+  const combat = globalThis.game?.combat;
+  const actors = combat?.started ? Array.from(combat.combatants ?? []).map(entry => entry.actor)
+    : (globalThis.canvas?.tokens?.placeables ?? []).map(token => token.actor);
+  return [...new Map(actors.filter(actor => actor && (actor.uuid !== self.uuid)).map(actor => [actor.uuid, actor])).values()];
+}
+
 function opponentNear(self, other) {
   if (!self || !other || (self.uuid === other.uuid)) return false;
   if (!self.getActiveTokens?.(false, true)?.[0] || !areOpponents(self, other)) return false;
@@ -758,6 +769,35 @@ const PREDICATES = {
     const others = opponentsOnScene(scope.data?.parent);
     return (others.length > 0) && others.every(other => (Number(other.system?.tierOfPower) || 0) < mine);
   },
+
+  /**
+   * A Desperate Battle (Lone Warrior (1)'s Ruling, `desperateBattle.ruling`): "Your number of non-Defeated Opponents exceeds your number
+   * of non-Defeated Allies plus you", or "You are facing an Opponent whose base Tier of Power exceeds yours". Counted among those in the
+   * Combat Encounter where one has begun, else on the scene.
+   */
+  desperateBattle: scope => {
+    const self = scope.data?.parent;
+    if (!self || (scope.data?.effects?.slots?.["desperateBattle.ruling"] !== true)) return false;
+    const others = encounterOthers(self).filter(other => !other.system?.defeated);
+    const opponents = others.filter(other => areOpponents(other, self));
+    const allies = others.filter(other => areAllies(other, self));
+    const mine = Number(scope.data?.baseTierOfPower) || 1;
+    return (opponents.length > (allies.length + 1))
+      || opponents.some(other => (Number(other.system?.baseTierOfPower) || 1) > mine);
+  },
+
+  /** An Ally of yours in the Combat Encounter Defeated - not a Minion (Lone Warrior (3)'s "at least 1 Ally (except a Minion) is Defeated"). */
+  allyDefeated: scope => {
+    const self = scope.data?.parent;
+    if (!self) return false;
+    return encounterOthers(self).some(other => other.system?.defeated && !other.system?.minion && areAllies(other, self));
+  },
+
+  /** The Clash this Moment is for was opened at you, not by you (clash-lose's context) - Rebellious Spirit (4)'s "initiated by an Opponent". */
+  clashOpenedAgainst: scope => scope.context?.openedAgainst === true,
+
+  /** You are Defeated - Lone Warrior (5)'s "If you are Defeated", asked as the Round begins. */
+  selfDefeated: scope => Boolean(scope.data?.defeated),
 
   /** Every target of the Maneuver being resolved of a lower Tier of Power than you - and at least one of them. */
   targetsAllLowerTier: scope => {

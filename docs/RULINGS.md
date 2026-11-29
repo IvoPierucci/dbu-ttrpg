@@ -144,6 +144,11 @@ the rule and how it is applied in the code.
   unticks those it does not have, over the Fusion Awakening Limit said and never refused.
 
 - **Lines:** a Stage inherits the Traits of the Stages before it, but not their Attribute bonuses or Aspects.
+  - **"S" is the Stage in use** (the user's, 2026-11-29): an inherited Trait's S is the highest Stage of its Line in use, not the
+    Stage it was written for - Future Super Saiyan's Stand Against Evil gives S(T) = 2(T) in Super Saiyan 2. An Evolved Stage in use
+    raises it by 1, however many there are (Evolved Stages, the user's link: a Pinnacle "is still only treated as 1 Stage higher ... for
+    calculating S") - so 3 in Super Saiyan 2 with one, 4 at most in Super Saiyan 3; an Evolved Stage's own Traits read its Original
+    Form's S so counted.
 - **Variants:**
   - A Variant inherits the original's Traits except the ones it replaces (named in brackets).
   - Its own Burst Limit, Mastery, Transcendent or Legendary Trait replaces the original's. If it has none, it inherits
@@ -174,6 +179,17 @@ the rule and how it is applied in the code.
   effect inside a Trait. Grant one with `grantsAspectTo:`.
 - **Kaioken's Life Point Cost** is charged by itself when an Attacking Maneuver is declared.
 - **"Until the end of your next turn" for Studied** is kept by the Round: through the end of the next Combat Round.
+- **Lone Warrior, Saiyan Elite, Rebellious Spirit, Future Super Saiyan (2026-11-29, my readings, not yet the owner's):**
+  - A Desperate Battle counts those in the Combat (outside one, on the scene), the Defeated left out; asked live, so Desperate Hero is
+    left when it stops only as one of your turns starts or ends.
+  - Lone Warrior (4): standing up from Defeated by anything but your own [Triggered/Defeated] effect is the table's.
+  - Saiyan Elite (8): its heritage Moment while in the Undying State.
+  - Rebellious Spirit: (4) "only 1 stack" across several Clashes lost in one go is the table's; (8) is offered on any Clash an Opponent
+    opens at you (whether it came from a Special Maneuver or Unique Ability, the player's); (10) does not use up (6)'s once a Round.
+  - Guerilla Combat: its Square and Sphere, the Basic Attack after winning every Clash, "Minions: Free" and the early end of Guard Down
+    and Staggered are the table's.
+  - Desperate Hero's S: the Stage in use (below); Full Power Super Saiyan's 1, raised by its (2). Its (3) target and (4) Damage
+    cut are the table's.
 
 ## God Class Up (the owner's, 2026-11-28)
 

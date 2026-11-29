@@ -1,0 +1,102 @@
+id: rebellious-spirit-this-will-change-everything
+name: This Will Change Everything
+order: 1
+slot: trait
+# (4)'s Rebellion: 3 at most.
+resource: rebellion
+resourceLabel: Rebellion
+resourceMax: 3
+description: >
+  T
+text: >
+  This Will Change Everything: T
+  (1)-[Passive]: Increase your Maximum Life Points by x for each Power Level reached. X is equal to the amount of the following Talents you possess: Diehard, Fortitude, Steadfast Warrior.
+  (2)-[Passive]: While below the Injured Health Threshold, increase your Combat Rolls and Soak Value by 1(T).
+  (3)-[Passive]: You gain access to the Guerilla Combat Special Maneuver.
+  (4)-[Triggered, Resource]: If you receive Damage from an Attacking Maneuver or lose a Clash initiated by an Opponent for the effects of a Special Maneuver or Unique Ability, gain a stack of Rebellion (max 3, and only gain 1 stack if you lose multiple Clashes for the effects of an Opponent’s Special Maneuver/Unique Ability).
+  (5)-[Automatic]: At the end of your turn, lose all stacks of Rebellion.
+  (6)-[Triggered, 1/Round]: When making an Attacking Maneuver, you may spend any number of Rebellion stacks to increase your Wound Roll for that Attacking Maneuver by 1(T) for each stack spent.
+  (7)-[Triggered, 1/Round]: When you make a Steadfast Check, you may spend a stack of Rebellion to increase the Dice Score of that Steadfast Check by 1.
+  (8)-[Triggered, 1/Round]: When making a Clash against an Opponent through the effects of their Special Maneuver or Unique Ability, you may spend a stack of Rebellion to increase your Dice Score for that Clash by 1(T). If that Clash was a Skill Clash, increase your Dice Score by 2 instead.
+  (9)-[Triggered, 1/Round]: When making a Clash through the effects of the Guerilla Combat Special Maneuver, you may spend up to 2 stacks of Rebellion to increase your Dice Roll for that Clash by 1(T) for each Rebellion stack spent.
+  (10)-[Triggered, 1/Encounter]: If you spend 3 stacks of Rebellion through the 6th effect of This Will Change Everything, apply an Energy Charge to that Attacking Maneuver.
+
+---
+
+# (1) Maximum Life Points 1 higher for each Power Level reached, for each of Diehard, Fortitude and Steadfast Warrior you have.
+[passive, effect 1]
+if (hasTalent("diehard")) {
+    life.perLevel += 1;
+}
+if (hasTalent("fortitude")) {
+    life.perLevel += 1;
+}
+if (hasTalent("steadfast-warrior")) {
+    life.perLevel += 1;
+}
+
+# (2) Below Injured: Combat Rolls and Soak Value 1(T).
+[passive, effect 2]
+if (belowThreshold("injured")) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}
+
+# (3) Guerilla Combat, its Special Maneuver (maneuvers/).
+[passive, effect 3]
+allow maneuver.guerilla-combat;
+
+# (4) Damage from an Opponent's Attacking Maneuver, or a Clash an Opponent opened at you lost: a stack of Rebellion, 3 at most. Whether that
+# Clash came of their Special Maneuver or Unique Ability is the player's to say - the Clash's card does not carry it, and a Triggered effect is
+# theirs to take or not. "Only 1 stack if you lose multiple Clashes for the effects of an Opponent's Special Maneuver/Unique Ability": the
+# table's (each Clash lost is offered on its own).
+[triggered/opponent-damage, effect 4]
+rebellion.stacks += 1;
+
+[triggered/clash-lose, effect 4]
+requires byOpponent && clashOpenedAgainst;
+rebellion.stacks += 1;
+
+# (5) The end of your turn: every stack of Rebellion lost.
+[automatic/end-of-turn, effect 5]
+rebellion.stacks = 0;
+
+# (6) An Attacking Maneuver, once a Round: so many stacks of Rebellion spent, 1(T) on its Wound each - one box each count, offered as it is
+# declared.
+[triggered/declare-maneuver, 1/round, effect 6]
+requires attackingManeuver && rebellion.stacks >= 1;
+attack.woundAdd += 1(T);
+rebellion.stacks -= 1;
+
+[triggered/declare-maneuver, 1/round, effect 6]
+requires attackingManeuver && rebellion.stacks >= 2;
+attack.woundAdd += 2 * 1(T);
+rebellion.stacks -= 2;
+
+[triggered/declare-maneuver, 1/round, effect 6]
+requires attackingManeuver && rebellion.stacks >= 3;
+attack.woundAdd += 3 * 1(T);
+rebellion.stacks -= 3;
+
+# (7) A Steadfast Check, once a Round: a stack of Rebellion for 1 on its Dice Score - a box on its window (chat.mjs).
+[passive, effect 7]
+steadfast.spend.rebellion += 1;
+
+# (8) A Clash an Opponent opened at you, once a Round: a stack of Rebellion for 1(T) on it, 2 on a Skill Clash - a box on its window (chat.mjs
+# resourceClashOpen). Offered on every Clash an Opponent opens at you: whether it came of their Special Maneuver or Unique Ability is the
+# player's to judge (the card does not carry it).
+[passive, effect 8]
+clash.spend.rebellion.defending += 1;
+
+# (9) A Clash Guerilla Combat opened, once a Round: up to 2 stacks, 1(T) each - boxes on its window. Read as a Clash any of your Special
+# Maneuvers opens at an Opponent through areaClash (`bySpecial`) - Guerilla Combat is the one that does (my reading of how narrow it is).
+[passive, effect 9]
+clash.spend.rebellion.special += 2;
+
+# (10) Once an Encounter, (6) with 3 stacks spent: an Energy Charge on that Attacking Maneuver too - its own box beside (6)'s, the 3 stacks'
+# Wound with it. Picked, it does not spend (6)'s use this Round (the two are separate effects with separate limits): the table's to hold to.
+[triggered/declare-maneuver, 1/encounter, effect 10]
+requires attackingManeuver && rebellion.stacks >= 3;
+attack.woundAdd += 3 * 1(T);
+attack.energyCharges += 1;
+rebellion.stacks -= 3;

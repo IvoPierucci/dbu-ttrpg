@@ -1,0 +1,32 @@
+id: guerilla-combat
+name: Guerilla Combat
+type: standard
+actionCost: 1
+kiCostPerTier: 4
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# Rebellious Spirit (3)'s, open while it applies (its `allow`).
+special: true
+source: Core Rule
+description: >
+  A Strike Clash at every Opponent in a Sphere on a Square you target: won, Guard Down and Staggered until this turn ends.
+text: >
+  Guerilla Combat [1/Round]:
+  –Maneuver Type: Standard Maneuver
+  –Action Cost: 1 Action
+  –Minions: Free
+  –KP Cost: 4(T)
+  –Exploitable: If you fail the Clash.
+  –Effect: Target a Square. Make a Clash (Strike vs Strike/Dodge) against all Opponents within a Sphere AoE (centered on your target Square). If you win, those Opponents gain the Guard Down and Staggered Combat Conditions until you conclude an Attacking Maneuver that targets them or this turn ends (whichever happens first).
+
+  If you win the Clash against all Opponents within that AoE, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver.
+
+---
+
+# The Square and the Sphere on it are the table's, on the map: target the Opponents it takes in before using it. A Clash (Strike vs
+# Strike/Dodge) at each (areaClash `targets`, `strike`); won, Guard Down and Staggered till the end of this turn (`turn`) - "until you conclude
+# an Attacking Maneuver that targets them" earlier, the table's to take off. Lost, that Opponent's Exploit offered (`exploit`).
+# "Minions: Free": the table's. Every Clash won - the Basic Attack out of sequence: the table's (nothing counts the Clashes together).
+[on used]
+areaClash(strike, targets, guard-down, staggered, turn, exploit);

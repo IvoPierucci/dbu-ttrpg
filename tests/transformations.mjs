@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28)", files.length, 87);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29)", files.length, 91);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2363,6 +2363,90 @@ allow counter.free;`).program.blocks[0].requires;
      CH.includes('.filter(branch => (branch.mishap === "offered") && branch.hit);') && CH.includes('if (!branch || (branch.mishap !== "offered") || !branch.hit) return;'),
      UM.includes("const was = (had && !asArea) ? superProfileKiPerTier(had, \"\") : 0;")],
     [true, true, true, true]);
+}
+
+// --- Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan (the user's links, 2026-11-29) -----------------------------
+{
+  const withTraits = (id, system = { active: true, stacks: 1 }) => {
+    const item = transformation(id, system);
+    return holding([item, ...T.traitFilesFor(T.transformationFile(id)).map(each => traitItem(item, each.id ?? each))]);
+  };
+  const calm = withTraits("lone-warrior").system.effects.slots;
+  globalThis.game.combat = { started: true, combatants: [{ actor: { uuid: "Actor.me" } }, { actor: { uuid: "Actor.f1", system: {} } }, { actor: { uuid: "Actor.f2", system: {} } }] };
+  const lone = withTraits("lone-warrior").system.effects.slots;
+  globalThis.game.combat = null;
+  check("Lone Warrior: a Lesser Mind Awakening; the Desperate Battle Ruling on; in one, Steadfast +1 die; no Ally Defeated, no Stress; outside one, nothing",
+    [T.kindOf(T.transformationFile("lone-warrior")), T.transformationFile("lone-warrior").subtype, T.transformationFile("lone-warrior").origin,
+     lone["desperateBattle.ruling"], lone["steadfast.dice"]?.add, lone.stressBonus?.add ?? 0, calm["steadfast.dice"]?.add ?? 0],
+    ["awakening", "lesser", "mind", true, 1, 0, 0]);
+  const C = await import(modUrl("effects/conditions.mjs"));
+  const { compile } = await import(modUrl("effects/parser.mjs"));
+  const ask = (text, scope) => C.evaluate(compile(`[passive]\nrequires ${text};\nsurgency += 1;`).program.blocks[0].requires, { errors: [], ...scope });
+  const me = { uuid: "Actor.me" };
+  const foe = (n, base = 1, defeated = false) => ({ uuid: `Actor.foe${n}`, system: { baseTierOfPower: base, defeated } });
+  const battle = (others, ruling = true) => {
+    globalThis.game.combat = { started: true, combatants: [me, ...others].map(actor => ({ actor })) };
+    const answer = ask("desperateBattle", { data: { parent: me, baseTierOfPower: 1, effects: { slots: { "desperateBattle.ruling": ruling } } } });
+    globalThis.game.combat = null;
+    return answer;
+  };
+  check("a Desperate Battle: Opponents beyond you and your Allies, or one of a higher base Tier; the Defeated not counted; never without the Ruling",
+    [battle([foe(1), foe(2)]), battle([foe(1)]), battle([foe(1, 2)]), battle([foe(1), foe(2, 1, true)]), battle([foe(1), foe(2)], false)],
+    [true, false, true, false, false]);
+  check("selfDefeated, clashOpenedAgainst read your Defeated and the Clash's opener",
+    [ask("selfDefeated", { data: { defeated: true } }), ask("selfDefeated", { data: { defeated: false } }),
+     ask("clashOpenedAgainst", { context: { openedAgainst: true } }), ask("clashOpenedAgainst", { context: {} })], [true, false, true, false]);
+  const elite = T.transformationFile("saiyan-elite");
+  const eliteTrait = getTrait("saiyan-elite-saiyans-are-a-true-warrior-race");
+  check("Saiyan Elite: a Greater Body Awakening for Saiyans; Energy Charges +1 a Threshold below, half-price Energy Charge, Undying's heritage Surging",
+    [elite.subtype, elite.origin, elite.racial, eliteTrait.script.includes("energyCharges.max"), eliteTrait.script.includes("energy-charge.kiCost *= 0.5;"),
+     eliteTrait.script.includes('requires inState("undying");')], ["greater", "body", "Saiyan", true, true, true]);
+  {
+    const se = transformation("saiyan-elite", { active: true, stacks: 1 });
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = [se, ...T.traitFilesFor(elite).map(each => traitItem(se, each.id ?? each))];
+    for (const item of parent.items) item.parent = parent;
+    Object.assign(parent, { uuid: "Actor.me", _dbuLifeMax: 100 });
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 1 } }, { parent, strict: false });
+    parent.system = model;
+    model.prepareBaseData?.();
+    model.prepareDerivedData();
+    const low = model.effects.slots;
+    check("Saiyan Elite at Critical (1 of 100 Life): Energy Charges +3, Stress Bonus 2; Wound only (3)'s Combat Rolls 1(T), not the Healthy 3(T)",
+      [low["energyCharges.max"]?.add, low.stressBonus?.add, model.threshold.key, (low.wound?.parts ?? []).map(part => part.written)], [3, 2, "critical", ["1(T)"]]);
+  }
+  const rebel = withTraits("rebellious-spirit").system.effects.slots;
+  check("Rebellious Spirit: Guerilla Combat opened; its stacks spendable on a Steadfast Check and in a Clash (+1 defending, +2 on a Special)",
+    [rebel["maneuver.guerilla-combat"], rebel["steadfast.spend.rebellion"]?.add, rebel["clash.spend.rebellion.defending"]?.add, rebel["clash.spend.rebellion.special"]?.add],
+    [true, 1, 1, 2]);
+  const fss = T.transformationFile("future-super-saiyan");
+  check("Future Super Saiyan: Super Saiyan 1's Variant, Lone Warrior first, Desperate Hero left with it; Full Power Super Saiyan's leaves it too",
+    [fss.variantOf, fss.prerequisites, fss.leavesStates, getTrait("full-power-super-saiyan-you-cant-destroy-what-i-am").leavesStates, getTrait("desperate-hero")?.specialState],
+    ["super-saiyan-1", "Lone Warrior Awakening", "desperate-hero", "desperate-hero", true]);
+  // S is the Stage in use of its Line (the user's, 2026-11-29): Stand Against Evil's S(T) is 1(T) in Future Super Saiyan, 2(T) inherited in
+  // Super Saiyan 2.
+  {
+    const sScript = (inSecond, evolved = false, pinnacle = false) => {
+      const first = transformation("future-super-saiyan", { active: !inSecond });
+      const second = transformation("super-saiyan-2", { active: inSecond });
+      const stage = transformation("perfected-constraint", { active: evolved });
+      const atop = transformation("full-power-evolved", { active: pinnacle });
+      const trait = traitItem(first, "future-super-saiyan-stand-against-evil");
+      return T.transformationTraitScript(trait, [first, second, stage, atop, trait]).match(/wound \+= (\d+) \* 1\(T\);/)?.[1];
+    };
+    check("Desperate Hero's S: 1 in Future Super Saiyan, 2 inherited in Super Saiyan 2; an Evolved Stage in use 1 higher, 2 and 3; two (a Pinnacle atop) still 1 higher",
+      [sScript(false), sScript(true), sScript(false, true), sScript(true, true), sScript(true, true, true)], ["1", "2", "2", "3", "3"]);
+  }
+  const TR = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MR = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
+  check("their machinery: leavesStates left on leaving; Energy Charges raised by a slot; Life for Ki, safe or not; Life just below a Threshold; a resource's stacks in a Clash; areaClash's turn and Exploit",
+    [TR.includes('const statesLeft = [fileOf(item)?.leavesStates, ...ownTraits.map(trait => trait?.leavesStates)]'),
+     MN.includes('+ Math.max(0, Number(actor?.system?.effects?.slots?.["energyCharges.max"]?.add) || 0);'),
+     CH.includes("export async function lifeToKi(actor, most, safe = false, context = {}) {"),
+     MR.includes('const set = Math.floor((Number(life.max) || 0) * DBUCharacterData.THRESHOLDS[keys[at - 1]].above) - 1;'),
+     CH.includes("...vsOpponentClashBonus(actor, clash, uuid), ...resourceClashBonus(actor, clash, uuid),"),
+     CH.includes('const until = outcomes.includes("turn") ? "end-now" : "start";'), CH.includes("offerExploitTo(message, target, challenger,")],
+    [true, true, true, true, true, true, true]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

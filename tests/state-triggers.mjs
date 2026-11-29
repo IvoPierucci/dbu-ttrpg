@@ -58,18 +58,18 @@ const automaticOf = rows => rows.map(row => [row.key, row.buttons.map(button => 
 
 const rows = run(actorWith());
 check("the States with a Triggered effect that may be Automatic, and only those",
-  rows.map(row => row.name), ["Entrusted", "Feral", "Incorporeal", "Mindful", "Multiple Arms", "Spectator", "Surging"]);
+  rows.map(row => row.name), ["Desperate Hero", "Entrusted", "Feral", "Incorporeal", "Mindful", "Multiple Arms", "Spectator", "Surging"]);
 check("Raging's Apoplectic hands over an Out-of-Sequence Maneuver, so it is never offered",
   rows.some(row => row.key === "raging"), false);
 check("one button an effect, named by its level and number",
   rows.map(row => row.buttons.map(button => button.label)),
-  [["3rd effect"], ["Unhinged \u00b7 1st effect"], ["1st effect"], ["Zen \u00b7 1st effect", "Tranquil \u00b7 1st effect"],
+  [["2nd effect", "5th effect"], ["3rd effect"], ["Unhinged \u00b7 1st effect"], ["1st effect"], ["Zen \u00b7 1st effect", "Tranquil \u00b7 1st effect"],
     ["2nd effect"], ["1st effect"], ["5th effect"]]);
 check("Tranquil's three moments - entering, a level reached, a Round's start - are one button, set together",
   rows.find(row => row.key === "mindful").buttons[1].id, "state:mindful#4,state:mindful#5,state:mindful#6");
 // The user's: every one Automatic from the start but Surging's 5th.
 check("Automatic from the start, every one but Surging's 5th",
-  automaticOf(rows), [["entrusted", [true]], ["feral", [true]], ["incorporeal", [true]], ["mindful", [true, true]],
+  automaticOf(rows), [["desperate-hero", [true, true]], ["entrusted", [true]], ["feral", [true]], ["incorporeal", [true]], ["mindful", [true, true]],
     ["multiple-arms", [true]], ["spectator", [true]], ["surging", [false]]]);
 check("set back to Triggered, it stays so; Surging's set Automatic, it is",
   automaticOf(run(actorWith(["state:surging#4"], ["state:feral#unhinged", "state:entrusted#2"])))

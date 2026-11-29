@@ -1,0 +1,60 @@
+id: future-super-saiyan-stand-against-evil
+name: Stand Against Evil
+order: 1
+slot: trait
+replaces: S-Cells
+description: >
+  You’re ready to make your last stand at any moment, in order to protect everything you hold dear.
+text: >
+  Stand Against Evil (S-Cells): You’re ready to make your last stand at any moment, in order to protect everything you hold dear.
+  (1)-[Passive]: While you are below the Injured Health Threshold, increase your Tier of Power Extra Dice by 1 Dice Category and increase your Damage Reduction by 1(T).
+  (2)-[1/Round]: While you are below the Injured Health Threshold, you may use the Energy Charge Maneuver as an Instant Maneuver.
+  (3)-[Triggered/Power, 1/Round]: Reduce your Life Points by an amount up to 1/2 of your Surgency to regain an equal number of Ki Points. If this effect knocks you through a Health Threshold, you automatically succeed at the Steadfast Check for that Health Threshold and do not suffer from Reduced Momentum.
+  (4)-[Triggered/Start of Turn, Triggered/Transform]: If you are in a Desperate Battle, enter the Desperate Hero Special State until the Combat Encounter stops being treated as a Desperate Battle or you leave this Transformation.
+
+---
+
+# (1) Below Injured: the Tier of Power Extra Dice a Category higher, Damage Reduction 1(T).
+[passive, effect 1]
+if (belowThreshold("injured")) {
+    dice.extra.category += 1;
+    damageReduction += 1(T);
+}
+
+# (2) Below Injured: the Energy Charge as an Instant, once a Round - its own Maneuver (maneuvers/).
+[passive, effect 2]
+if (belowThreshold("injured")) {
+    allow maneuver.stand-against-evil-charge;
+}
+
+# (3) Using the Power Up, once a Round: Life Points lost, as many as you choose up to 1/2 of your Surgency, as many Ki Points regained - any
+# Health Threshold it knocks you through passed without a Check, and no Reduced Momentum (chat.mjs lifeToKi).
+[triggered/power, 1/round, effect 3]
+lifeToKi(floor(surgency / 2), safe);
+
+# (4) At the start of your turn, or entering it, in a Desperate Battle (Lone Warrior's Ruling: the `desperateBattle` question): the Desperate
+# Hero Special State (states/), for the Encounter at most. Left once the Encounter is no longer a Desperate Battle - asked as each of your
+# turns starts and ends (between them, the table's) - or as this Transformation is left (its header's leavesStates).
+[triggered/start-of-turn, effect 4]
+requires desperateBattle && !inState("desperate-hero");
+enterState(desperate-hero, 1, encounter);
+
+[triggered/transform, effect 4]
+requires desperateBattle && !inState("desperate-hero");
+enterState(desperate-hero, 1, encounter);
+
+[automatic/start-of-turn, effect 4]
+requires inState("desperate-hero") && !desperateBattle;
+leaveState(desperate-hero);
+
+[automatic/end-of-turn, effect 4]
+requires inState("desperate-hero") && !desperateBattle;
+leaveState(desperate-hero);
+
+# Desperate Hero (1), entered through this Transformation: Wound Rolls and Surgency S(T) - S its Transformation Stage (1). Here rather than in
+# the State's own file, which has no Transformation to read S from.
+[passive, effect 4]
+if (inState("desperate-hero")) {
+    wound += $S * 1(T);
+    surgency += $S * 1(T);
+}

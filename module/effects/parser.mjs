@@ -532,7 +532,7 @@ const PREDICATE_NAMES = new Set([
 ]);
 
 /** The ones written without brackets, because they take nothing. */
-const BARE_PREDICATES = new Set(["opponentInMelee", "allOpponentsLowerTier", "targetsAllLowerTier", "defending", "isMinion", "attackingManeuver", "paidWithDivine", "favoredAttack", "kiRegainHalved", "evolvedEntered", "inflictedOnOpponent", "opponentsBelowBruised", "knockedConditioned", "opponentsTurn", "ownOrAllyTurn", "targetConditioned", "conditionedOpponentAdjacent", "magicalUniqueThisRound",
+const BARE_PREDICATES = new Set(["desperateBattle", "clashOpenedAgainst", "allyDefeated", "selfDefeated", "opponentInMelee", "allOpponentsLowerTier", "targetsAllLowerTier", "defending", "isMinion", "attackingManeuver", "paidWithDivine", "favoredAttack", "kiRegainHalved", "evolvedEntered", "inflictedOnOpponent", "opponentsBelowBruised", "knockedConditioned", "opponentsTurn", "ownOrAllyTurn", "targetConditioned", "conditionedOpponentAdjacent", "magicalUniqueThisRound",
   // Bonded to an Ally - Power of the Weak (4)'s (Battle Yardrat's "While you are not Bonded").
   "bonded",
   "intendedForYou", "wieldingWeapon", "adventuring",

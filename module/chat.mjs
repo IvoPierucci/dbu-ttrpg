@@ -1630,6 +1630,14 @@ async function clashWon(message) {
   await answerFor(winner, "clash-win", { clash: { category: clash.category ?? "" }, skill,
     // Terrifying Pressure's "the Clash initiated by your Terrify Maneuver".
     terrify: Boolean(clash.terrify) && (uuid === clash.challengerUuid) });
+  // And the loser's clash-lose - the winner as `attackerUuid`, and whether it was opened at them (`openedAgainst`) - Rebellious Spirit (4)'s
+  // "lose a Clash initiated by an Opponent".
+  const loserUuid = (uuid === clash.challengerUuid) ? clash.defenderUuid : clash.challengerUuid;
+  const loser = fromUuidSync(loserUuid ?? "");
+  if (loser && (loser.uuid !== winner.uuid)) {
+    await answerFor(loser, "clash-lose", { clash: { category: clash.category ?? "" }, attackerUuid: winner.uuid,
+      openedAgainst: loser.uuid === clash.defenderUuid });
+  }
 }
 
 /**
@@ -12889,7 +12897,7 @@ function clashParts(kind, actor, clash, uuid) {
     ...corsairClashBonus(actor, clash, uuid), ...scholarClashBonus(actor, clash, uuid), ...scholarRevengeBonus(clash, uuid),
     ...powerClashBonus(actor, clash, uuid), ...divineMightBonus(actor, clash, uuid),
     ...rootedClashBonus(actor, clash, uuid), ...silkBindingBonus(actor, clash, uuid), ...angelRaisedClashBonus(actor, clash, uuid),
-    ...vsOpponentClashBonus(actor, clash, uuid),
+    ...vsOpponentClashBonus(actor, clash, uuid), ...resourceClashBonus(actor, clash, uuid),
     ...adversaryBumpBonus(actor, clash, uuid),
     ...fairyClashBonus(actor, clash, uuid), ...ogreClashBonus(actor, clash, uuid)];
 }
@@ -12997,6 +13005,46 @@ function powerClashOpen(actor, clash) {
   const challenger = fromUuidSync(clash.challengerUuid ?? "");
   if (!challenger || !areOpponents(challenger, actor)) return 0;
   return Math.min(2, Number(actor.system.resources?.power?.stacks) || 0);
+}
+
+/**
+ * Stacks of a Resource offered on a Clash's window (`clash.spend.<resource>.<role>`, so many at most) - Rebellious Spirit (8): a Clash an
+ * Opponent opened at you (`defending`); (9): one your Special Maneuver opened at an Opponent (`special`, the Clash marked `bySpecial`).
+ * Once a Round each, by its own mark; never more than are held. Each: [{ resource, role, most, label }].
+ */
+function resourceClashOpen(actor, clash) {
+  const slots = actor?.system?.effects?.slots ?? {};
+  const other = clashOpponent(clash, actor?.uuid);
+  if (!other || !areOpponents(actor, other)) return [];
+  const defending = actor.uuid === clash.defenderUuid;
+  const round = roundKey();
+  const marks = actor.getFlag?.(SCOPE, "clashSpendRound") ?? {};
+  return Object.entries(slots).map(([key, slot]) => [key.match(/^clash\.spend\.([a-z0-9]+)\.(defending|special)$/), slot])
+    .filter(([found, slot]) => found && ((Number(slot?.add) || 0) > 0))
+    .filter(([[, , role]]) => (role === "defending") ? defending : (!defending && Boolean(clash.bySpecial)))
+    .filter(([[, resource, role]]) => marks?.[resource]?.[role] !== round)
+    .map(([[, resource, role], slot]) => ({ resource, role,
+      most: Math.min(Number(slot.add) || 0, Number(actor.system.resources?.[resource]?.stacks) || 0),
+      label: resourceLabelOf(actor, resource) }))
+    .filter(entry => entry.most > 0);
+}
+
+/** A Resource's name as its Trait writes it (`resourceLabel:`), or its key. */
+function resourceLabelOf(actor, resource) {
+  for (const item of actor?.items ?? []) {
+    const trait = getTrait(item.flags?.[SCOPE]?.sourceId ?? "");
+    if (trait?.resource === resource) return trait.resourceLabel || resource;
+  }
+  return resource;
+}
+
+/** Those spent, on the side that spent them: 1(T) each - 2 on a Skill Clash. */
+function resourceClashBonus(actor, clash, uuid) {
+  const skill = (clash?.category ?? "skill") === "skill";
+  const tier = Math.max(1, Number(actor?.system?.tierOfPower) || 1);
+  return (clash?.resourceSpent ?? []).filter(entry => entry.uuid === uuid).map(entry => ({
+    label: `${entry.label} (${entry.stacks})`, written: skill ? `+${2 * entry.stacks}` : `+${entry.stacks}(T)`,
+    value: entry.stacks * (skill ? 2 : tier) }));
 }
 
 /** Overflowing Power (2)'s, on the side that spent them. */
@@ -14194,6 +14242,8 @@ async function clashStage(message, actor) {
   const scholar = scholarRevengeOpen(actor, opened);
   // Overflowing Power (2): a stack of Power a box, up to 2.
   const powered = powerClashOpen(actor, opened);
+  // Stacks of a Resource (`clash.spend.<resource>.<role>`) - Rebellious Spirit's Rebellion: a box each, up to so many.
+  const spendable = resourceClashOpen(actor, opened);
   // Fairy (5), (6): a box, each once a Round.
   const fairy = fairyClashOpen(actor, opened);
   // An Adversary Action for 1(T) or 2 (`clash.adversaryBump`) - a box.
@@ -14216,7 +14266,10 @@ async function clashStage(message, actor) {
         ...Array.from({ length: scholar }, (_, index) => ({ name: `scholar${index + 1}`,
           label: `Scholar's Intellect: ${index ? "a 2nd" : "a"} Revenge Point, +1`, tip: "Once a Round - up to 2 Revenge Points." })),
         ...Array.from({ length: powered }, (_, index) => ({ name: `power${index + 1}`,
-          label: `Overflowing Power: ${index ? "a 2nd" : "a"} stack of Power, +1(T)`, tip: "Up to 2 stacks of Power, spent." }))],
+          label: `Overflowing Power: ${index ? "a 2nd" : "a"} stack of Power, +1(T)`, tip: "Up to 2 stacks of Power, spent." })),
+        ...spendable.flatMap(entry => Array.from({ length: entry.most }, (_, index) => ({ name: `spend:${entry.resource}:${entry.role}:${index}`,
+          label: `${entry.label}: ${index ? `stack ${index + 1}` : "a stack"}, +${((opened.category ?? "skill") === "skill") ? "2" : "1(T)"}`,
+          tip: `Up to ${entry.most}, spent. Once a Round.` })))],
       formula: { base: DBUCharacterData.BASE_DIE,
       // The roll its kind makes - a Strike Roll, a Dodge Roll for the one defending with it: that roll's own dice with them.
       dice: [...(made => (made?.combatRoll ? combatDiceGroups(actor, null, made.slot ?? null) : []))(
@@ -14264,6 +14317,17 @@ async function clashStage(message, actor) {
       await divineSpent(actor, divineMightSpent);
     }
   }
+  // Rebellion and its like: those ticked spent, the Round's mark set for each role used.
+  const resourceSpent = [];
+  for (const entry of spendable) {
+    const ticked = (ready.boxes ?? []).filter(name => name.startsWith(`spend:${entry.resource}:${entry.role}:`)).length;
+    const held = Number(actor.system.resources?.[entry.resource]?.stacks) || 0;
+    const stacks = Math.min(ticked, held);
+    if (!stacks) continue;
+    await setResource(actor, entry.resource, held - stacks);
+    await requestActorUpdate(actor, { [`flags.${SCOPE}.clashSpendRound.${entry.resource}.${entry.role}`]: roundKey() });
+    resourceSpent.push({ uuid: actor.uuid, resource: entry.resource, stacks, label: entry.label });
+  }
   const fairyTaken = Boolean(fairy) && (ready.boxes ?? []).includes("fairy");
   if (fairyTaken) {
     await requestActorUpdate(actor, { [`flags.${SCOPE}.${(((opened.category ?? "skill") === "save") ? "fairySaveRound" : "fairySkillRound")}`]: roundKey() });
@@ -14290,6 +14354,7 @@ async function clashStage(message, actor) {
       { uuid: actor.uuid, points: scholarSpent }] } : {}),
     ...(powerSpent ? { powerSpent: [...(clash.powerSpent ?? []).filter(entry => entry.uuid !== actor.uuid),
       { uuid: actor.uuid, stacks: powerSpent }] } : {}),
+    ...(resourceSpent.length ? { resourceSpent: [...(clash.resourceSpent ?? []).filter(entry => entry.uuid !== actor.uuid), ...resourceSpent] } : {}),
     ...(divineMightSpent ? { divineMight: [...(clash.divineMight ?? []).filter(entry => entry.uuid !== actor.uuid),
       { uuid: actor.uuid, spent: divineMightSpent }] } : {}),
     // Per sense, a list of who said so - not an object keyed by them: a uuid has dots in
@@ -16178,6 +16243,28 @@ export async function paraParaTurnStart(actor) {
   if (taken) await spendActions(actor, taken, "standard");
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
     content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(actor.name)} loses ${taken} Action${(taken === 1) ? "" : "s"} - Para Para Dance.</div>` });
+}
+
+/** A Strike Clash at one (areaClash's `strike`): "a Clash (Strike vs Strike/Dodge)", carrying what winning it leaves. */
+export async function postStrikeClash(actor, target, { maneuverName = "", clashLabel = "", reason = "", ...leaves } = {}) {
+  return ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: "",
+    flags: { [SCOPE]: { [RESPONDABLE_FLAG]: false, [CLASH_FLAG]: {
+      category: "strike",
+      clashLabel: clashLabel || "Clash (Strike vs Strike/Dodge)",
+      maneuverName,
+      reason,
+      ...leaves,
+      challengerUuid: actor.uuid,
+      challengerName: actor.name,
+      defenderUuid: target.uuid,
+      defenderName: target.name,
+      defenderRoll: "",
+      ready: [],
+      result: null
+    } } }
+  });
 }
 
 /** Petrification's cards: the second Clash offered to its user, then the shedding offered to its target. */
@@ -25647,6 +25734,37 @@ export async function threeEyesDrop(actor) {
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
   const surge = own ? definitionOf(own) : getManeuver("surge");
   if (surge) await useManeuver(actor, { ...surge, surgeKind: "ki" }, { outOfSequence: true });
+}
+
+/**
+ * Your Life Points lowered by up to `most`, how many asked, to regain as many Ki Points (`lifeToKi`). `safe` - Future Super Saiyan's Stand
+ * Against Evil (3): "If this effect knocks you through a Health Threshold, you automatically succeed at the Steadfast Check for that Health
+ * Threshold and do not suffer from Reduced Momentum" - each Threshold passed written passed in the same write, as Three-Eyes' is, and
+ * Reduced Momentum not asked. Not safe: Reduced Momentum, as any Life Points your own effect takes.
+ */
+export async function lifeToKi(actor, most, safe = false, context = {}) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const life = actor?.system?.life ?? {};
+  const value = Number(life.value) || 0;
+  const room = Math.min(Math.floor(Number(most) || 0), Math.max(0, value - (Number(life.min) || 0)));
+  if (room <= 0) return UNSPENT;
+  const lost = Math.max(0, Math.min(room, Math.floor(Number(await askPlayerAmount(actor, `${actor.name}: ${context?.use?.name || "Life for Ki"}`,
+    room, `Life Points to lose - as many Ki Points (up to ${room})`)) || 0)));
+  if (!lost) return UNSPENT;
+  const max = Number(life.max) || 0;
+  const keys = Object.keys(DBUCharacterData.THRESHOLDS);
+  const before = keys.indexOf(DBUCharacterData.thresholdKey(value, max, typicalMinion(actor)));
+  const after = keys.indexOf(DBUCharacterData.thresholdKey(value - lost, max, typicalMinion(actor)));
+  const crossed = keys.slice(before + 1, after + 1);
+  const ki = actor.system.ki ?? {};
+  await actor.update({ "system.life.value": value - lost,
+    "system.ki.value": Math.min(Number(ki.ceiling ?? ki.max) || 0, (Number(ki.value) || 0) + lost),
+    ...(safe ? Object.fromEntries(crossed.filter(key => !actor.system.thresholdChecks?.[key])
+      .map(key => [`system.thresholdChecks.${key}`, "pass"])) : {}) });
+  if (crossed.length && !safe) await reducedMomentum(actor);
+  return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
+    `${context?.use?.name || "Life for Ki"}: ${actor.name} loses ${lost} Life Points and regains as many Ki Points`
+    + (crossed.length && safe ? ` - ${crossed.map(key => DBUCharacterData.THRESHOLDS[key].label).join(", ")} passed, no Reduced Momentum.` : "."))}</div>` });
 }
 
 /** Switch to a Hero: the Avatar chosen for it - an Actor of this world - or null. */
@@ -41091,6 +41209,17 @@ export async function rollSteadfastCheck(actor) {
     ? Math.min(3, Number(actor.system.resources?.adaptation?.stacks) || 0) : 0;
   const focusBoxes = Array.from({ length: focusHeld }, (each, index) => ({ name: `focusEarthling${index + 1}`,
     label: "Genetic Focus: Earthling: 1 Adaptation Point, +1", tip: "1 to the Dice Score. Once an Encounter." }));
+  // Stacks of a Resource (`steadfast.spend.<resource>`, so many at most) - Rebellious Spirit (7)'s Rebellion: 1 each, once a Round.
+  const spendMarks = actor.getFlag?.(SCOPE, "steadfastSpendRound") ?? {};
+  const steadfastSpendable = Object.entries(actor.system.effects?.slots ?? {})
+    .map(([key, slot]) => [key.match(/^steadfast\.spend\.([a-z0-9]+)$/)?.[1], slot])
+    .filter(([resource, slot]) => resource && ((Number(slot?.add) || 0) > 0) && (spendMarks?.[resource] !== roundKey()))
+    .map(([resource, slot]) => ({ resource, label: resourceLabelOf(actor, resource),
+      most: Math.min(Number(slot.add) || 0, Number(actor.system.resources?.[resource]?.stacks) || 0) }))
+    .filter(entry => entry.most > 0);
+  const spendBoxes = steadfastSpendable.flatMap(entry => Array.from({ length: entry.most }, (each, index) => ({
+    name: `sfspend:${entry.resource}:${index}`, label: `${entry.label}: ${index ? `stack ${index + 1}` : "a stack"}, +1`,
+    tip: "1 to the Dice Score. Once a Round." })));
   // Flexible Muscle (2): "While you only possess 1 Super Stack ... you may choose to automatically succeed" - once an Encounter.
   const flexible = (actor.system.effects?.slots?.["flexibleMuscle.autoPass"] === true) && (actor.system.superStack?.stacks === 1)
     && (actor.getFlag?.(SCOPE, "flexibleMuscleEncounter") !== (game.combat?.id ?? "none"));
@@ -41109,6 +41238,7 @@ export async function rollSteadfastCheck(actor) {
         // Karmic Reflection (4): a Negative Energy for 1 on the Dice Score - up to 2; passed, 2(T) of Ki each.
         ...karmicBoxes,
         ...focusBoxes,
+        ...spendBoxes,
         ...((shellLeft > 0) ? [{ name: "shell", label: `Sturdy Shell: 1 of ${shell.name}'s Break Value, +1`, tip: "Its Break Value goes down by 1." }] : [])],
       pick: lifeSteps.length ? { label: "Earthling Resolve",
         tip: "Spend Life Points: 1 to the Dice Score for every 2(bT). Once an Encounter.",
@@ -41146,6 +41276,16 @@ export async function rollSteadfastCheck(actor) {
   const lifeSpent = lifeSteps.includes(Number(ready?.picked)) ? Number(ready.picked) : 0;
   const karmicSpent = (ready?.boxes ?? []).filter(name => /^karmic\d$/.test(name)).length;
   const focusSpent = (ready?.boxes ?? []).filter(name => /^focusEarthling\d$/.test(name)).length;
+  // Rebellion and its like, spent: so many to the Dice Score, the Round's mark set.
+  const resourceTerms = [];
+  for (const entry of steadfastSpendable) {
+    const held = Number(actor.system.resources?.[entry.resource]?.stacks) || 0;
+    const stacks = Math.min(held, (ready?.boxes ?? []).filter(name => name.startsWith(`sfspend:${entry.resource}:`)).length);
+    if (!stacks) continue;
+    await setResource(actor, entry.resource, held - stacks);
+    await requestActorUpdate(actor, { [`flags.${SCOPE}.steadfastSpendRound.${entry.resource}`]: roundKey() });
+    resourceTerms.push(`${stacks}[${entry.label}]`);
+  }
   if (focusSpent) {
     await setResource(actor, "adaptation", (Number(actor.system.resources?.adaptation?.stacks) || 0) - focusSpent);
     await requestActorUpdate(actor, { [`flags.${SCOPE}.focusEarthlingEncounter`]: game.combat?.id ?? "none" });
@@ -41180,7 +41320,7 @@ export async function rollSteadfastCheck(actor) {
     karmicSpent ? `${karmicSpent}[Karmic Reflection]` : "", focusSpent ? `${focusSpent}[Genetic Focus: Earthling]` : "",
     wrath ? `-${wrath}[Wrath of the Dragon]` : "",
     blood ? `-${blood}[Blood in the Water]` : "", shellSpent ? "1[Sturdy Shell]" : "",
-    evil ? `-${evil}[Heart of Evil]` : ""].filter(Boolean);
+    evil ? `-${evil}[Heart of Evil]` : "", ...resourceTerms].filter(Boolean);
   const roll = new Roll(terms.join(" + "));
   await roll.evaluate();
   // Failed, what may pass it instead is asked first - before anything that failing does.
@@ -44204,23 +44344,36 @@ async function evilPointsAsked(actor, slot, what) {
  * Life Points of that Opponent by 1/2 of your Might"), Focused Evil (5)'s "Clash (Cognitive vs Cognitive/Morale) ... the Shaken Combat
  * Condition until the start of your next turn". One card each; settled by settleWinEffects.
  */
-export async function areaClash(actor, kind, size, outcomes = []) {
+export async function areaClash(actor, kind, size, outcomes = [], { bySpecial = false, maneuverId = "" } = {}) {
   if (!actor) return;
   const gap = (SPHERE_RADIUS[size] ?? SPHERE_RADIUS.standard) - 1;
-  const others = opponentsWithin(actor, gap);
-  if (!others.length) return ui.notifications.info(`${actor.name}: no Opponent within the Sphere.`);
+  // `targets`: a Sphere centered on a Square you target - Guerilla Combat's - which Opponents it takes in the table's, on the map: the
+  // Opponents you have targeted.
+  const others = (size === "targets")
+    ? [...new Map(Array.from(game.user?.targets ?? []).map(token => token.actor).filter(other => other && areOpponents(other, actor))
+      .map(other => [other.uuid, other])).values()]
+    : opponentsWithin(actor, gap);
+  if (!others.length) return ui.notifications.info(`${actor.name}: no Opponent ${(size === "targets") ? "targeted" : "within the Sphere"}.`);
   const halfMight = Math.floor((Number(actor.system.might) || 0) / 2);
   // `fullMight`: "those Opponents have their Life Points reduced by your Might" - the whole of it.
   const fullMight = Math.max(0, Number(actor.system.might) || 0);
-  const conditions = outcomes.filter(each => !["halfMight", "fullMight"].includes(each));
+  // `turn`: what is won lasts till the end of this turn, not the start of your next.
+  const until = outcomes.includes("turn") ? "end-now" : "start";
+  // `exploit`: "Exploitable: If you fail the Clash" - that Opponent's Exploit offered on its card (settleWinEffects).
+  const exploitOnLoss = outcomes.includes("exploit") ? (maneuverId || "magic-trick") : "";
+  const conditions = outcomes.filter(each => !["halfMight", "fullMight", "turn", "exploit"].includes(each));
   const lifeLoss = outcomes.includes("fullMight") ? fullMight : (outcomes.includes("halfMight") ? halfMight : 0);
   const said = [...(lifeLoss ? [`loses ${lifeLoss} Life Points`] : []),
-    ...(conditions.length ? [`is ${conditions.map(key => getTrait(key)?.name ?? key).join(" and ")} until the start of ${actor.name}'s next turn`] : [])];
+    ...(conditions.length ? [`is ${conditions.map(key => getTrait(key)?.name ?? key).join(" and ")} ${(until === "end-now") ? "until the end of this turn"
+      : `until the start of ${actor.name}'s next turn`}`] : [])];
   for (const other of others) {
     const leaves = { maneuverName: "Clash", reason: said.length ? `Win and ${other.name} ${said.join(", and ")}.`
       : `Win and ${other.name} may be moved away from ${actor.name} (on the map).`,
-      winEffects: { applied: false, conditions, until: "start", lifeLoss } };
+      winEffects: { applied: false, conditions, until, lifeLoss, ...(exploitOnLoss ? { exploitOnLoss } : {}) },
+      ...(bySpecial ? { bySpecial: true } : {}) };
     if (kind === "might") await postMightClash(actor, other, { ...leaves, clashLabel: "Might Clash" });
+    // `strike`: "a Clash (Strike vs Strike/Dodge)" - the Strike Clash, the other side answering with their Strike or their Dodge.
+    else if (kind === "strike") await postStrikeClash(actor, other, { ...leaves, clashLabel: "Clash (Strike vs Strike/Dodge)" });
     // `impulsiveVsCorporeal`: "a Clash (Impulsive vs Impulsive/Corporeal)".
     else if (kind === "impulsiveVsCorporeal") await postSaveClash(actor, other, { ...leaves, clashLabel: "Clash (Impulsive vs Impulsive/Corporeal)",
       saves: ["impulsive"], defenderSaves: ["impulsive", "corporeal"] });
@@ -44251,10 +44404,12 @@ async function settleWinEffects(message, clash) {
     said.push(`loses ${lifeLoss} Life Points`);
   }
   for (const key of conditions) {
-    await markUntilNextTurn(challenger, target, key, 1, (until === "none") ? null : (until === "end") ? "end" : "start", source || clash.maneuverName);
+    // `end-now`: till the end of this turn - the challenger's own, the Maneuver used in it (Guerilla Combat's).
+    if (until === "end-now") await markUntilNextTurn(challenger, target, key, 1, "end", source || clash.maneuverName, false);
+    else await markUntilNextTurn(challenger, target, key, 1, (until === "none") ? null : (until === "end") ? "end" : "start", source || clash.maneuverName);
   }
   if (conditions.length) said.push(`is ${conditions.map(key => getTrait(key)?.name ?? key).join(" and ")}${(until === "none") ? ""
-    : ` until the ${until} of ${challenger.name}'s next turn`}`);
+    : (until === "end-now") ? " until the end of this turn" : ` until the ${until} of ${challenger.name}'s next turn`}`);
   // Kept while its maker pays for it each turn (Time Lag, Time Prison): timeHoldsUpkeep.
   if (clash.winEffects.hold) {
     await requestActorUpdate(challenger, { [`flags.${SCOPE}.timeHolds`]: [...(challenger.getFlag?.(SCOPE, "timeHolds") ?? []),

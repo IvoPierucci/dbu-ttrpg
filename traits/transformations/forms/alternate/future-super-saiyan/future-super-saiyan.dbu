@@ -1,0 +1,49 @@
+id: future-super-saiyan
+name: Future Super Saiyan
+type: form
+subtype: alternate
+racial: Saiyan
+prerequisites: Lone Warrior Awakening
+line: super-saiyan
+stage: 1
+tier: 2+
+stress: 12
+variantOf: super-saiyan-1
+aspects: Variant (Super Saiyan 1), Enhanced Save (Impulsive/Corporeal/Morale), Super Saiyan Form, Raging, Glowing, Light Dependent, Draining (LV1)
+bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T)
+# Stand Against Evil (4): the Desperate Hero Special State lasts no longer than this Transformation (transformations.mjs leftTransformation).
+leavesStates: desperate-hero
+description: >
+  Loss often sparks the awakening of a Super Saiyan, but yours was a particularly cruel tragedy. Imbued with the survivor’s resolve, you fight tooth and nail for a brighter tomorrow.
+text: >
+  Loss often sparks the awakening of a Super Saiyan, but yours was a particularly cruel tragedy. Imbued with the survivor’s resolve, you fight tooth and nail for a brighter tomorrow.
+
+  Racial Requirement: Saiyan / Transformation Type: Alternate Form / Prerequisite(s): Lone Warrior Awakening / Transformation Line: Super Saiyan / Transformation Stage: 1 / Stress Test Requirement: 12 / Tier of Power Requirement. 2+
+  Aspects: Variant (Super Saiyan 1), Enhanced Save (Impulsive/Corporeal/Morale), Super Saiyan Form, Raging, Glowing, Light Dependent, Draining (LV1)
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN +1(T) · MA +1(T) · PE –
+
+  Stand Against Evil (S-Cells): You’re ready to make your last stand at any moment, in order to protect everything you hold dear.
+  (1)-[Passive]: While you are below the Injured Health Threshold, increase your Tier of Power Extra Dice by 1 Dice Category and increase your Damage Reduction by 1(T).
+  (2)-[1/Round]: While you are below the Injured Health Threshold, you may use the Energy Charge Maneuver as an Instant Maneuver.
+  (3)-[Triggered/Power, 1/Round]: Reduce your Life Points by an amount up to 1/2 of your Surgency to regain an equal number of Ki Points. If this effect knocks you through a Health Threshold, you automatically succeed at the Steadfast Check for that Health Threshold and do not suffer from Reduced Momentum.
+  (4)-[Triggered/Start of Turn, Triggered/Transform]: If you are in a Desperate Battle, enter the Desperate Hero Special State until the Combat Encounter stops being treated as a Desperate Battle or you leave this Transformation.
+
+  Desperate Hero Special State
+  Desperate Hero
+
+  (1)-[Passive]: Increase your Wound Rolls and Surgency by S(T).
+  (2)-[Triggered]: If you use a Ki Surge, regain Life Points equal to your Surgency.
+  (3)-[Triggered, 1/Round]: If you take Damage from an Opponent’s Attacking Maneuver, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver. If you do, you must target the Opponent that used that Attacking Maneuver.
+  (4)-[Triggered, 1/Encounter]: If an Attacking Maneuver would knock you through a Health Threshold after calculating the Damage, reduce the Damage until the amount you receive puts you exactly 1 Life Point below the lowest Health Threshold you would have passed through as a result of that Attacking Maneuver.
+  (5)-[Triggered/Desperate Hero, 1/Encounter]: Gain a Battle Born stack.
+
+  MASTERY TRAIT — Change the Future: You refuse to back down, against all odds, in order to ensure that evil is stopped, justice is served, and you never have to lose anyone, ever again.
+  (1)-[Permanent]: Future Super Saiyan loses the Draining Aspect.
+  (2)-[Passive]: While in a Desperate Battle, you may use an effect with the [Triggered/Defeated] Keyword an additional time per Combat Encounter, but you can still only use the same effect once per Combat Encounter.
+  (3)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  (4)-[Triggered]: When you use the 3rd effect of Golden Power, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+
+---
+
+# Its own effects are its Traits' (traits/), its Special State's (states/) and its Maneuver's (maneuvers/); its numbers are read from the
+# header above (transformations.mjs).

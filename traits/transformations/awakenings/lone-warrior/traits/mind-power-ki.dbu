@@ -1,0 +1,53 @@
+id: lone-warrior-mind-power-ki
+name: Mind Power ~ Ki
+order: 1
+slot: trait
+description: >
+  By focusing your mind, you stand up to even the toughest foes.
+text: >
+  Mind Power ~ Ki: By focusing your mind, you stand up to even the toughest foes.
+  (1)-[Passive, Ruling]: While you meet at least one of the conditions listed below, treat the Combat Encounter as a ‘Desperate Battle’. The conditions are:
+  Your number of non-Defeated Opponents exceeds your number of non-Defeated Allies plus you.
+  You are facing an Opponent whose base Tier of Power exceeds yours.
+  (2)-[Passive]: While you are in a Desperate Battle, increase your Combat Rolls by 1(T) and the Dice Score of your Steadfast Checks by 1.
+  (3)-[Passive]: While you are in a Desperate Battle and at least 1 Ally (except a Minion) is Defeated, increase your Stress Bonus by 2.
+  (4)-[Triggered, 1/Encounter]: If an Ally (except a Minion) is Defeated or you stop being Defeated for any reason, you may use the Power Up Maneuver or Transformation Maneuver as an Out-of-Sequence Maneuver.
+  (5)-[Triggered/Start of Combat Round, 1/Encounter]: If you are Defeated and the Combat Encounter is a Desperate Battle, you may set your Life Points to 1 below the Critical Health Threshold. Then, you may take your turn immediately, ignoring the Initiative Order.
+
+---
+
+# (1) The Ruling: while either condition holds, the Combat Encounter is a Desperate Battle for you - the `desperateBattle` question, which
+# counts those in the Combat Encounter (its Combatants; outside one, the scene), Defeated ones left out (conditions.mjs). Future Super
+# Saiyan and Full Power Super Saiyan's You Can't Destroy What I Am! ask it too.
+[passive, effect 1]
+allow desperateBattle.ruling;
+
+# (2) In a Desperate Battle: Combat Rolls 1(T), Steadfast Checks 1.
+[passive, effect 2]
+if (desperateBattle) {
+    combatRolls += 1(T);
+    steadfast.dice += 1;
+}
+
+# (3) In a Desperate Battle with an Ally Defeated - not a Minion: Stress Bonus 2.
+[passive, effect 3]
+if (desperateBattle && allyDefeated) {
+    stressBonus += 2;
+}
+
+# (4) An Ally Defeated (not a Minion), or you up from Defeated: the Power Up or the Transformation Maneuver out of sequence - buttons on that
+# card, one taken. Up from Defeated through one of your own Triggered/Defeated effects is the `defeat-escaped` Moment; brought back by
+# anything else (an Ally's Healing, Lone Warrior (5)): the table's, nothing fires for it.
+[triggered/ally-defeated, 1/encounter, outOfSequence, effect 4]
+requires !defeatedMinion;
+offerOneOf(power-up, transformation);
+
+[triggered/defeat-escaped, 1/encounter, outOfSequence, effect 4]
+offerOneOf(power-up, transformation);
+
+# (5) Defeated as a Round begins, in a Desperate Battle: on the Round's card, your Life Points 1 below the Critical Health Threshold's line
+# (up from Defeated), then your turn now, ignoring the Initiative Order (Jump Start's: chat.mjs jumpStart).
+[triggered/start-of-round, 1/encounter, chosen, effect 5]
+requires selfDefeated && desperateBattle;
+lifeJustBelow(critical);
+jumpStart();

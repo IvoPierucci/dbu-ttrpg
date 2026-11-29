@@ -236,6 +236,12 @@ const TABLE = [
     doc: "Multiplies the Narrative Stamina an Elite or a Villain gains each Combat Round, after every flat change (a halving: *= 0.5)." },
   { key: "narrativeStamina.max", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "Added to the Narrative Stamina an Elite or Villain Adversary gains at the start of each Combat Round." },
+  { key: "energyCharges.max", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "Added to the most Energy Charges an Attacking Maneuver of yours can hold (maneuvers.mjs maxEnergyCharges) - Saiyan Elite (1)'s, "
+       + "1 for each Health Threshold you are below." },
+  { key: "desperateBattle.ruling", phase: PHASES.TIER, kind: F, ops: ["allow"],
+    doc: "The Combat Encounter treated as a Desperate Battle while your Opponents not Defeated outnumber your Allies not Defeated and you, "
+       + "or an Opponent's Base Tier of Power exceeds yours - the `desperateBattle` question (conditions.mjs) - Lone Warrior (1)'s Ruling." },
   { key: "haste", phase: PHASES.CORE, kind: N, ops: NUMERIC, doc: "Haste." },
   { key: "meleeRange", phase: PHASES.CORE, kind: N, ops: NUMERIC,
     doc: "Melee Range, in Squares beyond the adjacent ones. 0 reaches only what you touch." },
@@ -1570,6 +1576,13 @@ const PATTERNS = [
   { match: /^(\w[\w-]*)\.kiCost$/, phase: PHASES.CORE, kind: N, ops: NUMERIC,
     valid: () => true,
     doc: "Ki Point Cost of one named Maneuver." },
+  { match: /^steadfast\.spend\.([a-z0-9]+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "So many stacks of the Resource named offered on your Steadfast Check's window, 1 to its Dice Score each - once a Round "
+       + "(chat.mjs) - Rebellious Spirit (7)'s `steadfast.spend.rebellion += 1`." },
+  { match: /^clash\.spend\.([a-z0-9]+)\.(defending|special)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "So many stacks of the Resource named offered on a Clash's window, each 1(T) on its Dice Score (2 on a Skill Clash) - once a "
+       + "Round each: `defending`, a Clash an Opponent opened at you; `special`, one your Special Maneuver opened at an Opponent (chat.mjs "
+       + "resourceClashOpen) - Rebellious Spirit (8), (9)." },
   { match: /^(\w[\w-]*)\.uses$/, phase: PHASES.CORE, kind: N, ops: NUMERIC,
     valid: () => true,
     doc: "Uses of one named Maneuver's limit, beyond its own - Energizing Training's \"use the Surge "

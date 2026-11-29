@@ -25,10 +25,10 @@ Don't read these from the site yourself; ask an owner for the text or link.
   Assassin). Their texts are missing, and they are to be picked from the Other Traits list like Vocations.
 - **Battle Jackets:** not built. Expert Pilot (3)(5), the Vehicles' Jacket Dock and Way of the Pilot's TP wait on them.
 - **Transformation Talents** (the Transformation Category's 9 Talents): not built yet; Transformations now exist.
-- **Desperate Hero / Desperate Battle:** needed by You Can't Destroy What I Am! (2)-(4) (Full Power Super Saiyan) and
-  Greater Super Class (2).
-- **Transformations named by Full Power Super Saiyan's Styles:** Future, Xeno and Ancestral Super Saiyan, All-Out Form.
-  Superior Super Saiyan exists.
+- **Greater Super Class (2)'s Desperate Battle:** the `desperateBattle` question now exists (Lone Warrior's Ruling, 2026-11-29);
+  Greater Super Class (2) does not use it yet.
+- **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan, All-Out Form.
+  Superior and Future Super Saiyan exist.
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
   (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
@@ -77,6 +77,23 @@ What was checked, so whoever touches these knows what to trust and what to try f
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-11-29 (Giuliano's Claude, not committed yet):** Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan (the
+  user's links), and Full Power Super Saiyan's You Can't Destroy What I Am! (2)-(4) with them. New machinery, all generic:
+  - `desperateBattle.ruling` (written in the Tier phase, so every later effect reads it) and the questions `desperateBattle`,
+    `allyDefeated`, `clashOpenedAgainst`, `selfDefeated` (conditions.mjs `encounterOthers`: the Combatants, else the scene).
+  - Verbs `lifeJustBelow(<threshold>)` and `lifeToKi(n[, safe])` (chat.mjs `lifeToKi`: a safe one passes the Thresholds crossed
+    and skips Reduced Momentum); `areaClash` takes `targets`, `strike`, `turn` (until the end of this turn), `exploit`.
+  - Slots `energyCharges.max` (maneuvers.mjs `maxEnergyCharges`), `steadfast.spend.<resource>` and
+    `clash.spend.<resource>.<defending|special>`: a resource's stacks ticked in the Steadfast and Clash windows, +2 a stack on a Skill
+    Clash, else 1(T); `clash-lose` Moment fired for the loser.
+  - `leavesStates:` header, on a Transformation or a Trait of it: those States left with it (transformations.mjs leftTransformation).
+  - The Desperate Hero Special State (`states/`), its S written in the Trait that enters it.
+  - `$S` in an inherited Trait is now the Stage of its Line in use, +1 with an Evolved Stage in use (one or more) (transformations.mjs
+    `stageLetter`): Stand Against Evil in Super Saiyan 2, Sparking Momentum in Super Saiyan 3 read 2 and 3 (the user's ruling).
+  - Tried in Foundry: the four added to a test Saiyan, the Ruling and Guerilla Combat on, Desperate Hero's Wound/Surgency 1(T) and
+    left with Future Super Saiyan, `lifeJustBelow(critical)` from Defeated (29 of 300), `lifeToKi` (10 Life for 10 Ki). Not tried:
+    a live Clash spending Rebellion, Guerilla Combat's Clashes, a Desperate Battle counted from a real Combat.
 
 - **2026-11-29 (Ivo's Claude):** in 0.3.19 (pushed):
   - **What pays Ki** (`module/ki-pools.mjs`, ruling in RULINGS.md): a chip beside every Ki price - Ki, DKP, NS, EP, SK, LP - and its

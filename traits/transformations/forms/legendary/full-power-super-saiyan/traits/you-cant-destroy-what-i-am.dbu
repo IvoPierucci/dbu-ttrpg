@@ -4,6 +4,8 @@ order: 5
 slot: trait
 # One of these is chosen (the Transformation's row asks).
 group: super-saiyan-style-traits
+# (4): Desperate Hero lasts no longer than this Transformation (transformations.mjs leftTransformation).
+leavesStates: desperate-hero
 groupLabel: Super Saiyan Style Traits
 description: >
   You've finally pushed past the barriers to strengthen your Super Saiyan state, entering the realm of legends. Though your path will one day become the Super Saiyan of the future, today, you're making history.
@@ -16,4 +18,37 @@ text: >
 
 ---
 
-# (2)-(4) Desperate Hero: the table's.
+# (1) Future Super Saiyan's access: a Prerequisite, said and not enforced.
+
+# (2) Desperate Hero (1)'s S 1 higher for every 4 stacks of Battle Born (3 at most) - written here with the State's (1) itself, Wound Rolls and
+# Surgency S(T): S read as Super Saiyan 1's Stage, 1, this Transformation having no Stage of its own (my reading).
+[passive, effect 2]
+if (inState("desperate-hero")) {
+    wound += (1 + min(3, floor(max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) / 4))) * 1(T);
+    surgency += (1 + min(3, floor(max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) / 4))) * 1(T);
+}
+
+# (3) Below Injured: the Power Up as an Instant, once a Round - Back to Basics' own Maneuver, the same use (maneuvers/).
+[passive, effect 3]
+if (belowThreshold("injured")) {
+    allow maneuver.back-to-basics-power-up;
+}
+
+# (4) At the start of your turn, or entering it, in a Desperate Battle (Lone Warrior's Ruling): the Desperate Hero Special State (Future Super
+# Saiyan's states/) for the Encounter at most - left once it is no longer one, asked as each of your turns starts and ends, or as this
+# Transformation is left (the header's leavesStates).
+[triggered/start-of-turn, effect 4]
+requires desperateBattle && !inState("desperate-hero");
+enterState(desperate-hero, 1, encounter);
+
+[triggered/transform, effect 4]
+requires desperateBattle && !inState("desperate-hero");
+enterState(desperate-hero, 1, encounter);
+
+[automatic/start-of-turn, effect 4]
+requires inState("desperate-hero") && !desperateBattle;
+leaveState(desperate-hero);
+
+[automatic/end-of-turn, effect 4]
+requires inState("desperate-hero") && !desperateBattle;
+leaveState(desperate-hero);
