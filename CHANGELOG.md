@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.19 (2026-11-29)
+
 - **Super Saiyan Form applies the Tier of Power Extra Dice once more again,** and **Impediment takes one instance off** (2(bT) off
   the Combat Rolls only where there are none to take, Tier 1): both wrote a value no roll read.
 - **A rerolled Base Die shows as one:** Karmic Chance (and every reroll) changes the Base Die's own row - "1 → 7" - instead of
