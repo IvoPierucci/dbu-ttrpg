@@ -18,6 +18,7 @@
  * another Trait gave.
  */
 
+import { unset } from "./deletions.mjs";
 import { getTrait, traitsOfKind } from "./effects/traits.mjs";
 import { getRace, isMinionRace } from "./races.mjs";
 import { addRacialTrait, answered, changeChoice, changeRacialOption, emptyGrantRows, factorOf, grantAuto, grantPage, grantSpecsOf, grantTitle,
@@ -391,7 +392,7 @@ export async function resetRaceTraits(actors) {
     if (!managesRaceTraits(actor)) continue;
     const ids = Array.from(actor.items).filter(item => isRaceTraitItem(item) || isFactorTraitItem(item)).map(item => item.id);
     for (const id of ids) if (actor.items.get(id)) await removeRacialTrait(actor, id);
-    await actor.update({ "system.racialPicks": [], [`flags.${SCOPE}.-=raceTraitsSet`]: null }, { dbuRaceReset: true });
+    await actor.update({ "system.racialPicks": [], ...unset(`flags.${SCOPE}.raceTraitsSet`) }, { dbuRaceReset: true });
     reset++;
   }
   return reset;

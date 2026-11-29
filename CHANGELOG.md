@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **No more "forced deletion key ... legacy syntax" warnings in Foundry 14's console:** every key taken off in an update goes
+  through `deletions.mjs unset` - Foundry 14's `_del`, the old `-=` key on Foundry 13; a GM relay sends it as the key and makes it
+  the operator again.
 - **A Transformation Trait's text is read from its file every time,** as its script already was: a fix to its text reaches a
   character who has it already, without taking the Transformation off (Refresh Racial Traits never touched these).
 - **The Ki Point Cost and the Ki Wager paid each by its own chip** ("two instances of paying Ki"): Narrative Stamina for one, Ki for the

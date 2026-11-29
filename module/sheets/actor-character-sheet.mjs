@@ -1,6 +1,7 @@
 const { ActorSheetV2 } = foundry.applications.sheets;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
+import { unset } from "../deletions.mjs";
 import { waitForContent } from "../content-ready.mjs";
 import { answerRaceTraitQuestions, exchangeChoices, exchangeRaceTrait, exchangeable, isRaceTraitItem, raceTraitPlan, raceTraitsOwed, refreshRaceTraits, refreshTraitScripts, slotOf,
   syncRaceTraits, unansweredRaceTraits }
@@ -8877,7 +8878,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       const definition = getManeuver(id);
       if (definition) await this.actor.createEmbeddedDocuments("Item", [maneuverItemFrom(definition)]);
     }
-    return this.actor.update({ [`flags.dbu-ttrpg.${DEBUG_MANEUVERS}`]: next, [`flags.dbu-ttrpg.-=${DEBUG_GOD_MANEUVERS}`]: null });
+    return this.actor.update({ [`flags.dbu-ttrpg.${DEBUG_MANEUVERS}`]: next, ...unset(`flags.dbu-ttrpg.${DEBUG_GOD_MANEUVERS}`) });
   }
 
   /**
@@ -8967,7 +8968,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
 
   /** Debug's Maneuver Access: every one opened here closed again. */
   static async _onClearDebugManeuvers() {
-    return this.actor.update({ [`flags.dbu-ttrpg.${DEBUG_MANEUVERS}`]: [], [`flags.dbu-ttrpg.-=${DEBUG_GOD_MANEUVERS}`]: null });
+    return this.actor.update({ [`flags.dbu-ttrpg.${DEBUG_MANEUVERS}`]: [], ...unset(`flags.dbu-ttrpg.${DEBUG_GOD_MANEUVERS}`) });
   }
 
   /** Closed: the button, Escape, or a click beside it. The Turn State's Edit locks again with it. */

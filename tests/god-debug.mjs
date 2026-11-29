@@ -53,7 +53,7 @@ check("opened from Debug's button; Villainous on an Adversary's sheet alone; sec
    SH.includes("const shown = sections.map(button => button.dataset.accessSection).filter(key => left(key) > 0);"),
    SH.includes('button.hidden = (key !== "all") && !typesLeft.has(key);'), SH.includes("const show = query ? row.dataset.name.includes(query)"),
    SH.includes('if (definition) await this.actor.createEmbeddedDocuments("Item", [maneuverItemFrom(definition)]);'),
-   SH.includes("[`flags.dbu-ttrpg.-=${DEBUG_GOD_MANEUVERS}`]: null"), MAN.includes("if (debugManeuvers(actor).includes(maneuver.id)) return null;")],
+   SH.includes("...unset(`flags.dbu-ttrpg.${DEBUG_GOD_MANEUVERS}`)"), MAN.includes("if (debugManeuvers(actor).includes(maneuver.id)) return null;")],
   [true, true, true, true, true, true, true, true, true, true]);
 
 console.log(failed ? `${failed} failing` : "all passing");

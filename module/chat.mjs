@@ -1,3 +1,4 @@
+import { deletionsAsKeys, deletionsAsOperators, unset } from "./deletions.mjs";
 import { unitedPending, unitedStrikeParts, unitedWoundParts, withJoiner } from "./united-attack.mjs";
 import { commandedNow, isCharacter, isMinion, isVehicle, typicalMinion } from "./actor-types.mjs";
 import { calledShotShelter, vehicleDodgeOf, vehicleTargets } from "./vehicle-crew.mjs";
@@ -446,7 +447,8 @@ async function applyOfferTaken(messageId, actorUuid) {
 
 async function applyActorUpdate(actorUuid, changes) {
   const actor = fromUuidSync(actorUuid);
-  return actor?.update(changes);
+  // Its deletions sent as keys - the operator is no JSON - made the operator again here (deletions.mjs).
+  return actor?.update(deletionsAsOperators(changes));
 }
 
 /**
@@ -555,7 +557,7 @@ export function requestTemporaryAwakening(actor, id, level = 1) {
 export function requestActorUpdate(actor, changes) {
   if (actor.isOwner) return actor.update(changes);
   if (!game.users.activeGM) return;
-  game.socket.emit(CHANNEL, { type: "actor", actorUuid: actor.uuid, changes });
+  game.socket.emit(CHANNEL, { type: "actor", actorUuid: actor.uuid, changes: deletionsAsKeys(changes) });
 }
 
 /**
@@ -11392,7 +11394,7 @@ async function freeGeneticUse(message) {
   const genetic = message.getFlag(SCOPE, GENETIC_USE_FLAG);
   const actor = genetic ? fromUuidSync(genetic.actorUuid) : null;
   if (!actor || !genetic.flag || (actor.getFlag?.(SCOPE, genetic.flag) !== genetic.round)) return;
-  await requestActorUpdate(actor, { [`flags.${SCOPE}.-=${genetic.flag}`]: null });
+  await requestActorUpdate(actor, { ...unset(`flags.${SCOPE}.${genetic.flag}`) });
 }
 const maneuverUses = [];
 
@@ -15571,7 +15573,7 @@ export async function endDebilitation(caster, item, { said = true } = {}) {
   const target = fromUuidSync(item?.system?.unique?.boundUuid ?? "");
   if (item?.system?.unique?.applied) await item.update({ "system.unique.applied": false, "system.unique.boundUuid": "" });
   if (!target || !debilitatedBy(target, caster, item?.id)) return;
-  await requestActorUpdate(target, { [`flags.${SCOPE}.-=debilitatedBy`]: null });
+  await requestActorUpdate(target, { ...unset(`flags.${SCOPE}.debilitatedBy`) });
   const { setCondition } = await import("./conditions.mjs");
   for (const key of ["debilitated", "impediment", "staggered"]) {
     if ((Number(target.system.conditions?.[key]) || 0) > 0) await setCondition(target, key, 0);
@@ -17491,7 +17493,7 @@ export async function swordAgainExpires(actor) {
   const itemId = actor?.getFlag?.(SCOPE, "swordAgain");
   if (!itemId) return;
   await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), `round:${itemId}`],
-    [`flags.${SCOPE}.-=swordAgain`]: null });
+    ...unset(`flags.${SCOPE}.swordAgain`) });
 }
 
 /**
@@ -19529,7 +19531,7 @@ export async function undyingDetermination(actor) {
 /** Undying Determination (3): "your Life Points are reduced to their lowest possible value and you are Defeated." */
 export async function undyingEnds(actor) {
   if (!actor) return;
-  await actor.update({ [`flags.${SCOPE}.-=undyingFloor`]: null });
+  await actor.update({ ...unset(`flags.${SCOPE}.undyingFloor`) });
   // Its mark gone with the Encounter, not with the turn: nothing of it is left to end.
   if (!game.combat?.started) return;
   return actor.update({ "system.life.value": Number(actor.system.life?.min) || 0 });
@@ -21848,7 +21850,7 @@ export async function postTerrainLift(actor, maneuver, plan) {
 export async function dropCarried(actor) {
   const held = carriedFeature(actor);
   if (!held) return;
-  await actor.update({ [`flags.${SCOPE}.-=carrying`]: null,
+  await actor.update({ ...unset(`flags.${SCOPE}.carrying`),
     "system.battlefield.cover.active": Boolean(held.coverBefore?.active),
     "system.battlefield.cover.rank": Number(held.coverBefore?.rank) || 0 });
 }
@@ -28731,7 +28733,7 @@ async function goUnderground(actor) {
 export async function leaveUnderground(actor) {
   const held = actor?.getFlag?.(SCOPE, "underground");
   if (!held) return;
-  await actor.update({ [`flags.${SCOPE}.-=underground`]: null,
+  await actor.update({ ...unset(`flags.${SCOPE}.underground`),
     "system.battlefield.cover.active": Boolean(held.coverBefore?.active),
     "system.battlefield.cover.rank": Number(held.coverBefore?.rank) || 0 });
 }
@@ -41904,7 +41906,7 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     // "Stop Wasting My Time": entered this turn, out of sequence as it offered - Legend Realized for the Adversary who used it.
     const wasting = actor.getFlag?.(SCOPE, "stopWastingBy");
     if (wasting?.uuid && (wasting.turn === `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}:${game.combat?.turn ?? 0}`)) {
-      await requestActorUpdate(actor, { [`flags.${SCOPE}.-=stopWastingBy`]: null });
+      await requestActorUpdate(actor, { ...unset(`flags.${SCOPE}.stopWastingBy`) });
       const adversary = fromUuidSync(wasting.uuid);
       if (adversary) await legendRealized(adversary);
     }
@@ -43946,7 +43948,7 @@ async function settleOwedBattleBorn(attack) {
   for (const who of [...new Map(people.map(each => [each.uuid, each])).values()]) {
     const owed = Number(who.getFlag?.(SCOPE, "battleBornOwed")) || 0;
     if (!owed) continue;
-    await requestActorUpdate(who, { [`flags.${SCOPE}.-=battleBornOwed`]: null });
+    await requestActorUpdate(who, { ...unset(`flags.${SCOPE}.battleBornOwed`) });
     await loseBattleBorn(who, owed);
   }
 }

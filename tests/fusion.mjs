@@ -744,7 +744,7 @@ check("review: Merged Tuffle's Apparel worn again as the Encounter ends; copies 
   check("wired: the Maximum read off the flag, (5) a box doubling Additional Power and the Wager once a Round, the link and the State gone with the Encounter, asked before paying and posted, the GM's relay, the predicate registered",
     [AC.includes('if (kiLinked && ((Number(this.states?.["fusion-of-ki"]) || 0) > 0) && (Number(kiLinked.max) > 0)) this.ki.max = Number(kiLinked.max);'),
      UA.includes('if (kiFused) await joiner.setFlag("dbu-ttrpg", "kiFusionUnitedRound", round);'), UA.includes("bonus.value *= 2;"),
-     UA.includes("cap * (kiFused ? 2 : 1)"), CB.includes('"flags.dbu-ttrpg.-=kiLink": null,'),
+     UA.includes("cap * (kiFused ? 2 : 1)"), CB.includes('...unset("flags.dbu-ttrpg.kiLink"),'),
      CB.includes('if (actor.getFlag?.("dbu-ttrpg", "fusionOfKi")) await (await import("./chat.mjs")).requestKiFusion("end", actor.uuid);'),
      UM.includes("askSync(actor, maneuver, { kiLinkTo });"), UM.includes("postSync(actor, maneuver, syncing)"),
      CH.includes('case "kiFusion": return runKiFusion(request.op, request.a, request.b);'), CH.includes("renderKiSync(message, html);"),

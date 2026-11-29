@@ -34,7 +34,7 @@ check("a Signature Technique copied: nothing of it changed (counted out of the T
   { tags: ["signature"], signature: { freeTP: 0 } });
 check("kept as the Encounter ends: Free no more, nor its Advancements - with Advanced Learner (1)'s 3 off still",
   [CB.includes('const paid = (item.system?.tags ?? []).includes("uniqueAbility") ? { "system.unique.free": false,'),
-   CB.includes("map(entry => ({ ...entry, free: false })) } : {};"), CB.includes('"flags.dbu-ttrpg.-=copied": null, ...paid, ...off });')],
+   CB.includes("map(entry => ({ ...entry, free: false })) } : {};"), CB.includes('...unset("flags.dbu-ttrpg.copied"), ...paid, ...off });')],
   [true, true, true]);
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

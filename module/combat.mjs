@@ -10,6 +10,7 @@
  * Actions away. None of them have anywhere to happen without it.
  */
 
+import { unset } from "./deletions.mjs";
 import { actsFreely, areAllies, areOpponents, masterOf, minionsOf, opponentsCountAsAllies } from "./allies.mjs";
 import { commandedNow, isAdversary, isCharacter, isMinion } from "./actor-types.mjs";
 import { adversaryEncounterEnd, adversaryEncounterStart } from "./adversary.mjs";
@@ -350,7 +351,7 @@ export function newRoundFor(actor) {
       .filter(entry => !entry.startsWith("round:")),
     // Heartbeat's uses this Combat Round (transformations.mjs heartbeatEnter) - out of a Combat Encounter, the Settings' New Round is all that
     // turns them over.
-    ...(actor.getFlag?.("dbu-ttrpg", "heartbeatRound") ? { "flags.dbu-ttrpg.-=heartbeatRound": null } : {}),
+    ...(actor.getFlag?.("dbu-ttrpg", "heartbeatRound") ? { ...unset("flags.dbu-ttrpg.heartbeatRound") } : {}),
     // Narrative Stamina: "At the start of each Combat Round, gain Narrative Stamina equal to the amount listed ... You lose all
     // Narrative Stamina at the end of each Combat Round" - last Round's gone and this Round's given, in one.
     ...(isAdversary(actor) ? { "system.narrativeStamina.value": Number(actor.system.narrativeStamina?.max) || 0 } : {})
@@ -1054,11 +1055,11 @@ export async function endEncounterFor(actor) {
     "system.usedManeuvers": [],
     "system.resources": replaceObject(keptResources(actor.system.resources)),
     // Wild Child's access to its Pseudo-Bestial Traits, with it.
-    "flags.dbu-ttrpg.-=pseudoAccess": null,
+    ...unset("flags.dbu-ttrpg.pseudoAccess"),
     // The Metamoran Fusion Dance's target (fusion-dance.mjs).
-    "flags.dbu-ttrpg.-=fusionDance": null,
+    ...unset("flags.dbu-ttrpg.fusionDance"),
     // Energy Synchronize: "your Linked Character until the end of the Combat Encounter" (fusion-of-ki.mjs).
-    "flags.dbu-ttrpg.-=kiLink": null,
+    ...unset("flags.dbu-ttrpg.kiLink"),
     "system.defeatsEscaped": 0,
     "system.momentum": { bonus: 0, reduced: 0, pending: 0 },
     // The next Encounter is a different one, and begins for them again.
@@ -1111,7 +1112,7 @@ export async function endEncounterFor(actor) {
         "system.unique.advancements": (item.system.unique?.advancements ?? []).map(entry => ({ ...entry, free: false })) } : {};
       // Whose it was, kept - Quick Thinking (2) has it count as Copied still (Neko Mimicry's (5) reads whose).
       await item.update({ name: item.name.replace(/ \(Copied\)$/, ""), "flags.dbu-ttrpg.keptCopy": item.getFlag("dbu-ttrpg", "copied"),
-        "flags.dbu-ttrpg.-=copied": null, ...paid, ...off });
+        ...unset("flags.dbu-ttrpg.copied"), ...paid, ...off });
     }
     else await actor.deleteEmbeddedDocuments("Item", [item.id]);
   }
@@ -1156,7 +1157,7 @@ async function regenerateWeapons(actor) {
   const fixed = Array.from(actor.items ?? []).filter(item => item.flags?.["dbu-ttrpg"]?.fixedUntil || item.flags?.["dbu-ttrpg"]?.fixerWound);
   for (const item of fixed) {
     await item.update({ ...(item.flags["dbu-ttrpg"].fixedUntil ? { "system.crafted.destroyed": true, "system.equipped": false } : {}),
-      "flags.dbu-ttrpg.-=fixedUntil": null, "flags.dbu-ttrpg.-=fixerWound": null });
+      ...unset("flags.dbu-ttrpg.fixedUntil"), ...unset("flags.dbu-ttrpg.fixerWound") });
   }
   const { regenerating, sheathMending } = await import("./gear.mjs");
   const { getTrait } = await import("./effects/traits.mjs");

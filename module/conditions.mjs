@@ -12,6 +12,7 @@
  * worse than one that never fires at all.
  */
 
+import { unset } from "./deletions.mjs";
 import { traitAside } from "./aside.mjs";
 import { isCharacter } from "./actor-types.mjs";
 import { getTrait, traitsOfKind } from "./effects/traits.mjs";
@@ -196,7 +197,7 @@ export async function setState(actor, key, level) {
  * Kept on the character beside the level itself, which is the sum held to the State's most.
  */
 function stateSumChange(key, sum) {
-  return (sum > 0) ? { [`flags.dbu-ttrpg.stateSums.${key}`]: sum } : { [`flags.dbu-ttrpg.stateSums.-=${key}`]: null };
+  return (sum > 0) ? { [`flags.dbu-ttrpg.stateSums.${key}`]: sum } : { ...unset(`flags.dbu-ttrpg.stateSums.${key}`) };
 }
 
 function stateSumOf(actor, key) {

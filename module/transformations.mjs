@@ -13,6 +13,7 @@
  * combineAspects() puts every one in use together - the same for every Transformation there is.
  */
 
+import { unset } from "./deletions.mjs";
 import { getTrait, traitsOfKind } from "./effects/traits.mjs";
 import { transformationQuestion, useTransformationGate, useTransformationQuestion } from "./aside.mjs";
 import { FUSION_AWAKENINGS, FUSION_MAX_BASE_TIER } from "./fusion.mjs";
@@ -1859,7 +1860,7 @@ async function syncNow(actor) {
       await maneuver.update({ "system.tailVariant": tail, ...((held === undefined) ? { "flags.dbu-ttrpg.heldTail": now } : {}) });
     }
     else if (held !== undefined) {
-      await maneuver.update({ "system.tailVariant": String(held), "flags.dbu-ttrpg.-=heldTail": null });
+      await maneuver.update({ "system.tailVariant": String(held), ...unset("flags.dbu-ttrpg.heldTail") });
     }
   }
 }

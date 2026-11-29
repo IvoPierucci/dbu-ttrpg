@@ -1038,7 +1038,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [/hasProperty\(changes, "system\.active"\)\) return;\s*const actor = item\.parent;\s*await syncWhileIn\(actor\);/.test(T_SRC),
      T_SRC.includes("if (choice && item.parent && inUse(item)) await syncWhileIn(item.parent);"),
      T_SRC.includes('await racial.setFlag("dbu-ttrpg", "heldOption", now);'), T_SRC.includes("await changeRacialOption(racial, held, now);"),
-     T_SRC.includes('"flags.dbu-ttrpg.heldTail": now'), T_SRC.includes('"system.tailVariant": String(held), "flags.dbu-ttrpg.-=heldTail": null')],
+     T_SRC.includes('"flags.dbu-ttrpg.heldTail": now'), T_SRC.includes('"system.tailVariant": String(held), ...unset("flags.dbu-ttrpg.heldTail")')],
     [true, true, true, true, true, true]);
 
   // The Evolution Traits chosen for a Stage: had while that Stage is in use, set aside otherwise, gone with it.
@@ -2461,6 +2461,28 @@ allow counter.free;`).program.blocks[0].requires;
      CH.includes("...vsOpponentClashBonus(actor, clash, uuid), ...resourceClashBonus(actor, clash, uuid),"),
      CH.includes('const until = outcomes.includes("turn") ? "end-now" : "start";'), CH.includes("offerExploitTo(message, target, challenger,")],
     [true, true, true, true, true, true, true]);
+}
+
+// --- A key taken off in an update (the user's console, 2026-11-29): Foundry 14's `_del`, not the legacy "-=" key ----------------------
+{
+  const D = await import(modUrl("deletions.mjs"));
+  const legacy = D.unset("flags.dbu-ttrpg.kiLink");
+  class ForcedDeletion {}
+  const del = new ForcedDeletion();
+  globalThis._del = del;
+  globalThis.foundry.data.operators.ForcedDeletion = ForcedDeletion;
+  const modern = D.unset("flags.dbu-ttrpg.kiLink");
+  const wire = D.deletionsAsKeys({ ...modern, "system.ki.value": 3 });
+  const back = D.deletionsAsOperators(wire);
+  delete globalThis._del;
+  delete globalThis.foundry.data.operators.ForcedDeletion;
+  // No legacy deletion key left written in module/ - each through unset.
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(dir, entry.name))
+    : (entry.name.endsWith(".mjs") && (entry.name !== "deletions.mjs")) ? [fs.readFileSync(path.join(dir, entry.name), "utf8")] : []);
+  const left = walk(path.join(ROOT, "module")).join("\n").match(/["`][A-Za-z0-9_.${}\-]*\.-=[A-Za-z0-9_${}]+["`]\]?: null/g) ?? [];
+  check("unset: the operator where Foundry has one, the legacy key before it; sent over the socket as the key, made the operator again; none legacy left",
+    [legacy, modern["flags.dbu-ttrpg.kiLink"] === del, wire, back["flags.dbu-ttrpg.kiLink"] === del, back["system.ki.value"], left],
+    [{ "flags.dbu-ttrpg.-=kiLink": null }, true, { "flags.dbu-ttrpg.-=kiLink": null, "system.ki.value": 3 }, true, 3, []]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

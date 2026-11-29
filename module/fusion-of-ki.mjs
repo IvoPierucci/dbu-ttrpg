@@ -1,3 +1,4 @@
+import { unset } from "./deletions.mjs";
 /**
  * The Energy Synchronize Special Maneuver and the Fusion of Ki Special State.
  *
@@ -222,7 +223,7 @@ export async function endKiFusion(actor) {
     const { setState } = await import("./conditions.mjs");
     for (const self of pair) {
       const own = self.getFlag?.(SCOPE, KI_FUSION);
-      await self.update({ [`flags.${SCOPE}.-=${KI_FUSION}`]: null, "system.ki.value": kept }, { dbuKiLink: true });
+      await self.update({ ...unset(`flags.${SCOPE}.${KI_FUSION}`), "system.ki.value": kept }, { dbuKiLink: true });
       if (inKiFusion(self)) await setState(self, FUSION_OF_KI, 0);
       if (own?.godKi && inGodKi(self)) await setState(self, "god-ki", 0);
     }
