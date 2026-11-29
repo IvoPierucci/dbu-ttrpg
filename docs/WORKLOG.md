@@ -78,7 +78,7 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-11-29 (Ivo's Claude):** after 0.3.17, not pushed yet (see `git log origin/main..`):
+- **2026-11-29 (Ivo's Claude):** in 0.3.19 (pushed):
   - **What pays Ki** (`module/ki-pools.mjs`, ruling in RULINGS.md): a chip beside every Ki price - Ki, DKP, NS, EP, SK, LP - and its
     window; `kiPayers`, `askKiPool`, `payKi`, `canPayKi`, `kiHeldMost`. The attack window's chips replace Wager Life Points, Wager
     Divine Ki, Pay with Narrative Stamina and the Maneuvers tab's Divine Ki box; `spendManeuverCost` reads `costPool` or asks;
