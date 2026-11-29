@@ -180,7 +180,8 @@ the rule and how it is applied in the code.
 - **Kaioken's Life Point Cost** is charged by itself when an Attacking Maneuver is declared.
 - **"Until the end of your next turn" for Studied** is kept by the Round: through the end of the next Combat Round.
 - **Lone Warrior, Saiyan Elite, Rebellious Spirit, Future Super Saiyan (2026-11-29, my readings, not yet the owner's):**
-  - A Desperate Battle counts those in the Combat (outside one, on the scene), the Defeated left out; asked live, so Desperate Hero is
+  - A Desperate Battle counts the Characters in the Combat Encounter (none outside one; a Vehicle is none) - the first condition the
+    non-Defeated alone, the second any Opponent there, Defeated too (to the letter, the user's 2026-11-29); asked live, so Desperate Hero is
     left when it stops only as one of your turns starts or ends.
   - Lone Warrior (4): standing up from Defeated by anything but your own [Triggered/Defeated] effect is the table's.
   - Saiyan Elite (8): its heritage Moment while in the Undying State.

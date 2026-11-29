@@ -2372,7 +2372,7 @@ allow counter.free;`).program.blocks[0].requires;
     return holding([item, ...T.traitFilesFor(T.transformationFile(id)).map(each => traitItem(item, each.id ?? each))]);
   };
   const calm = withTraits("lone-warrior").system.effects.slots;
-  globalThis.game.combat = { started: true, combatants: [{ actor: { uuid: "Actor.me" } }, { actor: { uuid: "Actor.f1", system: {} } }, { actor: { uuid: "Actor.f2", system: {} } }] };
+  globalThis.game.combat = { started: true, combatants: [{ actor: { uuid: "Actor.me" } }, { actor: { uuid: "Actor.f1", type: "character", system: {} } }, { actor: { uuid: "Actor.f2", type: "character", system: {} } }] };
   const lone = withTraits("lone-warrior").system.effects.slots;
   globalThis.game.combat = null;
   check("Lone Warrior: a Lesser Mind Awakening; the Desperate Battle Ruling on; in one, Steadfast +1 die; no Ally Defeated, no Stress; outside one, nothing",
@@ -2383,16 +2383,19 @@ allow counter.free;`).program.blocks[0].requires;
   const { compile } = await import(modUrl("effects/parser.mjs"));
   const ask = (text, scope) => C.evaluate(compile(`[passive]\nrequires ${text};\nsurgency += 1;`).program.blocks[0].requires, { errors: [], ...scope });
   const me = { uuid: "Actor.me" };
-  const foe = (n, base = 1, defeated = false) => ({ uuid: `Actor.foe${n}`, system: { baseTierOfPower: base, defeated } });
-  const battle = (others, ruling = true) => {
-    globalThis.game.combat = { started: true, combatants: [me, ...others].map(actor => ({ actor })) };
+  const foe = (n, base = 1, defeated = false, type = "character") => ({ uuid: `Actor.foe${n}`, type, system: { baseTierOfPower: base, defeated } });
+  const battle = (others, ruling = true, started = true) => {
+    globalThis.game.combat = { started, combatants: [me, ...others].map(actor => ({ actor })) };
     const answer = ask("desperateBattle", { data: { parent: me, baseTierOfPower: 1, effects: { slots: { "desperateBattle.ruling": ruling } } } });
     globalThis.game.combat = null;
     return answer;
   };
-  check("a Desperate Battle: Opponents beyond you and your Allies, or one of a higher base Tier; the Defeated not counted; never without the Ruling",
-    [battle([foe(1), foe(2)]), battle([foe(1)]), battle([foe(1, 2)]), battle([foe(1), foe(2, 1, true)]), battle([foe(1), foe(2)], false)],
-    [true, false, true, false, false]);
+  // To the letter (the user's, 2026-11-29): the first condition counts the non-Defeated; the second any Opponent faced, Defeated too;
+  // Characters in a Combat Encounter only - a Vehicle none, no Combat begun none.
+  check("a Desperate Battle: Opponents beyond you and your Allies, the Defeated not counted; one of a higher base Tier, Defeated or not; no Vehicle, no Combat, no Ruling, none",
+    [battle([foe(1), foe(2)]), battle([foe(1)]), battle([foe(1, 2)]), battle([foe(1), foe(2, 1, true)]), battle([foe(1), foe(2, 2, true)]),
+     battle([foe(1), foe(2, 1, false, "vehicle")]), battle([foe(1), foe(2)], true, false), battle([foe(1), foe(2)], false)],
+    [true, false, true, false, true, false, false, false]);
   check("selfDefeated, clashOpenedAgainst read your Defeated and the Clash's opener",
     [ask("selfDefeated", { data: { defeated: true } }), ask("selfDefeated", { data: { defeated: false } }),
      ask("clashOpenedAgainst", { context: { openedAgainst: true } }), ask("clashOpenedAgainst", { context: {} })], [true, false, true, false]);

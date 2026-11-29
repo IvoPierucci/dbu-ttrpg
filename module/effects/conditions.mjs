@@ -12,6 +12,7 @@ import { areAllies, areOpponents, besideAnAlly, masterOf, opponentsOnScene, with
 import { alliesNear, withinAreaOfRule, SPHERE_RADIUS } from "../guidance.mjs";
 import { resolveAmount, useConditionEvaluator } from "./amounts.mjs";
 import { lightLevelOf } from "../light.mjs";
+import { isCharacter } from "../actor-types.mjs";
 import { traitAside, transformationQuestion, useTransformationQuestion } from "../aside.mjs";
 import { compile } from "./parser.mjs";
 import { customBuffBasicIsSignature, customBuffMarked, customBuffThresholdFor } from "../custom-buffs.mjs";
@@ -51,14 +52,14 @@ export function useResourceCeiling(fn) {
  * measured on the map; unmeasurable, near.
  */
 /**
- * Everyone else in the Combat Encounter - its Combatants, once one has begun - or, outside one, on the scene: one actor each, Defeated
- * or not (desperateBattle, allyDefeated).
+ * Every other Character in the Combat Encounter - its Combatants, once one has begun; none outside one - one actor each, Defeated or
+ * not; a Vehicle is no Character (desperateBattle, allyDefeated).
  */
 function encounterOthers(self) {
   const combat = globalThis.game?.combat;
-  const actors = combat?.started ? Array.from(combat.combatants ?? []).map(entry => entry.actor)
-    : (globalThis.canvas?.tokens?.placeables ?? []).map(token => token.actor);
-  return [...new Map(actors.filter(actor => actor && (actor.uuid !== self.uuid)).map(actor => [actor.uuid, actor])).values()];
+  if (!combat?.started) return [];
+  const actors = Array.from(combat.combatants ?? []).map(entry => entry.actor);
+  return [...new Map(actors.filter(actor => actor && isCharacter(actor) && (actor.uuid !== self.uuid)).map(actor => [actor.uuid, actor])).values()];
 }
 
 function opponentNear(self, other) {
@@ -772,17 +773,19 @@ const PREDICATES = {
 
   /**
    * A Desperate Battle (Lone Warrior (1)'s Ruling, `desperateBattle.ruling`): "Your number of non-Defeated Opponents exceeds your number
-   * of non-Defeated Allies plus you", or "You are facing an Opponent whose base Tier of Power exceeds yours". Counted among those in the
-   * Combat Encounter where one has begun, else on the scene.
+   * of non-Defeated Allies plus you", or "You are facing an Opponent whose base Tier of Power exceeds yours". Counted among the Characters
+   * in the Combat Encounter - none outside one. The first counts the non-Defeated alone, as it says; the second any Opponent there, its
+   * words saying nothing of Defeated (the user's "al pie de la letra", 2026-11-29).
    */
   desperateBattle: scope => {
     const self = scope.data?.parent;
     if (!self || (scope.data?.effects?.slots?.["desperateBattle.ruling"] !== true)) return false;
-    const others = encounterOthers(self).filter(other => !other.system?.defeated);
+    const others = encounterOthers(self);
     const opponents = others.filter(other => areOpponents(other, self));
+    const standing = who => !who.system?.defeated;
     const allies = others.filter(other => areAllies(other, self));
     const mine = Number(scope.data?.baseTierOfPower) || 1;
-    return (opponents.length > (allies.length + 1))
+    return (opponents.filter(standing).length > (allies.filter(standing).length + 1))
       || opponents.some(other => (Number(other.system?.baseTierOfPower) || 1) > mine);
   },
 

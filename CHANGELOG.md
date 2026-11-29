@@ -7,6 +7,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **Dice in an effect's amount roll again in Foundry 14** - Combat Recovery's 1d10(bT) and every other: Foundry 12+ refuses dice in a
   synchronous Roll, so each die is rolled first (amounts.mjs `diceRolled`).
+- **Desperate Battle to the letter:** only the Characters in a Combat Encounter count (none outside one, no Vehicle); an Opponent of a
+  higher base Tier counts Defeated or not. Lone Warrior's two conditions shown as the page's list. Change the Future and Realized
+  Superiority read their own name, not "MASTERY TRAIT —", as every other Mastery Trait's file.
 
 ## 0.3.22 (2026-11-29)
 
