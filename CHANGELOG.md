@@ -7,6 +7,12 @@ What each version brought, in broad strokes. Every change is described in its co
 
 (Nothing yet.)
 
+## 0.3.21 (2026-11-29)
+
+- **The Attribute Score and Skill Rank caps go by the Base Tier of Power** (corrects 0.3.20, which read it backwards): the current
+  Tier - Breakthrough, a Transformation, Holding Back - never moves them. Main's Rank cap and Progression's Score cap are the Base
+  Tier's; each Progression row keeps the Base Tier at its own Level, as before 0.3.20.
+
 ## 0.3.20 (2026-11-29)
 
 - **The Attribute Score and Skill Rank caps go by the Tier of Power, not the Base Tier:** a Progression row's cap is its Level's,
