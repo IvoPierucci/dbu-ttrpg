@@ -78,7 +78,7 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-11-29 (Giuliano's Claude, not committed yet):** Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan (the
+- **2026-11-29 (Giuliano's Claude):** in 0.3.22 (pushed): Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan (the
   user's links), and Full Power Super Saiyan's You Can't Destroy What I Am! (2)-(4) with them. New machinery, all generic:
   - `desperateBattle.ruling` (written in the Tier phase, so every later effect reads it) and the questions `desperateBattle`,
     `allyDefeated`, `clashOpenedAgainst`, `selfDefeated` (conditions.mjs `encounterOthers`: the Combatants, else the scene).
