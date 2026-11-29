@@ -352,10 +352,12 @@ const ADV = await import(modUrl("adversary.mjs"));
   const USE = read("module", "use-maneuver.mjs");
   const MANS = read("module", "maneuvers.mjs");
   const TAB = read("templates", "parts", "actor-adversary.hbs");
-  check("wired: the hook on every Actor write, the attack window's box on Ask, its answer to the payment, Auto / Ask on the tab",
+  // The attack window's box is the Ki Point Cost's chip now (ki-pools.mjs; the user's, 2026-11-28): on NS where Auto, on Ki where Ask.
+  check("wired: the hook on every Actor write, the attack window's chip - NS to begin with on Auto -, its answer to the payment, Auto / Ask on the tab",
     [MAIN.includes('Hooks.on("preUpdateActor", (actor, changes, options) => { payKiWithStamina(actor, changes, options); });'),
-     MANS.includes('${asksStamina(actor) ? `'), MANS.includes('<input type="checkbox" name="payStamina"/>'),
-     MANS.includes("return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, ...(foundation ? { foundation } : {}) };"),
+     MANS.includes('const costStart = (!piloting && !asksStamina(actor) && (staminaForKi(actor) > 0)) ? "ns" : "ki";'),
+     MANS.includes('const payStamina = costPool === "ns";'),
+     MANS.includes("return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, costPool, ...(foundation ? { foundation } : {}) };"),
      USE.includes("if (declared && (declared.payStamina === false)) maneuver = { ...maneuver, noStamina: true };"),
      TAB.includes('<select name="system.adversary.staminaMode"'), TAB.includes('<option value="ask" {{#if (eq adversary.combat.staminaMode "ask")}}selected{{/if}}>Ask</option>')],
     [true, true, true, true, true, true, true]);

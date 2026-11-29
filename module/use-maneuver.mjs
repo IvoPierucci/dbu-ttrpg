@@ -732,11 +732,12 @@ async function energyHomingAffordable(actor, technique, declared) {
   const { staminaForKi } = await import("./adversary.mjs");
   const ki = (Number(actor.system.ki?.value) || 0) + (Number(staminaForKi(actor)) || 0);
   const divine = actor.system.divineKi;
-  const divineOn = Boolean(divine?.active && divine.use);
+  // The attack's price in Divine Ki where its chip says so; the Homing in whichever can pay it (its own chip).
+  const divineOn = Boolean(divine?.active);
   const divineLeft = Number(divine?.value) || 0;
   const capacity = Number(actor.system.capacity?.remaining) || 0;
   // The price paid first - in Divine Ki where the sheet spends it and there is enough, else in Ki - then the Homing the same way.
-  const priceDivine = divineOn && (divineLeft >= price);
+  const priceDivine = divineOn && (declared?.costPool === "dkp") && (divineLeft >= price);
   const kiAfter = ki - (priceDivine ? 0 : price);
   const divineAfter = divineLeft - (priceDivine ? price : 0);
   const capacityAfter = capacity - (priceDivine ? Math.ceil(price / 2) : price);
@@ -2645,13 +2646,15 @@ async function drainDestination(actor, maneuver, store) {
  */
 export async function payFromStore(actor, maneuver, declared, price) {
   if (!maneuver?.attacking || !declared?.foundation) return false;
+  // Chosen on the Ki Point Cost's chip (the user's, 2026-11-28): SK, from it; another, not; no chip, asked as it was.
+  if (declared.costPool && (declared.costPool !== "sk")) return false;
   // Piloting: the Vehicle's Ki pays its Pilot's attacks (spendManeuverCost) - no Energy-Suction Device of theirs.
   if (pilotedBy(actor)) return false;
   const { canPayAttack, drainStore } = await import("./gear.mjs");
   const store = drainStore(actor.items);
   if (!canPayAttack(store, declared.foundation, price)) return false;
 
-  const chosen = await foundry.applications.api.DialogV2.wait({
+  const chosen = (declared.costPool === "sk") ? "store" : await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: maneuver.name },
     content: `<p>Pay ${price} KP from the ${Handlebars.escapeExpression(store.name)} `
@@ -7178,15 +7181,16 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       }
     }
     // Villainous Form (3): an Evil Technique's Ki Point Cost paid with half as many Evil Points instead, asked - its Ki Wager still paid.
+    // Chosen on the Ki Point Cost's chip (EP) - not asked again; its Ki Wager paid in Ki.
     const paidWith = (declared && maneuver.attacking) ? (await import("./maneuvers.mjs")).givenTechniquePayment(actor, maneuver) : "";
-    if (paidWith && (price > wagerPart)) {
+    if (paidWith && (price > wagerPart) && (declared?.costPool === "ep")) {
       const half = Math.floor((price - wagerPart) / 2);
       const held = Number(actor.system.resources?.[paidWith]?.stacks) || 0;
-      const { askPlayerChoice, setResource } = await import("./chat.mjs");
-      if ((held >= half) && ((await askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [
-        { value: "points", label: `${half} Evil Points instead of its ${price - wagerPart} Ki Point Cost` }, { value: "ki", label: "Pay the Ki" }])) === "points")) {
+      const { setResource } = await import("./chat.mjs");
+      if (held >= half) {
         await setResource(actor, paidWith, held - half);
         price = wagerPart;
+        declared = { ...declared, costPool: "ki" };
       }
     }
     if (control.homing && declared) declared = { ...declared, energyHoming: true };
@@ -7207,6 +7211,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // What paying takes, kept on the attack - Divine Counter cancels one and gives it back.
   const before = poolSnapshot(actor);
   const fromStore = crossing ? false : await payFromStore(actor, maneuver, declared, price);
+  // The rest by the Ki Point Cost's chip (spendManeuverCost reads `costPool`) - asked there where no window was drawn.
+  if (declared?.costPool) maneuver = { ...maneuver, costPool: ["ep", "sk"].includes(declared.costPool) ? "ki" : declared.costPool };
   if (fromStore === null) return false;
 
   // A Movement's Ki taken from a worn Jetpack as far as it goes, and the rest from the

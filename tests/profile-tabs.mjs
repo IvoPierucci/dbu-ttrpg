@@ -72,9 +72,12 @@ check("the tab that opens: the one last chosen from, while it offers something; 
 // Wired in the picker and the declaration.
 const pick = /async function pickProfile\([^)]*\) \{[\s\S]*?\n\}/.exec(MAN)?.[0] ?? "";
 const declare = /export async function declareAttack\([^)]*\) \{[\s\S]*?\n\}/.exec(MAN)?.[0] ?? "";
-check("the Ki Wager on top, Wager Life Points beside it, shown by the Profile picked; the tabs bound; the Foundation answered by the tab",
-  [pick.includes("content: `${attackPoolsHtml(maneuver, actor)}${wager}${body}`,"), pick.includes('<label class="dbu-wager-life" data-wager-life${second?.wagerFromLife ? " data-always" : ""}'),
-   pick.includes("render: (event, dialog) => { bindProfileTabs(dialog.element); bindAttackPools(dialog.element); },"),
+// The Ki Wager's and the Ki Point Cost's chips (ki-pools.mjs; the user's, 2026-11-28) in place of Wager Life Points, Wager Divine Ki and
+// Pay with Narrative Stamina.
+check("the Ki Wager on top, its chip beside it - Life Points while the Profile picked allows them; the Ki Point Cost's chip; the tabs bound; the Foundation answered by the tab",
+  [pick.includes("content: `${attackPoolsHtml(maneuver, actor)}${wager}${body}`,"), pick.includes('${chipFor("wagerPool", "ki", lifeAlways ? "data-life-always " : "")}')
+     && pick.includes('<div class="dbu-wager dbu-wager-cost"><span>Ki Point Cost</span>${chipFor("costPool", costStart)}</div>'),
+   pick.includes("bindProfileTabs(dialog.element);\n      bindAttackPools(dialog.element);") && pick.includes("wireKiChips(root, actor, {"),
    pick.includes("String(dialog.element.querySelector('input[name=\"profile\"]:checked')?.value ?? \"\").split(\"|\")"),
    pick.includes("if (foundation) PROFILE_TABS.set(actor?.uuid ?? \"\", foundation);"),
    declare.includes("const foundation = (tabFoundation && available.includes(tabFoundation))")], [true, true, true, true, true, true]);
@@ -101,28 +104,29 @@ check("a row says whether its Profile allows a Life wager, for the box beside th
   const panes = ["physical", "magic"].map(key => el({ dataset: { profilePane: key }, hidden: key !== "physical",
     find: (sel, self) => radios.filter(r => (r.pane === key) && (sel.includes(":checked") ? r.checked : sel.includes(":not(:disabled)") ? !r.disabled : true)) }));
   const tabButtons = ["physical", "magic"].map(key => el({ dataset: { profileTab: key }, cls: (key === "physical") ? ["active"] : [] }));
-  const lifeBox = el(); const box = el(); lifeBox.querySelector = () => box;
+  const chip = el({ dataset: { pool: "lp" } });
   const root = el({ find: sel => {
-    if (sel === "[data-wager-life]") return [lifeBox];
+    if (sel === '[data-ki-chip="wagerPool"]') return [chip];
     if (sel === "[data-profile-tab]") return tabButtons;
     if (sel === "[data-profile-pane]") return panes;
     const pane = /\[data-profile-pane="(\w+)"\]/.exec(sel); if (pane) return panes.filter(p => p.dataset.profilePane === pane[1]);
     if (sel === 'input[name="profile"]:checked') return radios.filter(r => r.checked);
     return [];
   } });
-  new Function(`${fn("bindProfileTabs")}; return bindProfileTabs;`)()(root);
-  const before = lifeBox.hidden;
+  const setKiChip = (each, pool) => { each.dataset.pool = pool; };
+  new Function("setKiChip", `${fn("bindProfileTabs")}; return bindProfileTabs;`)(setKiChip)(root);
+  const before = chip.dataset.pool;
   tabButtons[1].listeners.click({ preventDefault() {} });
   const afterTab = [panes.map(p => p.hidden), radios.filter(r => r.checked).map(r => r.value), tabButtons.map(t => t.classList.set.has("active"))];
   radios.forEach(r => { r.checked = r.value === "magic|elementalDark"; });
+  chip.dataset.pool = "lp";
   root.listeners.change({ target: { name: "profile" } });
-  const withDark = lifeBox.hidden;
-  box.checked = true;
+  const withDark = chip.dataset.pool;
   radios.forEach(r => { r.checked = r.value === "magic|simple"; });
   root.listeners.change({ target: { name: "profile" } });
-  check("at work: Life box hidden at first; a tab shows its pane and picks its first row; Elemental (Dark) shows the box; another hides and unticks it",
-    [before, afterTab, withDark, [lifeBox.hidden, box.checked]],
-    [true, [[true, false], ["physical|simple", "magic|simple"].filter(v => v === "magic|simple"), [false, true]], false, [true, false]]);
+  check("at work: the wager's chip off Life Points where the Profile allows none; a tab shows its pane and picks its first row; Elemental (Dark) keeps it; another puts it back to Ki",
+    [before, afterTab, withDark, chip.dataset.pool],
+    ["ki", [[true, false], ["physical|simple", "magic|simple"].filter(v => v === "magic|simple"), [false, true]], "lp", "ki"]);
 }
 
 // The pools on top (the user's): now and after, paid as the system pays; a number short red, nothing said.
@@ -135,9 +139,9 @@ check("a row says whether its Profile allows a Life wager, for the box beside th
     const dataset = {};
     for (const [, key, value] of html.matchAll(/data-([a-z-]+)="([^"]*)"/g)) dataset[key.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = value;
     const box = { dataset, innerHTML: "" };
-    const input = (name, checked, hidden = false) => ({ name, checked, closest: () => (hidden ? {} : null) });
-    const inputs = { wagerFromLife: input("wagerFromLife", Boolean(ticks.life), !lifeShown), wagerFromDivine: input("wagerFromDivine", Boolean(ticks.divine)),
-      payStamina: input("payStamina", Boolean(ticks.stamina)) };
+    // What each chip is set to: the wager's (Life, Divine Ki), the cost's (Divine Ki, Narrative Stamina).
+    const inputs = { wagerPool: { value: ticks.life ? "lp" : (ticks.divine ? "dkp" : "ki") },
+      costPool: { value: ticks.costDivine ? "dkp" : (ticks.stamina ? "ns" : "ki") } };
     const root = { addEventListener() {}, querySelector: sel => {
       if (sel === "[data-attack-pools]") return box;
       if (sel === 'input[name="profile"]:checked') return { dataset: { cost: String(cost) } };
@@ -153,26 +157,26 @@ check("a row says whether its Profile allows a Life wager, for the box beside th
   check("Ki and Capacity: the cost and the wager off both; Capacity short, its number red",
     run({ system: base, cost: 9, wager: 3 }), [["ki", 52, 40, false], ["capacity", 10, -2, true]]);
   check("God Ki, Spend Divine Ki on: the cost in Divine Ki, the Divine wager too - each at half its Capacity, rounded up; Ki untouched",
-    run({ system: { ...base, divineKi: { active: true, use: true, value: 40, max: 79 } }, cost: 9, wager: 5, ticks: { divine: true } }),
+    run({ system: { ...base, divineKi: { active: true, value: 40, max: 79 } }, cost: 9, wager: 5, ticks: { divine: true, costDivine: true } }),
     [["ki", 52, 52, false], ["capacity", 10, 2, false], ["divine", 40, 26, false]]);
-  check("Divine Ki short of the whole cost: the cost in Ki, all or none",
-    run({ system: { ...base, divineKi: { active: true, use: true, value: 5, max: 79 } }, cost: 9 }),
+  check("the cost's chip on Ki: the cost in Ki, the Divine Ki untouched",
+    run({ system: { ...base, divineKi: { active: true, value: 5, max: 79 } }, cost: 9 }),
     [["ki", 52, 43, false], ["capacity", 10, 1, false], ["divine", 5, 5, false]]);
-  check("an Elite's Stamina on Auto: first for what Ki pays, off the Capacity too; its Capacity ignored, never red",
-    run({ system: { ...base, capacity: { max: 14, spent: 20, ignored: true }, narrativeStamina: { max: 36 } }, stamina: 36, cost: 9, wager: 3 }),
+  check("the cost's chip on Narrative Stamina (an Elite's on Auto starts there): first for what Ki pays, off the Capacity too; its Capacity ignored, never red",
+    run({ system: { ...base, capacity: { max: 14, spent: 20, ignored: true }, narrativeStamina: { max: 36 } }, stamina: 36, cost: 9, wager: 3, ticks: { stamina: true } }),
     [["ki", 52, 52, false], ["capacity", -6, -6, false], ["stamina", 36, 24, false]]);
-  check("on Ask: only ticked",
+  check("on Ki: not the Stamina",
     run({ system: { ...base, narrativeStamina: { max: 36 } }, stamina: 36, ask: true, cost: 9 }).map(row => row.slice(0, 3)),
     [["ki", 52, 43], ["capacity", 10, 1], ["stamina", 36, 36]]);
-  check("Wager Life Points ticked and shown: the wager off Life, still off the Capacity; hidden, as if not ticked",
-    [run({ system: base, cost: 9, wager: 5, ticks: { life: true }, lifeShown: true }), run({ system: base, cost: 9, wager: 5, ticks: { life: true } })],
+  check("the wager's chip on Life Points: the wager off Life, still off the Capacity; on Ki, off the Ki",
+    [run({ system: base, cost: 9, wager: 5, ticks: { life: true } }), run({ system: base, cost: 9, wager: 5 })],
     [[["ki", 52, 43, false], ["capacity", 10, -4, true], ["life", 84, 79, false]], [["ki", 52, 38, false], ["capacity", 10, -4, true]]]);
   check("a God Maneuver: its cost always in Divine Ki",
-    run({ system: { ...base, divineKi: { active: true, use: false, value: 40, max: 79 } }, cost: 10, god: true }),
+    run({ system: { ...base, divineKi: { active: true, value: 40, max: 79 } }, cost: 10, god: true }),
     [["ki", 52, 52, false], ["capacity", 10, 5, false], ["divine", 40, 30, false]]);
   check("on the window, above the Ki Wager; every row its cost",
     [MAN.includes("content: `${attackPoolsHtml(maneuver, actor)}${wager}${body}`,"),
-     MAN.includes("render: (event, dialog) => { bindProfileTabs(dialog.element); bindAttackPools(dialog.element); },"),
+     MAN.includes("bindProfileTabs(dialog.element);\n      bindAttackPools(dialog.element);"),
      MAN.includes('value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"')], [true, true, true]);
 }
 

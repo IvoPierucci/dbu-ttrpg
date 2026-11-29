@@ -6689,3 +6689,22 @@
   margin: 0 auto 0 8px;
   text-transform: none;
 }
+
+/* What pays Ki (ki-pools.mjs; the user's, 2026-11-28): a chip with the initials of the pool - Ki yellow, DKP light blue (the Angels'
+   hair), NS orange, EP purple, SK grey, LP green. Clicked, the window of the others. */
+.dbu-ki-chip {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  min-width: 30px; height: 20px; padding: 0 6px; margin: 0 4px;
+  border: 1px solid rgba(0, 0, 0, 0.35); border-radius: 4px;
+  font-size: 11px; font-weight: 700; line-height: 1; letter-spacing: 0.02em;
+  color: #1b1b1b; background: #e8c547; cursor: pointer; box-shadow: none;
+}
+.dbu-ki-chip[data-pool="dkp"] { background: #9fd8f5; }
+.dbu-ki-chip[data-pool="ns"] { background: #e8913a; }
+.dbu-ki-chip[data-pool="ep"] { background: #a46ad8; color: #ffffff; }
+.dbu-ki-chip[data-pool="sk"] { background: #9aa0a6; }
+.dbu-ki-chip[data-pool="lp"] { background: #5fbf6a; }
+button.dbu-ki-chip:hover { filter: brightness(1.08); }
+.dbu-ki-pick .dbu-respond-option { display: flex; align-items: center; gap: 6px; }
+.dbu-ki-pick .dbu-ki-chip { cursor: default; margin: 0; }
+.dbu-wager-cost { display: flex; align-items: center; gap: 4px; }

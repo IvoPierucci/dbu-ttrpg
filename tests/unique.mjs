@@ -469,7 +469,7 @@ const check = (label, actual, expected) => {
   check("a way into God Ki: Golden Fruit's passive gives it; the header's DKP and short names by it, in the State or not; paying, the State's alone",
     [slots["godKi.access"] === true || slots["godKi.access"]?.value === true || Boolean(slots["godKi.access"]),
      DM.includes('this.divineKi.access = this.divineKi.active || (this.effects?.slots?.["godKi.access"] === true);'),
-     (HD.match(/system\.divineKi\.access/g) ?? []).length, HD.includes("system.divineKi.active"), MN.includes("{{#if system.divineKi.active}}")],
+     (HD.match(/system\.divineKi\.access/g) ?? []).length, HD.includes("system.divineKi.active"), !MN.includes('name="system.divineKi.use"')],
     [true, true, 5, false, true]);
 }
 

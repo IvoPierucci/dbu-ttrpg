@@ -141,7 +141,8 @@ check("nothing the Combat tab lost is left on it",
   check("Divine Ki off the Combat tab, even with God Ki - the header's and the Maneuvers tab's",
     !withGod.includes("dbu-divine") && !withGod.includes("system.divineKi")
       && read("templates", "parts", "actor-header.hbs").includes('name="system.divineKi.value"')
-      && read("templates", "parts", "actor-maneuvers.hbs").includes('name="system.divineKi.use"'));
+      // Its pay box gone from the Maneuvers tab too: each price's chip chooses (ki-pools.mjs; the user's, 2026-11-28).
+      && !read("templates", "parts", "actor-maneuvers.hbs").includes('name="system.divineKi.use"'));
 }
 
 check("Might rolled from its name, as the Saving Throws and Initiative are: the Base Die and Might (the user's)",

@@ -1,0 +1,188 @@
+/**
+ * What pays Ki (the user's, 2026-11-28): Ki Points and what may stand in for them - Divine Ki, an Adversary's Narrative Stamina, an Evil
+ * Technique's Evil Points, an Energy-Suction Device's Stored Ki, Life Points for a Ki Wager that may be paid in them. Beside every place a
+ * price in Ki is paid, a chip (not a toggle) with the initials of what pays it: "Ki" to begin with. Clicked, a window of the others that
+ * could pay it, those that cannot greyed with why; with nothing else to pay with, it is "Ki" and the click does nothing. A price paid
+ * where no window was drawn asks the same window (askKiPool) - not where Ki is all there is.
+ *
+ * One payment, one pool: the whole price from what was chosen (God Ki's "you cannot also contribute to that instance of paying Ki using
+ * normal Ki Points"), but the Narrative Stamina, which pays as far as it goes and the rest in Ki (adversary.mjs payKiWithStamina).
+ * Colours in the stylesheet (.dbu-ki-chip[data-pool]).
+ */
+
+import { asksStamina, staminaForKi } from "./adversary.mjs";
+
+export const KI_POOLS = Object.freeze({
+  ki: { label: "Ki", name: "Ki Points" },
+  dkp: { label: "DKP", name: "Divine Ki Points" },
+  ns: { label: "NS", name: "Narrative Stamina" },
+  ep: { label: "EP", name: "Evil Points" },
+  sk: { label: "SK", name: "Stored Ki" },
+  lp: { label: "LP", name: "Life Points" }
+});
+
+const SCOPE = "dbu-ttrpg";
+
+/** What is said of a payment once made - Divine Ki spent (chat.mjs divineSpent: the divine-spent Moment). */
+export const KI_SAID = { divineSpent: async (actor, n) => (await import("./chat.mjs")).divineSpent(actor, n) };
+
+/**
+ * What could pay a price, each `{ id, label, name, left, ok, why }` - Ki first, always. `use`: "cost" (a Maneuver's Ki Point Cost),
+ * "wager" (a Ki Wager) or "effect" (any other price in Ki). `capacity`: what of it the Capacity counts (Divine Ki at half the Rate).
+ * `maneuver`/`foundation`: an Evil Technique's Evil Points, an Energy or Magic attack's Stored Ki; `lifeWager`: Life may pay this wager.
+ */
+export function kiPayers(actor, { amount = 0, capacity = amount, use = "effect", maneuver = null, foundation = "", lifeWager = false,
+  evilResource = "", store = null, stamina = null } = {}) {
+  const system = actor?.system ?? {};
+  const need = Math.max(0, Number(amount) || 0);
+  const counted = Math.max(0, Number(capacity) || 0);
+  const capLeft = Number(system.capacity?.remaining);
+  const capOk = n => system.capacity?.ignored || !Number.isFinite(capLeft) || (n <= capLeft);
+  const capWhy = n => `${n} Capacity, ${Math.max(0, capLeft)} left this Round`;
+  const out = [];
+  const ki = Number(system.ki?.value) || 0;
+  const kiOk = (ki >= need) && capOk(counted);
+  out.push({ id: "ki", ...KI_POOLS.ki, left: ki, ok: kiOk,
+    why: (ki < need) ? `${need} Ki Points, ${ki} held` : (kiOk ? "" : capWhy(counted)) });
+  // Divine Ki: where it may be used as Ki - in God Ki, or what lets it be used out of it (actor-character.mjs divineKi.active).
+  const divine = system.divineKi;
+  if (divine?.active && (use !== "lifeOnly")) {
+    const held = Number(divine.value) || 0;
+    const half = Math.ceil(counted / 2);
+    const ok = (held >= need) && capOk(half);
+    out.push({ id: "dkp", ...KI_POOLS.dkp, left: held, ok, why: (held < need) ? `${need} Divine Ki Points, ${held} held` : (ok ? "" : capWhy(half)) });
+  }
+  // Narrative Stamina: as far as it goes, the rest in Ki - an Elite's or a Villain's (adversary.mjs staminaForKi).
+  const ns = Number(stamina ?? staminaForKi(actor)) || 0;
+  if (ns > 0 && (use !== "wager")) {
+    const rest = Math.max(0, need - ns);
+    const ok = (ki >= rest) && capOk(Math.max(0, counted - Math.min(ns, need)));
+    out.push({ id: "ns", ...KI_POOLS.ns, left: ns, ok, why: ok ? "" : `${rest} Ki Points beside the Stamina, ${ki} held` });
+  }
+  // An Evil Technique's Ki Point Cost in half as many Evil Points.
+  if ((use === "cost") && evilResource) {
+    const held = Number(system.resources?.[evilResource]?.stacks) || 0;
+    const half = Math.floor(need / 2);
+    out.push({ id: "ep", ...KI_POOLS.ep, left: held, ok: held >= half, why: (held >= half) ? "" : `${half} Evil Points, ${held} held` });
+  }
+  // An Energy-Suction Device's Stored Ki for an Energy or Magic attack - all of the price.
+  if ((use === "cost") && store) {
+    const held = Number(store.system?.charges) || 0;
+    const fits = (store.system?.paysAttacks ?? []).includes(foundation);
+    out.push({ id: "sk", ...KI_POOLS.sk, left: held, ok: fits && (held >= need) && (need > 0),
+      why: !fits ? "an Energy or Magic attack only" : ((held >= need) ? "" : `${need} Stored Ki, ${held} held`) });
+  }
+  // Life Points, for a wager its Profile lets be paid in them.
+  if ((use === "wager") && lifeWager) {
+    const life = Number(system.life?.value) || 0;
+    out.push({ id: "lp", ...KI_POOLS.lp, left: life, ok: capOk(counted), why: capOk(counted) ? "" : capWhy(counted) });
+  }
+  return out;
+}
+
+/** The chip: its initials, the pool it is set to in a hidden field of that name. */
+export function kiChipHtml(name, pool = "ki", { tooltip = "" } = {}) {
+  const escape = globalThis.Handlebars?.escapeExpression ?? (text => String(text ?? ""));
+  const own = KI_POOLS[pool] ? pool : "ki";
+  return `<button type="button" class="dbu-ki-chip" data-ki-chip="${escape(name)}" data-pool="${own}"
+    data-tooltip="${escape(tooltip || `Paid with ${KI_POOLS[own].name} - click to choose another`)}">${KI_POOLS[own].label}</button>`
+    + `<input type="hidden" name="${escape(name)}" value="${own}"/>`;
+}
+
+/** A chip set to a pool - its initials, its colour, its hidden field - and told to the window (a change event). */
+export function setKiChip(chip, pool) {
+  if (!chip || !KI_POOLS[pool]) return;
+  chip.dataset.pool = pool;
+  chip.textContent = KI_POOLS[pool].label;
+  chip.dataset.tooltip = `Paid with ${KI_POOLS[pool].name} - click to choose another`;
+  const field = chip.parentElement?.querySelector(`input[type="hidden"][name="${CSS.escape(chip.dataset.kiChip)}"]`);
+  if (field) field.value = pool;
+  chip.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/**
+ * The chips of a window, each with what it pays: `specs[name]()` -> kiPayers' options, read as it is clicked (the Profile picked, the
+ * wager typed). Nothing else to pay with: the click does nothing.
+ */
+export function wireKiChips(root, actor, specs = {}) {
+  for (const chip of root?.querySelectorAll?.("[data-ki-chip]") ?? []) {
+    chip.addEventListener("click", async event => {
+      event.preventDefault();
+      const spec = specs[chip.dataset.kiChip];
+      const payers = kiPayers(actor, spec ? spec() : {});
+      if (payers.length < 2) return;
+      const picked = await pickKiPool(actor, payers, chip.dataset.pool, spec?.()?.title ?? "");
+      if (picked) setKiChip(chip, picked);
+    });
+  }
+}
+
+/** The window: what could pay, those that cannot greyed with why. The pool chosen, or null. */
+export async function pickKiPool(actor, payers, current = "ki", title = "") {
+  const escape = globalThis.Handlebars?.escapeExpression ?? (text => String(text ?? ""));
+  const start = payers.find(each => (each.id === current) && each.ok)?.id ?? payers.find(each => each.ok)?.id ?? "";
+  const picked = await foundry.applications.api.DialogV2.wait({
+    classes: ["dbu-dialog"], window: { title: `${actor?.name ?? ""}: ${title || "Pay with"}` },
+    content: `<div class="dbu-ki-pick">${payers.map(each => `<label class="dbu-respond-option${each.ok ? "" : " dbu-dim"}"${
+      each.why ? ` data-tooltip="${escape(each.why)}"` : ""}>
+      <input type="radio" name="kiPool" value="${each.id}"${(each.id === start) ? " checked" : ""}${each.ok ? "" : " disabled"}/>
+      <span class="dbu-ki-chip" data-pool="${each.id}">${escape(each.label)}</span>
+      <span class="dbu-respond-name">${escape(each.name)}</span><span class="dbu-respond-source">${each.left} held${
+        each.ok ? "" : ` - ${escape(each.why)}`}</span></label>`).join("")}</div>`,
+    buttons: [{ action: "pay", label: "Pay with it", default: true,
+      callback: (event, button, dialog) => dialog.element.querySelector('input[name="kiPool"]:checked')?.value ?? "" },
+      { action: "cancel", label: "Cancel" }],
+    rejectClose: false
+  });
+  return payers.some(each => (each.id === picked) && each.ok) ? picked : null;
+}
+
+/**
+ * A price paid where no window was drawn (the user's: the chip's window there too): asked only where something besides Ki could pay
+ * it. "ki" where nothing else can; an Adversary set to Auto with nothing else but its Stamina, "ns" without asking (its setting). Null:
+ * put away.
+ */
+export async function askKiPool(actor, options = {}, title = "") {
+  const payers = kiPayers(actor, options);
+  const others = payers.filter(each => (each.id !== "ki") && each.ok);
+  if (!others.length) return "ki";
+  const auto = !asksStamina(actor) && others.some(each => each.id === "ns");
+  if (auto && (others.length === 1)) return "ns";
+  return pickKiPool(actor, payers, auto ? "ns" : "ki", title);
+}
+
+/**
+ * A price in Ki paid from the pool chosen - asked where it is not given (askKiPool). `capacity`: what the Capacity counts of it.
+ * The pool it was paid from, or "" where it was not (put away, or too little). Ki and the Stamina through the Ki write (the Stamina
+ * taking its part as that write is made); Divine Ki at half the Capacity, said as spent (chat.mjs divineSpent).
+ */
+export async function payKi(actor, amount, { capacity = amount, reason = "", pool = null, through = null } = {}) {
+  const need = Math.max(0, Math.floor(Number(amount) || 0));
+  if (!actor || !need) return "ki";
+  const chosen = pool ?? await askKiPool(actor, { amount: need, capacity }, reason);
+  if (!chosen) return "";
+  const payer = kiPayers(actor, { amount: need, capacity }).find(each => each.id === chosen);
+  if (!payer?.ok) {
+    globalThis.ui?.notifications?.warn(`${actor.name}: ${reason ? `${reason} - ` : ""}${payer?.why || "cannot pay it"}.`);
+    return "";
+  }
+  const system = actor.system;
+  const write = through ?? ((changes, options) => (actor.isOwner ? actor.update(changes, options)
+    : import("./chat.mjs").then(chat => chat.requestActorUpdate(actor, changes))));
+  if (chosen === "dkp") {
+    await write({ "system.divineKi.value": (Number(system.divineKi?.value) || 0) - need,
+      "system.capacity.spent": (Number(system.capacity?.spent) || 0) + Math.ceil(Math.max(0, capacity) / 2) });
+    await KI_SAID.divineSpent(actor, need);
+    return "dkp";
+  }
+  await write({ "system.ki.value": (Number(system.ki?.value) || 0) - need,
+    "system.capacity.spent": (Number(system.capacity?.spent) || 0) + Math.max(0, capacity) }, { dbuNoStamina: chosen === "ki" });
+  return chosen;
+}
+
+/** Whether a pool other than Ki could pay something of this character's at all - so a chip is worth clicking. */
+export function hasOtherKi(actor) {
+  return Boolean(actor?.system?.divineKi?.active) || Boolean(actor?.system?.adversaryNarrative);
+}
+
+export { SCOPE as KI_SCOPE };

@@ -103,7 +103,8 @@ check("Critical's name under where Injured's line ends (the user's, seen in Foun
     [[...god.matchAll(/class="dbu-pool-name"[^>]*>([A-Za-z]+)/g)].map(m => m[1]).filter(n => n !== "Life"), god.includes('name="system.divineKi.value" value="40"'),
      god.includes('class="dbu-pool-bar dbu-pool-divbar"><i style="width: 51%">'), god.includes("dbu-pool-ki has-divine"),
      [...html.matchAll(/class="dbu-pool-name"[^>]*>([A-Za-z ]+?)\s*</g)].map(m => m[1]).filter(n => n !== "Life Points"), html.includes("dbu-pool-divbar"),
-     /<h3 class="panel-title">Maneuvers\s*\{\{#if system\.divineKi\.active\}\}[\s\S]*?Pay with Divine Ki Points <input type="checkbox" name="system\.divineKi\.use"/.test(MAN),
+     // The pay box gone: Divine Ki chosen on each price's chip (ki-pools.mjs; the user's, 2026-11-28).
+     !MAN.includes('name="system.divineKi.use"') && MAN.includes("chosen on each price's chip"),
      COMBAT.includes("system.divineKi")],
     [["KP", "DKP", "Cap"], true, true, true, ["Ki Points", "Capacity"], false, true, false]);
   check("a way into God Ki, not in it yet: DKP and the short names all the same",

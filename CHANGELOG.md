@@ -5,7 +5,11 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **What pays Ki - a chip:** beside the Ki Wager and the Ki Point Cost in an attack's window, a chip with the initials of what pays it -
+  Ki (yellow), DKP (light blue), NS (orange), EP (purple), SK (grey), LP (green); clicked, a window of the others that could pay, those
+  that cannot greyed with why. It replaces the Maneuvers tab's "Pay with Divine Ki Points" and the window's Wager Life Points, Wager
+  Divine Ki and Pay with Narrative Stamina; Evil Points and the Energy-Suction Device's Stored Ki are chosen on it too. A Maneuver's
+  price paid where no window was drawn asks the same window, where something besides Ki could pay it (module/ki-pools.mjs).
 
 ## 0.3.17 (2026-11-28)
 

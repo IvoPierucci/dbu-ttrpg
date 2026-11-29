@@ -1,0 +1,103 @@
+/**
+ * What pays Ki (the user's, 2026-11-28): Ki and what stands in for it - Divine Ki, Narrative Stamina, an Evil Technique's Evil Points, an
+ * Energy-Suction Device's Stored Ki, Life Points for a wager - chosen on a chip beside each price (module/ki-pools.mjs), asked in the
+ * chip's window where no window was drawn, and paid from the one chosen.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const ROOT = process.argv[2];
+const APP = (process.env.FOUNDRY_APP || String.raw`C:\Program Files\Foundry Virtual Tabletop\resources\app`);
+const appUrl = p => pathToFileURL(path.join(APP, p)).href;
+const modUrl = p => pathToFileURL(path.join(ROOT, "module", p)).href;
+const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+
+globalThis.CONST = {};
+globalThis.foundry = {};
+await import(appUrl("common/primitives/_module.mjs"));
+globalThis.foundry.utils = { ...await import(appUrl("common/utils/_module.mjs")) };
+globalThis.ui = { notifications: { warn: () => {}, error: () => {}, info: () => {} } };
+globalThis.Handlebars = { escapeExpression: String };
+globalThis.game = { combat: null, users: { activeGM: null } };
+// The chip's window, answered as a player would: the pool set here, or put away.
+let answer = null;
+let asked = 0;
+globalThis.foundry.applications = { api: { DialogV2: { wait: async options => {
+  asked += 1;
+  const element = { querySelector: () => (answer ? { value: answer } : null) };
+  return answer ? options.buttons[0].callback({}, {}, { element }) : null;
+} } } };
+
+let failed = 0;
+function check(label, got, expected) {
+  const ok = JSON.stringify(got) === JSON.stringify(expected);
+  if (!ok) failed += 1;
+  console.log(`${ok ? "ok  " : "FAIL"}  ${label}${ok ? "" : `\n        expected ${JSON.stringify(expected)}\n        got      ${JSON.stringify(got)}`}`);
+}
+
+const K = await import(modUrl("ki-pools.mjs"));
+// Divine Ki said as spent (chat.mjs divineSpent), here counted.
+const said = [];
+K.KI_SAID.divineSpent = async (actor, n) => { said.push(n); };
+const someone = ({ ki = 50, cap = 40, divine = null, stamina = 0, mode = "auto", evil = 0, life = 80 } = {}) => {
+  const actor = { name: "Them", isOwner: true, type: stamina > 0 ? "adversary" : "character", system: { ki: { value: ki }, capacity: { spent: 0, remaining: cap }, life: { value: life },
+    divineKi: divine === null ? { active: false } : { active: true, value: divine }, adversaryNarrative: stamina > 0,
+    adversary: { staminaMode: mode }, narrativeStamina: { value: stamina }, resources: evil ? { evilpoints: { stacks: evil } } : {} } };
+  actor.writes = [];
+  actor.update = async (changes, options = {}) => {
+    actor.writes.push([changes, options]);
+    for (const [key, value] of Object.entries(changes)) foundry.utils.setProperty(actor, key, value);
+  };
+  return actor;
+};
+const ids = list => list.map(each => [each.id, each.ok]);
+
+check("Ki always, first; Divine Ki with God Ki - at half the Capacity; Narrative Stamina as far as it goes",
+  [ids(K.kiPayers(someone(), { amount: 10 })), ids(K.kiPayers(someone({ divine: 30, cap: 6 }), { amount: 10 })),
+   ids(K.kiPayers(someone({ ki: 5, stamina: 8 }), { amount: 10 }))],
+  [[["ki", true]], [["ki", false], ["dkp", true]], [["ki", false], ["ns", true]]]);
+check("short of it: greyed with why",
+  K.kiPayers(someone({ ki: 4, divine: 3 }), { amount: 10 }).map(each => each.why), ["10 Ki Points, 4 held", "10 Divine Ki Points, 3 held"]);
+check("an Evil Technique's cost: half as many Evil Points; a Stored Ki for an Energy or Magic attack only; Life for a wager its Profile allows",
+  [ids(K.kiPayers(someone({ evil: 4 }), { use: "cost", amount: 9, evilResource: "evilpoints" })),
+   ids(K.kiPayers(someone(), { use: "cost", amount: 9, foundation: "physical", store: { system: { charges: 20, paysAttacks: ["energy", "magic"] } } })),
+   ids(K.kiPayers(someone(), { use: "cost", amount: 9, foundation: "energy", store: { system: { charges: 20, paysAttacks: ["energy", "magic"] } } })),
+   ids(K.kiPayers(someone(), { use: "wager", amount: 9, lifeWager: true })), ids(K.kiPayers(someone(), { use: "wager", amount: 9 }))],
+  [[["ki", true], ["ep", true]], [["ki", true], ["sk", false]], [["ki", true], ["sk", true]], [["ki", true], ["lp", true]], [["ki", true]]]);
+
+asked = 0;
+check("no window where Ki is all there is; an Adversary on Auto with nothing but its Stamina, NS without asking",
+  [await K.askKiPool(someone(), { amount: 10 }), await K.askKiPool(someone({ stamina: 20 }), { amount: 10 }), asked], ["ki", "ns", 0]);
+answer = "dkp";
+check("else the chip's window: the one picked", [await K.askKiPool(someone({ divine: 30 }), { amount: 10 }), asked], ["dkp", 1]);
+answer = null;
+check("put away: nothing", await K.askKiPool(someone({ divine: 30 }), { amount: 10 }), null);
+
+const paidKi = someone({ divine: 30 });
+answer = "ki";
+const viaKi = await K.payKi(paidKi, 10, { reason: "Tough Warrior" });
+const paidDivine = someone({ divine: 30 });
+const viaDivine = await K.payKi(paidDivine, 10, { pool: "dkp" });
+check("paid: Ki with its Capacity, Stamina kept out; Divine Ki at half the Capacity",
+  [viaKi, paidKi.system.ki.value, paidKi.system.capacity.spent, paidKi.writes[0][1].dbuNoStamina,
+   viaDivine, paidDivine.system.divineKi.value, paidDivine.system.capacity.spent, paidDivine.system.ki.value, said],
+  ["ki", 40, 10, true, "dkp", 20, 5, 50, [10]]);
+check("too little in the one chosen: not paid", [await K.payKi(someone({ ki: 3 }), 10, { pool: "ki" })], [""]);
+
+check("the chip: its initials, its pool in a hidden field of its name",
+  K.kiChipHtml("costPool", "dkp").includes('data-ki-chip="costPool" data-pool="dkp"') && K.kiChipHtml("costPool", "dkp").includes('<input type="hidden" name="costPool" value="dkp"/>'), true);
+
+const CSS = read("styles", "dbu-ttrpg.css"), MAN = read("module", "maneuvers.mjs");
+check("its colours: Ki yellow, DKP light blue, NS orange, EP purple, SK grey, LP green",
+  ['.dbu-ki-chip[data-pool="dkp"] { background: #9fd8f5; }', '.dbu-ki-chip[data-pool="ns"] { background: #e8913a; }',
+   '.dbu-ki-chip[data-pool="ep"] { background: #a46ad8; color: #ffffff; }', '.dbu-ki-chip[data-pool="sk"] { background: #9aa0a6; }',
+   '.dbu-ki-chip[data-pool="lp"] { background: #5fbf6a; }', "color: #1b1b1b; background: #e8c547;"].every(text => CSS.includes(text)), true);
+check("a Maneuver's price: its chip's pool, asked where no window had one; Divine Ki by the chip, not the old toggle",
+  [MAN.includes('let pool = maneuver?.costPool ?? "";'), MAN.includes("pool = await askKiPool(actor, { amount: cost,"),
+   MAN.includes('const paysDivine = divine?.active && ((pool === "dkp") || maneuver?.godManeuver);'),
+   !read("templates", "parts", "actor-maneuvers.hbs").includes('name="system.divineKi.use"')], [true, true, true, true]);
+
+console.log(failed ? `${failed} failing` : "all passing");
+process.exit(failed ? 1 : 0);

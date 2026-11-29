@@ -148,6 +148,11 @@ the rule and how it is applied in the code.
   - A Peaked Variant inherits no Mastery Trait.
 - **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded down**. Only one Burst Limit per
   Encounter in total.
+- **What pays Ki** (the user's, 2026-11-28): Ki, Divine Ki (DKP), an Adversary's Narrative Stamina (NS), an Evil Technique's Evil
+  Points (EP), an Energy-Suction Device's Stored Ki (SK), Life Points for a wager that allows them (LP) - chosen on a chip beside each
+  price, never a toggle; where no window is drawn, the chip's window is asked. One payment, one pool (NS as far as it goes, the rest
+  in Ki). Negative and Positive Energy pay no Ki. Colours: Ki yellow, DKP light blue (the Angels' hair), NS orange, EP purple, SK
+  grey, LP green.
 - **What adds an Advantage to a Signature Technique** (the user's, 2026-11-28) is all in its declaration window, and one needing an
   Advantage opens as another adds it there: Energy Control's Homing is a toggle in it; Master of Ki's box opens with Efficiency or the
   Homing that reaches 2 ranks, and its (5) counts them.
