@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Dice in an effect's amount roll again in Foundry 14** - Combat Recovery's 1d10(bT) and every other: Foundry 12+ refuses dice in a
+  synchronous Roll, so each die is rolled first (amounts.mjs `diceRolled`).
 
 ## 0.3.22 (2026-11-29)
 

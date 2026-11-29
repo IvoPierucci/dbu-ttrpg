@@ -113,7 +113,9 @@ export function resolveAmount(amount, scope) {
       //
       // A Slot that holds dice takes the formula; this is the other caller, the one that
       // wanted a number, and a number is what a rolled handful of dice is.
-      const formula = resolveDice(amount, scope);
+      // Each die rolled here first: Foundry 12+ refuses dice in evaluateSync ("terms that cannot be synchronously evaluated") -
+      // Combat Recovery's 1d10(bT) threw in Foundry 14 (found 2026-11-29). What is left for the Roll is plain arithmetic.
+      const formula = diceRolled(resolveDice(amount, scope));
       if (!formula) return 0;
 
       const roll = new Roll(formula);
@@ -136,6 +138,18 @@ export function resolveAmount(amount, scope) {
  * "1d10" scaled per Tier becomes "3d10" at Tier 3: the count multiplies, the die does
  * not change. Written `1d10(T)` in the rulebook and in a script.
  */
+/**
+ * A dice formula with every die rolled - "2d10kh" its higher one - each term put as its total, through Foundry's own random source.
+ */
+export function diceRolled(formula, random = globalThis.CONFIG?.Dice?.randomUniform ?? Math.random) {
+  return String(formula ?? "").replace(/(\d*)d(\d+)(k[hl]?)?(\d*)/gi, (all, count, faces, keep, kept) => {
+    const each = Array.from({ length: Math.max(1, Number(count) || 1) }, () => Math.max(1, Math.ceil((1 - random()) * Number(faces))));
+    if (!keep) return `(${each.reduce((sum, die) => sum + die, 0)})`;
+    const sorted = [...each].sort((a, b) => (/l/i.test(keep) ? a - b : b - a));
+    return `(${sorted.slice(0, Math.max(1, Number(kept) || 1)).reduce((sum, die) => sum + die, 0)})`;
+  });
+}
+
 export function resolveDice(amount, scope) {
   if (amount?.type !== "dice") return "";
 

@@ -78,6 +78,12 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-11-29 (Giuliano's Claude):** dice in an effect's amount threw in Foundry 14 ("terms that cannot be
+  synchronously evaluated") - found using Guerilla Combat; amounts.mjs `diceRolled` rolls each die before the Roll. Tried in Foundry
+  with a real Combat: Desperate Battle counted from its Combatants (an Ally listed, the Defeated left out), Guerilla Combat's two
+  Clashes (Guard Down and Staggered, gone at the turn's end), 2 Rebellion spent for +2(T) on its Clash, 1 offered defending and one
+  gained on a Clash lost, Rebellion 0 at the turn's end, Lone Warrior (5) from Defeated (20 of 216 Life, the turn taken at once).
+
 - **2026-11-29 (Giuliano's Claude):** in 0.3.22 (pushed): Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan (the
   user's links), and Full Power Super Saiyan's You Can't Destroy What I Am! (2)-(4) with them. New machinery, all generic:
   - `desperateBattle.ruling` (written in the Tier phase, so every later effect reads it) and the questions `desperateBattle`,

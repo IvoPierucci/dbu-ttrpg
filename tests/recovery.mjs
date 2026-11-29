@@ -126,6 +126,12 @@ check("the whole effect compiles", compile(scriptOf(TRAIT), null).errors.map(e =
   // derived data, and there is nowhere in that to await.
   check("rolled synchronously, there being nowhere to await",
     /evaluateSync/.test(AMOUNTS), true);
+  // Foundry 12+ refuses dice in evaluateSync (2026-11-29): each die rolled first, the Roll given plain arithmetic.
+  const { diceRolled } = await import(pathToFileURL(path.join(ROOT, "module", "effects", "amounts.mjs")).href);
+  check("each die rolled before the Roll: 2d10 at a draw of 0.5 each, 2d10kh, 1d6 at the top, the rest kept",
+    [diceRolled("2d10*3", () => 0.5), diceRolled("2d10kh", (() => { const draws = [0.95, 0.15]; return () => draws.shift(); })()),
+     diceRolled("1d6 + 2", () => 0), /const formula = diceRolled\(resolveDice\(amount, scope\)\);/.test(AMOUNTS)],
+    ["(10)*3", "(9)", "(6) + 2", true]);
 
   check("so the line the rulebook writes compiles",
     compile("[automatic/on-used]\nlife.value += 1d10(bT);\n", null).errors.map(e => e.message), []);
