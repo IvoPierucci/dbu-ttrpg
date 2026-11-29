@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Steaming Fury (2):** the Sphere's Squares Obscured - everyone standing in it gets the Smoked mark, Allies and Opponents
+  alike, found by their tokens (only the Majin and the targeted did).
 - **Holding Back lowers the Tier of Power again:** the base Tier is worked out before the Tier phase (its stacks read a base
   Tier not settled yet), and the Tier honours what sets it - the full stacks' Tier 1.
 - **What pays Ki - a chip:** beside the Ki Wager and the Ki Point Cost in an attack's window, a chip with the initials of what pays it -

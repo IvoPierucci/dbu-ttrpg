@@ -23,7 +23,7 @@ import { actionsLeft, actionsWithin, convertActions, convertibleActions, frozenB
 import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, buddyHeader, craftedReading, damageWeapon, soarElsewhere, weaponAttack,
   recordedLabel, weaponHit, wieldedWeapons } from "./gear.mjs";
 import { EDGES, KINDS, endedBy, lasting } from "./durations.mjs";
-import { adjacent, areAllies, areOpponents, masterOf, minionsOf } from "./allies.mjs";
+import { adjacent, areAllies, areOpponents, masterOf, minionsOf, withinSquares } from "./allies.mjs";
 import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANKS, hardnessValue }
   from "./features.mjs";
 // `environmentOf` lives beside the breath: "what are they standing in" had to be
@@ -5075,13 +5075,16 @@ export async function burstGear(thrower, item, caught) {
 
 /**
  * Steaming Fury (2): "All Squares within a Standard Sphere AoE (centered on you) gain the Obscured Environmental Quality
- * until the end of your next turn." The Smoke Bomb's arrangement: the Smoked mark on you and whoever your player targets -
- * which Squares, the table's.
+ * until the end of your next turn." The Smoke Bomb's arrangement - the Smoked mark, their Square Obscured - on you and everyone
+ * standing in the Sphere, Allies and Opponents alike (the user's, 2026-11-29: the Squares are Obscured, whoever is in them), found
+ * by their tokens; and whoever your player targets besides, for one the tokens do not show. Who walks in later, the table's.
  */
 export async function steamCloud(actor) {
   const player = game.users.find(user => user.active && !user.isGM && actor.testUserPermission?.(user, "OWNER"))
     ?? game.users.activeGM ?? game.user;
-  const caught = [...new Map([actor, ...Array.from(player?.targets ?? []).map(token => token.actor)]
+  const inSphere = (globalThis.canvas?.tokens?.placeables ?? []).map(token => token.actor)
+    .filter(other => other && (other.uuid !== actor.uuid) && withinSquares(actor, other, SPHERE_RADIUS.standard - 1));
+  const caught = [...new Map([actor, ...inSphere, ...Array.from(player?.targets ?? []).map(token => token.actor)]
     .filter(Boolean).map(each => [each.uuid, each])).values()];
   for (const each of caught) await markUntilNextTurn(actor, each, "smoked", 1, "end", "Steaming Fury");
 }

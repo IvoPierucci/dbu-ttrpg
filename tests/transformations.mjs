@@ -2178,6 +2178,27 @@ allow counter.free;`).program.blocks[0].requires;
     [3, 2, 2, 0, 0, true, true, false, true, true, true]);
 }
 
+// --- Steaming Fury (2) (the user's, 2026-11-29): the Sphere's Squares Obscured - everyone standing in it, Allies too ----------------------
+{
+  const CHS = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");
+  const from = CHS.indexOf("export async function steamCloud(actor) {");
+  const body = CHS.slice(from, CHS.indexOf("\n}\n", from) + 2).replace("export async function", "async function");
+  const { withinSquares } = await import(modUrl("allies.mjs"));
+  const token = (name, x, y) => { const actor = { uuid: `Actor.${name}`, name }; const t = { actor, document: { x, y, width: 1, height: 1, parent: { id: "s" } } };
+    actor.getActiveTokens = () => [t]; actor.documentName = "Actor"; return t; };
+  const majin = token("majin", 500, 500), ally = token("ally", 600, 500), foe = token("foe", 700, 600), far = token("far", 1000, 500);
+  const marked = [];
+  const run = new Function("game", "canvas", "withinSquares", "SPHERE_RADIUS", "markUntilNextTurn",
+    `${body}; return steamCloud;`)({ users: { find: () => null, activeGM: null }, user: { targets: [] } },
+    { tokens: { placeables: [majin, ally, foe, far] } }, withinSquares, { standard: 3 },
+    async (by, who) => { marked.push(who.name); });
+  globalThis.canvas = { grid: { size: 100 }, tokens: { placeables: [majin, ally, foe, far] } };
+  await run(majin.actor);
+  delete globalThis.canvas;
+  check("Steaming Fury (2): the Majin and everyone in the Standard Sphere Smoked - the Ally and the Opponent; not one beyond it",
+    marked.sort(), ["ally", "foe", "majin"]);
+}
+
 // --- Master of Ki (the user's link, 2026-11-28): a Greater Mind Awakening -------------------------------------------------------------
 {
   const file = T.transformationFile("master-of-ki");
