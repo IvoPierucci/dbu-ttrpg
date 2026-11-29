@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The Ki Point Cost and the Ki Wager paid each by its own chip** ("two instances of paying Ki"): Narrative Stamina for one, Ki for the
+  other; Narrative Stamina offered for the wager too. The Cost's row now sits above the Wager's. The attack's chips were also left
+  behind on the way to paying - on Auto the Stamina paid it all whatever they said; carried now.
 - **Dice in an effect's amount roll again in Foundry 14** - Combat Recovery's 1d10(bT) and every other: Foundry 12+ refuses dice in a
   synchronous Roll, so each die is rolled first (amounts.mjs `diceRolled`).
 - **Desperate Battle to the letter:** only the Characters in a Combat Encounter count (none outside one, no Vehicle); an Opponent of a

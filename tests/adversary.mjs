@@ -357,10 +357,23 @@ const ADV = await import(modUrl("adversary.mjs"));
     [MAIN.includes('Hooks.on("preUpdateActor", (actor, changes, options) => { payKiWithStamina(actor, changes, options); });'),
      MANS.includes('const costStart = (!piloting && !asksStamina(actor) && (staminaForKi(actor) > 0)) ? "ns" : "ki";'),
      MANS.includes('const payStamina = costPool === "ns";'),
-     MANS.includes("return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, costPool, ...(foundation ? { foundation } : {}) };"),
+     MANS.includes("return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, costPool, ...(wagerPool ? { wagerPool } : {}),"),
      USE.includes("if (declared && (declared.payStamina === false)) maneuver = { ...maneuver, noStamina: true };"),
      TAB.includes('<select name="system.adversary.staminaMode"'), TAB.includes('<option value="ask" {{#if (eq adversary.combat.staminaMode "ask")}}selected{{/if}}>Ask</option>')],
     [true, true, true, true, true, true, true]);
+  // The Ki Point Cost and the Ki Wager, two instances of paying (the user's, 2026-11-29): each its own chip - Narrative Stamina offered
+  // for the wager too - the Cost's row first; a wager unlike the Cost's paid apart, as a God Maneuver's is.
+  const { kiPayers } = await import(pathToFileURL(path.join(ROOT, "module", "ki-pools.mjs")).href);
+  const elite = { system: { ki: { value: 20 }, capacity: { remaining: 999, ignored: true }, adversaryNarrative: true, narrativeStamina: { value: 30 } } };
+  check("Narrative Stamina offered for the Ki Wager as for the Cost; the window's Cost row above the Wager's, each paid by its chip",
+    [kiPayers(elite, { use: "wager", amount: 10, stamina: 30 }).map(each => each.id),
+     MANS.indexOf('<span>Ki Point Cost</span>${chipFor("costPool", costStart)}') < MANS.indexOf('${chipFor("wagerPool", costStart,'),
+     MANS.includes('const wagerFromStamina = (poolOf("wagerPool") === "ns") ? Math.min(staminaHeld - costFromStamina, wagerKi) : 0;'),
+     MANS.includes("const apart = (maneuver?.godManeuver || maneuver?.wagerPool) ? Math.min(cost, Math.max(0, Number(maneuver.wagerApart) || 0)) : 0;"),
+     USE.includes('else if (wagered && ["ki", "ns"].includes(declared?.wagerPool) && (declared.wagerPool !== (maneuver.costPool || "ki"))) {'),
+     // The attack's declaration carries the chips' answers on (the user's report: left behind, the Stamina on Auto paid it all).
+     MANS.includes('...Object.fromEntries(["costPool", "payStamina", "wagerPool"].filter(key => declared[key] !== undefined).map(key => [key, declared[key]]))')],
+    [["ki", "ns"], true, true, true, true, true]);
 }
 
 // --- Stage 4: Villainous Traits ---------------------------------------------------------------------------

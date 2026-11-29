@@ -161,6 +161,9 @@ the rule and how it is applied in the code.
   price, never a toggle; where no window is drawn, the chip's window is asked. One payment, one pool (NS as far as it goes, the rest
   in Ki). Negative and Positive Energy pay no Ki. Colours: Ki yellow, DKP light blue (the Angels' hair), NS orange, EP purple, SK
   grey, LP green.
+  - **The Ki Point Cost and the Ki Wager are two instances of paying** (the user's, 2026-11-29): each by its own chip - the Cost in
+    Narrative Stamina and the wager in Ki, or the other way - Narrative Stamina offered for the wager too. The Cost's row above the
+    Wager's in the attack window.
 - **What adds an Advantage to a Signature Technique** (the user's, 2026-11-28) is all in its declaration window, and one needing an
   Advantage opens as another adds it there: Energy Control's Homing is a toggle in it; Master of Ki's box opens with Efficiency or the
   Homing that reaches 2 ranks, and its (5) counts them.

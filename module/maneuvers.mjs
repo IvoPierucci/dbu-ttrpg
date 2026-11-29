@@ -2879,11 +2879,15 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
   // A God Maneuver's Ki Wager in Ki Points: "you could use DKP to pay for the Ki Point Cost for an Attacking Maneuver and
   // then Ki Wager with your normal Ki Points, as they are two different instances of paying" - paid apart, as any Ki
   // Points (Divine Ki where the sheet says), and the rest as the God Maneuver's.
-  const apart = maneuver?.godManeuver ? Math.min(cost, Math.max(0, Number(maneuver.wagerApart) || 0)) : 0;
+  // Any attack's Ki Wager paid by a chip of its own unlike the Ki Point Cost's (`wagerPool`, the user's 2026-11-29: "two instances of
+  // paying Ki") - Narrative Stamina for the one, Ki for the other - apart the same way; the rest's Capacity less the wager's.
+  const apart = (maneuver?.godManeuver || maneuver?.wagerPool) ? Math.min(cost, Math.max(0, Number(maneuver.wagerApart) || 0)) : 0;
   if (apart) {
-    const wager = { id: `${maneuver.id}.wager`, name: maneuver.name, costPool: (pool === "ns") ? "ns" : "ki" };
+    const wager = { id: `${maneuver.id}.wager`, name: maneuver.name, costPool: maneuver.wagerPool || ((pool === "ns") ? "ns" : "ki") };
     if (!await spendManeuverCost(actor, wager, apart)) return false;
-    if (await spendManeuverCost(actor, { ...maneuver, wagerApart: 0 }, cost - apart)) return true;
+    const rest = { ...maneuver, wagerApart: 0, wagerPool: "",
+      ...((capacityCost !== null) ? { capacityCost: Math.max(0, capacityCost - apart) } : {}) };
+    if (await spendManeuverCost(actor, rest, cost - apart)) return true;
     await refundManeuverCost(actor, { ...wager, kiCost: apart });
     return false;
   }
@@ -3373,7 +3377,10 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
     ...(declared.entrustedAllIn
       ? { entrustedAllIn: true, ...(declared.tensionCharges ? { tensionCharges: declared.tensionCharges } : {}) } : {}),
     // Power of Movement (2)'s Ki, paid with the attack.
-    ...(maneuver.powerOfMovementKi ? { kiSurcharge: maneuver.powerOfMovementKi } : {})
+    ...(maneuver.powerOfMovementKi ? { kiSurcharge: maneuver.powerOfMovementKi } : {}),
+    // What its chips chose to pay with - the Ki Point Cost's and the Ki Wager's (the user's report, 2026-11-29: left behind here, the
+    // Narrative Stamina on Auto paid the whole of it, whatever the chips said).
+    ...Object.fromEntries(["costPool", "payStamina", "wagerPool"].filter(key => declared[key] !== undefined).map(key => [key, declared[key]]))
   };
   if (!profile) {
     return withGreedCharges(actor, maneuver,
@@ -4305,10 +4312,14 @@ function bindAttackPools(root) {
     const costInDivine = has("divine") && (cost > 0) && (Boolean(num("god")) || (costPool === "dkp"));
     // Evil Points pay the Ki Point Cost; Stored Ki the whole price, its Ki wager with it.
     const costElsewhere = ["ep", "sk"].includes(costPool);
-    let kiSpend = ((costInDivine || costElsewhere) ? 0 : cost) + ((lifeOn || divineWager || (costPool === "sk")) ? 0 : wager);
-    const staminaPays = has("stamina") && (costPool === "ns");
-    const fromStamina = staminaPays ? Math.min(num("stamina"), kiSpend) : 0;
-    kiSpend -= fromStamina;
+    // Each paid by its own chip (the user's, 2026-11-29): the Ki Point Cost's Narrative Stamina first, the Ki Wager's from what is left.
+    const costKi = (costInDivine || costElsewhere) ? 0 : cost;
+    const wagerKi = (lifeOn || divineWager || (costPool === "sk")) ? 0 : wager;
+    const staminaHeld = has("stamina") ? num("stamina") : 0;
+    const costFromStamina = (costPool === "ns") ? Math.min(staminaHeld, costKi) : 0;
+    const wagerFromStamina = (poolOf("wagerPool") === "ns") ? Math.min(staminaHeld - costFromStamina, wagerKi) : 0;
+    const fromStamina = costFromStamina + wagerFromStamina;
+    const kiSpend = costKi + wagerKi - fromStamina;
     const capCost = has("capCost") ? num("capCost") : cost;
     const capSpend = Math.max(0, (costInDivine ? Math.ceil(capCost / 2) : capCost) + (divineWager ? Math.ceil(wager / 2) : wager) - fromStamina);
     const ignored = Boolean(num("capIgnored"));
@@ -4457,24 +4468,25 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
 
   // On top of the Profiles (the user's, 2026-11-15), and Wager Life Points beside it - shown while a Profile allowing it is the one
   // picked, or always where the attack's second or applied Profile allows it (the dialog's render).
-  // What pays each (the user's, 2026-11-28): a chip beside the Ki Wager - Ki, Divine Ki, Life Points where its Profile allows - and one
-  // for the Ki Point Cost - Ki, Divine Ki, Narrative Stamina (the Ki Wager with it, as far as it goes), an Evil Technique's Evil
-  // Points, an Energy-Suction Device's Stored Ki (the whole price). Piloting, the Vehicle pays: no chips.
+  // What pays each (the user's, 2026-11-28): a chip for the Ki Point Cost - Ki, Divine Ki, Narrative Stamina, an Evil Technique's Evil
+  // Points, an Energy-Suction Device's Stored Ki (the whole price) - and one beside the Ki Wager - Ki, Divine Ki, Narrative Stamina,
+  // Life Points where its Profile allows: two instances of paying, each its own (the user's, 2026-11-29), the Cost's row first, read
+  // top to bottom. Piloting, the Vehicle pays: no chips.
   const piloting = Boolean(pilotedBy(actor));
   const evilPoints = maneuver?.attacking ? givenTechniquePayment(actor, maneuver) : "";
   const suctionStore = piloting ? null : (await import("./gear.mjs")).drainStore(Array.from(actor?.items ?? []));
   const lifeAlways = Boolean(second?.wagerFromLife) || anyLife;
   const costStart = (!piloting && !asksStamina(actor) && (staminaForKi(actor) > 0)) ? "ns" : "ki";
   const chipFor = (name, start, extra = "") => piloting ? "" : kiChipHtml(name, start).replace('data-ki-chip=', `${extra}data-ki-chip=`);
-  const wager = `
-    <div class="dbu-wager dbu-wager-top">
+  const wager = `${piloting ? "" : `
+    <div class="dbu-wager dbu-wager-top dbu-wager-cost"><span>Ki Point Cost</span>${chipFor("costPool", costStart)}</div>`}
+    <div class="dbu-wager${piloting ? " dbu-wager-top" : ""}">
       <label class="dbu-wager-ki"><span>Ki Wager</span>
         <input type="number" name="kiWager" value="${wagerMin}" min="${wagerMin}" max="${Math.max(wagerMax, lifeMax, fullMax, fullLifeMax)}"/></label>
-      ${chipFor("wagerPool", "ki", lifeAlways ? "data-life-always " : "")}
+      ${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}
       <em>${wagerMin ? `at least ${wagerMin}, ` : ""}max ${wagerMax}${
         fullMax > wagerMax ? ` (${fullMax} with Full Wager)` : ""}${(lifeWager || anyLife) ? ` (${lifeMax} in Life)` : ""}, added to the Wound Roll</em>
-    </div>${piloting ? "" : `
-    <div class="dbu-wager dbu-wager-cost"><span>Ki Point Cost</span>${chipFor("costPool", costStart)}</div>`}`;
+    </div>`;
 
   const chosen = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
@@ -4531,7 +4543,10 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
           // The Ki Point Cost's chip: Narrative Stamina, Divine Ki, Evil Points, Stored Ki - or Ki (`costPool`).
           const costPool = piloting ? "ki" : poolOf("costPool");
           const payStamina = costPool === "ns";
-          return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, costPool, ...(foundation ? { foundation } : {}) };
+          // The Ki Wager's own chip where it is Ki or Narrative Stamina - paid apart where unlike the Cost's (use-maneuver.mjs).
+          const wagerPool = (piloting || wagerFromLife || wagerFromDivine) ? "" : poolOf("wagerPool");
+          return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, costPool, ...(wagerPool ? { wagerPool } : {}),
+            ...(foundation ? { foundation } : {}) };
         }
       },
       { action: "cancel", label: "Cancel" }

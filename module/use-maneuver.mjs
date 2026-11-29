@@ -764,7 +764,10 @@ export function priceShort(actor, maneuver, declared, price) {
   if (!need || pilotedBy(actor) || maneuver?.godManeuver || ["ep", "sk"].includes(declared?.costPool)) return "";
   const perfect = maneuver?.ultimate && (declared?.advantages ?? []).includes("perfect-strike");
   const payers = kiPayers(actor, { amount: need, capacity: perfect ? 0 : need });
-  const wanted = declared?.costPool ? payers.filter(each => each.id === declared.costPool) : payers;
+  // The Ki Wager by a chip of its own (the user's, 2026-11-29): where either is Narrative Stamina, the two together as Stamina and Ki.
+  const split = declared?.wagerPool && (declared.wagerPool !== (declared.costPool || "ki")) && [declared.costPool, declared.wagerPool].includes("ns");
+  const pool = split ? "ns" : declared?.costPool;
+  const wanted = pool ? payers.filter(each => each.id === pool) : payers;
   return wanted.some(each => each.ok) ? "" : (wanted[0]?.why || `${need} Ki Points`);
 }
 
@@ -7264,6 +7267,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   if (maneuver.godStrike) maneuver = { ...maneuver, godManeuver: false };
   // A God Maneuver's Ki Wager is "two different instances of paying": paid apart, as any Ki Points are (spendManeuverCost).
   if (maneuver.godManeuver && wagered) maneuver = { ...maneuver, wagerApart: wagered };
+  // Any attack's Ki Wager by its own chip where unlike the Ki Point Cost's (the user's, 2026-11-29): Ki for the one, Narrative Stamina for the
+  // other - "two instances of paying Ki", paid apart (spendManeuverCost).
+  else if (wagered && ["ki", "ns"].includes(declared?.wagerPool) && (declared.wagerPool !== (maneuver.costPool || "ki"))) {
+    maneuver = { ...maneuver, wagerApart: wagered, wagerPool: declared.wagerPool };
+  }
   // An Adversary asked whether its Narrative Stamina pays, and answering no (adversary.mjs asksStamina): paid in Ki alone.
   if (declared && (declared.payStamina === false)) maneuver = { ...maneuver, noStamina: true };
   if (!fromStore && !await spendManeuverCost(actor, maneuver, moving.fromSelf)) return false;

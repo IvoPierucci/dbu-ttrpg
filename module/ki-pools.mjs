@@ -56,9 +56,10 @@ export function kiPayers(actor, { amount = 0, capacity = amount, use = "effect",
   else if (divine?.access && (use !== "lifeOnly")) {
     out.push({ id: "dkp", ...KI_POOLS.dkp, left: Number(divine.value) || 0, ok: false, why: "only in the God Ki State" });
   }
-  // Narrative Stamina: as far as it goes, the rest in Ki - an Elite's or a Villain's (adversary.mjs staminaForKi).
+  // Narrative Stamina: as far as it goes, the rest in Ki - an Elite's or a Villain's (adversary.mjs staminaForKi). A Ki Wager too, its
+  // own instance of paying (the user's, 2026-11-29): "can be used in the place of Ki Points".
   const ns = Number(stamina ?? staminaForKi(actor)) || 0;
-  if (ns > 0 && (use !== "wager")) {
+  if (ns > 0) {
     const rest = Math.max(0, need - ns);
     const ok = (ki >= rest) && capOk(Math.max(0, counted - Math.min(ns, need)));
     out.push({ id: "ns", ...KI_POOLS.ns, left: ns, ok, why: ok ? "" : `${rest} Ki Points beside the Stamina, ${ki} held` });
