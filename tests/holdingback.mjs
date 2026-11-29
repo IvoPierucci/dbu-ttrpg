@@ -295,5 +295,18 @@ const check = (label, actual, expected) => {
     [prepared(0), prepared(1), prepared(2), prepared(3)], [[3, 3], [3, 2], [3, 1], [3, 1]]);
 }
 
+// Not this Maneuver's, but use-maneuver.mjs is loaded here: a Maneuver's price checked before its Modifiers are paid (the user's report,
+// 2026-11-29 - a Called Shot spent on a Signature Technique that could not be paid).
+{
+  const { priceShort } = await import(modUrl("use-maneuver.mjs"));
+  const who = (ki, divine = null) => ({ type: "character", items: [], system: { ki: { value: ki }, capacity: { remaining: 40, spent: 0 },
+    divineKi: divine === null ? { active: false } : { active: true, value: divine } }, getFlag: () => null });
+  check("short of Ki: why; enough: nothing; the chip's DKP asked of Divine Ki; Evil Points and a God Maneuver left to their own payment",
+    [priceShort(who(10), { name: "Beam" }, {}, 15), priceShort(who(20), { name: "Beam" }, {}, 15),
+     priceShort(who(5, 30), { name: "Beam" }, { costPool: "dkp" }, 15), priceShort(who(30, 5), { name: "Beam" }, { costPool: "dkp" }, 15),
+     priceShort(who(0), { name: "Beam" }, { costPool: "ep" }, 15), priceShort(who(0), { name: "God", godManeuver: true }, {}, 15)],
+    ["15 Ki Points, 10 held", "", "", "15 Divine Ki Points, 5 held", "", ""]);
+}
+
 console.log(`${failed} failing`);
 process.exit(failed ? 1 : 0);

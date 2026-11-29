@@ -96,6 +96,7 @@ import * as gearReadingModule from "./gear.mjs";
 import { SUPER_PROFILES, askFeatures, favoredDamage, favoredElement, forcedFullWager, maxKiWager, maxLifeWager,
   minimumKiWager } from "./maneuvers.mjs";
 import { askUnitedPartner } from "./united-attack.mjs";
+import { kiPayers } from "./ki-pools.mjs";
 import { askWayOfThePilot, bigBlasterFor, doEject, hasVehicleQuality, pilotedBy, pilotingOf, rideAsInstant, vehicleOf, vehicleRepairables,
   vehicleWeaponsFor, whyNotInVehicle, whyNotPilotAttack, whyNotVehicleAttack } from "./vehicles.mjs";
 
@@ -750,6 +751,21 @@ async function energyHomingAffordable(actor, technique, declared) {
     return { ok: false, cost, why: `${capacityNeed} Capacity for it, after the attack's: ${Math.max(0, capacityAfter)} left this Round` };
   }
   return { ok: true, cost, why: "" };
+}
+
+/**
+ * Why a Maneuver's price in Ki cannot be paid, or "" - asked before anything else of its use is paid (its Modifiers, a Called Shot's
+ * Action): by the pool its Ki Point Cost's chip chose, or by any where none was (ki-pools.mjs kiPayers). Not where something else pays
+ * it - a piloted Vehicle, Evil Points, Stored Ki - nor a God Maneuver's, its wager paid apart (spendManeuverCost); nor a Capacity worked
+ * out later (Perfect Strike's half): its Ki alone then.
+ */
+export function priceShort(actor, maneuver, declared, price) {
+  const need = Math.max(0, Number(price) || 0);
+  if (!need || pilotedBy(actor) || maneuver?.godManeuver || ["ep", "sk"].includes(declared?.costPool)) return "";
+  const perfect = maneuver?.ultimate && (declared?.advantages ?? []).includes("perfect-strike");
+  const payers = kiPayers(actor, { amount: need, capacity: perfect ? 0 : need });
+  const wanted = declared?.costPool ? payers.filter(each => each.id === declared.costPool) : payers;
+  return wanted.some(each => each.ok) ? "" : (wanted[0]?.why || `${need} Ki Points`);
 }
 
 /** What Earthling-Raised's search picked - "charge", an Advantage's id - or "" where nothing was. */
@@ -7211,6 +7227,14 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   const lifeProblem = crossing ? null : lifeWagerProblem(actor, declared, price);
   if (lifeProblem) {
     ui.notifications.warn(lifeProblem);
+    return false;
+  }
+
+  // Its own price affordable before a Modifier is paid (the user's report, 2026-11-29: a Called Shot's Action and its once a Round spent
+  // on a Signature Technique whose Ki could not be paid) - the Modifiers' Ki counted with it.
+  const short = crossing ? "" : priceShort(actor, maneuver, declared, price + modifiers.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0));
+  if (short) {
+    ui.notifications.warn(`${actor.name} cannot pay for ${maneuver.name}: ${short}.`);
     return false;
   }
 

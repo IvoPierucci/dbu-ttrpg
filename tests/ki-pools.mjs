@@ -130,5 +130,12 @@ check("an amount asked: the label on its own line, the number never squeezed, it
    read("styles", "dbu-ttrpg.css").includes(".application.dbu-dialog .dbu-amount-input { flex: 0 0 72px; width: 72px; min-width: 72px;"),
    CH.includes('"Life Points on the Wound Roll", { note: `Up to your Surgency [${most}] - once a Round` })')], [true, true, true, true]);
 
+// A Called Shot spent on a Signature Technique whose Ki could not be paid (the user's report, 2026-11-29): the price is checked before
+// any Modifier is paid.
+check("the Maneuver's price checked before its Modifiers are paid - theirs counted with it",
+  [UM.includes("const short = crossing ? \"\" : priceShort(actor, maneuver, declared, price + modifiers.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0));"),
+   UM.indexOf("const short = crossing ?") < UM.indexOf("if (!await applyModifiers(actor, modifiers, { maneuver, declared })) return false;")],
+  [true, true]);
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);
