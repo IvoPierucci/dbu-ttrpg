@@ -112,7 +112,7 @@ function activeOptionsOnly(item, program) {
  * them - which is also what the folder a Trait lives in will say once Traits are files.
  */
 export function programsFor(actor, { report = () => {}, baseTier = 1, skills = {}, minion = false, gifts = null, miniMinions = 0,
-  allyRolls = 0, allyStrikeDodge = 0 } = {}) {
+  allyRolls = 0, allyStrikeDodge = 0, allyWound = 0, opponentSoak = 0 } = {}) {
   const entries = [];
 
   // What an Ally's effect gives this one's Combat Rolls, read off them (actor-character.mjs) - Friend Robot's 1(T) within a Large Sphere.
@@ -130,6 +130,16 @@ export function programsFor(actor, { report = () => {}, baseTier = 1, skills = {
       entries.push({ program, priority: PRIORITY.base, sourceId: "ally-strike-dodge", sourceUuid: null, sourceName: "An Ally's effects", level: 0,
         stacks: 1 });
     }
+  }
+
+  // An adjacent Ally's Wound Rolls (Inspiring Transformation (1)) and an adjacent Opponent's Soak Value taken down (Overwhelming
+  // Transformation (1)) - read off them (actor-character.mjs).
+  for (const [id, line, name] of [["ally-wound", allyWound ? `wound += ${Number(allyWound) || 0};` : "", "An Ally's effects"],
+    ["opponent-soak", opponentSoak ? `soakValue -= ${Number(opponentSoak) || 0};` : "", "An Opponent's effects"]]) {
+    if (!line) continue;
+    const { program, errors } = compile(id, { script: `[passive]
+${line}` }, report);
+    if (!errors.length) entries.push({ program, priority: PRIORITY.base, sourceId: id, sourceUuid: null, sourceName: name, level: 0, stacks: 1 });
   }
 
   // What a Master's effects give their Minions (allies.mjs minionGifts) - Combat Rolls and Soak Value; the Life after the quarter.

@@ -5265,8 +5265,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }
 
   // The sheet does not offer these, but a stale render should not be a way past the
-  // rules either.
-  if (maneuver.type === "instant") {
+  // rules either. One used out of sequence is not played as an Instant - it is recorded as an Out-of-Sequence Maneuver - so an Instant just
+  // before does not hold it (Relax to Recover (3)'s Surge after its Instant Revert).
+  if ((maneuver.type === "instant") && !outOfSequence) {
     const blocked = whyNotAnotherInstant(actor);
     if (blocked) {
       ui.notifications.warn(`${actor.name}: ${blocked}`);
@@ -5819,6 +5820,10 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${escape(
       `${maneuver.name}: ${actor.name} leaves ${names.join(", ")}.`)}</div>` });
     await recordManeuverType(actor, maneuver.type);
+    // Every Form and Enhancement in use left: what answers it (Relax to Recover (3)'s Surge out of sequence).
+    if (!T.transformationsInUse(actor).some(item => T.kindOf(T.fileOf(item)) !== "awakening")) {
+      await (await import("./chat.mjs")).answerFor(actor, "revert-all");
+    }
     return true;
   }
 

@@ -2459,7 +2459,8 @@ allow counter.free;`).program.blocks[0].requires;
      CH.includes("export async function lifeToKi(actor, most, safe = false, context = {}) {"),
      MR.includes('const set = Math.floor((Number(life.max) || 0) * DBUCharacterData.THRESHOLDS[keys[at - 1]].above) - 1;'),
      CH.includes("...vsOpponentClashBonus(actor, clash, uuid), ...resourceClashBonus(actor, clash, uuid),"),
-     CH.includes('const until = outcomes.includes("turn") ? "end-now" : "start";'), CH.includes("offerExploitTo(message, target, challenger,")],
+     CH.includes('const until = outcomes.includes("turn") ? "end-now" : outcomes.includes("theirTurn") ? "their-end" : "start";'),
+     CH.includes("offerExploitTo(message, target, challenger,")],
     [true, true, true, true, true, true, true]);
 }
 
@@ -2536,6 +2537,107 @@ allow counter.free;`).program.blocks[0].requires;
      CH.includes(': await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0 });'),
      CH.includes("{ outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;"), PA.includes('"knockedByAttack",'),
      MO.includes('key: "hit-below-soak"'), RT.includes("(context?.threshold ? actor : null);")], Array(6).fill(true));
+}
+
+// --- The Transformation Talents (the user's link, 2026-11-30) ------------------------------------------------------------------------
+
+{
+  const { transformationQuestion } = await import(modUrl("aside.mjs"));
+  const IDS = ["blinding-transformation", "bursting-transformation", "desperate-transformation", "enhanced-transformation", "forceful-transformation",
+    "under-pressure", "specialized-transformation", "inspiring-transformation", "overwhelming-transformation", "powerful-heartbeat",
+    "relax-to-recover", "self-control"];
+  check("the 12 Transformation Talents, each of the Transformation Category, compiled with their text",
+    [IDS.map(id => getTrait(id)?.talentCategory), IDS.every(id => getTrait(id)?.script && getTrait(id)?.text.startsWith(getTrait(id).name + ":"))],
+    [Array(12).fill("transformation"), true]);
+  const talent = (id, chosen = "") => ({ id: `k${++ids}`, name: getTrait(id).name, type: "talent", uuid: `Actor.me.Item.k${ids}`,
+    flags: { "dbu-ttrpg": { sourceId: id } }, system: { script: getTrait(id).script.replaceAll("$choice", chosen),
+      chosen: chosen ? [{ key: id, value: chosen }] : [] } });
+  const slotsOf = items => holding(items).system.effects.slots;
+  const has = (slots, key) => (slots[key]?.parts ?? []).length > 0;
+  const plain = holding([]);
+  const enhanced = holding([talent("enhanced-transformation")]);
+  check("Enhanced Transformation (1), (2): Stress Bonus 1; its tick in the Transformation Maneuver's window",
+    [enhanced.system.stressBonus - plain.system.stressBonus, enhanced.system.effects.slots["transform.enhanced"]], [1, true]);
+  const S0 = slotsOf([talent("desperate-transformation"), talent("under-pressure")]);
+  check("Desperate Transformation (2), Under Pressure (1): the halving asked after a failed Stress Test; no Threshold Penalty on the Stress Bonus",
+    [S0["stress.desperate"], S0["stressBonus.noThresholdPenalty"]], [true, true]);
+  const ss1 = () => transformation("super-saiyan-1", { active: true });
+  const inForm = slotsOf([ss1(), talent("forceful-transformation"), talent("bursting-transformation"), talent("inspiring-transformation"),
+    talent("overwhelming-transformation")]);
+  const outside = slotsOf([talent("forceful-transformation"), talent("bursting-transformation"), talent("inspiring-transformation"),
+    talent("overwhelming-transformation")]);
+  check("Forceful (1), Bursting (1), Inspiring (1), Overwhelming (1): in a Form Might, Dodge and Soak (no Apparel), the two auras; outside, none",
+    [has(inForm, "might"), has(inForm, "dodge"), has(inForm, "soakValue"), inForm["inspiring.aura"], inForm["overwhelming.aura"],
+     has(outside, "might"), has(outside, "dodge"), Boolean(outside["inspiring.aura"]), Boolean(outside["overwhelming.aura"])],
+    [true, true, true, true, true, false, false, false, false]);
+  const relax = slotsOf([talent("relax-to-recover")]);
+  const relaxIn = slotsOf([ss1(), talent("relax-to-recover")]);
+  check("Relax to Recover (1), (2): Surgency 1(T) in your Normal State only; the Revert's own Instant button",
+    [has(relax, "surgency"), has(relaxIn, "surgency"), relax["instantRound.revert"]], [true, false, true]);
+  {
+    const beat = holding([ss1(), transformation("super-saiyan-2", { active: false }), talent("powerful-heartbeat")]);
+    const none = holding([ss1(), transformation("super-saiyan-2", { active: false })]);
+    const level = actor => T.aspectsOf(actor.items[1], actor.items).find(aspect => aspect.id === "heartbeat")?.level ?? 0;
+    check("Powerful Heartbeat (1), (2), (3): Super Saiyan 2 Heartbeat 1 level higher while in Super Saiyan 1; the Stress Bonus 1 higher for it; "
+      + "the Energy Charge asked", [level(beat) - level(none), beat.system.effects.slots["heartbeat.stressBonus"]?.add, beat.system.effects.slots["heartbeat.charge"]],
+      [1, 1, true]);
+  }
+  {
+    const wrathful = mastery => transformation("wrathful", { active: true, grade: 1, mastery });
+    const lost = (() => { const w = wrathful(1); return holding([w, traitItem(w, "wrathful-mind-over-monkey"), talent("self-control")]); })();
+    const kept = (() => { const w = wrathful(0); return holding([w, traitItem(w, "wrathful-mind-over-monkey"), talent("self-control")]); })();
+    check("Self Control (1): Wrathful's Rampaging lost by Mind over Monkey (Mastered) - Soak and Wound 1(T); not Mastered, kept - none; (2) its roll",
+      [transformationQuestion("aspectLost", lost, "rampaging"), transformationQuestion("aspectLost", kept, "rampaging"), has(lost.system.effects.slots, "soakValue"),
+       has(kept.system.effects.slots, "soakValue"), getTrait("self-control").script.includes("rollToIgnoreAspect(rampaging, 7);")],
+      [true, false, true, false, true]);
+  }
+  {
+    const chosen = transformation("super-saiyan-1", { active: false });
+    const other = transformation("kaioken", { active: false });
+    const actor = holding([chosen, other, talent("specialized-transformation", "super-saiyan-1")]);
+    check("Specialized Transformation (2): its Stress Test twice into the one chosen; not into another, out of it",
+      [T.stressAdvantage(actor, chosen), T.stressAdvantage(actor, other)], [true, false]);
+    check("enteredKind: the one just entered a Form, an Enhancement", [transformationQuestion("enteredKind", actor, chosen.id, "form"),
+      transformationQuestion("enteredKind", actor, other.id, "form"), transformationQuestion("enteredKind", actor, other.id, "enhancement")], [true, false, true]);
+  }
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  const UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+  const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+  const TR = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8");
+  const AC = fs.readFileSync(path.join(ROOT, "module", "data", "actor-character.mjs"), "utf8");
+  const TC = fs.readFileSync(path.join(ROOT, "module", "talent-categories.mjs"), "utf8");
+  check("wired: the halving after a failed Stress Test; the Stress Test twice; what Legend Realized gave entering kept; the Enhanced tick and "
+    + "its boost; Heartbeat's Energy Charge; the Revert leaving all; the Instant once a Round; Bursting's Moment; the roll to ignore an Aspect; the auras; "
+    + "the roster's 12",
+    [CH.includes("if (await desperateHalving(actor, into, roll.total)) return entered();"), CH.includes('[into.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE,'),
+     CH.includes("return legendRealized(actor, { double, entering: true });"), CH.includes("entering.enhancedBoost = true;"),
+     CH.includes('if (item && into.enhancedBoost) await T.setRowChoice(actor.items.get(item.id), "boost", JSON.stringify({ force: 2, magic: 2 }));'),
+     CH.includes('(attacker.system.effects?.slots?.["heartbeat.charge"] === true)'), UM.includes('answerFor(actor, "revert-all");'),
+     SH.includes("roundInstant: DBUCharacterSheet._onRoundInstant,"), TR.includes('answerFor(actor, "apparel-burst", { pieceName: top.name });'),
+     TR.includes('useTransformationQuestion("ignoresAspect", (actor, id) => aspectIgnoredForNow(actor, id) ||'),
+     AC.includes('alliesWithin(this.parent, "inspiring.aura", 0)'), AC.includes('opponentsHolding(this.parent, "overwhelming.aura", 0)'),
+     TC.includes('"transformation": ["Blinding Transformation", "Bursting Transformation"') && TC.includes('"Powerful Heartbeat", "Relax to Recover", "Self Control"],')],
+    Array(13).fill(true));
+  // Found trying them in Foundry: the card's offers asked without what was entered; the window's die; an Instant just before holding one
+  // used out of sequence.
+  check("the Transformation card's offers asked with what was entered (enteredKind); the Stress Test window showing it rolled twice; an Instant "
+    + "before not holding one out of sequence",
+    [CH.includes('const asked = (card.moment === "transform") ? { ...(card.transformContext ?? {}) } : {};')
+      && CH.includes("evaluateCondition(requires, { data: actor.system, context: asked, errors: [] })"),
+     CH.includes('formula: { base: entering.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE,'),
+     UM.includes('if ((maneuver.type === "instant") && !outOfSequence) {')],
+    [true, true, true]);
+  check("Specialized Transformation (2): a Stress Test to remain in it (Straining, a Threshold's) rolled twice too",
+    CH.includes('const die = T.stressAdvantage(actor, null) ? "2d10kh" : DBUCharacterData.BASE_DIE;'), true);
+  // The user's, 2026-11-30: Desperate offered after every failed one (to fall to low Life on purpose), and to remain in them too; a Reroll
+  // of a Stress Test rolled twice keeps the highest.
+  check("Desperate Transformation (2): asked after every failed Stress Test - passed only where it makes it - entering and remaining; a "
+    + "Stress Test's Reroll keeps its kh",
+    [!CH.includes("if (total + below < into.requirement) return false;"), CH.includes("const makes = total + below >= into.requirement;"),
+     CH.includes("  return makes;\n}") || CH.includes("  return makes;\r\n}"),
+     CH.includes("if (await desperateHalving(actor, { name: names, requirement: worked.requirement }, roll.total)) {"),
+     CH.includes('rules: { die: `${die.number}d${die.faces}${(die.modifiers ?? []).join("")}`')],
+    [true, true, true, true, true]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

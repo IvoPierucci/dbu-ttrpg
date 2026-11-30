@@ -2,7 +2,7 @@ import { traitAside } from "../aside.mjs";
 import { minionGifts } from "../allies.mjs";
 const { fields } = foundry.data;
 
-import { alliesHolding, alliesInMelee, alliesRuling, alliesWithin, bestTier, guidingAllies, spectatingAllies, withinGuidance } from "../guidance.mjs";
+import { alliesHolding, alliesInMelee, alliesRuling, alliesWithin, bestTier, guidingAllies, opponentsHolding, spectatingAllies, withinGuidance } from "../guidance.mjs";
 import { applyPassives, applySlot, permits } from "../effects/interpreter.mjs";
 import { programsFor } from "../effects/registry.mjs";
 import { evaluate } from "../effects/conditions.mjs";
@@ -2377,6 +2377,16 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       })(),
       // More than a Minion's Oni: "While you have a stack of Power, increase the Strike and Dodge Rolls of all Allies within your Area of Rule
       // by 1(T)" - an Ally ruling them with Power; the best Tier of those.
+      // Inspiring Transformation (1): "adjacent Allies have their Wound Rolls increased by 1(T)" - an adjacent Ally's, the best Tier of those.
+      allyWound: (() => {
+        const inspiring = this.parent ? alliesWithin(this.parent, "inspiring.aura", 0) : [];
+        return inspiring.length ? Math.max(1, bestTier(inspiring)) : 0;
+      })(),
+      // Overwhelming Transformation (1): "adjacent Opponents have their Soak Value reduced by 1(T)" - an adjacent Opponent's, the best Tier.
+      opponentSoak: (() => {
+        const dread = this.parent ? opponentsHolding(this.parent, "overwhelming.aura", 0) : [];
+        return dread.length ? Math.max(1, bestTier(dread)) : 0;
+      })(),
       allyStrikeDodge: (() => {
         const rulers = (this.parent ? alliesRuling(this.parent, "moreThanMinion.oniRule") : [])
           .filter(holder => (Number(holder.system?.resources?.power?.stacks) || 0) > 0);
@@ -3426,11 +3436,13 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Stress Bonus. A Stress Test is 1d10 plus this, so it is not what the Test is
     // measured against - it is the Test, above the die. Each Steadfast failure takes 1
     // off it, Determination adds to it, and Vile Weather takes 1(WT).
+    // Under Pressure (1): "Do not reduce your Stress Bonus from any Health Threshold Penalties" (`stressBonus.noThresholdPenalty`).
+    const stressFailures = (this.effects?.slots?.["stressBonus.noThresholdPenalty"] === true) ? 0 : failures;
     this.stressBonus = withEffects(this, "stressBonus",
-      (this.powerLevel + 1) - failures + this.determination, {
+      (this.powerLevel + 1) - stressFailures + this.determination, {
         parts: [
           { label: "Power Level + 1", value: this.powerLevel + 1 },
-          { label: `${failures} Steadfast failure${failures === 1 ? "" : "s"}`, value: -failures },
+          { label: `${stressFailures} Steadfast failure${stressFailures === 1 ? "" : "s"}`, value: -stressFailures },
           { label: "Determination", value: this.determination }
         ]
       });

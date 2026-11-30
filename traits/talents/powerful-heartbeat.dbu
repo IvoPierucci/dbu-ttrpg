@@ -1,0 +1,28 @@
+id: powerful-heartbeat
+name: Powerful Heartbeat
+talentCategory: transformation
+prerequisites: Personality Score of 4+, access to a Form with 2+ Stages
+# (1) A higher Stage of the Form you are in - an Evolved Stage too - Heartbeat 1 level higher (transformations.mjs namesTransformation's
+# `higher-stages`): one without Heartbeat gains it at LV1 (my reading of "+1 level").
+grantsAspectTo: higher-stages = Heartbeat (LV1)
+description: >
+  You are more capable than others of quickly tapping into the power of your stronger forms.
+text: >
+  Powerful Heartbeat: You are more capable than others of quickly tapping into the power of your stronger forms.
+  –Prerequisites: Personality Score of 4+, access to a Form with 2+ Stages
+  (1)-[Passive]: While in a Form with higher Stages (including Evolved Stages), you may treat those Stages as if they have +1 level of the Heartbeat Aspect.
+  (2)-[Passive]: Treat your Stress Bonus as if it was 1 higher for calculating if you can use the effects of the Heartbeat Aspect.
+  (3)-[Triggered, 1/Encounter]: If you enter a Transformation through the Heartbeat Aspect during one of your Attacking Maneuvers, you may apply an Energy Charge to that Attacking Maneuver.
+
+---
+
+# (1) In its header.
+
+# (2) The Stress Bonus 1 higher for whether Heartbeat may be used (transformations.mjs heartbeatRefused).
+[passive, effect 2]
+heartbeat.stressBonus += 1;
+
+# (3) Entered through Heartbeat in your Attacking Maneuver's Strike window: an Energy Charge on it, asked, once an Encounter (chat.mjs
+# attackerStage).
+[passive, effect 3]
+allow heartbeat.charge;

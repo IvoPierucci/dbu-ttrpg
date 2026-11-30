@@ -1,0 +1,33 @@
+id: bursting-transformation
+name: Bursting Transformation
+talentCategory: transformation
+prerequisites: Personality Score 4+
+description: >
+  The sheer force expelled when you transform destroys your clothing.
+text: >
+  Bursting Transformation: The sheer force expelled when you transform destroys your clothing.
+  –Prerequisites: Personality Score 4+
+  (1)-[Passive]: While in a Form and/or Enhancement while wearing no pieces of Apparel, increase your Dodge Rolls and Soak Value by 1(T).
+  (2)-[Triggered, 1/Round]: If you destroy a piece of Apparel through the effects of the Bursting Aspect, you may use the Power Up Maneuver as an Out-of-Sequence Maneuver then regain Life and Ki Points equal to your Power Level.
+  (3)-[Triggered, 1/Encounter]: When entering a Transformation through the Transformation Maneuver, you may give that Transformation the Bursting Aspect until you leave it.
+
+---
+
+# (1) In a Form and/or an Enhancement, no Apparel worn: Dodge Rolls and Soak Value 1(T).
+[passive, effect 1]
+if ((inTransformation("form") || inTransformation("enhancement")) && wearingNoApparel) {
+    dodge += 1(T);
+    soakValue += 1(T);
+}
+
+# (2) A piece of Apparel destroyed by Bursting (transformations.mjs burstTopLayer), once a Round: the Power Up out of sequence - a button -
+# and Life and Ki Points as many as your Power Level.
+[triggered/apparel-burst, 1/round, outOfSequence, effect 2]
+offerOneOf(power-up);
+life.value += powerLevel;
+ki.value += powerLevel;
+
+# (3) Entering one through the Transformation Maneuver, once an Encounter: it gains Bursting until it is left - your Top Layer destroyed now,
+# as Bursting does upon entering (transformations.mjs giveAspectWhileIn).
+[triggered/transform, 1/encounter, effect 3]
+enteredGains(bursting);

@@ -1,0 +1,23 @@
+id: enhanced-transformation
+name: Enhanced Transformation
+talentCategory: transformation
+prerequisites: Personality Score of 8+, Tier of Power 3+
+description: >
+  By concentrating your energy, you are able to push more power into your transformation.
+text: >
+  Enhanced Transformation: By concentrating your energy, you are able to push more power into your transformation.
+  –Prerequisites: Personality Score of 8+, Tier of Power 3+
+  (1)-[Passive]: Increase your Stress Bonus by 1.
+  (2)-[Triggered, 1/Encounter]: If you would use the Transformation Maneuver to try and enter a Form, you may spend an additional 2 Actions. If you do, increase the Stress Test Requirement and Attribute Modifier Bonus (FO/MA) for that Form by 2 and 2(T) respectively until you fail to enter that Transformation or leave that Transformation.
+
+---
+
+# (1)
+[passive, effect 1]
+stressBonus += 1;
+
+# (2) Into a Form: a tick in the Transformation Maneuver's window, once an Encounter - 2 Actions more, its Stress Test Requirement 2 higher,
+# its Attribute Modifier Bonus (FO/MA) 2(T) higher until it is left (chat.mjs; transformations.mjs bonusesOf `boost`). Failed, nothing is
+# raised.
+[passive, effect 2]
+allow transform.enhanced;

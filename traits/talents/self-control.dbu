@@ -1,0 +1,27 @@
+id: self-control
+name: Self Control
+talentCategory: transformation
+prerequisites: Personality Score 4+
+description: >
+  You have the ability to maintain some presence of mind, even under the intense pressure of your Transformation.
+text: >
+  Self Control: You have the ability to maintain some presence of mind, even under the intense pressure of your Transformation.
+  –Prerequisites: Personality Score 4+
+  (1)-[Passive]: While in a Transformation that has lost the Rampaging Aspect due to Mastery or an Acclimated effect, increase your Soak Value and Wound Rolls by 1(T).
+  (2)-[Triggered/Start of Turn]: If you are in a Transformation with the Rampaging Aspect, roll a 1d10 and reduce the Dice Score by the level of the Rampaging Aspect. If your Dice Score is 7+, ignore the effects of Rampaging until the start of your next turn.
+
+---
+
+# (1) In one that has lost its Rampaging - its own file has it, as it stands it does not (Mastery, an Acclimated effect): Soak Value and Wound
+# Rolls 1(T).
+[passive, effect 1]
+if (aspectLost("rampaging")) {
+    soakValue += 1(T);
+    wound += 1(T);
+}
+
+# (2) Your turn begins in one with Rampaging: 1d10 less its level, 7+ Rampaging ignored until the start of your next turn (chat.mjs
+# rollToIgnoreAspect; its own file asks ignoresAspect). No limit: its Triggered/Automatic button.
+[triggered/start-of-turn, toggle, effect 2]
+requires aspectInUse("rampaging");
+rollToIgnoreAspect(rampaging, 7);

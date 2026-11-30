@@ -1,0 +1,27 @@
+id: specialized-transformation
+name: Specialized Transformation
+talentCategory: transformation
+prerequisites: Personality Score of 8+, Tier of Power 3+
+# (1) Which Transformation or Line, chosen as it is gained - changeable on its Options tab.
+choose: transformationOrLine
+# (2) Its Stress Test rolled twice, the highest taken - entering it, or any while in it: entering another, or to remain in what you are in
+# (Straining, a Health Threshold's) (transformations.mjs stressAdvantage, chat.mjs postTransformation and forcedStressTest).
+stressAdvantageForChosen: true
+description: >
+  You have adapted especially to maintaining a specific Transformation.
+text: >
+  Specialized Transformation: You have adapted especially to maintaining a specific Transformation.
+  –Prerequisites: Personality Score of 8+, Tier of Power 3+
+  (1)-[Ruling]: When you gain this Talent, select one Transformation or Transformation Line to be your ‘Specialized Transformation’.
+  (2)-[Passive]: When making a Stress Test to enter your Specialized Transformation, or while in your Specialized Transformation, roll twice and take the highest result.
+  (3)-[Triggered, 1/Encounter]: When you use the Transformation Maneuver to enter a Transformation that can be used in conjunction with your Specialized Transformation, you can use the Transformation Maneuver again as an Out-of-Sequence Maneuver to enter your Specialized Transformation (if it does not have any levels of Long Transformation).
+
+---
+
+# (1), (2) In its header.
+
+# (3) Another entered through the Transformation Maneuver, once an Encounter: the Transformation Maneuver out of sequence - a button - to enter
+# your Specialized Transformation. Whether it can be used with the one entered, and whether it has Long Transformation: the table's to say.
+[triggered/transform, 1/encounter, outOfSequence, effect 3]
+requires !inTransformation("$choice");
+offerOneOf(transformation);

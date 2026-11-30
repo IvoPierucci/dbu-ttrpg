@@ -194,6 +194,12 @@ the rule and how it is applied in the code.
     and Staggered are the table's.
   - Desperate Hero's S: the Stage in use (below); Full Power Super Saiyan's 1, raised by its (2). Its (3) target and (4) Damage
     cut are the table's.
+- **Transformation Talents (the owner's, 2026-11-30):**
+  - Desperate Transformation (2) is offered after every failed Stress Test, even where halving would not make it: a character may want to
+    fall to low Life on purpose.
+  - Specialized Transformation (2) is also for keeping it: the Stress Tests to remain in what you are in (Straining, a Health
+    Threshold's) are rolled twice too. Desperate Transformation (2) is offered there as well (my reading of "your Stress Test", not
+    yet the owner's).
 
 ## God Class Up (the owner's, 2026-11-28)
 

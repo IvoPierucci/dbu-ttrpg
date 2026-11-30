@@ -1,0 +1,25 @@
+id: inspiring-transformation
+name: Inspiring Transformation
+talentCategory: transformation
+prerequisites: Personality Score of 4+, access to a Form
+description: >
+  The sight of your Transformation fills your Allies with confidence.
+text: >
+  Inspiring Transformation: The sight of your Transformation fills your Allies with confidence.
+  –Prerequisites: Personality Score of 4+, access to a Form
+  (1)-[Passive]: While you are in a Form, adjacent Allies have their Wound Rolls increased by 1(T).
+  (2)-[Triggered, 1/Encounter]: When you Transform into a Form through the Transformation Maneuver, roll your Legend Realized, but you do not gain any Life or Ki Points. Instead, all of your Allies within a Sphere AoE (centered on you) regain Life and Ki Points equal to 1/2 of your Legend Realized Dice Score.
+
+---
+
+# (1) In a Form: adjacent Allies' Wound Rolls 1(T) - read off you by them (actor-character.mjs allyWound).
+[passive, effect 1]
+if (inTransformation("form")) {
+    allow inspiring.aura;
+}
+
+# (2) A Form entered through the Transformation Maneuver, once an Encounter: its Legend Realized taken back (none given, rolled), your Allies
+# within a Standard Sphere regaining 1/2 its Dice Score as Life and Ki Points (chat.mjs legendShared).
+[triggered/transform, 1/encounter, effect 2]
+requires enteredKind("form");
+legendShared(allies);

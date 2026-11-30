@@ -35516,6 +35516,10 @@ async function addAreaTargets(message, attack, attacker) {
 async function attackerStage(message, attack, attacker) {
   const triggers = relevantTriggers(attacker, message, "response");
   const before = new Set(attacker.system.armedTalents ?? []);
+  // Heartbeat's uses this Round before the window - one more after it: entered through it during this Attacking Maneuver.
+  const beatsOf = () => { const used = attacker.getFlag?.(SCOPE, "heartbeatRound");
+    return (used?.round === `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`) ? (Number(used.n) || 0) : 0; };
+  const beatsBefore = beatsOf();
   // Their own Attacking Maneuver, so Compelled's Urgency reaches this one. Respond's shape (the user's): what they have, the
   // attack, the Strike in its box, the Effects - and "Ready", since it is rolled once every side is.
   const ready = await prepareRoll(attacker, triggers, `Strike Roll - ${attacker.name}`,
@@ -35525,6 +35529,16 @@ async function attackerStage(message, attack, attacker) {
         dice: combatDiceGroups(attacker, null, "strike", effectSignature(attacker, attack)),
         parts: windowParts(attacker, [...strikeParts(attacker, attack), ...lowerThresholdStrike(attacker, attack), ...techniqueAgainstParts(attacker, attack)]) } });
   if (!ready) return;
+  // Powerful Heartbeat (3): "If you enter a Transformation through the Heartbeat Aspect during one of your Attacking Maneuvers, you may apply
+  // an Energy Charge to that Attacking Maneuver" - asked, once a Combat Encounter.
+  if ((beatsOf() > beatsBefore) && (attacker.system.effects?.slots?.["heartbeat.charge"] === true)
+    && (attacker.getFlag?.(SCOPE, "heartbeatCharge") !== (game.combat?.id ?? "none"))
+    && ((await askPlayerChoice(attacker, `${attacker.name}: entered through Heartbeat`, [{ value: "charge", label: "An Energy Charge on this "
+      + "Attacking Maneuver (Powerful Heartbeat, 1/Encounter)" }, { value: "keep", label: "Not now" }])) === "charge")) {
+    await attacker.setFlag(SCOPE, "heartbeatCharge", game.combat?.id ?? "none");
+    const now = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+    await requestEdit(message, { type: "attack", attack: { ...now, energyCharges: (Number(now.energyCharges) || 0) + 1 } });
+  }
   // What the window armed, kept on the card, so Change can put it back (the user's).
   const armed = (attacker.system.armedTalents ?? []).filter(id => !before.has(id));
   return readyAttacker(message, armed);
@@ -40620,10 +40634,12 @@ function momentTriggers(actor, card) {
   const lethal = ((card.moment === "defeated") && card.pending && (card.subjectUuid === actor?.uuid))
     ? triggersFor(actor, ["lethal-damage"]) : [];
   if (defeatClosed(actor, card)) return lethal;
-  // Only what may answer it now - Born for Battle's "every even-numbered Combat Round".
+  // Only what may answer it now - Born for Battle's "every even-numbered Combat Round". A Transformation's card asks with what was entered
+  // (`enteredKind`, `evolvedEntered`), as Apply effects will.
+  const asked = (card.moment === "transform") ? { ...(card.transformContext ?? {}) } : {};
   const holds = entry => {
     const requires = entry.program.blocks?.[0]?.requires;
-    return !requires || evaluateCondition(requires, { data: actor.system, context: {}, errors: [] });
+    return !requires || evaluateCondition(requires, { data: actor.system, context: asked, errors: [] });
   };
   // Nor what is set Automatic: it answered this by itself already - Warrior's Pride's Battle Born at the Encounter's start
   // is not offered again on its card (the user's).
@@ -41537,6 +41553,10 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
     return { grades: T.gradesOf(file), scales: Math.min(level("scaling"), room), prelude: Boolean(level("prelude")), transcendent: Boolean(level("transcendent")) };
   };
   const rows = had.map(item => ({ item, ...optionsOf(item) }));
+  // Enhanced Transformation (2): "If you would use the Transformation Maneuver to try and enter a Form, you may spend an additional 2 Actions" -
+  // its tick, for a Form, once a Combat Encounter.
+  const enhancedOpen = (actor.system.effects?.slots?.["transform.enhanced"] === true)
+    && (actor.getFlag?.(SCOPE, "enhancedTransformation") !== (game.combat?.id ?? "none"));
   const asked = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${actor.name} - ${maneuver.name}` },
@@ -41551,6 +41571,8 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
       <label class="dbu-respond-option" data-tf-prelude hidden data-tooltip="Prelude: Tier of Power Requirement -1, Stress -3; its Attribute Modifier Bonuses -1(T) and its last Trait not had">
         <span class="dbu-respond-name">Prelude</span><input type="checkbox" name="prelude"/></label>
       <label class="dbu-respond-option" data-tf-transcended hidden><span class="dbu-respond-name">Transcended</span><input type="checkbox" name="transcended"/></label>
+      ${enhancedOpen ? `<label class="dbu-respond-option" data-tf-enhanced hidden data-tooltip="Enhanced Transformation: 2 Actions more - its Stress Test Requirement 2 higher, its Attribute Modifier Bonus (FO/MA) 2(T) higher until you fail to enter it or leave it (1/Encounter)">
+        <span class="dbu-respond-name">Enhanced Transformation</span><input type="checkbox" name="enhanced"/></label>` : ""}
       ${rolls ? `<label class="dbu-respond-option"><span class="dbu-respond-name">Stress Test Requirement</span>
         <input type="number" name="requirement" min="0" step="1"/></label><p class="dbu-respond-hint" data-tf-parts></p>` : ""}
       ${(overwhelm >= 2) ? `<label class="dbu-respond-option" data-tooltip="Emperor: 1 on the Stress Bonus for every 2 spent">
@@ -41570,16 +41592,18 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
         show("[data-tf-scales]", Boolean(row?.scales));
         show("[data-tf-prelude]", Boolean(row?.prelude));
         show("[data-tf-transcended]", Boolean(row?.transcendent));
+        show("[data-tf-enhanced]", Boolean(row) && (T.kindOf(T.fileOf(row.item)) === "form"));
         if (row?.grades) field("grade").max = row.grades;
         if (row?.scales) field("scales").max = row.scales;
         if (!row || !field("requirement")) return;
         const worked = T.stressRequirementFor(actor, row.item, { grade: Number(field("grade").value) || 1,
           scales: row.scales ? (Number(field("scales").value) || 0) : 0, prelude: row.prelude && field("prelude").checked });
-        field("requirement").value = Number.isFinite(worked.requirement) ? worked.requirement : "";
+        const enhanced = Boolean(field("enhanced")?.checked) && !root.querySelector("[data-tf-enhanced]")?.hidden;
+        field("requirement").value = Number.isFinite(worked.requirement) ? worked.requirement + (enhanced ? 2 : 0) : "";
         const hint = root.querySelector("[data-tf-parts]");
-        if (hint) hint.textContent = worked.natural ? "Natural: no Stress Test." : worked.parts.join(", ");
+        if (hint) hint.textContent = worked.natural ? "Natural: no Stress Test." : [...worked.parts, ...(enhanced ? ["Enhanced Transformation +2"] : [])].join(", ");
       };
-      for (const name of ["pick", "grade", "scales", "prelude"]) field(name)?.addEventListener("change", update);
+      for (const name of ["pick", "grade", "scales", "prelude", "enhanced"]) field(name)?.addEventListener("change", update);
       if (rows[0]) {
         field("grade").value = Math.max(1, Number(rows[0].item.system.grade) || 1);
       }
@@ -41593,7 +41617,8 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
           grade: Number(value("grade")?.value) || 1, scales: Number(value("scales")?.value) || 0,
           prelude: Boolean(value("prelude")?.checked), transcended: Boolean(value("transcended")?.checked),
           requirement: Number(value("requirement")?.value), overwhelm: Number(value("overwhelm")?.value) || 0,
-          form: Boolean(value("form")?.checked) };
+          form: Boolean(value("form")?.checked),
+          enhanced: Boolean(value("enhanced")?.checked) && !element.querySelector("[data-tf-enhanced]")?.hidden };
       } },
       { action: "cancel", label: "Cancel" }
     ],
@@ -41621,7 +41646,16 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
   const longLevel = item ? T.longTransformationLevel(actor, item) : 0;
   const entering = item ? { itemId: item.id, longLevel, grade: row?.grades ? asked.grade : undefined, scales: row?.scales ? asked.scales : undefined,
     prelude: row?.prelude ? asked.prelude : undefined, transcended: row?.transcendent ? asked.transcended : undefined,
-    form: ["form", "evolved"].includes(T.kindOf(T.fileOf(item))) } : { form: asked.form };
+    form: ["form", "evolved"].includes(T.kindOf(T.fileOf(item))),
+    // Specialized Transformation (2): its Stress Test rolled twice, the highest taken.
+    advantage: T.stressAdvantage(actor, item) } : { form: asked.form };
+  // Enhanced Transformation (2): its 2 Actions spent now, once a Combat Encounter; its bonus set once it is entered (postTransformation).
+  if (item && asked.enhanced && enhancedOpen) {
+    const { spendActions } = await import("./combat.mjs");
+    if (await spendActions(actor, 2) === false) return null;
+    await actor.setFlag(SCOPE, "enhancedTransformation", game.combat?.id ?? "none");
+    entering.enhancedBoost = true;
+  }
   const natural = item ? T.stressRequirementFor(actor, item, { grade: asked.grade, scales: asked.scales, prelude: asked.prelude }).natural : false;
   // New Level of Power: an Enhancement's or a Form's - "automatically succeed on Stress Tests for this Transformation (unless it is
   // being used in conjunction with another Transformation)": none other in use but Awakenings.
@@ -41644,7 +41678,7 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
     ...(minus ? [{ label: maneuver.name, value: -minus }] : []),
     ...(spentOverwhelm ? [{ label: `Emperor (${spentOverwhelm} Overwhelm)`, value: spentOverwhelm / 2 }] : [])];
   const ready = await prepareRoll(actor, [], `${name}: Stress Test`, "", {
-    offerWilling: false, formula: { base: DBUCharacterData.BASE_DIE, parts: windowParts(actor, parts) } });
+    offerWilling: false, formula: { base: entering.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE, parts: windowParts(actor, parts) } });
   if (!ready) return null;
   if (spentOverwhelm) {
     await setResource(actor, "overwhelm", overwhelm - spentOverwhelm);
@@ -41682,7 +41716,83 @@ async function legendRealizedByForm(actor, name, item = null, { double = false }
   if (kind && kinds.includes(kind)) return;
   if (encounter) await requestActorUpdate(actor, { [`flags.${SCOPE}.legendRealized`]: { encounter, names: [...names, key],
     kinds: kind ? [...kinds, kind] : kinds } });
-  return legendRealized(actor, { double });
+  return legendRealized(actor, { double, entering: true });
+}
+
+/**
+ * What this entering's Legend Realized gave, gained again - Under Pressure (2)'s "double the Life/Ki Points regained through this instance of
+ * Legend Realized" (`legendEntered`, set by legendRealized as a Form is entered). Unspent where it gave none.
+ */
+export async function legendAgain(actor) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const given = actor?.getFlag?.(SCOPE, "legendEntered");
+  if (!given || (!given.life && !given.ki)) {
+    ui.notifications.info(`${actor?.name ?? "This character"}: no Legend Realized from entering it to double.`);
+    return UNSPENT;
+  }
+  const { life, ki } = actor.system;
+  await requestActorUpdate(actor, { "system.life.value": Math.min(life.ceiling ?? life.max, life.value + given.life),
+    "system.ki.value": Math.min(ki.ceiling ?? ki.max, ki.value + given.ki), ...unset(`flags.${SCOPE}.legendEntered`) });
+  return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
+    `Legend Realized doubled: ${actor.name} regains ${given.life} Life and ${given.ki} Ki Points more.`)}</div>` });
+}
+
+/**
+ * Inspiring and Overwhelming Transformation (2): "roll your Legend Realized, but you do not gain any Life or Ki Points. Instead, all of your
+ * Allies within a Sphere AoE (centered on you) regain Life and Ki Points equal to 1/2 of your Legend Realized Dice Score" - Opponents, their
+ * Life Points reduced by as much. The one entering the Form just gave is taken back and its Dice Score used (`legendEntered`); none given
+ * this time, it is rolled (my reading). A Sphere of no Magnitude named: Standard.
+ */
+export async function legendShared(actor, side = "allies") {
+  if (!actor) return;
+  const given = actor.getFlag?.(SCOPE, "legendEntered");
+  let score = Number(given?.score) || 0;
+  if (given) {
+    const { life, ki } = actor.system;
+    await requestActorUpdate(actor, { "system.life.value": Math.max(Number(life.min) || 0, life.value - (Number(given.life) || 0)),
+      "system.ki.value": Math.max(0, ki.value - (Number(given.ki) || 0)), ...unset(`flags.${SCOPE}.legendEntered`) });
+  }
+  else {
+    const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+    const roll = await new Roll(`${2 * tier}d10 + ${Math.max(0, Number(actor.system.powerLevel) || 0)}`).evaluate();
+    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor), flavor: "Legend Realized - not gained" });
+    score = roll.total;
+  }
+  const half = Math.floor(score / 2);
+  const gap = SPHERE_RADIUS.standard - 1;
+  const reached = (side === "opponents") ? opponentsWithin(actor, gap)
+    : [...new Map((canvas?.tokens?.placeables ?? []).filter(token => token.actor && (token.actor.uuid !== actor.uuid) && !token.actor.system?.defeated
+      && areAllies(token.actor, actor) && withinGuidance(actor, token.actor, gap)).map(token => [token.actor.uuid, token.actor])).values()];
+  for (const other of reached) {
+    if (side === "opponents") await reduceLifePoints(other, half, { reason: "Legend Realized" });
+    else {
+      const { life, ki } = other.system;
+      await requestActorUpdate(other, { "system.life.value": Math.min(life.ceiling ?? life.max, life.value + half),
+        "system.ki.value": Math.min(ki.ceiling ?? ki.max, ki.value + half) });
+    }
+  }
+  return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
+    `Legend Realized (${score}), not gained by ${actor.name}: ${reached.length ? `${reached.map(other => other.name).join(", ")} ${(side === "opponents")
+      ? `lose ${half} Life Points` : `regain ${half} Life and Ki Points`}` : `no ${(side === "opponents") ? "Opponent" : "Ally"} within the Sphere`}.`)}</div>` });
+}
+
+/**
+ * Self Control (2): "roll a 1d10 and reduce the Dice Score by the level of the Rampaging Aspect. If your Dice Score is 7+, ignore the effects of
+ * Rampaging until the start of your next turn" - an Aspect, the score needed (`ignoredAspects`, transformations.mjs aspectIgnoredForNow).
+ */
+export async function rollToIgnoreAspect(actor, aspect, needed = 7) {
+  const T = await import("./transformations.mjs");
+  const id = T.aspectId(aspect);
+  const level = T.aspectLevel(actor, id);
+  if (!actor || !level) return (await import("./effects/moments-runtime.mjs")).UNSPENT;
+  const roll = await new Roll(`1d10 - ${level}`).evaluate();
+  const name = T.aspectFile(id)?.name ?? aspect;
+  const held = roll.total >= needed;
+  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
+    flavor: `${name} (LV${level}): ${roll.total}${held ? ` - ${name} ignored until the start of ${actor.name}'s next turn` : ` - below ${needed}`}` });
+  if (!held || !game.combat) return;
+  await actor.setFlag(SCOPE, "ignoredAspects", { ...(actor.getFlag(SCOPE, "ignoredAspects") ?? {}),
+    [id]: { combat: game.combat.id, round: Number(game.combat.round) || 0, turn: Number(game.combat.turn) || 0 } });
 }
 
 /**
@@ -41690,7 +41800,7 @@ async function legendRealizedByForm(actor, name, item = null, { double = false }
  * total Dice Score." The Transformation Maneuver's limits are its own - an effect that grants it (a Talent's) is under
  * none of them (the user's). Then what answers having benefited from it - Survivor's Plating.
  */
-export async function legendRealized(actor, { double = false } = {}) {
+export async function legendRealized(actor, { double = false, entering = false } = {}) {
   if (!actor) return;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   // Suppression of Power (5): "Increase the amount of Life and Ki Points you regain from Legend Realized by 1d6(T)" (`legend.extraD6`).
@@ -41707,8 +41817,13 @@ export async function legendRealized(actor, { double = false } = {}) {
   const kiGain = (roll.total + extra) * both;
   // Shedding Transformation (1): "Double the amount of Life Points you gain from Legend Realized."
   const lifeGain = (roll.total + extra) * both * ((actor.system.effects?.slots?.["shedding.legend"] === true) ? 2 : 1);
-  await requestActorUpdate(actor, { "system.life.value": Math.min(life.ceiling ?? life.max, life.value + lifeGain),
-    "system.ki.value": Math.min(ki.ceiling ?? ki.max, ki.value + kiGain) });
+  const lifeTo = Math.min(life.ceiling ?? life.max, life.value + lifeGain);
+  const kiTo = Math.min(ki.ceiling ?? ki.max, ki.value + kiGain);
+  await requestActorUpdate(actor, { "system.life.value": lifeTo, "system.ki.value": kiTo,
+    // Gained entering a Form through the Transformation Maneuver: what it gave, and its Dice Score - for what answers entering it (Under
+    // Pressure (2)'s doubling, Inspiring and Overwhelming Transformation (2)'s; legendAgain, legendShared).
+    ...(entering ? { [`flags.${SCOPE}.legendEntered`]: { life: Math.max(0, lifeTo - life.value), ki: Math.max(0, kiTo - ki.value),
+      score: roll.total } } : {}) });
   const why = double ? " (New Level of Power: doubled)" : (narrative ? " (Narrative Transformation: doubled)" : "");
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
     flavor: (lifeGain !== kiGain) ? `Legend Realized${why} - ${lifeGain} Life Points (Shedding Transformation), ${kiGain} Ki Points`
@@ -41744,6 +41859,41 @@ async function stressLifeForTwo(actor, into) {
     [{ value: "pay", label: `${cost} Life Points for +2 (Unstoppable Legend)` }, { value: "keep", label: "Keep the failure" }])) !== "pay") return false;
   await requestActorUpdate(actor, { "system.life.value": (Number(actor.system.life?.value) || 0) - cost });
   return true;
+}
+
+/**
+ * Desperate Transformation (2) (`stress.desperate`): "After rolling for your Stress Test, if you've failed, you can halve your Life Points. If you
+ * do, increase your Dice Score by 1 for every Health Threshold you are below after halving ... If you would fall through a Health Threshold
+ * through the effects of Desperate Transformation, you automatically succeed the Steadfast Check for that Health Threshold and you may ignore
+ * the effects of Reduced Momentum." Asked after every failed one, once a Combat Encounter - also where it would not make it (the user's,
+ * 2026-11-30: one may want to fall to low Life on purpose); entering one or remaining in it. Whether the Stress Test is then passed.
+ */
+async function desperateHalving(actor, into, total) {
+  if (actor?.system?.effects?.slots?.["stress.desperate"] !== true) return false;
+  const encounter = game.combat?.id ?? "none";
+  if (actor.getFlag?.(SCOPE, "desperateStress") === encounter) return false;
+  const life = actor.system.life ?? {};
+  const value = Number(life.value) || 0;
+  const max = Number(life.max) || 0;
+  const halved = Math.floor(value / 2);
+  const keys = Object.keys(DBUCharacterData.THRESHOLDS);
+  const before = keys.indexOf(DBUCharacterData.thresholdKey(value, max, typicalMinion(actor)));
+  const after = keys.indexOf(DBUCharacterData.thresholdKey(halved, max, typicalMinion(actor)));
+  const below = Math.max(0, after);
+  const makes = total + below >= into.requirement;
+  if ((await askPlayerChoice(actor, `${actor.name}: the Stress Test for ${into.name} failed (${total} against ${into.requirement})`,
+    [{ value: "halve", label: `Halve your Life Points (${value} to ${halved}) for +${below} - ${makes ? "passed" : "still failed"} `
+      + "(Desperate Transformation, 1/Encounter)" },
+      { value: "keep", label: "Keep the failure" }])) !== "halve") return false;
+  const crossed = keys.slice(before + 1, after + 1);
+  await actor.setFlag(SCOPE, "desperateStress", encounter);
+  await actor.update({ "system.life.value": halved,
+    ...Object.fromEntries(crossed.filter(key => !actor.system.thresholdChecks?.[key]).map(key => [`system.thresholdChecks.${key}`, "pass"])) });
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
+    `Desperate Transformation: ${actor.name} halves their Life Points - the Stress Test ${total + below} against ${into.requirement}`
+    + `${makes ? "" : ", still failed"}`
+    + (crossed.length ? `; ${crossed.map(key => DBUCharacterData.THRESHOLDS[key].label).join(", ")} passed, no Reduced Momentum.` : "."))}</div>` });
+  return makes;
 }
 
 /** Narrative Transformation (2) (`legend.narrativeDouble`): Legend Realized doubled - asked, once a Combat Encounter. Whether it was. */
@@ -41788,7 +41938,7 @@ async function markStressCheck(rollMessage, outcome, actor, roll, requirement, r
   if (!rollMessage || !outcome || !Number.isFinite(die?.total)) return;
   await outcome.setFlag(SCOPE, STRESS_FLAG, { actorUuid: actor.uuid, ...record });
   await rollMessage.setFlag(SCOPE, CHECK_FLAG, { actorUuid: actor.uuid, natural: die.total, beforeOutcome: roll.total, total: roll.total,
-    outcome: "", flavor: rollMessage.flavor ?? "", rules: { die: `${die.number}d${die.faces}`, naturalAdd: 0, plain: true },
+    outcome: "", flavor: rollMessage.flavor ?? "", rules: { die: `${die.number}d${die.faces}${(die.modifiers ?? []).join("")}`, naturalAdd: 0, plain: true },
     settles: { kind: "stress", messageId: outcome.id }, against: { tn: Number(requirement) || 0 } });
 }
 
@@ -41841,7 +41991,9 @@ export async function forcedStressTest(actor, reason = "Stress Test") {
   if (!Number.isFinite(worked.requirement) || worked.natural) return true;
   const names = T.transformationsInUse(actor).filter(item => T.kindOf(T.fileOf(item)) !== "awakening").map(item => item.name).join(" + ");
   const bonus = Number(actor.system.stressBonus) || 0;
-  const roll = await new Roll(`${DBUCharacterData.BASE_DIE} ${(bonus < 0) ? "-" : "+"} ${Math.abs(bonus)}`).evaluate();
+  // Specialized Transformation (2): "while in your Specialized Transformation, roll twice and take the highest result".
+  const die = T.stressAdvantage(actor, null) ? "2d10kh" : DBUCharacterData.BASE_DIE;
+  const roll = await new Roll(`${die} ${(bonus < 0) ? "-" : "+"} ${Math.abs(bonus)}`).evaluate();
   const automatic = actor.system.effects?.slots?.["stress.autoSucceed"] === true;
   const rollMessage = await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
     flavor: `${reason}: Stress Test to remain in ${names} - ${roll.total} against ${worked.requirement}${automatic ? " - passed automatically" : ""}` });
@@ -41857,6 +42009,11 @@ export async function forcedStressTest(actor, reason = "Stress Test") {
   if (await stressRescue(actor, names)) return true;
   const lifted = T.transformationsInUse(actor).find(item => ["form", "evolved"].includes(T.kindOf(T.fileOf(item))));
   if ((roll.total + 2 >= worked.requirement) && lifted && await stressLifeForTwo(actor, { itemId: lifted.id, name: names })) return true;
+  // Desperate Transformation (2): to remain in them too - "After rolling for your Stress Test".
+  if (await desperateHalving(actor, { name: names, requirement: worked.requirement }, roll.total)) {
+    await said(true, `${reason}: ${actor.name} passes the Stress Test to remain in ${names} (Desperate Transformation).`);
+    return true;
+  }
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
   const leftIds = [];
   const lost = await stressTestFailed(actor, null, leftIds);
@@ -41907,6 +42064,10 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     const T = await import("./transformations.mjs");
     const item = into.itemId ? actor.items.get(into.itemId) : null;
     if (item) await T.enterTransformation(actor, item, into);
+    // What this entering's Legend Realized gives is recorded anew (legendRealized `entering`): none yet.
+    if (actor.getFlag?.(SCOPE, "legendEntered")) await requestActorUpdate(actor, { ...unset(`flags.${SCOPE}.legendEntered`) });
+    // Enhanced Transformation (2): its Attribute Modifier Bonus (FO/MA) 2(T) higher until it is left - entered, so set.
+    if (item && into.enhancedBoost) await T.setRowChoice(actor.items.get(item.id), "boost", JSON.stringify({ force: 2, magic: 2 }));
     // New Level of Power, a Form's: "double the amount of Life and Ki Points regained through Legend Realized upon entering it".
     if (into.form) await legendRealizedByForm(actor, into.name, item, { double: Boolean(item?.system?.newLevel) });
     // "Stop Wasting My Time": entered this turn, out of sequence as it offered - Legend Realized for the Adversary who used it.
@@ -41929,7 +42090,8 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     return card;
   };
   if (!into.roll) return entered();
-  const formula = [DBUCharacterData.BASE_DIE, ...into.parts.map(part => `${part.value < 0 ? "-" : "+"} ${Math.abs(part.value)}`)]
+  // Specialized Transformation (2): "roll twice and take the highest result" (transformations.mjs stressAdvantage).
+  const formula = [into.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE, ...into.parts.map(part => `${part.value < 0 ? "-" : "+"} ${Math.abs(part.value)}`)]
     .join(" ");
   const roll = await new Roll(formula).evaluate();
   // Maximum Metamorese (3): "You automatically succeed on any and all Stress Tests." New Level of Power: on its own.
@@ -41948,6 +42110,9 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   // Unstoppable Legend (2): "after seeing the result, reduce your Life Points by 1/10th of your Maximum Life Points to increase the Dice
   // Score of that Stress Test by 2" - into one with the Super Saiyan Form Aspect; asked where 2 would make it.
   if ((roll.total + 2 >= into.requirement) && await stressLifeForTwo(actor, into)) return entered();
+  // Desperate Transformation (2): the Life Points halved for 1 on the Dice Score for every Health Threshold then below - asked after every
+  // failed one; passed only where it makes it.
+  if (await desperateHalving(actor, into, roll.total)) return entered();
   // "If you fail ... while transformed, Stress Exhaustion - and the Transformation you had is lost" (the user's): stressTestFailed.
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
   const leftIds = [];
@@ -44366,14 +44531,15 @@ export async function areaClash(actor, kind, size, outcomes = [], { bySpecial = 
   // `fullMight`: "those Opponents have their Life Points reduced by your Might" - the whole of it.
   const fullMight = Math.max(0, Number(actor.system.might) || 0);
   // `turn`: what is won lasts till the end of this turn, not the start of your next.
-  const until = outcomes.includes("turn") ? "end-now" : "start";
+  // `theirTurn`: till the end of that Opponent's next turn - Blinding Transformation (2)'s "until the end of their next turn".
+  const until = outcomes.includes("turn") ? "end-now" : outcomes.includes("theirTurn") ? "their-end" : "start";
   // `exploit`: "Exploitable: If you fail the Clash" - that Opponent's Exploit offered on its card (settleWinEffects).
   const exploitOnLoss = outcomes.includes("exploit") ? (maneuverId || "magic-trick") : "";
-  const conditions = outcomes.filter(each => !["halfMight", "fullMight", "turn", "exploit"].includes(each));
+  const conditions = outcomes.filter(each => !["halfMight", "fullMight", "turn", "theirTurn", "exploit"].includes(each));
   const lifeLoss = outcomes.includes("fullMight") ? fullMight : (outcomes.includes("halfMight") ? halfMight : 0);
   const said = [...(lifeLoss ? [`loses ${lifeLoss} Life Points`] : []),
     ...(conditions.length ? [`is ${conditions.map(key => getTrait(key)?.name ?? key).join(" and ")} ${(until === "end-now") ? "until the end of this turn"
-      : `until the start of ${actor.name}'s next turn`}`] : [])];
+      : (until === "their-end") ? "until the end of their next turn" : `until the start of ${actor.name}'s next turn`}`] : [])];
   for (const other of others) {
     const leaves = { maneuverName: "Clash", reason: said.length ? `Win and ${other.name} ${said.join(", and ")}.`
       : `Win and ${other.name} may be moved away from ${actor.name} (on the map).`,
@@ -44414,10 +44580,13 @@ async function settleWinEffects(message, clash) {
   for (const key of conditions) {
     // `end-now`: till the end of this turn - the challenger's own, the Maneuver used in it (Guerilla Combat's).
     if (until === "end-now") await markUntilNextTurn(challenger, target, key, 1, "end", source || clash.maneuverName, false);
+    // On their own clock: till the end of their next turn.
+    else if (until === "their-end") await markUntilNextTurn(target, target, key, 1, "end", source || clash.maneuverName);
     else await markUntilNextTurn(challenger, target, key, 1, (until === "none") ? null : (until === "end") ? "end" : "start", source || clash.maneuverName);
   }
   if (conditions.length) said.push(`is ${conditions.map(key => getTrait(key)?.name ?? key).join(" and ")}${(until === "none") ? ""
-    : (until === "end-now") ? " until the end of this turn" : ` until the ${until} of ${challenger.name}'s next turn`}`);
+    : (until === "end-now") ? " until the end of this turn" : (until === "their-end") ? " until the end of their next turn"
+    : ` until the ${until} of ${challenger.name}'s next turn`}`);
   // Kept while its maker pays for it each turn (Time Lag, Time Prison): timeHoldsUpkeep.
   if (clash.winEffects.hold) {
     await requestActorUpdate(challenger, { [`flags.${SCOPE}.timeHolds`]: [...(challenger.getFlag?.(SCOPE, "timeHolds") ?? []),

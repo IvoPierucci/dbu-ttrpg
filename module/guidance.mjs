@@ -135,6 +135,11 @@ export function alliesWithin(actor, slot, gap) {
     .filter(holder => !holder.system?.defeated && (holder.system?.effects?.slots?.[slot] === true) && withinGuidance(holder, actor, gap));
 }
 
+/** The Opponents of `actor` on the scene, not Defeated, holding `slot`, with `gap` Squares or fewer between - 0 adjacent (Overwhelming Transformation (1)'s). */
+export function opponentsHolding(actor, slot, gap) {
+  return opponentsWithin(actor, gap).filter(holder => holder.system?.effects?.slots?.[slot] === true);
+}
+
 /** The Allies of `actor` on the scene, not Defeated, holding `slot` - wherever they stand (Feline Rally's "all of your Allies"). */
 export function alliesHolding(actor, slot) {
   return alliesWithin(actor, slot, Infinity);

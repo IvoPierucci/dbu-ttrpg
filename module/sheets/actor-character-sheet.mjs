@@ -504,6 +504,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       thiefInstant: DBUCharacterSheet._onThiefInstant,
       flipInstant: DBUCharacterSheet._onFlipInstant,
       soarInstant: DBUCharacterSheet._onSoarInstant,
+      roundInstant: DBUCharacterSheet._onRoundInstant,
       magicalInstant: DBUCharacterSheet._onMagicalInstant,
       useAsInstant: DBUCharacterSheet._onUseAsInstant,
       heranInstant: DBUCharacterSheet._onHeranInstant,
@@ -2402,6 +2403,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
             instantMode: fitsAsInstant(maneuver, instantMode(this.actor)),
             // Frequent Flyer (1): "You may use the Soar Maneuver as an Instant Maneuver" - once a Round.
             soarInstant: (maneuver.id === "soar") && (this.actor.system.effects?.slots?.["soar.asInstant"] === true),
+            // "[1/Round]: You may use the <Maneuver> as an Instant Maneuver" (`instantRound.<id>`) - Relax to Recover (2)'s Revert.
+            roundInstant: this.actor.system.effects?.slots?.[`instantRound.${maneuver.id}`] === true,
             // Heran Genes (2): "While you are below the Injured Health Threshold, you may use the Power Up Maneuver as an Instant" - once a Round.
             heranInstant: (maneuver.id === "power-up") && (this.actor.system.effects?.slots?.["heranGenes.powerInstant"] === true)
               && ["injured", "critical"].includes(this.actor.system.threshold?.key ?? ""),
@@ -9189,6 +9192,19 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const { useManeuver, definitionOf } = await import("../use-maneuver.mjs");
     if (!await useManeuver(this.actor, { ...definitionOf(item), type: "instant" })) return;
     return this.actor.setFlag("dbu-ttrpg", "soarInstantRound", round);
+  }
+
+  /** A Maneuver an effect lets be used as an Instant Maneuver once a Combat Round (`instantRound.<id>`) - Relax to Recover (2)'s Revert. */
+  static async _onRoundInstant(event, target) {
+    const item = this.actor.items.get(target.dataset.itemId);
+    const id = item?.flags?.["dbu-ttrpg"]?.sourceId ?? "";
+    if (!item || (this.actor.system.effects?.slots?.[`instantRound.${id}`] !== true)) return;
+    const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+    const used = this.actor.getFlag("dbu-ttrpg", "instantRound") ?? {};
+    if (used[id] === round) return ui.notifications.warn(`${this.actor.name}: ${item.name} already used as an Instant this Combat Round.`);
+    const { useManeuver, definitionOf } = await import("../use-maneuver.mjs");
+    if (!await useManeuver(this.actor, { ...definitionOf(item), type: "instant" })) return;
+    return this.actor.setFlag("dbu-ttrpg", "instantRound", { ...used, [id]: round });
   }
 
   /** Manage's As Instant: this Maneuver or Unique Ability made as an Instant Maneuver, its Action Cost less the box's paid. */

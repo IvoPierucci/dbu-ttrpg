@@ -1,0 +1,35 @@
+id: under-pressure
+name: Under Pressure
+talentCategory: transformation
+prerequisites: Desperate Transformation
+description: >
+  Even transforming while injured doesn’t hold you back.
+text: >
+  Under Pressure: Even transforming while injured doesn’t hold you back.
+  –Prerequisites: Desperate Transformation
+  (1)-[Passive]: Do not reduce your Stress Bonus from any Health Threshold Penalties.
+  (2)-[Triggered, 1/Encounter]: When you enter a Transformation through the Transformation Maneuver while you’re below the Injured Health Threshold, you may either:
+  If this Transformation is a Form, double the Life/Ki Points regained through this instance of Legend Realized.
+  If this Transformation is an Enhancement, apply Legend Realized.
+  Use the Power Up Maneuver as an Out-of-Sequence Maneuver.
+
+---
+
+# (1) The Steadfast failures no longer taken off the Stress Bonus (actor-character.mjs).
+[passive, effect 1]
+allow stressBonus.noThresholdPenalty;
+
+# (2) Entering one through the Transformation Maneuver below Injured, once an Encounter - one of three, each its own tick on the entering card
+# (one effect: one use between them): a Form, what its Legend Realized gave gained again; an Enhancement, Legend Realized; or the Power Up out
+# of sequence.
+[triggered/transform, 1/encounter, effect 2]
+requires belowThreshold("injured") && enteredKind("form");
+legendAgain();
+
+[triggered/transform, 1/encounter, effect 2]
+requires belowThreshold("injured") && enteredKind("enhancement");
+legendRealized();
+
+[triggered/transform, 1/encounter, outOfSequence, effect 2]
+requires belowThreshold("injured");
+offerOneOf(power-up);

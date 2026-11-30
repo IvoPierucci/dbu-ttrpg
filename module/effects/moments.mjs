@@ -336,6 +336,12 @@ const TABLE = [
        + "Opponent's Turn\". Always chosen: never by itself." },
   { key: "power", label: "You use the Power Up Maneuver", provides: [] },
   { key: "transform", label: "You enter this Transformation", provides: [] },
+  { key: "apparel-burst", label: "You destroy a piece of Apparel through the Bursting Aspect", provides: [],
+    doc: "Fired as Bursting destroys your Top Layer, entering a Transformation (transformations.mjs burstTopLayer), `pieceName` the piece - "
+       + "Bursting Transformation (2)'s. What is the player's is asked in a window first." },
+  { key: "revert-all", label: "You use the Revert Maneuver to leave all of your active Forms and Enhancements", provides: [],
+    doc: "Fired once the Revert Maneuver has left every Form, Enhancement and Evolved Stage in use (use-maneuver.mjs) - Relax to Recover "
+       + "(3)'s. What is the player's is asked in a window first." },
   {
     key: "state",
     label: "You enter a State",

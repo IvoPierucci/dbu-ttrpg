@@ -453,6 +453,14 @@ async function runVerb(actor, call, context) {
       return reduceLifePoints(opponent, amount, { reason: actor.name });
     }
 
+    case "legendAgain": return (await import("../chat.mjs")).legendAgain(actor);
+    case "legendShared": return (await import("../chat.mjs")).legendShared(actor, String(args[0] ?? "allies"));
+    case "rollToIgnoreAspect": return (await import("../chat.mjs")).rollToIgnoreAspect(actor, String(args[0] ?? ""), Number(args[1]) || 7);
+    case "enteredGains": {
+      const item = actor.items?.get?.(String(context?.enteredId ?? ""));
+      if (!item) return UNSPENT;
+      return (await import("../transformations.mjs")).giveAspectWhileIn(actor, item, String(args[0] ?? ""));
+    }
     case "legendRealized": {
       const { legendRealized } = await import("../chat.mjs");
       return legendRealized(actor);

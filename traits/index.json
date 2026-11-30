@@ -2211,6 +2211,18 @@
     "transformations/forms/alternate/future-super-saiyan/traits/stand-against-evil.dbu",
     "transformations/awakenings/immensely-wrathful/immensely-wrathful.dbu",
     "transformations/awakenings/immensely-wrathful/traits/concentrated-power-of-the-great-ape.dbu",
-    "transformations/awakenings/immensely-wrathful/traits/directed-wrath.dbu"
+    "transformations/awakenings/immensely-wrathful/traits/directed-wrath.dbu",
+    "talents/blinding-transformation.dbu",
+    "talents/bursting-transformation.dbu",
+    "talents/desperate-transformation.dbu",
+    "talents/enhanced-transformation.dbu",
+    "talents/forceful-transformation.dbu",
+    "talents/inspiring-transformation.dbu",
+    "talents/overwhelming-transformation.dbu",
+    "talents/powerful-heartbeat.dbu",
+    "talents/relax-to-recover.dbu",
+    "talents/self-control.dbu",
+    "talents/specialized-transformation.dbu",
+    "talents/under-pressure.dbu"
   ]
 }

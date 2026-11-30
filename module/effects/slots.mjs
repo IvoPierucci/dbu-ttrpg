@@ -878,6 +878,25 @@ const TABLE = [
   { key: "stress.lifeForTwo", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "A Stress Test into a Transformation with the Super Saiyan Form Aspect failed by 2 or less: 1/10th of your Maximum Life Points "
        + "for +2, asked after the roll (Unstoppable Legend's)." },
+  { key: "stress.desperate", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "A Stress Test failed: your Life Points halved for 1 on its Dice Score for every Health Threshold you are then below - the Steadfast "
+       + "Checks of those crossed passed, no Reduced Momentum - asked where it makes it, once a Combat Encounter (Desperate Transformation (2); "
+       + "chat.mjs desperateHalving)." },
+  { key: "stressBonus.noThresholdPenalty", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "The Stress Bonus not lowered by Health Threshold Penalties - the Steadfast failures (Under Pressure (1); actor-character.mjs)." },
+  { key: "transform.enhanced", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "Into a Form, 2 Actions more for its Stress Test Requirement 2 higher and its Attribute Modifier Bonus (FO/MA) 2(T) higher until it "
+       + "is left or not entered - a tick in the Transformation Maneuver's window, once a Combat Encounter (Enhanced Transformation (2))." },
+  { key: "inspiring.aura", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "Allies on a Square adjacent to you: Wound Rolls 1(T) - your Tier (Inspiring Transformation (1); actor-character.mjs allyWound)." },
+  { key: "overwhelming.aura", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "Opponents on a Square adjacent to you: Soak Value 1(T) lower - your Tier (Overwhelming Transformation (1); actor-character.mjs "
+       + "opponentSoak)." },
+  { key: "heartbeat.stressBonus", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "The Stress Bonus counted higher for whether Heartbeat may be used (Powerful Heartbeat (2); transformations.mjs heartbeatRefused)." },
+  { key: "heartbeat.charge", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "A Transformation entered through Heartbeat in your Attacking Maneuver's Strike window: an Energy Charge on it, asked, once a Combat "
+       + "Encounter (Powerful Heartbeat (3); chat.mjs attackerStage)." },
   { key: "stress.rescue", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "A Stress Test failed may be passed instead, once a Combat Encounter (Divine Fusion Method (5); chat.mjs postTransformation)." },
   { key: "wound.fusedTechnique", phase: PHASES.CORE, kind: N, ops: ["add"],
@@ -1208,6 +1227,8 @@ const TABLE = [
  * list, so a Skill added to the data model needs no change here.
  */
 const PATTERNS = [
+  { match: /^instantRound\.[a-z0-9-]+$/, phase: PHASES.CORE, kind: F, ops: ["allow", "set"], valid: () => true,
+    doc: "That Maneuver (by id) as an Instant Maneuver, once a Combat Round - its own Instant button on the Maneuvers tab (Relax to Recover (2))." },
   // The Villainous Traits' (traits/other/villainous/): Statstick (2)'s Adversary Table twice (actor-character.mjs); Dauntless (1)'s
   // no Bonus Momentum for knocking them through (chat.mjs); Wild Swings (2)'s Absolute Attack, asked (chat.mjs askWildSwings).
   { match: /^(statstick\.double|statstick\.noSpecial|dauntless\.noBonus|wildSwings\.absolute)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"],

@@ -227,7 +227,9 @@ export function aspectsOf(item, items = item?.parent?.items) {
   const file = fileOf(item);
   if (!file) return [];
   const letters = lettersOf(item, file);
-  const own = [...parseAspects(file.aspects), ...gradeRow(file, letters.G).aspects, ...chosenAspects(item, file)];
+  const own = [...parseAspects(file.aspects), ...gradeRow(file, letters.G).aspects, ...chosenAspects(item, file),
+    // Given it as it was entered, until it is left (giveAspectWhileIn - Bursting Transformation (3)'s Bursting).
+    ...parseAspects(rowChoice(item, "givenAspects"))];
   const changes = Array.from(items ?? []).filter(each => (each.type === "racial") && (each.system?.transformation === item.id)
     && !transformationTraitAside(each, items))
     .flatMap(each => {
@@ -397,6 +399,14 @@ export function bonusesOf(item, file = fileOf(item)) {
       if (item?.system?.prelude) bonus.coefficient = Math.max(1, bonus.coefficient - 1);
     }
     if (bonus.coefficient) bonuses[attribute] = bonus;
+  }
+  // Raised as it was entered, until it is left or not entered (`boost` on its row, `{"force": 2}` in (T)) - Enhanced Transformation (2)'s
+  // "Attribute Modifier Bonus (FO/MA) ... by 2(T)".
+  const boost = (() => { try { return JSON.parse(rowChoice(item, "boost") || "{}"); } catch { return {}; } })();
+  for (const [attribute, amount] of Object.entries(boost)) {
+    if (!(Number(amount) > 0) || !Object.values(BONUS_ATTRIBUTES).includes(attribute)) continue;
+    const had = bonuses[attribute] ?? { coefficient: 0, unit: "T" };
+    bonuses[attribute] = { coefficient: had.coefficient + Number(amount), unit: had.unit || "T" };
   }
   // Weakening: "If your current Ki Point Pool is below 1/4 of your Maximum ... reduce this Transformation's Attribute Modifier Bonuses
   // (after all calculations) by 1/2" (rounded down).
@@ -1212,8 +1222,23 @@ export function namesTransformation(target, file, items = []) {
   const wanted = String(target ?? "").trim();
   if (!wanted || !file) return false;
   if (wanted.toLowerCase() === "any") return true;
+  // "higher-stages": a higher Stage of the Form you are in - an Evolved Stage among them (Powerful Heartbeat (1)'s "While in a Form with
+  // higher Stages (including Evolved Stages)").
+  if (wanted.toLowerCase() === "higher-stages") return higherStageOfInUse(file, items);
   if (/^line:/i.test(wanted)) return lineOf(file, items) === aspectId(wanted.slice(5));
   return [file.id, aspectId(file.name)].includes(aspectId(wanted));
+}
+
+/** Whether this one is a higher Stage of a Form in use - of its Line, a higher Stage; or an Evolved Stage, a Form being in use. */
+function higherStageOfInUse(file, items) {
+  const list = Array.from(items ?? []);
+  const forms = list.filter(each => (each.type === TRANSFORMATION_TYPE) && inUse(each) && (kindOf(fileOf(each)) === "form"));
+  if (!forms.length || !file) return false;
+  if (kindOf(file) === "evolved") return true;
+  if (kindOf(file) !== "form") return false;
+  const line = lineOf(file, list);
+  return Boolean(line) && forms.some(each => (each.system?.transformationId !== file.id) && (lineOf(fileOf(each), list) === line)
+    && (stageOf(fileOf(each), list) < stageOf(file, list)));
 }
 
 /**
@@ -1752,6 +1777,52 @@ useTransformationQuestion("itemInUse", item => inUse(item));
 useTransformationQuestion("superiorAsRaging", actor => Array.from(actor?.items ?? []).some(each => (each.type === "racial") && each.system?.transformation
   && getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.superiorAsRaging && (traitStanding(each, actor.items) === "in")));
 
+// - enteredKind(id, kind): the one just entered (the transform Moment's `enteredId`) a Form - an Evolved Stage counting - an Enhancement...
+useTransformationQuestion("enteredKind", (actor, id, kind) => {
+  const item = Array.from(actor?.items ?? []).find(each => each.id === String(id ?? ""));
+  const of = kindOf(fileOf(item));
+  return Boolean(item) && ((of === kind) || ((kind === "form") && (of === "evolved")));
+});
+// - aspectLost(id): in one that has lost that Aspect - its own file has it, the Transformation as it stands not - by its Mastery or an
+//   Acclimated effect (Self Control (1)'s "a Transformation that has lost the Rampaging Aspect due to Mastery or an Acclimated effect").
+useTransformationQuestion("aspectLost", (actor, id) => transformationsInUse(actor).some(item => {
+  const file = fileOf(item);
+  const wanted = aspectId(id);
+  const own = [...parseAspects(file?.aspects), ...gradeRow(file, lettersOf(item, file).G).aspects].some(aspect => aspect.id === wanted);
+  return own && !aspectsOf(item, actor.items).some(aspect => aspect.id === wanted);
+}));
+
+/**
+ * Specialized Transformation (2): "When making a Stress Test to enter your Specialized Transformation, or while in your Specialized
+ * Transformation, roll twice and take the highest result" - a Talent had with `stressAdvantageForChosen:`, its choice (an id or "line:<id>")
+ * this one, or one in use. Whether it does.
+ */
+export function stressAdvantage(actor, item) {
+  const items = Array.from(actor?.items ?? []);
+  const chosen = items.filter(each => ["talent", "racial"].includes(each.type)).flatMap(each => {
+    const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+    if (!trait?.stressAdvantageForChosen) return [];
+    return [(each.system?.chosen ?? []).find(entry => entry?.key === trait.id)?.value ?? ""].filter(Boolean);
+  });
+  if (!chosen.length) return false;
+  const names = each => chosen.some(target => namesTransformation(target, fileOf(each), items));
+  return Boolean(item && names(item)) || transformationsInUse(actor).some(names);
+}
+
+/**
+ * An Aspect given to one in use until it is left (`givenAspects` on its row): Bursting Transformation (3)'s "give that Transformation the
+ * Bursting Aspect until you leave it". Bursting acts on entering: given as it is entered, it acts now.
+ */
+export async function giveAspectWhileIn(actor, item, aspect) {
+  if (!actor || !item || !inUse(item)) return;
+  const had = rowChoice(item, "givenAspects");
+  const wanted = String(aspect ?? "").trim();
+  if (!wanted || parseAspects(had).some(each => each.id === aspectId(wanted))) return;
+  await setRowChoice(item, "givenAspects", [had, wanted].filter(Boolean).join(", "));
+  const fresh = actor.items.get(item.id);
+  if ((aspectId(wanted) === "bursting") && aspectsOf(fresh, actor.items).some(each => each.id === "bursting")) await burstTopLayer(actor, fresh);
+}
+
 // --- Choices on its row ----------------------------------------------------------------------------------------------------------
 
 /**
@@ -1916,9 +1987,21 @@ function chosenAspects(item, file) {
     .flatMap(entry => parseAspects(entry));
 }
 
+/**
+ * An Aspect ignored "until the start of your next turn" by a roll made at the start of this one (`ignoredAspects` - rollToIgnoreAspect, Self
+ * Control (2)): held from that turn of that Combat Round to the start of this character's turn in the next.
+ */
+export function aspectIgnoredForNow(actor, id) {
+  const held = actor?.getFlag?.("dbu-ttrpg", "ignoredAspects")?.[aspectId(id)];
+  const combat = globalThis.game?.combat;
+  if (!held || !combat || (held.combat !== combat.id)) return false;
+  const round = Number(combat.round) || 0;
+  return (round === held.round) || ((round === held.round + 1) && ((Number(combat.turn) || 0) < held.turn));
+}
+
 // A Trait or Talent had whose effects say to "Ignore the effects of the <Aspect>" (`ignoresAspect:` - Controlled Monster's Rampaging,
 // Overtaken's): its Aspect's own file asks (ignoresAspect).
-useTransformationQuestion("ignoresAspect", (actor, id) => Array.from(actor?.items ?? []).some(each => {
+useTransformationQuestion("ignoresAspect", (actor, id) => aspectIgnoredForNow(actor, id) || Array.from(actor?.items ?? []).some(each => {
   if (!["racial", "talent"].includes(each.type)) return false;
   const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
   if (!trait?.ignoresAspect) return false;
@@ -1951,6 +2034,8 @@ async function burstTopLayer(actor, item) {
   await actor.updateEmbeddedDocuments("Item", [{ _id: top.id, ...brokenChanges(top, getTrait), "system.equipped": false, "system.layer": "" }]);
   await setRowChoice(item, "burstBonus", bonus);
   ui.notifications.info(`${item.name}: Bursting - ${top.name} destroyed (Apparel Bonus ${bonus}).`);
+  // What answers a piece of Apparel destroyed through the Bursting Aspect - Bursting Transformation (2)'s.
+  await (await import("./chat.mjs")).answerFor(actor, "apparel-burst", { pieceName: top.name });
 }
 
 /** The Apparel worn that a Transformation sets aside: equipped, not Integrated, not Natural Armor - and for a Battle Uniform, not Free Flowing. */
@@ -2063,7 +2148,9 @@ export function heartbeatRefused(actor, item, grade = undefined) {
     return "Heartbeat leaves no Transformation but a lower Stage of the same";
   }
   const requirement = stressRequirementFor(actor, item, (grade !== undefined) ? { grade } : {}).requirement;
-  if (Number.isFinite(requirement) && ((Number(actor.system?.stressBonus) || 0) < requirement - 4)) {
+  // Powerful Heartbeat (2): "Treat your Stress Bonus as if it was 1 higher for calculating if you can use the effects of the Heartbeat Aspect".
+  const bonus = (Number(actor.system?.stressBonus) || 0) + (Number(actor.system?.effects?.slots?.["heartbeat.stressBonus"]?.add) || 0);
+  if (Number.isFinite(requirement) && (bonus < requirement - 4)) {
     return `its Stress Test Requirement is ${requirement}: the Stress Bonus must be ${requirement - 4} or more`;
   }
   return "";
@@ -2193,6 +2280,8 @@ export function registerAspectHooks() {
       await restoreApparel(actor, item);
       if (rowChoice(item, "enteredRound")) await setRowChoice(item, "enteredRound", "");
       if (rowChoice(item, "burstBonus")) await setRowChoice(item, "burstBonus", "");
+      if (rowChoice(item, "givenAspects")) await setRowChoice(item, "givenAspects", "");
+      if (rowChoice(item, "boost")) await setRowChoice(item, "boost", "");
     }
   });
   Hooks.on("updateActor", async (actor, changes, options, userId) => {

@@ -85,6 +85,29 @@ export const VERBS = Object.freeze({
     doc: "The Opponent the Moment names - who lost the Clash - loses Life Points equal to the named Attribute's Modifier: "
        + "Psychic's \"reduce that Opponent's Life Points by your Insight Modifier\"."
   },
+  legendAgain: {
+    args: [0, 0],
+    doc: "What entering this Form gave through Legend Realized, gained again - Under Pressure (2)'s doubling (chat.mjs legendAgain)."
+  },
+  legendShared: {
+    args: [1, 1],
+    names: [0],
+    doc: "Legend Realized not gained: `allies` - your Allies within a Standard Sphere regain 1/2 its Dice Score as Life and Ki Points; "
+       + "`opponents` - your Opponents there lose as many Life Points. Entering a Form just gave one: taken back, its Dice Score used; else "
+       + "rolled (Inspiring, Overwhelming Transformation (2); chat.mjs legendShared)."
+  },
+  enteredGains: {
+    args: [1, 1],
+    names: [0],
+    doc: "The Transformation just entered (the transform Moment's) gains that Aspect until it is left - Bursting acting now (Bursting "
+       + "Transformation (3); transformations.mjs giveAspectWhileIn)."
+  },
+  rollToIgnoreAspect: {
+    args: [1, 2],
+    names: [0],
+    doc: "1d10 less that Aspect's level: the number given or more (7 unwritten), that Aspect ignored until the start of your next turn "
+       + "(Self Control (2); chat.mjs rollToIgnoreAspect)."
+  },
   legendRealized: {
     args: [0, 0],
     names: [],

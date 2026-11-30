@@ -1,0 +1,25 @@
+id: desperate-transformation
+name: Desperate Transformation
+talentCategory: transformation
+prerequisites: Personality Score 4+
+description: >
+  You are capable of maintaining a Transformation, no matter the cost.
+text: >
+  Desperate Transformation: You are capable of maintaining a Transformation, no matter the cost.
+  –Prerequisites: Personality Score 4+
+  (1)-[Passive]: While below the Injured Health Threshold, increase your Stress Bonus by 1.
+  (2)-[Triggered, 1/Encounter]: After rolling for your Stress Test, if you’ve failed, you can halve your Life Points. If you do, increase your Dice Score by 1 for every Health Threshold you are below after halving your Life Points – this can retroactively allow you to succeed a failed Stress Test. If you would fall through a Health Threshold through the effects of Desperate Transformation, you automatically succeed the Steadfast Check for that Health Threshold and you may ignore the effects of Reduced Momentum.
+
+---
+
+# (1) Below Injured: Stress Bonus 1.
+[passive, effect 1]
+if (belowThreshold("injured")) {
+    stressBonus += 1;
+}
+
+# (2) A Stress Test failed: your Life Points halved for 1 on its Dice Score per Health Threshold you are then below - asked after every
+# failed one, entering or remaining, even where it does not make it (the user's: to fall to low Life on purpose), once an Encounter (chat.mjs
+# desperateHalving); the Thresholds crossed passed, no Reduced Momentum.
+[passive, effect 2]
+allow stress.desperate;

@@ -755,6 +755,15 @@ async function choicesFor(kind, source = null, { actor = null, earlier = [], cou
     return [...forms.map(file => [file.id, file.name]),
       ...lines.map(line => [`line:${line}`, `${line.replace(/(^|-)\w/g, c => c.toUpperCase()).replace(/-/g, " ")} Line`])];
   }
+  // Specialized Transformation (1)'s "select one Transformation or Transformation Line": the Forms, Enhancements and Evolved Stages had -
+  // what is entered with a Stress Test - and the Lines of the Forms.
+  if (kind === "transformationOrLine") {
+    const T = await import("./transformations.mjs");
+    const files = T.transformationItems(actor).map(item => T.fileOf(item)).filter(file => ["form", "enhancement", "evolved"].includes(T.kindOf(file)));
+    const lines = [...new Set(files.filter(file => T.kindOf(file) === "form").map(file => T.lineOf(file, actor?.items)).filter(Boolean))];
+    return [...files.map(file => [file.id, file.name]),
+      ...lines.map(line => [`line:${line}`, `${line.replace(/(^|-)\w/g, c => c.toUpperCase()).replace(/-/g, " ")} Line`])];
+  }
   // Category Specialist's "Select a Weapon Category" - not the Shield, which is no attack's.
   if (kind === "weaponCategory") {
     const { traitsOfKind } = await import("./effects/traits.mjs");

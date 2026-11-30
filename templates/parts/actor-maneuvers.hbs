@@ -95,6 +95,11 @@
             <button type="button" class="maneuver-control" data-action="useAsInstant" data-item-id="{{maneuver.itemId}}"
                     data-tooltip="As Instant: made as an Instant Maneuver, its Action Cost less what Manage takes off">Instant</button>
             {{/if}}
+            {{#if maneuver.roundInstant}}
+            <button type="button" class="maneuver-control" data-action="roundInstant"
+                    data-item-id="{{maneuver.itemId}}"
+                    data-tooltip="As an Instant Maneuver (1/Round)">Instant</button>
+            {{/if}}
             {{#if maneuver.soarInstant}}
             <button type="button" class="maneuver-control" data-action="soarInstant"
                     data-item-id="{{maneuver.itemId}}"

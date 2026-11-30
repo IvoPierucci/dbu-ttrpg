@@ -492,6 +492,11 @@ const PREDICATES = {
   inTransformation: (scope, id) => transformationQuestion("inTransformation", scope.data?.parent, String(id?.value ?? id ?? "")) === true,
   inFormOrTranscended: scope => transformationQuestion("inFormOrTranscended", scope.data?.parent) === true,
   inEnhancement: scope => transformationQuestion("inEnhancement", scope.data?.parent) === true,
+  /** The one just entered (the transform Moment's `enteredId`) of that kind - `form` (an Evolved Stage counting), `enhancement`. */
+  enteredKind: (scope, kind) => transformationQuestion("enteredKind", scope.data?.parent, scope.context?.enteredId ?? "",
+    String(kind?.value ?? kind ?? "")) === true,
+  /** In one that has lost that Aspect, its own, by its Mastery or an Acclimated effect (Self Control (1)). */
+  aspectLost: (scope, name) => transformationQuestion("aspectLost", scope.data?.parent, String(name?.value ?? name ?? "")) === true,
   enhancementsAtLeast: (scope, n) => transformationQuestion("enhancementsAtLeast", scope.data?.parent, Number(n?.value ?? n) || 0) === true,
   transformedTierAtLeast: (scope, n) => transformationQuestion("transformedTierAtLeast", scope.data?.parent, Number(n?.value ?? n) || 0) === true,
   heavyWager: scope => {

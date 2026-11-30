@@ -1,0 +1,28 @@
+id: relax-to-recover
+name: Relax to Recover
+talentCategory: transformation
+prerequisites: Personality Score of 4+
+description: >
+  You specialize in the maximization of your base capabilities, rather than your transformed state.
+text: >
+  Relax to Recover: You specialize in the maximization of your base capabilities, rather than your transformed state.
+  –Prerequisites: Personality Score of 4+
+  (1)-[Passive]: While in your Normal State, increase your Surgency by 1(T).
+  (2)-[1/Round]: You may use the Revert Maneuver as an Instant Maneuver.
+  (3)-[Triggered, 1/Encounter]: If you use the Revert Maneuver to leave all of your active Forms/Enhancements, you may use a Surge of your choice as an Out-of-Sequence Maneuver.
+
+---
+
+# (1) In your Normal State: Surgency 1(T).
+[passive, effect 1]
+if (normalState) {
+    surgency += 1(T);
+}
+
+# (2) The Revert's own Instant button on the Maneuvers tab, once a Round (`instantRound.revert`).
+[passive, effect 2]
+allow instantRound.revert;
+
+# (3) Every Form and Enhancement left through the Revert, once an Encounter: a Surge of your choice out of sequence.
+[triggered/revert-all, 1/encounter, outOfSequence, effect 3]
+surgeOutOfSequence();

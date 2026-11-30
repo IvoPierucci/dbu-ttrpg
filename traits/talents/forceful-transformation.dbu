@@ -1,0 +1,24 @@
+id: forceful-transformation
+name: Forceful Transformation
+talentCategory: transformation
+prerequisites: Personality Score of 4+
+description: >
+  When you transform, your powerful aura knocks opponents away from you.
+text: >
+  Forceful Transformation: When you transform, your powerful aura knocks opponents away from you.
+  –Prerequisites: Personality Score of 4+
+  (1)-[Passive]: While in an Enhancement or Form, increase your Might by 1(T).
+  (2)-[Triggered, 1/Encounter]: If you enter a Transformation through the Transformation Maneuver, you may make a Might Clash against all Opponents within a Large Sphere AoE (centered on you). If you win, reduce their Life Points by your Might and move the target(s) a number of Squares in a straight line away from you equal to your Might.
+
+---
+
+# (1) In an Enhancement or a Form: Might 1(T).
+[passive, effect 1]
+if (inTransformation("form") || inTransformation("enhancement")) {
+    might += 1(T);
+}
+
+# (2) Entering one through the Transformation Maneuver, once an Encounter: a Might Clash at every Opponent within a Large Sphere - won, their
+# Life Points lowered by your Might (chat.mjs areaClash `fullMight`). Moving them that many Squares away: the table's, on the map.
+[triggered/transform, 1/encounter, effect 2]
+areaClash(might, large, fullMight);

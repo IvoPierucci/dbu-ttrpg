@@ -24,7 +24,6 @@ Don't read these from the site yourself; ask an owner for the text or link.
   Emotional Support, Self-Destructive, Servant, Autonomous, Supportive, Medical, Taunting, Designated Driver, Minion
   Assassin). Their texts are missing, and they are to be picked from the Other Traits list like Vocations.
 - **Battle Jackets:** not built. Expert Pilot (3)(5), the Vehicles' Jacket Dock and Way of the Pilot's TP wait on them.
-- **Transformation Talents** (the Transformation Category's 9 Talents): not built yet; Transformations now exist.
 - **Greater Super Class (2)'s Desperate Battle:** the `desperateBattle` question now exists (Lone Warrior's Ruling, 2026-11-29);
   Greater Super Class (2) does not use it yet.
 - **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan, All-Out Form.
@@ -77,6 +76,28 @@ What was checked, so whoever touches these knows what to trust and what to try f
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-11-30 (Giuliano's Claude):** the 12 Transformation Talents (the user's link): Blinding, Bursting, Desperate, Enhanced, Forceful,
+  Under Pressure, Specialized, Inspiring, Overwhelming, Powerful Heartbeat, Relax to Recover, Self Control - the Category's roster now the
+  page's 12. New generic pieces: `enteredKind`/`aspectLost` questions, `apparel-burst`/`revert-all` Moments, `legendAgain`/`legendShared`/
+  `enteredGains`/`rollToIgnoreAspect` verbs, `instantRound.<id>` (a Maneuver's own Instant button), a row's `givenAspects`/`boost`, the
+  `transformationOrLine` choice, `higher-stages` in `grantsAspectTo:`, `opponentsHolding` auras. Found in Foundry and fixed: a
+  Transformation card's offers asked their `requires` with no context (an `enteredKind` never held there), the Stress Test window showing
+  1d10 when rolled twice, an Instant just before refusing one used Out-of-Sequence, a Stress Test to remain in it (Straining) not rolled
+  twice. Tried in Foundry: Enhanced into Super Saiyan 1
+  (Requirement 14, `2d10kh`, FO/MA 3(T)), the card offering Blinding (1)(2), Forceful (2), Inspiring (2); Inspiring's taking back
+  Legend Realized (7 Life, 34 Ki); Desperate's halving (186 to 93, the test made); Relax to Recover's Instant Revert and its Surge
+  (+36); Surgency in the Normal State; Self Control's roll. Then in a real Combat: Blinding (2) for 1 Action and Forceful (2) at the
+  Opponents in reach (Blinded; 12 Life lost), the two auras (an Ally's Wound +2, an Opponent's Soak -2 at Tier 2, gone outside a Form),
+  Under Pressure (2) below Injured (Legend Realized again, +28), Bursting (3) giving Bursting (the Top Layer destroyed) and (2) after it,
+  Specialized (3) into Kaioken out of sequence (`2d10kh`), Overwhelming (2) rolling its own (13 lost by each Opponent), Powerful Heartbeat
+  (Super Saiyan 2 Heartbeat LV1 from Super Saiyan 1, allowed at Stress Bonus 9 + 1, its Energy Charge on the attack). Not tried: Self
+  Control (1)/(2) in a Combat, Relax to Recover in a Combat. Small things: Under Pressure (2)'s two ticks read alike; Specialized (3)'s
+  window does not preselect the chosen one. Readings to confirm with the owner:
+  Powerful Heartbeat's "+1 level" gives LV1 to a Stage without Heartbeat; Desperate's halving asked after every failed Stress Test, entering or remaining (the user's, 2026-11-30: even where it does not make it, to fall to low Life on purpose);
+  Inspiring/Overwhelming take back the entering Legend Realized (rolled when none was given), "a Sphere" read as Standard; Self
+  Control's "lost" read as its file has Rampaging and it as it stands does not; Enhanced into Forms only; Specialized's roll twice for
+  every Stress Test into it or while in it (to remain too - the user's, 2026-11-30); a Stress Test's Reroll keeps its `kh`.
 
 - **2026-11-29 (Giuliano's Claude):** Immensely Wrathful (the user's link) with Directed Wrath as Wrathful's Transcendent Trait
   (`transcendentFor:`; masteryMax counts it). Tried in Foundry: Wrathful entered Transcended through the Transformation Maneuver (Stress
