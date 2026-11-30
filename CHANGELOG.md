@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Greater Mutation (3) gives back the Racial Trait the Mutation Factor's Trait replaced** (the user's report): asked only as the
+  Transformation's Item came, before its Trait setting it was there; now as a Transformation's Trait comes, changes or goes too.
 - **No more "forced deletion key ... legacy syntax" warnings in Foundry 14's console:** every key taken off in an update goes
   through `deletions.mjs unset` - Foundry 14's `_del`, the old `-=` key on Foundry 13; a GM relay sends it as the key and makes it
   the operator again.

@@ -370,14 +370,19 @@ export function registerRaceTraitHooks() {
     if (("race" in system) || ("subrace" in system)) syncRaceTraits(actor, { raceChanged: "race" in system });
     else if ("racialPicks" in system) syncRaceTraits(actor);
   });
-  // A Transformation had or put by: what gives a replaced race Trait back (restoredFactors) may have come or gone.
-  const transformationChanged = (item, options, userId) => {
+  // A Transformation had, changed or put by - or a Trait of one: what gives a replaced race Trait back (restoredFactors) may have come or
+  // gone. Its Traits too (the user's report, 2026-11-29: Greater Mutation gave nothing back) - a Transformation's Item is made before them,
+  // so as it came the Trait setting `restoreReplaced` was not there yet; and its use or Mastery changing (Mastered Reincarnated's).
+  const transformationChanged = (item, ...rest) => {
+    const userId = rest.at(-1);
     const actor = item?.parent;
-    if ((userId !== game.user.id) || (item?.type !== "transformation") || !managesRaceTraits(actor) || raceTraitsOwed(actor)) return;
+    const ofTransformation = (item?.type === "transformation") || ((item?.type === "racial") && Boolean(item.system?.transformation));
+    if ((userId !== game.user.id) || !ofTransformation || !managesRaceTraits(actor) || raceTraitsOwed(actor)) return;
     const changes = raceTraitChanges(actor);
     if (changes && (changes.remove.length || changes.add.length)) syncRaceTraits(actor);
   };
   Hooks.on("createItem", transformationChanged);
+  Hooks.on("updateItem", transformationChanged);
   Hooks.on("deleteItem", transformationChanged);
 }
 

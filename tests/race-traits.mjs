@@ -112,6 +112,13 @@ check("an exchanged Factor Trait stands for what it replaced: exchangeable again
     [/\[passive, effect 3\]\s*allow restoreReplaced\.mutation;/.test(getTrait("greater-mutation-evolutionary-peak")?.script ?? read("traits", "transformations", "awakenings", "greater-mutation", "traits", "evolutionary-peak.dbu")),
      read("traits", "transformations", "awakenings", "inherited-life", "traits", "mastered-reincarnated.dbu").includes("allow restoreReplaced.reincarnated;"),
      read("module", "race-traits.mjs").includes('Hooks.on("createItem", transformationChanged);')], [true, true, true]);
+  // The user's report, 2026-11-29: Greater Mutation gave nothing back - its Item is made before its Traits, so the hook read no
+  // restoreReplaced as it came. Asked as a Trait of a Transformation comes, changes or goes too, and as a Transformation changes.
+  const RTS = read("module", "race-traits.mjs");
+  check("asked as a Transformation's Trait is made too - after the Transformation's Item - and as either changes",
+    [RTS.includes('const ofTransformation = (item?.type === "transformation") || ((item?.type === "racial") && Boolean(item.system?.transformation));'),
+     RTS.includes('Hooks.on("updateItem", transformationChanged);'), RTS.includes('Hooks.on("deleteItem", transformationChanged);'),
+     RTS.includes("const userId = rest.at(-1);")], [true, true, true, true]);
 }
 
 // An exchanged Factor Trait listed where the race Trait it replaced stood, not last (the user's, 2026-11-27).
