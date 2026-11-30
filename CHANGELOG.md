@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.23 (2026-11-29)
+
 - **Immensely Wrathful** (the user's link): a Lesser Body Awakening for Saiyans. Wrathful 2 lower and Transcendent with it; Wound and
   Soak 1(T) in Wrathful; a Direct Hit a Category down once a Round; knocked through a Health Threshold by an attack, Life 1 below it and
   the Transformation Maneuver out of sequence. Directed Wrath, Wrathful's Transcendent Trait: only while Wrathful is Transcended -
