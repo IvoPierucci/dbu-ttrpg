@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.24 (2026-11-30)
+
 - **The 12 Transformation Talents** (the user's link): Blinding, Bursting, Desperate, Enhanced, Forceful, Under Pressure, Specialized,
   Inspiring, Overwhelming, Powerful Heartbeat, Relax to Recover and Self Control - their Triggered parts offered on the Transformation's
   card, Enhanced Transformation a tick in its window, Relax to Recover an Instant button on the Revert. Map placement (knockback, Cover)
