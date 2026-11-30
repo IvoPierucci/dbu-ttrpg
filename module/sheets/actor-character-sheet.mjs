@@ -10,7 +10,7 @@ import { portalsMaxOf } from "../chat.mjs";
 import { isAdversary, isCharacter, isFusion, mayBeMaster, typicalMinion } from "../actor-types.mjs";
 import { fusionContext, racesOf } from "../fusion.mjs";
 import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransformation, aspectFile, aspectsOf, bonusesOf, bonusWritten,
-  adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, racialUnmet,
+  adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
   removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
   lettersOf, awakeningCount, keepTemporary, endTemporary, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet,
   rowChoicesOf, setRowChoice, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
@@ -7448,11 +7448,13 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         : (kind === "evolved") ? [capital(file?.evolvedType), capital(file?.subtype === "same" ? "Same as Original" : file?.subtype)] : [];
       const prerequisite = String(file?.prerequisites ?? "").trim();
       const peaked = file ? aspectsOf(item, all).some(aspect => aspect.id === "peaked") : false;
-      const max = masteryMax(file);
+      const max = masteryMax(file, all);
       const offOf = trait => {
         if (trait.stacks && ((Number(item.system.stacks) || 0) < Number(trait.stacks))) return "missing Stacks";
         if (trait.mastery && ((Number(item.system.mastery) || 0) < Number(trait.mastery))) return `missing Mastery ${trait.mastery}`;
         if ((trait.slot === "transcendent") && !item.system.transcended) return "only Transcended";
+        // Another's Transcendent Trait, given by this one: only while that one is Transcended.
+        if (trait.transcendentFor && !transcendedNow(all, trait.transcendentFor)) return "only while its Transformation is Transcended";
         // A Grand Awakening: off until the Full Awakening Maneuver activates it this Encounter (its Grand Trigger met first).
         if ((trait.slot === "grand") && !grandOn(item)) return grandMet(item) ? "Grand Trigger met: use the Full Awakening Maneuver" : "until its Grand Trigger and the Full Awakening";
         if (trait.group && !all.some(each => (each.system?.transformation === item.id) && (each.flags?.["dbu-ttrpg"]?.sourceId === trait.id))) {

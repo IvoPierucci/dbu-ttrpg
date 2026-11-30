@@ -20716,11 +20716,12 @@ export async function maneuverOutOfSequence(actor, id) {
   return (await ownOutOfSequence(actor, id)) ? undefined : UNSPENT;
 }
 
-async function ownOutOfSequence(actor, id, through = "") {
+async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0 } = {}) {
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
   const own = Array.from(actor?.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === id));
   const maneuver = own ? definitionOf(own) : getManeuver(id);
-  return maneuver ? useManeuver(actor, through ? { ...maneuver, madeThrough: through } : maneuver, { outOfSequence: true }) : null;
+  return maneuver ? useManeuver(actor, through ? { ...maneuver, madeThrough: through } : maneuver,
+    { outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;
 }
 
 /**
@@ -40180,6 +40181,11 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Genetic Survivor (Artificial Warrior): hit, and "the Damage from that Attacking Maneuver (if any) does not knock you through a Health
   // Threshold".
   if (own.hit && !isAbsoluteMiss(own) && !knockedThrough) await answerFor(target, "hit-not-knocked");
+  // Hit, and "the amount of Damage you receive (if any) is below your Soak Value (including any modifications that occur during that
+  // Maneuver)" - the Soak this attack met (Directed Wrath (4)'s); offers it makes go on this card.
+  if (own.hit && !isAbsoluteMiss(own) && (damage < (Number(own.soak ?? target.system.soakValue) || 0))) {
+    await answerFor(target, "hit-below-soak", { attackerUuid: attack?.attackerUuid ?? "", cardId: message?.id ?? "" });
+  }
   // Unflinching Resilience (2): by an Armed Attack with a Physical Weapon - that Weapon's Life Points, by their Soak Value.
   if (own.hit && (damage <= 0) && !isAbsoluteMiss(own)) await unflinchingWeapon(message, attack, armsUser, target);
   // Rubbery Body: hit with a Physical Attack, the one hit moved.
@@ -44532,15 +44538,19 @@ async function lifeOnWoundAsked(actor, attack) {
  * your latest: one button each, one taken and the others gone (renderOutOfSequence). The effect is used as it is activated - what it gives
  * comes with that (Scarlet Multiplier's Life and Ki, regainAnyway beside it: the user's, 2026-11-21), the button only the Maneuver.
  */
-export async function offerOneOf(actor, ids, use, context = {}) {
+export async function offerOneOf(actor, ids, use, context = {}, charges = 0) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   if (!actor || !ids.length) return UNSPENT;
+  // Energy Charges applied to the Attacking Maneuver taken (offerChargedOneOf - Directed Wrath (4)'s).
+  const extra = Math.max(0, Math.floor(Number(charges) || 0));
+  const said = extra ? ` - ${extra} Energy Charge${(extra > 1) ? "s" : ""}` : "";
   // The Signature Technique Maneuver: which Technique, asked as it is taken (takeTechniqueOffer). `any-special` / `any-unique`: a Special
   // Maneuver or Unique Ability of yours of 1 Action, asked (domainOutOfSequence) - True God of Wisdom (6)'s Divine Wisdom.
   const ANY = { "any-special": "A Special Maneuver (1 Action)", "any-unique": "A Unique Ability (1 Action)" };
   const offers = ids.map(id => ({ actorUuid: actor.uuid, actorName: actor.name, maneuverId: id,
-    maneuverName: ANY[id] ?? getManeuver(id)?.name ?? id, reason: use?.name ?? "", oneOf: { id },
-    ...((id === "signature-technique") ? { technique: { via: "", any: true } } : {}) }));
+    maneuverName: ANY[id] ?? getManeuver(id)?.name ?? id, reason: `${use?.name ?? ""}${said}`, oneOf: { id, ...(extra ? { charges: extra } : {}) },
+    ...((id === "signature-technique") ? { technique: { via: "", any: true } } : {}),
+    ...((extra && (id === "signature-technique")) ? { grants: { charges: extra } } : {}) }));
   const card = game.messages?.get(context?.cardId ?? "")
     ?? (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor.id);
   if (card) {
@@ -44553,7 +44563,8 @@ export async function offerOneOf(actor, ids, use, context = {}) {
 /** One of those taken: the Maneuver out of sequence; made, the rest go. */
 async function takeOneOf(message, actor, oneOf) {
   const kind = { "any-special": "special", "any-unique": "unique" }[oneOf.id];
-  const used = kind ? (((await domainOutOfSequence(actor, kind)) !== "unspent") || null) : await ownOutOfSequence(actor, oneOf.id);
+  const used = kind ? (((await domainOutOfSequence(actor, kind)) !== "unspent") || null)
+    : await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0 });
   if (used) requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
   return used;
 }

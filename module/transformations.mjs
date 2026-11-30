@@ -647,6 +647,8 @@ export function transformationTraitAside(item, items = item?.parent?.items) {
   if (trait?.mastery && ((Number(owner.system?.mastery) || 0) < Number(trait.mastery))) return "mastery";
   // A Super Awakening's Grand Awakening: "inactive until it is activated" (grandOn) - its Grand Trigger effect, by number, kept meanwhile.
   if ((trait?.slot === "grand") && !grandOn(owner)) return numbersOf(trait.grandTrigger).length ? "" : "grand";
+  // The Transcendent Trait of another Transformation, given by this one (`transcendentFor:`): only while that one is in use, Transcended.
+  if (trait?.transcendentFor && !transcendedNow(list, trait.transcendentFor)) return effectsOutside(trait, item, list).length ? "" : "transcended";
   if (kind === "awakening") return "";
   // "A Legendary Trait applies only while the Form is Legendary" (the user's, 2026-11-16) - Pure Form's once Pure Chaos makes it one.
   if (trait?.slot === "legendary") return (formTypeFor(owner, list) === "legendary") ? "" : "legendary";
@@ -657,6 +659,22 @@ export function transformationTraitAside(item, items = item?.parent?.items) {
   if (using && preludeDrops(owner, ownerFile, trait)) return effectsOutside(trait, item, list).length ? "" : "prelude";
   if (using && ((trait?.slot !== "transcendent") || owner.system?.transcended)) return "";
   return effectsOutside(trait, item, list).length ? "" : "outside";
+}
+
+/**
+ * Whether a Transformation named in a header - its id or its name - is in use, Transcended. A Trait one Transformation gives as another's
+ * Transcendent Trait (`transcendentFor: <transformation>` - an Awakening's "<Transformation> Transcendent Trait") applies only then.
+ */
+export function transcendedNow(items, target) {
+  const list = Array.from(items ?? []);
+  return list.some(each => (each.type === TRANSFORMATION_TYPE) && each.system?.transcended && inUse(each)
+    && namesTransformation(target, fileOf(each), list));
+}
+
+/** Whether a Trait had - not one of its own - is a Transcendent Trait for this Transformation (`transcendentFor:`). */
+function transcendentGiven(file, items) {
+  return Array.from(items ?? []).some(each => (each.type === "racial")
+    && namesTransformation(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.transcendentFor ?? "", file, items));
 }
 
 /**
@@ -701,6 +719,10 @@ export function transformationTraitProgram(item, program, items = item?.parent?.
   if ((trait?.slot === "grand") && owner && !grandOn(owner)) {
     const trigger = new Set(numbersOf(trait.grandTrigger));
     return { ...program, blocks: (program.blocks ?? []).filter(block => trigger.has(Number(block.modifiers?.effect) || 0)) };
+  }
+  if (trait?.transcendentFor && !transcendedNow(items, trait.transcendentFor)) {
+    const kept = new Set(effectsOutside(trait, item, items));
+    return { ...program, blocks: (program.blocks ?? []).filter(block => kept.has(Number(block.modifiers?.effect) || 0)) };
   }
   if (owner && (kindOf(fileOf(owner)) === "awakening")) return program;
   if (trait?.slot === "legendary") return (formTypeFor(owner, items) === "legendary") ? program : { ...program, blocks: [] };
@@ -860,12 +882,15 @@ export function racialUnmet(file, races = []) {
   return races.map(race => aspectId(race)).includes(wanted) ? "" : `not a${/^[aeiou]/i.test(need) ? "n" : ""} ${need}`;
 }
 
-/** The most it may be Mastered: once, a time more for each level of Difficult, and once more for a Transcendent Trait. None if Peaked. */
-export function masteryMax(file) {
+/**
+ * The most it may be Mastered: once, a time more for each level of Difficult, and once more for a Transcendent Trait - its own, or one a
+ * Trait had gives it (`transcendentFor:`, the character's Items given). None if Peaked.
+ */
+export function masteryMax(file, items = []) {
   const aspects = parseAspects(file?.aspects);
   if (aspects.some(aspect => aspect.id === "peaked") || (kindOf(file) === "awakening")) return 0;
   const difficult = Number(aspects.find(aspect => aspect.id === "difficult")?.level) || 0;
-  const transcendent = traitFilesOf(file).some(trait => trait.slot === "transcendent") ? 1 : 0;
+  const transcendent = (traitFilesOf(file).some(trait => trait.slot === "transcendent") || transcendentGiven(file, items)) ? 1 : 0;
   return 1 + difficult + transcendent;
 }
 

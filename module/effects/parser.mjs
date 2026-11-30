@@ -669,6 +669,7 @@ const BARE_PREDICATES = new Set(["desperateBattle", "clashOpenedAgainst", "allyD
   "byOpponent",
   // Knocked through - you, or an Ally Defeated - by an Opponent's Attacking Maneuver (Tuffle-Raised's).
   "knockedByOpponent",
+  "knockedByAttack",
   // The one you knocked through, one you Studied (Demonic Skills').
   "knockedStudied",
   // A Dragon Ball Integrated (Protector of the Dragon Ball's).

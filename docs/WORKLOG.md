@@ -78,6 +78,14 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-11-29 (Giuliano's Claude):** Immensely Wrathful (the user's link) with Directed Wrath as Wrathful's Transcendent Trait
+  (`transcendentFor:`; masteryMax counts it). Tried in Foundry: Wrathful entered Transcended through the Transformation Maneuver (Stress
+  Test 12, its tick offered), Scaling (LV2), Insight 1(T), Rampaging ignored, Wound and Soak 1(T); `hit-below-soak` fired by hand gave
+  the two buttons, the Basic Attack taken Out-of-Sequence with 1 Energy Charge; (5) at 80 of 193 Life put it at 95 (Bruised's line 96)
+  and offered the Transformation Maneuver. Not tried: a real attack's Damage under the Soak firing it, nor a real Direct Hit.
+  Readings to confirm with the owner: [Enhanced] read as [Passive]; (4)'s Transcendent Aspect always given (the tick is the choice);
+  Scaling given only once Transcended, so the entering window does not offer the Scales - the table's to raise them.
+
 - **2026-11-29 (Giuliano's Claude):** dice in an effect's amount threw in Foundry 14 ("terms that cannot be
   synchronously evaluated") - found using Guerilla Combat; amounts.mjs `diceRolled` rolls each die before the Roll. Tried in Foundry
   with a real Combat: Desperate Battle counted from its Combatants (an Ally listed, the Defeated left out), Guerilla Combat's two

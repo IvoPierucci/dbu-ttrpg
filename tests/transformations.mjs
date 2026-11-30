@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29)", files.length, 91);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29)", files.length, 92);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2483,6 +2483,59 @@ allow counter.free;`).program.blocks[0].requires;
   check("unset: the operator where Foundry has one, the legacy key before it; sent over the socket as the key, made the operator again; none legacy left",
     [legacy, modern["flags.dbu-ttrpg.kiLink"] === del, wire, back["flags.dbu-ttrpg.kiLink"] === del, back["system.ki.value"], left],
     [{ "flags.dbu-ttrpg.-=kiLink": null }, true, { "flags.dbu-ttrpg.-=kiLink": null, "system.ki.value": 3 }, true, 3, []]);
+}
+
+// --- Immensely Wrathful (the user's link, 2026-11-29): Wrathful's Transcendent Trait given by an Awakening -------------------------
+
+{
+  const { transformationQuestion } = await import(modUrl("aside.mjs"));
+  const iwFile = T.transformationFile("immensely-wrathful");
+  const cp = getTrait("immensely-wrathful-concentrated-power-of-the-great-ape");
+  const dw = getTrait("immensely-wrathful-directed-wrath");
+  check("Immensely Wrathful: a Lesser Body Awakening for Saiyans, Tier 2+, Wrathful first; FO, TE, MA +1",
+    [T.kindOf(iwFile), iwFile.subtype, iwFile.origin, iwFile.racial, iwFile.tier, iwFile.prerequisites,
+     Object.fromEntries(Object.entries(T.bonusesOf(transformation("immensely-wrathful", { stacks: 1 }))).map(([k, b]) => [k, T.bonusWritten(b)]))],
+    ["awakening", "lesser", "body", "Saiyan", "2+", "Access to Wrathful Enhancement", { force: "1", tenacity: "1", magic: "1" }]);
+  const build = (system, withIW = true) => {
+    const w = transformation("wrathful", { grade: 1, ...system });
+    const iw = transformation("immensely-wrathful", { stacks: 1 });
+    const items = withIW ? [w, iw, traitItem(iw, cp.id), traitItem(iw, dw.id)] : [w];
+    return { w, actor: holding(items) };
+  };
+  const off = build({ active: false }, false);
+  const plain = build({ active: false });
+  const inW = build({ active: true });
+  const up = build({ active: true, transcended: true });
+  const has = (one, id) => T.aspectsOf(one.w, one.actor.items).find(aspect => aspect.id === id)?.level ?? (T.aspectsOf(one.w, one.actor.items).some(aspect => aspect.id === id) ? 1 : 0);
+  check("Concentrated Power (1), (4): Wrathful 2 lower and Transcendent with it; Directed Wrath (1): Scaling 2 only Transcended",
+    [T.stressTakenOff(plain.w, plain.actor.items) - T.stressTakenOff(off.w, off.actor.items), has(off, "transcendent"), has(plain, "transcendent"),
+     has(inW, "scaling"), has(up, "scaling")], [2, 0, 1, 0, 2]);
+  const dwItem = one => one.actor.items.find(each => each.flags?.["dbu-ttrpg"]?.sourceId === dw.id);
+  check("Directed Wrath: set aside until Wrathful is in use Transcended - its Insight 1(T), Rampaging ignored then",
+    [T.transformationTraitAside(dwItem(inW), inW.actor.items), T.transformationTraitAside(dwItem(up), up.actor.items),
+     Boolean(inW.actor.system.effects.slots["insight.mod"]), Boolean(up.actor.system.effects.slots["insight.mod"]),
+     transformationQuestion("ignoresAspect", inW.actor, "Rampaging"), transformationQuestion("ignoresAspect", up.actor, "Rampaging")],
+    ["transcended", "", false, true, false, true]);
+  check("Wrathful Mastered once more with Directed Wrath had (a Transcendent Trait); once without",
+    [T.masteryMax(T.transformationFile("wrathful"), off.actor.items), T.masteryMax(T.transformationFile("wrathful"), plain.actor.items)], [1, 2]);
+  check("Concentrated Power (2): Wound and Soak 1(T) only in Wrathful",
+    [Boolean(plain.actor.system.effects.slots.wound), (inW.actor.system.effects.slots.wound?.parts ?? []).length > 0,
+     (inW.actor.system.effects.slots.soakValue?.parts ?? []).length > 0], [false, true, true]);
+  check("Concentrated Power (3), (5), Directed Wrath (3), (4): their Moments and verbs written",
+    [cp.script.includes("[triggered/direct-hit, 1/round, chosen, effect 3]"), cp.script.includes("requires knockedByAttack;"),
+     cp.script.includes("knockedJustBelow();"), dw.script.includes("allow counter.free;"),
+     dw.script.includes("offerChargedOneOf(1, basic-attack, signature-technique);"), dw.script.includes("offerChargedOneOf(2, basic-attack, signature-technique);")],
+    Array(6).fill(true));
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  const PA = fs.readFileSync(path.join(ROOT, "module", "effects", "parser.mjs"), "utf8");
+  const MO = fs.readFileSync(path.join(ROOT, "module", "effects", "moments.mjs"), "utf8");
+  const RT = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
+  check("wired: hit below the Soak met fired, offers on that card; Energy Charges carried to the Maneuver taken; knockedByAttack registered; "
+    + "knockedJustBelow on your own threshold Moment",
+    [CH.includes('await answerFor(target, "hit-below-soak", { attackerUuid: attack?.attackerUuid ?? "", cardId: message?.id ?? "" });'),
+     CH.includes(': await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0 });'),
+     CH.includes("{ outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;"), PA.includes('"knockedByAttack",'),
+     MO.includes('key: "hit-below-soak"'), RT.includes("(context?.threshold ? actor : null);")], Array(6).fill(true));
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

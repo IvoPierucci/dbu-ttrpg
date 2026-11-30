@@ -77,6 +77,9 @@ Special Maneuver.
     `mastery: N`, `replaces: <name>` (in a Variant) and `constant: N`. A Super Awakening's Grand Awakening is `slot: grand` with
     `grandTrigger: N` (its Grand Trigger effect, which calls `grandTrigger()` once met; the rest applies only once the Full
     Awakening Maneuver has activated it this Encounter) - Unkillable Majin's Boundless Majin.
+  - **Another Transformation's Transcendent Trait given by this one** (an Awakening's "<Transformation> Transcendent Trait"): a
+    Trait of this one with `transcendentFor: <id>`. It applies only while that one is in use and Transcended, and that one may be
+    Mastered once more. Give that one the Transcendent Aspect with `grantsAspectTo: <id> = Transcendent` - Immensely Wrathful.
   - `unique/`, `maneuvers/`, `conditions/` and `states/` hold anything else it owns.
 - **Everything it owns stays in its folder.** `module/` and `templates/` never name it.
 - **Aspects:** name them in the header; their effects live in `traits/aspects/`. A Trait that changes Aspects uses
@@ -85,7 +88,7 @@ Special Maneuver.
 - **Burst Limits and other Triggered/Transform effects:**
   - `[triggered/transform, 1/encounter, effect 1]`. The player ticks it with Apply effects on the entering card.
   - If it grants Maneuvers out of sequence, add the `outOfSequence` keyword and use `offerOneOf(power-up, movement, ...)`
-    for the buttons.
+    for the buttons; `offerChargedOneOf(N, basic-attack, signature-technique)` puts N Energy Charges on the one taken.
 
 ### Gear, Qualities and Environments
 `traits/gear/`, `traits/crafting/` (Apparel and Weapon Qualities), `traits/qualities/` (Environmental Qualities) and

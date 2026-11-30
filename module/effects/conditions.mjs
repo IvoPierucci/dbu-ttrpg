@@ -992,6 +992,12 @@ const PREDICATES = {
    * Tuffle-Raised (1), (2): knocked through a Health Threshold - or an Ally Defeated - by an Opponent's Attacking Maneuver: its maker
    * (`knockerUuid`, the threshold and ally-defeated Moments') not on your side of the scene.
    */
+  /**
+   * Knocked through a Health Threshold by Damage from an Attacking Maneuver - anybody's (`knockerUuid`, set only where an attack's Damage
+   * did it: chat.mjs applyAttackDamage) - Concentrated Power of the Great Ape (5)'s.
+   */
+  knockedByAttack: scope => Boolean(scope.context?.knockerUuid),
+
   knockedByOpponent: scope => {
     const uuid = scope.context?.knockerUuid ?? "";
     const self = scope.data?.parent;

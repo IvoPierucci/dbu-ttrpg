@@ -5,6 +5,12 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Immensely Wrathful** (the user's link): a Lesser Body Awakening for Saiyans. Wrathful 2 lower and Transcendent with it; Wound and
+  Soak 1(T) in Wrathful; a Direct Hit a Category down once a Round; knocked through a Health Threshold by an attack, Life 1 below it and
+  the Transformation Maneuver out of sequence. Directed Wrath, Wrathful's Transcendent Trait: only while Wrathful is Transcended -
+  Scaling (LV2), Insight 1(T), Rampaging ignored, a free Direct Hit once a Round, and hit below your Soak, the Basic Attack or a
+  Signature out of sequence with 1 Energy Charge (2 with 6+ Battle Born). New, generic: `transcendentFor:`, the `hit-below-soak`
+  Moment, `offerChargedOneOf`, `knockedByAttack`; `knockedJustBelow()` works on your own threshold Moment.
 - **Greater Mutation (3) gives back the Racial Trait the Mutation Factor's Trait replaced** (the user's report): asked only as the
   Transformation's Item came, before its Trait setting it was there; now as a Transformation's Trait comes, changes or goes too.
 - **No more "forced deletion key ... legacy syntax" warnings in Foundry 14's console:** every key taken off in an update goes

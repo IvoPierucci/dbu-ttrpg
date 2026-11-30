@@ -1,0 +1,42 @@
+id: immensely-wrathful-concentrated-power-of-the-great-ape
+name: Concentrated Power of the Great Ape
+order: 1
+slot: trait
+# (1) Wrathful's Stress Test Requirement 2 lower (transformations.mjs stressTakenOff).
+stressFor: wrathful 2
+# (4) "Upon attempting to enter the Wrathful Transformation, Wrathful gains the Transcendent Aspect": always given, so the Transformation
+# Maneuver's window offers its Transcended tick - ticked, the choice this [Triggered] effect is (my reading); unticked, not Transcended. Left
+# Wrathful, it is no longer Transcended; a Stress Test failed enters nothing, so nothing is Transcended (transformations.mjs enterTransformation).
+grantsAspectTo: wrathful = Transcendent
+description: >
+  You condense the power- and fury- of your inner beast into your normal form.
+text: >
+  Concentrated Power of the Great Ape: You condense the power- and fury- of your inner beast into your normal form.
+  (1)-[Passive]: Reduce the Stress Test Requirement of Wrathful by 2.
+  (2)-[Passive]: While in Wrathful, increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Triggered, 1/Round]: While in Wrathful, if you use the Direct Hit option of the Defend Maneuver, reduce the Damage Category of the Attacking Maneuver by 1 Category for the sake of your Damage calculation.
+  (4)-[Triggered]: Upon attempting to enter the Wrathful Transformation, Wrathful gains the Transcendent Aspect, becoming a Transcended Enhancement, and you have access to its Transcendent Trait until you fail to enter Wrathful or leave it.
+  (5)-[Triggered, 1/Encounter]: If you are knocked through a Health Threshold by Damage from an Attacking Maneuver, you may regain Life Points until you are 1 Life Point below that Health Threshold. Then, you may use the Transformation Maneuver as an Out-of-Sequence Maneuver to enter the Wrathful Transformation.
+
+---
+
+# (2) In Wrathful: Wound Rolls and Soak Value 1(T).
+[passive, effect 2]
+if (inTransformation("wrathful")) {
+    wound += 1(T);
+    soakValue += 1(T);
+}
+
+# (3) In Wrathful, the Direct Hit, once a Round: the Category one lower for your Damage alone, where the hit is settled - ticked in Respond as
+# you Defend (Damage Inhibitor (2)'s way).
+[triggered/direct-hit, 1/round, chosen, effect 3]
+requires inTransformation("wrathful");
+incoming.damage.category.shift -= 1;
+
+# (5) Knocked through a Health Threshold by an Attacking Maneuver's Damage, once an Encounter: your Life Points 1 below that Threshold's line,
+# then the Transformation Maneuver out of sequence - a button on the card; which Transformation it enters is chosen in its window (Wrathful,
+# the table's to pick). The Out-of-Sequence Maneuver makes it chosen, never Automatic.
+[triggered/threshold, 1/encounter, outOfSequence, effect 5]
+requires knockedByAttack;
+knockedJustBelow();
+offerOneOf(transformation);

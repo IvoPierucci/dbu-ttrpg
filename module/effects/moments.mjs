@@ -229,6 +229,10 @@ const TABLE = [
   { key: "hit-not-knocked", label: "You are hit by an Attacking Maneuver and not knocked through a Health Threshold by it", provides: [],
     doc: "Fired for whoever an Attacking Maneuver hit, once its Damage (if any) is applied, where it knocked them through no Health Threshold "
        + "(chat.mjs applyAttackDamage) - Genetic Survivor's." },
+  { key: "hit-below-soak", label: "You are hit by an Attacking Maneuver and receive less Damage than your Soak Value", provides: [],
+    doc: "Fired for whoever an Attacking Maneuver hit, once its Damage (if any) is applied, where it was below the Soak Value that attack "
+       + "met - as the Damage Category and the attack's own changes left it (chat.mjs applyAttackDamage) - Directed Wrath (4)'s. What is "
+       + "the player's is asked in a window first; `attackerUuid` who made it, `cardId` its card." },
   { key: "counter-maneuver", label: "You are about to pay for a Counter Maneuver", provides: [],
     doc: "Fired as a Counter Maneuver's Counter Action(s) would be spent - its id as `maneuverId`, a Defend's Option as `defence` (chat.mjs "
        + "payCounter): what answers it with `counter.free` waives them (Mind over Monkey (3), Frenzied Assault (4)...). Answered only where "

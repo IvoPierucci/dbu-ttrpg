@@ -779,7 +779,8 @@ async function runVerb(actor, call, context) {
     case "knockedJustBelow": {
       // Whoever the Moment knocked through a Health Threshold (`knockedUuid`): their Life Points set to 1 lower than the line
       // of the Health Threshold they are now in - "set their Life Points to 1 lower than that threshold".
-      const knocked = context?.knockedUuid ? fromUuidSync(context.knockedUuid) : null;
+      // Or, on your own threshold Moment, you - "regain Life Points until you are 1 Life Point below that Health Threshold".
+      const knocked = context?.knockedUuid ? fromUuidSync(context.knockedUuid) : (context?.threshold ? actor : null);
       if (!knocked?.system?.life) return UNSPENT;
       const { default: DBUCharacterData } = await import("../data/actor-character.mjs");
       const keys = Object.keys(DBUCharacterData.THRESHOLDS);
@@ -1104,6 +1105,8 @@ async function runVerb(actor, call, context) {
     case "instantOneOf": return (await import("../chat.mjs")).instantOneOf(actor, args.map(each => String(each ?? "")).filter(Boolean));
     case "offerOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.map(each => String(each ?? "")).filter(Boolean),
       call?.use ?? null, context);
+    case "offerChargedOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.slice(1).map(each => String(each ?? "")).filter(Boolean),
+      call?.use ?? null, context, Number(args[0]) || 0);
     // Opened by a Special Maneuver's script: its Clashes so marked (`bySpecial`) - what Rebellious Spirit (9)'s Rebellion may be spent on.
     case "areaClash": return (await import("../chat.mjs")).areaClash(actor, String(args[0] ?? ""), String(args[1] ?? "standard"),
       args.slice(2).map(each => String(each ?? "")).filter(Boolean), { bySpecial: Boolean(context?.maneuver?.special), maneuverId: String(context?.maneuver?.id ?? "") });

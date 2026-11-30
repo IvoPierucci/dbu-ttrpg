@@ -700,6 +700,13 @@ export const VERBS = Object.freeze({
     doc: "Buttons on the card of the moment (the Transformation Maneuver's, entering): one of these Maneuvers of yours out of sequence - one "
        + "taken, the others gone (chat.mjs offerOneOf) - Scarlet Multiplier's."
   },
+  offerChargedOneOf: {
+    args: [2, 6],
+    names: [1, 2, 3, 4, 5],
+    wantsUse: true,
+    doc: "offerOneOf's buttons, the number first: that many Energy Charges applied to the Attacking Maneuver taken (Directed Wrath (4)'s "
+       + "\"apply 1 Energy Charge to that Attacking Maneuver\")."
+  },
   regainAnyway: {
     args: [2, 2],
     doc: "So many Life and Ki Points regained, whatever forbids regaining Life Points - Scarlet Multiplier's \"ignoring the first effect "
@@ -929,8 +936,8 @@ export const VERBS = Object.freeze({
   },
   knockedJustBelow: {
     args: [0, 0],
-    doc: "Whoever the Moment knocked through a Health Threshold: their Life Points set to 1 lower than the line of the Health "
-       + "Threshold they are now in (\"set their Life Points to 1 lower than that threshold\")."
+    doc: "Whoever the Moment knocked through a Health Threshold - on your own threshold Moment, you: their Life Points set to 1 lower than "
+       + "the line of the Health Threshold they are now in (\"set their Life Points to 1 lower than that threshold\")."
   },
   lifeJustBelow: {
     args: [1, 1],

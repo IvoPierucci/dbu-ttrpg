@@ -1,0 +1,43 @@
+id: immensely-wrathful-directed-wrath
+name: Directed Wrath
+order: 2
+slot: trait
+# Wrathful's Transcendent Trait, given by this Awakening: all of it only while Wrathful is in use, Transcended (transformations.mjs
+# transcendedNow) - and Wrathful may be Mastered once more for it (masteryMax).
+transcendentFor: wrathful
+# (1) [Enhanced] - a Keyword nothing else here has: read as [Passive] (my reading). Wrathful's Scaling, 2 levels. It is given once Wrathful is
+# Transcended, so the Transformation Maneuver's window, asked before it is, does not offer the Scales yet: the table's to raise them then.
+grantsAspectTo: wrathful = Scaling (LV2)
+# (3) "Ignore the Rampaging Aspect" - its own file asks (transformations.mjs ignoresAspect).
+ignoresAspect: Rampaging
+description: >
+  Taking full control over the power of your Great Ape, you channel it without losing yourself in the process.
+text: >
+  Directed Wrath: Taking full control over the power of your Great Ape, you channel it without losing yourself in the process.
+  (1)-[Enhanced]: While you have this Trait, Wrathful gains 2 levels of the Scaling Aspect.
+  (2)-[Passive]: Increase the Attribute Modifier Bonus (IN) of Wrathful by 1(T).
+  (3)-[Passive]: Ignore the Rampaging Aspect.
+  (3)-[Triggered, 1/Round]: If you are targeted by an Attacking Maneuver, you may use the Direct Hit option of the Defend Maneuver without spending a Counter Action.
+  (4)-[Triggered, 1/Encounter]: If you are hit by an Attacking Maneuver but the amount of Damage you receive (if any) is below your Soak Value (including any modifications that occur during that Maneuver), you may use the Basic Attack Maneuver or Signature Technique Maneuver as an Out-of-Sequence Maneuver. If you do, apply 1 Energy Charge to that Attacking Maneuver. Apply an additional Energy Charge if you possess 6+ stacks of Battle Born.
+
+---
+
+# (2) Insight Attribute Modifier Bonus 1(T).
+[passive, effect 2]
+insight.mod += 1(T);
+
+# (3) The second (3), once a Round: the Direct Hit Option of the Defend Maneuver without a Counter Action (chat.mjs payCounter) - Mind over
+# Monkey (3)'s way.
+[triggered/counter-maneuver, 1/round, effect 3]
+requires counterManeuver("defend") && defendingWith("directHit");
+allow counter.free;
+
+# (4) Hit, the Damage below the Soak Value that attack met, once an Encounter: the Basic Attack or a Signature Technique out of sequence,
+# buttons on that attack's card - 1 Energy Charge on it, 2 with 6+ stacks of Battle Born (both blocks one effect: one use between them).
+[triggered/hit-below-soak, 1/encounter, outOfSequence, effect 4]
+requires max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) < 6;
+offerChargedOneOf(1, basic-attack, signature-technique);
+
+[triggered/hit-below-soak, 1/encounter, outOfSequence, effect 4]
+requires max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 6;
+offerChargedOneOf(2, basic-attack, signature-technique);
