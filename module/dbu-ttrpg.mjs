@@ -5,6 +5,7 @@ import DBUCharacterSheet from "./sheets/actor-character-sheet.mjs";
 import DBUVehicleData from "./data/actor-vehicle.mjs";
 import DBUVehicleSheet from "./sheets/actor-vehicle-sheet.mjs";
 import { registerVehicleHooks } from "./vehicles.mjs";
+import { registerTokenSizeHooks } from "./token-size.mjs";
 import DBUTalentData from "./data/item-talent.mjs";
 import DBURacialData from "./data/item-racial.mjs";
 import { registerRacialHooks } from "./racial.mjs";
@@ -174,6 +175,7 @@ Hooks.once("init", () => {
   registerHotbarDrop();
   registerCombatHooks();
   registerVehicleHooks();
+  registerTokenSizeHooks();
   registerDefeatHooks();
   registerRacialLifeHooks();
   registerRacialHooks();

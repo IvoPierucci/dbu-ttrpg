@@ -118,6 +118,11 @@ the rule and how it is applied in the code.
   gone once all are answered, there or by the pencil (the owner's). A Trait's questions share one page; a choice of "a Skill you have
   2+ Skill Ranks in" (Functional Purpose's) may be None - applied to no Skill - never refused for having none (the owner's). Enhanced Organism chosen: no
   Functional Purpose; which Alternate Upbringing Factor Trait takes its place is asked (the owner's).
+- **A token is as big as its Size (the owner's, 2026-12-01).** A character's, Minion's, Adversary's or Fusion's token takes the Squares
+  of the Size page - one from Nano to Large, 2x2 Enormous, 4x4 Gigantic, 7x7 Colossal - and follows its Size as it changes, grown and
+  shrunk about its centre (`module/token-size.mjs`). The Squares are the rule: a token sized by hand is put back on the actor's next
+  change. Tiny and Nano stay one Square, not drawn smaller (the owner's). Ki Avatar's Gigantic counts for the Squares (my reading:
+  "for all rules detailed on the Size page").
 - **Requirements are warned about, never refused.** This covers Race, Tier of Power, Prerequisites, Quality slots, the
   Awakening Limit and Mastery caps.
 

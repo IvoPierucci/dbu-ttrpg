@@ -77,6 +77,10 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-01 (Giuliano's Claude):** tokens as big as their Size (the user's): `module/token-size.mjs` keeps a character's, Minion's,
+  Adversary's or Fusion's tokens to its Size's Squares, about the centre. Tried in Foundry: Oozaru 1x1 -> 4x4 and back to the same spot.
+  Our reading: Ki Avatar's Gigantic counts for the Squares too. Tiny and Nano stay one Square (no visual scale; the user chose so).
+
 - **2026-11-30 (Giuliano's Claude):** the 12 Transformation Talents (the user's link): Blinding, Bursting, Desperate, Enhanced, Forceful,
   Under Pressure, Specialized, Inspiring, Overwhelming, Powerful Heartbeat, Relax to Recover, Self Control - the Category's roster now the
   page's 12. New generic pieces: `enteredKind`/`aspectLost` questions, `apparel-burst`/`revert-all` Moments, `legendAgain`/`legendShared`/

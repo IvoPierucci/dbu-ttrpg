@@ -5,7 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Tokens as big as their Size** (the user's): a character's, Minion's, Adversary's or Fusion's token takes the Squares its Size
+  Category gives - 2x2 Enormous, 4x4 Gigantic, 7x7 Colossal, one Square from Nano to Large - and follows it as a Transformation,
+  Shapeshift, Ball Form or Ki Avatar moves it, grown and shrunk about its centre.
 
 ## 0.3.24 (2026-11-30)
 
