@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **[Triggered/Threshold] and [Triggered/Defeated] only for your own** (the user's): another character's Threshold or Defeat card
+  no longer offers your effects with those Keywords, nor waits for them.
 
 ## 0.3.25 (2026-12-01)
 

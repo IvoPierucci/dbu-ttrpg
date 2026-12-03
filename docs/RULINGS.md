@@ -41,6 +41,10 @@ the rule and how it is applied in the code.
   Awakenings, which always apply.
 - **Triggered/Defeated** effects are rare and limited to one per Encounter. A plain "would reduce your Life Points to 0"
   without the /Defeated keyword uses the `lethal-damage` Moment, outside that limit.
+- **[Triggered/Threshold] and [Triggered/Defeated] are the character's own** (the owner, 2026-12-03): they answer only being
+  knocked through a Threshold yourself, or being Defeated yourself. Another character's Threshold or Defeat is answered by plain
+  [Triggered] effects whose text says so (the Taunt Talents, Pure Progress), through their own Moments (`knock-through`,
+  `ally-knocked`, `ally-defeated`...). The Threshold and Defeated cards offer nothing of anyone else's (chat.mjs `ownMomentOnly`).
 
 ## Out of sequence and chat cards
 

@@ -87,6 +87,13 @@ check("and which Threshold it was",
     [/subjects: witnesses\(actor\)/.test(COMBAT),
      /const who = witnesses\(actor\);[\s\S]*?subjects: who,/.test(COMBAT)],
     [true, true]);
+  // But [Triggered/Threshold] and [Triggered/Defeated] are the character's own (the user's, 2026-12-03): on another's card nothing of
+  // theirs is offered, nor counted as still able to answer a Defeat - another's is answered by plain [Triggered] (Taunt, Pure Progress).
+  check("only the one knocked through / Defeated answers with those Keywords: buttons and a Defeat's waiting alike",
+    [/function ownMomentOnly\(moment\) \{\s*return \["threshold", "defeated"\]\.includes\(moment\);/.test(CHAT),
+     /if \(ownMomentOnly\(card\.moment\) && card\.subjectUuid && \(card\.subjectUuid !== actor\?\.uuid\)\) return lethal;/.test(CHAT),
+     /if \(ownMomentOnly\(moment\) && subjectUuid && \(uuid !== subjectUuid\)\) return false;/.test(CHAT)],
+    [true, true, true]);
   check("which outside an Encounter is just the one character",
     /const others = game\.combat\?\.started \? combatants\(game\.combat\) : \[\];/.test(COMBAT), true);
 

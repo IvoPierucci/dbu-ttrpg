@@ -40634,6 +40634,9 @@ function momentTriggers(actor, card) {
   const lethal = ((card.moment === "defeated") && card.pending && (card.subjectUuid === actor?.uuid))
     ? triggersFor(actor, ["lethal-damage"]) : [];
   if (defeatClosed(actor, card)) return lethal;
+  // [Triggered/Threshold] and [Triggered/Defeated] are the character's own (the user's, 2026-12-03): another's Threshold or Defeat is
+  // answered by plain [Triggered] effects that say so (Taunt's, Pure Progress's) through their own Moments, never by these Keywords.
+  if (ownMomentOnly(card.moment) && card.subjectUuid && (card.subjectUuid !== actor?.uuid)) return lethal;
   // Only what may answer it now - Born for Battle's "every even-numbered Combat Round". A Transformation's card asks with what was entered
   // (`enteredKind`, `evolvedEntered`), as Apply effects will.
   const asked = (card.moment === "transform") ? { ...(card.transformContext ?? {}) } : {};
@@ -40676,6 +40679,14 @@ function momentAnswerers(card) {
       && momentTriggers(actor, card).length);
 }
 
+/**
+ * A Moment only its own subject answers: [Triggered/Threshold] and [Triggered/Defeated] are "when you are knocked through", "when you
+ * are Defeated" (the user's, 2026-12-03). Their cards still list the Encounter (`subjects`), and nothing of another's is offered there.
+ */
+function ownMomentOnly(moment) {
+  return ["threshold", "defeated"].includes(moment);
+}
+
 /** Whether a character may still answer a Defeated card this Encounter - one, or more (`defeated.uses`, Unending (1)). */
 function defeatedLeftOf(actor) {
   const used = (actor?.system?.talentUses?.encounter ?? []).filter(entry => entry === "moment:defeated").length;
@@ -40691,6 +40702,8 @@ export function anyoneAnswers(moment, uuids, subjectUuid = "") {
     if (["defeated", "lethal-only"].includes(moment) && subjectUuid && (uuid === subjectUuid)
       && triggersFor(actor, ["lethal-damage"]).length) return true;
     if (moment === "lethal-only") return false;
+    // Another's Defeat or Threshold: none of theirs answers it (ownMomentOnly).
+    if (ownMomentOnly(moment) && subjectUuid && (uuid !== subjectUuid)) return false;
     // Their one Triggered/Defeated of the Encounter already used: nothing of theirs answers another.
     if ((moment === "defeated") && !defeatedLeftOf(actor)) return false;
     return triggersFor(actor, [moment]).length;
