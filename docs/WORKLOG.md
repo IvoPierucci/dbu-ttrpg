@@ -24,8 +24,9 @@ Don't read these from the site yourself; ask an owner for the text or link.
   Emotional Support, Self-Destructive, Servant, Autonomous, Supportive, Medical, Taunting, Designated Driver, Minion
   Assassin). Their texts are missing, and they are to be picked from the Other Traits list like Vocations.
 - **Battle Jackets:** not built. Expert Pilot (3)(5), the Vehicles' Jacket Dock and Way of the Pilot's TP wait on them.
-- **Greater Super Class (2)'s Desperate Battle:** the `desperateBattle` question now exists (Lone Warrior's Ruling, 2026-11-29);
-  Greater Super Class (2) does not use it yet.
+- **Greater Super Class (2)** (a Super Saiyan Style Trait of Full Power Super Saiyan): "You gain access to the 4th effect of Super
+  Saiyan Class" - a Trait of Xeno Super Saiyan, which is not built: it waits on Xeno Super Saiyan's text. The `desperateBattle`
+  question it may need exists (Lone Warrior's Ruling, 2026-11-29).
 - **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan, All-Out Form.
   Superior and Future Super Saiyan exist.
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions

@@ -203,8 +203,8 @@ the rule and how it is applied in the code.
   - Desperate Transformation (2) is offered after every failed Stress Test, even where halving would not make it: a character may want to
     fall to low Life on purpose.
   - Specialized Transformation (2) is also for keeping it: the Stress Tests to remain in what you are in (Straining, a Health
-    Threshold's) are rolled twice too. Desperate Transformation (2) is offered there as well (my reading of "your Stress Test", not
-    yet the owner's).
+    Threshold's) are rolled twice too. Desperate Transformation (2) is offered there as well (confirmed by the owner,
+    2026-12-03).
 
 ## God Class Up (the owner's, 2026-11-28)
 
