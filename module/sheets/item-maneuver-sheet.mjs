@@ -3,7 +3,7 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 
 import { compile } from "../effects/parser.mjs";
 import { getTrait, printedLines, traitsOfKind } from "../effects/traits.mjs";
-import { MANEUVER_TYPES, PROFILES, SUPER_PROFILES, TAIL_VARIANTS, getManeuver } from "../maneuvers.mjs";
+import { MANEUVER_TYPES, PROFILES, SUPER_PROFILES, TAIL_VARIANTS, getManeuver, profileOpen } from "../maneuvers.mjs";
 import { pickedName, wireNameSearch } from "../search.mjs";
 import DBUCharacterData from "../data/actor-character.mjs";
 import {
@@ -156,7 +156,8 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
     // God Strike's Profile, selected "upon gaining access" - shown and changeable as the tail is.
     context.godStrikeProfiles = this.item.system.godStrike
       ? [{ value: "", label: "Not selected yet" },
-         ...Object.entries(PROFILES).map(([value, profile]) => ({ value, label: profile.label ?? value }))]
+         ...Object.entries(PROFILES).filter(([value]) => (value === this.item.system.godStrikeProfile) || profileOpen(this.item.actor, value))
+           .map(([value, profile]) => ({ value, label: profile.label ?? value }))]
       : null;
 
     context.enrichedDescription = await foundry.applications.ux.TextEditor.implementation
@@ -272,7 +273,9 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
     const superProfiles = Object.entries(SUPER_PROFILES).map(([value, entry]) => ({ value, label: entry.label,
       chosen: dramatic && (value === sig.superProfile), tip: entry.text }));
     const multi = dramatic && (sig.superProfile === "multi-profile");
+    // The second as the first: one an effect gives only to whoever has it, or one already chosen (the user's, 2026-12-03).
     const secondProfiles = Object.entries(PROFILES).filter(([value]) => value !== sig.profile)
+      .filter(([value]) => (value === sig.secondProfile) || profileOpen(actor, value))
       .map(([value, profile]) => ({ value, label: `${profile.label} (${profile.kiCostPerTier ?? 0}(T))`,
         chosen: multi && (value === sig.secondProfile) }));
 

@@ -94,7 +94,7 @@ import { featureDef as signatureFeature, requirementHolds, superProfileKiPerTier
 import { withGranted } from "./signature.mjs";
 import * as gearReadingModule from "./gear.mjs";
 import { SUPER_PROFILES, askFeatures, favoredDamage, favoredElement, forcedFullWager, maxKiWager, maxLifeWager,
-  minimumKiWager } from "./maneuvers.mjs";
+  minimumKiWager, profileOpen } from "./maneuvers.mjs";
 import { askUnitedPartner } from "./united-attack.mjs";
 import { kiPayers } from "./ki-pools.mjs";
 import { askWayOfThePilot, bigBlasterFor, doEject, hasVehicleQuality, pilotedBy, pilotingOf, rideAsInstant, vehicleOf, vehicleRepairables,
@@ -1053,7 +1053,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   const flexEfficiency = flexible && !ranks("accurate") && !ranks("power-shot") && !has("inefficiency") && (ranks("efficiency") < 2);
   const flexProfiles = (flexible && (actor.getFlag?.("dbu-ttrpg", "flexibleProfileEncounter") !== (game.combat?.id ?? "none")))
     ? Object.entries(PROFILES).filter(([id, profile]) => (id !== declared.profile) && profile.label && Array.isArray(profile.foundations)
-      && profile.foundations.includes(declared.foundation)).map(([id, profile]) => [id, profile.label]) : [];
+      && profile.foundations.includes(declared.foundation) && profileOpen(actor, id)).map(([id, profile]) => [id, profile.label]) : [];
   if (flexAccMost) {
     fields.push(`<label class="dbu-respond-option"${tip("flexible-technique", 1)}><span class="dbu-respond-name">Flexible Technique: Accurate to Power Shot</span>
       <input type="number" name="flexAccToPs" value="0" min="0" max="${flexAccMost}"/>
@@ -3375,7 +3375,7 @@ export async function karmicAssault(actor, maneuver, declared) {
   const escape = Handlebars.escapeExpression;
   const supers = Object.entries(SUPER_PROFILES).map(([id, entry]) =>
     `<option value="${id}">${escape(entry.label)} (${entry.kiCostPerTier ?? 0}(T))</option>`).join("");
-  const seconds = Object.entries(PROFILES).filter(([id]) => id !== declared.profile)
+  const seconds = Object.entries(PROFILES).filter(([id]) => (id !== declared.profile) && profileOpen(actor, id))
     .map(([id, profile]) => `<option value="${id}">${escape(profile.label)}</option>`).join("");
   const answer = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
@@ -3641,8 +3641,8 @@ async function askTailVariant(actor, maneuver) {
 }
 
 /** God Strike's Profile, selected once: any Profile, kept for as long as the Maneuver is had. */
-async function askGodStrikeProfile(maneuver) {
-  const options = Object.entries(PROFILES).map(([key, profile]) =>
+async function askGodStrikeProfile(maneuver, actor = null) {
+  const options = Object.entries(PROFILES).filter(([key]) => profileOpen(actor, key)).map(([key, profile]) =>
     `<option value="${key}">${Handlebars.escapeExpression(profile.label ?? key)}</option>`).join("");
   const chosen = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
@@ -5984,7 +5984,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // them is how two copies of one Maneuver come to disagree.
   // God Strike: "Upon gaining access to this God Maneuver, select a Profile" - at its first use, kept on the Maneuver.
   if (maneuver.godStrike && !maneuver.godStrikeProfile) {
-    const profile = await askGodStrikeProfile(maneuver);
+    const profile = await askGodStrikeProfile(maneuver, actor);
     if (!profile) return false;
     await actor.items.get(maneuver.itemId)?.update({ "system.godStrikeProfile": profile });
     maneuver = { ...maneuver, godStrikeProfile: profile, appliedProfiles: [profile] };

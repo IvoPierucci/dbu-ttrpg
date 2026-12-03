@@ -88,6 +88,7 @@ import {
 import {
   MANEUVER_TYPES,
   PROFILES,
+  profileOpen,
   getManeuver,
   maneuverEntry,
   maneuverKiCost,
@@ -5181,7 +5182,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     }
     const line = [getTrait(original), definition].filter(Boolean);
     const chooses = [...line].reverse().map(trait => trait.chooses).find(Boolean) ?? "";
-    const profiles = Object.entries(PROFILES).map(([id, profile]) => [id, profile.label]);
+    const profiles = Object.entries(PROFILES).filter(([id]) => profileOpen(actor, id)).map(([id, profile]) => [id, profile.label]);
     const techniques = actor.items.filter(item => (item.type === "maneuver")
       && (item.system.tags ?? []).includes("signature") && !item.system.signatureTechnique)
       .map(item => [item.id, item.name]);
@@ -5312,7 +5313,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const pickProfile = async () => {
       const chosen = await foundry.applications.api.DialogV2.wait({
         classes: ["dbu-dialog"], window: { title: `${item.name} - Profile` },
-        content: `<select name="pick" class="dbu-gear-pick">${Object.entries(PROFILES).map(([id, profile]) =>
+        content: `<select name="pick" class="dbu-gear-pick">${Object.entries(PROFILES).filter(([id]) => profileOpen(actor, id)).map(([id, profile]) =>
           `<option value="${escape(id)}">${escape(profile.label)}</option>`).join("")}</select>`,
         buttons: [{ action: "confirm", label: "Choose", callback: (e, b, dialog) =>
           dialog.element.querySelector('select[name="pick"]')?.value ?? null }, { action: "cancel", label: "Cancel" }],

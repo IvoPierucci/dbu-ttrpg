@@ -102,7 +102,7 @@ export default class DBUVehicleSheet extends HandlebarsApplicationMixin(ActorShe
     // Qualities: each with what it does, its choice, its Slots and what it asks; Weapon Installed's Vehicle Weapons under it.
     const environments = battleEnvironments().map(trait => ({ value: trait.id, label: trait.name }));
     const weapons = actor.items.filter(item => (item.type === "gear") && (item.getFlag("dbu-ttrpg", VEHICLE_WEAPON) !== undefined));
-    const { PROFILES } = await import("../maneuvers.mjs");
+    const { PROFILES, profileOpen } = await import("../maneuvers.mjs");
     context.qualities = reading.qualities.map((quality, index) => {
       const file = getTrait(quality.id);
       return {
@@ -129,7 +129,8 @@ export default class DBUVehicleSheet extends HandlebarsApplicationMixin(ActorShe
             type: type ? (type.charAt(0).toUpperCase() + type.slice(1)) : "",
             wrongType: Boolean(weapon) && !["energy", "magic"].includes(type),
             profiles: weapon ? [{ value: "", label: "Profile: -", selected: !chosen },
-              ...Object.entries(PROFILES).filter(([, profile]) => (profile.foundations ?? []).includes(type))
+              ...Object.entries(PROFILES).filter(([value, profile]) => (profile.foundations ?? []).includes(type)
+                && ((value === chosen) || profileOpen(this.actor, value)))
                 .map(([value, profile]) => ({ value, label: `Profile: ${profile.label}`, selected: value === chosen }))] : []
           };
         })

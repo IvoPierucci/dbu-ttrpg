@@ -725,12 +725,13 @@ async function choicesFor(kind, source = null, { actor = null, earlier = [], cou
   }
   // Profile Focus: "a Profile from your Focused Foundation" - Archetype Focus's, where it is had; any Profile where it is not.
   if (kind === "focusedProfile") {
-    const { PROFILES } = await import("./maneuvers.mjs");
+    const { PROFILES, profileOpen } = await import("./maneuvers.mjs");
     const focus = Array.from(actor?.items ?? []).find(item => (item.type === "talent")
       && (item.flags?.["dbu-ttrpg"]?.sourceId === "archetype-focus"));
     const foundation = (focus?.system?.chosen ?? []).find(entry => entry.key === "archetype-focus")?.value ?? "";
-    return Object.entries(PROFILES).filter(([, profile]) => profile.label && Array.isArray(profile.foundations)
-      && (!foundation || profile.foundations.includes(foundation))).map(([key, profile]) => [key, profile.label]);
+    // Only a Profile open to them - not the Glass or Time Profile without what gives it (the user's, 2026-12-03).
+    return Object.entries(PROFILES).filter(([key, profile]) => profile.label && Array.isArray(profile.foundations)
+      && (!foundation || profile.foundations.includes(foundation)) && profileOpen(actor, key)).map(([key, profile]) => [key, profile.label]);
   }
   // Divine Candidate's "select and gain access to a God Maneuver of your choice".
   if (kind === "godManeuver") {
@@ -772,13 +773,13 @@ async function choicesFor(kind, source = null, { actor = null, earlier = [], cou
   }
   // Unique Technique's "a Profile of the same Foundation as your Favored Technique" - any Profile where none is chosen yet.
   if (kind === "uniqueProfile") {
-    const { PROFILES } = await import("./maneuvers.mjs");
+    const { PROFILES, profileOpen } = await import("./maneuvers.mjs");
     const favored = Array.from(actor?.items ?? []).find(item => (item.type === "talent")
       && (item.flags?.["dbu-ttrpg"]?.sourceId === "favored-technique"));
     const techniqueId = (favored?.system?.chosen ?? []).find(entry => entry.key === "favored-technique")?.value ?? "";
     const foundation = actor?.items?.get?.(techniqueId)?.system?.signature?.foundation ?? "";
-    return Object.entries(PROFILES).filter(([, profile]) => profile.label && Array.isArray(profile.foundations)
-      && (!foundation || profile.foundations.includes(foundation))).map(([key, profile]) => [key, profile.label]);
+    return Object.entries(PROFILES).filter(([key, profile]) => profile.label && Array.isArray(profile.foundations)
+      && (!foundation || profile.foundations.includes(foundation)) && profileOpen(actor, key)).map(([key, profile]) => [key, profile.label]);
   }
   // Favored Technique's "select one of your Signature Techniques".
   if (kind === "ownTechnique") {

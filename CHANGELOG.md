@@ -7,6 +7,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **[Triggered/Threshold] and [Triggered/Defeated] only for your own** (the user's): another character's Threshold or Defeat card
   no longer offers your effects with those Keywords, nor waits for them.
+- **Profiles you have no access to are no longer offered** (the user's): the Glass and Time Profiles - given by an effect - left out of
+  Multi-Profile's second Profile, every "choose a Profile", Karmic Assault, Flexible Technique, God Strike and a Buddy's Profile.
 
 ## 0.3.25 (2026-12-01)
 

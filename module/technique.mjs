@@ -13,7 +13,7 @@
  */
 
 import { getSignatureFeature, getTrait, traitsOfKind } from "./effects/traits.mjs";
-import { PROFILES, SUPER_PROFILES, areaMagnitude, magnitudeIndex, MAGNITUDES } from "./maneuvers.mjs";
+import { PROFILES, SUPER_PROFILES, areaMagnitude, magnitudeIndex, MAGNITUDES, profileOpen } from "./maneuvers.mjs";
 
 /** "Super, Ultimate or Dramatic Finisher." A Dramatic Finisher is an Ultimate. */
 export const LEVELS = Object.freeze({
@@ -679,7 +679,7 @@ export function featureChoiceOptions(def, { ranks = 1, sig = null, actor = null 
     case "weather":
       return byTrait(traitsOfKind("battlefields").filter(t => t.weather === true));
     case "profile":
-      return Object.entries(PROFILES).map(([id, profile]) => [id, profile.label]);
+      return Object.entries(PROFILES).filter(([id]) => profileOpen(actor, id)).map(([id, profile]) => [id, profile.label]);
     case "maneuver":
       return Array.from(actor?.items ?? [])
         .filter(item => (item.type === "maneuver") && item.system.special && (item.system.actionCost === 1))

@@ -1505,6 +1505,29 @@ allow counter.free;`).program.blocks[0].requires;
   check("the Time Profile: All Foundations, Standard, 10(T), given by an effect, Slowed and Guard Down on Damage",
     [M.PROFILES.time?.kiCostPerTier, M.PROFILES.time?.damageCategory, M.PROFILES.time?.accessSlot, M.PROFILES.time?.onDamage?.map(each => each.condition)],
     [10, "standard", "profile.time", ["slowed", "guard-down"]]);
+  // A Profile an effect gives - Time, Glass - in no list of one without it (the user's, 2026-12-03): Multi-Profile's second, a choice
+  // of a Profile (an Advantage's, Profile Focus's, Unique Technique's), Karmic Assault's, Flexible Technique's, God Strike's, a Buddy's.
+  {
+    const TQ = await import(modUrl("technique.mjs"));
+    const listed = who => TQ.featureChoiceOptions({ choose: "profile" }, { actor: who }).map(([id]) => id);
+    const bare = holding([]);
+    check("Time and Glass offered only to whoever has them: Time Power's holder sees Time and not Glass, one without either sees neither",
+      [[listed(actor).includes("time"), listed(actor).includes("glass")], [listed(bare).includes("time"), listed(bare).includes("glass")],
+       listed(bare).includes("beam"), M.profileOpen(actor, "time"), M.profileOpen(bare, "time")],
+      [[true, false], [false, false], true, true, false]);
+    const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+    const UM = read("module", "use-maneuver.mjs"), RC = read("module", "racial.mjs"), IS = read("module", "sheets", "item-maneuver-sheet.mjs"),
+      CS = read("module", "sheets", "actor-character-sheet.mjs");
+    check("every other list of Profiles asks profileOpen too - a chosen one kept on a sheet",
+      [(RC.match(/profile\.foundations\.includes\(foundation\)\) && profileOpen\(actor, key\)\)/g) ?? []).length,
+       UM.includes("const seconds = Object.entries(PROFILES).filter(([id]) => (id !== declared.profile) && profileOpen(actor, id))"),
+       UM.includes("profile.foundations.includes(declared.foundation) && profileOpen(actor, id))"),
+       UM.includes("const profile = await askGodStrikeProfile(maneuver, actor);"),
+       IS.includes(".filter(([value]) => (value === sig.secondProfile) || profileOpen(actor, value))"),
+       IS.includes("(value === this.item.system.godStrikeProfile) || profileOpen(this.item.actor, value)"),
+       (CS.match(/Object\.entries\(PROFILES\)\.filter\(\(\[id\]\) => profileOpen\(actor, id\)\)/g) ?? []).length],
+      [2, true, true, true, true, true, 2]);
+  }
   check("Time Seal and Time Reversion: given by Time Control, 2 Actions / 2 Counter Actions, 12(T), once an Encounter",
     [getTrait("time-power-time-control").grantsUnique, ["time-seal", "time-reversion"].map(id => [getTrait(id)?.type, Number(getTrait(id)?.actionCost),
       Number(getTrait(id)?.kiCostPerTier), getTrait(id)?.usageLimit])],

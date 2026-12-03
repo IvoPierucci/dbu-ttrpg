@@ -157,8 +157,9 @@ const USE = read("module", "use-maneuver.mjs");
   const body = source(USE, "karmicAssault").replace('await import("./karma.mjs")', "karmaModule");
   const again = [];
   const assault = new Function("PROFILES", "SUPER_PROFILES", "superProfileKiPerTier", "withGranted", "karmaModule", "wagerAgain", "karmaAvailable",
-    `${body}; return karmicAssault;`)(PROFILES, SUPER_PROFILES, T.superProfileKiPerTier, withGranted, karma,
-    async (who, maneuver, before, declared, second) => { again.push(second); return declared; }, who => Number(who?.system?.karma) || 0);
+    "profileOpen", `${body}; return karmicAssault;`)(PROFILES, SUPER_PROFILES, T.superProfileKiPerTier, withGranted, karma,
+    async (who, maneuver, before, declared, second) => { again.push(second); return declared; }, who => Number(who?.system?.karma) || 0,
+    M.profileOpen);
   const actor = (points = 5) => {
     const who = { name: "Goku", system: { karma: points, tierOfPower: 2 } };
     who.update = async data => { who.system.karma = data["system.karma"]; };
