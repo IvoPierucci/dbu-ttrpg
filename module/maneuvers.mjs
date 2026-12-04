@@ -4413,9 +4413,12 @@ function bindAttackPools(root) {
     const capCost = has("capCost") ? num("capCost") : cost;
     const capSpend = Math.max(0, (costInDivine ? Math.ceil(capCost / 2) : capCost) + (divineWager ? Math.ceil(wager / 2) : wager) - fromStamina);
     const ignored = Boolean(num("capIgnored"));
-    let html = pool("ki", "Ki", num("ki"), num("ki") - kiSpend, num("kiMax"))
-      + pool("capacity", "Capacity", num("cap"), num("cap") - capSpend, num("capMax"), ignored ? " left &middot; ignored" : " left",
-        !ignored && ((num("cap") - capSpend) < 0));
+    const capacity = pool("capacity", "Capacity", num("cap"), num("cap") - capSpend, num("capMax"), ignored ? " left &middot; ignored" : " left",
+      !ignored && ((num("cap") - capSpend) < 0));
+    // The attack window's Capacity beside its Ki box (the user's, 2026-12-04), where it has a place for it; else with the rest.
+    const capacityBox = root.querySelector("[data-attack-capacity]");
+    if (capacityBox) capacityBox.innerHTML = capacity;
+    let html = pool("ki", "Ki", num("ki"), num("ki") - kiSpend, num("kiMax")) + (capacityBox ? "" : capacity);
     // Life Points always, as the header shows them (the attack window's, the user's 2026-12-03) - less only what a wager in them takes.
     html += pool("life", "Life", num("life"), num("life") - (lifeOn ? wager : 0), num("lifeMax"));
     if (has("divine")) html += pool("divine", "Divine Ki", num("divine"), num("divine") - (costInDivine ? cost : 0) - (divineWager ? wager : 0), num("divineMax"));
@@ -4657,7 +4660,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
         attackPoolsHtml(maneuver, actor)}</div>
       <div class="dbu-aw-mid">
         <div class="dbu-aw-centre">
-          <div class="dbu-aw-box dbu-aw-ki">${wager}</div>
+          <div class="dbu-aw-kirow"><div class="dbu-aw-box dbu-aw-ki">${wager}</div><div class="dbu-aw-cap" data-attack-capacity></div></div>
           <div class="dbu-aw-box dbu-aw-effects"><div class="dbu-aw-h">Effects</div>${(win.multiEffects ?? "") + (win.effects ?? "")}${win.probeAsks
             ? `<div class="dbu-respond-options dbu-aw-asks" data-aw-asks></div>` : ""}${((win.multiEffects ?? "") + (win.effects ?? ""))
             ? "" : `<p class="dbu-aw-none" data-aw-none>Nothing to choose here.</p>`}</div>

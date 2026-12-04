@@ -6789,6 +6789,18 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-aw-top .dbu-attack-pool em { flex-basis: 100%; }
 .dbu-aw-top .dbu-attack-pool.life { order: -1; }
 .dbu-aw-ki { flex: none; }
+/* The Ki box as wide as its row - the Ki Wager's box four digits wide, its hint wrapping under it - and the Capacity beside it, filling
+   the rest (the user's, 2026-12-04). */
+.dbu-aw-kirow { display: flex; gap: 8px; flex: none; align-items: stretch; min-width: 0; }
+.dbu-aw-kirow .dbu-aw-ki { flex: 0 0 auto; }
+.dbu-aw-ki .dbu-wager em { contain: inline-size; }
+.dbu-aw-ki input[name="kiWager"] { width: calc(4ch + 26px); }
+.dbu-aw-cap { flex: 1 1 auto; min-width: 0; display: flex; }
+.dbu-aw-cap .dbu-attack-pool {
+  flex: 1; display: flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: 2px 5px; padding: 5px 8px; font-size: 13px;
+  border: 1px solid var(--dbu-chat-rule); border-radius: 6px; background: rgba(255, 255, 255, 0.03);
+}
+.dbu-aw-cap .dbu-attack-pool em { flex-basis: 100%; }
 .dbu-aw-ki .dbu-wager { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin: 2px 0; }
 /* The Ki Point Cost and the Ki Wager side by side, each with its chip; the wager's hint on a line of its own under them. */
 .dbu-aw-ki .dbu-wager-row { column-gap: 16px; }

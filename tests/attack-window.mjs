@@ -452,5 +452,14 @@ const basic = M.getManeuver("basic-attack");
      /data-cost-written="\d+\(T\)"/.test(html)], [true, true, true]);
 }
 
+// --- The Ki box as wide as its row, the Capacity beside it (the user's, 2026-12-04) --------------------------------------------------
+{
+  const MAN = read("module", "maneuvers.mjs"), CSS = read("styles", "dbu-ttrpg.css");
+  check("its row: the Ki box then the Capacity's place; the Capacity drawn there, not with the pools on top; the Wager four digits wide",
+    [MAN.includes('<div class="dbu-aw-kirow"><div class="dbu-aw-box dbu-aw-ki">${wager}</div><div class="dbu-aw-cap" data-attack-capacity></div></div>'),
+     MAN.includes("if (capacityBox) capacityBox.innerHTML = capacity;"), CSS.includes('.dbu-aw-ki input[name="kiWager"] { width: calc(4ch + 26px); }')],
+    [true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
