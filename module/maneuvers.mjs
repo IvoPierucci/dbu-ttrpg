@@ -3758,7 +3758,8 @@ function profileOption(profile, maneuver, actor, state, limits = {}, { value = p
 
   return `<label class="dbu-profile-option${refused ? " dbu-profile-spent" : ""}"
       ${refused ? `data-tooltip="${Handlebars.escapeExpression(refused)}"` : ""}>
-    <input type="radio" name="profile" value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"${profile.wagerFromLife ? " data-life" : ""}
+    <input type="radio" name="profile" value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"
+           data-cost-written="${Handlebars.escapeExpression(kiCostWritten(maneuver, profile.id))}"${profile.wagerFromLife ? " data-life" : ""}
            ${selected ? "checked" : ""} ${refused ? "disabled" : ""}/>
     <span class="dbu-profile-name"${profileTip(profile)}>${Handlebars.escapeExpression(label)}</span>
     ${refused ? `<em class="dbu-profile-spent-note">${note}</em>` : ""}
@@ -4571,9 +4572,13 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   const lifeAlways = Boolean(second?.wagerFromLife) || anyLife;
   const costStart = (!piloting && !asksStamina(actor) && (staminaForKi(actor) > 0)) ? "ns" : "ki";
   const chipFor = (name, start, extra = "") => piloting ? "" : kiChipHtml(name, start).replace('data-ki-chip=', `${extra}data-ki-chip=`);
-  const wager = `${piloting ? "" : `
-    <div class="dbu-wager dbu-wager-top dbu-wager-cost"><span>Ki Point Cost</span>${chipFor("costPool", costStart)}</div>`}
-    <div class="dbu-wager${piloting ? " dbu-wager-top" : ""}">
+  // One row (the user's, 2026-12-04): the Ki Point Cost as written with its real value - the Profile picked's (bindAttackWindow) - and its
+  // chip, then the Ki Wager and its chip; what the wager may be, under both.
+  const noProfileCost = noProfile ? maneuverKiCost(maneuver, {}, actor) : null;
+  const costShown = (noProfileCost !== null) ? `${kiCostWritten(maneuver)} [${noProfileCost}]` : "";
+  const wager = `<div class="dbu-wager dbu-wager-top dbu-wager-row">${piloting ? "" : `
+    <span class="dbu-wager-cost"><span>Ki Point Cost</span><span class="dbu-aw-cost" data-aw-cost>${costShown}</span>${
+      chipFor("costPool", costStart)}</span>`}
       <label class="dbu-wager-ki"><span>Ki Wager</span>
         <input type="number" name="kiWager" value="${wagerMin}" min="${wagerMin}" max="${Math.max(wagerMax, lifeMax, fullMax, fullLifeMax, divineMax)}"/></label>
       ${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}
@@ -4921,6 +4926,10 @@ function bindAttackWindow(root, win = {}) {
   }
   const sync = () => {
     const [foundation = "", profile = ""] = String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
+    // The Ki Point Cost of the Profile picked: as written, its real value in brackets.
+    const picked = root.querySelector('input[name="profile"]:checked');
+    const costShown = root.querySelector("[data-aw-cost]");
+    if (costShown && picked) costShown.textContent = `${picked.dataset.costWritten ?? ""} [${picked.dataset.cost ?? 0}]`;
     for (const row of root.querySelectorAll("[data-aw-profiles]")) row.hidden = !row.dataset.awProfiles.split(" ").includes(profile);
     const weapons = root.querySelector("[data-aw-weapons]");
     const select = weapons?.querySelector("select");
@@ -5014,6 +5023,23 @@ export function maxEnergyCharges(profileId, fallback, actor = null) {
  */
 function profileOptionCost(maneuver, profileId, actor) {
   return maneuverKiCost(maneuver, { profile: profileId }, actor);
+}
+
+/**
+ * A Ki Point Cost as it is written (the user's, 2026-12-04: "4(T)", its real value beside it in brackets): the Maneuver's own, its
+ * surcharge for this Profile and the Profile's listed cost where the Maneuver's does not cover it - before anything takes off or adds.
+ */
+export function kiCostWritten(maneuver, profileId = "") {
+  const profile = PROFILES[profileId];
+  let perTier = (Number(maneuver?.kiCostPerTier) || 0) + (Number(maneuver?.profileSurcharge?.[profileId]) || 0);
+  let flat = maneuver?.kiCostPerTier || maneuver?.kiCostPerBaseTier ? 0 : (Number(maneuver?.kiCost) || 0);
+  if (profile && !maneuver?.kiCostCoversProfile) {
+    perTier += Math.max(0, (Number(profile.kiCostPerTier) || 0) - ((maneuver?.signature && profile.signatureDiscountPerTier) || 0));
+    flat += Number(profile.kiCost) || 0;
+  }
+  const parts = [...(perTier ? [`${perTier}(T)`] : []), ...(maneuver?.kiCostPerBaseTier ? [`${maneuver.kiCostPerBaseTier}(bT)`] : []),
+    ...(flat ? [String(flat)] : [])];
+  return parts.join(" + ") || "0";
 }
 
 /**

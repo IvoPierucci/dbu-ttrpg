@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The attack window's Ki box is one row:** the Ki Point Cost - as written, its real value in brackets ("4(T) [12]"), for the
+  Profile picked - and its chip, then the Ki Wager and its chip; what the wager may be under both.
 - **The attack window's Maneuver list** offers only those the character can use, as the Maneuvers tab lists them: no Special
   Maneuver nothing has opened, no Trait's own Maneuver while that Trait is not on them.
 - **The attack window stays open** when another Maneuver or Signature is picked in it: drawn again with that one, not closed and

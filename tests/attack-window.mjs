@@ -436,5 +436,20 @@ const basic = M.getManeuver("basic-attack");
     Array(8).fill(true));
 }
 
+// --- The Ki Point Cost as written, its real value beside it (the user's, 2026-12-04) ----------------------------------------------
+{
+  check("as written: the Profile's listed cost, a Maneuver's own covering it, per base Tier, nothing",
+    [M.kiCostWritten({ id: "basic-attack" }, "blitz"), M.kiCostWritten({ id: "x", kiCostPerTier: 3, kiCostCoversProfile: true }, "blitz"),
+     M.kiCostWritten({ id: "x", kiCostPerBaseTier: 2 }), M.kiCostWritten({ id: "x" })],
+    [`${M.PROFILES.blitz.kiCostPerTier}(T)`, "3(T)", "2(bT)", "0"]);
+  opened = [];
+  press = null;
+  await M.declareAttack({ ...basic, itemId: "b" }, DBUCharacterData.FOUNDATIONS, parent, { window: win });
+  const html = String(opened[0]?.content ?? "");
+  check("one row: the Cost with its chip, then the Wager with its own; every Profile row its cost as written",
+    [html.includes('<div class="dbu-wager dbu-wager-top dbu-wager-row">'), html.indexOf("data-aw-cost") < html.indexOf("<span>Ki Wager</span>"),
+     /data-cost-written="\d+\(T\)"/.test(html)], [true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

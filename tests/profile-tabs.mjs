@@ -77,7 +77,8 @@ const declare = /export async function declareAttack\([^)]*\) \{[\s\S]*?\n\}/.ex
 check("the Ki Point Cost's row on top, then the Ki Wager, a chip beside each - Life Points while the Profile picked allows them; the Ki Point Cost's chip; the tabs bound; the Foundation answered by the tab",
   // In the attack window (the user's, 2026-12-03): the pools on top, the Cost and the Wager in one box above the Effects.
   [pick.includes('        attackPoolsHtml(maneuver, actor)}</div>') && pick.includes('<div class="dbu-aw-box dbu-aw-ki">${wager}</div>'), pick.includes('${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}')
-     && pick.includes('<div class="dbu-wager dbu-wager-top dbu-wager-cost"><span>Ki Point Cost</span>${chipFor("costPool", costStart)}</div>')
+     // One row now (the user's, 2026-12-04): the Cost as written with its real value, and its chip, beside the Wager.
+     && pick.includes('<span class="dbu-wager-cost"><span>Ki Point Cost</span><span class="dbu-aw-cost" data-aw-cost>${costShown}</span>${')
      // The Cost's row above the Wager's (the user's, 2026-11-29), read top to bottom.
      && (pick.indexOf("<span>Ki Point Cost</span>") < pick.indexOf("<span>Ki Wager</span>")),
    pick.includes("bindProfileTabs(root);\n      bindAttackPools(root);") && pick.includes("wireKiChips(root, actor, {"),
@@ -85,7 +86,7 @@ check("the Ki Point Cost's row on top, then the Ki Wager, a chip beside each - L
    pick.includes("if (foundation) PROFILE_TABS.set(actor?.uuid ?? \"\", foundation);"),
    declare.includes("const foundation = (tabFoundation && available.includes(tabFoundation))")], [true, true, true, true, true, true]);
 check("a row says whether its Profile allows a Life wager, for the box beside the Ki Wager",
-  MAN.includes('<input type="radio" name="profile" value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"${profile.wagerFromLife ? " data-life" : ""}'), true);
+  MAN.includes('data-cost-written="${Handlebars.escapeExpression(kiCostWritten(maneuver, profile.id))}"${profile.wagerFromLife ? " data-life" : ""}'), true);
 
 // The tabs at work, on a small DOM: a tab shows its pane and picks its first row where the picked one is not in it; the Life box follows.
 {
@@ -190,8 +191,11 @@ check("a row says whether its Profile allows a Life wager, for the box beside th
   check("on the window, above the Ki Wager; every row its cost",
     [MAN.includes('        attackPoolsHtml(maneuver, actor)}</div>'),
      MAN.includes("bindProfileTabs(root);\n      bindAttackPools(root);"),
-     MAN.includes('value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"')], [true, true, true]);
+     MAN.includes('value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"\n           data-cost-written=')], [true, true, true]);
 }
+
+// The Ki Point Cost as written, its real value beside it in brackets (the user's, 2026-12-04); its numbers in attack-window.
+check("shown for the Profile picked, as it changes", MAN.includes("if (costShown && picked) costShown.textContent = `${picked.dataset.costWritten ?? \"\"} [${picked.dataset.cost ?? 0}]`;"), true);
 
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);
