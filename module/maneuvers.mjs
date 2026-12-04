@@ -1516,7 +1516,8 @@ export async function askRevengeBomber(actor, declared) {
 /**
  * A question an effect asks as an attack is declared (the ask* chain, use-maneuver.mjs declarationAsks) - the attack window's to answer
  * (the user's, 2026-12-03). `spec`: {key, kind: "confirm" | "choice" | "amount", title, text, tip, options, max, none, who, place,
- * fallback} - `place` "options" for a row of the Options' Other section; `fallback` the question's own window where it has one.
+ * on, reprobe, fallback} - `place` "options" for a row of the Options' Other section; `on` a box ticked to begin with; `reprobe` its
+ * answer changing what else is asked (the window probed again); `fallback` the question's own window where it has one.
  *   - Probed from the window (`declared.probe`, an array): noted there as a row, answered "no" - nothing done.
  *   - Answered in the window (`declared.windowPicks.asked[key]`): that answer, no window.
  *   - Else its own window, as before. Another's question (`who`, an Ally's, a Master's) is always theirs to answer - never noted.
@@ -1531,6 +1532,7 @@ export async function declareQuestion(actor, declared, spec) {
       const name = String(spec.title ?? "").replace(`${actor?.name} - `, "").replace(`${actor?.name}: `, "");
       declared.probe.push({ key: spec.key, kind, name, text: spec.text ?? "", tip: spec.tip ?? "", options: spec.options ?? [],
         max: Number(spec.max) || 0, none, place: spec.place ?? "effects",
+        ...(spec.on ? { on: true } : {}), ...(spec.reprobe ? { reprobe: true } : {}),
         // Shown only while another field says so - a Called Shot's own, while it is ticked (`probeWhen`).
         ...((spec.when ?? declared.probeWhen) ? { when: spec.when ?? declared.probeWhen } : {}) });
     }
@@ -1597,7 +1599,8 @@ export function declareRowsHtml(found = [], place = "effects") {
       return `<label class="dbu-respond-option"${tip}${when}>${name}<select name="${field}">${options.map(option =>
         `<option value="${esc(option.value)}" ${(option.value === entry.none) ? "selected" : ""}>${esc(option.label)}</option>`).join("")}</select></label>`;
     }
-    return `<label class="dbu-respond-option"${tip}${when}><input type="checkbox" name="${field}"/>${name}<span class="dbu-respond-source">${text}</span></label>`;
+    return `<label class="dbu-respond-option"${tip}${when}${entry.reprobe ? " data-aw-reprobe" : ""}><input type="checkbox" name="${field}"${
+      entry.on ? " checked" : ""}/>${name}<span class="dbu-respond-source">${text}</span></label>`;
   }).join("");
 }
 
@@ -4887,7 +4890,11 @@ function bindAttackAsks(root, win = {}) {
     const state = { profile, foundation, kiWager: Number(root.querySelector('input[name="kiWager"]')?.value) || 0,
       weapon: (weaponSelect && !weaponSelect.closest("[hidden]")) ? weaponSelect.value : "",
       features: Object.fromEntries([...root.querySelectorAll('input[name^="feature-"]')].filter(input => !input.closest("[hidden]"))
-        .map(input => [input.name.slice(8), Math.max(0, Math.floor(Number(input.value)) || 0)])) };
+        .map(input => [input.name.slice(8), Math.max(0, Math.floor(Number(input.value)) || 0)])),
+      // The rows answered so far, and a Signature's own fields - what one of them adds (an Advantage Earthling-Raised picks).
+      answers: Object.fromEntries([...root.querySelectorAll('[data-aw-asks] [name^="ask-"], [data-aw-asks-options] [name^="ask-"]')]
+        .map(input => [input.name.slice(4), (input.type === "checkbox") ? input.checked : input.value])),
+      ...(win.readEffects ? { technique: win.readEffects(root) } : {}) };
     preview(state, mine);
     let found = [];
     try { found = await win.probeAsks(state); }
@@ -4912,10 +4919,22 @@ function bindAttackAsks(root, win = {}) {
     if (none) none.hidden = Boolean(box.children.length);
   };
   root.addEventListener("change", event => {
-    if (event.target?.closest?.("[data-aw-asks], [data-aw-asks-options]")) syncWhen(root);
+    if (event.target?.closest?.("[data-aw-asks], [data-aw-asks-options]")) {
+      syncWhen(root);
+      // One whose answer changes what else is asked - Ascended Signature's, an Ultimate's questions with it.
+      if (event.target.closest("[data-aw-reprobe]")) run();
+    }
     else run();
   });
   root.addEventListener("click", event => { if (event.target?.closest?.("[data-profile-tab]")) run(); });
+  // A search's pick (search.mjs), and what is typed in one a moment after - an Advantage Earthling-Raised adds.
+  root.addEventListener("dbu-pick", () => run());
+  let typing = null;
+  root.addEventListener("input", event => {
+    if (!event.target?.matches?.('input[type="text"]') || event.target.closest("[data-aw-asks], [data-aw-asks-options]")) return;
+    clearTimeout(typing);
+    typing = setTimeout(run, 300);
+  });
   run();
 }
 

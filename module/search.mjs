@@ -50,6 +50,8 @@ export function wireNameSearch(input, list, { onSubmit = null, alwaysOpen = fals
     input.dataset.picked = option.dataset.featureOption;
     light(option);
     close();
+    // Said to whatever holds the search (the attack window asks again with it).
+    input.dispatchEvent(new CustomEvent("dbu-pick", { bubbles: true }));
   };
   input.addEventListener("focus", open);
   input.addEventListener("click", () => list.hidden && open());

@@ -949,7 +949,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("(4) its Wound per Threshold doubled on it, (7) Ascended Signature once an Encounter",
     [getTrait("monster-form-violent-monster").script.includes("wound.perTargetThresholdChosen += 1(T);"),
      CH.includes("chosenTechniqueHeld(attacker, attack?.technique?.itemId)"),
-     fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes('"chosenAscendEncounter", encounterKey')], [true, true, true]);
+     fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes('await actor.setFlag("dbu-ttrpg", "chosenAscendEncounter", game.combat?.id ?? "none");')], [true, true, true]);
 }
 
 // --- The Aspects that did nothing yet --------------------------------------------------------------------------------------------
@@ -1672,10 +1672,11 @@ allow counter.free;`).program.blocks[0].requires;
   const UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
   const at = UM.indexOf("const asked = await askTechniqueDeclaration(actor, maneuver, declared, targetActor, { preset: declared.windowPicks?.technique });");
   const next = UM.slice(at, at + 4200);
+  // Asked in the attack window's Options now (the user's, 2026-12-04; attack-window.mjs) - here only where no window asked it.
   check("an Ascended Signature picked at declaration is asked then: Ascend makes it an Ultimate",
     [at > 0, next.includes('(declared.advantages ?? []).includes("ascended-signature")'),
      next.includes("maneuver = { ...maneuver, ultimate: true, ascended: true };"),
-     next.includes("const assaulted = await karmicAssault(actor, maneuver, declared);"),
+     next.includes("const assaulted = await karmicAssault(actor, maneuver, declared, declared.windowPicks?.multi?.karmic);"),
      next.includes('["giga-flare", "super-combination"].includes(declared.karmicAssault)')], [true, true, true, true, true]);
 }
 

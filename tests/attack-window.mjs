@@ -172,7 +172,7 @@ const basic = M.getManeuver("basic-attack");
   const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs"), KP = read("module", "ki-pools.mjs");
   check("its fields built for the window (`build`) and answered there (`preset`) - its own window only for a joiner's United Attack",
     [USE.includes('if (build) return fields.length ? { html: `<div class="dbu-respond-options">${fields.join("")}</div>`, render: renderFields, read: readFields }'),
-     USE.includes("const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true });"),
+     USE.includes("const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true,"),
      USE.includes('const got = (preset && (typeof preset === "object")) ? preset : await foundry.applications.api.DialogV2.wait({'),
      USE.includes("{ preset: declared.windowPicks?.technique });"),
      MAN.includes("await win.renderEffects?.(root);"), MAN.includes("...(win.readEffects ? { technique: win.readEffects(root) } : {}),")],
@@ -563,6 +563,39 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   check("the polish block there, a Profile's cost kept on its name's line",
     [CSS.includes("The attack window, polished (the user's, 2026-12-04"),
      CSS.includes(".dbu-attack-window .dbu-aw-pick .dbu-profile-cost { grid-column: 3; grid-row: 1; }")], [true, true]);
+}
+
+// Ascended Signature in the Options (the user's, 2026-12-04): a box, unticked where the Technique has it, ticked where an option added it.
+{
+  const U = await import(modUrl("use-maneuver.mjs"));
+  const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs");
+  const row = { key: "ascendedSignature", kind: "confirm", name: "Ascended Signature", text: "As an Ultimate", place: "options" };
+  check("its row: a box in the Options, ticked to begin with where `on`, its answer probing the window again",
+    [M.declareRowsHtml([row], "options").includes('<input type="checkbox" name="ask-ascendedSignature"/>'),
+     M.declareRowsHtml([{ ...row, on: true, reprobe: true }], "options").includes('data-aw-reprobe><input type="checkbox" name="ask-ascendedSignature" checked/>'),
+     M.declareRowsHtml([row]), MAN.includes("if (event.target.closest(\"[data-aw-reprobe]\")) run();")], [true, true, "", true]);
+  const probe = [];
+  await M.declareQuestion(parent, { probe }, { key: "ascendedSignature", place: "options", on: true, reprobe: true, title: "Ascended Signature" });
+  check("probed: noted with `on` and `reprobe`", [probe[0]?.on, probe[0]?.reprobe, probe[0]?.place], [true, true, "options"]);
+  check("asked in the window, not before it: its own window gone from where the Technique is picked; answered before Karmic Assault",
+    [USE.includes("const ascend = await foundry.applications.api.DialogV2.wait({\n        classes: [\"dbu-dialog\"], window: { title: `${technique.name} - Ascended Signature` },"),
+     USE.includes("ascendOffer = { owned: (technique.advantages ?? []).includes(\"ascended-signature\"), chosen: chosenAscend, bought };"),
+     USE.indexOf("const ascends = await askAscension(actor, maneuver, declared, ascendOffer, ascendGiven);")
+       < USE.indexOf("const assaulted = await karmicAssault(actor, maneuver, declared, declared.windowPicks?.multi?.karmic);"),
+     USE.includes("await askAscension(actor, maneuver, draft, ascendOffer, ascensionGiven(state.technique));")], [false, true, true, true]);
+  check("ticked to begin with only where an option added it (Earthling-Raised, Quick Thinking, the efficient box)",
+    [USE.includes('return declareQuestion(actor, declared, { key: "ascendedSignature", place: "options", on: Boolean(given), reprobe: true,'),
+     USE.includes('[picks.earthling, picks.quickThinking, picks.efficientAdvantage].includes("ascended-signature")')], [true, true]);
+  check("an Ultimate's own fields drawn on a Super that may ascend, shown while the box is ticked",
+    USE.includes(`const onlyUltimate = (maybeUltimate && !technique.ultimate) ? ' data-aw-when="ask-ascendedSignature" hidden' : "";`), true);
+  const technique = { id: "kamehameha", name: "Kamehameha", itemId: "k", signature: {}, level: "super", profile: "beam", superProfile: "" };
+  const draft = { profile: "beam", foundation: "energy", advantages: [], kiWager: 0 };
+  const rows = await U.superProfileRows(parent, technique, draft, { maybeUltimate: true });
+  check("Karmic Assault on a Super that may ascend: its row hidden till Ascended Signature is ticked, read as nothing while hidden",
+    [Boolean(rows?.effects.includes(' data-aw-when="ask-ascendedSignature" hidden')),
+     rows?.read({ querySelector: () => ({ value: "giga-flare", closest: () => ({}) }) }).karmic,
+     rows?.read({ querySelector: () => ({ value: "giga-flare", closest: () => null }) }).karmic],
+    [true, { id: "", second: "" }, { id: "giga-flare", second: "" }]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

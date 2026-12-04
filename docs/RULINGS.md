@@ -234,6 +234,12 @@ the rule and how it is applied in the code.
 - **The Maneuver counts as used** - for every effect and its 1/Round limits - **once its Strike is rolled and the defence too.**
   The assistant's reading, not contradicted: its Ki and Actions are still paid as it is declared; only the count of its use waits
   (an attack put away before the Strike was never used).
+- **Ascended Signature is a box in the Options** (the owner's, 2026-12-04), never a window of its own. **Unticked - as a Super -
+  where the Technique has it** (its own Advantage, Violent Monster (7)'s, Legacy of the Scholars (2)'s for 2 Revenge Points);
+  **ticked to begin with where an option added it for this use** (Earthling-Raised, Quick to Master, Quick Thinking - picking it
+  there is meaning to use it). While ticked, what an Ultimate opens shows: Karmic Assault's row, an Ultimate's own fields (Final
+  Chance, Transformation Boost, Majin Malice, Angelic Technique, Technique Armory). Its cost - the Revenge Points, Violent Monster's
+  once an Encounter - is paid once declared (the assistant's reading: as everything in the window, nothing paid by a box ticked).
 
 ## God Class Up (the owner's, 2026-11-28)
 

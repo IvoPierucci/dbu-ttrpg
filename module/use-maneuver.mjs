@@ -804,9 +804,14 @@ function earthlingPicked(form) {
     .find(option => String(option.dataset.name ?? "").toLowerCase().startsWith(typed))?.dataset.featureOption ?? "";
 }
 
-async function askTechniqueDeclaration(actor, technique, declared, target, { joining = false, build = false, preset = undefined } = {}) {
+async function askTechniqueDeclaration(actor, technique, declared, target, { joining = false, build = false, preset = undefined,
+                                                                         maybeUltimate = false } = {}) {
   // `build` (the attack window, the user's 2026-12-03): its fields drawn into the window's Effects instead of a window of their own -
   // {html, render(root), read(form)}, or null where there are none. `preset`: what the window's fields answered, nothing asked.
+  // `maybeUltimate`: a Super the window may make an Ultimate (Ascended Signature, its box in the Options) - an Ultimate's fields drawn
+  // too, shown while that box is ticked (the user's, 2026-12-04).
+  const ultimate = Boolean(technique.ultimate || maybeUltimate);
+  const onlyUltimate = (maybeUltimate && !technique.ultimate) ? ' data-aw-when="ask-ascendedSignature" hidden' : "";
   // Each Trait's field with its printed effect on hover (the user's).
   const { traitEffectLine } = await import("./racial.mjs");
   const tip = (id, n) => {
@@ -824,14 +829,14 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   // 0 at Attack Declaration to increase the Ki Wager by an equal amount" - outside every limit on the
   // wager, and no Capacity spent on it (the user's rulings).
   const life = Number(actor.system.life?.value) || 0;
-  if (has("final-chance") && technique.ultimate && ["injured", "critical"].includes(actor.system.threshold?.key)
+  if (has("final-chance") && ultimate && ["injured", "critical"].includes(actor.system.threshold?.key)
     && (life > 0)) {
-    fields.push(`<label class="dbu-respond-option"><input type="checkbox" name="finalChance"/>
+    fields.push(`<label class="dbu-respond-option"${onlyUltimate}><input type="checkbox" name="finalChance"/>
       <span class="dbu-respond-name">Final Chance: Life Points to 0, +${life} Ki Wager</span>
       <span class="dbu-respond-source">not Defeated until this attack is done</span></label>`);
   }
-  if (has("transformation-boost") && technique.ultimate) {
-    fields.push(`<label class="dbu-respond-option"><input type="checkbox" name="transformed"/>
+  if (has("transformation-boost") && ultimate) {
+    fields.push(`<label class="dbu-respond-option"${onlyUltimate}><input type="checkbox" name="transformed"/>
       <span class="dbu-respond-name">In a Form or Transcended Enhancement</span>
       <span class="dbu-respond-source">Transformation Boost: +1 Energy Charge</span></label>`);
   }
@@ -857,11 +862,11 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   // Majin Malice: "If you would use an Ultimate Signature Technique, you may apply up to 5 ranks of Backlash to that
   // Signature Technique. For each rank of Backlash added, increase the Wound Roll of that Signature Technique by 2(T)."
   // At most 5 between them and its own; once an Encounter.
-  const malice = technique.ultimate && (actor.system.effects?.slots?.["malice.backlash"] === true)
+  const malice = ultimate && (actor.system.effects?.slots?.["malice.backlash"] === true)
     && (actor.getFlag?.("dbu-ttrpg", "maliceBacklash") !== (game.combat?.id ?? "none"));
   const maliceMost = Math.max(0, 5 - ranks("backlash"));
   if (malice && maliceMost) {
-    fields.push(`<label class="dbu-respond-option"${tip("majin-malice", 2)}><span class="dbu-respond-name">Majin Malice: Backlash ranks</span>
+    fields.push(`<label class="dbu-respond-option"${tip("majin-malice", 2)}${onlyUltimate}><span class="dbu-respond-name">Majin Malice: Backlash ranks</span>
       <input type="number" name="maliceBacklash" value="0" min="0" max="${maliceMost}"/>
       <span class="dbu-respond-source">each +2(T) Wound, 2(bT) Life Points after</span></label>`);
   }
@@ -1103,19 +1108,19 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   }
   // Angelic Technique (3): an Ultimate from the 3rd Combat Round - its Thresholds' Energy Charges for those you are above.
   const { thresholdsAbove, thresholdsBelow } = await import("./technique-attack.mjs");
-  const angelicOpen = technique.ultimate && (actor.system.effects?.slots?.["angelic.thresholdsAbove"] === true)
+  const angelicOpen = ultimate && (actor.system.effects?.slots?.["angelic.thresholdsAbove"] === true)
     && ((Number(game.combat?.round) || 0) >= 3) && (actor.getFlag?.("dbu-ttrpg", "angelicAboveEncounter") !== (game.combat?.id ?? "none"))
     && (thresholdsAbove(actor) > 0);
   if (angelicOpen) {
-    fields.push(`<label class="dbu-respond-option"${tip("angelic-technique", 3)}><input type="checkbox" name="angelicAbove"/>
+    fields.push(`<label class="dbu-respond-option"${tip("angelic-technique", 3)}${onlyUltimate}><input type="checkbox" name="angelicAbove"/>
       <span class="dbu-respond-name">Angelic Technique: ${thresholdsAbove(actor)} Energy Charges for the Thresholds above</span>
       <span class="dbu-respond-source">not ${thresholdsBelow(actor)} for those below - once an Encounter</span></label>`);
   }
   // Technique Armory (2): on an Ultimate, up to 5 Armory Points for 2(T) each on its Wound.
   const armoryHeld = Number(actor.system.resources?.armory?.stacks) || 0;
-  const armoryMost = ((actor.system.effects?.slots?.["armory.points"] === true) && technique.ultimate) ? Math.min(5, armoryHeld) : 0;
+  const armoryMost = ((actor.system.effects?.slots?.["armory.points"] === true) && ultimate) ? Math.min(5, armoryHeld) : 0;
   if (armoryMost) {
-    fields.push(`<label class="dbu-respond-option"${tip("technique-armory", 2)}><span class="dbu-respond-name">Technique Armory: Armory Points</span>
+    fields.push(`<label class="dbu-respond-option"${tip("technique-armory", 2)}${onlyUltimate}><span class="dbu-respond-name">Technique Armory: Armory Points</span>
       <input type="number" name="armory" value="0" min="0" max="${armoryMost}"/>
       <span class="dbu-respond-source">each +2(T) Wound</span></label>`);
   }
@@ -1213,8 +1218,10 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
         wireNameSearch(input, root.querySelector("[data-earthling-list]"));
   };
   const readFields = form => {
-          const num = name => Math.max(0, Number(form.querySelector(`[name="${name}"]`)?.value) || 0);
-          const box = name => Boolean(form.querySelector(`[name="${name}"]`)?.checked);
+          // One hidden - an Ultimate's while Ascended Signature is unticked - reads as not answered.
+          const field = name => { const input = form.querySelector(`[name="${name}"]`); return input?.closest?.("[hidden]") ? null : input; };
+          const num = name => Math.max(0, Number(field(name)?.value) || 0);
+          const box = name => Boolean(field(name)?.checked);
           return { transformed: box("transformed"), finalChance: box("finalChance"),
             maliceBacklash: Math.min(maliceMost, num("maliceBacklash")), mentality: box("mentality"),
             moraleGuard: box("moraleGuard"), creativeCondition: box("creativeCondition"), mimicry: box("mimicry"),
@@ -3678,18 +3685,19 @@ export async function glassFocusMulti(actor, maneuver, declared, answer = undefi
  * Profile picked in its row), Neko Mimicry, Unique Technique, Genetic Focus: Glass, Time Control (3) and the Super Profile Law-Defying Battle
  * (7) / That Actually Hurt! (4) give - each only where it is offered now. A Multi-Profile's second ordinary Profile is picked in the Options'
  * Multi-Profile section, shown while it is wanted. Answers read into `windowPicks.multi`; each is given to its own function, which
- * applies it as its window would have.
+ * applies it as its window would have. `maybeUltimate`: a Super the window may make an Ultimate - Karmic Assault's row shown while Ascended
+ * Signature is ticked.
  *
  * @returns {Promise<?{effects: string, options: string, read: function(HTMLElement): object}>}
  */
-export async function superProfileRows(actor, maneuver, draft) {
+export async function superProfileRows(actor, maneuver, draft, { maybeUltimate = false } = {}) {
   const esc = Handlebars.escapeExpression;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const rows = [];
   const seconds = [];
   const readers = {};
-  const row = (inner, tipText = "") => rows.push(`<label class="dbu-respond-option"${tipText
-    ? ` data-tooltip="${esc(tipText)}"` : ""}>${inner}</label>`);
+  const row = (inner, tipText = "", attrs = "") => rows.push(`<label class="dbu-respond-option"${tipText
+    ? ` data-tooltip="${esc(tipText)}"` : ""}${attrs}>${inner}</label>`);
   const name = text => `<span class="dbu-respond-name">${esc(text)}</span>`;
   const source = text => `<span class="dbu-respond-source">${esc(text)}</span>`;
   const box = field => `<input type="checkbox" name="${field}"/>`;
@@ -3697,16 +3705,19 @@ export async function superProfileRows(actor, maneuver, draft) {
   const value = (root, field) => root.querySelector(`[name="${field}"]`)?.value ?? "";
   const profileOptions = ids => ids.map(id => `<option value="${esc(id)}">${esc(PROFILES[id]?.label ?? id)}</option>`).join("");
 
-  const karmic = await karmicAssaultOffer(actor, maneuver, draft);
+  // On a Super that may ascend (Ascended Signature, in the Options): its row there while that box is ticked.
+  const ownKarmic = await karmicAssaultOffer(actor, maneuver, draft);
+  const karmic = ownKarmic ?? (maybeUltimate
+    ? await karmicAssaultOffer(actor, { ...maneuver, ultimate: true, ascended: true }, draft) : null);
   if (karmic) {
     row(`${name("Karmic Assault: a Super Profile")}<select name="awKarmic"><option value="">No</option>${Object.entries(SUPER_PROFILES)
       .map(([id, entry]) => `<option value="${esc(id)}">${esc(entry.label)} (${entry.kiCostPerTier ?? 0}(T))</option>`).join("")}</select>${
-      source(`${karmic.cost} Karma`)}`, karmic.text);
+      source(`${karmic.cost} Karma`)}`, karmic.text, ownKarmic ? "" : ' data-aw-when="ask-ascendedSignature" hidden');
     const open = Object.keys(PROFILES).filter(id => (id !== draft.profile) && profileOpen(actor, id));
     seconds.push(`<label class="dbu-aw-opt" data-aw-when="awKarmic=multi-profile"><span>Karmic Assault</span><select
       name="awKarmicSecond">${profileOptions(open)}</select></label>`);
     readers.karmic = root => {
-      const id = value(root, "awKarmic");
+      const id = root.querySelector('[name="awKarmic"]')?.closest?.("[hidden]") ? "" : value(root, "awKarmic");
       return { id, second: (id === "multi-profile") ? value(root, "awKarmicSecond") : "" };
     };
   }
@@ -3745,6 +3756,60 @@ export async function superProfileRows(actor, maneuver, draft) {
   if (!rows.length) return null;
   return { effects: rows.join(""), options: seconds.join(""),
     read: root => Object.fromEntries(Object.entries(readers).map(([key, read]) => [key, read(root)])) };
+}
+
+/** Whether a Signature's own fields in the attack window add Ascended Signature for this use - Earthling-Raised's, Quick Thinking's, the efficient box's. */
+function ascensionGiven(picks) {
+  return Boolean(picks) && [picks.earthling, picks.quickThinking, picks.efficientAdvantage].includes("ascended-signature");
+}
+
+/**
+ * Ascended Signature: "At Attack Declaration, this Signature Technique can become an Ultimate Signature Technique. If it does, you cannot
+ * use this Signature Technique for the remainder of the Combat Encounter." Offered on a Super with an Ultimate left this Encounter, where
+ * something gives it: `offer` (the Technique's own, Violent Monster (7)'s, Legacy of the Scholars (2)'s - useManeuverOnce), or `given` by an
+ * option for this use alone (Earthling-Raised...). A Minion's only where its Ultimate is allowed.
+ */
+function ascensionOffered(actor, maneuver, offer, given) {
+  if ((!offer && !given) || !maneuver?.signature || maneuver.signatureTechnique || maneuver.ultimate || maneuver.ascended) return false;
+  if ((maneuver.level ?? "super") !== "super") return false;
+  if (actor.system?.minion && !actor.items?.get?.(maneuver.itemId)?.flags?.["dbu-ttrpg"]?.minionUltimate) return false;
+  return ultimatesUsed(actor) < ULTIMATES_PER_ENCOUNTER;
+}
+
+/**
+ * Ascended Signature asked - a box in the attack window's Options (the user's, 2026-12-04): unticked, as a Super, where the Technique has
+ * it; ticked where an option added it for this use (the user's: picking it there is meaning to use it). Its own window where no attack
+ * window asked it.
+ *
+ * @returns {Promise<?boolean>} whether it ascends; null when put away
+ */
+async function askAscension(actor, maneuver, declared, offer, given) {
+  if (!ascensionOffered(actor, maneuver, offer, given)) return false;
+  const paid = !given && !offer?.owned && !offer?.chosen && offer?.bought;
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  return declareQuestion(actor, declared, { key: "ascendedSignature", place: "options", on: Boolean(given), reprobe: true,
+    title: "Ascended Signature", text: `As an Ultimate${paid ? ", 2 Revenge Points" : ""}`,
+    tip: "At Attack Declaration, this Signature Technique can become an Ultimate Signature Technique. If it does, you cannot use this "
+      + "Signature Technique for the remainder of the Combat Encounter.",
+    fallback: async () => {
+      const ascend = await foundry.applications.api.DialogV2.wait({
+        classes: ["dbu-dialog"], window: { title: `${maneuver.name} - Ascended Signature` },
+        content: `<p>Use it as an Ultimate Signature Technique? It cannot be used again this Combat Encounter.${
+          paid ? " Legacy of the Scholars: 2 Revenge Points." : ""}</p>`,
+        buttons: [{ action: "ascend", label: "Ascend" }, { action: "super", label: "As a Super" }, { action: "cancel", label: "Cancel" }],
+        rejectClose: false
+      });
+      return (ascend === "ascend") ? true : (ascend === "super") ? false : null;
+    } });
+}
+
+/** Ascended, once declared: an Ultimate this use; Violent Monster's once an Encounter noted, Legacy of the Scholars' 2 Revenge Points spent. */
+async function ascendNow(actor, maneuver, offer, given) {
+  if (!given && offer && !offer.owned) {
+    if (offer.chosen) await actor.setFlag("dbu-ttrpg", "chosenAscendEncounter", game.combat?.id ?? "none");
+    else if (offer.bought) await (await import("./chat.mjs")).spendRevenge(actor, 2);
+  }
+  return { ...maneuver, ultimate: true, ascended: true };
 }
 
 /** Karmic Assault's offer: its Karmic Effect where it may be taken - an Ultimate (an Ascended Super too) with no Super Profile, the Karma there. */
@@ -5639,9 +5704,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Used out of sequence - Manage's toggle, an offer: carried on the Maneuver itself, so whichever card it is posted on says so, not
   // "Standard" (the user's report, 2026-11-29: only the attack card was told).
   if (outOfSequence) maneuver = { ...maneuver, usedOutOfSequence: true };
-  // Whether this use is an Ultimate that began as a Super - Ascended Signature. Set when the
-  // Technique is picked.
-  let ascended = false;
+  // What offers Ascended Signature on this use - the Technique's own, Violent Monster's, Legacy of the Scholars' - known as the Technique is
+  // picked; asked in the attack window's Options (askAscension).
+  let ascendOffer = null;
 
   // "Applied onto other Maneuvers you are doing", so there is no using one on its own.
   // The sheet does not offer it either, and this is the same refusal said where the rule
@@ -5873,28 +5938,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       && (actor.system.effects?.slots?.["scholars.ascend"] === true)
       && ((Number(actor.system.resources?.revengepoints?.stacks) || 0) >= 2)
       && !(actor.system.usedManeuvers ?? []).includes(`encounter:${technique.id}.ascended`);
-    if ((owned || bought) && !technique.ultimate
-      && (ultimatesUsed(actor) < ULTIMATES_PER_ENCOUNTER)) {
-      const ascend = await foundry.applications.api.DialogV2.wait({
-        classes: ["dbu-dialog"], window: { title: `${technique.name} - Ascended Signature` },
-        content: `<p>Use it as an Ultimate Signature Technique? It cannot be used again this Combat Encounter.${
-          bought ? " Legacy of the Scholars: 2 Revenge Points." : ""}</p>`,
-        buttons: [{ action: "ascend", label: "Ascend" }, { action: "super", label: "As a Super" },
-          { action: "cancel", label: "Cancel" }],
-        rejectClose: false
-      });
-      if (!["ascend", "super"].includes(ascend)) return false;
-      ascended = (ascend === "ascend");
-      if (ascended && chosenAscend && !(technique.advantages ?? []).includes("ascended-signature")) {
-        await actor.setFlag("dbu-ttrpg", "chosenAscendEncounter", encounterKey);
-      }
-      if (ascended && bought) {
-        const { spendRevenge } = await import("./chat.mjs");
-        await spendRevenge(actor, 2);
-      }
+    // Asked in the attack window now, as a Super till ticked (the user's, 2026-12-04 - its window of its own gone); paid once declared.
+    if ((owned || bought) && !technique.ultimate) {
+      ascendOffer = { owned: (technique.advantages ?? []).includes("ascended-signature"), chosen: chosenAscend, bought };
     }
     maneuver = throughSignatureTechnique(maneuver, technique);
-    if (ascended) maneuver = { ...maneuver, ultimate: true, ascended: true };
     // Low Stakes: the door's use is neither needed nor spent.
     if (lowStakes) maneuver = { ...maneuver, usageLimit: null };
     if (via) maneuver = { ...maneuver, via };
@@ -6555,15 +6603,25 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // is known before it - its Profile and Foundation are its own - and answered there; read again once declared (askTechniqueDeclaration).
     const attackWindow = await attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });
     if (maneuver.signature && !maneuver.signatureTechnique) {
-      const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true });
+      const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true,
+        maybeUltimate: ascensionOffered(actor, maneuver, ascendOffer, true) });
       if (fields) Object.assign(attackWindow, { effects: fields.html, renderEffects: fields.render, readEffects: fields.read });
       // Its Super Profiles - Karmic Assault, Neko Mimicry, Unique Technique, Glass, Time, the granted one - rows above them, a
       // Multi-Profile's second Profile in the Options.
-      const supers = await superProfileRows(actor, maneuver, provisionalDeclared(maneuver));
+      const supers = await superProfileRows(actor, maneuver, provisionalDeclared(maneuver),
+        { maybeUltimate: ascensionOffered(actor, maneuver, ascendOffer, true) });
       if (supers) Object.assign(attackWindow, { multiEffects: supers.effects, multiOptions: supers.options, readMulti: supers.read });
     }
     // The questions asked once it is declared, probed as the window is answered - the Profile, Foundation and Weapon picked so far
     // (bindAttackAsks): each a row of its Effects, answered there.
+    // The attack as the window reads it: an Ultimate while Ascended Signature is ticked there - as it begins, where an option gave it.
+    const maneuverAsked = maneuver;
+    const asAnswered = state => {
+      const given = ascensionGiven(state.technique);
+      const ascends = ascensionOffered(actor, maneuverAsked, ascendOffer, given)
+        && (Object.hasOwn(state.answers ?? {}, "ascendedSignature") ? Boolean(state.answers.ascendedSignature) : given);
+      return ascends ? { ...maneuverAsked, ultimate: true, ascended: true } : maneuverAsked;
+    };
     // The attack as far as the window knows it: its Profile, Foundation, Weapon, wager and the Advantages' numbers picked so far.
     const windowDraft = async state => {
       const draft = { ...provisionalDeclared(maneuver), kiWager: Number(state.kiWager) || 0, probe: [] };
@@ -6582,6 +6640,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     attackWindow.previewRolls = async state => {
       const draft = await windowDraft(state);
       if (!draft.foundation) return null;
+      const maneuver = asAnswered(state);
       const technique = (maneuver.signature && !maneuver.signatureTechnique)
         ? (await import("./technique-attack.mjs")).techniqueAttack(actor, maneuver, draft) : null;
       return (await import("./chat.mjs")).attackPreview(actor, { maneuverId: maneuver.id, profile: draft.profile, foundation: draft.foundation,
@@ -6590,6 +6649,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     };
     attackWindow.probeAsks = async state => {
       const draft = await windowDraft(state);
+      // Ascended Signature, in the Options; the rest asked of the attack as it is answered there.
+      await askAscension(actor, maneuver, draft, ascendOffer, ascensionGiven(state.technique));
+      return probeAsked(asAnswered(state), draft, state);
+    };
+    const probeAsked = async (maneuver, draft, state) => {
       // In the order they are asked: Land-Based Beast, the chain, the Damage Attribute (the Options' Other), Burrowed Strike, Revenge Bomber.
       await askLandBeast(actor, draft);
       await declarationAsks(actor, maneuver, draft, targetActor);
@@ -6767,6 +6831,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     ({ maneuver, declared } = bladed);
     // The questions asked once it is declared - answered in the attack window where it drew them (declarationAsks).
     declared = await declarationAsks(actor, maneuver, declared, targetActor);
+    // Ascended Signature, as the attack window's box was left (the user's, 2026-12-04) - before Karmic Assault, which an Ultimate opens.
+    const ascendGiven = ascensionGiven(declared.windowPicks?.technique);
+    const ascends = await askAscension(actor, maneuver, declared, ascendOffer, ascendGiven);
+    if (ascends === null) return false;
+    if (ascends) maneuver = await ascendNow(actor, maneuver, ascendOffer, ascendGiven);
     // Karmic Assault: a Super Profile on an Ultimate, for 2 Karma - asked before the Technique's own
     // questions, so what the Super Profile asks for (Giga Flare's Actions...) is asked with them.
     const assaulted = await karmicAssault(actor, maneuver, declared, declared.windowPicks?.multi?.karmic);
@@ -6815,43 +6884,34 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const asked = await askTechniqueDeclaration(actor, maneuver, declared, targetActor, { preset: declared.windowPicks?.technique });
       if (!asked) return false;
       declared = { ...declared, ...asked };
-      // Ascended Signature given for this use alone - Quick to Master (2)'s, Earthling-Raised (3)'s "Add a single Advantage": chosen in the
-      // window just answered, so its "At Attack Declaration, this Signature Technique can become an Ultimate" is asked now (the user's
-      // report, 2026-11-26: it was asked only of one built with it, before that window).
-      if (!maneuver.ultimate && !maneuver.ascended && ((maneuver.level ?? "super") === "super")
-        && (declared.advantages ?? []).includes("ascended-signature")
-        && !(maneuver.advantages ?? []).includes("ascended-signature")
-        && !(actor.system?.minion && !actor.items?.get?.(maneuver.itemId)?.flags?.["dbu-ttrpg"]?.minionUltimate)
-        && (ultimatesUsed(actor) < ULTIMATES_PER_ENCOUNTER)) {
-        const ascend = await foundry.applications.api.DialogV2.wait({
-          classes: ["dbu-dialog"], window: { title: `${maneuver.name} - Ascended Signature` },
-          content: "<p>Use it as an Ultimate Signature Technique? It cannot be used again this Combat Encounter.</p>",
-          buttons: [{ action: "ascend", label: "Ascend" }, { action: "super", label: "As a Super" }, { action: "cancel", label: "Cancel" }],
-          rejectClose: false
-        });
-        if (!["ascend", "super"].includes(ascend)) return false;
-        if (ascend === "ascend") {
-          maneuver = { ...maneuver, ultimate: true, ascended: true };
-          // Karmic Assault, as an Ultimate now (the user's, 2026-11-26) - put before the declaration window for one built Ascended. What its
-          // Super Profile asks there, asked here: Giga Flare's and Super Combination's extra Actions.
-          const assaulted = await karmicAssault(actor, maneuver, declared);
-          if (!assaulted) return false;
-          ({ maneuver, declared } = assaulted);
-          if (["giga-flare", "super-combination"].includes(declared.karmicAssault)) {
-            const giga = declared.karmicAssault === "giga-flare";
-            const spare = Math.max(0, actionsLeft(actor, "standard") - (Number(maneuver.actionCost) || 1) - (Number(declared.extraActions) || 0));
-            const most = giga ? Math.min(2, spare) : spare;
-            const { askPlayerAmount } = await import("./chat.mjs");
-            const extra = most ? Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${maneuver.name}: ${giga ? "Giga Flare" : "Super Combination"}`,
-              most, giga ? "Extra Actions - each 2(T) KP and 2 Energy Charges"
-                : "Extra Actions - each a rank of Alotta Lotta Attacks and Peppering Blows, and an Energy Charge")) || 0)) : 0;
-            if (extra) {
-              const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-              declared = { ...declared, [giga ? "gigaFlare" : "superCombination"]: extra,
-                extraActions: (Number(declared.extraActions) || 0) + extra,
-                ...(giga ? { kiSurcharge: (Number(declared.kiSurcharge) || 0) + (2 * extra * tier) } : {}) };
-            }
-          }
+      // Ascended Signature given for this use alone - Quick to Master (2)'s, Earthling-Raised (3)'s "Add a single Advantage" - where no
+      // attack window asked it (its box there, answered above): asked now, in its own window (the user's report, 2026-11-26).
+      let assaultedHere = false;
+      const ascendsHere = await askAscension(actor, maneuver, declared, null, (declared.advantages ?? []).includes("ascended-signature")
+        && !(maneuver.advantages ?? []).includes("ascended-signature"));
+      if (ascendsHere === null) return false;
+      if (ascendsHere) {
+        maneuver = { ...maneuver, ultimate: true, ascended: true };
+        const assaulted = await karmicAssault(actor, maneuver, declared, declared.windowPicks?.multi?.karmic);
+        if (!assaulted) return false;
+        ({ maneuver, declared } = assaulted);
+        assaultedHere = true;
+      }
+      // Karmic Assault's Super Profile picked after the fields that ask what it asks (the attack window's, or here): Giga Flare's and Super
+      // Combination's extra Actions, asked now.
+      if (["giga-flare", "super-combination"].includes(declared.karmicAssault) && (assaultedHere || declared.windowPicks)) {
+        const giga = declared.karmicAssault === "giga-flare";
+        const spare = Math.max(0, actionsLeft(actor, "standard") - (Number(maneuver.actionCost) || 1) - (Number(declared.extraActions) || 0));
+        const most = giga ? Math.min(2, spare) : spare;
+        const { askPlayerAmount } = await import("./chat.mjs");
+        const extra = most ? Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${maneuver.name}: ${giga ? "Giga Flare" : "Super Combination"}`,
+          most, giga ? "Extra Actions - each 2(T) KP and 2 Energy Charges"
+            : "Extra Actions - each a rank of Alotta Lotta Attacks and Peppering Blows, and an Energy Charge")) || 0)) : 0;
+        if (extra) {
+          const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+          declared = { ...declared, [giga ? "gigaFlare" : "superCombination"]: extra,
+            extraActions: (Number(declared.extraActions) || 0) + extra,
+            ...(giga ? { kiSurcharge: (Number(declared.kiSurcharge) || 0) + (2 * extra * tier) } : {}) };
         }
       }
       // Flexible Technique (1)'s Efficiency: "-4(T) per rank" off the Technique's own Ki, never below the Profile's.

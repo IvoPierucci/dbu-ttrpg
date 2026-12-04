@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Ascended Signature is a box in the attack window's Options**, no window of its own before or after it: unticked (as a Super)
+  where the Technique has it, ticked to begin with where Earthling-Raised, Quick to Master or Quick Thinking added it for this use.
+  Ticked, it shows what an Ultimate opens - Karmic Assault, Final Chance, Transformation Boost and the like - and reads the Strike
+  and Wound as an Ultimate's. Legacy of the Scholars' 2 Revenge Points are spent only once it is declared.
 - **The attack window, polished:** its boxes drawn alike as cards with gold headings; the picked Technique, Profile, Effect
   and Modifier lit with a gold bar; rows lit under the mouse; Declare in gold, Cancel quiet; a Profile's name and cost on one line,
   its Damage Category small under the name.
