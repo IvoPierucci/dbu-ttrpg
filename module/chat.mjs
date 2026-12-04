@@ -18120,21 +18120,6 @@ function gambitDice(actor) {
 }
 
 /**
- * Multi-Type Gambit (2): "If you use an Attacking Maneuver of a Foundation that has been selected 2+ times by the effect of
- * Multi-Type Attacker, you may apply 2 Energy Charges to that Attacking Maneuver." Asked, once an Encounter.
- */
-async function askGambitCharges(actor, foundation) {
-  if ((actor?.system?.effects?.slots?.["multiType.gambitCharges"] !== true)
-    || ((Number(actor.getFlag?.(SCOPE, "multiType")?.[foundation]) || 0) < 2)) return false;
-  const encounter = game.combat?.id ?? "none";
-  if (actor.getFlag?.(SCOPE, "gambitEncounter") === encounter) return false;
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Multi-Type Gambit` },
-    content: `<p data-tooltip="Once an Encounter">2 Energy Charges on this attack?</p>`, rejectClose: false });
-  if (yes) await actor.setFlag(SCOPE, "gambitEncounter", encounter);
-  return Boolean(yes);
-}
-
-/**
  * Multi-Type Master (1): "After concluding an Attacking Maneuver during your turn, you may use the Basic Attack Maneuver or
  * Signature Technique Maneuver as an Out-of-Sequence Maneuver. If you do, reduce the Ki Point Cost of that Maneuver by 1(T) for
  * each time the first effect of Multi-Type Attacker has been applied to the Foundation of that Attacking Maneuver." Offered on
@@ -31740,6 +31725,84 @@ async function takeOutOfSequence(message, actor, offer) {
  * are rolled together the moment the target accepts, so neither side learns the
  * other's result in advance.
  */
+/**
+ * What postAttack asks once an attack is made, each where it is offered now - one list, read by postAttack itself and probed by the attack
+ * window (the user's, 2026-12-03; use-maneuver.mjs probeAsks), so the two never disagree. Each a declareQuestion spec: Combat Mode (2),
+ * Reinforced Suit (4), Multi-Type Gambit (2), Neko Majin-Raised (3), Neo-Tuffle-Raised (3), Oni-Raised (3), Bureaucratic Beatdown (3),
+ * Arcosian-Raised (2), Feast (3), Mimicry of Penetrating Fangs (2), Bio-Berserker (7), Zooner-Raised (3), Shooting Mindset (3).
+ */
+export async function postAttackOffers(actor, maneuver, { reflecting = null, everyone = [], foundation = "", modifiers = [],
+  damageAttribute = null } = {}) {
+  if (!actor || reflecting) return [];
+  const slots = actor.system.effects?.slots ?? {};
+  const encounter = game.combat?.id ?? "none";
+  const flag = key => actor.getFlag?.(SCOPE, key);
+  const signature = Boolean(maneuver.signature && !maneuver.signatureTechnique);
+  const atOpponent = everyone.some(who => who && (who.uuid !== actor.uuid) && !alliesOnScene(actor).some(ally => ally.uuid === who.uuid));
+  const called = isCalledShot({ modifiers });
+  const offers = [];
+  const powerHeld = Number(actor.system.resources?.power?.stacks) || 0;
+  if ((powerHeld > 0) && (slots["combatMode.charges"] === true) && (flag("combatModeEncounter") !== encounter)) {
+    offers.push({ key: "combatMode", title: `${actor.name} - Combat Mode`, tip: "Once an Encounter. Your Power gone, a stack of Fatigued for each.",
+      text: `${powerHeld} Energy Charge${(powerHeld === 1) ? "" : "s"} on it - one a stack of Power?` });
+  }
+  if ((slots["suit.charge"] === true) && (flag("suitChargeRound") !== roundKey())
+    && ((await (await import("./natural-armor.mjs")).naturalArmorBreakLeft(actor)) > 0)) {
+    offers.push({ key: "suitCharge", title: `${actor.name} - Reinforced Suit`, tip: "Once a Round.",
+      text: "An Energy Charge on it - 1 of your Suit's Break Value?" });
+  }
+  if ((slots["multiType.gambitCharges"] === true) && ((Number(flag("multiType")?.[foundation]) || 0) >= 2) && (flag("gambitEncounter") !== encounter)) {
+    offers.push({ key: "gambit", title: `${actor.name} - Multi-Type Gambit`, tip: "Once an Encounter", text: "2 Energy Charges on this attack?" });
+  }
+  if (maneuver.copiedEffects && (slots["nekoRaised.copiedWound"] === true) && (flag("nekoWoundRound") !== roundKey())) {
+    offers.push({ key: "nekoWound", title: `${actor.name} - Neko Majin-Raised`, tip: "Once a Round", text: "This Copied Technique's Wound Roll 2(T) higher?" });
+  }
+  if (signature && (slots["neoTuffleRaised.greater"] === true) && (flag("neoGreaterRound") !== roundKey()) && Boolean(actor.system.dice?.greater?.formula)) {
+    offers.push({ key: "neoGreater", title: `${actor.name} - Neo-Tuffle-Raised`, tip: "Once a Round", text: "Your Greater Dice on this Signature Technique's Wound Roll?" });
+  }
+  if ((slots["oniRaised.charges"] === true) && ["injured", "critical"].includes(actor.system.threshold?.key) && (flag("oniChargesEncounter") !== encounter)
+    && atOpponent) {
+    offers.push({ key: "oniCharges", title: `${actor.name} - Oni-Raised`, tip: "Once an Encounter. Past your most; done, your Life Points their least.",
+      text: "2 Energy Charges on it?" });
+  }
+  if ((slots["beatdown.charges"] === true) && ((Number(actor.system.states?.undying) || 0) > 0) && (flag("beatdownEncounter") !== encounter)
+    && everyone.some(who => who && (who.uuid !== actor.uuid) && areOpponents(who, actor))) {
+    offers.push({ key: "beatdown", title: `${actor.name} - Bureaucratic Beatdown`,
+      tip: "Once an Encounter. Past your most; done, out of the Undying State - your Life Points 1, or Defeated at 0 or below.", text: "2 Energy Charges on it?" });
+  }
+  const arcosianHits = flag("arcosianHits");
+  if (signature && (slots["arcosianRaised.category"] === true) && (arcosianHits?.round === roundKey()) && ((Number(arcosianHits.n) || 0) >= 2)
+    && (flag("arcosianCategoryRound") !== roundKey())) {
+    offers.push({ key: "arcosianShift", title: `${actor.name} - Arcosian-Raised`, tip: "Once a Round", text: "This Signature Technique a Damage Category higher?" });
+  }
+  if (((maneuver.id === "bite-attack") || (modifiers ?? []).some(entry => (entry.id === "draining-attack") || (entry.modifier?.id === "draining-attack")))
+    && (slots["feast.lifeWound"] === true)) {
+    const most = Math.min(3 * Math.max(1, Number(actor.system.baseTierOfPower) || 1), Math.max(0, (Number(actor.system.life?.value) || 0) - 1));
+    if (most) offers.push({ key: "feast", kind: "amount", max: most, title: `${actor.name}: Feast`, text: "Life Points - twice as much on the Wound" });
+  }
+  if ((slots["pseudoFangs.pierce"] === true) && (flag("pseudoFangsRound") !== roundKey()) && atOpponent) {
+    offers.push({ key: "pierceQuarter", title: `${actor.name} - Mimicry of Penetrating Fangs`, tip: "Once a Round",
+      text: "A quarter of their Soak Value ignored, rounded up, if it hits?" });
+  }
+  const field = opponentsWithin(actor, SPHERE_RADIUS.large - 1).map(each => each.uuid);
+  if ((slots["bioBerserker.attribute"] === true) && everyone.some(who => who && field.includes(who.uuid)) && (flag("bioBerserkerRound") !== roundKey())) {
+    const attribute = damageAttribute ?? DBUCharacterData.FOUNDATIONS[foundation]?.attribute;
+    const half = Math.floor((Number(actor.system.attributes?.[attribute]?.mod) || 0) / 2);
+    if (half > 0) offers.push({ key: "bioBerserker", half, title: `${actor.name} - Bio-Berserker`, tip: "Once a Round",
+      text: `Half your Damage Attribute (${half}) on its Wound Roll?` });
+  }
+  if (signature && called && (slots["zoonerRaised.calledShot"] === true) && (flag("zoonerCalledRound") !== roundKey())) {
+    offers.push({ key: "zoonerCalled", title: `${actor.name} - Zooner-Raised`,
+      tip: "Once a Round. Done, your Awareness, Defense Value and Soak Value 1(bT) lower till the start of your next turn.",
+      text: "No Strike penalty for the Called Shot?" });
+  }
+  if (signature && called && (slots["shootingMindset.calledShot"] === true) && (flag("mindsetCalledRound") !== roundKey())) {
+    offers.push({ key: "mindsetCalled", title: `${actor.name} - Shooting Mindset`, tip: "Once a Round. Done, a stack of Focus Fatigue.",
+      text: "No Strike penalty for the Called Shot?" });
+  }
+  return offers;
+}
+
 export async function postAttack(actor, target, maneuver,
                                  { profile, foundation, kiWager = 0, wagerFromLife = false, wagerFromDivine = false, damageAttributeAgain = 0,
                                    momentDice = null, momentWound = null,
@@ -31761,7 +31824,7 @@ export async function postAttack(actor, target, maneuver,
                                    unstudy = [], mimicry = null, revengeSpent = 0, revengeCharge = false, areaAdded = false,
                                    rapidFist = false, angryNatural = 0, profileCritical = false, adamantineHeal = false, piloting = null,
                                    energyHoming = false, zoonerExposed = 0, niceFatigue = 0, sparedAllies = [], borrowedSuper = "",
-                                   divineWound = false },
+                                   divineWound = false, windowPicks = null },
                                  { asOutOfSequence = false, provokedBy = null, viaExploit = false,
                                    reflecting = null, modifiers = [],
                                    defencesAllowed = [] } = {}) {
@@ -31794,14 +31857,17 @@ export async function postAttack(actor, target, maneuver,
   if (integrationCharge && !reflecting) charges = (Number(charges) || 0) + 1;
   // Power of the Hera (4): "apply an equal amount of Energy Charges to that Attacking Maneuver" - the Greed spent.
   if (greedCharges && !reflecting) charges = (Number(charges) || 0) + (Number(greedCharges) || 0);
+  // What it asks now (postAttackOffers) - each answered in the attack window where it drew it (declareQuestion), else asked here.
+  // (Everyone it is aimed at, as read below.)
+  const postOffers = new Map((await postAttackOffers(actor, maneuver, { reflecting, foundation, modifiers, damageAttribute,
+    everyone: [target, ...extraTargets.map(entry => fromUuidSync(entry.uuid)).filter(Boolean)] }))
+    .map(offer => [offer.key, offer]));
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  const postAsk = async key => (postOffers.has(key) ? declareQuestion(actor, { windowPicks }, postOffers.get(key)) : false);
   // Combat Mode (2): "you can add an Energy Charge to that Attacking Maneuver for each stack of Power you possess. After using this effect,
   // remove all stacks of Power you possess and gain an equal amount of stacks for the Fatigued Combat Condition" - asked, once an Encounter.
   const powerHeld = Number(actor.system.resources?.power?.stacks) || 0;
-  if (!reflecting && (powerHeld > 0) && (actor.system.effects?.slots?.["combatMode.charges"] === true)
-    && (actor.getFlag?.(SCOPE, "combatModeEncounter") !== (game.combat?.id ?? "none"))
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Combat Mode` },
-      content: `<p data-tooltip="Once an Encounter. Your Power gone, a stack of Fatigued for each.">${powerHeld} Energy Charge${(powerHeld === 1) ? "" : "s"}
-        on it - one a stack of Power?</p>`, rejectClose: false })) {
+  if (await postAsk("combatMode")) {
     await actor.setFlag(SCOPE, "combatModeEncounter", game.combat?.id ?? "none");
     charges = (Number(charges) || 0) + powerHeld;
     await setResource(actor, "power", 0);
@@ -31810,12 +31876,9 @@ export async function postAttack(actor, target, maneuver,
   }
   // Reinforced Suit (4): "If you use an Attacking Maneuver, you may reduce your Suit's Break Value by 1 to apply an Energy Charge to that
   // Attacking Maneuver" - asked while it has any, once a Round.
-  if (!reflecting && (actor.system.effects?.slots?.["suit.charge"] === true) && (actor.getFlag?.(SCOPE, "suitChargeRound") !== roundKey())) {
+  if (postOffers.has("suitCharge")) {
     const natural = await import("./natural-armor.mjs");
-    if (((await natural.naturalArmorBreakLeft(actor)) > 0)
-      && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Reinforced Suit` },
-        content: "<p data-tooltip=\"Once a Round.\">An Energy Charge on it - 1 of your Suit's Break Value?</p>", rejectClose: false })
-      && await natural.spendNaturalArmorBreak(actor)) {
+    if (await postAsk("suitCharge") && await natural.spendNaturalArmorBreak(actor)) {
       await actor.setFlag(SCOPE, "suitChargeRound", roundKey());
       charges = (Number(charges) || 0) + 1;
     }
@@ -31828,7 +31891,10 @@ export async function postAttack(actor, target, maneuver,
   if (overwhelm?.lastResource && !reflecting) charges = (Number(charges) || 0) + (Number(overwhelm.lastResource) || 0);
   // Multi-Type Gambit (2): an attack of a Foundation Multi-Type Attacker picked twice or more - 2 Energy Charges, asked once an
   // Encounter.
-  if (!reflecting && await askGambitCharges(actor, foundation)) charges = (Number(charges) || 0) + 2;
+  if (await postAsk("gambit")) {
+    await actor.setFlag(SCOPE, "gambitEncounter", game.combat?.id ?? "none");
+    charges = (Number(charges) || 0) + 2;
+  }
   const everyone = [target, ...extraTargets.map(entry => fromUuidSync(entry.uuid)).filter(Boolean)];
   // The Vehicles among them (vehicles.mjs): ready at once, its Pilot's Dodge Roll with its Defense Value - or none, with no Pilot.
   const vehicleSide = (!reflecting && everyone.some(isVehicle))
@@ -31867,42 +31933,24 @@ export async function postAttack(actor, target, maneuver,
     woundExtra = [...woundExtra, { label: "Punishing Blow", written: "+3(T)", value: 3 * Math.max(1, Number(actor.system.tierOfPower) || 1) }];
   }
   // Neko Majin-Raised (3): "If you use a Copied Technique, increase the Wound Roll of that Attacking Maneuver by 2(T)" - asked, once a Round.
-  if (!reflecting && maneuver.copiedEffects && (actor.system.effects?.slots?.["nekoRaised.copiedWound"] === true)
-    && (actor.getFlag?.(SCOPE, "nekoWoundRound") !== roundKey())
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Neko Majin-Raised` },
-      content: "<p data-tooltip=\"Once a Round\">This Copied Technique's Wound Roll 2(T) higher?</p>", rejectClose: false })) {
+  if (await postAsk("nekoWound")) {
     await actor.setFlag(SCOPE, "nekoWoundRound", roundKey());
     woundExtra = [...woundExtra, { label: "Neko Majin-Raised", written: "+2(T)", value: 2 * Math.max(1, Number(actor.system.tierOfPower) || 1) }];
   }
   // Neo-Tuffle-Raised (3): "you may apply Greater Dice to the Wound Roll of that Signature Technique" - asked, once a Round.
-  const neoGreater = !reflecting && maneuver.signature && !maneuver.signatureTechnique
-    && (actor.system.effects?.slots?.["neoTuffleRaised.greater"] === true) && (actor.getFlag?.(SCOPE, "neoGreaterRound") !== roundKey())
-    && Boolean(actor.system.dice?.greater?.formula)
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Neo-Tuffle-Raised` },
-      content: "<p data-tooltip=\"Once a Round\">Your Greater Dice on this Signature Technique's Wound Roll?</p>", rejectClose: false });
+  const neoGreater = await postAsk("neoGreater");
   if (neoGreater) await actor.setFlag(SCOPE, "neoGreaterRound", roundKey());
   // Oni-Raised (3): an Opponent targeted, Injured or worse - "you may apply 2 Energy Charges to that Attacking Maneuver. These Energy
   // Charges do not count towards your maximum. If you do, after completing the Attacking Maneuver, set your Life Points to their lowest
   // possible value" - asked, once an Encounter.
-  const oniDrained = !reflecting && (actor.system.effects?.slots?.["oniRaised.charges"] === true)
-    && ["injured", "critical"].includes(actor.system.threshold?.key)
-    && (actor.getFlag?.(SCOPE, "oniChargesEncounter") !== (game.combat?.id ?? "none"))
-    && everyone.some(who => who && (who.uuid !== actor.uuid) && !alliesOnScene(actor).some(ally => ally.uuid === who.uuid))
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Oni-Raised` },
-      content: "<p data-tooltip=\"Once an Encounter. Past your most; done, your Life Points their least.\">2 Energy Charges on it?</p>", rejectClose: false });
+  const oniDrained = await postAsk("oniCharges");
   if (oniDrained) {
     await actor.setFlag(SCOPE, "oniChargesEncounter", game.combat?.id ?? "none");
     uncappedCharges = (Number(uncappedCharges) || 0) + 2;
   }
   // Bureaucratic Beatdown (3): an Opponent targeted in the Undying State - 2 Energy Charges past your most; done, out of Undying, your Life
   // Points 1 or Defeated (attackDurationEnds) - asked, once an Encounter.
-  const beatdownSpent = !reflecting && (actor.system.effects?.slots?.["beatdown.charges"] === true)
-    && ((Number(actor.system.states?.undying) || 0) > 0)
-    && (actor.getFlag?.(SCOPE, "beatdownEncounter") !== (game.combat?.id ?? "none"))
-    && everyone.some(who => who && (who.uuid !== actor.uuid) && areOpponents(who, actor))
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Bureaucratic Beatdown` },
-      content: "<p data-tooltip=\"Once an Encounter. Past your most; done, out of the Undying State - your Life Points 1, or Defeated at 0 or below.\">2 Energy Charges on it?</p>",
-      rejectClose: false });
+  const beatdownSpent = await postAsk("beatdown");
   if (beatdownSpent) {
     await actor.setFlag(SCOPE, "beatdownEncounter", game.combat?.id ?? "none");
     uncappedCharges = (Number(uncappedCharges) || 0) + 2;
@@ -31919,12 +31967,7 @@ export async function postAttack(actor, target, maneuver,
   }
   // Arcosian-Raised (2): "If you would use the Signature Technique Maneuver after triggering the first effect of Arcosian-Raised twice
   // during this Combat Round, you may increase the Damage Category of that Attacking Maneuver by 1 Category" - asked, once a Round.
-  const arcosianHits = actor.getFlag?.(SCOPE, "arcosianHits");
-  const arcosianShift = !reflecting && maneuver.signature && !maneuver.signatureTechnique
-    && (actor.system.effects?.slots?.["arcosianRaised.category"] === true) && (arcosianHits?.round === roundKey())
-    && ((Number(arcosianHits.n) || 0) >= 2) && (actor.getFlag?.(SCOPE, "arcosianCategoryRound") !== roundKey())
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Arcosian-Raised` },
-      content: "<p data-tooltip=\"Once a Round\">This Signature Technique a Damage Category higher?</p>", rejectClose: false });
+  const arcosianShift = await postAsk("arcosianShift");
   if (arcosianShift) await actor.setFlag(SCOPE, "arcosianCategoryRound", roundKey());
   // Super Elastic Body (2): "If you would use the Reflect Maneuver, increase your Strike Rolls by 1(T) for the duration of that Maneuver."
   if (reflecting && (actor.system.effects?.slots?.["elastic.reflect"] === true)) {
@@ -31940,10 +31983,8 @@ export async function postAttack(actor, target, maneuver,
   }
   // Feast (3): "When you use the Bite Maneuver or apply the effects of the Draining Attack Maneuver to an Attacking Maneuver, you may
   // reduce your Life Points by up to 3(bT) to increase the Wound Roll by twice the amount of Life Points lost."
-  if (((maneuver.id === "bite-attack") || (modifiers ?? []).some(entry => (entry.id === "draining-attack") || (entry.modifier?.id === "draining-attack")))
-    && (actor.system.effects?.slots?.["feast.lifeWound"] === true) && !reflecting) {
-    const most = Math.min(3 * Math.max(1, Number(actor.system.baseTierOfPower) || 1), Math.max(0, (Number(actor.system.life?.value) || 0) - 1));
-    const lost = most ? (Number(await askPlayerAmount(actor, `${actor.name}: Feast`, most, "Life Points - twice as much on the Wound")) || 0) : 0;
+  if (postOffers.has("feast")) {
+    const lost = Math.min(postOffers.get("feast").max, Number(await postAsk("feast")) || 0);
     if (lost > 0) {
       const { taken } = await reduceLifePoints(actor, lost, { reason: "Feast", own: true });
       if (taken) woundExtra = [...woundExtra, { label: "Feast", written: `+${2 * taken}`, value: 2 * taken }];
@@ -32009,40 +32050,25 @@ export async function postAttack(actor, target, maneuver,
     strikeExtra = [...strikeExtra, { label: "Mimicry of Bestial Senses", written: "+2(T)", value: 2 * mimicTier }];
   }
   // Mimicry of Penetrating Fangs (2): at an Opponent - "ignores 1/4 (rounded up) of your Opponent's Soak Value if it hits", asked, once a Round.
-  const pierceQuarter = !reflecting && (actor.system.effects?.slots?.["pseudoFangs.pierce"] === true)
-    && (actor.getFlag?.(SCOPE, "pseudoFangsRound") !== roundKey())
-    && everyone.some(who => who && (who.uuid !== actor.uuid) && !alliesOnScene(actor).some(ally => ally.uuid === who.uuid))
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Mimicry of Penetrating Fangs` },
-      content: "<p data-tooltip=\"Once a Round\">A quarter of their Soak Value ignored, rounded up, if it hits?</p>", rejectClose: false });
+  const pierceQuarter = await postAsk("pierceQuarter");
   if (pierceQuarter) await actor.setFlag(SCOPE, "pseudoFangsRound", roundKey());
   // Mimicry of Rending Claws (2): its Diminishing Defense on Attack Declaration.
   const diminishingEarly = !reflecting && (actor.system.effects?.slots?.["pseudoClaws.diminishing"] === true);
   // Bio-Berserker (7): an Opponent in your Field of Aggression targeted - "apply 1/2 of your Damage Attribute", asked, once a Round.
-  const field = reflecting ? [] : opponentsWithin(actor, SPHERE_RADIUS.large - 1).map(each => each.uuid);
-  if ((actor.system.effects?.slots?.["bioBerserker.attribute"] === true) && everyone.some(who => who && field.includes(who.uuid))
-    && (actor.getFlag?.(SCOPE, "bioBerserkerRound") !== roundKey())) {
-    const attribute = damageAttribute ?? DBUCharacterData.FOUNDATIONS[foundation]?.attribute;
-    const half = Math.floor((Number(actor.system.attributes?.[attribute]?.mod) || 0) / 2);
-    if ((half > 0) && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Bio-Berserker` },
-      content: `<p data-tooltip="Once a Round">Half your Damage Attribute (${half}) on its Wound Roll?</p>`, rejectClose: false })) {
+  if (postOffers.has("bioBerserker")) {
+    const half = postOffers.get("bioBerserker").half;
+    if (await postAsk("bioBerserker")) {
       await actor.setFlag(SCOPE, "bioBerserkerRound", roundKey());
       woundExtra = [...woundExtra, { label: "Bio-Berserker", value: half }];
     }
   }
   // Zooner-Raised (3): a Signature Technique made a Called Shot - "you ignore the Strike Roll penalty", asked, once a Round.
-  const zoonerCalled = !reflecting && maneuver.signature && !maneuver.signatureTechnique && isCalledShot({ modifiers })
-    && (actor.system.effects?.slots?.["zoonerRaised.calledShot"] === true) && (actor.getFlag?.(SCOPE, "zoonerCalledRound") !== roundKey())
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Zooner-Raised` },
-      content: "<p data-tooltip=\"Once a Round. Done, your Awareness, Defense Value and Soak Value 1(bT) lower till the start of your next turn.\">No Strike penalty for the Called Shot?</p>",
-      rejectClose: false });
+  const zoonerCalled = await postAsk("zoonerCalled");
   if (zoonerCalled) await actor.setFlag(SCOPE, "zoonerCalledRound", roundKey());
   const zoonerPrice = (reflecting ? 0 : (Number(zoonerExposed) || 0)) + (zoonerCalled ? 1 : 0);
   // Shooting Mindset (3): the same - "you may gain a stack of Focus Fatigue after completing that Attacking Maneuver to ignore the Strike Roll
   // penalty" - asked, once a Round, where Zooner-Raised's did not already.
-  const mindsetCalled = !reflecting && !zoonerCalled && maneuver.signature && !maneuver.signatureTechnique && isCalledShot({ modifiers })
-    && (actor.system.effects?.slots?.["shootingMindset.calledShot"] === true) && (actor.getFlag?.(SCOPE, "mindsetCalledRound") !== roundKey())
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Shooting Mindset` },
-      content: "<p data-tooltip=\"Once a Round. Done, a stack of Focus Fatigue.\">No Strike penalty for the Called Shot?</p>", rejectClose: false });
+  const mindsetCalled = !zoonerCalled && await postAsk("mindsetCalled");
   if (mindsetCalled) await actor.setFlag(SCOPE, "mindsetCalledRound", roundKey());
   const fatigue = (reflecting ? 0 : (Number(niceFatigue) || 0)) + (mindsetCalled ? 1 : 0);
   // Claws (2): your first Physical Attack at the one whose Melee Range you moved into this Round - carried by it; spent either way.

@@ -356,5 +356,21 @@ const basic = M.getManeuver("basic-attack");
      MAN.includes('if (when.includes("~")) {')], Array(8).fill(true));
 }
 
+// --- Stage 4: what is asked once the attack is made (chat.mjs postAttackOffers), drawn by the window --------------------------------
+{
+  const CHAT = read("module", "chat.mjs"), USE = read("module", "use-maneuver.mjs");
+  check("one list of offers, read by postAttack and probed by the window; each asked through declareQuestion",
+    [CHAT.includes("export async function postAttackOffers(actor, maneuver, { reflecting = null, everyone = [], foundation = \"\", modifiers = [],"),
+     CHAT.includes("const postAsk = async key => (postOffers.has(key) ? declareQuestion(actor, { windowPicks }, postOffers.get(key)) : false);"),
+     ...["combatMode", "suitCharge", "gambit", "nekoWound", "neoGreater", "oniCharges", "beatdown", "arcosianShift", "feast", "pierceQuarter",
+       "bioBerserker", "zoonerCalled", "mindsetCalled"].map(key => CHAT.includes(`postAsk("${key}")`)),
+     USE.includes("for (const offer of plain) await declareQuestion(actor, draft, offer);"),
+     USE.includes("if (!known.has(offer.key)) await declareQuestion(actor, draft, { ...offer, when: `awModifier~${calledBox.id}` });")],
+    Array(17).fill(true));
+  const between = CHAT.slice(CHAT.indexOf("export async function postAttack(actor, target, maneuver,"),
+    CHAT.indexOf("const clawed = reflecting ? null : actor.getFlag?.(SCOPE, \"clawsTarget\");"));
+  check("none of them opens its own window there any more - but Minion Army's, the Master's", (between.match(/DialogV2\.confirm|askPlayerAmount\(/g) ?? []).length, 0);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

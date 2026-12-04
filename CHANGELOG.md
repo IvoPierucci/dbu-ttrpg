@@ -32,6 +32,9 @@ What each version brought, in broad strokes. Every change is described in its co
   (with Biological Weapon's and Battle Born's amounts, shown while their effect is ticked) are rows as well.
   What a Called Shot may be paid with instead of its Action (Pinpoint Combat, Cerealian Genes, Attentive Warrior, Light Weapons
   Specialist) and Scarlet Spotter's Damage Reduction ignored are rows shown while Called Shot is ticked.
+  What is asked once the attack is made - Combat Mode, Reinforced Suit, Multi-Type Gambit, Neko Majin-, Neo-Tuffle-, Oni-,
+  Arcosian- and Zooner-Raised, Bureaucratic Beatdown, Feast, Mimicry of Penetrating Fangs, Bio-Berserker, Shooting Mindset - is
+  answered in the window too (those only a Called Shot opens, under its box).
 
 ## 0.3.27 (2026-12-03)
 

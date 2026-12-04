@@ -6594,6 +6594,20 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       await askSpiritualApprentice(actor, maneuver, draft, Math.max(0, price - control.discount));
       await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [],
         attackingManeuver: true, kiWager: draft.kiWager, advantages: draft.advantages ?? [], probe: draft.probe });
+      // What it asks once made (chat.mjs postAttackOffers) - those only a Called Shot opens, under its box.
+      const { postAttackOffers } = await import("./chat.mjs");
+      const everyone = [targetActor, ...Array.from(game.user?.targets ?? []).map(token => token.actor)]
+        .filter((who, at, all) => who && (all.findIndex(other => other?.uuid === who.uuid) === at));
+      const context = { everyone, foundation: draft.foundation, damageAttribute: draft.damageAttribute ?? null };
+      const plain = await postAttackOffers(actor, maneuver, { ...context, modifiers: [] });
+      const { declareQuestion } = await import("./maneuvers.mjs");
+      for (const offer of plain) await declareQuestion(actor, draft, offer);
+      if (calledBox) {
+        const known = new Set(plain.map(offer => offer.key));
+        for (const offer of await postAttackOffers(actor, maneuver, { ...context, modifiers: [{ id: "called-shot" }] })) {
+          if (!known.has(offer.key)) await declareQuestion(actor, draft, { ...offer, when: `awModifier~${calledBox.id}` });
+        }
+      }
       return draft.probe;
     };
     declared = await declareAttack(locked, foundationsOffered, actor,

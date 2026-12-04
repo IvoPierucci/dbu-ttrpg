@@ -356,7 +356,7 @@ const check = (label, actual, expected) => {
   check("Neko Majin-, Neo-Tuffle-, Oni-, Other-, Saiyan-, Shadow Dragon-, Shinjin-Raised: compiling, in order; Neko's Quick Learner, Copied Wound and Ki; Neo-Tuffle's Opponent, Surging and Greater Dice; Oni's Clash and uncapped Charges, Life its least after; Saiyan's Basic Attack in Superior; Shadow Dragon's Botch, Exploit and Impaired Sphere; Shinjin's Counter mark and rest",
     [ids.map(id => [getTrait(id)?.owner, getTrait(id)?.category, Number(getTrait(id)?.order), compile(getTrait(id).script).errors.length]),
      getTrait("neko-majin-raised").grantsTalent, [mark?.kind, compile(mark.script).errors.length],
-     CH.includes("if (!reflecting && maneuver.copiedEffects && (actor.system.effects?.slots?.[\"nekoRaised.copiedWound\"] === true)"),
+     CH.includes("if (maneuver.copiedEffects && (slots[\"nekoRaised.copiedWound\"] === true) && (flag(\"nekoWoundRound\") !== roundKey())) {"),
      CH.includes("if (made && (actor.system?.effects?.slots?.[\"nekoRaised.copiedKi\"] === true)"),
      CH.includes("...neoGreaterDice(attacker, attack),"), CH.includes("uncappedCharges = (Number(uncappedCharges) || 0) + 2;"),
      CH.includes("if (attack.oniDrained) await attacker.update({ \"system.life.value\": Number(attacker.system.life?.min) || 0 });"),

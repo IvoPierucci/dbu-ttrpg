@@ -120,8 +120,8 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
 {
   const CH = read("module", "chat.mjs"), UM = read("module", "use-maneuver.mjs"), NA = read("module", "natural-armor.mjs");
   check("wired: the Suit's Break Value for an Energy Charge once a Round; Nice Shooting's Charge asked, its Focus Fatigue as the attack is done",
-    [CH.includes("if (!reflecting && (actor.system.effects?.slots?.[\"suit.charge\"] === true) && (actor.getFlag?.(SCOPE, \"suitChargeRound\") !== roundKey())) {"),
-     CH.includes("&& await natural.spendNaturalArmorBreak(actor)) {"),
+    [CH.includes("if ((slots[\"suit.charge\"] === true) && (flag(\"suitChargeRound\") !== roundKey())"),
+     CH.includes("if (await postAsk(\"suitCharge\") && await natural.spendNaturalArmorBreak(actor)) {"),
      NA.includes("await item.update({ \"system.crafted.breakLost\": (Number(item.system.crafted?.breakLost) || 0) + 1 });"),
      UM.includes("answers.earthlingCharge = [].concat(answers.earthlingCharge || [], \"Nice Shooting\");"),
      UM.includes("answers.niceFatigue = (Number(declared.niceFatigue) || 0) + 1;"),
