@@ -78,16 +78,23 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-04, later (Ivo's Claude):** the attack window reviewed and finished (31af3dc9..a1cffa87; RULINGS.md "No window of its own
+  while an attack is declared"). Polished look (cards, gold headings, lit picks). Ascended Signature a box in the Options - unticked
+  where passive, ticked where applied for this use (an Earthling-Raised pick, or Violent Monster's / Legacy's [Triggered] Effects row);
+  while ticked, Karmic Assault and an Ultimate's own fields show (`maybeUltimate`). Rows now, not windows: Two-Step Strike, Employed for
+  Skill (`declareQuestion` kind "picks"), Way of the Pilot, Vehicle Weapon, United Attack's Ally, whose Square mark, an Advantage's own
+  choice beside it, Giga Flare/Super Combination Actions (Options), Throwing Technique (Maneuver list), Barrage (Profiles), and the
+  second-level questions under their first (`when` "x>=N", "x!=v"). Rows kept to their column (no sideways scroll). Seen in a browser
+  preview of the real window content; **not tried in Foundry.**
+
 - **2026-12-04 (Ivo's Claude):** the attack window, all 6 stages (RULINGS.md "The attack window"; mockup v6 approved 2026-12-03).
   One fixed window (maneuvers.mjs `pickProfile`, `bindAttackWindow`, `bindAttackAsks`) for the Maneuver, its Profile or Signature,
   Modifiers, Weapon, Ki; a Signature's own questions and its Super Profiles (`superProfileRows`) as rows; every question asked once it
   is declared or made goes through `declareQuestion` (or `declareWait`/`declareConfirm`): probed from the window as rows, answered
   there (`windowPicks.asked`), else its own window as before. postAttack's questions are one list (`postAttackOffers`). The preliminary
   Strike and Wound at the top (chat.mjs `attackPreview`). An attack's use is counted once its Strike and defences are rolled
-  (`pendingUse`, `settlePendingUse`). Not tried in Foundry. **Still their own window:** questions that only appear after another is
-  answered yes (Hate Empowerment, Twin Weapon (3), Artillery Shot's Magnitude), Employed for Skill, a Vehicle Weapon's pick, Way of the
-  Pilot, an Ascended Super's Giga Flare/Super Combination Actions, whose Square mark a two-Profile attack leaves, and anything asked of
-  another (an Ally's Glass Combat, a Master's Caste Combat or Minion Army, Dedicated Spotter). The Willing Failure box that the
+  (`pendingUse`, `settlePendingUse`). Not tried in Foundry. Still their own window: anything asked of another (an Ally's Glass
+  Combat, a Master's Caste Combat or Minion Army, Dedicated Spotter) - the rest moved in later the same day (below). The Willing Failure box that the
   declaration's Triggered window carried is gone (each roll still offers it).
 
 - **2026-12-03 (Ivo's Claude):** in 0.3.27. No windows as a Trait or Talent is gained (RULINGS.md): its Options and choices are made
