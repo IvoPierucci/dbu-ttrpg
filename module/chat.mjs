@@ -39859,7 +39859,7 @@ async function powerDuelShaken(winner, loser) {
  * Control's Cancel), and its declaration's window opened again at the Tier they truly have.
  */
 export async function holdingBackRaised(actor) {
-  const { kiCostTier, paidSince, poolSnapshot, spendManeuverCost } = await import("./maneuvers.mjs");
+  const { kiCostTier, paidSince, poolSnapshot, raisedPrice, spendManeuverCost } = await import("./maneuvers.mjs");
   const tier = kiCostTier(actor);
   const open = Array.from(game.messages ?? []).filter(message => {
     const attack = message.getFlag?.(SCOPE, ATTACK_FLAG);
@@ -39868,15 +39868,14 @@ export async function holdingBackRaised(actor) {
   });
   for (const message of open) {
     const attack = message.getFlag(SCOPE, ATTACK_FLAG);
-    const prices = attack.tierPrice.prices ?? {};
-    const at = Math.min(tier, Math.max(...Object.keys(prices).map(Number)));
-    const extra = Math.max(0, (Number(prices[at]) || 0) - (Number(prices[attack.tierPrice.tier]) || 0));
+    // Priced again against them as they are now (raisedPrice): every (T) at this Tier, an effect's own too.
+    const { extra, price, tier: at } = raisedPrice(attack.tierPrice, actor);
     const before = poolSnapshot(actor);
     if (!extra || await spendManeuverCost(actor, { name: `${attack.maneuverName} (Holding Back)`, costPool: attack.tierPrice.costPool || "ki" },
       extra)) {
       const paid = paidSince(actor, before);
       const refund = attack.refund ?? attack.paid ?? {};
-      await requestEdit(message, { type: "attack", attack: { ...attack, tierPrice: { ...attack.tierPrice, tier: at },
+      await requestEdit(message, { type: "attack", attack: { ...attack, tierPrice: { ...attack.tierPrice, tier: at, price },
         kiRaised: (Number(attack.kiRaised) || 0) + extra,
         refund: { ...refund, ki: (Number(refund.ki) || 0) + paid.ki, capacity: (Number(refund.capacity) || 0) + paid.capacity,
           divine: (Number(refund.divine) || 0) + paid.divine } } });

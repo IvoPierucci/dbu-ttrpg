@@ -5199,6 +5199,36 @@ export function tierPrices(maneuver, declared, actor) {
   return (prices[top] ?? prices[tier]) > prices[tier] ? { tier, prices } : null;
 }
 
+/**
+ * What an attack needs to be priced again later (the user's, 2026-12-04): its Maneuver and declaration as plain data - not what the card
+ * keeps of its own (what it paid, the window's answers) - or null where they cannot be written down.
+ */
+export function priceRecipe(maneuver, declared) {
+  const { paid, refund, tierPrice, windowPicks, probe, pendingUse, ...kept } = declared ?? {};
+  try {
+    return JSON.parse(JSON.stringify({ maneuver, declared: kept }));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * An attack's Ki Point Cost read again, its maker's Tier of Power having risen since it was paid (holdingBackRaised): by its recipe
+ * against the character as they are now - every (T) in it at the Tier now had, an effect's 1(T) off its cost too (Spirit Control's) -
+ * else by the prices kept for each Tier. {extra: what more it costs, price: its cost now, tier: the cost Tier now}.
+ */
+export function raisedPrice(tierPrice, actor) {
+  const tier = kiCostTier(actor);
+  const was = Number(tierPrice?.price ?? tierPrice?.prices?.[tierPrice?.tier]) || 0;
+  let now = was;
+  if (tierPrice?.recipe?.maneuver) now = maneuverKiCost(tierPrice.recipe.maneuver, tierPrice.recipe.declared ?? {}, actor);
+  else if (tierPrice?.prices) {
+    const top = Math.max(...Object.keys(tierPrice.prices).map(Number));
+    now = Number(tierPrice.prices[Math.min(tier, top)]) || was;
+  }
+  return { extra: Math.max(0, now - was), price: Math.max(now, was), tier };
+}
+
 export function kiCostTier(actor) {
   const system = actor?.system;
   const own = Number(system?.kiCostTier);

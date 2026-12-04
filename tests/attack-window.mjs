@@ -807,13 +807,33 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   check("none at the base Tier already - nothing higher to cost more", M.tierPrices(basic, { profile: "blitz", foundation: "physical" }, full), null);
   const USE = read("module", "use-maneuver.mjs"), CHAT = read("module", "chat.mjs"), MAIN = read("module", "dbu-ttrpg.mjs");
   check("kept on the attack as it is paid; heard as the stacks drop; the difference paid, or cancelled (all regained) and declared again",
-    [USE.includes("if (prices) declared = { ...declared, tierPrice: { ...prices, itemId: maneuver.itemId ?? \"\", costPool: maneuver.costPool || \"ki\","),
+    [USE.includes("if (prices) declared = { ...declared, tierPrice: { ...prices, price: prices.prices[prices.tier], recipe: priceRecipe(maneuver, declared),"),
      CHAT.includes("...(tierPrice ? { tierPrice } : {}),"),
      MAIN.includes("const { holdingBackRaised } = await import(\"./chat.mjs\");"),
      CHAT.includes("if (!extra || await spendManeuverCost(actor, { name: `${attack.maneuverName} (Holding Back)`"),
      CHAT.includes("await regainRefund(actor, attack.refund ?? attack.paid ?? {});\n    await freeGeneticUse(message);"),
      CHAT.includes("if (attack.tierPrice.technique && item) await useTechnique(actor, item.id, { targetUuid: attack.targetUuid ?? \"\" });"),
      CHAT.includes("${kiRaisedRow(attack)}")], [true, true, true, true, true, true, true]);
+}
+
+// Priced again against the character as they are now (the user's, 2026-12-04): an effect's 1(T) off its cost grows with the Tier too.
+{
+  const basic = M.getManeuver("basic-attack");
+  const declared = { profile: "blitz", foundation: "physical", advantages: [], paid: { ki: 9 }, windowPicks: { asked: {} } };
+  // Spirit Control (5)'s "1(T) lower", as the character's prepared Slots hold it: 1 at cost Tier 1, 3 at cost Tier 3.
+  const at = (tier) => Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: tier, baseTierOfPower: 3,
+    kiCostTier: tier, effects: { ...model.effects, slots: { ...(model.effects?.slots ?? {}), "attack.kiCost": { add: -tier } } } }) });
+  const low = at(1), high = at(3);
+  const priced = M.tierPrices(basic, declared, low);
+  const recipe = M.priceRecipe(basic, declared);
+  const tierPrice = { ...priced, price: priced.prices[1], recipe };
+  const raised = M.raisedPrice(tierPrice, high);
+  const truth = M.maneuverKiCost(basic, declared, high) - M.maneuverKiCost(basic, declared, low);
+  check("its recipe plain data, without what the card keeps of its own", [Boolean(recipe?.maneuver), "paid" in (recipe?.declared ?? {}),
+    "windowPicks" in (recipe?.declared ?? {})], [true, false, false]);
+  check("raised by the recipe: exactly what it costs at the Tier now, the 1(T) off grown with it", [raised.extra, raised.tier], [truth, 3]);
+  check("the Tier-only table would have charged the discount's growth too", (priced.prices[3] - priced.prices[1]) - truth, 2);
+  check("no recipe: the table, as before", M.raisedPrice({ tier: 1, prices: { 1: 5, 2: 8, 3: 11 } }, high).extra, 6);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

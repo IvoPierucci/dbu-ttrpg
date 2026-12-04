@@ -250,8 +250,9 @@ the rule and how it is applied in the code.
   covered: what is chosen once and kept on the Maneuver (God Strike's Profile, the Tail Attack's variant).
 - **Holding Back's stacks taken off while an attack is open** (the owner's, 2026-12-04): its Ki Point Cost goes up to the Tier of
   Power now had - the difference paid then; if it cannot be, the attack is cancelled (all it took regained, as Instantaneous Control's
-  Cancel) and declared again at the real Tier. The assistant's readings: only the Ki Point Cost is raised (not the Ki Wager, a plain
-  number); what an effect took off or added to the cost stays as counted when paid; adding stacks lowers nothing already paid.
+  Cancel) and declared again at the real Tier. Priced again against the character as they are then - an effect's (T) on the cost
+  (Spirit Control's 1(T) off) at the new Tier too (the owner's, 2026-12-04). The assistant's readings: only the Ki Point Cost is raised
+  (not the Ki Wager, a plain number); adding stacks lowers nothing already paid.
 - **A [Triggered] row's box comes first** (the owner's report, 2026-12-04): ticked, taken. Its pick holds only the ways to take it -
   no "No"/"None" in it - and setting its pick or number ticks the box. **Its hover is the printed line of the effect that offers
   it**, not a summary.

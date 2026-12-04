@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Holding Back's raised cost priced exactly:** read again against the character at the new Tier, so an effect's (T) on the cost
+  (Spirit Control's 1(T) off) grows with it too - no longer charged as if it had stayed.
 - **Holding Back's stacks taken off mid-attack** raise the attack's Ki Point Cost to the Tier of Power now theirs: the difference is paid
   and said on its card; if it cannot be paid, the attack is cancelled - its Actions, Ki and uses given back - and its declaration
   window opens again at the real Tier.
