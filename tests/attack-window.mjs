@@ -315,5 +315,30 @@ const basic = M.getManeuver("basic-attack");
      USE.includes("await askBoughtAreas(actor, maneuver, draft);"), USE.includes("await magicSuperProfile(actor, maneuver, draft);")], Array(12).fill(true));
 }
 
+// --- Stage 4: the price (Energy Control, Spiritual Apprentice) and the Triggered effects of its declaration ---------------------
+{
+  const rows = M.declareRowsHtml([{ key: "trigger-abc", kind: "confirm", name: "Saiyans Are a True Warrior Race", text: "", none: false },
+    { key: "battleBorn", kind: "amount", name: "Battle Born", when: "ask-trigger-abc", max: 6, none: 0, text: "Energy Charges" }]);
+  check("a Triggered effect a box; its amount shown only while it is ticked",
+    [rows.includes('name="ask-trigger-abc"'), rows.includes('data-aw-when="ask-trigger-abc"><span class="dbu-respond-name">Battle Born</span>')],
+    [true, true]);
+  const CHAT = read("module", "chat.mjs"), USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs");
+  check("answerDeclare: probed, a box each; answered, what was ticked armed - what the window did not draw asked as before",
+    [CHAT.includes("context.probe.push({ key, kind: \"confirm\", name: entry.sourceName"),
+     CHAT.includes('if (ticked.length) await actor.update({ "system.armedTalents": [...new Set([...(actor.system.armedTalents ?? []), ...ticked])] });'),
+     CHAT.includes('if (rest.length) await prepareRoll(actor, rest, context?.maneuver?.name ?? "Maneuver", "", { rolling: false });'),
+     USE.includes("...(declared?.windowPicks?.asked ? { answers: declared.windowPicks.asked } : {}),")], [true, true, true, true]);
+  check("Biological Weapon's and Battle Born's amounts typed there",
+    [USE.includes("bioWeaponCharges(actor, declared.windowPicks?.asked?.bioWeapon)"),
+     USE.includes("battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn)"),
+     CHAT.includes("export async function bioWeaponCharges(actor, answer = undefined) {"),
+     CHAT.includes("export async function battleBornCharges(actor, slots, answer = undefined) {")], [true, true, true, true]);
+  check("its price: Energy Control's 2(T) a box, Spiritual Apprentice a pick - probed with the rest, after the AoEs",
+    [CHAT.includes('const cost = await declareQuestion(actor, declared, { key: "energyControlCost"'),
+     USE.includes("    price = await askSpiritualApprentice(actor, maneuver, declared, price);"),
+     USE.includes("await askSpiritualApprentice(actor, maneuver, draft, Math.max(0, price - control.discount));"),
+     MAN.includes("[name^=\"ask-\"]')].filter(shown).map(input =>")], [true, true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

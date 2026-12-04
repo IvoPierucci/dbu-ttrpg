@@ -1583,16 +1583,18 @@ export function declareRowsHtml(found = [], place = "effects") {
     const text = String(entry.text ?? "").replace(/\?\s*$/, "");
     const tip = entry.tip ? ` data-tooltip="${esc(entry.tip)}"` : "";
     const field = `ask-${esc(entry.key)}`;
+    // Shown only while another row says so - an amount under the Triggered effect it belongs to (`when`, a field's name).
+    const when = entry.when ? ` data-aw-when="${esc(entry.when)}"` : "";
     if (entry.kind === "amount") {
-      return `<label class="dbu-respond-option"${tip}>${name}<input type="number" name="${field}" value="0" min="0" max="${entry.max}"/>
+      return `<label class="dbu-respond-option"${tip}${when}>${name}<input type="number" name="${field}" value="0" min="0" max="${entry.max}"/>
         <span class="dbu-respond-source">${text} (up to ${entry.max})</span></label>`;
     }
     if (entry.kind === "choice") {
       const options = [...entry.options].sort((a, b) => (b.value === entry.none) - (a.value === entry.none));
-      return `<label class="dbu-respond-option"${tip}>${name}<select name="${field}">${options.map(option =>
+      return `<label class="dbu-respond-option"${tip}${when}>${name}<select name="${field}">${options.map(option =>
         `<option value="${esc(option.value)}" ${(option.value === entry.none) ? "selected" : ""}>${esc(option.label)}</option>`).join("")}</select></label>`;
     }
-    return `<label class="dbu-respond-option"${tip}><input type="checkbox" name="${field}"/>${name}<span class="dbu-respond-source">${text}</span></label>`;
+    return `<label class="dbu-respond-option"${tip}${when}><input type="checkbox" name="${field}"/>${name}<span class="dbu-respond-source">${text}</span></label>`;
   }).join("");
 }
 
@@ -4741,7 +4743,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
               ...(win.bladeOptions ? { blade: [...root.querySelectorAll('select[name="awBlade"]')].find(shown)?.value ?? "" } : {}),
               // The questions asked once it is declared, as their rows were answered (declareQuestion).
               ...(win.probeAsks ? { asked: Object.fromEntries([...root.querySelectorAll(
-                '[data-aw-asks] [name^="ask-"], [data-aw-asks-options] [name^="ask-"]')].map(input =>
+                '[data-aw-asks] [name^="ask-"], [data-aw-asks-options] [name^="ask-"]')].filter(shown).map(input =>
                 [input.name.slice(4), (input.type === "checkbox") ? input.checked : input.value])) } : {}) } };
         }
       },
@@ -4751,6 +4753,16 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   });
 
   return (chosen && (typeof chosen === "object")) ? chosen : null;
+}
+
+/** A row of the attack window shown while another field says so ("name" ticked, "name=value" picked); its section only while one is. */
+function syncWhen(root) {
+  for (const row of root.querySelectorAll("[data-aw-when]")) {
+    const [field, wanted] = row.dataset.awWhen.split("=");
+    const input = root.querySelector(`[name="${field}"]`);
+    row.hidden = !input || ((input.type === "checkbox") ? !input.checked : (input.value !== wanted));
+  }
+  for (const auto of root.querySelectorAll("[data-aw-auto]")) auto.hidden = ![...auto.querySelectorAll("[data-aw-when]")].some(row => !row.hidden);
 }
 
 /**
@@ -4787,10 +4799,14 @@ function bindAttackAsks(root, win = {}) {
       if (input.type === "checkbox") input.checked = Boolean(kept[input.name]);
       else input.value = kept[input.name];
     }
+    syncWhen(root);
     const none = root.querySelector("[data-aw-none]");
     if (none) none.hidden = Boolean(box.children.length);
   };
-  root.addEventListener("change", event => { if (!event.target?.closest?.("[data-aw-asks], [data-aw-asks-options]")) run(); });
+  root.addEventListener("change", event => {
+    if (event.target?.closest?.("[data-aw-asks], [data-aw-asks-options]")) syncWhen(root);
+    else run();
+  });
   root.addEventListener("click", event => { if (event.target?.closest?.("[data-profile-tab]")) run(); });
   run();
 }
@@ -4831,13 +4847,7 @@ function bindAttackWindow(root, win = {}) {
       const note = root.querySelector(`[data-aw-modnote="${box.value}"]`);
       if (note) note.hidden = !box.checked;
     }
-    // A row shown while another field says so ("name" ticked, "name=value" picked); its section only while one of them is.
-    for (const row of root.querySelectorAll("[data-aw-when]")) {
-      const [field, wanted] = row.dataset.awWhen.split("=");
-      const input = root.querySelector(`[name="${field}"]`);
-      row.hidden = !input || ((input.type === "checkbox") ? !input.checked : (input.value !== wanted));
-    }
-    for (const auto of root.querySelectorAll("[data-aw-auto]")) auto.hidden = ![...auto.querySelectorAll("[data-aw-when]")].some(row => !row.hidden);
+    syncWhen(root);
   };
   root.addEventListener("change", sync);
   root.addEventListener("click", event => { if (event.target?.closest?.("[data-profile-tab]")) sync(); });

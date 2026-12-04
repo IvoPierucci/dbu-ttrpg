@@ -28,6 +28,8 @@ What each version brought, in broad strokes. Every change is described in its co
   The AoEs and Magnitudes an effect sells (Greed of the Hera, Mage, Magic Blaster, Elementalist, Martial Artist, Heran Genes,
   Artillery Shot, Baneful Black Magic, Mighty Magic, Elemental Expert), Burst Fire's Actions, Weapon Arts and Mighty Magic's Super
   Profile are rows too; which Weapon Category a Profile's borrowed one replaces is picked in Other.
+  Energy Control's 2(T) off, Spiritual Apprentice's free attack and the Triggered effects that answer a Maneuver being declared
+  (with Biological Weapon's and Battle Born's amounts, shown while their effect is ticked) are rows as well.
 
 ## 0.3.27 (2026-12-03)
 

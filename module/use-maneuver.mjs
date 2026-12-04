@@ -1689,6 +1689,24 @@ async function techniqueTableQuestions(actor, technique) {
  * @returns {Promise<?object>} the Technique's definition, or null if nothing was chosen
  */
 /**
+ * Spiritual Apprentice (7): "When using an Attacking Maneuver, you do not have to pay the Ki Point Cost" - once an Encounter, asked
+ * (declareQuestion: the attack window's to answer); its Ki Wager still paid. The price it leaves.
+ */
+async function askSpiritualApprentice(actor, maneuver, declared, price) {
+  const encounterKey = game.combat?.id ?? "none";
+  const wagerPart = (declared?.wagerFromLife || declared?.wagerFromDivine) ? 0 : (Number(declared?.kiWager) || 0);
+  if (!declared || !maneuver.attacking || !(price > wagerPart) || (actor.system.effects?.slots?.["attack.freeOnce"] !== true)
+    || (actor.getFlag?.("dbu-ttrpg", "freeAttackEncounter") === encounterKey)) return price;
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  if ((await declareQuestion(actor, declared, { key: "spiritualApprentice", kind: "choice", none: "pay", title: `${actor.name}: Spiritual Apprentice`,
+    options: [{ value: "free", label: `No Ki Point Cost (${price - wagerPart}) - once an Encounter` }, { value: "pay", label: "Pay it" }] })) !== "free") {
+    return price;
+  }
+  await actor.setFlag("dbu-ttrpg", "freeAttackEncounter", encounterKey);
+  return wagerPart;
+}
+
+/**
  * Weapon Arts (2): "If you use a Signature Technique of the Energy or Magic Foundation while wielding a Physical Weapon (except a Shield),
  * you may apply the effects of that Weapon's Weapon Category to that Attacking Maneuver" - asked, once a Round (declareQuestion: the
  * attack window's to answer); borrowed as Spirit Sword's is, the attack still Unarmed.
@@ -6546,6 +6564,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         await askBoughtAreas(actor, maneuver, draft);
         await magicSuperProfile(actor, maneuver, draft);
       }
+      // Its price: Energy Control's 2(T) off, Spiritual Apprentice's none at all; then what answers it being declared (Triggered).
+      const price = maneuverKiCost(maneuver, draft, actor);
+      const control = await (await import("./chat.mjs")).energyControlAsk(actor, maneuver, draft, price);
+      await askSpiritualApprentice(actor, maneuver, draft, Math.max(0, price - control.discount));
+      await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [],
+        attackingManeuver: true, kiWager: draft.kiWager, advantages: draft.advantages ?? [], probe: draft.probe });
       return draft.probe;
     };
     declared = await declareAttack(locked, foundationsOffered, actor,
@@ -7547,19 +7571,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   if (!crossing) {
     const control = await (await import("./chat.mjs")).energyControlAsk(actor, maneuver, declared, price);
     price = Math.max(0, price - control.discount);
-    // Spiritual Apprentice (7): "When using an Attacking Maneuver, you do not have to pay the Ki Point Cost" - once an Encounter, asked; its
-    // Ki Wager still paid.
-    const encounterKey = game.combat?.id ?? "none";
     const wagerPart = (declared?.wagerFromLife || declared?.wagerFromDivine) ? 0 : (Number(declared?.kiWager) || 0);
-    if (declared && maneuver.attacking && (price > wagerPart) && (actor.system.effects?.slots?.["attack.freeOnce"] === true)
-      && (actor.getFlag?.("dbu-ttrpg", "freeAttackEncounter") !== encounterKey)) {
-      const { askPlayerChoice } = await import("./chat.mjs");
-      if ((await askPlayerChoice(actor, `${actor.name}: Spiritual Apprentice`, [{ value: "free", label: `No Ki Point Cost (${price - wagerPart}) - once an Encounter` },
-        { value: "pay", label: "Pay it" }])) === "free") {
-        await actor.setFlag("dbu-ttrpg", "freeAttackEncounter", encounterKey);
-        price = wagerPart;
-      }
-    }
+    price = await askSpiritualApprentice(actor, maneuver, declared, price);
     // Villainous Form (3): an Evil Technique's Ki Point Cost paid with half as many Evil Points instead, asked - its Ki Wager still paid.
     // Chosen on the Ki Point Cost's chip (EP) - not asked again; its Ki Wager paid in Ki.
     const paidWith = (declared && maneuver.attacking) ? (await import("./maneuvers.mjs")).givenTechniquePayment(actor, maneuver) : "";
@@ -7814,6 +7827,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // The Advantages on it as declared - those this use added in its window, and Energy Control's Homing (advantageRanksAtLeast).
   const declaredAdvantages = declared ? [...(declared.advantages ?? []), ...(declared.energyHoming ? ["homing"] : [])] : null;
   await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [], ...wagerContext,
+    // Its Triggered effects ticked in the attack window (the user's, 2026-12-03).
+    ...(declared?.windowPicks?.asked ? { answers: declared.windowPicks.asked } : {}),
     ...(declaredAdvantages ? { advantages: declaredAdvantages } : {}),
     ...(glassDeclared ? { glass: true } : {}), ...(declared?.glassForced ? { glassForced: true } : {}) });
   // What its effects give back is said on its own card, each source on hover (chat.mjs gainsHtml) - not on cards of their own.
@@ -7829,10 +7844,10 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // What answering it put on the attack - God of Judgment's Energy Charge - within the Profile's ceiling, as any Charge.
   // Biological Weapon (4): ticked - Adaptation Points spent, asked; half as many Energy Charges.
   const bioCharges = (declared && (declaring?.slots?.["bioWeapon.charges"] === true))
-    ? await (await import("./chat.mjs")).bioWeaponCharges(actor) : 0;
+    ? await (await import("./chat.mjs")).bioWeaponCharges(actor, declared.windowPicks?.asked?.bioWeapon) : 0;
   // Saiyans Are a True Warrior Race (7): ticked - how many Energy Charges for stacks of Battle Born, asked (chat.mjs battleBornCharges).
   const bornCharges = (declared && declaring?.slots?.["battleBornCharges.per"])
-    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots) : 0;
+    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn) : 0;
   // Genetic Focus: Glass (4): Glass Genes (5)'s Energy Charge, its 2 Adaptation Points paid as it was applied.
   const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + bioCharges + bornCharges
     + (declared.glassForced ? 1 : 0) : 0;

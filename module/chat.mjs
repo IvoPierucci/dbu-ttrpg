@@ -1814,11 +1814,13 @@ function platingBonus(actor) {
  * Charges on that Attacking Maneuver equal to 1/2 of the Adaptation Points spent. For each Adaptation Point spent through this effect,
  * regain 1(bT) Ki Points." How many, asked; the Charges it comes to (rounded down) for its declaration.
  */
-export async function bioWeaponCharges(actor) {
+export async function bioWeaponCharges(actor, answer = undefined) {
   const held = Number(actor?.system?.resources?.adaptation?.stacks) || 0;
   if (held <= 0) return 0;
-  const spent = Math.min(held, await askPlayerAmount(actor, `${actor.name}: Biological Weapon`, held,
-    "Adaptation Points - an Energy Charge for every 2, 1(bT) Ki Points each", { note: adaptationNote(held) }));
+  // `answer`: typed in the attack window - else asked.
+  const spent = Math.min(held, (answer !== undefined) ? Math.max(0, Math.floor(Number(answer) || 0))
+    : await askPlayerAmount(actor, `${actor.name}: Biological Weapon`, held,
+      "Adaptation Points - an Energy Charge for every 2, 1(bT) Ki Points each", { note: adaptationNote(held) }));
   if (spent <= 0) return 0;
   await setResource(actor, "adaptation", held - spent);
   await regainPools(actor, 0, spent * Math.max(1, Number(actor.system.baseTierOfPower) || 1));
@@ -1830,14 +1832,16 @@ export async function bioWeaponCharges(actor) {
  * of the player - up to what their stacks allow - and so many stacks owed once it is over (oweBattleBorn). Saiyans Are a True Warrior Race
  * (7)'s "for every 2 stacks of Battle Born you possess, you may apply an Energy Charge (max. 3)". None picked, none applied.
  */
-export async function battleBornCharges(actor, slots) {
+export async function battleBornCharges(actor, slots, answer = undefined) {
   const per = Math.max(0, applySlot(slots, "battleBornCharges.per", 0));
   if (!actor || !per) return 0;
   const held = Object.keys(BATTLE_BORN).reduce((sum, key) => sum + Math.max(0, Number(actor.system.resources?.[key]?.stacks) || 0), 0);
   const most = Math.min(Math.max(0, applySlot(slots, "battleBornCharges.max", 7)), Math.floor(held / per));
   if (most <= 0) return 0;
-  const charges = Math.min(most, Math.max(0, Number(await askPlayerAmount(actor, `${actor.name}: Energy Charges for Battle Born`, most,
-    `Energy Charges - ${per} stacks of Battle Born lost for each once the attack is over`, { note: `${held} stacks of Battle Born held` })) || 0));
+  // `answer`: typed in the attack window - else asked.
+  const charges = Math.min(most, Math.max(0, Number((answer !== undefined) ? answer
+    : await askPlayerAmount(actor, `${actor.name}: Energy Charges for Battle Born`, most,
+      `Energy Charges - ${per} stacks of Battle Born lost for each once the attack is over`, { note: `${held} stacks of Battle Born held` })) || 0));
   if (charges > 0) await oweBattleBorn(actor, charges * per);
   return charges;
 }
@@ -9511,8 +9515,30 @@ export async function answerDeclare(actor, context) {
     return !requires || evaluate(requires, { data: actor.system, context, errors: [] });
   });
   if (!triggers.length) return;
+  // Probed from the attack window (the user's, 2026-12-03): a box each, and under one that gives Energy Charges for Adaptation Points or
+  // stacks of Battle Born, how many (bioWeaponCharges, battleBornCharges) - shown while it is ticked.
+  if (Array.isArray(context?.probe)) {
+    for (const entry of triggers) {
+      const key = `trigger-${entry.blockId}`;
+      context.probe.push({ key, kind: "confirm", name: entry.sourceName, text: triggerText(entry), tip: entryEffectLine(entry) ?? "", none: false });
+      const written = JSON.stringify(entry.program?.blocks ?? []);
+      const amount = (id, label, held) => context.probe.push({ key: id, kind: "amount", name: label, when: `ask-${key}`, max: held, none: 0,
+        text: (id === "bioWeapon") ? "Adaptation Points - an Energy Charge for every 2" : "Energy Charges for stacks of Battle Born" });
+      if (written.includes("bioWeapon.charges")) amount("bioWeapon", "Biological Weapon", Number(actor.system.resources?.adaptation?.stacks) || 0);
+      if (written.includes("battleBornCharges.per")) {
+        amount("battleBorn", "Battle Born", Object.keys(BATTLE_BORN).reduce((sum, id) => sum + Math.max(0, Number(actor.system.resources?.[id]?.stacks) || 0), 0));
+      }
+    }
+    return;
+  }
   const before = new Set(actor.system.armedTalents ?? []);
-  await prepareRoll(actor, triggers, context?.maneuver?.name ?? "Maneuver", "", { rolling: false });
+  // Answered there (`context.answers`): what it ticked armed as the window would; what it did not draw, asked as before.
+  const answers = context?.answers ?? {};
+  const drawn = triggers.filter(entry => Object.hasOwn(answers, `trigger-${entry.blockId}`));
+  const ticked = drawn.filter(entry => answers[`trigger-${entry.blockId}`]).map(entry => entry.blockId);
+  if (ticked.length) await actor.update({ "system.armedTalents": [...new Set([...(actor.system.armedTalents ?? []), ...ticked])] });
+  const rest = triggers.filter(entry => !drawn.includes(entry));
+  if (rest.length) await prepareRoll(actor, rest, context?.maneuver?.name ?? "Maneuver", "", { rolling: false });
   // Its Counter Actions paid as it is ticked, or unticked (payCounterCosts).
   await payCounterCosts(actor, triggers.filter(entry => !before.has(entry.blockId)));
 }
@@ -19076,6 +19102,23 @@ export async function energyControlAsk(actor, maneuver, declared, price) {
     return { discount, homing };
   }
   const escape = Handlebars.escapeExpression;
+  // Its cost alone left to answer: the attack window's (declareQuestion) - probed, or answered there.
+  // (Probed, its Homing is the Signature's own field - stage 2's - so the cost alone is drawn.)
+  const windowed = costOpen && !costAuto
+    && (Array.isArray(declared?.probe) || (!homingOpen && Object.hasOwn(declared?.windowPicks?.asked ?? {}, "energyControlCost")));
+  if (windowed) {
+    const { declareQuestion } = await import("./maneuvers.mjs");
+    const cost = await declareQuestion(actor, declared, { key: "energyControlCost", title: `${actor.name}: Energy Control`,
+      tip: `Its Ki Point Cost 2(T) lower.${(slots["techniqueMaster.freeControl"] === true) ? "" : " 1/Round."}`,
+      text: `-${Math.min(2 * tier, Number(price))} Ki off its Ki Point Cost` });
+    if (Array.isArray(declared?.probe)) return none;
+    const discount = cost ? Math.min(2 * tier, Number(price)) : 0;
+    const homing = await payHoming(homingAsked && declared.energyHomingWanted);
+    if (discount) await actor.setFlag(SCOPE, "energyControlCostRound", roundKey());
+    return { discount, homing: Boolean(homing) };
+  }
+  // Drawn by the window as a probe, never a window of its own then.
+  if (Array.isArray(declared?.probe)) return none;
   const picked = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${actor.name}: Energy Control` },
