@@ -171,7 +171,7 @@ const basic = M.getManeuver("basic-attack");
 {
   const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs"), KP = read("module", "ki-pools.mjs");
   check("its fields built for the window (`build`) and answered there (`preset`) - its own window only for a joiner's United Attack",
-    [USE.includes('if (build) return fields.length ? { html: `<div class="dbu-respond-options">${fields.join("")}</div>`, render: renderFields, read: readFields }'),
+    [USE.includes('if (build) return (fields.length || optionFields.length) ? { html: fields.length ? `<div class="dbu-respond-options">${fields.join("")}</div>` : "",'),
      USE.includes("const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true,"),
      USE.includes('const got = (preset && (typeof preset === "object")) ? preset : await foundry.applications.api.DialogV2.wait({'),
      USE.includes("{ preset: declared.windowPicks?.technique });"),
@@ -615,6 +615,21 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   check("once declared: the window's number taken, asked in a window only where there was none; a field hidden answers nothing",
     [USE.includes("const typed = declared.windowPicks?.multi?.karmic?.extra;"), USE.includes("Number(typed ?? await askPlayerAmount("),
      MAN.includes('row.hidden = !input || Boolean(input.closest?.("[hidden]")) ||')], [true, true, true]);
+}
+
+// The last windows of an attack turned into its rows (the user's, 2026-12-04: "arreglalos a todos").
+{
+  const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs");
+  check("a Signature's own Giga Flare / Super Combination extra Actions: numbers in the Options' Super Profile section, not the Effects",
+    [USE.includes('optionFields.push(`<label class="dbu-aw-opt"><span>Giga Flare: extra Actions</span>'),
+     USE.includes('optionFields.push(`<label class="dbu-aw-opt"><span>Super Combination: extra Actions</span>'),
+     USE.includes('<span class="dbu-respond-name">Giga Flare: extra Actions</span>'),
+     MAN.includes('+ section("Super Profile", win.techniqueOptions ?? "")')], [true, true, false, true]);
+  check("Two-Step Strike: a [Triggered] row of the Effects, the Thrust made once declared before the rest - no window before the attack window",
+    [USE.includes('const push = await declareQuestion(actor, declared, { key: "twoStepStrike", title: "Two-Step Strike",'),
+     USE.includes("await askTwoStep(actor, maneuver, draft, twoStepThrust, targetActor);"),
+     USE.includes("await askTwoStep(actor, maneuver, declared, twoStepThrust, targetActor);"),
+     USE.includes("window: { title: `${maneuver.name} - Two-Step Strike` },")], [true, true, true, false]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

@@ -840,18 +840,20 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
       <span class="dbu-respond-name">In a Form or Transcended Enhancement</span>
       <span class="dbu-respond-source">Transformation Boost: +1 Energy Charge</span></label>`);
   }
+  // Its Super Profile's own numbers - Giga Flare's and Super Combination's extra Actions: the attack window's Options, not its Effects (the
+  // user's, 2026-12-04 - as Karmic Assault's are); with the rest in a window of its own.
+  const optionFields = [];
   const superProfile = technique.superProfile ?? "";
   if (superProfile === "giga-flare") {
     const most = Math.min(2, left - (technique.actionCost ?? 1));
-    fields.push(`<label class="dbu-respond-option"><span class="dbu-respond-name">Giga Flare: extra Actions</span>
-      <input type="number" name="gigaFlare" value="0" min="0" max="${Math.max(0, most)}"/>
-      <span class="dbu-respond-source">each 2(T) KP and 2 Energy Charges</span></label>`);
+    optionFields.push(`<label class="dbu-aw-opt"><span>Giga Flare: extra Actions</span>
+      <input type="number" name="gigaFlare" value="0" min="0" max="${Math.max(0, most)}"/><em>each 2(T) KP and 2 Energy Charges</em></label>`);
   }
   if (superProfile === "super-combination") {
     const most = Math.max(0, left - (technique.actionCost ?? 1));
-    fields.push(`<label class="dbu-respond-option"><span class="dbu-respond-name">Super Combination: extra Actions</span>
-      <input type="number" name="superCombination" value="0" min="0" max="${most}"/>
-      <span class="dbu-respond-source">each a rank of Alotta Lotta Attacks and Peppering Blows, and an Energy Charge</span></label>`);
+    optionFields.push(`<label class="dbu-aw-opt"><span>Super Combination: extra Actions</span>
+      <input type="number" name="superCombination" value="0" min="0" max="${most}"/><em>each a rank of Alotta Lotta Attacks and Peppering
+      Blows, and an Energy Charge</em></label>`);
   }
   const grapple = actor.system.grapple ?? {};
   if (has("powerbomb") && target && (grapple.role === "grappler") && (grapple.partner === target.uuid)) {
@@ -1247,14 +1249,14 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             technicianCharge: technicianCharge && box("technicianCharge"), technicianFree: technicianFreeOffered && box("technicianFree"),
             amplifierCharge: amplifierOffered && box("amplifierCharge"), combatCat: form.querySelector('[name="combatCat"]')?.value ?? "" };
   };
-  if (build) return fields.length ? { html: `<div class="dbu-respond-options">${fields.join("")}</div>`, render: renderFields, read: readFields }
-    : null;
-  if (fields.length) {
+  if (build) return (fields.length || optionFields.length) ? { html: fields.length ? `<div class="dbu-respond-options">${fields.join("")}</div>` : "",
+    options: optionFields.join(""), render: renderFields, read: readFields } : null;
+  if (fields.length || optionFields.length) {
     // Answered in the attack window already (`preset`) - else asked here, as a joiner's United Attack still is.
     const got = (preset && (typeof preset === "object")) ? preset : await foundry.applications.api.DialogV2.wait({
       classes: ["dbu-dialog"],
       window: { title: technique.name },
-      content: `<div class="dbu-respond-options">${fields.join("")}</div>`,
+      content: `<div class="dbu-respond-options">${fields.join("")}${optionFields.join("")}</div>`,
       // Earthling-Raised's search, wired as the Add Racial Trait window's is.
       render: (event, dialog) => renderFields(dialog.element),
       buttons: [
@@ -3769,6 +3771,24 @@ export async function superProfileRows(actor, maneuver, draft, { maybeUltimate =
     read: root => Object.fromEntries(Object.entries(readers).map(([key, read]) => [key, read(root)])) };
 }
 
+/**
+ * Two-Step Strike: "If you would use this Attacking Maneuver with an Opponent within your Melee Range, before Attack Declaration, you may target
+ * that Opponent with the Push Back option of the Thrust Maneuver as an Out-of-Sequence Maneuver." A row of the attack window's Effects (the
+ * user's, 2026-12-04); taken, the Thrust is made once declared, before the rest - its 1/Round spent (the user's ruling); whether they are in
+ * Melee Range is the table's. Its own window where no attack window asked it.
+ */
+async function askTwoStep(actor, maneuver, declared, thrust, target) {
+  if (!thrust || !target) return false;
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  const push = await declareQuestion(actor, declared, { key: "twoStepStrike", title: "Two-Step Strike",
+    text: `Push ${target.name} Back first`, tip: "The Thrust Maneuver's Push Back, out of sequence - its once a Round." });
+  if (!push || Array.isArray(declared?.probe)) return false;
+  await recordManeuverUse(actor, thrust);
+  await recordManeuverType(actor, "outOfSequence");
+  await postThrust(actor, target, { ...thrust, name: `${thrust.name} (Two-Step Strike)` }, { pushOnly: true });
+  return true;
+}
+
 /** Whether a Signature's own fields in the attack window add Ascended Signature for this use - Earthling-Raised's, Quick Thinking's, the efficient box's. */
 function ascensionGiven(picks) {
   return Boolean(picks) && [picks.earthling, picks.quickThinking, picks.efficientAdvantage].includes("ascended-signature");
@@ -5738,6 +5758,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // What offers Ascended Signature on this use - the Technique's own, Violent Monster's, Legacy of the Scholars' - known as the Technique is
   // picked; asked in the attack window's Options (askAscension).
   let ascendOffer = null;
+  // Two-Step Strike's Thrust, where it may be made first (askTwoStep).
+  let twoStepThrust = null;
 
   // "Applied onto other Maneuvers you are doing", so there is no using one on its own.
   // The sheet does not offer it either, and this is the same refusal said where the rule
@@ -6446,23 +6468,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Range, before Attack Declaration, you may target that Opponent with the Push Back option of the
     // Thrust Maneuver as an Out-of-Sequence Maneuver." It spends the Thrust's 1/Round (the user's
     // ruling), and whether they are in Melee Range is the table's.
-    if ((maneuver.advantages ?? []).includes("two-step-strike")) {
+    // A [Triggered] row of the attack window's Effects (the user's, 2026-12-04 - its window of its own gone): the Thrust made once declared,
+    // before anything else of it (askTwoStep).
+    if ((maneuver.advantages ?? []).includes("two-step-strike") && targetActor) {
       const thrustItem = actor.items.find(item => (item.type === "maneuver") && item.system.thrust);
       const thrust = thrustItem ? definitionOf(thrustItem) : null;
-      if (thrust && (maneuverUsesLeft(actor, thrust) > 0)) {
-        const push = await foundry.applications.api.DialogV2.confirm({
-          classes: ["dbu-dialog"], window: { title: `${maneuver.name} - Two-Step Strike` },
-          content: `<p>Push ${Handlebars.escapeExpression(targetActor.name)} Back first, with the Thrust Maneuver out of `
-            + "sequence? It uses the Thrust's once a Round.</p>",
-          rejectClose: false
-        });
-        if (push) {
-          await recordManeuverUse(actor, thrust);
-          await recordManeuverType(actor, "outOfSequence");
-          await postThrust(actor, targetActor, { ...thrust, name: `${thrust.name} (Two-Step Strike)` },
-            { pushOnly: true });
-        }
-      }
+      if (thrust && (maneuverUsesLeft(actor, thrust) > 0)) twoStepThrust = thrust;
     }
   }
 
@@ -6637,7 +6648,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (maneuver.signature && !maneuver.signatureTechnique) {
       const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true,
         maybeUltimate: ascensionOffered(actor, maneuver, false, true) });
-      if (fields) Object.assign(attackWindow, { effects: fields.html, renderEffects: fields.render, readEffects: fields.read });
+      if (fields) Object.assign(attackWindow, { effects: fields.html, techniqueOptions: fields.options, renderEffects: fields.render,
+        readEffects: fields.read });
       // Its Super Profiles - Karmic Assault, Neko Mimicry, Unique Technique, Glass, Time, the granted one - rows above them, a
       // Multi-Profile's second Profile in the Options.
       const supers = await superProfileRows(actor, maneuver, provisionalDeclared(maneuver),
@@ -6684,6 +6696,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const draft = await windowDraft(state);
       // Violent Monster's or Legacy's Ascended Signature, rows of the Effects; Ascended Signature, in the Options; the rest asked of the
       // attack as it is answered there.
+      await askTwoStep(actor, maneuver, draft, twoStepThrust, targetActor);
       await askAscensionTriggers(actor, maneuver, draft, ascendOffer);
       await askAscension(actor, maneuver, draft, Boolean(ascendOffer?.owned), ascensionTaken(state.technique, state.answers));
       return probeAsked(asAnswered(state), draft, state);
@@ -6867,6 +6880,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // The questions asked once it is declared - answered in the attack window where it drew them (declarationAsks).
     declared = await declarationAsks(actor, maneuver, declared, targetActor);
     // Ascended Signature, as the attack window's box was left (the user's, 2026-12-04) - before Karmic Assault, which an Ultimate opens.
+    // Two-Step Strike's Thrust, made first.
+    await askTwoStep(actor, maneuver, declared, twoStepThrust, targetActor);
     const triggered = await askAscensionTriggers(actor, maneuver, declared, ascendOffer);
     const ascends = await askAscension(actor, maneuver, declared, Boolean(ascendOffer?.owned),
       ascensionGiven(declared.windowPicks?.technique) || Boolean(triggered));

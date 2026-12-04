@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **A Signature Technique's own Giga Flare or Super Combination:** its extra Actions are a number in the attack window's Options
+  (a Super Profile section), not its Effects.
+- **Two-Step Strike** is a [Triggered] row of the attack window's Effects, no window before it: taken, the Thrust's Push Back is made
+  once declared, before the rest.
 - **Violent Monster's and Legacy of the Scholars' Ascended Signature** are [Triggered] rows of the attack window's Effects (once an
   Encounter; 2 Revenge Points); taken, the Ascended Signature box on the right starts ticked. Unticked to begin with only where the
   Technique has the Advantage itself.
