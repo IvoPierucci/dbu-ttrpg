@@ -152,9 +152,13 @@ check("an exchanged Factor Trait stands for what it replaced: exchangeable again
      keys(new Map([["trait:technological-being", being], ["exchange:functional-purpose", "majin-raised"]])).at(-1),
      keys(new Map([["trait:technological-being", being], ["exchange:functional-purpose", "earthling-raised"]])).at(-1)],
     ["trait:functional-purpose", true, "exchange:functional-purpose", "trait:majin-raised", "exchange:functional-purpose"]);
-  check("only the race's own Traits through it - picked ones (Majins, Minions), Factors and Add Racial Trait in their own windows; Foundry's dialogs untouched",
-    [RTS.includes("if (fixed.length) await addRaceTraitFiles(actor, fixed);"), RTS.includes("const answers = await askPages(`${actor.name} - Racial Traits`"),
-     !RW.includes("DialogV2.wait ="), !RACSRC.includes("DialogV2.wait ="), RACSRC.includes("const made = given ?? await racialItemFrom(trait, actor, { presetOption, presetChoice });"),
+  // No window as a Trait is gained any more (the user's, 2026-12-03): a race's Traits given unanswered - as the window closed at once - and
+  // any other Trait the same (racialItemFrom with empty answers); the window stays for Set Racial Options.
+  check("the race's own Traits given with no window, any other Trait with nothing asked; the pages window kept for Set Racial Options",
+    [RTS.includes("if (fixed.length) await addRaceTraitFiles(actor, fixed);"), RTS.includes("const answers = new Map();")
+       && RTS.includes("const answers = await askPages(`${actor.name} - Racial Options`, pagesFor);"),
+     !RW.includes("DialogV2.wait ="), !RACSRC.includes("DialogV2.wait ="),
+     RACSRC.includes("answers: { choices: presetChoice ? { 1: presetChoice } : {}, options: {}, optionChoices: {} } });"),
      RW.includes('<span class="dbu-wizard-step">${shown + 1} of ${pages.length}</span>'), RW.includes('next.innerHTML = last ? `Done <i class="fa-solid fa-check"></i>`'),
      RW.includes("if (pagesFor(answers).length <= (shown + 1)) return close();"), RW.includes("if (value === NOT_YET) {")],
     [true, true, true, true, true, true, true, true, true]);

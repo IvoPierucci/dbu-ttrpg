@@ -9,17 +9,19 @@
       Villainous Traits
       <span class="trait-count{{#if villainousOf.over}} dbu-adversary-over{{/if}}"
             data-tooltip="Its Category gives {{villainousOf.allowed}} - said, never held to">{{villainousOf.have}} / {{villainousOf.allowed}}</span>
+      {{#if pendingCounts.villainousTraits}}<span class="dbu-pending-chip" data-tooltip="Waiting on a choice - each marked below"><span class="dbu-pending-dot"></span>{{pendingCounts.villainousTraits}} to choose</span>{{/if}}
       <button type="button" class="edit-toggle" data-action="addVillainousTrait"
               data-tooltip="One of the page's examples, or one of your own: a name and its text">Add Villainous Trait</button>
     </summary>
     {{#if villainousTraits.length}}
     <ul class="trait-list">
       {{#each villainousTraits as |entry|}}
-      <li class="trait{{#if entry.open}} trait-open{{/if}}{{#if entry.off}} dbu-villainous-off{{/if}}" data-item-id="{{entry.item.id}}">
+      <li class="trait{{#if entry.open}} trait-open{{/if}}{{#if entry.pending}} trait-pending{{/if}}{{#if entry.off}} dbu-villainous-off{{/if}}" data-item-id="{{entry.item.id}}">
         <div class="trait-head trait-fold" data-action="toggleTrait">
           <span class="maneuver-mark" aria-hidden="true"></span>
           <img class="trait-img" src="{{entry.item.img}}" height="20" width="20"/>
           <span class="trait-name">{{entry.item.name}}</span>
+          {{#if entry.pending}}<span class="dbu-pending-chip" data-tooltip="{{entry.pending.tip}}"><span class="dbu-pending-dot"></span>{{entry.pending.label}}</span>{{/if}}
           <span class="trait-prereq">{{#if entry.custom}}Your own{{else}}Villainous{{/if}}</span>
           {{#each entry.triggered as |trigger|}}
           <button type="button" class="trait-arm {{#if trigger.automatic}}active{{/if}}"
@@ -30,7 +32,7 @@
           {{/each}}
           <button type="button" class="trait-arm{{#unless entry.off}} active{{/unless}}" data-action="toggleVillainous" data-item-id="{{entry.item.id}}"
                   data-tooltip="{{#if entry.off}}Off: had, and doing nothing. Click to switch it on{{else}}On. Click to switch it off{{/if}}">{{#if entry.off}}Off{{else}}On{{/if}}</button>
-          <button type="button" class="trait-control" data-action="editItem" data-item-id="{{entry.item.id}}"
+          <button type="button" class="trait-control{{#if entry.pending}} dbu-pending-pencil{{/if}}" data-action="editItem" data-item-id="{{entry.item.id}}"
                   data-tooltip="Edit this Villainous Trait - its text, and what it does on this Adversary">&#9998;</button>
           <button type="button" class="trait-control" data-action="toggleRacialTrait" data-item-id="{{entry.item.id}}"
                   data-tooltip="Remove this Villainous Trait">&times;</button>
@@ -38,7 +40,7 @@
         <div class="trait-body">
           {{#each entry.lines as |line|}}
           {{#if line.gap}}<div class="dbu-entry-break"></div>{{else}}
-          <div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}">{{{line.html}}}</div>{{/if}}
+          <div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}{{#if line.pending}} dbu-pending-line{{/if}}">{{{line.html}}}{{#if line.pending}} <span class="dbu-pending-note">- not chosen: the pencil picks it</span>{{/if}}</div>{{/if}}
           {{/each}}
         </div>
       </li>
@@ -57,6 +59,7 @@
     <summary>
       Racial Traits
       <span class="trait-count">{{racialTraits.length}}</span>
+      {{#if pendingCounts.racialTraits}}<span class="dbu-pending-chip" data-tooltip="Waiting on a choice - each marked below"><span class="dbu-pending-dot"></span>{{pendingCounts.racialTraits}} to choose</span>{{/if}}
       {{#if system.debug.showAddRacialTrait}}
       <button type="button" class="edit-toggle" data-action="addRacialTrait"
               data-tooltip="Your race's first, then every other race's">Add Racial Trait</button>
@@ -67,11 +70,12 @@
     {{! The bordered list it always had; a click on a Trait unfolds it to its text and what was chosen for it. }}
     <ul class="trait-list">
       {{#each racialTraits as |entry|}}
-      <li class="trait{{#if entry.open}} trait-open{{/if}}" data-item-id="{{entry.item.id}}">
+      <li class="trait{{#if entry.open}} trait-open{{/if}}{{#if entry.pending}} trait-pending{{/if}}" data-item-id="{{entry.item.id}}">
         <div class="trait-head trait-fold" data-action="toggleTrait">
           <span class="maneuver-mark" aria-hidden="true"></span>
           <img class="trait-img" src="{{entry.item.img}}" height="20" width="20"/>
           <span class="trait-name">{{entry.item.name}}</span>
+          {{#if entry.pending}}<span class="dbu-pending-chip" data-tooltip="{{entry.pending.tip}}"><span class="dbu-pending-dot"></span>{{entry.pending.label}}</span>{{/if}}
           <span class="trait-prereq"{{#if entry.factorTip}} data-tooltip="{{entry.factorTip}}"{{/if}}>{{entry.race}}{{#if entry.kind}} &middot; {{entry.kind}}{{/if}}</span>
           {{#if entry.wereMark}}
           {{! Were-Beast: a Were-Trait applies only in a Round it was chosen for; the Normal Trait not in one. }}
@@ -85,7 +89,7 @@
             {{#if trigger.automatic}}Automatic{{else}}Triggered{{/if}}
           </button>
           {{/each}}
-          <button type="button" class="trait-control" data-action="editItem" data-item-id="{{entry.item.id}}"
+          <button type="button" class="trait-control{{#if entry.pending}} dbu-pending-pencil{{/if}}" data-action="editItem" data-item-id="{{entry.item.id}}"
                   data-tooltip="Edit this Racial Trait - its Effect is what it does on this character">&#9998;</button>
           {{#if entry.exchange}}
           <button type="button" class="trait-control trait-exchange" data-action="exchangeRacialTrait" data-item-id="{{entry.item.id}}"
@@ -99,7 +103,7 @@
           {{#each entry.lines as |line|}}
           {{#if line.addendum}}<details class="dbu-addendum"><summary>{{line.addendum.title}}</summary>{{#each line.addendum.lines as |part|}}{{#if part.gap}}<div class="dbu-entry-break"></div>{{else}}<div class="dbu-profile-line{{#if part.bullet}} dbu-profile-bullet{{/if}}">{{{part.html}}}</div>{{/if}}{{/each}}</details>
           {{else if line.gap}}<div class="dbu-entry-break"></div>{{else}}
-          <div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}">{{{line.html}}}</div>{{/if}}
+          <div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}{{#if line.pending}} dbu-pending-line{{/if}}">{{{line.html}}}{{#if line.pending}} <span class="dbu-pending-note">- not chosen: the pencil picks it</span>{{/if}}</div>{{/if}}
           {{/each}}
           {{#each entry.chosenLines as |chosen|}}
           <div class="dbu-profile-line technique-advantage" data-tooltip="Chosen when it was added">{{chosen}}</div>
@@ -140,6 +144,7 @@
     <summary>
       Other Traits
       <span class="trait-count">{{otherTraits.length}}</span>
+      {{#if pendingCounts.otherTraits}}<span class="dbu-pending-chip" data-tooltip="Waiting on a choice - each marked below"><span class="dbu-pending-dot"></span>{{pendingCounts.otherTraits}} to choose</span>{{/if}}
       <button type="button" class="edit-toggle" data-action="addOtherTrait"
               data-tooltip="Evolution, Bestial and Monstrous Traits">Add Other Trait</button>
     </summary>
@@ -148,11 +153,12 @@
     {{! The bordered list it always had; a click on a Trait unfolds it to its text and what was chosen for it. }}
     <ul class="trait-list">
       {{#each otherTraits as |entry|}}
-      <li class="trait{{#if entry.open}} trait-open{{/if}}" data-item-id="{{entry.item.id}}">
+      <li class="trait{{#if entry.open}} trait-open{{/if}}{{#if entry.pending}} trait-pending{{/if}}" data-item-id="{{entry.item.id}}">
         <div class="trait-head trait-fold" data-action="toggleTrait">
           <span class="maneuver-mark" aria-hidden="true"></span>
           <img class="trait-img" src="{{entry.item.img}}" height="20" width="20"/>
           <span class="trait-name">{{entry.item.name}}</span>
+          {{#if entry.pending}}<span class="dbu-pending-chip" data-tooltip="{{entry.pending.tip}}"><span class="dbu-pending-dot"></span>{{entry.pending.label}}</span>{{/if}}
           <span class="trait-prereq"{{#if entry.factorTip}} data-tooltip="{{entry.factorTip}}"{{/if}}>{{entry.race}}{{#if entry.kind}} &middot; {{entry.kind}}{{/if}}</span>
           {{#if entry.wereMark}}
           {{! Were-Beast: a Were-Trait applies only in a Round it was chosen for; the Normal Trait not in one. }}
@@ -171,7 +177,7 @@
             {{#if trigger.automatic}}Automatic{{else}}Triggered{{/if}}
           </button>
           {{/each}}
-          <button type="button" class="trait-control" data-action="editItem" data-item-id="{{entry.item.id}}"
+          <button type="button" class="trait-control{{#if entry.pending}} dbu-pending-pencil{{/if}}" data-action="editItem" data-item-id="{{entry.item.id}}"
                   data-tooltip="Edit this Trait - its Effect is what it does on this character">&#9998;</button>
           <button type="button" class="trait-control" data-action="toggleRacialTrait" data-item-id="{{entry.item.id}}"
                   data-tooltip="Remove this Trait">&times;</button>
@@ -180,7 +186,7 @@
           {{#each entry.lines as |line|}}
           {{#if line.addendum}}<details class="dbu-addendum"><summary>{{line.addendum.title}}</summary>{{#each line.addendum.lines as |part|}}{{#if part.gap}}<div class="dbu-entry-break"></div>{{else}}<div class="dbu-profile-line{{#if part.bullet}} dbu-profile-bullet{{/if}}">{{{part.html}}}</div>{{/if}}{{/each}}</details>
           {{else if line.gap}}<div class="dbu-entry-break"></div>{{else}}
-          <div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}">{{{line.html}}}</div>{{/if}}
+          <div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}{{#if line.pending}} dbu-pending-line{{/if}}">{{{line.html}}}{{#if line.pending}} <span class="dbu-pending-note">- not chosen: the pencil picks it</span>{{/if}}</div>{{/if}}
           {{/each}}
           {{#each entry.chosenLines as |chosen|}}
           <div class="dbu-profile-line technique-advantage" data-tooltip="Chosen when it was added">{{chosen}}</div>
@@ -221,16 +227,18 @@
     <summary>
       Talents
       <span class="trait-count">{{talents.length}}</span>
+      {{#if pendingCounts.talents}}<span class="dbu-pending-chip" data-tooltip="Waiting on a choice - each marked below"><span class="dbu-pending-dot"></span>{{pendingCounts.talents}} to choose</span>{{/if}}
     </summary>
 
     {{#if talents.length}}
     <ul class="trait-list">
       {{#each talents as |entry|}}
-      <li class="trait{{#if entry.open}} trait-open{{/if}}" data-item-id="{{entry.item.id}}" draggable="true">
+      <li class="trait{{#if entry.open}} trait-open{{/if}}{{#if entry.pending}} trait-pending{{/if}}" data-item-id="{{entry.item.id}}" draggable="true">
         <div class="trait-head trait-fold" data-action="toggleTrait">
           <span class="maneuver-mark" aria-hidden="true"></span>
           <img class="trait-img" src="{{entry.item.img}}" height="20" width="20"/>
           <span class="trait-name">{{entry.item.name}}</span>
+          {{#if entry.pending}}<span class="dbu-pending-chip" data-tooltip="{{entry.pending.tip}}"><span class="dbu-pending-dot"></span>{{entry.pending.label}}</span>{{/if}}
           {{#if entry.category}}
           <span class="trait-prereq"{{#if entry.item.system.prerequisites}} data-tooltip="Requires {{entry.item.system.prerequisites}}"{{/if}}>{{entry.category}}</span>
           {{else if entry.item.system.prerequisites}}
@@ -251,7 +259,7 @@
           <button type="button" class="trait-arm" data-action="geneticDonors" data-item-id="{{entry.item.id}}"
                   data-tooltip="Genetic Donors: {{entry.donors.names}}. Their Unique Abilities and Signature Techniques copied onto you.">Donors</button>
           {{/if}}
-          <button type="button" class="trait-control" data-action="editItem" data-item-id="{{entry.item.id}}"
+          <button type="button" class="trait-control{{#if entry.pending}} dbu-pending-pencil{{/if}}" data-action="editItem" data-item-id="{{entry.item.id}}"
                   data-tooltip="Edit this talent">&#9998;</button>
         </div>
 
@@ -261,7 +269,7 @@
           {{#each entry.lines as |line|}}
           {{#if line.addendum}}<details class="dbu-addendum"><summary>{{line.addendum.title}}</summary>{{#each line.addendum.lines as |part|}}{{#if part.gap}}<div class="dbu-entry-break"></div>{{else}}<div class="dbu-profile-line{{#if part.bullet}} dbu-profile-bullet{{/if}}">{{{part.html}}}</div>{{/if}}{{/each}}</details>
           {{else if line.gap}}<div class="dbu-entry-break"></div>{{else}}
-          <div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}">{{{line.html}}}</div>{{/if}}
+          <div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}{{#if line.pending}} dbu-pending-line{{/if}}">{{{line.html}}}{{#if line.pending}} <span class="dbu-pending-note">- not chosen: the pencil picks it</span>{{/if}}</div>{{/if}}
           {{/each}}
           {{else if entry.item.system.description}}
           <div class="trait-description">{{{entry.item.system.description}}}</div>

@@ -6716,3 +6716,30 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .application.dbu-dialog .dbu-amount-row { display: flex; align-items: center; gap: 6px; }
 .application.dbu-dialog .dbu-amount-input { flex: 0 0 72px; width: 72px; min-width: 72px; height: 26px; text-align: center; }
 .application.dbu-dialog .dbu-amount-of { font-size: 11px; opacity: 0.7; }
+
+/* A choice not made yet (the user's, 2026-12-03 - nothing asked as a Trait is gained): soft amber, a slow dot - on the row, its heading,
+   the effect waiting framed, its pencil, the Item's Options tab. */
+.dbu-ttrpg .dbu-pending-chip {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  margin-left: 6px; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; line-height: 16px; font-weight: normal; white-space: nowrap;
+  color: #c97f14; background: rgba(239, 159, 39, 0.14); border: 1px solid rgba(239, 159, 39, 0.5);
+}
+.dbu-ttrpg .dbu-pending-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #ef9f27; flex: none;
+  animation: dbu-pending-pulse 2.4s ease-in-out infinite;
+}
+@keyframes dbu-pending-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .dbu-ttrpg .dbu-pending-dot { animation: none; } }
+.dbu-ttrpg .trait.trait-pending > .trait-head {
+  background: rgba(239, 159, 39, 0.07); box-shadow: inset 2px 0 0 #ef9f27;
+}
+.dbu-ttrpg .trait-control.dbu-pending-pencil { color: #ef9f27; }
+.dbu-ttrpg .dbu-profile-line.dbu-pending-line {
+  border: 1px dashed rgba(239, 159, 39, 0.6); border-radius: 6px; padding: 3px 8px; margin: 2px 0;
+  background: rgba(239, 159, 39, 0.06);
+}
+.dbu-ttrpg .dbu-pending-note { color: #c97f14; font-style: italic; }
+.dbu-ttrpg .racial-option-row.dbu-pending-row {
+  border: 1px dashed rgba(239, 159, 39, 0.6); border-radius: 6px; padding: 3px 6px; background: rgba(239, 159, 39, 0.06);
+}

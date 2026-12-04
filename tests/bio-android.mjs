@@ -2017,4 +2017,42 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      SH.includes("const rewritten = await refreshTraitScripts(this.actor);")], [true, true, true]);
 }
 
+// Nothing asked as a Trait or Talent is gained (the user's, 2026-12-03): what it asks left unanswered, marked on the sheet till its
+// pencil chooses it (racial.mjs pendingOf); a window opened would be counted here.
+{
+  const RACIAL = await import(modUrl("racial.mjs"));
+  const { getTrait } = await import(modUrl("effects/traits.mjs"));
+  let windows = 0;
+  const ask = async () => { windows++; return null; };
+  globalThis.foundry.applications = { api: { DialogV2: { wait: ask, confirm: ask, prompt: ask } } };
+  const empty = { choices: {}, options: {}, optionChoices: {} };
+  const trait = getTrait("artificial-warrior");
+  const blank = await RACIAL.racialItemFrom(trait, null, { answers: empty });
+  const preset = await RACIAL.racialItemFrom(trait, null, { presetOption: "genetic-agility", answers: empty });
+  const item = data => ({ id: "aw", type: "racial", flags: { "dbu-ttrpg": { sourceId: "artificial-warrior" } }, system: data.data.system });
+  const pending = RACIAL.pendingOf(item(blank));
+  check("Artificial Warrior gained: no window, no Option chosen, none of its Options' script - its (4) marked; a preset Option given and nothing marked",
+    [windows, blank.data.system.chosen, blank.data.system.script.includes("#@ option"), pending?.label, pending?.effects,
+     preset.data.system.chosen.map(entry => entry.value), RACIAL.pendingOf(item(preset))],
+    [0, [], false, "Choose an Option", [4], ["genetic-agility"], null]);
+  // An Item older than its Options being recorded - its script holds one, `chosen` names none - is not marked.
+  check("an old Item with its Option in its script and none recorded: not marked",
+    RACIAL.pendingOf({ ...item(blank), system: { ...blank.data.system, script: "#@ option genetic-survivor | Genetic Survivor\n#@ end", chosen: [] } }), null);
+  // A Talent with a choice: nothing asked either - undefined answers read as none given.
+  const talent = getTrait("archetype-focus");
+  const { talentItemFrom } = await import(modUrl("talents.mjs"));
+  const gained = await RACIAL.answeredTalent(talentItemFrom(talent), talent, null);
+  const asTalent = { id: "af", type: "talent", flags: { "dbu-ttrpg": { sourceId: "archetype-focus" } }, system: gained.system };
+  check("Archetype Focus gained: no window, its choice left - marked as one", [windows, gained.system.chosen, RACIAL.pendingOf(asTalent)?.label],
+    [0, [], "Make a choice"]);
+  const RAC = read("module", "racial.mjs"), RT = read("module", "race-traits.mjs"), SH = read("module", "sheets", "actor-character-sheet.mjs"),
+    TR = read("templates", "parts", "actor-traits.hbs"), OP = read("templates", "parts", "talent-options.hbs");
+  check("wired: Traits given with empty answers, grants and the race's own unasked; the rows, their effect and headings marked; the Options tab",
+    [RAC.includes("answers: { choices: presetChoice ? { 1: presetChoice } : {}, options: {}, optionChoices: {} } });"),
+     RAC.includes("await giveGrants(actor, item, made.grants, trait.name, grants ?? {});"), RT.includes("const answers = new Map();"),
+     SH.includes("...this.#pendingOf(item, racialTraitLines(item, this.#liveOf(item, triggered))),"), (TR.match(/\{\{#if entry\.pending\}\} trait-pending\{\{\/if\}\}/g) ?? []).length,
+     (TR.match(/dbu-pending-line/g) ?? []).length, (TR.match(/to choose<\/span>/g) ?? []).length, (OP.match(/dbu-pending-row/g) ?? []).length],
+    [true, true, true, true, 4, 4, 4, 2]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\n0 failing");

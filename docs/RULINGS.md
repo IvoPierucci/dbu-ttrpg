@@ -88,6 +88,12 @@ the rule and how it is applied in the code.
 - **Each amount's value for this character follows it in brackets** - the owner's spreadsheet convention: "1(T) [3]", "Z(bT) [6]",
   "1/2 of your Max Capacity [48]". Rounded down unless the text says up. Shown by default; Settings can hide them.
 - The row's buttons are all one height (18px), the row centred on one line.
+- **Nothing is asked as a Trait or Talent is gained** (the owner, 2026-12-03): no window for its Options or choices, a race's own
+  Traits included. They are chosen by hand on the Item's sheet (its pencil; Set Racial Options still asks a race's in one window),
+  and until then the sheet marks it - soft amber, never in the way: the row says what is missing, the effect waiting is framed when
+  opened, the list's heading counts them, the Item's Options tab says "Pick one" (racial.mjs `pendingOf`). What depends on a choice
+  does nothing till it is made. Still asked as gained, having nowhere on a sheet to be set: Lingering Power's Past Life, Personified
+  Dragon Ball's Dragon Ball, Dynamic Hype's two extra Options.
 
 ## States, Thresholds, Critical
 

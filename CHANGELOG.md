@@ -7,6 +7,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **A Transformation's own Special State only with that Transformation** (the user's): Berserk, Flow and Desperate Hero are no
   longer offered in Manage without Evil Saiyan, Pure Progress or Future Super Saiyan - unless the character is in it, to leave it.
+- **No windows as a Trait or Talent is gained** (the user's): its Options and choices are left to choose by hand on its sheet (the pencil),
+  and marked till then - a soft amber mark on its row with what is missing ("Choose an Option"), the effect waiting framed when opened,
+  "N to choose" on the list's heading, and "Pick one" on the Item's Options tab. A race's own Traits too (Set Racial Options still asks
+  them all in one window). Still asked: Lingering Power's Past Life, Personified Dragon Ball's Dragon Ball, Dynamic Hype's two Options.
 
 ## 0.3.26 (2026-12-03)
 

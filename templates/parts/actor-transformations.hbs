@@ -59,6 +59,7 @@
           <button type="button" class="dbu-tf-open" data-action="toggleTransformation" aria-label="Open">
             <span class="maneuver-mark" aria-hidden="true"></span></button>
           <span class="dbu-tf-name"{{#if row.gone}} data-tooltip="Its file is no longer in this system"{{/if}}>{{row.name}}</span>
+          {{#if row.pending}}<span class="dbu-pending-chip" data-tooltip="Not chosen yet - open it: its Choices"><span class="dbu-pending-dot"></span>{{row.pending}}</span>{{/if}}
           {{#each row.facts as |fact|}}<span class="dbu-tf-dim">{{fact}}</span>{{/each}}
           {{#if row.variant}}<span class="dbu-tf-chip">{{row.variant}}</span>{{/if}}
           {{#if row.racialUnmet}}<span class="dbu-tf-chip warn" data-tooltip="Its Racial Requirement: said, never refused">{{row.racialUnmet}}</span>{{/if}}
@@ -195,10 +196,11 @@
     <div class="dbu-tf-dim dbu-tf-subhead">{{group.label}}</div>
     <ul class="trait-list">
       {{#each group.entries as |entry|}}
-      <li class="trait{{#if entry.open}} trait-open{{/if}}" data-item-id="{{entry.item.id}}">
+      <li class="trait{{#if entry.open}} trait-open{{/if}}{{#if entry.pending}} trait-pending{{/if}}" data-item-id="{{entry.item.id}}">
         <div class="trait-head trait-fold" data-action="toggleTrait">
           <span class="maneuver-mark" aria-hidden="true"></span>
           <span class="trait-name">{{entry.item.name}}</span>
+          {{#if entry.pending}}<span class="dbu-pending-chip" data-tooltip="{{entry.pending.tip}}"><span class="dbu-pending-dot"></span>{{entry.pending.label}}</span>{{/if}}
           <span class="trait-prereq">{{entry.from}}</span>
           {{#each entry.triggered as |trigger|}}
           <button type="button" class="trait-arm {{#if trigger.automatic}}active{{/if}}"
@@ -214,7 +216,7 @@
           {{/if}}
         </div>
         <div class="trait-body">
-          {{#each entry.lines as |line|}}{{#if line.gap}}<div class="dbu-entry-break"></div>{{else}}<div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}">{{{line.html}}}</div>{{/if}}{{/each}}
+          {{#each entry.lines as |line|}}{{#if line.gap}}<div class="dbu-entry-break"></div>{{else}}<div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}{{#if line.pending}} dbu-pending-line{{/if}}">{{{line.html}}}{{#if line.pending}} <span class="dbu-pending-note">- not chosen: the pencil picks it</span>{{/if}}</div>{{/if}}{{/each}}
           {{#if entry.maneuvers.length}}
           {{! Its own effects that are Maneuvers - the same Items as on the Maneuvers tab, as the Traits tab's lists draw them. }}
           <ul class="maneuver-list trait-maneuvers">
@@ -245,10 +247,11 @@
     <div class="dbu-tf-dim dbu-tf-subhead">Outside their Transformation: only their Constant effects</div>
     <ul class="trait-list">
       {{#each tf.constant as |entry|}}
-      <li class="trait{{#if entry.open}} trait-open{{/if}}" data-item-id="{{entry.item.id}}">
+      <li class="trait{{#if entry.open}} trait-open{{/if}}{{#if entry.pending}} trait-pending{{/if}}" data-item-id="{{entry.item.id}}">
         <div class="trait-head trait-fold" data-action="toggleTrait">
           <span class="maneuver-mark" aria-hidden="true"></span>
           <span class="trait-name">{{entry.item.name}}</span>
+          {{#if entry.pending}}<span class="dbu-pending-chip" data-tooltip="{{entry.pending.tip}}"><span class="dbu-pending-dot"></span>{{entry.pending.label}}</span>{{/if}}
           <span class="trait-prereq">{{entry.from}}, not in use</span>
           {{#each entry.triggered as |trigger|}}
           <button type="button" class="trait-arm {{#if trigger.automatic}}active{{/if}}"
@@ -265,7 +268,7 @@
         </div>
         {{#each entry.constantLines as |line|}}<div class="dbu-tf-constant">{{{line}}}</div>{{/each}}
         <div class="trait-body">
-          {{#each entry.lines as |line|}}{{#if line.gap}}<div class="dbu-entry-break"></div>{{else}}<div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}">{{{line.html}}}</div>{{/if}}{{/each}}
+          {{#each entry.lines as |line|}}{{#if line.gap}}<div class="dbu-entry-break"></div>{{else}}<div class="dbu-profile-line{{#if line.bullet}} dbu-profile-bullet{{/if}}{{#if line.pending}} dbu-pending-line{{/if}}">{{{line.html}}}{{#if line.pending}} <span class="dbu-pending-note">- not chosen: the pencil picks it</span>{{/if}}</div>{{/if}}{{/each}}
         </div>
       </li>
       {{/each}}

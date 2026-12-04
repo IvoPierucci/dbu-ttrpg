@@ -901,7 +901,9 @@ export async function askOptions(trait, options, count = Math.max(1, Number(trai
  * Performance's "Upon gaining this Talent, select an effect"): its Item's data with the scripts written in and the choices
  * kept - or null when backed out of. One with nothing to choose, as it was.
  */
-export async function answeredTalent(data, trait, actor, answers = undefined) {
+export async function answeredTalent(data, trait, actor, answers = null) {
+  // Nothing asked as it is gained (the user's, 2026-12-03): left unanswered, chosen on its Options tab and marked till then (pendingOf).
+  if (answers === undefined) answers = null;
   const groups = optionGroupsOf(trait);
   if (!trait?.choose && !groups.length) return data;
   const chosen = [];
@@ -952,6 +954,32 @@ export function unansweredOf(item) {
   // And what it gives that is chosen, not given yet - on the character (grantGapsOf).
   gaps.push(...grantGapsOf(item, file));
   return gaps;
+}
+
+/**
+ * What is still to choose on a Trait or Talent Item, for the sheet's mark (the user's, 2026-12-03 - nothing is asked as it is gained):
+ * `{label: "Choose an Option", effects: [4], tip}` - `effects` the printed effects to frame - or null where nothing is. From
+ * unansweredOf; an Item older than its Options being recorded (its script holds them, `chosen` names none) not counted.
+ */
+export function pendingOf(item) {
+  const gaps = unansweredOf(item).filter(gap => !((gap.kind === "option") && String(item?.system?.script ?? "").includes("#@ option")
+    && !(item.system?.chosen ?? []).some(entry => entry.key === "option")));
+  if (!gaps.length) return null;
+  const said = [];
+  const choices = gaps.filter(gap => gap.kind === "choice").length;
+  for (const gap of gaps) {
+    if (gap.kind === "option") said.push((gap.missing > 1) ? `${gap.missing} Options` : "an Option");
+    if (gap.kind !== "grant") continue;
+    const { spec, missing } = gap;
+    said.push((spec.kind === "other") ? `${missing} ${otherGroupName(spec.group)} Trait${(missing === 1) ? "" : "s"}`
+      : (spec.kind === "unique") ? "a Unique Ability" : (spec.kind === "factor") ? "a Factor Trait" : (spec.kind === "talent") ? "a Talent"
+      : "a choice");
+  }
+  // Only its own choices: "Make a choice" - "Choose a choice" said nothing.
+  const label = said.length ? `Choose ${[...(choices ? [(choices > 1) ? `${choices} choices` : "a choice"] : []), ...said].join(", ")}`
+    : ((choices > 1) ? `Make ${choices} choices` : "Make a choice");
+  return { label, effects: gaps.filter(gap => gap.kind === "option").map(gap => gap.group.effect),
+    tip: "Not chosen yet - the pencil opens its sheet, to choose there. What depends on it does nothing till then." };
 }
 
 export async function choiceRowsOf(item) {
@@ -1723,7 +1751,11 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   // key - nothing asked here; a key missing (the window closed first), none given, its pencil or Set Racial Options to choose later.
   // Undefined: asked here, a window each, as any other Trait.
   // `made`: its Item's data already asked (race-traits.mjs, all of a race's asked in one window before any is made).
-  const made = given ?? await racialItemFrom(trait, actor, { presetOption, presetChoice });
+  // Nothing asked as it is gained (the user's, 2026-12-03: "que se haga puramente a mano"): what it asks left unanswered - its own part
+  // of the script out, no Option chosen - and marked on the sheet till its pencil chooses it (pendingOf). What another names (a preset
+  // Option or choice) given all the same.
+  const made = given ?? await racialItemFrom(trait, actor, { presetOption, presetChoice,
+    answers: { choices: presetChoice ? { 1: presetChoice } : {}, options: {}, optionChoices: {} } });
   if (!made) return null;
   // Personified Dragon Ball: "select a set of Dragon Balls (including a Size Category from Nano to Small) and a number of
   // stars from among them".
@@ -1751,15 +1783,8 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
       && !had.has(talent.id))
       .sort((a, b) => a.name.localeCompare(b.name));
     if (offered.length) {
-      const escape = Handlebars.escapeExpression;
-      const picked = (grants !== undefined) ? (grants.talent ?? "") : await foundry.applications.api.DialogV2.wait({
-        classes: ["dbu-dialog"], window: { title: `${trait.name} - a Talent` },
-        content: `<label class="dbu-respond-option" data-tooltip="Its Prerequisites the table's"><span class="dbu-respond-name">Talent</span>
-          <select name="talent">${offered.map(talent => `<option value="${escape(talent.id)}">${escape(talent.name)} (${escape(talentCategoryOf(talent)?.label ?? "")})</option>`).join("")}</select></label>`,
-        buttons: [{ action: "take", label: "Gain", default: true, callback: (event, button, dialog) => dialog.element.querySelector('[name="talent"]')?.value ?? "" },
-          { action: "none", label: "None" }],
-        rejectClose: false
-      });
+      // Not asked as it is gained (the user's, 2026-12-03): chosen on its Options tab (choiceRowsOf's Talent row), marked till then.
+      const picked = grants?.talent ?? "";
       if (offered.some(talent => talent.id === picked)) {
         made.grants.talents = [...(made.grants.talents ?? []), picked];
         // Kept as one of its choices, so its Options tab shows it and may change it (choiceRowsOf, changeChoice).
@@ -1779,7 +1804,8 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   if (transformation) made.data.system.transformation = transformation;
   const [item] = await actor.createEmbeddedDocuments("Item", [made.data]);
   if (!item) return null;
-  await giveGrants(actor, item, made.grants, trait.name, grants);
+  // What it gives by choice not asked either (the user's, 2026-12-03) - its pencil gives it (grantRowsOf), marked till then.
+  await giveGrants(actor, item, made.grants, trait.name, grants ?? {});
   await automateAll(actor, item);
   // A Special Item it makes - Neko Majin-Dama's: "At Character Creation, create a Majin-Dama Special Accessory, which is
   // Integrated into your Character".

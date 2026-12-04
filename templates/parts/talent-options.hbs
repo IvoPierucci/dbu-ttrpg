@@ -3,8 +3,8 @@
   {{#if choices.length}}
   <section class="panel racial-options">
     {{#each choices as |row|}}
-    <label class="racial-option-row">
-      <span>{{row.label}}</span>
+    <label class="racial-option-row{{#unless row.current}} dbu-pending-row{{/unless}}">
+      <span>{{row.label}}{{#unless row.current}} <span class="dbu-pending-chip"><span class="dbu-pending-dot"></span>Pick one</span>{{/unless}}</span>
       <select data-choice="{{row.which}}">
         {{#unless row.current}}<option value="" selected>-</option>{{/unless}}
         {{#each row.options as |option|}}
@@ -21,8 +21,8 @@
   <section class="panel racial-options">
     {{#each racial.optionGroups as |group|}}
     {{#each group.selects as |pick|}}
-    <label class="racial-option-row">
-      <span>{{group.label}}</span>
+    <label class="racial-option-row{{#unless pick.replacing}} dbu-pending-row{{/unless}}">
+      <span>{{group.label}}{{#unless pick.replacing}} <span class="dbu-pending-chip"><span class="dbu-pending-dot"></span>Pick one</span>{{/unless}}</span>
       <select data-racial-option data-replacing="{{pick.replacing}}">
         {{#unless pick.replacing}}<option value="" selected>-</option>{{/unless}}
         {{#each pick.options as |option|}}

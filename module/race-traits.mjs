@@ -213,7 +213,9 @@ function grantsIn(actor, file, answers) {
  */
 export async function addRaceTraitFiles(actor, files) {
   const held = Array.from(actor.items ?? []).map(item => item.system?.chosen ?? []);
-  const answers = await askPages(`${actor.name} - Racial Traits`, given => racePages(actor, files, given, held));
+  // Not asked in a window as they are given any more (the user's, 2026-12-03): every Trait given, what it asks left unanswered and marked
+  // on the sheet (racial.mjs pendingOf), its pencil - or Set Racial Options, all in one window - to choose. As the window closed at once.
+  const answers = new Map();
   const made = [];
   // Had already - given while the window waited - not given again: by its file, or a Factor Trait standing in its place (not one whose
   // Factor gives the replaced Trait back - restoredFactors).

@@ -24,7 +24,7 @@ import { areAllies, masterOf, minionsOf } from "../allies.mjs";
 import { importCoreTalents, ownedTalents, refreshTalents, reloadCoreTalents, talentChoicesFor } from "../talents.mjs";
 import { traitAside } from "../aside.mjs";
 import { addCustomVillainousTrait, ownedVillainousTraits, villainousTraitFiles } from "../racial.mjs";
-import { factorName, addRacialTrait, optionGroupsOf, bestialLimit, bestialOff, otherGroupName, otherTraitUnfit, otherTraitsInOrder, racialTraitUnfit, minionRacialUnfit, ownedOtherTraits, factorSummary, optionNameOfBlock, sharedOptionEffect, ownedRacialTraits, racialTraitKind, racialTraitLines, maneuversOpenedBy, plainText, racialTraitRace,
+import { factorName, addRacialTrait, optionGroupsOf, pendingOf, bestialLimit, bestialOff, otherGroupName, otherTraitUnfit, otherTraitsInOrder, racialTraitUnfit, minionRacialUnfit, ownedOtherTraits, factorSummary, optionNameOfBlock, sharedOptionEffect, ownedRacialTraits, racialTraitKind, racialTraitLines, maneuversOpenedBy, plainText, racialTraitRace,
   racialTraitsInOrder,
   removeRacialTrait } from "../racial.mjs";
 import { reactiveFor, chosenAsItHappens, burstLimitBlock, automaticIds, STATE_CODE_TRIGGERS, stateTriggerBlocks } from "../effects/registry.mjs";
@@ -1666,7 +1666,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       category: (cat => cat ? (cat.raceLabel ? `${cat.label} \u00b7 ${cat.raceLabel}` : cat.label) : "")(talentCategoryOf(item)),
       // Unfolded to its text as printed, as a Racial Trait is (the user's: the text was nowhere to be seen).
       open: Boolean(this.#openSections[`trait-${item.id}`]),
-      lines: racialTraitLines(item, this.#liveOf(item, triggered)),
+      // What is still to choose on it, marked, as a Racial Trait's (the user's, 2026-12-03).
+      ...this.#pendingOf(item, racialTraitLines(item, this.#liveOf(item, triggered))),
       // What its `choose:` was answered with - Elementalist's Elemental Profile.
       chosenLines: [...(item.system.chosen ?? []).filter(entry => entry.key !== "option").map(entry => entry.label).filter(Boolean),
         // Dynamic Hype's: the Option in use.
@@ -1693,6 +1694,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       .map(entry => ({ ...entry, off: Boolean(entry.item.flags?.["dbu-ttrpg"]?.villainousOff),
         custom: Boolean(entry.item.flags?.["dbu-ttrpg"]?.villainousCustom) })) : [];
     context.villainousOf = { have: context.villainousTraits.length, allowed: Number(this.actor.system.adversaryGains?.traits) || 0 };
+    // How many in each list still wait on a choice - said on its heading (the user's, 2026-12-03).
+    context.pendingCounts = Object.fromEntries(["racialTraits", "otherTraits", "talents", "villainousTraits"]
+      .map(key => [key, (context[key] ?? []).filter(entry => entry.pending).length]));
     context.villainousOf.over = context.villainousOf.have > context.villainousOf.allowed;
     context.isGM = game.user.isGM;
     // Debug's Maneuver Access (the user's, 2026-11-16, in place of its God Maneuvers): every Special and God Maneuver - Villainous on
@@ -7096,7 +7100,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       bestialOffFor: this.actor.items.get(item.flags?.["dbu-ttrpg"]?.bestialOff ?? "")?.name ?? "",
       // Unfolded to its text as printed - an Option effect showing only what was chosen - and the choices made for it.
       open: Boolean(this.#openSections[`trait-${item.id}`]),
-      lines: racialTraitLines(item, this.#liveOf(item, triggered)),
+      // What is still to choose on it, marked (the user's, 2026-12-03: nothing asked as it is gained) - and its effect framed.
+      ...this.#pendingOf(item, racialTraitLines(item, this.#liveOf(item, triggered))),
       chosenLines: (item.system.chosen ?? []).filter(entry => entry.key !== "option").map(entry => entry.label).filter(Boolean),
       // The Maneuvers that are this Trait's own effects - Majin Regeneration's 3rd: the character's own Maneuver Item, shown
       // here as well, used and dragged as it is on the Maneuvers tab (the user's). An Item holds no Item of its own.
@@ -7131,6 +7136,19 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
    * The Triggered/Automatic buttons of one Item's effects - a Racial Trait's, an Other Trait's, a Talent's (the user's): every
    * Triggered one - with a limit or not - but what costs Actions, which the moment's own card takes and pays.
    */
+  /**
+   * A Trait's or Talent's row, what is still to choose on it (racial.mjs pendingOf) - `{pending, lines}`: the mark, and its lines with
+   * the printed effect still to choose framed (`pending`), read off the line's "(N)-".
+   */
+  #pendingOf(item, lines) {
+    const pending = pendingOf(item);
+    if (!pending?.effects.length) return { pending, lines };
+    return { pending, lines: lines.map(line => {
+      const effect = Number(/^\((\d+)\)-/.exec(String(line.html ?? "").replace(/<[^>]*>/g, "").trim())?.[1]);
+      return pending.effects.includes(effect) ? { ...line, pending: true } : line;
+    }) };
+  }
+
   /** A block whose `requires` is `hasTalent("x")`: whether this character holds it. Any other block: true. */
   #talentNeedHeld(block) {
     const need = block?.requires;
@@ -7560,6 +7578,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         newLevel: Boolean(item.system.newLevel),
         // What it asks to be chosen as it is gained (its file's `choice1:`...) - Monster Form's.
         choices: rowChoicesOf(item, file),
+        // Its Choices not made yet, said on its row (the user's, 2026-12-03 - nothing asked as it is gained).
+        pending: (count => count ? `Choose ${count} - its Choices` : "")(rowChoicesOf(item, file).filter(choice => !choice.chosen).length),
         // Heartbeat: entered for a Maneuver's duration from its row, and left again there.
         heartbeat: aspectsOf(item, all).some(aspect => aspect.id === "heartbeat") ? { on: Boolean(heartbeatOf(item)),
           why: heartbeatRefused(this.actor, item) } : null,
