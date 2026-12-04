@@ -5024,6 +5024,12 @@ function bindAttackAsks(root, win = {}) {
   root.addEventListener("dbu-pick", () => run());
   let typing = null;
   root.addEventListener("input", event => {
+    // A [Triggered] row's number as it is typed - its box ticked then, not only once it is left (Enter may declare first).
+    if (event.target?.matches?.('input[type="number"]')) {
+      const lead = event.target.closest(".dbu-respond-option")?.querySelector?.(':scope > input[type="checkbox"]');
+      if (lead) lead.checked = (Number(event.target.value) || 0) > 0;
+      return;
+    }
     if (!event.target?.matches?.('input[type="text"]') || event.target.closest("[data-aw-asks], [data-aw-asks-options]")) return;
     clearTimeout(typing);
     typing = setTimeout(run, 300);

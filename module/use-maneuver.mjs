@@ -1229,6 +1229,8 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             on.checked = (control.type === "number") ? ((Number(control.value) || 0) > 0) : true;
             on.dispatchEvent(new Event("change", { bubbles: true }));
           });
+          // A number as it is typed too - Enter may declare before it is left.
+          if (control.type === "number") control.addEventListener("input", () => { on.checked = (Number(control.value) || 0) > 0; });
         }
         // A field's value, its box unticked reading as none.
         const pickedValue = name => (root.querySelector(`[name="${name}On"]`)?.checked === false) ? ""

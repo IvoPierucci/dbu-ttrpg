@@ -789,6 +789,10 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
     ["pay", 0, "cone", "no", ["a:homing"], true]);
   check("a Signature's own boxes put only on its own rows", read("module", "use-maneuver.mjs")
     .includes('for (const row of root.querySelectorAll("[data-technique-fields] .dbu-respond-option:not([data-no-toggle])")) {'), true);
+  check("a number's box ticked as it is typed, not only once it is left (Enter may declare first)",
+    [read("module", "maneuvers.mjs").includes("if (lead) lead.checked = (Number(event.target.value) || 0) > 0;"),
+     read("module", "use-maneuver.mjs").includes('if (control.type === "number") control.addEventListener("input", () => { on.checked = (Number(control.value) || 0) > 0; });')],
+    [true, true]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

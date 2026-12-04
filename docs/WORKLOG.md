@@ -78,6 +78,12 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-04, after 0.3.28 (Ivo's Claude):** the owner's report on Spiritual Apprentice (a dropdown with no box, no hover). Every
+  [Triggered] row of the attack window now has its box first (declareRowsHtml `-on`; a Signature's own picks and numbers get one put
+  as drawn, `data-technique-fields`; Karmic Assault and a granted Super Profile too), its pick only the ways to take it, set = ticked
+  (also as a number is typed). Each row's hover is its effect's printed line, found by the Slot it reads (racial.mjs `slotEffectLine`,
+  `slot:` on every question). Checked in a browser on the real rows and DOM code; **not tried in Foundry.**
+
 - **2026-12-04, later (Ivo's Claude):** in 0.3.28. The attack window reviewed and finished (31af3dc9..a1cffa87; RULINGS.md "No window of its own
   while an attack is declared"). Polished look (cards, gold headings, lit picks). Ascended Signature a box in the Options - unticked
   where passive, ticked where applied for this use (an Earthling-Raised pick, or Violent Monster's / Legacy's [Triggered] Effects row);
