@@ -5797,14 +5797,59 @@ export async function useManeuver(actor, maneuver, options = {}) {
   const use = beginManeuverUse(actor, maneuver, aimed.filter(Boolean),
     (geneticFlag && game.combat?.started) ? { flag: geneticFlag, round } : null);
   let used = false;
+  // An attack declared in its window and then not made - refused, not affordable, put away: all it took since given back (undoDeclaration).
+  const undo = {};
   try {
-    used = await useManeuverThrough(actor, maneuver, options);
+    used = await useManeuverThrough(actor, maneuver, { ...options, undo });
   } finally {
     await endManeuverUse(use, used);
   }
+  if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot);
   if (ferocious && !used) await ferociousUndo(actor);
   if (used && geneticFlag && game.combat?.started) await actor.setFlag("dbu-ttrpg", geneticFlag, round);
   return used;
+}
+
+/**
+ * What an attack's declaration may take, as its window closes: its maker's pools, Resources, uses, Actions and flags (the once a Round and
+ * once an Encounter an effect writes there) - not their Life, which another may change meanwhile.
+ */
+export function declarationSnapshot(actor) {
+  const system = actor?.system ?? {};
+  return foundry.utils.deepClone({ ki: system.ki?.value, capacity: system.capacity?.spent, divine: system.divineKi?.value,
+    stamina: system.narrativeStamina?.value, resources: system.resources ?? {}, used: system.usedManeuvers ?? [],
+    uses: system.talentUses ?? {}, actions: system.actionsSpent ?? {}, flags: actor?.flags?.["dbu-ttrpg"] ?? {} });
+}
+
+/**
+ * An attack declared and not made (the user's, 2026-12-04: "se cancelo, nunca se tiro, no paso nada"): what was taken since its window
+ * closed given back - each thing as it was, only where it changed. What another character spent (an Ally's Glass Combat) and a card
+ * already posted (Two-Step Strike's Thrust) stay.
+ */
+export async function undoDeclaration(actor, snapshot) {
+  if (!actor || !snapshot) return;
+  const now = declarationSnapshot(actor);
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const changes = {};
+  if (!same(now.ki, snapshot.ki) && (snapshot.ki !== undefined)) changes["system.ki.value"] = snapshot.ki;
+  if (!same(now.capacity, snapshot.capacity) && (snapshot.capacity !== undefined)) changes["system.capacity.spent"] = snapshot.capacity;
+  if (!same(now.divine, snapshot.divine) && (snapshot.divine !== undefined)) changes["system.divineKi.value"] = snapshot.divine;
+  if (!same(now.stamina, snapshot.stamina) && (snapshot.stamina !== undefined)) changes["system.narrativeStamina.value"] = snapshot.stamina;
+  if (!same(now.used, snapshot.used)) changes["system.usedManeuvers"] = snapshot.used;
+  // Replaced whole - a Resource gone since must come back, one gained must go (conditions.mjs replaceObject).
+  const { replaceObject } = await import("./conditions.mjs");
+  if (!same(now.resources, snapshot.resources)) changes["system.resources"] = replaceObject(snapshot.resources);
+  // Each a SchemaField - its keys set back as they were.
+  if (!same(now.uses, snapshot.uses)) changes["system.talentUses"] = snapshot.uses;
+  if (!same(now.actions, snapshot.actions)) changes["system.actionsSpent"] = snapshot.actions;
+  for (const key of new Set([...Object.keys(now.flags), ...Object.keys(snapshot.flags)])) {
+    if (same(now.flags[key], snapshot.flags[key])) continue;
+    // An object given back whole, not merged into what it became.
+    const was = snapshot.flags[key];
+    if (key in snapshot.flags) changes[`flags.dbu-ttrpg.${key}`] = (was && (typeof was === "object") && !Array.isArray(was)) ? replaceObject(was) : was;
+    else changes[`flags.dbu-ttrpg.-=${key}`] = null;
+  }
+  if (Object.keys(changes).length) await actor.update(changes);
 }
 
 async function useManeuverThrough(actor, maneuver, options = {}) {
@@ -5825,7 +5870,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
                                                     presetThrown = null, volleyball = null, meteor = "",
                                                     portal = false, combo = false, spiritSword = null,
                                                     extraTargets = [], armedAs = "", extraCharges = 0,
-                                                    kiLinkTo = "", techniqueExtras = null } = {}) {
+                                                    kiLinkTo = "", techniqueExtras = null, undo = null } = {}) {
   if (!actor || !maneuver) return false;
   // Expert Pilot (4): "[1/Round]: Use the Ride Maneuver as an Instant Maneuver" - asked first, as it changes what it is (vehicles.mjs).
   if (maneuver.id === "ride") maneuver = await rideAsInstant(actor, maneuver);
@@ -6862,6 +6907,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         await (await import("./maneuvers.mjs")).releaseAttackWindow(actor);
       }
     }
+    // What it may take from here on, kept to give back should it not be made after all (the user's, 2026-12-04: refused out of Melee
+    // Range after an effect was ticked, and its use spent all the same) - useManeuver's `undo`.
+    if (undo) undo.snapshot = declarationSnapshot(actor);
     // The one thrown through the Signature Technique Maneuver, the next time's first (defaultTechnique).
     if (maneuver.signature && maneuver.itemId && (actor.getFlag?.("dbu-ttrpg", "lastTechnique") !== maneuver.itemId)
       && signatureTechniquesOf(actor).some(entry => entry.itemId === maneuver.itemId)) {

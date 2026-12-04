@@ -248,6 +248,10 @@ the rule and how it is applied in the code.
   Advantage's own choice sits beside it in its row once picked, a Throwing Technique is in the Attacking Maneuver list and a Barrage
   Weapon's Profile among the Profiles. Their windows stay only where no attack window asked (a joiner's United Attack...). Not
   covered: what is chosen once and kept on the Maneuver (God Strike's Profile, the Tail Attack's variant).
+- **An attack declared and not made takes nothing** (the owner's report, 2026-12-04): refused after its window closed (out of Melee
+  Range, not affordable...), what its effects took is given back - its maker's pools, Resources, uses, Actions, flags. Not undone: what
+  another character spent (an Ally's Glass Combat) and a card already posted (Two-Step Strike's Thrust); Life, which another may have
+  changed meanwhile.
 - **An attack's Ki is checked as its Strike is rolled** (the owner's, 2026-12-04 - not tied to Holding Back): its Ki Point Cost read
   again against the attacker as they are then, whatever changed it (Holding Back's stacks taken off, Fatigued...), an effect's (T) on
   it at the Tier now had (Spirit Control's 1(T) off). More than was paid: the difference paid then. Not payable (Ki taken, Capacity

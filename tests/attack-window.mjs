@@ -886,5 +886,33 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
 check("any number of the window capped at its most as typed - the Ki Wager by its own", read("module", "maneuvers.mjs")
   .includes("if (Number.isFinite(most) && Number.isFinite(typed) && (typed > most)) event.target.value = String(most);"), true);
 
+// An attack declared and not made gives back all it took since its window closed (the user's, 2026-12-04: refused out of Melee Range,
+// a ticked effect's use spent all the same).
+{
+  const U = await import(modUrl("use-maneuver.mjs"));
+  const flags = { injuringRound: "old" };
+  const system = { ki: { value: 50 }, capacity: { spent: 4 }, divineKi: { value: 0 }, narrativeStamina: { value: 3 },
+    resources: { revengepoints: { stacks: 3 } }, usedManeuvers: ["a"], talentUses: { round: [], encounter: [] }, actionsSpent: { standard: 0 },
+    life: { value: 20 } };
+  let written = null;
+  const actor = { system, flags: { "dbu-ttrpg": flags }, update: async changes => { written = changes; } };
+  const snapshot = U.declarationSnapshot(actor);
+  // What the declaration's asks did since: Ki and Capacity spent, a Resource spent and one gained, a use counted, a flag set and one
+  // changed, Life lost to another's attack meanwhile.
+  Object.assign(system, { ki: { value: 40 }, capacity: { spent: 14 }, resources: { revengepoints: { stacks: 1 }, power: { stacks: 2 } },
+    usedManeuvers: ["a", "b"], talentUses: { round: ["x"], encounter: [] }, life: { value: 5 } });
+  Object.assign(flags, { injuringRound: "now", glassApplyRound: "now" });
+  await U.undoDeclaration(actor, snapshot);
+  check("not made: each thing it took given back as it was - pools, Resources whole, uses, flags (one set since, unset) - Life left alone",
+    [written?.["system.ki.value"], written?.["system.capacity.spent"], written?.["system.resources"], written?.["system.usedManeuvers"],
+     written?.["system.talentUses"], written?.["flags.dbu-ttrpg.injuringRound"], "flags.dbu-ttrpg.-=glassApplyRound" in (written ?? {}),
+     "system.life.value" in (written ?? {}), "system.narrativeStamina.value" in (written ?? {})],
+    [50, 4, { revengepoints: { stacks: 3 } }, ["a"], { round: [], encounter: [] }, "old", true, false, false]);
+  const USE = read("module", "use-maneuver.mjs");
+  check("its point kept as its window closes; given back by useManeuver where it was not made",
+    [USE.includes("if (undo) undo.snapshot = declarationSnapshot(actor);"),
+     USE.includes("if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot);")], [true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

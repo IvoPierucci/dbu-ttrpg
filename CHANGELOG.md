@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **An attack declared and then not made takes nothing:** refused (out of Melee Range...), not affordable or put away after its window
+  closed, what its effects took since - Ki, Capacity, Resources, once a Round/Encounter uses, Actions - is given back.
 
 ## 0.3.30 (2026-12-04)
 
