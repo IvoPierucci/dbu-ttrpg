@@ -252,8 +252,8 @@ the rule and how it is applied in the code.
   again against the attacker as they are then, whatever changed it (Holding Back's stacks taken off, Fatigued...), an effect's (T) on
   it at the Tier now had (Spirit Control's 1(T) off). More than was paid: the difference paid then. Not payable (Ki taken, Capacity
   lowered): the attack cancelled (all it took regained, as Instantaneous Control's Cancel) and its window opened again for its player.
-  The assistant's readings: only a cost that rose asks anything - Ki lost with the cost unchanged takes nothing back that was paid; the
-  Ki Wager is a plain number, not read again; a cost that fell gives nothing back.
+  **Only a cost that rose asks anything** (confirmed by the owner, 2026-12-04): Ki or Capacity lost with the cost unchanged takes nothing
+  back that was paid. The assistant's readings: the Ki Wager is a plain number, not read again; a cost that fell gives nothing back.
 - **A [Triggered] row's box comes first** (the owner's report, 2026-12-04): ticked, taken. Its pick holds only the ways to take it -
   no "No"/"None" in it - and setting its pick or number ticks the box. **Its hover is the printed line of the effect that offers
   it**, not a summary.
