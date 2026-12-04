@@ -340,5 +340,21 @@ const basic = M.getManeuver("basic-attack");
      MAN.includes("[name^=\"ask-\"]')].filter(shown).map(input =>")], [true, true, true, true]);
 }
 
+// --- Stage 4: a Called Shot's own questions, under its box ----------------------------------------------------------------------
+{
+  const probe = [];
+  await M.declareConfirm(parent, { probe, probeWhen: "awModifier~cs" }, "pinpointCalled", { window: { title: "Goku - Pinpoint Combat" },
+    content: "<p>The Called Shot for 2 stacks of Critical Eye instead of its Action?</p>" });
+  check("drawn under the Called Shot's box (`probeWhen`)", [probe[0]?.when, M.declareRowsHtml(probe).includes('data-aw-when="awModifier~cs"')],
+    ["awModifier~cs", true]);
+  const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs");
+  check("applyModifiers split: its questions (calledShotChoices) each the window's, its payment apart; probed as though it were ticked",
+    [USE.includes("({ applied, byEyes, byAdaptation, lightKi, unreduced } = await calledShotChoices(actor, applied, { maneuver, declared }));"),
+     USE.includes('byEyes = await declareConfirm(actor, declared, "pinpointCalled", {'), USE.includes('byAdaptation = await declareConfirm(actor, declared, "cerealianCalled", {'),
+     USE.includes('&& await declareConfirm(actor, declared, "attentiveCalled", {'), USE.includes('if (await declareConfirm(actor, declared, "lightCalled", {'),
+     USE.includes('unreduced = await declareConfirm(actor, declared, "scarletUnreduced", {'), USE.includes("probeWhen: `awModifier~${calledBox.id}`"),
+     MAN.includes('if (when.includes("~")) {')], Array(8).fill(true));
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

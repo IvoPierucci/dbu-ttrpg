@@ -1529,7 +1529,9 @@ export async function declareQuestion(actor, declared, spec) {
     if (own) {
       const name = String(spec.title ?? "").replace(`${actor?.name} - `, "").replace(`${actor?.name}: `, "");
       declared.probe.push({ key: spec.key, kind, name, text: spec.text ?? "", tip: spec.tip ?? "", options: spec.options ?? [],
-        max: Number(spec.max) || 0, none, place: spec.place ?? "effects" });
+        max: Number(spec.max) || 0, none, place: spec.place ?? "effects",
+        // Shown only while another field says so - a Called Shot's own, while it is ticked (`probeWhen`).
+        ...((spec.when ?? declared.probeWhen) ? { when: spec.when ?? declared.probeWhen } : {}) });
     }
     return none;
   }
@@ -4755,10 +4757,19 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   return (chosen && (typeof chosen === "object")) ? chosen : null;
 }
 
-/** A row of the attack window shown while another field says so ("name" ticked, "name=value" picked); its section only while one is. */
+/**
+ * A row of the attack window shown while another field says so ("name" ticked, "name=value" picked, "name~value" the box of that value
+ * ticked - a Modifier Maneuver's); its section only while one is.
+ */
 function syncWhen(root) {
   for (const row of root.querySelectorAll("[data-aw-when]")) {
-    const [field, wanted] = row.dataset.awWhen.split("=");
+    const when = row.dataset.awWhen;
+    if (when.includes("~")) {
+      const [field, value] = when.split("~");
+      row.hidden = ![...root.querySelectorAll(`input[name="${field}"]`)].some(input => (input.value === value) && input.checked);
+      continue;
+    }
+    const [field, wanted] = when.split("=");
     const input = root.querySelector(`[name="${field}"]`);
     row.hidden = !input || ((input.type === "checkbox") ? !input.checked : (input.value !== wanted));
   }

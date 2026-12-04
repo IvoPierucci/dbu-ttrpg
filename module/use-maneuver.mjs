@@ -1863,7 +1863,7 @@ function attackWindowOf(actor, maneuver, { switchable = false, target = null, we
   const modifiers = modifiersFor(actor, maneuver).map(entry => {
     const weapons = (entry.modifier.targetsApparel && target) ? wieldedWeapons(target.items.contents) : [];
     const buddy = (entry.modifier.targetsApparel && target) ? targetableBuddy(target.items.contents, getTrait) : null;
-    return { id: entry.modifier.itemId, name: entry.modifier.name, disabled: entry.left <= 0, asks: entry.modifier.asks ?? "",
+    return { id: entry.modifier.itemId, maneuverId: entry.modifier.id, name: entry.modifier.name, disabled: entry.left <= 0, asks: entry.modifier.asks ?? "",
       price: [entry.actions ? `${entry.actions} ${entry.kind} Action(s)` : "", entry.ki ? `${entry.ki} KP` : ""].filter(Boolean)
         .join(" \u00b7 ") || "free",
       aims: entry.modifier.targetsApparel ? [{ value: "", label: "Them", tip: "The Damage is theirs, as any attack's." },
@@ -2237,7 +2237,18 @@ async function askModifierNote(modifier, target = null) {
  */
 async function applyModifiers(actor, applied, { maneuver = null, declared = null } = {}) {
   if (!applied.length) return true;
+  const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+  let byEyes, byAdaptation, lightKi, unreduced;
+  ({ applied, byEyes, byAdaptation, lightKi, unreduced } = await calledShotChoices(actor, applied, { maneuver, declared }));
+  return payModifiers(actor, applied, { round, byEyes, byAdaptation, lightKi, unreduced });
+}
 
+/**
+ * What a Called Shot may be paid with in place of its Action, and what else it may buy (applyModifiers) - each asked through
+ * declareQuestion: rows of the attack window, shown while Called Shot is ticked there. The Modifiers as they then stand.
+ */
+async function calledShotChoices(actor, applied, { maneuver = null, declared = null } = {}) {
+  const { declareConfirm, declareQuestion } = await import("./maneuvers.mjs");
   // Pinpoint Combat (2): "When making an Attacking Maneuver, you may spend 2 stacks of Critical Eye to use the Called Shot
   // Maneuver without spending an Action through its effects" - asked, once a Round; paid with the rest below.
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
@@ -2246,7 +2257,7 @@ async function applyModifiers(actor, applied, { maneuver = null, declared = null
   if (called && (actor.system.effects?.slots?.["calledShot.byCriticalEye"] === true)
     && ((Number(actor.system.resources?.criticaleye?.stacks) || 0) >= 2)
     && (actor.getFlag?.("dbu-ttrpg", "pinpointCalledRound") !== round)) {
-    byEyes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
+    byEyes = await declareConfirm(actor, declared, "pinpointCalled", { classes: ["dbu-dialog"],
       window: { title: `${actor.name} - Pinpoint Combat` },
       content: "<p>The Called Shot for 2 stacks of Critical Eye instead of its Action?</p>", rejectClose: false });
     if (byEyes) applied = applied.map(entry => (entry === called) ? { ...entry, actions: 0 } : entry);
@@ -2257,7 +2268,7 @@ async function applyModifiers(actor, applied, { maneuver = null, declared = null
   if (called && !byEyes && (actor.system.effects?.slots?.["cerealianGenes.calledShot"] === true)
     && ((Number(actor.system.resources?.adaptation?.stacks) || 0) >= 2)
     && (actor.getFlag?.("dbu-ttrpg", "cerealianCalledRound") !== round)) {
-    byAdaptation = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
+    byAdaptation = await declareConfirm(actor, declared, "cerealianCalled", { classes: ["dbu-dialog"],
       window: { title: `${actor.name} - Cerealian Genes` },
       content: "<p data-tooltip=\"Once a Round\">The Called Shot for 2 Adaptation Points instead of its Action?</p>", rejectClose: false });
     if (byAdaptation) applied = applied.map(entry => (entry === called) ? { ...entry, actions: 0 } : entry);
@@ -2277,7 +2288,7 @@ async function applyModifiers(actor, applied, { maneuver = null, declared = null
   if (called && !byEyes && !byAdaptation && !weakCalled && (actor.system.effects?.slots?.["calledShot.byAdvantage"] === true)
     && (actor.getFlag?.("dbu-ttrpg", "attentiveCalledEncounter") !== encounter)
     && (await import("./effects/conditions.mjs")).initiativeAdvantageOf(actor)
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
+    && await declareConfirm(actor, declared, "attentiveCalled", { classes: ["dbu-dialog"],
       window: { title: `${actor.name} - Attentive Warrior` },
       content: `<p data-tooltip="Initiative Advantage. Once an Encounter.">The Called Shot without its Action?</p>`, rejectClose: false })) {
     await actor.setFlag("dbu-ttrpg", "attentiveCalledEncounter", encounter);
@@ -2286,12 +2297,14 @@ async function applyModifiers(actor, applied, { maneuver = null, declared = null
   // Dedicated Spotter (3): "If an Ally uses an Attacking Maneuver while you are in the Spectator State, you may make that Attacking
   // Maneuver a Called Shot" - asked of the Spectator, once an Encounter: the Called Shot without its Action.
   if (called && (applied.find(entry => entry === called)?.actions > 0)) {
-    const { alliesOnScene, askPlayerChoice } = await import("./chat.mjs");
+    const { alliesOnScene } = await import("./chat.mjs");
     const spotter = alliesOnScene(actor).find(ally => ((Number(ally.system?.states?.spectator) || 0) > 0)
       && (ally.system?.effects?.slots?.["spotter.calledShot"] === true)
       && (ally.getFlag?.("dbu-ttrpg", "spotterCalledEncounter") !== encounter));
-    if (spotter && ((await askPlayerChoice(spotter, `${spotter.name}: Dedicated Spotter - ${actor.name}'s Called Shot`,
-      [{ value: "yes", label: "Make it a Called Shot - no Action of theirs (once an Encounter)" }, { value: "no", label: "No" }])) === "yes")) {
+    // The Spectator's to answer - never the attack window's.
+    if (spotter && ((await declareQuestion(actor, declared ?? {}, { who: spotter, key: "spotterCalled", kind: "choice", none: "no",
+      title: `${spotter.name}: Dedicated Spotter - ${actor.name}'s Called Shot`,
+      options: [{ value: "yes", label: "Make it a Called Shot - no Action of theirs (once an Encounter)" }, { value: "no", label: "No" }] })) === "yes")) {
       const { requestActorUpdate } = await import("./chat.mjs");
       await requestActorUpdate(spotter, { "flags.dbu-ttrpg.spotterCalledEncounter": encounter });
       applied = applied.map(entry => (entry === called) ? { ...entry, actions: 0 } : entry);
@@ -2305,7 +2318,7 @@ async function applyModifiers(actor, applied, { maneuver = null, declared = null
     && (actor.system.effects?.slots?.["lightWeapons.calledShot"] === true) && throughBasicAttack(maneuver)
     && declared?.weapon && !declared.weapon.unarmed && (declared.weapon.weaponSize === "small")) {
     const cost = 4 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
-    if (await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
+    if (await declareConfirm(actor, declared, "lightCalled", { classes: ["dbu-dialog"],
       window: { title: `${actor.name} - Light Weapons Specialist` },
       content: `<p data-tooltip="A Small Weapon's Basic Attack. Once a Round.">The Called Shot for ${cost} Ki Points instead of its Action?</p>`,
       rejectClose: false })) {
@@ -2321,12 +2334,16 @@ async function applyModifiers(actor, applied, { maneuver = null, declared = null
   let unreduced = false;
   if (aimed && (actor.system.effects?.slots?.["calledShot.ignoreDamageReduction"] === true)
     && ((Number(actor.system.resources?.criticaleye?.stacks) || 0) - (byEyes ? 2 : 0) >= 2)) {
-    unreduced = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
+    unreduced = await declareConfirm(actor, declared, "scarletUnreduced", { classes: ["dbu-dialog"],
       window: { title: `${actor.name} - Scarlet Spotter` },
       content: "<p>2 stacks of Critical Eye to ignore their Damage Reduction?</p>", rejectClose: false });
     if (unreduced) original.ignoresDamageReduction = true;
   }
+  return { applied, byEyes, byAdaptation, lightKi, unreduced };
+}
 
+/** The Modifier Maneuvers paid: their Actions and Ki, what a Called Shot was paid with instead, each one's use recorded (applyModifiers). */
+async function payModifiers(actor, applied, { round, byEyes, byAdaptation, lightKi, unreduced }) {
   const actions = { standard: 0, counter: 0 };
   let ki = lightKi;
   for (const entry of applied) {
@@ -6560,6 +6577,13 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
           { none: "weapon", place: "options" });
       }
       await askWeaponArts(actor, maneuver, draft, targetActor);
+      // A Called Shot's own questions, as though it were taken - drawn under its box (`probeWhen`).
+      const calledBox = (attackWindow.modifiers ?? []).find(entry => entry.maneuverId === "called-shot");
+      if (calledBox) {
+        const called = { id: "called-shot", modifier: { id: "called-shot" }, kind: "standard", actions: 1, ki: 0 };
+        await calledShotChoices(actor, [called], { maneuver, declared: Object.assign(draft, { probeWhen: `awModifier~${calledBox.id}` }) });
+        delete draft.probeWhen;
+      }
       if (maneuver.attacking) {
         await askBoughtAreas(actor, maneuver, draft);
         await magicSuperProfile(actor, maneuver, draft);

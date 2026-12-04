@@ -30,6 +30,8 @@ What each version brought, in broad strokes. Every change is described in its co
   Profile are rows too; which Weapon Category a Profile's borrowed one replaces is picked in Other.
   Energy Control's 2(T) off, Spiritual Apprentice's free attack and the Triggered effects that answer a Maneuver being declared
   (with Biological Weapon's and Battle Born's amounts, shown while their effect is ticked) are rows as well.
+  What a Called Shot may be paid with instead of its Action (Pinpoint Combat, Cerealian Genes, Attentive Warrior, Light Weapons
+  Specialist) and Scarlet Spotter's Damage Reduction ignored are rows shown while Called Shot is ticked.
 
 ## 0.3.27 (2026-12-03)
 
