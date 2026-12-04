@@ -6949,3 +6949,20 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-attack-window .dbu-aw-pick .dbu-profile-cost { grid-column: 3; grid-row: 1; }
 .dbu-attack-window .dbu-aw-pick .dbu-profile-category { grid-column: 2 / span 2; grid-row: 2; line-height: 1.2; }
 .dbu-attack-window .dbu-aw-pick .dbu-profile-spent-note { grid-column: 2 / span 2; font-size: 9px; }
+
+/* The attack window's rows, kept to their column (the user's, 2026-12-04: "que el espacio este optimizado"). An Effects row wraps rather
+   than run wide: its picks no wider than they need, its note beside them while there is room and on a line of its own when not - never a
+   narrow column of its own. Nothing scrolls sideways. */
+.dbu-attack-window .dbu-aw-effects, .dbu-attack-window .dbu-aw-options { overflow-x: hidden; }
+.dbu-attack-window .dbu-aw-effects .dbu-respond-option { flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 1px; }
+.dbu-attack-window .dbu-aw-effects .dbu-respond-option > select,
+.dbu-attack-window .dbu-aw-effects .dbu-aw-search-row > select { flex: 0 1 auto; width: auto; min-width: 0; max-width: 170px; }
+.dbu-attack-window .dbu-aw-effects .dbu-respond-source { flex: 1 1 auto; min-width: 0; }
+/* Two picks in one row (Employed for Skill's): narrower, so both sit beside its name. */
+.dbu-attack-window .dbu-aw-effects .dbu-respond-option:has(> select + select) > select { max-width: 112px; }
+/* The Options' Other: a box and its name with its note under; a pick under its name, the column's width - as the Weapon's. */
+.dbu-attack-window .dbu-aw-options .dbu-respond-option { flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 2px; padding: 2px 0; }
+.dbu-attack-window .dbu-aw-options .dbu-respond-name { font-size: 12px; }
+.dbu-attack-window .dbu-aw-options .dbu-respond-option > select { flex: 1 1 100%; width: 100%; min-width: 0; }
+.dbu-attack-window .dbu-aw-options .dbu-respond-source { flex: 1 1 100%; font-size: 10px; opacity: 0.6; line-height: 1.25; }
+.dbu-attack-window .dbu-aw-options .dbu-respond-option > input[type="checkbox"] ~ .dbu-respond-source { padding-left: 22px; }

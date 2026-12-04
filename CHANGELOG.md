@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The attack window's rows kept to their column:** nothing scrolls sideways; an effect's note sits beside it when it fits and on its
+  own line when not; Employed for Skill's two picks sit beside its name; the Options' new picks (Vehicle Weapon, United Attack, the
+  Squares) are a name over a full-width pick, Ascended Signature's note under its box; extra Actions named short under a section named
+  for the Super Profile.
 - **Questions asked only once another is answered** are rows of the attack window too, shown while that answer stands: Hate
   Empowerment's Energy Charge (from 2 Revenge Points), Twin Weapon Specialist (3)'s (with (2)'s box ticked), Artillery Shot's Magnitude
   (with a shape picked) - no windows after declaring.

@@ -607,8 +607,8 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
     [true, { id: "", second: "" }, { id: "giga-flare", second: "", extra: 0 }]);
   // Giga Flare's and Super Combination's extra Actions in the Options (the user's, 2026-12-04), while it is picked.
   check("Karmic Assault's extra Actions: rows of their own section in the Options, shown while Giga Flare or Super Combination is picked",
-    [Boolean(rows?.karmicOptions.includes('data-aw-when="awKarmic=giga-flare"><span>Giga Flare: extra Actions</span>')),
-     Boolean(rows?.karmicOptions.includes('data-aw-when="awKarmic=super-combination"><span>Super Combination: extra Actions</span>')),
+    [Boolean(rows?.karmicOptions.includes('data-aw-when="awKarmic=giga-flare"><span>Extra Actions</span>')),
+     Boolean(rows?.karmicOptions.includes('data-aw-when="awKarmic=super-combination"><span>Extra Actions</span>')),
      rows?.read({ querySelector: selector => ({ value: selector.includes("awKarmicGiga") ? "2" : "giga-flare", closest: () => null }) }).karmic,
      read("module", "maneuvers.mjs").includes('+ section("Karmic Assault", win.karmicOptions ?? "", " data-aw-auto")')],
     [true, true, { id: "giga-flare", second: "", extra: 2 }, true]);
@@ -621,10 +621,10 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
 {
   const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs");
   check("a Signature's own Giga Flare / Super Combination extra Actions: numbers in the Options' Super Profile section, not the Effects",
-    [USE.includes('optionFields.push(`<label class="dbu-aw-opt"><span>Giga Flare: extra Actions</span>'),
-     USE.includes('optionFields.push(`<label class="dbu-aw-opt"><span>Super Combination: extra Actions</span>'),
+    [/optionFields\.push\(`<label class="dbu-aw-opt"><span>Extra Actions<\/span>\s*<input type="number" name="gigaFlare"/.test(USE),
+     /optionFields\.push\(`<label class="dbu-aw-opt"><span>Extra Actions<\/span>\s*<input type="number" name="superCombination"/.test(USE),
      USE.includes('<span class="dbu-respond-name">Giga Flare: extra Actions</span>'),
-     MAN.includes('+ section("Super Profile", win.techniqueOptions ?? "")')], [true, true, false, true]);
+     MAN.includes('+ section(win.techniqueOptionsTitle ?? "Super Profile", win.techniqueOptions ?? "")')], [true, true, false, true]);
   check("Two-Step Strike: a [Triggered] row of the Effects, the Thrust made once declared before the rest - no window before the attack window",
     [USE.includes('const push = await declareQuestion(actor, declared, { key: "twoStepStrike", title: "Two-Step Strike",'),
      USE.includes("await askTwoStep(actor, maneuver, draft, twoStepThrust, targetActor);"),
@@ -711,6 +711,22 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
     [MAN.includes("const compare = /^([^!>=~]+)(>=|!=)(.*)$/.exec(when);"),
      MAN.includes('...((probing && !assisted) ? { when: "ask-twinWound" } : {}) })) {'),
      MAN.includes('probing ? { ...declared, probeWhen: "ask-artillery!=no" } : declared, "artilleryMagnitude", {')], [true, true, true]);
+}
+
+// The rows kept to their column (the user's, 2026-12-04: "que el espacio este optimizado"): nothing scrolls sideways, an Effects row wraps
+// its note rather than squeeze it, two picks narrower, the Options' Other a name over its pick.
+{
+  const CSS = read("styles", "dbu-ttrpg.css"), USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs");
+  check("the rows kept to their column",
+    [CSS.includes(".dbu-attack-window .dbu-aw-effects, .dbu-attack-window .dbu-aw-options { overflow-x: hidden; }"),
+     CSS.includes(".dbu-attack-window .dbu-aw-effects .dbu-respond-source { flex: 1 1 auto; min-width: 0; }"),
+     CSS.includes(".dbu-attack-window .dbu-aw-effects .dbu-respond-option:has(> select + select) > select { max-width: 112px; }"),
+     CSS.includes(".dbu-attack-window .dbu-aw-options .dbu-respond-option > select { flex: 1 1 100%; width: 100%; min-width: 0; }")],
+    [true, true, true, true]);
+  check("extra Actions named short under a section that names the Super Profile",
+    [USE.includes('optionsTitle: SUPER_PROFILES[superProfile]?.label ?? "Super Profile"'),
+     MAN.includes('+ section(win.techniqueOptionsTitle ?? "Super Profile", win.techniqueOptions ?? "")'),
+     USE.includes("<span>Giga Flare: extra Actions</span>")], [true, true, false]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

@@ -4684,7 +4684,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     // Karmic Assault's Giga Flare or Super Combination: its extra Actions, while it is picked.
     + section("Karmic Assault", win.karmicOptions ?? "", " data-aw-auto")
     // A Signature's own Super Profile's numbers - Giga Flare's, Super Combination's extra Actions.
-    + section("Super Profile", win.techniqueOptions ?? "")
+    + section(win.techniqueOptionsTitle ?? "Super Profile", win.techniqueOptions ?? "")
     + section("Advantages", featureRows) + modifierNotes
     // What the questions asked once it is declared put here (Damage Attribute...), drawn by bindAttackAsks.
     + (win.probeAsks ? section("Other", `<div class="dbu-aw-other" data-aw-asks-options></div>`, " data-aw-other hidden") : "");

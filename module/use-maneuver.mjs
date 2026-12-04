@@ -870,12 +870,12 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   const superProfile = technique.superProfile ?? "";
   if (superProfile === "giga-flare") {
     const most = Math.min(2, left - (technique.actionCost ?? 1));
-    optionFields.push(`<label class="dbu-aw-opt"><span>Giga Flare: extra Actions</span>
+    optionFields.push(`<label class="dbu-aw-opt"><span>Extra Actions</span>
       <input type="number" name="gigaFlare" value="0" min="0" max="${Math.max(0, most)}"/><em>each 2(T) KP and 2 Energy Charges</em></label>`);
   }
   if (superProfile === "super-combination") {
     const most = Math.max(0, left - (technique.actionCost ?? 1));
-    optionFields.push(`<label class="dbu-aw-opt"><span>Super Combination: extra Actions</span>
+    optionFields.push(`<label class="dbu-aw-opt"><span>Extra Actions</span>
       <input type="number" name="superCombination" value="0" min="0" max="${most}"/><em>each a rank of Alotta Lotta Attacks and Peppering
       Blows, and an Energy Charge</em></label>`);
   }
@@ -1302,7 +1302,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
               .map(select => [select.dataset.choiceOf, select.value])) };
   };
   if (build) return (fields.length || optionFields.length) ? { html: fields.length ? `<div class="dbu-respond-options">${fields.join("")}</div>` : "",
-    options: optionFields.join(""), render: renderFields, read: readFields } : null;
+    options: optionFields.join(""), optionsTitle: SUPER_PROFILES[superProfile]?.label ?? "Super Profile", render: renderFields, read: readFields } : null;
   if (fields.length || optionFields.length) {
     // Answered in the attack window already (`preset`) - else asked here, as a joiner's United Attack still is.
     const got = (preset && (typeof preset === "object")) ? preset : await foundry.applications.api.DialogV2.wait({
@@ -3752,9 +3752,9 @@ export async function superProfileRows(actor, maneuver, draft, { maybeUltimate =
     // Actions left allow; held to it again once declared.
     const spare = Math.max(0, actionsLeft(actor, "standard") - (Number(maneuver.actionCost) || 1));
     const extras = { "giga-flare": "awKarmicGiga", "super-combination": "awKarmicCombination" };
-    karmicOptions.push(`<label class="dbu-aw-opt" data-aw-when="awKarmic=giga-flare"><span>Giga Flare: extra Actions</span>
+    karmicOptions.push(`<label class="dbu-aw-opt" data-aw-when="awKarmic=giga-flare"><span>Extra Actions</span>
       <input type="number" name="awKarmicGiga" value="0" min="0" max="${Math.min(2, spare)}"/><em>each 2(T) KP and 2 Energy Charges</em></label>`,
-    `<label class="dbu-aw-opt" data-aw-when="awKarmic=super-combination"><span>Super Combination: extra Actions</span>
+    `<label class="dbu-aw-opt" data-aw-when="awKarmic=super-combination"><span>Extra Actions</span>
       <input type="number" name="awKarmicCombination" value="0" min="0" max="${spare}"/><em>each a rank of Alotta Lotta Attacks and Peppering
       Blows, and an Energy Charge</em></label>`);
     readers.karmic = root => {
@@ -6688,7 +6688,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (maneuver.signature && !maneuver.signatureTechnique) {
       const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true,
         maybeUltimate: ascensionOffered(actor, maneuver, false, true) });
-      if (fields) Object.assign(attackWindow, { effects: fields.html, techniqueOptions: fields.options, renderEffects: fields.render,
+      if (fields) Object.assign(attackWindow, { effects: fields.html, techniqueOptions: fields.options, techniqueOptionsTitle: fields.optionsTitle,
+        renderEffects: fields.render,
         readEffects: fields.read });
       // Its Super Profiles - Karmic Assault, Neko Mimicry, Unique Technique, Glass, Time, the granted one - rows above them, a
       // Multi-Profile's second Profile in the Options.
