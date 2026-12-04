@@ -6628,13 +6628,19 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       { ...(maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {}), window: attackWindow });
     if (!declared) return false;
     // Another Attacking Maneuver or Signature picked in the window: the use made again with it - nothing was paid yet.
+    // The window kept open and drawn again with it (maneuvers.mjs attackWindowWait) - closed if that use never draws it.
     if (declared.switchTo) {
       const to = String(declared.switchTo);
       const door = actor.items.find(item => (item.type === "maneuver") && item.system.signatureTechnique);
-      if (to === "door") return door ? useManeuver(actor, definitionOf(door), { targetUuid }) : false;
-      if (to.startsWith("technique:")) return useTechnique(actor, to.slice("technique:".length), { targetUuid });
       const item = to.startsWith("maneuver:") ? actor.items.get(to.slice("maneuver:".length)) : null;
-      return item ? useManeuver(actor, definitionOf(item), { targetUuid }) : false;
+      try {
+        if (to === "door") return door ? await useManeuver(actor, definitionOf(door), { targetUuid }) : false;
+        if (to.startsWith("technique:")) return await useTechnique(actor, to.slice("technique:".length), { targetUuid });
+        return item ? await useManeuver(actor, definitionOf(item), { targetUuid }) : false;
+      }
+      finally {
+        await (await import("./maneuvers.mjs")).releaseAttackWindow(actor);
+      }
     }
     // The one thrown through the Signature Technique Maneuver, the next time's first (defaultTechnique).
     if (maneuver.signature && maneuver.itemId && (actor.getFlag?.("dbu-ttrpg", "lastTechnique") !== maneuver.itemId)

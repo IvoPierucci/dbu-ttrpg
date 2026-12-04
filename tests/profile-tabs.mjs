@@ -80,7 +80,7 @@ check("the Ki Point Cost's row on top, then the Ki Wager, a chip beside each - L
      && pick.includes('<div class="dbu-wager dbu-wager-top dbu-wager-cost"><span>Ki Point Cost</span>${chipFor("costPool", costStart)}</div>')
      // The Cost's row above the Wager's (the user's, 2026-11-29), read top to bottom.
      && (pick.indexOf("<span>Ki Point Cost</span>") < pick.indexOf("<span>Ki Wager</span>")),
-   pick.includes("bindProfileTabs(dialog.element);\n      bindAttackPools(dialog.element);") && pick.includes("wireKiChips(root, actor, {"),
+   pick.includes("bindProfileTabs(root);\n      bindAttackPools(root);") && pick.includes("wireKiChips(root, actor, {"),
    pick.includes("String(root.querySelector('input[name=\"profile\"]:checked')?.value ?? \"\").split(\"|\")"),
    pick.includes("if (foundation) PROFILE_TABS.set(actor?.uuid ?? \"\", foundation);"),
    declare.includes("const foundation = (tabFoundation && available.includes(tabFoundation))")], [true, true, true, true, true, true]);
@@ -189,7 +189,7 @@ check("a row says whether its Profile allows a Life wager, for the box beside th
     [["ki", 52, 40, false], ["capacity", 10, -2, true], ["life", 84, 84, false]]);
   check("on the window, above the Ki Wager; every row its cost",
     [MAN.includes('        attackPoolsHtml(maneuver, actor)}</div>'),
-     MAN.includes("bindProfileTabs(dialog.element);\n      bindAttackPools(dialog.element);"),
+     MAN.includes("bindProfileTabs(root);\n      bindAttackPools(root);"),
      MAN.includes('value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"')], [true, true, true]);
 }
 

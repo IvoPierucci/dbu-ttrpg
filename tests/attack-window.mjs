@@ -37,10 +37,24 @@ globalThis.fetch = async url => {
 // The window as it is opened: its options kept, and - where a test says so - its Declare pressed on a stand-in for its form.
 let opened = [];
 let press = null;
-globalThis.foundry.applications = { api: { DialogV2: { wait: async options => {
-  opened.push(options);
-  return press ? options.buttons.find(button => button.action === "confirm").callback(null, null, { element: press }) : null;
-} } } };
+// The attack window is a DialogV2 kept by hand (maneuvers.mjs attackWindowWait): rendered, its Declare pressed where a test says so,
+// else closed; other windows through wait.
+class DialogStub {
+  constructor(options) { this.options = options; this.listeners = {}; this.rendered = false; opened.push(options); }
+  addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
+  async render() {
+    this.rendered = true;
+    if (!press) return this.close();
+    const result = await this.options.buttons.find(button => button.action === "confirm").callback(null, null, { element: press });
+    await this.options.submit(result, this);
+  }
+  async close() { this.rendered = false; for (const fn of this.listeners.close ?? []) fn(); }
+  static async wait(options) {
+    opened.push(options);
+    return press ? options.buttons.find(button => button.action === "confirm").callback(null, null, { element: press }) : null;
+  }
+}
+globalThis.foundry.applications = { api: { DialogV2: DialogStub } };
 
 const { loadTraits } = await import(modUrl("effects/traits.mjs"));
 const M = await import(modUrl("maneuvers.mjs"));
@@ -117,6 +131,12 @@ const basic = M.getManeuver("basic-attack");
   press = form({ switchTo: "technique:f" });
   check("another Signature picked: nothing declared, a switch", await M.declareAttack({ ...basic, itemId: "b" }, DBUCharacterData.FOUNDATIONS,
     parent, { window: win }), { switchTo: "technique:f" });
+  // The window kept open for it, drawn again by the next use: the same one, not another (the user's, 2026-12-04).
+  const before = opened.length;
+  press = form({ profile: "physical|simple", wager: 0 });
+  await M.declareAttack({ ...basic, itemId: "b" }, DBUCharacterData.FOUNDATIONS, parent, { window: win });
+  check("another Maneuver picked: the same window drawn again with it, none opened", opened.length, before);
+  await M.releaseAttackWindow(parent);
   press = form({ profile: "physical|simple", wager: 2, weapon: "w1:0", modifiers: ["cs"], aim: "apparel", note: "the arm",
     features: { squaresCharged: 3 } });
   const declared = await M.declareAttack({ ...basic, itemId: "b", advantages: ["charging-assault"] }, DBUCharacterData.FOUNDATIONS, parent,
@@ -133,7 +153,7 @@ const basic = M.getManeuver("basic-attack");
   const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs"), CSS = read("styles", "dbu-ttrpg.css");
   check("the use: its parts (attackWindowOf), a switch made again, the Signature by default, the Weapon and Modifiers as answered",
     [USE.includes("const attackWindow = attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });"),
-     USE.includes('if (to.startsWith("technique:")) return useTechnique(actor, to.slice("technique:".length), { targetUuid });'),
+     USE.includes('if (to.startsWith("technique:")) return await useTechnique(actor, to.slice("technique:".length), { targetUuid });'),
      USE.includes(": defaultTechnique(actor);"), USE.includes("const chosen = await askWeapon(actor, declared, declared.windowPicks?.weapon);"),
      USE.includes("const modifiers = await askModifiers(actor, maneuver, targetActor, declared?.windowPicks?.modifiers);")],
     [true, true, true, true, true]);
@@ -153,7 +173,7 @@ const basic = M.getManeuver("basic-attack");
      USE.includes("const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true });"),
      USE.includes('const got = (preset && (typeof preset === "object")) ? preset : await foundry.applications.api.DialogV2.wait({'),
      USE.includes("{ preset: declared.windowPicks?.technique });"),
-     MAN.includes("await win.renderEffects?.(dialog.element);"), MAN.includes("...(win.readEffects ? { technique: win.readEffects(root) } : {}),")],
+     MAN.includes("await win.renderEffects?.(root);"), MAN.includes("...(win.readEffects ? { technique: win.readEffects(root) } : {}),")],
     [true, true, true, true, true, true]);
   check("the Energy Charges offered as it is used - Zooner-Raised, Nice Shooting, Technician, Signature Amplifier, Combat Cat - fields, not windows",
     [USE.includes('charge("zoonerCharge", "Zooner-Raised: an Energy Charge"'), USE.includes('charge("niceShooting", "Nice Shooting: an Energy Charge"'),
@@ -251,7 +271,7 @@ const basic = M.getManeuver("basic-attack");
   check("the chain in one place, probed from the window with the Profile and Weapon picked; answered rows read back",
     [USE.includes("    declared = await declarationAsks(actor, maneuver, declared, targetActor);"),
      USE.includes("attackWindow.probeAsks = async state => {"), USE.includes("await declarationAsks(actor, maneuver, draft, targetActor);"),
-     MAN.includes("bindAttackAsks(dialog.element, win);"), MAN.includes("box.innerHTML = declareRowsHtml(found);"),
+     MAN.includes("bindAttackAsks(root, win);"), MAN.includes("box.innerHTML = declareRowsHtml(found);"),
      MAN.includes("blade: picked.window.blade, asked: picked.window.asked } } : {};")], [true, true, true, true, true, true]);
   check("every ask of the chain through declareQuestion - none opens its own window directly",
     ["askEyeWeapon", "askCategoryWound", "askHeavyWound", "askDualWound", "askTwinWeapon", "askMasterfulCharge", "askReservedTail",

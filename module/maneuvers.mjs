@@ -4666,21 +4666,22 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     </div>
   </div>`;
 
-  const chosen = await foundry.applications.api.DialogV2.wait({
+  const chosen = await attackWindowWait(actor, {
     classes: ["dbu-dialog", "dbu-attack-window"],
     window: { title: `${maneuver.name} - ${noProfile ? "Ki Wager" : "Profile"}`, resizable: false },
     // Fixed (the user's): its size set, never stretched - made larger or not once seen in Foundry.
     position: { width: 900, height: 580 },
     content,
     render: async (event, dialog) => {
+      // Bound to the window's content, not the window: drawn again for another Maneuver (attackWindowWait), what was bound goes with it.
+      const root = dialog.element.querySelector(".dbu-aw") ?? dialog.element;
       // A Signature's own fields in the Effects (use-maneuver.mjs askTechniqueDeclaration `build`), wired first - their chips their own.
-      await win.renderEffects?.(dialog.element);
-      bindProfileTabs(dialog.element);
-      bindAttackPools(dialog.element);
-      bindAttackWindow(dialog.element, win);
-      bindAttackAsks(dialog.element, win);
+      await win.renderEffects?.(root);
+      bindProfileTabs(root);
+      bindAttackPools(root);
+      bindAttackWindow(root, win);
+      bindAttackAsks(root, win);
       // The chips: what could pay each, read as they are clicked - the Profile picked, the wager typed.
-      const root = dialog.element;
       const pickedCost = () => {
         const picked = root.querySelector('input[name="profile"]:checked');
         return picked ? (Number(picked.dataset.cost) || 0) : (noProfile ? maneuverKiCost(maneuver, {}, actor) : 0);
@@ -4843,6 +4844,62 @@ function bindAttackAsks(root, win = {}) {
   });
   root.addEventListener("click", event => { if (event.target?.closest?.("[data-profile-tab]")) run(); });
   run();
+}
+
+/** The attack window handed over as another Maneuver or Signature is picked in it: { dialog, actorUuid } - redrawn, not reopened. */
+let handedWindow = null;
+
+/**
+ * The attack window opened - or, where one was just handed over for another Maneuver or Signature picked in it, that very window drawn
+ * again with this one (the user's, 2026-12-04: it closed and opened again). DialogV2.wait's promise, kept by hand: Declare and Cancel
+ * close it; a switch (`{ switchTo }`) leaves it open and hands it on, its content set aside till the next use draws it.
+ */
+async function attackWindowWait(actor, config) {
+  return new Promise(resolve => {
+    const handed = (handedWindow?.actorUuid === actor?.uuid) && handedWindow.dialog?.rendered ? handedWindow.dialog : null;
+    handedWindow = null;
+    const own = { resolve, render: config.render };
+    const submit = async (result, dialog) => {
+      const current = dialog._attackWindow;
+      dialog._attackWindow = null;
+      if (result && (typeof result === "object") && result.switchTo) {
+        dialog.element?.classList.add("dbu-aw-busy");
+        handedWindow = { dialog, actorUuid: actor?.uuid };
+        current?.resolve(result);
+        return;
+      }
+      current?.resolve(result);
+      await dialog.close();
+    };
+    if (handed) {
+      handed.options.content = (foundry.utils.cleanHTML ?? (html => html))(String(config.content ?? ""));
+      for (const button of config.buttons ?? []) handed.options.buttons[button.action] = button;
+      handed.options.window.title = config.window?.title ?? handed.options.window.title;
+      handed._attackWindow = own;
+      handed.element?.classList.remove("dbu-aw-busy");
+      handed.render({ force: true, window: { title: handed.options.window.title } });
+      return;
+    }
+    const { render, ...rest } = config;
+    const dialog = new foundry.applications.api.DialogV2({ ...rest, submit, form: { closeOnSubmit: false } });
+    dialog._attackWindow = own;
+    dialog.addEventListener("render", event => dialog._attackWindow?.render?.(event, dialog));
+    dialog.addEventListener("close", () => {
+      const current = dialog._attackWindow;
+      dialog._attackWindow = null;
+      if (handedWindow?.dialog === dialog) handedWindow = null;
+      current?.resolve(null);
+    });
+    dialog.render({ force: true });
+  });
+}
+
+/** A window handed over for another Maneuver, not taken up by its use (it asked something else, or stopped): closed now. */
+export async function releaseAttackWindow(actor) {
+  const handed = handedWindow;
+  if (!handed || (handed.actorUuid !== actor?.uuid)) return;
+  handedWindow = null;
+  await handed.dialog?.close?.();
 }
 
 /**

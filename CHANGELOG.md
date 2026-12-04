@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The attack window stays open** when another Maneuver or Signature is picked in it: drawn again with that one, not closed and
+  opened anew.
 - **The Ki chip cycles:** clicked, it goes on to the next that can pay (Ki, DKP, NS, ... and back to Ki) instead of opening a window;
   what cannot pay is skipped, named on its hover with why. Where a price has no chip of its own (a Triggered effect's Ki, a card's button), its small
   window shows that same chip, cycled the same way, and Pay.

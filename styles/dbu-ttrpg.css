@@ -6752,6 +6752,8 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-attack-window .dialog-form { height: 100%; }
 .dbu-attack-window .dialog-content { height: 100%; }
 .dbu-attack-window .form-footer { display: none; }
+/* Handed over to another Maneuver picked in it: nothing clicked till it is drawn again with that one. */
+.dbu-attack-window.dbu-aw-busy .window-content { pointer-events: none; }
 .dbu-aw { display: grid; grid-template-columns: 200px 1fr; gap: 8px; height: 100%; min-height: 0; font-size: 12px; }
 .dbu-aw-left, .dbu-aw-centre, .dbu-aw-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
 .dbu-aw-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
