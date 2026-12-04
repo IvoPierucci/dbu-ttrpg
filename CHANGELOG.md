@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Karmic Assault's Giga Flare or Super Combination:** its extra Actions are a number in the attack window's Options, shown while
+  that Super Profile is picked - no window after declaring.
 - **Ascended Signature is a box in the attack window's Options**, no window of its own before or after it: unticked (as a Super)
   where the Technique has it, ticked to begin with where Earthling-Raised, Quick to Master or Quick Thinking added it for this use.
   Ticked, it shows what an Ultimate opens - Karmic Assault, Final Chance, Transformation Boost and the like - and reads the Strike

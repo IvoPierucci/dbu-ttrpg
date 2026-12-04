@@ -4640,6 +4640,8 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   // A Multi-Profile's second ordinary Profile (Karmic Assault's, Neko Mimicry's), shown while its row wants one.
   const options = section("Weapon", weaponPick + (win.bladeOptions ?? ""), " data-aw-weapons")
     + section("Multi-Profile", win.multiOptions ?? "", " data-aw-auto")
+    // Karmic Assault's Giga Flare or Super Combination: its extra Actions, while it is picked.
+    + section("Karmic Assault", win.karmicOptions ?? "", " data-aw-auto")
     + section("Advantages", featureRows) + modifierNotes
     // What the questions asked once it is declared put here (Damage Attribute...), drawn by bindAttackAsks.
     + (win.probeAsks ? section("Other", `<div class="dbu-aw-other" data-aw-asks-options></div>`, " data-aw-other hidden") : "");
@@ -4857,7 +4859,8 @@ function syncWhen(root) {
     }
     const [field, wanted] = when.split("=");
     const input = root.querySelector(`[name="${field}"]`);
-    row.hidden = !input || ((input.type === "checkbox") ? !input.checked : (input.value !== wanted));
+    // A field itself hidden answers nothing - Karmic Assault's pick while Ascended Signature is unticked.
+    row.hidden = !input || Boolean(input.closest?.("[hidden]")) || ((input.type === "checkbox") ? !input.checked : (input.value !== wanted));
   }
   for (const auto of root.querySelectorAll("[data-aw-auto]")) auto.hidden = ![...auto.querySelectorAll("[data-aw-when]")].some(row => !row.hidden);
 }

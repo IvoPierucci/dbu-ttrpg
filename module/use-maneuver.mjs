@@ -3695,6 +3695,7 @@ export async function superProfileRows(actor, maneuver, draft, { maybeUltimate =
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const rows = [];
   const seconds = [];
+  const karmicOptions = [];
   const readers = {};
   const row = (inner, tipText = "", attrs = "") => rows.push(`<label class="dbu-respond-option"${tipText
     ? ` data-tooltip="${esc(tipText)}"` : ""}${attrs}>${inner}</label>`);
@@ -3716,9 +3717,19 @@ export async function superProfileRows(actor, maneuver, draft, { maybeUltimate =
     const open = Object.keys(PROFILES).filter(id => (id !== draft.profile) && profileOpen(actor, id));
     seconds.push(`<label class="dbu-aw-opt" data-aw-when="awKarmic=multi-profile"><span>Karmic Assault</span><select
       name="awKarmicSecond">${profileOptions(open)}</select></label>`);
+    // Giga Flare's and Super Combination's extra Actions, in the Options while it is picked (the user's, 2026-12-04) - the most the
+    // Actions left allow; held to it again once declared.
+    const spare = Math.max(0, actionsLeft(actor, "standard") - (Number(maneuver.actionCost) || 1));
+    const extras = { "giga-flare": "awKarmicGiga", "super-combination": "awKarmicCombination" };
+    karmicOptions.push(`<label class="dbu-aw-opt" data-aw-when="awKarmic=giga-flare"><span>Giga Flare: extra Actions</span>
+      <input type="number" name="awKarmicGiga" value="0" min="0" max="${Math.min(2, spare)}"/><em>each 2(T) KP and 2 Energy Charges</em></label>`,
+    `<label class="dbu-aw-opt" data-aw-when="awKarmic=super-combination"><span>Super Combination: extra Actions</span>
+      <input type="number" name="awKarmicCombination" value="0" min="0" max="${spare}"/><em>each a rank of Alotta Lotta Attacks and Peppering
+      Blows, and an Energy Charge</em></label>`);
     readers.karmic = root => {
       const id = root.querySelector('[name="awKarmic"]')?.closest?.("[hidden]") ? "" : value(root, "awKarmic");
-      return { id, second: (id === "multi-profile") ? value(root, "awKarmicSecond") : "" };
+      return { id, second: (id === "multi-profile") ? value(root, "awKarmicSecond") : "",
+        ...(extras[id] ? { extra: Math.max(0, Math.floor(Number(value(root, extras[id])) || 0)) } : {}) };
     };
   }
   const mimicry = await mimicryOffer(actor, maneuver, draft);
@@ -3754,7 +3765,7 @@ export async function superProfileRows(actor, maneuver, draft, { maybeUltimate =
     readers.granted = root => value(root, "awGranted");
   }
   if (!rows.length) return null;
-  return { effects: rows.join(""), options: seconds.join(""),
+  return { effects: rows.join(""), options: seconds.join(""), karmicOptions: karmicOptions.join(""),
     read: root => Object.fromEntries(Object.entries(readers).map(([key, read]) => [key, read(root)])) };
 }
 
@@ -6610,7 +6621,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       // Multi-Profile's second Profile in the Options.
       const supers = await superProfileRows(actor, maneuver, provisionalDeclared(maneuver),
         { maybeUltimate: ascensionOffered(actor, maneuver, ascendOffer, true) });
-      if (supers) Object.assign(attackWindow, { multiEffects: supers.effects, multiOptions: supers.options, readMulti: supers.read });
+      if (supers) Object.assign(attackWindow, { multiEffects: supers.effects, multiOptions: supers.options, karmicOptions: supers.karmicOptions,
+        readMulti: supers.read });
     }
     // The questions asked once it is declared, probed as the window is answered - the Profile, Foundation and Weapon picked so far
     // (bindAttackAsks): each a row of its Effects, answered there.
@@ -6897,14 +6909,15 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         ({ maneuver, declared } = assaulted);
         assaultedHere = true;
       }
-      // Karmic Assault's Super Profile picked after the fields that ask what it asks (the attack window's, or here): Giga Flare's and Super
-      // Combination's extra Actions, asked now.
+      // Karmic Assault's Super Profile picked after the fields that ask what it asks: Giga Flare's and Super Combination's extra Actions -
+      // the attack window's, in its Options; else asked now.
       if (["giga-flare", "super-combination"].includes(declared.karmicAssault) && (assaultedHere || declared.windowPicks)) {
         const giga = declared.karmicAssault === "giga-flare";
         const spare = Math.max(0, actionsLeft(actor, "standard") - (Number(maneuver.actionCost) || 1) - (Number(declared.extraActions) || 0));
         const most = giga ? Math.min(2, spare) : spare;
         const { askPlayerAmount } = await import("./chat.mjs");
-        const extra = most ? Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${maneuver.name}: ${giga ? "Giga Flare" : "Super Combination"}`,
+        const typed = declared.windowPicks?.multi?.karmic?.extra;
+        const extra = most ? Math.max(0, Math.min(most, Number(typed ?? await askPlayerAmount(actor, `${maneuver.name}: ${giga ? "Giga Flare" : "Super Combination"}`,
           most, giga ? "Extra Actions - each 2(T) KP and 2 Energy Charges"
             : "Extra Actions - each a rank of Alotta Lotta Attacks and Peppering Blows, and an Energy Charge")) || 0)) : 0;
         if (extra) {

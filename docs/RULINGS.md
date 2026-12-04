@@ -240,6 +240,7 @@ the rule and how it is applied in the code.
   there is meaning to use it). While ticked, what an Ultimate opens shows: Karmic Assault's row, an Ultimate's own fields (Final
   Chance, Transformation Boost, Majin Malice, Angelic Technique, Technique Armory). Its cost - the Revenge Points, Violent Monster's
   once an Encounter - is paid once declared (the assistant's reading: as everything in the window, nothing paid by a box ticked).
+  **Karmic Assault's Giga Flare or Super Combination extra Actions** are a number in the Options too (the owner's, 2026-12-04).
 
 ## God Class Up (the owner's, 2026-11-28)
 

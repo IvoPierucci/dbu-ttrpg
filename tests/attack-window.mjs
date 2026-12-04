@@ -595,7 +595,17 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
     [Boolean(rows?.effects.includes(' data-aw-when="ask-ascendedSignature" hidden')),
      rows?.read({ querySelector: () => ({ value: "giga-flare", closest: () => ({}) }) }).karmic,
      rows?.read({ querySelector: () => ({ value: "giga-flare", closest: () => null }) }).karmic],
-    [true, { id: "", second: "" }, { id: "giga-flare", second: "" }]);
+    [true, { id: "", second: "" }, { id: "giga-flare", second: "", extra: 0 }]);
+  // Giga Flare's and Super Combination's extra Actions in the Options (the user's, 2026-12-04), while it is picked.
+  check("Karmic Assault's extra Actions: rows of their own section in the Options, shown while Giga Flare or Super Combination is picked",
+    [Boolean(rows?.karmicOptions.includes('data-aw-when="awKarmic=giga-flare"><span>Giga Flare: extra Actions</span>')),
+     Boolean(rows?.karmicOptions.includes('data-aw-when="awKarmic=super-combination"><span>Super Combination: extra Actions</span>')),
+     rows?.read({ querySelector: selector => ({ value: selector.includes("awKarmicGiga") ? "2" : "giga-flare", closest: () => null }) }).karmic,
+     read("module", "maneuvers.mjs").includes('+ section("Karmic Assault", win.karmicOptions ?? "", " data-aw-auto")')],
+    [true, true, { id: "giga-flare", second: "", extra: 2 }, true]);
+  check("once declared: the window's number taken, asked in a window only where there was none; a field hidden answers nothing",
+    [USE.includes("const typed = declared.windowPicks?.multi?.karmic?.extra;"), USE.includes("Number(typed ?? await askPlayerAmount("),
+     MAN.includes('row.hidden = !input || Boolean(input.closest?.("[hidden]")) ||')], [true, true, true]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
