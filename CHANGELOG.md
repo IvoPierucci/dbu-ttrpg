@@ -5,7 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Every [Triggered] row of the attack window has its box first** (the user's report: Spiritual Apprentice was a dropdown with no box):
+  ticked, taken; its pick only the ways to take it - no "No" or "None" in it - and setting its pick or number ticks the box. Also
+  Karmic Assault, a granted Super Profile, Quick Thinking, the Efficiency/Homing Advantage, Flexible Technique's Profile, Combat Cat,
+  Majin Malice, Way of the Warrior, Questing Wisdom, Technique Armory and the like.
 
 ## 0.3.28 (2026-12-04)
 

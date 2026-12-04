@@ -1540,6 +1540,16 @@ export async function declareQuestion(actor, declared, spec) {
     return none;
   }
   const asked = declared?.windowPicks?.asked;
+  // A [Triggered] row's box (declareRowsHtml): unticked, not taken - whatever its pick or number says; ticked, its pick (the only one
+  // where it has one way).
+  if (own && asked && Object.hasOwn(asked, `${spec.key}-on`)) {
+    if (!asked[`${spec.key}-on`]) return none;
+    if (kind === "choice") {
+      const picks = (spec.options ?? []).filter(option => option.value !== none);
+      const value = Object.hasOwn(asked, spec.key) ? asked[spec.key] : picks[0]?.value;
+      return picks.some(option => option.value === value) ? value : none;
+    }
+  }
   if ((kind === "picks") && own && asked && Object.hasOwn(asked, `${spec.key}-0`)) {
     return Array.from({ length: Number(spec.count) || 2 }, (_, at) => asked[`${spec.key}-${at}`])
       .filter(value => value && (spec.options ?? []).some(option => option.value === value));
@@ -1595,15 +1605,32 @@ export function declareRowsHtml(found = [], place = "effects") {
     const field = `ask-${esc(entry.key)}`;
     // Shown only while another row says so - an amount under the Triggered effect it belongs to (`when`, a field's name).
     const when = entry.when ? ` data-aw-when="${esc(entry.when)}"` : "";
+    // A [Triggered] question of the Effects - an amount, two picks, a choice with a "no" among its options: its box first, taken or not
+    // (the user's, 2026-12-04: "un toggle a la izquierda, que deberia ser con lo que lo activo"); its pick then only what it may be.
+    // Not an amount drawn under the box of the effect it belongs to (`when`) - that box is its.
+    const triggered = ((entry.place ?? "effects") === "effects") && !((entry.kind === "amount") && entry.when);
+    const on = `<input type="checkbox" name="${field}-on"/>`;
     if (entry.kind === "amount") {
-      return `<label class="dbu-respond-option"${tip}${when}>${name}<input type="number" name="${field}" value="0" min="0" max="${entry.max}"/>
+      return `<label class="dbu-respond-option"${tip}${when}>${triggered ? on : ""}${name}<input type="number" name="${field}" value="0" min="0" max="${entry.max}"/>
         <span class="dbu-respond-source">${text} (up to ${entry.max})</span></label>`;
     }
     if (entry.kind === "picks") {
       const select = at => `<select name="${field}-${at}"><option value="">-</option>${entry.options.map(option =>
         `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}</select>`;
-      return `<label class="dbu-respond-option"${tip}${when}>${name}${Array.from({ length: entry.count || 2 }, (_, at) => select(at)).join("")}
+      return `<label class="dbu-respond-option"${tip}${when}>${triggered ? on : ""}${name}${Array.from({ length: entry.count || 2 }, (_, at) => select(at)).join("")}
         <span class="dbu-respond-source">${text}</span></label>`;
+    }
+    const picks = (entry.kind === "choice") ? entry.options.filter(option => option.value !== entry.none) : [];
+    if ((entry.kind === "choice") && triggered && picks.length && (picks.length < entry.options.length)) {
+      const reprobe = entry.reprobe ? " data-aw-reprobe" : "";
+      // One way to take it: the box alone, what it does beside it. More: the box, and which.
+      if (picks.length === 1) {
+        return `<label class="dbu-respond-option"${tip}${when}${reprobe}>${on}${name}<span class="dbu-respond-source">${esc(picks[0].label)}${
+          text ? ` - ${text}` : ""}</span></label>`;
+      }
+      return `<label class="dbu-respond-option"${tip}${when}${reprobe}>${on}${name}<select name="${field}">${picks.map(option =>
+        `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}</select>${
+        text ? `<span class="dbu-respond-source">${text}</span>` : ""}</label>`;
     }
     if (entry.kind === "choice") {
       const options = [...entry.options].sort((a, b) => (b.value === entry.none) - (a.value === entry.none));
@@ -1989,7 +2016,7 @@ export async function askRevenge(actor, declared, maneuver, target = null) {
     options: [{ value: "charge", label: "An Energy Charge" }, { value: "no", label: "No" }] };
   // Probed by the attack window: drawn under it, shown from 2 Revenge Points (the user's, 2026-12-04 - no window after declaring).
   if (Array.isArray(declared.probe)) {
-    if (hateOpen && (held >= 2)) await declareQuestion(actor, declared, { ...hate, when: "ask-revenge>=2" });
+    if (hateOpen && (held >= 2)) await declareQuestion(actor, declared, { ...hate, when: "ask-revenge-on&ask-revenge>=2" });
     return declared;
   }
   if (spent <= 0) return declared;
@@ -2489,7 +2516,7 @@ async function askArtilleryArea(actor, declared, bT) {
   if (!probing && !["sphere", "cone", "line"].includes(shape)) return declared;
   const step = 2 * bT;
   const ki = (Number(actor.system.ki?.value) || 0) - (Number(declared.kiSurcharge) || 0);
-  const steps = (ki < step) ? 0 : (Number(await declareWait(actor, probing ? { ...declared, probeWhen: "ask-artillery!=no" } : declared, "artilleryMagnitude", {
+  const steps = (ki < step) ? 0 : (Number(await declareWait(actor, probing ? { ...declared, probeWhen: "ask-artillery-on" } : declared, "artilleryMagnitude", {
     classes: ["dbu-dialog"], window: { title: "Artillery Shot" },
     content: `<p data-tooltip="${step} Ki for each Magnitude.">Its Magnitude?</p>`,
     buttons: [{ action: "0", label: "Large" }, { action: "1", label: `Huge (${step} Ki)` },
@@ -4893,27 +4920,26 @@ function overlayScrollbar(box) {
  * "name>=N" a number at least N, "name~value" the box of that value ticked - a Modifier Maneuver's); its section only while one is.
  */
 function syncWhen(root) {
-  for (const row of root.querySelectorAll("[data-aw-when]")) {
-    const when = row.dataset.awWhen;
+  // One condition: "name" ticked, "name=value", "name!=value", "name>=N", "name~value"; several joined by "&" all hold.
+  const holds = when => {
     // A question asked only once another is answered so (Hate Empowerment's, past 2 Revenge Points; Artillery Shot's Magnitude, a shape
     // picked): drawn under it, shown while that answer stands.
     const compare = /^([^!>=~]+)(>=|!=)(.*)$/.exec(when);
     if (compare) {
       const input = root.querySelector(`[name="${compare[1]}"]`);
-      row.hidden = !input || Boolean(input.closest?.("[hidden]")) || ((compare[2] === ">=")
-        ? !((Number(input.value) || 0) >= (Number(compare[3]) || 0)) : (input.value === compare[3]));
-      continue;
+      return Boolean(input) && !input.closest?.("[hidden]") && ((compare[2] === ">=")
+        ? ((Number(input.value) || 0) >= (Number(compare[3]) || 0)) : (input.value !== compare[3]));
     }
     if (when.includes("~")) {
       const [field, value] = when.split("~");
-      row.hidden = ![...root.querySelectorAll(`input[name="${field}"]`)].some(input => (input.value === value) && input.checked);
-      continue;
+      return [...root.querySelectorAll(`input[name="${field}"]`)].some(input => (input.value === value) && input.checked);
     }
     const [field, wanted] = when.split("=");
     const input = root.querySelector(`[name="${field}"]`);
     // A field itself hidden answers nothing - Karmic Assault's pick while Ascended Signature is unticked.
-    row.hidden = !input || Boolean(input.closest?.("[hidden]")) || ((input.type === "checkbox") ? !input.checked : (input.value !== wanted));
-  }
+    return Boolean(input) && !input.closest?.("[hidden]") && ((input.type === "checkbox") ? input.checked : (input.value === wanted));
+  };
+  for (const row of root.querySelectorAll("[data-aw-when]")) row.hidden = !row.dataset.awWhen.split("&").every(holds);
   for (const auto of root.querySelectorAll("[data-aw-auto]")) auto.hidden = ![...auto.querySelectorAll("[data-aw-when]")].some(row => !row.hidden);
 }
 
@@ -4974,6 +5000,11 @@ function bindAttackAsks(root, win = {}) {
     if (none) none.hidden = Boolean(box.children.length);
   };
   root.addEventListener("change", event => {
+    // A [Triggered] row's pick or number set: its box ticked - a number back to 0, unticked.
+    const lead = event.target?.closest?.(".dbu-respond-option")?.querySelector?.(':scope > input[type="checkbox"]');
+    if (lead && (lead !== event.target) && ["SELECT", "INPUT"].includes(event.target.tagName)) {
+      lead.checked = (event.target.type === "number") ? ((Number(event.target.value) || 0) > 0) : true;
+    }
     if (event.target?.closest?.("[data-aw-asks], [data-aw-asks-options]")) {
       syncWhen(root);
       // One whose answer changes what else is asked - Ascended Signature's, an Ultimate's questions with it.

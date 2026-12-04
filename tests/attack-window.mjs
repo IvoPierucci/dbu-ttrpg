@@ -223,7 +223,7 @@ const basic = M.getManeuver("basic-attack");
      "timeProfileMulti(actor, maneuver, declared, declared.windowPicks?.multi?.time)",
      "grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted)"].map(bit => USE.includes(bit))
       .concat(MAN.includes("...(win.readMulti ? { multi: win.readMulti(root) } : {}),"),
-        MAN.includes('for (const row of root.querySelectorAll("[data-aw-when]")) {')), Array(8).fill(true));
+        MAN.includes('for (const row of root.querySelectorAll("[data-aw-when]")) row.hidden = !row.dataset.awWhen.split("&").every(holds);')), Array(8).fill(true));
 }
 
 // --- Stage 3: Elemental Blade's question, under the Weapon that has it ----------------------------------------------------
@@ -295,8 +295,10 @@ const basic = M.getManeuver("basic-attack");
     getFlag: (scope, key) => flags[key], setFlag: async (scope, key, value) => { flags[key] = value; } });
   const probe = [];
   await M.askRevengeBomber(bomber, { profile: "clearing", probe });
-  check("Revenge Bomber probed: a pick of its own answers, \"No\" first", [probe[0]?.key, probe[0]?.kind, probe[0]?.none,
-    M.declareRowsHtml(probe).indexOf('value="no"') < M.declareRowsHtml(probe).indexOf('value="yes"')], ["revengeBomber", "choice", "no", true]);
+  // [Triggered] (the user's, 2026-12-04): its box first, its pick only the ways to take it - "No" is the box unticked.
+  check("Revenge Bomber probed: its box first, a pick of the ways to take it", [probe[0]?.key, probe[0]?.kind, probe[0]?.none,
+    M.declareRowsHtml(probe).includes('<input type="checkbox" name="ask-revengeBomber-on"/>'), M.declareRowsHtml(probe).includes('value="no"')],
+    ["revengeBomber", "choice", "no", true, false]);
   const taken = await M.askRevengeBomber(bomber, { profile: "clearing", windowPicks: { asked: { revengeBomber: "yes" } } });
   check("answered: Self-Explosion, its Encounter spent", [taken.selfExplosion, Boolean(flags.revengeBomber)], [true, true]);
   check("a row's place: the Options' Other for the Damage Attribute",
@@ -602,19 +604,20 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   const rows = await U.superProfileRows(parent, technique, draft, { maybeUltimate: true });
   check("Karmic Assault on a Super that may ascend: its row hidden till Ascended Signature is ticked, read as nothing while hidden",
     [Boolean(rows?.effects.includes(' data-aw-when="ask-ascendedSignature" hidden')),
-     rows?.read({ querySelector: () => ({ value: "giga-flare", closest: () => ({}) }) }).karmic,
-     rows?.read({ querySelector: () => ({ value: "giga-flare", closest: () => null }) }).karmic],
+     rows?.read({ querySelector: () => ({ value: "giga-flare", checked: true, closest: () => ({}) }) }).karmic,
+     rows?.read({ querySelector: () => ({ value: "giga-flare", checked: true, closest: () => null }) }).karmic],
     [true, { id: "", second: "" }, { id: "giga-flare", second: "", extra: 0 }]);
   // Giga Flare's and Super Combination's extra Actions in the Options (the user's, 2026-12-04), while it is picked.
   check("Karmic Assault's extra Actions: rows of their own section in the Options, shown while Giga Flare or Super Combination is picked",
-    [Boolean(rows?.karmicOptions.includes('data-aw-when="awKarmic=giga-flare"><span>Extra Actions</span>')),
-     Boolean(rows?.karmicOptions.includes('data-aw-when="awKarmic=super-combination"><span>Extra Actions</span>')),
-     rows?.read({ querySelector: selector => ({ value: selector.includes("awKarmicGiga") ? "2" : "giga-flare", closest: () => null }) }).karmic,
+    [Boolean(rows?.karmicOptions.includes('data-aw-when="awKarmicOn&awKarmic=giga-flare"><span>Extra Actions</span>')),
+     Boolean(rows?.karmicOptions.includes('data-aw-when="awKarmicOn&awKarmic=super-combination"><span>Extra Actions</span>')),
+     rows?.read({ querySelector: selector => ({ value: selector.includes("awKarmicGiga") ? "2" : "giga-flare", checked: true, closest: () => null }) }).karmic,
      read("module", "maneuvers.mjs").includes('+ section("Karmic Assault", win.karmicOptions ?? "", " data-aw-auto")')],
     [true, true, { id: "giga-flare", second: "", extra: 2 }, true]);
   check("once declared: the window's number taken, asked in a window only where there was none; a field hidden answers nothing",
     [USE.includes("const typed = declared.windowPicks?.multi?.karmic?.extra;"), USE.includes("Number(typed ?? await askPlayerAmount("),
-     MAN.includes('row.hidden = !input || Boolean(input.closest?.("[hidden]")) ||')], [true, true, true]);
+     MAN.includes('return Boolean(input) && !input.closest?.("[hidden]") && ((input.type === "checkbox") ? input.checked : (input.value === wanted));')],
+    [true, true, true]);
 }
 
 // The last windows of an attack turned into its rows (the user's, 2026-12-04: "arreglalos a todos").
@@ -706,11 +709,11 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   const probe = [];
   await M.askRevenge(tuffle, { probe }, { name: "x" }, { uuid: "foe" });
   check("Hate Empowerment: probed under Energy of Revenge, shown from 2 Revenge Points",
-    [probe.map(entry => entry.key), probe[1]?.when], [["revenge", "hateCharge"], "ask-revenge>=2"]);
+    [probe.map(entry => entry.key), probe[1]?.when], [["revenge", "hateCharge"], "ask-revenge-on&ask-revenge>=2"]);
   check("syncWhen reads \"name>=N\" and \"name!=value\"; Twin Weapon (3) under (2)'s box; Artillery's Magnitude under its shape",
     [MAN.includes("const compare = /^([^!>=~]+)(>=|!=)(.*)$/.exec(when);"),
      MAN.includes('...((probing && !assisted) ? { when: "ask-twinWound" } : {}) })) {'),
-     MAN.includes('probing ? { ...declared, probeWhen: "ask-artillery!=no" } : declared, "artilleryMagnitude", {')], [true, true, true]);
+     MAN.includes('probing ? { ...declared, probeWhen: "ask-artillery-on" } : declared, "artilleryMagnitude", {')], [true, true, true]);
 }
 
 // The rows kept to their column (the user's, 2026-12-04: "que el espacio este optimizado"): nothing scrolls sideways, an Effects row wraps
@@ -727,6 +730,32 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
     [USE.includes('optionsTitle: SUPER_PROFILES[superProfile]?.label ?? "Super Profile"'),
      MAN.includes('+ section(win.techniqueOptionsTitle ?? "Super Profile", win.techniqueOptions ?? "")'),
      USE.includes("<span>Giga Flare: extra Actions</span>")], [true, true, false]);
+}
+
+// A [Triggered] question's box first (the user's, 2026-12-04: Spiritual Apprentice a dropdown with no toggle).
+{
+  const USE = read("module", "use-maneuver.mjs");
+  const spec = { key: "spiritualApprentice", kind: "choice", none: "pay", title: "Goku: Spiritual Apprentice",
+    options: [{ value: "free", label: "No Ki Point Cost (12) - once an Encounter" }, { value: "pay", label: "Pay it" }] };
+  const probe = [];
+  await M.declareQuestion(parent, { probe }, spec);
+  const row = M.declareRowsHtml(probe);
+  check("one way to take it: its box, what it does beside it - no dropdown",
+    [row.includes('<input type="checkbox" name="ask-spiritualApprentice-on"/>'), row.includes("<select"), row.includes("No Ki Point Cost (12)")],
+    [true, false, true]);
+  check("answered: its box unticked - not taken; ticked - taken",
+    [await M.declareQuestion(parent, { windowPicks: { asked: { "spiritualApprentice-on": false } } }, spec),
+     await M.declareQuestion(parent, { windowPicks: { asked: { "spiritualApprentice-on": true } } }, spec)], ["pay", "free"]);
+  const amount = M.declareRowsHtml([{ key: "riskyBet", kind: "amount", name: "Risky Bet", max: 8 }]);
+  check("an amount: its box first too, 0 when unticked",
+    [amount.includes('<input type="checkbox" name="ask-riskyBet-on"/><span class="dbu-respond-name">Risky Bet</span>'),
+     await M.declareQuestion(parent, { windowPicks: { asked: { "riskyBet-on": false, riskyBet: "5" } } }, { key: "riskyBet", kind: "amount", max: 8 })],
+    [true, 0]);
+  check("a Signature's own picks and numbers: their box put first as they are drawn, their \"None\" gone; Karmic Assault's and a granted Super Profile's a box",
+    [USE.includes("on.name = `${control.name}On`;"), USE.includes("control.querySelector('option[value=\"\"]')?.remove();"),
+     USE.includes("if (form.querySelector?.(`[name=\"${name}On\"]`)?.checked === false) return null;"),
+     USE.includes('row(`${box("awKarmicOn")}${name("Karmic Assault: a Super Profile")}<select name="awKarmic">'),
+     USE.includes('row(`${box("awGrantedOn")}${name("A Super Profile on it")}<select name="awGranted">')], [true, true, true, true, true]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

@@ -1156,7 +1156,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   }
   const areaProfiles = [declared.profile, technique.secondProfile].filter(id => PROFILES[id]?.area);
   if (areaProfiles.length > 1) {
-    fields.push(`<label class="dbu-respond-option"><span class="dbu-respond-name">Area of Effect</span>
+    fields.push(`<label class="dbu-respond-option" data-no-toggle><span class="dbu-respond-name">Area of Effect</span>
       <select name="areaFrom">${areaProfiles.map(id =>
         `<option value="${id}">${Handlebars.escapeExpression(PROFILES[id].label)}</option>`).join("")}</select></label>`);
   }
@@ -1210,6 +1210,28 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
 
   // Its fields at work, wherever they are drawn - this window, or the attack window's Effects (`build`).
   const renderFields = async root => {
+        // A [Triggered] field with a pick or a number (Quick Thinking, Combat Cat, Majin Malice, Way of the Warrior...): its box first,
+        // taken or not (the user's, 2026-12-04); its pick only what it may be - its "None" gone. Set, the box is ticked.
+        for (const row of root.querySelectorAll(".dbu-respond-option:not([data-no-toggle])")) {
+          if (row.querySelector(':scope > input[type="checkbox"]')) continue;
+          const control = row.querySelector(':scope > select, :scope > input[type="number"]');
+          if (!control?.name) continue;
+          const on = document.createElement("input");
+          on.type = "checkbox";
+          on.name = `${control.name}On`;
+          row.prepend(on);
+          if (control.tagName === "SELECT") {
+            control.querySelector('option[value=""]')?.remove();
+            if (control.selectedIndex < 0) control.selectedIndex = 0;
+          }
+          control.addEventListener("change", () => {
+            on.checked = (control.type === "number") ? ((Number(control.value) || 0) > 0) : true;
+            on.dispatchEvent(new Event("change", { bubbles: true }));
+          });
+        }
+        // A field's value, its box unticked reading as none.
+        const pickedValue = name => (root.querySelector(`[name="${name}On"]`)?.checked === false) ? ""
+          : (root.querySelector(`[name="${name}"]`)?.value ?? "");
         // An Advantage's own choice, beside it while it is picked.
         for (const select of root.querySelectorAll("[data-choice-of]")) {
           let map = {};
@@ -1217,7 +1239,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
           const source = select.dataset.choiceOf;
           const pickedNow = () => (source === "earthling") ? earthlingPicked(root)
             : (source === "creativeCondition") ? (root.querySelector('[name="creativeCondition"]')?.checked ? "condition" : "")
-              : (root.querySelector(`[name="${source}"]`)?.value ?? "");
+              : pickedValue(source);
           let drawn = null;
           const follow = () => {
             const id = pickedNow();
@@ -1241,7 +1263,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
         const box = root.querySelector("[data-efficient-box]");
         if (box) {
           const pick = box.querySelector("[data-efficient-pick]");
-          const added = () => [root.querySelector('[name="quickThinking"]')?.value ?? "", earthlingPicked(root),
+          const added = () => [pickedValue("quickThinking"), earthlingPicked(root),
             root.querySelector('[name="flexEfficiency"]')?.checked ? "efficiency" : "",
             root.querySelector("[data-energy-homing]")?.checked ? "homing" : ""];
           const follow = () => {
@@ -1250,7 +1272,10 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             const homing = (Number(box.dataset.baseHoming) || 0) + extra.filter(id => id === "homing").length;
             const open = (efficiency >= 1) || (homing >= 2);
             pick.disabled = !open;
-            if (!open) pick.value = "";
+            // Its box too: shut, not taken.
+            const on = root.querySelector('[name="efficientAdvantageOn"]');
+            if (on) on.disabled = !open;
+            if (!open && on) on.checked = false;
             box.classList.toggle("dbu-dim", !open);
             box.dataset.tooltip = open ? "An Advantage of up to 10 TP, this use - once a Round"
               : "Needs Efficiency or 2+ ranks of Homing on this attack - add them above to open it";
@@ -1269,8 +1294,12 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
         wireNameSearch(input, root.querySelector("[data-earthling-list]"));
   };
   const readFields = form => {
-          // One hidden - an Ultimate's while Ascended Signature is unticked - reads as not answered.
-          const field = name => { const input = form.querySelector(`[name="${name}"]`); return input?.closest?.("[hidden]") ? null : input; };
+          // One hidden - an Ultimate's while Ascended Signature is unticked - reads as not answered; so does one whose box is unticked.
+          const field = name => {
+            const input = form.querySelector(`[name="${name}"]`);
+            if (form.querySelector?.(`[name="${name}On"]`)?.checked === false) return null;
+            return input?.closest?.("[hidden]") ? null : input;
+          };
           const num = name => Math.max(0, Number(field(name)?.value) || 0);
           const box = name => Boolean(field(name)?.checked);
           return { transformed: box("transformed"), finalChance: box("finalChance"),
@@ -1282,13 +1311,13 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             grippy: grippy && box("grippy"),
             eyeBoth: Boolean(eyeBoth) && box("eyeBoth"),
             earthling: earthlingPicked(form),
-            quickThinking: form.querySelector('[name="quickThinking"]')?.value ?? "",
-            efficientAdvantage: form.querySelector('[name="efficientAdvantage"]')?.value ?? "",
+            quickThinking: field("quickThinking")?.value ?? "",
+            efficientAdvantage: field("efficientAdvantage")?.value ?? "",
             energyHoming: energyHomingOpen && homingPay.ok && box("energyHoming"),
             energyHomingPool: form.querySelector('input[name="energyHomingPool"]')?.value ?? "ki",
             flexAccToPs: Math.min(flexAccMost, num("flexAccToPs")), flexPsToAcc: Math.min(flexPsMost, num("flexPsToAcc")),
             flexEfficiency: flexEfficiency && box("flexEfficiency"),
-            flexProfile: form.querySelector('[name="flexProfile"]')?.value ?? "",
+            flexProfile: field("flexProfile")?.value ?? "",
             armory: Math.min(armoryMost, num("armory")),
             angelicAbove: angelicOpen && box("angelicAbove"),
             gigaFlare: Math.min(2, num("gigaFlare")),
@@ -1296,7 +1325,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             areaFrom: form.querySelector('[name="areaFrom"]')?.value ?? "",
             zoonerCharge: zoonerOffered && box("zoonerCharge"), niceShooting: niceOffered && box("niceShooting"),
             technicianCharge: technicianCharge && box("technicianCharge"), technicianFree: technicianFreeOffered && box("technicianFree"),
-            amplifierCharge: amplifierOffered && box("amplifierCharge"), combatCat: form.querySelector('[name="combatCat"]')?.value ?? "",
+            amplifierCharge: amplifierOffered && box("amplifierCharge"), combatCat: field("combatCat")?.value ?? "",
             // An Advantage's own choice, where one was drawn beside it.
             choices: Object.fromEntries([...(form.querySelectorAll?.("[data-choice-of]") ?? [])].filter(select => !select.hidden)
               .map(select => [select.dataset.choiceOf, select.value])) };
@@ -3742,23 +3771,23 @@ export async function superProfileRows(actor, maneuver, draft, { maybeUltimate =
   const karmic = ownKarmic ?? (maybeUltimate
     ? await karmicAssaultOffer(actor, { ...maneuver, ultimate: true, ascended: true }, draft) : null);
   if (karmic) {
-    row(`${name("Karmic Assault: a Super Profile")}<select name="awKarmic"><option value="">No</option>${Object.entries(SUPER_PROFILES)
+    row(`${box("awKarmicOn")}${name("Karmic Assault: a Super Profile")}<select name="awKarmic">${Object.entries(SUPER_PROFILES)
       .map(([id, entry]) => `<option value="${esc(id)}">${esc(entry.label)} (${entry.kiCostPerTier ?? 0}(T))</option>`).join("")}</select>${
       source(`${karmic.cost} Karma`)}`, karmic.text, ownKarmic ? "" : ' data-aw-when="ask-ascendedSignature" hidden');
     const open = Object.keys(PROFILES).filter(id => (id !== draft.profile) && profileOpen(actor, id));
-    seconds.push(`<label class="dbu-aw-opt" data-aw-when="awKarmic=multi-profile"><span>Karmic Assault</span><select
+    seconds.push(`<label class="dbu-aw-opt" data-aw-when="awKarmicOn&awKarmic=multi-profile"><span>Karmic Assault</span><select
       name="awKarmicSecond">${profileOptions(open)}</select></label>`);
     // Giga Flare's and Super Combination's extra Actions, in the Options while it is picked (the user's, 2026-12-04) - the most the
     // Actions left allow; held to it again once declared.
     const spare = Math.max(0, actionsLeft(actor, "standard") - (Number(maneuver.actionCost) || 1));
     const extras = { "giga-flare": "awKarmicGiga", "super-combination": "awKarmicCombination" };
-    karmicOptions.push(`<label class="dbu-aw-opt" data-aw-when="awKarmic=giga-flare"><span>Extra Actions</span>
+    karmicOptions.push(`<label class="dbu-aw-opt" data-aw-when="awKarmicOn&awKarmic=giga-flare"><span>Extra Actions</span>
       <input type="number" name="awKarmicGiga" value="0" min="0" max="${Math.min(2, spare)}"/><em>each 2(T) KP and 2 Energy Charges</em></label>`,
-    `<label class="dbu-aw-opt" data-aw-when="awKarmic=super-combination"><span>Extra Actions</span>
+    `<label class="dbu-aw-opt" data-aw-when="awKarmicOn&awKarmic=super-combination"><span>Extra Actions</span>
       <input type="number" name="awKarmicCombination" value="0" min="0" max="${spare}"/><em>each a rank of Alotta Lotta Attacks and Peppering
       Blows, and an Energy Charge</em></label>`);
     readers.karmic = root => {
-      const id = root.querySelector('[name="awKarmic"]')?.closest?.("[hidden]") ? "" : value(root, "awKarmic");
+      const id = (root.querySelector('[name="awKarmic"]')?.closest?.("[hidden]") || !checked(root, "awKarmicOn")) ? "" : value(root, "awKarmic");
       return { id, second: (id === "multi-profile") ? value(root, "awKarmicSecond") : "",
         ...(extras[id] ? { extra: Math.max(0, Math.floor(Number(value(root, extras[id])) || 0)) } : {}) };
     };
@@ -3790,10 +3819,10 @@ export async function superProfileRows(actor, maneuver, draft, { maybeUltimate =
   }
   const granted = grantedSuperProfiles(actor, maneuver, draft);
   if (granted.length) {
-    row(`${name("A Super Profile on it")}<select name="awGranted"><option value="">No</option>${granted.map((entry, at) =>
+    row(`${box("awGrantedOn")}${name("A Super Profile on it")}<select name="awGranted">${granted.map((entry, at) =>
       `<option value="${at}">${esc(SUPER_PROFILES[entry.id]?.label ?? entry.id)} (${superProfileKiPerTier(entry.id, "") * tier} Ki, ${
         esc(entry.said)})</option>`).join("")}</select>${source("its Prerequisite still needed")}`);
-    readers.granted = root => value(root, "awGranted");
+    readers.granted = root => checked(root, "awGrantedOn") ? value(root, "awGranted") : "";
   }
   if (!rows.length) return null;
   return { effects: rows.join(""), options: seconds.join(""), karmicOptions: karmicOptions.join(""),
