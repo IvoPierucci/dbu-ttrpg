@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Every number of the attack window is capped at its most as it is typed** (Risky Bet's, Energy of Revenge's, Majin Malice's,
+  the Extra Actions, the Advantages' numbers...), as the Ki Wager is.
 
 ## 0.3.29 (2026-12-04)
 

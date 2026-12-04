@@ -882,5 +882,9 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   globalThis.fromUuidSync = before.fromUuidSync;
 }
 
+// Every number of the window held to its most as it is typed (the user's, 2026-12-04: Risky Bet's, as the Ki Wager is).
+check("any number of the window capped at its most as typed - the Ki Wager by its own", read("module", "maneuvers.mjs")
+  .includes("if (Number.isFinite(most) && Number.isFinite(typed) && (typed > most)) event.target.value = String(most);"), true);
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

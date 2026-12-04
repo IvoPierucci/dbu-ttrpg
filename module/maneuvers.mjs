@@ -5024,6 +5024,13 @@ function bindAttackAsks(root, win = {}) {
   root.addEventListener("dbu-pick", () => run());
   let typing = null;
   root.addEventListener("input", event => {
+    // Any number of the window held to its most as it is typed, as the Ki Wager is (the user's, 2026-12-04: Risky Bet's) - the Ki Wager
+    // by its own, whose most moves with the Profile and the chips.
+    if (event.target?.matches?.('input[type="number"]') && (event.target.name !== "kiWager") && (event.target.max !== "")) {
+      const most = Number(event.target.max);
+      const typed = Math.floor(Number(event.target.value));
+      if (Number.isFinite(most) && Number.isFinite(typed) && (typed > most)) event.target.value = String(most);
+    }
     // A [Triggered] row's number as it is typed - its box ticked then, not only once it is left (Enter may declare first).
     if (event.target?.matches?.('input[type="number"]')) {
       const lead = event.target.closest(".dbu-respond-option")?.querySelector?.(':scope > input[type="checkbox"]');
