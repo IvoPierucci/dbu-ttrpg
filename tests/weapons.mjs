@@ -683,7 +683,7 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
   const CHAT = read("module", "chat.mjs");
   const SHEET = read("module", "sheets", "actor-character-sheet.mjs");
   check("Burst Fire asked, the Charges on the attack, the Actions paid with the Maneuver's",
-    [USE.includes("burstActions = await askBurstFire(actor, maneuver, actionsSpent, declared.weapon.name);"),
+    [USE.includes("burstActions = await askBurstFire(actor, maneuver, actionsSpent, declared.weapon.name, declared);"),
      USE.includes("energyCharges: (declared.weapon.energyCharges ?? 0) + burstActions } };"),
      USE.includes("if (burstActions) await spendActions(actor, burstActions);")], [true, true, true]);
   check("Concealed: once a Round, Stealth against Perception, Guard Down on a win",

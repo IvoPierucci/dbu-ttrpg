@@ -1689,6 +1689,34 @@ async function techniqueTableQuestions(actor, technique) {
  * @returns {Promise<?object>} the Technique's definition, or null if nothing was chosen
  */
 /**
+ * Weapon Arts (2): "If you use a Signature Technique of the Energy or Magic Foundation while wielding a Physical Weapon (except a Shield),
+ * you may apply the effects of that Weapon's Weapon Category to that Attacking Maneuver" - asked, once a Round (declareQuestion: the
+ * attack window's to answer); borrowed as Spirit Sword's is, the attack still Unarmed.
+ */
+async function askWeaponArts(actor, maneuver, declared, targetActor) {
+  const artsRound = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+  if (!declared || declared.weapon || !(maneuver.tags ?? []).includes("signature") || !["energy", "magic"].includes(declared.foundation)
+    || (actor.system.effects?.slots?.["weaponArts.category"] !== true) || (actor.getFlag?.("dbu-ttrpg", "weaponArtsRound") === artsRound)) {
+    return declared;
+  }
+  const held = wieldedWeapons(actor.items.contents).filter(item => (item.system?.crafted?.weaponType === "physical")
+    && (item.system?.crafted?.category !== "shield") && !item.system?.crafted?.destroyed);
+  if (!held.length) return declared;
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  const id = await declareQuestion(actor, declared, { key: "weaponArts", kind: "choice", none: "none",
+    title: `${actor.name}: Weapon Arts - a Weapon Category on ${maneuver.name}`, tip: "Once a Round.",
+    options: [...held.map(item => ({ value: item.id, label: `${item.name}'s (${getTrait(item.system.crafted.category)?.name ?? item.system.crafted.category})` })),
+      { value: "none", label: "None" }] });
+  const item = held.find(each => each.id === id);
+  const lent = item ? borrowedCategory(item.system.crafted.category, actor, { profile: declared.profile, kiWager: declared.kiWager ?? 0,
+    target: targetActor, area: declared.area ?? PROFILES[declared.profile]?.area ?? null, sizes: Object.keys(DBUCharacterData.SIZES),
+    getTrait, source: "Weapon Arts" }) : null;
+  if (!lent) return declared;
+  await actor.setFlag("dbu-ttrpg", "weaponArtsRound", artsRound);
+  return { ...declared, weapon: { ...lent, unarmed: true } };
+}
+
+/**
  * Land-Based Beast (3): a Physical Attacking Maneuver in the Standard Environment - first to a Square beside an Opponent within your
  * Boosted Speed, asked, once a Round (declareQuestion: the attack window's to answer); the move and the Sky Environment's effects the
  * table's.
@@ -6501,9 +6529,23 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       await declarationAsks(actor, maneuver, draft, targetActor);
       const offers = damageAttributeChoices(actor, maneuver, draft);
       if (offers.length) await askDamageAttribute(actor, draft.foundation, offers, draft);
-      const { askBurrowedDiminishing, askRevengeBomber } = await import("./maneuvers.mjs");
+      const { askBurrowedDiminishing, askRevengeBomber, askBoughtAreas } = await import("./maneuvers.mjs");
       await askBurrowedDiminishing(actor, draft);
       await askRevengeBomber(actor, draft);
+      // Then, once the Modifier Maneuvers are known: Burst Fire, the Weapon Category a Profile lends, Weapon Arts, the AoEs and
+      // Magnitudes bought, Mighty Magic.
+      if (draft.weapon?.burstFire) await askBurstFire(actor, maneuver, actionsSpent, draft.weapon.name, draft);
+      const lends = PROFILES[draft.profile]?.borrowsCategory;
+      if (lends && draft.weapon?.category && (draft.weapon.category !== lends)) {
+        await (await import("./maneuvers.mjs")).declareWait(actor, draft, "weaponCategory", { window: { title: "Weapon Category" }, content: "",
+          buttons: [{ action: "weapon", label: draft.weapon.categoryName }, { action: "lent", label: lends }] },
+          { none: "weapon", place: "options" });
+      }
+      await askWeaponArts(actor, maneuver, draft, targetActor);
+      if (maneuver.attacking) {
+        await askBoughtAreas(actor, maneuver, draft);
+        await magicSuperProfile(actor, maneuver, draft);
+      }
       return draft.probe;
     };
     declared = await declareAttack(locked, foundationsOffered, actor,
@@ -7384,7 +7426,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Burst Fire: "you may spend any number of Actions, this Attacking Maneuver gains an Energy
     // Charge for each Action spent" - asked now, spent with the rest below.
     if (declared.weapon.burstFire) {
-      burstActions = await askBurstFire(actor, maneuver, actionsSpent, declared.weapon.name);
+      burstActions = await askBurstFire(actor, maneuver, actionsSpent, declared.weapon.name, declared);
       if (burstActions === null) return false;
       if (burstActions) {
         declared = { ...declared, weapon: { ...declared.weapon,
@@ -7404,12 +7446,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     const lent = borrowedCategory(lends, actor, context);
     let takeLent = true;
     if (weaponItem && declared.weapon?.category && (declared.weapon.category !== lends)) {
-      const which = await foundry.applications.api.DialogV2.wait({
+      const which = await (await import("./maneuvers.mjs")).declareWait(actor, declared, "weaponCategory", {
         classes: ["dbu-dialog"], window: { title: "Weapon Category" }, content: "",
         buttons: [{ action: "weapon", label: declared.weapon.categoryName },
           { action: "lent", label: lent?.categoryName ?? lends }, { action: "cancel", label: "Cancel" }],
         rejectClose: false
-      });
+      }, { none: "weapon", place: "options" });
       if (!["weapon", "lent"].includes(which)) return false;
       takeLent = (which === "lent");
     }
@@ -7425,26 +7467,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Weapon Arts (2): "If you use a Signature Technique of the Energy or Magic Foundation while wielding a Physical Weapon (except a
   // Shield), you may apply the effects of that Weapon's Weapon Category to that Attacking Maneuver" - asked, once a Round; borrowed
   // as Spirit Sword's is, the attack still Unarmed.
-  const artsRound = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
-  if (declared && !declared.weapon && (maneuver.tags ?? []).includes("signature") && ["energy", "magic"].includes(declared.foundation)
-    && (actor.system.effects?.slots?.["weaponArts.category"] === true) && (actor.getFlag?.("dbu-ttrpg", "weaponArtsRound") !== artsRound)) {
-    const held = wieldedWeapons(actor.items.contents).filter(item => (item.system?.crafted?.weaponType === "physical")
-      && (item.system?.crafted?.category !== "shield") && !item.system?.crafted?.destroyed);
-    if (held.length) {
-      const { askPlayerChoice } = await import("./chat.mjs");
-      const id = await askPlayerChoice(actor, `${actor.name}: Weapon Arts - a Weapon Category on ${maneuver.name}`,
-        [...held.map(item => ({ value: item.id, label: `${item.name}'s (${getTrait(item.system.crafted.category)?.name ?? item.system.crafted.category})` })),
-          { value: "none", label: "None" }]);
-      const item = held.find(each => each.id === id);
-      const lent = item ? borrowedCategory(item.system.crafted.category, actor, { profile: declared.profile, kiWager: declared.kiWager ?? 0,
-        target: targetActor, area: declared.area ?? PROFILES[declared.profile]?.area ?? null, sizes: Object.keys(DBUCharacterData.SIZES),
-        getTrait, source: "Weapon Arts" }) : null;
-      if (lent) {
-        await actor.setFlag("dbu-ttrpg", "weaponArtsRound", artsRound);
-        declared = { ...declared, weapon: { ...lent, unarmed: true } };
-      }
-    }
-  }
+  declared = await askWeaponArts(actor, maneuver, declared, targetActor);
 
   // Massive Tornado: "While you are Spinning, increase ... the AoE of the Sweeping Profile by 1 Magnitude."
   if ((String(declared?.profile ?? "") === "sweeping") && actor.getFlag?.("dbu-ttrpg", "spinning")?.massive) {
@@ -8384,18 +8407,19 @@ async function askWeapon(actor, declared, picked = undefined) {
  *
  * @returns {Promise<?number>} how many, or null when the whole thing was put away
  */
-async function askBurstFire(actor, maneuver, actionsSpent, name) {
+async function askBurstFire(actor, maneuver, actionsSpent, name, declared = {}) {
   const most = game.combat?.started
     ? Math.max(0, actionsLeft(actor) - actionCostOf(maneuver, actionsSpent).amount)
     : DBUCharacterData.MAX_ENERGY_CHARGES;
   if (!most) return 0;
-  const chosen = await foundry.applications.api.DialogV2.wait({
+  const { declareWait } = await import("./maneuvers.mjs");
+  const chosen = await declareWait(actor, declared, "burstFire", {
     classes: ["dbu-dialog"], window: { title: `${name} - Burst Fire` },
     content: "<p>Actions to spend, an Energy Charge for each.</p>",
     buttons: [...Array.from({ length: most + 1 }, (_, at) => ({ action: String(at), label: String(at) })),
       { action: "cancel", label: "Cancel" }],
     rejectClose: false
-  });
+  }, { none: "0" });
   const actions = Number(chosen);
   return (Number.isInteger(actions) && (actions >= 0) && (actions <= most)) ? actions : null;
 }
@@ -9098,10 +9122,11 @@ async function magicSuperProfile(actor, maneuver, declared) {
   ].filter(offer => !had || (offer.id !== had));
   // (A Basic Attack's borrowed one is Complete Annihilation alone - Cataclysmic there is its AoE; `had` names it.)
   if (!offers.length) return unchanged;
-  const { askPlayerChoice } = await import("./chat.mjs");
-  const picked = await askPlayerChoice(actor, `${actor.name}: Mighty Magic`, [...offers.map((offer, at) => ({ value: String(at),
-    label: `${SUPER_PROFILES[offer.id]?.label ?? offer.id}${had ? ` in place of ${SUPER_PROFILES[had]?.label ?? had}` : ""} - ${offer.why} `
-      + `(${superProfileKiPerTier(offer.id, "") * tier} Ki, its Prerequisite still needed; once an Encounter)` })), { value: "no", label: "No" }]);
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  const picked = await declareQuestion(actor, declared, { key: "mightyMagic", kind: "choice", none: "no", title: `${actor.name}: Mighty Magic`,
+    options: [...offers.map((offer, at) => ({ value: String(at),
+      label: `${SUPER_PROFILES[offer.id]?.label ?? offer.id}${had ? ` in place of ${SUPER_PROFILES[had]?.label ?? had}` : ""} - ${offer.why} `
+        + `(${superProfileKiPerTier(offer.id, "") * tier} Ki, its Prerequisite still needed; once an Encounter)` })), { value: "no", label: "No" }] });
   const offer = offers[Number(picked)];
   if (!offer || (picked === "no")) return unchanged;
   await actor.setFlag("dbu-ttrpg", offer.flag, encounter);

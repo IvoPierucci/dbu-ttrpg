@@ -1550,6 +1550,27 @@ export async function declareQuestion(actor, declared, spec) {
   return askPlayerChoice(who, spec.title, spec.options ?? []);
 }
 
+/** A window's own content read for a row of the attack window: its words, and its tooltip. */
+function questionWords(html) {
+  const tip = /data-tooltip="([^"]*)"/.exec(String(html ?? ""))?.[1] ?? "";
+  return { text: String(html ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim(),
+    tip: tip.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") };
+}
+
+/** declareQuestion for a window of buttons (DialogV2.wait's own options): its buttons the row's pick, Cancel left out; else that window. */
+export async function declareWait(actor, declared, key, options, { none = "no", place } = {}) {
+  return declareQuestion(actor, declared, { key, kind: "choice", none, place, title: options.window?.title ?? "",
+    ...questionWords(options.content),
+    options: (options.buttons ?? []).filter(button => button.action !== "cancel").map(button => ({ value: button.action, label: button.label })),
+    fallback: () => foundry.applications.api.DialogV2.wait(options) });
+}
+
+/** declareQuestion for a yes-or-no window (DialogV2.confirm's own options): a box; else that window. */
+export async function declareConfirm(actor, declared, key, options) {
+  return declareQuestion(actor, declared, { key, title: options.window?.title ?? "", ...questionWords(options.content),
+    fallback: () => foundry.applications.api.DialogV2.confirm(options) });
+}
+
 /**
  * The rows of the attack window's Effects for the questions declareQuestion noted (bindAttackAsks): a box, a pick or a number each, as
  * its window asked it.
@@ -2239,7 +2260,7 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   const compressedRequires = String(getTrait("compressed-element")?.requires ?? "");
   if ((slots["warlock.compressedShot"] === true) && !declared.compressedElement
     && [declared.profile, ...(declared.appliedProfiles ?? [])].some(id => id && compressedRequires.includes(`profile:${id}`))
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: "Elemental Expert" },
+    && await declareConfirm(actor, declared, "compressedShot", { classes: ["dbu-dialog"], window: { title: "Elemental Expert" },
       content: "<p>Compressed Element on it (no Square effect) for a stack of Power Shot?</p>", rejectClose: false })) {
     declared = { ...declared, compressedElement: true, advantages: [...(declared.advantages ?? []), "power-shot"] };
   }
@@ -2275,7 +2296,7 @@ async function askMagicBlasterArea(actor, declared, area, noArea, { title = "Mag
   if (actor.getFlag?.("dbu-ttrpg", flag) === round) return declared;
   // Where what offered it forbids an AoE - a Feint's - only the Magnitude of one it has.
   if (area) {
-    const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title },
+    const yes = await declareConfirm(actor, declared, `${flag}-magnitude`, { classes: ["dbu-dialog"], window: { title },
       content: `<p data-tooltip="Once a Round.">The Magnitude of its ${Handlebars.escapeExpression(areaLabel({ ...area,
         magnitudeSteps: (Number(area.magnitudeSteps) || 0) + (Number(declared.boughtMagnitude) || 0) }))} 1 higher?</p>`, rejectClose: false });
     if (!yes) return declared;
@@ -2283,7 +2304,7 @@ async function askMagicBlasterArea(actor, declared, area, noArea, { title = "Mag
     return { ...declared, boughtMagnitude: (Number(declared.boughtMagnitude) || 0) + 1 };
   }
   if (noArea) return declared;
-  const shape = await foundry.applications.api.DialogV2.wait({
+  const shape = await declareWait(actor, declared, `${flag}-shape`, {
     classes: ["dbu-dialog"], window: { title },
     content: `<p data-tooltip="Once a Round. A Standard AoE.">An AoE of your choice?</p>`,
     buttons: [{ action: "sphere", label: "Sphere" }, { action: "cone", label: "Cone" }, { action: "line", label: "Line" },
@@ -2304,7 +2325,7 @@ async function askShapedArea(actor, declared, { title, flag, encounter = false, 
   const when = encounter ? (game.combat?.id ?? "none") : `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", flag) === when) return declared;
   const names = { sphere: "Sphere", cone: "Cone", line: "Line" };
-  const shape = await foundry.applications.api.DialogV2.wait({
+  const shape = await declareWait(actor, declared, flag, {
     classes: ["dbu-dialog"], window: { title },
     content: `<p data-tooltip="Once ${encounter ? "an Encounter" : "a Round"}.">A ${magnitude ? `${magnitude.charAt(0).toUpperCase()}${magnitude.slice(1)}` : "Standard"} AoE?</p>`,
     buttons: [...shapes.map(each => ({ action: each, label: names[each] ?? each })), { action: "no", label: "No" }],
@@ -2365,7 +2386,7 @@ async function askAnyAddedArea(actor, declared, slots) {
   }
   const magnitude = destructive ? "destructive" : "standard";
   const price = cost ? ` for ${cost} Adversary Action${(cost === 1) ? "" : "s"}` : "";
-  const shape = await foundry.applications.api.DialogV2.wait({
+  const shape = await declareWait(actor, declared, "anyArea", {
     classes: ["dbu-dialog"], window: { title: `${actor.name}: an AoE` },
     content: `<p>A ${destructive ? "Destructive" : "Standard"} AoE of your choice${price}?</p>`,
     buttons: [{ action: "sphere", label: "Sphere" }, { action: "cone", label: "Cone" }, { action: "line", label: "Line" },
@@ -2389,7 +2410,7 @@ async function askAddedArea(actor, declared, { title, flag, ki, encounter = fals
   const held = Number(actor.system.resources?.adaptation?.stacks) || 0;
   if (held < adaptation) return declared;
   const price = adaptation ? `${adaptation} Adaptation Points: a` : (ki ? `${ki} Ki: a` : "A");
-  const shape = await foundry.applications.api.DialogV2.wait({
+  const shape = await declareWait(actor, declared, `area-${flag}`, {
     classes: ["dbu-dialog"], window: { title },
     content: `<p data-tooltip="Once ${encounter ? "an Encounter" : "a Round"}. A Standard AoE.">${price} Cone or a Line?</p>`,
     buttons: [{ action: "cone", label: "Cone" }, { action: "line", label: "Line" }, { action: "no", label: "No" }],
@@ -2410,7 +2431,7 @@ async function askAddedArea(actor, declared, { title, flag, ki, encounter = fals
 async function askArtilleryArea(actor, declared, bT) {
   const encounter = game.combat?.id ?? "none";
   if (actor.getFlag?.("dbu-ttrpg", "artilleryEncounter") === encounter) return declared;
-  const shape = await foundry.applications.api.DialogV2.wait({
+  const shape = await declareWait(actor, declared, "artillery", {
     classes: ["dbu-dialog"], window: { title: "Artillery Shot" },
     content: `<p data-tooltip="Once an Encounter. Its Target Square any Square outside your Melee Range.">A Large AoE?</p>`,
     buttons: [{ action: "sphere", label: "Sphere" }, { action: "cone", label: "Cone" }, { action: "line", label: "Line" },
@@ -2420,7 +2441,7 @@ async function askArtilleryArea(actor, declared, bT) {
   if (!["sphere", "cone", "line"].includes(shape)) return declared;
   const step = 2 * bT;
   const ki = (Number(actor.system.ki?.value) || 0) - (Number(declared.kiSurcharge) || 0);
-  const steps = (ki < step) ? 0 : (Number(await foundry.applications.api.DialogV2.wait({
+  const steps = (ki < step) ? 0 : (Number(await declareWait(actor, declared, "artilleryMagnitude", {
     classes: ["dbu-dialog"], window: { title: "Artillery Shot" },
     content: `<p data-tooltip="${step} Ki for each Magnitude.">Its Magnitude?</p>`,
     buttons: [{ action: "0", label: "Large" }, { action: "1", label: `Huge (${step} Ki)` },
@@ -2441,7 +2462,7 @@ async function askBoughtMagnitude(actor, declared, area, { title, flag, step, ad
   const ki = adaptation ? held : ((Number(actor.system.ki?.value) || 0) - (Number(declared.kiSurcharge) || 0));
   const unit = adaptation ? "Adaptation Point" : "Ki";
   if (ki < step) return declared;
-  const steps = Number(await foundry.applications.api.DialogV2.wait({
+  const steps = Number(await declareWait(actor, declared, flag, {
     classes: ["dbu-dialog"], window: { title },
     content: `<p data-tooltip="Once a Round. ${step} ${unit} for each.">The Magnitude of its ${
       Handlebars.escapeExpression(areaLabel({ ...area, magnitudeSteps: (Number(area.magnitudeSteps) || 0)
@@ -2450,7 +2471,7 @@ async function askBoughtMagnitude(actor, declared, area, { title, flag, step, ad
       ...((ki >= 2 * step) ? [{ action: "2", label: `+2 (${2 * step} ${unit}${(adaptation && (step > 0)) ? "s" : ""})` }] : []),
       { action: "0", label: "No" }],
     rejectClose: false
-  })) || 0;
+  }, { none: "0" })) || 0;
   if (!steps) return declared;
   await actor.setFlag("dbu-ttrpg", flag, round);
   if (adaptation) {

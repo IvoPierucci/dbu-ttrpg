@@ -25,6 +25,9 @@ What each version brought, in broad strokes. Every change is described in its co
   Master's Caste Combat) is still theirs to answer.
   Land-Based Beast, Burrowed Strike and Revenge Bomber too; the Damage Attribute an effect offers is picked in a new Options
   section, Other, shown only when there is one.
+  The AoEs and Magnitudes an effect sells (Greed of the Hera, Mage, Magic Blaster, Elementalist, Martial Artist, Heran Genes,
+  Artillery Shot, Baneful Black Magic, Mighty Magic, Elemental Expert), Burst Fire's Actions, Weapon Arts and Mighty Magic's Super
+  Profile are rows too; which Weapon Category a Profile's borrowed one replaces is picked in Other.
 
 ## 0.3.27 (2026-12-03)
 

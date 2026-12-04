@@ -290,5 +290,30 @@ const basic = M.getManeuver("basic-attack");
      MAN.includes("'[data-aw-asks] [name^=\"ask-\"], [data-aw-asks-options] [name^=\"ask-\"]'")], Array(7).fill(true));
 }
 
+// --- Stage 4: a window of buttons or a yes-or-no as a row (declareWait, declareConfirm) - the AoEs, Burst Fire, Weapon Arts -------
+{
+  const options = { classes: ["dbu-dialog"], window: { title: "Mage" },
+    content: `<p data-tooltip="Once a Round. A Standard AoE.">2 Ki: a Cone or a Line?</p>`,
+    buttons: [{ action: "cone", label: "Cone" }, { action: "line", label: "Line" }, { action: "no", label: "No" }, { action: "cancel", label: "Cancel" }] };
+  const probe = [];
+  check("probed: its buttons a pick (Cancel left out), its words and tooltip read off its content",
+    [await M.declareWait(parent, { probe }, "area-mageAreaRound", options), probe[0]?.options.map(each => each.value), probe[0]?.text, probe[0]?.tip],
+    ["no", ["cone", "line", "no"], "2 Ki: a Cone or a Line?", "Once a Round. A Standard AoE."]);
+  check("answered", await M.declareWait(parent, { windowPicks: { asked: { "area-mageAreaRound": "line" } } }, "area-mageAreaRound", options), "line");
+  let waited = null;
+  const wait = globalThis.foundry.applications.api.DialogV2.wait;
+  globalThis.foundry.applications.api.DialogV2.wait = async given => { waited = given; return "cone"; };
+  check("not drawn: that very window", [await M.declareWait(parent, {}, "area-mageAreaRound", options), waited === options], ["cone", true]);
+  globalThis.foundry.applications.api.DialogV2.wait = wait;
+  const MAN = read("module", "maneuvers.mjs"), USE = read("module", "use-maneuver.mjs");
+  check("the AoEs and Magnitudes bought, Artillery Shot, Elemental Expert's Compressed Element; Burst Fire, the Weapon Category, Weapon Arts, Mighty Magic",
+    [MAN.includes("const shape = await declareWait(actor, declared, `area-${flag}`, {"), MAN.includes('const shape = await declareWait(actor, declared, "artillery", {'),
+     MAN.includes('const shape = await declareWait(actor, declared, "anyArea", {'), MAN.includes("const steps = Number(await declareWait(actor, declared, flag, {"),
+     MAN.includes("const shape = await declareWait(actor, declared, flag, {"), MAN.includes('await declareConfirm(actor, declared, "compressedShot", {'),
+     USE.includes('const chosen = await declareWait(actor, declared, "burstFire", {'), USE.includes('declareWait(actor, declared, "weaponCategory", {'),
+     USE.includes("  declared = await askWeaponArts(actor, maneuver, declared, targetActor);"), USE.includes('key: "mightyMagic", kind: "choice"'),
+     USE.includes("await askBoughtAreas(actor, maneuver, draft);"), USE.includes("await magicSuperProfile(actor, maneuver, draft);")], Array(12).fill(true));
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
