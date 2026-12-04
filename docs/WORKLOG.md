@@ -6,7 +6,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## State of the system (2026-11-26)
 
-- Version **0.3.28** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
+- Version **0.3.29** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
 - **Built:**
   - Characters, Minions, Adversaries, Fusions and Vehicles (Actor types), with the full character sheet.
   - Every race and Racial Trait, Factors, Other Traits (Evolution, Bestial, Monstrous, Vocations), all Talent Categories,
@@ -78,12 +78,12 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-04, after 0.3.28 (Ivo's Claude):** an attack's Ki checked as its Strike is rolled (RULINGS.md): the attack keeps how to price
+- **2026-12-04 (Ivo's Claude):** in 0.3.29. an attack's Ki checked as its Strike is rolled (RULINGS.md): the attack keeps how to price
   it again (`attack.priceCheck`: maneuvers.mjs `priceRecipe`, its cost; `tierPrices` as a fallback); chat.mjs `attackCostCheck`, first
   thing in resolveAttackWork, reads it again (`raisedPrice`) - the difference paid and shown on the card, or the attack cancelled and its
   window opened again for its player (query `dbu-ttrpg.redeclare`, `redeclareAttack`). **Not tried in Foundry.**
 
-- **2026-12-04, after 0.3.28 (Ivo's Claude):** the owner's report on Spiritual Apprentice (a dropdown with no box, no hover). Every
+- **2026-12-04 (Ivo's Claude):** in 0.3.29. the owner's report on Spiritual Apprentice (a dropdown with no box, no hover). Every
   [Triggered] row of the attack window now has its box first (declareRowsHtml `-on`; a Signature's own picks and numbers get one put
   as drawn, `data-technique-fields`; Karmic Assault and a granted Super Profile too), its pick only the ways to take it, set = ticked
   (also as a number is typed). Each row's hover is its effect's printed line, found by the Slot it reads (racial.mjs `slotEffectLine`,

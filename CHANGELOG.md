@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.29 (2026-12-04)
+
 - **An attack's Ki is checked as its Strike is rolled:** its Ki Point Cost is read again against the attacker as they are then - whatever
   raised it meanwhile (Holding Back's stacks taken off, a Combat Condition), an effect's (T) on it at the Tier now had. More than was
   paid: the difference is paid and said on its card. Not payable (Ki taken, Capacity lowered): the attack is cancelled - its Actions, Ki
