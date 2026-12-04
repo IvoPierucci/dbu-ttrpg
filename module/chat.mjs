@@ -20094,7 +20094,7 @@ async function yoinkGuardAttack(card, actor) {
 
 /**
  * Enhanced Search (5): "Target a Character. Make a Clash (Perception/Clairvoyance vs Stealth/Concealment) against that
- * Character." Which, asked; the Clash with whichever of the two you roll higher (settleSearchMark). None, not spent.
+ * Character." Which, asked, then Perception or Clairvoyance, asked (settleSearchMark). None, not spent.
  */
 export async function enhancedMark(actor) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
@@ -20106,8 +20106,11 @@ export async function enhancedMark(actor) {
     [...pool.map(each => ({ value: each.uuid, label: each.name })), { value: "none", label: "None" }]);
   const target = pool.find(each => each.uuid === picked);
   if (!target) return UNSPENT;
+  // "(Perception/Clairvoyance ...)": which one, the player's (the user's, 2026-12-03) - each with what it rolls, as Search's "find them".
   const skills = actor.system.skills ?? {};
-  const skill = ((Number(skills.clairvoyance?.roll) || 0) > (Number(skills.perception?.roll) || 0)) ? "clairvoyance" : "perception";
+  const skill = await askPlayerChoice(actor, `${actor.name}: Enhanced Search - roll with`, ["perception", "clairvoyance"].map(key =>
+    ({ value: key, label: `${skills[key]?.label ?? (key.charAt(0).toUpperCase() + key.slice(1))} (${(Number(skills[key]?.roll) || 0) >= 0 ? "+" : ""}${Number(skills[key]?.roll) || 0})` })));
+  if (!skill) return UNSPENT;
   return postSkillClash(actor, target, { name: "Enhanced Search", type: "outOfSequence",
     clash: { skill, defenderSkills: ["stealth", "concealment"] } }, { searchMark: { applied: false } });
 }
