@@ -938,8 +938,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       // Points), and its floor of 0 - the value every effect reads.
       racialLifeModifier: workingsTable(system, "racialLifeModifier", { total: system.racialLifeModifier,
         more: [{ label: "Gained this Combat Encounter (not for the Maximum Life Points)", value: Number(system.lifeModifierGained) || 0 }],
-        extra: [((Number(system.racialLifeModifier) || 0) === 0) && (system.effects?.slots?.["racialLife.mayGoNegative"] !== true)
-          ? "Never below 0" : ""] }),
+        // Said only where the sum came to less than 0 and was held there - not for a race whose modifier is 0.
+        extra: [(((Number(system.effects?.workings?.racialLifeModifier?.value) || 0) + (Number(system.lifeModifierGained) || 0)) < 0)
+          && (system.effects?.slots?.["racialLife.mayGoNegative"] !== true) ? "Never below 0" : ""] }),
       "life.max": of("life.max"),
       "ki.max": of("ki.max"),
 
