@@ -908,7 +908,9 @@ export async function answeredTalent(data, trait, actor, answers = null) {
   if (!trait?.choose && !groups.length) return data;
   const chosen = [];
   // `answers`: its page's on its race's window (a Talent a race's Trait gives - Skills of a Genius's three Skills); null, left empty.
-  const script = (answers === null) ? "" : await answered({ ...trait, script: data.system.script }, chosen, actor, "", answers?.choices ?? null);
+  // Its choice not made: only the lines naming it left out (unansweredOwn) - an Option-only Talent's own effects kept whole.
+  const script = (answers === null) ? await unansweredOwn({ ...trait, script: data.system.script })
+    : await answered({ ...trait, script: data.system.script }, chosen, actor, "", answers?.choices ?? null);
   if (script === null) return null;
   const scripts = [script];
   for (const group of groups) {
@@ -1069,7 +1071,9 @@ export async function changeChoice(item, which, value) {
   // Its own part: the file's script with both answers written in - a list's flags too; none while one is still unanswered (a race's
   // Trait whose window was closed, answered a choice at a time).
   const has = each => chosen.some(entry => entry.key === each);
-  let own = (has(file.id) && (!file.choose2 || has(`${file.id}#2`)) && (!file.choose3 || has(`${file.id}#3`))) ? String(file.script ?? "").trim() : "";
+  const whole = has(file.id) && (!file.choose2 || has(`${file.id}#2`)) && (!file.choose3 || has(`${file.id}#3`));
+  // One still to make: the lines naming a choice left out, the rest working meanwhile (unansweredOwn).
+  let own = whole ? String(file.script ?? "").trim() : await unansweredOwn(file);
   if (file.choose3) own = fillChoice(own, "$choice3", third);
   if (file.choose2) own = fillChoice(own, "$choice2", second);
   const flags = (file.choose === "list") ? (await choicesFor("list", file)).map(([each]) => each).sort((a, b) => b.length - a.length) : [];
@@ -1185,6 +1189,34 @@ export async function answered(source, chosen, actor = null, preset = "", preset
     .sort((a, b) => b.length - a.length) : [];
   return flags.reduce((text, value) => text.replaceAll(`$${value}`, (value === choice.value) ? "1" : "0"),
     fillChoice(script, "$choice", choice.value));
+}
+
+/**
+ * A Trait's or Talent's own script with its choice not made yet (the user's, 2026-12-03 - nothing asked as it is gained): every block
+ * naming a choice left out whole - not a line of it, which could drop a `requires` and make the rest answer anything (Archetype
+ * Focus (2)'s `ofFoundation("$choice")`) - the rest of its effects working meanwhile. Where what is left does not compile, none of it,
+ * as before: its pencil writes it whole once chosen (changeChoice).
+ */
+export async function unansweredOwn(source) {
+  const script = String(source?.script ?? "").trim();
+  if (!source?.choose) return script;
+  const flags = (source.choose === "list") ? (await choicesFor("list", source)).map(([value]) => value).filter(Boolean) : [];
+  const names = [/\$choice/, ...flags.map(value => new RegExp(`\\$${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`))];
+  const kept = blocksOf(script).filter(block => !names.some(name => name.test(block))).join("\n").trim();
+  // Nothing but its comments left: nothing.
+  if (!kept.split(/\r?\n/).some(line => line.trim() && !line.trim().startsWith("#"))) return "";
+  const { compile } = await import("./effects/parser.mjs");
+  return compile(kept).errors.length ? "" : kept;
+}
+
+/** A script cut where each block opens (its `[...]` header) - what comes before the first, the first piece. */
+function blocksOf(script) {
+  const pieces = [[]];
+  for (const line of String(script).split("\n")) {
+    if (/^\s*\[/.test(line)) pieces.push([]);
+    pieces[pieces.length - 1].push(line);
+  }
+  return pieces.map(piece => piece.join("\n"));
 }
 
 /** A choice written into a script - or, answered None (""), every line naming it left out. */
@@ -1613,9 +1645,10 @@ export async function racialItemFrom(trait, actor = null, { presetOption = "", p
   // own part of the script out, no Option chosen), for Set Racial Options to ask later (unansweredOf). Undefined: asked here, a window
   // a question, as any other Trait is.
   const together = answers;
-  let own = (together === null) ? "" : await answered(trait, chosen, actor, presetChoice, together?.choices ?? null);
-  // A page's answer short of a choice: that part left empty, the Trait given all the same.
-  if ((own === null) && together) own = "";
+  let own = (together === null) ? await unansweredOwn(trait) : await answered(trait, chosen, actor, presetChoice, together?.choices ?? null);
+  // A page's answer short of a choice: the blocks naming one left out (unansweredOwn), the Trait given all the same - what was answered
+  // kept, so only the rest is asked; its pencil writes the whole once every one is made (changeChoice).
+  if ((own === null) && together) own = await unansweredOwn(trait);
   if (own === null) return null;
   const scripts = [own];
   const texts = [];

@@ -2055,4 +2055,36 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [true, true, true, true, 4, 4, 4, 2]);
 }
 
+// Its choice not made: only the blocks naming it left out - never a `requires` alone, which would make the rest answer anything -
+// the rest working; a Trait with only an Option keeps its own effects whole (the user's, 2026-12-03).
+{
+  const RACIAL = await import(modUrl("racial.mjs"));
+  const { getTrait, traitsOfKind } = await import(modUrl("effects/traits.mjs"));
+  const blocks = script => String(script).trim().split(/\n(?=\s*\[)/).map(block => block.trim());
+  const wrong = [];
+  for (const kind of ["races", "factors", "other", "talents", "villainous"]) {
+    for (const trait of traitsOfKind(kind).filter(each => each.choose)) {
+      const kept = await RACIAL.unansweredOwn(trait);
+      const own = blocks(trait.script);
+      if (kept.includes("$choice") || blocks(kept).some(block => block && !own.includes(block))) wrong.push(trait.id);
+    }
+  }
+  const focus = await RACIAL.unansweredOwn(getTrait("archetype-focus"));
+  const warrior = await RACIAL.racialItemFrom(getTrait("artificial-warrior"), null, { answers: null });
+  check("every Trait and Talent with a choice: nothing naming it kept, every block kept whole as written; Archetype Focus nothing (both its "
+    + "blocks name it); Artificial Warrior given with no answers keeps its own (1)",
+    [wrong, focus, warrior.data.system.script.includes("[triggered/power, toggle, effect 1]"), warrior.data.system.chosen],
+    [[], "", true, []]);
+  // A Transformation's Trait, read from its file live: its choice not made, the blocks naming it out - no $choice left to break it.
+  const T = await import(modUrl("transformations.mjs"));
+  const live = T.transformationTraitScript({ id: "vm", flags: { "dbu-ttrpg": { sourceId: "monster-form-violent-monster" } },
+    system: { chosen: [], transformation: "" } }, []);
+  check("Violent Monster with its Vile Technique not chosen: no $choice in its live script", live.includes("$choice"), false);
+  check("wired: the race's Traits given with empty answers; a partial choice keeps the rest; a Talent's own kept",
+    [read("module", "race-traits.mjs").includes("const answer = { choices: {}, options: {}, optionChoices: {} };"),
+     read("module", "racial.mjs").includes("let own = whole ? String(file.script ?? \"\").trim() : await unansweredOwn(file);"),
+     read("module", "racial.mjs").includes("const script = (answers === null) ? await unansweredOwn({ ...trait, script: data.system.script })")],
+    [true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\n0 failing");

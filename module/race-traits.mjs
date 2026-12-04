@@ -225,7 +225,9 @@ export async function addRaceTraitFiles(actor, files) {
       || ((String(item.flags?.[SCOPE]?.exchangedFor ?? "") === id) && !restored.has(factorOf(item)))));
   const give = async (file, extra = {}) => {
     if (had(file.id) || (extra.exchangedFor && had(extra.exchangedFor))) return;
-    const answer = traitPageable(file) ? (answers.get(`trait:${file.id}`) ?? null) : undefined;
+    // Nothing asked (the user's, 2026-12-03): every Trait with no answers - its own effects kept, its choices left (racial.mjs) - one its
+    // page could not draw too, which was asked in its own windows.
+    const answer = { choices: {}, options: {}, optionChoices: {} };
     const data = await racialItemFrom(file, actor, { answers: answer });
     if (!data) return;
     Object.assign(data.data.flags[SCOPE], extra);

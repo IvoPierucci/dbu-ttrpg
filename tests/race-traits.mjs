@@ -321,7 +321,8 @@ check("Enhanced Organism's Save: Impulsive taken, Cognitive (the Android's own) 
   delete globalThis.foundry.applications;
   check("Telekinesis's Type a page; Skills of a Genius answered short given with its first Skill only, nothing asked",
     [!tele || keys("namekian-techniques").includes("type:telekinesis"), short.data.system.chosen.map(entry => entry.key), short.data.system.script],
-    [true, ["skills-of-a-genius"], ""]);
+    // Its blocks naming a choice out, the rest kept (unansweredOwn - the user's, 2026-12-03).
+    [true, ["skills-of-a-genius"], await RAC.unansweredOwn(getTrait("skills-of-a-genius"))]);
 }
 
 // Its text names what it replaced in brackets, as a Primary's Factor Trait prints it - not where it names one already.

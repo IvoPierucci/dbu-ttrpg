@@ -10,7 +10,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - **No windows as a Trait or Talent is gained** (the user's): its Options and choices are left to choose by hand on its sheet (the pencil),
   and marked till then - a soft amber mark on its row with what is missing ("Choose an Option"), the effect waiting framed when opened,
   "N to choose" on the list's heading, and "Pick one" on the Item's Options tab. A race's own Traits too (Set Racial Options still asks
-  them all in one window). Still asked: Lingering Power's Past Life, Personified Dragon Ball's Dragon Ball, Dynamic Hype's two Options.
+  them all in one window). Meanwhile only the effects that need the choice wait; the rest of the Trait works. Still asked: Lingering
+  Power's Past Life, Personified Dragon Ball's Dragon Ball, Dynamic Hype's two Options.
 
 ## 0.3.26 (2026-12-03)
 

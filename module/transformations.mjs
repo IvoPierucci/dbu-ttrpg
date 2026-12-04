@@ -757,6 +757,9 @@ export function transformationTraitScript(item, items = item?.parent?.items) {
     for (const [token, key] of [["$choice3", `${source.id}#3`], ["$choice2", `${source.id}#2`], ["$choice", source.id]]) {
       const value = pick(key);
       if (value !== undefined) text = text.replaceAll(token, value);
+      // Not chosen yet (the user's, 2026-12-03 - nothing asked as it is gained): each block naming it left out whole - a `requires` of it
+      // never dropped alone - the rest working.
+      else text = text.split(/\n(?=\s*\[)/).filter(block => !block.includes(token)).join("\n");
     }
     return text.trim();
   };

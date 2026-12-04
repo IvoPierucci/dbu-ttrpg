@@ -91,8 +91,9 @@ the rule and how it is applied in the code.
 - **Nothing is asked as a Trait or Talent is gained** (the owner, 2026-12-03): no window for its Options or choices, a race's own
   Traits included. They are chosen by hand on the Item's sheet (its pencil; Set Racial Options still asks a race's in one window),
   and until then the sheet marks it - soft amber, never in the way: the row says what is missing, the effect waiting is framed when
-  opened, the list's heading counts them, the Item's Options tab says "Pick one" (racial.mjs `pendingOf`). What depends on a choice
-  does nothing till it is made. Still asked as gained, having nowhere on a sheet to be set: Lingering Power's Past Life, Personified
+  opened, the list's heading counts them, the Item's Options tab says "Pick one" (racial.mjs `pendingOf`). Meanwhile each block of its
+  effects that names the choice is left out whole (never a `requires` alone), the rest working (`unansweredOwn`); an Option effect
+  does nothing till an Option is chosen. Still asked as gained, having nowhere on a sheet to be set: Lingering Power's Past Life, Personified
   Dragon Ball's Dragon Ball, Dynamic Hype's two extra Options.
 
 ## States, Thresholds, Critical
