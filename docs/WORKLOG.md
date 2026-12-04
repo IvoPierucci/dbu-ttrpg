@@ -78,6 +78,16 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-03 (Ivo's Claude):** in 0.3.26. [Triggered/Threshold] and [Triggered/Defeated] only for your own (RULINGS.md; chat.mjs
+  `ownMomentOnly`). Glass/Time Profiles left out of every Profile list without access (`profileOpen`). Enhanced Search (5) asks
+  Perception or Clairvoyance. A Clash won outright says what won it (Energy Core, God Ki...). Energy Charges for Battle Born asked as
+  a number (`battleBornCharges.per/.max`) - Saiyans Are a True Warrior Race (7) and Back to Basics (4), both Giuliano's Traits, only
+  those effects changed. A Maneuver's Description tab is one editor opened on its entry; rewritten, it replaces the entry on the row
+  (maneuvers.mjs `maneuverEntry`, `entryHtml`). A Transformation Trait may change a Grade's column on the Grade box (`gradeChange`,
+  Deep Red's Life Cost). Progression shows the Racial Life Modifier with its workings; the Stress Bonus's workings moved to the
+  Transformations tab. Combat Recovery with Quick Sleep: reported without its card, not reproduced (the card came the next time).
+  None of it tried in Foundry.
+
 - **2026-12-01 (Giuliano's Claude):** tokens as big as their Size (the user's): `module/token-size.mjs` keeps a character's, Minion's,
   Adversary's or Fusion's tokens to its Size's Squares, about the centre. Tried in Foundry: Oozaru 1x1 -> 4x4 and back to the same spot.
   Our reading: Ki Avatar's Gigantic counts for the Squares too. Tiny and Nano stay one Square (no visual scale; the user chose so).
