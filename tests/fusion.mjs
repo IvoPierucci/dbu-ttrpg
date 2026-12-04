@@ -553,7 +553,7 @@ check("review: Merged Tuffle's Apparel worn again as the Encounter ends; copies 
   check("wired: surviving Death, keeping a Minion alive, Desperation Effects, a new Majin-Dama pay through payKarma; the Karma checks read karmaAvailable",
     [read("module", "chat.mjs").includes('payKarma(subject, 1, "Survive")'), read("module", "chat.mjs").includes("payKarma(master, 1, `Keep ${subject.name} alive`)"),
      read("module", "desperation.mjs").includes("payKarma(holder, cost,"), read("module", "majin-dama.mjs").includes('payKarma(actor, RENEW_KARMA, "A new Majin-Dama")'),
-     read("module", "use-maneuver.mjs").includes("(karmaAvailable(actor) < (effect.cost ?? 0))"), read("module", "chat.mjs").includes("if (karmaAvailable(caster) > 0) {")],
+     read("module", "use-maneuver.mjs").includes("(effect && (karmaAvailable(actor) >= (effect.cost ?? 0))) ? effect : null"), read("module", "chat.mjs").includes("if (karmaAvailable(caster) > 0) {")],
     [true, true, true, true, true, true]);
 }
 

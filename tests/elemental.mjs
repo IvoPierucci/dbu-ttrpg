@@ -154,7 +154,7 @@ const USE = read("module", "use-maneuver.mjs");
   globalThis.foundry.applications = { api: { DialogV2: { wait: async () => { asked++; return answer; } } } };
   const posted = [];
   globalThis.ChatMessage = { create: async data => posted.push(data.content), getSpeaker: () => ({}) };
-  const body = source(USE, "karmicAssault").replace('await import("./karma.mjs")', "karmaModule");
+  const body = [source(USE, "karmicAssaultOffer"), source(USE, "karmicAssault")].join("\n").replaceAll('await import("./karma.mjs")', "karmaModule");
   const again = [];
   const assault = new Function("PROFILES", "SUPER_PROFILES", "superProfileKiPerTier", "withGranted", "karmaModule", "wagerAgain", "karmaAvailable",
     "profileOpen", `${body}; return karmicAssault;`)(PROFILES, SUPER_PROFILES, T.superProfileKiPerTier, withGranted, karma,
@@ -217,7 +217,7 @@ const USE = read("module", "use-maneuver.mjs");
     [KARMA.includes("else if (effect.takenAt) blocked = effect.takenAt;"), trait.takenAt, trait.cost],
     [true, "offered when an Ultimate Signature Technique is declared", 2]);
   check("asked before the Technique's own questions",
-    USE.indexOf("const assaulted = await karmicAssault(actor, maneuver, declared);")
+    USE.indexOf("const assaulted = await karmicAssault(actor, maneuver, declared, declared.windowPicks?.multi?.karmic);")
       < USE.indexOf("const asked = await askTechniqueDeclaration(actor, maneuver, declared, targetActor, { preset: declared.windowPicks?.technique });"), true);
 }
 

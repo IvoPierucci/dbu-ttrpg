@@ -1392,7 +1392,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [CH.includes('actor?.system?.effects?.slots?.["strikeDodge.minimumNatural"]?.add'), CH.includes('slots?.["exploit.onlyGuardDown"] === true'),
      CH.includes("if (evadesAll) {"),
      CH.includes("if (!result.wound && notHitButtons(message, container, attack)) return;"),
-     UM.includes('declared = { ...declared, autoHit: true, determinedNow: true };'), UM.includes("const annihilating = await grantedSuperProfile(actor, maneuver, declared);")],
+     UM.includes('declared = { ...declared, autoHit: true, determinedNow: true };'), UM.includes("const annihilating = await grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted);")],
     Array(6).fill(true));
 }
 

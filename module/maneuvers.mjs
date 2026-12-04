@@ -3402,7 +3402,7 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
   if (!answers) return null;
   // What else the window answered - the Modifier Maneuvers, the Weapon - read where each is asked (use-maneuver.mjs).
   const windowPicks = picked.window ? { windowPicks: { modifiers: picked.window.modifiers, weapon: picked.window.weapon,
-    technique: picked.window.technique } } : {};
+    technique: picked.window.technique, multi: picked.window.multi } } : {};
 
   const allInMark = {
     ...(declared.entrustedAllIn
@@ -4551,7 +4551,9 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     ${(entry.aims ?? []).map((aim, at) => `<label class="dbu-aw-aim" data-tooltip="${esc(aim.tip)}"><input type="radio"
       name="modaim-${esc(entry.id)}" value="${esc(aim.value)}" ${at ? "" : "checked"}/><span>${esc(aim.label)}</span></label>`).join("")}`,
     ` data-aw-modnote="${esc(entry.id)}" hidden`)).join("");
-  const options = section("Weapon", weaponPick, " data-aw-weapons") + section("Advantages", featureRows) + modifierNotes;
+  // A Multi-Profile's second ordinary Profile (Karmic Assault's, Neko Mimicry's), shown while its row wants one.
+  const options = section("Weapon", weaponPick, " data-aw-weapons") + section("Multi-Profile", win.multiOptions ?? "", " data-aw-auto")
+    + section("Advantages", featureRows) + modifierNotes;
   // The Attacking Maneuver: switched to another of the character's here (the window opens again on it); fixed where the use was
   // offered by an effect or made out of sequence.
   const maneuvers = win.maneuvers ?? [];
@@ -4583,8 +4585,8 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
       <div class="dbu-aw-mid">
         <div class="dbu-aw-centre">
           <div class="dbu-aw-box dbu-aw-ki">${wager}</div>
-          <div class="dbu-aw-box dbu-aw-effects"><div class="dbu-aw-h">Effects</div>${win.effects
-            || `<p class="dbu-aw-none">Nothing to choose here.</p>`}</div>
+          <div class="dbu-aw-box dbu-aw-effects"><div class="dbu-aw-h">Effects</div>${((win.multiEffects ?? "")
+            + (win.effects ?? "")) || `<p class="dbu-aw-none">Nothing to choose here.</p>`}</div>
         </div>
         <div class="dbu-aw-side">
           <div class="dbu-aw-box dbu-aw-options"><div class="dbu-aw-h">Options</div>${options}</div>
@@ -4676,7 +4678,9 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
             window: { features: featuresTyped, ...(Array.isArray(win.modifiers) ? { modifiers } : {}),
               ...((weapon !== undefined) ? { weapon } : {}),
               // A Signature's own fields, as its window read them (askTechniqueDeclaration `preset`).
-              ...(win.readEffects ? { technique: win.readEffects(root) } : {}) } };
+              ...(win.readEffects ? { technique: win.readEffects(root) } : {}),
+              // The Super Profiles its effects put on it (use-maneuver.mjs superProfileRows).
+              ...(win.readMulti ? { multi: win.readMulti(root) } : {}) } };
         }
       },
       { action: "cancel", label: "Cancel" }
@@ -4723,6 +4727,13 @@ function bindAttackWindow(root, win = {}) {
       const note = root.querySelector(`[data-aw-modnote="${box.value}"]`);
       if (note) note.hidden = !box.checked;
     }
+    // A row shown while another field says so ("name" ticked, "name=value" picked); its section only while one of them is.
+    for (const row of root.querySelectorAll("[data-aw-when]")) {
+      const [field, wanted] = row.dataset.awWhen.split("=");
+      const input = root.querySelector(`[name="${field}"]`);
+      row.hidden = !input || ((input.type === "checkbox") ? !input.checked : (input.value !== wanted));
+    }
+    for (const auto of root.querySelectorAll("[data-aw-auto]")) auto.hidden = ![...auto.querySelectorAll("[data-aw-when]")].some(row => !row.hidden);
   };
   root.addEventListener("change", sync);
   root.addEventListener("click", event => { if (event.target?.closest?.("[data-profile-tab]")) sync(); });

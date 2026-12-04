@@ -153,7 +153,7 @@ const basic = M.getManeuver("basic-attack");
      USE.includes("const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true });"),
      USE.includes('const got = (preset && (typeof preset === "object")) ? preset : await foundry.applications.api.DialogV2.wait({'),
      USE.includes("{ preset: declared.windowPicks?.technique });"),
-     MAN.includes("await win.renderEffects?.(dialog.element);"), MAN.includes("...(win.readEffects ? { technique: win.readEffects(root) } : {}) } };")],
+     MAN.includes("await win.renderEffects?.(dialog.element);"), MAN.includes("...(win.readEffects ? { technique: win.readEffects(root) } : {}),")],
     [true, true, true, true, true, true]);
   check("the Energy Charges offered as it is used - Zooner-Raised, Nice Shooting, Technician, Signature Amplifier, Combat Cat - fields, not windows",
     [USE.includes('charge("zoonerCharge", "Zooner-Raised: an Energy Charge"'), USE.includes('charge("niceShooting", "Nice Shooting: an Energy Charge"'),
@@ -161,6 +161,47 @@ const basic = M.getManeuver("basic-attack");
      USE.includes('<select name="combatCat">'), USE.includes("window: { title: `${actor.name} - Zooner-Raised` }"),
      USE.includes("window: { title: `${actor.name} - Combat Cat` }")], [true, true, true, true, true, false, false]);
   check("a chip wired once - the Signature's Homing chip by its own, not again by the window's", KP.includes("if (chip.dataset.kiWired) continue;"), true);
+}
+
+// --- Stage 3: the Super Profiles an effect puts on it, rows in the Effects; a Multi-Profile's second Profile in the Options ----
+{
+  const U = await import(modUrl("use-maneuver.mjs"));
+  const flags = {};
+  const time = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
+    effects: { slots: { "multiProfile.time": true } }, tierOfPower: 2 }),
+    getFlag: (scope, key) => flags[key], setFlag: async (scope, key, value) => { flags[key] = value; } });
+  const technique = { id: "kamehameha", name: "Kamehameha", itemId: "k", signature: {}, profile: "beam", superProfile: "" };
+  const draft = { profile: "beam", foundation: "energy", advantages: [], kiWager: 0 };
+  const rows = await U.superProfileRows(time, technique, draft);
+  check("Time Control (3) offered: its row in the Effects, a box; no Multi-Profile section to show (its Profile is fixed)",
+    [Boolean(rows?.effects.includes('name="awTime"')), rows?.options, rows?.read({ querySelector: () => ({ checked: true }) })],
+    [true, "", { time: true }]);
+  check("nothing offered: no rows", await U.superProfileRows(parent, technique, draft), null);
+  opened = [];
+  const timed = await U.timeProfileMulti(time, technique, { ...draft, kiWager: 4 }, true);
+  check("answered in the window: Multi-Profile with Time, its use counted, the wager kept - no window of its own",
+    [timed.maneuver.superProfile, timed.maneuver.secondProfile, Boolean(flags.timeMulti), opened.length], ["multi-profile", "time", true, 0]);
+  const skipped = await U.timeProfileMulti(time, technique, draft, false);
+  check("left unticked: nothing changes", skipped.maneuver.superProfile, "");
+
+  opened = [];
+  await M.declareAttack({ ...basic, itemId: "b" }, DBUCharacterData.FOUNDATIONS, parent, { window: { ...win,
+    multiEffects: '<label class="dbu-respond-option"><select name="awKarmic"></select></label>',
+    multiOptions: '<label class="dbu-aw-opt" data-aw-when="awKarmic=multi-profile"><span>Karmic Assault</span></label>' } });
+  const html = String(opened[0]?.content ?? "");
+  check("drawn: its rows first in the Effects, the second Profile in an Options section of its own that hides itself",
+    [html.includes('<div class="dbu-aw-h">Effects</div><label class="dbu-respond-option"><select name="awKarmic">'),
+     html.includes('<div class="dbu-aw-sec" data-aw-auto><div class="dbu-aw-sec-title">Multi-Profile</div>')], [true, true]);
+  const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs");
+  check("each answer handed to its own function; read from the window",
+    ["karmicAssault(actor, maneuver, declared, declared.windowPicks?.multi?.karmic)",
+     "mimicryMultiProfile(actor, maneuver, declared, declared.windowPicks?.multi?.mimicry)",
+     "uniqueTechniqueMulti(actor, maneuver, declared, declared.windowPicks?.multi?.unique)",
+     "glassFocusMulti(actor, maneuver, declared, declared.windowPicks?.multi?.glass)",
+     "timeProfileMulti(actor, maneuver, declared, declared.windowPicks?.multi?.time)",
+     "grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted)"].map(bit => USE.includes(bit))
+      .concat(MAN.includes("...(win.readMulti ? { multi: win.readMulti(root) } : {}) } };"),
+        MAN.includes('for (const row of root.querySelectorAll("[data-aw-when]")) {')), Array(8).fill(true));
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

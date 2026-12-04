@@ -3328,26 +3328,30 @@ function mimicryOwner(actor, technique) {
   return { kind: areAllies(owner, actor) ? "ally" : "opponent", uuid: owner.uuid, name: owner.name };
 }
 
-/**
- * Neko Mimicry (6): "When using a Copied Technique, you may apply the Multi-Profile Super Profile to that Attacking
- * Maneuver. If you do, you must select a Profile that is used by at least 1 of your Signature Techniques." Once an
- * Encounter. Elemental Blade's arrangement: an attack has one Super Profile, so one it has already is asked to be kept or
- * not; Multi-Profile's KP is paid; what its Profile hands out comes with it.
- *
- * @returns {Promise<?{maneuver: object, declared: object}>} null when a question was put away
- */
-export async function mimicryMultiProfile(actor, maneuver, declared) {
-  const unchanged = { maneuver, declared };
-  if (!declared || !maneuver.copiedEffects || (actor.system.effects?.slots?.["mimicry.multiProfile"] !== true)) return unchanged;
-  if (actor.getFlag?.("dbu-ttrpg", "mimicryMultiEncounter") === (game.combat?.id ?? "none")) return unchanged;
+/** Neko Mimicry (6)'s offer: the Profiles of your own Signature Techniques it may add - or null where it is not offered now. */
+export async function mimicryOffer(actor, maneuver, declared) {
+  if (!declared || !maneuver.copiedEffects || (actor.system.effects?.slots?.["mimicry.multiProfile"] !== true)) return null;
+  if (actor.getFlag?.("dbu-ttrpg", "mimicryMultiEncounter") === (game.combat?.id ?? "none")) return null;
   const { profilesOf } = await import("./technique.mjs");
   const own = new Set(Array.from(actor.items ?? []).filter(item => (item.type === "maneuver") && item.system?.signature
     && !item.getFlag?.("dbu-ttrpg", "copied")).flatMap(item => profilesOf(item.system.signature)));
   const offered = [...own].filter(id => PROFILES[id] && (id !== declared.profile));
-  if (!offered.length) return unchanged;
+  return offered.length ? offered : null;
+}
+
+/**
+ * Neko Mimicry (6): Multi-Profile on a Copied Technique, once an Encounter - a Profile one of your Signature Techniques uses. `answer`:
+ * the second Profile the attack window picked ("" none) - else asked here.
+ *
+ * @returns {Promise<?{maneuver: object, declared: object}>} null when the question was put away
+ */
+export async function mimicryMultiProfile(actor, maneuver, declared, answer = undefined) {
+  const unchanged = { maneuver, declared };
+  const offered = await mimicryOffer(actor, maneuver, declared);
+  if (!offered) return unchanged;
   const escape = Handlebars.escapeExpression;
   const had = maneuver.superProfile ?? "";
-  const answer = await foundry.applications.api.DialogV2.wait({
+  const picked = (answer !== undefined) ? answer : await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${maneuver.name} - Neko Mimicry` },
     content: `<p class="dbu-respond-hint" data-tooltip="${escape(getTrait("neko-mimicry")?.text ?? "")}">Multi-Profile, once an
@@ -3362,41 +3366,50 @@ export async function mimicryMultiProfile(actor, maneuver, declared) {
     ],
     rejectClose: false
   });
-  if (answer === null || answer === "cancel") return null;
-  if (!answer || !PROFILES[answer]) return unchanged;
+  if (picked === null || picked === "cancel") return null;
+  if (!picked || !PROFILES[picked] || !offered.includes(picked)) return unchanged;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const was = had ? superProfileKiPerTier(had, maneuver.secondProfile ?? "") : 0;
-  const next = { ...maneuver, superProfile: "multi-profile", secondProfile: answer };
+  const next = { ...maneuver, superProfile: "multi-profile", secondProfile: picked };
   const out = { ...declared,
-    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", answer) - was) * tier),
-    advantages: withGranted(declared.advantages ?? [], PROFILES[answer].grantsAdvantage) };
+    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", picked) - was) * tier),
+    advantages: withGranted(declared.advantages ?? [], PROFILES[picked].grantsAdvantage) };
   await actor.setFlag("dbu-ttrpg", "mimicryMultiEncounter", game.combat?.id ?? "none");
-  return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, answer) };
+  return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, picked, { quiet: answer !== undefined }) };
 }
 
-/**
- * Unique Technique (2): "When using your Favored Technique, you may apply the Multi-Profile Super Profile onto your Favored
- * Technique. If you do, you must select your Unique Profile for its effects." Once a Round, asked - as Neko Mimicry's: a Super
- * Profile it has already is replaced; Multi-Profile's KP is paid; what its Profile hands out comes with it.
- *
- * @returns {Promise<?{maneuver: object, declared: object}>} null when the question was put away
- */
-export async function uniqueTechniqueMulti(actor, maneuver, declared) {
-  const unchanged = { maneuver, declared };
-  if (!declared || !maneuver.signature || maneuver.signatureTechnique) return unchanged;
-  if (actor.system.effects?.slots?.["unique.multiProfile"] !== true) return unchanged;
+/** Unique Technique (2)'s offer: the Unique Profile it adds - or "" where it is not offered now. */
+export async function uniqueTechniqueOffer(actor, maneuver, declared) {
+  if (!declared || !maneuver.signature || maneuver.signatureTechnique) return "";
+  if (actor.system.effects?.slots?.["unique.multiProfile"] !== true) return "";
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
-  if (actor.getFlag?.("dbu-ttrpg", "uniqueTechniqueRound") === round) return unchanged;
+  if (actor.getFlag?.("dbu-ttrpg", "uniqueTechniqueRound") === round) return "";
   const { isFavoredTechnique } = await import("./data/item-maneuver.mjs");
-  if (!isFavoredTechnique(actor, maneuver.itemId)) return unchanged;
+  if (!isFavoredTechnique(actor, maneuver.itemId)) return "";
   const talent = Array.from(actor.items ?? []).find(item => (item.type === "talent")
     && (item.flags?.["dbu-ttrpg"]?.sourceId === "unique-technique"));
   const unique = (talent?.system?.chosen ?? []).find(entry => entry.key === "unique-technique")?.value ?? "";
   if (!PROFILES[unique] || (unique === declared.profile)
-    || ((maneuver.superProfile === "multi-profile") && (maneuver.secondProfile === unique))) return unchanged;
+    || ((maneuver.superProfile === "multi-profile") && (maneuver.secondProfile === unique))) return "";
+  return unique;
+}
+
+/**
+ * Unique Technique (2): "When using your Favored Technique, you may apply the Multi-Profile Super Profile onto your Favored
+ * Technique. If you do, you must select your Unique Profile for its effects." Once a Round - as Neko Mimicry's: a Super Profile it has
+ * already is replaced; Multi-Profile's KP is paid; what its Profile hands out comes with it. `answer`: "apply" or "skip", the attack
+ * window's - else asked here.
+ *
+ * @returns {Promise<?{maneuver: object, declared: object}>} null when the question was put away
+ */
+export async function uniqueTechniqueMulti(actor, maneuver, declared, answer = undefined) {
+  const unchanged = { maneuver, declared };
+  const unique = await uniqueTechniqueOffer(actor, maneuver, declared);
+  if (!unique) return unchanged;
+  const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   const escape = Handlebars.escapeExpression;
   const had = maneuver.superProfile ?? "";
-  const answer = await foundry.applications.api.DialogV2.wait({
+  const picked = (answer !== undefined) ? answer : await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${maneuver.name} - Unique Technique` },
     content: `<p class="dbu-respond-hint" data-tooltip="${escape(getTrait("unique-technique")?.text ?? "")}">Multi-Profile with
@@ -3408,8 +3421,8 @@ export async function uniqueTechniqueMulti(actor, maneuver, declared) {
     ],
     rejectClose: false
   });
-  if (!answer || (answer === "cancel")) return null;
-  if (answer !== "apply") return unchanged;
+  if (!picked || (picked === "cancel")) return null;
+  if (picked !== "apply") return unchanged;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const was = had ? superProfileKiPerTier(had, maneuver.secondProfile ?? "") : 0;
   const next = { ...maneuver, superProfile: "multi-profile", secondProfile: unique };
@@ -3417,30 +3430,35 @@ export async function uniqueTechniqueMulti(actor, maneuver, declared) {
     superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", unique) - was) * tier),
     advantages: withGranted(declared.advantages ?? [], PROFILES[unique].grantsAdvantage) };
   await actor.setFlag("dbu-ttrpg", "uniqueTechniqueRound", round);
-  return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, unique) };
+  return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, unique, { quiet: answer !== undefined }) };
+}
+
+/** Genetic Focus: Glass (4)'s offer: whether it is offered now. */
+export function glassFocusOffered(actor, maneuver, declared) {
+  if (!declared || !maneuver.signature || maneuver.signatureTechnique) return false;
+  if (actor.system.effects?.slots?.["focusGlass.multi"] !== true) return false;
+  const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+  if (actor.getFlag?.("dbu-ttrpg", "focusGlassRound") === round) return false;
+  return Boolean(PROFILES.glass) && ![declared.profile].includes("glass")
+    && !((maneuver.superProfile === "multi-profile") && (maneuver.secondProfile === "glass"));
 }
 
 /**
  * Genetic Focus: Glass (4): "If you use a Signature Technique, you may apply the Multi-Profile Super Profile to that Attacking Maneuver. If
  * you do, you must select the Glass Profile for the effects of Multi-Profile, and you must trigger the 5th effect of Glass Genes on this
- * Attacking Maneuver (if you have 2+ Adaptation Points)." Asked, once a Round - Unique Technique's way; with 2+ Adaptation Points, the 2
- * spent and Glass Genes' Energy Charge carried (`glassForced`).
+ * Attacking Maneuver (if you have 2+ Adaptation Points)." Once a Round - Unique Technique's way; with 2+ Adaptation Points, the 2 spent and
+ * Glass Genes' Energy Charge carried (`glassForced`). `answer`: "apply" or "skip", the attack window's - else asked here.
  *
  * @returns {Promise<?{maneuver: object, declared: object}>} null when the question was put away
  */
-export async function glassFocusMulti(actor, maneuver, declared) {
+export async function glassFocusMulti(actor, maneuver, declared, answer = undefined) {
   const unchanged = { maneuver, declared };
-  if (!declared || !maneuver.signature || maneuver.signatureTechnique) return unchanged;
-  if (actor.system.effects?.slots?.["focusGlass.multi"] !== true) return unchanged;
+  if (!glassFocusOffered(actor, maneuver, declared)) return unchanged;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
-  if (actor.getFlag?.("dbu-ttrpg", "focusGlassRound") === round) return unchanged;
-  if (!PROFILES.glass || [declared.profile].includes("glass") || ((maneuver.superProfile === "multi-profile") && (maneuver.secondProfile === "glass"))) {
-    return unchanged;
-  }
   const escape = Handlebars.escapeExpression;
   const had = maneuver.superProfile ?? "";
   const held = Number(actor.system.resources?.adaptation?.stacks) || 0;
-  const answer = await foundry.applications.api.DialogV2.wait({
+  const picked = (answer !== undefined) ? answer : await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${maneuver.name} - Genetic Focus: Glass` },
     content: `<p class="dbu-respond-hint" data-tooltip="${escape(getTrait("genetic-focus-glass")?.text ?? "")}">Multi-Profile with the Glass
@@ -3453,8 +3471,8 @@ export async function glassFocusMulti(actor, maneuver, declared) {
     ],
     rejectClose: false
   });
-  if (!answer || (answer === "cancel")) return null;
-  if (answer !== "apply") return unchanged;
+  if (!picked || (picked === "cancel")) return null;
+  if (picked !== "apply") return unchanged;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const was = had ? superProfileKiPerTier(had, maneuver.secondProfile ?? "") : 0;
   const next = { ...maneuver, superProfile: "multi-profile", secondProfile: "glass" };
@@ -3465,7 +3483,90 @@ export async function glassFocusMulti(actor, maneuver, declared) {
     advantages: withGranted(declared.advantages ?? [], PROFILES.glass.grantsAdvantage),
     ...(forced ? { glassForced: true } : {}) };
   await actor.setFlag("dbu-ttrpg", "focusGlassRound", round);
-  return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, "glass") };
+  return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, "glass", { quiet: answer !== undefined }) };
+}
+
+/**
+ * The attack window's rows for the Super Profiles an effect puts on a Signature Technique (the user's, 2026-12-03): Karmic Assault (its Super
+ * Profile picked in its row), Neko Mimicry, Unique Technique, Genetic Focus: Glass, Time Control (3) and the Super Profile Law-Defying Battle
+ * (7) / That Actually Hurt! (4) give - each only where it is offered now. A Multi-Profile's second ordinary Profile is picked in the Options'
+ * Multi-Profile section, shown while it is wanted. Answers read into `windowPicks.multi`; each is given to its own function, which
+ * applies it as its window would have.
+ *
+ * @returns {Promise<?{effects: string, options: string, read: function(HTMLElement): object}>}
+ */
+export async function superProfileRows(actor, maneuver, draft) {
+  const esc = Handlebars.escapeExpression;
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const rows = [];
+  const seconds = [];
+  const readers = {};
+  const row = (inner, tipText = "") => rows.push(`<label class="dbu-respond-option"${tipText
+    ? ` data-tooltip="${esc(tipText)}"` : ""}>${inner}</label>`);
+  const name = text => `<span class="dbu-respond-name">${esc(text)}</span>`;
+  const source = text => `<span class="dbu-respond-source">${esc(text)}</span>`;
+  const box = field => `<input type="checkbox" name="${field}"/>`;
+  const checked = (root, field) => Boolean(root.querySelector(`input[name="${field}"]`)?.checked);
+  const value = (root, field) => root.querySelector(`[name="${field}"]`)?.value ?? "";
+  const profileOptions = ids => ids.map(id => `<option value="${esc(id)}">${esc(PROFILES[id]?.label ?? id)}</option>`).join("");
+
+  const karmic = await karmicAssaultOffer(actor, maneuver, draft);
+  if (karmic) {
+    row(`${name("Karmic Assault: a Super Profile")}<select name="awKarmic"><option value="">No</option>${Object.entries(SUPER_PROFILES)
+      .map(([id, entry]) => `<option value="${esc(id)}">${esc(entry.label)} (${entry.kiCostPerTier ?? 0}(T))</option>`).join("")}</select>${
+      source(`${karmic.cost} Karma`)}`, karmic.text);
+    const open = Object.keys(PROFILES).filter(id => (id !== draft.profile) && profileOpen(actor, id));
+    seconds.push(`<label class="dbu-aw-opt" data-aw-when="awKarmic=multi-profile"><span>Karmic Assault</span><select
+      name="awKarmicSecond">${profileOptions(open)}</select></label>`);
+    readers.karmic = root => {
+      const id = value(root, "awKarmic");
+      return { id, second: (id === "multi-profile") ? value(root, "awKarmicSecond") : "" };
+    };
+  }
+  const mimicry = await mimicryOffer(actor, maneuver, draft);
+  if (mimicry) {
+    row(`${box("awMimicry")}${name("Neko Mimicry: Multi-Profile")}${source("Once an Encounter")}`, getTrait("neko-mimicry")?.text ?? "");
+    seconds.push(`<label class="dbu-aw-opt" data-aw-when="awMimicry"><span>Neko Mimicry</span><select
+      name="awMimicrySecond">${profileOptions(mimicry)}</select></label>`);
+    readers.mimicry = root => checked(root, "awMimicry") ? value(root, "awMimicrySecond") : "";
+  }
+  const unique = await uniqueTechniqueOffer(actor, maneuver, draft);
+  if (unique) {
+    row(`${box("awUnique")}${name(`Unique Technique: Multi-Profile with ${PROFILES[unique].label}`)}${source("Once a Round")}`,
+      getTrait("unique-technique")?.text ?? "");
+    readers.unique = root => checked(root, "awUnique") ? "apply" : "skip";
+  }
+  if (glassFocusOffered(actor, maneuver, draft)) {
+    const held = Number(actor.system.resources?.adaptation?.stacks) || 0;
+    row(`${box("awGlass")}${name("Genetic Focus: Glass: Multi-Profile with Glass")}${source(held >= 2
+      ? "Once a Round · 2 Adaptation Points for an Energy Charge" : "Once a Round")}`, getTrait("genetic-focus-glass")?.text ?? "");
+    readers.glass = root => checked(root, "awGlass") ? "apply" : "skip";
+  }
+  const time = timeProfileOffer(actor, maneuver, draft);
+  if (time) {
+    row(`${box("awTime")}${name("Time Control: Multi-Profile with Time")}${source(time.more
+      ? "Once a Round, twice an Encounter" : "Once an Encounter")}`);
+    readers.time = root => checked(root, "awTime");
+  }
+  const granted = grantedSuperProfiles(actor, maneuver, draft);
+  if (granted.length) {
+    row(`${name("A Super Profile on it")}<select name="awGranted"><option value="">No</option>${granted.map((entry, at) =>
+      `<option value="${at}">${esc(SUPER_PROFILES[entry.id]?.label ?? entry.id)} (${superProfileKiPerTier(entry.id, "") * tier} Ki, ${
+        esc(entry.said)})</option>`).join("")}</select>${source("its Prerequisite still needed")}`);
+    readers.granted = root => value(root, "awGranted");
+  }
+  if (!rows.length) return null;
+  return { effects: rows.join(""), options: seconds.join(""),
+    read: root => Object.fromEntries(Object.entries(readers).map(([key, read]) => [key, read(root)])) };
+}
+
+/** Karmic Assault's offer: its Karmic Effect where it may be taken - an Ultimate (an Ascended Super too) with no Super Profile, the Karma there. */
+export async function karmicAssaultOffer(actor, maneuver, declared) {
+  if (!declared || !maneuver.signature || maneuver.signatureTechnique) return null;
+  if (!(maneuver.ultimate || maneuver.ascended) || maneuver.superProfile) return null;
+  const { allKarmicEffects } = await import("./karma.mjs");
+  const effect = allKarmicEffects().find(entry => entry.key === "karmic-assault");
+  return (effect && (karmaAvailable(actor) >= (effect.cost ?? 0))) ? effect : null;
 }
 
 /**
@@ -3475,24 +3576,22 @@ export async function glassFocusMulti(actor, maneuver, declared) {
  * The user's rulings: asked at declaration; an Ascended Super is an Ultimate for it; not for an attack
  * that already has a Super Profile (a Dramatic Finisher's, an Elemental Blade's) - one is the most an
  * attack carries; and the Super Profile's KP is paid. Its Prerequisites are read on the final attack,
- * as every Super Profile's are. Multi-Profile asks for its second Profile.
+ * as every Super Profile's are. Multi-Profile asks for its second Profile. `answer`: {id, second}, the attack window's (the Super
+ * Profile in its row, the second Profile in its Options - the user's, 2026-12-03) - else asked here.
  *
  * @returns {Promise<?{maneuver: object, declared: object}>} null when the question was put away
  */
-export async function karmicAssault(actor, maneuver, declared) {
+export async function karmicAssault(actor, maneuver, declared, answer = undefined) {
   const unchanged = { maneuver, declared };
-  if (!declared || !maneuver.signature || maneuver.signatureTechnique) return unchanged;
-  if (!(maneuver.ultimate || maneuver.ascended) || maneuver.superProfile) return unchanged;
-  const { allKarmicEffects } = await import("./karma.mjs");
-  const effect = allKarmicEffects().find(entry => entry.key === "karmic-assault");
-  if (!effect || (karmaAvailable(actor) < (effect.cost ?? 0))) return unchanged;
+  const effect = await karmicAssaultOffer(actor, maneuver, declared);
+  if (!effect) return unchanged;
 
   const escape = Handlebars.escapeExpression;
   const supers = Object.entries(SUPER_PROFILES).map(([id, entry]) =>
     `<option value="${id}">${escape(entry.label)} (${entry.kiCostPerTier ?? 0}(T))</option>`).join("");
   const seconds = Object.entries(PROFILES).filter(([id]) => (id !== declared.profile) && profileOpen(actor, id))
     .map(([id, profile]) => `<option value="${id}">${escape(profile.label)}</option>`).join("");
-  const answer = await foundry.applications.api.DialogV2.wait({
+  const picked = (answer !== undefined) ? (answer ?? { id: "" }) : await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${maneuver.name} - Karmic Assault` },
     content: `<p class="dbu-respond-hint" data-tooltip="${escape(effect.text)}">Karmic Assault: ${effect.cost} Karma for a
@@ -3509,20 +3608,21 @@ export async function karmicAssault(actor, maneuver, declared) {
     ],
     rejectClose: false
   });
-  if (!answer || (answer === "cancel")) return null;
-  if (!answer.id || !SUPER_PROFILES[answer.id]) return unchanged;
+  if (!picked || (picked === "cancel")) return null;
+  if (!picked.id || !SUPER_PROFILES[picked.id]) return unchanged;
 
   // Paid once the attack is made, not now (the user's ruling): an attack put away after this costs
   // no Karma. `payKarmicAssault` settles it when the card exists.
-  const second = (answer.id === "multi-profile") ? answer.second : (maneuver.secondProfile ?? "");
+  const second = (picked.id === "multi-profile") ? (picked.second ?? "") : (maneuver.secondProfile ?? "");
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const ki = superProfileKiPerTier(answer.id, second) * tier;
-  const next = { ...maneuver, superProfile: answer.id, secondProfile: second };
-  const out = { ...declared, superProfileKi: (Number(declared.superProfileKi) || 0) + ki, karmicAssault: answer.id,
+  const ki = superProfileKiPerTier(picked.id, second) * tier;
+  const next = { ...maneuver, superProfile: picked.id, secondProfile: second };
+  const out = { ...declared, superProfileKi: (Number(declared.superProfileKi) || 0) + ki, karmicAssault: picked.id,
     // "Considered to be of that Profile": Multi-Profile's second hands out what it hands out.
-    advantages: (answer.id === "multi-profile")
+    advantages: (picked.id === "multi-profile")
       ? withGranted(declared.advantages ?? [], PROFILES[second]?.grantsAdvantage) : (declared.advantages ?? []) };
-  return { maneuver: next, declared: (answer.id === "multi-profile") ? await wagerAgain(actor, next, declared, out, second) : out };
+  return { maneuver: next, declared: (picked.id === "multi-profile")
+    ? await wagerAgain(actor, next, declared, out, second, { quiet: answer !== undefined }) : out };
 }
 
 /**
@@ -3548,7 +3648,7 @@ export async function payKarmicAssault(actor, maneuver, declared) {
  * (Light)) or the Life wager (Elemental (Dark)): the table's ruling - asked again with the new ceiling,
  * from the one already given. Put away, the wager stays as it was.
  */
-async function wagerAgain(actor, maneuver, before, declared, second) {
+async function wagerAgain(actor, maneuver, before, declared, second, { quiet = false } = {}) {
   const full = PROFILES[second]?.grantsAdvantage === "full-wager" && !(before.advantages ?? []).includes("full-wager");
   const lifeNow = Boolean(PROFILES[second]?.wagerFromLife) && !PROFILES[declared.profile]?.wagerFromLife;
   if (!full && !lifeNow) return declared;
@@ -3559,6 +3659,12 @@ async function wagerAgain(actor, maneuver, before, declared, second) {
   const lifeMax = life ? maxLifeWager(actor, advantages) : 0;
   const floor = forcedFullWager(advantages) ? kiMax : minimumKiWager(actor, maneuver);
   const current = Number(declared.kiWager) || 0;
+  // Its second Profile picked in the attack window (the user's, 2026-12-03): the wager typed there kept, within the ceiling the second
+  // Profile brings - no window of its own.
+  if (quiet) {
+    const ceiling = declared.wagerFromLife ? (life ? lifeMax : kiMax) : kiMax;
+    return { ...declared, kiWager: Math.max(Math.min(floor, ceiling), Math.min(current, ceiling)) };
+  }
   const answer = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${maneuver.name} - Ki Wager` },
@@ -6261,6 +6367,10 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (maneuver.signature && !maneuver.signatureTechnique) {
       const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true });
       if (fields) Object.assign(attackWindow, { effects: fields.html, renderEffects: fields.render, readEffects: fields.read });
+      // Its Super Profiles - Karmic Assault, Neko Mimicry, Unique Technique, Glass, Time, the granted one - rows above them, a
+      // Multi-Profile's second Profile in the Options.
+      const supers = await superProfileRows(actor, maneuver, provisionalDeclared(maneuver));
+      if (supers) Object.assign(attackWindow, { multiEffects: supers.effects, multiOptions: supers.options, readMulti: supers.read });
     }
     declared = await declareAttack(locked, foundationsOffered, actor,
       { ...(maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {}), window: attackWindow });
@@ -6437,27 +6547,27 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     declared = await (await import("./maneuvers.mjs")).askShardCharge(actor, declared, targetActor);
     // Karmic Assault: a Super Profile on an Ultimate, for 2 Karma - asked before the Technique's own
     // questions, so what the Super Profile asks for (Giga Flare's Actions...) is asked with them.
-    const assaulted = await karmicAssault(actor, maneuver, declared);
+    const assaulted = await karmicAssault(actor, maneuver, declared, declared.windowPicks?.multi?.karmic);
     if (!assaulted) return false;
     ({ maneuver, declared } = assaulted);
     // Neko Mimicry (6): Multi-Profile on a Copied Technique, once an Encounter.
-    const mimicked = await mimicryMultiProfile(actor, maneuver, declared);
+    const mimicked = await mimicryMultiProfile(actor, maneuver, declared, declared.windowPicks?.multi?.mimicry);
     if (!mimicked) return false;
     ({ maneuver, declared } = mimicked);
     // Unique Technique (2): Multi-Profile with the Unique Profile on the Favored Technique, once a Round.
-    const uniqued = await uniqueTechniqueMulti(actor, maneuver, declared);
+    const uniqued = await uniqueTechniqueMulti(actor, maneuver, declared, declared.windowPicks?.multi?.unique);
     if (!uniqued) return false;
     ({ maneuver, declared } = uniqued);
     // Genetic Focus: Glass (4): Multi-Profile with the Glass Profile on a Signature Technique, once a Round.
-    const glassed = await glassFocusMulti(actor, maneuver, declared);
+    const glassed = await glassFocusMulti(actor, maneuver, declared, declared.windowPicks?.multi?.glass);
     if (!glassed) return false;
     ({ maneuver, declared } = glassed);
     // Time Control (3): Multi-Profile with the Time Profile, once an Encounter (Dominion Over Time (3): a Round, twice an Encounter).
-    const timed = await timeProfileMulti(actor, maneuver, declared);
+    const timed = await timeProfileMulti(actor, maneuver, declared, declared.windowPicks?.multi?.time);
     if (!timed) return false;
     ({ maneuver, declared } = timed);
     // Law-Defying Battle (7): Complete Annihilation on a Signature Technique, once a Round.
-    const annihilating = await grantedSuperProfile(actor, maneuver, declared);
+    const annihilating = await grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted);
     if (!annihilating) return false;
     ({ maneuver, declared } = annihilating);
 
@@ -8948,9 +9058,9 @@ async function magicSuperProfile(actor, maneuver, declared) {
  *
  * @returns {Promise<?{maneuver: object, declared: object}>}
  */
-export async function grantedSuperProfile(actor, maneuver, declared) {
-  const unchanged = { maneuver, declared };
-  if (!declared || !maneuver.signature || maneuver.signatureTechnique || maneuver.superProfile) return unchanged;
+/** The Super Profiles an effect offers on a Signature Technique now (grantedSuperProfile): [{id, flag, when, said}], or none. */
+export function grantedSuperProfiles(actor, maneuver, declared) {
+  if (!declared || !maneuver.signature || maneuver.signatureTechnique || maneuver.superProfile) return [];
   const slots = actor.system.effects?.slots ?? {};
   const roundNow = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   const encounterNow = game.combat?.id ?? "none";
@@ -8963,13 +9073,25 @@ export async function grantedSuperProfile(actor, maneuver, declared) {
       ? [{ id: "all-out", flag: "desperateProfileEncounter", when: encounterNow, said: "once an Encounter" },
         { id: "complete-annihilation", flag: "desperateProfileEncounter", when: encounterNow, said: "once an Encounter" }] : [])
   ];
+  return sources;
+}
+
+/**
+ * Law-Defying Battle (7) and That Actually Hurt! (4): a Super Profile on a Signature Technique (grantedSuperProfiles). `answer`: which of
+ * them the attack window picked ("" none) - else asked here.
+ *
+ * @returns {Promise<?{maneuver: object, declared: object}>}
+ */
+export async function grantedSuperProfile(actor, maneuver, declared, answer = undefined) {
+  const unchanged = { maneuver, declared };
+  const sources = grantedSuperProfiles(actor, maneuver, declared);
   if (!sources.length) return unchanged;
   const { askPlayerChoice } = await import("./chat.mjs");
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const picked = await askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [...sources.map((source, at) => ({ value: String(at),
+  const picked = (answer !== undefined) ? String(answer) : await askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [...sources.map((source, at) => ({ value: String(at),
     label: `${SUPER_PROFILES[source.id]?.label ?? source.id} on it (${superProfileKiPerTier(source.id, "") * tier} Ki, its Prerequisite still `
       + `needed; ${source.said})` })), { value: "no", label: "No" }]);
-  const source = sources[Number(picked)];
+  const source = (picked === "") ? null : sources[Number(picked)];
   if (!source || (picked === "no")) return unchanged;
   await actor.setFlag("dbu-ttrpg", source.flag, source.when);
   const ki = superProfileKiPerTier(source.id, "") * tier;
@@ -8982,22 +9104,32 @@ export async function grantedSuperProfile(actor, maneuver, declared) {
  * select the Time Profile for the effects of Multi-Profile" - once an Encounter; Dominion Over Time (3): "[1/Round, 2/Encounter]". Asked, as
  * Genetic Focus: Glass's: a Super Profile it has already replaced, Multi-Profile's KP paid.
  */
-export async function timeProfileMulti(actor, maneuver, declared) {
-  const unchanged = { maneuver, declared };
+/** Time Control (3)'s offer: {more, encounter, round, count} where it may be taken now, else null. */
+export function timeProfileOffer(actor, maneuver, declared) {
   const slots = actor.system.effects?.slots ?? {};
-  if (!declared || !maneuver.signature || maneuver.signatureTechnique || (slots["multiProfile.time"] !== true) || !PROFILES.time) return unchanged;
-  if ([declared.profile].includes("time") || ((maneuver.superProfile === "multi-profile") && (maneuver.secondProfile === "time"))) return unchanged;
+  if (!declared || !maneuver.signature || maneuver.signatureTechnique || (slots["multiProfile.time"] !== true) || !PROFILES.time) return null;
+  if ([declared.profile].includes("time") || ((maneuver.superProfile === "multi-profile") && (maneuver.secondProfile === "time"))) return null;
   const more = slots["multiProfile.timeMore"] === true;
   const encounter = game.combat?.id ?? "none";
   const round = `${encounter}:${game.combat?.round ?? 0}`;
   const used = actor.getFlag?.("dbu-ttrpg", "timeMulti") ?? {};
   const count = (used.encounter === encounter) ? (Number(used.count) || 0) : 0;
-  if (count >= (more ? 2 : 1) || (more && (used.round === round))) return unchanged;
+  if (count >= (more ? 2 : 1) || (more && (used.round === round))) return null;
+  return { more, encounter, round, count };
+}
+
+export async function timeProfileMulti(actor, maneuver, declared, answer = undefined) {
+  const unchanged = { maneuver, declared };
+  const offer = timeProfileOffer(actor, maneuver, declared);
+  if (!offer) return unchanged;
+  const { more, encounter, round, count } = offer;
   const had = maneuver.superProfile ?? "";
   const { askPlayerChoice } = await import("./chat.mjs");
-  if ((await askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [
+  // `answer`: the attack window's box (the user's, 2026-12-03) - else asked here.
+  const said = (answer !== undefined) ? (answer ? "yes" : "no") : await askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [
     { value: "yes", label: `Multi-Profile with the Time Profile${had ? ` (in place of ${SUPER_PROFILES[had]?.label ?? had})` : ""} - `
-      + `${more ? "once a Round, twice an Encounter" : "once an Encounter"}` }, { value: "no", label: "No" }])) !== "yes") return unchanged;
+      + `${more ? "once a Round, twice an Encounter" : "once an Encounter"}` }, { value: "no", label: "No" }]);
+  if (said !== "yes") return unchanged;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const was = had ? superProfileKiPerTier(had, maneuver.secondProfile ?? "") : 0;
   const next = { ...maneuver, superProfile: "multi-profile", secondProfile: "time" };
@@ -9005,5 +9137,5 @@ export async function timeProfileMulti(actor, maneuver, declared) {
     superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", "time") - was) * tier),
     advantages: withGranted(declared.advantages ?? [], PROFILES.time.grantsAdvantage) };
   await actor.setFlag("dbu-ttrpg", "timeMulti", { encounter, round, count: count + 1 });
-  return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, "time") };
+  return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, "time", { quiet: answer !== undefined }) };
 }
