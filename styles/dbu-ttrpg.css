@@ -6769,7 +6769,14 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-aw-modifiers { flex: none; max-height: 120px; overflow-y: auto; }
 .dbu-aw-mod { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
 .dbu-aw-mod em { margin-left: auto; font-style: normal; font-size: 10px; color: var(--dbu-chat-dim); }
-.dbu-aw-top .dbu-attack-pools { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0; border: none; background: none; }
+.dbu-aw-top { display: flex; gap: 6px; min-width: 0; }
+.dbu-aw-top .dbu-attack-pools { flex: 1; min-width: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0; border: none; background: none; }
+/* The preliminary Strike and Wound, left of the pools: each its formula, every piece naming itself on hover. */
+.dbu-aw-rolls { flex: 0 0 42%; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 8px; }
+.dbu-aw-roll { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.dbu-aw-roll .dbu-aw-h { flex: 0 0 46px; margin: 0; }
+.application.dbu-dialog .dbu-aw-roll .dbu-formula { margin: 0; text-align: left; font-size: 13px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; min-width: 0; }
 .dbu-aw-top .dbu-attack-pool {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 5px; padding: 5px 8px; font-size: 13px;
   border: 1px solid var(--dbu-chat-rule); border-radius: 6px; background: rgba(255, 255, 255, 0.03);

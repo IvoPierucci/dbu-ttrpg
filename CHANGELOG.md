@@ -35,6 +35,9 @@ What each version brought, in broad strokes. Every change is described in its co
   What is asked once the attack is made - Combat Mode, Reinforced Suit, Multi-Type Gambit, Neko Majin-, Neo-Tuffle-, Oni-,
   Arcosian- and Zooner-Raised, Bureaucratic Beatdown, Feast, Mimicry of Penetrating Fangs, Bio-Berserker, Shooting Mindset - is
   answered in the window too (those only a Called Shot opens, under its box).
+- **Attack window, stage 5:** the preliminary Strike and Wound at the top, beside Life and Ki: their formulas as their own windows
+  show them (each piece naming itself on hover), redrawn as the Profile, Weapon, wager or Advantages change - nothing that waits on
+  the target or the hit.
 
 ## 0.3.27 (2026-12-03)
 

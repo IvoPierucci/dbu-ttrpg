@@ -372,5 +372,30 @@ const basic = M.getManeuver("basic-attack");
   check("none of them opens its own window there any more - but Minion Army's, the Master's", (between.match(/DialogV2\.confirm|askPlayerAmount\(/g) ?? []).length, 0);
 }
 
+// --- Stage 5: the preliminary Strike and Wound at the top -----------------------------------------------------------------------
+{
+  globalThis.fromUuidSync ??= () => null;
+  globalThis.canvas ??= { tokens: { placeables: [] } };
+  const CH = await import(modUrl("chat.mjs"));
+  const physical = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "simple", foundation: "physical", kiWager: 0 });
+  check("a Basic Attack's: its Strike the Physical Strike, its Wound the Physical Wound - the very parts its windows show",
+    [physical.strike.base, physical.strike.parts.find(part => part.label === "Physical Strike")?.value === model.combat.strike,
+     physical.wound.parts.some(part => /^Wound/.test(part.label)),
+     physical.wound.parts.find(part => /^Wound/.test(part.label))?.value, physical.strike.dice.length > 0],
+    [DBUCharacterData.BASE_DIE, true, true, model.combat.wound.physical, true]);
+  const energy = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "blast", foundation: "energy", kiWager: 0 });
+  check("another Foundation, another Wound", energy.wound.parts.find(part => /^Wound/.test(part.label))?.value, model.combat.wound.energy);
+  opened = [];
+  await M.declareAttack({ ...basic, itemId: "b" }, DBUCharacterData.FOUNDATIONS, parent, { window: { ...win, previewRolls: async () => null } });
+  const html = String(opened[0]?.content ?? "");
+  check("drawn at the top, beside the pools", [html.includes('<span class="dbu-aw-h">Strike</span><span class="dbu-formula" data-aw-strike>'),
+    html.includes('<span class="dbu-aw-h">Wound</span><span class="dbu-formula" data-aw-wound>'),
+    html.indexOf("data-aw-strike") < html.indexOf('<div class="dbu-attack-pools"')], [true, true, true]);
+  const USE = read("module", "use-maneuver.mjs");
+  check("from the window's draft, a Signature Technique's read as the card reads it",
+    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("? (await import(\"./technique-attack.mjs\")).techniqueAttack(actor, maneuver, draft) : null;")],
+    [true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

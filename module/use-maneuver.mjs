@@ -6547,7 +6547,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     }
     // The questions asked once it is declared, probed as the window is answered - the Profile, Foundation and Weapon picked so far
     // (bindAttackAsks): each a row of its Effects, answered there.
-    attackWindow.probeAsks = async state => {
+    // The attack as far as the window knows it: its Profile, Foundation, Weapon, wager and the Advantages' numbers picked so far.
+    const windowDraft = async state => {
       const draft = { ...provisionalDeclared(maneuver), kiWager: Number(state.kiWager) || 0, probe: [] };
       if (state.profile && PROFILES[state.profile]) {
         Object.assign(draft, { profile: state.profile, foundation: state.foundation || draft.foundation,
@@ -6558,7 +6559,20 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         if (chosen?.item) draft.weapon = { ...armedWith(actor, chosen.item, draft, [], targetActor, chosen.form ?? null),
           ...(chosen.unarmed ? { unarmed: true } : {}) };
       }
-      Object.assign(draft, state.features ?? {});
+      return Object.assign(draft, state.features ?? {});
+    };
+    // Its preliminary Strike and Wound, at the top (chat.mjs attackPreview) - a Signature Technique's own read as the card reads it.
+    attackWindow.previewRolls = async state => {
+      const draft = await windowDraft(state);
+      if (!draft.foundation) return null;
+      const technique = (maneuver.signature && !maneuver.signatureTechnique)
+        ? (await import("./technique-attack.mjs")).techniqueAttack(actor, maneuver, draft) : null;
+      return (await import("./chat.mjs")).attackPreview(actor, { maneuverId: maneuver.id, profile: draft.profile, foundation: draft.foundation,
+        signature: Boolean(technique), technique, weapon: draft.weapon ?? null, kiWager: draft.kiWager, advantages: draft.advantages ?? [],
+        damageAttribute: draft.damageAttribute ?? null, tags: maneuver.tags ?? [], secondProfile: technique ? "" : (maneuver.secondProfile ?? "") });
+    };
+    attackWindow.probeAsks = async state => {
+      const draft = await windowDraft(state);
       // In the order they are asked: Land-Based Beast, the chain, the Damage Attribute (the Options' Other), Burrowed Strike, Revenge Bomber.
       await askLandBeast(actor, draft);
       await declarationAsks(actor, maneuver, draft, targetActor);

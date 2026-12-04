@@ -76,7 +76,7 @@ const declare = /export async function declareAttack\([^)]*\) \{[\s\S]*?\n\}/.ex
 // Pay with Narrative Stamina.
 check("the Ki Point Cost's row on top, then the Ki Wager, a chip beside each - Life Points while the Profile picked allows them; the Ki Point Cost's chip; the tabs bound; the Foundation answered by the tab",
   // In the attack window (the user's, 2026-12-03): the pools on top, the Cost and the Wager in one box above the Effects.
-  [pick.includes('<div class="dbu-aw-top">${attackPoolsHtml(maneuver, actor)}</div>') && pick.includes('<div class="dbu-aw-box dbu-aw-ki">${wager}</div>'), pick.includes('${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}')
+  [pick.includes('        attackPoolsHtml(maneuver, actor)}</div>') && pick.includes('<div class="dbu-aw-box dbu-aw-ki">${wager}</div>'), pick.includes('${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}')
      && pick.includes('<div class="dbu-wager dbu-wager-top dbu-wager-cost"><span>Ki Point Cost</span>${chipFor("costPool", costStart)}</div>')
      // The Cost's row above the Wager's (the user's, 2026-11-29), read top to bottom.
      && (pick.indexOf("<span>Ki Point Cost</span>") < pick.indexOf("<span>Ki Wager</span>")),
@@ -188,7 +188,7 @@ check("a row says whether its Profile allows a Life wager, for the box beside th
   check("Life Points always shown, untouched where no wager takes them", run({ system: base, cost: 9, wager: 3, lifeShown: true }),
     [["ki", 52, 40, false], ["capacity", 10, -2, true], ["life", 84, 84, false]]);
   check("on the window, above the Ki Wager; every row its cost",
-    [MAN.includes('<div class="dbu-aw-top">${attackPoolsHtml(maneuver, actor)}</div>'),
+    [MAN.includes('        attackPoolsHtml(maneuver, actor)}</div>'),
      MAN.includes("bindProfileTabs(dialog.element);\n      bindAttackPools(dialog.element);"),
      MAN.includes('value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"')], [true, true, true]);
 }

@@ -4639,7 +4639,11 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
       ${modifierBox}
     </div>
     <div class="dbu-aw-right">
-      <div class="dbu-aw-top">${attackPoolsHtml(maneuver, actor)}</div>
+      <div class="dbu-aw-top">${win.previewRolls ? `<div class="dbu-aw-box dbu-aw-rolls"
+        data-tooltip="As far as it is known now: nothing that waits on the target or the hit.">
+        <div class="dbu-aw-roll"><span class="dbu-aw-h">Strike</span><span class="dbu-formula" data-aw-strike>-</span></div>
+        <div class="dbu-aw-roll"><span class="dbu-aw-h">Wound</span><span class="dbu-formula" data-aw-wound>-</span></div></div>` : ""}${
+        attackPoolsHtml(maneuver, actor)}</div>
       <div class="dbu-aw-mid">
         <div class="dbu-aw-centre">
           <div class="dbu-aw-box dbu-aw-ki">${wager}</div>
@@ -4784,6 +4788,19 @@ function bindAttackAsks(root, win = {}) {
   const box = root?.querySelector?.("[data-aw-asks]");
   if (!box || !win.probeAsks) return;
   let turn = 0;
+  // The preliminary Strike and Wound redrawn with it (use-maneuver.mjs previewRolls).
+  const preview = async (state, mine) => {
+    const strike = root.querySelector("[data-aw-strike]");
+    const wound = root.querySelector("[data-aw-wound]");
+    if (!win.previewRolls || !strike || !wound) return;
+    let shown = null;
+    try { shown = await win.previewRolls(state); }
+    catch (err) { console.error("DBU TTRPG | the attack window's Strike and Wound", err); }
+    if (mine !== turn) return;
+    const { formulaHtml } = await import("./breakdown.mjs");
+    strike.innerHTML = shown ? formulaHtml(shown.strike) : "-";
+    wound.innerHTML = shown ? formulaHtml(shown.wound) : "-";
+  };
   const run = async () => {
     const mine = ++turn;
     const [foundation = "", profile = ""] = String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
@@ -4792,6 +4809,7 @@ function bindAttackAsks(root, win = {}) {
       weapon: (weaponSelect && !weaponSelect.closest("[hidden]")) ? weaponSelect.value : "",
       features: Object.fromEntries([...root.querySelectorAll('input[name^="feature-"]')].filter(input => !input.closest("[hidden]"))
         .map(input => [input.name.slice(8), Math.max(0, Math.floor(Number(input.value)) || 0)])) };
+    preview(state, mine);
     let found = [];
     try { found = await win.probeAsks(state); }
     catch (err) { console.error("DBU TTRPG | the attack window's questions", err); }

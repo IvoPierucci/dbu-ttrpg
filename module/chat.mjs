@@ -34171,6 +34171,21 @@ function halfWagerParts(attacker, attack) {
     ...(divine ? [{ label: "Half the Divine Ki wagered (Cosmic Flow)", value: half }] : [])];
 }
 
+/**
+ * The attack window's preliminary Strike and Wound (the user's sketch, 2026-12-03): their formulas as the Strike's and the Wound's windows
+ * show them (strikeParts, woundParts, their dice), from an attack as far as the window knows it - no target, nothing that waits on the hit.
+ */
+export function attackPreview(actor, attack) {
+  const signature = effectSignature(actor, attack);
+  const preview = { targets: [], strikeExtra: [], woundExtra: [], ...attack };
+  return {
+    strike: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, null, "strike", signature),
+      parts: windowParts(actor, strikeParts(actor, preview)) },
+    wound: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, woundDice(actor, preview), "wound", signature),
+      parts: windowParts(actor, woundParts(actor, preview)) }
+  };
+}
+
 function strikeParts(attacker, attack) {
   return [
     // Critical Point (2): the declared Attacking Maneuver, primed this Round - 2(T).
