@@ -4588,8 +4588,8 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   const noProfileCost = noProfile ? maneuverKiCost(maneuver, {}, actor) : null;
   const costShown = (noProfileCost !== null) ? `${kiCostWritten(maneuver)} [${noProfileCost}]` : "";
   const wager = `<div class="dbu-wager dbu-wager-top dbu-wager-row">${piloting ? "" : `
-    <span class="dbu-wager-cost"><span>Ki Point Cost</span><span class="dbu-aw-cost" data-aw-cost>${costShown}</span>${
-      chipFor("costPool", costStart)}</span>`}
+    <span class="dbu-wager-cost"><span>Ki Point Cost</span><span class="dbu-aw-cost-pay"><span class="dbu-aw-cost" data-aw-cost>${costShown}</span>${
+      chipFor("costPool", costStart)}</span></span>`}
       <span class="dbu-wager-side"><span class="dbu-wager-line"><label class="dbu-wager-ki"><span>Ki Wager</span>
         <input type="number" name="kiWager" value="${wagerMin}" min="${wagerMin}" max="${Math.max(wagerMax, lifeMax, fullMax, fullLifeMax, divineMax)}"/></label>
       ${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}</span>

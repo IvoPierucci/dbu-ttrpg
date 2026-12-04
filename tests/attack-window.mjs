@@ -499,8 +499,8 @@ const basic = M.getManeuver("basic-attack");
 }
 
 // --- The Ki Point Cost's text no wider than "99(T) [999]" (the user's, 2026-12-04) --------------------------------------------------
-check("the cost's text eleven characters wide, its digits one width",
-  read("styles", "dbu-ttrpg.css").includes(".dbu-aw-ki .dbu-aw-cost { display: inline-block; min-width: 11ch; white-space: nowrap; font-variant-numeric: tabular-nums; }"), true);
+check("the chip right after the cost; the room for \"99(T) [999]\" kept after it, before the Ki Wager",
+  read("styles", "dbu-ttrpg.css").includes(".dbu-aw-ki .dbu-aw-cost-pay { display: inline-flex; align-items: center; gap: 6px; min-width: calc(11ch + 44px); font-weight: bold; }"), true);
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

@@ -78,7 +78,7 @@ check("the Ki Point Cost's row on top, then the Ki Wager, a chip beside each - L
   // In the attack window (the user's, 2026-12-03): the pools on top, the Cost and the Wager in one box above the Effects.
   [pick.includes('        attackPoolsHtml(maneuver, actor)}</div>') && pick.includes('<div class="dbu-aw-box dbu-aw-ki">${wager}</div>'), pick.includes('${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}')
      // One row now (the user's, 2026-12-04): the Cost as written with its real value, and its chip, beside the Wager.
-     && pick.includes('<span class="dbu-wager-cost"><span>Ki Point Cost</span><span class="dbu-aw-cost" data-aw-cost>${costShown}</span>${')
+     && pick.includes('<span class="dbu-wager-cost"><span>Ki Point Cost</span><span class="dbu-aw-cost-pay"><span class="dbu-aw-cost" data-aw-cost>${costShown}</span>${')
      // The Cost's row above the Wager's (the user's, 2026-11-29), read top to bottom.
      && (pick.indexOf("<span>Ki Point Cost</span>") < pick.indexOf("<span>Ki Wager</span>")),
    pick.includes("bindProfileTabs(root);\n      bindAttackPools(root);") && pick.includes("wireKiChips(root, actor, {"),
