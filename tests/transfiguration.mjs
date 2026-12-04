@@ -537,5 +537,18 @@ const who = (tier) => ({
     Boolean(Object.fromEntries(allSlots().map(s => [s.key, s]))["size.steps"]), true);
 }
 
+// A Clash won outright by an effect is named for it on the card - Energy Core, God Ki, Heart of Courage - not "Karmic Save" (the
+// user's, 2026-12-03); a Karmic Save still says so.
+{
+  const result = new Function("Handlebars", `${source(CHAT, "clashResult")}; return clashResult;`)({ escapeExpression: String });
+  const won = automatic => ({ challenger: { actorName: "Goku", total: 30 }, defender: { actorName: "16", total: 2, succeeded: true, automatic } });
+  check("the outright win named for what won it; a Karmic Save as one",
+    [result(won("Energy Core")), result(won("God Ki")), result(won(""))], ["16 wins (Energy Core)", "16 wins (God Ki)", "16 wins (Karmic Save)"]);
+  check("set where each wins it, and shown in place of the total",
+    [CHAT.includes(': (defender.system.effects?.slots?.["concealment.autoSucceed"] === true) ? "Energy Core" : "God Ki";'),
+     CHAT.includes('succeeded: true, automatic: "Heart of Courage",'), CHAT.includes('succeeded: true, automatic: "Among Gods",'),
+     CHAT.includes('${Handlebars.escapeExpression(side.automatic || "Karmic Save")}</span>')], [true, true, true, true]);
+}
+
 console.log(`${failed} failing`);
 process.exit(failed ? 1 : 0);

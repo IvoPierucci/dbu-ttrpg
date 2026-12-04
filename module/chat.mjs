@@ -8482,6 +8482,8 @@ async function applyAfterTheFact(actor, side, { slots, queue }) {
     luckyBy,
     chanceGained,
     succeeded: (slots["clash.succeed"] === true) || side.succeeded,
+    // A Karmic Save taken here is one, whatever won it before.
+    ...((slots["clash.succeed"] === true) ? { automatic: "" } : {}),
     lines,
     breakdown: breakdownText(lines, settled)
   };
@@ -14191,7 +14193,8 @@ function clashResult({ challenger, defender }) {
   if (challenger.succeeded) {
     return `${Handlebars.escapeExpression(challenger.actorName)} wins (${challenger.automatic || "Karmic Save"})`;
   }
-  if (defender.succeeded) return `${Handlebars.escapeExpression(defender.actorName)} wins (Karmic Save)`;
+  // Won outright by an effect: named for it (`automatic`) - Energy Core, God Ki, Heart of Courage - not called a Karmic Save (the user's).
+  if (defender.succeeded) return `${Handlebars.escapeExpression(defender.actorName)} wins (${defender.automatic || "Karmic Save"})`;
 
   const tied = challenger.total === defender.total;
   const winner = (challenger.total > defender.total) ? challenger : defender;
@@ -14423,22 +14426,26 @@ async function resolveSkillClash(message, clash) {
   const lifeless = !hidden && areOpponents(challenger, defender)
     && (((answered === "cognitive") && (defender.system.effects?.slots?.["lifeless.cognitive"] === true))
       || ((answered === "corporeal") && (defender.system.effects?.slots?.["fullMetal.corporeal"] === true)));
+  // Named on the card for what won it (`automatic`) - "God Ki", the Trait's name - not as a Karmic Save (the user's, 2026-12-03).
+  const wonBy = lifeless ? ((answered === "corporeal") ? "Full Metal Body" : "Lifeless Weapon")
+    : (defender.system.effects?.slots?.["concealment.autoSucceed"] === true) ? "Energy Core" : "God Ki";
   let defenderSide = (hidden || lifeless)
-    ? { ...rolledDefence, succeeded: true, lines: [...(rolledDefence.lines ?? []), noteLine(lifeless
-      ? ((answered === "corporeal") ? "Full Metal Body" : "Lifeless Weapon")
-      : (defender.system.effects?.slots?.["concealment.autoSucceed"] === true) ? "Energy Core" : "God Ki - it cannot be sensed")] }
+    ? { ...rolledDefence, succeeded: true, automatic: wonBy, lines: [...(rolledDefence.lines ?? []),
+      noteLine((wonBy === "God Ki") ? "God Ki - it cannot be sensed" : wonBy)] }
     : rolledDefence;
   let challengerResult = (hidden || lifeless) ? { ...challengerSide, succeeded: false } : challengerSide;
 
   // Heart of Courage (4): lost, a Might or Saving Throw Clash an Opponent opened - won instead, asked.
   if (await courageWins(clash, challenger, defender, { challenger: challengerResult, defender: defenderSide })) {
     challengerResult = { ...challengerResult, succeeded: false };
-    defenderSide = { ...defenderSide, succeeded: true, lines: [...(defenderSide.lines ?? []), noteLine("Heart of Courage - won instead")] };
+    defenderSide = { ...defenderSide, succeeded: true, automatic: "Heart of Courage",
+      lines: [...(defenderSide.lines ?? []), noteLine("Heart of Courage - won instead")] };
   }
   // Among Gods (4): the same, at one out of God Ki - once a Round, M times an Encounter.
   else if (await godlyWins(clash, challenger, defender, { challenger: challengerResult, defender: defenderSide })) {
     challengerResult = { ...challengerResult, succeeded: false };
-    defenderSide = { ...defenderSide, succeeded: true, lines: [...(defenderSide.lines ?? []), noteLine("Among Gods - succeeded")] };
+    defenderSide = { ...defenderSide, succeeded: true, automatic: "Among Gods",
+      lines: [...(defenderSide.lines ?? []), noteLine("Among Gods - succeeded")] };
   }
 
   requestEdit(message, {
@@ -42870,7 +42877,7 @@ function rolledTotal(side) {
   // it is shown in place of the total rather than beside it, with the roll it overrode
   // still on hover. It is an outcome, not a value, so everyone may see it.
   if (side.succeeded) {
-    return `<span class="dbu-clash-total dbu-karmic-save"${tip}>Karmic Save</span>`;
+    return `<span class="dbu-clash-total dbu-karmic-save"${tip}>${Handlebars.escapeExpression(side.automatic || "Karmic Save")}</span>`;
   }
 
   // The number itself is withheld too, not only the workings behind it. What the roll
