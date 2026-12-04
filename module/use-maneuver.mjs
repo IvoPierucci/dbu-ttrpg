@@ -7725,7 +7725,19 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   if (burstActions) await spendActions(actor, burstActions);
   // Giga Flare's and Super Combination's own Actions, asked at declaration.
   if (declared?.extraActions) await spendActions(actor, declared.extraActions);
-  await recordManeuverUse(actor, maneuver);
+  // Counted as used - for every effect and for its /Round and /Encounter limits - once its Strike and the defences against it are rolled
+  // (the user's, 2026-12-03): an attack's uses noted on its card (`pendingUse`) and written then (chat.mjs settlePendingUse). Its Ki and
+  // Actions are paid now, as they were; anything not an attack with a Strike, counted now.
+  const deferUse = Boolean(declared) && !atFeature && !held;
+  const pendingUse = { entries: [], flags: {} };
+  const recordUse = async (what, entries = null) => {
+    if (!deferUse) return entries ? actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), ...entries] })
+      : recordManeuverUse(actor, what);
+    const record = entries ? { entries, flags: {} } : (await import("./maneuvers.mjs")).maneuverUseRecord(what);
+    pendingUse.entries.push(...record.entries);
+    Object.assign(pendingUse.flags, record.flags);
+  };
+  await recordUse(maneuver);
   // A Signature Technique's own bookkeeping: the Ultimate count, an Ascended one's Encounter, the
   // Round's Fake Out.
   if (maneuver.signature && !maneuver.signatureTechnique) {
@@ -7735,9 +7747,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     const ownItem = maneuver.itemId ? actor.items.get(maneuver.itemId) : null;
     const entries = techniqueUseEntries(ownItem ? { ...maneuver, id: definitionOf(ownItem).id } : maneuver, { ascended: Boolean(maneuver.ascended) })
       .filter(entry => !(declared?.flexibleProfile && entry.endsWith(".technique")));
-    if (entries.length) {
-      await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), ...entries] });
-    }
+    if (entries.length) await recordUse(maneuver, entries);
   }
 
   // What drawing a Weapon, or putting one away, left for this Maneuver - Quick Draw's and the
@@ -7763,7 +7773,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // A Signature Technique thrown through its Maneuver spends a use of both, where it has
   // one of its own: the Maneuver's limit is across every Technique, and the Technique's
   // is on that Technique.
-  if (maneuver.through) await recordManeuverUse(actor, maneuver.through);
+  if (maneuver.through) await recordUse(maneuver.through);
+  if (deferUse && (pendingUse.entries.length || !foundry.utils.isEmpty(pendingUse.flags))) declared = { ...declared, pendingUse };
 
   // "Target an Opponent. They become Analyzed until the end of your next turn." The mark
   // sits on them and the clock sits on you, because the turn the entry names is yours -

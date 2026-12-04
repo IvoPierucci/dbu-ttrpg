@@ -38,6 +38,9 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Attack window, stage 5:** the preliminary Strike and Wound at the top, beside Life and Ki: their formulas as their own windows
   show them (each piece naming itself on hover), redrawn as the Profile, Weapon, wager or Advantages change - nothing that waits on
   the target or the hit.
+- **Attack window, stage 6:** an Attacking Maneuver counts as used - for its /Round and /Encounter limits and every effect that
+  reads them - once its Strike and the defences against it are rolled (or its Wound is reached without them, as after a Duel); an
+  attack put away before then was never used. Its Ki and Actions are still paid as it is declared.
 
 ## 0.3.27 (2026-12-03)
 

@@ -5692,15 +5692,25 @@ async function primeCriticalPoint(actor) {
 }
 
 export async function recordManeuverUse(actor, maneuver) {
-  if (!maneuver.usageLimit && !maneuver.kiCostGrowsPerBaseTier) return;
-  const entry = maneuver.usageLimit ? [`${maneuver.usageLimit.per}:${maneuver.id}`] : [];
-  await actor.update({
+  const { entries, flags } = maneuverUseRecord(maneuver);
+  if (!entries.length && foundry.utils.isEmpty(flags)) return;
+  await actor.update({ ...flags, "system.usedManeuvers": [...actor.system.usedManeuvers, ...entries] });
+}
+
+/**
+ * What one use of a Maneuver writes (recordManeuverUse): its /Round and /Encounter entries and the flags it leaves - apart from writing
+ * them, so an attack's can wait on its card till its Strike and defences are rolled (use-maneuver.mjs `pendingUse`).
+ */
+export function maneuverUseRecord(maneuver) {
+  if (!maneuver?.usageLimit && !maneuver?.kiCostGrowsPerBaseTier) return { entries: [], flags: {} };
+  return {
+    entries: [...(maneuver.usageLimit ? [`${maneuver.usageLimit.per}:${maneuver.id}`] : []),
+      ...(maneuver.encounterLimit ? [`encounter:${maneuver.id}.encounter`] : []),
+      // Each use this Encounter, for a cost that grows with them (baseKiCost).
+      ...(maneuver.kiCostGrowsPerBaseTier ? [`encounter:${maneuver.id}.grown`] : [])],
     // Reserved Tail (1): the Round of a Tail Attack, for the end of that Round.
-    ...((maneuver.id === "tail-attack") ? { "flags.dbu-ttrpg.tailAttackRound": roundNow() } : {}),
-    "system.usedManeuvers": [...actor.system.usedManeuvers, ...entry,
-    ...(maneuver.encounterLimit ? [`encounter:${maneuver.id}.encounter`] : []),
-    // Each use this Encounter, for a cost that grows with them (baseKiCost).
-    ...(maneuver.kiCostGrowsPerBaseTier ? [`encounter:${maneuver.id}.grown`] : [])] });
+    flags: (maneuver.id === "tail-attack") ? { "flags.dbu-ttrpg.tailAttackRound": roundNow() } : {}
+  };
 }
 
 /**

@@ -182,8 +182,9 @@ function makeItem({ id, name, system = {} }) {
   })));
   check("and a Technique with no limit of its own remembers nothing", plain.through, null);
 
+  // Both, the attack's once its Strike and the defences are rolled (the attack window's stage 6) - recordUse.
   check("both uses are recorded", USE.includes(
-    "if (maneuver.through) await recordManeuverUse(actor, maneuver.through);"), true);
+    "if (maneuver.through) await recordUse(maneuver.through);"), true);
 }
 
 // --- Which Techniques a character has access to ---------------------------------------------------

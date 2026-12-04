@@ -397,5 +397,23 @@ const basic = M.getManeuver("basic-attack");
     [true, true]);
 }
 
+// --- Stage 6: the Maneuver used once its Strike and the defences are rolled --------------------------------------------------------
+{
+  const M2 = M;
+  check("what one use writes, apart from writing it", [M2.maneuverUseRecord({ id: "kamehameha-wave", usageLimit: { per: "round", amount: 1 }, encounterLimit: 2 }),
+    M2.maneuverUseRecord({ id: "basic-attack" })],
+    [{ entries: ["round:kamehameha-wave", "encounter:kamehameha-wave.encounter"], flags: {} }, { entries: [], flags: {} }]);
+  const USE = read("module", "use-maneuver.mjs"), CHAT = read("module", "chat.mjs");
+  check("an attack's uses noted on its card - its Ki and Actions paid now - and written once its Strike and defences are rolled, or its Wound reached",
+    [USE.includes("const deferUse = Boolean(declared) && !atFeature && !held;"), USE.includes("  await recordUse(maneuver);"),
+     USE.includes("if (entries.length) await recordUse(maneuver, entries);"),
+     USE.includes("if (deferUse && (pendingUse.entries.length || !foundry.utils.isEmpty(pendingUse.flags))) declared = { ...declared, pendingUse };"),
+     CHAT.includes("...(pendingUse && !reflecting ? { pendingUse } : {}),"),
+     CHAT.includes("  // Its Strike rolled and every defence against it: the Maneuver used now (the user's, 2026-12-03).\n  await settlePendingUse(message, attack);"),
+     CHAT.includes("  // A Wound reached without the exchange (a Duel won in its place, a hit taken for granted): the Maneuver used by now.\n  await settlePendingUse(message, attack);"),
+     USE.indexOf("if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);") < USE.indexOf("const deferUse = Boolean(declared)")],
+    Array(8).fill(true));
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

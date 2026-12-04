@@ -31824,7 +31824,7 @@ export async function postAttack(actor, target, maneuver,
                                    unstudy = [], mimicry = null, revengeSpent = 0, revengeCharge = false, areaAdded = false,
                                    rapidFist = false, angryNatural = 0, profileCritical = false, adamantineHeal = false, piloting = null,
                                    energyHoming = false, zoonerExposed = 0, niceFatigue = 0, sparedAllies = [], borrowedSuper = "",
-                                   divineWound = false, windowPicks = null },
+                                   divineWound = false, windowPicks = null, pendingUse = null },
                                  { asOutOfSequence = false, provokedBy = null, viaExploit = false,
                                    reflecting = null, modifiers = [],
                                    defencesAllowed = [] } = {}) {
@@ -32205,6 +32205,8 @@ export async function postAttack(actor, target, maneuver,
           ...(vehicleSide?.dodges?.length ? { vehicleDodges: vehicleSide.dodges } : {}),
           // A Signature Technique's features on this attack, worked out as it was declared.
           technique,
+          // Its use, counted once its Strike and the defences are rolled (settlePendingUse).
+          ...(pendingUse && !reflecting ? { pendingUse } : {}),
           // Made during Volleyball Time! - whose, and whether it is the Spike!.
           ...(volleyball ? { volleyball } : {}),
           // Long Shot granted to an attack that is no Technique - Spread Shot Retreat's.
@@ -34347,6 +34349,27 @@ function techniqueAgainstParts(attacker, attack) {
   });
 }
 
+/** The cards whose Maneuver's use is written already (settlePendingUse) - once each, whichever client sees it first. */
+const SETTLED_USES = new Set();
+
+/**
+ * An attack's Maneuver counted as used (the user's, 2026-12-03): its /Round and /Encounter entries and their flags, noted on its card as it
+ * was declared (use-maneuver.mjs `pendingUse`), written once its Strike and the defences against it are rolled - or its Wound reached
+ * without them. Put away before then, it was never used.
+ */
+async function settlePendingUse(message, attack) {
+  const pending = attack?.pendingUse;
+  if (!message?.id || !pending || SETTLED_USES.has(message.id)) return;
+  SETTLED_USES.add(message.id);
+  const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  if (attacker) {
+    await requestActorUpdate(attacker, { ...(pending.flags ?? {}),
+      "system.usedManeuvers": [...(attacker.system?.usedManeuvers ?? []), ...(pending.entries ?? [])] });
+  }
+  const made = message.getFlag(SCOPE, ATTACK_FLAG);
+  if (made?.pendingUse) requestEdit(message, { type: "attack", attack: { ...made, pendingUse: null } });
+}
+
 /**
  * Roll the exchange: the Strike, and whatever each target chose to meet it with.
  */
@@ -34812,6 +34835,8 @@ async function resolveAttackWork(message, attack) {
       offerWatcherPowerUp(message, fromUuidSync(entry.uuid), "no Damage from an attack you Defended against");
     }
   }
+  // Its Strike rolled and every defence against it: the Maneuver used now (the user's, 2026-12-03).
+  await settlePendingUse(message, attack);
   // Time Freeze: the Frozen Turn's last attack, answered and owing no Wound Roll - done.
   if (!owesWound({ ...attack, result: { strike, targets: branches, wound: null } })) await frozenTurnAfterAttack(attack, message);
   // Trap Attack: its Guard Down, "for the duration of that Attacking Maneuver" - rolled, and gone.
@@ -36743,6 +36768,8 @@ async function rollAttackWoundWork(message, attack) {
   // Wound already rolled is not rolled again.
   attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   if (attack.result?.wound) return;
+  // A Wound reached without the exchange (a Duel won in its place, a hit taken for granted): the Maneuver used by now.
+  await settlePendingUse(message, attack);
   // Giant Gene (4): asked once for the attack, as its first Punching Down is rolled.
   let giantAnswer = null;
   // Colossal Demon (4): asked once for the attack, the same way.
