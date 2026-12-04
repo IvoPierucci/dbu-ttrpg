@@ -248,6 +248,9 @@ the rule and how it is applied in the code.
   Advantage's own choice sits beside it in its row once picked, a Throwing Technique is in the Attacking Maneuver list and a Barrage
   Weapon's Profile among the Profiles. Their windows stay only where no attack window asked (a joiner's United Attack...). Not
   covered: what is chosen once and kept on the Maneuver (God Strike's Profile, the Tail Attack's variant).
+- **A [Triggered] row's box comes first** (the owner's report, 2026-12-04): ticked, taken. Its pick holds only the ways to take it -
+  no "No"/"None" in it - and setting its pick or number ticks the box. **Its hover is the printed line of the effect that offers
+  it**, not a summary.
 
 ## God Class Up (the owner's, 2026-11-28)
 
