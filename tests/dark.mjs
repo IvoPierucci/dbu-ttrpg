@@ -440,7 +440,7 @@ const dark = PROFILES.elementalDark;
       && MANEUVERS.includes("const ceiling = capped(wagerFromLife ? maxLifeWager(actor, own) : maxKiWager(actor, own, { divine: wagerFromDivine }));"),
     true);
   check("and the dialog says what Full Wager would allow",
-    MANEUVERS.includes("fullMax > wagerMax ? ` (${fullMax} with Full Wager)` : \"\""), true);
+    MANEUVERS.includes(" (${fullMax} with Full Wager)</span>` : \"\""), true);
   check("All or Nothing still pins the floor to that ceiling",
     MANEUVERS.includes("const floor = forcedFullWager(features) ? ceiling : Math.min(wagerMin, ceiling);"),
     true);

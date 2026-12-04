@@ -475,7 +475,18 @@ const basic = M.getManeuver("basic-attack");
   const MAN = read("module", "maneuvers.mjs");
   check("the Wager and its chip on a line, its hint under them, both in a column of their own beside the Cost",
     [MAN.includes('<span class="dbu-wager-side"><span class="dbu-wager-line"><label class="dbu-wager-ki"><span>Ki Wager</span>'),
-     MAN.includes(', added to the Wound Roll</em></span>')], [true, true]);
+     MAN.includes(" in Life)</span>` : \"\"}</em></span>")], [true, true]);
+}
+
+// --- The Ki box holds still; the Wager's hint by the Profile picked (the user's, 2026-12-04) ------------------------------------------
+{
+  const MAN = read("module", "maneuvers.mjs"), CSS = read("styles", "dbu-ttrpg.css");
+  check("Life's most and Full Wager's shown while the Profile picked brings them; no \"added to the Wound Roll\"; chips and cost a set width",
+    [MAN.includes('`<span data-wager-life${lifeAlways ? " data-always" : " hidden"}> (${lifeMax} in Life)</span>`'),
+     MAN.includes('(profile.grantsAdvantage === "full-wager") ? " data-full" : ""'),
+     MAN.includes("if (part && !(\"always\" in part.dataset)) part.hidden = !(key in pickedData);"),
+     MAN.includes("added to the Wound Roll</em>"),
+     CSS.includes(".dbu-aw-ki .dbu-ki-chip { width: 38px; min-width: 38px; padding: 0; margin: 0; }")], [true, true, true, false, true]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

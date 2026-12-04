@@ -3759,7 +3759,8 @@ function profileOption(profile, maneuver, actor, state, limits = {}, { value = p
   return `<label class="dbu-profile-option${refused ? " dbu-profile-spent" : ""}"
       ${refused ? `data-tooltip="${Handlebars.escapeExpression(refused)}"` : ""}>
     <input type="radio" name="profile" value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"
-           data-cost-written="${Handlebars.escapeExpression(kiCostWritten(maneuver, profile.id))}"${profile.wagerFromLife ? " data-life" : ""}
+           data-cost-written="${Handlebars.escapeExpression(kiCostWritten(maneuver, profile.id))}"${profile.wagerFromLife ? " data-life" : ""}${
+             (profile.grantsAdvantage === "full-wager") ? " data-full" : ""}
            ${selected ? "checked" : ""} ${refused ? "disabled" : ""}/>
     <span class="dbu-profile-name"${profileTip(profile)}>${Handlebars.escapeExpression(label)}</span>
     ${refused ? `<em class="dbu-profile-spent-note">${note}</em>` : ""}
@@ -4473,6 +4474,12 @@ function bindProfileTabs(root) {
   // The Ki Wager's chip on Life Points only while a Profile allowing it is the one picked (or always, where it always may).
   const wagerChip = root.querySelector('[data-ki-chip="wagerPool"]');
   const syncLife = () => {
+    // The Ki Wager's hint: Life's most, Full Wager's - each shown while the Profile picked brings it (or always, where it always is).
+    const pickedData = root.querySelector('input[name="profile"]:checked')?.dataset ?? {};
+    for (const [selector, key] of [["[data-wager-life]", "life"], ["[data-wager-full]", "full"]]) {
+      const part = root.querySelector(selector);
+      if (part && !("always" in part.dataset)) part.hidden = !(key in pickedData);
+    }
     if (!wagerChip || ("lifeAlways" in wagerChip.dataset)) return;
     const allowed = "life" in (root.querySelector('input[name="profile"]:checked')?.dataset ?? {});
     if (!allowed && (wagerChip.dataset.pool === "lp")) setKiChip(wagerChip, "ki");
@@ -4573,6 +4580,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   const evilPoints = maneuver?.attacking ? givenTechniquePayment(actor, maneuver) : "";
   const suctionStore = piloting ? null : (await import("./gear.mjs")).drainStore(Array.from(actor?.items ?? []));
   const lifeAlways = Boolean(second?.wagerFromLife) || anyLife;
+  const fullAlways = extras.some(profile => profile?.grantsAdvantage === "full-wager");
   const costStart = (!piloting && !asksStamina(actor) && (staminaForKi(actor) > 0)) ? "ns" : "ki";
   const chipFor = (name, start, extra = "") => piloting ? "" : kiChipHtml(name, start).replace('data-ki-chip=', `${extra}data-ki-chip=`);
   // One row (the user's, 2026-12-04): the Ki Point Cost as written with its real value - the Profile picked's (bindAttackWindow) - and its
@@ -4586,7 +4594,10 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
         <input type="number" name="kiWager" value="${wagerMin}" min="${wagerMin}" max="${Math.max(wagerMax, lifeMax, fullMax, fullLifeMax, divineMax)}"/></label>
       ${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}</span>
       <em>${wagerMin ? `at least ${wagerMin}, ` : ""}max ${wagerMax}${
-        fullMax > wagerMax ? ` (${fullMax} with Full Wager)` : ""}${(lifeWager || anyLife) ? ` (${lifeMax} in Life)` : ""}, added to the Wound Roll</em></span>
+        // What a Profile brings shown only while it is the one picked (the user's, 2026-12-04: "42 in Life" with no Elemental (Dark) picked) -
+        // or always, where the attack's own second Profile, or an effect, brings it (bindProfileTabs).
+        fullMax > wagerMax ? `<span data-wager-full${fullAlways ? " data-always" : " hidden"}> (${fullMax} with Full Wager)</span>` : ""}${
+        (lifeWager || anyLife) ? `<span data-wager-life${lifeAlways ? " data-always" : " hidden"}> (${lifeMax} in Life)</span>` : ""}</em></span>
     </div>`;
 
   // The attack window (the user's sketch and mockup, 2026-12-03): one window of fixed size. On the left the Attacking Maneuver, its Profile
