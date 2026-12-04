@@ -27,16 +27,12 @@ if (max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.st
     allow maneuver.back-to-basics-power-up;
 }
 
-# (4) 2+ stacks of Power, once a Round: up to 2 Energy Charges, as many stacks of Battle Born lost - two where 2+ are held, one where one is.
+# (4) 2+ stacks of Power, once a Round: "up to 2 Energy Charges" - one box as it is declared, then how many asked (the user's, 2026-12-03:
+# not 2 at once), as many stacks of Battle Born lost once the attack is over (chat.mjs battleBornCharges, settleOwedBattleBorn).
 [triggered/declare-maneuver, 1/round, effect 4]
-requires attackingManeuver && power.stacks >= 2 && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 2;
-attack.energyCharges += 2;
-oweBattleBorn(2);
-
-[triggered/declare-maneuver, 1/round, effect 4]
-requires attackingManeuver && power.stacks >= 2 && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) == 1;
-attack.energyCharges += 1;
-oweBattleBorn(1);
+requires attackingManeuver && power.stacks >= 2 && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 1;
+battleBornCharges.per = 1;
+battleBornCharges.max = 2;
 
 # 4+: a Signature Technique with a Ki Wager - half the Ki
 # Points wagered on its Wound Roll.

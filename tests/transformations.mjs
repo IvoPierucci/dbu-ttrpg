@@ -2470,6 +2470,12 @@ allow counter.free;`).program.blocks[0].requires;
     check("one declare-maneuver block for it, writing battleBornCharges.per 2 and .max 3; read beside Biological Weapon's",
       [blocks.length, eliteTrait.script.includes("battleBornCharges.per = 2;"), eliteTrait.script.includes("battleBornCharges.max = 3;"),
        fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes("+ bioCharges + bornCharges")], [1, true, true, true]);
+    // Back to Basics (4) the same way (the user's, 2026-12-03): "up to 2" asked - 1 stack each - not 2 at once.
+    const basics = getTrait("full-power-super-saiyan-back-to-basics");
+    const basicBlocks = compile(basics.script).program.blocks.filter(block => block.moment === "declare-maneuver");
+    check("Back to Basics (4): one box, battleBornCharges.per 1 and .max 2; no Charges written outright",
+      [basicBlocks.length, basics.script.includes("battleBornCharges.per = 1;"), basics.script.includes("battleBornCharges.max = 2;"),
+       basics.script.includes("attack.energyCharges +=")], [1, true, true, false]);
   }
   {
     const se = transformation("saiyan-elite", { active: true, stacks: 1 });
