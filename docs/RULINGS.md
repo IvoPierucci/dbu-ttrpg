@@ -217,6 +217,24 @@ the rule and how it is applied in the code.
     Threshold's) are rolled twice too. Desperate Transformation (2) is offered there as well (confirmed by the owner,
     2026-12-03).
 
+## The attack window (the owner's, 2026-12-03)
+
+- **One window, of fixed size**, for using an Attacking Maneuver: not resizable; its measures are set (900x580) and changed only
+  once seen in Foundry. Left: the Attacking Maneuver (Basic Attack, the Signature Technique Maneuver and the Maneuvers that act as
+  Attacking Maneuvers - **no Unique Ability is one**), then its Profile or which Signature (a fixed-Profile Maneuver shows only its
+  own; God Finisher only its designated Signature), then the Modifier Maneuvers - **only Called Shot and Draining Attack**. **Feint is
+  not there**: it is an Instant, used from the card.
+- **Top:** the preliminary Strike and Wound, Life, Ki · Capacity · DKP. **One box for the Ki Point Cost and the Ki Wager**, above
+  Effects. **No "Changes in your Resources"** column.
+- **Effects:** every effect that asks something as it is used or declared is a row, its choice in its own row - Karmic Assault's
+  Super Profile (shown only with the Karma Points and on a Signature), Earthling-Raised's Advantage or Energy Charge (it comes from a
+  toggled effect), the [Triggered] effects that answer its declaration (ticked there - the player's choice, as always).
+- **Options** (right, Declare and Cancel at its foot): a Multi-Profile's second ordinary Profile, the Weapon (Armed or Unarmed),
+  the Advantages that ask a number, Other (the Damage Attribute). **Each section only if it has something.**
+- **The Maneuver counts as used** - for every effect and its 1/Round limits - **once its Strike is rolled and the defence too.**
+  The assistant's reading, not contradicted: its Ki and Actions are still paid as it is declared; only the count of its use waits
+  (an attack put away before the Strike was never used).
+
 ## God Class Up (the owner's, 2026-11-28)
 
 - **Hero is [Triggered, 1/Round]**, not the printed [1/Round]: asked as a Maneuver is paid in Divine Ki Points, once a Combat

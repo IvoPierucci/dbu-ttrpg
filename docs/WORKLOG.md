@@ -78,6 +78,18 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-04 (Ivo's Claude):** the attack window, all 6 stages (RULINGS.md "The attack window"; mockup v6 approved 2026-12-03).
+  One fixed window (maneuvers.mjs `pickProfile`, `bindAttackWindow`, `bindAttackAsks`) for the Maneuver, its Profile or Signature,
+  Modifiers, Weapon, Ki; a Signature's own questions and its Super Profiles (`superProfileRows`) as rows; every question asked once it
+  is declared or made goes through `declareQuestion` (or `declareWait`/`declareConfirm`): probed from the window as rows, answered
+  there (`windowPicks.asked`), else its own window as before. postAttack's questions are one list (`postAttackOffers`). The preliminary
+  Strike and Wound at the top (chat.mjs `attackPreview`). An attack's use is counted once its Strike and defences are rolled
+  (`pendingUse`, `settlePendingUse`). Not tried in Foundry. **Still their own window:** questions that only appear after another is
+  answered yes (Hate Empowerment, Twin Weapon (3), Artillery Shot's Magnitude), Employed for Skill, a Vehicle Weapon's pick, Way of the
+  Pilot, an Ascended Super's Giga Flare/Super Combination Actions, whose Square mark a two-Profile attack leaves, and anything asked of
+  another (an Ally's Glass Combat, a Master's Caste Combat or Minion Army, Dedicated Spotter). The Willing Failure box that the
+  declaration's Triggered window carried is gone (each roll still offers it).
+
 - **2026-12-03 (Ivo's Claude):** in 0.3.27. No windows as a Trait or Talent is gained (RULINGS.md): its Options and choices are made
   by hand on its sheet, marked amber till then (racial.mjs `pendingOf`); a race's own Traits too (Set Racial Options still asks them
   in one window). Meanwhile only the blocks naming an unmade choice are left out (`unansweredOwn`). A Transformation's own Special
