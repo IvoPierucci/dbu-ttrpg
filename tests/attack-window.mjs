@@ -171,7 +171,7 @@ const basic = M.getManeuver("basic-attack");
 {
   const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs"), KP = read("module", "ki-pools.mjs");
   check("its fields built for the window (`build`) and answered there (`preset`) - its own window only for a joiner's United Attack",
-    [USE.includes('if (build) return (fields.length || optionFields.length) ? { html: fields.length ? `<div class="dbu-respond-options">${fields.join("")}</div>` : "",'),
+    [USE.includes('if (build) return (fields.length || optionFields.length) ? { html: fields.length ? `<div class="dbu-respond-options" data-technique-fields>${fields.join("")}</div>` : "",'),
      USE.includes("const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true,"),
      USE.includes('const got = (preset && (typeof preset === "object")) ? preset : await foundry.applications.api.DialogV2.wait({'),
      USE.includes("{ preset: declared.windowPicks?.technique });"),
@@ -771,6 +771,24 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   const probe = [];
   await M.declareQuestion(parent, { probe }, { key: "x", slot: "attack.freeOnce", tip: "Once a Round." });
   check("the row's hover that line, before what the question says of itself", probe[0]?.tip.startsWith("(7)"), true);
+}
+
+// What the window read in a browser (2026-12-04 check, the real rows and syncWhen): each question's answer from it.
+{
+  const asked = { "spiritualApprentice-on": false, "revenge-on": false, revenge: "0", "artillery-on": true, artillery: "cone",
+    artilleryMagnitude: "0", "revengeBomber-on": false, revengeBomber: "all", "employedSkill-on": true, "employedSkill-0": "a:homing",
+    "employedSkill-1": "", ascendedSignature: true };
+  const d = { windowPicks: { asked } };
+  check("read back: Spiritual Apprentice not taken, Revenge 0, Artillery's Cone, Revenge Bomber not taken, Employed's one pick, Ascended",
+    [await M.declareQuestion(parent, d, { key: "spiritualApprentice", kind: "choice", none: "pay", options: [{ value: "free" }, { value: "pay" }] }),
+     await M.declareQuestion(parent, d, { key: "revenge", kind: "amount", max: 4 }),
+     await M.declareWait(parent, d, "artillery", { buttons: [{ action: "sphere" }, { action: "cone" }, { action: "line" }, { action: "no" }] }),
+     await M.declareQuestion(parent, d, { key: "revengeBomber", kind: "choice", none: "no", options: [{ value: "all" }, { value: "yes" }, { value: "no" }] }),
+     await M.declareQuestion(parent, d, { key: "employedSkill", kind: "picks", count: 2, options: [{ value: "a:homing" }, { value: "d:slow" }] }),
+     await M.declareQuestion(parent, d, { key: "ascendedSignature" })],
+    ["pay", 0, "cone", "no", ["a:homing"], true]);
+  check("a Signature's own boxes put only on its own rows", read("module", "use-maneuver.mjs")
+    .includes('for (const row of root.querySelectorAll("[data-technique-fields] .dbu-respond-option:not([data-no-toggle])")) {'), true);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

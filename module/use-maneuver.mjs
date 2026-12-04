@@ -1212,7 +1212,8 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   const renderFields = async root => {
         // A [Triggered] field with a pick or a number (Quick Thinking, Combat Cat, Majin Malice, Way of the Warrior...): its box first,
         // taken or not (the user's, 2026-12-04); its pick only what it may be - its "None" gone. Set, the box is ticked.
-        for (const row of root.querySelectorAll(".dbu-respond-option:not([data-no-toggle])")) {
+        // Its own rows only - not the window's other rows, whose picks are not all [Triggered] (the Vehicle Weapon's).
+        for (const row of root.querySelectorAll("[data-technique-fields] .dbu-respond-option:not([data-no-toggle])")) {
           if (row.querySelector(':scope > input[type="checkbox"]')) continue;
           const control = row.querySelector(':scope > select, :scope > input[type="number"]');
           if (!control?.name) continue;
@@ -1330,14 +1331,14 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             choices: Object.fromEntries([...(form.querySelectorAll?.("[data-choice-of]") ?? [])].filter(select => !select.hidden)
               .map(select => [select.dataset.choiceOf, select.value])) };
   };
-  if (build) return (fields.length || optionFields.length) ? { html: fields.length ? `<div class="dbu-respond-options">${fields.join("")}</div>` : "",
+  if (build) return (fields.length || optionFields.length) ? { html: fields.length ? `<div class="dbu-respond-options" data-technique-fields>${fields.join("")}</div>` : "",
     options: optionFields.join(""), optionsTitle: SUPER_PROFILES[superProfile]?.label ?? "Super Profile", render: renderFields, read: readFields } : null;
   if (fields.length || optionFields.length) {
     // Answered in the attack window already (`preset`) - else asked here, as a joiner's United Attack still is.
     const got = (preset && (typeof preset === "object")) ? preset : await foundry.applications.api.DialogV2.wait({
       classes: ["dbu-dialog"],
       window: { title: technique.name },
-      content: `<div class="dbu-respond-options">${fields.join("")}${optionFields.join("")}</div>`,
+      content: `<div class="dbu-respond-options" data-technique-fields>${fields.join("")}${optionFields.join("")}</div>`,
       // Earthling-Raised's search, wired as the Add Racial Trait window's is.
       render: (event, dialog) => renderFields(dialog.element),
       buttons: [
