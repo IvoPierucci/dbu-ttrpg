@@ -3401,7 +3401,8 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
     : await askFeatures(maneuver, actor, advantages);
   if (!answers) return null;
   // What else the window answered - the Modifier Maneuvers, the Weapon - read where each is asked (use-maneuver.mjs).
-  const windowPicks = picked.window ? { windowPicks: { modifiers: picked.window.modifiers, weapon: picked.window.weapon } } : {};
+  const windowPicks = picked.window ? { windowPicks: { modifiers: picked.window.modifiers, weapon: picked.window.weapon,
+    technique: picked.window.technique } } : {};
 
   const allInMark = {
     ...(declared.entrustedAllIn
@@ -4600,7 +4601,9 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     // Fixed (the user's): its size set, never stretched - made larger or not once seen in Foundry.
     position: { width: 900, height: 580 },
     content,
-    render: (event, dialog) => {
+    render: async (event, dialog) => {
+      // A Signature's own fields in the Effects (use-maneuver.mjs askTechniqueDeclaration `build`), wired first - their chips their own.
+      await win.renderEffects?.(dialog.element);
       bindProfileTabs(dialog.element);
       bindAttackPools(dialog.element);
       bindAttackWindow(dialog.element, win);
@@ -4671,7 +4674,9 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
           return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, costPool, ...(wagerPool ? { wagerPool } : {}),
             ...(foundation ? { foundation } : {}),
             window: { features: featuresTyped, ...(Array.isArray(win.modifiers) ? { modifiers } : {}),
-              ...((weapon !== undefined) ? { weapon } : {}) } };
+              ...((weapon !== undefined) ? { weapon } : {}),
+              // A Signature's own fields, as its window read them (askTechniqueDeclaration `preset`).
+              ...(win.readEffects ? { technique: win.readEffects(root) } : {}) } };
         }
       },
       { action: "cancel", label: "Cancel" }

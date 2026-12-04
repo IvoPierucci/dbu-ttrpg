@@ -218,7 +218,7 @@ const USE = read("module", "use-maneuver.mjs");
     [true, "offered when an Ultimate Signature Technique is declared", 2]);
   check("asked before the Technique's own questions",
     USE.indexOf("const assaulted = await karmicAssault(actor, maneuver, declared);")
-      < USE.indexOf("const asked = await askTechniqueDeclaration(actor, maneuver, declared, targetActor);"), true);
+      < USE.indexOf("const asked = await askTechniqueDeclaration(actor, maneuver, declared, targetActor, { preset: declared.windowPicks?.technique });"), true);
 }
 
 // --- The wager, asked again -------------------------------------------------------------------------

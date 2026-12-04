@@ -10,6 +10,9 @@ What each version brought, in broad strokes. Every change is described in its co
   and Capacity on top; the Ki Point Cost and Ki Wager above the Effects; Options (the Weapon, the Advantages that ask a number, Called
   Shot's aim) with Declare and Cancel on the right. The Signature, Weapon, Modifier Maneuver and Charge windows no longer open. The
   other effects still ask in their own windows until their stage.
+- **Attack window, stage 2:** a Signature Technique's own questions (Final Chance, Neko Mimicry, Earthling-Raised, Energy Control's
+  Homing, Flexible Technique, Giga Flare...) and the Energy Charges offered as it is used (Zooner-Raised, Nice Shooting, Technician,
+  Signature Amplifier, Combat Cat) are rows of its Effects, not windows of their own.
 
 ## 0.3.27 (2026-12-03)
 

@@ -782,7 +782,9 @@ function earthlingPicked(form) {
     .find(option => String(option.dataset.name ?? "").toLowerCase().startsWith(typed))?.dataset.featureOption ?? "";
 }
 
-async function askTechniqueDeclaration(actor, technique, declared, target, { joining = false } = {}) {
+async function askTechniqueDeclaration(actor, technique, declared, target, { joining = false, build = false, preset = undefined } = {}) {
+  // `build` (the attack window, the user's 2026-12-03): its fields drawn into the window's Effects instead of a window of their own -
+  // {html, render(root), read(form)}, or null where there are none. `preset`: what the window's fields answered, nothing asked.
   // Each Trait's field with its printed effect on hover (the user's).
   const { traitEffectLine } = await import("./racial.mjs");
   const tip = (id, n) => {
@@ -1113,16 +1115,44 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
     answers.extraTargets = others.map(other => ({ uuid: other.uuid, name: other.name }));
   }
 
-  if (fields.length) {
-    const got = await foundry.applications.api.DialogV2.wait({
-      classes: ["dbu-dialog"],
-      window: { title: technique.name },
-      content: `<div class="dbu-respond-options">${fields.join("")}</div>`,
-      // Earthling-Raised's search, wired as the Add Racial Trait window's is.
-      render: async (event, dialog) => {
+  // The Energy Charges and States offered as a Signature Technique is used, each a field here (the attack window's Effects, the user's
+  // 2026-12-03) - not a window each after it: Zooner-Raised (4), Nice Shooting (1), Technician (4)(5), Signature Amplifier (3), Combat Cat
+  // (5)(6). Each read below, as its own window was.
+  const charge = (name, label, source, tipText) => fields.push(`<label class="dbu-respond-option" data-tooltip="${Handlebars.escapeExpression(tipText)}">
+      <input type="checkbox" name="${name}"/><span class="dbu-respond-name">${Handlebars.escapeExpression(label)}</span>
+      <span class="dbu-respond-source">${Handlebars.escapeExpression(source)}</span></label>`);
+  const zoonerOffered = (actor.system.effects?.slots?.["zoonerRaised.charge"] === true) && (actor.getFlag?.("dbu-ttrpg", "zoonerChargeRound") !== round);
+  if (zoonerOffered) charge("zoonerCharge", "Zooner-Raised: an Energy Charge", "Once a Round",
+    "Done, your Awareness, Defense Value and Soak Value 1(bT) lower till the start of your next turn.");
+  const niceOffered = actor.system.effects?.slots?.["niceShooting.charge"] === true;
+  if (niceOffered) charge("niceShooting", "Nice Shooting: an Energy Charge", "a stack of Focus Fatigue", "Done, a stack of Focus Fatigue.");
+  const technicianCharge = (actor.system.effects?.slots?.["technician.charge"] === true)
+    && (actor.getFlag?.("dbu-ttrpg", "technicianChargeRound") !== round);
+  const technicianEncounter = game.combat?.id ?? "none";
+  const technicianFreeOffered = technicianCharge && (actor.system.effects?.slots?.["technician.free"] === true)
+    && (actor.getFlag?.("dbu-ttrpg", "technicianFreeEncounter") !== technicianEncounter);
+  if (technicianCharge) charge("technicianCharge", "Technician: an Energy Charge", "Once a Round", "Once a Round");
+  if (technicianFreeOffered) charge("technicianFree", "Technician: every Disadvantage on it ignored", "Once an Encounter",
+    "Once an Encounter. Its 4th effect's Energy Charge with it.");
+  const amplified = ["physical", "energy"].includes(declared.foundation ?? technique.foundation ?? "");
+  const amplifierOffered = amplified && (actor.system.effects?.slots?.["amplifier.charge"] === true) && (actor.getFlag?.("dbu-ttrpg", "amplifierRound") !== round);
+  if (amplifierOffered) charge("amplifierCharge", "Signature Amplifier: an Energy Charge", "Once a Round", "Once a Round");
+  const catOffered = (actor.system.effects?.slots?.["combatCat.signature"] === true) && (actor.getFlag?.("dbu-ttrpg", "combatCatRound") !== round);
+  const catSuperior = (Number(actor.system.states?.superior) || 0) > 0;
+  const catEncounter = game.combat?.id ?? "none";
+  const catFree = catOffered && ["injured", "critical"].includes(actor.system.threshold?.key ?? "")
+    && (actor.getFlag?.("dbu-ttrpg", "combatCatFreeEncounter") !== catEncounter);
+  const catRoom = catOffered && (!game.combat?.started || ((left - (technique.actionCost ?? 1)) >= 1));
+  if (catRoom || catFree) {
+    fields.push(`<label class="dbu-respond-option"${tip("combat-cat", 5)}><span class="dbu-respond-name">Combat Cat: ${catSuperior
+      ? "an Energy Charge" : "the Superior State for this attack"}</span><select name="combatCat"><option value="">No</option>${
+      catRoom ? '<option value="action">1 Action</option>' : ""}${catFree ? '<option value="free">No Action (once an Encounter)</option>' : ""}</select></label>`);
+  }
+
+  // Its fields at work, wherever they are drawn - this window, or the attack window's Effects (`build`).
+  const renderFields = async root => {
         // What adds an Advantage enables what needs one (the user's, 2026-11-28): the efficient box open only while Efficiency or 2+
         // ranks of Homing are on the attack - its own, and what this window adds.
-        const root = dialog.element;
         // Energy Control's Homing: what pays its 2(T) (ki-pools.mjs).
         if (root.querySelector('[data-ki-chip="energyHomingPool"]')) {
           const { wireKiChips } = await import("./ki-pools.mjs");
@@ -1150,14 +1180,12 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
           root.addEventListener("click", () => setTimeout(follow));
           follow();
         }
-        const input = dialog.element.querySelector("[data-earthling-search]");
+        const input = root.querySelector("[data-earthling-search]");
         if (!input) return;
         const { wireNameSearch } = await import("./search.mjs");
-        wireNameSearch(input, dialog.element.querySelector("[data-earthling-list]"));
-      },
-      buttons: [
-        { action: "confirm", label: "Declare", callback: (event, button, dialog) => {
-          const form = dialog.element;
+        wireNameSearch(input, root.querySelector("[data-earthling-list]"));
+  };
+  const readFields = form => {
           const num = name => Math.max(0, Number(form.querySelector(`[name="${name}"]`)?.value) || 0);
           const box = name => Boolean(form.querySelector(`[name="${name}"]`)?.checked);
           return { transformed: box("transformed"), finalChance: box("finalChance"),
@@ -1180,8 +1208,23 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             angelicAbove: angelicOpen && box("angelicAbove"),
             gigaFlare: Math.min(2, num("gigaFlare")),
             superCombination: num("superCombination"), powerbomb: box("powerbomb"),
-            areaFrom: form.querySelector('[name="areaFrom"]')?.value ?? "" };
-        } },
+            areaFrom: form.querySelector('[name="areaFrom"]')?.value ?? "",
+            zoonerCharge: zoonerOffered && box("zoonerCharge"), niceShooting: niceOffered && box("niceShooting"),
+            technicianCharge: technicianCharge && box("technicianCharge"), technicianFree: technicianFreeOffered && box("technicianFree"),
+            amplifierCharge: amplifierOffered && box("amplifierCharge"), combatCat: form.querySelector('[name="combatCat"]')?.value ?? "" };
+  };
+  if (build) return fields.length ? { html: `<div class="dbu-respond-options">${fields.join("")}</div>`, render: renderFields, read: readFields }
+    : null;
+  if (fields.length) {
+    // Answered in the attack window already (`preset`) - else asked here, as a joiner's United Attack still is.
+    const got = (preset && (typeof preset === "object")) ? preset : await foundry.applications.api.DialogV2.wait({
+      classes: ["dbu-dialog"],
+      window: { title: technique.name },
+      content: `<div class="dbu-respond-options">${fields.join("")}</div>`,
+      // Earthling-Raised's search, wired as the Add Racial Trait window's is.
+      render: (event, dialog) => renderFields(dialog.element),
+      buttons: [
+        { action: "confirm", label: "Declare", callback: (event, button, dialog) => readFields(dialog.element) },
         { action: "cancel", label: "Cancel" }
       ],
       rejectClose: false
@@ -1386,10 +1429,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   delete answers.grippy;
   // Zooner-Raised (4): "If you use the Signature Technique Maneuver, gain an Energy Charge on that Attacking Maneuver" - asked, once a
   // Round; its price as the attack is done (chat.mjs attackDurationEnds).
-  if ((actor.system.effects?.slots?.["zoonerRaised.charge"] === true) && (actor.getFlag?.("dbu-ttrpg", "zoonerChargeRound") !== round)
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Zooner-Raised` },
-      content: "<p data-tooltip=\"Once a Round. Done, your Awareness, Defense Value and Soak Value 1(bT) lower till the start of your next turn.\">An Energy Charge on it?</p>",
-      rejectClose: false })) {
+  if (zoonerOffered && answers.zoonerCharge) {
     await actor.setFlag("dbu-ttrpg", "zoonerChargeRound", round);
     answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Zooner-Raised");
     answers.zoonerExposed = (Number(declared.zoonerExposed) || 0) + 1;
@@ -1397,60 +1437,42 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   // Nice Shooting (1): "When you use a Signature Technique, you may gain a stack of Focus Fatigue after you conclude that Attacking
   // Maneuver to apply an Energy Charge to that Attacking Maneuver" - asked each time; the stack as the attack is done (chat.mjs
   // attackDurationEnds).
-  if ((actor.system.effects?.slots?.["niceShooting.charge"] === true)
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Nice Shooting` },
-      content: "<p data-tooltip=\"Done, a stack of Focus Fatigue.\">An Energy Charge on it?</p>", rejectClose: false })) {
+  if (niceOffered && answers.niceShooting) {
     answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Nice Shooting");
     answers.niceFatigue = (Number(declared.niceFatigue) || 0) + 1;
   }
   // Technician (5): once an Encounter, while (4) is open this Round - "ignore the effects of all Disadvantages applied to that Signature
   // Technique ... you must trigger the 4th effect"; (4): "it gains an Energy Charge", asked, once a Round.
-  const technicianCharge = (actor.system.effects?.slots?.["technician.charge"] === true)
-    && (actor.getFlag?.("dbu-ttrpg", "technicianChargeRound") !== round);
-  const technicianEncounter = game.combat?.id ?? "none";
-  const technicianFree = technicianCharge && (actor.system.effects?.slots?.["technician.free"] === true)
-    && (actor.getFlag?.("dbu-ttrpg", "technicianFreeEncounter") !== technicianEncounter)
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Technician` },
-      content: "<p data-tooltip=\"Once an Encounter. Its 4th effect's Energy Charge with it.\">Every Disadvantage on it ignored?</p>", rejectClose: false });
+  const technicianFree = technicianFreeOffered && Boolean(answers.technicianFree);
   if (technicianFree) {
     await actor.setFlag("dbu-ttrpg", "technicianFreeEncounter", technicianEncounter);
     const { featureDef } = await import("./technique.mjs");
     answers.advantages = (answers.advantages ?? declared.advantages ?? technique.advantages ?? [])
       .filter(id => featureDef(id)?.owner !== "disadvantages");
   }
-  if (technicianFree || (technicianCharge && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
-    window: { title: `${actor.name} - Technician` }, content: "<p data-tooltip=\"Once a Round\">An Energy Charge on it?</p>", rejectClose: false }))) {
+  if (technicianFree || (technicianCharge && answers.technicianCharge)) {
     await actor.setFlag("dbu-ttrpg", "technicianChargeRound", round);
     answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Technician");
   }
   // Signature Amplifier (2): "All of your Ultimate Signature Techniques of the Physical or Energy Foundation gain a rank of Power Shot";
   // (3): one of those Foundations - "you may apply an Energy Charge", asked, once a Round.
-  const amplified = ["physical", "energy"].includes(declared.foundation ?? technique.foundation ?? "");
   if (amplified && (technique.ultimate || technique.ascended) && (actor.system.effects?.slots?.["amplifier.powerShot"] === true)) {
     answers.advantages = [...(answers.advantages ?? declared.advantages ?? technique.advantages ?? []), "power-shot"];
   }
-  if (amplified && (actor.system.effects?.slots?.["amplifier.charge"] === true) && (actor.getFlag?.("dbu-ttrpg", "amplifierRound") !== round)
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Signature Amplifier` },
-      content: "<p data-tooltip=\"Once a Round\">An Energy Charge on it?</p>", rejectClose: false })) {
+  if (amplifierOffered && answers.amplifierCharge) {
     await actor.setFlag("dbu-ttrpg", "amplifierRound", round);
     answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Signature Amplifier");
   }
   // Combat Cat (5): "If you use the Signature Technique Maneuver, you may spend 1 Action to enter the Superior State for the duration of
   // that Attacking Maneuver. If you were already in the Superior State, you may instead apply an Energy Charge" - once a Round; (6) Injured
   // or worse, no Action, once an Encounter.
-  if ((actor.system.effects?.slots?.["combatCat.signature"] === true) && (actor.getFlag?.("dbu-ttrpg", "combatCatRound") !== round)) {
-    const superior = (Number(actor.system.states?.superior) || 0) > 0;
-    const encounter = game.combat?.id ?? "none";
-    const free = ["injured", "critical"].includes(actor.system.threshold?.key ?? "")
-      && (actor.getFlag?.("dbu-ttrpg", "combatCatFreeEncounter") !== encounter);
-    const room = !game.combat?.started
-      || ((left - (technique.actionCost ?? 1) - (Number(answers.gigaFlare) || 0) - (Number(answers.superCombination) || 0)) >= 1);
-    const buttons = [...(room ? [{ action: "action", label: "1 Action" }] : []),
-      ...(free ? [{ action: "free", label: "No Action (once an Encounter)" }] : [])];
-    const picked = buttons.length ? await foundry.applications.api.DialogV2.wait({ classes: ["dbu-dialog"],
-      window: { title: `${actor.name} - Combat Cat` },
-      content: `<p${tip("combat-cat", 5)}>${superior ? "An Energy Charge on it?" : "The Superior State for this attack?"}</p>`,
-      buttons: [...buttons, { action: "no", label: "No" }], rejectClose: false }) : null;
+  if (catOffered) {
+    const superior = catSuperior;
+    const encounter = catEncounter;
+    // Its Action left after the Giga Flare's and Super Combination's own, as its window read it.
+    const room = catRoom && (!game.combat?.started
+      || ((left - (technique.actionCost ?? 1) - (Number(answers.gigaFlare) || 0) - (Number(answers.superCombination) || 0)) >= 1));
+    const picked = ((answers.combatCat === "action") && room) ? "action" : ((answers.combatCat === "free") && catFree) ? "free" : "";
     if (["action", "free"].includes(picked)) {
       await actor.setFlag("dbu-ttrpg", "combatCatRound", round);
       if (picked === "free") await actor.setFlag("dbu-ttrpg", "combatCatFreeEncounter", encounter);
@@ -1641,6 +1663,20 @@ async function techniqueTableQuestions(actor, technique) {
  *
  * @returns {Promise<?object>} the Technique's definition, or null if nothing was chosen
  */
+/**
+ * What a Signature Technique's declaration will be, as far as it is known before the attack window is answered: its own Profile and
+ * that Profile's Foundation, and its Advantages with what the Profile grants - what its own questions are drawn from
+ * (askTechniqueDeclaration `build`).
+ */
+function provisionalDeclared(maneuver) {
+  const profile = (maneuver.profile && (maneuver.profile !== "any")) ? maneuver.profile : "";
+  const foundations = PROFILES[profile]?.foundations ?? [];
+  const foundation = maneuver.profileFoundation?.[profile] ?? ((foundations.length === 1) ? foundations[0] : (maneuver.foundation ?? ""));
+  const advantages = (maneuver.appliedProfiles ?? []).reduce((list, id) => withGranted(list, PROFILES[id]?.grantsAdvantage),
+    withGranted(withGranted(maneuver.advantages ?? [], PROFILES[profile]?.grantsAdvantage), PROFILES[maneuver.secondProfile ?? ""]?.grantsAdvantage));
+  return { profile, foundation, advantages, kiWager: 0 };
+}
+
 function defaultTechnique(actor) {
   const techniques = signatureTechniquesOf(actor);
   if (!techniques.length) {
@@ -6219,9 +6255,15 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     const weaponAsked = !thrown && !(maneuver.tags ?? []).includes("unarmed") && !maneuver.buddyAttack && (armedAs !== "unarmed")
       && !spiritSword && !pilotedBy(actor)
       && !((maneuver.tags ?? []).includes("signature") && !(maneuver.advantages ?? []).includes("weapon-assisted"));
+    // A Signature Technique's own questions in the window's Effects (the user's, 2026-12-03 - its window of its own gone): drawn from what
+    // is known before it - its Profile and Foundation are its own - and answered there; read again once declared (askTechniqueDeclaration).
+    const attackWindow = attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });
+    if (maneuver.signature && !maneuver.signatureTechnique) {
+      const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true });
+      if (fields) Object.assign(attackWindow, { effects: fields.html, renderEffects: fields.render, readEffects: fields.read });
+    }
     declared = await declareAttack(locked, foundationsOffered, actor,
-      { ...(maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {}),
-        window: attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked }) });
+      { ...(maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {}), window: attackWindow });
     if (!declared) return false;
     // Another Attacking Maneuver or Signature picked in the window: the use made again with it - nothing was paid yet.
     if (declared.switchTo) {
@@ -6438,7 +6480,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 
     // What a Signature Technique asks at Attack Declaration: the table's answers its features need.
     if (maneuver.signature && !maneuver.signatureTechnique) {
-      const asked = await askTechniqueDeclaration(actor, maneuver, declared, targetActor);
+      const asked = await askTechniqueDeclaration(actor, maneuver, declared, targetActor, { preset: declared.windowPicks?.technique });
       if (!asked) return false;
       declared = { ...declared, ...asked };
       // Ascended Signature given for this use alone - Quick to Master (2)'s, Earthling-Raised (3)'s "Add a single Advantage": chosen in the

@@ -132,7 +132,7 @@ const basic = M.getManeuver("basic-attack");
 {
   const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs"), CSS = read("styles", "dbu-ttrpg.css");
   check("the use: its parts (attackWindowOf), a switch made again, the Signature by default, the Weapon and Modifiers as answered",
-    [USE.includes("window: attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked }) });"),
+    [USE.includes("const attackWindow = attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });"),
      USE.includes('if (to.startsWith("technique:")) return useTechnique(actor, to.slice("technique:".length), { targetUuid });'),
      USE.includes(": defaultTechnique(actor);"), USE.includes("const chosen = await askWeapon(actor, declared, declared.windowPicks?.weapon);"),
      USE.includes("const modifiers = await askModifiers(actor, maneuver, targetActor, declared?.windowPicks?.modifiers);")],

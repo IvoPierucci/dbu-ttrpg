@@ -1670,7 +1670,7 @@ allow counter.free;`).program.blocks[0].requires;
 // --- Ascended Signature given for one use (Quick to Master (2), Earthling-Raised (3)): asked after the window that gives it (2026-11-26)
 {
   const UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
-  const at = UM.indexOf("const asked = await askTechniqueDeclaration(actor, maneuver, declared, targetActor);");
+  const at = UM.indexOf("const asked = await askTechniqueDeclaration(actor, maneuver, declared, targetActor, { preset: declared.windowPicks?.technique });");
   const next = UM.slice(at, at + 4200);
   check("an Ascended Signature picked at declaration is asked then: Ascend makes it an Ultimate",
     [at > 0, next.includes('(declared.advantages ?? []).includes("ascended-signature")'),

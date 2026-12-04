@@ -111,6 +111,9 @@ export function setKiChip(chip, pool) {
  */
 export function wireKiChips(root, actor, specs = {}) {
   for (const chip of root?.querySelectorAll?.("[data-ki-chip]") ?? []) {
+    // Once each: the attack window wires a Signature's fields (Energy Control's Homing chip) before its own.
+    if (chip.dataset.kiWired) continue;
+    chip.dataset.kiWired = "1";
     chip.addEventListener("click", async event => {
       event.preventDefault();
       const spec = specs[chip.dataset.kiChip];
