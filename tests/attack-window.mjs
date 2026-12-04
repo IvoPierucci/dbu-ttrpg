@@ -498,5 +498,9 @@ const basic = M.getManeuver("basic-attack");
     [true, true]);
 }
 
+// --- The Ki Point Cost's text no wider than "99(T) [999]" (the user's, 2026-12-04) --------------------------------------------------
+check("the cost's text eleven characters wide, its digits one width",
+  read("styles", "dbu-ttrpg.css").includes(".dbu-aw-ki .dbu-aw-cost { display: inline-block; min-width: 11ch; white-space: nowrap; font-variant-numeric: tabular-nums; }"), true);
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

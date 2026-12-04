@@ -6827,7 +6827,8 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-aw-ki .dbu-wager-side em [hidden] { display: none; }
 /* Fixed in place whatever the chips say (the user's, 2026-12-04): each chip as wide as its widest - DKP - and the cost's text a set width. */
 .dbu-aw-ki .dbu-ki-chip { width: 38px; min-width: 38px; padding: 0; margin: 0; }
-.dbu-aw-ki .dbu-aw-cost { display: inline-block; width: 8.5em; }
+/* As wide as its longest written - two digits per Tier and three real, "99(T) [999]": 11 characters, the digits all one width. */
+.dbu-aw-ki .dbu-aw-cost { display: inline-block; min-width: 11ch; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dbu-aw-effects, .dbu-aw-options { flex: 1; overflow-y: auto; }
 .dbu-aw-none { margin: 4px 0; font-style: italic; color: var(--dbu-chat-dim); }
 .dbu-aw-sec { margin-bottom: 8px; }
