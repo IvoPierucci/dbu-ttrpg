@@ -18,6 +18,8 @@ What each version brought, in broad strokes. Every change is described in its co
   opens under its row on the sheet; emptied, the rulebook's again. The "Published wording" box is gone.
 - **Kaioken's Grade box shows the Life Point Cost you pay** (the user's): 1(bT) lower once Mastered (Deep Red), with its real value in
   brackets and Deep Red on hover. Any Trait may change a Grade's column this way (`gradeChange` in its header).
+- **Progression shows the Racial Life Modifier** where the Stress Bonus was (the user's): the value every effect reads, and on hover the
+  race's, what changes it and what was gained this Encounter. The Stress Bonus's workings are now on its chip in the Transformations tab.
 
 ## 0.3.25 (2026-12-01)
 

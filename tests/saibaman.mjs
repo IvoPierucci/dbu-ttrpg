@@ -172,7 +172,7 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
   const CH = read("module", "chat.mjs"), AC = read("module", "data", "actor-character.mjs");
   check("wired: the Racial Life Modifier whole before the Core phase and the gained left out of the Maximum; the closest Opponent's Basic Attack; "
     + "Surprise Tactics' Clashes holding the attack and their Strike and Wound; the Grapple; the Bomb at the Round's end",
-    [AC.includes("this.racialLifeModifier = withEffects(this, \"racialLifeModifier\", this.racialLifeModifier, { min: null });"),
+    [AC.includes("this.racialLifeModifier = withEffects(this, \"racialLifeModifier\", this.racialLifeModifier, { min: null, parts: lifeModifierParts });"),
      AC.includes("racialLifeModifier: this.racialLifeModifier - (Number(this.lifeModifierGained) || 0),"),
      CH.includes("return (basic && await useManeuver(actor, basic, { outOfSequence: true, targetUuid: target.uuid })) ? undefined : UNSPENT;"),
      CH.includes("if (card && !reflecting) await surpriseClashes(card, actor);"),

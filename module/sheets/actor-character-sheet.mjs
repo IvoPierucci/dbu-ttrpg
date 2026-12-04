@@ -934,6 +934,12 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       defenseValue: of("defenseValue"),
       meleeRange: of("meleeRange"),
       stressBonus: of("stressBonus"),
+      // Progression's (the user's, 2026-12-03): the race's, what changes it, what was gained this Encounter (not for the Maximum Life
+      // Points), and its floor of 0 - the value every effect reads.
+      racialLifeModifier: workingsTable(system, "racialLifeModifier", { total: system.racialLifeModifier,
+        more: [{ label: "Gained this Combat Encounter (not for the Maximum Life Points)", value: Number(system.lifeModifierGained) || 0 }],
+        extra: [((Number(system.racialLifeModifier) || 0) === 0) && (system.effects?.slots?.["racialLife.mayGoNegative"] !== true)
+          ? "Never below 0" : ""] }),
       "life.max": of("life.max"),
       "ki.max": of("ki.max"),
 
@@ -7599,6 +7605,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       aspects: combineAspects(this.actor).filter(aspect => aspect.file?.bar !== false).map(aspect => ({ label: aspectLabel(aspect), from: aspect.from.join(", "),
         summary: aspect.file?.summary ?? "" })),
       stressBonus: Number(this.actor.system.stressBonus) || 0,
+      // How it is made, on its hover (the user's, 2026-12-03) - Progression's table.
+      stressBonusWorkings: workingsTable(this.actor.system, "stressBonus"),
       // On the Awakenings' section: the Awakening Limit, said and never refused.
       awakeningLimit: (this.#transformationSection === "awakening") ? (limit => ({ ...limit,
         lesserOver: !limit.none && (limit.lesser > limit.lesserMax), greaterOver: !limit.none && (limit.greater > limit.greaterMax) }))(awakeningCount(this.actor)) : null,

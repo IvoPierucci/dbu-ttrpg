@@ -85,9 +85,10 @@ function made(type = "character", data = {}, { powerLevel = 12 } = {}) {
     [MAIN.includes(".bonus"), MAIN.includes("Aptitudes</h3>"), MAIN.includes("{{system.surgency}}"), MAIN.includes("{{system.ingenuity}}"), MAIN.includes("{{system.stressBonus}}"),
      MAIN.includes('data-action="rollAttribute"'), MAIN.includes('data-action="rollSkill"')],
     [false, false, false, false, false, true, true]);
-  check("Surgency on the Combat tab and the Stress Bonus on Progression (the user's, 2026-11-15), with their workings; Ingenuity on the Gear tab",
+  // The Stress Bonus moved on to the Transformations tab (the user's, 2026-12-03), with its workings; Progression shows the Racial Life Modifier.
+  check("Surgency on the Combat tab and the Stress Bonus on the Transformations tab, with their workings; Ingenuity on the Gear tab",
     [COMBAT.includes('<div class="stat"><em>Surgency</em><span data-tooltip-html="{{workings.surgency}}">{{system.surgency}}</span></div>'),
-     read("templates", "parts", "actor-progression.hbs").includes('<label class="dbu-readout" data-tooltip-html="<p>A Stress Test is 1d10 plus this.</p>{{workings.stressBonus}}">Stress Bonus'),
+     read("templates", "parts", "actor-transformations.hbs").includes('data-tooltip-html="<p>A Stress Test is 1d10 plus this.</p>{{tf.stressBonusWorkings}}">Stress Bonus {{tf.stressBonus}}'),
      GEAR.includes("<em>Ingenuity</em><span>{{system.ingenuity}}</span>"), COMBAT.includes("Ingenuity")],
     [true, true, true, false]);
   // A Bonus written before is counted no longer (the user's: "dejarlo en 0 y listo"); a Custom Buff does it now.

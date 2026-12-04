@@ -252,8 +252,10 @@ check("Settings has the round and Encounter buttons and the Ki Multiplier",
   ['data-action="resetCapacity"', 'data-action="resetEncounter"', 'data-action="enterEncounter"', 'name="system.debug.kiMultiplier"']
     .every(bit => SETTINGS.includes(bit)));
 // Main's own Aptitudes gone since (the user's, planning the Adversaries): Surgency and the Stress Bonus on the Combat tab.
-check("Main has no Aptitude left: Surgency the Combat tab's, with what moved before - the Stress Bonus Progression's (the user's, 2026-11-15)",
-  shut.includes("<em>Surgency</em>") && !shut.includes("<em>Stress Bonus</em>") && PROGRESSION.includes("{{system.stressBonus}}")
+// The Stress Bonus Progression's from 2026-11-15, the Transformations tab's since 2026-12-03 (the user's).
+check("Main has no Aptitude left: Surgency the Combat tab's, with what moved before - the Stress Bonus the Transformations tab's",
+  shut.includes("<em>Surgency</em>") && !shut.includes("<em>Stress Bonus</em>")
+    && read("templates", "parts", "actor-transformations.hbs").includes("Stress Bonus {{tf.stressBonus}}")
     && !["{{system.surgency}}", "{{system.stressBonus}}", "{{system.ingenuity}}", "{{system.might}}", "{{system.soakValue}}",
       "{{system.speed.normal}}", 'data-action="rollInitiative"'].some(bit => MAIN.includes(bit)));
 check("ToP Mod and Crit Target gone from both, Custom Buffs doing them (the user's, 2026-11-16); Debug's buttons a row each kind",
@@ -281,14 +283,17 @@ check("ToP Mod and Crit Target gone from both, Custom Buffs doing them (the user
       && [...row.matchAll(/<td[^>]*>(-?\d+)<\/td>/g)].map(m => m[1]).join("|") === "7|9|5|-4|30"
       && /class="dbu-over"/.test(row)
       && SHEET.includes("context.tpSummary = { total, spent, left: total - spent, over: (spent > total) && !isAdversary(this.actor),")
-      && !PROGRESSION.includes("character-readout") && PROGRESSION.includes('<span class="dbu-readout-box">{{system.stressBonus}}</span>'));
-  // The Stress Bonus a box like the Power Level's, with one hover over the whole of it (the user's: two, by where the mouse was).
+      && !PROGRESSION.includes("character-readout") && PROGRESSION.includes('<span class="dbu-readout-box">{{system.racialLifeModifier}}</span>'));
+  // The Racial Life Modifier where the Stress Bonus was (the user's, 2026-12-03): a box like the Power Level's, with one hover over the
+  // whole of it - what it is, then how it is made; the Stress Bonus with its workings on the Transformations tab.
   {
     const at = PROGRESSION.indexOf('<label class="dbu-readout"');
     const box = PROGRESSION.slice(at, PROGRESSION.indexOf("</label>", at));
-    checkSame("the Stress Bonus: one hover - what it is, then its workings - over a box",
-      [(box.match(/data-tooltip/g) ?? []).length, box.includes("<p>A Stress Test is 1d10 plus this.</p>{{workings.stressBonus}}"), box.includes("dbu-readout-box")],
-      [1, true, true]);
+    checkSame("the Racial Life Modifier: one hover - what it is, then its workings - over a box; no Stress Bonus on Progression",
+      [(box.match(/data-tooltip/g) ?? []).length, box.includes("{{workings.racialLifeModifier}}"), box.includes("dbu-readout-box"),
+       PROGRESSION.includes("{{system.stressBonus}}"), SHEET.includes('stressBonusWorkings: workingsTable(this.actor.system, "stressBonus"),'),
+       SHEET.includes('racialLifeModifier: workingsTable(system, "racialLifeModifier", { total: system.racialLifeModifier,')],
+      [1, true, true, false, true, true]);
   }
   // The Aptitudes in the user's pairs (2026-11-15); the Diminishing counters in the Turn State; Long Range a box of its own.
   const COMBAT = read("templates", "parts", "actor-combat.hbs");

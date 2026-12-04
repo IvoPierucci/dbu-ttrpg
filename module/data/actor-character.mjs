@@ -26,6 +26,7 @@ import {
   tierExtraDiceCategory
 } from "../dice.mjs";
 import {
+  getRace,
   isMinionRace,
   racialAttributeChoices,
   racialAttributeIncrease,
@@ -2200,11 +2201,17 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // A Fusion: "uses the highest Racial Life Modifier among its Races".
     this.racialLifeModifier = (this.fusionMade && (this.fusion?.races ?? []).length) ? fusionRacialLife(this.fusion.races)
       : racialLifeModifier(this.race);
+    // What it is made of, for its hover on Progression (the user's, 2026-12-03): the race's, then each change below.
+    const lifeModifierParts = [{ label: this.fusionMade ? "Races (the highest)" : (getRace(this.race)?.name ?? "Race"), value: this.racialLifeModifier }];
     // Bestial Presence (1): "For every Bestial Trait gained through this effect, reduce your Racial Life Modifier by 1" - those it
     // gave, still had (`grantedLifeCost`).
     for (const item of Array.from(this.parent?.items ?? []).filter(each => each.type === "racial")) {
       const cost = Number(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.grantedLifeCost) || 0;
-      if (cost) this.racialLifeModifier -= cost * Array.from(this.parent.items).filter(each => each.flags?.["dbu-ttrpg"]?.grantedBy === item.id).length;
+      const lost = cost * Array.from(this.parent.items).filter(each => each.flags?.["dbu-ttrpg"]?.grantedBy === item.id).length;
+      if (lost) {
+        this.racialLifeModifier -= lost;
+        lifeModifierParts.push({ label: item.name, value: -lost });
+      }
     }
 
     // The Critical Target starts at 10 and is lowered by effects alone (below), never past 7. Debug's Crit Target is gone (the user's,
@@ -2485,7 +2492,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     }
     // The Racial Life Modifier with what effects do to it - a Tier-phase Slot - settled here, so whatever reads it reads it whole ("while your
     // Racial Life Modifier is 3+", Seedling Biology's); its floor, which a Core-phase effect may lift, where the Life Points are worked out.
-    this.racialLifeModifier = withEffects(this, "racialLifeModifier", this.racialLifeModifier, { min: null });
+    this.racialLifeModifier = withEffects(this, "racialLifeModifier", this.racialLifeModifier, { min: null, parts: lifeModifierParts });
     // And what is gained "for the remainder of the Combat Encounter (this does not retroactively increase your Life Points)" - Savagery's (3),
     // (4), a Resource; Recolored Saibaman's while below Injured: counted for whatever reads it, not for the Maximum Life Points.
     this.lifeModifierGained = (Number(this.resources?.lifemodifier?.stacks) || 0) + slot(this, "lifeModifier.gained");

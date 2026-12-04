@@ -854,11 +854,11 @@ const bagAt = (model, moment) =>
         path.join(ROOT, "module", "data", "actor-character.mjs"), "utf8")), false);
     check("nor built for the sheet", /stressDice/.test(SHEET), false);
 
-    // On the Progression tab, beside the Power Level it is mostly made of (the user's, 2026-11-15).
+    // On the Transformations tab, its sections' row (the user's, 2026-12-03 - Progression's from 2026-11-15 till then).
     const MAIN_TAB = fs.readFileSync(
-      path.join(ROOT, "templates", "parts", "actor-progression.hbs"), "utf8");
+      path.join(ROOT, "templates", "parts", "actor-transformations.hbs"), "utf8");
     check("and the sheet shows the one number there is",
-      MAIN_TAB.includes("{{system.stressBonus}}"), true);
+      MAIN_TAB.includes("{{tf.stressBonus}}"), true);
     check("saying what a Stress Test is",
       MAIN_TAB.includes("A Stress Test is 1d10 plus this"), true);
   }

@@ -46,10 +46,10 @@
                {{#if powerLevelFromMaster}}disabled data-tooltip="Growing Minions: a Power Level each time its Master gains one - its Master's"{{/if}}/>
       </label>
 
-      {{! The Stress Bonus, from the Combat tab (the user's, 2026-11-15): Power Level + 1, beside it - read here, not set. A box as the Power
-          Level's is, and one hover over the whole of it: what it is, then how it is made (the user's: two, by where the mouse was). }}
-      <label class="dbu-readout" data-tooltip-html="<p>A Stress Test is 1d10 plus this.</p>{{workings.stressBonus}}">Stress Bonus
-        <span class="dbu-readout-box">{{system.stressBonus}}</span>
+      {{! The Racial Life Modifier where the Stress Bonus was (the user's, 2026-12-03; the Stress Bonus is the Transformations tab's): the
+          value every effect reads, and on hover how it is made - the race's, what changes it, what was gained this Encounter. }}
+      <label class="dbu-readout" data-tooltip-html="<p>Life Points for every Power Level, with Tenacity.</p>{{workings.racialLifeModifier}}">Racial Life Modifier
+        <span class="dbu-readout-box">{{system.racialLifeModifier}}</span>
       </label>
       {{! Without a race the Scores' row is not drawn: the Score cap said here instead. }}
       {{#unless racialGrants}}

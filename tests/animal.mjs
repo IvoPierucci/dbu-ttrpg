@@ -174,6 +174,10 @@ function animal(items, { lifeShare = 1, scholarship = 0 } = {}) {
   const gave = n => Array.from({ length: n }, (each, i) => traitItem("claws", i + 1, { grantedBy: "r0" }));
   check("Bestial Presence (1): the Racial Life Modifier 1 lower for each Bestial Trait it gave - 2, 1, 0",
     [0, 1, 2].map(n => animal([presence, ...gave(n)]).racialLifeModifier), [2, 1, 0]);
+  // Its workings, for its hover on Progression (the user's, 2026-12-03): the race's, then what Bestial Presence takes.
+  const worked = animal([presence, ...gave(2)]).effects.workings.racialLifeModifier;
+  check("the Racial Life Modifier's workings: the race's 2, Bestial Presence -2, 0 in all",
+    [(worked?.parts ?? []).map(part => [part.value, part.label.length > 0]), worked?.value], [[[2, true], [-2, true]], 0]);
   const COND = await import(modUrl("effects/conditions.mjs"));
   check("a hit made through the Basic Attack Maneuver, said", [COND.PREDICATES.hitThroughBasicAttack({ context: { basicAttack: true } }),
     COND.PREDICATES.hitThroughBasicAttack({ context: {} })], [true, false]);
