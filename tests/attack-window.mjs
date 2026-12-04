@@ -557,5 +557,13 @@ check("the chip right after the cost; the room for \"99(T) [999]\" kept after it
 check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.css")
   .includes('.dbu-aw-effects .dbu-respond-option:has(> input[type="checkbox"]:not(:checked)) { opacity: 0.5; }'), true);
 
+// The window polished (the user's, 2026-12-04): its boxes alike as cards, a Profile's name and cost on one line, its Category under.
+{
+  const CSS = read("styles", "dbu-ttrpg.css");
+  check("the polish block there, a Profile's cost kept on its name's line",
+    [CSS.includes("The attack window, polished (the user's, 2026-12-04"),
+     CSS.includes(".dbu-attack-window .dbu-aw-pick .dbu-profile-cost { grid-column: 3; grid-row: 1; }")], [true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

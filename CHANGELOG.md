@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The attack window, polished:** its boxes drawn alike as cards with gold headings; the picked Technique, Profile, Effect
+  and Modifier lit with a gold bar; rows lit under the mouse; Declare in gold, Cancel quiet; a Profile's name and cost on one line,
+  its Damage Category small under the name.
 - **An effect's row in the attack window is dimmed while its box is unticked**, lit as it is ticked.
 - **Earthling-Raised in the attack window** is one row: its box (taken or not, as any [Triggered]), its name and its search beside
   them; what is typed ticks the box, and unticked it is not taken.
