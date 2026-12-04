@@ -152,11 +152,12 @@ const basic = M.getManeuver("basic-attack");
 {
   const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs"), CSS = read("styles", "dbu-ttrpg.css");
   check("the use: its parts (attackWindowOf), a switch made again, the Signature by default, the Weapon and Modifiers as answered",
-    [USE.includes("const attackWindow = attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });"),
+    [USE.includes("const attackWindow = await attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });"),
+     USE.includes("const items = Array.from(actor.items ?? []).filter(item => (item.type === \"maneuver\") && usable(item));"),
      USE.includes('if (to.startsWith("technique:")) return await useTechnique(actor, to.slice("technique:".length), { targetUuid });'),
      USE.includes(": defaultTechnique(actor);"), USE.includes("const chosen = await askWeapon(actor, declared, declared.windowPicks?.weapon);"),
      USE.includes("const modifiers = await askModifiers(actor, maneuver, targetActor, declared?.windowPicks?.modifiers);")],
-    [true, true, true, true, true]);
+    [true, true, true, true, true, true]);
   check("declareAttack: a switch passed back, the Advantages' numbers from the window, the rest carried",
     [MAN.includes("if (picked?.switchTo) return { switchTo: picked.switchTo };"), MAN.includes("const typed = picked.window?.features;"),
      MAN.includes("...answers, ...allInMark, ...windowPicks,")], [true, true, true]);

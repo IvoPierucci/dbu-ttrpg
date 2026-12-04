@@ -1838,8 +1838,15 @@ function defaultTechnique(actor) {
  * or is out of sequence - the Signature Techniques when it goes through that Maneuver, the Modifier Maneuvers it may take (Called Shot's
  * aims at the target), and the Weapons in hand for each Foundation where one is asked for.
  */
-function attackWindowOf(actor, maneuver, { switchable = false, target = null, weaponAsked = false } = {}) {
-  const items = Array.from(actor.items ?? []).filter(item => item.type === "maneuver");
+async function attackWindowOf(actor, maneuver, { switchable = false, target = null, weaponAsked = false } = {}) {
+  // Only what the character can use (the user's, 2026-12-04: Maneuvers they had no access to were offered) - as the Maneuvers tab lists
+  // them: not a Special Maneuver nothing has opened, nor a Trait's own effect while that Trait is not on them.
+  const { traitActive } = await import("./conditions.mjs");
+  const usable = item => {
+    const definition = definitionOf(item);
+    return !(definition.fromTrait && !traitActive(actor, definition.fromTrait)) && !whyNotSpecial(actor, definition);
+  };
+  const items = Array.from(actor.items ?? []).filter(item => (item.type === "maneuver") && usable(item));
   const door = items.find(item => item.system.signatureTechnique);
   const doorId = door ? definitionOf(door).id : "";
   const throughDoor = Boolean(door && maneuver.signature && (maneuver.id === doorId));
@@ -6536,7 +6543,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       && !((maneuver.tags ?? []).includes("signature") && !(maneuver.advantages ?? []).includes("weapon-assisted"));
     // A Signature Technique's own questions in the window's Effects (the user's, 2026-12-03 - its window of its own gone): drawn from what
     // is known before it - its Profile and Foundation are its own - and answered there; read again once declared (askTechniqueDeclaration).
-    const attackWindow = attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });
+    const attackWindow = await attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });
     if (maneuver.signature && !maneuver.signatureTechnique) {
       const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true });
       if (fields) Object.assign(attackWindow, { effects: fields.html, renderEffects: fields.render, readEffects: fields.read });

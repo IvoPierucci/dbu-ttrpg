@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The attack window's Maneuver list** offers only those the character can use, as the Maneuvers tab lists them: no Special
+  Maneuver nothing has opened, no Trait's own Maneuver while that Trait is not on them.
 - **The attack window stays open** when another Maneuver or Signature is picked in it: drawn again with that one, not closed and
   opened anew.
 - **The Ki chip cycles:** clicked, it goes on to the next that can pay (Ki, DKP, NS, ... and back to Ki) instead of opening a window;
