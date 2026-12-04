@@ -511,5 +511,38 @@ check("the chip right after the cost; the room for \"99(T) [999]\" kept after it
      MAN.indexOf("root.addEventListener(\"change\", clampWager);") < MAN.indexOf("      bindAttackPools(root);")], [true, true, true]);
 }
 
+// --- The Ki Point Cost's workings on hover (the user's, 2026-12-04) ------------------------------------------------------------------
+{
+  const caster = { name: "Goku", getFlag: () => undefined, items: { get: () => null }, system: { tierOfPower: 3, baseTierOfPower: 3,
+    effects: { slots: {
+      "attack.kiCost": { add: -3, parts: [{ op: "add", value: -3, written: "-1(T)", source: "Spirit Control" }] },
+      "maneuvers.kiCost": { add: -3, parts: [{ op: "add", value: -3, written: "-1(T)", source: "Slow Starter" }] } } } } };
+  const technique = { id: "kamehameha", name: "Kamehameha", signature: true, attacking: true, kiCostPerTier: 6, profile: "blast",
+    kiCostSplit: [{ label: "TP Cost", written: "50/5(T)", perTier: 10 }, { label: "Efficiency", written: "-4(T)", perTier: -4 }] };
+  const trace = [];
+  const total = M.maneuverKiCost(technique, { profile: "blast" }, caster, trace);
+  check("a Signature's: TP Cost and Efficiency by name, its Profile, each effect by its own name - and they add up to the price",
+    [trace.map(part => part.label).filter(label => ["TP Cost", "Efficiency", "Slow Starter", "Spirit Control"].includes(label)),
+     trace.some(part => /Profile$/.test(part.label)), trace.reduce((sum, part) => sum + part.value, 0) === total],
+    [["TP Cost", "Efficiency", "Slow Starter", "Spirit Control"], true, true]);
+  const tip = M.kiCostTip(technique, { profile: "blast" }, caster);
+  check("drawn as a workings table, the wager left out", [tip.includes('class="dbu-breakdown"'), tip.includes("50/5(T)"), tip.includes(`[${total}]`)],
+    [true, true, true]);
+  const MAN = read("module", "maneuvers.mjs");
+  check("shown on the cost's text for the Profile picked", MAN.includes("try { costShown.dataset.tooltip = win.costTip(picked ? profile : \"\"); }"), true);
+}
+
+// A Technique's own cost, part by part, adds up to what it charges (technique.mjs techniqueKiSplit, techniqueKiPerTier).
+{
+  const TQ = await import(modUrl("technique.mjs"));
+  const sigs = [{ level: "super", profile: "blast", features: [{ id: "efficiency", ranks: 1 }] },
+    { level: "ultimate", profile: "beam", features: [{ id: "inefficiency", ranks: 2 }], superProfile: "multi-profile", secondProfile: "blast" },
+    { level: "super", profile: "simple", features: [{ id: "efficiency", ranks: 3 }] }];
+  check("the parts sum to its price per Tier, whatever its Efficiency, Inefficiency or Super Profile",
+    sigs.map(sig => TQ.techniqueKiSplit(sig).reduce((sum, part) => sum + part.perTier, 0) === TQ.techniqueKiPerTier(sig)), [true, true, true]);
+  check("named: TP Cost, then Efficiency or Inefficiency by name", TQ.techniqueKiSplit(sigs[1]).map(part => part.label).slice(0, 2),
+    ["TP Cost", "Inefficiency (2)"]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

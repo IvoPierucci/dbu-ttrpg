@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The Ki Point Cost's workings on hover** in the attack window: a Signature Technique's "TP Cost" (TP/5(T)), Efficiency and
+  Inefficiency by name, its Super Profile, the Profile's listed cost, and each effect that moves it by its own name (Slow Starter,
+  Spirit Control, Perfect Ki Control, Balanced Warrior...), the Minimum where it holds.
 - **The Ki Wager is capped as it is typed:** past its most - for the Profile picked and what pays it - the box goes back to that most.
 - **The Ki Point Cost's chip** sits right after the cost; the room the longest cost takes is kept after it, so the Ki Wager holds still.
 - **Numbers asked in the attack window** (an Advantage's Squares, Giga Flare's Actions, Risky Bet's Soak...) sit beside their name,

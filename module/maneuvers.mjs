@@ -9,6 +9,7 @@ import { asksStamina, staminaForKi, staminaLeft } from "./adversary.mjs";
 import { askKiPool, kiChipHtml, setKiChip, wireKiChips } from "./ki-pools.mjs";
 import { pilotedVehicle as pilotedBy } from "./vehicle-crew.mjs";
 import { racesOf } from "./fusion.mjs";
+import { breakdownTable, floorLine, partLine } from "./breakdown.mjs";
 
 /**
  * Maneuvers: anything that spends an Action.
@@ -4605,6 +4606,8 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   // the right - the Weapon, the Advantages that ask a number - with Declare and Cancel at its foot. What only the use knows comes in
   // `limits.window` (use-maneuver.mjs attackWindowOf); an attack made from a card brings none of it, and gets the rest.
   const win = limits.window ?? {};
+  // The Ki Point Cost's workings on hover (the user's, 2026-12-04): the Profile picked's (bindAttackWindow), or the Maneuver's own.
+  win.costTip = profileId => kiCostTip(maneuver, profileId ? { profile: profileId } : {}, actor);
   const esc = text => Handlebars.escapeExpression(text ?? "");
   // The Advantages asking a number (askFeatures, no window of their own now): the Maneuver's own always, a Profile's granted one while
   // that Profile is the one picked.
@@ -5023,6 +5026,10 @@ function bindAttackWindow(root, win = {}) {
     const picked = root.querySelector('input[name="profile"]:checked');
     const costShown = root.querySelector("[data-aw-cost]");
     if (costShown && picked) costShown.textContent = `${picked.dataset.costWritten ?? ""} [${picked.dataset.cost ?? 0}]`;
+    if (costShown && win.costTip) {
+      try { costShown.dataset.tooltip = win.costTip(picked ? profile : ""); }
+      catch (err) { console.error("DBU TTRPG | the Ki Point Cost's workings", err); }
+    }
     for (const row of root.querySelectorAll("[data-aw-profiles]")) row.hidden = !row.dataset.awProfiles.split(" ").includes(profile);
     const weapons = root.querySelector("[data-aw-weapons]");
     const select = weapons?.querySelector("select");
@@ -5528,7 +5535,7 @@ export function godStrikeCost(maneuver, actor) {
   return (maneuver?.godStrike && PROFILES[applied]) ? Math.ceil(profileKiCost(applied, maneuver, actor) / 4) : 0;
 }
 
-export function maneuverKiCost(maneuver, declared, actor) {
+export function maneuverKiCost(maneuver, declared, actor, trace = null) {
   // One path whether or not a Profile has been declared. It used to fork, and the
   // branch that answers "what does this cost" for the sheet had quietly lost the
   // half that applies to Attacking Maneuvers - so Drained raising the price of every
@@ -5547,64 +5554,120 @@ export function maneuverKiCost(maneuver, declared, actor) {
     + forProfile;
 
   const slots = actor?.system?.effects?.slots;
+  // `trace` (the user's, 2026-12-04: the Ki Point Cost's hover): each step that moves the price, by what moved it - an effect's own
+  // name where a Slot did it (Slow Starter, Spirit Control, Perfect Ki Control...). Nothing in the price itself changes.
+  const tracing = Array.isArray(trace);
+  if (tracing) kiCostBaseParts(maneuver, declared, actor, forProfile, trace);
+  const mark = (label, before, written = "") => {
+    if (tracing && (cost !== before)) trace.push({ label, value: cost - before, ...(written ? { written } : {}) });
+  };
+  const markSlot = (key, before, fallback) => {
+    if (!tracing || (cost === before)) return;
+    const parts = (slots?.[key]?.parts ?? []).filter(part => part.source);
+    const adds = parts.filter(part => part.op === "add" && Number.isFinite(Number(part.value)));
+    if (adds.length && (adds.length === parts.length) && (adds.reduce((sum, part) => sum + Number(part.value), 0) === (cost - before))) {
+      for (const part of adds) trace.push({ label: part.source, value: Number(part.value), ...(part.written ? { written: part.written } : {}) });
+      return;
+    }
+    trace.push({ label: [...new Set(parts.map(part => part.source))].join(", ") || fallback, value: cost - before });
+  };
+  let before = 0;
 
   // A named Maneuver can be discounted on its own; an Attacking one also takes whatever
   // applies to attacks in general.
   let cost = applySlot(slots, `${maneuver.id}.kiCost`, base);
+  markSlot(`${maneuver.id}.kiCost`, base, maneuver.name);
   // Elemental Demon (Demon Realm Elite (4)): "Reduce the Ki Point Cost of your Favored Elements by 2(T)".
+  before = cost;
   if (declared?.profile && favoredElement(actor, declared.profile)) cost += Number(slots?.["favored.kiCost"]?.add) || 0;
+  markSlot("favored.kiCost", before, "Favored Element");
+  before = cost;
   // Every Maneuver's - Slow Starter (2)'s 1(T) off while Holding Back - never below nothing.
   if (actor && (Number(slots?.["maneuvers.kiCost"]?.add) || 0)) cost = Math.max(0, applySlot(slots, "maneuvers.kiCost", cost));
+  markSlot("maneuvers.kiCost", before, "Every Maneuver's");
+  before = cost;
   // A Unique Ability's, by its type - God of Magic's 2(T) off every Magical one.
   if (actor && maneuver.uniqueType) cost = applySlot(slots, `unique.${maneuver.uniqueType}.kiCost`, cost);
+  markSlot(`unique.${maneuver.uniqueType}.kiCost`, before, "Unique Abilities of its type");
+  before = cost;
   // Any Unique Ability's - Bag of Tricks' 1(T) off - never below nothing.
   if (actor && (maneuver.tags ?? []).includes("uniqueAbility") && (Number(slots?.["unique.kiCost"]?.add) || 0)) {
     cost = Math.max(0, applySlot(slots, "unique.kiCost", cost));
   }
+  markSlot("unique.kiCost", before, "Unique Abilities");
+  before = cost;
   // The Energy Charge Maneuver, used once already this Combat Round - Energy Core's 1(T) off the next.
   if (actor && maneuver.charge && (actor.getFlag?.("dbu-ttrpg", "energyChargeRound") === roundNow())) {
     cost = applySlot(slots, "energyCharge.again.kiCost", cost);
   }
+  markSlot("energyCharge.again.kiCost", before, "Energy Charge again");
+  before = cost;
   // A Signature Technique's, any of them - Inherited Creativity's 1(T) off.
   // Or the Basic Attack, while a Custom Buff counts it as one for a Trait's or a Talent's effects - which these three are.
   const asSignature = Boolean(maneuver.signature && !maneuver.signatureTechnique) || customBuffBasicIsSignature(actor?.system, maneuver.id);
   if (actor && asSignature) cost = applySlot(slots, "signature.kiCost", cost);
+  markSlot("signature.kiCost", before, "Signature Techniques");
+  before = cost;
   // And one of a Foundation - Supreme Fist's 2(T) off a Physical one.
   if (actor && asSignature && declared?.foundation) {
     cost = applySlot(slots, `signature.kiCost.${declared.foundation}`, cost);
   }
+  markSlot(`signature.kiCost.${declared?.foundation}`, before, "Signature Techniques of its Foundation");
+  before = cost;
   // And one of a Favored Element's Profile - Eye of the Dragon's Way of the Elements, 2(T) off.
   if (actor && asSignature && favoredElement(actor, declared?.profile)) {
     cost = applySlot(slots, "signature.favoredKiCost", cost);
   }
+  markSlot("signature.favoredKiCost", before, "Favored Element");
 
   if (actor && maneuver.attacking) {
+    before = cost;
     cost = applySlot(slots, "attack.kiCost", cost);
+    markSlot("attack.kiCost", before, "Attacking Maneuvers");
+    before = cost;
     // And whatever applies to attacks of its Attack Type alone - the Magic Staff's, wielded.
     if (declared?.foundation) cost = applySlot(slots, `attack.kiCost.${declared.foundation}`, cost);
+    markSlot(`attack.kiCost.${declared?.foundation}`, before, "Attacks of its Foundation");
+    before = cost;
     // And whatever applies to its Profile alone - Profile Focus's 1(T) off.
     if (declared?.profile) cost = applySlot(slots, `profileKiCost.${declared.profile}`, cost);
+    markSlot(`profileKiCost.${declared?.profile}`, before, "Its Profile's");
+    before = cost;
     // And the Weapon it is made with - Efficient's "have their Ki Point Cost reduced by 2(T)".
     cost += Number(declared?.weapon?.kiCost) || 0;
+    mark(declared?.weapon?.name ? `${declared.weapon.name}` : "Its Weapon", before);
+    before = cost;
     // Giga Flare: "2(T) per Action spent through its effects", asked at declaration.
     cost += Number(declared?.kiSurcharge) || 0;
+    mark("Added as it was declared", before);
+    before = cost;
     // Elemental Blade's Multi-Profile, paid on the attack (the user's ruling) - less the Super
     // Profile it stood in for, where the Technique had one.
     cost += Number(declared?.multiProfileKi) || 0;
+    mark("Elemental Blade's Multi-Profile", before);
+    before = cost;
     // Karmic Assault's Super Profile, paid as any Super Profile is (the user's ruling).
     cost += Number(declared?.superProfileKi) || 0;
+    mark("Its Super Profile, this use", before);
+    before = cost;
     // Back Flip: "If this Attacking Maneuver has the Charging Assault Advantage ... the KP Cost of
     // this Maneuver is reduced by 1(T)" - a discount on the use, which may go under the Profile.
     const features = declared?.advantages ?? maneuver.advantages ?? [];
     if (features.includes("back-flip") && features.includes("charging-assault")) {
       cost -= kiCostTier(actor);
     }
+    mark("Back Flip", before, "-1(T)");
+    before = cost;
     // Overwhelming Assault: "Reduce the Ki Point Cost for that Attacking Maneuver by 4(T)" - held to the Minimum below.
     if (declared?.overwhelm?.ki) cost -= 4 * kiCostTier(actor);
+    mark("Overwhelming Assault", before, "-4(T)");
+    before = cost;
     // Multi-Type Master: the one it handed over - 1(T) off for each of Multi-Type Attacker's stacks on its Foundation.
     if (declared?.foundation && (actor.getFlag?.("dbu-ttrpg", "multiTypeMasterNext") === roundNow())) {
       cost -= (Number(actor.getFlag?.("dbu-ttrpg", "multiType")?.[declared.foundation]) || 0) * kiCostTier(actor);
     }
+    mark("Multi-Type Master", before);
+    before = cost;
 
     // Minimum Ki Point Cost, applied last: the price is whatever everything did to it,
     // but never less than half what the Profile lists. Last because it is a floor under
@@ -5612,13 +5675,17 @@ export function maneuverKiCost(maneuver, declared, actor) {
     // the next reduction walk straight through it.
     // Not Planet Burst's: its price is its Narrative Stamina, its Profile's none (villainous.mjs).
     if (maneuver.id !== "planet-burst") cost = Math.max(cost, minimumAttackKiCost(declared?.profile, actor));
+    if (tracing && (cost !== before)) trace.push({ label: "Minimum Ki Point Cost", value: cost - before, floor: cost });
+    before = cost;
     // And what is taken off it past that floor (`attack.kiCost.uncapped` - a Custom Buff's "Ki Point Cost Attacks (no cap)"),
     // or put on it - never below nothing.
     if (Number(slots?.["attack.kiCost.uncapped"]?.add) || 0) cost = Math.max(0, applySlot(slots, "attack.kiCost.uncapped", cost));
+    markSlot("attack.kiCost.uncapped", before, "Past the Minimum");
   }
 
   // A Unique Ability's: "If a Unique Ability's Ki Point Cost (before modifications) is 4(T) or higher, you
   // cannot reduce it below 1/2 of its Ki Point Cost."
+  before = cost;
   if ((maneuver.tags ?? []).includes("uniqueAbility")) {
     const listed = baseKiCost(maneuver, actor);
     const tier = kiCostTier(actor);
@@ -5630,8 +5697,12 @@ export function maneuverKiCost(maneuver, declared, actor) {
     if (given?.flags?.["dbu-ttrpg"]?.sourceId === "unique-monstrosity") cost -= 2 * Math.max(1, tier);
     cost += (Number(maneuver.kiCostPerBaseTierChange) || 0) * Math.max(1, actor?.system?.baseTierOfPower ?? 1);
     const floor = (listed >= 4 * Math.max(1, tier)) ? Math.ceil(listed / 2) : 0;
+    mark("Its Advancements and grants", before);
+    before = cost;
     cost = Math.max(cost, floor);
+    mark("Half its listed cost at least", before);
   }
+  before = cost;
 
   // The wager is Ki spent on the attack like any other, so it is paid here - which is
   // also what takes it out of Capacity. A Talent that cheapens Attacking Maneuvers
@@ -5641,16 +5712,59 @@ export function maneuverKiCost(maneuver, declared, actor) {
   // Life Points instead, through `spendLifeWager`.
   // Straining Time Freeze: "Increase the Ki Point Cost of all Maneuvers during your Frozen Turn by 2(T)."
   if (actor?.getFlag?.("dbu-ttrpg", "frozenTurn")?.straining) cost += 2 * kiCostTier(actor);
+  mark("Straining Time Freeze", before, "+2(T)");
+  before = cost;
   // A Custom Buff's "Ki Point Cost Multiplier" (the user's): the cost once more for each - 1 the double, 2 the triple - of
   // every Maneuver, on the price as everything else left it. Never the wager chosen on top; never below nothing.
   const again = Number(slots?.["maneuvers.kiCost.times"]?.add) || 0;
   if (again) cost = Math.max(0, cost + Math.floor(Math.max(0, cost) * again));
+  markSlot("maneuvers.kiCost.times", before, "Ki Point Cost Multiplier");
+  before = cost;
   // Last Resort (2): "you do not have to pay the Ki Point Cost for that instance" - its cost, not the wager chosen on top.
   if (declared?.lastResort) cost = 0;
   // Spiritual Warrior (5): the Basic Attack's, the wager still paid.
   if (declared?.spiritualFree) cost = 0;
+  mark(declared?.lastResort ? "Last Resort" : "Spiritual Warrior", before);
   // A wager in Life or in Divine Ki is paid on its own (spendLifeWager), not with the cost.
   return Math.max(0, cost) + ((declared?.wagerFromLife || declared?.wagerFromDivine) ? 0 : (declared?.kiWager ?? 0));
+}
+
+/**
+ * A Ki Point Cost's first parts, for its hover (maneuverKiCost `trace`): a Signature Technique's own by its parts (technique.mjs
+ * techniqueKiSplit - "TP Cost", Efficiency...), anything else's own as written; its surcharge for the Profile; the Profile's listed cost,
+ * and a Signature Technique's discount off it (Blitz's).
+ */
+function kiCostBaseParts(maneuver, declared, actor, forProfile, trace) {
+  const tier = kiCostTier(actor);
+  const own = baseKiCost(maneuver, actor);
+  if (Array.isArray(maneuver.kiCostSplit) && maneuver.kiCostSplit.length) {
+    let shown = 0;
+    for (const part of maneuver.kiCostSplit) {
+      trace.push({ label: part.label, written: part.written || `${part.perTier}(T)`, value: part.perTier * tier });
+      shown += part.perTier * tier;
+    }
+    if (own !== shown) trace.push({ label: "Changed for this use", value: own - shown });
+  }
+  else if (own) trace.push({ label: maneuver.name ?? "Its own", written: kiCostWritten(maneuver), value: own });
+  const surcharge = surchargeKiCost(maneuver, declared?.profile, actor);
+  if (surcharge) trace.push({ label: `${maneuver.name} with ${PROFILES[declared.profile]?.label ?? "its Profile"}`, value: surcharge,
+    written: `+${maneuver.profileSurcharge?.[declared.profile]}(T)` });
+  if (!forProfile && !(declared?.profile && !maneuver.kiCostCoversProfile)) return;
+  const profile = PROFILES[declared?.profile];
+  if (!profile) return;
+  const listed = profileListedKiCost(declared.profile, actor);
+  if (listed) trace.push({ label: `${profile.label} Profile`, value: listed,
+    written: (profile.kiCostPerTier ? `${profile.kiCostPerTier}(T)` : "") + (profile.kiCost ? `${profile.kiCostPerTier ? " + " : ""}${profile.kiCost}` : "") });
+  if (forProfile !== listed) trace.push({ label: `${profile.label} on a Signature Technique`, value: forProfile - listed,
+    ...(profile.signatureDiscountPerTier ? { written: `-${profile.signatureDiscountPerTier}(T)` } : {}) });
+}
+
+/** The Ki Point Cost's hover: its workings as a table (breakdown.mjs) - the cost alone, no Ki Wager. */
+export function kiCostTip(maneuver, declared, actor) {
+  const trace = [];
+  const total = maneuverKiCost(maneuver, { ...(declared ?? {}), kiWager: 0 }, actor, trace);
+  const lines = trace.map(part => (part.floor !== undefined) ? floorLine(true, part.floor, part.label) : partLine(part));
+  return breakdownTable(lines, total);
 }
 
 /**

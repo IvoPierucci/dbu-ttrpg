@@ -280,6 +280,34 @@ export function techniqueKiPerTier(sig, slots = null) {
     - (Number(sig.kiPerTierOff) || 0));
 }
 
+/**
+ * What a Technique adds to its Profile's price, part by part (the user's, 2026-12-04: the Ki Point Cost's hover) - per Tier, as
+ * techniqueKiPerTier sums them: "TP Cost" (1/5 of its TP, rounded up), Efficiency and Inefficiency by name, its Super Profile, a Fused
+ * Technique's 4(T) off, and where a floor held it, what the floor took back. `{label, written, perTier}` each.
+ */
+export function techniqueKiSplit(sig, slots = null) {
+  if (Number(sig?.fixedKiPerTier) > 0) {
+    return [{ label: "Its listed cost", written: `${Number(sig.fixedKiPerTier)}(T)`, perTier: Number(sig.fixedKiPerTier) - profileKiPerTier(sig.profile) },
+      { label: "less its Profile's", written: "", perTier: 0 }].filter(part => part.perTier || part.written);
+  }
+  const tp = techniqueTP(sig, slots);
+  const x = Math.ceil(tp / 5);
+  const parts = [{ label: "TP Cost", written: `${tp}/5(T)`, perTier: x }];
+  const efficiency = ranksOf(sig, "efficiency");
+  const inefficiency = ranksOf(sig, "inefficiency");
+  if (efficiency) parts.push({ label: `Efficiency${(efficiency > 1) ? ` (${efficiency})` : ""}`, written: `-${4 * efficiency}(T)`, perTier: -4 * efficiency });
+  if (inefficiency) parts.push({ label: `Inefficiency${(inefficiency > 1) ? ` (${inefficiency})` : ""}`, written: `+${4 * inefficiency}(T)`, perTier: 4 * inefficiency });
+  const own = x - (4 * efficiency) + (4 * inefficiency);
+  if (own < 0) parts.push({ label: "never below its Profile's", written: `+${-own}(T)`, perTier: -own });
+  const superPart = sig.superProfile ? superProfileKiPerTier(sig.superProfile, sig.secondProfile) : 0;
+  if (superPart) parts.push({ label: SUPER_PROFILES[sig.superProfile]?.label ?? "Super Profile", written: `+${superPart}(T)`, perTier: superPart });
+  const off = Number(sig.kiPerTierOff) || 0;
+  if (off) parts.push({ label: "Fused Technique", written: `-${off}(T)`, perTier: -off });
+  const total = Math.max(0, own) + superPart - off;
+  if (total < 0) parts.push({ label: "never below its Profile's", written: `+${-total}(T)`, perTier: -total });
+  return parts;
+}
+
 /** The Profile's own listed price per Tier, for the sheet. */
 export function profileKiPerTier(profileId) {
   return Number(PROFILES[profileId]?.kiCostPerTier) || 0;
