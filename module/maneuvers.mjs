@@ -4582,11 +4582,11 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   const wager = `<div class="dbu-wager dbu-wager-top dbu-wager-row">${piloting ? "" : `
     <span class="dbu-wager-cost"><span>Ki Point Cost</span><span class="dbu-aw-cost" data-aw-cost>${costShown}</span>${
       chipFor("costPool", costStart)}</span>`}
-      <label class="dbu-wager-ki"><span>Ki Wager</span>
+      <span class="dbu-wager-side"><span class="dbu-wager-line"><label class="dbu-wager-ki"><span>Ki Wager</span>
         <input type="number" name="kiWager" value="${wagerMin}" min="${wagerMin}" max="${Math.max(wagerMax, lifeMax, fullMax, fullLifeMax, divineMax)}"/></label>
-      ${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}
+      ${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}</span>
       <em>${wagerMin ? `at least ${wagerMin}, ` : ""}max ${wagerMax}${
-        fullMax > wagerMax ? ` (${fullMax} with Full Wager)` : ""}${(lifeWager || anyLife) ? ` (${lifeMax} in Life)` : ""}, added to the Wound Roll</em>
+        fullMax > wagerMax ? ` (${fullMax} with Full Wager)` : ""}${(lifeWager || anyLife) ? ` (${lifeMax} in Life)` : ""}, added to the Wound Roll</em></span>
     </div>`;
 
   // The attack window (the user's sketch and mockup, 2026-12-03): one window of fixed size. On the left the Attacking Maneuver, its Profile

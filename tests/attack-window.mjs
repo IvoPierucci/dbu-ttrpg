@@ -470,5 +470,13 @@ const basic = M.getManeuver("basic-attack");
      CSS.includes(".dbu-aw-pick .dbu-profile-picker { max-height: none; overflow: visible; padding-right: 0; }")], [true, true, true, true]);
 }
 
+// --- The Ki Wager's hint under it alone, the Ki box narrower (the user's, 2026-12-04) ----------------------------------------------
+{
+  const MAN = read("module", "maneuvers.mjs");
+  check("the Wager and its chip on a line, its hint under them, both in a column of their own beside the Cost",
+    [MAN.includes('<span class="dbu-wager-side"><span class="dbu-wager-line"><label class="dbu-wager-ki"><span>Ki Wager</span>'),
+     MAN.includes(', added to the Wound Roll</em></span>')], [true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

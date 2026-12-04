@@ -6809,12 +6809,21 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
   border: 1px solid var(--dbu-chat-rule); border-radius: 6px; background: rgba(255, 255, 255, 0.03);
 }
 .dbu-aw-cap .dbu-attack-pool em { flex-basis: 100%; }
+/* A little smaller beside the Ki box, so "64 -> 52 / 64 left" stays on one line. */
+.dbu-aw-cap .dbu-attack-pool { font-size: 12px; padding: 5px 6px; column-gap: 3px; }
+.dbu-aw-cap .dbu-attack-of { font-size: 10px; }
 .dbu-aw-ki .dbu-wager { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin: 2px 0; }
 /* The Ki Point Cost and the Ki Wager side by side, each with its chip; the wager's hint on a line of its own under them. */
 .dbu-aw-ki .dbu-wager-row { column-gap: 16px; }
 .dbu-aw-ki .dbu-wager-row .dbu-wager-cost { display: inline-flex; align-items: center; gap: 6px; }
 .dbu-aw-cost { font-weight: bold; white-space: nowrap; }
 .dbu-aw-ki .dbu-wager em { flex-basis: 100%; }
+/* The Cost, and the Wager with its hint under it alone (the user's, 2026-12-04) - the box no wider than the two. */
+.dbu-aw-ki .dbu-wager-row { flex-wrap: nowrap; align-items: flex-start; column-gap: 10px; }
+.dbu-aw-ki .dbu-wager-row .dbu-wager-cost { min-height: 26px; }
+.dbu-aw-ki .dbu-wager-side { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dbu-aw-ki .dbu-wager-line { display: flex; align-items: center; gap: 6px; min-height: 26px; }
+.dbu-aw-ki .dbu-wager-side em { flex-basis: auto; font-size: 10px; line-height: 1.25; }
 .dbu-aw-effects, .dbu-aw-options { flex: 1; overflow-y: auto; }
 .dbu-aw-none { margin: 4px 0; font-style: italic; color: var(--dbu-chat-dim); }
 .dbu-aw-sec { margin-bottom: 8px; }
