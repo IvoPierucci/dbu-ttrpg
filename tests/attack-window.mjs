@@ -265,5 +265,30 @@ const basic = M.getManeuver("basic-attack");
     }), []);
 }
 
+// --- Stage 4: Damage Attribute in the Options' Other; Land-Based Beast, Burrowed Strike, Revenge Bomber -----------------------
+{
+  const flags = {};
+  const bomber = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
+    effects: { slots: { "revenge.finalChance": true } }, life: { value: 30 }, threshold: { key: "healthy" } }),
+    getFlag: (scope, key) => flags[key], setFlag: async (scope, key, value) => { flags[key] = value; } });
+  const probe = [];
+  await M.askRevengeBomber(bomber, { profile: "clearing", probe });
+  check("Revenge Bomber probed: a pick of its own answers, \"No\" first", [probe[0]?.key, probe[0]?.kind, probe[0]?.none,
+    M.declareRowsHtml(probe).indexOf('value="no"') < M.declareRowsHtml(probe).indexOf('value="yes"')], ["revengeBomber", "choice", "no", true]);
+  const taken = await M.askRevengeBomber(bomber, { profile: "clearing", windowPicks: { asked: { revengeBomber: "yes" } } });
+  check("answered: Self-Explosion, its Encounter spent", [taken.selfExplosion, Boolean(flags.revengeBomber)], [true, true]);
+  check("a row's place: the Options' Other for the Damage Attribute",
+    [M.declareRowsHtml([{ key: "damageAttribute", kind: "choice", name: "Damage Attribute", options: [{ value: "own", label: "Force +3" }],
+      none: "own", place: "options" }], "options").includes('name="ask-damageAttribute"'),
+     M.declareRowsHtml([{ key: "damageAttribute", kind: "choice", name: "x", options: [], none: "", place: "options" }]).length], [true, 0]);
+  const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs");
+  check("probed in the order they are asked, the Advantages' numbers with them; the Other section drawn and read",
+    [USE.includes("Object.assign(draft, state.features ?? {});"), USE.includes("await askLandBeast(actor, draft);"),
+     USE.includes("if (offers.length) await askDamageAttribute(actor, draft.foundation, offers, draft);"),
+     USE.includes("    await askLandBeast(actor, declared);"), USE.includes("const chosen = await askDamageAttribute(actor, declared.foundation, offers, declared);"),
+     MAN.includes('section("Other", `<div class="dbu-aw-other" data-aw-asks-options></div>`, " data-aw-other hidden")'),
+     MAN.includes("'[data-aw-asks] [name^=\"ask-\"], [data-aw-asks-options] [name^=\"ask-\"]'")], Array(7).fill(true));
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

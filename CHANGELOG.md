@@ -23,6 +23,8 @@ What each version brought, in broad strokes. Every change is described in its co
   Assault, Lifeless Weapon, Glass Combat, Glass Tribe-Raised, Heart of Glass, Glass Shards - are rows of the window's Effects (a box, a
   pick or a number), drawn again as the Profile, Foundation or Weapon picked changes. One asked of another (an Ally's Glass Combat, a
   Master's Caste Combat) is still theirs to answer.
+  Land-Based Beast, Burrowed Strike and Revenge Bomber too; the Damage Attribute an effect offers is picked in a new Options
+  section, Other, shown only when there is one.
 
 ## 0.3.27 (2026-12-03)
 

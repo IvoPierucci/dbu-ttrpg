@@ -1495,16 +1495,18 @@ export async function askRevengeBomber(actor, declared) {
   if (actor.getFlag?.("dbu-ttrpg", "revengeBomber") === combatId) return declared;
   const life = Math.max(0, Number(actor.system.life?.value) || 0);
   const below = ["injured", "critical"].includes(actor.system.threshold?.key) && (life > 0);
-  const choice = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: "Revenge Bomber" },
-    content: `<p data-tooltip="Self-Explosion: the Sphere is centred on you. Once an Encounter.">Self-Explosion and Final Chance?</p>`,
-    buttons: [
-      ...(below ? [{ action: "all", label: `Yes - Life Points to 0, +${life} Ki Wager` }] : []),
-      { action: "yes", label: below ? "Yes - keep the Life Points" : "Yes" },
-      { action: "no", label: "No" }
-    ],
-    rejectClose: false
-  });
+  const buttons = [
+    ...(below ? [{ action: "all", label: `Yes - Life Points to 0, +${life} Ki Wager` }] : []),
+    { action: "yes", label: below ? "Yes - keep the Life Points" : "Yes" },
+    { action: "no", label: "No" }
+  ];
+  const choice = await declareQuestion(actor, declared, { key: "revengeBomber", kind: "choice", none: "no", title: "Revenge Bomber",
+    text: "Self-Explosion and Final Chance", tip: "Self-Explosion: the Sphere is centred on you. Once an Encounter.",
+    options: buttons.map(button => ({ value: button.action, label: button.label })),
+    fallback: () => foundry.applications.api.DialogV2.wait({
+      classes: ["dbu-dialog"], window: { title: "Revenge Bomber" },
+      content: `<p data-tooltip="Self-Explosion: the Sphere is centred on you. Once an Encounter.">Self-Explosion and Final Chance?</p>`,
+      buttons, rejectClose: false }) });
   if (!["all", "yes"].includes(choice)) return declared;
   await actor.setFlag("dbu-ttrpg", "revengeBomber", combatId);
   return { ...declared, selfExplosion: true, ...((choice === "all") ? { finalChanceLife: life } : {}) };
@@ -1512,7 +1514,8 @@ export async function askRevengeBomber(actor, declared) {
 
 /**
  * A question an effect asks as an attack is declared (the ask* chain, use-maneuver.mjs declarationAsks) - the attack window's to answer
- * (the user's, 2026-12-03). `spec`: {key, kind: "confirm" | "choice" | "amount", title, text, tip, options, max, none, who}.
+ * (the user's, 2026-12-03). `spec`: {key, kind: "confirm" | "choice" | "amount", title, text, tip, options, max, none, who, place,
+ * fallback} - `place` "options" for a row of the Options' Other section; `fallback` the question's own window where it has one.
  *   - Probed from the window (`declared.probe`, an array): noted there as a row, answered "no" - nothing done.
  *   - Answered in the window (`declared.windowPicks.asked[key]`): that answer, no window.
  *   - Else its own window, as before. Another's question (`who`, an Ally's, a Master's) is always theirs to answer - never noted.
@@ -1526,7 +1529,7 @@ export async function declareQuestion(actor, declared, spec) {
     if (own) {
       const name = String(spec.title ?? "").replace(`${actor?.name} - `, "").replace(`${actor?.name}: `, "");
       declared.probe.push({ key: spec.key, kind, name, text: spec.text ?? "", tip: spec.tip ?? "", options: spec.options ?? [],
-        max: Number(spec.max) || 0, none });
+        max: Number(spec.max) || 0, none, place: spec.place ?? "effects" });
     }
     return none;
   }
@@ -1537,6 +1540,7 @@ export async function declareQuestion(actor, declared, spec) {
     if (kind === "amount") return Math.max(0, Math.min(Number(spec.max) || 0, Math.floor(Number(value) || 0)));
     return (spec.options ?? []).some(option => option.value === value) ? value : none;
   }
+  if (spec.fallback) return spec.fallback();
   if (kind === "confirm") {
     return foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: spec.title },
       content: `<p${spec.tip ? ` data-tooltip="${Handlebars.escapeExpression(spec.tip)}"` : ""}>${spec.text}</p>`, rejectClose: false });
@@ -1550,10 +1554,10 @@ export async function declareQuestion(actor, declared, spec) {
  * The rows of the attack window's Effects for the questions declareQuestion noted (bindAttackAsks): a box, a pick or a number each, as
  * its window asked it.
  */
-export function declareRowsHtml(found = []) {
+export function declareRowsHtml(found = [], place = "effects") {
   const esc = Handlebars.escapeExpression;
   const seen = new Set();
-  return found.filter(entry => !seen.has(entry.key) && seen.add(entry.key)).map(entry => {
+  return found.filter(entry => ((entry.place ?? "effects") === place) && !seen.has(entry.key) && seen.add(entry.key)).map(entry => {
     const name = `<span class="dbu-respond-name">${esc(entry.name)}</span>`;
     const text = String(entry.text ?? "").replace(/\?\s*$/, "");
     const tip = entry.tip ? ` data-tooltip="${esc(entry.tip)}"` : "";
@@ -2467,11 +2471,8 @@ export async function askBurrowedDiminishing(actor, declared) {
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "burrowedDoubled") === round) return declared;
   const ki = 2 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: "Burrowed Strike" },
-    content: `<p data-tooltip="${Handlebars.escapeExpression((await import("./racial.mjs")).traitEffectLine(actor, "burrowed-strike", 2))}">${
-      ki} Ki: double the Diminishing Defense this gives?</p>`, rejectClose: false
-  });
+  const yes = await declareQuestion(actor, declared, { key: "burrowedDiminishing", title: "Burrowed Strike",
+    tip: (await import("./racial.mjs")).traitEffectLine(actor, "burrowed-strike", 2), text: `${ki} Ki: double the Diminishing Defense this gives?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "burrowedDoubled", round);
   return { ...declared, kiSurcharge: (Number(declared.kiSurcharge) || 0) + ki, doublesDiminishing: true };
@@ -4583,7 +4584,9 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   // A Multi-Profile's second ordinary Profile (Karmic Assault's, Neko Mimicry's), shown while its row wants one.
   const options = section("Weapon", weaponPick + (win.bladeOptions ?? ""), " data-aw-weapons")
     + section("Multi-Profile", win.multiOptions ?? "", " data-aw-auto")
-    + section("Advantages", featureRows) + modifierNotes;
+    + section("Advantages", featureRows) + modifierNotes
+    // What the questions asked once it is declared put here (Damage Attribute...), drawn by bindAttackAsks.
+    + (win.probeAsks ? section("Other", `<div class="dbu-aw-other" data-aw-asks-options></div>`, " data-aw-other hidden") : "");
   // The Attacking Maneuver: switched to another of the character's here (the window opens again on it); fixed where the use was
   // offered by an effect or made out of sequence.
   const maneuvers = win.maneuvers ?? [];
@@ -4716,7 +4719,8 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
               // Elemental Blade's, under the Weapon picked.
               ...(win.bladeOptions ? { blade: [...root.querySelectorAll('select[name="awBlade"]')].find(shown)?.value ?? "" } : {}),
               // The questions asked once it is declared, as their rows were answered (declareQuestion).
-              ...(win.probeAsks ? { asked: Object.fromEntries([...root.querySelectorAll('[data-aw-asks] [name^="ask-"]')].map(input =>
+              ...(win.probeAsks ? { asked: Object.fromEntries([...root.querySelectorAll(
+                '[data-aw-asks] [name^="ask-"], [data-aw-asks-options] [name^="ask-"]')].map(input =>
                 [input.name.slice(4), (input.type === "checkbox") ? input.checked : input.value])) } : {}) } };
         }
       },
@@ -4741,23 +4745,31 @@ function bindAttackAsks(root, win = {}) {
     const [foundation = "", profile = ""] = String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
     const weaponSelect = root.querySelector('select[name="awWeapon"]');
     const state = { profile, foundation, kiWager: Number(root.querySelector('input[name="kiWager"]')?.value) || 0,
-      weapon: (weaponSelect && !weaponSelect.closest("[hidden]")) ? weaponSelect.value : "" };
+      weapon: (weaponSelect && !weaponSelect.closest("[hidden]")) ? weaponSelect.value : "",
+      features: Object.fromEntries([...root.querySelectorAll('input[name^="feature-"]')].filter(input => !input.closest("[hidden]"))
+        .map(input => [input.name.slice(8), Math.max(0, Math.floor(Number(input.value)) || 0)])) };
     let found = [];
     try { found = await win.probeAsks(state); }
     catch (err) { console.error("DBU TTRPG | the attack window's questions", err); }
     if (mine !== turn) return;
-    const kept = Object.fromEntries([...box.querySelectorAll('[name^="ask-"]')].map(input =>
-      [input.name, (input.type === "checkbox") ? input.checked : input.value]));
+    const other = root.querySelector("[data-aw-asks-options]");
+    const fields = () => [...box.querySelectorAll('[name^="ask-"]'), ...(other?.querySelectorAll('[name^="ask-"]') ?? [])];
+    const kept = Object.fromEntries(fields().map(input => [input.name, (input.type === "checkbox") ? input.checked : input.value]));
     box.innerHTML = declareRowsHtml(found);
-    for (const input of box.querySelectorAll('[name^="ask-"]')) {
+    if (other) {
+      other.innerHTML = declareRowsHtml(found, "options");
+      const section = other.closest("[data-aw-other]");
+      if (section) section.hidden = !other.children.length;
+    }
+    for (const input of fields()) {
       if (!(input.name in kept)) continue;
       if (input.type === "checkbox") input.checked = Boolean(kept[input.name]);
       else input.value = kept[input.name];
     }
     const none = root.querySelector("[data-aw-none]");
-    if (none) none.hidden = Boolean(found.length);
+    if (none) none.hidden = Boolean(box.children.length);
   };
-  root.addEventListener("change", event => { if (!event.target?.closest?.("[data-aw-asks]")) run(); });
+  root.addEventListener("change", event => { if (!event.target?.closest?.("[data-aw-asks], [data-aw-asks-options]")) run(); });
   root.addEventListener("click", event => { if (event.target?.closest?.("[data-profile-tab]")) run(); });
   run();
 }

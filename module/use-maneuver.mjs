@@ -771,6 +771,25 @@ export function priceShort(actor, maneuver, declared, price) {
   return wanted.some(each => each.ok) ? "" : (wanted[0]?.why || `${need} Ki Points`);
 }
 
+/**
+ * The Damage Attributes an attack may use in place of its Foundation's: what is worn offers, Majin See, Majin Do's on a Copied Technique
+ * ("either your Force or Magic Modifier" - whichever is not the Foundation's own), Brutal Blitz's Agility after a full Charging Assault.
+ */
+function damageAttributeChoices(actor, maneuver, declared) {
+  const copiedAttribute = maneuver.copiedEffects && (actor.system.effects?.slots?.["quickLearner.copiedAttribute"] === true);
+  const offers = [
+    ...damageAttributeOffers(Array.from(actor.items ?? []), maneuver),
+    ...(copiedAttribute ? ["force", "magic"].filter(key => key !== DBUCharacterData.FOUNDATIONS[declared.foundation]?.attribute)
+      .map(attribute => ({ attribute, source: "Copied Technique" })) : []),
+    // Brutal Blitz: "If you move a number of Squares equal to your Boosted Speed through the
+    // effects of Charging Assault, you may use your Agility as the Damage Attribute."
+    ...(((declared.advantages ?? []).includes("brutal-blitz")
+      && ((Number(declared.squaresCharged) || 0) >= (Number(actor.system.speed?.boosted) || Infinity)))
+      ? [{ attribute: "agility", source: "Brutal Blitz" }] : [])
+  ];
+  return offers;
+}
+
 /** What Earthling-Raised's search picked - "charge", an Advantage's id - or "" where nothing was. */
 function earthlingPicked(form) {
   const input = form.querySelector("[data-earthling-search]");
@@ -1529,13 +1548,19 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   return answers;
 }
 
-async function askDamageAttribute(actor, foundationKey, offers) {
+async function askDamageAttribute(actor, foundationKey, offers, declared = {}) {
   const attributes = actor.system.attributes ?? {};
   const named = key => `${key.charAt(0).toUpperCase()}${key.slice(1)}`;
   const own = DBUCharacterData.FOUNDATIONS[foundationKey]?.attribute;
   const signed = value => (value >= 0 ? `+${value}` : String(value));
 
-  const chosen = await foundry.applications.api.DialogV2.wait({
+  // The attack window's Options (Other) - the user's, 2026-12-03 - else its own window, as before.
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  const chosen = await declareQuestion(actor, declared, { key: "damageAttribute", kind: "choice", place: "options",
+    title: "Damage Attribute", none: "own",
+    options: [{ value: "own", label: own ? `${named(own)} ${signed(attributes[own]?.mod ?? 0)}` : "The Foundation's" },
+      ...offers.map(offer => ({ value: offer.attribute, label: `${named(offer.attribute)} ${signed(attributes[offer.attribute]?.mod ?? 0)}` }))],
+    fallback: () => foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: "Damage Attribute" },
     content: "",
@@ -1549,7 +1574,7 @@ async function askDamageAttribute(actor, foundationKey, offers) {
       { action: "cancel", label: "Cancel" }
     ],
     rejectClose: false
-  });
+  }) });
 
   if (!chosen || (chosen === "cancel")) return null;
   if (chosen === "own") return false;
@@ -1663,6 +1688,25 @@ async function techniqueTableQuestions(actor, technique) {
  *
  * @returns {Promise<?object>} the Technique's definition, or null if nothing was chosen
  */
+/**
+ * Land-Based Beast (3): a Physical Attacking Maneuver in the Standard Environment - first to a Square beside an Opponent within your
+ * Boosted Speed, asked, once a Round (declareQuestion: the attack window's to answer); the move and the Sky Environment's effects the
+ * table's.
+ */
+async function askLandBeast(actor, declared) {
+  if ((declared?.foundation !== "physical") || (actor.system.effects?.slots?.["landBeast.charge"] !== true)) return;
+  if ((actor.system.battlefield?.environment || "standard-environment") !== "standard-environment") return;
+  const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+  if (actor.getFlag?.("dbu-ttrpg", "landBeastRound") === round) return;
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  if ((await declareQuestion(actor, declared, { key: "landBeast", kind: "choice", none: "no", title: `${actor.name}: Land-Based Beast`,
+    tip: "Once a Round. The move is the table's.", options: [{ value: "yes",
+      label: `Move beside your target first (within ${Number(actor.system.speed?.boosted) || 0} Squares) - Sky Environment ignored for it` },
+    { value: "no", label: "No" }] })) !== "yes") return;
+  await actor.setFlag("dbu-ttrpg", "landBeastRound", round);
+  ui.notifications.info(`${actor.name}: Land-Based Beast - moves to a Square beside the target before the attack.`);
+}
+
 /**
  * The questions effects ask as an attack is declared (Eye of the Dragon, the Weapon Specialists, Injuring Wound, Risky Bet, Warrior,
  * Glass...), in the order they are asked - each through maneuvers.mjs declareQuestion. Run on the declaration; or probed from the attack
@@ -6451,7 +6495,15 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         if (chosen?.item) draft.weapon = { ...armedWith(actor, chosen.item, draft, [], targetActor, chosen.form ?? null),
           ...(chosen.unarmed ? { unarmed: true } : {}) };
       }
+      Object.assign(draft, state.features ?? {});
+      // In the order they are asked: Land-Based Beast, the chain, the Damage Attribute (the Options' Other), Burrowed Strike, Revenge Bomber.
+      await askLandBeast(actor, draft);
       await declarationAsks(actor, maneuver, draft, targetActor);
+      const offers = damageAttributeChoices(actor, maneuver, draft);
+      if (offers.length) await askDamageAttribute(actor, draft.foundation, offers, draft);
+      const { askBurrowedDiminishing, askRevengeBomber } = await import("./maneuvers.mjs");
+      await askBurrowedDiminishing(actor, draft);
+      await askRevengeBomber(actor, draft);
       return draft.probe;
     };
     declared = await declareAttack(locked, foundationsOffered, actor,
@@ -6471,19 +6523,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       && signatureTechniquesOf(actor).some(entry => entry.itemId === maneuver.itemId)) {
       await actor.setFlag("dbu-ttrpg", "lastTechnique", maneuver.itemId);
     }
-    // Land-Based Beast (3): a Physical Attacking Maneuver in the Standard Environment - first to a Square beside an Opponent within your
-    // Boosted Speed, asked, once a Round; the move and the Sky Environment's effects the table's.
-    if ((declared.foundation === "physical") && (actor.system.effects?.slots?.["landBeast.charge"] === true)
-      && ((actor.system.battlefield?.environment || "standard-environment") === "standard-environment")
-      && (actor.getFlag?.("dbu-ttrpg", "landBeastRound") !== `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`)) {
-      const { askPlayerChoice } = await import("./chat.mjs");
-      if ((await askPlayerChoice(actor, `${actor.name}: Land-Based Beast`, [{ value: "yes",
-        label: `Move beside your target first (within ${Number(actor.system.speed?.boosted) || 0} Squares) - Sky Environment ignored for it` },
-        { value: "no", label: "No" }])) === "yes") {
-        await actor.setFlag("dbu-ttrpg", "landBeastRound", `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`);
-        ui.notifications.info(`${actor.name}: Land-Based Beast - moves to a Square beside the target before the attack.`);
-      }
-    }
+    await askLandBeast(actor, declared);
     // God Strike: "Apply the selected Profile to that Attacking Maneuver" - carried onto the attack.
     if (maneuver.appliedProfiles?.length) declared = { ...declared, appliedProfiles: [...maneuver.appliedProfiles] };
     // What is thrown travels with the attack, and what it brings of its own - the Grenade's
@@ -6683,21 +6723,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       }
     }
 
-    // Majin See, Majin Do: "For Copied Techniques, you may use either your Force or Magic Modifier as the Damage
-    // Attribute" - whichever is not the Foundation's own.
-    const copiedAttribute = maneuver.copiedEffects && (actor.system.effects?.slots?.["quickLearner.copiedAttribute"] === true);
-    const offers = [
-      ...damageAttributeOffers(Array.from(actor.items ?? []), maneuver),
-      ...(copiedAttribute ? ["force", "magic"].filter(key => key !== DBUCharacterData.FOUNDATIONS[declared.foundation]?.attribute)
-        .map(attribute => ({ attribute, source: "Copied Technique" })) : []),
-      // Brutal Blitz: "If you move a number of Squares equal to your Boosted Speed through the
-      // effects of Charging Assault, you may use your Agility as the Damage Attribute."
-      ...(((declared.advantages ?? []).includes("brutal-blitz")
-        && ((Number(declared.squaresCharged) || 0) >= (Number(actor.system.speed?.boosted) || Infinity)))
-        ? [{ attribute: "agility", source: "Brutal Blitz" }] : [])
-    ];
+    const offers = damageAttributeChoices(actor, maneuver, declared);
     if (offers.length) {
-      const chosen = await askDamageAttribute(actor, declared.foundation, offers);
+      const chosen = await askDamageAttribute(actor, declared.foundation, offers, declared);
       if (chosen === null) return false;
       if (chosen) declared = { ...declared, damageAttribute: chosen };
     }
