@@ -4776,6 +4776,34 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
 }
 
 /**
+ * A scrollbar that takes no room (the user's, 2026-12-04: the Profiles' column fits just without one): the box's own hidden, a thin
+ * thumb drawn over its edge in its place, shown only while it scrolls and gone a moment after.
+ */
+function overlayScrollbar(box) {
+  if (!box) return;
+  box.classList.add("dbu-aw-overlay-scroll");
+  const thumb = document.createElement("div");
+  thumb.className = "dbu-aw-thumb";
+  box.appendChild(thumb);
+  let fade = null;
+  const place = () => {
+    const room = box.scrollHeight - box.clientHeight;
+    if (room <= 0) { thumb.style.height = "0"; return false; }
+    const height = Math.max(20, Math.round(box.clientHeight * (box.clientHeight / box.scrollHeight)));
+    thumb.style.height = `${height}px`;
+    thumb.style.top = `${box.scrollTop + Math.round((box.scrollTop / room) * (box.clientHeight - height))}px`;
+    return true;
+  };
+  box.addEventListener("scroll", () => {
+    if (!place()) return;
+    thumb.classList.add("active");
+    clearTimeout(fade);
+    fade = setTimeout(() => thumb.classList.remove("active"), 700);
+  }, { passive: true });
+  place();
+}
+
+/**
  * A row of the attack window shown while another field says so ("name" ticked, "name=value" picked, "name~value" the box of that value
  * ticked - a Modifier Maneuver's); its section only while one is.
  */
@@ -4944,6 +4972,7 @@ export async function releaseAttackWindow(actor) {
  */
 function bindAttackWindow(root, win = {}) {
   if (!root) return;
+  overlayScrollbar(root.querySelector(".dbu-aw-pick"));
   const submit = value => {
     const hidden = root.querySelector('input[name="awSwitch"]');
     if (!hidden) return;

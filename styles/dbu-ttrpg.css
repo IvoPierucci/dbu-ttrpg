@@ -6770,7 +6770,15 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-aw-name { font-weight: bold; color: var(--dbu-chat-accent); }
 .dbu-aw-maneuver select { width: 100%; }
 .dbu-aw-pick { flex: 1; overflow-y: auto; }
-.dbu-aw-pick .dbu-profile-picker { max-height: none; }
+.dbu-aw-pick .dbu-profile-picker { max-height: none; overflow: visible; padding-right: 0; }
+/* Its scrollbar over the content, taking no room, shown only while it scrolls (maneuvers.mjs overlayScrollbar). */
+.dbu-aw-overlay-scroll { position: relative; scrollbar-width: none; }
+.dbu-aw-overlay-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.dbu-aw-thumb {
+  position: absolute; right: 1px; top: 0; width: 4px; height: 0; border-radius: 2px; background: var(--dbu-chat-dim);
+  opacity: 0; transition: opacity 0.35s; pointer-events: none; z-index: 2;
+}
+.dbu-aw-thumb.active { opacity: 0.75; transition: opacity 0.1s; }
 .dbu-aw-modifiers { flex: none; max-height: 120px; overflow-y: auto; }
 .dbu-aw-mod { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
 .dbu-aw-mod em { margin-left: auto; font-style: normal; font-size: 10px; color: var(--dbu-chat-dim); }

@@ -461,5 +461,14 @@ const basic = M.getManeuver("basic-attack");
     [true, true, true]);
 }
 
+// --- The Profiles' scrollbar takes no room, shown only while scrolling (the user's, 2026-12-04) -------------------------------------
+{
+  const MAN = read("module", "maneuvers.mjs"), CSS = read("styles", "dbu-ttrpg.css");
+  check("the native one hidden, a thin thumb over the edge that fades a moment after scrolling stops",
+    [MAN.includes('overlayScrollbar(root.querySelector(".dbu-aw-pick"));'), MAN.includes("fade = setTimeout(() => thumb.classList.remove(\"active\"), 700);"),
+     CSS.includes(".dbu-aw-overlay-scroll { position: relative; scrollbar-width: none; }"),
+     CSS.includes(".dbu-aw-pick .dbu-profile-picker { max-height: none; overflow: visible; padding-right: 0; }")], [true, true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

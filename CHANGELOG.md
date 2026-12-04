@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The attack window's Profile list scrolls without a scrollbar taking room:** a thin one is drawn over its edge while it scrolls
+  and fades a moment after.
 - **The attack window's Ki box** is only as wide as its row (the Ki Wager's box four digits wide), the Capacity beside it in the room
   left; the top keeps Life and Ki.
 - **The Profile picker's Foundation tabs** no longer show how many Profiles each holds; in the attack window the three share one
