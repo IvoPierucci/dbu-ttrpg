@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **An Advantage added for one use that asks a choice of its own** (Trick Attack's Skill, the Condition's Combat Condition...) -
+  through Earthling-Raised, Quick Thinking, the Efficiency/Homing box or Demonic Creativity: its choice appears beside it in its row
+  of the attack window once picked, no window after declaring.
 - **A Signature Technique's own Giga Flare or Super Combination:** its extra Actions are a number in the attack window's Options
   (a Super Profile section), not its Effects.
 - **Two-Step Strike** is a [Triggered] row of the attack window's Effects, no window before it: taken, the Thrust's Push Back is made

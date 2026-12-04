@@ -630,6 +630,14 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
      USE.includes("await askTwoStep(actor, maneuver, draft, twoStepThrust, targetActor);"),
      USE.includes("await askTwoStep(actor, maneuver, declared, twoStepThrust, targetActor);"),
      USE.includes("window: { title: `${maneuver.name} - Two-Step Strike` },")], [true, true, true, false]);
+  check("an Advantage added for this use that asks a choice (Trick Attack's Skill): the choice beside it in its row, read; a window only where none was",
+    [USE.includes('${choiceSelect("earthling", earthlingOffered.map(entry => entry.def))}</div>`);'),
+     USE.includes('${choiceSelect("quickThinking", thinkingOffered.map(entry => entry.def))}'),
+     USE.includes('${choiceSelect("efficientAdvantage", efficientOffered.map(entry => entry.def))}'),
+     USE.includes('${choiceSelect("creativeCondition", conditionDef ? [conditionDef] : [])}'),
+     USE.includes("for (const type of [\"change\", \"input\", \"dbu-pick\"]) root.addEventListener(type, follow);"),
+     USE.includes("const typed = answers.choices?.[field];"), USE.includes("delete answers.choices;"),
+     (USE.match(/window: \{ title: `Quick Thinking - \$\{thought.name\}` \}/g) ?? []).length], [true, true, true, true, true, true, true, 0]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

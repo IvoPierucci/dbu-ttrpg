@@ -821,6 +821,30 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   const has = id => (declared.advantages ?? []).includes(id);
   const ranks = id => (declared.advantages ?? []).filter(entry => entry === id).length;
   const answers = {};
+  // An Advantage added for this use that asks a choice of its own (Trick Attack's Skill...): the choice beside it in its row, once it is
+  // picked (the user's, 2026-12-04 - no window after declaring); `data-choice-of` the field that picks it. Read into `answers.choices`.
+  const { featureChoiceOptions } = await import("./technique.mjs");
+  const sigNow = { foundation: declared.foundation ?? "", features: (declared.advantages ?? []).map(id => ({ id })) };
+  const choicesOf = def => (def?.choose && !(technique.featureChoices ?? {})[def.id])
+    ? featureChoiceOptions(def, { ranks: 1, actor, sig: sigNow }) : [];
+  const choiceSelect = (field, defs) => {
+    const map = Object.fromEntries(defs.map(def => [def.id, choicesOf(def)]).filter(([, list]) => list.length));
+    return Object.keys(map).length ? `<select name="${field}Choice" data-choice-of="${field}"
+      data-choices="${Handlebars.escapeExpression(JSON.stringify(map))}" hidden></select>` : "";
+  };
+  // Its choice once declared: the row's, else asked in a window (a joiner's, or none drawn); null when put away.
+  const choiceAnswered = async (field, def, title) => {
+    const offered = featureChoiceOptions(def, { ranks: 1, actor,
+      sig: { foundation: declared.foundation ?? "", features: (declared.advantages ?? []).map(id => ({ id })) } });
+    const typed = answers.choices?.[field];
+    if (offered.some(([value]) => value === typed)) return typed;
+    const picked = offered.length ? await foundry.applications.api.DialogV2.wait({
+      classes: ["dbu-dialog"], window: { title }, content: "",
+      buttons: [...offered.map(([value, label]) => ({ action: value, label })), { action: "cancel", label: "Cancel" }],
+      rejectClose: false
+    }) : null;
+    return offered.some(([value]) => value === picked) ? picked : null;
+  };
   const fields = [];
   const tier = actor.system.tierOfPower ?? 1;
   const left = actionsLeft(actor, "standard");
@@ -939,7 +963,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             (rank > 1) ? ` (rank ${rank})` : ""}<span class="gear-quality-cost">${tp} TP</span></li>`).join("")}
           <li class="gear-quality-none" data-feature-none hidden>None starts with that.</li>
         </ol>
-      </div></div>`);
+      </div>${choiceSelect("earthling", earthlingOffered.map(entry => entry.def))}</div>`);
   }
   // Quick Thinking (3): a Technique not Copied - "you may add a single Advantage with a TP cost of up to 10 TP to your chosen
   // Signature Technique if one of your Copied Techniques possesses that Advantage". Every use; its next rank where it has it.
@@ -958,6 +982,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
       fields.push(`<label class="dbu-respond-option"${tip("quick-thinking", 3)}><span class="dbu-respond-name">Quick Thinking</span>
         <select name="quickThinking"><option value="">None</option>${thinkingOffered.map(({ def, rank, tp }) =>
           `<option value="${escape(def.id)}">${escape(def.name)}${(rank > 1) ? ` (rank ${rank})` : ""} - ${tp} TP</option>`).join("")}</select>
+        ${choiceSelect("quickThinking", thinkingOffered.map(entry => entry.def))}
         <span class="dbu-respond-source">a Copied Technique's Advantage, this use</span></label>`);
     }
   }
@@ -982,6 +1007,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
         <span class="dbu-respond-name">An Advantage</span>
         <select name="efficientAdvantage" data-efficient-pick><option value="">None</option>${efficientOffered.map(({ def, rank, tp }) =>
           `<option value="${escape(def.id)}">${escape(def.name)}${(rank > 1) ? ` (rank ${rank})` : ""} - ${tp} TP</option>`).join("")}</select>
+        ${choiceSelect("efficientAdvantage", efficientOffered.map(entry => entry.def))}
         <span class="dbu-respond-source">up to 10 TP, this use</span></label>`);
     }
   }
@@ -1072,8 +1098,10 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
     && ((Number(actor.system.resources?.demonicpower?.stacks) || 0) >= 1)
     && (actor.getFlag?.("dbu-ttrpg", "creativeConditionRound") !== round);
   if (creative) {
+    const conditionDef = (await import("./technique.mjs")).featureCatalogue().advantages.find(each => each.id === "condition");
     fields.push(`<label class="dbu-respond-option"${tip("demonic-creativity", 3)}><input type="checkbox" name="creativeCondition"/>
       <span class="dbu-respond-name">Demonic Creativity: the Condition Advantage</span>
+      ${choiceSelect("creativeCondition", conditionDef ? [conditionDef] : [])}
       <span class="dbu-respond-source">1 stack of Demonic Power, once a Round</span></label>`);
   }
   // Flexible Technique: the Favored Technique's declaration - (1) Accurate and Power Shot traded rank for rank, or Efficiency
@@ -1182,6 +1210,27 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
 
   // Its fields at work, wherever they are drawn - this window, or the attack window's Effects (`build`).
   const renderFields = async root => {
+        // An Advantage's own choice, beside it while it is picked.
+        for (const select of root.querySelectorAll("[data-choice-of]")) {
+          let map = {};
+          try { map = JSON.parse(select.dataset.choices || "{}"); } catch { map = {}; }
+          const source = select.dataset.choiceOf;
+          const pickedNow = () => (source === "earthling") ? earthlingPicked(root)
+            : (source === "creativeCondition") ? (root.querySelector('[name="creativeCondition"]')?.checked ? "condition" : "")
+              : (root.querySelector(`[name="${source}"]`)?.value ?? "");
+          let drawn = null;
+          const follow = () => {
+            const id = pickedNow();
+            const list = map[id] ?? [];
+            select.hidden = !list.length;
+            if (id === drawn) return;
+            drawn = id;
+            select.innerHTML = list.map(([value, label]) => `<option value="${Handlebars.escapeExpression(value)}">${
+              Handlebars.escapeExpression(label)}</option>`).join("");
+          };
+          for (const type of ["change", "input", "dbu-pick"]) root.addEventListener(type, follow);
+          follow();
+        }
         // What adds an Advantage enables what needs one (the user's, 2026-11-28): the efficient box open only while Efficiency or 2+
         // ranks of Homing are on the attack - its own, and what this window adds.
         // Energy Control's Homing: what pays its 2(T) (ki-pools.mjs).
@@ -1247,7 +1296,10 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             areaFrom: form.querySelector('[name="areaFrom"]')?.value ?? "",
             zoonerCharge: zoonerOffered && box("zoonerCharge"), niceShooting: niceOffered && box("niceShooting"),
             technicianCharge: technicianCharge && box("technicianCharge"), technicianFree: technicianFreeOffered && box("technicianFree"),
-            amplifierCharge: amplifierOffered && box("amplifierCharge"), combatCat: form.querySelector('[name="combatCat"]')?.value ?? "" };
+            amplifierCharge: amplifierOffered && box("amplifierCharge"), combatCat: form.querySelector('[name="combatCat"]')?.value ?? "",
+            // An Advantage's own choice, where one was drawn beside it.
+            choices: Object.fromEntries([...(form.querySelectorAll?.("[data-choice-of]") ?? [])].filter(select => !select.hidden)
+              .map(select => [select.dataset.choiceOf, select.value])) };
   };
   if (build) return (fields.length || optionFields.length) ? { html: fields.length ? `<div class="dbu-respond-options">${fields.join("")}</div>` : "",
     options: optionFields.join(""), render: renderFields, read: readFields } : null;
@@ -1278,15 +1330,8 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
     const def = earthlingOffered.find(entry => entry.def.id === answers.earthling).def;
     // Its choice, where it asks one and the Technique has not made it already.
     if (def.choose && !(technique.featureChoices ?? {})[def.id]) {
-      const { featureChoiceOptions } = await import("./technique.mjs");
-      const offered = featureChoiceOptions(def, { ranks: 1, actor,
-        sig: { foundation: declared.foundation ?? "", features: (declared.advantages ?? []).map(id => ({ id })) } });
-      const picked = offered.length ? await foundry.applications.api.DialogV2.wait({
-        classes: ["dbu-dialog"], window: { title: `${raisedName} - ${def.name}` }, content: "",
-        buttons: [...offered.map(([value, label]) => ({ action: value, label })), { action: "cancel", label: "Cancel" }],
-        rejectClose: false
-      }) : null;
-      if (!offered.some(([value]) => value === picked)) return null;
+      const picked = await choiceAnswered("earthling", def, `${raisedName} - ${def.name}`);
+      if (picked === null) return null;
       answers.featureChoices = { ...(declared.featureChoices ?? {}), [def.id]: picked };
     }
     answers.advantages = [...(declared.advantages ?? []), answers.earthling];
@@ -1306,15 +1351,8 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   const thought = thinkingOffered.find(entry => entry.def.id === answers.quickThinking)?.def;
   if (thought) {
     if (thought.choose && !(technique.featureChoices ?? {})[thought.id] && !(answers.featureChoices ?? {})[thought.id]) {
-      const { featureChoiceOptions } = await import("./technique.mjs");
-      const offered = featureChoiceOptions(thought, { ranks: 1, actor,
-        sig: { foundation: declared.foundation ?? "", features: (declared.advantages ?? []).map(id => ({ id })) } });
-      const picked = offered.length ? await foundry.applications.api.DialogV2.wait({
-        classes: ["dbu-dialog"], window: { title: `Quick Thinking - ${thought.name}` }, content: "",
-        buttons: [...offered.map(([value, label]) => ({ action: value, label })), { action: "cancel", label: "Cancel" }],
-        rejectClose: false
-      }) : null;
-      if (!offered.some(([value]) => value === picked)) return null;
+      const picked = await choiceAnswered("quickThinking", thought, `Quick Thinking - ${thought.name}`);
+      if (picked === null) return null;
       answers.featureChoices = { ...(declared.featureChoices ?? {}), ...(answers.featureChoices ?? {}), [thought.id]: picked };
     }
     answers.advantages = [...(answers.advantages ?? declared.advantages ?? []), thought.id];
@@ -1326,15 +1364,8 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   const efficient = qualifies ? efficientOffered.find(entry => entry.def.id === answers.efficientAdvantage)?.def : null;
   if (efficient) {
     if (efficient.choose && !(technique.featureChoices ?? {})[efficient.id] && !(answers.featureChoices ?? {})[efficient.id]) {
-      const { featureChoiceOptions } = await import("./technique.mjs");
-      const offered = featureChoiceOptions(efficient, { ranks: 1, actor,
-        sig: { foundation: declared.foundation ?? "", features: (declared.advantages ?? []).map(id => ({ id })) } });
-      const picked = offered.length ? await foundry.applications.api.DialogV2.wait({
-        classes: ["dbu-dialog"], window: { title: efficient.name }, content: "",
-        buttons: [...offered.map(([value, label]) => ({ action: value, label })), { action: "cancel", label: "Cancel" }],
-        rejectClose: false
-      }) : null;
-      if (!offered.some(([value]) => value === picked)) return null;
+      const picked = await choiceAnswered("efficientAdvantage", efficient, efficient.name);
+      if (picked === null) return null;
       answers.featureChoices = { ...(declared.featureChoices ?? {}), ...(answers.featureChoices ?? {}), [efficient.id]: picked };
     }
     answers.advantages = [...(answers.advantages ?? declared.advantages ?? []), efficient.id];
@@ -1392,16 +1423,10 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   }
   // Demonic Creativity's: the Condition Advantage, its Combat Condition asked, for 1 Demonic Power.
   if (answers.creativeCondition && creative) {
-    const { featureCatalogue, featureChoiceOptions } = await import("./technique.mjs");
+    const { featureCatalogue } = await import("./technique.mjs");
     const def = featureCatalogue().advantages.find(each => each.id === "condition");
-    const offered = def ? featureChoiceOptions(def, { ranks: 1, actor,
-      sig: { foundation: declared.foundation ?? "", features: (declared.advantages ?? []).map(id => ({ id })) } }) : [];
-    const picked = offered.length ? await foundry.applications.api.DialogV2.wait({
-      classes: ["dbu-dialog"], window: { title: "Demonic Creativity - Condition" }, content: "",
-      buttons: [...offered.map(([value, label]) => ({ action: value, label })), { action: "cancel", label: "Cancel" }],
-      rejectClose: false
-    }) : null;
-    if (!offered.some(([value]) => value === picked)) return null;
+    const picked = def ? await choiceAnswered("creativeCondition", def, "Demonic Creativity - Condition") : null;
+    if (picked === null) return null;
     answers.featureChoices = { ...(answers.featureChoices ?? declared.featureChoices ?? {}), condition: picked };
     answers.advantages = [...(answers.advantages ?? declared.advantages ?? []), "condition"];
     const { replaceObject } = await import("./conditions.mjs");
@@ -1562,6 +1587,8 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
     await actor.setFlag("dbu-ttrpg", "techniquesUsed", { combatId,
       ids: [...new Set([...usedHere, technique.itemId ?? technique.id])] });
   }
+  // The choices read beside their Advantages: taken above, not the attack's.
+  delete answers.choices;
   return answers;
 }
 
