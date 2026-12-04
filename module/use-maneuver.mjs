@@ -1737,7 +1737,18 @@ function attackWindowOf(actor, maneuver, { switchable = false, target = null, we
       ? [{ value: `${entry.key}|armed`, label: `${entry.label} - Armed`, foundation },
         { value: `${entry.key}|unarmed`, label: `${entry.label} - Unarmed`, foundation }]
       : [{ value: entry.key, label: entry.label, foundation }])) : null;
-  return { maneuvers, signatures, modifiers, weapons };
+  // Elemental Blade on an attack with a Super Profile of its own: which one it keeps - asked in the Options, under the Weapon that has
+  // it, shown while that Weapon is picked (elementalBlade).
+  const esc = Handlebars.escapeExpression;
+  const own = maneuver.superProfile ?? "";
+  const blades = (weapons && own) ? weapons.flatMap(entry => {
+    const item = actor.items.get?.(String(entry.value).split(":")[0]);
+    const blade = gearReadingModule.qualityEntries(item?.system?.crafted).find(quality => quality.id === "elemental-blade")?.choice ?? "";
+    return PROFILES[blade] ? [`<label class="dbu-aw-opt" data-aw-when="awWeapon=${esc(entry.value)}"><span>Elemental Blade</span><select
+      name="awBlade"><option value="own">Keep ${esc(SUPER_PROFILES[own]?.label ?? own)}</option><option value="blade">Multi-Profile (${
+      esc(PROFILES[blade].label)})</option></select></label>`] : [];
+  }).join("") : "";
+  return { maneuvers, signatures, modifiers, weapons, ...(blades ? { bladeOptions: blades } : {}) };
 }
 
 async function pickSignatureTechnique(actor, maneuver) {
@@ -3724,8 +3735,11 @@ export async function askJoinedDeclaration(joiner, attack, added) {
  *
  * @returns {Promise<?{maneuver: object, declared: object}>} null when a question was put away
  */
-export async function elementalBlade(actor, maneuver, declared) {
+export async function elementalBlade(actor, maneuver, declared, answer = undefined) {
   if (!declared) return { maneuver, declared };
+  // `answer`: "own" or "blade", the attack window's (its Options, under the Weapon) - else asked here. Its wager, typed in that window,
+  // kept within the second Profile's ceiling.
+  const quiet = Boolean(declared.windowPicks);
   const blade = declared.weapon?.elementalBlade ?? "";
   let next = maneuver;
   let out = declared;
@@ -3733,7 +3747,7 @@ export async function elementalBlade(actor, maneuver, declared) {
     const own = maneuver.superProfile ?? "";
     let take = true;
     if (own) {
-      const keep = await foundry.applications.api.DialogV2.wait({
+      const keep = ["own", "blade"].includes(answer) ? answer : await foundry.applications.api.DialogV2.wait({
         classes: ["dbu-dialog"],
         window: { title: `${maneuver.name} - one Super Profile` },
         content: `<p class="dbu-respond-hint">An attack has one Super Profile. ${Handlebars.escapeExpression(
@@ -3758,7 +3772,7 @@ export async function elementalBlade(actor, maneuver, declared) {
         multiProfileKi: (superProfileKiPerTier("multi-profile", blade) - was) * tier,
         // "Considered to be of that Profile": what it hands out comes with it.
         advantages: withGranted(out.advantages ?? [], PROFILES[blade].grantsAdvantage) };
-      out = await wagerAgain(actor, next, before, out, blade);
+      out = await wagerAgain(actor, next, before, out, blade, { quiet });
     }
     // "If it meets the Prerequisites, also apply the Compressed Element Disadvantage".
     const compressed = signatureFeature("compressed-element");
@@ -6499,7 +6513,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     }
 
     // Elemental Blade, and whose Square effect a two-Profile attack carries.
-    const bladed = await elementalBlade(actor, maneuver, declared);
+    const bladed = await elementalBlade(actor, maneuver, declared, declared.windowPicks?.blade);
     if (!bladed) return false;
     ({ maneuver, declared } = bladed);
     // Eye of the Dragon's Way of the Weaponmaster: an Armed Attack - asked, once a Round.

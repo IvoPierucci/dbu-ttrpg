@@ -282,7 +282,7 @@ const USE = read("module", "use-maneuver.mjs");
   check("a button for the attacker once the Wound is rolled", CHAT.includes(": mark the Area`"), true);
   check("out of sequence too", CHAT.includes("const bladed = await elementalBlade(actor, maneuver, declared);\n    if (!bladed) return;"),
     true);
-  check("and in sequence", USE.includes("const bladed = await elementalBlade(actor, maneuver, declared);\n    if (!bladed) return false;"),
+  check("and in sequence", USE.includes("const bladed = await elementalBlade(actor, maneuver, declared, declared.windowPicks?.blade);\n    if (!bladed) return false;"),
     true);
 }
 

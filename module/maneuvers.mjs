@@ -3402,7 +3402,7 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
   if (!answers) return null;
   // What else the window answered - the Modifier Maneuvers, the Weapon - read where each is asked (use-maneuver.mjs).
   const windowPicks = picked.window ? { windowPicks: { modifiers: picked.window.modifiers, weapon: picked.window.weapon,
-    technique: picked.window.technique, multi: picked.window.multi } } : {};
+    technique: picked.window.technique, multi: picked.window.multi, blade: picked.window.blade } } : {};
 
   const allInMark = {
     ...(declared.entrustedAllIn
@@ -4552,7 +4552,8 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
       name="modaim-${esc(entry.id)}" value="${esc(aim.value)}" ${at ? "" : "checked"}/><span>${esc(aim.label)}</span></label>`).join("")}`,
     ` data-aw-modnote="${esc(entry.id)}" hidden`)).join("");
   // A Multi-Profile's second ordinary Profile (Karmic Assault's, Neko Mimicry's), shown while its row wants one.
-  const options = section("Weapon", weaponPick, " data-aw-weapons") + section("Multi-Profile", win.multiOptions ?? "", " data-aw-auto")
+  const options = section("Weapon", weaponPick + (win.bladeOptions ?? ""), " data-aw-weapons")
+    + section("Multi-Profile", win.multiOptions ?? "", " data-aw-auto")
     + section("Advantages", featureRows) + modifierNotes;
   // The Attacking Maneuver: switched to another of the character's here (the window opens again on it); fixed where the use was
   // offered by an effect or made out of sequence.
@@ -4680,7 +4681,9 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
               // A Signature's own fields, as its window read them (askTechniqueDeclaration `preset`).
               ...(win.readEffects ? { technique: win.readEffects(root) } : {}),
               // The Super Profiles its effects put on it (use-maneuver.mjs superProfileRows).
-              ...(win.readMulti ? { multi: win.readMulti(root) } : {}) } };
+              ...(win.readMulti ? { multi: win.readMulti(root) } : {}),
+              // Elemental Blade's, under the Weapon picked.
+              ...(win.bladeOptions ? { blade: [...root.querySelectorAll('select[name="awBlade"]')].find(shown)?.value ?? "" } : {}) } };
         }
       },
       { action: "cancel", label: "Cancel" }

@@ -200,8 +200,23 @@ const basic = M.getManeuver("basic-attack");
      "glassFocusMulti(actor, maneuver, declared, declared.windowPicks?.multi?.glass)",
      "timeProfileMulti(actor, maneuver, declared, declared.windowPicks?.multi?.time)",
      "grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted)"].map(bit => USE.includes(bit))
-      .concat(MAN.includes("...(win.readMulti ? { multi: win.readMulti(root) } : {}) } };"),
+      .concat(MAN.includes("...(win.readMulti ? { multi: win.readMulti(root) } : {}),"),
         MAN.includes('for (const row of root.querySelectorAll("[data-aw-when]")) {')), Array(8).fill(true));
+}
+
+// --- Stage 3: Elemental Blade's question, under the Weapon that has it ----------------------------------------------------
+{
+  opened = [];
+  await M.declareAttack({ ...basic, itemId: "b" }, DBUCharacterData.FOUNDATIONS, parent, { window: { ...win,
+    bladeOptions: '<label class="dbu-aw-opt" data-aw-when="awWeapon=w1:0"><span>Elemental Blade</span><select name="awBlade"></select></label>' } });
+  const html = String(opened[0]?.content ?? "");
+  check("drawn in the Weapon's section, after its select",
+    /<select name="awWeapon">[\s\S]*<\/select><label class="dbu-aw-opt" data-aw-when="awWeapon=w1:0"><span>Elemental Blade/.test(html), true);
+  const USE = read("module", "use-maneuver.mjs");
+  check("offered only on an attack with a Super Profile of its own; answered there, its wager kept",
+    [USE.includes("const blades = (weapons && own) ? weapons.flatMap(entry => {"),
+     USE.includes('const keep = ["own", "blade"].includes(answer) ? answer : await foundry.applications.api.DialogV2.wait({'),
+     USE.includes("out = await wagerAgain(actor, next, before, out, blade, { quiet });")], [true, true, true]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
