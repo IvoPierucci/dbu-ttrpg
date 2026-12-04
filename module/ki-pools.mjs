@@ -1,9 +1,10 @@
 /**
  * What pays Ki (the user's, 2026-11-28): Ki Points and what may stand in for them - Divine Ki, an Adversary's Narrative Stamina, an Evil
  * Technique's Evil Points, an Energy-Suction Device's Stored Ki, Life Points for a Ki Wager that may be paid in them. Beside every place a
- * price in Ki is paid, a chip (not a toggle) with the initials of what pays it: "Ki" to begin with. Clicked, a window of the others that
- * could pay it, those that cannot greyed with why; with nothing else to pay with, it is "Ki" and the click does nothing. A price paid
- * where no window was drawn asks the same window (askKiPool) - not where Ki is all there is.
+ * price in Ki is paid, a chip with the initials of what pays it: "Ki" to begin with. Clicked, it goes on to the next that could pay it -
+ * Ki, DKP, Ki again (the user's, 2026-12-04: cycled, no window); those that cannot are skipped, named on its hover with why. With
+ * nothing else to pay with, it is "Ki" and the click does nothing. A price paid where no chip was drawn asks a window of them
+ * (askKiPool) - not where Ki is all there is.
  *
  * One payment, one pool: the whole price from what was chosen (God Ki's "you cannot also contribute to that instance of paying Ki using
  * normal Ki Points"), but the Narrative Stamina, which pays as far as it goes and the rest in Ki (adversary.mjs payKiWithStamina).
@@ -90,16 +91,16 @@ export function kiChipHtml(name, pool = "ki", { tooltip = "" } = {}) {
   const escape = globalThis.Handlebars?.escapeExpression ?? (text => String(text ?? ""));
   const own = KI_POOLS[pool] ? pool : "ki";
   return `<button type="button" class="dbu-ki-chip" data-ki-chip="${escape(name)}" data-pool="${own}"
-    data-tooltip="${escape(tooltip || `Paid with ${KI_POOLS[own].name} - click to choose another`)}">${KI_POOLS[own].label}</button>`
+    data-tooltip="${escape(tooltip || `Paid with ${KI_POOLS[own].name} - click for the next`)}">${KI_POOLS[own].label}</button>`
     + `<input type="hidden" name="${escape(name)}" value="${own}"/>`;
 }
 
 /** A chip set to a pool - its initials, its colour, its hidden field - and told to the window (a change event). */
-export function setKiChip(chip, pool) {
+export function setKiChip(chip, pool, payers = null) {
   if (!chip || !KI_POOLS[pool]) return;
   chip.dataset.pool = pool;
   chip.textContent = KI_POOLS[pool].label;
-  chip.dataset.tooltip = `Paid with ${KI_POOLS[pool].name} - click to choose another`;
+  chip.dataset.tooltip = payers ? kiChipTip(pool, payers) : `Paid with ${KI_POOLS[pool].name} - click for the next`;
   const field = chip.parentElement?.querySelector(`input[type="hidden"][name="${CSS.escape(chip.dataset.kiChip)}"]`);
   if (field) field.value = pool;
   chip.dispatchEvent(new Event("change", { bubbles: true }));
@@ -114,15 +115,41 @@ export function wireKiChips(root, actor, specs = {}) {
     // Once each: the attack window wires a Signature's fields (Energy Control's Homing chip) before its own.
     if (chip.dataset.kiWired) continue;
     chip.dataset.kiWired = "1";
-    chip.addEventListener("click", async event => {
-      event.preventDefault();
+    const payersNow = () => {
       const spec = specs[chip.dataset.kiChip];
-      const payers = kiPayers(actor, spec ? spec() : {});
-      if (payers.length < 2) return;
-      const picked = await pickKiPool(actor, payers, chip.dataset.pool, spec?.()?.title ?? "");
-      if (picked) setKiChip(chip, picked);
+      return kiPayers(actor, spec ? spec() : {});
+    };
+    // Its hover as the pointer reaches it: what it cycles through, and what is skipped and why.
+    chip.addEventListener("pointerenter", () => { chip.dataset.tooltip = kiChipTip(chip.dataset.pool, payersNow()); });
+    chip.addEventListener("click", event => {
+      event.preventDefault();
+      const payers = payersNow();
+      const next = nextKiPool(payers, chip.dataset.pool);
+      if (next && (next !== chip.dataset.pool)) setKiChip(chip, next, payers);
     });
   }
+}
+
+/** The pool after this one that could pay it, round to the first - the same where none other can. */
+export function nextKiPool(payers, current = "ki") {
+  const open = payers.filter(each => each.ok).map(each => each.id);
+  if (!open.length) return current;
+  const order = payers.map(each => each.id);
+  const at = order.indexOf(current);
+  for (let step = 1; step <= order.length; step++) {
+    const id = order[(Math.max(at, 0) + step) % order.length];
+    if (open.includes(id)) return id;
+  }
+  return current;
+}
+
+/** A chip's hover: what pays it now, what a click goes through, and what cannot pay it with why. */
+export function kiChipTip(pool, payers) {
+  const own = KI_POOLS[pool]?.name ?? "Ki Points";
+  const open = payers.filter(each => each.ok);
+  const shut = payers.filter(each => !each.ok);
+  return [`Paid with ${own}`, (open.length > 1) ? `click for the next: ${open.map(each => each.label).join(" / ")}` : "",
+    ...shut.map(each => `${each.label}: ${each.why}`)].filter(Boolean).join(" - ");
 }
 
 /** The window: what could pay, those that cannot greyed with why. The pool chosen, or null. */

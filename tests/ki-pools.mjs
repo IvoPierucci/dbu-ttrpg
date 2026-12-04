@@ -137,5 +137,17 @@ check("the Maneuver's price checked before its Modifiers are paid - theirs count
    UM.indexOf("const short = crossing ?") < UM.indexOf("if (!await applyModifiers(actor, modifiers, { maneuver, declared })) return false;")],
   [true, true]);
 
+// The chip cycles (the user's, 2026-12-04): a click goes on to the next that can pay, round to Ki; what cannot is skipped, on its hover.
+{
+  const payers = [{ id: "ki", label: "Ki", ok: true }, { id: "dkp", label: "DKP", ok: true }, { id: "ns", label: "NS", ok: false, why: "too little" },
+    { id: "sk", label: "SK", ok: true }];
+  check("Ki -> DKP -> SK (NS skipped) -> Ki; alone, Ki stays", [K.nextKiPool(payers, "ki"), K.nextKiPool(payers, "dkp"), K.nextKiPool(payers, "sk"),
+    K.nextKiPool([{ id: "ki", ok: true }, { id: "dkp", ok: false }], "ki")], ["dkp", "sk", "ki", "ki"]);
+  check("its hover: what pays it, what a click goes through, what is skipped and why", K.kiChipTip("dkp", payers),
+    "Paid with Divine Ki Points - click for the next: Ki / DKP / SK - NS: too little");
+  const KP = fs.readFileSync(path.join(ROOT, "module", "ki-pools.mjs"), "utf8");
+  check("no window from the chip any more", KP.includes("const picked = await pickKiPool(actor, payers, chip.dataset.pool"), false);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);
