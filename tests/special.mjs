@@ -780,5 +780,16 @@ function slotsFrom(script) {
     COMBAT.indexOf("{{#each marks as |mark|}}") < COMBAT.indexOf("{{#if weather}}"), true);
 }
 
+// Enhanced Search (5): "(Perception/Clairvoyance vs Stealth/Concealment)" - the player picks which to roll with, as Search's "find
+// them" does (the user's, 2026-12-03); not the higher taken for them.
+{
+  const body = CHAT.slice(CHAT.indexOf("export async function enhancedMark(actor) {"), CHAT.indexOf("async function settleSearchMark("));
+  check("Enhanced Search (5): Perception or Clairvoyance asked, each with its roll; closed, nothing spent",
+    [body.includes('const skill = await askPlayerChoice(actor, `${actor.name}: Enhanced Search - roll with`, ["perception", "clairvoyance"]'),
+     body.includes("if (!skill) return UNSPENT;"), body.includes('clash: { skill, defenderSkills: ["stealth", "concealment"] }'),
+     body.includes('? "clairvoyance" : "perception"')],
+    [true, true, true, false]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

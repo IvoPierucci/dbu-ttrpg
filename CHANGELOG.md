@@ -9,6 +9,7 @@ What each version brought, in broad strokes. Every change is described in its co
   no longer offers your effects with those Keywords, nor waits for them.
 - **Profiles you have no access to are no longer offered** (the user's): the Glass and Time Profiles - given by an effect - left out of
   Multi-Profile's second Profile, every "choose a Profile", Karmic Assault, Flexible Technique, God Strike and a Buddy's Profile.
+- **Enhanced Search (5): you choose Perception or Clairvoyance** for its Clash (the user's) - it took the higher by itself.
 
 ## 0.3.25 (2026-12-01)
 
