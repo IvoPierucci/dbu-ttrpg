@@ -1978,18 +1978,24 @@ export async function askRevenge(actor, declared, maneuver, target = null) {
   const ultimate = Boolean(maneuver?.signature && !maneuver.signatureTechnique && (maneuver.ultimate || maneuver.ascended));
   const spent = Math.min(held, await declareQuestion(actor, declared, { key: "revenge", kind: "amount", title: `${actor.name}: Energy of Revenge`, max: held,
     text: `Revenge Points - Wound +${ultimate ? 2 : 1}(T) each` }));
-  if (spent <= 0) return declared;
   // Hate Empowerment (1): "If you spend 2+ Revenge Points on a single Attacking Maneuver that targets your Inferior, you may
   // add an Energy Charge to that Attacking Maneuver." Once a Round.
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   const inferior = actor.getFlag?.("dbu-ttrpg", "inferior");
   const atInferior = Boolean(inferior?.uuid) && (inferior.round === round)
     && [target?.uuid, ...Array.from(game.user?.targets ?? []).map(token => token.actor?.uuid)].includes(inferior.uuid);
+  const hateOpen = atInferior && (actor.system.effects?.slots?.["hate.charge"] === true) && (actor.getFlag?.("dbu-ttrpg", "hateChargeRound") !== round);
+  const hate = { key: "hateCharge", kind: "choice", none: "no", title: `${actor.name}: Hate Empowerment`,
+    options: [{ value: "charge", label: "An Energy Charge" }, { value: "no", label: "No" }] };
+  // Probed by the attack window: drawn under it, shown from 2 Revenge Points (the user's, 2026-12-04 - no window after declaring).
+  if (Array.isArray(declared.probe)) {
+    if (hateOpen && (held >= 2)) await declareQuestion(actor, declared, { ...hate, when: "ask-revenge>=2" });
+    return declared;
+  }
+  if (spent <= 0) return declared;
   let charge = false;
-  if ((spent >= 2) && atInferior && (actor.system.effects?.slots?.["hate.charge"] === true)
-    && (actor.getFlag?.("dbu-ttrpg", "hateChargeRound") !== round)) {
-    charge = (await declareQuestion(actor, declared, { key: "hateCharge", kind: "choice", none: "no", title: `${actor.name}: Hate Empowerment`,
-      options: [{ value: "charge", label: "An Energy Charge" }, { value: "no", label: "No" }] })) === "charge";
+  if ((spent >= 2) && hateOpen) {
+    charge = (await declareQuestion(actor, declared, hate)) === "charge";
     if (charge) await actor.setFlag("dbu-ttrpg", "hateChargeRound", round);
   }
   return { ...declared, revengeSpent: spent, ...(charge ? { revengeCharge: true } : {}) };
@@ -2109,12 +2115,15 @@ export async function askTwinWeapon(actor, declared, maneuver = null) {
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   let out = declared;
   let triggered = false;
+  // Whether (2)'s question was put - (3)'s, probed, is drawn under it, shown while it is ticked (the user's, 2026-12-04).
+  let woundOffered = false;
   if ((slots["twin.wound"] === true) && (actor.getFlag?.("dbu-ttrpg", "twinWoundRound") !== round)) {
     const kept = actor.getFlag?.("dbu-ttrpg", "twinAttacks");
     const list = (kept?.round === round) ? (kept.list ?? []) : [];
     const byCategory = new Map();
     for (const entry of list) byCategory.set(entry.category, [...(byCategory.get(entry.category) ?? []), entry.itemId]);
     const twinned = [...byCategory.values()].some(ids => (ids.length >= 2) && (new Set(ids).size >= 2));
+    woundOffered = twinned;
     if (twinned && await declareQuestion(actor, declared, { key: "twinWound", title: "Twin Weapon Specialist",
       tip: "Two attacks this Round with two Weapons of one Category. Once a Round.", text: "+2(T) Wound on this attack?" })) {
       await actor.setFlag("dbu-ttrpg", "twinWoundRound", round);
@@ -2126,8 +2135,10 @@ export async function askTwinWeapon(actor, declared, maneuver = null) {
     const { twinWielded } = await import("./effects/conditions.mjs");
     const assisted = Boolean(maneuver?.ultimate) && (out.advantages ?? []).includes("weapon-assisted")
       && twinWielded(Array.from(actor.items ?? []));
-    if ((triggered || assisted) && await declareQuestion(actor, declared, { key: "twinCharge", title: "Twin Weapon Specialist",
-      tip: "Once an Encounter.", text: "An Energy Charge on this attack?" })) {
+    const probing = Array.isArray(declared.probe);
+    if ((triggered || assisted || (probing && woundOffered)) && await declareQuestion(actor, declared, { key: "twinCharge",
+      title: "Twin Weapon Specialist", tip: "Once an Encounter.", text: "An Energy Charge on this attack?",
+      ...((probing && !assisted) ? { when: "ask-twinWound" } : {}) })) {
       await actor.setFlag("dbu-ttrpg", "twinChargeEncounter", encounter);
       out = { ...out, twinCharge: true };
     }
@@ -2473,16 +2484,19 @@ async function askArtilleryArea(actor, declared, bT) {
       { action: "no", label: "No" }],
     rejectClose: false
   });
-  if (!["sphere", "cone", "line"].includes(shape)) return declared;
+  // Probed by the attack window: its Magnitude drawn under the shape, shown while one is picked (the user's, 2026-12-04).
+  const probing = Array.isArray(declared.probe);
+  if (!probing && !["sphere", "cone", "line"].includes(shape)) return declared;
   const step = 2 * bT;
   const ki = (Number(actor.system.ki?.value) || 0) - (Number(declared.kiSurcharge) || 0);
-  const steps = (ki < step) ? 0 : (Number(await declareWait(actor, declared, "artilleryMagnitude", {
+  const steps = (ki < step) ? 0 : (Number(await declareWait(actor, probing ? { ...declared, probeWhen: "ask-artillery!=no" } : declared, "artilleryMagnitude", {
     classes: ["dbu-dialog"], window: { title: "Artillery Shot" },
     content: `<p data-tooltip="${step} Ki for each Magnitude.">Its Magnitude?</p>`,
     buttons: [{ action: "0", label: "Large" }, { action: "1", label: `Huge (${step} Ki)` },
       ...((ki >= 2 * step) ? [{ action: "2", label: `Destructive (${2 * step} Ki)` }] : [])],
     rejectClose: false
   })) || 0);
+  if (probing) return declared;
   await actor.setFlag("dbu-ttrpg", "artilleryEncounter", encounter);
   return { ...declared, area: { shape, magnitude: "large", magnitudeSteps: steps, outsideMelee: true }, areaAdded: true,
     kiSurcharge: (Number(declared.kiSurcharge) || 0) + (steps * step) };
@@ -4875,12 +4889,21 @@ function overlayScrollbar(box) {
 }
 
 /**
- * A row of the attack window shown while another field says so ("name" ticked, "name=value" picked, "name~value" the box of that value
- * ticked - a Modifier Maneuver's); its section only while one is.
+ * A row of the attack window shown while another field says so ("name" ticked, "name=value" picked, "name!=value" anything else picked,
+ * "name>=N" a number at least N, "name~value" the box of that value ticked - a Modifier Maneuver's); its section only while one is.
  */
 function syncWhen(root) {
   for (const row of root.querySelectorAll("[data-aw-when]")) {
     const when = row.dataset.awWhen;
+    // A question asked only once another is answered so (Hate Empowerment's, past 2 Revenge Points; Artillery Shot's Magnitude, a shape
+    // picked): drawn under it, shown while that answer stands.
+    const compare = /^([^!>=~]+)(>=|!=)(.*)$/.exec(when);
+    if (compare) {
+      const input = root.querySelector(`[name="${compare[1]}"]`);
+      row.hidden = !input || Boolean(input.closest?.("[hidden]")) || ((compare[2] === ">=")
+        ? !((Number(input.value) || 0) >= (Number(compare[3]) || 0)) : (input.value === compare[3]));
+      continue;
+    }
     if (when.includes("~")) {
       const [field, value] = when.split("~");
       row.hidden = ![...root.querySelectorAll(`input[name="${field}"]`)].some(input => (input.value === value) && input.checked);

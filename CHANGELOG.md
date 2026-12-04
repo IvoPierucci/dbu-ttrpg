@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Questions asked only once another is answered** are rows of the attack window too, shown while that answer stands: Hate
+  Empowerment's Energy Charge (from 2 Revenge Points), Twin Weapon Specialist (3)'s (with (2)'s box ticked), Artillery Shot's Magnitude
+  (with a shape picked) - no windows after declaring.
 - **The Throw:** Throwing Technique's Signature Techniques are in the attack window's Attacking Maneuver list (picked, the Throw is made
   as that Technique), and a Barrage Weapon's Simple or Combination is picked among its Profiles - no windows before it.
 - **United Attack's Ally** to ask and **whose mark the Squares keep** (two Profiles that mark them - a second Profile, Elemental Blade)

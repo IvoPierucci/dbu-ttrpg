@@ -696,5 +696,22 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
     [true, true, false, false]);
 }
 
+// The questions asked only once another is answered: probed under it, shown while that answer stands (the user's, 2026-12-04).
+{
+  const MAN = read("module", "maneuvers.mjs");
+  const flags = { inferior: { uuid: "foe", round: `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}` } };
+  const tuffle = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
+    effects: { slots: { "tuffle.revengeSpend": true, "hate.charge": true } }, resources: { revengepoints: { stacks: 3 } }, tierOfPower: 1 }),
+    getFlag: (scope, key) => flags[key] });
+  const probe = [];
+  await M.askRevenge(tuffle, { probe }, { name: "x" }, { uuid: "foe" });
+  check("Hate Empowerment: probed under Energy of Revenge, shown from 2 Revenge Points",
+    [probe.map(entry => entry.key), probe[1]?.when], [["revenge", "hateCharge"], "ask-revenge>=2"]);
+  check("syncWhen reads \"name>=N\" and \"name!=value\"; Twin Weapon (3) under (2)'s box; Artillery's Magnitude under its shape",
+    [MAN.includes("const compare = /^([^!>=~]+)(>=|!=)(.*)$/.exec(when);"),
+     MAN.includes('...((probing && !assisted) ? { when: "ask-twinWound" } : {}) })) {'),
+     MAN.includes('probing ? { ...declared, probeWhen: "ask-artillery!=no" } : declared, "artilleryMagnitude", {')], [true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
