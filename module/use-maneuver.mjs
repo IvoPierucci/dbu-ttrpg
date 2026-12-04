@@ -1771,7 +1771,7 @@ async function askSpiritualApprentice(actor, maneuver, declared, price) {
   if (!declared || !maneuver.attacking || !(price > wagerPart) || (actor.system.effects?.slots?.["attack.freeOnce"] !== true)
     || (actor.getFlag?.("dbu-ttrpg", "freeAttackEncounter") === encounterKey)) return price;
   const { declareQuestion } = await import("./maneuvers.mjs");
-  if ((await declareQuestion(actor, declared, { key: "spiritualApprentice", kind: "choice", none: "pay", title: `${actor.name}: Spiritual Apprentice`,
+  if ((await declareQuestion(actor, declared, { key: "spiritualApprentice", slot: "attack.freeOnce", kind: "choice", none: "pay", title: `${actor.name}: Spiritual Apprentice`,
     options: [{ value: "free", label: `No Ki Point Cost (${price - wagerPart}) - once an Encounter` }, { value: "pay", label: "Pay it" }] })) !== "free") {
     return price;
   }
@@ -1794,7 +1794,7 @@ async function askWeaponArts(actor, maneuver, declared, targetActor) {
     && (item.system?.crafted?.category !== "shield") && !item.system?.crafted?.destroyed);
   if (!held.length) return declared;
   const { declareQuestion } = await import("./maneuvers.mjs");
-  const id = await declareQuestion(actor, declared, { key: "weaponArts", kind: "choice", none: "none",
+  const id = await declareQuestion(actor, declared, { key: "weaponArts", slot: "weaponArts.category", kind: "choice", none: "none",
     title: `${actor.name}: Weapon Arts - a Weapon Category on ${maneuver.name}`, tip: "Once a Round.",
     options: [...held.map(item => ({ value: item.id, label: `${item.name}'s (${getTrait(item.system.crafted.category)?.name ?? item.system.crafted.category})` })),
       { value: "none", label: "None" }] });
@@ -1818,7 +1818,7 @@ async function askLandBeast(actor, declared) {
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "landBeastRound") === round) return;
   const { declareQuestion } = await import("./maneuvers.mjs");
-  if ((await declareQuestion(actor, declared, { key: "landBeast", kind: "choice", none: "no", title: `${actor.name}: Land-Based Beast`,
+  if ((await declareQuestion(actor, declared, { key: "landBeast", slot: "landBeast.charge", kind: "choice", none: "no", title: `${actor.name}: Land-Based Beast`,
     tip: "Once a Round. The move is the table's.", options: [{ value: "yes",
       label: `Move beside your target first (within ${Number(actor.system.speed?.boosted) || 0} Squares) - Sky Environment ignored for it` },
     { value: "no", label: "No" }] })) !== "yes") return;
@@ -2341,7 +2341,7 @@ async function calledShotChoices(actor, applied, { maneuver = null, declared = n
     && (actor.getFlag?.("dbu-ttrpg", "pinpointCalledRound") !== round)) {
     byEyes = await declareConfirm(actor, declared, "pinpointCalled", { classes: ["dbu-dialog"],
       window: { title: `${actor.name} - Pinpoint Combat` },
-      content: "<p>The Called Shot for 2 stacks of Critical Eye instead of its Action?</p>", rejectClose: false });
+      content: "<p>The Called Shot for 2 stacks of Critical Eye instead of its Action?</p>", rejectClose: false }, { slot: "calledShot.byCriticalEye" });
     if (byEyes) applied = applied.map(entry => (entry === called) ? { ...entry, actions: 0 } : entry);
   }
   // Cerealian Genes (5): "When making an Attacking Maneuver, you may spend 2 Adaptation Points to turn that Attacking Maneuver into a
@@ -2352,7 +2352,7 @@ async function calledShotChoices(actor, applied, { maneuver = null, declared = n
     && (actor.getFlag?.("dbu-ttrpg", "cerealianCalledRound") !== round)) {
     byAdaptation = await declareConfirm(actor, declared, "cerealianCalled", { classes: ["dbu-dialog"],
       window: { title: `${actor.name} - Cerealian Genes` },
-      content: "<p data-tooltip=\"Once a Round\">The Called Shot for 2 Adaptation Points instead of its Action?</p>", rejectClose: false });
+      content: "<p data-tooltip=\"Once a Round\">The Called Shot for 2 Adaptation Points instead of its Action?</p>", rejectClose: false }, { slot: "cerealianGenes.calledShot" });
     if (byAdaptation) applied = applied.map(entry => (entry === called) ? { ...entry, actions: 0 } : entry);
   }
   // Weak Point Analysis, its Clash won: "you may make that Maneuver a Called Shot" - the next Attacking Maneuver at them this
@@ -2372,7 +2372,7 @@ async function calledShotChoices(actor, applied, { maneuver = null, declared = n
     && (await import("./effects/conditions.mjs")).initiativeAdvantageOf(actor)
     && await declareConfirm(actor, declared, "attentiveCalled", { classes: ["dbu-dialog"],
       window: { title: `${actor.name} - Attentive Warrior` },
-      content: `<p data-tooltip="Initiative Advantage. Once an Encounter.">The Called Shot without its Action?</p>`, rejectClose: false })) {
+      content: `<p data-tooltip="Initiative Advantage. Once an Encounter.">The Called Shot without its Action?</p>`, rejectClose: false }, { slot: "calledShot.byAdvantage" })) {
     await actor.setFlag("dbu-ttrpg", "attentiveCalledEncounter", encounter);
     applied = applied.map(entry => (entry === called) ? { ...entry, actions: 0 } : entry);
   }
@@ -2384,7 +2384,7 @@ async function calledShotChoices(actor, applied, { maneuver = null, declared = n
       && (ally.system?.effects?.slots?.["spotter.calledShot"] === true)
       && (ally.getFlag?.("dbu-ttrpg", "spotterCalledEncounter") !== encounter));
     // The Spectator's to answer - never the attack window's.
-    if (spotter && ((await declareQuestion(actor, declared ?? {}, { who: spotter, key: "spotterCalled", kind: "choice", none: "no",
+    if (spotter && ((await declareQuestion(actor, declared ?? {}, { who: spotter, key: "spotterCalled", slot: "spotter.calledShot", kind: "choice", none: "no",
       title: `${spotter.name}: Dedicated Spotter - ${actor.name}'s Called Shot`,
       options: [{ value: "yes", label: "Make it a Called Shot - no Action of theirs (once an Encounter)" }, { value: "no", label: "No" }] })) === "yes")) {
       const { requestActorUpdate } = await import("./chat.mjs");
@@ -2403,7 +2403,7 @@ async function calledShotChoices(actor, applied, { maneuver = null, declared = n
     if (await declareConfirm(actor, declared, "lightCalled", { classes: ["dbu-dialog"],
       window: { title: `${actor.name} - Light Weapons Specialist` },
       content: `<p data-tooltip="A Small Weapon's Basic Attack. Once a Round.">The Called Shot for ${cost} Ki Points instead of its Action?</p>`,
-      rejectClose: false })) {
+      rejectClose: false }, { slot: "lightWeapons.calledShot" })) {
       lightKi = cost;
       applied = applied.map(entry => (entry === called) ? { ...entry, actions: 0 } : entry);
       await actor.setFlag("dbu-ttrpg", "lightCalledRound", round);
@@ -2418,7 +2418,7 @@ async function calledShotChoices(actor, applied, { maneuver = null, declared = n
     && ((Number(actor.system.resources?.criticaleye?.stacks) || 0) - (byEyes ? 2 : 0) >= 2)) {
     unreduced = await declareConfirm(actor, declared, "scarletUnreduced", { classes: ["dbu-dialog"],
       window: { title: `${actor.name} - Scarlet Spotter` },
-      content: "<p>2 stacks of Critical Eye to ignore their Damage Reduction?</p>", rejectClose: false });
+      content: "<p>2 stacks of Critical Eye to ignore their Damage Reduction?</p>", rejectClose: false }, { slot: "calledShot.ignoreDamageReduction" });
     if (unreduced) original.ignoresDamageReduction = true;
   }
   return { applied, byEyes, byAdaptation, lightKi, unreduced };
@@ -3875,10 +3875,10 @@ function ascensionGiven(picks) {
 function ascensionTriggers(offer) {
   if (!offer || offer.owned) return [];
   if (offer.chosen) {
-    return [{ key: "violentAscend", title: "Violent Monster", text: "Ascended Signature on it - once an Encounter",
+    return [{ key: "violentAscend", slot: "chosenTechnique.ascend", title: "Violent Monster", text: "Ascended Signature on it - once an Encounter",
       tip: "If you use your Vile Technique, you may apply the Ascended Signature Advantage to that Attacking Maneuver." }];
   }
-  return offer.bought ? [{ key: "scholarsAscend", title: "Legacy of the Scholars", text: "Ascended Signature on it - 2 Revenge Points",
+  return offer.bought ? [{ key: "scholarsAscend", slot: "scholars.ascend", title: "Legacy of the Scholars", text: "Ascended Signature on it - 2 Revenge Points",
     tip: "If you would use a Super Signature, you may spend 2 Revenge Points to apply the Ascended Signature Advantage to that Attacking "
       + "Maneuver." }] : [];
 }
@@ -9427,7 +9427,7 @@ async function magicSuperProfile(actor, maneuver, declared) {
   // (A Basic Attack's borrowed one is Complete Annihilation alone - Cataclysmic there is its AoE; `had` names it.)
   if (!offers.length) return unchanged;
   const { declareQuestion } = await import("./maneuvers.mjs");
-  const picked = await declareQuestion(actor, declared, { key: "mightyMagic", kind: "choice", none: "no", title: `${actor.name}: Mighty Magic`,
+  const picked = await declareQuestion(actor, declared, { key: "mightyMagic", slot: "warlock.annihilation", kind: "choice", none: "no", title: `${actor.name}: Mighty Magic`,
     options: [...offers.map((offer, at) => ({ value: String(at),
       label: `${SUPER_PROFILES[offer.id]?.label ?? offer.id}${had ? ` in place of ${SUPER_PROFILES[had]?.label ?? had}` : ""} - ${offer.why} `
         + `(${superProfileKiPerTier(offer.id, "") * tier} Ki, its Prerequisite still needed; once an Encounter)` })), { value: "no", label: "No" }] });

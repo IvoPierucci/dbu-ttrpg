@@ -103,6 +103,11 @@ export function getTrait(id) {
   return traits.get(id);
 }
 
+/** Every Trait definition there is. */
+export function allTraits() {
+  return [...traits.values()];
+}
+
 /** A published Combat Condition - not a mark (`combatCondition: no`) - for conditions.mjs's questions. */
 export function combatConditionKey(key) {
   const trait = traits.get(key);

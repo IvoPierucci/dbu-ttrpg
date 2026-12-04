@@ -469,8 +469,8 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      t.script.includes('if (stacksAtLeast(2, "power")) {\n    soakValue += 1(T);'),
      [h.effects.slots["heranGenes.powerInstant"], h.effects.slots["heranGenes.area"], h.effects.slots["heranGenes.magnitude"]],
      blocks(t.script.replaceAll("$choice", "morale")),
-     MN.includes('{ title: "Heran Genes", flag: "heranAreaRound", ki: 0, adaptation: 2 }'),
-     MN.includes('{ title: "Heran Genes", flag: "heranMagnitudeRound", step: 1, adaptation: true }'),
+     MN.includes('{ title: "Heran Genes", flag: "heranAreaRound", slot: "heranGenes.area", ki: 0, adaptation: 2 }'),
+     MN.includes('{ title: "Heran Genes", flag: "heranMagnitudeRound", slot: "heranGenes.magnitude", step: 1, adaptation: true }'),
      SH.includes('return this.actor.setFlag("dbu-ttrpg", "heranInstantRound", round);'),
      CH.includes('await setResource(actor, "power", power - lost);')],
     [0, true, true, [true, true, true], ["triggered/start-of-turn"], true, true, true, true]);

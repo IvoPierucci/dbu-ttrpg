@@ -259,7 +259,7 @@ const basic = M.getManeuver("basic-attack");
   const rows = M.declareRowsHtml(probe);
   check("drawn: a box and a number, its text without the question mark, its tip",
     [rows.includes('<input type="checkbox" name="ask-injuring"/><span class="dbu-respond-name">Injuring Wound</span>'),
-     rows.includes('<span class="dbu-respond-source">Strike -1(bT), Wound +2(bT)</span>'), rows.includes('data-tooltip="Once a Round"'),
+     rows.includes('<span class="dbu-respond-source">Strike -1(bT), Wound +2(bT)</span>'), rows.includes('data-tooltip="(2)-'),
      rows.includes('<input type="number" name="ask-riskyBet" value="0" min="0" max="8"/>')], [true, true, true, true]);
   const answered = await M.askInjuring(injurer, { profile: "simple", windowPicks: { asked: { injuring: true } } });
   check("answered in the window: taken, its Round spent, no window",
@@ -335,7 +335,7 @@ const basic = M.getManeuver("basic-attack");
      MAN.includes('const shape = await declareWait(actor, declared, "anyArea", {'), MAN.includes("const steps = Number(await declareWait(actor, declared, flag, {"),
      MAN.includes("const shape = await declareWait(actor, declared, flag, {"), MAN.includes('await declareConfirm(actor, declared, "compressedShot", {'),
      USE.includes('const chosen = await declareWait(actor, declared, "burstFire", {'), USE.includes('declareWait(actor, declared, "weaponCategory", {'),
-     USE.includes("  declared = await askWeaponArts(actor, maneuver, declared, targetActor);"), USE.includes('key: "mightyMagic", kind: "choice"'),
+     USE.includes("  declared = await askWeaponArts(actor, maneuver, declared, targetActor);"), USE.includes('key: "mightyMagic", slot: "warlock.annihilation", kind: "choice"'),
      USE.includes("await askBoughtAreas(actor, maneuver, draft);"), USE.includes("await magicSuperProfile(actor, maneuver, draft);")], Array(12).fill(true));
 }
 
@@ -588,8 +588,8 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
     [false, true, true, true]);
   // Violent Monster (7) and Legacy of the Scholars (2) are [Triggered]: rows of the Effects; taken, the box on the right ticked to begin with.
   check("Violent Monster's and Legacy's Ascended Signature: [Triggered] rows of the Effects, their answer probing again; paid once declared",
-    [USE.includes('return [{ key: "violentAscend", title: "Violent Monster", text: "Ascended Signature on it - once an Encounter",'),
-     USE.includes('return offer.bought ? [{ key: "scholarsAscend", title: "Legacy of the Scholars", text: "Ascended Signature on it - 2 Revenge Points",'),
+    [USE.includes('return [{ key: "violentAscend", slot: "chosenTechnique.ascend", title: "Violent Monster", text: "Ascended Signature on it - once an Encounter",'),
+     USE.includes('return offer.bought ? [{ key: "scholarsAscend", slot: "scholars.ascend", title: "Legacy of the Scholars", text: "Ascended Signature on it - 2 Revenge Points",'),
      USE.includes("if (await declareQuestion(actor, declared, { ...trigger, reprobe: true })) return trigger.key;"),
      USE.includes('return ascensionGiven(picks) || ["violentAscend", "scholarsAscend"].some(key => Boolean(answers?.[key]));'),
      USE.includes('if (triggered === "scholarsAscend") await (await import("./chat.mjs")).spendRevenge(actor, 2);'),
@@ -756,6 +756,21 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
      USE.includes("if (form.querySelector?.(`[name=\"${name}On\"]`)?.checked === false) return null;"),
      USE.includes('row(`${box("awKarmicOn")}${name("Karmic Assault: a Super Profile")}<select name="awKarmic">'),
      USE.includes('row(`${box("awGrantedOn")}${name("A Super Profile on it")}<select name="awGranted">')], [true, true, true, true, true]);
+}
+
+// A question's hover: the printed line of the effect that offers it (the user's, 2026-12-04), found by the Slot it reads.
+{
+  const R = await import(modUrl("racial.mjs"));
+  const named = ["maneuvers.mjs", "use-maneuver.mjs", "chat.mjs"].flatMap(file => [...read("module", file)
+    .matchAll(/(?:key: "\w+", slot|[{,] slot): "([\w.]+)"/g)].map(m => m[1]));
+  // (A roll's own `slot: "strike"` is not one - an effect's Slot has a dot.)
+  const slots = [...new Set(named)].filter(slot => slot.includes("."));
+  const missing = slots.filter(slot => !R.slotEffectLine(parent, slot));
+  check(`every Slot a question names finds its effect's printed line (${slots.length} of them)`, missing, []);
+  check("Spiritual Apprentice's: its (7)", R.slotEffectLine(parent, "attack.freeOnce").startsWith("(7)"), true);
+  const probe = [];
+  await M.declareQuestion(parent, { probe }, { key: "x", slot: "attack.freeOnce", tip: "Once a Round." });
+  check("the row's hover that line, before what the question says of itself", probe[0]?.tip.startsWith("(7)"), true);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");

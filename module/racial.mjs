@@ -65,7 +65,7 @@
  * character has).
  */
 
-import { getTrait, printedLines, traitsOfKind } from "./effects/traits.mjs";
+import { allTraits, getTrait, printedLines, traitsOfKind } from "./effects/traits.mjs";
 import { isCharacter, isMinion } from "./actor-types.mjs";
 import { getRace, isMinionRace, racialSavingThrows, subraceName } from "./races.mjs";
 import { racesOf } from "./fusion.mjs";
@@ -306,6 +306,55 @@ export function entryEffectLine(entry) {
 export function traitEffectLine(actor, traitId, n) {
   const item = Array.from(actor?.items ?? []).find(each => each.flags?.["dbu-ttrpg"]?.sourceId === traitId);
   return effectLineOf(item ?? { system: { text: getTrait(traitId)?.text ?? "" } }, n);
+}
+
+/**
+ * Which Traits write a Slot, and in which numbered effect - {id, n}, read once off their scripts (a block's `[... effect N]` header and
+ * the names its lines use).
+ */
+let slotWriters = null;
+function writersOf(slot) {
+  if (!slotWriters) {
+    slotWriters = new Map();
+    for (const trait of allTraits()) {
+      let n = 0;
+      let said = 0;
+      for (const raw of String(trait.script ?? "").split(/\r?\n/)) {
+        const line = raw.trim();
+        // A block's number - its header's `effect N`, else the "# (N) ..." comment that opens it.
+        const comment = /^#\s*\((\d+)\)/.exec(line);
+        if (comment) n = said = Number(comment[1]) || 0;
+        if (!line || line.startsWith("#")) continue;
+        if (line.startsWith("[")) {
+          n = Number(/\beffect\s+(\d+)/.exec(line)?.[1]) || said;
+          said = 0;
+          continue;
+        }
+        for (const [name] of line.matchAll(/[A-Za-z]\w*(?:\.\w+)+/g)) {
+          const list = slotWriters.get(name) ?? [];
+          if (!list.some(entry => (entry.id === trait.id) && (entry.n === n))) list.push({ id: trait.id, n });
+          slotWriters.set(name, list);
+        }
+      }
+    }
+  }
+  return slotWriters.get(slot) ?? [];
+}
+
+/**
+ * The printed effect that gives a Slot - a question's hover in the attack window (the user's, 2026-12-04: "la linea del efecto con el
+ * hover"): the one of the character's own Traits that writes it, else the only one there is; "" where none says.
+ */
+export function slotEffectLine(actor, slot) {
+  const writers = writersOf(slot);
+  if (!writers.length) return "";
+  const owned = new Set(Array.from(actor?.items ?? []).map(item => item.flags?.["dbu-ttrpg"]?.sourceId).filter(Boolean));
+  const pick = writers.find(entry => owned.has(entry.id)) ?? writers.find(entry => entry.n) ?? writers[0];
+  const numbered = pick.n ? traitEffectLine(actor, pick.id, pick.n) : "";
+  if (numbered) return numbered;
+  // A text not written as numbered effects is shown whole.
+  const lines = printedLines(getTrait(pick.id)?.text ?? "");
+  return lines.some(line => /^\(\d+\)-/.test(line)) ? "" : plainText(lines.join(" "));
 }
 
 /** A list header - `a, b` or a single value - as a list. */

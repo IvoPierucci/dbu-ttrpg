@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **A question's hover in the attack window is its effect's printed line** - the effect that offers it (Spiritual Apprentice's (7),
+  Risky Bet's (2)...), found by the Slot it reads; what the question said of itself ("Once a Round.") only where none is found.
 - **Every [Triggered] row of the attack window has its box first** (the user's report: Spiritual Apprentice was a dropdown with no box):
   ticked, taken; its pick only the ways to take it - no "No" or "None" in it - and setting its pick or number ticks the box. Also
   Karmic Assault, a granted Super Profile, Quick Thinking, the Efficiency/Homing Advantage, Flexible Technique's Profile, Combat Cat,

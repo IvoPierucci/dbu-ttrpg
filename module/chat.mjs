@@ -19093,7 +19093,7 @@ export async function energyControlAsk(actor, maneuver, declared, price) {
     && (Array.isArray(declared?.probe) || (!homingOpen && Object.hasOwn(declared?.windowPicks?.asked ?? {}, "energyControlCost")));
   if (windowed) {
     const { declareQuestion } = await import("./maneuvers.mjs");
-    const cost = await declareQuestion(actor, declared, { key: "energyControlCost", title: `${actor.name}: Energy Control`,
+    const cost = await declareQuestion(actor, declared, { key: "energyControlCost", slot: "energyControl.cost", title: `${actor.name}: Energy Control`,
       tip: `Its Ki Point Cost 2(T) lower.${(slots["techniqueMaster.freeControl"] === true) ? "" : " 1/Round."}`,
       text: `-${Math.min(2 * tier, Number(price))} Ki off its Ki Point Cost` });
     if (Array.isArray(declared?.probe)) return none;
@@ -31745,61 +31745,61 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
   const offers = [];
   const powerHeld = Number(actor.system.resources?.power?.stacks) || 0;
   if ((powerHeld > 0) && (slots["combatMode.charges"] === true) && (flag("combatModeEncounter") !== encounter)) {
-    offers.push({ key: "combatMode", title: `${actor.name} - Combat Mode`, tip: "Once an Encounter. Your Power gone, a stack of Fatigued for each.",
+    offers.push({ key: "combatMode", slot: "combatMode.charges", title: `${actor.name} - Combat Mode`, tip: "Once an Encounter. Your Power gone, a stack of Fatigued for each.",
       text: `${powerHeld} Energy Charge${(powerHeld === 1) ? "" : "s"} on it - one a stack of Power?` });
   }
   if ((slots["suit.charge"] === true) && (flag("suitChargeRound") !== roundKey())
     && ((await (await import("./natural-armor.mjs")).naturalArmorBreakLeft(actor)) > 0)) {
-    offers.push({ key: "suitCharge", title: `${actor.name} - Reinforced Suit`, tip: "Once a Round.",
+    offers.push({ key: "suitCharge", slot: "suit.charge", title: `${actor.name} - Reinforced Suit`, tip: "Once a Round.",
       text: "An Energy Charge on it - 1 of your Suit's Break Value?" });
   }
   if ((slots["multiType.gambitCharges"] === true) && ((Number(flag("multiType")?.[foundation]) || 0) >= 2) && (flag("gambitEncounter") !== encounter)) {
-    offers.push({ key: "gambit", title: `${actor.name} - Multi-Type Gambit`, tip: "Once an Encounter", text: "2 Energy Charges on this attack?" });
+    offers.push({ key: "gambit", slot: "multiType.gambitCharges", title: `${actor.name} - Multi-Type Gambit`, tip: "Once an Encounter", text: "2 Energy Charges on this attack?" });
   }
   if (maneuver.copiedEffects && (slots["nekoRaised.copiedWound"] === true) && (flag("nekoWoundRound") !== roundKey())) {
-    offers.push({ key: "nekoWound", title: `${actor.name} - Neko Majin-Raised`, tip: "Once a Round", text: "This Copied Technique's Wound Roll 2(T) higher?" });
+    offers.push({ key: "nekoWound", slot: "nekoRaised.copiedWound", title: `${actor.name} - Neko Majin-Raised`, tip: "Once a Round", text: "This Copied Technique's Wound Roll 2(T) higher?" });
   }
   if (signature && (slots["neoTuffleRaised.greater"] === true) && (flag("neoGreaterRound") !== roundKey()) && Boolean(actor.system.dice?.greater?.formula)) {
-    offers.push({ key: "neoGreater", title: `${actor.name} - Neo-Tuffle-Raised`, tip: "Once a Round", text: "Your Greater Dice on this Signature Technique's Wound Roll?" });
+    offers.push({ key: "neoGreater", slot: "neoTuffleRaised.greater", title: `${actor.name} - Neo-Tuffle-Raised`, tip: "Once a Round", text: "Your Greater Dice on this Signature Technique's Wound Roll?" });
   }
   if ((slots["oniRaised.charges"] === true) && ["injured", "critical"].includes(actor.system.threshold?.key) && (flag("oniChargesEncounter") !== encounter)
     && atOpponent) {
-    offers.push({ key: "oniCharges", title: `${actor.name} - Oni-Raised`, tip: "Once an Encounter. Past your most; done, your Life Points their least.",
+    offers.push({ key: "oniCharges", slot: "oniRaised.charges", title: `${actor.name} - Oni-Raised`, tip: "Once an Encounter. Past your most; done, your Life Points their least.",
       text: "2 Energy Charges on it?" });
   }
   if ((slots["beatdown.charges"] === true) && ((Number(actor.system.states?.undying) || 0) > 0) && (flag("beatdownEncounter") !== encounter)
     && everyone.some(who => who && (who.uuid !== actor.uuid) && areOpponents(who, actor))) {
-    offers.push({ key: "beatdown", title: `${actor.name} - Bureaucratic Beatdown`,
+    offers.push({ key: "beatdown", slot: "beatdown.charges", title: `${actor.name} - Bureaucratic Beatdown`,
       tip: "Once an Encounter. Past your most; done, out of the Undying State - your Life Points 1, or Defeated at 0 or below.", text: "2 Energy Charges on it?" });
   }
   const arcosianHits = flag("arcosianHits");
   if (signature && (slots["arcosianRaised.category"] === true) && (arcosianHits?.round === roundKey()) && ((Number(arcosianHits.n) || 0) >= 2)
     && (flag("arcosianCategoryRound") !== roundKey())) {
-    offers.push({ key: "arcosianShift", title: `${actor.name} - Arcosian-Raised`, tip: "Once a Round", text: "This Signature Technique a Damage Category higher?" });
+    offers.push({ key: "arcosianShift", slot: "arcosianRaised.category", title: `${actor.name} - Arcosian-Raised`, tip: "Once a Round", text: "This Signature Technique a Damage Category higher?" });
   }
   if (((maneuver.id === "bite-attack") || (modifiers ?? []).some(entry => (entry.id === "draining-attack") || (entry.modifier?.id === "draining-attack")))
     && (slots["feast.lifeWound"] === true)) {
     const most = Math.min(3 * Math.max(1, Number(actor.system.baseTierOfPower) || 1), Math.max(0, (Number(actor.system.life?.value) || 0) - 1));
-    if (most) offers.push({ key: "feast", kind: "amount", max: most, title: `${actor.name}: Feast`, text: "Life Points - twice as much on the Wound" });
+    if (most) offers.push({ key: "feast", slot: "feast.lifeWound", kind: "amount", max: most, title: `${actor.name}: Feast`, text: "Life Points - twice as much on the Wound" });
   }
   if ((slots["pseudoFangs.pierce"] === true) && (flag("pseudoFangsRound") !== roundKey()) && atOpponent) {
-    offers.push({ key: "pierceQuarter", title: `${actor.name} - Mimicry of Penetrating Fangs`, tip: "Once a Round",
+    offers.push({ key: "pierceQuarter", slot: "pseudoFangs.pierce", title: `${actor.name} - Mimicry of Penetrating Fangs`, tip: "Once a Round",
       text: "A quarter of their Soak Value ignored, rounded up, if it hits?" });
   }
   const field = opponentsWithin(actor, SPHERE_RADIUS.large - 1).map(each => each.uuid);
   if ((slots["bioBerserker.attribute"] === true) && everyone.some(who => who && field.includes(who.uuid)) && (flag("bioBerserkerRound") !== roundKey())) {
     const attribute = damageAttribute ?? DBUCharacterData.FOUNDATIONS[foundation]?.attribute;
     const half = Math.floor((Number(actor.system.attributes?.[attribute]?.mod) || 0) / 2);
-    if (half > 0) offers.push({ key: "bioBerserker", half, title: `${actor.name} - Bio-Berserker`, tip: "Once a Round",
+    if (half > 0) offers.push({ key: "bioBerserker", slot: "bioBerserker.attribute", half, title: `${actor.name} - Bio-Berserker`, tip: "Once a Round",
       text: `Half your Damage Attribute (${half}) on its Wound Roll?` });
   }
   if (signature && called && (slots["zoonerRaised.calledShot"] === true) && (flag("zoonerCalledRound") !== roundKey())) {
-    offers.push({ key: "zoonerCalled", title: `${actor.name} - Zooner-Raised`,
+    offers.push({ key: "zoonerCalled", slot: "zoonerRaised.calledShot", title: `${actor.name} - Zooner-Raised`,
       tip: "Once a Round. Done, your Awareness, Defense Value and Soak Value 1(bT) lower till the start of your next turn.",
       text: "No Strike penalty for the Called Shot?" });
   }
   if (signature && called && (slots["shootingMindset.calledShot"] === true) && (flag("mindsetCalledRound") !== roundKey())) {
-    offers.push({ key: "mindsetCalled", title: `${actor.name} - Shooting Mindset`, tip: "Once a Round. Done, a stack of Focus Fatigue.",
+    offers.push({ key: "mindsetCalled", slot: "shootingMindset.calledShot", title: `${actor.name} - Shooting Mindset`, tip: "Once a Round. Done, a stack of Focus Fatigue.",
       text: "No Strike penalty for the Called Shot?" });
   }
   return offers;

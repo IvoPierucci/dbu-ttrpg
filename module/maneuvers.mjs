@@ -1501,7 +1501,7 @@ export async function askRevengeBomber(actor, declared) {
     { action: "yes", label: below ? "Yes - keep the Life Points" : "Yes" },
     { action: "no", label: "No" }
   ];
-  const choice = await declareQuestion(actor, declared, { key: "revengeBomber", kind: "choice", none: "no", title: "Revenge Bomber",
+  const choice = await declareQuestion(actor, declared, { key: "revengeBomber", slot: "revenge.finalChance", kind: "choice", none: "no", title: "Revenge Bomber",
     text: "Self-Explosion and Final Chance", tip: "Self-Explosion: the Sphere is centred on you. Once an Encounter.",
     options: buttons.map(button => ({ value: button.action, label: button.label })),
     fallback: () => foundry.applications.api.DialogV2.wait({
@@ -1516,8 +1516,9 @@ export async function askRevengeBomber(actor, declared) {
 /**
  * A question an effect asks as an attack is declared (the ask* chain, use-maneuver.mjs declarationAsks) - the attack window's to answer
  * (the user's, 2026-12-03). `spec`: {key, kind: "confirm" | "choice" | "amount" | "picks", title, text, tip, options, max, count, none, who, place,
- * on, reprobe, fallback} - `place` "options" for a row of the Options' Other section; `on` a box ticked to begin with; `reprobe` its
- * answer changing what else is asked (the window probed again); `fallback` the question's own window where it has one.
+ * on, reprobe, slot, trait, fallback} - `place` "options" for a row of the Options' Other section; `on` a box ticked to begin with; `reprobe` its
+ * answer changing what else is asked (the window probed again); `slot` the Slot that offers it (or `trait`: [id, n]) - its effect's
+ * printed line the row's hover, before `tip`; `fallback` the question's own window where it has one.
  *   - Probed from the window (`declared.probe`, an array): noted there as a row, answered "no" - nothing done.
  *   - Answered in the window (`declared.windowPicks.asked[key]`): that answer, no window.
  *   - Else its own window, as before. Another's question (`who`, an Ally's, a Master's) is always theirs to answer - never noted.
@@ -1530,6 +1531,11 @@ export async function declareQuestion(actor, declared, spec) {
   const own = who === actor;
   if (Array.isArray(declared?.probe)) {
     if (own) {
+      // Its hover: the printed line of the effect that offers it (the user's, 2026-12-04), else what the question says of itself.
+      const { slotEffectLine, traitEffectLine } = await import("./racial.mjs");
+      const line = spec.trait ? traitEffectLine(who, spec.trait[0], spec.trait[1])
+        : [].concat(spec.slot ?? []).map(slot => slotEffectLine(who, slot)).find(Boolean);
+      spec = { ...spec, tip: line || spec.tip || "" };
       const name = String(spec.title ?? "").replace(`${actor?.name} - `, "").replace(`${actor?.name}: `, "");
       declared.probe.push({ key: spec.key, kind, name, text: spec.text ?? "", tip: spec.tip ?? "", options: spec.options ?? [],
         max: Number(spec.max) || 0, none, place: spec.place ?? "effects", ...((kind === "picks") ? { count: Number(spec.count) || 2 } : {}),
@@ -1578,16 +1584,16 @@ function questionWords(html) {
 }
 
 /** declareQuestion for a window of buttons (DialogV2.wait's own options): its buttons the row's pick, Cancel left out; else that window. */
-export async function declareWait(actor, declared, key, options, { none = "no", place } = {}) {
-  return declareQuestion(actor, declared, { key, kind: "choice", none, place, title: options.window?.title ?? "",
+export async function declareWait(actor, declared, key, options, { none = "no", place, slot, trait } = {}) {
+  return declareQuestion(actor, declared, { key, kind: "choice", none, place, slot, trait, title: options.window?.title ?? "",
     ...questionWords(options.content),
     options: (options.buttons ?? []).filter(button => button.action !== "cancel").map(button => ({ value: button.action, label: button.label })),
     fallback: () => foundry.applications.api.DialogV2.wait(options) });
 }
 
 /** declareQuestion for a yes-or-no window (DialogV2.confirm's own options): a box; else that window. */
-export async function declareConfirm(actor, declared, key, options) {
-  return declareQuestion(actor, declared, { key, title: options.window?.title ?? "", ...questionWords(options.content),
+export async function declareConfirm(actor, declared, key, options, { slot, trait } = {}) {
+  return declareQuestion(actor, declared, { key, slot, trait, title: options.window?.title ?? "", ...questionWords(options.content),
     fallback: () => foundry.applications.api.DialogV2.confirm(options) });
 }
 
@@ -1667,9 +1673,9 @@ export async function askGlassApply(actor, declared) {
     const ki = 2 * Math.max(1, Number(member.system.baseTierOfPower) || 1);
     if ((Number(member.system.ki?.value) || 0) < ki) continue;
     const yes = (member.uuid === actor.uuid)
-      ? await declareQuestion(actor, declared, { key: "glassApply", title: "Glass Combat",
+      ? await declareQuestion(actor, declared, { key: "glassApply", slot: "glass.applyToAttack", title: "Glass Combat",
         tip: "Once a Round. It counts as of the Glass Profile for all effects.", text: `Apply the Glass Profile for ${ki} Ki?` })
-      : ((await declareQuestion(actor, declared, { who: member, key: "glassApply", kind: "choice", none: "no",
+      : ((await declareQuestion(actor, declared, { who: member, key: "glassApply", slot: "glass.applyToAttack", kind: "choice", none: "no",
         title: `${member.name}: Glass Combat - ${actor.name}'s attack`,
         options: [{ value: "yes", label: `Apply the Glass Profile (${ki} Ki)` }, { value: "no", label: "No" }] })) === "yes");
     if (!yes) continue;
@@ -1701,7 +1707,7 @@ export async function askShardCharge(actor, declared, target) {
   if (!aimed.every(shardCarrier)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "shardChargeRound") === round) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "shardCharge", title: "Glass Shards",
+  const yes = await declareQuestion(actor, declared, { key: "shardCharge", slot: "shards.charge", title: "Glass Shards",
     tip: `Once a Round. ${target.name} stops being a Shard Carrier once it is concluded.`, text: "An Energy Charge on this attack?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "shardChargeRound", round);
@@ -1720,7 +1726,7 @@ export async function askGlassSurge(actor, declared) {
   // State upon leaving" - any Attacking Maneuver, once a Round of its own.
   if ((actor?.system?.effects?.slots?.["glassTribeRaised.surge"] === true) && !((Number(actor.system.states?.surging) || 0) > 0)) {
     const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
-    if ((actor.getFlag?.("dbu-ttrpg", "glassRaisedRound") !== round) && await declareQuestion(actor, declared, { key: "glassRaised",
+    if ((actor.getFlag?.("dbu-ttrpg", "glassRaisedRound") !== round) && await declareQuestion(actor, declared, { key: "glassRaised", slot: "glassTribeRaised.surge",
       title: "Glass Tribe-Raised", tip: "Once a Round.", text: "Enter the Surging State for this Attacking Maneuver?" })) {
       await actor.setFlag("dbu-ttrpg", "glassRaisedRound", round);
       const unpenalized = (Number(actor.system.threshold?.penalty) || 0) === 0;
@@ -1736,7 +1742,7 @@ export async function askGlassSurge(actor, declared) {
   if ((Number(actor.system.states?.surging) || 0) > 0) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "glassSurgeRound") === round) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "glassSurge", title: "Heart of Glass", tip: "Once a Round.",
+  const yes = await declareQuestion(actor, declared, { key: "glassSurge", slot: "surging.glassAttack", title: "Heart of Glass", tip: "Once a Round.",
     text: "Enter the Surging State for this Attacking Maneuver?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "glassSurgeRound", round);
@@ -1757,7 +1763,7 @@ export async function askWarriorTension(actor, declared) {
   if (!(((Number(actor.system.resources?.tension?.stacks) || 0) + (Number(actor.system.resources?.inheritedtension?.stacks) || 0)) > 0)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "warriorTensionRound") === round) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "warriorTension", title: "Warrior",
+  const yes = await declareQuestion(actor, declared, { key: "warriorTension", slot: "warrior.tension", title: "Warrior",
     tip: "Once a Round. The stack goes once the attack is complete.",
     text: "A stack of Tension: Damage Category +1, Wound +2(T) a Health Threshold below?" });
   if (!yes) return declared;
@@ -1775,7 +1781,7 @@ export async function askRiskyBet(actor, declared) {
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "riskyBetRound") === round) return declared;
   const most = 4 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
-  const off = Math.min(most, await declareQuestion(actor, declared, { key: "riskyBet", kind: "amount", title: `${actor.name}: Risky Bet`, max: most,
+  const off = Math.min(most, await declareQuestion(actor, declared, { key: "riskyBet", slot: "wound.riskyBet", kind: "amount", title: `${actor.name}: Risky Bet`, max: most,
     text: "Soak Value off till the start of your next turn - twice as much on this Wound Roll", tip: "Once a Round." }));
   if (off <= 0) return declared;
   await actor.setFlag("dbu-ttrpg", "riskyBetRound", round);
@@ -1795,7 +1801,7 @@ export async function askRiskyBet(actor, declared) {
 export async function askAngryWarrior(actor, declared) {
   const level = Number(actor?.system?.states?.raging) || 0;
   if (!declared || (level <= 0) || (actor?.system?.effects?.slots?.["angry.natural"] !== true)) return declared;
-  const off = Math.min(level, await declareQuestion(actor, declared, { key: "angryWarrior", kind: "amount", title: `${actor.name}: Angry Warrior`, max: level,
+  const off = Math.min(level, await declareQuestion(actor, declared, { key: "angryWarrior", slot: "angry.natural", kind: "amount", title: `${actor.name}: Angry Warrior`, max: level,
     text: "off this Strike's Natural Result - 1(T) each on its Wound Roll" }));
   if (off <= 0) return declared;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
@@ -1812,7 +1818,7 @@ export async function askApoplecticBeast(actor, declared) {
   const level = Number(actor?.system?.states?.raging) || 0;
   if (!declared || (level <= 0) || (actor?.system?.effects?.slots?.["apoplectic.lifeWound"] !== true)) return declared;
   const amount = level * Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const yes = await declareQuestion(actor, declared, { key: "apoplectic", title: `${actor.name} - Apoplectic Beast`,
+  const yes = await declareQuestion(actor, declared, { key: "apoplectic", slot: "apoplectic.lifeWound", title: `${actor.name} - Apoplectic Beast`,
     text: `${amount} Life Points for +${amount} on this Wound Roll?` });
   if (!yes) return declared;
   const { reduceLifePoints } = await import("./chat.mjs");
@@ -1843,7 +1849,7 @@ export async function askEmployedSkill(actor, declared) {
     ...once(disadvantages).map(entry => ({ value: `d:${entry.id}`, label: `${entry.def.name} off (+1(T) Ki)` }))];
   const box = (entry, side) => `<label class="dbu-respond-option"><input type="checkbox" name="trim" value="${side}:${escape(entry.id)}"/>
     <span class="dbu-respond-name">${escape(entry.def.name)}</span></label>`;
-  const picked = await declareQuestion(actor, declared, { key: "employedSkill", kind: "picks", count: 2, title: "Employed for Skill",
+  const picked = await declareQuestion(actor, declared, { key: "employedSkill", slot: "employed.skillTrim", kind: "picks", count: 2, title: "Employed for Skill",
     text: "up to 2, all Advantages or all Disadvantages - this use", options,
     tip: "Remove up to 2 Advantages (or ranks) for +2(T) Wound each, or up to 2 Disadvantages (or ranks) of 6 TP or less for +1(T) Ki "
       + "Point Cost each.",
@@ -1899,7 +1905,7 @@ export async function askCasteKing(actor, declared) {
   const bonus = Number(master.system.naturalArmor?.apparelBonus) || 0;
   if (!bonus) return declared;
   const { requestActorUpdate } = await import("./chat.mjs");
-  if ((await declareQuestion(actor, declared, { who: master, key: "casteKing", kind: "choice", none: "no",
+  if ((await declareQuestion(actor, declared, { who: master, key: "casteKing", slot: "casteCombat.kingMinions", kind: "choice", none: "no",
     title: `${master.name}: Caste Combat (King) - ${actor.name}'s attack`,
     options: [{ value: "yes", label: `Its Damage Attribute ${bonus} higher (once a Round)` }, { value: "no", label: "No" }] })) !== "yes") return declared;
   await requestActorUpdate(master, { "flags.dbu-ttrpg.casteKingRound": round });
@@ -1925,7 +1931,7 @@ export async function askLifelessWeapon(actor, declared) {
   const life = Number(actor.system.life?.value) || 0;
   const wound = Math.floor(life / 2);
   if (life <= 0) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "lifeless", title: `${actor.name} - Lifeless Weapon`,
+  const yes = await declareQuestion(actor, declared, { key: "lifeless", slot: "lifeless.lifeToZero", title: `${actor.name} - Lifeless Weapon`,
     tip: "Once a Combat Encounter. Not Defeated until this attack is concluded.",
     text: `Your Life Points to 0 - +${wound} on this Wound Roll (half of the ${life} lost)?` });
   if (!yes) return declared;
@@ -1947,7 +1953,7 @@ export async function askFerociousAssault(actor, declared) {
   if (actor.getFlag?.("dbu-ttrpg", "ferociousAssaultEncounter") === encounter) return declared;
   const reduction = (Number(actor.system.life?.value) || 0) - 1;
   if (reduction <= 0) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "ferocious", title: `${actor.name} - Ferocious Assault`,
+  const yes = await declareQuestion(actor, declared, { key: "ferocious", slot: "ferociousAssault.lifeToOne", title: `${actor.name} - Ferocious Assault`,
     tip: "Once a Combat Encounter. The Steadfast Check for the Critical Health Threshold passed automatically.",
     text: `Your Life Points to 1 - ${reduction} for +${reduction} on this Wound Roll?` });
   if (!yes) return declared;
@@ -1966,7 +1972,7 @@ export async function askInjuring(actor, declared) {
   if (!declared || (actor?.system?.effects?.slots?.["wound.injuring"] !== true)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "injuringRound") === round) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "injuring", title: "Injuring Wound", tip: "Once a Round",
+  const yes = await declareQuestion(actor, declared, { key: "injuring", slot: "wound.injuring", title: "Injuring Wound", tip: "Once a Round",
     text: "Strike -1(bT), Wound +2(bT)?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "injuringRound", round);
@@ -1985,7 +1991,7 @@ export async function askSpiritualFree(actor, declared, maneuver) {
   if (!declared || !throughBasicAttack(maneuver) || (actor?.system?.effects?.slots?.["warrior.freeBasic"] !== true)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "spiritualFreeRound") === round) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "spiritualFree", title: "Spiritual Warrior",
+  const yes = await declareQuestion(actor, declared, { key: "spiritualFree", slot: "warrior.freeBasic", title: "Spiritual Warrior",
     tip: "Once a Round. A Ki Wager is still paid.", text: "This Basic Attack without its Ki Point Cost?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "spiritualFreeRound", round);
@@ -2003,7 +2009,7 @@ export async function askRevenge(actor, declared, maneuver, target = null) {
   const held = Number(actor.system.resources?.revengepoints?.stacks) || 0;
   if (held <= 0) return declared;
   const ultimate = Boolean(maneuver?.signature && !maneuver.signatureTechnique && (maneuver.ultimate || maneuver.ascended));
-  const spent = Math.min(held, await declareQuestion(actor, declared, { key: "revenge", kind: "amount", title: `${actor.name}: Energy of Revenge`, max: held,
+  const spent = Math.min(held, await declareQuestion(actor, declared, { key: "revenge", slot: "tuffle.revengeSpend", kind: "amount", title: `${actor.name}: Energy of Revenge`, max: held,
     text: `Revenge Points - Wound +${ultimate ? 2 : 1}(T) each` }));
   // Hate Empowerment (1): "If you spend 2+ Revenge Points on a single Attacking Maneuver that targets your Inferior, you may
   // add an Energy Charge to that Attacking Maneuver." Once a Round.
@@ -2012,7 +2018,7 @@ export async function askRevenge(actor, declared, maneuver, target = null) {
   const atInferior = Boolean(inferior?.uuid) && (inferior.round === round)
     && [target?.uuid, ...Array.from(game.user?.targets ?? []).map(token => token.actor?.uuid)].includes(inferior.uuid);
   const hateOpen = atInferior && (actor.system.effects?.slots?.["hate.charge"] === true) && (actor.getFlag?.("dbu-ttrpg", "hateChargeRound") !== round);
-  const hate = { key: "hateCharge", kind: "choice", none: "no", title: `${actor.name}: Hate Empowerment`,
+  const hate = { key: "hateCharge", slot: "hate.charge", kind: "choice", none: "no", title: `${actor.name}: Hate Empowerment`,
     options: [{ value: "charge", label: "An Energy Charge" }, { value: "no", label: "No" }] };
   // Probed by the attack window: drawn under it, shown from 2 Revenge Points (the user's, 2026-12-04 - no window after declaring).
   if (Array.isArray(declared.probe)) {
@@ -2037,7 +2043,7 @@ export async function askEyeWeapon(actor, declared) {
   if (!declared?.weapon || declared.weapon.unarmed || (actor?.system?.effects?.slots?.["armed.eyeOfTheDragon"] !== true)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "eyeWeaponRound") === round) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "eyeWeapon", title: "Eye of the Dragon",
+  const yes = await declareQuestion(actor, declared, { key: "eyeWeapon", slot: "armed.eyeOfTheDragon", title: "Eye of the Dragon",
     tip: "Way of the Weaponmaster. Once a Round.", text: "+1(T) Strike and +2(T) Wound on this Armed Attack?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "eyeWeaponRound", round);
@@ -2057,7 +2063,7 @@ export async function duelingStrikeRow(actor, declared = null) {
   const held = wieldedWeapons(Array.from(actor.items ?? []));
   if ((held.length !== 1) || (activeForm(held[0].system?.crafted)?.size !== "standard")) return null;
   // On an attack, the attack window's to answer (declareQuestion); on a Parry, asked.
-  const answer = await declareQuestion(actor, declared ?? {}, { key: "duelingStrike", kind: "choice", none: "no",
+  const answer = await declareQuestion(actor, declared ?? {}, { key: "duelingStrike", slot: "dueling.strike", kind: "choice", none: "no",
     title: `${actor.name}: Dueling Specialist`,
     options: [{ value: "yes", label: "+2(T) Strike for this Maneuver (1/Round)" }, { value: "no", label: "No" }] });
   if (answer !== "yes") return null;
@@ -2084,7 +2090,7 @@ export async function askHeavyWound(actor, declared) {
     baseTier: actor.system?.baseTierOfPower ?? 1 }) : null;
   const tenth = Math.floor((Number(reading?.lifeMax) || 0) / 10);
   if (!reading || reading.unbreakable || !tenth || !(Number(reading.lifeLeft) > 0)) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "heavyWound", title: "Heavy Weapons Specialist",
+  const yes = await declareQuestion(actor, declared, { key: "heavyWound", slot: "heavyWeapons.wound", title: "Heavy Weapons Specialist",
     tip: "A tenth of its Max Life Points. Once a Round.",
     text: `${Handlebars.escapeExpression(item.name)} loses ${tenth} Life Points, +${tenth} Wound?` });
   if (!yes) return declared;
@@ -2120,7 +2126,7 @@ export async function askDualWound(actor, declared) {
   if (!declared?.weapon || declared.weapon.unarmed || !await dualOpen(actor)) return declared;
   const half = Math.floor((Number(actor.system.might) || 0) / 2);
   if (half <= 0) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "dualWound", title: `${actor.name} - Dual Wielding Specialist`,
+  const yes = await declareQuestion(actor, declared, { key: "dualWound", slot: "dualWielding.either", title: `${actor.name} - Dual Wielding Specialist`,
     tip: "Once a Round - this, or a Parry without a Counter Action", text: `+${half} Wound (half your Might) on this Armed Attack?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "dualWieldingRound", `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`);
@@ -2151,7 +2157,7 @@ export async function askTwinWeapon(actor, declared, maneuver = null) {
     for (const entry of list) byCategory.set(entry.category, [...(byCategory.get(entry.category) ?? []), entry.itemId]);
     const twinned = [...byCategory.values()].some(ids => (ids.length >= 2) && (new Set(ids).size >= 2));
     woundOffered = twinned;
-    if (twinned && await declareQuestion(actor, declared, { key: "twinWound", title: "Twin Weapon Specialist",
+    if (twinned && await declareQuestion(actor, declared, { key: "twinWound", slot: "twin.wound", title: "Twin Weapon Specialist",
       tip: "Two attacks this Round with two Weapons of one Category. Once a Round.", text: "+2(T) Wound on this attack?" })) {
       await actor.setFlag("dbu-ttrpg", "twinWoundRound", round);
       out = { ...out, woundExtra: [...(out.woundExtra ?? []), { label: "Twin Weapon Specialist", written: "+2(T)", value: 2 * tier }] };
@@ -2163,7 +2169,7 @@ export async function askTwinWeapon(actor, declared, maneuver = null) {
     const assisted = Boolean(maneuver?.ultimate) && (out.advantages ?? []).includes("weapon-assisted")
       && twinWielded(Array.from(actor.items ?? []));
     const probing = Array.isArray(declared.probe);
-    if ((triggered || assisted || (probing && woundOffered)) && await declareQuestion(actor, declared, { key: "twinCharge",
+    if ((triggered || assisted || (probing && woundOffered)) && await declareQuestion(actor, declared, { key: "twinCharge", slot: "twin.charge",
       title: "Twin Weapon Specialist", tip: "Once an Encounter.", text: "An Energy Charge on this attack?",
       ...((probing && !assisted) ? { when: "ask-twinWound" } : {}) })) {
       await actor.setFlag("dbu-ttrpg", "twinChargeEncounter", encounter);
@@ -2195,7 +2201,7 @@ export async function askCategoryWound(actor, declared) {
   const times = Math.min(4, held);
   if (!times) return declared;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const yes = await declareQuestion(actor, declared, { key: "categoryWound", title: "Category Specialist",
+  const yes = await declareQuestion(actor, declared, { key: "categoryWound", slot: `preferred.${category}`, title: "Category Specialist",
     tip: "1(T) for each Weapon Talent you possess, 4(T) at most. Once a Round.",
     text: `+${times}(T) Wound on this attack with your Preferred Category?` });
   if (!yes) return declared;
@@ -2217,7 +2223,7 @@ export async function askJuryRigWound(actor, declared, target = null) {
   const analyzed = aimed.some(other => (actor.system.timed ?? []).some(entry => (entry?.kind === "condition")
     && (entry.key === "analyzed") && (entry.on === other.uuid)));
   if (!analyzed) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "juryRig", title: `${actor.name} - Counter Jury-rigging`,
+  const yes = await declareQuestion(actor, declared, { key: "juryRig", slot: "juryRig.analysisWound", title: `${actor.name} - Counter Jury-rigging`,
     tip: "An Opponent you Analyzed. Once a Round.", text: "+2(T) on this Armed Attack's Wound Roll?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "juryRigWoundRound", round);
@@ -2236,7 +2242,7 @@ export async function askProfileFocus(actor, declared) {
   const chosen = (item?.system?.chosen ?? []).find(entry => entry.key === "profile-focus")?.value ?? "";
   const encounter = game.combat?.id ?? "none";
   if ((chosen !== declared.profile) || (actor.getFlag?.("dbu-ttrpg", "profileFocusEncounter") === encounter)) return declared;
-  const yes = await declareQuestion(actor, declared, { key: "profileFocus", title: `${actor.name} - Profile Focus`,
+  const yes = await declareQuestion(actor, declared, { key: "profileFocus", slot: "profileFocus.critical", title: `${actor.name} - Profile Focus`,
     tip: "Once an Encounter.", text: "A Critical Result on this Strike Roll and Wound Roll, whatever they roll?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "profileFocusEncounter", encounter);
@@ -2283,27 +2289,27 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   // Greed of the Hera (3): "If you would use the Basic Attack Maneuver to make an Attacking Maneuver that does not possess
   // an AoE, you may spend 3(bT) Ki Points to apply a Cone or Line AoE to that Attacking Maneuver."
   if (!noArea && throughBasicAttack(maneuver) && (slots["greed.area"] === true)) {
-    declared = await askAddedArea(actor, declared, { title: "Greed of the Hera", flag: "greedAreaRound", ki: 3 * bT });
+    declared = await askAddedArea(actor, declared, { title: "Greed of the Hera", flag: "greedAreaRound", slot: "greed.area", ki: 3 * bT });
   }
   // Mage (3): "When using a Magic Attack that does not possess an AoE, you can spend 2(bT) Ki Points to apply a Line or Cone
   // AoE to that Attacking Maneuver."
   if (!noArea && magic && (slots["mage.area"] === true)) {
-    declared = await askAddedArea(actor, declared, { title: "Mage", flag: "mageAreaRound", ki: 2 * bT });
+    declared = await askAddedArea(actor, declared, { title: "Mage", flag: "mageAreaRound", slot: "mage.area", ki: 2 * bT });
   }
   // Elementalist (2): "If you use an Attacking Maneuver with a Profile that is your Favored Element, you may apply a Line or Cone
   // AoE to that Attacking Maneuver" - asked, once an Encounter, for nothing.
   if (!noArea && (slots["elementalist.area"] === true) && favoredElement(actor, declared.profile) && !area()) {
-    declared = await askAddedArea(actor, declared, { title: "Elementalist", flag: "elementalistAreaEncounter", ki: 0, encounter: true });
+    declared = await askAddedArea(actor, declared, { title: "Elementalist", flag: "elementalistAreaEncounter", slot: "elementalist.area", ki: 0, encounter: true });
   }
   // Martial Artist (4): "If you use an Unarmed Attack that does not possess an AoE, you may spend 2(bT) Ki Points to apply a
   // Line or Cone AoE to that Attacking Maneuver" - one made with no Weapon.
   if (!noArea && !declared.weapon && (slots["martial.area"] === true)) {
-    declared = await askAddedArea(actor, declared, { title: "Martial Artist", flag: "martialAreaRound", ki: 2 * bT });
+    declared = await askAddedArea(actor, declared, { title: "Martial Artist", flag: "martialAreaRound", slot: "martial.area", ki: 2 * bT });
   }
   // Heran Genes (4): "If you would use an Attacking Maneuver that does not possess an AoE, you may spend 2 Adaptation Points to apply a
   // Standard Cone or Line AoE to that Attacking Maneuver."
   if (!noArea && (slots["heranGenes.area"] === true)) {
-    declared = await askAddedArea(actor, declared, { title: "Heran Genes", flag: "heranAreaRound", ki: 0, adaptation: 2 });
+    declared = await askAddedArea(actor, declared, { title: "Heran Genes", flag: "heranAreaRound", slot: "heranGenes.area", ki: 0, adaptation: 2 });
   }
   // An effect's "you may apply an AoE of your choice to that Attacking Maneuver" (slot area.anyAdded, its own limit and price in
   // area.anyAddedRound / area.anyAddedAdversaryCost) and "that Attacking Maneuver gains a Destructive AoE of your choice"
@@ -2319,13 +2325,13 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   // Warlock's Wizarding Traits. Baneful Black Magic (3): "If you use a Magic Attack, you may apply a Destructive Sphere, Line, or Cone AoE to
   // that Attacking Maneuver" - once an Encounter; the Allies caught in it spared for 1(bT) Ki each, asked (askSparedAllies).
   if (!noArea && magic && !area() && (slots["warlock.baneArea"] === true)) {
-    declared = await askShapedArea(actor, declared, { title: "Baneful Black Magic", flag: "warlockBaneEncounter", encounter: true,
+    declared = await askShapedArea(actor, declared, { title: "Baneful Black Magic", flag: "warlockBaneEncounter", slot: "warlock.baneArea", encounter: true,
       shapes: ["sphere", "line", "cone"], magnitude: "destructive", spareKiPerBaseTier: 1 });
   }
   // Elemental Expert (4): "When using an Attacking Maneuver of a Profile with 'Elemental' in the name, you may apply a Cone, Line, or Sphere
   // AoE to that Attacking Maneuver. If it already possessed an AoE, you may instead increase the Magnitude of that AoE by 1" - once a Round.
   if ((slots["warlock.elementalArea"] === true) && /elemental/i.test(`${declared.profile ?? ""} ${PROFILES[declared.profile]?.label ?? ""}`)) {
-    declared = await askMagicBlasterArea(actor, declared, area(), noArea, { title: "Elemental Expert", flag: "warlockElementalRound" });
+    declared = await askMagicBlasterArea(actor, declared, area(), noArea, { title: "Elemental Expert", flag: "warlockElementalRound", slot: "warlock.elementalArea" });
   }
   // Elemental Expert (3): "If you use an Attacking Maneuver of a Profile with 'Elemental' in the name, you may apply the Compressed Element
   // Disadvantage to that Attacking Maneuver to apply a stack of Power Shot to that Attacking Maneuver" - asked, where Compressed Element's
@@ -2334,28 +2340,28 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   if ((slots["warlock.compressedShot"] === true) && !declared.compressedElement
     && [declared.profile, ...(declared.appliedProfiles ?? [])].some(id => id && compressedRequires.includes(`profile:${id}`))
     && await declareConfirm(actor, declared, "compressedShot", { classes: ["dbu-dialog"], window: { title: "Elemental Expert" },
-      content: "<p>Compressed Element on it (no Square effect) for a stack of Power Shot?</p>", rejectClose: false })) {
+      content: "<p>Compressed Element on it (no Square effect) for a stack of Power Shot?</p>", rejectClose: false }, { slot: "warlock.compressedShot" })) {
     declared = { ...declared, compressedElement: true, advantages: [...(declared.advantages ?? []), "power-shot"] };
   }
   // Mighty Magic (2): "When making an Attacking Maneuver of the Simple, Combination, or Mega Flare Profile as a Magic Attack, you may apply a
   // Line or Cone AoE to that Attacking Maneuver" - once a Round.
   if (!noArea && magic && !area() && (slots["warlock.mightyArea"] === true) && ["simple", "combination", "megaFlare"].includes(String(declared.profile ?? ""))) {
-    declared = await askShapedArea(actor, declared, { title: "Mighty Magic", flag: "warlockMightyRound", shapes: ["line", "cone"] });
+    declared = await askShapedArea(actor, declared, { title: "Mighty Magic", flag: "warlockMightyRound", slot: "warlock.mightyArea", shapes: ["line", "cone"] });
   }
   // Greed of the Hera (4): "If you would use an Attacking Maneuver with a Minor or Standard AoE, you may spend up to 4(bT) Ki
   // Points. For every 2(bT) Ki Points spent, increase the Magnitude of that Attacking Maneuver by 1."
   if ((slots["greed.magnitude"] === true) && area() && (magnitudeIndex(area()) <= MAGNITUDES.indexOf("standard"))) {
-    declared = await askBoughtMagnitude(actor, declared, area(), { title: "Greed of the Hera", flag: "greedMagnitudeRound", step: 2 * bT });
+    declared = await askBoughtMagnitude(actor, declared, area(), { title: "Greed of the Hera", flag: "greedMagnitudeRound", slot: "greed.magnitude", step: 2 * bT });
   }
   // Mage (4): "When using a Magic Attack with an AoE, you may spend up to 4(bT) Ki Points. For every 2(bT) Ki Points spent,
   // increase the Magnitude of that Attacking Maneuver by 1."
   if (magic && (slots["mage.magnitude"] === true) && area()) {
-    declared = await askBoughtMagnitude(actor, declared, area(), { title: "Mage", flag: "mageMagnitudeRound", step: 2 * bT });
+    declared = await askBoughtMagnitude(actor, declared, area(), { title: "Mage", flag: "mageMagnitudeRound", slot: "mage.magnitude", step: 2 * bT });
   }
   // Heran Genes (3): "If you would use an Attacking Maneuver that possesses an AoE, you may spend up to 2 Adaptation Points to increase
   // the Magnitude of that AoE by 1 Category for each Adaptation Point spent."
   if ((slots["heranGenes.magnitude"] === true) && area()) {
-    declared = await askBoughtMagnitude(actor, declared, area(), { title: "Heran Genes", flag: "heranMagnitudeRound", step: 1, adaptation: true });
+    declared = await askBoughtMagnitude(actor, declared, area(), { title: "Heran Genes", flag: "heranMagnitudeRound", slot: "heranGenes.magnitude", step: 1, adaptation: true });
   }
   return declared;
 }
@@ -2364,14 +2370,14 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
  * Magic Blaster (2): an AoE of your choice - Standard, no Magnitude named - where the Magic attack has none, or its Magnitude 1 higher where
  * it has one. Asked, once a Round; free.
  */
-async function askMagicBlasterArea(actor, declared, area, noArea, { title = "Magic Blaster", flag = "magicBlasterAreaRound" } = {}) {
+async function askMagicBlasterArea(actor, declared, area, noArea, { title = "Magic Blaster", flag = "magicBlasterAreaRound", slot = "magicBlaster.area" } = {}) {
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", flag) === round) return declared;
   // Where what offered it forbids an AoE - a Feint's - only the Magnitude of one it has.
   if (area) {
     const yes = await declareConfirm(actor, declared, `${flag}-magnitude`, { classes: ["dbu-dialog"], window: { title },
       content: `<p data-tooltip="Once a Round.">The Magnitude of its ${Handlebars.escapeExpression(areaLabel({ ...area,
-        magnitudeSteps: (Number(area.magnitudeSteps) || 0) + (Number(declared.boughtMagnitude) || 0) }))} 1 higher?</p>`, rejectClose: false });
+        magnitudeSteps: (Number(area.magnitudeSteps) || 0) + (Number(declared.boughtMagnitude) || 0) }))} 1 higher?</p>`, rejectClose: false }, { slot });
     if (!yes) return declared;
     await actor.setFlag("dbu-ttrpg", flag, round);
     return { ...declared, boughtMagnitude: (Number(declared.boughtMagnitude) || 0) + 1 };
@@ -2383,7 +2389,7 @@ async function askMagicBlasterArea(actor, declared, area, noArea, { title = "Mag
     buttons: [{ action: "sphere", label: "Sphere" }, { action: "cone", label: "Cone" }, { action: "line", label: "Line" },
       { action: "no", label: "No" }],
     rejectClose: false
-  });
+  }, { slot });
   if (!["sphere", "cone", "line"].includes(shape)) return declared;
   await actor.setFlag("dbu-ttrpg", flag, round);
   return { ...declared, area: { shape }, areaAdded: true };
@@ -2393,7 +2399,7 @@ async function askMagicBlasterArea(actor, declared, area, noArea, { title = "Mag
  * An AoE of the shapes an effect names, on an attack with none - its Magnitude where it names one (Baneful Black Magic's Destructive),
  * Standard otherwise. Asked, free; once a Round, or once an Encounter (`encounter`).
  */
-async function askShapedArea(actor, declared, { title, flag, encounter = false, shapes = ["sphere", "cone", "line"], magnitude = "",
+async function askShapedArea(actor, declared, { title, flag, slot, encounter = false, shapes = ["sphere", "cone", "line"], magnitude = "",
   spareKiPerBaseTier = 0 }) {
   const when = encounter ? (game.combat?.id ?? "none") : `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", flag) === when) return declared;
@@ -2403,7 +2409,7 @@ async function askShapedArea(actor, declared, { title, flag, encounter = false, 
     content: `<p data-tooltip="Once ${encounter ? "an Encounter" : "a Round"}.">A ${magnitude ? `${magnitude.charAt(0).toUpperCase()}${magnitude.slice(1)}` : "Standard"} AoE?</p>`,
     buttons: [...shapes.map(each => ({ action: each, label: names[each] ?? each })), { action: "no", label: "No" }],
     rejectClose: false
-  });
+  }, { slot });
   if (!shapes.includes(shape)) return declared;
   await actor.setFlag("dbu-ttrpg", flag, when);
   const spared = spareKiPerBaseTier ? await askSparedAllies(actor, title, spareKiPerBaseTier) : [];
@@ -2448,6 +2454,7 @@ async function askSparedAllies(actor, title, perBaseTier) {
  * named (area.anyAddedAdversaryCost) - refused without them. Asked; declined, nothing spent.
  */
 async function askAnyAddedArea(actor, declared, slots) {
+  const slot = (slots["area.destructiveAdded"] === true) ? "area.destructiveAdded" : "area.anyAdded";
   const destructive = slots["area.destructiveAdded"] === true;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   const onceARound = !destructive && (slots["area.anyAddedRound"] === true);
@@ -2465,7 +2472,7 @@ async function askAnyAddedArea(actor, declared, slots) {
     buttons: [{ action: "sphere", label: "Sphere" }, { action: "cone", label: "Cone" }, { action: "line", label: "Line" },
       { action: "no", label: "No" }],
     rejectClose: false
-  });
+  }, { slot });
   if (!["sphere", "cone", "line"].includes(shape)) return declared;
   if (onceARound) await actor.setFlag("dbu-ttrpg", "anyAreaRound", round);
   if (cost && game.combat?.started) await (await import("./combat.mjs")).spendActions(actor, cost, "counter");
@@ -2473,7 +2480,7 @@ async function askAnyAddedArea(actor, declared, slots) {
 }
 
 /** A Cone or a Line, Standard (no Magnitude named - DEFAULT_AREA_MAGNITUDE), on an attack with no AoE: asked, once a Round. */
-async function askAddedArea(actor, declared, { title, flag, ki, encounter = false, adaptation = 0 }) {
+async function askAddedArea(actor, declared, { title, flag, slot, ki, encounter = false, adaptation = 0 }) {
   if (declared.area ?? PROFILES[declared.profile]?.area) return declared;
   // Once a Round - or, Elementalist's, once an Encounter.
   const round = encounter ? (game.combat?.id ?? "none") : `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
@@ -2488,7 +2495,7 @@ async function askAddedArea(actor, declared, { title, flag, ki, encounter = fals
     content: `<p data-tooltip="Once ${encounter ? "an Encounter" : "a Round"}. A Standard AoE.">${price} Cone or a Line?</p>`,
     buttons: [{ action: "cone", label: "Cone" }, { action: "line", label: "Line" }, { action: "no", label: "No" }],
     rejectClose: false
-  });
+  }, { slot });
   if (!["cone", "line"].includes(shape)) return declared;
   await actor.setFlag("dbu-ttrpg", flag, round);
   if (adaptation) await (await import("./chat.mjs")).setResource(actor, "adaptation", held - adaptation);
@@ -2510,7 +2517,7 @@ async function askArtilleryArea(actor, declared, bT) {
     buttons: [{ action: "sphere", label: "Sphere" }, { action: "cone", label: "Cone" }, { action: "line", label: "Line" },
       { action: "no", label: "No" }],
     rejectClose: false
-  });
+  }, { slot: "artillery.area" });
   // Probed by the attack window: its Magnitude drawn under the shape, shown while one is picked (the user's, 2026-12-04).
   const probing = Array.isArray(declared.probe);
   if (!probing && !["sphere", "cone", "line"].includes(shape)) return declared;
@@ -2522,7 +2529,7 @@ async function askArtilleryArea(actor, declared, bT) {
     buttons: [{ action: "0", label: "Large" }, { action: "1", label: `Huge (${step} Ki)` },
       ...((ki >= 2 * step) ? [{ action: "2", label: `Destructive (${2 * step} Ki)` }] : [])],
     rejectClose: false
-  })) || 0);
+  }, { slot: "artillery.area" })) || 0);
   if (probing) return declared;
   await actor.setFlag("dbu-ttrpg", "artilleryEncounter", encounter);
   return { ...declared, area: { shape, magnitude: "large", magnitudeSteps: steps, outsideMelee: true }, areaAdded: true,
@@ -2530,7 +2537,7 @@ async function askArtilleryArea(actor, declared, bT) {
 }
 
 /** 1 or 2 Magnitudes on the Area it has, `step` Ki each: asked, once a Round. */
-async function askBoughtMagnitude(actor, declared, area, { title, flag, step, adaptation = false }) {
+async function askBoughtMagnitude(actor, declared, area, { title, flag, slot, step, adaptation = false }) {
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", flag) === round) return declared;
   // Paid in Adaptation Points, 1 each - Heran Genes' - spent as it is taken; in Ki, with the attack.
@@ -2547,7 +2554,7 @@ async function askBoughtMagnitude(actor, declared, area, { title, flag, step, ad
       ...((ki >= 2 * step) ? [{ action: "2", label: `+2 (${2 * step} ${unit}${(adaptation && (step > 0)) ? "s" : ""})` }] : []),
       { action: "0", label: "No" }],
     rejectClose: false
-  }, { none: "0" })) || 0;
+  }, { none: "0" }, { slot })) || 0;
   if (!steps) return declared;
   await actor.setFlag("dbu-ttrpg", flag, round);
   if (adaptation) {
@@ -2568,7 +2575,7 @@ export async function askBurrowedDiminishing(actor, declared) {
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "burrowedDoubled") === round) return declared;
   const ki = 2 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
-  const yes = await declareQuestion(actor, declared, { key: "burrowedDiminishing", title: "Burrowed Strike",
+  const yes = await declareQuestion(actor, declared, { key: "burrowedDiminishing", slot: "burrowed.diminishing", title: "Burrowed Strike",
     tip: (await import("./racial.mjs")).traitEffectLine(actor, "burrowed-strike", 2), text: `${ki} Ki: double the Diminishing Defense this gives?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "burrowedDoubled", round);
@@ -5929,7 +5936,7 @@ export async function askReservedTail(actor, maneuver, declared) {
   const stacks = Number(actor.system.resources?.reservedforce?.stacks) || 0;
   if (!stacks || (actor.getFlag?.("dbu-ttrpg", "reservedTailRound") === roundNow())) return declared;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const yes = await declareQuestion(actor, declared, { key: "reservedTail", title: `${actor.name} - Reserved Tail`,
+  const yes = await declareQuestion(actor, declared, { key: "reservedTail", slot: "reservedTail.spend", title: `${actor.name} - Reserved Tail`,
     tip: "Once a Round: every stack spent", text: `${stacks} Reserved Force: Strike +1(T), Wound +${stacks}(T)?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "reservedTailRound", roundNow());
@@ -5953,7 +5960,7 @@ export async function askAngelicAdvantage(actor, maneuver, declared) {
   const choices = traitsOfKind("signature", "advantages").filter(each => (Number(each.tpCost) || 0) && (Number(each.tpCost) <= 10))
     .sort((a, b) => a.name.localeCompare(b.name));
   if (!choices.length) return declared;
-  const picked = await declareQuestion(actor, declared, { key: "angelicAdvantage", kind: "choice", none: "none",
+  const picked = await declareQuestion(actor, declared, { key: "angelicAdvantage", slot: "angelic.advantage", kind: "choice", none: "none",
     title: `${actor.name}: Angelic Technique - an Advantage (10 TP or less)`, tip: "Once a Round.",
     options: [{ value: "none", label: "None" }, ...choices.map(each => ({ value: each.id, label: `${each.name} (${each.tpCost} TP)` }))] });
   if (!picked || (picked === "none")) return declared;
@@ -5973,7 +5980,7 @@ export async function askMasterfulCharge(actor, declared) {
   const { isIntegrated, integratedKind } = await import("./integrated.mjs");
   const items = Array.from(actor.items ?? []).filter(item => isIntegrated(item) && !item.system?.crafted?.destroyed);
   if (!items.length) return declared;
-  const picked = await declareQuestion(actor, declared, { key: "masterful", kind: "choice", none: "none",
+  const picked = await declareQuestion(actor, declared, { key: "masterful", slot: "masterful.charge", kind: "choice", none: "none",
     title: `${actor.name}: Masterful Integration - an Energy Charge`, tip: "Once a Round.",
     options: [...items.map(item => ({ value: item.id, label: `Destroy ${item.name}` })), { value: "none", label: "No" }] });
   const item = items.find(each => each.id === picked);

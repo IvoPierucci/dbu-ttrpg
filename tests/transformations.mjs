@@ -2044,9 +2044,9 @@ allow counter.free;`).program.blocks[0].requires;
   check("its machinery: a Surge's Surgency raised for it; a Magic Attack's Strike by Profile; the AoEs asked as the attack is declared",
     [CH.includes("if (surgencyAdd) surgency = (Number(surgency) || 0) + Number(surgencyAdd);"),
      CH.includes("...((attack?.foundation === \"magic\") ? [`strike.magicProfile.${id}`] : [])"),
-     MN.includes('declared = await askShapedArea(actor, declared, { title: "Baneful Black Magic", flag: "warlockBaneEncounter", encounter: true,'),
-     MN.includes('declared = await askMagicBlasterArea(actor, declared, area(), noArea, { title: "Elemental Expert", flag: "warlockElementalRound" });'),
-     MN.includes('declared = await askShapedArea(actor, declared, { title: "Mighty Magic", flag: "warlockMightyRound", shapes: ["line", "cone"] });')
+     MN.includes('declared = await askShapedArea(actor, declared, { title: "Baneful Black Magic", flag: "warlockBaneEncounter", slot: "warlock.baneArea", encounter: true,'),
+     MN.includes('declared = await askMagicBlasterArea(actor, declared, area(), noArea, { title: "Elemental Expert", flag: "warlockElementalRound", slot: "warlock.elementalArea" });'),
+     MN.includes('declared = await askShapedArea(actor, declared, { title: "Mighty Magic", flag: "warlockMightyRound", slot: "warlock.mightyArea", shapes: ["line", "cone"] });')
        && MN.includes('["simple", "combination", "megaFlare"].includes(String(declared.profile ?? ""))')],
     [true, true, true, true, true]);
 }
