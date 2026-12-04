@@ -659,5 +659,19 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   check("nothing picked: nothing taken off, no window", none, null);
 }
 
+// A Pilot's: the Vehicle Weapon a pick of the Options, Way of the Pilot an amount row - no windows after declaring (the user's, 2026-12-04).
+{
+  const USE = read("module", "use-maneuver.mjs"), VEH = read("module", "vehicles.mjs");
+  check("the Vehicle Weapon: a pick of the Options (the first to begin with), probed where more than one fits; its window only as a fallback",
+    [USE.includes('return declareQuestion(actor, declared, { key: "vehicleWeapon", kind: "choice", place: "options", none: offered[0]?.id ?? "",'),
+     USE.includes("if (offered.length > 1) await askVehicleWeapon(actor, vehicle, draft, offered);"),
+     USE.includes("const pickedId = (offered.length === 1) ? offered[0].id : await askVehicleWeapon(actor, vehicle, declared, offered);")],
+    [true, true, true]);
+  check("Way of the Pilot: an amount row of the Effects, probed for a Pilot",
+    [VEH.includes('Math.floor(Number(await declareQuestion(actor, declared, { key: "wayOfThePilot", kind: "amount",'),
+     VEH.includes("if (!amount || Array.isArray(declared.probe)) return declared;"),
+     USE.includes("if (vehicle) await askWayOfThePilot(actor, vehicle, draft, targetActor);")], [true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

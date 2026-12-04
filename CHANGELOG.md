@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Piloting:** which Vehicle Weapon (where more than one fits the Profile) is a pick of the attack window's Options, and Eye of the
+  Dragon's Way of the Pilot a number in its Effects - no windows after declaring.
 - **Employed for Skill** (Afterlife Officials (4)) is one row of the attack window's Effects with two picks - an Advantage off for
   +2(T) Wound, or a Disadvantage of 6 TP or less off for +1(T) Ki, each - no window after declaring.
 - **An Advantage added for one use that asks a choice of its own** (Trick Attack's Skill, the Condition's Combat Condition...) -

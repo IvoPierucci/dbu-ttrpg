@@ -3816,6 +3816,21 @@ async function askTwoStep(actor, maneuver, declared, thrust, target) {
   return true;
 }
 
+/**
+ * Which of its Vehicle Weapons a Pilot attacks with, where more than one was made for the Profile picked: a pick of the attack window's
+ * Options (the user's, 2026-12-04 - no window after declaring), the first to begin with; its own window where none asked it.
+ */
+async function askVehicleWeapon(actor, vehicle, declared, offered) {
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  return declareQuestion(actor, declared, { key: "vehicleWeapon", kind: "choice", place: "options", none: offered[0]?.id ?? "",
+    title: "Vehicle Weapon", options: offered.map(item => ({ value: item.id, label: item.name })),
+    fallback: () => foundry.applications.api.DialogV2.wait({
+      classes: ["dbu-dialog"], window: { title: `${vehicle.name}: Vehicle Weapon` }, content: "",
+      buttons: [...offered.map(item => ({ action: item.id, label: item.name })), { action: "cancel", label: "Cancel" }],
+      rejectClose: false
+    }) });
+}
+
 /** Whether a Signature's own fields in the attack window add Ascended Signature for this use - Earthling-Raised's, Quick Thinking's, the efficient box's. */
 function ascensionGiven(picks) {
   return Boolean(picks) && [picks.earthling, picks.quickThinking, picks.efficientAdvantage].includes("ascended-signature");
@@ -6758,6 +6773,13 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         await askBoughtAreas(actor, maneuver, draft);
         await magicSuperProfile(actor, maneuver, draft);
       }
+      // A Pilot's: which Vehicle Weapon, where more than one was made for the Profile; Way of the Pilot.
+      const vehicle = pilotedBy(actor);
+      if (vehicle && draft.profile && (draft.profile !== "blitz")) {
+        const offered = vehicleWeaponsFor(vehicle, draft.foundation, draft.profile);
+        if (offered.length > 1) await askVehicleWeapon(actor, vehicle, draft, offered);
+      }
+      if (vehicle) await askWayOfThePilot(actor, vehicle, draft, targetActor);
       // Employed for Skill, on a Signature Technique: its row.
       if (maneuver.signature && !maneuver.signatureTechnique) await (await import("./maneuvers.mjs")).askEmployedSkill(actor, draft);
       // Its price: Energy Control's 2(T) off, Spiritual Apprentice's none at all; then what answers it being declared (Triggered).
@@ -6858,11 +6880,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       }
       if (declared.profile !== "blitz") {
         const offered = vehicleWeaponsFor(vehicle, declared.foundation, declared.profile);
-        const pickedId = (offered.length === 1) ? offered[0].id : await foundry.applications.api.DialogV2.wait({
-          classes: ["dbu-dialog"], window: { title: `${vehicle.name}: Vehicle Weapon` }, content: "",
-          buttons: [...offered.map(item => ({ action: item.id, label: item.name })), { action: "cancel", label: "Cancel" }],
-          rejectClose: false
-        });
+        const pickedId = (offered.length === 1) ? offered[0].id : await askVehicleWeapon(actor, vehicle, declared, offered);
         const item = offered.find(each => each.id === pickedId);
         if (!item) return false;
         declared = { ...declared, weapon: { ...armedWith(actor, item, declared, [], targetActor), vehicleWeapon: true } };

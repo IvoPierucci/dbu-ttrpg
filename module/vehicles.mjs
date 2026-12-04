@@ -1043,9 +1043,13 @@ export async function askWayOfThePilot(actor, vehicle, declared, target) {
   const most = Math.min(10 * Math.max(1, Number(actor.system?.baseTierOfPower) || 1), Math.max(0, Number(vehicle.system.life?.value) || 0));
   if (most <= 0) return declared;
   const { askPlayerAmount, requestActorUpdate } = await import("./chat.mjs");
-  const amount = Math.min(most, Math.max(0, Math.floor(Number(await askPlayerAmount(actor, `${actor.name}: Way of the Pilot`, most,
-    `${vehicle.name}'s Life Points onto the Wound Roll (1/Round)`)) || 0)));
-  if (!amount) return declared;
+  // A row of the attack window's Effects (the user's, 2026-12-04 - no window after declaring); its own window where none asked it.
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  const text = `${vehicle.name}'s Life Points onto the Wound Roll (1/Round)`;
+  const amount = Math.min(most, Math.max(0, Math.floor(Number(await declareQuestion(actor, declared, { key: "wayOfThePilot", kind: "amount",
+    title: `${actor.name}: Way of the Pilot`, text, max: most,
+    fallback: () => askPlayerAmount(actor, `${actor.name}: Way of the Pilot`, most, text) })) || 0)));
+  if (!amount || Array.isArray(declared.probe)) return declared;
   await actor.setFlag("dbu-ttrpg", "wayOfThePilotRound", roundOf());
   await requestActorUpdate(vehicle, { "system.life.value": (Number(vehicle.system.life?.value) || 0) - amount });
   return { ...declared, woundExtra: [...(declared.woundExtra ?? []), { label: `Way of the Pilot (${vehicle.name})`, value: amount }] };
