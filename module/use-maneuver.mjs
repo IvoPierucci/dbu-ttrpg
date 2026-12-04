@@ -3775,52 +3775,72 @@ function ascensionGiven(picks) {
 }
 
 /**
+ * The [Triggered] effects that apply Ascended Signature to this use (useManeuverOnce's `ascendOffer`) - rows of the attack window's Effects
+ * (the user's, 2026-12-04), ticked = taken: Violent Monster (7)'s, once an Encounter, or Legacy of the Scholars (2)'s, for 2 Revenge Points.
+ * None where the Technique has the Advantage itself.
+ */
+function ascensionTriggers(offer) {
+  if (!offer || offer.owned) return [];
+  if (offer.chosen) {
+    return [{ key: "violentAscend", title: "Violent Monster", text: "Ascended Signature on it - once an Encounter",
+      tip: "If you use your Vile Technique, you may apply the Ascended Signature Advantage to that Attacking Maneuver." }];
+  }
+  return offer.bought ? [{ key: "scholarsAscend", title: "Legacy of the Scholars", text: "Ascended Signature on it - 2 Revenge Points",
+    tip: "If you would use a Super Signature, you may spend 2 Revenge Points to apply the Ascended Signature Advantage to that Attacking "
+      + "Maneuver." }] : [];
+}
+
+/** Which of them is taken - asked as a row (declareQuestion; its own window where no attack window asked it): its key, or "". */
+async function askAscensionTriggers(actor, maneuver, declared, offer) {
+  if (!ascensionOffered(actor, maneuver, false, true)) return "";
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  for (const trigger of ascensionTriggers(offer)) {
+    if (await declareQuestion(actor, declared, { ...trigger, reprobe: true })) return trigger.key;
+  }
+  return "";
+}
+
+/** Whether something applied Ascended Signature for this use in the attack window: a Signature's own field, or one of those rows ticked. */
+function ascensionTaken(picks, answers) {
+  return ascensionGiven(picks) || ["violentAscend", "scholarsAscend"].some(key => Boolean(answers?.[key]));
+}
+
+/**
  * Ascended Signature: "At Attack Declaration, this Signature Technique can become an Ultimate Signature Technique. If it does, you cannot
  * use this Signature Technique for the remainder of the Combat Encounter." Offered on a Super with an Ultimate left this Encounter, where
- * something gives it: `offer` (the Technique's own, Violent Monster (7)'s, Legacy of the Scholars (2)'s - useManeuverOnce), or `given` by an
- * option for this use alone (Earthling-Raised...). A Minion's only where its Ultimate is allowed.
+ * it has it: `passive`, the Technique's own Advantage, or `given` for this use alone - an option (Earthling-Raised...) or a [Triggered]
+ * effect (Violent Monster, Legacy of the Scholars). A Minion's only where its Ultimate is allowed.
  */
-function ascensionOffered(actor, maneuver, offer, given) {
-  if ((!offer && !given) || !maneuver?.signature || maneuver.signatureTechnique || maneuver.ultimate || maneuver.ascended) return false;
+function ascensionOffered(actor, maneuver, passive, given) {
+  if ((!passive && !given) || !maneuver?.signature || maneuver.signatureTechnique || maneuver.ultimate || maneuver.ascended) return false;
   if ((maneuver.level ?? "super") !== "super") return false;
   if (actor.system?.minion && !actor.items?.get?.(maneuver.itemId)?.flags?.["dbu-ttrpg"]?.minionUltimate) return false;
   return ultimatesUsed(actor) < ULTIMATES_PER_ENCOUNTER;
 }
 
 /**
- * Ascended Signature asked - a box in the attack window's Options (the user's, 2026-12-04): unticked, as a Super, where the Technique has
- * it; ticked where an option added it for this use (the user's: picking it there is meaning to use it). Its own window where no attack
- * window asked it.
+ * Ascended Signature asked - a box in the attack window's Options (the user's, 2026-12-04): unticked, as a Super, where it is passive
+ * (the Technique's own Advantage); ticked where it was applied for this use - an option picked, a [Triggered] effect taken (the user's:
+ * else why take it). Its own window where no attack window asked it.
  *
  * @returns {Promise<?boolean>} whether it ascends; null when put away
  */
-async function askAscension(actor, maneuver, declared, offer, given) {
-  if (!ascensionOffered(actor, maneuver, offer, given)) return false;
-  const paid = !given && !offer?.owned && !offer?.chosen && offer?.bought;
+async function askAscension(actor, maneuver, declared, passive, given) {
+  if (!ascensionOffered(actor, maneuver, passive, given)) return false;
   const { declareQuestion } = await import("./maneuvers.mjs");
   return declareQuestion(actor, declared, { key: "ascendedSignature", place: "options", on: Boolean(given), reprobe: true,
-    title: "Ascended Signature", text: `As an Ultimate${paid ? ", 2 Revenge Points" : ""}`,
+    title: "Ascended Signature", text: "As an Ultimate",
     tip: "At Attack Declaration, this Signature Technique can become an Ultimate Signature Technique. If it does, you cannot use this "
       + "Signature Technique for the remainder of the Combat Encounter.",
     fallback: async () => {
       const ascend = await foundry.applications.api.DialogV2.wait({
         classes: ["dbu-dialog"], window: { title: `${maneuver.name} - Ascended Signature` },
-        content: `<p>Use it as an Ultimate Signature Technique? It cannot be used again this Combat Encounter.${
-          paid ? " Legacy of the Scholars: 2 Revenge Points." : ""}</p>`,
+        content: "<p>Use it as an Ultimate Signature Technique? It cannot be used again this Combat Encounter.</p>",
         buttons: [{ action: "ascend", label: "Ascend" }, { action: "super", label: "As a Super" }, { action: "cancel", label: "Cancel" }],
         rejectClose: false
       });
       return (ascend === "ascend") ? true : (ascend === "super") ? false : null;
     } });
-}
-
-/** Ascended, once declared: an Ultimate this use; Violent Monster's once an Encounter noted, Legacy of the Scholars' 2 Revenge Points spent. */
-async function ascendNow(actor, maneuver, offer, given) {
-  if (!given && offer && !offer.owned) {
-    if (offer.chosen) await actor.setFlag("dbu-ttrpg", "chosenAscendEncounter", game.combat?.id ?? "none");
-    else if (offer.bought) await (await import("./chat.mjs")).spendRevenge(actor, 2);
-  }
-  return { ...maneuver, ultimate: true, ascended: true };
 }
 
 /** Karmic Assault's offer: its Karmic Effect where it may be taken - an Ultimate (an Ascended Super too) with no Super Profile, the Karma there. */
@@ -5949,7 +5969,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       && (actor.system.effects?.slots?.["scholars.ascend"] === true)
       && ((Number(actor.system.resources?.revengepoints?.stacks) || 0) >= 2)
       && !(actor.system.usedManeuvers ?? []).includes(`encounter:${technique.id}.ascended`);
-    // Asked in the attack window now, as a Super till ticked (the user's, 2026-12-04 - its window of its own gone); paid once declared.
+    // Asked in the attack window now (the user's, 2026-12-04 - its window of its own gone): the Technique's own a box in the Options, as a
+    // Super till ticked; Violent Monster's and Legacy's [Triggered] rows of its Effects, paid once declared.
     if ((owned || bought) && !technique.ultimate) {
       ascendOffer = { owned: (technique.advantages ?? []).includes("ascended-signature"), chosen: chosenAscend, bought };
     }
@@ -6615,12 +6636,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     const attackWindow = await attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });
     if (maneuver.signature && !maneuver.signatureTechnique) {
       const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true,
-        maybeUltimate: ascensionOffered(actor, maneuver, ascendOffer, true) });
+        maybeUltimate: ascensionOffered(actor, maneuver, false, true) });
       if (fields) Object.assign(attackWindow, { effects: fields.html, renderEffects: fields.render, readEffects: fields.read });
       // Its Super Profiles - Karmic Assault, Neko Mimicry, Unique Technique, Glass, Time, the granted one - rows above them, a
       // Multi-Profile's second Profile in the Options.
       const supers = await superProfileRows(actor, maneuver, provisionalDeclared(maneuver),
-        { maybeUltimate: ascensionOffered(actor, maneuver, ascendOffer, true) });
+        { maybeUltimate: ascensionOffered(actor, maneuver, false, true) });
       if (supers) Object.assign(attackWindow, { multiEffects: supers.effects, multiOptions: supers.options, karmicOptions: supers.karmicOptions,
         readMulti: supers.read });
     }
@@ -6629,8 +6650,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // The attack as the window reads it: an Ultimate while Ascended Signature is ticked there - as it begins, where an option gave it.
     const maneuverAsked = maneuver;
     const asAnswered = state => {
-      const given = ascensionGiven(state.technique);
-      const ascends = ascensionOffered(actor, maneuverAsked, ascendOffer, given)
+      const given = ascensionTaken(state.technique, state.answers);
+      const ascends = ascensionOffered(actor, maneuverAsked, Boolean(ascendOffer?.owned), given)
         && (Object.hasOwn(state.answers ?? {}, "ascendedSignature") ? Boolean(state.answers.ascendedSignature) : given);
       return ascends ? { ...maneuverAsked, ultimate: true, ascended: true } : maneuverAsked;
     };
@@ -6661,8 +6682,10 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     };
     attackWindow.probeAsks = async state => {
       const draft = await windowDraft(state);
-      // Ascended Signature, in the Options; the rest asked of the attack as it is answered there.
-      await askAscension(actor, maneuver, draft, ascendOffer, ascensionGiven(state.technique));
+      // Violent Monster's or Legacy's Ascended Signature, rows of the Effects; Ascended Signature, in the Options; the rest asked of the
+      // attack as it is answered there.
+      await askAscensionTriggers(actor, maneuver, draft, ascendOffer);
+      await askAscension(actor, maneuver, draft, Boolean(ascendOffer?.owned), ascensionTaken(state.technique, state.answers));
       return probeAsked(asAnswered(state), draft, state);
     };
     const probeAsked = async (maneuver, draft, state) => {
@@ -6844,10 +6867,14 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // The questions asked once it is declared - answered in the attack window where it drew them (declarationAsks).
     declared = await declarationAsks(actor, maneuver, declared, targetActor);
     // Ascended Signature, as the attack window's box was left (the user's, 2026-12-04) - before Karmic Assault, which an Ultimate opens.
-    const ascendGiven = ascensionGiven(declared.windowPicks?.technique);
-    const ascends = await askAscension(actor, maneuver, declared, ascendOffer, ascendGiven);
+    const triggered = await askAscensionTriggers(actor, maneuver, declared, ascendOffer);
+    const ascends = await askAscension(actor, maneuver, declared, Boolean(ascendOffer?.owned),
+      ascensionGiven(declared.windowPicks?.technique) || Boolean(triggered));
     if (ascends === null) return false;
-    if (ascends) maneuver = await ascendNow(actor, maneuver, ascendOffer, ascendGiven);
+    // What the effect taken costs - it applied the Advantage, whether or not it ascends then (my reading).
+    if (triggered === "violentAscend") await actor.setFlag("dbu-ttrpg", "chosenAscendEncounter", game.combat?.id ?? "none");
+    if (triggered === "scholarsAscend") await (await import("./chat.mjs")).spendRevenge(actor, 2);
+    if (ascends) maneuver = { ...maneuver, ultimate: true, ascended: true };
     // Karmic Assault: a Super Profile on an Ultimate, for 2 Karma - asked before the Technique's own
     // questions, so what the Super Profile asks for (Giga Flare's Actions...) is asked with them.
     const assaulted = await karmicAssault(actor, maneuver, declared, declared.windowPicks?.multi?.karmic);
@@ -6899,7 +6926,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       // Ascended Signature given for this use alone - Quick to Master (2)'s, Earthling-Raised (3)'s "Add a single Advantage" - where no
       // attack window asked it (its box there, answered above): asked now, in its own window (the user's report, 2026-11-26).
       let assaultedHere = false;
-      const ascendsHere = await askAscension(actor, maneuver, declared, null, (declared.advantages ?? []).includes("ascended-signature")
+      const ascendsHere = await askAscension(actor, maneuver, declared, false, (declared.advantages ?? []).includes("ascended-signature")
         && !(maneuver.advantages ?? []).includes("ascended-signature"));
       if (ascendsHere === null) return false;
       if (ascendsHere) {

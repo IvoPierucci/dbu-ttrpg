@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Violent Monster's and Legacy of the Scholars' Ascended Signature** are [Triggered] rows of the attack window's Effects (once an
+  Encounter; 2 Revenge Points); taken, the Ascended Signature box on the right starts ticked. Unticked to begin with only where the
+  Technique has the Advantage itself.
 - **Karmic Assault's Giga Flare or Super Combination:** its extra Actions are a number in the attack window's Options, shown while
   that Super Profile is picked - no window after declaring.
 - **Ascended Signature is a box in the attack window's Options**, no window of its own before or after it: unticked (as a Super)

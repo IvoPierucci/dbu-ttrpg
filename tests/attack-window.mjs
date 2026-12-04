@@ -580,9 +580,18 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   check("asked in the window, not before it: its own window gone from where the Technique is picked; answered before Karmic Assault",
     [USE.includes("const ascend = await foundry.applications.api.DialogV2.wait({\n        classes: [\"dbu-dialog\"], window: { title: `${technique.name} - Ascended Signature` },"),
      USE.includes("ascendOffer = { owned: (technique.advantages ?? []).includes(\"ascended-signature\"), chosen: chosenAscend, bought };"),
-     USE.indexOf("const ascends = await askAscension(actor, maneuver, declared, ascendOffer, ascendGiven);")
+     USE.indexOf("const ascends = await askAscension(actor, maneuver, declared, Boolean(ascendOffer?.owned),")
        < USE.indexOf("const assaulted = await karmicAssault(actor, maneuver, declared, declared.windowPicks?.multi?.karmic);"),
-     USE.includes("await askAscension(actor, maneuver, draft, ascendOffer, ascensionGiven(state.technique));")], [false, true, true, true]);
+     USE.includes("await askAscension(actor, maneuver, draft, Boolean(ascendOffer?.owned), ascensionTaken(state.technique, state.answers));")],
+    [false, true, true, true]);
+  // Violent Monster (7) and Legacy of the Scholars (2) are [Triggered]: rows of the Effects; taken, the box on the right ticked to begin with.
+  check("Violent Monster's and Legacy's Ascended Signature: [Triggered] rows of the Effects, their answer probing again; paid once declared",
+    [USE.includes('return [{ key: "violentAscend", title: "Violent Monster", text: "Ascended Signature on it - once an Encounter",'),
+     USE.includes('return offer.bought ? [{ key: "scholarsAscend", title: "Legacy of the Scholars", text: "Ascended Signature on it - 2 Revenge Points",'),
+     USE.includes("if (await declareQuestion(actor, declared, { ...trigger, reprobe: true })) return trigger.key;"),
+     USE.includes('return ascensionGiven(picks) || ["violentAscend", "scholarsAscend"].some(key => Boolean(answers?.[key]));'),
+     USE.includes('if (triggered === "scholarsAscend") await (await import("./chat.mjs")).spendRevenge(actor, 2);'),
+     USE.includes("ascensionGiven(declared.windowPicks?.technique) || Boolean(triggered));")], [true, true, true, true, true, true]);
   check("ticked to begin with only where an option added it (Earthling-Raised, Quick Thinking, the efficient box)",
     [USE.includes('return declareQuestion(actor, declared, { key: "ascendedSignature", place: "options", on: Boolean(given), reprobe: true,'),
      USE.includes('[picks.earthling, picks.quickThinking, picks.efficientAdvantage].includes("ascended-signature")')], [true, true]);
