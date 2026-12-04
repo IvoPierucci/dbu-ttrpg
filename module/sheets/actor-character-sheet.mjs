@@ -1992,8 +1992,13 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       return { ...shownOf("states", state, state.active, by.length > 0), greyed: traitOnly && !by.length,
         grantedBy: by.join(", ") };
     });
-    context.stateRows = states.filter(state => state.shown);
-    context.statePicks = { states: states.filter(state => !state.special), special: states.filter(state => state.special) };
+    // A Transformation's own Special State (Berserk, Flow, Desperate Hero) only for one with access to it - that Transformation had -
+    // or already in it, to be left (the user's, 2026-12-03).
+    const transformationsHad = new Set(transformationItems(this.actor).flatMap(item => [item.system?.transformationId, fileOf(item)?.transformation])
+      .filter(Boolean));
+    const reachable = state => !state.transformation || state.active || transformationsHad.has(state.transformation);
+    context.stateRows = states.filter(state => state.shown && reachable(state));
+    context.statePicks = { states: states.filter(state => !state.special), special: states.filter(state => state.special && reachable(state)) };
 
     // The published Combat Conditions, each a checklist entry as before.
     const conditions = context.conditions.map(condition => shownOf("conditions", condition, condition.active));

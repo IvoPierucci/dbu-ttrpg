@@ -2499,6 +2499,17 @@ allow counter.free;`).program.blocks[0].requires;
   check("Future Super Saiyan: Super Saiyan 1's Variant, Lone Warrior first, Desperate Hero left with it; Full Power Super Saiyan's leaves it too",
     [fss.variantOf, fss.prerequisites, fss.leavesStates, getTrait("full-power-super-saiyan-you-cant-destroy-what-i-am").leavesStates, getTrait("desperate-hero")?.specialState],
     ["super-saiyan-1", "Lone Warrior Awakening", "desperate-hero", "desperate-hero", true]);
+  // A Transformation's own Special State in Manage only with access to that Transformation, or while in it (the user's, 2026-12-03).
+  {
+    const { statesFor } = await import(modUrl("conditions.mjs"));
+    const whose = id => statesFor({ system: { states: {} } }).find(state => state.key === id)?.transformation;
+    const SHT = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+    check("Berserk, Flow, Desperate Hero: each its Transformation's; Spectator nobody's; Manage offers one only with it had or while in it",
+      [whose("berserk"), whose("flow"), whose("desperate-hero"), whose("spectator"),
+       SHT.includes("const reachable = state => !state.transformation || state.active || transformationsHad.has(state.transformation);"),
+       SHT.includes("special: states.filter(state => state.special && reachable(state)) };")],
+      ["evil-saiyan", "pure-progress", "future-super-saiyan", "", true, true]);
+  }
   // S is the Stage in use of its Line (the user's, 2026-11-29): Stand Against Evil's S(T) is 1(T) in Future Super Saiyan, 2(T) inherited in
   // Super Saiyan 2.
   {

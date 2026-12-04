@@ -109,7 +109,9 @@ export function statesFor(actor) {
       // A Special State: entered only through an effect, never for the story (the user's terminology).
       special: trait.specialState === true,
       // One of them anybody may come to be in - Entrusted, Spectator - rather than only through a Trait that names it.
-      anyone: trait.anyoneMayEnter === true
+      anyone: trait.anyoneMayEnter === true,
+      // A Transformation's own (its folder's states/ - Berserk, Flow, Desperate Hero): whose, for who may be offered it.
+      transformation: trait.transformation ?? ""
     };
   });
 }
