@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.26 (2026-12-03)
+
 - **[Triggered/Threshold] and [Triggered/Defeated] only for your own** (the user's): another character's Threshold or Defeat card
   no longer offers your effects with those Keywords, nor waits for them.
 - **Profiles you have no access to are no longer offered** (the user's): the Glass and Time Profiles - given by an effect - left out of
