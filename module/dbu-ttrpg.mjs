@@ -475,6 +475,13 @@ Hooks.on("updateActor", async (actor, changes, options, userId) => {
   const { answerFor } = await import("./chat.mjs");
   await answerFor(actor, "holding-back-lost");
 });
+// Holding Back's stacks taken off while an attack of theirs is open: its Ki Point Cost at the Tier now theirs (chat.mjs holdingBackRaised).
+Hooks.on("updateActor", async (actor, changes, options, userId) => {
+  if ((userId !== game.user.id) || !("dbuHoldingBefore" in options)) return;
+  if ((Number(actor.system?.resources?.holdingback?.stacks) || 0) >= (Number(options.dbuHoldingBefore) || 0)) return;
+  const { holdingBackRaised } = await import("./chat.mjs");
+  await holdingBackRaised(actor);
+});
 Hooks.on("updateActor", async (actor, changes, options, userId) => {
   if ((userId !== game.user.id) || !("dbuHighBefore" in options) || (!isCharacter(actor))) return;
   const { frequentFlyerCheck } = await import("./chat.mjs");

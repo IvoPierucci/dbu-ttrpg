@@ -31814,7 +31814,7 @@ export async function postAttack(actor, target, maneuver,
                                    superCombination = 0, powerbomb = false, areaFrom = "",
                                    extraTargets = [], freeWager = 0, unitedWith = null,
                                    markFrom = "", compressedElement = false, volleyball = null, longShotRanks = 0,
-                                   genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null,
+                                   genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null, tierPrice = null,
                                    appliedProfiles = [], stretched = false, burrowed = false, doublesDiminishing = false,
                                    woundExtra = [], strikeExtra = [], maliceBacklash = 0, moraleGuard = false, selfExplosion = false,
                                    earthlingCharge = false, featureChoices = null, overwhelm = null, primed = false,
@@ -32367,6 +32367,8 @@ export async function postAttack(actor, target, maneuver,
           paid,
           // And all it took - Actions, uses - for Instantaneous Control's Cancel (the GM's Targets).
           refund,
+          // Its Ki Point Cost at each Tier it could rise to (holdingBackRaised).
+          ...(tierPrice ? { tierPrice } : {}),
           // Paid in Life Points rather than Ki. Added to the Wound Roll all the same - it
           // is a Ki Wager either way - and only the card's note says the difference.
           wagerFromLife: Boolean(wagerFromLife && kiWager),
@@ -39850,6 +39852,55 @@ async function powerDuelShaken(winner, loser) {
   await shakenBy(winner, loser);
 }
 
+/**
+ * Holding Back's stacks taken off while an attack of theirs is open (the user's, 2026-12-04: "subile los costos; si no puede pagar, que
+ * salga la ventana de declaracion de ataque de nuevo ... con el costo del ToP de verdad"): its Tier of Power up, so its Ki Point Cost -
+ * the difference paid now and said on its card. What cannot be paid: the attack cancelled, all it took regained (as Instantaneous
+ * Control's Cancel), and its declaration's window opened again at the Tier they truly have.
+ */
+export async function holdingBackRaised(actor) {
+  const { kiCostTier, paidSince, poolSnapshot, spendManeuverCost } = await import("./maneuvers.mjs");
+  const tier = kiCostTier(actor);
+  const open = Array.from(game.messages ?? []).filter(message => {
+    const attack = message.getFlag?.(SCOPE, ATTACK_FLAG);
+    return attack?.tierPrice && (attack.attackerUuid === actor.uuid) && !attack.result && !attack.icCancelled && !attack.unitedFailed
+      && (tier > (Number(attack.tierPrice.tier) || 0));
+  });
+  for (const message of open) {
+    const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+    const prices = attack.tierPrice.prices ?? {};
+    const at = Math.min(tier, Math.max(...Object.keys(prices).map(Number)));
+    const extra = Math.max(0, (Number(prices[at]) || 0) - (Number(prices[attack.tierPrice.tier]) || 0));
+    const before = poolSnapshot(actor);
+    if (!extra || await spendManeuverCost(actor, { name: `${attack.maneuverName} (Holding Back)`, costPool: attack.tierPrice.costPool || "ki" },
+      extra)) {
+      const paid = paidSince(actor, before);
+      const refund = attack.refund ?? attack.paid ?? {};
+      await requestEdit(message, { type: "attack", attack: { ...attack, tierPrice: { ...attack.tierPrice, tier: at },
+        kiRaised: (Number(attack.kiRaised) || 0) + extra,
+        refund: { ...refund, ki: (Number(refund.ki) || 0) + paid.ki, capacity: (Number(refund.capacity) || 0) + paid.capacity,
+          divine: (Number(refund.divine) || 0) + paid.divine } } });
+      continue;
+    }
+    // Not paid: cancelled - its Actions, Ki and uses given back - and declared again.
+    await regainRefund(actor, attack.refund ?? attack.paid ?? {});
+    await freeGeneticUse(message);
+    await requestEdit(message, { type: "attack", attack: { ...attack, icCancelled: true, pending: [],
+      cancelledBy: `Holding Back - its Ki Point Cost at Tier ${tier} (+${extra}) could not be paid; declared again` } });
+    ui.notifications.warn(`${attack.maneuverName}: ${extra} more Ki at your Tier of Power now - not enough. Declare it again.`);
+    const { definitionOf, useManeuver, useTechnique } = await import("./use-maneuver.mjs");
+    const item = actor.items?.get?.(attack.tierPrice.itemId);
+    if (attack.tierPrice.technique && item) await useTechnique(actor, item.id, { targetUuid: attack.targetUuid ?? "" });
+    else if (item) await useManeuver(actor, definitionOf(item), { targetUuid: attack.targetUuid ?? "" });
+  }
+}
+
+/** What Holding Back's stacks taken off added to an attack's Ki Point Cost, on its card. */
+function kiRaisedRow(attack) {
+  return (Number(attack?.kiRaised) > 0) ? `<div class="dbu-respond-hint">Holding Back: its Ki Point Cost ${
+    Number(attack.kiRaised)} higher at Tier ${Number(attack.tierPrice?.tier) || ""} - paid.</div>` : "";
+}
+
 /** Who joined this attack with the United Attack Maneuver, and whom the Technique is waiting on. */
 function unitedRows(attack) {
   const escape = Handlebars.escapeExpression;
@@ -43271,6 +43322,7 @@ function renderAttack(message, html) {
           ? `${attack.attackerName} won the Duel` : "hit automatically")}</div>`)
       : attackerRow(attack)}
     ${unitedRows(attack)}
+    ${kiRaisedRow(attack)}
     ${duelRows(attack)}
     ${attackTargets(attack).map(target => targetRow(attack, target)).join("")}
     ${followUpRows(attack)}

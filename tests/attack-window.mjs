@@ -795,5 +795,26 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
     [true, true]);
 }
 
+// Holding Back's stacks taken off mid-attack (the user's, 2026-12-04): its Ki Point Cost at the Tier now theirs, or declared again.
+{
+  const held = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: 1, baseTierOfPower: 3, kiCostTier: 1 }) });
+  const basic = M.getManeuver("basic-attack");
+  const priced = M.tierPrices(basic, { profile: "blitz", foundation: "physical", advantages: [] }, held);
+  check("its price at each Tier it could rise to - from the one it was paid at to the base Tier, rising",
+    [priced?.tier, Object.keys(priced?.prices ?? {}), priced?.prices[3] > priced?.prices[1],
+     priced?.prices[2] - priced?.prices[1] === priced?.prices[3] - priced?.prices[2]], [1, ["1", "2", "3"], true, true]);
+  const full = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: 3, baseTierOfPower: 3, kiCostTier: 3 }) });
+  check("none at the base Tier already - nothing higher to cost more", M.tierPrices(basic, { profile: "blitz", foundation: "physical" }, full), null);
+  const USE = read("module", "use-maneuver.mjs"), CHAT = read("module", "chat.mjs"), MAIN = read("module", "dbu-ttrpg.mjs");
+  check("kept on the attack as it is paid; heard as the stacks drop; the difference paid, or cancelled (all regained) and declared again",
+    [USE.includes("if (prices) declared = { ...declared, tierPrice: { ...prices, itemId: maneuver.itemId ?? \"\", costPool: maneuver.costPool || \"ki\","),
+     CHAT.includes("...(tierPrice ? { tierPrice } : {}),"),
+     MAIN.includes("const { holdingBackRaised } = await import(\"./chat.mjs\");"),
+     CHAT.includes("if (!extra || await spendManeuverCost(actor, { name: `${attack.maneuverName} (Holding Back)`"),
+     CHAT.includes("await regainRefund(actor, attack.refund ?? attack.paid ?? {});\n    await freeGeneticUse(message);"),
+     CHAT.includes("if (attack.tierPrice.technique && item) await useTechnique(actor, item.id, { targetUuid: attack.targetUuid ?? \"\" });"),
+     CHAT.includes("${kiRaisedRow(attack)}")], [true, true, true, true, true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

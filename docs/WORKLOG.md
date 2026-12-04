@@ -78,6 +78,10 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-04, after 0.3.28 (Ivo's Claude):** Holding Back's stacks taken off mid-attack (RULINGS.md): the attack keeps its price at each
+  Tier (maneuvers.mjs `tierPrices`, `attack.tierPrice`); an updateActor hook (dbu-ttrpg.mjs) calls chat.mjs `holdingBackRaised` - the
+  difference paid and shown on the card, or the attack cancelled and its window opened again. **Not tried in Foundry.**
+
 - **2026-12-04, after 0.3.28 (Ivo's Claude):** the owner's report on Spiritual Apprentice (a dropdown with no box, no hover). Every
   [Triggered] row of the attack window now has its box first (declareRowsHtml `-on`; a Signature's own picks and numbers get one put
   as drawn, `data-technique-fields`; Karmic Assault and a granted Super Profile too), its pick only the ways to take it, set = ticked

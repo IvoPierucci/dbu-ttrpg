@@ -7933,6 +7933,14 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }
   if (!crossing) await spendLifeWager(actor, declared);
   if (!crossing && declared) declared = { ...declared, paid: paidSince(actor, before) };
+  // Its Ki Point Cost at each Tier it could rise to - Holding Back's stacks taken off before it is done (chat.mjs holdingBackRaised). Not
+  // where its cost was not paid in Ki (Spiritual Apprentice's, Evil Points, a Device's store) nor by a Vehicle.
+  if (!crossing && declared && maneuver.attacking && !fromStore && !pilotedBy(actor)
+    && (price > ((declared.wagerFromLife || declared.wagerFromDivine) ? 0 : (Number(declared.kiWager) || 0)))) {
+    const prices = (await import("./maneuvers.mjs")).tierPrices(maneuver, declared, actor);
+    if (prices) declared = { ...declared, tierPrice: { ...prices, itemId: maneuver.itemId ?? "", costPool: maneuver.costPool || "ki",
+      technique: Boolean(maneuver.signature && !maneuver.signatureTechnique) } };
+  }
   // Lifeless Weapon (3): its Life Points to 0 as it is paid for - "not Defeated until after concluding the Attacking Maneuver", held as
   // Final Chance's.
   if (declared?.lifelessLife) {

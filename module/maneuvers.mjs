@@ -5184,6 +5184,21 @@ function bindAttackWindow(root, win = {}) {
  * The Tier of Power a Ki Point Cost is counted at. Breakthrough: "When you temporarily increase your Tier of Power, you do not
  * increase your Ki Point Costs" - the current Tier, but never above the Base Tier (actor-character.mjs kiCostTier).
  */
+/**
+ * An Attacking Maneuver's Ki Point Cost at each Tier its cost could rise to, read as it is paid (the user's, 2026-12-04: Holding Back's
+ * stacks taken off mid-attack raise the Tier, and its price with it) - {tier: the Tier it was paid at, prices: {Tier: cost}}, or null
+ * where no higher Tier would cost more (already at the base Tier of Power, the most a Ki Point Cost's Tier is - Breakthrough). Each read
+ * as maneuverKiCost reads it, at that cost Tier; what an effect took off or added was counted at the Tier it was paid at.
+ */
+export function tierPrices(maneuver, declared, actor) {
+  const tier = kiCostTier(actor);
+  const top = Math.max(tier, Number(actor?.system?.baseTierOfPower) || tier);
+  const atTier = cost => Object.create(actor, { system: { value: Object.create(actor.system, { kiCostTier: { value: cost } }) } });
+  const prices = {};
+  for (let each = tier; each <= Math.min(top, tier + 20); each++) prices[each] = maneuverKiCost(maneuver, declared, atTier(each));
+  return (prices[top] ?? prices[tier]) > prices[tier] ? { tier, prices } : null;
+}
+
 export function kiCostTier(actor) {
   const system = actor?.system;
   const own = Number(system?.kiCostTier);
