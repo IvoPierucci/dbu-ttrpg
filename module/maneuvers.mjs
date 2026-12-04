@@ -4685,6 +4685,16 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     </div>
   </div>`;
 
+  // The most the Ki Wager may be as the window stands: the Profile picked, what pays it (its chip) - Life's, Divine Ki's or Ki's ceiling.
+  const wagerCeiling = root => {
+    const picked = noProfile ? "" : (String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|")[1] ?? "");
+    const poolOf = name => root.querySelector(`input[type="hidden"][name="${name}"]`)?.value ?? "ki";
+    const fromLife = Boolean((PROFILES[picked]?.wagerFromLife || second?.wagerFromLife) || anyLife) && (poolOf("wagerPool") === "lp");
+    const fromDivine = !fromLife && Boolean(actor?.system?.divineKi?.active) && (poolOf("wagerPool") === "dkp");
+    const own = withProfile(picked);
+    return capped(fromLife ? maxLifeWager(actor, own) : maxKiWager(actor, own, { divine: fromDivine }));
+  };
+
   const chosen = await attackWindowWait(actor, {
     classes: ["dbu-dialog", "dbu-attack-window"],
     window: { title: `${maneuver.name} - ${noProfile ? "Ki Wager" : "Profile"}`, resizable: false },
@@ -4696,6 +4706,19 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
       const root = dialog.element.querySelector(".dbu-aw") ?? dialog.element;
       // A Signature's own fields in the Effects (use-maneuver.mjs askTechniqueDeclaration `build`), wired first - their chips their own.
       await win.renderEffects?.(root);
+      // The Ki Wager held to its most as it is typed (the user's, 2026-12-04), and again as the Profile or what pays it changes - before
+      // the pools are drawn from it.
+      const wagerBox = root.querySelector('input[name="kiWager"]');
+      const clampWager = () => {
+        if (!wagerBox) return;
+        const most = wagerCeiling(root);
+        wagerBox.max = String(most);
+        const typed = Math.floor(Number(wagerBox.value));
+        if (Number.isFinite(typed) && (typed > most)) wagerBox.value = String(most);
+      };
+      wagerBox?.addEventListener("input", clampWager);
+      root.addEventListener("change", clampWager);
+      clampWager();
       bindProfileTabs(root);
       bindAttackPools(root);
       bindAttackWindow(root, win);

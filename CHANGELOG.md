@@ -5,6 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The Ki Wager is capped as it is typed:** past its most - for the Profile picked and what pays it - the box goes back to that most.
 - **The Ki Point Cost's chip** sits right after the cost; the room the longest cost takes is kept after it, so the Ki Wager holds still.
 - **Numbers asked in the attack window** (an Advantage's Squares, Giga Flare's Actions, Risky Bet's Soak...) sit beside their name,
   four digits wide, their hint under them.

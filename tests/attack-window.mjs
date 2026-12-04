@@ -502,5 +502,14 @@ const basic = M.getManeuver("basic-attack");
 check("the chip right after the cost; the room for \"99(T) [999]\" kept after it, before the Ki Wager",
   read("styles", "dbu-ttrpg.css").includes(".dbu-aw-ki .dbu-aw-cost-pay { display: inline-flex; align-items: center; gap: 6px; min-width: calc(11ch + 44px); font-weight: bold; }"), true);
 
+// --- The Ki Wager capped as it is typed (the user's, 2026-12-04) -------------------------------------------------------------------
+{
+  const MAN = read("module", "maneuvers.mjs");
+  check("its most from the Profile picked and its chip; held there as it is typed and as either changes, before the pools are drawn",
+    [MAN.includes("return capped(fromLife ? maxLifeWager(actor, own) : maxKiWager(actor, own, { divine: fromDivine }));"),
+     MAN.includes("if (Number.isFinite(typed) && (typed > most)) wagerBox.value = String(most);"),
+     MAN.indexOf("root.addEventListener(\"change\", clampWager);") < MAN.indexOf("      bindAttackPools(root);")], [true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
