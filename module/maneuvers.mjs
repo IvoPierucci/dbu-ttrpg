@@ -5675,7 +5675,9 @@ export function maneuverKiCost(maneuver, declared, actor, trace = null) {
     // the next reduction walk straight through it.
     // Not Planet Burst's: its price is its Narrative Stamina, its Profile's none (villainous.mjs).
     if (maneuver.id !== "planet-burst") cost = Math.max(cost, minimumAttackKiCost(declared?.profile, actor));
-    if (tracing && (cost !== before)) trace.push({ label: "Minimum Ki Point Cost", value: cost - before, floor: cost });
+    // The Minimum, and what changed it where something did (Perfect Ki Control's 2(T)).
+    const floorBy = [...new Set((slots?.["attack.kiCost.minimum"]?.parts ?? []).map(part => part.source).filter(Boolean))].join(", ");
+    if (tracing && (cost !== before)) trace.push({ label: `Minimum Ki Point Cost${floorBy ? ` (${floorBy})` : ""}`, value: cost - before, floor: cost });
     before = cost;
     // And what is taken off it past that floor (`attack.kiCost.uncapped` - a Custom Buff's "Ki Point Cost Attacks (no cap)"),
     // or put on it - never below nothing.
