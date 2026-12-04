@@ -3825,7 +3825,7 @@ async function wagerAgain(actor, maneuver, before, declared, second, { quiet = f
   const advantages = declared.advantages ?? [];
   const life = Boolean(PROFILES[second]?.wagerFromLife || PROFILES[declared.profile]?.wagerFromLife
     || (actor.system.effects?.slots?.["wager.anyFromLife"] === true));
-  const kiMax = maxKiWager(actor, advantages);
+  const kiMax = maxKiWager(actor, advantages, { divine: Boolean(declared.wagerFromDivine) });
   const lifeMax = life ? maxLifeWager(actor, advantages) : 0;
   const floor = forcedFullWager(advantages) ? kiMax : minimumKiWager(actor, maneuver);
   const current = Number(declared.kiWager) || 0;
@@ -7643,7 +7643,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 
   // A wager paid in Life shares the Capacity with the Ki, so both are checked before
   // either is spent.
-  const lifeProblem = crossing ? null : lifeWagerProblem(actor, declared, price);
+  // The Ki Point Cost's share of that Capacity: half of it where Divine Ki pays it (the user's, 2026-12-04: DKP "only half the Capacity").
+  const costCapacity = ((declared?.costPool === "dkp") && actor.system.divineKi?.active) ? Math.ceil(price / 2) : price;
+  const lifeProblem = crossing ? null : lifeWagerProblem(actor, declared, costCapacity);
   if (lifeProblem) {
     ui.notifications.warn(lifeProblem);
     return false;

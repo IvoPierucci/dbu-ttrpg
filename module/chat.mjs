@@ -31488,7 +31488,9 @@ async function takeOutOfSequence(message, actor, offer) {
   // A wager paid in Life, where there is a wager to pay: not on a free offer, and not on
   // a Reflect, which pays its own price and nothing of the attack it throws back.
   const paysLife = !offer.free && !crossing && !reflecting;
-  const lifeProblem = paysLife ? lifeWagerProblem(actor, declared, price) : null;
+  // The Ki Point Cost's share of the Capacity: half where Divine Ki pays it (the user's, 2026-12-04).
+  const costCapacity = ((declared?.costPool === "dkp") && actor.system.divineKi?.active) ? Math.ceil(price / 2) : price;
+  const lifeProblem = paysLife ? lifeWagerProblem(actor, declared, costCapacity) : null;
   if (lifeProblem) {
     ui.notifications.warn(lifeProblem);
     return;

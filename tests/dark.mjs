@@ -269,11 +269,11 @@ const dark = PROFILES.elementalDark;
   check("and honoured only for one that does",
     MANEUVERS.includes("const wagerFromLife = Boolean((PROFILES[profile]?.wagerFromLife || second?.wagerFromLife)"), true);
   check("clamped against the pool it comes out of",
-    MANEUVERS.includes("maxLifeWager(actor, own) : maxKiWager(actor, own)"), true);
+    MANEUVERS.includes("maxLifeWager(actor, own) : maxKiWager(actor, own, { divine: wagerFromDivine })"), true);
 
   // Both places an attack is paid for check it first and pay it after the Ki.
   for (const [name, text] of [["use-maneuver", USE], ["chat", CHAT]]) {
-    const check1 = text.indexOf("lifeWagerProblem(actor, declared, price)");
+    const check1 = text.indexOf("lifeWagerProblem(actor, declared, costCapacity)");
     const pay = text.indexOf("spendManeuverCost(actor, maneuver, ", check1);
     const life = text.indexOf("spendLifeWager(actor, declared)", pay);
     check(`${name}: checked, then the Ki, then the Life`,
@@ -437,7 +437,7 @@ const dark = PROFILES.elementalDark;
   // The ceiling in the dialog is the Profile's: settled once the choice is known.
   check("the ceiling is worked out against what the chosen Profile grants",
     MANEUVERS.includes("const own = withProfile(profile);")
-      && MANEUVERS.includes("const ceiling = Math.min(capped(wagerFromLife ? maxLifeWager(actor, own) : maxKiWager(actor, own)),"),
+      && MANEUVERS.includes("const ceiling = capped(wagerFromLife ? maxLifeWager(actor, own) : maxKiWager(actor, own, { divine: wagerFromDivine }));"),
     true);
   check("and the dialog says what Full Wager would allow",
     MANEUVERS.includes("fullMax > wagerMax ? ` (${fullMax} with Full Wager)` : \"\""), true);

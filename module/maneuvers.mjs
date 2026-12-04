@@ -4188,9 +4188,10 @@ export function instantHeld(played) {
 
 /**
  * The most Ki a character may wager on one attack: half their Capacity by the rule,
- * and no more than they could actually pay for.
+ * and no more than they could actually pay for. `divine`: paid in Divine Ki Points - what they hold of those, and at half the
+ * Capacity Rate, so twice the Capacity left (the user's, 2026-12-04).
  */
-export function maxKiWager(actor, advantages = []) {
+export function maxKiWager(actor, advantages = [], { divine = false } = {}) {
   // Piloting a Vehicle: the attack's Ki its, the wager with it (the user's) - its Ki Points and its Capacity.
   const vehicle = pilotedBy(actor);
   const { capacity, ki } = vehicle?.system ?? actor.system;
@@ -4206,7 +4207,9 @@ export function maxKiWager(actor, advantages = []) {
     : Math.floor(capacity.max / 2);
 
   // An Adversary's Narrative Stamina pays a wager as any Ki Points (adversary.mjs): counted with them.
-  return Math.max(0, Math.min(half, capacity.remaining, ki.value + (vehicle ? 0 : staminaForKi(actor)), wagerShareCap(vehicle ?? actor)));
+  const held = (divine && !vehicle) ? (Number(actor.system.divineKi?.value) || 0) : (ki.value + (vehicle ? 0 : staminaForKi(actor)));
+  const room = (divine && !vehicle) ? (2 * capacity.remaining) : capacity.remaining;
+  return Math.max(0, Math.min(half, room, held, wagerShareCap(vehicle ?? actor)));
 }
 
 /** Discarded Divinity's: no Ki Wager past a share of the Max Capacity (rounded down) - Infinity where nothing says so. */
@@ -4549,6 +4552,9 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   const fullOffered = !features.includes("full-wager")
     && [...offered, ...extras].some(profile => profile?.grantsAdvantage === "full-wager");
   const fullMax = fullOffered ? capped(maxKiWager(actor, [...features, "full-wager"])) : 0;
+  // Its ceiling in Divine Ki Points - at half the Capacity Rate - for the box's most, where the wager's chip may be set to them.
+  const divineMax = actor?.system?.divineKi?.active
+    ? capped(maxKiWager(actor, fullOffered ? [...features, "full-wager"] : features, { divine: true })) : 0;
   const fullLifeMax = (fullOffered && (lifeWager || anyLife))
     ? capped(maxLifeWager(actor, [...features, "full-wager"]))
     : 0;
@@ -4569,7 +4575,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     <div class="dbu-wager dbu-wager-top dbu-wager-cost"><span>Ki Point Cost</span>${chipFor("costPool", costStart)}</div>`}
     <div class="dbu-wager${piloting ? " dbu-wager-top" : ""}">
       <label class="dbu-wager-ki"><span>Ki Wager</span>
-        <input type="number" name="kiWager" value="${wagerMin}" min="${wagerMin}" max="${Math.max(wagerMax, lifeMax, fullMax, fullLifeMax)}"/></label>
+        <input type="number" name="kiWager" value="${wagerMin}" min="${wagerMin}" max="${Math.max(wagerMax, lifeMax, fullMax, fullLifeMax, divineMax)}"/></label>
       ${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}
       <em>${wagerMin ? `at least ${wagerMin}, ` : ""}max ${wagerMax}${
         fullMax > wagerMax ? ` (${fullMax} with Full Wager)` : ""}${(lifeWager || anyLife) ? ` (${lifeMax} in Life)` : ""}, added to the Wound Roll</em>
@@ -4713,8 +4719,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
           // Or in Divine Ki, where it is not Life: no more than there is of it.
           const wagerFromDivine = !wagerFromLife && Boolean(actor?.system?.divineKi?.active) && (poolOf("wagerPool") === "dkp");
           const own = withProfile(profile);
-          const ceiling = Math.min(capped(wagerFromLife ? maxLifeWager(actor, own) : maxKiWager(actor, own)),
-            wagerFromDivine ? (Number(actor.system.divineKi.value) || 0) : Number.POSITIVE_INFINITY);
+          const ceiling = capped(wagerFromLife ? maxLifeWager(actor, own) : maxKiWager(actor, own, { divine: wagerFromDivine }));
           // All or Nothing pins the floor to whatever the ceiling turned out to be.
           const floor = forcedFullWager(features) ? ceiling : Math.min(wagerMin, ceiling);
 

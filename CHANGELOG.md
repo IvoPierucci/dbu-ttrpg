@@ -8,6 +8,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - **The Ki chip cycles:** clicked, it goes on to the next that can pay (Ki, DKP, NS, ... and back to Ki) instead of opening a window;
   what cannot pay is skipped, named on its hover with why. Where a price has no chip of its own (a Triggered effect's Ki, a card's button), its small
   window shows that same chip, cycled the same way, and Pay.
+- **A Ki Wager in Divine Ki:** its most is the Divine Ki held (not the Ki) and twice the Capacity left (half the Rate); a Ki Point
+  Cost paid in Divine Ki counts half its Capacity in the check made with a Divine or Life wager.
 - **The new attack window, first stage** (the user's sketch, 2026-12-03): one window of fixed size (900x580) in place of the
   Profile window - the Attacking Maneuver (switchable), which Signature and the Profile, the Modifier Maneuvers on the left; Life, Ki
   and Capacity on top; the Ki Point Cost and Ki Wager above the Effects; Options (the Weapon, the Advantages that ask a number, Called

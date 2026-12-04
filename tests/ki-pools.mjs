@@ -152,5 +152,17 @@ check("the Maneuver's price checked before its Modifiers are paid - theirs count
      KP.includes('<input type="radio" name="kiPool"')], [true, false]);
 }
 
+// A Ki Wager in Divine Ki (the user's, 2026-12-04): the Divine Ki held, not the Ki, and half the Capacity Rate - twice the Capacity left.
+{
+  const MAN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
+  const UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+  check("its ceiling: the Divine Ki held and twice the Capacity left; the Cost's Capacity halved in the check before paying",
+    [MAN.includes("const held = (divine && !vehicle) ? (Number(actor.system.divineKi?.value) || 0) : (ki.value + (vehicle ? 0 : staminaForKi(actor)));"),
+     MAN.includes("const room = (divine && !vehicle) ? (2 * capacity.remaining) : capacity.remaining;"),
+     MAN.includes("maxKiWager(actor, own, { divine: wagerFromDivine })"),
+     UM.includes("const costCapacity = ((declared?.costPool === \"dkp\") && actor.system.divineKi?.active) ? Math.ceil(price / 2) : price;")],
+    [true, true, true, true]);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);
