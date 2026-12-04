@@ -489,5 +489,14 @@ const basic = M.getManeuver("basic-attack");
      CSS.includes(".dbu-aw-ki .dbu-ki-chip { width: 38px; min-width: 38px; padding: 0; margin: 0; }")], [true, true, true, false, true]);
 }
 
+// --- A number asked in the window beside its name, four digits wide (the user's, 2026-12-04) ----------------------------------------
+{
+  const CSS = read("styles", "dbu-ttrpg.css");
+  check("an Advantage's in the Options, an effect's in the Effects; a row hidden stays hidden",
+    [CSS.includes('.dbu-aw-opt:not([hidden]):has(> input[type="number"]) { display: grid;'),
+     CSS.includes('.application.dbu-dialog.dbu-attack-window .dbu-respond-option input[type="number"] { flex: 0 0 auto; width: calc(4ch + 26px); }')],
+    [true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

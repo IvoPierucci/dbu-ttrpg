@@ -6837,6 +6837,13 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-aw-opt { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
 .dbu-aw-opt em { font-style: normal; font-size: 10px; color: var(--dbu-chat-dim); }
 .dbu-aw-opt input[type="number"] { width: 60px; }
+/* A number asked in the attack window (the user's, 2026-12-04): beside its name, four digits wide, its hint under both - an Advantage's
+   in the Options, an effect's in the Effects. */
+.dbu-aw-opt:not([hidden]):has(> input[type="number"]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
+.dbu-aw-opt:has(> input[type="number"]) > em { grid-column: 1 / -1; }
+.application.dbu-dialog.dbu-attack-window .dbu-aw-opt input[type="number"],
+.application.dbu-dialog.dbu-attack-window .dbu-respond-option input[type="number"] { flex: 0 0 auto; width: calc(4ch + 26px); }
+.dbu-attack-window .dbu-respond-option:has(> input[type="number"]) { align-items: center; }
 .dbu-aw-aim { display: flex; align-items: center; gap: 5px; }
 .dbu-aw-buttons { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .dbu-aw-buttons button { width: 100%; }

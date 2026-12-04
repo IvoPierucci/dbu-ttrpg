@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Numbers asked in the attack window** (an Advantage's Squares, Giga Flare's Actions, Risky Bet's Soak...) sit beside their name,
+  four digits wide, their hint under them.
 - **The Ki box holds still:** its chips a set width (Ki, DKP alike) and the cost's text a set width. The Ki Wager's hint says Life's
   most and Full Wager's only while the Profile picked brings them, and no longer "added to the Wound Roll".
 - **The Ki Wager's hint** (its most, "added to the Wound Roll") sits under the Ki Wager alone; the Ki box is narrower, the Capacity
