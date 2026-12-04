@@ -52,8 +52,8 @@ check("a shut Foundation's tab: its reason, its Favored Elements alone - none, n
   [["physical", "", 3, ["blitz"]], ["energy", "Force below 3", 0, []], ["magic", "Magic Score below 3", 1, ["elementalDark"]]]);
 
 const html = profileTabsHtml(tabs, "energy", {}, {}, {});
-check("drawn: the open tab active, its pane shown, the others hidden; each tab its count",
-  [/data-profile-tab="energy"[^>]*>Energy<b>3<\/b>/.test(html), /class="dbu-profile-tab active"[^>]*data-profile-tab="energy"/.test(html),
+check("drawn: the open tab active, its pane shown, the others hidden; no count on a tab (the user's, 2026-12-04)",
+  [/data-profile-tab="energy"[^>]*>Energy<\/button>/.test(html), /class="dbu-profile-tab active"[^>]*data-profile-tab="energy"/.test(html),
    /data-profile-pane="energy">/.test(html), /data-profile-pane="physical" hidden>/.test(html)], [true, true, true, true]);
 check("the Multi-Foundation rows named and valued with the tab's Foundation; its own by their names; the first in the open tab picked",
   [html.includes('<row value="energy|simple" label="Energy Simple" checked/>'), html.includes('<row value="physical|simple" label="Physical Simple"/>'),

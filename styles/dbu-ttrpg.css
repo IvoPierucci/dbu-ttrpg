@@ -1075,6 +1075,9 @@
 }
 
 .application.dbu-dialog .dbu-profile-tab-shut { opacity: 0.55; }
+/* In the attack window's narrow column: the three Foundations on one line, sharing it. */
+.dbu-aw-pick .dbu-profile-tabs { flex-wrap: nowrap; }
+.application.dbu-dialog .dbu-aw-pick .dbu-profile-tab { flex: 1 1 0; min-width: 0; padding: 1px 4px; text-align: center; }
 .application.dbu-dialog .dbu-profile-tab:disabled { cursor: not-allowed; }
 
 /* A tab's Profiles: the Multi-Foundation ones under "Any Foundation", then the Foundation's own, each under a small heading. */

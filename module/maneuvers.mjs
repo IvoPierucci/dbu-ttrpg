@@ -4442,7 +4442,7 @@ function profileTabsHtml(tabs, active, maneuver, actor, limits) {
   const strip = tabs.map(tab => {
     const tip = tab.reason || FOUNDATION_NOTES[tab.key] || "";
     return `<button type="button" class="dbu-profile-tab${(tab.key === active) ? " active" : ""}${tab.reason ? " dbu-profile-tab-shut" : ""}"
-      data-profile-tab="${tab.key}"${tip ? ` data-tooltip="${esc(tip)}"` : ""}${tab.count ? "" : " disabled"}>${esc(tab.label)}<b>${tab.count}</b></button>`;
+      data-profile-tab="${tab.key}"${tip ? ` data-tooltip="${esc(tip)}"` : ""}${tab.count ? "" : " disabled"}>${esc(tab.label)}</button>`;
   }).join("");
   const panes = tabs.map(tab => {
     const state = { first: (tab.key === active) && !checked, onFirst: () => { checked = true; } };

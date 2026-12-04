@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The Profile picker's Foundation tabs** no longer show how many Profiles each holds; in the attack window the three share one
+  line.
 - **The attack window's Ki box is one row:** the Ki Point Cost - as written, its real value in brackets ("4(T) [12]"), for the
   Profile picked - and its chip, then the Ki Wager and its chip; what the wager may be under both.
 - **The attack window's Maneuver list** offers only those the character can use, as the Maneuvers tab lists them: no Special
