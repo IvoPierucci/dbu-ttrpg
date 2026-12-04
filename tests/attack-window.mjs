@@ -40,7 +40,8 @@ let press = null;
 // The attack window is a DialogV2 kept by hand (maneuvers.mjs attackWindowWait): rendered, its Declare pressed where a test says so,
 // else closed; other windows through wait.
 class DialogStub {
-  constructor(options) { this.options = options; this.listeners = {}; this.rendered = false; opened.push(options); }
+  // Its options frozen, as Foundry's are (the user's report, 2026-12-04: written to on a switch, the window froze).
+  constructor(options) { this.options = Object.freeze({ ...options }); this.listeners = {}; this.rendered = false; opened.push(options); }
   addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
   async render() {
     this.rendered = true;

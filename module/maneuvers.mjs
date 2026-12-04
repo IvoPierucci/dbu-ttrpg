@@ -4876,17 +4876,25 @@ async function attackWindowWait(actor, config) {
       current?.resolve(result);
       await dialog.close();
     };
+    // Its content and buttons kept on the window itself (Foundry's options are read-only - the user's report, 2026-12-04): drawn from
+    // there (attackWindowClass), its buttons calling whichever use's are current.
+    const buttonsOf = list => Object.fromEntries((list ?? []).map(button => [button.action, button]));
     if (handed) {
-      handed.options.content = (foundry.utils.cleanHTML ?? (html => html))(String(config.content ?? ""));
-      for (const button of config.buttons ?? []) handed.options.buttons[button.action] = button;
-      handed.options.window.title = config.window?.title ?? handed.options.window.title;
+      handed._awContent = (foundry.utils.cleanHTML ?? (html => html))(String(config.content ?? ""));
+      handed._awButtons = buttonsOf(config.buttons);
       handed._attackWindow = own;
       handed.element?.classList.remove("dbu-aw-busy");
-      handed.render({ force: true, window: { title: handed.options.window.title } });
+      handed.render({ force: true, window: { title: config.window?.title ?? "" } });
       return;
     }
     const { render, ...rest } = config;
-    const dialog = new foundry.applications.api.DialogV2({ ...rest, submit, form: { closeOnSubmit: false } });
+    let dialog = null;
+    const delegate = button => ({ ...button, callback: (event, target, app) => {
+      const own = dialog?._awButtons?.[button.action]?.callback;
+      return own ? own(event, target, app) : undefined;
+    } });
+    dialog = new (attackWindowClass())({ ...rest, buttons: (config.buttons ?? []).map(delegate), submit, form: { closeOnSubmit: false } });
+    dialog._awButtons = buttonsOf(config.buttons);
     dialog._attackWindow = own;
     dialog.addEventListener("render", event => dialog._attackWindow?.render?.(event, dialog));
     dialog.addEventListener("close", () => {
@@ -4897,6 +4905,25 @@ async function attackWindowWait(actor, config) {
     });
     dialog.render({ force: true });
   });
+}
+
+/**
+ * The attack window's class: a DialogV2 whose content can be drawn again for another Maneuver - its options cannot be written, so the
+ * content handed to it (`_awContent`) stands in for the first. Made once Foundry's classes are there.
+ */
+let attackWindowType = null;
+function attackWindowClass() {
+  if (attackWindowType) return attackWindowType;
+  const DialogV2 = foundry.applications.api.DialogV2;
+  attackWindowType = class AttackWindow extends DialogV2 {
+    async _renderHTML(context, options) {
+      const form = await super._renderHTML(context, options);
+      const content = form?.querySelector?.(".dialog-content");
+      if (content && (this._awContent !== undefined)) content.innerHTML = this._awContent;
+      return form;
+    }
+  };
+  return attackWindowType;
 }
 
 /** A window handed over for another Maneuver, not taken up by its use (it asked something else, or stopped): closed now. */
