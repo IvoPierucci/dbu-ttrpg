@@ -5204,7 +5204,7 @@ export function tierPrices(maneuver, declared, actor) {
  * keeps of its own (what it paid, the window's answers) - or null where they cannot be written down.
  */
 export function priceRecipe(maneuver, declared) {
-  const { paid, refund, tierPrice, windowPicks, probe, pendingUse, ...kept } = declared ?? {};
+  const { paid, refund, priceCheck, windowPicks, probe, pendingUse, ...kept } = declared ?? {};
   try {
     return JSON.parse(JSON.stringify({ maneuver, declared: kept }));
   } catch {
@@ -5213,18 +5213,18 @@ export function priceRecipe(maneuver, declared) {
 }
 
 /**
- * An attack's Ki Point Cost read again, its maker's Tier of Power having risen since it was paid (holdingBackRaised): by its recipe
+ * An attack's Ki Point Cost read again as its Strike is rolled (chat.mjs attackCostCheck): by its recipe
  * against the character as they are now - every (T) in it at the Tier now had, an effect's 1(T) off its cost too (Spirit Control's) -
  * else by the prices kept for each Tier. {extra: what more it costs, price: its cost now, tier: the cost Tier now}.
  */
-export function raisedPrice(tierPrice, actor) {
+export function raisedPrice(check, actor) {
   const tier = kiCostTier(actor);
-  const was = Number(tierPrice?.price ?? tierPrice?.prices?.[tierPrice?.tier]) || 0;
+  const was = Number(check?.price ?? check?.prices?.[check?.tier]) || 0;
   let now = was;
-  if (tierPrice?.recipe?.maneuver) now = maneuverKiCost(tierPrice.recipe.maneuver, tierPrice.recipe.declared ?? {}, actor);
-  else if (tierPrice?.prices) {
-    const top = Math.max(...Object.keys(tierPrice.prices).map(Number));
-    now = Number(tierPrice.prices[Math.min(tier, top)]) || was;
+  if (check?.recipe?.maneuver) now = maneuverKiCost(check.recipe.maneuver, check.recipe.declared ?? {}, actor);
+  else if (check?.prices) {
+    const top = Math.max(...Object.keys(check.prices).map(Number));
+    now = Number(check.prices[Math.min(tier, top)]) || was;
   }
   return { extra: Math.max(0, now - was), price: Math.max(now, was), tier };
 }

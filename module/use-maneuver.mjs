@@ -7933,16 +7933,15 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }
   if (!crossing) await spendLifeWager(actor, declared);
   if (!crossing && declared) declared = { ...declared, paid: paidSince(actor, before) };
-  // Its Ki Point Cost at each Tier it could rise to - Holding Back's stacks taken off before it is done (chat.mjs holdingBackRaised). Not
-  // where its cost was not paid in Ki (Spiritual Apprentice's, Evil Points, a Device's store) nor by a Vehicle.
+  // How to price it again as its Strike is rolled (chat.mjs attackCostCheck, the user's, 2026-12-04): whatever changed it meanwhile - Holding
+  // Back's stacks taken off, a Combat Condition - its cost read again against the character then. Not where its cost was not paid in Ki
+  // (Spiritual Apprentice's, Evil Points, a Device's store) nor by a Vehicle.
   if (!crossing && declared && maneuver.attacking && !fromStore && !pilotedBy(actor)
     && (price > ((declared.wagerFromLife || declared.wagerFromDivine) ? 0 : (Number(declared.kiWager) || 0)))) {
-    const { priceRecipe, tierPrices } = await import("./maneuvers.mjs");
-    const prices = tierPrices(maneuver, declared, actor);
-    // And how to price it again - against the character as they will be then, not the Tier alone (the user's, 2026-12-04: an effect's
-    // 1(T) off grows with the Tier too).
-    if (prices) declared = { ...declared, tierPrice: { ...prices, price: prices.prices[prices.tier], recipe: priceRecipe(maneuver, declared),
-      itemId: maneuver.itemId ?? "", costPool: maneuver.costPool || "ki", technique: Boolean(maneuver.signature && !maneuver.signatureTechnique) } };
+    const { maneuverKiCost: costNow, priceRecipe, tierPrices } = await import("./maneuvers.mjs");
+    declared = { ...declared, priceCheck: { ...(tierPrices(maneuver, declared, actor) ?? {}), price: costNow(maneuver, declared, actor),
+      recipe: priceRecipe(maneuver, declared), itemId: maneuver.itemId ?? "", costPool: maneuver.costPool || "ki",
+      technique: Boolean(maneuver.signature && !maneuver.signatureTechnique) } };
   }
   // Lifeless Weapon (3): its Life Points to 0 as it is paid for - "not Defeated until after concluding the Attacking Maneuver", held as
   // Final Chance's.

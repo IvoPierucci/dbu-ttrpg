@@ -5,11 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-- **Holding Back's raised cost priced exactly:** read again against the character at the new Tier, so an effect's (T) on the cost
-  (Spirit Control's 1(T) off) grows with it too - no longer charged as if it had stayed.
-- **Holding Back's stacks taken off mid-attack** raise the attack's Ki Point Cost to the Tier of Power now theirs: the difference is paid
-  and said on its card; if it cannot be paid, the attack is cancelled - its Actions, Ki and uses given back - and its declaration
-  window opens again at the real Tier.
+- **An attack's Ki is checked as its Strike is rolled:** its Ki Point Cost is read again against the attacker as they are then - whatever
+  raised it meanwhile (Holding Back's stacks taken off, a Combat Condition), an effect's (T) on it at the Tier now had. More than was
+  paid: the difference is paid and said on its card. Not payable (Ki taken, Capacity lowered): the attack is cancelled - its Actions, Ki
+  and uses given back - and its declaration window opens again for its player.
 - **A question's hover in the attack window is its effect's printed line** - the effect that offers it (Spiritual Apprentice's (7),
   Risky Bet's (2)...), found by the Slot it reads; what the question said of itself ("Once a Round.") only where none is found.
 - **Every [Triggered] row of the attack window has its box first** (the user's report: Spiritual Apprentice was a dropdown with no box):

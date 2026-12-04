@@ -806,13 +806,14 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   const full = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: 3, baseTierOfPower: 3, kiCostTier: 3 }) });
   check("none at the base Tier already - nothing higher to cost more", M.tierPrices(basic, { profile: "blitz", foundation: "physical" }, full), null);
   const USE = read("module", "use-maneuver.mjs"), CHAT = read("module", "chat.mjs"), MAIN = read("module", "dbu-ttrpg.mjs");
-  check("kept on the attack as it is paid; heard as the stacks drop; the difference paid, or cancelled (all regained) and declared again",
-    [USE.includes("if (prices) declared = { ...declared, tierPrice: { ...prices, price: prices.prices[prices.tier], recipe: priceRecipe(maneuver, declared),"),
-     CHAT.includes("...(tierPrice ? { tierPrice } : {}),"),
-     MAIN.includes("const { holdingBackRaised } = await import(\"./chat.mjs\");"),
-     CHAT.includes("if (!extra || await spendManeuverCost(actor, { name: `${attack.maneuverName} (Holding Back)`"),
-     CHAT.includes("await regainRefund(actor, attack.refund ?? attack.paid ?? {});\n    await freeGeneticUse(message);"),
-     CHAT.includes("if (attack.tierPrice.technique && item) await useTechnique(actor, item.id, { targetUuid: attack.targetUuid ?? \"\" });"),
+  // Not on Holding Back alone (the user's, 2026-12-04): checked as its Strike is rolled, whatever raised it meanwhile.
+  check("kept on the attack as it is paid; checked as its Strike is rolled; the difference paid, or cancelled (all regained) and declared again by its player",
+    [USE.includes("declared = { ...declared, priceCheck: { ...(tierPrices(maneuver, declared, actor) ?? {}), price: costNow(maneuver, declared, actor),"),
+     CHAT.includes("...(priceCheck ? { priceCheck } : {}),"),
+     !MAIN.includes("holdingBackRaised") && CHAT.includes("const checked = await attackCostCheck(message, attack, attacker);\n  if (!checked) return;"),
+     CHAT.includes("if (await spendManeuverCost(attacker, { name: `${attack.maneuverName} (its cost now)`"),
+     CHAT.includes("await regainRefund(attacker, attack.refund ?? attack.paid ?? {});\n  await freeGeneticUse(message);"),
+     CHAT.includes("player.query(REDECLARE_QUERY, again, { timeout: 120000 })") && MAIN.includes('CONFIG.queries["dbu-ttrpg.redeclare"]'),
      CHAT.includes("${kiRaisedRow(attack)}")], [true, true, true, true, true, true, true]);
 }
 

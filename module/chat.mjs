@@ -31814,7 +31814,7 @@ export async function postAttack(actor, target, maneuver,
                                    superCombination = 0, powerbomb = false, areaFrom = "",
                                    extraTargets = [], freeWager = 0, unitedWith = null,
                                    markFrom = "", compressedElement = false, volleyball = null, longShotRanks = 0,
-                                   genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null, tierPrice = null,
+                                   genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null, priceCheck = null,
                                    appliedProfiles = [], stretched = false, burrowed = false, doublesDiminishing = false,
                                    woundExtra = [], strikeExtra = [], maliceBacklash = 0, moraleGuard = false, selfExplosion = false,
                                    earthlingCharge = false, featureChoices = null, overwhelm = null, primed = false,
@@ -32367,8 +32367,8 @@ export async function postAttack(actor, target, maneuver,
           paid,
           // And all it took - Actions, uses - for Instantaneous Control's Cancel (the GM's Targets).
           refund,
-          // Its Ki Point Cost at each Tier it could rise to (holdingBackRaised).
-          ...(tierPrice ? { tierPrice } : {}),
+          // How to price it again as its Strike is rolled (attackCostCheck).
+          ...(priceCheck ? { priceCheck } : {}),
           // Paid in Life Points rather than Ki. Added to the Wound Roll all the same - it
           // is a Ki Wager either way - and only the card's note says the difference.
           wagerFromLife: Boolean(wagerFromLife && kiWager),
@@ -34397,6 +34397,10 @@ async function resolveAttackWork(message, attack) {
     ui.notifications.warn("One of the actors in this attack no longer exists.");
     return;
   }
+  // Its Ki checked before its Strike is rolled: what it costs now paid, or the attack cancelled and declared again (attackCostCheck).
+  const checked = await attackCostCheck(message, attack, attacker);
+  if (!checked) return;
+  attack = checked;
 
   // Tier of Power Extra Dice ride on every combat roll, each side using its own.
   const attackerOptions = {
@@ -39853,51 +39857,61 @@ async function powerDuelShaken(winner, loser) {
 }
 
 /**
- * Holding Back's stacks taken off while an attack of theirs is open (the user's, 2026-12-04: "subile los costos; si no puede pagar, que
- * salga la ventana de declaracion de ataque de nuevo ... con el costo del ToP de verdad"): its Tier of Power up, so its Ki Point Cost -
- * the difference paid now and said on its card. What cannot be paid: the attack cancelled, all it took regained (as Instantaneous
- * Control's Cancel), and its declaration's window opened again at the Tier they truly have.
+ * An attack's Ki checked as its Strike is rolled (the user's, 2026-12-04: "no tiene que estar unido a los holding backs, solamente hace un
+ * chequeo cuando queres tirar el strike"): its Ki Point Cost read again against its maker as they are then (raisedPrice) - whatever
+ * raised it meanwhile, Holding Back's stacks taken off, a Combat Condition. More than was paid: the difference paid now, by the same pool,
+ * and said on its card. Not payable - their Ki taken, their Capacity lowered: the attack cancelled, all it took regained (as Instantaneous
+ * Control's Cancel), and its declaration's window opened again for its maker - to choose again at what it truly costs.
+ *
+ * @returns {Promise<?object>} the attack to roll (its cost now paid), or null - cancelled
  */
-export async function holdingBackRaised(actor) {
-  const { kiCostTier, paidSince, poolSnapshot, raisedPrice, spendManeuverCost } = await import("./maneuvers.mjs");
-  const tier = kiCostTier(actor);
-  const open = Array.from(game.messages ?? []).filter(message => {
-    const attack = message.getFlag?.(SCOPE, ATTACK_FLAG);
-    return attack?.tierPrice && (attack.attackerUuid === actor.uuid) && !attack.result && !attack.icCancelled && !attack.unitedFailed
-      && (tier > (Number(attack.tierPrice.tier) || 0));
-  });
-  for (const message of open) {
-    const attack = message.getFlag(SCOPE, ATTACK_FLAG);
-    // Priced again against them as they are now (raisedPrice): every (T) at this Tier, an effect's own too.
-    const { extra, price, tier: at } = raisedPrice(attack.tierPrice, actor);
-    const before = poolSnapshot(actor);
-    if (!extra || await spendManeuverCost(actor, { name: `${attack.maneuverName} (Holding Back)`, costPool: attack.tierPrice.costPool || "ki" },
-      extra)) {
-      const paid = paidSince(actor, before);
-      const refund = attack.refund ?? attack.paid ?? {};
-      await requestEdit(message, { type: "attack", attack: { ...attack, tierPrice: { ...attack.tierPrice, tier: at, price },
-        kiRaised: (Number(attack.kiRaised) || 0) + extra,
-        refund: { ...refund, ki: (Number(refund.ki) || 0) + paid.ki, capacity: (Number(refund.capacity) || 0) + paid.capacity,
-          divine: (Number(refund.divine) || 0) + paid.divine } } });
-      continue;
-    }
-    // Not paid: cancelled - its Actions, Ki and uses given back - and declared again.
-    await regainRefund(actor, attack.refund ?? attack.paid ?? {});
-    await freeGeneticUse(message);
-    await requestEdit(message, { type: "attack", attack: { ...attack, icCancelled: true, pending: [],
-      cancelledBy: `Holding Back - its Ki Point Cost at Tier ${tier} (+${extra}) could not be paid; declared again` } });
-    ui.notifications.warn(`${attack.maneuverName}: ${extra} more Ki at your Tier of Power now - not enough. Declare it again.`);
-    const { definitionOf, useManeuver, useTechnique } = await import("./use-maneuver.mjs");
-    const item = actor.items?.get?.(attack.tierPrice.itemId);
-    if (attack.tierPrice.technique && item) await useTechnique(actor, item.id, { targetUuid: attack.targetUuid ?? "" });
-    else if (item) await useManeuver(actor, definitionOf(item), { targetUuid: attack.targetUuid ?? "" });
+async function attackCostCheck(message, attack, attacker) {
+  if (!attack?.priceCheck || !attacker) return attack;
+  const { paidSince, poolSnapshot, raisedPrice, spendManeuverCost } = await import("./maneuvers.mjs");
+  const { extra, price } = raisedPrice(attack.priceCheck, attacker);
+  if (!extra) return attack;
+  const before = poolSnapshot(attacker);
+  if (await spendManeuverCost(attacker, { name: `${attack.maneuverName} (its cost now)`, costPool: attack.priceCheck.costPool || "ki" }, extra)) {
+    const paid = paidSince(attacker, before);
+    const refund = attack.refund ?? attack.paid ?? {};
+    return { ...attack, priceCheck: { ...attack.priceCheck, price }, kiRaised: (Number(attack.kiRaised) || 0) + extra,
+      refund: { ...refund, ki: (Number(refund.ki) || 0) + paid.ki, capacity: (Number(refund.capacity) || 0) + paid.capacity,
+        divine: (Number(refund.divine) || 0) + paid.divine } };
   }
+  // Not paid: cancelled - its Actions, Ki and uses given back - and declared again, by its maker's player.
+  await regainRefund(attacker, attack.refund ?? attack.paid ?? {});
+  await freeGeneticUse(message);
+  await requestEdit(message, { type: "attack", attack: { ...attack, icCancelled: true, pending: [],
+    cancelledBy: `its Ki Point Cost is ${extra} higher than was paid and could not be paid - declared again` } });
+  const again = { actorUuid: attacker.uuid, itemId: attack.priceCheck.itemId ?? "", technique: Boolean(attack.priceCheck.technique),
+    targetUuid: attack.targetUuid ?? "", note: `${attack.maneuverName}: ${extra} Ki more than was paid, and not enough to pay it - declare it again.` };
+  const player = playerOf(attacker);
+  // Not waited on: this card is done with; the new declaration makes its own.
+  if (!player || (player === game.user)) {
+    redeclareAttack(again);
+    return null;
+  }
+  player.query(REDECLARE_QUERY, again, { timeout: 120000 }).catch(error => console.warn("DBU TTRPG | the attack could not be declared again", error));
+  return null;
 }
 
-/** What Holding Back's stacks taken off added to an attack's Ki Point Cost, on its card. */
+/** The query an attack declared again is put through, of its maker's player's client. */
+export const REDECLARE_QUERY = "dbu-ttrpg.redeclare";
+
+/** An attack declared again: its Maneuver (or Signature Technique) used again at the same target - its window, on this client. */
+export async function redeclareAttack({ actorUuid, itemId, technique, targetUuid, note }) {
+  const actor = fromUuidSync(actorUuid);
+  const item = actor?.items?.get?.(itemId);
+  if (!item) return;
+  if (note) ui.notifications.warn(note);
+  const { definitionOf, useManeuver, useTechnique } = await import("./use-maneuver.mjs");
+  if (technique) return useTechnique(actor, item.id, { targetUuid });
+  return useManeuver(actor, definitionOf(item), { targetUuid });
+}
+
+/** What its Ki Point Cost had risen to by its Strike, paid then - on its card. */
 function kiRaisedRow(attack) {
-  return (Number(attack?.kiRaised) > 0) ? `<div class="dbu-respond-hint">Holding Back: its Ki Point Cost ${
-    Number(attack.kiRaised)} higher at Tier ${Number(attack.tierPrice?.tier) || ""} - paid.</div>` : "";
+  return (Number(attack?.kiRaised) > 0) ? `<div class="dbu-respond-hint">Its Ki Point Cost ${Number(attack.kiRaised)} higher by its Strike - paid.</div>` : "";
 }
 
 /** Who joined this attack with the United Attack Maneuver, and whom the Technique is waiting on. */

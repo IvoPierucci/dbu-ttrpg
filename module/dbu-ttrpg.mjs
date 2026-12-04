@@ -125,6 +125,13 @@ Hooks.once("init", () => {
     return showChoice(data);
   };
 
+  // An attack declared again, by the player whose character made it - its Ki not payable as its Strike was rolled (chat.mjs attackCostCheck).
+  CONFIG.queries["dbu-ttrpg.redeclare"] = async (data) => {
+    const { redeclareAttack } = await import("./chat.mjs");
+    await redeclareAttack(data);
+    return true;
+  };
+
   // An amount an effect asks for, of the player whose character it is - Discarded Divinity's Ki for Life Points.
   CONFIG.queries["dbu-ttrpg.amount"] = async (data) => {
     const { showAmount } = await import("./chat.mjs");
@@ -474,13 +481,6 @@ Hooks.on("updateActor", async (actor, changes, options, userId) => {
   // Every stack of Holding Back gone: what answers losing them - Slow Starter's Legend Realized.
   const { answerFor } = await import("./chat.mjs");
   await answerFor(actor, "holding-back-lost");
-});
-// Holding Back's stacks taken off while an attack of theirs is open: its Ki Point Cost at the Tier now theirs (chat.mjs holdingBackRaised).
-Hooks.on("updateActor", async (actor, changes, options, userId) => {
-  if ((userId !== game.user.id) || !("dbuHoldingBefore" in options)) return;
-  if ((Number(actor.system?.resources?.holdingback?.stacks) || 0) >= (Number(options.dbuHoldingBefore) || 0)) return;
-  const { holdingBackRaised } = await import("./chat.mjs");
-  await holdingBackRaised(actor);
 });
 Hooks.on("updateActor", async (actor, changes, options, userId) => {
   if ((userId !== game.user.id) || !("dbuHighBefore" in options) || (!isCharacter(actor))) return;
