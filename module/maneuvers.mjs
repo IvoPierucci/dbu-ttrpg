@@ -1511,6 +1511,67 @@ export async function askRevengeBomber(actor, declared) {
 }
 
 /**
+ * A question an effect asks as an attack is declared (the ask* chain, use-maneuver.mjs declarationAsks) - the attack window's to answer
+ * (the user's, 2026-12-03). `spec`: {key, kind: "confirm" | "choice" | "amount", title, text, tip, options, max, none, who}.
+ *   - Probed from the window (`declared.probe`, an array): noted there as a row, answered "no" - nothing done.
+ *   - Answered in the window (`declared.windowPicks.asked[key]`): that answer, no window.
+ *   - Else its own window, as before. Another's question (`who`, an Ally's, a Master's) is always theirs to answer - never noted.
+ */
+export async function declareQuestion(actor, declared, spec) {
+  const kind = spec.kind ?? "confirm";
+  const none = spec.none ?? ((kind === "confirm") ? false : (kind === "amount") ? 0 : "");
+  const who = spec.who ?? actor;
+  const own = who === actor;
+  if (Array.isArray(declared?.probe)) {
+    if (own) {
+      const name = String(spec.title ?? "").replace(`${actor?.name} - `, "").replace(`${actor?.name}: `, "");
+      declared.probe.push({ key: spec.key, kind, name, text: spec.text ?? "", tip: spec.tip ?? "", options: spec.options ?? [],
+        max: Number(spec.max) || 0, none });
+    }
+    return none;
+  }
+  const asked = declared?.windowPicks?.asked;
+  if (own && asked && Object.hasOwn(asked, spec.key)) {
+    const value = asked[spec.key];
+    if (kind === "confirm") return Boolean(value);
+    if (kind === "amount") return Math.max(0, Math.min(Number(spec.max) || 0, Math.floor(Number(value) || 0)));
+    return (spec.options ?? []).some(option => option.value === value) ? value : none;
+  }
+  if (kind === "confirm") {
+    return foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: spec.title },
+      content: `<p${spec.tip ? ` data-tooltip="${Handlebars.escapeExpression(spec.tip)}"` : ""}>${spec.text}</p>`, rejectClose: false });
+  }
+  const { askPlayerAmount, askPlayerChoice } = await import("./chat.mjs");
+  if (kind === "amount") return askPlayerAmount(who, spec.title, spec.max, spec.text);
+  return askPlayerChoice(who, spec.title, spec.options ?? []);
+}
+
+/**
+ * The rows of the attack window's Effects for the questions declareQuestion noted (bindAttackAsks): a box, a pick or a number each, as
+ * its window asked it.
+ */
+export function declareRowsHtml(found = []) {
+  const esc = Handlebars.escapeExpression;
+  const seen = new Set();
+  return found.filter(entry => !seen.has(entry.key) && seen.add(entry.key)).map(entry => {
+    const name = `<span class="dbu-respond-name">${esc(entry.name)}</span>`;
+    const text = String(entry.text ?? "").replace(/\?\s*$/, "");
+    const tip = entry.tip ? ` data-tooltip="${esc(entry.tip)}"` : "";
+    const field = `ask-${esc(entry.key)}`;
+    if (entry.kind === "amount") {
+      return `<label class="dbu-respond-option"${tip}>${name}<input type="number" name="${field}" value="0" min="0" max="${entry.max}"/>
+        <span class="dbu-respond-source">${text} (up to ${entry.max})</span></label>`;
+    }
+    if (entry.kind === "choice") {
+      const options = [...entry.options].sort((a, b) => (b.value === entry.none) - (a.value === entry.none));
+      return `<label class="dbu-respond-option"${tip}>${name}<select name="${field}">${options.map(option =>
+        `<option value="${esc(option.value)}" ${(option.value === entry.none) ? "selected" : ""}>${esc(option.label)}</option>`).join("")}</select></label>`;
+    }
+    return `<label class="dbu-respond-option"${tip}><input type="checkbox" name="${field}"/>${name}<span class="dbu-respond-source">${text}</span></label>`;
+  }).join("");
+}
+
+/**
  * Glass Combat (4): "When you or an adjacent Ally use an Attacking Maneuver of any Profile except the Glass Profile, you may
  * spend 2(bT) Ki Points to apply the effects of the Glass Profile to that Attacking Maneuver." Asked of each who has it -
  * the attacker, or one adjacent and on their side - once a Round each; the first to take it pays and it is applied.
@@ -1535,11 +1596,11 @@ export async function askGlassApply(actor, declared) {
     const ki = 2 * Math.max(1, Number(member.system.baseTierOfPower) || 1);
     if ((Number(member.system.ki?.value) || 0) < ki) continue;
     const yes = (member.uuid === actor.uuid)
-      ? await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: "Glass Combat" },
-        content: `<p data-tooltip="Once a Round. It counts as of the Glass Profile for all effects.">Apply the Glass Profile for ${ki} Ki?</p>`,
-        rejectClose: false })
-      : ((await askPlayerChoice(member, `${member.name}: Glass Combat - ${actor.name}'s attack`,
-        [{ value: "yes", label: `Apply the Glass Profile (${ki} Ki)` }, { value: "no", label: "No" }])) === "yes");
+      ? await declareQuestion(actor, declared, { key: "glassApply", title: "Glass Combat",
+        tip: "Once a Round. It counts as of the Glass Profile for all effects.", text: `Apply the Glass Profile for ${ki} Ki?` })
+      : ((await declareQuestion(actor, declared, { who: member, key: "glassApply", kind: "choice", none: "no",
+        title: `${member.name}: Glass Combat - ${actor.name}'s attack`,
+        options: [{ value: "yes", label: `Apply the Glass Profile (${ki} Ki)` }, { value: "no", label: "No" }] })) === "yes");
     if (!yes) continue;
     if (member.isOwner) {
       if (!await spendManeuverCost(member, { name: "Glass Combat" }, ki)) continue;
@@ -1569,11 +1630,8 @@ export async function askShardCharge(actor, declared, target) {
   if (!aimed.every(shardCarrier)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "shardChargeRound") === round) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: "Glass Shards" },
-    content: `<p data-tooltip="Once a Round. ${Handlebars.escapeExpression(target.name)} stops being a Shard Carrier once it is concluded.">An Energy Charge on this attack?</p>`,
-    rejectClose: false
-  });
+  const yes = await declareQuestion(actor, declared, { key: "shardCharge", title: "Glass Shards",
+    tip: `Once a Round. ${target.name} stops being a Shard Carrier once it is concluded.`, text: "An Energy Charge on this attack?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "shardChargeRound", round);
   return { ...declared, shardCharge: true, shardEnds: target.uuid };
@@ -1591,9 +1649,8 @@ export async function askGlassSurge(actor, declared) {
   // State upon leaving" - any Attacking Maneuver, once a Round of its own.
   if ((actor?.system?.effects?.slots?.["glassTribeRaised.surge"] === true) && !((Number(actor.system.states?.surging) || 0) > 0)) {
     const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
-    if ((actor.getFlag?.("dbu-ttrpg", "glassRaisedRound") !== round) && await foundry.applications.api.DialogV2.confirm({
-      classes: ["dbu-dialog"], window: { title: "Glass Tribe-Raised" },
-      content: `<p data-tooltip="Once a Round.">Enter the Surging State for this Attacking Maneuver?</p>`, rejectClose: false })) {
+    if ((actor.getFlag?.("dbu-ttrpg", "glassRaisedRound") !== round) && await declareQuestion(actor, declared, { key: "glassRaised",
+      title: "Glass Tribe-Raised", tip: "Once a Round.", text: "Enter the Surging State for this Attacking Maneuver?" })) {
       await actor.setFlag("dbu-ttrpg", "glassRaisedRound", round);
       const unpenalized = (Number(actor.system.threshold?.penalty) || 0) === 0;
       const { enterState } = await import("./effects/moments-runtime.mjs");
@@ -1608,11 +1665,8 @@ export async function askGlassSurge(actor, declared) {
   if ((Number(actor.system.states?.surging) || 0) > 0) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "glassSurgeRound") === round) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: "Heart of Glass" },
-    content: `<p data-tooltip="Once a Round.">Enter the Surging State for this Attacking Maneuver?</p>`,
-    rejectClose: false
-  });
+  const yes = await declareQuestion(actor, declared, { key: "glassSurge", title: "Heart of Glass", tip: "Once a Round.",
+    text: "Enter the Surging State for this Attacking Maneuver?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "glassSurgeRound", round);
   const { enterState } = await import("./effects/moments-runtime.mjs");
@@ -1632,11 +1686,9 @@ export async function askWarriorTension(actor, declared) {
   if (!(((Number(actor.system.resources?.tension?.stacks) || 0) + (Number(actor.system.resources?.inheritedtension?.stacks) || 0)) > 0)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "warriorTensionRound") === round) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: "Warrior" },
-    content: `<p data-tooltip="Once a Round. The stack goes once the attack is complete.">A stack of Tension: Damage Category +1, Wound +2(T) a Health Threshold below?</p>`,
-    rejectClose: false
-  });
+  const yes = await declareQuestion(actor, declared, { key: "warriorTension", title: "Warrior",
+    tip: "Once a Round. The stack goes once the attack is complete.",
+    text: "A stack of Tension: Damage Category +1, Wound +2(T) a Health Threshold below?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "warriorTensionRound", round);
   return { ...declared, warriorTension: true };
@@ -1651,10 +1703,9 @@ export async function askRiskyBet(actor, declared) {
   if (!declared || (actor?.system?.effects?.slots?.["wound.riskyBet"] !== true)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "riskyBetRound") === round) return declared;
-  const { askPlayerAmount } = await import("./chat.mjs");
   const most = 4 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
-  const off = Math.min(most, await askPlayerAmount(actor, `${actor.name}: Risky Bet`, most,
-    "Soak Value off till the start of your next turn - twice as much on this Wound Roll"));
+  const off = Math.min(most, await declareQuestion(actor, declared, { key: "riskyBet", kind: "amount", title: `${actor.name}: Risky Bet`, max: most,
+    text: "Soak Value off till the start of your next turn - twice as much on this Wound Roll", tip: "Once a Round." }));
   if (off <= 0) return declared;
   await actor.setFlag("dbu-ttrpg", "riskyBetRound", round);
   const { setCondition } = await import("./conditions.mjs");
@@ -1673,9 +1724,8 @@ export async function askRiskyBet(actor, declared) {
 export async function askAngryWarrior(actor, declared) {
   const level = Number(actor?.system?.states?.raging) || 0;
   if (!declared || (level <= 0) || (actor?.system?.effects?.slots?.["angry.natural"] !== true)) return declared;
-  const { askPlayerAmount } = await import("./chat.mjs");
-  const off = Math.min(level, await askPlayerAmount(actor, `${actor.name}: Angry Warrior`, level,
-    "off this Strike's Natural Result - 1(T) each on its Wound Roll"));
+  const off = Math.min(level, await declareQuestion(actor, declared, { key: "angryWarrior", kind: "amount", title: `${actor.name}: Angry Warrior`, max: level,
+    text: "off this Strike's Natural Result - 1(T) each on its Wound Roll" }));
   if (off <= 0) return declared;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   return { ...declared, angryNatural: off,
@@ -1691,8 +1741,8 @@ export async function askApoplecticBeast(actor, declared) {
   const level = Number(actor?.system?.states?.raging) || 0;
   if (!declared || (level <= 0) || (actor?.system?.effects?.slots?.["apoplectic.lifeWound"] !== true)) return declared;
   const amount = level * Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Apoplectic Beast` },
-    content: `<p>${amount} Life Points for +${amount} on this Wound Roll?</p>`, rejectClose: false });
+  const yes = await declareQuestion(actor, declared, { key: "apoplectic", title: `${actor.name} - Apoplectic Beast`,
+    text: `${amount} Life Points for +${amount} on this Wound Roll?` });
   if (!yes) return declared;
   const { reduceLifePoints } = await import("./chat.mjs");
   await reduceLifePoints(actor, amount, { reason: "Apoplectic Beast", own: true });
@@ -1761,9 +1811,10 @@ export async function askCasteKing(actor, declared) {
   if (master.getFlag?.("dbu-ttrpg", "casteKingRound") === round) return declared;
   const bonus = Number(master.system.naturalArmor?.apparelBonus) || 0;
   if (!bonus) return declared;
-  const { askPlayerChoice, requestActorUpdate } = await import("./chat.mjs");
-  if ((await askPlayerChoice(master, `${master.name}: Caste Combat (King) - ${actor.name}'s attack`,
-    [{ value: "yes", label: `Its Damage Attribute ${bonus} higher (once a Round)` }, { value: "no", label: "No" }])) !== "yes") return declared;
+  const { requestActorUpdate } = await import("./chat.mjs");
+  if ((await declareQuestion(actor, declared, { who: master, key: "casteKing", kind: "choice", none: "no",
+    title: `${master.name}: Caste Combat (King) - ${actor.name}'s attack`,
+    options: [{ value: "yes", label: `Its Damage Attribute ${bonus} higher (once a Round)` }, { value: "no", label: "No" }] })) !== "yes") return declared;
   await requestActorUpdate(master, { "flags.dbu-ttrpg.casteKingRound": round });
   const { default: DBUCharacterData } = await import("./data/actor-character.mjs");
   const attribute = DBUCharacterData.FOUNDATIONS[declared.foundation]?.attribute;
@@ -1787,9 +1838,9 @@ export async function askLifelessWeapon(actor, declared) {
   const life = Number(actor.system.life?.value) || 0;
   const wound = Math.floor(life / 2);
   if (life <= 0) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Lifeless Weapon` },
-    content: `<p data-tooltip="Once a Combat Encounter. Not Defeated until this attack is concluded.">Your Life Points to 0 - +${wound} on this
-      Wound Roll (half of the ${life} lost)?</p>`, rejectClose: false });
+  const yes = await declareQuestion(actor, declared, { key: "lifeless", title: `${actor.name} - Lifeless Weapon`,
+    tip: "Once a Combat Encounter. Not Defeated until this attack is concluded.",
+    text: `Your Life Points to 0 - +${wound} on this Wound Roll (half of the ${life} lost)?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "lifelessEncounter", encounter);
   return { ...declared, lifelessLife: life,
@@ -1809,9 +1860,9 @@ export async function askFerociousAssault(actor, declared) {
   if (actor.getFlag?.("dbu-ttrpg", "ferociousAssaultEncounter") === encounter) return declared;
   const reduction = (Number(actor.system.life?.value) || 0) - 1;
   if (reduction <= 0) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Ferocious Assault` },
-    content: `<p data-tooltip="Once a Combat Encounter. The Steadfast Check for the Critical Health Threshold passed automatically.">Your Life Points
-      to 1 - ${reduction} for +${reduction} on this Wound Roll?</p>`, rejectClose: false });
+  const yes = await declareQuestion(actor, declared, { key: "ferocious", title: `${actor.name} - Ferocious Assault`,
+    tip: "Once a Combat Encounter. The Steadfast Check for the Critical Health Threshold passed automatically.",
+    text: `Your Life Points to 1 - ${reduction} for +${reduction} on this Wound Roll?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "ferociousAssaultEncounter", encounter);
   await actor.setFlag("dbu-ttrpg", "steadfastAutoPass", { threshold: "critical", by: "Ferocious Assault" });
@@ -1828,11 +1879,8 @@ export async function askInjuring(actor, declared) {
   if (!declared || (actor?.system?.effects?.slots?.["wound.injuring"] !== true)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "injuringRound") === round) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: "Injuring Wound" },
-    content: `<p data-tooltip="Once a Round">Strike -1(bT), Wound +2(bT)?</p>`,
-    rejectClose: false
-  });
+  const yes = await declareQuestion(actor, declared, { key: "injuring", title: "Injuring Wound", tip: "Once a Round",
+    text: "Strike -1(bT), Wound +2(bT)?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "injuringRound", round);
   const base = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
@@ -1850,11 +1898,8 @@ export async function askSpiritualFree(actor, declared, maneuver) {
   if (!declared || !throughBasicAttack(maneuver) || (actor?.system?.effects?.slots?.["warrior.freeBasic"] !== true)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "spiritualFreeRound") === round) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: "Spiritual Warrior" },
-    content: `<p data-tooltip="Once a Round. A Ki Wager is still paid.">This Basic Attack without its Ki Point Cost?</p>`,
-    rejectClose: false
-  });
+  const yes = await declareQuestion(actor, declared, { key: "spiritualFree", title: "Spiritual Warrior",
+    tip: "Once a Round. A Ki Wager is still paid.", text: "This Basic Attack without its Ki Point Cost?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "spiritualFreeRound", round);
   return { ...declared, spiritualFree: true };
@@ -1871,9 +1916,8 @@ export async function askRevenge(actor, declared, maneuver, target = null) {
   const held = Number(actor.system.resources?.revengepoints?.stacks) || 0;
   if (held <= 0) return declared;
   const ultimate = Boolean(maneuver?.signature && !maneuver.signatureTechnique && (maneuver.ultimate || maneuver.ascended));
-  const { askPlayerAmount } = await import("./chat.mjs");
-  const spent = Math.min(held, await askPlayerAmount(actor, `${actor.name}: Energy of Revenge`, held,
-    `Revenge Points - Wound +${ultimate ? 2 : 1}(T) each`));
+  const spent = Math.min(held, await declareQuestion(actor, declared, { key: "revenge", kind: "amount", title: `${actor.name}: Energy of Revenge`, max: held,
+    text: `Revenge Points - Wound +${ultimate ? 2 : 1}(T) each` }));
   if (spent <= 0) return declared;
   // Hate Empowerment (1): "If you spend 2+ Revenge Points on a single Attacking Maneuver that targets your Inferior, you may
   // add an Energy Charge to that Attacking Maneuver." Once a Round.
@@ -1884,9 +1928,8 @@ export async function askRevenge(actor, declared, maneuver, target = null) {
   let charge = false;
   if ((spent >= 2) && atInferior && (actor.system.effects?.slots?.["hate.charge"] === true)
     && (actor.getFlag?.("dbu-ttrpg", "hateChargeRound") !== round)) {
-    const { askPlayerChoice } = await import("./chat.mjs");
-    charge = (await askPlayerChoice(actor, `${actor.name}: Hate Empowerment`,
-      [{ value: "charge", label: "An Energy Charge" }, { value: "no", label: "No" }])) === "charge";
+    charge = (await declareQuestion(actor, declared, { key: "hateCharge", kind: "choice", none: "no", title: `${actor.name}: Hate Empowerment`,
+      options: [{ value: "charge", label: "An Energy Charge" }, { value: "no", label: "No" }] })) === "charge";
     if (charge) await actor.setFlag("dbu-ttrpg", "hateChargeRound", round);
   }
   return { ...declared, revengeSpent: spent, ...(charge ? { revengeCharge: true } : {}) };
@@ -1901,11 +1944,8 @@ export async function askEyeWeapon(actor, declared) {
   if (!declared?.weapon || declared.weapon.unarmed || (actor?.system?.effects?.slots?.["armed.eyeOfTheDragon"] !== true)) return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "eyeWeaponRound") === round) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: "Eye of the Dragon" },
-    content: `<p data-tooltip="Way of the Weaponmaster. Once a Round.">+1(T) Strike and +2(T) Wound on this Armed Attack?</p>`,
-    rejectClose: false
-  });
+  const yes = await declareQuestion(actor, declared, { key: "eyeWeapon", title: "Eye of the Dragon",
+    tip: "Way of the Weaponmaster. Once a Round.", text: "+1(T) Strike and +2(T) Wound on this Armed Attack?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "eyeWeaponRound", round);
   return { ...declared, eyeWeapon: true };
@@ -1916,16 +1956,17 @@ export async function askEyeWeapon(actor, declared) {
  * use the Parry effect of the Defend Maneuver, you can increase your Strike Rolls by 2(T) for the duration of that Maneuver." Open:
  * held, once a Round, one Weapon equipped and Standard. Asked; taken, its Round spent and its row - or null.
  */
-export async function duelingStrikeRow(actor) {
+export async function duelingStrikeRow(actor, declared = null) {
   if (actor?.system?.effects?.slots?.["dueling.strike"] !== true) return null;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "duelingStrikeRound") === round) return null;
   const { wieldedWeapons, activeForm } = await import("./gear.mjs");
   const held = wieldedWeapons(Array.from(actor.items ?? []));
   if ((held.length !== 1) || (activeForm(held[0].system?.crafted)?.size !== "standard")) return null;
-  const { askPlayerChoice } = await import("./chat.mjs");
-  const answer = await askPlayerChoice(actor, `${actor.name}: Dueling Specialist`,
-    [{ value: "yes", label: "+2(T) Strike for this Maneuver (1/Round)" }, { value: "no", label: "No" }]);
+  // On an attack, the attack window's to answer (declareQuestion); on a Parry, asked.
+  const answer = await declareQuestion(actor, declared ?? {}, { key: "duelingStrike", kind: "choice", none: "no",
+    title: `${actor.name}: Dueling Specialist`,
+    options: [{ value: "yes", label: "+2(T) Strike for this Maneuver (1/Round)" }, { value: "no", label: "No" }] });
   if (answer !== "yes") return null;
   await actor.setFlag("dbu-ttrpg", "duelingStrikeRound", round);
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
@@ -1950,11 +1991,9 @@ export async function askHeavyWound(actor, declared) {
     baseTier: actor.system?.baseTierOfPower ?? 1 }) : null;
   const tenth = Math.floor((Number(reading?.lifeMax) || 0) / 10);
   if (!reading || reading.unbreakable || !tenth || !(Number(reading.lifeLeft) > 0)) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: "Heavy Weapons Specialist" },
-    content: `<p data-tooltip="A tenth of its Max Life Points. Once a Round.">${Handlebars.escapeExpression(item.name)} loses ${tenth} Life Points, +${tenth} Wound?</p>`,
-    rejectClose: false
-  });
+  const yes = await declareQuestion(actor, declared, { key: "heavyWound", title: "Heavy Weapons Specialist",
+    tip: "A tenth of its Max Life Points. Once a Round.",
+    text: `${Handlebars.escapeExpression(item.name)} loses ${tenth} Life Points, +${tenth} Wound?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "heavyWoundRound", round);
   const said = await damageWeapon(actor, item, tenth, getTrait);
@@ -1988,9 +2027,8 @@ export async function askDualWound(actor, declared) {
   if (!declared?.weapon || declared.weapon.unarmed || !await dualOpen(actor)) return declared;
   const half = Math.floor((Number(actor.system.might) || 0) / 2);
   if (half <= 0) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Dual Wielding Specialist` },
-    content: `<p data-tooltip="Once a Round - this, or a Parry without a Counter Action">+${half} Wound (half your Might) on this Armed Attack?</p>`,
-    rejectClose: false });
+  const yes = await declareQuestion(actor, declared, { key: "dualWound", title: `${actor.name} - Dual Wielding Specialist`,
+    tip: "Once a Round - this, or a Parry without a Counter Action", text: `+${half} Wound (half your Might) on this Armed Attack?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "dualWieldingRound", `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`);
   return { ...declared, woundExtra: [...(declared.woundExtra ?? []), { label: "Dual Wielding Specialist (1/2 Might)", value: half }] };
@@ -2017,9 +2055,8 @@ export async function askTwinWeapon(actor, declared, maneuver = null) {
     const byCategory = new Map();
     for (const entry of list) byCategory.set(entry.category, [...(byCategory.get(entry.category) ?? []), entry.itemId]);
     const twinned = [...byCategory.values()].some(ids => (ids.length >= 2) && (new Set(ids).size >= 2));
-    if (twinned && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: "Twin Weapon Specialist" },
-      content: `<p data-tooltip="Two attacks this Round with two Weapons of one Category. Once a Round.">+2(T) Wound on this attack?</p>`,
-      rejectClose: false })) {
+    if (twinned && await declareQuestion(actor, declared, { key: "twinWound", title: "Twin Weapon Specialist",
+      tip: "Two attacks this Round with two Weapons of one Category. Once a Round.", text: "+2(T) Wound on this attack?" })) {
       await actor.setFlag("dbu-ttrpg", "twinWoundRound", round);
       out = { ...out, woundExtra: [...(out.woundExtra ?? []), { label: "Twin Weapon Specialist", written: "+2(T)", value: 2 * tier }] };
       triggered = true;
@@ -2029,9 +2066,8 @@ export async function askTwinWeapon(actor, declared, maneuver = null) {
     const { twinWielded } = await import("./effects/conditions.mjs");
     const assisted = Boolean(maneuver?.ultimate) && (out.advantages ?? []).includes("weapon-assisted")
       && twinWielded(Array.from(actor.items ?? []));
-    if ((triggered || assisted) && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
-      window: { title: "Twin Weapon Specialist" },
-      content: `<p data-tooltip="Once an Encounter.">An Energy Charge on this attack?</p>`, rejectClose: false })) {
+    if ((triggered || assisted) && await declareQuestion(actor, declared, { key: "twinCharge", title: "Twin Weapon Specialist",
+      tip: "Once an Encounter.", text: "An Energy Charge on this attack?" })) {
       await actor.setFlag("dbu-ttrpg", "twinChargeEncounter", encounter);
       out = { ...out, twinCharge: true };
     }
@@ -2042,7 +2078,7 @@ export async function askTwinWeapon(actor, declared, maneuver = null) {
 /** Dueling Specialist (2) on an attack's Strike, as it is declared. */
 export async function askDuelingStrike(actor, declared) {
   if (!declared) return declared;
-  const row = await duelingStrikeRow(actor);
+  const row = await duelingStrikeRow(actor, declared);
   return row ? { ...declared, strikeExtra: [...(declared.strikeExtra ?? []), row] } : declared;
 }
 
@@ -2061,11 +2097,9 @@ export async function askCategoryWound(actor, declared) {
   const times = Math.min(4, held);
   if (!times) return declared;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: "Category Specialist" },
-    content: `<p data-tooltip="1(T) for each Weapon Talent you possess, 4(T) at most. Once a Round.">+${times}(T) Wound on this attack with your Preferred Category?</p>`,
-    rejectClose: false
-  });
+  const yes = await declareQuestion(actor, declared, { key: "categoryWound", title: "Category Specialist",
+    tip: "1(T) for each Weapon Talent you possess, 4(T) at most. Once a Round.",
+    text: `+${times}(T) Wound on this attack with your Preferred Category?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "categorySpecialistRound", round);
   return { ...declared, woundExtra: [...(declared.woundExtra ?? []),
@@ -2085,11 +2119,8 @@ export async function askJuryRigWound(actor, declared, target = null) {
   const analyzed = aimed.some(other => (actor.system.timed ?? []).some(entry => (entry?.kind === "condition")
     && (entry.key === "analyzed") && (entry.on === other.uuid)));
   if (!analyzed) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: `${actor.name} - Counter Jury-rigging` },
-    content: `<p data-tooltip="An Opponent you Analyzed. Once a Round.">+2(T) on this Armed Attack's Wound Roll?</p>`,
-    rejectClose: false
-  });
+  const yes = await declareQuestion(actor, declared, { key: "juryRig", title: `${actor.name} - Counter Jury-rigging`,
+    tip: "An Opponent you Analyzed. Once a Round.", text: "+2(T) on this Armed Attack's Wound Roll?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "juryRigWoundRound", round);
   const value = 2 * Math.max(1, Number(actor.system.tierOfPower) || 1);
@@ -2107,10 +2138,8 @@ export async function askProfileFocus(actor, declared) {
   const chosen = (item?.system?.chosen ?? []).find(entry => entry.key === "profile-focus")?.value ?? "";
   const encounter = game.combat?.id ?? "none";
   if ((chosen !== declared.profile) || (actor.getFlag?.("dbu-ttrpg", "profileFocusEncounter") === encounter)) return declared;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: `${actor.name} - Profile Focus` },
-    content: `<p data-tooltip="Once an Encounter.">A Critical Result on this Strike Roll and Wound Roll, whatever they roll?</p>`,
-    rejectClose: false });
+  const yes = await declareQuestion(actor, declared, { key: "profileFocus", title: `${actor.name} - Profile Focus`,
+    tip: "Once an Encounter.", text: "A Critical Result on this Strike Roll and Wound Roll, whatever they roll?" });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "profileFocusEncounter", encounter);
   return { ...declared, profileCritical: true };
@@ -3402,7 +3431,7 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
   if (!answers) return null;
   // What else the window answered - the Modifier Maneuvers, the Weapon - read where each is asked (use-maneuver.mjs).
   const windowPicks = picked.window ? { windowPicks: { modifiers: picked.window.modifiers, weapon: picked.window.weapon,
-    technique: picked.window.technique, multi: picked.window.multi, blade: picked.window.blade } } : {};
+    technique: picked.window.technique, multi: picked.window.multi, blade: picked.window.blade, asked: picked.window.asked } } : {};
 
   const allInMark = {
     ...(declared.entrustedAllIn
@@ -4586,8 +4615,9 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
       <div class="dbu-aw-mid">
         <div class="dbu-aw-centre">
           <div class="dbu-aw-box dbu-aw-ki">${wager}</div>
-          <div class="dbu-aw-box dbu-aw-effects"><div class="dbu-aw-h">Effects</div>${((win.multiEffects ?? "")
-            + (win.effects ?? "")) || `<p class="dbu-aw-none">Nothing to choose here.</p>`}</div>
+          <div class="dbu-aw-box dbu-aw-effects"><div class="dbu-aw-h">Effects</div>${(win.multiEffects ?? "") + (win.effects ?? "")}${win.probeAsks
+            ? `<div class="dbu-respond-options dbu-aw-asks" data-aw-asks></div>` : ""}${((win.multiEffects ?? "") + (win.effects ?? ""))
+            ? "" : `<p class="dbu-aw-none" data-aw-none>Nothing to choose here.</p>`}</div>
         </div>
         <div class="dbu-aw-side">
           <div class="dbu-aw-box dbu-aw-options"><div class="dbu-aw-h">Options</div>${options}</div>
@@ -4610,6 +4640,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
       bindProfileTabs(dialog.element);
       bindAttackPools(dialog.element);
       bindAttackWindow(dialog.element, win);
+      bindAttackAsks(dialog.element, win);
       // The chips: what could pay each, read as they are clicked - the Profile picked, the wager typed.
       const root = dialog.element;
       const pickedCost = () => {
@@ -4683,7 +4714,10 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
               // The Super Profiles its effects put on it (use-maneuver.mjs superProfileRows).
               ...(win.readMulti ? { multi: win.readMulti(root) } : {}),
               // Elemental Blade's, under the Weapon picked.
-              ...(win.bladeOptions ? { blade: [...root.querySelectorAll('select[name="awBlade"]')].find(shown)?.value ?? "" } : {}) } };
+              ...(win.bladeOptions ? { blade: [...root.querySelectorAll('select[name="awBlade"]')].find(shown)?.value ?? "" } : {}),
+              // The questions asked once it is declared, as their rows were answered (declareQuestion).
+              ...(win.probeAsks ? { asked: Object.fromEntries([...root.querySelectorAll('[data-aw-asks] [name^="ask-"]')].map(input =>
+                [input.name.slice(4), (input.type === "checkbox") ? input.checked : input.value])) } : {}) } };
         }
       },
       { action: "cancel", label: "Cancel" }
@@ -4692,6 +4726,40 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   });
 
   return (chosen && (typeof chosen === "object")) ? chosen : null;
+}
+
+/**
+ * The attack window's rows for the questions asked once it is declared (use-maneuver.mjs declarationAsks): probed again as its Profile,
+ * Foundation, Weapon or wager change, each answer kept where its row stays; the last probe started is the one drawn.
+ */
+function bindAttackAsks(root, win = {}) {
+  const box = root?.querySelector?.("[data-aw-asks]");
+  if (!box || !win.probeAsks) return;
+  let turn = 0;
+  const run = async () => {
+    const mine = ++turn;
+    const [foundation = "", profile = ""] = String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
+    const weaponSelect = root.querySelector('select[name="awWeapon"]');
+    const state = { profile, foundation, kiWager: Number(root.querySelector('input[name="kiWager"]')?.value) || 0,
+      weapon: (weaponSelect && !weaponSelect.closest("[hidden]")) ? weaponSelect.value : "" };
+    let found = [];
+    try { found = await win.probeAsks(state); }
+    catch (err) { console.error("DBU TTRPG | the attack window's questions", err); }
+    if (mine !== turn) return;
+    const kept = Object.fromEntries([...box.querySelectorAll('[name^="ask-"]')].map(input =>
+      [input.name, (input.type === "checkbox") ? input.checked : input.value]));
+    box.innerHTML = declareRowsHtml(found);
+    for (const input of box.querySelectorAll('[name^="ask-"]')) {
+      if (!(input.name in kept)) continue;
+      if (input.type === "checkbox") input.checked = Boolean(kept[input.name]);
+      else input.value = kept[input.name];
+    }
+    const none = root.querySelector("[data-aw-none]");
+    if (none) none.hidden = Boolean(found.length);
+  };
+  root.addEventListener("change", event => { if (!event.target?.closest?.("[data-aw-asks]")) run(); });
+  root.addEventListener("click", event => { if (event.target?.closest?.("[data-profile-tab]")) run(); });
+  run();
 }
 
 /**
@@ -5387,10 +5455,8 @@ export async function askReservedTail(actor, maneuver, declared) {
   const stacks = Number(actor.system.resources?.reservedforce?.stacks) || 0;
   if (!stacks || (actor.getFlag?.("dbu-ttrpg", "reservedTailRound") === roundNow())) return declared;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
-    window: { title: `${actor.name} - Reserved Tail` },
-    content: `<p data-tooltip="Once a Round: every stack spent">${stacks} Reserved Force: Strike +1(T), Wound +${stacks}(T)?</p>`,
-    rejectClose: false });
+  const yes = await declareQuestion(actor, declared, { key: "reservedTail", title: `${actor.name} - Reserved Tail`,
+    tip: "Once a Round: every stack spent", text: `${stacks} Reserved Force: Strike +1(T), Wound +${stacks}(T)?` });
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "reservedTailRound", roundNow());
   const { setResource } = await import("./chat.mjs");
@@ -5413,9 +5479,9 @@ export async function askAngelicAdvantage(actor, maneuver, declared) {
   const choices = traitsOfKind("signature", "advantages").filter(each => (Number(each.tpCost) || 0) && (Number(each.tpCost) <= 10))
     .sort((a, b) => a.name.localeCompare(b.name));
   if (!choices.length) return declared;
-  const { askPlayerChoice } = await import("./chat.mjs");
-  const picked = await askPlayerChoice(actor, `${actor.name}: Angelic Technique - an Advantage (10 TP or less)`,
-    [{ value: "none", label: "None" }, ...choices.map(each => ({ value: each.id, label: `${each.name} (${each.tpCost} TP)` }))]);
+  const picked = await declareQuestion(actor, declared, { key: "angelicAdvantage", kind: "choice", none: "none",
+    title: `${actor.name}: Angelic Technique - an Advantage (10 TP or less)`, tip: "Once a Round.",
+    options: [{ value: "none", label: "None" }, ...choices.map(each => ({ value: each.id, label: `${each.name} (${each.tpCost} TP)` }))] });
   if (!picked || (picked === "none")) return declared;
   await actor.setFlag("dbu-ttrpg", "angelicAdvantageRound", round);
   return { ...declared, angelicAdvantage: picked };
@@ -5433,9 +5499,9 @@ export async function askMasterfulCharge(actor, declared) {
   const { isIntegrated, integratedKind } = await import("./integrated.mjs");
   const items = Array.from(actor.items ?? []).filter(item => isIntegrated(item) && !item.system?.crafted?.destroyed);
   if (!items.length) return declared;
-  const { askPlayerChoice } = await import("./chat.mjs");
-  const picked = await askPlayerChoice(actor, `${actor.name}: Masterful Integration - an Energy Charge`,
-    [...items.map(item => ({ value: item.id, label: `Destroy ${item.name}` })), { value: "none", label: "No" }]);
+  const picked = await declareQuestion(actor, declared, { key: "masterful", kind: "choice", none: "none",
+    title: `${actor.name}: Masterful Integration - an Energy Charge`, tip: "Once a Round.",
+    options: [...items.map(item => ({ value: item.id, label: `Destroy ${item.name}` })), { value: "none", label: "No" }] });
   const item = items.find(each => each.id === picked);
   if (!item) return declared;
   await actor.setFlag("dbu-ttrpg", "masterfulRound", round);

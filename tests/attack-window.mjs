@@ -219,5 +219,51 @@ const basic = M.getManeuver("basic-attack");
      USE.includes("out = await wagerAgain(actor, next, before, out, blade, { quiet });")], [true, true, true]);
 }
 
+// --- Stage 4: the questions asked once it is declared, rows of the Effects (declareQuestion) -------------------------------
+{
+  const flags = {};
+  const injurer = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
+    effects: { slots: { "wound.injuring": true, "wound.riskyBet": true } }, baseTierOfPower: 2, tierOfPower: 2 }),
+    getFlag: (scope, key) => flags[key], setFlag: async (scope, key, value) => { flags[key] = value; } });
+  const probe = [];
+  opened = [];
+  let confirmed = 0;
+  globalThis.foundry.applications.api.DialogV2.confirm = async () => { confirmed++; return true; };
+  const probed = await M.askInjuring(injurer, { profile: "simple", probe });
+  await M.askRiskyBet(injurer, { profile: "simple", probe });
+  check("probed: each question noted - Injuring Wound a box, Risky Bet a number up to 4(bT) - nothing asked, nothing done",
+    [probe.map(entry => [entry.key, entry.kind, entry.max]), confirmed, Boolean(flags.injuringRound), probed.strikeExtra],
+    [[["injuring", "confirm", 0], ["riskyBet", "amount", 8]], 0, false, undefined]);
+  const rows = M.declareRowsHtml(probe);
+  check("drawn: a box and a number, its text without the question mark, its tip",
+    [rows.includes('<input type="checkbox" name="ask-injuring"/><span class="dbu-respond-name">Injuring Wound</span>'),
+     rows.includes('<span class="dbu-respond-source">Strike -1(bT), Wound +2(bT)</span>'), rows.includes('data-tooltip="Once a Round"'),
+     rows.includes('<input type="number" name="ask-riskyBet" value="0" min="0" max="8"/>')], [true, true, true, true]);
+  const answered = await M.askInjuring(injurer, { profile: "simple", windowPicks: { asked: { injuring: true } } });
+  check("answered in the window: taken, its Round spent, no window",
+    [answered.strikeExtra?.[0]?.value, answered.woundExtra?.[0]?.value, Boolean(flags.injuringRound), confirmed], [-2, 4, true, 0]);
+  delete flags.injuringRound;
+  const left = await M.askInjuring(injurer, { profile: "simple", windowPicks: { asked: { injuring: false } } });
+  check("left unticked: nothing", [left.strikeExtra, Boolean(flags.injuringRound), confirmed], [undefined, false, 0]);
+  await M.askInjuring(injurer, { profile: "simple", windowPicks: { asked: {} } });
+  check("not in the window (it did not draw it): its own window, as before", confirmed, 1);
+  const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs");
+  check("the chain in one place, probed from the window with the Profile and Weapon picked; answered rows read back",
+    [USE.includes("    declared = await declarationAsks(actor, maneuver, declared, targetActor);"),
+     USE.includes("attackWindow.probeAsks = async state => {"), USE.includes("await declarationAsks(actor, maneuver, draft, targetActor);"),
+     MAN.includes("bindAttackAsks(dialog.element, win);"), MAN.includes("box.innerHTML = declareRowsHtml(found);"),
+     MAN.includes("blade: picked.window.blade, asked: picked.window.asked } } : {};")], [true, true, true, true, true, true]);
+  check("every ask of the chain through declareQuestion - none opens its own window directly",
+    ["askEyeWeapon", "askCategoryWound", "askHeavyWound", "askDualWound", "askTwinWeapon", "askMasterfulCharge", "askReservedTail",
+     "askAngelicAdvantage", "askJuryRigWound", "askProfileFocus", "askWarriorTension", "askRevenge", "askSpiritualFree", "askInjuring",
+     "askRiskyBet", "askAngryWarrior", "askApoplecticBeast", "askFerociousAssault", "askLifelessWeapon", "askCasteKing", "askGlassApply",
+     "askGlassSurge", "askShardCharge", "duelingStrikeRow"].filter(name => {
+      const at = MAN.search(new RegExp(`export async function ${name}\\(`));
+      const next = MAN.slice(at + 1).search(/\nexport async function |\n\/\*\*/);
+      const body = MAN.slice(at, at + 1 + next);
+      return /DialogV2\.(confirm|wait)|askPlayer(Choice|Amount)\(/.test(body);
+    }), []);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

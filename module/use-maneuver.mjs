@@ -1664,6 +1664,58 @@ async function techniqueTableQuestions(actor, technique) {
  * @returns {Promise<?object>} the Technique's definition, or null if nothing was chosen
  */
 /**
+ * The questions effects ask as an attack is declared (Eye of the Dragon, the Weapon Specialists, Injuring Wound, Risky Bet, Warrior,
+ * Glass...), in the order they are asked - each through maneuvers.mjs declareQuestion. Run on the declaration; or probed from the attack
+ * window (`declared.probe`), where each question is only noted, to be drawn as a row of its Effects (the user's, 2026-12-03).
+ */
+async function declarationAsks(actor, maneuver, declared, targetActor) {
+  // Eye of the Dragon's Way of the Weaponmaster: an Armed Attack - asked, once a Round.
+  declared = await (await import("./maneuvers.mjs")).askEyeWeapon(actor, declared);
+  // Category Specialist (3): a Weapon of the Preferred Category - asked, once a Round.
+  declared = await (await import("./maneuvers.mjs")).askCategoryWound(actor, declared);
+  // Dueling Specialist (2): its one Standard Weapon equipped - asked, once a Round.
+  declared = await (await import("./maneuvers.mjs")).askDuelingStrike(actor, declared);
+  // Heavy Weapons Specialist (2): a Big Weapon's Life Points onto the Wound - asked, once a Round.
+  declared = await (await import("./maneuvers.mjs")).askHeavyWound(actor, declared);
+  // Dual Wielding Specialist (2): 2+ Weapons wielded - half the Might on an Armed Attack's Wound, asked, once a Round.
+  declared = await (await import("./maneuvers.mjs")).askDualWound(actor, declared);
+  // Twin Weapon Specialist (2), (3): 2(T) on the Wound, an Energy Charge.
+  declared = await (await import("./maneuvers.mjs")).askTwinWeapon(actor, declared, maneuver);
+  // Masterful Integration (1): an Integrated Item destroyed for an Energy Charge - asked, once a Round.
+  declared = await (await import("./maneuvers.mjs")).askMasterfulCharge(actor, declared);
+  // Reserved Tail (4): the Tail Attack - every Reserved Force spent, asked once a Round.
+  declared = await (await import("./maneuvers.mjs")).askReservedTail(actor, maneuver, declared);
+  // Angelic Technique (2): a Basic Attack, Healthy - an Advantage of 10 TP or less on it, asked once a Round.
+  declared = await (await import("./maneuvers.mjs")).askAngelicAdvantage(actor, maneuver, declared);
+  // Counter Jury-rigging (1): an Armed Attack at one you Analyzed - asked, once a Round.
+  declared = await (await import("./maneuvers.mjs")).askJuryRigWound(actor, declared, targetActor);
+  // Profile Focus (2): its Profile's attack - both rolls a Critical Result, asked once an Encounter.
+  declared = await (await import("./maneuvers.mjs")).askProfileFocus(actor, declared);
+  // Warrior (4): an Armed Attack - a stack of Tension, asked once a Round.
+  declared = await (await import("./maneuvers.mjs")).askWarriorTension(actor, declared);
+  // Energy of Revenge (1): Revenge Points on its Wound Roll, how many asked.
+  declared = await (await import("./maneuvers.mjs")).askRevenge(actor, declared, maneuver, targetActor);
+  // Spiritual Warrior (5): a Basic Attack without its Ki Point Cost, asked once a Round.
+  declared = await (await import("./maneuvers.mjs")).askSpiritualFree(actor, declared, maneuver);
+  // Injuring Wound (2): 1(bT) of the Strike for 2(bT) on the Wound, asked once a Round.
+  declared = await (await import("./maneuvers.mjs")).askInjuring(actor, declared);
+  // Risky Bet (2): Soak Value for twice as much Wound, asked once a Round.
+  declared = await (await import("./maneuvers.mjs")).askRiskyBet(actor, declared);
+  declared = await (await import("./maneuvers.mjs")).askAngryWarrior(actor, declared);
+  declared = await (await import("./maneuvers.mjs")).askApoplecticBeast(actor, declared);
+  declared = await (await import("./maneuvers.mjs")).askFerociousAssault(actor, declared);
+  declared = await (await import("./maneuvers.mjs")).askLifelessWeapon(actor, declared);
+  declared = await (await import("./maneuvers.mjs")).askCasteKing(actor, declared);
+  // Glass Combat (4): the Glass Profile applied - yours, or an adjacent Ally's - for 2(bT) Ki, asked once a Round.
+  declared = await (await import("./maneuvers.mjs")).askGlassApply(actor, declared);
+  // Heart of Glass (3): a Glass attack on a Glass Square - Surging for it, asked once a Round.
+  declared = await (await import("./maneuvers.mjs")).askGlassSurge(actor, declared);
+  // Glass Shards (7): a Glass attack at a Shard Carrier alone - an Energy Charge, asked once a Round.
+  declared = await (await import("./maneuvers.mjs")).askShardCharge(actor, declared, targetActor);
+  return declared;
+}
+
+/**
  * What a Signature Technique's declaration will be, as far as it is known before the attack window is answered: its own Profile and
  * that Profile's Foundation, and its Advantages with what the Profile grants - what its own questions are drawn from
  * (askTechniqueDeclaration `build`).
@@ -6386,6 +6438,22 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const supers = await superProfileRows(actor, maneuver, provisionalDeclared(maneuver));
       if (supers) Object.assign(attackWindow, { multiEffects: supers.effects, multiOptions: supers.options, readMulti: supers.read });
     }
+    // The questions asked once it is declared, probed as the window is answered - the Profile, Foundation and Weapon picked so far
+    // (bindAttackAsks): each a row of its Effects, answered there.
+    attackWindow.probeAsks = async state => {
+      const draft = { ...provisionalDeclared(maneuver), kiWager: Number(state.kiWager) || 0, probe: [] };
+      if (state.profile && PROFILES[state.profile]) {
+        Object.assign(draft, { profile: state.profile, foundation: state.foundation || draft.foundation,
+          advantages: withGranted(maneuver.advantages ?? [], PROFILES[state.profile].grantsAdvantage) });
+      }
+      if (weaponAsked && state.weapon) {
+        const chosen = await askWeapon(actor, draft, state.weapon);
+        if (chosen?.item) draft.weapon = { ...armedWith(actor, chosen.item, draft, [], targetActor, chosen.form ?? null),
+          ...(chosen.unarmed ? { unarmed: true } : {}) };
+      }
+      await declarationAsks(actor, maneuver, draft, targetActor);
+      return draft.probe;
+    };
     declared = await declareAttack(locked, foundationsOffered, actor,
       { ...(maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {}), window: attackWindow });
     if (!declared) return false;
@@ -6516,49 +6584,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     const bladed = await elementalBlade(actor, maneuver, declared, declared.windowPicks?.blade);
     if (!bladed) return false;
     ({ maneuver, declared } = bladed);
-    // Eye of the Dragon's Way of the Weaponmaster: an Armed Attack - asked, once a Round.
-    declared = await (await import("./maneuvers.mjs")).askEyeWeapon(actor, declared);
-    // Category Specialist (3): a Weapon of the Preferred Category - asked, once a Round.
-    declared = await (await import("./maneuvers.mjs")).askCategoryWound(actor, declared);
-    // Dueling Specialist (2): its one Standard Weapon equipped - asked, once a Round.
-    declared = await (await import("./maneuvers.mjs")).askDuelingStrike(actor, declared);
-    // Heavy Weapons Specialist (2): a Big Weapon's Life Points onto the Wound - asked, once a Round.
-    declared = await (await import("./maneuvers.mjs")).askHeavyWound(actor, declared);
-    // Dual Wielding Specialist (2): 2+ Weapons wielded - half the Might on an Armed Attack's Wound, asked, once a Round.
-    declared = await (await import("./maneuvers.mjs")).askDualWound(actor, declared);
-    // Twin Weapon Specialist (2), (3): 2(T) on the Wound, an Energy Charge.
-    declared = await (await import("./maneuvers.mjs")).askTwinWeapon(actor, declared, maneuver);
-    // Masterful Integration (1): an Integrated Item destroyed for an Energy Charge - asked, once a Round.
-    declared = await (await import("./maneuvers.mjs")).askMasterfulCharge(actor, declared);
-    // Reserved Tail (4): the Tail Attack - every Reserved Force spent, asked once a Round.
-    declared = await (await import("./maneuvers.mjs")).askReservedTail(actor, maneuver, declared);
-    // Angelic Technique (2): a Basic Attack, Healthy - an Advantage of 10 TP or less on it, asked once a Round.
-    declared = await (await import("./maneuvers.mjs")).askAngelicAdvantage(actor, maneuver, declared);
-    // Counter Jury-rigging (1): an Armed Attack at one you Analyzed - asked, once a Round.
-    declared = await (await import("./maneuvers.mjs")).askJuryRigWound(actor, declared, targetActor);
-    // Profile Focus (2): its Profile's attack - both rolls a Critical Result, asked once an Encounter.
-    declared = await (await import("./maneuvers.mjs")).askProfileFocus(actor, declared);
-    // Warrior (4): an Armed Attack - a stack of Tension, asked once a Round.
-    declared = await (await import("./maneuvers.mjs")).askWarriorTension(actor, declared);
-    // Energy of Revenge (1): Revenge Points on its Wound Roll, how many asked.
-    declared = await (await import("./maneuvers.mjs")).askRevenge(actor, declared, maneuver, targetActor);
-    // Spiritual Warrior (5): a Basic Attack without its Ki Point Cost, asked once a Round.
-    declared = await (await import("./maneuvers.mjs")).askSpiritualFree(actor, declared, maneuver);
-    // Injuring Wound (2): 1(bT) of the Strike for 2(bT) on the Wound, asked once a Round.
-    declared = await (await import("./maneuvers.mjs")).askInjuring(actor, declared);
-    // Risky Bet (2): Soak Value for twice as much Wound, asked once a Round.
-    declared = await (await import("./maneuvers.mjs")).askRiskyBet(actor, declared);
-    declared = await (await import("./maneuvers.mjs")).askAngryWarrior(actor, declared);
-    declared = await (await import("./maneuvers.mjs")).askApoplecticBeast(actor, declared);
-    declared = await (await import("./maneuvers.mjs")).askFerociousAssault(actor, declared);
-    declared = await (await import("./maneuvers.mjs")).askLifelessWeapon(actor, declared);
-    declared = await (await import("./maneuvers.mjs")).askCasteKing(actor, declared);
-    // Glass Combat (4): the Glass Profile applied - yours, or an adjacent Ally's - for 2(bT) Ki, asked once a Round.
-    declared = await (await import("./maneuvers.mjs")).askGlassApply(actor, declared);
-    // Heart of Glass (3): a Glass attack on a Glass Square - Surging for it, asked once a Round.
-    declared = await (await import("./maneuvers.mjs")).askGlassSurge(actor, declared);
-    // Glass Shards (7): a Glass attack at a Shard Carrier alone - an Energy Charge, asked once a Round.
-    declared = await (await import("./maneuvers.mjs")).askShardCharge(actor, declared, targetActor);
+    // The questions asked once it is declared - answered in the attack window where it drew them (declarationAsks).
+    declared = await declarationAsks(actor, maneuver, declared, targetActor);
     // Karmic Assault: a Super Profile on an Ultimate, for 2 Karma - asked before the Technique's own
     // questions, so what the Super Profile asks for (Giga Flare's Actions...) is asked with them.
     const assaulted = await karmicAssault(actor, maneuver, declared, declared.windowPicks?.multi?.karmic);

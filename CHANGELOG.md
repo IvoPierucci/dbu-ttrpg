@@ -17,6 +17,12 @@ What each version brought, in broad strokes. Every change is described in its co
   picked in its row), Neko Mimicry, Unique Technique, Genetic Focus: Glass, Time Control (3) and Law-Defying Battle (7) / That Actually
   Hurt! (4) - are rows of its Effects, each only where it is offered; a Multi-Profile's second Profile is picked in an Options section
   shown only while one is wanted. The wager typed in the window is kept, held to the new ceiling, with no window after.
+- **Attack window, stage 4 (first part):** the questions effects ask once an attack is declared - Eye of the Dragon, the Weapon
+  Specialists (Category, Dueling, Heavy, Dual, Twin), Masterful Integration, Reserved Tail, Angelic Technique, Counter Jury-rigging,
+  Profile Focus, Warrior, Energy of Revenge, Spiritual Warrior, Injuring Wound, Risky Bet, Angry Warrior, Apoplectic Beast, Ferocious
+  Assault, Lifeless Weapon, Glass Combat, Glass Tribe-Raised, Heart of Glass, Glass Shards - are rows of the window's Effects (a box, a
+  pick or a number), drawn again as the Profile, Foundation or Weapon picked changes. One asked of another (an Ally's Glass Combat, a
+  Master's Caste Combat) is still theirs to answer.
 
 ## 0.3.27 (2026-12-03)
 
