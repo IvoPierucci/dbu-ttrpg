@@ -145,5 +145,23 @@ const basic = M.getManeuver("basic-attack");
      CSS.includes(".dbu-attack-window .form-footer { display: none; }")], [true, true]);
 }
 
+// --- Stage 2: a Signature Technique's own questions in the Effects ----------------------------------------------------------
+{
+  const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs"), KP = read("module", "ki-pools.mjs");
+  check("its fields built for the window (`build`) and answered there (`preset`) - its own window only for a joiner's United Attack",
+    [USE.includes('if (build) return fields.length ? { html: `<div class="dbu-respond-options">${fields.join("")}</div>`, render: renderFields, read: readFields }'),
+     USE.includes("const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true });"),
+     USE.includes('const got = (preset && (typeof preset === "object")) ? preset : await foundry.applications.api.DialogV2.wait({'),
+     USE.includes("{ preset: declared.windowPicks?.technique });"),
+     MAN.includes("await win.renderEffects?.(dialog.element);"), MAN.includes("...(win.readEffects ? { technique: win.readEffects(root) } : {}) } };")],
+    [true, true, true, true, true, true]);
+  check("the Energy Charges offered as it is used - Zooner-Raised, Nice Shooting, Technician, Signature Amplifier, Combat Cat - fields, not windows",
+    [USE.includes('charge("zoonerCharge", "Zooner-Raised: an Energy Charge"'), USE.includes('charge("niceShooting", "Nice Shooting: an Energy Charge"'),
+     USE.includes('charge("technicianFree", "Technician: every Disadvantage on it ignored"'), USE.includes('charge("amplifierCharge", "Signature Amplifier: an Energy Charge"'),
+     USE.includes('<select name="combatCat">'), USE.includes("window: { title: `${actor.name} - Zooner-Raised` }"),
+     USE.includes("window: { title: `${actor.name} - Combat Cat` }")], [true, true, true, true, true, false, false]);
+  check("a chip wired once - the Signature's Homing chip by its own, not again by the window's", KP.includes("if (chip.dataset.kiWired) continue;"), true);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
