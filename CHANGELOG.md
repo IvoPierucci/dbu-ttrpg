@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Earthling-Raised in the attack window** is one row: its box (taken or not, as any [Triggered]), its name and its search beside
+  them; what is typed ticks the box, and unticked it is not taken.
 - **The attack window closes cleanly:** it no longer leaves a thin line where it was for a second.
 - **The Ki Point Cost's workings on hover** in the attack window: a Signature Technique's "TP Cost" (TP/5(T)), Efficiency and
   Inefficiency by name, its Super Profile, the Profile's listed cost, and each effect that moves it by its own name (Slow Starter,

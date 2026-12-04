@@ -794,6 +794,9 @@ function damageAttributeChoices(actor, maneuver, declared) {
 function earthlingPicked(form) {
   const input = form.querySelector("[data-earthling-search]");
   if (!input) return "";
+  // Its box unticked: not taken, whatever is typed.
+  const on = form.querySelector('input[name="earthlingOn"]');
+  if (on && !on.checked) return "";
   if (input.dataset.picked) return input.dataset.picked;
   const typed = String(input.value ?? "").trim().toLowerCase();
   if (!typed) return "";
@@ -915,7 +918,9 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
     const escape = Handlebars.escapeExpression;
     // A search over them rather than a list (the user's: there are many, and the name is known): typed, the ones it
     // starts; nothing typed, nothing taken.
-    fields.push(`<div class="dbu-respond-option dbu-ua-search"${tip(...raisedBy)}>
+    // One row (the user's, 2026-12-04): its box - [Triggered], taken or not - its name, its search beside them.
+    fields.push(`<div class="dbu-respond-option dbu-ua-search dbu-aw-search-row"${tip(...raisedBy)}>
+      <input type="checkbox" name="earthlingOn"/>
       <span class="dbu-respond-name">${Handlebars.escapeExpression(raisedName)}${earthlingPaid ? " (an Adaptation Point)" : ""}</span>
       <div class="gear-add-quality">
         <input type="text" class="gear-quality-search" data-earthling-search autocomplete="off"
@@ -1200,6 +1205,9 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
           follow();
         }
         const input = root.querySelector("[data-earthling-search]");
+        // Something picked or typed ticks its box; unticking it leaves the pick unused.
+        const earthlingOn = root.querySelector('input[name="earthlingOn"]');
+        input?.addEventListener("input", () => { if (earthlingOn && String(input.value ?? "").trim()) earthlingOn.checked = true; });
         if (!input) return;
         const { wireNameSearch } = await import("./search.mjs");
         wireNameSearch(input, root.querySelector("[data-earthling-list]"));

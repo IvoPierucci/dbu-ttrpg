@@ -544,5 +544,14 @@ check("the chip right after the cost; the room for \"99(T) [999]\" kept after it
     ["TP Cost", "Inefficiency (2)"]);
 }
 
+// --- Earthling-Raised on one row, its box first (the user's, 2026-12-04) -------------------------------------------------------------
+{
+  const USE = read("module", "use-maneuver.mjs"), CSS = read("styles", "dbu-ttrpg.css");
+  check("its box, its name, its search beside them; unticked, nothing taken; typing ticks it",
+    [USE.includes('<div class="dbu-respond-option dbu-ua-search dbu-aw-search-row"${tip(...raisedBy)}>'),
+     USE.includes("if (on && !on.checked) return \"\";"), USE.includes("if (earthlingOn && String(input.value ?? \"\").trim()) earthlingOn.checked = true;"),
+     CSS.includes(".dbu-respond-option.dbu-ua-search.dbu-aw-search-row { flex-direction: row; align-items: center; }")], [true, true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

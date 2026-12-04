@@ -4484,6 +4484,16 @@
   opacity: 0.8;
 }
 
+/* A search on one row with its box and name (Earthling-Raised's, in the attack window's Effects); what it finds drops under it. */
+.dbu-respond-option.dbu-ua-search.dbu-aw-search-row { flex-direction: row; align-items: center; }
+.dbu-aw-search-row > input[type="checkbox"] { flex: none; width: auto; margin: 0; }
+.dbu-aw-search-row > .dbu-respond-name { flex: none; }
+.dbu-aw-search-row .gear-add-quality { flex: 1 1 auto; min-width: 0; position: relative; margin: 0; }
+.dbu-aw-search-row .gear-quality-search { width: 100%; }
+.application.dbu-dialog .dbu-aw-search-row .gear-quality-list {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 20; height: auto; max-height: 180px; margin-top: 2px;
+}
+
 /* Add Unique Ability: the Advantages' search in a window of its own - the list always shown under it. */
 .dbu-ua-search .gear-quality-search {
   width: 100%;
