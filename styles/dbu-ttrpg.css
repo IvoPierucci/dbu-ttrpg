@@ -6750,7 +6750,9 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 /* The attack window (the user's sketch and mockup v6, 2026-12-03): one window of fixed size - never stretched; made larger or not once
    seen in Foundry. Left, its own stack: the Attacking Maneuver (short), its Profile or Signature (growing), the Modifier Maneuvers.
    Right: Life and Ki on top; the Ki Point Cost and Ki Wager above the Effects; the Options with Declare and Cancel at their foot. */
-.application.dbu-dialog.dbu-attack-window { max-width: none; max-height: none; }
+/* Its max-height a length, not "none" (the user's report, 2026-12-04): Foundry closes a window by taking max-height to 0 over a
+   transition, and from "none" there is none - the frame dropped to a thin line and stayed there a second before it went. */
+.application.dbu-dialog.dbu-attack-window { max-width: none; max-height: 100vh; }
 .application.dbu-dialog.dbu-attack-window .window-content { max-width: none; overflow: hidden; padding: 8px; }
 .dbu-attack-window .dialog-form { height: 100%; }
 .dbu-attack-window .dialog-content { height: 100%; }

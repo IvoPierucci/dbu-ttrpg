@@ -163,7 +163,7 @@ const basic = M.getManeuver("basic-attack");
     [MAN.includes("if (picked?.switchTo) return { switchTo: picked.switchTo };"), MAN.includes("const typed = picked.window?.features;"),
      MAN.includes("...answers, ...allInMark, ...windowPicks,")], [true, true, true]);
   check("its size fixed in the CSS, Foundry's footer hidden - the buttons in the right column",
-    [CSS.includes(".application.dbu-dialog.dbu-attack-window { max-width: none; max-height: none; }"),
+    [CSS.includes(".application.dbu-dialog.dbu-attack-window { max-width: none; max-height: 100vh; }"),
      CSS.includes(".dbu-attack-window .form-footer { display: none; }")], [true, true]);
 }
 
