@@ -6758,6 +6758,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         await askBoughtAreas(actor, maneuver, draft);
         await magicSuperProfile(actor, maneuver, draft);
       }
+      // Employed for Skill, on a Signature Technique: its row.
+      if (maneuver.signature && !maneuver.signatureTechnique) await (await import("./maneuvers.mjs")).askEmployedSkill(actor, draft);
       // Its price: Energy Control's 2(T) off, Spiritual Apprentice's none at all; then what answers it being declared (Triggered).
       const price = maneuverKiCost(maneuver, draft, actor);
       const control = await (await import("./chat.mjs")).energyControlAsk(actor, maneuver, draft, price);

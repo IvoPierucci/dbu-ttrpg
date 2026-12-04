@@ -640,5 +640,24 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
      (USE.match(/window: \{ title: `Quick Thinking - \$\{thought.name\}` \}/g) ?? []).length], [true, true, true, true, true, true, true, 0]);
 }
 
+// Employed for Skill: a row of two picks in the Effects, no window after declaring (the user's, 2026-12-04).
+{
+  const trimmer = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
+    effects: { slots: { "employed.skillTrim": true } }, tierOfPower: 2 }) });
+  const probe = [];
+  await M.askEmployedSkill(trimmer, { advantages: ["homing", "homing", "efficiency"], probe });
+  const row = M.declareRowsHtml(probe);
+  check("probed: one row, two selects of its Advantages (each once)",
+    [probe[0]?.kind, probe[0]?.count, probe[0]?.options.filter(option => option.value === "a:homing").length,
+     row.includes('<select name="ask-employedSkill-0">'), row.includes('<select name="ask-employedSkill-1">')], ["picks", 2, 1, true, true]);
+  const trimmed = await M.askEmployedSkill(trimmer, { advantages: ["homing", "homing", "efficiency"],
+    windowPicks: { asked: { "employedSkill-0": "a:homing", "employedSkill-1": "a:homing" } } });
+  check("answered in the window: Homing picked twice - two ranks off, +4(T) Wound",
+    [trimmed?.declared.advantages, trimmed?.declared.woundExtra?.[0]?.written, trimmed?.declared.woundExtra?.[0]?.value, trimmed?.kiPerTier],
+    [["efficiency"], "+4(T)", 8, 0]);
+  const none = await M.askEmployedSkill(trimmer, { advantages: ["homing"], windowPicks: { asked: { "employedSkill-0": "", "employedSkill-1": "" } } });
+  check("nothing picked: nothing taken off, no window", none, null);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

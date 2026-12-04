@@ -230,7 +230,7 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
      CH.includes("if (clash.ruleLife && clash.result && !clash.ruleLife.applied) await settleRuleLife(message, clash);"),
      CH.includes("offerMove(card, actor, { key: `employedSpeed:${actor.uuid}`, flag: \"employedSpeedRound\", name: \"Employed for Speed\","),
      UM.includes("const trimmed = await (await import(\"./maneuvers.mjs\")).askEmployedSkill(actor, declared);"),
-     MAN.includes("kiPerTier: advantagesOff ? 0 : gone.size"),
+     MAN.includes("kiPerTier: advantagesOff ? 0 : gone.length"),
      CH.includes("if (ally) await offerPowerOrTransform(ally, `Employed for Smarts - ${actor.name}'s Analysis`, [\"power-up\"]);"),
      CH.includes("(slots[\"employed.sizeAsLarge\"] === true)"),
      CH.includes("...fairyClashBonus(actor, clash, uuid), ...ogreClashBonus(actor, clash, uuid)];"),

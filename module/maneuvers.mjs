@@ -1515,7 +1515,7 @@ export async function askRevengeBomber(actor, declared) {
 
 /**
  * A question an effect asks as an attack is declared (the ask* chain, use-maneuver.mjs declarationAsks) - the attack window's to answer
- * (the user's, 2026-12-03). `spec`: {key, kind: "confirm" | "choice" | "amount", title, text, tip, options, max, none, who, place,
+ * (the user's, 2026-12-03). `spec`: {key, kind: "confirm" | "choice" | "amount" | "picks", title, text, tip, options, max, count, none, who, place,
  * on, reprobe, fallback} - `place` "options" for a row of the Options' Other section; `on` a box ticked to begin with; `reprobe` its
  * answer changing what else is asked (the window probed again); `fallback` the question's own window where it has one.
  *   - Probed from the window (`declared.probe`, an array): noted there as a row, answered "no" - nothing done.
@@ -1524,14 +1524,15 @@ export async function askRevengeBomber(actor, declared) {
  */
 export async function declareQuestion(actor, declared, spec) {
   const kind = spec.kind ?? "confirm";
-  const none = spec.none ?? ((kind === "confirm") ? false : (kind === "amount") ? 0 : "");
+  // "picks": `count` selects of the same `options` in one row (Employed for Skill's two) - the answer, the values picked.
+  const none = spec.none ?? ((kind === "confirm") ? false : (kind === "amount") ? 0 : (kind === "picks") ? [] : "");
   const who = spec.who ?? actor;
   const own = who === actor;
   if (Array.isArray(declared?.probe)) {
     if (own) {
       const name = String(spec.title ?? "").replace(`${actor?.name} - `, "").replace(`${actor?.name}: `, "");
       declared.probe.push({ key: spec.key, kind, name, text: spec.text ?? "", tip: spec.tip ?? "", options: spec.options ?? [],
-        max: Number(spec.max) || 0, none, place: spec.place ?? "effects",
+        max: Number(spec.max) || 0, none, place: spec.place ?? "effects", ...((kind === "picks") ? { count: Number(spec.count) || 2 } : {}),
         ...(spec.on ? { on: true } : {}), ...(spec.reprobe ? { reprobe: true } : {}),
         // Shown only while another field says so - a Called Shot's own, while it is ticked (`probeWhen`).
         ...((spec.when ?? declared.probeWhen) ? { when: spec.when ?? declared.probeWhen } : {}) });
@@ -1539,6 +1540,10 @@ export async function declareQuestion(actor, declared, spec) {
     return none;
   }
   const asked = declared?.windowPicks?.asked;
+  if ((kind === "picks") && own && asked && Object.hasOwn(asked, `${spec.key}-0`)) {
+    return Array.from({ length: Number(spec.count) || 2 }, (_, at) => asked[`${spec.key}-${at}`])
+      .filter(value => value && (spec.options ?? []).some(option => option.value === value));
+  }
   if (own && asked && Object.hasOwn(asked, spec.key)) {
     const value = asked[spec.key];
     if (kind === "confirm") return Boolean(value);
@@ -1593,6 +1598,12 @@ export function declareRowsHtml(found = [], place = "effects") {
     if (entry.kind === "amount") {
       return `<label class="dbu-respond-option"${tip}${when}>${name}<input type="number" name="${field}" value="0" min="0" max="${entry.max}"/>
         <span class="dbu-respond-source">${text} (up to ${entry.max})</span></label>`;
+    }
+    if (entry.kind === "picks") {
+      const select = at => `<select name="${field}-${at}"><option value="">-</option>${entry.options.map(option =>
+        `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join("")}</select>`;
+      return `<label class="dbu-respond-option"${tip}${when}>${name}${Array.from({ length: entry.count || 2 }, (_, at) => select(at)).join("")}
+        <span class="dbu-respond-source">${text}</span></label>`;
     }
     if (entry.kind === "choice") {
       const options = [...entry.options].sort((a, b) => (b.value === entry.none) - (a.value === entry.none));
@@ -1798,34 +1809,50 @@ export async function askEmployedSkill(actor, declared) {
   const disadvantages = entries.filter(entry => (entry.def.owner === "disadvantages") && (Math.abs(featureTP(entry.def, 1)) <= 6));
   if (!advantages.length && !disadvantages.length) return null;
   const escape = Handlebars.escapeExpression;
-  const box = (entry, side) => `<label class="dbu-respond-option"><input type="checkbox" name="trim" value="${side}:${entry.index}"/>
+  // A row of the attack window's Effects (the user's, 2026-12-04 - its window after declaring gone): two picks, each an Advantage (a rank)
+  // or a Disadvantage of 6 TP or less - "a:<id>", "d:<id>"; its own window where no attack window asked it.
+  const once = list => [...new Map(list.map(entry => [entry.id, entry])).values()];
+  const options = [...once(advantages).map(entry => ({ value: `a:${entry.id}`, label: `${entry.def.name} off (+2(T) Wound)` })),
+    ...once(disadvantages).map(entry => ({ value: `d:${entry.id}`, label: `${entry.def.name} off (+1(T) Ki)` }))];
+  const box = (entry, side) => `<label class="dbu-respond-option"><input type="checkbox" name="trim" value="${side}:${escape(entry.id)}"/>
     <span class="dbu-respond-name">${escape(entry.def.name)}</span></label>`;
-  const picked = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: `${actor.name} - Employed for Skill` },
-    content: `<p class="dbu-respond-hint">Up to 2, of one side: an Advantage (or rank) off for +2(T) Wound each, or a Disadvantage of 6 TP or less
-      off for +1(T) Ki each. For this use alone.</p>
-      ${advantages.length ? `<p><strong>Advantages</strong></p>${advantages.map(entry => box(entry, "a")).join("")}` : ""}
-      ${disadvantages.length ? `<p><strong>Disadvantages</strong></p>${disadvantages.map(entry => box(entry, "d")).join("")}` : ""}`,
-    buttons: [{ action: "take", label: "Take them off", default: true,
-      callback: (event, button, dialog) => Array.from(dialog.element.querySelectorAll('[name="trim"]:checked')).map(each => each.value) },
-      { action: "none", label: "None" }],
-    rejectClose: false
-  });
+  const picked = await declareQuestion(actor, declared, { key: "employedSkill", kind: "picks", count: 2, title: "Employed for Skill",
+    text: "up to 2, all Advantages or all Disadvantages - this use", options,
+    tip: "Remove up to 2 Advantages (or ranks) for +2(T) Wound each, or up to 2 Disadvantages (or ranks) of 6 TP or less for +1(T) Ki "
+      + "Point Cost each.",
+    fallback: () => foundry.applications.api.DialogV2.wait({
+      classes: ["dbu-dialog"], window: { title: `${actor.name} - Employed for Skill` },
+      content: `<p class="dbu-respond-hint">Up to 2, of one side: an Advantage (or rank) off for +2(T) Wound each, or a Disadvantage of 6 TP or less
+        off for +1(T) Ki each. For this use alone.</p>
+        ${advantages.length ? `<p><strong>Advantages</strong></p>${advantages.map(entry => box(entry, "a")).join("")}` : ""}
+        ${disadvantages.length ? `<p><strong>Disadvantages</strong></p>${disadvantages.map(entry => box(entry, "d")).join("")}` : ""}`,
+      buttons: [{ action: "take", label: "Take them off", default: true,
+        callback: (event, button, dialog) => Array.from(dialog.element.querySelectorAll('[name="trim"]:checked')).map(each => each.value) },
+        { action: "none", label: "None" }],
+      rejectClose: false
+    }) });
   if (!Array.isArray(picked) || !picked.length) return null;
   const sides = new Set(picked.map(value => value.split(":")[0]));
-  if ((picked.length > 2) || (sides.size > 1)) {
+  // Each pick one off - two of the same, two ranks of it.
+  const left = [...list];
+  const gone = [];
+  for (const value of picked) {
+    const at = left.indexOf(value.slice(2));
+    if (at < 0) { gone.length = 0; break; }
+    gone.push(left.splice(at, 1)[0]);
+  }
+  if ((picked.length > 2) || (sides.size > 1) || !gone.length) {
     ui.notifications.warn(`${actor.name}: Employed for Skill - up to 2, all Advantages or all Disadvantages. Nothing taken off.`);
     return null;
   }
-  const gone = new Set(picked.map(value => Number(value.split(":")[1])));
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const advantagesOff = sides.has("a");
-  const names = entries.filter(entry => gone.has(entry.index)).map(entry => entry.def.name).join(", ");
+  const names = gone.map(id => featureDef(id)?.name ?? id).join(", ");
   return {
-    declared: { ...declared, advantages: list.filter((id, index) => !gone.has(index)),
+    declared: { ...declared, advantages: left,
       ...(advantagesOff ? { woundExtra: [...(declared.woundExtra ?? []), { label: `Employed for Skill (${names} off)`,
-        written: `+${2 * gone.size}(T)`, value: 2 * gone.size * tier }] } : {}) },
-    kiPerTier: advantagesOff ? 0 : gone.size
+        written: `+${2 * gone.length}(T)`, value: 2 * gone.length * tier }] } : {}) },
+    kiPerTier: advantagesOff ? 0 : gone.length
   };
 }
 

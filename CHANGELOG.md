@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Employed for Skill** (Afterlife Officials (4)) is one row of the attack window's Effects with two picks - an Advantage off for
+  +2(T) Wound, or a Disadvantage of 6 TP or less off for +1(T) Ki, each - no window after declaring.
 - **An Advantage added for one use that asks a choice of its own** (Trick Attack's Skill, the Condition's Combat Condition...) -
   through Earthling-Raised, Quick Thinking, the Efficiency/Homing box or Demonic Creativity: its choice appears beside it in its row
   of the attack window once picked, no window after declaring.
