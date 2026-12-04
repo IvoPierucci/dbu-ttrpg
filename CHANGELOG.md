@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.27 (2026-12-03)
+
 - **A Transformation's own Special State only with that Transformation** (the user's): Berserk, Flow and Desperate Hero are no
   longer offered in Manage without Evil Saiyan, Pure Progress or Future Super Saiyan - unless the character is in it, to leave it.
 - **No windows as a Trait or Talent is gained** (the user's): its Options and choices are left to choose by hand on its sheet (the pencil),

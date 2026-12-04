@@ -6,7 +6,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## State of the system (2026-11-26)
 
-- Version **0.3.26** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
+- Version **0.3.27** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
 - **Built:**
   - Characters, Minions, Adversaries, Fusions and Vehicles (Actor types), with the full character sheet.
   - Every race and Racial Trait, Factors, Other Traits (Evolution, Bestial, Monstrous, Vocations), all Talent Categories,
@@ -77,6 +77,11 @@ What was checked, so whoever touches these knows what to trust and what to try f
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-03 (Ivo's Claude):** in 0.3.27. No windows as a Trait or Talent is gained (RULINGS.md): its Options and choices are made
+  by hand on its sheet, marked amber till then (racial.mjs `pendingOf`); a race's own Traits too (Set Racial Options still asks them
+  in one window). Meanwhile only the blocks naming an unmade choice are left out (`unansweredOwn`). A Transformation's own Special
+  State (Berserk, Flow, Desperate Hero) in Manage only with that Transformation. Not tried in Foundry.
 
 - **2026-12-03 (Ivo's Claude):** in 0.3.26. [Triggered/Threshold] and [Triggered/Defeated] only for your own (RULINGS.md; chat.mjs
   `ownMomentOnly`). Glass/Time Profiles left out of every Profile list without access (`profileOpen`). Enhanced Search (5) asks
