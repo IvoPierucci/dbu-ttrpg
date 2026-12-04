@@ -1826,6 +1826,23 @@ export async function bioWeaponCharges(actor) {
 }
 
 /**
+ * Energy Charges for stacks of Battle Born (`battleBornCharges.per` each, `.max` at most), ticked as the attack is declared: how many, asked
+ * of the player - up to what their stacks allow - and so many stacks owed once it is over (oweBattleBorn). Saiyans Are a True Warrior Race
+ * (7)'s "for every 2 stacks of Battle Born you possess, you may apply an Energy Charge (max. 3)". None picked, none applied.
+ */
+export async function battleBornCharges(actor, slots) {
+  const per = Math.max(0, applySlot(slots, "battleBornCharges.per", 0));
+  if (!actor || !per) return 0;
+  const held = Object.keys(BATTLE_BORN).reduce((sum, key) => sum + Math.max(0, Number(actor.system.resources?.[key]?.stacks) || 0), 0);
+  const most = Math.min(Math.max(0, applySlot(slots, "battleBornCharges.max", 7)), Math.floor(held / per));
+  if (most <= 0) return 0;
+  const charges = Math.min(most, Math.max(0, Number(await askPlayerAmount(actor, `${actor.name}: Energy Charges for Battle Born`, most,
+    `Energy Charges - ${per} stacks of Battle Born lost for each once the attack is over`, { note: `${held} stacks of Battle Born held` })) || 0));
+  if (charges > 0) await oweBattleBorn(actor, charges * per);
+  return charges;
+}
+
+/**
  * Combat Blueprint (1): "As an Instant Maneuver during your turn, you may spend any number of Power stacks. For each spent Power stack,
  * regain 2(bT) Life and Ki Points. If you spend 2+ stacks through this effect, gain an Adaptation Point." Your turn and a stack to spend
  * are asked before the use is counted (use-maneuver.mjs).

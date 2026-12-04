@@ -7484,8 +7484,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Biological Weapon (4): ticked - Adaptation Points spent, asked; half as many Energy Charges.
   const bioCharges = (declared && (declaring?.slots?.["bioWeapon.charges"] === true))
     ? await (await import("./chat.mjs")).bioWeaponCharges(actor) : 0;
+  // Saiyans Are a True Warrior Race (7): ticked - how many Energy Charges for stacks of Battle Born, asked (chat.mjs battleBornCharges).
+  const bornCharges = (declared && declaring?.slots?.["battleBornCharges.per"])
+    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots) : 0;
   // Genetic Focus: Glass (4): Glass Genes (5)'s Energy Charge, its 2 Adaptation Points paid as it was applied.
-  const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + bioCharges
+  const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + bioCharges + bornCharges
     + (declared.glassForced ? 1 : 0) : 0;
   // Law-Defying Battle (5): "enter the Determined State for the duration of that Attacking Maneuver" - it hits automatically; no turn lost.
   if (declared && (declaring?.slots?.["attack.determined"] === true)) declared = { ...declared, autoHit: true, determinedNow: true };

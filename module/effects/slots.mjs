@@ -418,6 +418,11 @@ const TABLE = [
     doc: "Saiyan Genes (5): Battle Creation to 3, its mark letting 3 stand till the Encounter ends (chat.mjs saiyanGenesPassed)." },
   { key: "focusAngel.natural", phase: PHASES.REACTIVE, kind: F, ops: ["set"],
     doc: "Genetic Focus: Angel (5): Adaptation Points spent on a Combat Roll - its Natural Result 1 more each, 2 at most (chat.mjs rollSide)." },
+  { key: "battleBornCharges.per", phase: PHASES.REACTIVE, kind: N, ops: ["set"],
+    doc: "Ticked as an Attacking Maneuver is declared: Energy Charges on it for so many stacks of Battle Born each - how many, asked; that "
+       + "many stacks lost once the attack is over (chat.mjs battleBornCharges) - Saiyans Are a True Warrior Race (7)'s 2." },
+  { key: "battleBornCharges.max", phase: PHASES.REACTIVE, kind: N, ops: ["set"],
+    doc: "The most Energy Charges battleBornCharges.per gives (its max. 3)." },
   { key: "bioWeapon.charges", phase: PHASES.REACTIVE, kind: F, ops: ["set"],
     doc: "Biological Weapon (4): ticked as a Signature Technique is declared - how many Adaptation Points, asked; half as many Energy "
        + "Charges, 1(bT) Ki Points each (use-maneuver.mjs, chat.mjs bioWeaponCharges)." },

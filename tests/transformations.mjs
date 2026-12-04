@@ -2427,6 +2427,30 @@ allow counter.free;`).program.blocks[0].requires;
   check("Saiyan Elite: a Greater Body Awakening for Saiyans; Energy Charges +1 a Threshold below, half-price Energy Charge, Undying's heritage Surging",
     [elite.subtype, elite.origin, elite.racial, eliteTrait.script.includes("energyCharges.max"), eliteTrait.script.includes("energy-charge.kiCost *= 0.5;"),
      eliteTrait.script.includes('requires inState("undying");')], ["greater", "body", "Saiyan", true, true, true]);
+  // (7): one box, then the number of Energy Charges asked (the user's, 2026-12-03) - not a box for each count.
+  {
+    const CHT = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+    const at = CHT.indexOf("export async function battleBornCharges(");
+    const body = CHT.slice(at, CHT.indexOf("\n}\n", at) + 2).replace("export ", "");
+    const { applySlot } = await import(modUrl("effects/interpreter.mjs"));
+    const run = async (stacks, answer) => {
+      const asked = [], owed = [];
+      const fn = new Function("applySlot", "BATTLE_BORN", "askPlayerAmount", "oweBattleBorn", `${body}; return battleBornCharges;`)(applySlot,
+        { battlebornstrike: "Strike", battleborndodge: "Dodge", battlebornwound: "Wound" },
+        async (who, title, max) => { asked.push(max); return answer; }, async (who, count) => { owed.push(count); });
+      const who = { name: "Vegeta", system: { resources: { battlebornstrike: { stacks: stacks[0] }, battleborndodge: { stacks: stacks[1] },
+        battlebornwound: { stacks: stacks[2] } } } };
+      const charges = await fn(who, { "battleBornCharges.per": { set: 2 }, "battleBornCharges.max": { set: 3 } });
+      return [charges, asked, owed];
+    };
+    check("Saiyans Are a True Warrior Race (7): asked up to 1 a 2 stacks (3 at most); 2 stacks owed each; asked more than allowed, held to it; none, none",
+      [await run([2, 1, 2], 2), await run([4, 4, 2], 3), await run([1, 1, 1], 5), await run([2, 0, 0], 0)],
+      [[2, [2], [4]], [3, [3], [6]], [1, [1], [2]], [0, [1], []]]);
+    const blocks = compile(eliteTrait.script).program.blocks.filter(block => block.moment === "declare-maneuver");
+    check("one declare-maneuver block for it, writing battleBornCharges.per 2 and .max 3; read beside Biological Weapon's",
+      [blocks.length, eliteTrait.script.includes("battleBornCharges.per = 2;"), eliteTrait.script.includes("battleBornCharges.max = 3;"),
+       fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes("+ bioCharges + bornCharges")], [1, true, true, true]);
+  }
   {
     const se = transformation("saiyan-elite", { active: true, stacks: 1 });
     const parent = new ActorStub({}, { strict: false });

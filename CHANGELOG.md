@@ -12,6 +12,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Enhanced Search (5): you choose Perception or Clairvoyance** for its Clash (the user's) - it took the higher by itself.
 - **A Clash won outright says what won it** (the user's): Energy Core, God Ki, Lifeless Weapon, Full Metal Body, Heart of Courage,
   Among Gods - not "Karmic Save", which only a Karmic Save now says.
+- **Saiyans Are a True Warrior Race (7) asks how many Energy Charges** (the user's): one box as the Signature Technique is declared,
+  then the number (up to one for every 2 stacks of Battle Born, 3 at most) - not a box for each count.
 
 ## 0.3.25 (2026-12-01)
 

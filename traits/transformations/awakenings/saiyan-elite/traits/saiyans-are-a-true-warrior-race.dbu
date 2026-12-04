@@ -61,22 +61,13 @@ energy-charge.kiCost *= 0.5;
 requires max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 3;
 life.value += min(3, floor(max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) / 3)) * 2(bT);
 
-# (7) A Signature Technique, once an Encounter: an Energy Charge for every 2 stacks of Battle Born (3 at most) - as many as you pick, one
-# box each count, offered as it is declared; 2 stacks of Battle Born lost for each once the attack is over (chat.mjs settleOwedBattleBorn).
+# (7) A Signature Technique, once an Encounter: one box as it is declared, then how many Energy Charges asked - one for every 2 stacks
+# of Battle Born, 3 at most (the user's, 2026-12-03: a number, not a box each count) - and 2 stacks of Battle Born lost for each once
+# the attack is over (use-maneuver.mjs, chat.mjs battleBornCharges, settleOwedBattleBorn).
 [triggered/declare-maneuver, 1/encounter, effect 7]
 requires usingSignature && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 2;
-attack.energyCharges += 1;
-oweBattleBorn(2);
-
-[triggered/declare-maneuver, 1/encounter, effect 7]
-requires usingSignature && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 4;
-attack.energyCharges += 2;
-oweBattleBorn(4);
-
-[triggered/declare-maneuver, 1/encounter, effect 7]
-requires usingSignature && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 6;
-attack.energyCharges += 3;
-oweBattleBorn(6);
+battleBornCharges.per = 2;
+battleBornCharges.max = 3;
 
 # (8) Saiyan Heritage (2) answered (its `heritage` Moment) and its Steadfast Check made - in the Undying State by it: Surging till the end of
 # your turn, once an Encounter. The Undying asked as the Moment fires, which is straight after the Check (my reading of "entered the

@@ -292,7 +292,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     + "of them spent",
     [RAC.includes("if (trait.grantsSignature) await grantSignature(actor, item, String(trait.grantsSignature));"),
      RAC.includes('signature: { level: "super", freeTP: cap }'),
-     UM.includes('+ bioCharges\n    + (declared.glassForced ? 1 : 0) : 0;'), CH.includes("return Math.floor(spent / 2);"),
+     UM.includes('+ bioCharges + bornCharges\n    + (declared.glassForced ? 1 : 0) : 0;'), CH.includes("return Math.floor(spent / 2);"),
      CH.includes("await regainPools(actor, 0, spent * Math.max(1, Number(actor.system.baseTierOfPower) || 1));"),
      RT.includes('await actor.setFlag?.("dbu-ttrpg", "adaptationRound", { round, count });'),
      t.script.includes("life.value += adaptation.stacks * 2(bT);\nki.value += adaptation.stacks * 2(bT);\nadaptation.stacks = 0;")],
