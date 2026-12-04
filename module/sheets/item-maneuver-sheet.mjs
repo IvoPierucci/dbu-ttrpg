@@ -3,7 +3,7 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 
 import { compile } from "../effects/parser.mjs";
 import { getTrait, printedLines, traitsOfKind } from "../effects/traits.mjs";
-import { MANEUVER_TYPES, PROFILES, SUPER_PROFILES, TAIL_VARIANTS, getManeuver, profileOpen } from "../maneuvers.mjs";
+import { MANEUVER_TYPES, PROFILES, SUPER_PROFILES, TAIL_VARIANTS, entryHtml, getManeuver, maneuverEntry, profileOpen } from "../maneuvers.mjs";
 import { pickedName, wireNameSearch } from "../search.mjs";
 import DBUCharacterData from "../data/actor-character.mjs";
 import {
@@ -160,8 +160,13 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
            .map(([value, profile]) => ({ value, label: profile.label ?? value }))]
       : null;
 
+    // One editor, opened on what the row reads (the user's, 2026-12-03): their own text where they rewrote it, else the entry -
+    // the file's where it has one. Saved, it is what the row shows; emptied, the entry again (maneuvers.mjs maneuverEntry).
+    const asItem = { id: this.item.system.maneuverId, text: this.item.system.text, description: this.item.system.description };
+    const reading = maneuverEntry(asItem);
+    context.descriptionValue = reading.lines.length ? entryHtml(asItem) : (this.item.system.description ?? "");
     context.enrichedDescription = await foundry.applications.ux.TextEditor.implementation
-      .enrichHTML(this.item.system.description, { relativeTo: this.item });
+      .enrichHTML(context.descriptionValue, { relativeTo: this.item });
 
     if (context.isTechnique) context.technique = this.#techniqueContext();
     if (context.isUnique) context.unique = await this.#uniqueContext();

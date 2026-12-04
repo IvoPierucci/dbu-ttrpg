@@ -46,7 +46,7 @@ globalThis.fetch = async url => {
 };
 
 const { loadTraits, parseTraitFile, printedLines } = await import(modUrl("effects/traits.mjs"));
-const { loadManeuvers, getManeuver, allManeuvers, entryTip, maneuverEntry } =
+const { loadManeuvers, getManeuver, allManeuvers, entryTip, maneuverEntry, entryHtml } =
   await import(modUrl("maneuvers.mjs"));
 
 await loadTraits();
@@ -299,11 +299,19 @@ const EN_DASH = "\u2013";
     bought.lines.map(line => line.text),
     ["Wolf Fang Fist: a flurry.", `${EN_DASH}TP Cost: 12`]);
 
-  // And the window says whose wording is being shown, rather than leaving somebody to
-  // type into a field and watch nothing change.
-  check("the sheet works out whether the entry is published",
-    ITEM_SHEET.includes("context.publishedEntry = definition?.text"), true);
-  check("and the tab says which", DESCRIPTION_TAB.includes("{{#if publishedEntry}}"), true);
+  // The Description tab is one editor, opened on what the row reads (the user's, 2026-12-03): no "Published wording" box below it.
+  check("the Description tab: one editor, opened on what the row reads - no Published wording box, no wording textarea",
+    [DESCRIPTION_TAB.includes("value=descriptionValue enriched=enrichedDescription"), DESCRIPTION_TAB.includes("Published wording"),
+     DESCRIPTION_TAB.includes("system.text"),
+     ITEM_SHEET.includes("context.descriptionValue = reading.lines.length ? entryHtml(asItem) : (this.item.system.description ?? \"\");")],
+    [true, false, false, true]);
+  const opened = entryHtml({ id: "combat-recovery", text: "", description: "" });
+  check("it opens on the entry, a paragraph a line, the file's",
+    [opened.startsWith("<p>Combat Recovery [1/Round]: Talk or rest"), opened.includes(`<p>${EN_DASH}Action Cost: Variable (2~3 Actions)</p>`)],
+    [true, true]);
+  // Saved unchanged, it is still the file's - and goes on following the file.
+  const resaved = maneuverEntry({ id: "combat-recovery", text: recovery.text, description: opened });
+  check("saved as it opened, the entry stays the file's", [resaved.lines.length > 0, resaved.description], [true, ""]);
 
   // What somebody writes on their own copy reads, exactly as they wrote it: that is much
   // of the point of a Maneuver being an Item.
@@ -314,7 +322,8 @@ const EN_DASH = "\u2013";
   });
   check("a description of their own is carried",
     theirs.description, "<p>Tizi sits down and eats a senzu.</p>");
-  check("and the entry with it", theirs.lines.length > 0, true);
+  // In place of the entry, not beside it (the user's, 2026-12-03): rewritten on the tab, it is what the row reads.
+  check("and in place of the entry", theirs.lines, []);
 
   // Kept as they wrote it rather than flattened: the pencil edits it through Foundry's
   // own editor, so it is HTML, and the row renders it instead of escaping it.

@@ -3178,10 +3178,16 @@ export function maneuverEntry(maneuver) {
   const own = String(maneuver.description ?? "").trim();
   const shipped = String(published?.description ?? "").trim();
 
+  // Rewritten on the Description tab, it is what the row reads, in place of the entry (the user's, 2026-12-03: the tab's one
+  // editor opens with the entry, and what is saved there is what is read) - unless it says just what the entry says, saved
+  // unchanged: then the file's stays, and goes on following the file. Emptied, the entry again.
+  if (own && (own !== shipped) && printed.length && (plainText(own) !== plainText(printed.join(" ")))) {
+    return { lines: [], description: own, empty: false };
+  }
   // With no entry to quote, the description is all there is - the case for a homebrew
   // Maneuver and for the five Core ones whose printed entry was never given here. Then
   // it is shown whether or not it is theirs, because it is the only thing there is.
-  const description = printed.length ? (((own !== shipped)) ? own : "") : own;
+  const description = printed.length ? "" : own;
 
   const lines = printed.map(line => ({
     text: line,
@@ -3192,6 +3198,22 @@ export function maneuverEntry(maneuver) {
   }));
 
   return { lines, description, empty: !lines.length && !description };
+}
+
+/**
+ * A Maneuver's entry as HTML, a paragraph a line - what its Description tab's editor opens with where nothing of their own is
+ * written there (the file's entry wherever the file has one, as maneuverEntry reads it).
+ */
+export function entryHtml(maneuver) {
+  const published = maneuvers.get(maneuver?.id);
+  return printedLines(published?.text || maneuver?.text || "").filter(Boolean)
+    .map(line => `<p>${Handlebars.escapeExpression(line)}</p>`).join("");
+}
+
+/** What a piece of HTML says, tags and spacing aside - an editor's saved copy of the entry, told from the entry. */
+function plainText(html) {
+  return String(html ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#0?39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
 }
 
 /**
