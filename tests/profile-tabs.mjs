@@ -75,12 +75,13 @@ const declare = /export async function declareAttack\([^)]*\) \{[\s\S]*?\n\}/.ex
 // The Ki Wager's and the Ki Point Cost's chips (ki-pools.mjs; the user's, 2026-11-28) in place of Wager Life Points, Wager Divine Ki and
 // Pay with Narrative Stamina.
 check("the Ki Point Cost's row on top, then the Ki Wager, a chip beside each - Life Points while the Profile picked allows them; the Ki Point Cost's chip; the tabs bound; the Foundation answered by the tab",
-  [pick.includes("content: `${attackPoolsHtml(maneuver, actor)}${wager}${body}`,"), pick.includes('${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}')
+  // In the attack window (the user's, 2026-12-03): the pools on top, the Cost and the Wager in one box above the Effects.
+  [pick.includes('<div class="dbu-aw-top">${attackPoolsHtml(maneuver, actor)}</div>') && pick.includes('<div class="dbu-aw-box dbu-aw-ki">${wager}</div>'), pick.includes('${chipFor("wagerPool", costStart, lifeAlways ? "data-life-always " : "")}')
      && pick.includes('<div class="dbu-wager dbu-wager-top dbu-wager-cost"><span>Ki Point Cost</span>${chipFor("costPool", costStart)}</div>')
      // The Cost's row above the Wager's (the user's, 2026-11-29), read top to bottom.
      && (pick.indexOf("<span>Ki Point Cost</span>") < pick.indexOf("<span>Ki Wager</span>")),
    pick.includes("bindProfileTabs(dialog.element);\n      bindAttackPools(dialog.element);") && pick.includes("wireKiChips(root, actor, {"),
-   pick.includes("String(dialog.element.querySelector('input[name=\"profile\"]:checked')?.value ?? \"\").split(\"|\")"),
+   pick.includes("String(root.querySelector('input[name=\"profile\"]:checked')?.value ?? \"\").split(\"|\")"),
    pick.includes("if (foundation) PROFILE_TABS.set(actor?.uuid ?? \"\", foundation);"),
    declare.includes("const foundation = (tabFoundation && available.includes(tabFoundation))")], [true, true, true, true, true, true]);
 check("a row says whether its Profile allows a Life wager, for the box beside the Ki Wager",
@@ -152,8 +153,9 @@ check("a row says whether its Profile allows a Life wager, for the box beside th
       return inputs[name] ?? null;
     } };
     bindAttackPools(root);
+    // Life Points are always shown now (the attack window, the user's 2026-12-03): read where a wager takes some of them.
     return [...box.innerHTML.matchAll(/dbu-attack-pool (\w+)( short)?"><em>[^<]+<\/em>(-?\d+)<span[^>]*>&rarr;<\/span><b>(-?\d+)<\/b>/g)]
-      .map(m => [m[1], Number(m[3]), Number(m[4]), Boolean(m[2])]);
+      .map(m => [m[1], Number(m[3]), Number(m[4]), Boolean(m[2])]).filter(row => (row[0] !== "life") || lifeShown || (row[1] !== row[2]));
   };
   const base = { ki: { value: 52, max: 70 }, capacity: { max: 14, spent: 4 }, life: { value: 84, max: 96 }, divineKi: {}, narrativeStamina: {} };
   check("Ki and Capacity: the cost and the wager off both; Capacity short, its number red",
@@ -183,8 +185,10 @@ check("a row says whether its Profile allows a Life wager, for the box beside th
   check("a God Maneuver: its cost always in Divine Ki",
     run({ system: { ...base, divineKi: { active: true, value: 40, max: 79 } }, cost: 10, god: true }),
     [["ki", 52, 52, false], ["capacity", 10, 5, false], ["divine", 40, 30, false]]);
+  check("Life Points always shown, untouched where no wager takes them", run({ system: base, cost: 9, wager: 3, lifeShown: true }),
+    [["ki", 52, 40, false], ["capacity", 10, -2, true], ["life", 84, 84, false]]);
   check("on the window, above the Ki Wager; every row its cost",
-    [MAN.includes("content: `${attackPoolsHtml(maneuver, actor)}${wager}${body}`,"),
+    [MAN.includes('<div class="dbu-aw-top">${attackPoolsHtml(maneuver, actor)}</div>'),
      MAN.includes("bindProfileTabs(dialog.element);\n      bindAttackPools(dialog.element);"),
      MAN.includes('value="${Handlebars.escapeExpression(value)}" data-cost="${cost}"')], [true, true, true]);
 }

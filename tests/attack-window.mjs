@@ -1,0 +1,149 @@
+/**
+ * The attack window (the user's sketch and mockup v6, 2026-12-03): one window of fixed size in place of pickProfile's and the windows
+ * after it. Run here against a stubbed DialogV2: its parts drawn from what the use knows (use-maneuver.mjs attackWindowOf), its size
+ * fixed, another Maneuver or Signature picked answered as a switch, and what it answers read where each question used to open.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const ROOT = process.argv[2];
+const APP = (process.env.FOUNDRY_APP || String.raw`C:\Program Files\Foundry Virtual Tabletop\resources\app`);
+const appUrl = p => pathToFileURL(path.join(APP, p)).href;
+const modUrl = p => pathToFileURL(path.join(ROOT, "module", p)).href;
+
+globalThis.CONST = {};
+globalThis.foundry = {};
+await import(appUrl("common/primitives/_module.mjs"));
+globalThis.foundry.utils = { ...await import(appUrl("common/utils/_module.mjs")) };
+globalThis.foundry.data = { ...await import(appUrl("common/data/_module.mjs")) };
+globalThis.foundry.data.operators = { ForcedReplacement: { create: value => value } };
+const { default: DataModel } = await import(appUrl("common/abstract/data.mjs"));
+globalThis.foundry.abstract = { DataModel, TypeDataModel: DataModel };
+globalThis.ui = { notifications: { warn: () => {}, error: () => {}, info: () => {} } };
+globalThis.Handlebars = { escapeExpression: s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;") };
+globalThis.game = { combat: null, user: { targets: new Set() }, users: {}, settings: { get: () => false } };
+
+const TRAITS = path.join(ROOT, "traits");
+globalThis.foundry.utils.fetchJsonWithTimeout = async () => JSON.parse(fs.readFileSync(path.join(TRAITS, "index.json"), "utf8"));
+globalThis.fetch = async url => {
+  const file = path.join(TRAITS, String(url).replace("systems/dbu-ttrpg/traits/", ""));
+  if (!fs.existsSync(file)) return { ok: false, status: 404, statusText: "missing" };
+  return { ok: true, status: 200, text: async () => fs.readFileSync(file, "utf8") };
+};
+
+// The window as it is opened: its options kept, and - where a test says so - its Declare pressed on a stand-in for its form.
+let opened = [];
+let press = null;
+globalThis.foundry.applications = { api: { DialogV2: { wait: async options => {
+  opened.push(options);
+  return press ? options.buttons.find(button => button.action === "confirm").callback(null, null, { element: press }) : null;
+} } } };
+
+const { loadTraits } = await import(modUrl("effects/traits.mjs"));
+const M = await import(modUrl("maneuvers.mjs"));
+const { default: DBUCharacterData } = await import(modUrl("data/actor-character.mjs"));
+await loadTraits();
+await M.loadManeuvers();
+
+let failed = 0;
+const check = (label, actual, expected) => {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  if (!ok) failed++;
+  console.log(`${ok ? "ok  " : "FAIL"}  ${label}`);
+  if (!ok) console.log(`        expected ${JSON.stringify(expected)}\n        got      ${JSON.stringify(actual)}`);
+};
+const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+
+class ActorStub extends DataModel { static defineSchema() { return {}; } }
+const parent = new ActorStub({}, { strict: false });
+Object.assign(parent, { type: "character", name: "Goku", uuid: "Actor.goku", items: [], getFlag: () => undefined });
+parent.items.contents = parent.items;
+const model = new DBUCharacterData({ powerLevel: 12, race: "saiyan" }, { strict: false, parent });
+parent.system = model;
+model.prepareBaseData?.();
+model.prepareDerivedData();
+
+const win = {
+  maneuvers: [{ value: "maneuver:b", label: "Basic Attack" }, { value: "door", label: "Signature Technique", selected: true }],
+  signatures: [{ itemId: "k", name: "Kamehameha", note: "13 KP", selected: true },
+    { itemId: "f", name: "Final Flash", note: "no uses left this encounter", disabled: true }],
+  modifiers: [{ id: "cs", name: "Called Shot", price: "1 standard Action(s)", asks: "Which area?",
+    aims: [{ value: "", label: "Them", tip: "" }, { value: "apparel", label: "A piece of Apparel", tip: "" }] }],
+  weapons: [{ value: "w1:0", label: "Power Pole", foundation: "physical" }]
+};
+const basic = M.getManeuver("basic-attack");
+
+// --- Drawn --------------------------------------------------------------------------------------------------------------------
+{
+  opened = [];
+  await M.declareAttack({ ...basic, itemId: "b", advantages: ["charging-assault"] }, DBUCharacterData.FOUNDATIONS, parent, { window: win });
+  const [options] = opened;
+  const html = String(options?.content ?? "");
+  check("one window, fixed: 900 by 580, not resizable, its own class",
+    [options?.position, options?.window?.resizable, options?.classes], [{ width: 900, height: 580 }, false, ["dbu-dialog", "dbu-attack-window"]]);
+  check("its zones: the Maneuver, which Signature and the Profile, the Modifier Maneuvers; the pools; the Ki box; Effects; Options; its buttons",
+    ['<select name="awManeuver">', 'name="awTechnique" value="k" checked', 'name="awTechnique" value="f"',
+      '<div class="dbu-aw-box dbu-aw-modifiers">', '<div class="dbu-aw-top"><div class="dbu-attack-pools"',
+      '<div class="dbu-aw-box dbu-aw-ki">', '<div class="dbu-aw-box dbu-aw-effects">', '<div class="dbu-aw-box dbu-aw-options">',
+      '<button type="submit" data-action="confirm" class="dbu-aw-declare">Declare</button>'].map(bit => html.includes(bit))
+      .concat(/name="awTechnique" value="f"\s+disabled/.test(html)),
+    Array(10).fill(true));
+  check("Options: the Weapon, Charging Assault's number, Called Shot's question hidden till it is ticked",
+    [html.includes('<option value="w1:0" data-foundation="physical">Power Pole</option>'), html.includes('name="feature-'),
+     html.includes('data-aw-modnote="cs" hidden')], [true, true, true]);
+}
+
+// --- Answered -----------------------------------------------------------------------------------------------------------------
+{
+  // A stand-in for the window's form: what each control holds.
+  const form = values => ({ querySelector: sel => {
+    if (sel === 'input[name="awSwitch"]') return { value: values.switchTo ?? "" };
+    if (sel === 'input[name="profile"]:checked') return values.profile ? { value: values.profile, dataset: {} } : null;
+    if (sel === 'input[name="kiWager"]') return { value: String(values.wager ?? 0) };
+    if (sel === 'select[name="awWeapon"]') return { value: values.weapon ?? "", closest: () => null };
+    if (sel.startsWith('input[name="modaim-')) return { value: values.aim ?? "" };
+    if (sel.startsWith('input[name="modnote-')) return { value: values.note ?? "" };
+    if (sel.startsWith('input[type="hidden"]')) return { value: "ki" };
+    return null;
+  }, querySelectorAll: sel => {
+    if (sel === 'input[name="awModifier"]:checked') return (values.modifiers ?? []).map(value => ({ value }));
+    if (sel === 'input[name^="feature-"]') return Object.entries(values.features ?? {})
+      .map(([field, value]) => ({ name: `feature-${field}`, value: String(value), closest: () => null }));
+    return [];
+  } });
+  press = form({ switchTo: "technique:f" });
+  check("another Signature picked: nothing declared, a switch", await M.declareAttack({ ...basic, itemId: "b" }, DBUCharacterData.FOUNDATIONS,
+    parent, { window: win }), { switchTo: "technique:f" });
+  press = form({ profile: "physical|simple", wager: 2, weapon: "w1:0", modifiers: ["cs"], aim: "apparel", note: "the arm",
+    features: { squaresCharged: 3 } });
+  const declared = await M.declareAttack({ ...basic, itemId: "b", advantages: ["charging-assault"] }, DBUCharacterData.FOUNDATIONS, parent,
+    { window: win });
+  press = null;
+  check("Declare: the Profile, the wager, and what else it answered carried for where each was asked",
+    [declared?.profile, declared?.foundation, declared?.kiWager, declared?.windowPicks],
+    ["simple", "physical", 2, { modifiers: [{ id: "cs", note: "the arm", aim: "apparel" }], weapon: "w1:0" }]);
+  check("and the Advantage's number typed there, not asked in a window of its own", [declared?.squaresCharged, opened.length > 0], [3, true]);
+}
+
+// --- Wired --------------------------------------------------------------------------------------------------------------------
+{
+  const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs"), CSS = read("styles", "dbu-ttrpg.css");
+  check("the use: its parts (attackWindowOf), a switch made again, the Signature by default, the Weapon and Modifiers as answered",
+    [USE.includes("window: attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked }) });"),
+     USE.includes('if (to.startsWith("technique:")) return useTechnique(actor, to.slice("technique:".length), { targetUuid });'),
+     USE.includes(": defaultTechnique(actor);"), USE.includes("const chosen = await askWeapon(actor, declared, declared.windowPicks?.weapon);"),
+     USE.includes("const modifiers = await askModifiers(actor, maneuver, targetActor, declared?.windowPicks?.modifiers);")],
+    [true, true, true, true, true]);
+  check("declareAttack: a switch passed back, the Advantages' numbers from the window, the rest carried",
+    [MAN.includes("if (picked?.switchTo) return { switchTo: picked.switchTo };"), MAN.includes("const typed = picked.window?.features;"),
+     MAN.includes("...answers, ...allInMark, ...windowPicks,")], [true, true, true]);
+  check("its size fixed in the CSS, Foundry's footer hidden - the buttons in the right column",
+    [CSS.includes(".application.dbu-dialog.dbu-attack-window { max-width: none; max-height: none; }"),
+     CSS.includes(".dbu-attack-window .form-footer { display: none; }")], [true, true]);
+}
+
+console.log(failed ? `\n${failed} failing` : "\nall passing");
+process.exit(failed ? 1 : 0);

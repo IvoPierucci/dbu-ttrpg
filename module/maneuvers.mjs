@@ -3374,6 +3374,8 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
   if (allIn === null) return null;
   maneuver = await askPowerOfMovement(actor, allIn);
   const picked = await pickProfile(maneuver, foundations, actor, limits);
+  // Another Attacking Maneuver or Signature picked in the window: nothing declared, the use made again with it (use-maneuver.mjs).
+  if (picked?.switchTo) return { switchTo: picked.switchTo };
   const declared = (picked && maneuver.entrustedAllIn)
     ? { ...picked, entrustedAllIn: true, ...(maneuver.tensionCharges ? { tensionCharges: maneuver.tensionCharges } : {}) }
     : picked;
@@ -3392,8 +3394,14 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
     withGranted(withGranted(maneuver.advantages, PROFILES[profile]?.grantsAdvantage),
       PROFILES[maneuver.secondProfile ?? ""]?.grantsAdvantage));
 
-  const answers = await askFeatures(maneuver, actor, advantages);
+  // The Advantages' numbers, typed in the window's Options (the user's, 2026-12-03) - asked in a window of their own only where none
+  // was drawn.
+  const typed = picked.window?.features;
+  const answers = typed ? Object.fromEntries(featureAsks(advantages).map(ask => [ask.field, Math.max(0, Number(typed[ask.field]) || 0)]))
+    : await askFeatures(maneuver, actor, advantages);
   if (!answers) return null;
+  // What else the window answered - the Modifier Maneuvers, the Weapon - read where each is asked (use-maneuver.mjs).
+  const windowPicks = picked.window ? { windowPicks: { modifiers: picked.window.modifiers, weapon: picked.window.weapon } } : {};
 
   const allInMark = {
     ...(declared.entrustedAllIn
@@ -3407,7 +3415,7 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
   if (!profile) {
     return withGreedCharges(actor, maneuver,
       await withLastResource(actor, await withOverwhelm(actor, { profile: "", foundation: "physical", kiWager, advantages, ...answers,
-        ...allInMark })));
+        ...allInMark, ...windowPicks })));
   }
 
   // A Foundation this character cannot use is offered greyed out rather than left off
@@ -3444,7 +3452,7 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
 
   return withGreedCharges(actor, maneuver,
     await withLastResource(actor, await withOverwhelm(actor, { profile, foundation, kiWager, wagerFromLife, wagerFromDivine,
-      advantages: await withEnhancedFist(actor, maneuver, advantages, foundation), ...answers, ...allInMark,
+      advantages: await withEnhancedFist(actor, maneuver, advantages, foundation), ...answers, ...allInMark, ...windowPicks,
       ...await askRapidFist(actor, maneuver, foundation) })));
 }
 
@@ -4348,7 +4356,8 @@ function bindAttackPools(root) {
     let html = pool("ki", "Ki", num("ki"), num("ki") - kiSpend, num("kiMax"))
       + pool("capacity", "Capacity", num("cap"), num("cap") - capSpend, num("capMax"), ignored ? " left &middot; ignored" : " left",
         !ignored && ((num("cap") - capSpend) < 0));
-    if (lifeOn) html += pool("life", "Life", num("life"), num("life") - wager, num("lifeMax"));
+    // Life Points always, as the header shows them (the attack window's, the user's 2026-12-03) - less only what a wager in them takes.
+    html += pool("life", "Life", num("life"), num("life") - (lifeOn ? wager : 0), num("lifeMax"));
     if (has("divine")) html += pool("divine", "Divine Ki", num("divine"), num("divine") - (costInDivine ? cost : 0) - (divineWager ? wager : 0), num("divineMax"));
     if (has("stamina")) html += pool("stamina", "Stamina", num("stamina"), num("stamina") - fromStamina, num("staminaMax"));
     box.innerHTML = html;
@@ -4510,13 +4519,91 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
         fullMax > wagerMax ? ` (${fullMax} with Full Wager)` : ""}${(lifeWager || anyLife) ? ` (${lifeMax} in Life)` : ""}, added to the Wound Roll</em>
     </div>`;
 
+  // The attack window (the user's sketch and mockup, 2026-12-03): one window of fixed size. On the left the Attacking Maneuver, its Profile
+  // or which Signature, and the Modifier Maneuvers; on top Life and Ki; the Ki Point Cost and Ki Wager above the Effects; the Options on
+  // the right - the Weapon, the Advantages that ask a number - with Declare and Cancel at its foot. What only the use knows comes in
+  // `limits.window` (use-maneuver.mjs attackWindowOf); an attack made from a card brings none of it, and gets the rest.
+  const win = limits.window ?? {};
+  const esc = text => Handlebars.escapeExpression(text ?? "");
+  // The Advantages asking a number (askFeatures, no window of their own now): the Maneuver's own always, a Profile's granted one while
+  // that Profile is the one picked.
+  const ownAdvantages = (maneuver.appliedProfiles ?? []).reduce((list, id) => withGranted(list, PROFILES[id]?.grantsAdvantage),
+    withGranted(features, PROFILES[maneuver.secondProfile ?? ""]?.grantsAdvantage));
+  const asks = new Map(featureAsks(ownAdvantages).map(ask => [ask.field, { ask, profiles: null }]));
+  for (const profile of (fixed ? [{ id: maneuver.profile, ...fixed }] : groups.flatMap(group => group.profiles))) {
+    for (const ask of featureAsks(withGranted(ownAdvantages, profile?.grantsAdvantage))) {
+      const known = asks.get(ask.field);
+      if (known?.profiles === null) continue;
+      asks.set(ask.field, { ask, profiles: [...(known?.profiles ?? []), profile.id] });
+    }
+  }
+  const section = (title, inner, attrs = "") => inner
+    ? `<div class="dbu-aw-sec"${attrs}><div class="dbu-aw-sec-title">${esc(title)}</div>${inner}</div>` : "";
+  const featureRows = [...asks.values()].map(({ ask, profiles }) => `<label class="dbu-aw-opt"${profiles
+    ? ` data-aw-profiles="${esc(profiles.join(" "))}"` : ""}><span>${esc(ask.label)}</span>
+      <input type="number" name="feature-${esc(ask.field)}" value="0" min="0" max="${ask.max ?? 99}"/><em>${esc(ask.hint)}</em></label>`).join("");
+  const weaponPick = Array.isArray(win.weapons) ? `<select name="awWeapon"><option value="">Unarmed</option>${win.weapons.map(entry =>
+    `<option value="${esc(entry.value)}" data-foundation="${esc(entry.foundation)}">${esc(entry.label)}</option>`).join("")}</select>` : "";
+  // A Modifier Maneuver's own question (Called Shot's area and aim), shown while it is ticked.
+  const modifierNotes = (win.modifiers ?? []).filter(entry => entry.asks).map(entry => section(entry.name, `
+    <label class="dbu-aw-opt"><span>${esc(entry.asks)}</span><input type="text" name="modnote-${esc(entry.id)}" value=""/></label>
+    ${(entry.aims ?? []).map((aim, at) => `<label class="dbu-aw-aim" data-tooltip="${esc(aim.tip)}"><input type="radio"
+      name="modaim-${esc(entry.id)}" value="${esc(aim.value)}" ${at ? "" : "checked"}/><span>${esc(aim.label)}</span></label>`).join("")}`,
+    ` data-aw-modnote="${esc(entry.id)}" hidden`)).join("");
+  const options = section("Weapon", weaponPick, " data-aw-weapons") + section("Advantages", featureRows) + modifierNotes;
+  // The Attacking Maneuver: switched to another of the character's here (the window opens again on it); fixed where the use was
+  // offered by an effect or made out of sequence.
+  const maneuvers = win.maneuvers ?? [];
+  const maneuverBox = (maneuvers.length > 1)
+    ? `<select name="awManeuver">${maneuvers.map(entry => `<option value="${esc(entry.value)}" ${entry.selected ? "selected" : ""}>${
+      esc(entry.label)}</option>`).join("")}</select>`
+    : `<div class="dbu-aw-name">${esc(maneuvers[0]?.label ?? maneuver.name)}</div>`;
+  const signatures = Array.isArray(win.signatures) ? win.signatures.map(entry => `<label class="dbu-technique${entry.disabled
+    ? " dbu-technique-spent" : ""}"><input type="radio" name="awTechnique" value="${esc(entry.itemId)}" ${entry.selected ? "checked" : ""}
+      ${entry.disabled ? "disabled" : ""}/><span class="dbu-technique-name">${esc(entry.name)}</span>${entry.note
+      ? `<span class="dbu-technique-note">${esc(entry.note)}</span>` : ""}</label>`).join("") : "";
+  const pickBox = signatures
+    ? `<div class="dbu-aw-h">Which Signature</div><div class="dbu-technique-picker">${signatures}</div>${body
+      ? `<div class="dbu-aw-h dbu-aw-sub">Profile</div>${body}` : ""}`
+    : `<div class="dbu-aw-h">Profile</div>${body || `<p class="dbu-aw-none">No Profile - only its Ki Wager.</p>`}`;
+  const modifierBox = (win.modifiers ?? []).length ? `<div class="dbu-aw-box dbu-aw-modifiers"><div class="dbu-aw-h">Modifier Maneuvers</div>${
+    win.modifiers.map(entry => `<label class="dbu-aw-mod${entry.disabled ? " dbu-respond-blocked" : ""}"${entry.disabled
+      ? ' data-tooltip="No uses of this left."' : ""}><input type="checkbox" name="awModifier" value="${esc(entry.id)}" ${entry.disabled
+      ? "disabled" : ""}/><span>${esc(entry.name)}</span><em>${esc(entry.price)}</em></label>`).join("")}</div>` : "";
+  const content = `<div class="dbu-aw">
+    <input type="hidden" name="awSwitch" value=""/>
+    <div class="dbu-aw-left">
+      <div class="dbu-aw-box dbu-aw-maneuver"><div class="dbu-aw-h">Attacking Maneuver</div>${maneuverBox}</div>
+      <div class="dbu-aw-box dbu-aw-pick">${pickBox}</div>
+      ${modifierBox}
+    </div>
+    <div class="dbu-aw-right">
+      <div class="dbu-aw-top">${attackPoolsHtml(maneuver, actor)}</div>
+      <div class="dbu-aw-mid">
+        <div class="dbu-aw-centre">
+          <div class="dbu-aw-box dbu-aw-ki">${wager}</div>
+          <div class="dbu-aw-box dbu-aw-effects"><div class="dbu-aw-h">Effects</div>${win.effects
+            || `<p class="dbu-aw-none">Nothing to choose here.</p>`}</div>
+        </div>
+        <div class="dbu-aw-side">
+          <div class="dbu-aw-box dbu-aw-options"><div class="dbu-aw-h">Options</div>${options}</div>
+          <div class="dbu-aw-buttons"><button type="submit" data-action="confirm" class="dbu-aw-declare">Declare</button>
+            <button type="submit" data-action="cancel">Cancel</button></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
   const chosen = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"],
-    window: { title: `${maneuver.name} - ${noProfile ? "Ki Wager" : "Profile"}` },
-    content: `${attackPoolsHtml(maneuver, actor)}${wager}${body}`,
+    classes: ["dbu-dialog", "dbu-attack-window"],
+    window: { title: `${maneuver.name} - ${noProfile ? "Ki Wager" : "Profile"}`, resizable: false },
+    // Fixed (the user's): its size set, never stretched - made larger or not once seen in Foundry.
+    position: { width: 900, height: 580 },
+    content,
     render: (event, dialog) => {
       bindProfileTabs(dialog.element);
       bindAttackPools(dialog.element);
+      bindAttackWindow(dialog.element, win);
       // The chips: what could pay each, read as they are clicked - the Profile picked, the wager typed.
       const root = dialog.element;
       const pickedCost = () => {
@@ -4535,10 +4622,14 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     buttons: [
       {
         action: "confirm",
-        label: "Confirm",
+        label: "Declare",
         callback: (event, button, dialog) => {
+          const root = dialog.element;
+          // Another Attacking Maneuver or Signature picked: the window opens again on it (use-maneuver.mjs).
+          const switched = String(root.querySelector('input[name="awSwitch"]')?.value ?? "");
+          if (switched) return { switchTo: switched };
           // "energy|simple": the Foundation tab it was chosen under, and the Profile.
-          const [foundation = "", picked = ""] = noProfile ? [] : String(dialog.element.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
+          const [foundation = "", picked = ""] = noProfile ? [] : String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
           const profile = noProfile ? "" : picked;
           if (!noProfile && !profile) return null;
           if (foundation) PROFILE_TABS.set(actor?.uuid ?? "", foundation);
@@ -4547,7 +4638,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
           // the browser, not a guarantee, and a typed number gets through it.
           // Paid in Life only if asked for and the Profile chosen allows it - the box is
           // drawn for the whole list, and ticking it under another Profile means nothing.
-          const poolOf = name => dialog.element.querySelector(`input[type="hidden"][name="${name}"]`)?.value ?? "ki";
+          const poolOf = name => root.querySelector(`input[type="hidden"][name="${name}"]`)?.value ?? "ki";
           const wagerFromLife = Boolean((PROFILES[profile]?.wagerFromLife || second?.wagerFromLife) || anyLife)
             && (poolOf("wagerPool") === "lp");
           // Or in Divine Ki, where it is not Life: no more than there is of it.
@@ -4558,7 +4649,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
           // All or Nothing pins the floor to whatever the ceiling turned out to be.
           const floor = forcedFullWager(features) ? ceiling : Math.min(wagerMin, ceiling);
 
-          const typed = Math.floor(Number(dialog.element.querySelector('input[name="kiWager"]').value));
+          const typed = Math.floor(Number(root.querySelector('input[name="kiWager"]').value));
           const kiWager = Number.isFinite(typed)
             ? Math.min(Math.max(typed, floor), ceiling)
             : floor;
@@ -4567,8 +4658,20 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
           const payStamina = costPool === "ns";
           // The Ki Wager's own chip where it is Ki or Narrative Stamina - paid apart where unlike the Cost's (use-maneuver.mjs).
           const wagerPool = (piloting || wagerFromLife || wagerFromDivine) ? "" : poolOf("wagerPool");
+          // What the rest of the window answered: the Advantages' numbers, the Modifier Maneuvers ticked and their questions, the
+          // Weapon - each read where it is asked (declareAttack, use-maneuver.mjs), nothing asked again.
+          const shown = element => !element.closest("[hidden]");
+          const featuresTyped = Object.fromEntries([...root.querySelectorAll('input[name^="feature-"]')].filter(shown)
+            .map(input => [input.name.slice(8), Math.max(0, Math.floor(Number(input.value)) || 0)]));
+          const modifiers = [...root.querySelectorAll('input[name="awModifier"]:checked')].map(input => ({ id: input.value,
+            note: String(root.querySelector(`input[name="modnote-${input.value}"]`)?.value ?? "").trim(),
+            aim: root.querySelector(`input[name="modaim-${input.value}"]:checked`)?.value ?? "" }));
+          const weaponSelect = root.querySelector('select[name="awWeapon"]');
+          const weapon = (weaponSelect && shown(weaponSelect)) ? weaponSelect.value : (weaponSelect ? "" : undefined);
           return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, costPool, ...(wagerPool ? { wagerPool } : {}),
-            ...(foundation ? { foundation } : {}) };
+            ...(foundation ? { foundation } : {}),
+            window: { features: featuresTyped, ...(Array.isArray(win.modifiers) ? { modifiers } : {}),
+              ...((weapon !== undefined) ? { weapon } : {}) } };
         }
       },
       { action: "cancel", label: "Cancel" }
@@ -4577,6 +4680,48 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   });
 
   return (chosen && (typeof chosen === "object")) ? chosen : null;
+}
+
+/**
+ * The attack window's own parts at work (pickProfile): another Attacking Maneuver or Signature picked opens the window again on it; the
+ * Profile picked shows the Advantages that Profile asks for and the Weapons of its Foundation; a Modifier Maneuver ticked shows its
+ * question.
+ */
+function bindAttackWindow(root, win = {}) {
+  if (!root) return;
+  const submit = value => {
+    const hidden = root.querySelector('input[name="awSwitch"]');
+    if (!hidden) return;
+    hidden.value = value;
+    root.querySelector('button[data-action="confirm"]')?.click();
+  };
+  root.querySelector('select[name="awManeuver"]')?.addEventListener("change", event => submit(event.target.value));
+  for (const radio of root.querySelectorAll('input[name="awTechnique"]')) {
+    radio.addEventListener("change", () => { if (radio.checked && !radio.defaultChecked) submit(`technique:${radio.value}`); });
+  }
+  const sync = () => {
+    const [foundation = "", profile = ""] = String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
+    for (const row of root.querySelectorAll("[data-aw-profiles]")) row.hidden = !row.dataset.awProfiles.split(" ").includes(profile);
+    const weapons = root.querySelector("[data-aw-weapons]");
+    const select = weapons?.querySelector("select");
+    if (select) {
+      let any = false;
+      for (const option of select.options) {
+        if (!option.value) continue;
+        option.hidden = Boolean(foundation) && (option.dataset.foundation !== foundation);
+        any ||= !option.hidden;
+      }
+      if (select.selectedOptions[0]?.hidden) select.value = "";
+      weapons.hidden = !any;
+    }
+    for (const box of root.querySelectorAll('input[name="awModifier"]')) {
+      const note = root.querySelector(`[data-aw-modnote="${box.value}"]`);
+      if (note) note.hidden = !box.checked;
+    }
+  };
+  root.addEventListener("change", sync);
+  root.addEventListener("click", event => { if (event.target?.closest?.("[data-profile-tab]")) sync(); });
+  sync();
 }
 
 /**

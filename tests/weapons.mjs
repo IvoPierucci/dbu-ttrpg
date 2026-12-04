@@ -290,7 +290,8 @@ function weapon({ category = "bludgeoning", type = "physical", size = "standard"
   check("a new Type takes the Category with it where it must",
     ITEM_SHEET.includes("if (!categoryFitsPiece(getTrait(category ?? crafted.category), now)) {"), true);
   check("the Weapon asked at declaration, among the ones for its Attack Type; not for a Throw",
-    [USE.includes("const offered = weaponsFor(actor.items.contents, declared?.foundation, getTrait)"),
+    // Its offers worked out in one place (weaponOffers) - for askWeapon and the attack window's Options (the user's, 2026-12-03).
+    [USE.includes("return weaponsFor(actor.items.contents, foundation, getTrait)") && USE.includes("const offered = weaponOffers(actor, declared?.foundation);"),
      USE.includes('if (!thrown && !(maneuver.tags ?? []).includes("unarmed") && !unassisted && !maneuver.buddyAttack && (armedAs !== "unarmed")) {')], [true, true]);
   check("and worked out again once the Modifiers are known",
     USE.includes("declared = { ...declared, weapon: armedWith(actor, weaponItem, declared, modifiers, targetActor, weaponForm) };"), true);

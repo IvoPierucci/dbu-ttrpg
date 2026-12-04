@@ -6743,3 +6743,52 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-ttrpg .racial-option-row.dbu-pending-row {
   border: 1px dashed rgba(239, 159, 39, 0.6); border-radius: 6px; padding: 3px 6px; background: rgba(239, 159, 39, 0.06);
 }
+
+/* The attack window (the user's sketch and mockup v6, 2026-12-03): one window of fixed size - never stretched; made larger or not once
+   seen in Foundry. Left, its own stack: the Attacking Maneuver (short), its Profile or Signature (growing), the Modifier Maneuvers.
+   Right: Life and Ki on top; the Ki Point Cost and Ki Wager above the Effects; the Options with Declare and Cancel at their foot. */
+.application.dbu-dialog.dbu-attack-window { max-width: none; max-height: none; }
+.application.dbu-dialog.dbu-attack-window .window-content { max-width: none; overflow: hidden; padding: 8px; }
+.dbu-attack-window .dialog-form { height: 100%; }
+.dbu-attack-window .dialog-content { height: 100%; }
+.dbu-attack-window .form-footer { display: none; }
+.dbu-aw { display: grid; grid-template-columns: 200px 1fr; gap: 8px; height: 100%; min-height: 0; font-size: 12px; }
+.dbu-aw-left, .dbu-aw-centre, .dbu-aw-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.dbu-aw-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.dbu-aw-mid { display: grid; grid-template-columns: 1fr 210px; gap: 8px; flex: 1; min-height: 0; }
+.dbu-aw-box {
+  border: 1px solid var(--dbu-chat-rule); border-radius: 6px; padding: 6px 8px; background: rgba(255, 255, 255, 0.03);
+  min-width: 0; min-height: 0;
+}
+.dbu-aw-h { font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--dbu-chat-dim); margin-bottom: 4px; }
+.dbu-aw-h.dbu-aw-sub { margin-top: 8px; }
+.dbu-aw-name { font-weight: bold; color: var(--dbu-chat-accent); }
+.dbu-aw-maneuver select { width: 100%; }
+.dbu-aw-pick { flex: 1; overflow-y: auto; }
+.dbu-aw-pick .dbu-profile-picker { max-height: none; }
+.dbu-aw-modifiers { flex: none; max-height: 120px; overflow-y: auto; }
+.dbu-aw-mod { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.dbu-aw-mod em { margin-left: auto; font-style: normal; font-size: 10px; color: var(--dbu-chat-dim); }
+.dbu-aw-top .dbu-attack-pools { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0; border: none; background: none; }
+.dbu-aw-top .dbu-attack-pool {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 5px; padding: 5px 8px; font-size: 13px;
+  border: 1px solid var(--dbu-chat-rule); border-radius: 6px; background: rgba(255, 255, 255, 0.03);
+}
+.dbu-aw-top .dbu-attack-pool em { flex-basis: 100%; }
+.dbu-aw-top .dbu-attack-pool.life { order: -1; }
+.dbu-aw-ki { flex: none; }
+.dbu-aw-ki .dbu-wager { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin: 2px 0; }
+.dbu-aw-ki .dbu-wager em { flex-basis: 100%; }
+.dbu-aw-effects, .dbu-aw-options { flex: 1; overflow-y: auto; }
+.dbu-aw-none { margin: 4px 0; font-style: italic; color: var(--dbu-chat-dim); }
+.dbu-aw-sec { margin-bottom: 8px; }
+.dbu-aw-sec[hidden], .dbu-aw-opt[hidden] { display: none; }
+.dbu-aw-sec-title { font-size: 11px; color: var(--dbu-chat-accent); margin-bottom: 3px; }
+.dbu-aw-sec select, .dbu-aw-sec input[type="text"] { width: 100%; }
+.dbu-aw-opt { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+.dbu-aw-opt em { font-style: normal; font-size: 10px; color: var(--dbu-chat-dim); }
+.dbu-aw-opt input[type="number"] { width: 60px; }
+.dbu-aw-aim { display: flex; align-items: center; gap: 5px; }
+.dbu-aw-buttons { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.dbu-aw-buttons button { width: 100%; }
+.dbu-aw-buttons .dbu-aw-declare { font-weight: bold; }

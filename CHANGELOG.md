@@ -5,7 +5,11 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **The new attack window, first stage** (the user's sketch, 2026-12-03): one window of fixed size (900x580) in place of the
+  Profile window - the Attacking Maneuver (switchable), which Signature and the Profile, the Modifier Maneuvers on the left; Life, Ki
+  and Capacity on top; the Ki Point Cost and Ki Wager above the Effects; Options (the Weapon, the Advantages that ask a number, Called
+  Shot's aim) with Declare and Cancel on the right. The Signature, Weapon, Modifier Maneuver and Charge windows no longer open. The
+  other effects still ask in their own windows until their stage.
 
 ## 0.3.27 (2026-12-03)
 

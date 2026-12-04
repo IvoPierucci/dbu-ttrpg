@@ -1641,6 +1641,69 @@ async function techniqueTableQuestions(actor, technique) {
  *
  * @returns {Promise<?object>} the Technique's definition, or null if nothing was chosen
  */
+function defaultTechnique(actor) {
+  const techniques = signatureTechniquesOf(actor);
+  if (!techniques.length) {
+    ui.notifications.warn(`${actor.name} has no Signature Techniques. Build one on the Signature Techniques tab.`);
+    return null;
+  }
+  const usable = technique => !whyNotTechnique(actor, technique) && (maneuverUsesLeft(actor, technique) > 0);
+  const last = actor.getFlag?.("dbu-ttrpg", "lastTechnique") ?? "";
+  const found = techniques.find(technique => (technique.itemId === last) && usable(technique)) ?? techniques.find(usable) ?? null;
+  if (!found) ui.notifications.warn(`${actor.name}: no Signature Technique can be used now.`);
+  return found;
+}
+
+/**
+ * What the attack window (maneuvers.mjs pickProfile) shows that only this use knows (the user's sketch, 2026-12-03): the Attacking
+ * Maneuvers it may be switched to - the character's Standard ones and the Signature Technique Maneuver, not where the use was offered
+ * or is out of sequence - the Signature Techniques when it goes through that Maneuver, the Modifier Maneuvers it may take (Called Shot's
+ * aims at the target), and the Weapons in hand for each Foundation where one is asked for.
+ */
+function attackWindowOf(actor, maneuver, { switchable = false, target = null, weaponAsked = false } = {}) {
+  const items = Array.from(actor.items ?? []).filter(item => item.type === "maneuver");
+  const door = items.find(item => item.system.signatureTechnique);
+  const doorId = door ? definitionOf(door).id : "";
+  const throughDoor = Boolean(door && maneuver.signature && (maneuver.id === doorId));
+  const techniques = signatureTechniquesOf(actor);
+  const maneuvers = !switchable ? [{ value: "", label: throughDoor ? door.name : maneuver.name, selected: true }] : [
+    ...items.map(item => ({ item, def: definitionOf(item) }))
+      .filter(({ def }) => def.attacking && (def.type === "standard") && !def.signatureTechnique
+        && !(def.tags ?? []).includes("signature") && !(def.tags ?? []).includes("uniqueAbility"))
+      .map(({ item }) => ({ value: `maneuver:${item.id}`, label: item.name, selected: !throughDoor && (maneuver.itemId === item.id) })),
+    ...((door && techniques.length) ? [{ value: "door", label: door.name, selected: throughDoor }] : [])];
+  if (!maneuvers.some(entry => entry.selected)) maneuvers.unshift({ value: "", label: maneuver.name, selected: true });
+  const signatures = throughDoor ? techniques.map(technique => {
+    const refused = whyNotTechnique(actor, technique);
+    const spent = (maneuverUsesLeft(actor, technique) <= 0) || Boolean(refused);
+    const selected = technique.itemId === maneuver.itemId;
+    const cost = maneuverKiCost(technique, null, actor);
+    return { itemId: technique.itemId, name: technique.name, selected, disabled: !selected && (spent || !switchable),
+      note: [cost ? `${cost} KP` : "", refused || (spent ? `no uses left this ${technique.usageLimit?.per ?? "encounter"}` : "")]
+        .filter(Boolean).join(" \u00b7 ") };
+  }) : null;
+  const modifiers = modifiersFor(actor, maneuver).map(entry => {
+    const weapons = (entry.modifier.targetsApparel && target) ? wieldedWeapons(target.items.contents) : [];
+    const buddy = (entry.modifier.targetsApparel && target) ? targetableBuddy(target.items.contents, getTrait) : null;
+    return { id: entry.modifier.itemId, name: entry.modifier.name, disabled: entry.left <= 0, asks: entry.modifier.asks ?? "",
+      price: [entry.actions ? `${entry.actions} ${entry.kind} Action(s)` : "", entry.ki ? `${entry.ki} KP` : ""].filter(Boolean)
+        .join(" \u00b7 ") || "free",
+      aims: entry.modifier.targetsApparel ? [{ value: "", label: "Them", tip: "The Damage is theirs, as any attack's." },
+        { value: "apparel", label: "A piece of Apparel",
+          tip: "On a hit, its Break Value is 1 lower - the Top Layer's - and they take half the Damage." },
+        ...weapons.map(item => ({ value: `weapon:${item.id}`, label: item.name,
+          tip: "On a hit, the Weapon takes the blow, less its Damage Reduction - and they take nothing." })),
+        ...(buddy ? [{ value: "buddy", label: `Their ${buddy.name}`,
+          tip: "On a hit, the Buddy is destroyed - and they take nothing. Not if they Guard or take a Direct Hit." }] : [])] : [] };
+  });
+  const weapons = weaponAsked ? Object.keys(DBUCharacterData.FOUNDATIONS).flatMap(foundation => weaponOffers(actor, foundation)
+    .flatMap(entry => entry.item.system?.integrated
+      ? [{ value: `${entry.key}|armed`, label: `${entry.label} - Armed`, foundation },
+        { value: `${entry.key}|unarmed`, label: `${entry.label} - Unarmed`, foundation }]
+      : [{ value: entry.key, label: entry.label, foundation }])) : null;
+  return { maneuvers, signatures, modifiers, weapons };
+}
+
 async function pickSignatureTechnique(actor, maneuver) {
   const techniques = signatureTechniquesOf(actor);
 
@@ -1799,9 +1862,25 @@ export function modifiersFor(actor, base) {
  *
  * @returns {Promise<?object[]>} the chosen entries, or null if the Maneuver was dropped
  */
-async function askModifiers(actor, base, target = null) {
+async function askModifiers(actor, base, target = null, picked = undefined) {
   const offered = modifiersFor(actor, base);
   if (!offered.length) return [];
+  // Ticked in the attack window (the user's, 2026-12-03), their questions answered there - nothing asked.
+  if (Array.isArray(picked)) {
+    const taken = offered.filter(entry => (entry.left > 0) && picked.some(each => each.id === entry.modifier.itemId));
+    for (const entry of taken) {
+      if (!entry.modifier.asks) continue;
+      const said = picked.find(each => each.id === entry.modifier.itemId) ?? {};
+      const aim = String(said.aim ?? "");
+      const weapon = (aim.startsWith("weapon:") && target) ? wieldedWeapons(target.items.contents).find(each => `weapon:${each.id}` === aim) : null;
+      const buddy = ((aim === "buddy") && target) ? targetableBuddy(target.items.contents, getTrait) : null;
+      entry.note = String(said.note ?? "");
+      entry.atApparel = aim === "apparel";
+      entry.atWeapon = weapon ? { itemId: weapon.id, name: weapon.name, ownerUuid: target.uuid } : null;
+      entry.atBuddy = buddy ? { itemId: buddy.id, name: buddy.name, ownerUuid: target.uuid } : null;
+    }
+    return taken;
+  }
 
   const rows = offered.map(entry => {
     const price = [
@@ -5424,9 +5503,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // anything is paid: the door is what costs an Action and what may be used once a
   // Combat Round, and the Technique is what the attack then is.
   if (maneuver.signatureTechnique) {
+    // Which one: the one last thrown, or the first that can be - another picked in the attack window opens it again on that one (the
+    // user's, 2026-12-03: no window of its own).
     const technique = techniqueId
       ? signatureTechniquesOf(actor).find(entry => entry.itemId === techniqueId) ?? null
-      : await pickSignatureTechnique(actor, maneuver);
+      : defaultTechnique(actor);
     if (!technique) return false;
     // Charging one: only that one goes through the door until it is thrown.
     const charged = actor.system.charging?.maneuverId;
@@ -6132,9 +6213,30 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     const foundationsOffered = maneuver.buddyAttack?.foundation
       ? { [maneuver.buddyAttack.foundation]: DBUCharacterData.FOUNDATIONS[maneuver.buddyAttack.foundation] }
       : DBUCharacterData.FOUNDATIONS;
+    // The attack window's own parts (attackWindowOf): switching only on a use of their own, in sequence, nothing preset.
+    const switchable = !outOfSequence && !via && !presetThrown && !techniqueExtras && !atFeature && !spiritSword && !volleyball && !meteor
+      && !armedAs && !extraCharges && !extraTargets.length && !combo && !portal && !actor.system.charging?.maneuverId;
+    const weaponAsked = !thrown && !(maneuver.tags ?? []).includes("unarmed") && !maneuver.buddyAttack && (armedAs !== "unarmed")
+      && !spiritSword && !pilotedBy(actor)
+      && !((maneuver.tags ?? []).includes("signature") && !(maneuver.advantages ?? []).includes("weapon-assisted"));
     declared = await declareAttack(locked, foundationsOffered, actor,
-      maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {});
+      { ...(maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {}),
+        window: attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked }) });
     if (!declared) return false;
+    // Another Attacking Maneuver or Signature picked in the window: the use made again with it - nothing was paid yet.
+    if (declared.switchTo) {
+      const to = String(declared.switchTo);
+      const door = actor.items.find(item => (item.type === "maneuver") && item.system.signatureTechnique);
+      if (to === "door") return door ? useManeuver(actor, definitionOf(door), { targetUuid }) : false;
+      if (to.startsWith("technique:")) return useTechnique(actor, to.slice("technique:".length), { targetUuid });
+      const item = to.startsWith("maneuver:") ? actor.items.get(to.slice("maneuver:".length)) : null;
+      return item ? useManeuver(actor, definitionOf(item), { targetUuid }) : false;
+    }
+    // The one thrown through the Signature Technique Maneuver, the next time's first (defaultTechnique).
+    if (maneuver.signature && maneuver.itemId && (actor.getFlag?.("dbu-ttrpg", "lastTechnique") !== maneuver.itemId)
+      && signatureTechniquesOf(actor).some(entry => entry.itemId === maneuver.itemId)) {
+      await actor.setFlag("dbu-ttrpg", "lastTechnique", maneuver.itemId);
+    }
     // Land-Based Beast (3): a Physical Attacking Maneuver in the Standard Environment - first to a Square beside an Opponent within your
     // Boosted Speed, asked, once a Round; the move and the Sky Environment's effects the table's.
     if ((declared.foundation === "physical") && (actor.system.effects?.slots?.["landBeast.charge"] === true)
@@ -6221,7 +6323,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       declared = await askWayOfThePilot(actor, vehicle, declared, targetActor);
     }
     else if (!thrown && !(maneuver.tags ?? []).includes("unarmed") && !unassisted && !maneuver.buddyAttack && (armedAs !== "unarmed")) {
-      const chosen = await askWeapon(actor, declared);
+      const chosen = await askWeapon(actor, declared, declared.windowPicks?.weapon);
       if (chosen === null) return false;
       weaponItem = chosen?.item ?? null;
       weaponForm = chosen?.form ?? null;
@@ -7035,7 +7137,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     maneuver = { ...maneuver, area: built, pinpointCalledShot: Boolean(pinpoint) };
   }
 
-  const modifiers = await askModifiers(actor, maneuver, targetActor);
+  const modifiers = await askModifiers(actor, maneuver, targetActor, declared?.windowPicks?.modifiers);
   if (!modifiers) return false;
   // Consolidated Strike: "To use this Signature Technique, you must apply the Called Shot Modifier
   // Maneuver to this Attacking Maneuver. If you cannot ... then you cannot use this Signature
@@ -7996,21 +8098,36 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 }
 
 /**
+ * Each Weapon in hand, in each form this Attack Type may be made with: as it is, and - a Transforming Weapon - as the Category of another
+ * Type it may be used as. `key` its id and form's place - what the attack window and askWeapon both name it by.
+ */
+function weaponOffers(actor, foundation) {
+  return weaponsFor(actor.items.contents, foundation, getTrait)
+    .flatMap(item => weaponForms(item, getTrait).filter(form => form.weaponType === foundation)
+      .map((form, at) => ({ key: `${item.id}:${at}`, item, form,
+        label: (form.category === activeForm(item.system.crafted).category) ? item.name
+          : `${item.name} (as ${getTrait(form.category)?.name ?? form.category})` })));
+}
+
+/**
  * Which Weapon an Attacking Maneuver is made with: "you must choose which Weapon (if any)". Asked
  * only where one in hand may make it - a Physical Weapon a Physical Attack, and so on.
  *
  * @returns {Promise<?(object|false)>} the Weapon, false for none - Unarmed - or null when the
  *   whole thing was put away
  */
-async function askWeapon(actor, declared) {
-  // Each Weapon in hand, in each form this Attack Type may be made with: as it is, and - a
-  // Transforming Weapon - as the Category of another Type it may be used as.
-  const offered = weaponsFor(actor.items.contents, declared?.foundation, getTrait)
-    .flatMap(item => weaponForms(item, getTrait).filter(form => form.weaponType === declared?.foundation)
-      .map((form, at) => ({ key: `${item.id}:${at}`, item, form,
-        label: (form.category === activeForm(item.system.crafted).category) ? item.name
-          : `${item.name} (as ${getTrait(form.category)?.name ?? form.category})` })));
+async function askWeapon(actor, declared, picked = undefined) {
+  const offered = weaponOffers(actor, declared?.foundation);
   if (!offered.length) return false;
+  // Picked in the attack window's Options (the user's, 2026-12-03): "" Unarmed, a Weapon's key - an Integrated one's "|armed" or
+  // "|unarmed".
+  if (picked !== undefined) {
+    if (!picked) return false;
+    const [key, as = ""] = String(picked).split("|");
+    const entry = offered.find(each => each.key === key) ?? null;
+    if (!entry) return false;
+    return entry.item.system?.integrated ? { ...entry, unarmed: as === "unarmed" } : entry;
+  }
   const chosen = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: "Weapon" },
