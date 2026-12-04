@@ -553,5 +553,9 @@ check("the chip right after the cost; the room for \"99(T) [999]\" kept after it
      CSS.includes(".dbu-respond-option.dbu-ua-search.dbu-aw-search-row { flex-direction: row; align-items: center; }")], [true, true, true, true]);
 }
 
+// An effect's row unticked, dimmed (the user's, 2026-12-04).
+check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.css")
+  .includes('.dbu-aw-effects .dbu-respond-option:has(> input[type="checkbox"]:not(:checked)) { opacity: 0.5; }'), true);
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

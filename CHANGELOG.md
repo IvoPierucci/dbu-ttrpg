@@ -5,6 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **An effect's row in the attack window is dimmed while its box is unticked**, lit as it is ticked.
 - **Earthling-Raised in the attack window** is one row: its box (taken or not, as any [Triggered]), its name and its search beside
   them; what is typed ticks the box, and unticked it is not taken.
 - **The attack window closes cleanly:** it no longer leaves a thin line where it was for a second.

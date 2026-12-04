@@ -4486,6 +4486,10 @@
 
 /* A search on one row with its box and name (Earthling-Raised's, in the attack window's Effects); what it finds drops under it. */
 .dbu-respond-option.dbu-ua-search.dbu-aw-search-row { flex-direction: row; align-items: center; }
+/* An effect's row in the attack window's Effects, its box unticked: dimmed - lit as it is ticked (the user's, 2026-12-04). */
+.dbu-aw-effects .dbu-respond-option:has(> input[type="checkbox"]) { transition: opacity 0.15s; }
+.dbu-aw-effects .dbu-respond-option:has(> input[type="checkbox"]:not(:checked)) { opacity: 0.5; }
+.dbu-aw-effects .dbu-respond-option:has(> input[type="checkbox"]:not(:checked)):hover { opacity: 0.8; }
 .dbu-aw-search-row > input[type="checkbox"] { flex: none; width: auto; margin: 0; }
 .dbu-aw-search-row > .dbu-respond-name { flex: none; }
 .dbu-aw-search-row .gear-add-quality { flex: 1 1 auto; min-width: 0; position: relative; margin: 0; }
