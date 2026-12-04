@@ -39865,7 +39865,7 @@ async function powerDuelShaken(winner, loser) {
  *
  * @returns {Promise<?object>} the attack to roll (its cost now paid), or null - cancelled
  */
-async function attackCostCheck(message, attack, attacker) {
+export async function attackCostCheck(message, attack, attacker) {
   if (!attack?.priceCheck || !attacker) return attack;
   const { paidSince, poolSnapshot, raisedPrice, spendManeuverCost } = await import("./maneuvers.mjs");
   const { extra, price } = raisedPrice(attack.priceCheck, attacker);

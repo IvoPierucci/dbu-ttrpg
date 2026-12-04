@@ -837,5 +837,50 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
   check("no recipe: the table, as before", M.raisedPrice({ tier: 1, prices: { 1: 5, 2: 8, 3: 11 } }, high).extra, 6);
 }
 
+// The check as the Strike is rolled, run (chat.mjs attackCostCheck): paid where it can be, else cancelled and declared again.
+{
+  const CH = await import(modUrl("chat.mjs"));
+  const basic = M.getManeuver("basic-attack");
+  const declared = { profile: "blitz", foundation: "physical", advantages: [] };
+  const maker = (tier, ki) => {
+    const system = Object.assign(Object.create(model), { tierOfPower: tier, baseTierOfPower: 3, kiCostTier: tier,
+      ki: { value: ki, max: 200 }, capacity: { spent: 10, remaining: 190, max: 200 }, divineKi: { active: false, value: 0 },
+      effects: { ...model.effects, slots: { ...(model.effects?.slots ?? {}), "attack.kiCost": { add: -tier } } }, actionsSpent: { standard: 1 } });
+    const actor = Object.assign(Object.create(parent), { uuid: "Actor.maker", name: "Maker", system, items: Object.assign([], { get: () => null }),
+      isOwner: true, getFlag: () => undefined,
+      update: async changes => { for (const [key, value] of Object.entries(changes)) globalThis.foundry.utils.setProperty(actor, key, value); } });
+    return actor;
+  };
+  const low = maker(1, 200);
+  const priceCheck = { price: M.maneuverKiCost(basic, declared, low), recipe: M.priceRecipe(basic, declared), itemId: "i", costPool: "ki" };
+  const attack = { maneuverName: "Basic Attack", attackerUuid: "Actor.maker", targetUuid: "Actor.t", priceCheck,
+    refund: { ki: priceCheck.price, capacity: priceCheck.price, actions: 1, kind: "standard" } };
+  const flags = {};
+  const message = { id: "m1", isAuthor: true, getFlag: (scope, key) => flags[key], setFlag: async (scope, key, value) => { flags[key] = value; } };
+  const before = { messages: game.messages, users: game.users, fromUuidSync: globalThis.fromUuidSync };
+  game.messages = new Map([["m1", message]]);
+  game.users = Object.assign([], { activeGM: null });
+  let made = null;
+  globalThis.fromUuidSync = uuid => (uuid === "Actor.maker") ? made : null;
+  // Its Tier risen since it was paid, Ki to spare: the difference paid, the card told, a Cancel would give it back too.
+  made = maker(3, 200);
+  const truth = M.maneuverKiCost(basic, declared, made) - priceCheck.price;
+  const checked = await CH.attackCostCheck(message, attack, made);
+  check("cost risen, Ki to spare: the difference paid, kept on the attack to roll, and in what a Cancel gives back",
+    [checked?.kiRaised, 200 - made.system.ki.value, checked?.refund.ki - attack.refund.ki, checked?.priceCheck.price, Boolean(flags.attack)],
+    [truth, truth, truth, priceCheck.price + truth, false]);
+  // The same, its Ki taken meanwhile: cancelled - all it took regained - and declared again.
+  made = maker(3, 0);
+  const cancelled = await CH.attackCostCheck(message, attack, made);
+  check("cost risen, no Ki to pay it: cancelled, all it took regained (Ki, Capacity, its Action), said on its card",
+    [cancelled, flags.attack?.icCancelled, String(flags.attack?.cancelledBy ?? "").startsWith(`its Ki Point Cost is ${truth} higher`),
+     made.system.ki.value, made.system.capacity.spent, made.system.actionsSpent.standard], [null, true, true, priceCheck.price, 10 - priceCheck.price < 0 ? 0 : 10 - priceCheck.price, 0]);
+  // Nothing risen: rolled as it is, nothing asked.
+  made = maker(1, 0);
+  check("cost the same: the attack rolled as it is, even with no Ki left", await CH.attackCostCheck(message, { ...attack, icCancelled: false }, made) !== null, true);
+  Object.assign(game, { messages: before.messages, users: before.users });
+  globalThis.fromUuidSync = before.fromUuidSync;
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
