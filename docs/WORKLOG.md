@@ -6,7 +6,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## State of the system (2026-11-26)
 
-- Version **0.3.27** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
+- Version **0.3.28** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
 - **Built:**
   - Characters, Minions, Adversaries, Fusions and Vehicles (Actor types), with the full character sheet.
   - Every race and Racial Trait, Factors, Other Traits (Evolution, Bestial, Monstrous, Vocations), all Talent Categories,
@@ -78,7 +78,7 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-04, later (Ivo's Claude):** the attack window reviewed and finished (31af3dc9..a1cffa87; RULINGS.md "No window of its own
+- **2026-12-04, later (Ivo's Claude):** in 0.3.28. The attack window reviewed and finished (31af3dc9..a1cffa87; RULINGS.md "No window of its own
   while an attack is declared"). Polished look (cards, gold headings, lit picks). Ascended Signature a box in the Options - unticked
   where passive, ticked where applied for this use (an Earthling-Raised pick, or Violent Monster's / Legacy's [Triggered] Effects row);
   while ticked, Karmic Assault and an Ultimate's own fields show (`maybeUltimate`). Rows now, not windows: Two-Step Strike, Employed for
@@ -87,7 +87,7 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   second-level questions under their first (`when` "x>=N", "x!=v"). Rows kept to their column (no sideways scroll). Seen in a browser
   preview of the real window content; **not tried in Foundry.**
 
-- **2026-12-04 (Ivo's Claude):** the attack window, all 6 stages (RULINGS.md "The attack window"; mockup v6 approved 2026-12-03).
+- **2026-12-04 (Ivo's Claude):** in 0.3.28. The attack window, all 6 stages (RULINGS.md "The attack window"; mockup v6 approved 2026-12-03).
   One fixed window (maneuvers.mjs `pickProfile`, `bindAttackWindow`, `bindAttackAsks`) for the Maneuver, its Profile or Signature,
   Modifiers, Weapon, Ki; a Signature's own questions and its Super Profiles (`superProfileRows`) as rows; every question asked once it
   is declared or made goes through `declareQuestion` (or `declareWait`/`declareConfirm`): probed from the window as rows, answered
