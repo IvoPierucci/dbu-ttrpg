@@ -5,6 +5,9 @@ slot: mastery
 mastery: 1
 # Its [Permanent] effects: they hold outside the Transformation too.
 permanent: 1, 2
+# (4) Its Grade box shows the Life Point Cost 1(bT) lower once had (the user's: what is paid seen there; the sheet's gradeValues) - what
+# is paid is Crimson Sacrifice's script.
+gradeChange: lifeCost -1(bT)
 description: >
   The brilliant scarlet flames that encompass you now answer to your whims.
 text: >

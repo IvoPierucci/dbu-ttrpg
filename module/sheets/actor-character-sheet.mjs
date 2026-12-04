@@ -7438,6 +7438,32 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const capital = text => String(text ?? "").replace(/(^|[\s-])([a-z])/g, (all, gap, letter) => gap + letter.toUpperCase());
     const aspectLabel = aspect => `${aspectFile(aspect.id)?.name ?? aspect.name}${aspect.level !== null ? ` ${aspect.level}` : ""}`
       + (aspect.params?.length ? ` (${aspect.params.join("/")})` : "");
+    // A Grade's column as it is paid (the user's, 2026-12-03: Kaioken's Life Point Cost with Deep Red's 1(bT) off, not the table's): what
+    // a Trait had changes (`gradeChange: lifeCost -1(bT)`) written in, and its real value in brackets, as the Traits' text has them
+    // (Settings' hideRealValues). The column as printed, and each change, on hover.
+    const tiers = { bT: Math.max(1, Number(this.actor.system.baseTierOfPower) || 1), T: Math.max(1, Number(this.actor.system.tierOfPower) || 1) };
+    const scaled = text => {
+      const match = String(text ?? "").trim().match(/^([+-]?\d+)\s*\((bT|T)\)$/);
+      return match ? { n: Number(match[1]), unit: match[2] } : null;
+    };
+    const gradeValueOf = (key, value, traits) => {
+      const label = capital(key.replace(/([A-Z])/g, " $1").trim());
+      let shown = scaled(value);
+      const tip = [`${label} ${value} (its Grade)`];
+      for (const trait of traits) {
+        for (const change of String(trait.gradeChange ?? "").split(",").map(each => each.trim()).filter(Boolean)) {
+          const [column, amount] = change.split(/\s+/);
+          const by = scaled(amount);
+          if ((column !== key) || !by || !shown || (by.unit !== shown.unit)) continue;
+          shown = { n: shown.n + by.n, unit: shown.unit };
+          tip.push(`${trait.name} ${(by.n < 0) ? "" : "+"}${by.n}(${by.unit})`);
+        }
+      }
+      if (!shown) return { text: `${label} ${value}`, tip: "" };
+      const real = shown.n * tiers[shown.unit];
+      return { text: `${label} ${shown.n}(${shown.unit})${this.actor.system.hideRealValues ? "" : ` [${real}]`}`,
+        tip: [...tip, `= ${real} at ${shown.unit} ${tiers[shown.unit]}`].join(" · ") };
+    };
     const rowOf = item => {
       const file = fileOf(item);
       const kind = kindOfItem(item);
@@ -7498,7 +7524,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         grade: Math.min(Number(item.system.grade) || 1, Math.max(grades, 1)),
         gradeTip: [row.values.label, row.values.needs ? `needs ${row.values.needs} - said, never refused` : ""].filter(Boolean).join(" - "),
         gradeValues: Object.entries(row.values).filter(([key]) => !["label", "needs", "stress", "tier"].includes(key))
-          .map(([key, value]) => `${capital(key.replace(/([A-Z])/g, " $1").trim())} ${value}`),
+          .map(([key, value]) => gradeValueOf(key, value, own.filter(trait => !offOf(trait)))),
         stacks: stacksOf(item, file),
         stacksFixed: Boolean(file?.stacksFromCondition),
         maxStacks: Number(file?.maxStacks) || 1,

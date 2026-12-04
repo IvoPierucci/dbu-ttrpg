@@ -16,6 +16,8 @@ What each version brought, in broad strokes. Every change is described in its co
   then the number (up to one for every 2 stacks of Battle Born, 3 at most) - not a box for each count.
 - **A Maneuver's Description tab is one editor with its text** (the user's): it opens on the Maneuver's entry; rewritten, that is what
   opens under its row on the sheet; emptied, the rulebook's again. The "Published wording" box is gone.
+- **Kaioken's Grade box shows the Life Point Cost you pay** (the user's): 1(bT) lower once Mastered (Deep Red), with its real value in
+  brackets and Deep Red on hover. Any Trait may change a Grade's column this way (`gradeChange` in its header).
 
 ## 0.3.25 (2026-12-01)
 

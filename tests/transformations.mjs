@@ -158,6 +158,26 @@ const partsOf = (actor, key) => (actor.system.effects.slots[key]?.parts ?? []).m
 const kaioken = transformation("kaioken", { active: true, grade: 3 });
 check("Kaioken's Grade 3 sets its AG/FO/MA (its table's '*')", Object.fromEntries(Object.entries(T.bonusesOf(kaioken)).map(([k, b]) => [k, T.bonusWritten(b)])),
   { agility: "2(T)", force: "2(T)", magic: "2(T)" });
+// The Grade box shows a column as it is paid (the user's, 2026-12-03): Kaioken Grade 3's Life Point Cost 4(bT), 3(bT) once Mastered -
+// Deep Red's `gradeChange` - and its real value in brackets. The sheet's gradeValueOf run as it is written.
+{
+  const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+  const from = SH.indexOf("    const tiers = { bT:"), to = SH.indexOf("    const rowOf = item => {", from);
+  const capital = text => String(text ?? "").replace(/(^|[\s-])([a-z])/g, (all, gap, letter) => gap + letter.toUpperCase());
+  const make = hide => new Function("capital", `${SH.slice(from, to)}; return gradeValueOf;`).call(
+    { actor: { system: { baseTierOfPower: 2, tierOfPower: 3, hideRealValues: hide } } }, capital);
+  const row = T.gradeRow(T.transformationFile("kaioken"), 3);
+  const deep = getTrait("kaioken-deep-red");
+  const plain = make(false)("lifeCost", row.values.lifeCost, []), mastered = make(false)("lifeCost", row.values.lifeCost, [deep]);
+  check("Kaioken Grade 3 at base Tier 2: Life Cost 4(bT) [8]; Mastered, 3(bT) [6] with Deep Red on hover; hidden brackets; the Dice as printed",
+    [plain.text, mastered.text, mastered.tip.includes("Deep Red -1(bT)"), make(true)("lifeCost", row.values.lifeCost, [deep]).text,
+     make(false)("dice", row.values.dice, [deep]).text, deep.gradeChange],
+    ["Life Cost 4(bT) [8]", "Life Cost 3(bT) [6]", true, "Life Cost 3(bT)", "Dice 1d4", "lifeCost -1(bT)"]);
+  check("the sheet hands it only the Traits had - Deep Red from Mastery 1 - and the box shows each with its hover",
+    [SH.includes(".map(([key, value]) => gradeValueOf(key, value, own.filter(trait => !offOf(trait)))),"),
+     fs.readFileSync(path.join(ROOT, "templates", "parts", "actor-transformations.hbs"), "utf8")
+       .includes('{{#if value.tip}} data-tooltip="{{value.tip}}"{{/if}}>{{value.text}}</span>')], [true, true]);
+}
 check("Lightspeed Mode's G(T) at Grade 2, its AG from its table", Object.fromEntries(Object.entries(T.bonusesOf(transformation("lightspeed-mode", { grade: 2 })))
   .map(([k, b]) => [k, T.bonusWritten(b)])), { agility: "3(T)", force: "2(T)", magic: "2(T)" });
 check("an Awakening's bonuses once a Stack", Object.fromEntries(Object.entries(T.bonusesOf(transformation("spirit-control", { stacks: 2 })))

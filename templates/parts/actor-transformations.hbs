@@ -118,7 +118,7 @@
         <div class="dbu-tf-detail maneuver-body">
           {{#if row.gradeValues.length}}
           <div class="dbu-tf-part"><div class="dbu-tf-heading">Grade {{row.grade}}</div>
-            <div class="dbu-tf-kv">{{#each row.gradeValues as |value|}}<span class="dbu-tf-dim">{{value}}</span>{{/each}}</div></div>
+            <div class="dbu-tf-kv">{{#each row.gradeValues as |value|}}<span class="dbu-tf-dim"{{#if value.tip}} data-tooltip="{{value.tip}}"{{/if}}>{{value.text}}</span>{{/each}}</div></div>
           {{/if}}
           {{#if row.owners}}
           {{! Each stack's Character - the Absorbed, the Merged: let go with Release (where they go is the table's). }}
