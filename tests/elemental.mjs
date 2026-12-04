@@ -83,9 +83,12 @@ const USE = read("module", "use-maneuver.mjs");
   // The wager asked again is its own function, tested below; here it only says it was asked.
   const wagered = [];
   const wagerAgain = async (who, maneuver, before, declared, second) => { wagered.push(second); return declared; };
+  // Whose mark: its own question now (askSquareMark, a pick of the attack window's Options) - outside a window, its buttons, as before.
+  const askSquareMark = (who, declared, marking) => globalThis.foundry.applications.api.DialogV2.wait({
+    buttons: [...marking.map(id => ({ action: id })), { action: "cancel" }] });
   const blade = new Function("PROFILES", "SUPER_PROFILES", "superProfileKiPerTier", "signatureFeature", "requirementHolds",
-    "withGranted", "wagerAgain", `${source(USE, "elementalBlade")}; return elementalBlade;`)(
-    PROFILES, SUPER_PROFILES, T.superProfileKiPerTier, T.featureDef, T.requirementHolds, withGranted, wagerAgain);
+    "withGranted", "wagerAgain", "askSquareMark", `${source(USE, "elementalBlade")}; return elementalBlade;`)(
+    PROFILES, SUPER_PROFILES, T.superProfileKiPerTier, T.featureDef, T.requirementHolds, withGranted, wagerAgain, askSquareMark);
   const actor = { system: { tierOfPower: 3 } };
   const weapon = profile => ({ name: "Sword", elementalBlade: profile });
 

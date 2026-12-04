@@ -128,15 +128,18 @@ function scenePool() {
 /**
  * The United Attack Disadvantage, as the Technique is declared: "you must first ask consent from one
  * of your Allies who possesses this Signature Technique." Who is asked is picked here; the asking is
- * the card's, where they join or refuse.
+ * the card's, where they join or refuse. A pick of the attack window's Options (the user's, 2026-12-04), the first to begin with; its
+ * own window where no attack window asked it.
  *
  * @returns {Promise<?{uuid: string, name: string}>} null when there is nobody, or it was cancelled
  */
-export async function askUnitedPartner(actor, maneuver) {
+export async function askUnitedPartner(actor, maneuver, declared = null) {
   const partners = unitedPartners(actor, maneuver.name, scenePool());
   if (!partners.length) {
-    ui.notifications.warn(`${maneuver.name}: United Attack - nobody here has a Signature Technique `
-      + `named ${maneuver.name}.`);
+    if (!Array.isArray(declared?.probe)) {
+      ui.notifications.warn(`${maneuver.name}: United Attack - nobody here has a Signature Technique `
+        + `named ${maneuver.name}.`);
+    }
     return null;
   }
   const options = partners.map((other, index) => `
@@ -144,7 +147,10 @@ export async function askUnitedPartner(actor, maneuver) {
         <input type="radio" name="partner" value="${other.uuid}" ${index ? "" : "checked"}/>
         <span class="dbu-technique-name">${escape(other.name)}</span>
       </label>`).join("");
-  const picked = await foundry.applications.api.DialogV2.wait({
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  const picked = await declareQuestion(actor, declared, { key: "unitedPartner", kind: "choice", place: "options", none: partners[0].uuid,
+    title: "United Attack", text: "the Ally asked", options: partners.map(other => ({ value: other.uuid, label: other.name })),
+    fallback: () => foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${maneuver.name} - United Attack` },
     content: `<p class="dbu-respond-hint">Which Ally do you ask? They join with the United Attack
@@ -156,7 +162,7 @@ export async function askUnitedPartner(actor, maneuver) {
       { action: "cancel", label: "Cancel" }
     ],
     rejectClose: false
-  });
+  }) });
   const partner = partners.find(other => other.uuid === picked);
   return partner ? { uuid: partner.uuid, name: partner.name } : null;
 }

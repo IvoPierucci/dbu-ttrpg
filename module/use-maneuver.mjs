@@ -4058,6 +4058,24 @@ export async function askJoinedDeclaration(joiner, attack, added) {
 }
 
 /**
+ * Two Profiles that each mark the Squares: whose mark the attack leaves (the table's ruling) - a pick of the attack window's Options (the
+ * user's, 2026-12-04), the first to begin with; its own window where none asked it.
+ */
+async function askSquareMark(actor, declared, marking, name) {
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  return declareQuestion(actor, declared, { key: "markFrom", kind: "choice", place: "options", none: marking[0],
+    title: "The Squares", text: "whose mark it leaves", options: marking.map(id => ({ value: id, label: PROFILES[id].label })),
+    fallback: () => foundry.applications.api.DialogV2.wait({
+      classes: ["dbu-dialog"],
+      window: { title: `${name} - the Squares` },
+      content: `<p class="dbu-respond-hint">Two Profiles mark the Squares. Which one does this attack leave?</p>`,
+      buttons: [...marking.map(id => ({ action: id, label: PROFILES[id].label })),
+        { action: "cancel", label: "Cancel" }],
+      rejectClose: false
+    }) });
+}
+
+/**
  * Elemental Blade: "Apply the Multi-Profile Super Profile to any Attacking Maneuvers you use, with
  * the Profile selected for the Multi-Profile Super Profile being the Elemental Profile you selected.
  * If it meets the Prerequisites, also apply the Compressed Element Disadvantage".
@@ -4119,14 +4137,7 @@ export async function elementalBlade(actor, maneuver, declared, answer = undefin
   const marking = [out.profile, next.secondProfile ?? ""]
     .filter(id => PROFILES[id]?.squareMark || PROFILES[id]?.squareQuality);
   if ((marking.length === 2) && (marking[0] !== marking[1]) && !out.markFrom) {
-    const pick = await foundry.applications.api.DialogV2.wait({
-      classes: ["dbu-dialog"],
-      window: { title: `${next.name} - the Squares` },
-      content: `<p class="dbu-respond-hint">Two Profiles mark the Squares. Which one does this attack leave?</p>`,
-      buttons: [...marking.map(id => ({ action: id, label: PROFILES[id].label })),
-        { action: "cancel", label: "Cancel" }],
-      rejectClose: false
-    });
+    const pick = await askSquareMark(actor, out, marking, next.name);
     if (!pick || (pick === "cancel")) return null;
     out = { ...out, markFrom: pick };
   }
@@ -6773,6 +6784,14 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         await askBoughtAreas(actor, maneuver, draft);
         await magicSuperProfile(actor, maneuver, draft);
       }
+      // United Attack's Ally asked.
+      if (maneuver.signature && !maneuver.signatureTechnique && (maneuver.advantages ?? []).includes("united-attack")) {
+        await askUnitedPartner(actor, maneuver, draft);
+      }
+      // Whose mark the Squares keep, where two of its Profiles mark them - its own, a second one, its Weapon's Elemental Blade.
+      const marking = [...new Set([draft.profile, maneuver.secondProfile ?? "", draft.weapon?.elementalBlade ?? ""])]
+        .filter(id => PROFILES[id]?.squareMark || PROFILES[id]?.squareQuality);
+      if (marking.length === 2) await askSquareMark(actor, draft, marking, maneuver.name);
       // A Pilot's: which Vehicle Weapon, where more than one was made for the Profile; Way of the Pilot.
       const vehicle = pilotedBy(actor);
       if (vehicle && draft.profile && (draft.profile !== "blitz")) {
@@ -7675,7 +7694,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // this Signature Technique." Whom is asked now, before anything is paid; they answer on the card.
   if (declared && maneuver.signature && !maneuver.signatureTechnique
     && (maneuver.advantages ?? []).includes("united-attack")) {
-    const partner = await askUnitedPartner(actor, maneuver);
+    const partner = await askUnitedPartner(actor, maneuver, declared);
     if (!partner) return false;
     declared = { ...declared, unitedWith: partner };
   }

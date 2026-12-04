@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **United Attack's Ally** to ask and **whose mark the Squares keep** (two Profiles that mark them - a second Profile, Elemental Blade)
+  are picks of the attack window's Options - no windows after declaring.
 - **Piloting:** which Vehicle Weapon (where more than one fits the Profile) is a pick of the attack window's Options, and Eye of the
   Dragon's Way of the Pilot a number in its Effects - no windows after declaring.
 - **Employed for Skill** (Afterlife Officials (4)) is one row of the attack window's Effects with two picks - an Advantage off for

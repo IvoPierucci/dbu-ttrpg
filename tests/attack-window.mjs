@@ -673,5 +673,18 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
      USE.includes("if (vehicle) await askWayOfThePilot(actor, vehicle, draft, targetActor);")], [true, true, true]);
 }
 
+// United Attack's Ally and whose mark the Squares keep: picks of the Options, no windows after declaring (the user's, 2026-12-04).
+{
+  const USE = read("module", "use-maneuver.mjs"), UA = read("module", "united-attack.mjs");
+  check("United Attack: the Ally asked a pick of the Options, the first to begin with; no warning while probed",
+    [UA.includes('const picked = await declareQuestion(actor, declared, { key: "unitedPartner", kind: "choice", place: "options", none: partners[0].uuid,'),
+     UA.includes("if (!Array.isArray(declared?.probe)) {"), USE.includes("await askUnitedPartner(actor, maneuver, draft);"),
+     USE.includes("const partner = await askUnitedPartner(actor, maneuver, declared);")], [true, true, true, true]);
+  check("two Profiles that mark the Squares: whose mark a pick of the Options - its own, a second one, its Weapon's Elemental Blade",
+    [USE.includes('return declareQuestion(actor, declared, { key: "markFrom", kind: "choice", place: "options", none: marking[0],'),
+     USE.includes('const marking = [...new Set([draft.profile, maneuver.secondProfile ?? "", draft.weapon?.elementalBlade ?? ""])]'),
+     USE.includes("const pick = await askSquareMark(actor, out, marking, next.name);")], [true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
