@@ -242,6 +242,12 @@ the rule and how it is applied in the code.
   Chance, Transformation Boost, Majin Malice, Angelic Technique, Technique Armory). Its cost - the Revenge Points, Violent Monster's
   once an Encounter - is paid once declared (the assistant's reading: as everything in the window, nothing paid by a box ticked).
   **Karmic Assault's Giga Flare or Super Combination extra Actions** are a number in the Options too (the owner's, 2026-12-04).
+- **No window of its own while an attack is declared** (the owner's review, 2026-12-04): a [Triggered] effect is a row of the
+  Effects (Two-Step Strike, Employed for Skill, Way of the Pilot), a pick or a number the attack needs is in the Options (a
+  Signature's own Giga Flare / Super Combination Actions, the Vehicle Weapon, United Attack's Ally, whose mark the Squares keep), an
+  Advantage's own choice sits beside it in its row once picked, a Throwing Technique is in the Attacking Maneuver list and a Barrage
+  Weapon's Profile among the Profiles. Their windows stay only where no attack window asked (a joiner's United Attack...). Not
+  covered: what is chosen once and kept on the Maneuver (God Strike's Profile, the Tail Attack's variant).
 
 ## God Class Up (the owner's, 2026-11-28)
 

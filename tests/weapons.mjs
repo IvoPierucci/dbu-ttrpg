@@ -577,7 +577,9 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
   const CHAT = read("module", "chat.mjs");
   check("the Throw flow: held to its count, Barrage asked, Throwing Weapon's effects on the attack",
     [USE.includes("if (throwsThisRound(actor, maneuver) >= throwsAllowed(thrown)) {"),
-     USE.includes("maneuver = { ...maneuver, profile };"),
+     // Barrage: Simple or Combination among the attack window's Profiles now (the user's, 2026-12-04), the Maneuver named for it after.
+     USE.includes('if (thrown.barrage) maneuver = { ...maneuver, profile: "any", profileChoices: ["simple", "combination"] };')
+       && USE.includes("if (thrown?.barrage && declared.profile) maneuver = { ...maneuver, profile: declared.profile };"),
      USE.includes("weapon: thrownWeaponAttack(armedWith(actor, item, declared, [], targetActor)) };")],
     [true, true, true]);
   check("thrown from the hand, out of it - but for a Boomerang taken back, and a copy",

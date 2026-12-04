@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The Throw:** Throwing Technique's Signature Techniques are in the attack window's Attacking Maneuver list (picked, the Throw is made
+  as that Technique), and a Barrage Weapon's Simple or Combination is picked among its Profiles - no windows before it.
 - **United Attack's Ally** to ask and **whose mark the Squares keep** (two Profiles that mark them - a second Profile, Elemental Blade)
   are picks of the attack window's Options - no windows after declaring.
 - **Piloting:** which Vehicle Weapon (where more than one fits the Profile) is a pick of the attack window's Options, and Eye of the

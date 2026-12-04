@@ -1882,7 +1882,7 @@ function defaultTechnique(actor) {
  * or is out of sequence - the Signature Techniques when it goes through that Maneuver, the Modifier Maneuvers it may take (Called Shot's
  * aims at the target), and the Weapons in hand for each Foundation where one is asked for.
  */
-async function attackWindowOf(actor, maneuver, { switchable = false, target = null, weaponAsked = false } = {}) {
+async function attackWindowOf(actor, maneuver, { switchable = false, target = null, weaponAsked = false, throwAs = [] } = {}) {
   // Only what the character can use (the user's, 2026-12-04: Maneuvers they had no access to were offered) - as the Maneuvers tab lists
   // them: not a Special Maneuver nothing has opened, nor a Trait's own effect while that Trait is not on them.
   const { traitActive } = await import("./conditions.mjs");
@@ -1902,6 +1902,8 @@ async function attackWindowOf(actor, maneuver, { switchable = false, target = nu
       .map(({ item }) => ({ value: `maneuver:${item.id}`, label: item.name, selected: !throughDoor && (maneuver.itemId === item.id) })),
     ...((door && techniques.length) ? [{ value: "door", label: door.name, selected: throughDoor }] : [])];
   if (!maneuvers.some(entry => entry.selected)) maneuvers.unshift({ value: "", label: maneuver.name, selected: true });
+  // Throwing Technique: the Throw made as one of these Signature Techniques instead (its own window before this one gone).
+  maneuvers.push(...throwAs.map(item => ({ value: `throwAs:${item.id}`, label: `${item.name} (Throwing Technique)` })));
   const signatures = throughDoor ? techniques.map(technique => {
     const refused = whyNotTechnique(actor, technique);
     const spent = (maneuverUsesLeft(actor, technique) <= 0) || Boolean(refused);
@@ -6628,27 +6630,20 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   let weaponForm = null;
   // Burst Fire's Actions, paid with the Maneuver's own.
   let burstActions = 0;
+  // Throwing Technique: the Signature Techniques this Throw may be made as instead.
+  let throwingTechniques = [];
   if (maneuver.throws) {
     thrown = presetThrown ?? await askThrown(actor, maneuver);
     if (!thrown) return false;
     // Throwing Technique: "When you use the Throw Maneuver, you may use this Signature Technique
     // instead" - with a Throwing Weapon, and a Barrage one for a Combination Technique. The Signature
     // Technique Maneuver's limits are the ones that count.
+    // Offered in the attack window's Attacking Maneuver list (the user's, 2026-12-04 - its window before it gone): picked, the use is made
+    // again as that Technique, through the Throw.
     if (!presetThrown && thrown.throwing) {
-      const techniques = actor.items.filter(item => (item.type === "maneuver")
+      throwingTechniques = actor.items.filter(item => (item.type === "maneuver")
         && (item.system.advantages ?? []).includes("throwing-technique")
         && ((item.system.signature?.profile !== "combination") || thrown.barrage));
-      if (techniques.length) {
-        const pick = await foundry.applications.api.DialogV2.wait({
-          classes: ["dbu-dialog"], window: { title: `${thrown.name} - Throwing Technique` }, content: "",
-          buttons: [{ action: "throw", label: "An ordinary Throw" },
-            ...techniques.map(item => ({ action: item.id, label: `As ${item.name}` })),
-            { action: "cancel", label: "Cancel" }],
-          rejectClose: false
-        });
-        if (!pick || (pick === "cancel")) return false;
-        if (pick !== "throw") return useTechnique(actor, pick, { via: "throw", presetThrown: thrown });
-      }
     }
     if (throwsThisRound(actor, maneuver) >= throwsAllowed(thrown)) {
       ui.notifications.warn(`${actor.name} has thrown ${throwsAllowed(thrown)} time`
@@ -6657,16 +6652,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     }
     // Barrage Weapon: "you may use the Combination Profile (Physical) instead of the Simple
     // Profile." Asked here, and the Maneuver then names the one chosen.
-    if (thrown.barrage) {
-      const profile = await foundry.applications.api.DialogV2.wait({
-        classes: ["dbu-dialog"], window: { title: `${thrown.name} - Profile` }, content: "",
-        buttons: [{ action: "simple", label: "Simple" }, { action: "combination", label: "Combination" },
-          { action: "cancel", label: "Cancel" }],
-        rejectClose: false
-      });
-      if (!["simple", "combination"].includes(profile)) return false;
-      maneuver = { ...maneuver, profile };
-    }
+    // Picked among the attack window's Profiles (the user's, 2026-12-04 - its window before it gone); the Maneuver named for it once declared.
+    if (thrown.barrage) maneuver = { ...maneuver, profile: "any", profileChoices: ["simple", "combination"] };
   }
   // Opened for an Attacking Maneuver even when it names no Profile: the Ki Wager
   // belongs to the attack rather than to the Profile, and Compelled sets a floor under
@@ -6697,7 +6684,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       && !((maneuver.tags ?? []).includes("signature") && !(maneuver.advantages ?? []).includes("weapon-assisted"));
     // A Signature Technique's own questions in the window's Effects (the user's, 2026-12-03 - its window of its own gone): drawn from what
     // is known before it - its Profile and Foundation are its own - and answered there; read again once declared (askTechniqueDeclaration).
-    const attackWindow = await attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });
+    const attackWindow = await attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked, throwAs: throwingTechniques });
     if (maneuver.signature && !maneuver.signatureTechnique) {
       const fields = await askTechniqueDeclaration(actor, maneuver, provisionalDeclared(maneuver), targetActor, { build: true,
         maybeUltimate: ascensionOffered(actor, maneuver, false, true) });
@@ -6834,6 +6821,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const item = to.startsWith("maneuver:") ? actor.items.get(to.slice("maneuver:".length)) : null;
       try {
         if (to === "door") return door ? await useManeuver(actor, definitionOf(door), { targetUuid }) : false;
+        if (to.startsWith("throwAs:")) return await useTechnique(actor, to.slice("throwAs:".length), { via: "throw", presetThrown: thrown, targetUuid });
         if (to.startsWith("technique:")) return await useTechnique(actor, to.slice("technique:".length), { targetUuid });
         return item ? await useManeuver(actor, definitionOf(item), { targetUuid }) : false;
       }
@@ -6846,6 +6834,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       && signatureTechniquesOf(actor).some(entry => entry.itemId === maneuver.itemId)) {
       await actor.setFlag("dbu-ttrpg", "lastTechnique", maneuver.itemId);
     }
+    // A Barrage Weapon's Throw: the Maneuver named for the Profile picked, as its window did.
+    if (thrown?.barrage && declared.profile) maneuver = { ...maneuver, profile: declared.profile };
     await askLandBeast(actor, declared);
     // God Strike: "Apply the selected Profile to that Attacking Maneuver" - carried onto the attack.
     if (maneuver.appliedProfiles?.length) declared = { ...declared, appliedProfiles: [...maneuver.appliedProfiles] };

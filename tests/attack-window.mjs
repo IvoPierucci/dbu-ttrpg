@@ -153,7 +153,7 @@ const basic = M.getManeuver("basic-attack");
 {
   const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs"), CSS = read("styles", "dbu-ttrpg.css");
   check("the use: its parts (attackWindowOf), a switch made again, the Signature by default, the Weapon and Modifiers as answered",
-    [USE.includes("const attackWindow = await attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked });"),
+    [USE.includes("const attackWindow = await attackWindowOf(actor, maneuver, { switchable, target: targetActor, weaponAsked, throwAs: throwingTechniques });"),
      USE.includes("const items = Array.from(actor.items ?? []).filter(item => (item.type === \"maneuver\") && usable(item));"),
      USE.includes('if (to.startsWith("technique:")) return await useTechnique(actor, to.slice("technique:".length), { targetUuid });'),
      USE.includes(": defaultTechnique(actor);"), USE.includes("const chosen = await askWeapon(actor, declared, declared.windowPicks?.weapon);"),
@@ -684,6 +684,16 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
     [USE.includes('return declareQuestion(actor, declared, { key: "markFrom", kind: "choice", place: "options", none: marking[0],'),
      USE.includes('const marking = [...new Set([draft.profile, maneuver.secondProfile ?? "", draft.weapon?.elementalBlade ?? ""])]'),
      USE.includes("const pick = await askSquareMark(actor, out, marking, next.name);")], [true, true, true]);
+}
+
+// The Throw: Throwing Technique in the Attacking Maneuver list, a Barrage Weapon's Profile among the Profiles (the user's, 2026-12-04).
+{
+  const USE = read("module", "use-maneuver.mjs");
+  check("Throwing Technique: its Techniques in the window's Attacking Maneuver list, picked - the use made again as it through the Throw",
+    [USE.includes("maneuvers.push(...throwAs.map(item => ({ value: `throwAs:${item.id}`, label: `${item.name} (Throwing Technique)` })));"),
+     USE.includes('if (to.startsWith("throwAs:")) return await useTechnique(actor, to.slice("throwAs:".length), { via: "throw", presetThrown: thrown, targetUuid });'),
+     USE.includes("window: { title: `${thrown.name} - Throwing Technique` }"), USE.includes("window: { title: `${thrown.name} - Profile` }")],
+    [true, true, false, false]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
