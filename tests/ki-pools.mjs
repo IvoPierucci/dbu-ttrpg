@@ -147,6 +147,9 @@ check("the Maneuver's price checked before its Modifiers are paid - theirs count
     "Paid with Divine Ki Points - click for the next: Ki / DKP / SK - NS: too little");
   const KP = fs.readFileSync(path.join(ROOT, "module", "ki-pools.mjs"), "utf8");
   check("no window from the chip any more", KP.includes("const picked = await pickKiPool(actor, payers, chip.dataset.pool"), false);
+  check("a price with no chip (a Triggered effect's, a card's button): the same cycling chip in its small window, no list",
+    [KP.includes("content: `<div class=\"dbu-ki-pick\"><p class=\"dbu-respond-hint\">Paid with ${kiChipHtml(\"kiPool\", start,"),
+     KP.includes('<input type="radio" name="kiPool"')], [true, false]);
 }
 
 console.log(failed ? `${failed} failing` : "all passing");

@@ -152,20 +152,34 @@ export function kiChipTip(pool, payers) {
     ...shut.map(each => `${each.label}: ${each.why}`)].filter(Boolean).join(" - ");
 }
 
-/** The window: what could pay, those that cannot greyed with why. The pool chosen, or null. */
+/**
+ * A price paid where no chip was drawn (a Triggered effect's Ki, a card's button): the same chip in a small window of its own - clicked,
+ * it cycles as any chip does (the user's, 2026-12-04) - and Pay. The pool chosen, or null.
+ */
 export async function pickKiPool(actor, payers, current = "ki", title = "") {
   const escape = globalThis.Handlebars?.escapeExpression ?? (text => String(text ?? ""));
   const start = payers.find(each => (each.id === current) && each.ok)?.id ?? payers.find(each => each.ok)?.id ?? "";
+  if (!start) return null;
+  const held = id => payers.find(each => each.id === id)?.left ?? 0;
   const picked = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"], window: { title: `${actor?.name ?? ""}: ${title || "Pay with"}` },
-    content: `<div class="dbu-ki-pick">${payers.map(each => `<label class="dbu-respond-option${each.ok ? "" : " dbu-dim"}"${
-      each.why ? ` data-tooltip="${escape(each.why)}"` : ""}>
-      <input type="radio" name="kiPool" value="${each.id}"${(each.id === start) ? " checked" : ""}${each.ok ? "" : " disabled"}/>
-      <span class="dbu-ki-chip" data-pool="${each.id}">${escape(each.label)}</span>
-      <span class="dbu-respond-name">${escape(each.name)}</span><span class="dbu-respond-source">${each.left} held${
-        each.ok ? "" : ` - ${escape(each.why)}`}</span></label>`).join("")}</div>`,
-    buttons: [{ action: "pay", label: "Pay with it", default: true,
-      callback: (event, button, dialog) => dialog.element.querySelector('input[name="kiPool"]:checked')?.value ?? "" },
+    content: `<div class="dbu-ki-pick"><p class="dbu-respond-hint">Paid with ${kiChipHtml("kiPool", start,
+      { tooltip: kiChipTip(start, payers) })} <span data-ki-held>${held(start)} held</span></p></div>`,
+    render: (event, dialog) => {
+      const chip = dialog.element.querySelector("[data-ki-chip]");
+      if (!chip) return;
+      chip.addEventListener("pointerenter", () => { chip.dataset.tooltip = kiChipTip(chip.dataset.pool, payers); });
+      chip.addEventListener("click", clicked => {
+        clicked.preventDefault();
+        const next = nextKiPool(payers, chip.dataset.pool);
+        if (next === chip.dataset.pool) return;
+        setKiChip(chip, next, payers);
+        const shown = dialog.element.querySelector("[data-ki-held]");
+        if (shown) shown.textContent = `${held(next)} held`;
+      });
+    },
+    buttons: [{ action: "pay", label: "Pay", default: true,
+      callback: (event, button, dialog) => dialog.element.querySelector('input[name="kiPool"]')?.value ?? "" },
       { action: "cancel", label: "Cancel" }],
     rejectClose: false
   });
