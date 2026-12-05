@@ -186,6 +186,8 @@ const basic = M.getManeuver("basic-attack");
      CHAT.includes("const card = declarationCard ? await carryDeclaration(declarationCard, cardData, actor) : await ChatMessage.create(cardData);"),
      CHAT.includes("...(declarationCard ? { declaredFirst: true } : {}),"), CHAT.includes("&& !found?.declaredFirst && (!attack ||")],
     [true, true, true, true, true]);
+  check("made on its Declaration card: a Genetic Donor's use named on it as stampManeuverUse would have on a new card",
+    CHAT.includes("const genetic = (use?.genetic && (use.actorUuid === attacker?.uuid)) ? { [GENETIC_USE_FLAG]: { actorUuid: use.actorUuid, ...use.genetic } } : {};"), true);
   check("United Attack on a Declaration: kept there, joined as it is made",
     [CHAT.includes('await requestEdit(message, { type: "declarationJoined", entry });'), CHAT.includes("for (const entry of declaration.united ?? []) {")],
     [true, true]);

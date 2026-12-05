@@ -11776,8 +11776,12 @@ async function makeDeclared(message) {
  */
 async function carryDeclaration(message, data, attacker) {
   const declaration = message.getFlag(SCOPE, DECLARATION_FLAG) ?? {};
+  // A Genetic Donor's use: its Genetic Catalogue once a Round named on it as it is made, for a Cancel to give back - what stampManeuverUse
+  // writes on a card as it is created.
+  const use = maneuverUses.at(-1);
+  const genetic = (use?.genetic && (use.actorUuid === attacker?.uuid)) ? { [GENETIC_USE_FLAG]: { actorUuid: use.actorUuid, ...use.genetic } } : {};
   await message.update({ content: data.content ?? "",
-    flags: { [SCOPE]: { ...(data.flags?.[SCOPE] ?? {}), [DECLARATION_FLAG]: { ...declaration, made: true } } } });
+    flags: { [SCOPE]: { ...(data.flags?.[SCOPE] ?? {}), ...genetic, [DECLARATION_FLAG]: { ...declaration, made: true } } } });
   const card = game.messages?.get(message.id) ?? message;
   for (const entry of declaration.united ?? []) {
     const attack = card.getFlag(SCOPE, ATTACK_FLAG);
