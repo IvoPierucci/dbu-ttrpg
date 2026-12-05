@@ -9129,9 +9129,17 @@ function godListed(actor, maneuver) {
   return !maneuver.godManeuver || (actor?.system?.effects?.slots?.[`maneuver.${maneuver.id}`] === true);
 }
 
-function counterManeuvers() {
+export function counterManeuvers(actor = null) {
   // Not one used only once its attack's Damage is taken - Divine Healing's, offered then (`afterDamage`).
-  return allManeuvers().filter(maneuver => (maneuver.type === "counter") && !maneuver.afterDamage);
+  const counters = allManeuvers().filter(maneuver => (maneuver.type === "counter") && !maneuver.afterDamage);
+  if (!actor) return counters;
+  // Only those the character can use (the user's, 2026-12-05: Counter Maneuvers with no access offered, as the attack window's were) - as
+  // the Maneuvers tab lists them: an Item of theirs, not a Special one nothing has opened, nor a Trait's while that Trait is not on them. A
+  // God Maneuver where an effect grants it (godListed), as on the sheet.
+  const owned = new Set(Array.from(actor.items ?? []).filter(item => item.type === "maneuver").map(item => definitionOf(item))
+    .filter(definition => !(definition.fromTrait && !traitActive(actor, definition.fromTrait)) && !whyNotSpecial(actor, definition))
+    .map(definition => definition.id));
+  return counters.filter(maneuver => owned.has(maneuver.id) || (maneuver.godManeuver && godListed(actor, maneuver)));
 }
 
 /**
@@ -10125,7 +10133,7 @@ async function respondDialog(message, respondable, { initials = new Map(), check
         name: `${item.name} (Mirrored Attack)`, source: `Unique Ability - ${maneuverKiCost(maneuver, null, actor)} KP` });
     }
     // The Intervene answers an Ally being hit, not this declaration (the user's): offered on the card once one is.
-    const counterChoices = [...counterManeuvers().filter(maneuver => godListed(actor, maneuver) && (maneuver.id !== "intervene")),
+    const counterChoices = [...counterManeuvers(actor).filter(maneuver => godListed(actor, maneuver) && (maneuver.id !== "intervene")),
       ...ownCounters].map(maneuver => {
       // A Counter Maneuver answers an Attacking Maneuver aimed at you, so a character
       // who is not the target is shown it but cannot take it.

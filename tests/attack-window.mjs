@@ -1153,6 +1153,12 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      CHAT.includes('const karmic = karmicOptions.filter(effect => effect.key === "karmic-desperation").map(effect => `'),
      CHAT.includes("if (cost) cost.textContent = `[${spend}]${divine ? \" DKP\" : \"\"}`;"),
      CSS.includes(".dbu-dw .dbu-dw-x { display: inline-block; min-width: 6ch; text-align: right; }")], [true, true, true, true]);
+  // Only the Counters the character can use (the user's, 2026-12-05: offered with no access, as the attack window's were).
+  const defendOnly = Object.assign(Object.create(parent), { items: Object.assign([{ id: "d1", name: "Defend", type: "maneuver",
+    system: { maneuverId: "defend", type: "counter" } }], { contents: [] }), system: Object.assign(Object.create(model), { effects: { slots: {} } }) });
+  const offeredHere = CHM.counterManeuvers(defendOnly).map(maneuver => maneuver.id);
+  check("only the Counters held - Defend's alone, none of the catalogue's other Counters", [offeredHere.includes("defend"),
+    offeredHere.length, CHM.counterManeuvers().length > 3], [true, 1, true]);
   check("Willing failure's and Balanced Defender's rows in line with the other Effects", CSS.includes(
     ".application.dbu-dialog .dbu-dw .dbu-dw-effects .dbu-respond-aside { margin-left: 0; border-left: 0; }"), true);
   check("its Ki Point Cost and the pools as the answer leaves them; Declare Defense and Cancel side by side",
