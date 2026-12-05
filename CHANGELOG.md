@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.32 (2026-12-05)
+
 - **The attack window's Ki Point Cost is the one that will be paid:** Spiritual Apprentice's 0, Energy Control's 2(T) off, and what the
   effects add (Giga Flare, Burrowed Strike, Employed for Skill...) - in its brackets, marked, with the reason on its hover.
 - **The attack window's boxes are all one size and in one line**, ticked or not.
