@@ -1111,6 +1111,28 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("named on the cost's hover", trace.some(part => (part.label === "Blitz (its other Profile)") && (part.value === -6)), true);
 }
 
+// Efficiency added for this use (the user's, 2026-12-05: Earthling-Raised's, its price not changed): 4(T) a rank, as its build's.
+{
+  const tiered = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: 2, baseTierOfPower: 2, kiCostTier: 2,
+    effects: { slots: {} } }), getFlag: () => undefined });
+  const technique = { id: "t", name: "Wave", signature: true, attacking: true, kiCostPerTier: 6, advantages: ["homing"],
+    kiCostSplit: [{ label: "TP Cost", written: "30/5(T)", perTier: 6 }] };
+  const declared = { profile: "megaFlare", foundation: "energy", kiWager: 0, advantages: ["homing"] };
+  const plain = M.maneuverKiCost(technique, declared, tiered);
+  const added = M.maneuverKiCost(technique, { ...declared, advantages: ["homing", "efficiency"] }, tiered);
+  const built = M.maneuverKiCost({ ...technique, advantages: ["homing", "efficiency"] }, { ...declared, advantages: ["homing", "efficiency"] }, tiered);
+  const cheap = M.maneuverKiCost({ ...technique, kiCostPerTier: 2 }, { ...declared, advantages: ["homing", "efficiency"] }, tiered);
+  check("Efficiency added for this use: 4(T) off (Tier 2: 8); one in its build, already in its price; never below its Profile's",
+    [plain - added, plain - built, M.maneuverKiCost({ ...technique, kiCostPerTier: 2 }, declared, tiered) - cheap], [8, 0, 4]);
+  const trace = [];
+  M.maneuverKiCost(technique, { ...declared, advantages: ["homing", "efficiency"] }, tiered, trace);
+  check("named on the cost's hover", trace.some(part => (part.label === "Efficiency, this use") && (part.value === -8)), true);
+  check("the window's Ki Point Cost marked with what this use changed of it, each named", read("module", "use-maneuver.mjs")
+    .includes("const notes = workings.filter(part => forThisUse.test(part.label ?? \"\") && part.value)"), true);
+  check("Flexible Technique's Efficiency priced with them, not taken off twice",
+    read("module", "use-maneuver.mjs").includes("if (declared.flexibleEfficiency) maneuver = {"), false);
+}
+
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),
   read("module", "maneuvers.mjs").includes("typing = setTimeout(() => preview(stateNow()), 250);")], [true, true]);
 

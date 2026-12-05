@@ -260,6 +260,10 @@ the rule and how it is applied in the code.
   there that changes the attack is added to the rehearsal too.** Not rehearsed: answerDeclare / declare-maneuver (scripts that may
   reach others - their Slots alone are read since 2026-12-05, chat.mjs declarationMomentPreview), Two-Step Strike's Thrust, Energy Control. A rehearsed step that writes on another (Way of the Pilot's Vehicle) checks
   `declared.dry` and does not.
+- **An Advantage added for one use is priced as the build's would be** (the owner's, 2026-12-05): Efficiency added by Earthling-Raised,
+  Quick Thinking or Flexible Technique takes 4(T) a rank off the Technique's own part (Inefficiency adds it), never below the Profile's
+  (maneuvers.mjs withUseEfficiency). My reading: only Efficiency's own effect on the price - the added Advantage's TP does not raise the
+  Technique's 1/5-of-TP part, nor does Employed for Skill taking one off raise it.
 - **Multi-Profile's second Profile keeps its effects, its Ki Point Cost aside** (the owner's, 2026-12-05): Blitz as the second Profile
   of a Signature Technique takes its "reduce the KP Cost by 2(T)" off the attack's price (maneuvers.mjs otherProfilesDiscountPerTier),
   held to the Minimum as Blitz's own is. The same for any Profile applied on top (God Strike's).

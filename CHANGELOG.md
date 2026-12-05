@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Efficiency added for one use changes the Signature Technique's price:** Earthling-Raised's, Quick Thinking's or Flexible
+  Technique's Efficiency takes its 4(T) a rank off (Inefficiency puts it on), never below the Profile's - marked in the attack window's
+  Ki Point Cost, with each change this use made named on its hover.
 - **Multi-Profile with Blitz:** on a Signature Technique, Blitz as the second Profile takes its 2(T) off the Ki Point Cost - its own Ki
   Point Cost is not applied, its effects are. Held to the Minimum, shown in the written cost and on its hover.
 

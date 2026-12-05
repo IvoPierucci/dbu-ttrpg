@@ -5762,7 +5762,34 @@ export function godStrikeCost(maneuver, actor) {
   return (maneuver?.godStrike && PROFILES[applied]) ? Math.ceil(profileKiCost(applied, maneuver, actor) / 4) : 0;
 }
 
+/**
+ * A Signature Technique with Efficiency or Inefficiency put on it for this use alone (the user's, 2026-12-05: Earthling-Raised's
+ * Efficiency not on its price) - Earthling-Raised's, Quick Thinking's, Flexible Technique's Advantage: 4(T) a rank, as its build's would
+ * be - what it adds to its Profile's never below nothing ("cannot be less than that of the Profile"). Only what was added: its build's
+ * own ranks are in its price already.
+ */
+function withUseEfficiency(maneuver, declared) {
+  if (!maneuver?.signature || maneuver.signatureTechnique || !Array.isArray(declared?.advantages) || !Array.isArray(maneuver.advantages)) {
+    return maneuver;
+  }
+  const added = id => Math.max(0, declared.advantages.filter(each => each === id).length - maneuver.advantages.filter(each => each === id).length);
+  const efficiency = added("efficiency");
+  const inefficiency = added("inefficiency");
+  if (!efficiency && !inefficiency) return maneuver;
+  const own = Number(maneuver.kiCostPerTier) || 0;
+  const next = Math.max(0, own - (4 * efficiency) + (4 * inefficiency));
+  const label = [efficiency ? `Efficiency${(efficiency > 1) ? ` (${efficiency})` : ""}` : "",
+    inefficiency ? `Inefficiency${(inefficiency > 1) ? ` (${inefficiency})` : ""}` : ""].filter(Boolean).join(", ");
+  const change = next - own;
+  return { ...maneuver, kiCostPerTier: next,
+    ...(Array.isArray(maneuver.kiCostSplit) && maneuver.kiCostSplit.length
+      ? { kiCostSplit: [...maneuver.kiCostSplit, { label: `${label}, this use`, written: `${(change > 0) ? "+" : ""}${change}(T)`, perTier: change }] }
+      : {}) };
+}
+
 export function maneuverKiCost(maneuver, declared, actor, trace = null) {
+  // Efficiency put on it for this use (Earthling-Raised's...), as its build's would be.
+  maneuver = withUseEfficiency(maneuver, declared);
   // One path whether or not a Profile has been declared. It used to fork, and the
   // branch that answers "what does this cost" for the sheet had quietly lost the
   // half that applies to Attacking Maneuvers - so Drained raising the price of every

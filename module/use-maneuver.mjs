@@ -5994,7 +5994,6 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
         const extra = Math.max(0, Math.min(giga ? 2 : Infinity, Number(multi.karmic?.extra) || 0));
         if (extra) declared = { ...declared, [giga ? "gigaFlare" : "superCombination"]: extra };
       }
-      if (declared.flexibleEfficiency) maneuver = { ...maneuver, kiCostPerTier: Math.max(0, (Number(maneuver.kiCostPerTier) || 0) - 4) };
       const trimmed = await M.askEmployedSkill(dryActor, declared);
       if (trimmed) {
         declared = trimmed.declared;
@@ -7060,10 +7059,15 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const made = rehearsed.maneuver;
       const answered = rehearsed.declared;
       const wagerPart = (answered.wagerFromLife || answered.wagerFromDivine) ? 0 : (Number(answered.kiWager) || 0);
-      let price = maneuverKiCost(made, answered, actor)
+      const workings = [];
+      let price = maneuverKiCost(made, answered, actor, workings)
         + (targetActor ? (Number(targetActor.system?.conditions?.["free-flowing-stance-mark"]) || 0) * Math.max(1, Number(targetActor.system?.tierOfPower) || 1) : 0)
         + (made.kiPerAction ? (Math.max(1, Number(actionsSpent) || 1) - 1) * maneuverKiCost(made, null, actor) : 0);
-      const notes = [];
+      // What this use changed of it, each named (the user's, 2026-12-05: Earthling-Raised's Efficiency) - not what its build or the
+      // character always do.
+      const forThisUse = /this use|as it was declared|its other Profile|Elemental Blade's Multi-Profile|Overwhelming Assault|Back Flip/;
+      const notes = workings.filter(part => forThisUse.test(part.label ?? "") && part.value)
+        .map(part => `${part.label}: ${(part.value > 0) ? "+" : ""}${part.value}`);
       const discount = energyControlDiscount(actor, made, price, state.answers ?? {});
       if (discount) notes.push(`Energy Control: ${discount} off`);
       price = Math.max(0, price - discount);
@@ -7374,7 +7378,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         }
       }
       // Flexible Technique (1)'s Efficiency: "-4(T) per rank" off the Technique's own Ki, never below the Profile's.
-      if (declared.flexibleEfficiency) maneuver = { ...maneuver, kiCostPerTier: Math.max(0, (Number(maneuver.kiCostPerTier) || 0) - 4) };
+      // Flexible Technique (1)'s Efficiency: among its Advantages for this use, priced with them (maneuvers.mjs withUseEfficiency).
       // Employed for Skill: Advantages off for Wound, or Disadvantages off for Ki - for this use alone.
       const trimmed = await (await import("./maneuvers.mjs")).askEmployedSkill(actor, declared);
       if (trimmed) {
