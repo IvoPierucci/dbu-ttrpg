@@ -10923,7 +10923,7 @@ async function respondPicker(message, entries, initials = new Map()) {
  * other Counter), Barrier, what answers being hit, Power Flare's Ki Wager - and an Ally of theirs - the Intervene, a Barrier that
  * covers them. Each greyed with why where nothing is left.
  */
-function hitEntries(message, attack) {
+export function hitEntries(message, attack) {
   const blockers = new Map(possibleBlockers(attack).map(entry => [entry.target.uuid, entry]));
   const barriers = new Map(possibleBarriers(attack).map(entry => [entry.user.uuid, entry]));
   const interveners = !deflection(attack) ? possibleInterveners(attack).filter(who => shieldableTargets(attack, who).length) : [];
@@ -10965,7 +10965,7 @@ function hitEntries(message, attack) {
  * Earthling Resolve's... - of the Karmic Effects only Karmic Boost and Karmic Chance (the rest are not taken here). `{ situation, options }`, or
  * null where there is none to take. Read for anyone (the Wound Roll waits on it), whoever plays them.
  */
-function hitRerolls(message, actor) {
+export function hitRerolls(message, actor) {
   everySide.on = true;
   let sides = [];
   try { sides = clashSides(message); } finally { everySide.on = false; }
@@ -11053,7 +11053,7 @@ function hitAwaits(message, attack, actor, own) {
 }
 
 /** Those the Wound Roll waits on: each one hit with something to apply and nothing kept yet - and a Clash on their line still to settle. */
-function hitAnswersAwaited(message, attack) {
+export function hitAnswersAwaited(message, attack) {
   const kept = new Set((attack.hitPending ?? []).map(entry => entry.uuid));
   return targetResults(attack).filter(({ own }) => own?.hit && !isAbsoluteMiss(own)).filter(({ uuid, own }) => {
     if (own.saviour?.pending || (own.disarming === "clash")) return true;
@@ -11396,7 +11396,7 @@ export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = f
  * picked, "Wound Roll - x" (Power Flare's own Wound Roll and its Ki Wager, picked beside the Ki Point Cost) - and the pools as it leaves them;
  * the Ki Point Cost and the Capacity; the Effects, what answers being hit (none set Automatic); Ready and Cancel side by side.
  */
-function hitWindowHtml(message, attack, entry, { fromPicker = false } = {}) {
+export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {}) {
   const { actor } = entry;
   const esc = text => Handlebars.escapeExpression(text ?? "");
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);

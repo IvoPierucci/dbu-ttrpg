@@ -7013,11 +7013,13 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
   border-top: 1px dashed rgba(255, 255, 255, 0.12); font-size: 11px; }
 .dbu-dw .dbu-dw-counters input { width: 38px; height: 20px; text-align: center; }
 .dbu-dw .dbu-dw-heart { flex: none; }
-/* The roll never squeezed out: a third pool (Divine Ki) goes to a row of its own with the others rather than crushing it. */
-.dbu-dw .dbu-aw-top { flex-wrap: wrap; }
-.dbu-dw .dbu-dw-pools { display: flex; gap: 6px; flex: 1 1 auto; }
-.dbu-dw .dbu-dw-pools .dbu-attack-pool { flex: 1 1 0; }
-.dbu-dw .dbu-aw-rolls { flex: 1 1 170px; min-width: 170px; }
+.dbu-dw .dbu-dw-pools { display: flex; gap: 6px; flex: none; }
+.dbu-dw .dbu-aw-rolls { flex: 1 1 auto; min-width: 0; }
+/* A third pool (Divine Ki): the pools to a row of their own under the roll, rather than crushing it to nothing. Two stay beside it. */
+.dbu-dw .dbu-aw-top:has(.dbu-dw-pools > :nth-child(3)) { flex-wrap: wrap; }
+.dbu-dw .dbu-aw-top:has(.dbu-dw-pools > :nth-child(3)) .dbu-aw-rolls { flex: 1 1 100%; }
+.dbu-dw .dbu-aw-top:has(.dbu-dw-pools > :nth-child(3)) .dbu-dw-pools { flex: 1 1 100%; }
+.dbu-dw .dbu-aw-top:has(.dbu-dw-pools > :nth-child(3)) .dbu-dw-pools .dbu-attack-pool { flex: 1 1 0; }
 .dbu-dw .dbu-aw-rolls .dbu-roll-box { margin: 0; }
 .dbu-dw .dbu-dw-kirow { display: flex; gap: 8px; flex: none; align-items: stretch; }
 .dbu-dw .dbu-dw-ki { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }

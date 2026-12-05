@@ -1254,6 +1254,32 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     ["hitDamagePreview", 2], ["hitEntriesEach", 4], ["counterAnsweredWith", 2]].map(([name, indent]) => [name, body(name).length > 200, readEarly(body(name), indent)]),
     [["hitWindowHtml", true, []], ["hitActorWindow", true, []], ["hitCounters", true, []], ["redoOffers", true, []], ["hitAwaits", true, []],
      ["hitDamagePreview", true, []], ["hitEntriesEach", true, []], ["counterAnsweredWith", true, []]]);
+  // Run, not read: a Saiyan of the sheet's own model hit through a Dodge, a Guard, a Power Flare - the window built whole, and who the Wound
+  // Roll waits on (its Karma's Boost and Chance are something to choose).
+  globalThis.canvas ??= { tokens: { placeables: [] }, scene: null };
+  const mkActor = uuid => { const actor = new ActorStub({}, { strict: false }); Object.assign(actor, { type: "character", name: uuid, uuid, id: uuid,
+    isOwner: true, items: [], getFlag: () => undefined }); actor.items.contents = actor.items;
+    const data = new DBUCharacterData({ powerLevel: 12, race: "saiyan" }, { strict: false, parent: actor });
+    actor.system = data; data.prepareBaseData?.(); data.prepareDerivedData(); return actor; };
+  const cast = { HA: mkActor("HA"), HB: mkActor("HB") };
+  const uuidLookup = globalThis.fromUuidSync;
+  globalThis.fromUuidSync = uuid => cast[uuid] ?? uuidLookup?.(uuid) ?? null;
+  const built = (defense, extra = {}) => {
+    const attack = { attackerUuid: "X", attackerName: "X", maneuverName: "Kamehameha", targets: [{ uuid: "HA", name: "HA" }, { uuid: "HB", name: "HB" }],
+      defences: (defense === "dodge") ? [] : [{ uuid: "HA", defence: defense }], ...extra.attack,
+      result: { strike: { total: 24 }, targets: [{ uuid: "HA", hit: true, defense, against: 24, damageCategory: "standard",
+        ...((defense === "dodge") ? { answer: { total: 21, natural: 6, lines: [] } } : {}), ...extra.own }, { uuid: "HB", hit: false, defense: "dodge" }] } };
+    const message = { id: "m", getFlag: (scope, key) => (key === "attack") ? attack : undefined };
+    const entry = CHM.hitEntries(message, attack)[0];
+    const html = CHM.hitWindowHtml(message, attack, entry);
+    return [entry.used, entry.usable, entry.redo?.rerolls?.options.map(option => option.key) ?? null, html.includes("None (take the hit)"),
+      html.includes('class="dbu-hw-redo"'), html.includes('name="hit-wager"'), CHM.hitAnswersAwaited(message, attack).map(actor => actor.uuid)];
+  };
+  check("built for a hit Saiyan: through a Dodge its Karmic Boost and Chance to re-do, and the Wound waits; through a Guard nothing - none waited "
+    + "on; through Power Flare its Ki Wager, waited on till kept; kept, nobody",
+    [built("dodge"), built("guard"), built("powerFlare"), built("dodge", { attack: { hitPending: [{ uuid: "HA", id: "1", answer: {} }] } })],
+    [["", true, ["karmic-boost", "karmic-chance"], true, true, false, ["HA"]], ["Guard", false, null, true, false, false, []],
+     ["Power Flare", true, null, true, false, true, ["HA"]], ["", true, ["karmic-boost", "karmic-chance"], true, true, false, []]]);
   check("the Wound Roll, once confirmed, still waits on a Clash an answer posted (Saviour's, the Bluff's); a Re-do's Actions turned only to defend again",
     [CHAT.includes("if (targetResults(attack).some(({ own }) => own?.saviour?.pending || (own?.disarming === \"clash\"))) return;"),
      CHAT.indexOf("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);") > CHAT.indexOf("if (kind === \"reroll\") {")],
