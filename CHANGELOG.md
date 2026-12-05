@@ -21,7 +21,9 @@ What each version brought, in broad strokes. Every change is described in its co
   Weapon armed with the Modifier Maneuvers, Burst Fire, a lent Weapon Category, Weapon Arts, the Areas and Magnitudes bought, Mighty
   Magic, Critical Point, Finish Sign's Finishers and Favored Technique's Energy Charge; on the Strike, Violent Monster's, a Technique's
   against each target (Long Range...), and Divine Armament's dice. Still not there: what answers the declaration itself (God of
-  Judgment, Crimson Sacrifice, Biological Weapon...) - their scripts may reach others.
+  Judgment, Crimson Sacrifice, Biological Weapon...) - their scripts may reach others. A Throw's (a Grenade's Area and Damage
+  Attribute, a Throwing Weapon), Spirit Sword's blade and a Pilot's (the Vehicle Weapon, its Output, Way of the Pilot) are there too.
+- **Way of the Pilot's Vehicle Life Points are given back** when the attack is then not made, and never taken by the preview.
 - **An attack declared and then not made takes nothing:** refused (out of Melee Range...), not affordable or put away after its window
   closed, what its effects took since - Ki, Capacity, Resources, once a Round/Encounter uses, Actions, a State entered for it, the Life
   Points its own effects paid - is given back, as a giving back: Protector of the Dragon Ball, High Risk Battler, Vampire and the like

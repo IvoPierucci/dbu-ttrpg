@@ -1051,8 +1051,11 @@ export async function askWayOfThePilot(actor, vehicle, declared, target) {
     fallback: () => askPlayerAmount(actor, `${actor.name}: Way of the Pilot`, most, text) })) || 0)));
   if (!amount || Array.isArray(declared.probe)) return declared;
   await actor.setFlag("dbu-ttrpg", "wayOfThePilotRound", roundOf());
-  await requestActorUpdate(vehicle, { "system.life.value": (Number(vehicle.system.life?.value) || 0) - amount });
-  return { ...declared, woundExtra: [...(declared.woundExtra ?? []), { label: `Way of the Pilot (${vehicle.name})`, value: amount }] };
+  // Not on a rehearsal (the attack window's Strike and Wound): the Vehicle is another's, written for real.
+  if (!declared.dry) await requestActorUpdate(vehicle, { "system.life.value": (Number(vehicle.system.life?.value) || 0) - amount });
+  return { ...declared, woundExtra: [...(declared.woundExtra ?? []), { label: `Way of the Pilot (${vehicle.name})`, value: amount }],
+    // Given back should the attack not be made (use-maneuver.mjs undoDeclaration).
+    ...(declared.dry ? {} : { vehiclePaid: { uuid: vehicle.uuid, amount } }) };
 }
 
 /**

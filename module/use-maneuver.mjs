@@ -5813,7 +5813,7 @@ export async function useManeuver(actor, maneuver, options = {}) {
   } finally {
     await endManeuverUse(use, used);
   }
-  if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0 });
+  if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0, vehiclePaid: undo.vehiclePaid?.() ?? null });
   if (ferocious && !used) await ferociousUndo(actor);
   if (used && geneticFlag && game.combat?.started) await actor.setFlag("dbu-ttrpg", geneticFlag, round);
   return used;
@@ -5836,8 +5836,15 @@ export function declarationSnapshot(actor) {
  * Beast's, Ferocious Assault's...), as many back. What another character spent (an Ally's Glass Combat) and a card already posted
  * (Two-Step Strike's Thrust) stay. Written as a giving back, not a regaining: nothing that answers Ki or Life regained answers it.
  */
-export async function undoDeclaration(actor, snapshot, { lifePaid = 0 } = {}) {
+export async function undoDeclaration(actor, snapshot, { lifePaid = 0, vehiclePaid = null } = {}) {
   if (!actor || !snapshot) return;
+  // The Vehicle's Life Points Way of the Pilot took, as many back - to its most.
+  const vehicle = vehiclePaid?.uuid ? fromUuidSync(vehiclePaid.uuid) : null;
+  if (vehicle && (Number(vehiclePaid.amount) > 0)) {
+    const life = Number(vehicle.system?.life?.value) || 0;
+    await (await import("./chat.mjs")).requestActorUpdate(vehicle, { "system.life.value":
+      Math.min(Number(vehicle.system?.life?.max) || (life + vehiclePaid.amount), life + Number(vehiclePaid.amount)) });
+  }
   const now = declarationSnapshot(actor);
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const changes = {};
@@ -5915,7 +5922,7 @@ function rehearsalActor(actor) {
  * Maneuver as it would be made (its Super Profile, an Ultimate). Not here: what answers its declaration (answerDeclare, declare-maneuver
  * - its scripts may reach others), Two-Step Strike's Thrust (an attack of its own), Energy Control (no roll of it).
  */
-export async function rehearseDeclaration(actor, maneuver, draft, state, target) {
+export async function rehearseDeclaration(actor, maneuver, draft, state, target, { thrown = null, spiritSword = null } = {}) {
   const dryActor = rehearsalActor(actor);
   const { probe, ...rest } = draft;
   const multi = state.multi ?? {};
@@ -5926,7 +5933,39 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target)
   const kept = (found, before) => (found?.declared ? found : before);
   try {
     if (maneuver.appliedProfiles?.length) declared = { ...declared, appliedProfiles: [...maneuver.appliedProfiles] };
+    // What is thrown: its Area and recorded Damage Attribute (a Grenade's), a Throwing Weapon's Category and Qualities.
+    if (thrown) {
+      declared = { ...declared, thrown, ...(thrown.area ? { area: thrown.area } : {}),
+        ...(thrown.damageAttribute ? { damageAttribute: thrown.damageAttribute } : {}) };
+      const item = thrown.throwing ? actor.items.get(thrown.itemId) : null;
+      if (item) declared = { ...declared, weapon: thrownWeaponAttack(armedWith(actor, item, declared, [], target)) };
+    }
     if (maneuver.buddyAttack) declared = { ...declared, damageAttribute: { label: maneuver.buddyAttack.label, value: maneuver.buddyAttack.value } };
+    // Spirit Sword's blade; a Pilot's Vehicle Weapon, its Output for the Damage Attribute, Way of the Pilot.
+    if (spiritSword) {
+      const lent = borrowedCategory(spiritSword.category, actor, { profile: declared.profile, kiWager: declared.kiWager ?? 0,
+        target, area: spiritSword.area ? { shape: spiritSword.area } : (PROFILES[declared.profile]?.area ?? null),
+        sizes: Object.keys(DBUCharacterData.SIZES), getTrait, source: spiritSword.name });
+      declared = { ...declared,
+        ...(lent ? { weapon: { ...lent, meleeRange: (Number(lent.meleeRange) || 0) + (Number(spiritSword.reach) || 0) } } : {}),
+        ...(spiritSword.area ? { area: { shape: spiritSword.area } } : {}) };
+    }
+    else if (pilotedBy(actor)) {
+      const vehicle = pilotedBy(actor);
+      if (declared.profile !== "blitz") {
+        const offered = vehicleWeaponsFor(vehicle, declared.foundation, declared.profile);
+        const pickedId = (offered.length === 1) ? offered[0].id : (offered.length ? await askVehicleWeapon(dryActor, vehicle, declared, offered) : "");
+        const item = offered.find(each => each.id === pickedId);
+        if (item) {
+          declared = { ...declared, weapon: { ...armedWith(actor, item, declared, [], target), vehicleWeapon: true } };
+          const blaster = bigBlasterFor(vehicle, item);
+          if (blaster) declared = { ...declared, area: blaster.area };
+        }
+      }
+      declared = { ...declared, piloting: pilotingOf(vehicle),
+        damageAttribute: { label: `${vehicle.name}'s Output`, value: Number(vehicle.system.output) || 0 } };
+      declared = await askWayOfThePilot(dryActor, vehicle, declared, target);
+    }
     if (declared.weapon?.scholarshipDamage) {
       declared = { ...declared, damageAttribute: { label: "Scholarship Modifier", value: actor.system.attributes?.scholarship?.mod ?? 0 } };
     }
@@ -6991,7 +7030,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       if (!draft.foundation) return null;
       const maneuver = asAnswered(state);
       // Its effects as answered so far, rehearsed: their rows on the Strike and Wound, the Advantages and Energy Charges they add.
-      const rehearsed = await rehearseDeclaration(actor, maneuver, draft, state, targetActor);
+      const rehearsed = await rehearseDeclaration(actor, maneuver, draft, state, targetActor, { thrown, spiritSword });
       // The Energy Charges it is held for (the Energy Charge Maneuver's), read - not collected; and what its declaration collects.
       const held = ((maneuver.itemId && (maneuver.itemId === actor.system.charging?.maneuverId)) ? (Number(actor.system.charging?.charges) || 0) : 0)
         + rehearsed.collected;
@@ -7103,6 +7142,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       undo.snapshot = declarationSnapshot(actor);
       // And the Life Points its own effects took (Apoplectic Beast's, Ferocious Assault's, Questing Wisdom's...), as they stand then.
       undo.lifePaid = () => Number(declared?.lifePaid) || 0;
+      // And a Vehicle's, Way of the Pilot's.
+      undo.vehiclePaid = () => declared?.vehiclePaid ?? null;
     }
     // The one thrown through the Signature Technique Maneuver, the next time's first (defaultTechnique).
     if (maneuver.signature && maneuver.itemId && (actor.getFlag?.("dbu-ttrpg", "lastTechnique") !== maneuver.itemId)

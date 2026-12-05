@@ -921,10 +921,18 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   Object.assign(system, { life: { value: 27, max: 30 }, states: {} });
   await U.undoDeclaration(actor, U.declarationSnapshot(actor), { lifePaid: 6 });
   check("never past their most", written?.["system.life.value"], 30);
+  // A Vehicle's Life Points Way of the Pilot took, given back - to its most.
+  let vehicleWritten = null;
+  const vehicle = { uuid: "Actor.ship", isOwner: true, system: { life: { value: 40, max: 50 } }, update: async changes => { vehicleWritten = changes; } };
+  const hadUuid = globalThis.fromUuidSync;
+  globalThis.fromUuidSync = uuid => ((uuid === "Actor.ship") ? vehicle : null);
+  await U.undoDeclaration(actor, U.declarationSnapshot(actor), { vehiclePaid: { uuid: "Actor.ship", amount: 15 } });
+  globalThis.fromUuidSync = hadUuid;
+  check("not made: the Vehicle's Life Points Way of the Pilot took given back, to its most", vehicleWritten?.["system.life.value"], 50);
   const USE = read("module", "use-maneuver.mjs");
   check("its point kept as its window closes, with the Life Points paid since; given back by useManeuver where it was not made",
     [USE.includes("undo.snapshot = declarationSnapshot(actor);"), USE.includes("undo.lifePaid = () => Number(declared?.lifePaid) || 0;"),
-     USE.includes("if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0 });")], [true, true, true]);
+     USE.includes("if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0, vehiclePaid: undo.vehiclePaid?.() ?? null });")], [true, true, true]);
   const MAN = read("module", "maneuvers.mjs");
   check("Apoplectic Beast's and Ferocious Assault's Life Points carried on the attack, and Questing Wisdom's and Way of the Warrior's",
     [(MAN.match(/lifePaid: \(Number\(declared\.lifePaid\) \|\| 0\) \+ taken/g) ?? []).length,
@@ -986,6 +994,9 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [bombed.declared.selfExplosion, bombed.declared.kiWager, opened.length - openedBefore, writes], [true, 17, 0, 0]);
   check("it hands back the Maneuver as it would be made, and what the declaration collects",
     [bombed.maneuver?.id, bombed.collected], ["basic-attack", 0]);
+  check("Way of the Pilot: the Vehicle's Life Points not taken on a rehearsal, and carried to be given back",
+    [read("module", "vehicles.mjs").includes('if (!declared.dry) await requestActorUpdate(vehicle, { "system.life.value": (Number(vehicle.system.life?.value) || 0) - amount });'),
+     read("module", "vehicles.mjs").includes("...(declared.dry ? {} : { vehiclePaid: { uuid: vehicle.uuid, amount } }) };")], [true, true]);
   const CHAT = read("module", "chat.mjs");
   check("a rehearsed character answers no Moment, loses no Life, enters no State",
     [CHAT.includes("if (actor.dbuRehearsal) return null;"), CHAT.includes("if (target.dbuRehearsal) return { taken, knockedThrough: false };"),
