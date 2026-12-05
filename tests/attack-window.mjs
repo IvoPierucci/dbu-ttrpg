@@ -417,7 +417,7 @@ const basic = M.getManeuver("basic-attack");
     html.indexOf("data-aw-strike") < html.indexOf('<div class="dbu-attack-pools"')], [true, true, true]);
   const USE = read("module", "use-maneuver.mjs");
   check("from the window's draft, a Signature Technique's read as the card reads it",
-    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("return attackPreview(actor, await previewAttack(actor, maneuver, { ...rehearsed, modifiers }, { target: targetActor, answers: state.answers ?? {}, held }));")],
+    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("return attackPreview(actor, await previewAttack(actor, rehearsed.maneuver, rehearsed.declared,")],
     [true, true]);
 }
 
@@ -945,11 +945,11 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const draft = { profile: "simple", foundation: "physical", advantages: [], kiWager: 0, probe: [] };
   const asked = { "injuring": true, "riskyBet-on": true, riskyBet: "3" };
   const before = opened.length;
-  const rehearsed = await U.rehearseDeclaration(injurer, basic, draft, { answers: asked }, null);
+  const rehearsed = (await U.rehearseDeclaration(injurer, basic, draft, { answers: asked }, null)).declared;
   check("rehearsed: Injuring Wound's and Risky Bet's rows on it - nothing written to the character, no window opened",
     [rehearsed.strikeExtra?.length, rehearsed.woundExtra?.map(part => part.value), writes, opened.length - before, "probe" in rehearsed],
     [1, [2 * 2, 6], 0, 0, false]);
-  const unticked = await U.rehearseDeclaration(injurer, basic, draft, { answers: { injuring: false, "riskyBet-on": false, riskyBet: "3" } }, null);
+  const unticked = (await U.rehearseDeclaration(injurer, basic, draft, { answers: { injuring: false, "riskyBet-on": false, riskyBet: "3" } }, null)).declared;
   check("unticked: nothing on it", [unticked.strikeExtra ?? [], unticked.woundExtra ?? []], [[], []]);
   const shown = CH.attackPreview(injurer, { ...rehearsed, maneuverId: "basic-attack", tags: [] });
   check("the preview reads them: Injuring Wound's Strike and both Wounds in its parts",
@@ -964,10 +964,23 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const beast = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
     effects: { slots: { "apoplectic.lifeWound": true } }, states: { raging: 2 }, tierOfPower: 2, baseTierOfPower: 2, life: { value: 30, max: 30 } }),
     getFlag: (scope, key) => flags[key], setFlag: async () => { writes++; }, update: async () => { writes++; } });
-  const raged = await U.rehearseDeclaration(beast, basic, draft, { answers: { apoplectic: true } }, null);
+  const raged = (await U.rehearseDeclaration(beast, basic, draft, { answers: { apoplectic: true } }, null)).declared;
   globalThis.ChatMessage = hadChat;
   check("rehearsed: Apoplectic Beast's Wound row - no Life lost, nothing said in the chat, nothing written",
     [raged.woundExtra?.map(part => part.value), posted, writes], [[4], 0, 0]);
+  // The whole declaration as useManeuverOnce makes it (the user's, 2026-12-04: "fijate mas"): Revenge Bomber's Life Points on the
+  // Ki Wager, the Damage Attribute picked in the Options - no window.
+  const bomberFlags = {};
+  const bomber = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
+    effects: { slots: { "revenge.finalChance": true } }, tierOfPower: 2, baseTierOfPower: 2, life: { value: 17, max: 30 }, threshold: { key: "injured" } }),
+    getFlag: (scope, key) => bomberFlags[key], setFlag: async () => { writes++; }, update: async () => { writes++; } });
+  const openedBefore = opened.length;
+  const bombed = await U.rehearseDeclaration(bomber, basic, { ...draft, profile: "clearing", foundation: "energy" },
+    { answers: { revengeBomber: "all" } }, null);
+  check("rehearsed: Revenge Bomber's Self-Explosion, its Life Points on the Ki Wager - no window, nothing written",
+    [bombed.declared.selfExplosion, bombed.declared.kiWager, opened.length - openedBefore, writes], [true, 17, 0, 0]);
+  check("it hands back the Maneuver as it would be made, and what the declaration collects",
+    [bombed.maneuver?.id, bombed.collected], ["basic-attack", 0]);
   const CHAT = read("module", "chat.mjs");
   check("a rehearsed character answers no Moment, loses no Life, enters no State",
     [CHAT.includes("if (actor.dbuRehearsal) return null;"), CHAT.includes("if (target.dbuRehearsal) return { taken, knockedThrough: false };"),

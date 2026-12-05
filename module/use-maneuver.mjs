@@ -1835,7 +1835,7 @@ async function askLandBeast(actor, declared) {
       label: `Move beside your target first (within ${Number(actor.system.speed?.boosted) || 0} Squares) - Sky Environment ignored for it` },
     { value: "no", label: "No" }] })) !== "yes") return;
   await actor.setFlag("dbu-ttrpg", "landBeastRound", round);
-  ui.notifications.info(`${actor.name}: Land-Based Beast - moves to a Square beside the target before the attack.`);
+  if (!declared?.dry) ui.notifications.info(`${actor.name}: Land-Based Beast - moves to a Square beside the target before the attack.`);
 }
 
 /**
@@ -5905,27 +5905,128 @@ function rehearsalActor(actor) {
 
 /**
  * An attack's declaration rehearsed with what its window answered (the user's, 2026-12-04: "cualquier cambio en los efectos no cambia el
- * strike y wound preliminares"): its declaration's questions (declarationAsks), Employed for Skill's, and a Signature's own fields
- * (askTechniqueDeclaration, `preset`), each run as it will be once declared - on a character that writes nothing (rehearsalActor), no
- * window opened (`dry`, declareQuestion). The attack as it would stand.
+ * strike y wound preliminares"; "fijate mas"): what useManeuverOnce does to it once declared, in its order - God Strike's Profile, an
+ * Assault Buddy's and High-Tech's Damage Attribute, Elemental Blade, the declaration's questions (declarationAsks), the Super Profiles
+ * its Options picked (Karmic Assault, Neko Mimicry, Unique Technique, Glass, Time, the granted one), Genki's, a Signature's own fields
+ * (askTechniqueDeclaration, `preset`), Giga Flare's and Super Combination's Actions, Employed for Skill, the Damage Attribute picked, a
+ * Favored Element's or an Evil Technique's, Burrowed Strike, Revenge Bomber, the Modifier Maneuvers ticked and the Weapon armed with them,
+ * Burst Fire, a Profile's lent Weapon Category, Weapon Arts, the Areas and Magnitudes bought, Mighty Magic, Critical Point - each on a
+ * character that writes nothing (rehearsalActor), no window opened (`dry`, declareQuestion). The attack as it would stand, and the
+ * Maneuver as it would be made (its Super Profile, an Ultimate). Not here: what answers its declaration (answerDeclare, declare-maneuver
+ * - its scripts may reach others), Two-Step Strike's Thrust (an attack of its own), Energy Control (no roll of it).
  */
 export async function rehearseDeclaration(actor, maneuver, draft, state, target) {
   const dryActor = rehearsalActor(actor);
   const { probe, ...rest } = draft;
-  let declared = { ...rest, dry: true, windowPicks: { asked: state.answers ?? {}, technique: state.technique } };
+  const multi = state.multi ?? {};
+  let declared = { ...rest, dry: true, windowPicks: { asked: state.answers ?? {}, technique: state.technique, multi } };
+  // What the declaration collects with it: the Finisher stacks Finish Sign converts, Favored Technique's Energy Charge - read, not spent.
+  let collected = 0;
+  const M = await import("./maneuvers.mjs");
+  const kept = (found, before) => (found?.declared ? found : before);
   try {
-    declared = (await declarationAsks(dryActor, maneuver, declared, target)) ?? declared;
-    const trimmed = await (await import("./maneuvers.mjs")).askEmployedSkill(dryActor, declared);
-    if (trimmed) declared = trimmed.declared;
-    if (maneuver.signature && !maneuver.signatureTechnique && state.technique) {
-      const asked = await askTechniqueDeclaration(dryActor, maneuver, declared, target, { preset: state.technique });
-      if (asked) declared = { ...declared, ...asked };
+    if (maneuver.appliedProfiles?.length) declared = { ...declared, appliedProfiles: [...maneuver.appliedProfiles] };
+    if (maneuver.buddyAttack) declared = { ...declared, damageAttribute: { label: maneuver.buddyAttack.label, value: maneuver.buddyAttack.value } };
+    if (declared.weapon?.scholarshipDamage) {
+      declared = { ...declared, damageAttribute: { label: "Scholarship Modifier", value: actor.system.attributes?.scholarship?.mod ?? 0 } };
     }
+    ({ maneuver, declared } = kept(await elementalBlade(dryActor, maneuver, declared, ["own", "blade"].includes(state.blade) ? state.blade : "own"),
+      { maneuver, declared }));
+    declared = (await declarationAsks(dryActor, maneuver, declared, target)) ?? declared;
+    // The Super Profiles its Options picked - where none was drawn, none.
+    ({ maneuver, declared } = kept(await karmicAssault(dryActor, maneuver, declared, multi.karmic ?? null), { maneuver, declared }));
+    ({ maneuver, declared } = kept(await mimicryMultiProfile(dryActor, maneuver, declared, multi.mimicry ?? ""), { maneuver, declared }));
+    ({ maneuver, declared } = kept(await uniqueTechniqueMulti(dryActor, maneuver, declared, multi.unique ?? "no"), { maneuver, declared }));
+    ({ maneuver, declared } = kept(await glassFocusMulti(dryActor, maneuver, declared, multi.glass ?? "no"), { maneuver, declared }));
+    ({ maneuver, declared } = kept(await timeProfileMulti(dryActor, maneuver, declared, multi.time ?? false), { maneuver, declared }));
+    ({ maneuver, declared } = kept(await grantedSuperProfile(dryActor, maneuver, declared, multi.granted ?? "no"), { maneuver, declared }));
+    const charging = actor.system.charging;
+    const genki = ((charging?.maneuverId === maneuver.itemId) && (maneuver.superProfile === "genki")) ? (Number(charging.bonusWager) || 0) : 0;
+    if (genki) declared = { ...declared, freeWager: genki };
+    const lifeforce = (maneuver.superProfile === "genki") ? (Number(actor.system.resources?.lifeforce?.stacks) || 0) : 0;
+    if (lifeforce) declared = { ...declared, genkiLifeforce: lifeforce };
+    if (maneuver.signature && !maneuver.signatureTechnique) {
+      if (state.technique) {
+        const asked = await askTechniqueDeclaration(dryActor, maneuver, declared, target, { preset: state.technique });
+        if (asked) declared = { ...declared, ...asked };
+      }
+      if (["giga-flare", "super-combination"].includes(declared.karmicAssault)) {
+        const giga = declared.karmicAssault === "giga-flare";
+        const extra = Math.max(0, Math.min(giga ? 2 : Infinity, Number(multi.karmic?.extra) || 0));
+        if (extra) declared = { ...declared, [giga ? "gigaFlare" : "superCombination"]: extra };
+      }
+      const trimmed = await M.askEmployedSkill(dryActor, declared);
+      if (trimmed) declared = trimmed.declared;
+    }
+    const offers = damageAttributeChoices(actor, maneuver, declared);
+    if (offers.length) {
+      const chosen = await askDamageAttribute(dryActor, declared.foundation, offers, declared);
+      if (chosen) declared = { ...declared, damageAttribute: chosen };
+    }
+    declared = M.favoredDamage(actor, declared);
+    if (maneuver.noWager) declared = { ...declared, kiWager: 0 };
+    if (maneuver.forcedHit) declared = { ...declared, autoHit: true };
+    declared = M.givenTechniqueAttribute(actor, declared, maneuver);
+    declared = await M.askBurrowedDiminishing(dryActor, declared);
+    declared = await M.askRevengeBomber(dryActor, declared);
+    // The Modifier Maneuvers ticked (Called Shot's, Feint's...), and the Weapon armed again with them - Precision's - and Burst Fire.
+    const taken = Array.isArray(state.modifiers) ? ((await askModifiers(actor, maneuver, target, state.modifiers)) ?? []) : [];
+    const chosen = (declared.weapon && state.weapon) ? await askWeapon(actor, declared, state.weapon) : null;
+    const weaponItem = chosen?.item ?? null;
+    let burst = 0;
+    if (weaponItem) {
+      declared = { ...declared, weapon: armedWith(actor, weaponItem, declared, taken, target, chosen.form ?? null) };
+      if (declared.weapon.burstFire) {
+        burst = Number(await askBurstFire(dryActor, maneuver, undefined, declared.weapon.name, declared)) || 0;
+        if (burst) declared = { ...declared, weapon: { ...declared.weapon, energyCharges: (declared.weapon.energyCharges ?? 0) + burst } };
+      }
+    }
+    const lends = PROFILES[declared.profile]?.borrowsCategory;
+    if (lends) {
+      const lent = borrowedCategory(lends, actor, { profile: declared.profile, kiWager: declared.kiWager ?? 0, target,
+        area: declared.area ?? PROFILES[declared.profile]?.area ?? null, sizes: Object.keys(DBUCharacterData.SIZES), getTrait,
+        source: PROFILES[declared.profile].label });
+      const takeLent = !(weaponItem && declared.weapon?.category && (declared.weapon.category !== lends))
+        || ((await M.declareWait(dryActor, declared, "weaponCategory", { window: { title: "Weapon Category" }, content: "", buttons: [] },
+          { none: "weapon", place: "options" })) === "lent");
+      if (takeLent) {
+        const own = weaponItem ? armedWith(actor, weaponItem, declared, taken, target,
+          { ...(chosen.form ?? activeForm(weaponItem.system.crafted)), category: "" }) : null;
+        declared = { ...declared, weapon: withBorrowed(own && { ...own, energyCharges: (own.energyCharges ?? 0) + burst }, lent) };
+      }
+    }
+    declared = await askWeaponArts(dryActor, maneuver, declared, target);
+    if ((String(declared.profile ?? "") === "sweeping") && actor.getFlag?.("dbu-ttrpg", "spinning")?.massive) {
+      const area = declared.area ?? PROFILES.sweeping?.area ?? null;
+      if (area) declared = { ...declared, area: { ...area, magnitudeSteps: (Number(area.magnitudeSteps) || 0) + 1 } };
+    }
+    const area = declared.area ?? PROFILES[declared.profile]?.area ?? null;
+    if (declared.weapon && area && declared.weapon.magnitude) {
+      declared = { ...declared, area: { ...area, magnitudeSteps: (Number(area.magnitudeSteps) || 0) + declared.weapon.magnitude } };
+    }
+    if (maneuver.attacking) {
+      declared = await M.askBoughtAreas(dryActor, maneuver, declared);
+      ({ maneuver, declared } = kept(await magicSuperProfile(dryActor, maneuver, declared), { maneuver, declared }));
+    }
+    // Revenge Bomber's Life Points to 0, on the Ki Wager.
+    if (declared.finalChanceLife) declared = { ...declared, kiWager: (Number(declared.kiWager) || 0) + declared.finalChanceLife };
+    // Critical Point (2): thrown in the Round its Energy Charge was primed.
+    const fromCharge = Boolean(maneuver.itemId && (maneuver.itemId === charging?.maneuverId));
+    if (fromCharge && (actor.getFlag?.("dbu-ttrpg", "criticalPointRound") === `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`)) {
+      declared = { ...declared, primed: true };
+    }
+    // Finish Sign's Finisher stacks, Favored Technique's Energy Charge.
+    const finishing = maneuver.signature && maneuver.itemId && Array.from(actor.items ?? []).some(each => (each.type === "maneuver")
+      && each.system?.unique?.finishSign && (each.system.unique.finishTechnique === maneuver.itemId));
+    if (finishing) collected += Number(actor.system.resources?.finisher?.stacks) || 0;
+    if ((maneuver.id === "signature-technique") && !declared.flexibleProfile && (actor.system.effects?.slots?.["favored.technique"] === true)
+      && (await import("./data/item-maneuver.mjs")).isFavoredTechnique(actor, maneuver.itemId)) collected += 1;
+    declared = { ...declared, modifiers: [...appliedModifiers(taken), ...drawnRows(actor, maneuver, weaponItem?.id ?? "").rows] };
   }
   catch (err) {
     console.warn("DBU TTRPG | the attack window's Strike and Wound, its effects", err);
   }
-  return declared;
+  return { maneuver, declared, collected };
 }
 
 async function useManeuverThrough(actor, maneuver, options = {}) {
@@ -6882,14 +6983,13 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const maneuver = asAnswered(state);
       // Its effects as answered so far, rehearsed: their rows on the Strike and Wound, the Advantages and Energy Charges they add.
       const rehearsed = await rehearseDeclaration(actor, maneuver, draft, state, targetActor);
-      // The Energy Charges it is held for (the Energy Charge Maneuver's), read - not collected.
-      const held = (maneuver.itemId && (maneuver.itemId === actor.system.charging?.maneuverId)) ? (Number(actor.system.charging?.charges) || 0) : 0;
-      // The Modifier Maneuvers ticked (Called Shot's, Feint's...), and what drawing a Weapon left for it (Quick Draw's, a Technique Hermit's).
-      const taken = Array.isArray(state.modifiers) ? ((await askModifiers(actor, maneuver, targetActor, state.modifiers)) ?? []) : [];
-      const modifiers = [...appliedModifiers(taken), ...drawnRows(actor, maneuver, rehearsed.weapon?.itemId ?? "").rows];
+      // The Energy Charges it is held for (the Energy Charge Maneuver's), read - not collected; and what its declaration collects.
+      const held = ((maneuver.itemId && (maneuver.itemId === actor.system.charging?.maneuverId)) ? (Number(actor.system.charging?.charges) || 0) : 0)
+        + rehearsed.collected;
       // The attack as postAttack will make it from that.
       const { attackPreview, previewAttack } = await import("./chat.mjs");
-      return attackPreview(actor, await previewAttack(actor, maneuver, { ...rehearsed, modifiers }, { target: targetActor, answers: state.answers ?? {}, held }));
+      return attackPreview(actor, await previewAttack(actor, rehearsed.maneuver, rehearsed.declared,
+        { target: targetActor, answers: state.answers ?? {}, held }));
     };
     attackWindow.probeAsks = async state => {
       const draft = await windowDraft(state);

@@ -34333,9 +34333,15 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
 export function attackPreview(actor, attack) {
   const signature = effectSignature(actor, attack);
   const preview = { targets: [], strikeExtra: [], woundExtra: [], ...attack };
+  // As its Strike is rolled (rollAttack): Divine Armament's dice and those its declaration put on it beside the Strike's own.
+  const armament = armamentFormula(actor, preview);
+  const strikeDice = (armament || preview.momentDice?.strike?.length) ? [{ label: "Extra dice", formula: tierDice(actor, "strike") },
+    { label: "Divine Armament", formula: armament },
+    ...(preview.momentDice?.strike ?? []).map(die => ({ label: die.source || "On this attack", formula: die.formula }))].filter(group => group.formula) : null;
   return {
-    strike: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, null, "strike", signature),
-      parts: windowParts(actor, strikeParts(actor, preview)) },
+    strike: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, strikeDice, "strike", signature),
+      // And Violent Monster's against a lower Threshold, a Technique's against each target (Long Range...), as the Strike Roll's window.
+      parts: windowParts(actor, [...strikeParts(actor, preview), ...lowerThresholdStrike(actor, preview), ...techniqueAgainstParts(actor, preview)]) },
     wound: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, woundDice(actor, preview), "wound", signature),
       parts: windowParts(actor, woundParts(actor, preview)) }
   };
