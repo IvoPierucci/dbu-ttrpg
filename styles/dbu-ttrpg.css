@@ -7013,8 +7013,11 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
   border-top: 1px dashed rgba(255, 255, 255, 0.12); font-size: 11px; }
 .dbu-dw .dbu-dw-counters input { width: 38px; height: 20px; text-align: center; }
 .dbu-dw .dbu-dw-heart { flex: none; }
-.dbu-dw .dbu-dw-pools { display: flex; gap: 6px; flex: none; }
-.dbu-dw .dbu-aw-rolls { flex: 1 1 auto; min-width: 0; }
+/* The roll never squeezed out: a third pool (Divine Ki) goes to a row of its own with the others rather than crushing it. */
+.dbu-dw .dbu-aw-top { flex-wrap: wrap; }
+.dbu-dw .dbu-dw-pools { display: flex; gap: 6px; flex: 1 1 auto; }
+.dbu-dw .dbu-dw-pools .dbu-attack-pool { flex: 1 1 0; }
+.dbu-dw .dbu-aw-rolls { flex: 1 1 170px; min-width: 170px; }
 .dbu-dw .dbu-aw-rolls .dbu-roll-box { margin: 0; }
 .dbu-dw .dbu-dw-kirow { display: flex; gap: 8px; flex: none; align-items: stretch; }
 .dbu-dw .dbu-dw-ki { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
@@ -7031,3 +7034,30 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .application.dbu-dialog .dbu-dw .dbu-dw-effects .dbu-respond-aside { margin-left: 0; border-left: 0; }
 .dbu-dw .dbu-dw-buttons { display: flex; gap: 8px; flex: none; }
 .application.dbu-dialog.dbu-attack-window .dbu-dw-buttons button { flex: 1; height: 32px; margin: 0; }
+
+/* The Apply effects window (the user's design, 2026-12-05): Declare Defense's shape, for the moment a hit lands. */
+.dbu-hw [hidden] { display: none !important; }
+.dbu-hw .dbu-hw-field { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.dbu-hw .dbu-hw-field > span { font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--dbu-chat-dim); }
+.dbu-hw .dbu-hw-field select { width: 100%; }
+.dbu-hw .dbu-hw-check { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; }
+.dbu-hw .dbu-dw-ki { gap: 10px; }
+.dbu-hw .dbu-hw-wager { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, 0.08); }
+.application.dbu-dialog.dbu-attack-window .dbu-hw .dbu-hw-wager input { width: calc(4ch + 26px); }
+.dbu-hw .dbu-dw-effects .dbu-aw-h { display: flex; align-items: center; gap: 8px; }
+/* Re-do effects in gold, as the card's Reroll was (the user's); Back quiet. */
+.application.dbu-dialog .dbu-hw .dbu-hw-redo {
+  margin-left: auto; flex: none; width: auto; height: 18px; min-height: 18px; line-height: 16px; padding: 0 7px; font-size: 10px; font-weight: bold;
+  letter-spacing: 0.06em; text-transform: uppercase; background: #5a4a2a; border: 1px solid #a8843c; color: #f5e3c0; border-radius: 4px;
+}
+.application.dbu-dialog .dbu-hw .dbu-hw-redo.dbu-hw-back { background: transparent; border-color: rgba(255, 255, 255, 0.15); color: var(--dbu-chat-dim); }
+.dbu-hw .dbu-hw-group { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dbu-chat-dim); margin: 6px 0 2px 6px; }
+.application.dbu-dialog.dbu-attack-window .dbu-dw-buttons .dbu-aw-declare.dbu-hw-redoing {
+  background: linear-gradient(180deg, #8a6d33, #5a4a2a); color: #f5e3c0; border-color: #a8843c;
+}
+.application.dbu-dialog.dbu-attack-window .dbu-dw-buttons .dbu-aw-declare:disabled { opacity: 0.5; }
+/* "Wound Roll - x": its workings on hover. */
+.dbu-hw-tip { border-collapse: collapse; }
+.dbu-hw-tip td { padding: 1px 4px; }
+.dbu-hw-tip td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dbu-hw-tip .dbu-hw-total td { border-top: 1px solid rgba(255, 255, 255, 0.3); font-weight: bold; }

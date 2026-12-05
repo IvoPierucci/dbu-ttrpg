@@ -192,8 +192,10 @@ check("and the card carries it, settled at declaration",
 
   // The hit triggers are offered off `own.hit`, which an Absolute miss never sets - so
   // nothing keyed to hitting is offered either.
+  // Apply effects (the user's, 2026-12-05): only those hit, an Absolute miss not among them.
   check("and nothing keyed to hitting is offered",
-    /entry\.own\?\.hit \? relevantTriggers\(target, message, "hit"\)/.test(CHAT), true);
+    [/own\?\.hit && !isAbsoluteMiss\(own\)\)\.map\(entry => \[entry\.uuid, entry\]\)\);/.test(CHAT),
+     /const triggers = own \? relevantTriggers\(actor, message, "hit"\)/.test(CHAT)], [true, true]);
 
   // The line is marked, which is what all of the above read.
   check("the line says it was an Absolute Attack's answer to a miss",

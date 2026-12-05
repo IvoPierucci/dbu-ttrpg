@@ -284,6 +284,22 @@ the rule and how it is applied in the code.
   as the attack window's (room for 2 digits of x, 3 of y), priced as it will be paid (chat.mjs defendPrice: Guard Down, the attack's
   Energy Charges, Legacy of the Scholars, Martial Artist - with what is ticked). Only the Counters the character can use (an Item of theirs, as the Maneuvers tab lists them; a God Maneuver where granted), and only those answering a declared attack - never the Exploit nor Duel Escape (the attacker's own; a Duel is still the defender's), the Blockade only on a Movement, the Sudden Stop only while moved (the owner's, 2026-12-05): **Intervene** is offered once an Ally is hit, as before. Declare Defense and
   Cancel side by side. (chat.mjs defenseWindowHtml / respondActorWindow; what it answers is read as Respond's was.)
+- **Apply effects** (the owner's design, 2026-12-05): the window once a hit lands, in Declare Defense's shape; the card's button keeps its
+  name. **Counter Maneuver** list - **None is taking the hit** - with Block, Barrier, Tides of Time and **Divine Muscle** for the one hit
+  (Divine Muscle moved here from Declare Defense: "if you are hit"; it still counts as the Direct Hit option), Intervene, Barrier and
+  **Instant Transmission: Saviour** for an Ally hit. **One Counter Maneuver for the Maneuver it answers**: all of them count, the
+  Intervene and Saviour included - an Ally who stepped in for one cannot step in for another, nor Barrier, on the same attack; what is
+  held is shown greyed with what the attack was answered with. No Heartbeat here ("ya es tarde"). The roll box: none picked, **"Wound
+  Roll - x"**, x the Soak and Damage Reduction applied, on hover each and what lowers them (Category, Guard's halving...); with Power
+  Flare its own Wound Roll, its **Ki Wager picked beside the Ki Point Cost**. Effects: none set Automatic.
+- **Re-do effects** (the owner's, 2026-12-05): the one hit's **Reroll leaves the card** for a gold "Re-do effects" beside the Effects'
+  title. Clicked, the Effects are unticked and the Counter goes back to None; listed are the rerolls of the roll lost (Lucky, Earthling
+  Resolve... of the Karmic Effects **only Karmic Boost and Karmic Chance**) and what defends again (Disarming Demeanor, Angelic
+  Defense, Majin Mishaps, Alternative Warrior Race, Perfect Defense, Law-Defying Battle, Cunning Dodge, Instinctual Dodge, Artful
+  Strike on a Parry - no longer buttons on the card). The window's own button (Ready, "Re-do" in that mode) does it there and then;
+  still hit, the card is as before and Apply effects still there. Power Flare: nothing rolled yet, nothing to reroll. **The Wound Roll
+  waits on everyone hit applying effects** (None included), no longer on rerolls - only on those with something there to choose. The
+  attacker keeps the card's Reroll; Clash cards and lone Checks keep theirs; the Damage stage's rerolls wait for that stage.
 - **The Declaration stage** (the owner's design, 2026-12-05 - replaces the Strike-time Ki check of 2026-12-04): an Attacking Maneuver
   an Instant may answer (Standard, in sequence, of one's own - use-maneuver.mjs `declarationStaged`) is declared in its window and its
   card posts in **Declaration**: nothing paid or counted (no Ki, Capacity, Actions, 1/Round or 1/Encounter, no declaration effects),

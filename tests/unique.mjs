@@ -1018,7 +1018,7 @@ const check = (label, actual, expected) => {
       open(saiyan({ key: "healthy" }), attacker, {}), open(saiyan({ used: "E1" }), attacker, {}), open(saiyan({ allyOf: "A" }), attacker, {}),
       open(saiyan(), attacker, { kiWager: 21 }), open(saiyan(), attacker, { energyCharges: 3 })],
      CH.includes("altWarrior: (hit && !automatic && altWarriorOpen(target, attacker, attack)) ? \"offered\" : null,")
-       && CH.includes("if (!result.wound && altWarriorButtons(message, container, attack)) return;")
+       && CH.includes('add("altWarrior-dodge", "Alternative Warrior Race: Dodge", text, () => altWarriorRoll(message, actor, "dodge"));')
        && CH.includes('await runVerbNamed(target, "gainOneOf", ["battlebornstrike", "battleborndodge", "battlebornwound"]);')],
     [["Saiyan", 1, true], ["alternate-universe-saiyan", "body", "secondary", 0], true,
      [true, true, false, false, false, false, false], true]);

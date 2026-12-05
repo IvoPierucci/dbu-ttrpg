@@ -1166,7 +1166,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("only the Counters held - Defend's alone, none of the catalogue's other Counters", [offeredHere.includes("defend"),
     offeredHere.length, CHM.counterManeuvers().length > 3], [true, 1, true]);
   check("not what answers something else: the Blockade but on a Movement, the Sudden Stop but while moved, never the Exploit nor Duel Escape",
-    CHAT.includes("const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && (!maneuver.blockade || canBlock) && (!maneuver.suddenStop || canStop);"),
+    CHAT.includes("const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && !maneuver.divineMuscle && (!maneuver.blockade || canBlock)"),
     true);
   check("Effects: none set Automatic; using a Counter's (shown once one is picked, its `requires` with the one it names) and being targeted's",
     [CHAT.includes("const askable = effect => !automatic.has(effect.blockId);"),
@@ -1198,6 +1198,48 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     + "but where Karmic Desperation can pay it",
     [CHAT.includes('if (row.hidden) for (const input of row.querySelectorAll("input:checked")) input.checked = false;'),
      CHAT.includes('option.disabled = (counters < 1) && !(("defend" in option.dataset) && desperationOpen);')], [true, true]);
+}
+
+// The Apply effects window (the user's design, 2026-12-05): Declare Defense's shape once a hit lands; Re-do effects in place of the card's Reroll.
+{
+  const CHAT = read("module", "chat.mjs");
+  const CHM = await import(modUrl("chat.mjs"));
+  globalThis.fromUuidSync ??= () => null;
+  const hit = (defense, extra = {}) => ({ targets: [{ uuid: "A" }, { uuid: "B" }], attackerUuid: "", result: { targets: [{ uuid: "A", hit: true,
+    defense, against: 24, damageCategory: "standard", ...extra }, { uuid: "B", hit: true, defense: "dodge", damageCategory: "standard" }] } });
+  const defender = { uuid: "A", system: { soakValue: 14, damageReduction: 4, tierOfPower: 2, baseTierOfPower: 2, effects: { slots: {} } },
+    getFlag: () => undefined, items: [] };
+  const wound = (attack, options) => /data-tooltip="[^"]*">(\d+)<\/span>$/.exec(CHM.hitDamagePreview(defender, attack, attack.result.targets[0], options).line)?.[1];
+  check("None picked: \"Wound Roll - x\", x the Soak and Damage Reduction applied - Guard's halving said; Divine Muscle's Soak with Direct Hit's half again",
+    [wound(hit("dodge")), CHM.hitDamagePreview(defender, hit("guard"), hit("guard").result.targets[0]).line.includes("&divide; 2"),
+     wound(hit("dodge"), { muscle: 4, directHit: true }), wound(hit("dodge", { damageCategory: "direct" }))],
+    ["18", true, "31", "11"]);
+  const workings = CHM.hitDamagePreview(defender, hit("dodge", { damageCategory: "direct" }), hit("dodge", { damageCategory: "direct" }).result.targets[0]).line;
+  check("its hover: each part and what lowers it - the Damage Category", [workings.includes("Soak Value"), workings.includes("Direct Category"),
+    workings.includes("Damage Reduction"), workings.includes("taken off their Wound Roll")], [true, true, true, true]);
+  check("one Counter Maneuver for the Maneuver it answers: what it was answered with, named - the Intervene, Tides of Time among them",
+    [CHM.counterAnsweredWith({ ...hit("dodge"), defences: [{ uuid: "A", defence: "guard" }] }, "A"), CHM.counterAnsweredWith(hit("dodge"), "A"),
+     CHM.counterAnsweredWith({ ...hit("dodge"), interventions: [{ uuid: "C", allyUuid: "B" }] }, "C"),
+     CHM.counterAnsweredWith(hit("dodge", { tides: "done" }), "A"), CHM.counterAnsweredWith(hit("dodge", { block: { total: 3 } }), "A")],
+    ["Guard", "", "Intervene", "Tides of Time", "Block"]);
+  const offers = attack => CHM.redoOffers({}, attack, defender).map(offer => `${offer.key}${offer.blocked ? " (blocked)" : ""}`);
+  check("Re-do effects' Defend again: what the card's buttons were - Disarming Demeanor's Bluff, then its Dodge or Defend; Law-Defying Battle; "
+    + "Alternative Warrior Race's Strike or Dodge; only while hit",
+    [offers(hit("dodge", { disarming: "offered", notHit: "offered" })), offers(hit("dodge", { disarming: "redefend" })),
+     offers(hit("dodge", { altWarrior: "offered" })), offers(hit("dodge", { notHit: "offered", hit: false }))],
+    [["disarming", "notHit"], ["disarming-dodge", "disarming-defend"], ["altWarrior-strike", "altWarrior-dodge"], []]);
+  check("the card: no Reroll of the one hit, nor its re-defences' buttons; the Wound Roll waits on everyone hit applying effects, and the attacker's reroll",
+    [CHAT.includes("const applying = hitAnswersAwaited(message, attack);"), CHAT.includes("waiting on ${[applying.length ? `${applying.map(actor => actor.name).join(\", \")} applying effects`"),
+     !CHAT.includes("function disarmingButtons("), !CHAT.includes("function tidesButtons("), !CHAT.includes("function cunningDodgeButtons("),
+     CHAT.includes("&& (entry.uuid === attackerUuid)")], [true, true, true, true, true, true]);
+  check("Re-do effects: in gold beside the Effects' title; the Counter back to None, the Effects unticked; done there and then, nothing kept",
+    [CHAT.includes('<button type="button" class="dbu-hw-redo" data-hw-redo'), CHAT.includes("if (on) for (const box of element.querySelectorAll('input[name=\"hit-trigger\"]:checked')) box.checked = false;"),
+     CHAT.includes("if (redo) return runRedo(message, redo);"), CHAT.includes('return (effect.trait || !String(effect.key ?? "").startsWith("karmic-")') ||
+     CHAT.includes('|| ["karmic-boost", "karmic-chance"].includes(effect.key));')], [true, true, true, true]);
+  check("Divine Muscle answers being hit, not a declared attack; Tides of Time and Instant Transmission: Saviour Counters of Apply effects",
+    [CHAT.includes("!maneuver.divineMuscle && (!maneuver.blockade || canBlock)"), CHAT.includes('if ((choice.man === "tides") && entry.tides) {'),
+     CHAT.includes("if (clash.winEffects.saviour) return settleSaviour(message, clash, challenger);"),
+     CHAT.includes("if (own.saviour?.pending || (own.disarming === \"clash\")) return true;")], [true, true, true, true]);
 }
 
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),

@@ -1218,7 +1218,8 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("wired: Respond's Divine Peace and Divine Muscle; Judgement and Healing offered once the Damage is taken; a God Maneuver paid as its offer is "
     + "taken; Divine Muscle's Category and Soak; the Damage Attribute again",
     [CH.includes("if (maneuver.divinePeace) return playDivinePeace(message, actor, maneuver);"),
-     CH.includes("if (maneuver.divineMuscle) return playDivineMuscle(message, actor, maneuver);"),
+     // Divine Muscle answers being hit (the user's, 2026-12-05): Apply effects', no longer Respond's.
+     CH.includes('if ((choice.man === "muscle") && entry.muscle) return divineMuscleOnHit(message, actor, entry.muscle);'),
      CH.includes("offerDomainAfterDamage(message, target, armsUser, damage);"),
      CH.includes("if (cost && !await spendManeuverCost(actor, { ...(god ?? {}), id: god?.id ?? offer.grants.godCost.id, godManeuver: true }, cost)) return;"),
      CH.includes('damageCategory: defenceFor(attack, uuid)?.divineMuscle?.standard ? "standard"'), CH.includes("+ exoSoak + muscleSoak"),
@@ -1322,7 +1323,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     + "the Damage an attack dealt, defeat-escaped (both places), the Healing Surge as the turn starts",
     [CH.includes('label: "On a Critical Result", value: onCritical'), CH.includes('slot: "combatRoll.naturalUp", roll: "Combat Roll", steps: [1],'),
      CH.includes('label: "Energy Charge (Perfect Offense)", formula: oneCharge'), CH.includes("ultimateRoll: Boolean(attack.technique?.ultimate"),
-     CH.includes("if (!result.wound && adaptationDodgeButtons(message, container, attack)) return;"),
+     CH.includes('add("perfectDefense", "Perfect Defense", `Spend ${Number(resourceLimits(actor).adaptation) || 0} Adaptation Points (your maximum): dodge this `'),
      CH.includes("[`flags.${SCOPE}.lastAttackDamage`]: { damage: Number(damage) || 0, round: roundKey() },"),
      CH.includes('if (keyword.length) await answerFor(actor, "defeat-escaped", {});'), CB.includes('if (!silenced) await answerFor(actor, "defeat-escaped", {});'),
      CB.includes('takeSurge(actor, { source: "Karyon Core", kind: "healing", forceUp: true })')], Array(9).fill(true));
@@ -1391,7 +1392,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("wired: the least Natural Result, the Exploit gate, Angelic Trumpets' dodge, not hit on the card, Determined for an attack, Complete Annihilation",
     [CH.includes('actor?.system?.effects?.slots?.["strikeDodge.minimumNatural"]?.add'), CH.includes('slots?.["exploit.onlyGuardDown"] === true'),
      CH.includes("if (evadesAll) {"),
-     CH.includes("if (!result.wound && notHitButtons(message, container, attack)) return;"),
+     CH.includes('if (branch.notHit === "offered") add("notHit", "Law-Defying Battle", "Not hit by it instead (once a Round)", () => notHitTaken(message, actor));'),
      UM.includes('declared = { ...declared, autoHit: true, determinedNow: true };'), UM.includes("const annihilating = await grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted);")],
     Array(6).fill(true));
 }
@@ -1638,7 +1639,7 @@ allow counter.free;`).program.blocks[0].requires;
   const TU = fs.readFileSync(path.join(ROOT, "module", "technique-use.mjs"), "utf8");
   check("wired: Time-Skip, a Category locked, Tides of Time on the card and its Ki, the holds paid each turn, Time-Skipped only through it",
     [CH.includes("export async function timeSkip(actor, context = {})"), CH.includes("if (attack.categoryLocked) {"),
-     CH.includes("if (!result.wound && tidesButtons(message, container, attack)) return;"), CH.includes("if (tidesKi) absorbed = (Number(absorbed) || 0) + tidesKi;"),
+     CH.includes('return rewriteBranch(message, actor.uuid, () => ({ tides: "done", damageToKi: true }));'), CH.includes("if (tidesKi) absorbed = (Number(absorbed) || 0) + tidesKi;"),
      fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8").includes("timeHoldsUpkeep(actor);"),
      TU.includes('if (has(technique, "time-skipped") && (via !== "time-skip"))')], Array(6).fill(true));
   const UM2 = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
@@ -2404,7 +2405,8 @@ allow counter.free;`).program.blocks[0].requires;
   check("Wild Round's count from an earlier entering cleared; its Instants a button on each Standard Maneuver (an Instant cannot follow an Instant); Majin Mishaps' Dodge again only while hit; Cataclysmic as an AoE keeps a Technique's Super Profile and its Ki",
     [CH.includes('if (burst) await actor.unsetFlag(SCOPE, "wildBurst");'),
      SH.includes("instantMode: fitsAsInstant(maneuver, instantMode(this.actor)),") && !CH.includes("export async function standardAsInstant("),
-     CH.includes('.filter(branch => (branch.mishap === "offered") && branch.hit);') && CH.includes('if (!branch || (branch.mishap !== "offered") || !branch.hit) return;'),
+     // Apply effects' Re-do effects (the user's, 2026-12-05): only for the one still hit.
+     CH.includes("if (!branch?.hit || attack.result.wound) return [];") && CH.includes('if (!branch || (branch.mishap !== "offered") || !branch.hit) return;'),
      UM.includes("const was = (had && !asArea) ? superProfileKiPerTier(had, \"\") : 0;")],
     [true, true, true, true]);
 }

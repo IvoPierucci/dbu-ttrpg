@@ -5,7 +5,13 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Apply effects is a window like Declare Defense**: the Counter Maneuver in a list (None takes the hit) - Block, Barrier, Tides of Time
+  and Divine Muscle for the one hit, Intervene, Barrier and Instant Transmission: Saviour for an Ally - with what each asks under it; the
+  roll it makes on top, or "Wound Roll - x" with your Soak and Damage Reduction on hover; Power Flare's Ki Wager beside the Ki Point Cost.
+  One Counter Maneuver per attack answered, the Intervene included.
+- **Re-do effects** replaces the defender's Reroll button: in the Apply effects window, the rerolls (Karmic Boost and Chance, Lucky...) and
+  what defends again (Disarming Demeanor, Angelic Defense, Instinctual Dodge...), done at once. The Wound Roll waits on everyone hit
+  applying effects.
 
 ## 0.3.35
 

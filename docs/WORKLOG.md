@@ -78,6 +78,11 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-05 (Ivo's Claude):** Apply effects rebuilt in Declare Defense's shape, with Re-do effects (RULINGS.md): chat.mjs `hitEntries` /
+  `hitCounters`, `hitWindowHtml` / `hitActorWindow`, `hitDamagePreview`, `redoOffers` / `hitRerolls` / `runRedo`, `hitAnswersAwaited`;
+  `counterAnsweredWith`; Divine Muscle on hit (`divineMuscleOnHit`), Instant Transmission: Saviour (`playSaviour` / `settleSaviour`). The
+  re-defences' card buttons and the hit's Reroll removed. Checked in a browser on the real window code. **Not tried in Foundry.**
+
 - **2026-12-05 (Ivo's Claude):** in 0.3.35. Respond renamed **Declare Defense** and redrawn in the attack window's shape (RULINGS.md): chat.mjs
   `defenseWindowHtml`, `respondActorWindow` (same answer object as before), the Counters as data (`counterChoices`, `layout`). Checked in
   a browser on the real window code. Reviewed whole: its build read `answersAttack` before declaring it (every character came out

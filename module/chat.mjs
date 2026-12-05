@@ -6944,13 +6944,9 @@ async function rerollWindow(message, actor, { situation = null, check = null, op
   const project = key => {
     const kind = rerollKind(key);
     if (!kind) return null;
-    if (kind.boost) {
-      const span = diceSpan(greater);
-      return { low: total + bT + span.low, high: total + bT + span.high, boost: true };
-    }
+    const { low, high } = rerollSpan(actor, side, key);
+    if (kind.boost) return { low, high, boost: true };
     const rest = total - natural;
-    const low = kind.keepHigher ? total : rest + 1;
-    const high = Math.max(total, rest + 10);
     const meh = (need !== null) && (low < need) && (high >= need) ? ` - on a ${need - rest} or more` : "";
     return { low, high, base: true, meh };
   };
@@ -7016,6 +7012,24 @@ async function rerollWindow(message, actor, { situation = null, check = null, op
 }
 
 /**
+ * How far a reroll can move a roll that fell as `side` did: the Base Die again (the higher kept, Karmic Chance's), or Karmic Boost's 1(bT) and
+ * Greater Dice on top. Null for what is not a reroll.
+ */
+function rerollSpan(actor, side, key) {
+  const kind = rerollKind(key);
+  if (!kind) return null;
+  const natural = Number(side?.natural) || 0;
+  const total = Number(side?.total) || 0;
+  if (kind.boost) {
+    const span = diceSpan(actor.system.dice?.greater?.formula ?? "");
+    const bT = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
+    return { low: total + bT + span.low, high: total + bT + span.high };
+  }
+  const rest = total - natural;
+  return { low: kind.keepHigher ? total : rest + 1, high: Math.max(total, rest + 10) };
+}
+
+/**
  * Whoever lost the Strike and still has a reroll to take, and has not said they take none - the Wound Roll waits on them (the user's),
  * since a reroll can turn a hit into a miss. Every side, whoever plays it.
  */
@@ -7025,7 +7039,8 @@ function pendingRerolls(message) {
   try { sides = clashSides(message); } finally { everySide.on = false; }
   const done = [...(message.getFlag(SCOPE, REROLLS_DONE_FLAG) ?? []),
     ...(message.getFlag(SCOPE, ATTACK_FLAG)?.hitPending ?? []).map(entry => entry.uuid)];
-  return sides.filter(entry => (entry.stage === "strike") && entry.lost && !done.includes(entry.uuid)
+  const attackerUuid = message.getFlag(SCOPE, ATTACK_FLAG)?.attackerUuid;
+  return sides.filter(entry => (entry.stage === "strike") && entry.lost && !done.includes(entry.uuid) && (entry.uuid === attackerUuid)
     && offerableTo(entry, message).some(effect => effect.available)).map(entry => entry.actor);
 }
 
@@ -10142,7 +10157,9 @@ async function respondDialog(message, respondable, { initials = new Map(), check
     // The Intervene answers an Ally being hit, not this declaration (the user's): offered on the card once one is.
     // Not what answers something else (the user's, 2026-12-05): the Blockade a Movement - only where one is to block - the Sudden Stop
     // being moved - only while it is - the Exploit an opening, and Duel Escape the attacker's own, from its card (a Duel is still yours).
-    const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && (!maneuver.blockade || canBlock) && (!maneuver.suddenStop || canStop);
+    // Divine Muscle answers being hit (the user's, 2026-12-05): Apply effects', once the hit lands.
+    const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && !maneuver.divineMuscle && (!maneuver.blockade || canBlock)
+      && (!maneuver.suddenStop || canStop);
     const counterChoices = [...counterManeuvers(actor).filter(maneuver => godListed(actor, maneuver) && (maneuver.id !== "intervene")
       && answersHere(maneuver)),
       ...ownCounters].map(maneuver => {
@@ -10911,22 +10928,259 @@ function hitEntries(message, attack) {
   const barriers = new Map(possibleBarriers(attack).map(entry => [entry.user.uuid, entry]));
   const interveners = !deflection(attack) ? possibleInterveners(attack).filter(who => shieldableTargets(attack, who).length) : [];
   const stepping = new Map(interveners.map(actor => [actor.uuid, shieldableTargets(attack, actor)]));
+  const saviours = new Map(possibleSaviours(attack).map(entry => [entry.user.uuid, entry]));
   const hits = new Map(targetResults(attack).filter(({ own }) => own?.hit && !isAbsoluteMiss(own)).map(entry => [entry.uuid, entry]));
   const owned = new Map();
-  for (const uuid of [...hits.keys(), ...barriers.keys(), ...stepping.keys()]) {
+  for (const uuid of [...hits.keys(), ...barriers.keys(), ...stepping.keys(), ...saviours.keys()]) {
     const actor = fromUuidSync(uuid);
     if (actor?.isOwner && isCharacter(actor)) owned.set(uuid, actor);
   }
   return [...owned.values()].map(actor => {
     const own = hits.get(actor.uuid)?.own ?? null;
-    const triggers = own ? relevantTriggers(actor, message, "hit") : [];
+    // Not one set Automatic (the user's, 2026-12-05, as Declare Defense's): it answers by itself, nothing to tick.
+    const automatic = automaticIds(actor);
+    const triggers = own ? relevantTriggers(actor, message, "hit").filter(effect => !automatic.has(effect.blockId)) : [];
     const flare = Boolean(own && (own.defense === "powerFlare") && !own.flareWagered);
     const entry = { actor, isHit: Boolean(own), own, block: blockers.get(actor.uuid) ?? null, barrier: barriers.get(actor.uuid) ?? null,
-      intervene: stepping.get(actor.uuid) ?? null, triggers, flare };
-    entry.usable = Boolean(entry.block || entry.barrier || entry.intervene || triggers.length || flare);
+      intervene: stepping.get(actor.uuid) ?? null, saviour: saviours.get(actor.uuid) ?? null, triggers, flare,
+      tides: Boolean(own && (own.tides === "offered") && tidesOpen(actor)), muscle: own ? divineMuscleOpen(actor, attack) : null };
+    entry.used = counterAnsweredWith(attack, actor.uuid);
+    entry.counters = hitCounters(attack, entry);
+    // Re-do effects (the user's, 2026-12-05): the rerolls of the roll lost, what defends again.
+    const rerolls = own ? hitRerolls(message, actor) : null;
+    const offers = own ? redoOffers(message, attack, actor) : [];
+    entry.redo = (rerolls || offers.some(offer => !offer.blocked)) ? { rerolls, offers } : null;
+    entry.usable = Boolean(entry.counters.some(choice => !choice.blocked) || triggers.length || flare || entry.redo);
     entry.why = entry.usable ? "" : "nothing here answers this hit";
     return entry;
   });
+}
+
+/**
+ * Apply effects' Re-do effects, the rerolls (the user's, 2026-12-05): what can still change the roll the one hit lost the Strike with - Lucky's,
+ * Earthling Resolve's... - of the Karmic Effects only Karmic Boost and Karmic Chance (the rest are not taken here). `{ situation, options }`, or
+ * null where there is none to take. Read for anyone (the Wound Roll waits on it), whoever plays them.
+ */
+function hitRerolls(message, actor) {
+  everySide.on = true;
+  let sides = [];
+  try { sides = clashSides(message); } finally { everySide.on = false; }
+  const situation = sides.find(entry => (entry.uuid === actor?.uuid) && (entry.stage === "strike") && entry.lost);
+  if (!situation) return null;
+  const options = offerableTo(situation, message).filter(effect => effect.trait || !String(effect.key ?? "").startsWith("karmic-")
+    || ["karmic-boost", "karmic-chance"].includes(effect.key));
+  return options.some(effect => effect.available) ? { situation, options } : null;
+}
+
+/**
+ * Apply effects' Re-do effects, what defends again (the user's, 2026-12-05 - no longer buttons on the card): Disarming Demeanor (2) - the Bluff,
+ * then the Dodge or Defend again - Angelic Defense (2), Majin Mishaps (2), Alternative Warrior Race (4), Perfect Defense (2), Law-Defying Battle
+ * (4), Cunning Dodge (2), Instinctual Dodge (2), Artful Strike (2) on a Parry. Each `{ key, name, text, act, blocked }`, for the one hit.
+ */
+export function redoOffers(message, attack, actor) {
+  const branch = (attack?.result?.targets ?? []).find(each => each.uuid === actor?.uuid);
+  if (!branch?.hit || attack.result.wound) return [];
+  const against = Number(branch.against) || 0;
+  const slots = actor.system?.effects?.slots ?? {};
+  const offers = [];
+  const add = (key, name, text, act, blocked = "") => offers.push({ key, name, text, act, blocked });
+  if (branch.disarming === "offered") {
+    add("disarming", "Disarming Demeanor", "Bluff vs Perception/Intuition: won, defend again against this Strike", () => bluffBack(message, actor));
+  }
+  if (branch.disarming === "redefend") {
+    add("disarming-dodge", "Disarming Demeanor: Dodge again", `Against a Strike of ${against}`, () => redefendWith(message, actor, "dodge"));
+    add("disarming-defend", "Disarming Demeanor: Defend", "An option of the Defend Maneuver, paid as any",
+      () => defendAgainst(message, actor, attack, redefendWith));
+  }
+  if (branch.angelic === "offered") {
+    add("angelic", "Angelic Defense", `A Counter Action: Dodge again +1(T), against a Strike of ${against}`, () => angelicRedodge(message, actor));
+  }
+  if (branch.mishap === "offered") {
+    add("mishap", "Majin Mishaps", `Dodge again +2(T), against a Strike of ${against} (once a Round)`, () => mishapRedodge(message, actor));
+  }
+  if (branch.altWarrior === "offered") {
+    const text = `Once an Encounter: a stack of Battle Born, then beat a Strike of ${against}`;
+    add("altWarrior-strike", "Alternative Warrior Race: Strike", text, () => altWarriorRoll(message, actor, "strike"));
+    add("altWarrior-dodge", "Alternative Warrior Race: Dodge", text, () => altWarriorRoll(message, actor, "dodge"));
+  }
+  if (branch.perfectDefense === "offered") {
+    add("perfectDefense", "Perfect Defense", `Spend ${Number(resourceLimits(actor).adaptation) || 0} Adaptation Points (your maximum): dodge this `
+      + "Basic Attack instead (1/Encounter)", () => adaptationDodge(message, actor));
+  }
+  if (branch.notHit === "offered") add("notHit", "Law-Defying Battle", "Not hit by it instead (once a Round)", () => notHitTaken(message, actor));
+  if (DODGE_DEFENCES.includes(branch.defense) && branch.answer && (branch.answer.total !== 0) && (slots["dodge.cunningCritical"] === true)
+    && oneBelowCritical(actor, branch.answer)) {
+    add("cunning", "Cunning Dodge", "Its Natural Result is 1 below the Critical Target: a Critical Result (1/Round)", () => cunningDodge(message, actor),
+      (actor.getFlag?.(SCOPE, "cunningRound") === roundKey()) ? "Once a Combat Round" : "");
+  }
+  if (!branch.automatic && branch.answer && DODGE_DEFENCES.includes(branch.defense) && (slots["dodge.instinctualReroll"] === true)
+    && !defenceFor(attack, actor.uuid)?.jolt) {
+    add("instinctual", "Instinctual Dodge", `Reroll your Dodge against the Strike of ${against} (1/Round)`, () => instinctualRedodge(message, actor),
+      (actor.getFlag?.(SCOPE, "instinctualRound") === roundKey()) ? "Once a Combat Round" : "");
+  }
+  if ((branch.defense === "parry") && artfulOpen(actor, branch.answer)) {
+    add("artful", "Artful Strike", "Your Parry's Natural Result is 1 below the Critical Target: a Critical Result (1/Round)",
+      () => artfulParry(message, actor), artfulRefused(actor) || "");
+  }
+  return offers;
+}
+
+/**
+ * Whether the Wound Roll waits on this one hit applying effects (the user's, 2026-12-05: "el defensor debe declarar su defensa y el atacante tirar
+ * la wound roll para continuar" - no longer on rerolls): something there for them to choose - a Counter, an effect for being hit, Power Flare's Ki
+ * Wager, a Re-do. Read for anyone, whoever plays them.
+ */
+function hitAwaits(message, attack, actor, own) {
+  if ((own.defense === "powerFlare") && !own.flareWagered) return true;
+  if ((own.tides === "offered") && tidesOpen(actor)) return true;
+  if (divineMuscleOpen(actor, attack)) return true;
+  const counterFree = !(game.combat?.started && (actionsWithin(actor, "counter") < 1)) && !timeFrozen(actor);
+  const answered = answeredWithCounter(attack, actor.uuid);
+  const items = Array.from(actor.items ?? []);
+  if (counterFree && !answered && !own.block && ((own.defense ?? "dodge") === "dodge")
+    && wieldedWeapons(items).some(item => craftedReading(item.system.crafted, { getTrait, difficulties: {} })?.blocks)) return true;
+  const barrier = items.find(each => (each.type === "maneuver") && each.system.unique?.barrier);
+  if (counterFree && !answered && barrier && !own.barrier && (maneuverUsesLeft(actor, uniqueDefinitionOf(barrier)) > 0)) return true;
+  const automatic = automaticIds(actor);
+  if (relevantTriggers(actor, message, "hit").some(effect => !automatic.has(effect.blockId))) return true;
+  if (redoOffers(message, attack, actor).some(offer => !offer.blocked)) return true;
+  return Boolean(hitRerolls(message, actor));
+}
+
+/** Those the Wound Roll waits on: each one hit with something to apply and nothing kept yet - and a Clash on their line still to settle. */
+function hitAnswersAwaited(message, attack) {
+  const kept = new Set((attack.hitPending ?? []).map(entry => entry.uuid));
+  return targetResults(attack).filter(({ own }) => own?.hit && !isAbsoluteMiss(own)).filter(({ uuid, own }) => {
+    if (own.saviour?.pending || (own.disarming === "clash")) return true;
+    if (kept.has(uuid)) return false;
+    const actor = fromUuidSync(uuid);
+    return Boolean(actor && hitAwaits(message, attack, actor, own));
+  }).map(({ uuid }) => fromUuidSync(uuid)).filter(Boolean);
+}
+
+/** A Re-do picked in Apply effects, done there and then (the user's): the reroll taken, or the defence made again - the card as it leaves it. */
+async function runRedo(message, choice) {
+  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  if (!attack?.result || attack.result.wound) return;
+  const [kind, ...rest] = String(choice.redo ?? "").split(":");
+  const key = rest.join(":");
+  if (kind === "reroll") {
+    const found = hitRerolls(message, choice.actor);
+    if (found?.options.some(effect => (effect.key === key) && effect.available)) return takeAfterTheFact(message, found.situation, key);
+    return;
+  }
+  const offer = redoOffers(message, attack, choice.actor).find(each => (each.key === key) && !each.blocked);
+  return offer?.act();
+}
+
+/**
+ * The Apply effects window's Counter Maneuver list for one character (the user's, 2026-12-05): None - taking the hit - and what answers a hit
+ * or an Ally's: Block, Barrier, Tides of Time, Divine Muscle for the one hit; Intervene, Barrier, Instant Transmission: Saviour for an Ally.
+ * Every one a Counter Action; all greyed where this attack was answered with a Counter already - one Counter Maneuver for the Maneuver it
+ * answers (the user's) - with what it was answered with.
+ */
+function hitCounters(attack, entry) {
+  const { actor } = entry;
+  const list = [];
+  const costOf = maneuver => {
+    const ki = Math.max(0, Number(maneuverKiCost(maneuver, null, actor)) || 0);
+    const written = (maneuver.kiCostPerTier || maneuver.kiCostPerBaseTier) ? kiCostWritten(maneuver) : "";
+    return { ki, written, tip: written ? kiCostTip(maneuver, null, actor) : "" };
+  };
+  if (entry.block) {
+    list.push({ value: "block", label: "Block", ...costOf(getManeuver("block") ?? { id: "block", kiCost: 0 }),
+      note: "1 Counter Action - a Strike Roll with your Shield against their Strike: won, the Shield is hit instead of you." });
+  }
+  if (entry.barrier) {
+    list.push({ value: "barrier", label: entry.barrier.item.name, ...costOf(uniqueDefinitionOf(entry.barrier.item)),
+      note: "Unique Ability - 1 Counter Action, once a Combat Round: your Wound Roll taken off the Damage." });
+  }
+  if (entry.tides) {
+    list.push({ value: "tides", label: "Tides of Time", ...costOf(getManeuver("tides-of-time") ?? { id: "tides-of-time", kiCost: 0 }),
+      note: "1 Counter Action - no Damage received: what you would have taken comes off your Ki Points instead, the rest off your Life Points." });
+  }
+  if (entry.muscle) {
+    list.push({ value: "muscle", label: entry.muscle.name, ...costOf(entry.muscle), divine: true,
+      note: "God Maneuver - 1 Counter Action: your Soak Value 1(T) higher for each Super Stack, before any calculation; treated as the "
+        + "Direct Hit option of the Defend Maneuver for any effect, and gains its effects." });
+  }
+  if (entry.intervene) {
+    list.push({ value: "intervene", label: "Intervene", ki: 0, written: "", tip: "",
+      note: `1 Counter Action - Boosted Speed ${actor.system.speed?.boosted ?? 0} Squares to reach them.` });
+  }
+  if (entry.saviour) {
+    list.push({ value: "saviour", label: entry.saviour.item.name, ...costOf(uniqueDefinitionOf(entry.saviour.item)),
+      note: "Unique Ability - 1 Counter Action: a Clash (Impulsive vs Impulsive/Cognitive) against the attacker - won, your Ally evades it; "
+        + "where you both land, the table's." });
+  }
+  // Answered already (the user's): what they hold of these, shown greyed with what it was answered with.
+  if (entry.used) {
+    const held = heldHitCounters(attack, entry).filter(value => !list.some(choice => choice.value === value.value));
+    return [...list, ...held].map(choice => ({ ...choice, blocked: true, reason: `answered this attack with ${entry.used} - one Counter `
+      + "Maneuver for the Maneuver it answers" }));
+  }
+  return list;
+}
+
+/** What answers a hit this character holds, whether or not it can be played now - for the list greyed once a Counter was used. */
+function heldHitCounters(attack, entry) {
+  const { actor } = entry;
+  const items = Array.from(actor.items ?? []);
+  const held = [];
+  if (entry.isHit && wieldedWeapons(items).some(item => craftedReading(item.system.crafted, { getTrait, difficulties: {} })?.blocks)) {
+    held.push({ value: "block", label: "Block", ki: 0, written: "", tip: "", note: "" });
+  }
+  const barrier = items.find(each => (each.type === "maneuver") && each.system.unique?.barrier);
+  if (barrier) held.push({ value: "barrier", label: barrier.name, ki: 0, written: "", tip: "", note: "" });
+  if (entry.isHit && counterManeuvers(actor).some(maneuver => maneuver.id === "tides-of-time")) {
+    held.push({ value: "tides", label: "Tides of Time", ki: 0, written: "", tip: "", note: "" });
+  }
+  const muscle = entry.isHit ? counterManeuvers(actor).find(maneuver => maneuver.divineMuscle) : null;
+  if (muscle) held.push({ value: "muscle", label: muscle.name, ki: 0, written: "", tip: "", note: "" });
+  if (!entry.isHit && items.some(item => (item.type === "maneuver") && item.system.intervene)) {
+    held.push({ value: "intervene", label: "Intervene", ki: 0, written: "", tip: "", note: "" });
+  }
+  const saviour = saviourItem(actor);
+  if (!entry.isHit && saviour) held.push({ value: "saviour", label: saviour.name, ki: 0, written: "", tip: "", note: "" });
+  return held;
+}
+
+/**
+ * Divine Muscle, open to the one hit (the user's, 2026-12-05: "if you are hit" - answered in Apply effects, not Declare Defense): theirs, in
+ * God Ki, a use left this Combat Round, a Counter Action to pay with, and no Counter answering this attack yet. Its definition, or null.
+ */
+function divineMuscleOpen(actor, attack) {
+  const muscle = counterManeuvers(actor).find(maneuver => maneuver.divineMuscle);
+  if (!muscle || answeredWithCounter(attack, actor.uuid) || whyNotSpecial(actor, muscle) || (maneuverUsesLeft(actor, muscle) <= 0)) return null;
+  if ((game.combat?.started && (actionsWithin(actor, "counter") < 1)) || timeFrozen(actor)) return null;
+  return muscle;
+}
+
+/** The Instant Transmission: Saviour Unique Ability this character holds, if any. */
+function saviourItem(actor) {
+  return Array.from(actor?.items ?? []).find(item => (item.type === "maneuver")
+    && ((item.system.unique?.libraryId === "instant-transmission-saviour") || (uniqueDefinitionOf(item)?.id === "instant-transmission-saviour"))) ?? null;
+}
+
+/**
+ * Who may play Instant Transmission: Saviour here: "When an Ally is about to be hit by an Attacking Maneuver, select that Ally" - an Ally hit,
+ * not yet stepped in for, the Wound Roll not made; a character of yours, not aimed at by it, holding it, a use left, a Counter Action, no
+ * Counter answering this attack yet. Each with the Allies it can save.
+ */
+function possibleSaviours(attack) {
+  const aimedAt = new Set(attackTargets(attack).map(entry => entry.uuid));
+  const found = [];
+  for (const user of ownedCharacters()) {
+    if (aimedAt.has(user.uuid) || (user.uuid === attack.attackerUuid) || answeredWithCounter(attack, user.uuid)) continue;
+    const item = saviourItem(user);
+    if (!item || (maneuverUsesLeft(user, uniqueDefinitionOf(item)) <= 0)) continue;
+    if ((game.combat?.started && (actionsWithin(user, "counter") < 1)) || timeFrozen(user)) continue;
+    const allies = targetResults(attack).filter(({ uuid, own }) => own?.hit && !isAbsoluteMiss(own) && !own.saviour
+      && !interventionFor(attack, uuid) && areAllies(user, fromUuidSync(uuid)))
+      .map(({ uuid }) => ({ uuid, name: fromUuidSync(uuid)?.name ?? "" }));
+    if (allies.length) found.push({ user, item, allies });
+  }
+  return found;
 }
 
 /**
@@ -10958,6 +11212,9 @@ async function openHitWindows(message, initials = new Map()) {
     chosen = await hitPicker(message, attack, entries, initials);
   }
   if (!chosen?.length) return;
+  // A Re-do (the user's, 2026-12-05): done now - the reroll, the defence again - and nothing kept; still hit, Apply effects again.
+  const redo = chosen.find(choice => choice.redo);
+  if (redo) return runRedo(message, redo);
   // Kept on the card, nothing spent (the user's): carried out once the Wound Roll is confirmed - till then, Change.
   for (const choice of chosen) {
     await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid, answer: hitAnswerOf(choice) });
@@ -10967,6 +11224,7 @@ async function openHitWindows(message, initials = new Map()) {
 /** A hit's answer as the card keeps it till the Wound Roll is confirmed: what was picked, and nothing of the window's own. */
 function hitAnswerOf(choice) {
   return { man: choice.man ?? "", shieldId: choice.shieldId ?? null, effect: choice.effect ?? null, ally: choice.ally ?? null,
+    barrier: choice.barrier ?? null, saviourAlly: choice.saviourAlly ?? null,
     triggers: choice.triggers ?? [], wager: choice.wager ?? null, convert: Number(choice.convert) || 0, summary: choice.summary ?? "" };
 }
 
@@ -11076,10 +11334,149 @@ function hitRollData(actor, attack) {
 }
 
 /**
- * One character's window once a hit lands (the user's): what they have, the roll their answer makes in its box (Power Flare's Wound
- * with its Ki Wager, picked here), Actions to turn into Counter Actions by hand, then Maneuvers - Block, Barrier, the Intervene for
- * an Ally with its effect and whom - and Effects, what answers being hit.
+ * What the hit would leave of their Wound Roll, as far as it is known before it is rolled (the user's, 2026-12-05): "Wound Roll - x", x the Soak
+ * Value and Damage Reduction applied - on hover each, and what lowers or raises them: the Damage Category, Direct Hit's half again (Divine
+ * Muscle's, `muscle` its Soak), Piercing, Guard's halving. What is asked as the Damage is dealt (Metallic Exoskeleton's) is not in it.
  */
+export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = false } = {}) {
+  const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  const esc = text => Handlebars.escapeExpression(text ?? "");
+  const mine = list => list.filter(entry => entry.uuid === actor.uuid).reduce((sum, entry) => sum + (Number(entry.value ?? entry.soak) || 0), 0);
+  const rows = [{ label: "Soak Value", value: Number(actor.system.soakValue) || 0 },
+    { label: "Size", value: Number(own?.sizeSoak) || 0 }, { label: "Iron Body", value: Number(own?.ironSoak) || 0 },
+    { label: "Adaptation", value: Number(own?.adaptationSoak) || 0 }, { label: "Refined Combat", value: Number(own?.refinedSoak) || 0 },
+    ...(attacker ? [...refinedParts(actor, attacker), ...draconicParts(actor, attacker)] : []), ...bioBondParts(actor, "soak"),
+    ...balancedParts(actor, attack, "Soak"),
+    { label: "Power of the Weak", value: mine(attack.bondSoak ?? []) + mine((attack.weak ?? []).map(each => ({ uuid: each.uuid, value: each.soak }))) },
+    { label: "Brute", value: mine(attack.bruteSoak ?? []) }, { label: "Tremendous Lord", value: mine(attack.tremendousSoak ?? []) },
+    { label: "Divine Muscle", value: muscle }].filter(row => row.value);
+  const base = rows.reduce((sum, row) => sum + row.value, 0);
+  const category = DAMAGE_CATEGORIES[own?.damageCategory] ?? DAMAGE_CATEGORIES.standard;
+  const multiplier = category?.soakMultiplier ?? 1;
+  const counted = Math.floor(base * multiplier);
+  const defence = directHit ? "directHit" : (own?.defense ?? "dodge");
+  const afterDefence = (DEFENCES[defence] ?? DEFENCES.dodge).soak(counted);
+  const ignored = attacker ? (Number(profileSoakIgnored(attacker, attack)) || 0) : 0;
+  const pierce = Math.ceil(Math.max(0, base) * ((Number(attack.weapon?.soakIgnored) || 0) + (attack.pierceQuarter ? 0.25 : 0)));
+  const soak = Math.max(0, afterDefence - ignored - pierce);
+  const reduction = Number(actor.system.damageReduction) || 0;
+  const lines = [...rows.map(row => [row.label, `${(row.value > 0) && (row !== rows[0]) ? "+" : ""}${row.value}`]),
+    ...((multiplier !== 1) ? [[`${category.label} Category: ${category.summary ?? ""}`, `&times; ${multiplier}`]] : []),
+    ...((afterDefence !== counted) ? [["Direct Hit: half again", `+${afterDefence - counted}`]] : []),
+    ...(ignored ? [["Ignored by the attack", `&minus;${ignored}`]] : []), ...(pierce ? [["Piercing", `&minus;${pierce}`]] : []),
+    ["Soak", String(soak)], ["Damage Reduction", `+${reduction}`]];
+  const guardHalves = (defence === "guard");
+  const tip = `<table class="dbu-hw-tip">${lines.map(([label, value]) => `<tr><td>${esc(label)}</td><td>${value}</td></tr>`).join("")}${
+    guardHalves ? `<tr><td>${esc("Guard: their Wound Roll halved first")}</td><td>&divide; 2</td></tr>` : ""}<tr class="dbu-hw-total"><td>taken off their Wound Roll</td>`
+    + `<td>${soak + reduction}</td></tr></table>`;
+  return {
+    what: `Damage if hit &middot; ${esc(category?.label ?? "")} Category`,
+    line: `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="${esc("Their Wound Roll - rolled once everyone hit has applied their effects")}">`
+      + `Wound Roll</span>${guardHalves ? ' <span class="dbu-formula-piece" data-tooltip="Guard: their Wound Roll halved">&divide; 2</span>' : ""}`
+      + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${esc(tip)}">${soak + reduction}</span>`
+  };
+}
+
+/**
+ * The Apply effects window (the user's design, 2026-12-05 - Declare Defense's shape, for the moment a hit lands): on the left the Counter
+ * Maneuver - None is taking the hit - and under it what the one picked asks (the Shield, whom Barrier covers and its Foundation, the
+ * Intervene's effect and Ally, the Ally Saviour saves), and the Actions turned into Counter Actions; on top the roll the answer makes - none
+ * picked, "Wound Roll - x" (Power Flare's own Wound Roll and its Ki Wager, picked beside the Ki Point Cost) - and the pools as it leaves them;
+ * the Ki Point Cost and the Capacity; the Effects, what answers being hit (none set Automatic); Ready and Cancel side by side.
+ */
+function hitWindowHtml(message, attack, entry, { fromPicker = false } = {}) {
+  const { actor } = entry;
+  const esc = text => Handlebars.escapeExpression(text ?? "");
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const options = [`<option value="" data-ki="0" data-note="${esc(entry.isHit ? "No Maneuver, no Action - you take the hit as it is."
+    : "Nothing - the one hit takes it as it is.")}">${entry.isHit ? "None (take the hit)" : "None"}</option>`,
+  ...entry.counters.map(choice => `<option value="${esc(choice.value)}" data-ki="${Number(choice.ki) || 0}" data-written="${esc(choice.written ?? "")}"
+      data-tip="${esc(choice.tip ?? "")}"${choice.divine ? " data-divine" : ""} data-counter-row${choice.blocked ? ' disabled data-blocked-by="own"' : ""}
+      data-note="${esc(choice.blocked ? choice.reason : choice.note)}" title="${esc(choice.blocked ? choice.reason : choice.note)}">${esc(choice.label)}</option>`)].join("");
+  const bodies = [];
+  if (entry.block && (entry.block.shields.length > 1)) {
+    bodies.push(`<div data-hw-body="block" hidden><label class="dbu-hw-field"><span>Shield</span><select name="hit-shield">${entry.block.shields.map(item =>
+      `<option value="${item.id}">${esc(item.name)}</option>`).join("")}</select></label></div>`);
+  }
+  if (entry.barrier) {
+    const { user, covers, massive } = entry.barrier;
+    const wounds = user.system.combat?.wound ?? {};
+    const foundations = ["physical", "energy", "magic"].filter(key => key in wounds);
+    const best = foundations.reduce((top, key) => ((wounds[key] ?? 0) > (wounds[top] ?? -Infinity) ? key : top), foundations[0]);
+    const hitCount = targetResults(attack).filter(({ own }) => own?.hit && !isAbsoluteMiss(own)).length;
+    const massiveKi = (massive && attackArea(attack) && (hitCount > 1)) ? (Number(massive.massiveKiPerTier) || 0) * tier : 0;
+    bodies.push(`<div data-hw-body="barrier" hidden>${((covers.length > 1) || (covers[0]?.uuid !== user.uuid)) ? `<label class="dbu-hw-field"><span>On</span>
+        <select name="hit-barrier-on">${covers.map(each => `<option value="${esc(each.uuid)}"${(each.uuid === user.uuid) ? " selected" : ""}>${
+          esc(fromUuidSync(each.uuid)?.name ?? each.name ?? "")}</option>`).join("")}</select></label>` : ""}
+      <label class="dbu-hw-field"><span>Foundation</span><select name="hit-barrier-foundation">${foundations.map(key =>
+        `<option value="${key}"${(key === best) ? " selected" : ""}>${key.charAt(0).toUpperCase()}${key.slice(1)} (${wounds[key] ?? 0})</option>`).join("")}</select></label>
+      ${massiveKi ? `<label class="dbu-hw-check"><input type="checkbox" name="hit-barrier-all" data-ki="${massiveKi}" data-written="+${
+        Number(massive.massiveKiPerTier) || 0}(T)"/> Everyone it hit (+${massiveKi} KP)</label>` : ""}</div>`);
+  }
+  if (entry.intervene) {
+    bodies.push(`<div data-hw-body="intervene" hidden><label class="dbu-hw-field"><span>Effect</span><select name="hit-effect">${Object.entries(INTERVENE_OPTIONS)
+      .map(([key, option]) => `<option value="${key}" data-ki="${interveneOptionCost(key, actor)}" title="${esc(option.summary)}">${esc(option.label)} [${
+        interveneOptionCost(key, actor)} KP]</option>`).join("")}</select></label>
+      <label class="dbu-hw-field"><span>For</span><select name="hit-ally">${entry.intervene.map(ally =>
+        `<option value="${ally.uuid}">${esc(ally.name)}</option>`).join("")}</select></label></div>`);
+  }
+  if (entry.saviour) {
+    bodies.push(`<div data-hw-body="saviour" hidden><label class="dbu-hw-field"><span>Ally</span><select name="hit-saviour-ally">${entry.saviour.allies.map(ally =>
+      `<option value="${esc(ally.uuid)}">${esc(ally.name)}</option>`).join("")}</select></label></div>`);
+  }
+  const counterLeft = game.combat?.started ? actionsLeft(actor, "counter") : null;
+  const convertible = game.combat?.started ? convertibleActions(actor) : 0;
+  const counters = (counterLeft === null) ? "" : `<div class="dbu-dw-counters"><span>Counter Actions <b>${counterLeft}</b></span>${(convertible > 0)
+    ? `<label>turn <input type="number" class="dbu-roll-number" name="hit-convert" min="0" max="${convertible}" value="0"/> of your ${convertible} Action${
+      (convertible === 1) ? "" : "s"} into one</label>` : ""}</div>`;
+  const wagerMax = entry.flare ? maxKiWager(actor) : 0;
+  const wager = entry.flare ? `<span class="dbu-hw-wager" data-tooltip="Ki Wager - at most ${wagerMax}, half your Capacity"><span>Ki Wager</span>
+      <input type="number" class="dbu-roll-number" name="hit-wager" min="0" max="${wagerMax}" value="0"/></span>` : "";
+  const effects = entry.triggers.map(effect => `
+    <label class="dbu-respond-option"${triggerTip(effect)}>
+      <input type="checkbox" name="hit-trigger" value="${effect.blockId}"/>
+      <span class="dbu-respond-name">${esc(effect.sourceName)}</span>
+      <span class="dbu-respond-source">${esc(triggerText(effect))}</span>
+    </label>`).join("");
+  // Re-do effects (the user's, 2026-12-05): one at a time - a reroll of the roll lost (a Karmic Effect's cost in purple, a Trait's in blue),
+  // or what defends again.
+  const redoRow = (value, name, tag, tagClass, text, blocked) => `
+    <label class="dbu-respond-option${blocked ? " dbu-respond-blocked" : ""}"${blocked ? ` data-tooltip="${esc(blocked)}"` : ""}>
+      <input type="radio" name="hit-redo" value="${esc(value)}"${blocked ? " disabled" : ""}/>
+      <span class="dbu-respond-name">${esc(name)}</span><span class="${tagClass}">${esc(tag)}</span>
+      <span class="dbu-respond-source">${esc(blocked || text)}</span>
+    </label>`;
+  const rerollRows = (entry.redo?.rerolls?.options ?? []).map(effect => redoRow(`reroll:${effect.key}`, effect.name,
+    effect.trait ? "Trait" : (effect.costLabel ?? "Karma"), effect.trait ? "dbu-trait-tag" : "dbu-karma-tag",
+    effect.trait ? effect.costLabel : effect.text, effect.blocked ?? "")).join("");
+  const offerRows = (entry.redo?.offers ?? []).map(offer => redoRow(`offer:${offer.key}`, offer.name, "Defend again", "dbu-trait-tag", offer.text,
+    offer.blocked)).join("");
+  const rollName = entry.redo?.rerolls ? rerollRollName(message, entry.redo.rerolls.situation) : "";
+  const redoList = entry.redo ? `${rerollRows ? `<div class="dbu-hw-group">Reroll the ${esc(rollName)}</div>${rerollRows}` : ""}${
+    offerRows ? `<div class="dbu-hw-group">Defend again</div>${offerRows}` : ""}` : "";
+  return `<div class="dbu-aw dbu-dw dbu-hw">
+    <div class="dbu-aw-left">
+      <div class="dbu-aw-box dbu-aw-maneuver"><div class="dbu-aw-h">Counter Maneuver</div><select name="hit-man">${options}</select></div>
+      <div class="dbu-aw-box dbu-dw-opts"><div class="dbu-aw-h" data-hw-title>None</div>
+        <div class="dbu-dw-note" data-hw-note></div>${bodies.join("")}
+        ${counters}</div>
+    </div>
+    <div class="dbu-aw-right">
+      <div class="dbu-aw-top"><div class="dbu-aw-box dbu-aw-rolls">${rollBoxHtml("", "")}</div><div class="dbu-dw-pools" data-hw-pools></div></div>
+      <div class="dbu-dw-kirow"><div class="dbu-aw-box dbu-dw-ki"><span>Ki Point Cost</span><span class="dbu-dw-price"><span class="dbu-dw-x" data-hw-written></span>
+        <span class="dbu-dw-y" data-hw-cost>[0]</span></span>${wager}</div>
+        <div class="dbu-aw-cap dbu-dw-cap" data-hw-cap></div></div>
+      <div class="dbu-aw-box dbu-aw-effects dbu-dw-effects"><div class="dbu-aw-h"><span data-hw-etitle>Effects</span>${entry.redo
+        ? '<button type="button" class="dbu-hw-redo" data-hw-redo data-tooltip="Reroll the roll you lost, or defend again - what you picked here set aside">Re-do effects</button>'
+        : ""}</div>
+        <div class="dbu-respond-options dbu-aw-asks" data-hw-effects>${effects || '<p class="dbu-aw-none">Nothing to choose here.</p>'}</div>
+        <div class="dbu-respond-options dbu-aw-asks" data-hw-redolist hidden>${redoList}</div></div>
+      <div class="dbu-dw-buttons"><button type="submit" data-action="confirm" class="dbu-aw-declare">${fromPicker ? "Save" : "Ready"}</button>
+        <button type="submit" data-action="cancel">${fromPicker ? "Back" : "Cancel"}</button></div>
+    </div>
+  </div>`;
+}
+
 async function hitActorWindow(message, attack, entry, { fromPicker = false, initial = null } = {}) {
   const { actor } = entry;
   const esc = text => Handlebars.escapeExpression(text ?? "");
@@ -11087,118 +11484,205 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
   const wagerMax = entry.flare ? maxKiWager(actor) : 0;
   const counterLeft = game.combat?.started ? actionsLeft(actor, "counter") : Infinity;
   const convertible = game.combat?.started ? convertibleActions(actor) : 0;
-  const maneuvers = [
-    entry.block ? `<label class="dbu-respond-option" data-counter-row="1"><input type="radio" name="hit-man" value="block"/>
-      <span class="dbu-respond-name">Block</span>${(entry.block.shields.length > 1)
-        ? `<select name="hit-shield">${entry.block.shields.map(item => `<option value="${item.id}">${esc(item.name)}</option>`).join("")}</select>`
-        : ""}<span class="dbu-respond-source">${esc(entry.block.shields[0]?.name)} &middot; 1 Counter Action</span></label>` : "",
-    entry.barrier ? `<label class="dbu-respond-option" data-counter-row="1"><input type="radio" name="hit-man" value="barrier"/>
-      <span class="dbu-respond-name">${esc(entry.barrier.item.name)}</span><span class="dbu-trait-tag">Unique Ability</span>
-      <span class="dbu-respond-source">1 Counter Action &middot; ${maneuverKiCost(uniqueDefinitionOf(entry.barrier.item), null, actor)} KP${
-        entry.barrier.covers.some(({ uuid }) => uuid !== actor.uuid) ? ` &middot; covers ${esc(entry.barrier.covers.map(({ uuid }) => fromUuidSync(uuid)?.name).filter(Boolean).join(", "))}` : ""}</span></label>` : "",
-    entry.intervene ? `<label class="dbu-respond-option" data-counter-row="1"><input type="radio" name="hit-man" value="intervene"/>
-      <span class="dbu-respond-name">Intervene</span>
-      <select name="hit-effect" disabled>${Object.entries(INTERVENE_OPTIONS).map(([key, option]) =>
-        `<option value="${key}" title="${esc(option.summary)}">${esc(option.label)} [${interveneOptionCost(key, actor)} KP]</option>`).join("")}</select>
-      <select name="hit-ally" disabled>${entry.intervene.map(ally => `<option value="${ally.uuid}">for ${esc(ally.name)}</option>`).join("")}</select>
-      <span class="dbu-respond-source">1 Counter Action &middot; Boosted Speed ${actor.system.speed?.boosted ?? 0} Squares</span></label>` : ""
-  ].filter(Boolean).join("");
-  const triggers = entry.triggers.map(effect => `
-    <label class="dbu-respond-option"${triggerTip(effect)}>
-      <input type="checkbox" name="hit-trigger" value="${effect.blockId}"/>
-      <span class="dbu-respond-name">${esc(effect.sourceName)}</span>
-      <span class="dbu-respond-source">${esc(triggerText(effect))}</span>
-    </label>`).join("");
-  const convertLine = (convertible > 0 && maneuvers)
-    ? `<label class="dbu-roll-convert">Turn <input type="number" class="dbu-roll-number" name="hit-convert" min="0" max="${convertible}" value="0"/>
-         of your <b>${convertible}</b> Action${(convertible === 1) ? "" : "s"} into Counter Actions</label>` : "";
-  const top = `${resourceLine(actor)}${rollBoxHtml("", "")}${convertLine}`;
-  const body = `${maneuvers ? rollSection("Maneuvers", `<label class="dbu-respond-option"><input type="radio" name="hit-man" value="" checked/>
-      <span class="dbu-respond-name">None</span></label>${maneuvers}`) : ""}${entry.flare
-      ? rollSection("Power Flare", '<p class="dbu-respond-note">Your Wound Roll answers theirs, rolled once theirs is - its Ki Wager is set in the box above.</p>') : ""}${
-      triggers ? rollSection("Effects", `<div class="dbu-respond-group dbu-respond-fixed"><div class="dbu-respond-fixed-title">Triggered Effects</div>${triggers}</div>`) : ""}`;
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const muscleSoak = (Number(actor.system.superStack?.stacks) || 0) * tier;
+  const value = (element, name) => element.querySelector(`[name="${name}"]`)?.value ?? "";
+  const number = (element, name, most) => Math.max(0, Math.min(most, Math.floor(Number(value(element, name)) || 0)));
+  // Re-do effects (the user's, 2026-12-05): its list in place of the Effects, the Counter back to None, the Effects unticked; the window's own
+  // button does it - there and then - and Back returns to the answer.
+  let redoing = false;
+  const situation = entry.redo?.rerolls?.situation ?? null;
+  const redoBox = element => {
+    const box = element.querySelector(".dbu-roll-box");
+    if (!box) return;
+    const picked = element.querySelector('input[name="hit-redo"]:checked')?.value ?? "";
+    const side = situation?.side ?? entry.own?.answer ?? null;
+    const need = situation ? rerollNeed(message, situation) : (Number(entry.own?.against) || null);
+    const total = Number(side?.total) || 0;
+    const span = picked.startsWith("reroll:") ? rerollSpan(actor, side, picked.slice(7)) : null;
+    box.style.visibility = "visible";
+    box.querySelector(".dbu-roll-what").innerHTML = [situation ? esc(rerollRollName(message, situation)) : "Your defence",
+      (need !== null) ? `${need} to hold` : "", span ? `<span class="dbu-roll-up">${total} &rarr; ${span.low} to ${span.high}</span>`
+        : picked.startsWith("offer:") ? '<span class="dbu-roll-up">defended again</span>' : '<span class="dbu-roll-bad">hit</span>'].filter(Boolean).join(" &middot; ");
+    box.querySelector(".dbu-roll-line").innerHTML = side ? `<span class="dbu-formula-piece" data-tooltip="${esc(side.breakdown ?? "")}">${total}</span>`
+      : '<span class="dbu-roll-dim">Nothing rolled</span>';
+  };
+  const setRedo = (element, on) => {
+    redoing = on;
+    const select = element.querySelector('select[name="hit-man"]');
+    if (select) {
+      if (on) select.value = "";
+      select.disabled = on;
+    }
+    if (on) for (const box of element.querySelectorAll('input[name="hit-trigger"]:checked')) box.checked = false;
+    if (!on) for (const radio of element.querySelectorAll('input[name="hit-redo"]:checked')) radio.checked = false;
+    element.querySelector("[data-hw-effects]").hidden = on;
+    element.querySelector("[data-hw-redolist]").hidden = !on;
+    const link = element.querySelector("[data-hw-redo]");
+    if (link) {
+      link.textContent = on ? "Back" : "Re-do effects";
+      link.classList.toggle("dbu-hw-back", on);
+    }
+    const title = element.querySelector("[data-hw-etitle]");
+    if (title) title.textContent = on ? "Re-do effects" : "Effects";
+    redraw(element);
+  };
 
   const redraw = element => {
-    const picked = element.querySelector('input[name="hit-man"]:checked')?.value || "";
-    for (const name of ["hit-effect", "hit-ally"]) {
-      const field = element.querySelector(`select[name="${name}"]`);
-      if (field) field.disabled = picked !== "intervene";
+    const confirm = element.querySelector('.dbu-dw-buttons [data-action="confirm"]');
+    if (confirm) {
+      confirm.textContent = redoing ? "Re-do" : (fromPicker ? "Save" : "Ready");
+      confirm.classList.toggle("dbu-hw-redoing", redoing);
+      confirm.disabled = redoing && !element.querySelector('input[name="hit-redo"]:checked');
     }
-    const convert = Math.max(0, Math.min(convertible, Number(element.querySelector('input[name="hit-convert"]')?.value) || 0));
-    const short = (counterLeft + convert) < 1;
-    for (const row of element.querySelectorAll("[data-counter-row]")) {
-      const input = row.querySelector("input");
-      input.disabled = short;
-      row.classList.toggle("dbu-respond-blocked", short);
-      const note = row.querySelector(".dbu-respond-source");
-      if (note && !note.dataset.text) note.dataset.text = note.innerHTML;
-      if (note) note.innerHTML = short ? "no Counter Action - turn an Action into one above" : note.dataset.text;
-      if (short && input.checked) element.querySelector('input[name="hit-man"][value=""]').checked = true;
+    const select = element.querySelector('select[name="hit-man"]');
+    const counters = counterLeft + number(element, "hit-convert", convertible);
+    // A Counter Action each: none left and none turned, not to be picked.
+    for (const option of select?.querySelectorAll("option[data-counter-row]") ?? []) {
+      if (option.dataset.blockedBy === "own") continue;
+      option.disabled = counters < 1;
+      option.title = option.disabled ? "no Counter Action - turn an Action into one" : (option.dataset.note ?? "");
     }
+    if (select?.selectedOptions?.[0]?.disabled) select.value = "";
+    const picked = select?.selectedOptions?.[0] ?? null;
+    const man = select?.value || "";
+    const title = element.querySelector("[data-hw-title]");
+    if (title) title.textContent = redoing ? "Re-do effects" : man ? String(picked?.textContent ?? "").trim() : "None";
+    const note = element.querySelector("[data-hw-note]");
+    if (note) {
+      note.innerHTML = redoing ? "Your answer set aside - the Counter back to None, the Effects unticked: pick what you re-do. Done there and then; "
+          + "still hit, Apply effects is on the card as before."
+        : (!man && entry.used) ? `Answered this attack with <b>${esc(entry.used)}</b> already - one Counter Maneuver for the Maneuver it answers.`
+        : esc(picked?.dataset.note ?? "");
+    }
+    for (const body of element.querySelectorAll("[data-hw-body]")) body.hidden = body.dataset.hwBody !== man;
+
+    // What it costs: as written, its real value in brackets - the Intervene's by the effect picked, Massive Barrier's everyone - and its workings.
+    const effectOption = element.querySelector('select[name="hit-effect"]')?.selectedOptions?.[0];
+    const all = element.querySelector('input[name="hit-barrier-all"]');
+    const spend = (man === "intervene") ? (Number(effectOption?.dataset.ki) || 0)
+      : (Number(picked?.dataset.ki) || 0) + (((man === "barrier") && all?.checked) ? (Number(all.dataset.ki) || 0) : 0);
+    const divine = Boolean(picked && ("divine" in picked.dataset));
+    const wager = entry.flare ? number(element, "hit-wager", wagerMax) : 0;
+    const writtenBox = element.querySelector("[data-hw-written]");
+    if (writtenBox) writtenBox.textContent = (man === "intervene") ? "" : `${picked?.dataset.written ?? ""}${((man === "barrier") && all?.checked)
+      ? (all.dataset.written ?? "") : ""}`;
+    const cost = element.querySelector("[data-hw-cost]");
+    if (cost) cost.textContent = `[${spend}]${divine ? " DKP" : ""}`;
+    const priceBox = element.querySelector(".dbu-dw-price");
+    if (priceBox) {
+      const tip = picked?.dataset.tip || "";
+      if (tip && (man !== "intervene")) priceBox.dataset.tooltip = tip;
+      else delete priceBox.dataset.tooltip;
+    }
+    const system = actor.system ?? {};
+    const pool = (cls, label, now, after, max) => `<span class="dbu-attack-pool ${cls}${(after < 0) ? " short" : ""}"><em>${label}</em>${now}`
+      + `<span class="dbu-attack-arrow">&rarr;</span><b>${after}</b><span class="dbu-attack-of">/ ${max}</span></span>`;
+    const ki = Number(system.ki?.value) || 0;
+    const pools = element.querySelector("[data-hw-pools]");
+    if (pools) {
+      pools.innerHTML = pool("life", "Life", Number(system.life?.value) || 0, Number(system.life?.value) || 0, Number(system.life?.max) || 0)
+        + pool("ki", "Ki", ki, ki - (divine ? 0 : spend) - wager, Number(system.ki?.max) || 0)
+        + (system.divineKi?.active ? pool("divine", "DKP", Number(system.divineKi.value) || 0, (Number(system.divineKi.value) || 0) - (divine ? spend : 0),
+          Number(system.divineKi.max) || 0) : "");
+    }
+    const capBox = element.querySelector("[data-hw-cap]");
+    if (capBox) {
+      const remaining = Number(system.capacity?.remaining) || 0;
+      capBox.innerHTML = pool("capacity", "Capacity", remaining, remaining - (divine ? Math.ceil(spend / 2) : spend) - wager, Number(system.capacity?.max) || 0);
+    }
+
+    // The box: what the answer rolls - or, none picked, what the hit leaves of their Wound Roll (Power Flare's own Wound Roll and its Ki Wager).
+    if (redoing) return redoBox(element);
     const box = element.querySelector(".dbu-roll-box");
-    const what = box.querySelector(".dbu-roll-what");
-    const line = box.querySelector(".dbu-roll-line");
-    const wagerField = element.querySelector('input[name="hit-wager"]');
-    const kept = wagerField ? wagerField.value : "0";
-    const now = element.querySelector('input[name="hit-man"]:checked')?.value || "";
-    box.style.visibility = "visible";
-    if (now === "block") { what.innerHTML = roll.block.what; line.innerHTML = formulaHtml(roll.block.formula); return; }
-    if (now === "barrier") { what.innerHTML = roll.barrier.what; line.innerHTML = formulaHtml(roll.barrier.formula); return; }
-    if (now === "intervene") {
-      const effect = element.querySelector('select[name="hit-effect"]')?.value;
-      if (effect === "defenseWall") { what.innerHTML = roll.wall.what; line.innerHTML = roll.wall.line; return; }
-      what.innerHTML = roll.deflect.what.replace("Deflect", esc(INTERVENE_OPTIONS[effect]?.label ?? "Deflect"));
-      line.innerHTML = formulaHtml(roll.deflect.formula);
-      return;
+    const what = box?.querySelector(".dbu-roll-what");
+    const line = box?.querySelector(".dbu-roll-line");
+    if (!box) return;
+    const show = (whatHtml, lineHtml) => { box.style.visibility = "visible"; what.innerHTML = whatHtml; line.innerHTML = lineHtml; };
+    if (man === "block") return show(roll.block.what, formulaHtml(roll.block.formula));
+    if (man === "barrier") {
+      const key = value(element, "hit-barrier-foundation") || "energy";
+      const wounds = entry.barrier?.user?.system?.combat?.wound ?? {};
+      return show(`Wound Roll &middot; ${esc(entry.barrier?.item?.name ?? "Barrier")} &middot; taken off the Damage`, formulaHtml({ base: DBUCharacterData.BASE_DIE,
+        dice: combatDiceGroups(actor, null, "wound"), parts: windowParts(actor, [{ label: "Wound", value: wounds[key] ?? 0, workingsKey: `wound.${key}` }]) }));
+    }
+    if (man === "intervene") {
+      const effect = value(element, "hit-effect");
+      if (effect === "defenseWall") return show(roll.wall.what, roll.wall.line);
+      return show(roll.deflect.what.replace("Deflect", esc(INTERVENE_OPTIONS[effect]?.label ?? "Deflect")), formulaHtml(roll.deflect.formula));
+    }
+    if (man === "tides") {
+      return show("No Damage &middot; Tides of Time", '<span class="dbu-formula-piece dbu-roll-dim" data-tooltip="What you would have taken comes off your Ki Points '
+        + 'instead - the rest off your Life Points">their Wound Roll &rarr; your Ki</span>');
+    }
+    if (man === "muscle") {
+      const preview = hitDamagePreview(actor, attack, entry.own, { muscle: muscleSoak, directHit: true });
+      return show(`${preview.what} &middot; Divine Muscle (Direct Hit)`, preview.line);
+    }
+    if (man === "saviour") {
+      const save = actor.system.savingThrows?.impulsive;
+      return show("Clash &middot; Impulsive vs Impulsive/Cognitive &middot; against the attacker", formulaHtml({ base: DBUCharacterData.BASE_DIE, dice: [],
+        parts: [{ label: save?.label ?? "Impulsive", value: Number(save?.value) || 0 }] }));
     }
     if (entry.flare) {
-      what.innerHTML = roll.flare.what;
-      if (!wagerField) {
-        line.innerHTML = `${formulaHtml(roll.flare.formula)} + <input type="number" class="dbu-roll-number" name="hit-wager" min="0" max="${wagerMax}" value="${esc(kept)}"
-          data-tooltip="Ki Wager - at most ${wagerMax}, half your Capacity"/> <span class="dbu-roll-dim">Ki Wager</span>`;
-        line.querySelector('input[name="hit-wager"]').addEventListener("input", () => redraw(element));
-      }
-      return;
+      return show("Wound Roll &middot; Power Flare &middot; against their Wound", `${formulaHtml(roll.flare.formula)} + <span class="dbu-formula-piece" `
+        + `data-tooltip="Ki Wager - set beside the Ki Point Cost">${wager} Ki Wager</span>`);
     }
-    if (entry.own?.answer) {
-      what.innerHTML = `Hit &middot; ${esc(entry.own.defenseLabel ?? "Dodge")} ${entry.own.answer.total} against Strike ${attack.result?.strike?.total ?? "?"}`;
-      line.innerHTML = '<span class="dbu-roll-dim">Their Wound Roll comes next.</span>';
-      return;
+    if (entry.isHit) {
+      const preview = hitDamagePreview(actor, attack, entry.own);
+      return show(preview.what, preview.line);
     }
     box.style.visibility = "hidden";
   };
 
   const read = element => {
-    const man = element.querySelector('input[name="hit-man"]:checked')?.value || "";
+    if (redoing) {
+      const radio = element.querySelector('input[name="hit-redo"]:checked');
+      return radio ? { actor, entry, redo: radio.value, summary: radio.closest("label")?.querySelector(".dbu-respond-name")?.textContent?.trim() ?? "" } : null;
+    }
+    const man = value(element, "hit-man");
     const triggersPicked = [...element.querySelectorAll('input[name="hit-trigger"]:checked')];
-    const allyId = element.querySelector('select[name="hit-ally"]')?.value;
-    const effect = element.querySelector('select[name="hit-effect"]')?.value;
-    const summary = [man === "block" ? "Block" : man === "barrier" ? entry.barrier?.item?.name
-      : man === "intervene" ? `Intervene (${INTERVENE_OPTIONS[effect]?.label ?? ""}, for ${fromUuidSync(allyId ?? "")?.name ?? ""})` : "",
+    const allyId = value(element, "hit-ally");
+    const effect = value(element, "hit-effect");
+    const label = element.querySelector('select[name="hit-man"]')?.selectedOptions?.[0]?.textContent?.trim() ?? "";
+    const summary = [man === "intervene" ? `Intervene (${INTERVENE_OPTIONS[effect]?.label ?? ""}, for ${fromUuidSync(allyId)?.name ?? ""})`
+      : man === "saviour" ? `${label} (${fromUuidSync(value(element, "hit-saviour-ally"))?.name ?? ""})` : man ? label : "",
       ...triggersPicked.map(input => input.closest("label")?.querySelector(".dbu-respond-name")?.textContent?.trim()),
-      entry.flare ? `Ki Wager ${Number(element.querySelector('input[name="hit-wager"]')?.value) || 0}` : ""].filter(Boolean).join(" &middot; ");
-    return { actor, entry, man, shieldId: element.querySelector('select[name="hit-shield"]')?.value ?? entry.block?.shields?.[0]?.id ?? null,
-      effect, ally: allyId, triggers: triggersPicked.map(input => input.value),
-      wager: entry.flare ? Math.max(0, Math.min(wagerMax, Math.floor(Number(element.querySelector('input[name="hit-wager"]')?.value) || 0))) : null,
-      convert: Math.max(0, Math.min(convertible, Number(element.querySelector('input[name="hit-convert"]')?.value) || 0)),
-      summary: summary || "Nothing" };
+      entry.flare ? `Ki Wager ${number(element, "hit-wager", wagerMax)}` : ""].filter(Boolean).join(" &middot; ");
+    return { actor, entry, man, shieldId: value(element, "hit-shield") || entry.block?.shields?.[0]?.id || null,
+      effect: effect || null, ally: allyId || null, triggers: triggersPicked.map(input => input.value),
+      barrier: (man === "barrier") ? { on: value(element, "hit-barrier-on") || entry.barrier?.covers?.[0]?.uuid || actor.uuid,
+        foundation: value(element, "hit-barrier-foundation") || "energy", all: Boolean(element.querySelector('input[name="hit-barrier-all"]')?.checked) } : null,
+      saviourAlly: (man === "saviour") ? (value(element, "hit-saviour-ally") || null) : null,
+      wager: entry.flare ? number(element, "hit-wager", wagerMax) : null,
+      convert: number(element, "hit-convert", convertible),
+      summary: summary || (entry.isHit ? "Take the hit" : "Nothing") };
   };
 
   return foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"],
-    window: { title: `${entry.isHit ? "Hit" : "An Ally hit"} - ${actor.name}` },
-    content: rollWindowHtml({ top, body }),
+    classes: ["dbu-dialog", "dbu-attack-window", "dbu-defense-window", "dbu-hit-window"],
+    window: { title: `Apply effects - ${actor.name}${attack?.maneuverName ? ` · ${entry.isHit ? "hit by" : "an Ally hit by"} ${
+      attack.attackerName ?? "an attack"}'s ${attack.maneuverName}` : ""}`, resizable: false },
+    // Fixed, as Declare Defense's (the user's).
+    position: { width: 700, height: 540 },
+    content: hitWindowHtml(message, attack, entry, { fromPicker }),
     render: (event, dialog) => {
       const element = dialog.element;
+      // What was picked before - Change - put back.
       if (initial) {
-        const man = element.querySelector(`input[name="hit-man"][value="${initial.man ?? ""}"]`);
-        if (man) man.checked = true;
-        for (const [name, value] of [["hit-effect", initial.effect], ["hit-ally", initial.ally], ["hit-shield", initial.shieldId]]) {
-          const field = element.querySelector(`select[name="${name}"]`);
-          if (field && value) field.value = value;
-        }
-        const convert = element.querySelector('input[name="hit-convert"]');
-        if (convert && initial.convert) convert.value = String(initial.convert);
+        const set = (name, given) => { const field = element.querySelector(`[name="${name}"]`); if (field && (given !== null) && (given !== undefined)) field.value = String(given); };
+        const select = element.querySelector('select[name="hit-man"]');
+        if (select && initial.man && select.querySelector(`option[value="${CSS.escape(initial.man)}"]:not(:disabled)`)) select.value = initial.man;
+        set("hit-effect", initial.effect);
+        set("hit-ally", initial.ally);
+        set("hit-shield", initial.shieldId);
+        set("hit-saviour-ally", initial.saviourAlly);
+        set("hit-barrier-on", initial.barrier?.on);
+        set("hit-barrier-foundation", initial.barrier?.foundation);
+        const all = element.querySelector('input[name="hit-barrier-all"]');
+        if (all && initial.barrier?.all) all.checked = true;
+        if (initial.convert) set("hit-convert", initial.convert);
+        if (initial.wager) set("hit-wager", initial.wager);
         for (const blockId of initial.triggers ?? []) {
           const box = element.querySelector(`input[name="hit-trigger"][value="${blockId}"]`);
           if (box) box.checked = true;
@@ -11208,15 +11692,12 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
         input.addEventListener("change", () => redraw(element));
         input.addEventListener("input", () => redraw(element));
       });
+      element.querySelector("[data-hw-redo]")?.addEventListener("click", () => setRedo(element, !redoing));
       redraw(element);
-      if (initial?.wager) {
-        const wager = element.querySelector('input[name="hit-wager"]');
-        if (wager) wager.value = String(initial.wager);
-      }
     },
     buttons: [
       { action: "confirm", label: fromPicker ? "Save" : "Ready", default: true, callback: (event, button, dialog) => read(dialog.element) },
-      { action: "cancel", label: fromPicker ? "Back" : "Close" }
+      { action: "cancel", label: fromPicker ? "Back" : "Cancel" }
     ],
     rejectClose: false
   }).then(result => ((result && (typeof result === "object")) ? result : null));
@@ -11225,14 +11706,14 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
 /** The picker once a hit lands, for several of your characters (the user's): the one hit first, Done applying every answer. */
 async function hitPicker(message, attack, entries, initials = new Map()) {
   const picks = new Map();
+  let redoPicked = null;
   const esc = text => Handlebars.escapeExpression(text ?? "");
   const ordered = [...entries].sort((a, b) => (Number(b.isHit) - Number(a.isHit)) || a.actor.name.localeCompare(b.actor.name));
   const row = entry => `<div class="dbu-respond-who${entry.isHit ? " dbu-respond-who-target" : ""}${entry.usable ? "" : " dbu-respond-blocked"}" data-who="${entry.actor.uuid}">
       <img src="${esc(entry.actor.img)}" alt=""/>
       <div class="dbu-respond-who-body">
         <div class="dbu-respond-name">${esc(entry.actor.name)}${entry.isHit ? ' <span class="dbu-respond-who-tag">Hit</span>' : ""}</div>
-        <div class="dbu-respond-source">${entry.usable ? [entry.block ? "Block" : "", entry.barrier ? entry.barrier.item.name : "",
-          entry.intervene ? `Intervene for ${entry.intervene.map(ally => ally.name).join(", ")}` : "",
+        <div class="dbu-respond-source">${entry.usable ? [...entry.counters.filter(choice => !choice.blocked).map(choice => choice.label),
           entry.triggers.length ? `${entry.triggers.length} effect${(entry.triggers.length === 1) ? "" : "s"}` : "",
           entry.flare ? "Power Flare's Ki Wager" : ""].filter(Boolean).map(esc).join(" &middot; ") : esc(entry.why)}</div>
         <div class="dbu-respond-who-answer" data-answer>${entry.usable ? "Nothing" : ""}</div>
@@ -11251,6 +11732,11 @@ async function hitPicker(message, attack, entries, initials = new Map()) {
           const answer = await hitActorWindow(message, attack, entry, { fromPicker: true,
             initial: picks.get(entry.actor.uuid) ?? initials.get(entry.actor.uuid) ?? null });
           if (!answer) return;
+          // A Re-do is done at once (the user's): the picker closed, the others' answers not sent - the card changes under them.
+          if (answer.redo) {
+            redoPicked = answer;
+            return dialog.close();
+          }
           picks.set(entry.actor.uuid, answer);
           holder.querySelector("[data-answer]").innerHTML = answer.summary;
           holder.querySelector("[data-answer]").classList.add("dbu-respond-who-set");
@@ -11263,7 +11749,7 @@ async function hitPicker(message, attack, entries, initials = new Map()) {
       { action: "cancel", label: "Cancel" }
     ],
     rejectClose: false
-  }).then(result => (Array.isArray(result) ? result : null));
+  }).then(result => (redoPicked ? [redoPicked] : Array.isArray(result) ? result : null));
 }
 
 /** One character's answer to the hit, carried out: Actions turned, effects armed, Power Flare's wager paid and written, the Maneuver played. */
@@ -11283,10 +11769,67 @@ async function applyHitChoice(message, attack, choice) {
     const shield = entry.block.shields.find(item => item.id === choice.shieldId) ?? entry.block.shields[0];
     return blockStage(message, attack, actor, [shield]);
   }
-  if (choice.man === "barrier" && entry.barrier) return barrierStage(message, attack, entry.barrier);
+  if (choice.man === "barrier" && entry.barrier) return barrierStage(message, attack, entry.barrier, choice.barrier ?? null);
   if (choice.man === "intervene" && entry.intervene && choice.ally && choice.effect) {
     return playIntervene(message, attack, { who: actor.uuid, ally: choice.ally, effect: choice.effect });
   }
+  // Tides of Time (the user's, 2026-12-05: a Counter of this window, no longer its own buttons): its Counter Action, no Damage received.
+  if ((choice.man === "tides") && entry.tides) {
+    const tides = getManeuver("tides-of-time");
+    if (!await spendManeuverCost(actor, tides, maneuverKiCost(tides, null, actor))) return;
+    if (!await payCounter(actor, tides, 1)) {
+      await refundManeuverCost(actor, tides);
+      return;
+    }
+    await recordManeuverType(actor, "counter");
+    return rewriteBranch(message, actor.uuid, () => ({ tides: "done", damageToKi: true }));
+  }
+  if ((choice.man === "muscle") && entry.muscle) return divineMuscleOnHit(message, actor, entry.muscle);
+  if ((choice.man === "saviour") && entry.saviour && choice.saviourAlly) return playSaviour(message, attack, entry.saviour, choice.saviourAlly);
+}
+
+/**
+ * Divine Muscle played on the hit (the user's, 2026-12-05: "if you are hit" - Apply effects, no longer Declare Defense): paid, then "treated as
+ * the Direct Hit option of Defend Maneuver for any effects and gains its effects" - their defence the Direct Hit from here, its Soak half
+ * again, 1(T) a Super Stack on it before any calculation; True God of Power (5), once an Encounter, asked as before.
+ */
+async function divineMuscleOnHit(message, actor, maneuver) {
+  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  if (!attack?.result || attack.result.wound) return;
+  const why = whyNotSpecial(actor, maneuver);
+  if (why) return ui.notifications.warn(why);
+  if (maneuverUsesLeft(actor, maneuver) <= 0) return ui.notifications.warn(`${maneuver.name} is once per Combat Round.`);
+  if (!await spendManeuverCost(actor, maneuver, maneuverKiCost(maneuver, null, actor))) return;
+  if (!await payCounter(actor, maneuver, maneuver.actionCost ?? 1)) {
+    await refundManeuverCost(actor, maneuver);
+    return;
+  }
+  await recordManeuverType(actor, "counter");
+  await recordManeuverUse(actor, maneuver);
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const soak = (Number(actor.system.superStack?.stacks) || 0) * tier;
+  let standard = false;
+  let doubleSoak = false;
+  const encounter = game.combat?.id ?? "none";
+  const own = targetResult(attack, actor.uuid);
+  if ((actor.system.effects?.slots?.["divineMuscle.standard"] === true) && (actor.getFlag?.(SCOPE, "divineMuscleEncounter") !== encounter)) {
+    const already = (own?.damageCategory ?? resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0)) === "standard";
+    const take = await askPlayerChoice(actor, `${actor.name}: True God of Power`, [
+      { value: "yes", label: already ? "Your Soak Value doubled (once an Encounter)" : "The Damage Category Standard for you (once an Encounter)" },
+      { value: "no", label: "Not now" }]);
+    if (take === "yes") {
+      await requestActorUpdate(actor, { [`flags.${SCOPE}.divineMuscleEncounter`]: encounter });
+      if (already) doubleSoak = true;
+      else standard = true;
+    }
+  }
+  const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+  const before = defenceFor(fresh, actor.uuid) ?? { uuid: actor.uuid, wager: 0, foundation: "energy", parryWith: [] };
+  const others = (fresh.defences ?? []).filter(entry => entry.uuid !== actor.uuid);
+  const targets = replaceTarget(fresh, actor.uuid, { defense: "directHit", ...(standard ? { damageCategory: "standard" } : {}) });
+  return requestEdit(message, { type: "attack", attack: { ...fresh,
+    defences: [...others, { ...before, defence: "directHit", divineMuscle: { name: maneuver.name, soak, standard, doubleSoak } }],
+    result: { ...fresh.result, targets } } });
 }
 
 /** The Moments of taking Damage from an Attacking Maneuver, and of being hit for none, that Deal Damage offers (the user's). */
@@ -12324,7 +12867,6 @@ async function playCounter(message, actor, answer, attack, preset = null) {
   if (maneuver.divineCounter) return playDivineCounter(message, actor, maneuver);
   if (maneuver.divineFlex) return playDivineFlex(message, actor, maneuver);
   if (maneuver.divinePeace) return playDivinePeace(message, actor, maneuver);
-  if (maneuver.divineMuscle) return playDivineMuscle(message, actor, maneuver);
 
   // A Counter Maneuver is a Maneuver of another kind, so it releases the Instant rule.
   await recordManeuverType(actor, "counter");
@@ -23034,9 +23576,6 @@ function disarmingOpen(target, attacker) {
     && (target.getFlag?.(SCOPE, "disarmingHit") !== roundKey()));
 }
 
-/** The Disarming Demeanor states that hold the Wound Roll back. */
-const DISARMING_WAITS = Object.freeze(["offered", "clash", "redefend"]);
-
 /** One branch of an attack's result rewritten - read fresh, written whole. */
 function rewriteBranch(message, uuid, change) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
@@ -23142,32 +23681,6 @@ async function mishapRedodge(message, target) {
   if (!hit) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
 }
 
-/** Majin Mishaps (2)'s buttons on the attack's card, for the one hit; true while the Wound Roll must wait. */
-function mishapButtons(message, container, attack) {
-  // Still hit - Angelic Defense's Dodge, taken first, may have dodged it.
-  const waiting = (attack.result?.targets ?? []).filter(branch => (branch.mishap === "offered") && branch.hit);
-  for (const branch of waiting) {
-    const target = fromUuidSync(branch.uuid);
-    if (!target?.isOwner) continue;
-    for (const [label, tooltip, act] of [
-      [`Majin Mishaps - ${target.name}`, `Dodge again +2(T), against a Strike of ${Number(branch.against) || 0} (once a Round)`,
-        () => mishapRedodge(message, target)],
-      [`Take the hit - ${target.name}`, "", () => rewriteBranch(message, target.uuid, () => ({ mishap: "declined" }))]]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "dbu-clash-button";
-      button.textContent = label;
-      if (tooltip) button.dataset.tooltip = tooltip;
-      button.addEventListener("click", () => {
-        button.disabled = true;
-        return act();
-      });
-      container.append(button);
-    }
-  }
-  return waiting.length > 0;
-}
-
 /** Majin Mishaps (2), as the attacker: each Opponent the Strike lost to, a button before the Wound Roll - the Strike again, 2(T) higher. */
 function mishapStrikeButtons(message, container, attack) {
   const result = attack?.result;
@@ -23220,31 +23733,6 @@ async function mishapRestrike(message, attacker, uuid) {
       ...(hit ? { hit: true, against, incomingDamage } : {}) }) } } });
 }
 
-/** Angelic Defense (2)'s buttons on the attack's card, for the one hit; true while the Wound Roll must wait. */
-function angelicButtons(message, container, attack) {
-  const waiting = (attack.result?.targets ?? []).filter(branch => branch.angelic === "offered");
-  for (const branch of waiting) {
-    const target = fromUuidSync(branch.uuid);
-    if (!target?.isOwner) continue;
-    for (const [label, tooltip, act] of [
-      [`Angelic Defense - ${target.name}`, `A Counter Action: Dodge again +1(T), against a Strike of ${Number(branch.against) || 0}`,
-        () => angelicRedodge(message, target)],
-      [`Take the hit - ${target.name}`, "", () => rewriteBranch(message, target.uuid, () => ({ angelic: "declined" }))]]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "dbu-clash-button";
-      button.textContent = label;
-      if (tooltip) button.dataset.tooltip = tooltip;
-      button.addEventListener("click", () => {
-        button.disabled = true;
-        return act();
-      });
-      container.append(button);
-    }
-  }
-  return waiting.length > 0;
-}
-
 /**
  * Alternative Warrior Race (4) open to the one hit: "an Attacking Maneuver that does not possess a Ki Wager that exceeds 1/2 of the
  * attacker's Max Capacity or 3+ Energy Charges" - "only ... if you are below the Bruised Health Threshold", once an Encounter.
@@ -23279,65 +23767,6 @@ async function altWarriorRoll(message, target, kind) {
   const hit = !(answer && (answer.total > (Number(branch.against) || 0)));
   await rewriteBranch(message, target.uuid, () => ({ ...(hit ? {} : { answer }), hit, altWarrior: "done" }));
   if (!hit && (kind === "dodge")) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
-}
-
-/** Alternative Warrior Race (4)'s buttons on the attack's card, for the one hit; true while the Wound Roll must wait. */
-function altWarriorButtons(message, container, attack) {
-  const waiting = (attack.result?.targets ?? []).filter(branch => branch.altWarrior === "offered");
-  for (const branch of waiting) {
-    const target = fromUuidSync(branch.uuid);
-    if (!target?.isOwner) continue;
-    const tooltip = `Once an Encounter: a stack of Battle Born, then beat a Strike of ${Number(branch.against) || 0}`;
-    for (const [label, tip, act] of [
-      [`Alternative Warrior Race: Strike - ${target.name}`, tooltip, () => altWarriorRoll(message, target, "strike")],
-      [`Alternative Warrior Race: Dodge - ${target.name}`, tooltip, () => altWarriorRoll(message, target, "dodge")],
-      [`Take the hit - ${target.name}`, "", () => rewriteBranch(message, target.uuid, () => ({ altWarrior: "declined" }))]]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "dbu-clash-button";
-      button.textContent = label;
-      if (tip) button.dataset.tooltip = tip;
-      button.addEventListener("click", () => {
-        button.disabled = true;
-        return act();
-      });
-      container.append(button);
-    }
-  }
-  return waiting.length > 0;
-}
-
-/** Disarming Demeanor (2)'s buttons on the attack's card, for the one hit; true while the Wound Roll must wait. */
-function disarmingButtons(message, container, attack) {
-  const waiting = (attack.result?.targets ?? []).filter(branch => DISARMING_WAITS.includes(branch.disarming));
-  for (const branch of waiting) {
-    const target = fromUuidSync(branch.uuid);
-    if (!target?.isOwner) continue;
-    const add = (label, tooltip, act) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "dbu-clash-button";
-      button.textContent = label;
-      if (tooltip) button.dataset.tooltip = tooltip;
-      button.addEventListener("click", () => {
-        button.disabled = true;
-        return act();
-      });
-      container.append(button);
-    };
-    if (branch.disarming === "offered") {
-      add(`Disarming Demeanor - ${target.name}`, "Bluff vs Perception/Intuition: won, defend again against this Strike",
-        () => bluffBack(message, target));
-      add(`Take the hit - ${target.name}`, "", () => rewriteBranch(message, target.uuid, () => ({ disarming: "declined" })));
-    }
-    if (branch.disarming === "redefend") {
-      add(`Dodge again - ${target.name}`, `Against a Strike of ${Number(branch.against) || 0}`,
-        () => redefendWith(message, target, "dodge"));
-      add(`Defend - ${target.name}`, "An option of the Defend Maneuver, paid as any",
-        () => defendAgainst(message, target, attack, redefendWith));
-    }
-  }
-  return waiting.length > 0;
 }
 
 /**
@@ -27450,32 +27879,6 @@ function criticalStrikeButton(message, container, attack) {
 /** The defences that answer with a Dodge Roll - a Cross Counter's among them. */
 const DODGE_DEFENCES = Object.freeze(["dodge", "crossCounter", "crossCounterSignature"]);
 
-/**
- * Cunning Dodge (2): "If your Dodge Roll's Natural Result is 1 below the Critical Target, score a Critical Result on that Dodge
- * Roll." A button for the one who Dodged, before the Wound Roll, once a Round.
- */
-function cunningDodgeButtons(message, container, attack) {
-  const result = attack?.result;
-  if (!result || result.wound) return;
-  for (const branch of result.targets ?? []) {
-    const target = fromUuidSync(branch.uuid ?? "");
-    if (!target?.isOwner || !DODGE_DEFENCES.includes(branch.defense) || branch.answer?.total === 0
-      || (target.system?.effects?.slots?.["dodge.cunningCritical"] !== true) || !oneBelowCritical(target, branch.answer)) continue;
-    const used = target.getFlag?.(SCOPE, "cunningRound") === roundKey();
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "dbu-clash-button";
-    button.textContent = `Critical - Cunning Dodge (${target.name})`;
-    button.disabled = used;
-    button.dataset.tooltip = used ? "Once a Combat Round." : "Its Natural Result is 1 below the Critical Target: a Critical Result (1/Round)";
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      await cunningDodge(message, target);
-    });
-    container.append(button);
-  }
-}
-
 /** The Dodge Roll a Critical Result: its Critical dice rolled on, and whether it hit settled again - dodged now, said so. */
 async function cunningDodge(message, target) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
@@ -27494,32 +27897,6 @@ async function cunningDodge(message, target) {
   // Dodged after all: "If you dodge an Attacking Maneuver".
   if (!hit && branch.hit) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
   await answerFor(target, "critical-scored", { rollKind: "dodge" });
-}
-
-/**
- * Instinctual Dodge (2): "If you are hit by an Attacking Maneuver, reroll your Dodge Roll and apply it against the same roll you
- * lost against." A button for the one hit through a Dodge, before the Wound Roll, once a Round.
- */
-function instinctualButtons(message, container, attack) {
-  const result = attack?.result;
-  if (!result || result.wound) return;
-  for (const branch of result.targets ?? []) {
-    const target = fromUuidSync(branch.uuid ?? "");
-    if (!target?.isOwner || !branch.hit || branch.automatic || !branch.answer || !DODGE_DEFENCES.includes(branch.defense)
-      || (target.system?.effects?.slots?.["dodge.instinctualReroll"] !== true) || defenceFor(attack, target.uuid)?.jolt) continue;
-    const used = target.getFlag?.(SCOPE, "instinctualRound") === roundKey();
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "dbu-clash-button";
-    button.textContent = `Instinctual Dodge - ${target.name}`;
-    button.disabled = used;
-    button.dataset.tooltip = used ? "Once a Combat Round." : `Reroll the Dodge against the Strike of ${Number(branch.against) || 0} (1/Round)`;
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      await instinctualRedodge(message, target);
-    });
-    container.append(button);
-  }
 }
 
 async function instinctualRedodge(message, target) {
@@ -27780,31 +28157,6 @@ async function declareWoundCritical(message, attacker) {
   }
   requestEdit(message, { type: "attack", attack: { ...attack, result: { ...result, wound, targets: settledTargets } } });
   await answerFor(attacker, "critical-scored", { rollKind: "wound" });
-}
-
-/**
- * Artful Strike (2) on a Parry's Strike Roll (the user's: "also for Parries"): a button for the one who Parried, its Natural
- * Result 1 below its Critical Target - before the Wound Roll, on the same once a Round.
- */
-function artfulParryButtons(message, container, attack) {
-  const result = attack?.result;
-  if (!result || result.wound) return;
-  for (const branch of result.targets ?? []) {
-    const target = fromUuidSync(branch.uuid ?? "");
-    if (!target?.isOwner || (branch.defense !== "parry") || !artfulOpen(target, branch.answer)) continue;
-    const refused = artfulRefused(target);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "dbu-clash-button";
-    button.textContent = `Critical - Artful Strike (${target.name}'s Parry)`;
-    button.disabled = Boolean(refused);
-    button.dataset.tooltip = refused || "Its Natural Result is 1 below the Critical Target: a Critical Result (1/Round)";
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      await artfulParry(message, target);
-    });
-    container.append(button);
-  }
 }
 
 /**
@@ -33108,6 +33460,8 @@ function possibleInterveners(attack) {
     if (!actor || (!isCharacter(actor)) || !actor.isOwner) continue;
     if (actor.uuid === attack.attackerUuid) continue;
     if (aimedAt.has(actor.uuid)) continue;
+    // One Counter Maneuver for the Maneuver it answers (the user's, 2026-12-05): not twice, nor after a Barrier or Saviour of theirs.
+    if (answeredWithCounter(attack, actor.uuid)) continue;
     if (!actor.items.some(item => (item.type === "maneuver") && item.system.intervene)) continue;
     // A Goop's Intervene is Battle Goo's to give (maneuvers.mjs whyNotMinionManeuver).
     if (whyNotMinionManeuver(actor, { id: "intervene", name: "Intervene" })) continue;
@@ -38863,16 +39217,33 @@ function struckWeapon(attack, uuid, own) {
  * answer another Counter may follow.
  */
 function answeredWithCounter(attack, uuid) {
+  return Boolean(counterAnsweredWith(attack, uuid));
+}
+
+/**
+ * The Counter Maneuver this character answered this attack with, named - "" where none (a Dodge costs none). The Intervene, Instant
+ * Transmission: Saviour and Tides of Time among them (the user's, 2026-12-05: "solamente una counter maneuver por standard maneuver a la que
+ * responde") - an Ally who stepped in for one hit cannot step in for another, nor Barrier, on the same attack.
+ */
+export function counterAnsweredWith(attack, uuid) {
   const entry = defenceFor(attack, uuid);
   const own = targetResults(attack).find(result => result.uuid === uuid)?.own;
-  return Boolean(((entry?.defence ?? own?.defense ?? "dodge") !== "dodge") || entry?.evade || entry?.divineFlex
-    || (attack.divineHold?.uuid === uuid) || (attack.godBindHold?.uuid === uuid)
-    // Technique Block's, which leaves them Dodging: by whom, or - on an attack blocked before this was kept - by name.
-    || (attack.techniqueBlocked && ((attack.techniqueBlocked.byUuid === uuid)
-      || (!attack.techniqueBlocked.byUuid && (attack.techniqueBlocked.byName === fromUuidSync(uuid)?.name))))
-    || own?.block
-    || (own?.barrier && (own.barrier.byUuid === uuid))
-    || (targetResults(attack).some(result => result.own?.barrier?.byUuid === uuid)));
+  const defence = entry?.defence ?? own?.defense ?? "dodge";
+  if (entry?.divineMuscle) return entry.divineMuscle.name ?? "Divine Muscle";
+  if (defence !== "dodge") return DEFENCES[defence]?.label ?? "a Counter Maneuver";
+  if (entry?.evade) return entry.evade.name ?? "the Afterimage Technique";
+  if (entry?.divineFlex) return "Divine Flex";
+  if (attack.divineHold?.uuid === uuid) return "Divine Counter";
+  if (attack.godBindHold?.uuid === uuid) return "God Bind";
+  // Technique Block's, which leaves them Dodging: by whom, or - on an attack blocked before this was kept - by name.
+  if (attack.techniqueBlocked && ((attack.techniqueBlocked.byUuid === uuid)
+    || (!attack.techniqueBlocked.byUuid && (attack.techniqueBlocked.byName === fromUuidSync(uuid)?.name)))) return "Technique Block";
+  if (own?.block) return "Block";
+  if (targetResults(attack).some(result => result.own?.barrier?.byUuid === uuid)) return "Barrier";
+  if (own?.tides === "done") return "Tides of Time";
+  if (interventions(attack).some(each => each.uuid === uuid)) return "Intervene";
+  if (targetResults(attack).some(result => result.own?.saviour?.byUuid === uuid)) return "Instant Transmission: Saviour";
+  return "";
 }
 
 /**
@@ -38905,7 +39276,7 @@ function possibleBarriers(attack) {
  * with Massive Barrier (4(T) more) - and which Foundation, asked; paid; rolled; kept on each line it covers, and
  * taken off the Damage when the Wound Roll is settled.
  */
-async function barrierStage(message, attack, { user, item, covers, massive }) {
+async function barrierStage(message, attack, { user, item, covers, massive }, preset = null) {
   const escape = Handlebars.escapeExpression;
   const tier = Math.max(1, user.system.tierOfPower ?? 1);
   const hitCount = targetResults(attack).filter(({ own }) => own?.hit && !isAbsoluteMiss(own)).length;
@@ -38918,7 +39289,10 @@ async function barrierStage(message, attack, { user, item, covers, massive }) {
   const formulas = Object.fromEntries(foundations.map(key => [key, formulaHtml({ base: DBUCharacterData.BASE_DIE,
     dice: combatDiceGroups(user, null, "wound"),
     parts: windowParts(user, [{ label: "Wound", value: wounds[key] ?? 0, workingsKey: `wound.${key}` }]) })]));
-  const chosen = await foundry.applications.api.DialogV2.wait({
+  // Picked in the Apply effects window (the user's, 2026-12-05): no window of its own.
+  const chosen = preset ? { on: covers.some(each => each.uuid === preset.on) ? preset.on : covers[0].uuid,
+    foundation: foundations.includes(preset.foundation) ? preset.foundation : best, all: Boolean(preset.all && massiveKi) }
+    : await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${user.name} - ${item.name}` },
     render: (event, dialog) => {
@@ -43973,17 +44347,7 @@ function renderAttack(message, html) {
   // It has to come before the Wound Roll, since that is what these effects are there to
   // change - and a Karmic Effect is one of them, which is the whole point of losing the
   // Clash. Only drawn when they have something: an empty dialog is worse than no button.
-  for (const entry of targetResults(attack)) {
-    const target = fromUuidSync(entry.uuid);
-    if (result.wound || !target?.isOwner) continue;
-
-    const onHit = entry.own?.hit ? relevantTriggers(target, message, "hit") : [];
-    const karmic = afterTheFactFor(message, target);
-
-    // Rerolls first and on their own button (the user's): a reroll can undo the hit, so it is settled before what answers it - and
-    // closed once they said No reroll or answered the hit, so effects for being hit are never followed by a reroll.
-    if (karmic?.situation?.lost && !rerollsClosed(message, target)) container.append(rerollButton(message, target, karmic.situation, karmic.options));
-  }
+  // The one hit rerolls from Apply effects' Re-do effects now (the user's, 2026-12-05) - no Reroll of theirs on the card.
 
   // The attacker gets the same. Usually it matters when the Strike is the roll that
   // lost - that is the side a Karmic Effect rescues - but Karmic Chance is about any
@@ -44018,14 +44382,9 @@ function renderAttack(message, html) {
   conduitButtons(message, container, attack);
   // Evolved Right Eye (5): the Strike a Critical Result, before the Wound Roll.
   criticalStrikeButton(message, container, attack);
-  // Artful Strike (2): a Parry's Strike Roll, too.
-  artfulParryButtons(message, container, attack);
+  // Artful Strike (2) on a Parry, Cunning Dodge (2), Instinctual Dodge (2): Apply effects' Re-do effects (the user's, 2026-12-05).
   // Bruising Wound (2): the Wound Roll a Natural Result 1 below its Critical Target - before the Damage is dealt.
   woundCriticalButton(message, container, attack);
-  // Cunning Dodge (2): a Dodge Roll's, before the Wound Roll.
-  cunningDodgeButtons(message, container, attack);
-  // Instinctual Dodge (2): hit through a Dodge - the Dodge again.
-  instinctualButtons(message, container, attack);
   // Brawler (2): an Opponent hit by an Unarmed Physical Attack - the Grapple at them, out of sequence.
   brawlerButtons(message, container, attack);
   // Suplex (2): a Powered or Crushing attack at the one you hold, on the ground - their Ground Collision.
@@ -44077,7 +44436,7 @@ function renderAttack(message, html) {
       apply.type = "button";
       apply.className = "dbu-clash-button";
       apply.textContent = "Apply effects";
-      apply.dataset.tooltip = "What answers this hit: Block, Barrier, the Intervene, effects for being hit, Power Flare's Ki Wager";
+      apply.dataset.tooltip = "What answers this hit: a Counter Maneuver, effects for being hit, Power Flare's Ki Wager - and Re-do effects";
       apply.addEventListener("click", () => openHitWindows(message));
       container.append(apply);
     }
@@ -44168,20 +44527,9 @@ function renderAttack(message, html) {
     return;
   }
 
-  // Disarming Demeanor (2): somebody hit is still deciding, or defending again - everyone waits.
-  if (!result.wound && disarmingButtons(message, container, attack)) return;
-  // Angelic Defense (2): the same, for a Dodge made again.
-  if (!result.wound && angelicButtons(message, container, attack)) return;
-  // Majin Mishaps (2): the same.
-  if (!result.wound && mishapButtons(message, container, attack)) return;
-  // Alternative Warrior Race (4): the same, for its Strike or Dodge Roll.
-  if (!result.wound && altWarriorButtons(message, container, attack)) return;
-  // Perfect Defense (2): the same, for the Adaptation Points spent or not.
-  if (!result.wound && adaptationDodgeButtons(message, container, attack)) return;
-  // Law-Defying Battle (4): the same.
-  if (!result.wound && notHitButtons(message, container, attack)) return;
-  // Tides of Time: the same.
-  if (!result.wound && tidesButtons(message, container, attack)) return;
+  // Disarming Demeanor (2), Angelic Defense (2), Majin Mishaps (2), Alternative Warrior Race (4), Perfect Defense (2), Law-Defying Battle (4):
+  // Apply effects' Re-do effects; Tides of Time, a Counter of its list (the user's, 2026-12-05). The Wound Roll waits on the one hit applying
+  // effects (hitAnswersAwaited), whatever they hold.
 
   // Whoever owes the Wound Roll, which is the attacker on everything but a reflected
   // attack - there it is the Character whose attack was thrown back, and the button
@@ -44194,14 +44542,17 @@ function renderAttack(message, html) {
 
     // Confirmed already, waiting on the hit's answers kept on the card (runHitAnswers): nothing to press.
     if (attack.woundHeld) return;
-    // Not before the rerolls (the user's): one could turn this hit into a miss.
+    // Not before everyone hit has applied effects (the user's, 2026-12-05) - a Re-do among them could turn the hit into a miss - nor before
+    // the attacker's own reroll.
+    const applying = hitAnswersAwaited(message, attack);
     const waiting = pendingRerolls(message);
-    if (waiting.length) {
+    if (applying.length || waiting.length) {
       const held = document.createElement("button");
       held.type = "button";
       held.className = "dbu-clash-button";
       held.disabled = true;
-      held.textContent = `Roll Wound - waiting on ${waiting.map(actor => actor.name).join(", ")}'s reroll`;
+      held.textContent = `Roll Wound - waiting on ${[applying.length ? `${applying.map(actor => actor.name).join(", ")} applying effects` : "",
+        waiting.length ? `${waiting.map(actor => actor.name).join(", ")}'s reroll` : ""].filter(Boolean).join(" and ")}`;
       container.append(held);
       return;
     }
@@ -44470,51 +44821,6 @@ async function playDivinePeace(message, actor, maneuver) {
   await recordManeuverUse(actor, maneuver);
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   return requestEdit(message, { type: "attack", attack: { ...fresh, peaceCancelled: true } });
-}
-
-/**
- * Divine Muscle (God of Power), played from Respond: "If you are hit by an Attacking Maneuver, you may use this Counter Maneuver and increase
- * your Soak Value by 1(T) for each Super Stack you possess (before any calculations). This Maneuver is treated as the Direct Hit option of
- * Defend Maneuver for any effects and gains its effects." True God of Power (5), once an Encounter, asked: the Category Standard for you -
- * where it is Standard already as declared, the Soak Value doubled.
- */
-async function playDivineMuscle(message, actor, maneuver) {
-  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
-  if (!attack || attack.result || endedByDuel(attack)) return;
-  const why = whyNotSpecial(actor, maneuver);
-  if (why) return ui.notifications.warn(why);
-  if (maneuverUsesLeft(actor, maneuver) <= 0) return ui.notifications.warn(`${maneuver.name} is once per Combat Round.`);
-  if (!await spendManeuverCost(actor, maneuver, maneuverKiCost(maneuver, null, actor))) return;
-  if (!await payCounter(actor, maneuver, maneuver.actionCost ?? 1)) {
-    await refundManeuverCost(actor, maneuver);
-    return;
-  }
-  await recordManeuverType(actor, "counter");
-  await recordManeuverUse(actor, maneuver);
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const soak = (Number(actor.system.superStack?.stacks) || 0) * tier;
-  let standard = false;
-  let doubleSoak = false;
-  const encounter = game.combat?.id ?? "none";
-  if ((actor.system.effects?.slots?.["divineMuscle.standard"] === true) && (actor.getFlag?.(SCOPE, "divineMuscleEncounter") !== encounter)) {
-    const already = resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0) === "standard";
-    const take = await askPlayerChoice(actor, `${actor.name}: True God of Power`, [
-      { value: "yes", label: already ? "Your Soak Value doubled (once an Encounter)" : "The Damage Category Standard for you (once an Encounter)" },
-      { value: "no", label: "Not now" }]);
-    if (take === "yes") {
-      await requestActorUpdate(actor, { [`flags.${SCOPE}.divineMuscleEncounter`]: encounter });
-      if (already) doubleSoak = true;
-      else standard = true;
-    }
-  }
-  const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
-  const others = (fresh.defences ?? []).filter(entry => entry.uuid !== actor.uuid);
-  return settleAttack(message, {
-    ...fresh,
-    defences: [...others, { uuid: actor.uuid, defence: "directHit", wager: 0, foundation: "energy", parryWith: [],
-      divineMuscle: { name: maneuver.name, soak, standard, doubleSoak } }],
-    ready: [...new Set([...(fresh.ready ?? []), actor.uuid])]
-  });
 }
 
 /**
@@ -45133,32 +45439,6 @@ async function adaptationDodge(message, target) {
   await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
 }
 
-/** Perfect Defense (2)'s buttons on the attack's card, for the one hit; true while the Wound Roll must wait. */
-function adaptationDodgeButtons(message, container, attack) {
-  const waiting = (attack.result?.targets ?? []).filter(branch => branch.perfectDefense === "offered");
-  for (const branch of waiting) {
-    const target = fromUuidSync(branch.uuid);
-    if (!target?.isOwner) continue;
-    const most = Number(resourceLimits(target).adaptation) || 0;
-    for (const [label, tooltip, act] of [
-      [`Perfect Defense - ${target.name}`, `Spend ${most} Adaptation Points (your maximum): dodge this Basic Attack instead (1/Encounter)`,
-        () => adaptationDodge(message, target)],
-      [`Take the hit - ${target.name}`, "", () => rewriteBranch(message, target.uuid, () => ({ perfectDefense: "declined" }))]]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "dbu-clash-button";
-      button.textContent = label;
-      if (tooltip) button.dataset.tooltip = tooltip;
-      button.addEventListener("click", () => {
-        button.disabled = true;
-        return act();
-      });
-      container.append(button);
-    }
-  }
-  return waiting.length > 0;
-}
-
 /**
  * Power of Evil (2)(3): "you may spend up to 5(bT) Evil Points to increase the Wound Roll of that Attacking Maneuver by an equal amount" /
  * "to gain an equal amount of Damage Reduction for the duration of that Attacking Maneuver" - how many, asked; spent (evil-points-spent).
@@ -45253,6 +45533,7 @@ async function settleWinEffects(message, clash) {
   }
   if (clash.winEffects.tally) return settleTally(message, clash, challenger, target);
   if (clash.winEffects.revert) return settleReversion(message, clash, challenger);
+  if (clash.winEffects.saviour) return settleSaviour(message, clash, challenger);
   const { conditions = [], until = "start", lifeLoss = 0, state = "", source = "" } = clash.winEffects;
   const said = [];
   if (lifeLoss > 0) {
@@ -45322,30 +45603,6 @@ async function notHitTaken(message, target) {
   if (!branch || (branch.notHit !== "offered")) return;
   await requestActorUpdate(target, { [`flags.${SCOPE}.notHitRound`]: roundKey() });
   await rewriteBranch(message, target.uuid, () => ({ hit: false, absolute: false, notHit: "done" }));
-}
-
-/** Law-Defying Battle (4)'s buttons on the attack's card, for the one hit; true while the Wound Roll must wait. */
-function notHitButtons(message, container, attack) {
-  const waiting = (attack.result?.targets ?? []).filter(branch => branch.notHit === "offered");
-  for (const branch of waiting) {
-    const target = fromUuidSync(branch.uuid);
-    if (!target?.isOwner) continue;
-    for (const [label, tooltip, act] of [
-      [`Law-Defying Battle - ${target.name}`, "Not hit by it instead (once a Round)", () => notHitTaken(message, target)],
-      [`Take the hit - ${target.name}`, "", () => rewriteBranch(message, target.uuid, () => ({ notHit: "declined" }))]]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "dbu-clash-button";
-      button.textContent = label;
-      if (tooltip) button.dataset.tooltip = tooltip;
-      button.addEventListener("click", () => {
-        button.disabled = true;
-        return act();
-      });
-      container.append(button);
-    }
-  }
-  return waiting.length > 0;
 }
 
 /**
@@ -45593,6 +45850,43 @@ export async function timeReversion(actor) {
     reason: `Win and ${attack.maneuverName} is cancelled - its Ki and Resources back, its Actions still spent.`,
     saves: ["cognitive"], defenderSaves: ["impulsive", "corporeal", "cognitive", "morale"],
     winEffects: { applied: false, revert: card.id } });
+}
+
+/**
+ * Instant Transmission: Saviour, played from Apply effects (the user's, 2026-12-05): "When an Ally is about to be hit by an Attacking Maneuver,
+ * select that Ally and then make a Clash (Impulsive vs Impulsive/Cognitive) against the attacking Character." Its KP and Counter Action paid,
+ * the Ally's line marked as waiting on it - the Wound Roll waits too - and the Clash posted at the attacker.
+ */
+async function playSaviour(message, attack, { user, item }, allyUuid) {
+  const attacker = fromUuidSync(attack?.attackerUuid ?? "");
+  const ally = fromUuidSync(allyUuid ?? "");
+  if (!attacker || !ally || attack.result?.wound) return;
+  const maneuver = uniqueDefinitionOf(item);
+  if (!await spendManeuverCost(user, maneuver, maneuverKiCost(maneuver, null, user))) return;
+  if (!await payCounter(user, maneuver, maneuver.actionCost ?? 1)) {
+    await refundManeuverCost(user, maneuver);
+    return;
+  }
+  await recordManeuverType(user, "counter");
+  await recordManeuverUse(user, maneuver);
+  await rewriteBranch(message, ally.uuid, () => ({ saviour: { name: item.name, byUuid: user.uuid, byName: user.name, pending: true } }));
+  return postSaveClash(user, attacker, { maneuverName: item.name, clashLabel: "Clash (Impulsive vs Impulsive/Cognitive)",
+    reason: `Win and ${ally.name} evades ${attack.maneuverName ?? "the attack"} - where you both land, within a Large Sphere centred on ${attacker.name}, `
+      + "the table's.",
+    saves: ["impulsive"], defenderSaves: ["impulsive", "cognitive"], winEffects: { applied: false, saviour: { card: message.id, ally: ally.uuid } } });
+}
+
+/** Saviour's Clash settled: won, "the selected Ally automatically evades that Attacking Maneuver" - not hit; lost, hit as they were. */
+async function settleSaviour(message, clash, challenger) {
+  const card = game.messages.get(clash.winEffects.saviour.card);
+  const allyUuid = clash.winEffects.saviour.ally;
+  const ally = fromUuidSync(allyUuid);
+  const won = whoWonClash(clash.result) === "challenger";
+  const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
+  if (!attack?.result || attack.result.wound) return settledNote(message, "Too late - the Wound Roll has been made.");
+  await rewriteBranch(card, allyUuid, branch => ({ ...(won ? { hit: false } : {}), saviour: { ...(branch.saviour ?? {}), pending: false, won } }));
+  return settledNote(message, won ? `${challenger.name} teleports ${ally?.name ?? "them"} out of ${attack.maneuverName ?? "it"}: evaded.`
+    : `${ally?.name ?? "They"} is still hit.`);
 }
 
 /**
@@ -45854,30 +46148,3 @@ function tidesOpen(target) {
     && (!game.combat?.started || (actionsWithin(target, "counter") >= 1)));
 }
 
-/** Tides of Time's buttons on the attack's card, for the one hit; true while the Wound Roll must wait. */
-function tidesButtons(message, container, attack) {
-  const waiting = (attack.result?.targets ?? []).filter(branch => branch.tides === "offered");
-  for (const branch of waiting) {
-    const target = fromUuidSync(branch.uuid);
-    if (!target?.isOwner) continue;
-    for (const [label, tooltip, act] of [
-      [`Tides of Time - ${target.name}`, "A Counter Action: no Damage received - taken from your Ki Points instead, the rest from your Life Points",
-        async () => {
-          if (!await payCounter(target, getManeuver("tides-of-time"), 1)) return;
-          return rewriteBranch(message, target.uuid, () => ({ tides: "done", damageToKi: true }));
-        }],
-      [`Take the hit - ${target.name}`, "", () => rewriteBranch(message, target.uuid, () => ({ tides: "declined" }))]]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "dbu-clash-button";
-      button.textContent = label;
-      if (tooltip) button.dataset.tooltip = tooltip;
-      button.addEventListener("click", () => {
-        button.disabled = true;
-        return act();
-      });
-      container.append(button);
-    }
-  }
-  return waiting.length > 0;
-}

@@ -1168,8 +1168,10 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [JSON.stringify(rerollKind("karmic-chance")), JSON.stringify(rerollKind("lucky:Actor.x")), JSON.stringify(rerollKind("earthling-resolve")),
      JSON.stringify(rerollKind("karmic-boost")), rerollKind("nudge:x"), JSON.stringify(diceSpan("1d10+1d4"))],
     ['{"base":true,"keepHigher":true}', '{"base":true}', '{"base":true}', '{"boost":true}', null, '{"low":2,"high":14}']);
-  check("Reroll: orange button for a side that lost, the same window for Strike, Dodge, Clash and lone Check; No reroll relayed; the Wound waits",
-    [C.includes("if (karmic?.situation?.lost && !rerollsClosed(message, target)) container.append(rerollButton(message, target, karmic.situation, karmic.options));"),
+  // The one hit's Reroll gone from the card (the user's, 2026-12-05): Apply effects' Re-do effects; the attacker's stays.
+  check("Reroll: orange button for a side that lost (the attacker's - the one hit's in Apply effects), the same window for Strike, Clash and lone Check; "
+    + "No reroll relayed; the Wound waits",
+    [!C.includes("container.append(rerollButton(message, target, karmic.situation, karmic.options));"),
      C.includes("if (karmic?.situation?.lost && !rerollsClosed(message, attacker)) container.append(rerollButton(message, attacker, karmic.situation, karmic.options));"),
      C.includes("container.append(rerollButton(message, situation.actor, situation, options, `${situation.actor.name}: Reroll`));"),
      C.includes("button.addEventListener(\"click\", () => rerollWindow(message, actor, { check, options }));"),
@@ -1186,7 +1188,8 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      C.includes("chosen = await hitPicker(message, attack, entries, initials);"), C.includes('step.textContent = "Intervene";'),
      C.includes("block.textContent = `${target.name}: Block`;"),
      C.includes('return playIntervene(message, attack, { who: actor.uuid, ally: choice.ally, effect: choice.effect });'),
-     C.includes("return blockStage(message, attack, actor, [shield]);"), C.includes("return barrierStage(message, attack, entry.barrier);")],
+     C.includes("return blockStage(message, attack, actor, [shield]);"),
+     C.includes("return barrierStage(message, attack, entry.barrier, choice.barrier ?? null);")],
     [true, true, true, false, false, true, true, true]);
   check("Power Flare's Ki Wager chosen once it is hit: capped by maxKiWager, paid, written on its line of the card",
     [C.includes("const wagerMax = entry.flare ? maxKiWager(actor) : 0;"), C.includes("const wager = Math.min(choice.wager, maxKiWager(actor));"),
@@ -1256,7 +1259,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      C.includes("if (entry) await applyHitChoice(message, fresh, { ...next.answer, actor, entry });"),
      C.includes("setTimeout(() => rollAttackWound(message, message.getFlag(SCOPE, ATTACK_FLAG)).catch(error => {"),
      C.includes("container.append(readyRow(() => changeHitAnswer(message, mine.map(entry => entry.actor))));"),
-     C.includes("    if (attack.woundHeld) return;\n    // Not before the rerolls"),
+     C.includes("    if (attack.woundHeld) return;\n    // Not before everyone hit has applied effects"),
      C.includes('if (entry.isHit) await requestEdit(message, { type: "rerollDone", uuid: actor.uuid });')],
     [true, true, true, true, true, true, true, false]);
 }
