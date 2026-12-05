@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.33 (2026-12-05)
+
 - **Efficiency added for one use changes the Signature Technique's price:** Earthling-Raised's, Quick Thinking's or Flexible
   Technique's Efficiency takes its 4(T) a rank off (Inefficiency puts it on), never below the Profile's - marked in the attack window's
   Ki Point Cost, with each change this use made named on its hover. Taken off by Employed for Skill, the price is made again without it.

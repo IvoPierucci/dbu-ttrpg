@@ -6,7 +6,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## State of the system (2026-11-26)
 
-- Version **0.3.32** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
+- Version **0.3.33** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
 - **Built:**
   - Characters, Minions, Adversaries, Fusions and Vehicles (Actor types), with the full character sheet.
   - Every race and Racial Trait, Factors, Other Traits (Evolution, Bestial, Monstrous, Vocations), all Talent Categories,
@@ -77,6 +77,11 @@ What was checked, so whoever touches these knows what to trust and what to try f
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-05 (Ivo's Claude):** in 0.3.33. Signature Technique prices for one use (RULINGS.md): Blitz as Multi-Profile's second
+  Profile takes its 2(T) off (maneuvers.mjs `otherProfilesDiscountPerTier`); Efficiency added (Earthling-Raised...) or taken off by
+  Employed for Skill makes the price again from the Technique's parts (`withUseEfficiency`, `kiCostParts`, `trimmed`); the window's Ki
+  Point Cost names each change. **Not tried in Foundry.**
 
 - **2026-12-05 (Ivo's Claude):** in 0.3.32. The attack window's preview reads what answers the declaration (chat.mjs
   `declarationMomentPreview`, Slots alone - Crimson Sacrifice (5)'s G(T)); its Ki Point Cost priced as paid (`energyControlDiscount`,
