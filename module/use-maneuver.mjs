@@ -1170,7 +1170,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
     const others = [...new Set(Array.from(game.user.targets ?? []).map(token => token.actor)
       .filter(other => other && (other.uuid !== target.uuid) && (other.uuid !== actor.uuid) && areOpponents(other, actor)))];
     if ((others.length + 1) > most) {
-      ui.notifications.warn(`${technique.name}: Splitting reaches up to ${most} Opponents; ${others.length + 1} are targeted.`);
+      if (!declared.dry) ui.notifications.warn(`${technique.name}: Splitting reaches up to ${most} Opponents; ${others.length + 1} are targeted.`);
       return null;
     }
     answers.extraTargets = others.map(other => ({ uuid: other.uuid, name: other.name }));
@@ -1442,7 +1442,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   // Technique Master (1): used already this Round, it is only let through as another Profile (the user's: either order).
   const { usedThisRoundTwice } = await import("./technique-use.mjs");
   if (!answers.flexibleProfile && usedThisRoundTwice(actor, technique)) {
-    ui.notifications.warn(`${technique.name} has been used this Combat Round - only as another Profile (Flexible Technique).`);
+    if (!declared.dry) ui.notifications.warn(`${technique.name} has been used this Combat Round - only as another Profile (Flexible Technique).`);
     return null;
   }
   // Powerful Technique (1), (2): the Favored Technique's Wound - not another Profile's, Flexible Technique (2)'s other Technique.
@@ -1472,9 +1472,14 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   }
   delete answers.creativeCondition;
   // Way of the Warrior's: the Life Points given up, as much on the Ki Wager - free, beside Genki's.
+  // The Life Points its own fields took (Way of the Warrior's, Questing Wisdom's) - given back should the attack not be made (useManeuver).
+  let lifePaid = 0;
   if (answers.lifeWager > 0) {
     const { ownLifeLoss } = await import("./conditions.mjs");
-    await actor.update({ "system.life.value": Math.max(0, (Number(actor.system.life?.value) || 0) - ownLifeLoss(actor, answers.lifeWager)) });
+    const lifeBefore = Number(actor.system.life?.value) || 0;
+    const lifeAfter = Math.max(0, lifeBefore - ownLifeLoss(actor, answers.lifeWager));
+    lifePaid += lifeBefore - lifeAfter;
+    await actor.update({ "system.life.value": lifeAfter });
     answers.freeWager = (Number(declared.freeWager) || 0) + answers.lifeWager;
     // Eye of the Dragon's Way of the Warrior: the whole 10(bT) - an Energy Charge, past the most.
     if ((answers.lifeWager >= 10 * Math.max(1, Number(actor.system.baseTierOfPower) || 1))
@@ -1514,7 +1519,9 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
     const { reduceLifePoints } = await import("./chat.mjs");
     const { taken } = await reduceLifePoints(actor, answers.questingLife, { reason: "Questing Wisdom", own: true, momentum: false });
     if (taken) woundExtra.push({ label: "Questing Wisdom", value: taken });
+    lifePaid += taken;
   }
+  if (lifePaid) answers.lifePaid = (Number(declared.lifePaid) || 0) + lifePaid;
   delete answers.questingLife;
   // Grippy Grabbers (4)'s, beside any other free Energy Charge.
   if (answers.grippy) {
@@ -5806,7 +5813,7 @@ export async function useManeuver(actor, maneuver, options = {}) {
   } finally {
     await endManeuverUse(use, used);
   }
-  if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot);
+  if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0 });
   if (ferocious && !used) await ferociousUndo(actor);
   if (used && geneticFlag && game.combat?.started) await actor.setFlag("dbu-ttrpg", geneticFlag, round);
   return used;
@@ -5820,15 +5827,16 @@ export function declarationSnapshot(actor) {
   const system = actor?.system ?? {};
   return foundry.utils.deepClone({ ki: system.ki?.value, capacity: system.capacity?.spent, divine: system.divineKi?.value,
     stamina: system.narrativeStamina?.value, resources: system.resources ?? {}, used: system.usedManeuvers ?? [],
-    uses: system.talentUses ?? {}, actions: system.actionsSpent ?? {}, flags: actor?.flags?.["dbu-ttrpg"] ?? {} });
+    uses: system.talentUses ?? {}, actions: system.actionsSpent ?? {}, states: system.states ?? {}, flags: actor?.flags?.["dbu-ttrpg"] ?? {} });
 }
 
 /**
  * An attack declared and not made (the user's, 2026-12-04: "se cancelo, nunca se tiro, no paso nada"): what was taken since its window
- * closed given back - each thing as it was, only where it changed. What another character spent (an Ally's Glass Combat) and a card
- * already posted (Two-Step Strike's Thrust) stay.
+ * closed given back - each thing as it was, only where it changed - and the Life Points its own effects took (`lifePaid`: Apoplectic
+ * Beast's, Ferocious Assault's...), as many back. What another character spent (an Ally's Glass Combat) and a card already posted
+ * (Two-Step Strike's Thrust) stay. Written as a giving back, not a regaining: nothing that answers Ki or Life regained answers it.
  */
-export async function undoDeclaration(actor, snapshot) {
+export async function undoDeclaration(actor, snapshot, { lifePaid = 0 } = {}) {
   if (!actor || !snapshot) return;
   const now = declarationSnapshot(actor);
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -5844,6 +5852,12 @@ export async function undoDeclaration(actor, snapshot) {
   // Each a SchemaField - its keys set back as they were.
   if (!same(now.uses, snapshot.uses)) changes["system.talentUses"] = snapshot.uses;
   if (!same(now.actions, snapshot.actions)) changes["system.actionsSpent"] = snapshot.actions;
+  // A State entered for it (Combat Cat's Superior) left again - its sum is a flag, given back below.
+  if (!same(now.states, snapshot.states)) changes["system.states"] = replaceObject(snapshot.states ?? {});
+  if (lifePaid > 0) {
+    const life = Number(actor.system?.life?.value) || 0;
+    changes["system.life.value"] = Math.min(Number(actor.system?.life?.max) || (life + lifePaid), life + lifePaid);
+  }
   for (const key of new Set([...Object.keys(now.flags), ...Object.keys(snapshot.flags)])) {
     if (same(now.flags[key], snapshot.flags[key])) continue;
     // An object given back whole, not merged into what it became.
@@ -5851,7 +5865,10 @@ export async function undoDeclaration(actor, snapshot) {
     if (key in snapshot.flags) changes[`flags.dbu-ttrpg.${key}`] = (was && (typeof was === "object") && !Array.isArray(was)) ? replaceObject(was) : was;
     else changes[`flags.dbu-ttrpg.-=${key}`] = null;
   }
-  if (Object.keys(changes).length) await actor.update(changes);
+  // Not regained (Protector of the Dragon Ball, Crimson Sacrifice, High Risk Battler, Vampire, Will to Survive), not paid (an Adversary's
+  // Narrative Stamina), not a Power lost.
+  if (Object.keys(changes).length) await actor.update(changes, { dbuKiRaw: true, dbuNoStamina: true, dbuPowerKept: true,
+    dbuRegainAnyway: true, dbuHighRisk: true, dbuVampire: true, dbuForceUp: true });
 }
 
 /**
@@ -5861,9 +5878,11 @@ export async function undoDeclaration(actor, snapshot) {
 function rehearsalActor(actor) {
   const quiet = async () => actor;
   const none = async () => [];
+  // `dbuRehearsal`: what would reach past it - a Moment answered (chat.mjs answerFor), Life Points lost and said (reduceLifePoints), a State
+  // entered (moments-runtime.mjs enterState) - not done.
   return Object.create(actor, { setFlag: { value: quiet }, unsetFlag: { value: quiet }, update: { value: quiet },
     updateEmbeddedDocuments: { value: none }, createEmbeddedDocuments: { value: none }, deleteEmbeddedDocuments: { value: none },
-    isOwner: { value: true } });
+    isOwner: { value: true }, dbuRehearsal: { value: true } });
 }
 
 /**
@@ -6953,7 +6972,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     }
     // What it may take from here on, kept to give back should it not be made after all (the user's, 2026-12-04: refused out of Melee
     // Range after an effect was ticked, and its use spent all the same) - useManeuver's `undo`.
-    if (undo) undo.snapshot = declarationSnapshot(actor);
+    if (undo) {
+      undo.snapshot = declarationSnapshot(actor);
+      // And the Life Points its own effects took (Apoplectic Beast's, Ferocious Assault's, Questing Wisdom's...), as they stand then.
+      undo.lifePaid = () => Number(declared?.lifePaid) || 0;
+    }
     // The one thrown through the Signature Technique Maneuver, the next time's first (defaultTechnique).
     if (maneuver.signature && maneuver.itemId && (actor.getFlag?.("dbu-ttrpg", "lastTechnique") !== maneuver.itemId)
       && signatureTechniquesOf(actor).some(entry => entry.itemId === maneuver.itemId)) {

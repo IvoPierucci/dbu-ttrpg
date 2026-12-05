@@ -1986,6 +1986,8 @@ function uniqueClashOf(clash) {
  */
 export async function answerFor(actor, moment, context = {}) {
   if (!actor) return null;
+  // A declaration rehearsed for the attack window's Strike and Wound (use-maneuver.mjs rehearsalActor): nothing answers it.
+  if (actor.dbuRehearsal) return null;
   if (!actor.isOwner) {
     if (game.users.activeGM && !game.user.isGM) {
       game.socket.emit(CHANNEL, { type: "answerFor", actorUuid: actor.uuid, moment, context });
@@ -38097,6 +38099,8 @@ function renderLoss(message, html) {
 export async function reduceLifePoints(target, amount, { reason = "Life Point reduction", own = false, momentum = true } = {}) {
   const taken = Math.max(0, Math.floor(amount));
   if (!taken) return { taken: 0, knockedThrough: false };
+  // A declaration rehearsed (use-maneuver.mjs rehearsalActor): as much, nothing written nor said.
+  if (target.dbuRehearsal) return { taken, knockedThrough: false };
 
   const settled = target.system.life.value - taken;
   const floor = target.system.effects?.slots?.["life.allowNegative"]

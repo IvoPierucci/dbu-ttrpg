@@ -1828,8 +1828,8 @@ export async function askApoplecticBeast(actor, declared) {
     text: `${amount} Life Points for +${amount} on this Wound Roll?` });
   if (!yes) return declared;
   const { reduceLifePoints } = await import("./chat.mjs");
-  await reduceLifePoints(actor, amount, { reason: "Apoplectic Beast", own: true });
-  return { ...declared, woundExtra: [...(declared.woundExtra ?? []), { label: "Apoplectic Beast", written: `+${level}(T)`, value: amount }] };
+  const { taken } = await reduceLifePoints(actor, amount, { reason: "Apoplectic Beast", own: true });
+  return { ...declared, lifePaid: (Number(declared.lifePaid) || 0) + taken, woundExtra: [...(declared.woundExtra ?? []), { label: "Apoplectic Beast", written: `+${level}(T)`, value: amount }] };
 }
 
 /**
@@ -1881,7 +1881,7 @@ export async function askEmployedSkill(actor, declared) {
     gone.push(left.splice(at, 1)[0]);
   }
   if ((picked.length > 2) || (sides.size > 1) || !gone.length) {
-    ui.notifications.warn(`${actor.name}: Employed for Skill - up to 2, all Advantages or all Disadvantages. Nothing taken off.`);
+    if (!declared.dry) ui.notifications.warn(`${actor.name}: Employed for Skill - up to 2, all Advantages or all Disadvantages. Nothing taken off.`);
     return null;
   }
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
@@ -1966,8 +1966,8 @@ export async function askFerociousAssault(actor, declared) {
   await actor.setFlag("dbu-ttrpg", "ferociousAssaultEncounter", encounter);
   await actor.setFlag("dbu-ttrpg", "steadfastAutoPass", { threshold: "critical", by: "Ferocious Assault" });
   const { reduceLifePoints } = await import("./chat.mjs");
-  await reduceLifePoints(actor, reduction, { reason: "Ferocious Assault", own: true });
-  return { ...declared, woundExtra: [...(declared.woundExtra ?? []), { label: "Ferocious Assault", value: reduction }] };
+  const { taken } = await reduceLifePoints(actor, reduction, { reason: "Ferocious Assault", own: true });
+  return { ...declared, lifePaid: (Number(declared.lifePaid) || 0) + taken, woundExtra: [...(declared.woundExtra ?? []), { label: "Ferocious Assault", value: reduction }] };
 }
 
 /**

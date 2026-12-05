@@ -893,14 +893,15 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const flags = { injuringRound: "old" };
   const system = { ki: { value: 50 }, capacity: { spent: 4 }, divineKi: { value: 0 }, narrativeStamina: { value: 3 },
     resources: { revengepoints: { stacks: 3 } }, usedManeuvers: ["a"], talentUses: { round: [], encounter: [] }, actionsSpent: { standard: 0 },
-    life: { value: 20 } };
+    life: { value: 20, max: 30 }, states: {} };
   let written = null;
-  const actor = { system, flags: { "dbu-ttrpg": flags }, update: async changes => { written = changes; } };
+  let writtenWith = null;
+  const actor = { system, flags: { "dbu-ttrpg": flags }, update: async (changes, options) => { written = changes; writtenWith = options; } };
   const snapshot = U.declarationSnapshot(actor);
   // What the declaration's asks did since: Ki and Capacity spent, a Resource spent and one gained, a use counted, a flag set and one
   // changed, Life lost to another's attack meanwhile.
   Object.assign(system, { ki: { value: 40 }, capacity: { spent: 14 }, resources: { revengepoints: { stacks: 1 }, power: { stacks: 2 } },
-    usedManeuvers: ["a", "b"], talentUses: { round: ["x"], encounter: [] }, life: { value: 5 } });
+    usedManeuvers: ["a", "b"], talentUses: { round: ["x"], encounter: [] }, life: { value: 5, max: 30 } });
   Object.assign(flags, { injuringRound: "now", glassApplyRound: "now" });
   await U.undoDeclaration(actor, snapshot);
   check("not made: each thing it took given back as it was - pools, Resources whole, uses, flags (one set since, unset) - Life left alone",
@@ -908,10 +909,26 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      written?.["system.talentUses"], written?.["flags.dbu-ttrpg.injuringRound"], "flags.dbu-ttrpg.-=glassApplyRound" in (written ?? {}),
      "system.life.value" in (written ?? {}), "system.narrativeStamina.value" in (written ?? {})],
     [50, 4, { revengepoints: { stacks: 3 } }, ["a"], { round: [], encounter: [] }, "old", true, false, false]);
+  check("written as a giving back, not a regaining - Protector of the Dragon Ball, Crimson Sacrifice, High Risk Battler, Vampire, a Stamina payment, a Power lost",
+    [writtenWith?.dbuKiRaw, writtenWith?.dbuRegainAnyway, writtenWith?.dbuHighRisk, writtenWith?.dbuVampire, writtenWith?.dbuNoStamina, writtenWith?.dbuPowerKept],
+    [true, true, true, true, true, true]);
+  // The Life Points its own effects took (Apoplectic Beast's...), as many back - to the most; and a State entered for it (Combat Cat's) left.
+  const again = U.declarationSnapshot(actor);
+  Object.assign(system, { life: { value: 22, max: 30 }, states: { superior: 1 } });
+  await U.undoDeclaration(actor, again, { lifePaid: 6 });
+  check("not made: the Life Points its own effects took given back, and a State entered for it left",
+    [written?.["system.life.value"], written?.["system.states"]], [28, {}]);
+  Object.assign(system, { life: { value: 27, max: 30 }, states: {} });
+  await U.undoDeclaration(actor, U.declarationSnapshot(actor), { lifePaid: 6 });
+  check("never past their most", written?.["system.life.value"], 30);
   const USE = read("module", "use-maneuver.mjs");
-  check("its point kept as its window closes; given back by useManeuver where it was not made",
-    [USE.includes("if (undo) undo.snapshot = declarationSnapshot(actor);"),
-     USE.includes("if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot);")], [true, true]);
+  check("its point kept as its window closes, with the Life Points paid since; given back by useManeuver where it was not made",
+    [USE.includes("undo.snapshot = declarationSnapshot(actor);"), USE.includes("undo.lifePaid = () => Number(declared?.lifePaid) || 0;"),
+     USE.includes("if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0 });")], [true, true, true]);
+  const MAN = read("module", "maneuvers.mjs");
+  check("Apoplectic Beast's and Ferocious Assault's Life Points carried on the attack, and Questing Wisdom's and Way of the Warrior's",
+    [(MAN.match(/lifePaid: \(Number\(declared\.lifePaid\) \|\| 0\) \+ taken/g) ?? []).length,
+     USE.includes("if (lifePaid) answers.lifePaid = (Number(declared.lifePaid) || 0) + lifePaid;")], [2, true]);
 }
 
 // The preliminary Strike and Wound follow the effects answered (the user's, 2026-12-04): their declaration rehearsed - nothing written,
@@ -940,6 +957,21 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [true, 2]);
   check("its Energy Charges counted as the card will - what an effect added, its Profile's", [CH.previewCharges(injurer, { profile: "simple", twinCharge: true, charges: 1 }),
     CH.previewCharges(injurer, { profile: "simple" })], [2, 0]);
+  // An effect that pays Life Points as it is declared - Apoplectic Beast's - ticked: its row on the Wound, nothing lost, nothing said.
+  let posted = 0;
+  const hadChat = globalThis.ChatMessage;
+  globalThis.ChatMessage = { create: async () => { posted++; }, getSpeaker: () => ({}) };
+  const beast = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
+    effects: { slots: { "apoplectic.lifeWound": true } }, states: { raging: 2 }, tierOfPower: 2, baseTierOfPower: 2, life: { value: 30, max: 30 } }),
+    getFlag: (scope, key) => flags[key], setFlag: async () => { writes++; }, update: async () => { writes++; } });
+  const raged = await U.rehearseDeclaration(beast, basic, draft, { answers: { apoplectic: true } }, null);
+  globalThis.ChatMessage = hadChat;
+  check("rehearsed: Apoplectic Beast's Wound row - no Life lost, nothing said in the chat, nothing written",
+    [raged.woundExtra?.map(part => part.value), posted, writes], [[4], 0, 0]);
+  const CHAT = read("module", "chat.mjs");
+  check("a rehearsed character answers no Moment, loses no Life, enters no State",
+    [CHAT.includes("if (actor.dbuRehearsal) return null;"), CHAT.includes("if (target.dbuRehearsal) return { taken, knockedThrough: false };"),
+     read("module", "effects", "moments-runtime.mjs").includes("if (actor?.dbuRehearsal) return false;")], [true, true, true]);
 }
 
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),

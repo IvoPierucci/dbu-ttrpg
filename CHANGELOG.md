@@ -7,9 +7,12 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **The attack window's preliminary Strike and Wound follow its effects:** each row ticked, picked or typed (Injuring Wound, Risky Bet,
   Energy of Revenge, Earthling-Raised's Advantage or Energy Charge...) redraws them as the attack would stand - its Energy Charges
-  counted too. Rehearsed: nothing is spent and no window opens until it is declared.
+  counted too. Rehearsed: nothing is spent, nothing is said in the chat (Apoplectic Beast's, Ferocious Assault's, Questing Wisdom's Life
+  Points), no Moment or State is set off and no window opens until it is declared.
 - **An attack declared and then not made takes nothing:** refused (out of Melee Range...), not affordable or put away after its window
-  closed, what its effects took since - Ki, Capacity, Resources, once a Round/Encounter uses, Actions - is given back.
+  closed, what its effects took since - Ki, Capacity, Resources, once a Round/Encounter uses, Actions, a State entered for it, the Life
+  Points its own effects paid - is given back, as a giving back: Protector of the Dragon Ball, High Risk Battler, Vampire and the like
+  don't answer it as Ki or Life regained.
 
 ## 0.3.30 (2026-12-04)
 

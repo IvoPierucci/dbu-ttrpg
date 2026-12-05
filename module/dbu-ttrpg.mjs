@@ -471,7 +471,7 @@ Hooks.on("preUpdateActor", (actor, changes, options) => {
   }
 });
 Hooks.on("updateActor", async (actor, changes, options, userId) => {
-  if ((userId !== game.user.id) || !("dbuLifeBefore" in options) || options.dbuEncounterStart) return;
+  if ((userId !== game.user.id) || !("dbuLifeBefore" in options) || options.dbuEncounterStart || options.dbuHighRisk) return;
   const { highRiskForgo } = await import("./chat.mjs");
   await highRiskForgo(actor, options.dbuLifeBefore);
 });

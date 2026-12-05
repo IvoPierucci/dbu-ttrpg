@@ -249,12 +249,14 @@ the rule and how it is applied in the code.
   Weapon's Profile among the Profiles. Their windows stay only where no attack window asked (a joiner's United Attack...). Not
   covered: what is chosen once and kept on the Maneuver (God Strike's Profile, the Tail Attack's variant).
 - **The preliminary Strike and Wound follow the window's effects** (the owner's report, 2026-12-04): its declaration rehearsed as
-  answered so far, nothing written. Not counted there: what is asked once it is made (Combat Mode's Energy Charges...), and a
+  answered so far, nothing written - on a stand-in that answers no Moment, loses no Life and enters no State (`dbuRehearsal`). Not
+  counted there: what is asked once it is made (Combat Mode's Energy Charges...), and a
   [Triggered] effect armed by the declaration (answerDeclare) - both on the real rolls as before.
 - **An attack declared and not made takes nothing** (the owner's report, 2026-12-04): refused after its window closed (out of Melee
-  Range, not affordable...), what its effects took is given back - its maker's pools, Resources, uses, Actions, flags. Not undone: what
-  another character spent (an Ally's Glass Combat) and a card already posted (Two-Step Strike's Thrust); Life, which another may have
-  changed meanwhile.
+  Range, not affordable...), what its effects took is given back - its maker's pools, Resources, uses, Actions, States, flags, and the
+  Life Points its own effects paid (`lifePaid`: Apoplectic Beast, Ferocious Assault, Questing Wisdom, Way of the Warrior) - written as a
+  giving back, never answered as Ki or Life regained. Not undone: what another character spent (an Ally's Glass Combat), a card already
+  posted (Two-Step Strike's Thrust), and Life lost otherwise meanwhile.
 - **An attack's Ki is checked as its Strike is rolled** (the owner's, 2026-12-04 - not tied to Holding Back): its Ki Point Cost read
   again against the attacker as they are then, whatever changed it (Holding Back's stacks taken off, Fatigued...), an effect's (T) on
   it at the Tier now had (Spirit Control's 1(T) off). More than was paid: the difference paid then. Not payable (Ki taken, Capacity

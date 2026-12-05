@@ -1434,6 +1434,8 @@ export async function expiresAt(actor, name, duration, stacks = 1) {
  */
 export async function enterState(actor, name, level, duration, source = "") {
   if (!name) return false;
+  // A declaration rehearsed (use-maneuver.mjs rehearsalActor): no State entered.
+  if (actor?.dbuRehearsal) return false;
 
   const { raiseState } = await import("../conditions.mjs");
   const key = String(name).toLowerCase();
