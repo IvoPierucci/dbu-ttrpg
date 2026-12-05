@@ -4979,6 +4979,19 @@ function bindAttackAsks(root, win = {}) {
     const { formulaHtml } = await import("./breakdown.mjs");
     strike.innerHTML = shown ? formulaHtml(shown.strike) : "-";
     wound.innerHTML = shown ? formulaHtml(shown.wound) : "-";
+    // Its Ki Point Cost as it will be paid (the user's, 2026-12-05: Spiritual Apprentice's 0 not shown): its real value in the brackets,
+    // marked where an effect changed it, and what did on its hover beside its workings.
+    const costShown = root.querySelector("[data-aw-cost]");
+    if (costShown && shown?.cost) {
+      const written = String(costShown.textContent ?? "").replace(/\s*\[[^\]]*\]\s*$/, "");
+      costShown.textContent = `${written} [${shown.cost.value}]`;
+      costShown.classList.toggle("dbu-aw-cost-changed", shown.cost.notes.length > 0);
+      const [, profile = ""] = String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
+      let workings = "";
+      try { workings = win.costTip ? win.costTip(profile) : ""; } catch { workings = ""; }
+      const said = shown.cost.notes.map(note => Handlebars.escapeExpression(note));
+      if (workings || said.length) costShown.dataset.tooltip = [workings, ...said].filter(Boolean).join("<br>");
+    }
   };
   // What the window says so far.
   const stateNow = () => {

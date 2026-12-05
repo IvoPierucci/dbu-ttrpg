@@ -5994,8 +5994,12 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
         const extra = Math.max(0, Math.min(giga ? 2 : Infinity, Number(multi.karmic?.extra) || 0));
         if (extra) declared = { ...declared, [giga ? "gigaFlare" : "superCombination"]: extra };
       }
+      if (declared.flexibleEfficiency) maneuver = { ...maneuver, kiCostPerTier: Math.max(0, (Number(maneuver.kiCostPerTier) || 0) - 4) };
       const trimmed = await M.askEmployedSkill(dryActor, declared);
-      if (trimmed) declared = trimmed.declared;
+      if (trimmed) {
+        declared = trimmed.declared;
+        if (trimmed.kiPerTier) maneuver = { ...maneuver, kiCostPerTier: (Number(maneuver.kiCostPerTier) || 0) + trimmed.kiPerTier };
+      }
     }
     const offers = damageAttributeChoices(actor, maneuver, declared);
     if (offers.length) {
@@ -7047,9 +7051,25 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const held = ((maneuver.itemId && (maneuver.itemId === actor.system.charging?.maneuverId)) ? (Number(actor.system.charging?.charges) || 0) : 0)
         + rehearsed.collected;
       // The attack as postAttack will make it from that.
-      const { attackPreview, previewAttack } = await import("./chat.mjs");
-      return attackPreview(actor, await previewAttack(actor, rehearsed.maneuver, rehearsed.declared,
+      const { attackPreview, previewAttack, energyControlDiscount } = await import("./chat.mjs");
+      const shown = attackPreview(actor, await previewAttack(actor, rehearsed.maneuver, rehearsed.declared,
         { target: targetActor, answers: state.answers ?? {}, held }));
+      // And its Ki Point Cost as it will be paid (the user's, 2026-12-05: Spiritual Apprentice's 0 not shown) - priced as useManeuverOnce
+      // prices it: what its effects add (Giga Flare's, Burrowed Strike's, Employed for Skill's...), Energy Control's 2(T) off, Spiritual
+      // Apprentice's none at all. Its Ki Wager apart, as the window shows it.
+      const made = rehearsed.maneuver;
+      const answered = rehearsed.declared;
+      const wagerPart = (answered.wagerFromLife || answered.wagerFromDivine) ? 0 : (Number(answered.kiWager) || 0);
+      let price = maneuverKiCost(made, answered, actor)
+        + (targetActor ? (Number(targetActor.system?.conditions?.["free-flowing-stance-mark"]) || 0) * Math.max(1, Number(targetActor.system?.tierOfPower) || 1) : 0)
+        + (made.kiPerAction ? (Math.max(1, Number(actionsSpent) || 1) - 1) * maneuverKiCost(made, null, actor) : 0);
+      const notes = [];
+      const discount = energyControlDiscount(actor, made, price, state.answers ?? {});
+      if (discount) notes.push(`Energy Control: ${discount} off`);
+      price = Math.max(0, price - discount);
+      const free = await askSpiritualApprentice(rehearsalActor(actor), made, answered, price);
+      if (free < price) notes.push("Spiritual Apprentice: no Ki Point Cost");
+      return { ...shown, cost: { value: Math.max(0, free - wagerPart), notes } };
     };
     attackWindow.probeAsks = async state => {
       const draft = await windowDraft(state);

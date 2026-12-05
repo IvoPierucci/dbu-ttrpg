@@ -417,7 +417,7 @@ const basic = M.getManeuver("basic-attack");
     html.indexOf("data-aw-strike") < html.indexOf('<div class="dbu-attack-pools"')], [true, true, true]);
   const USE = read("module", "use-maneuver.mjs");
   check("from the window's draft, a Signature Technique's read as the card reads it",
-    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("return attackPreview(actor, await previewAttack(actor, rehearsed.maneuver, rehearsed.declared,")],
+    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("const shown = attackPreview(actor, await previewAttack(actor, rehearsed.maneuver, rehearsed.declared,")],
     [true, true]);
 }
 
@@ -1065,6 +1065,29 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("on the preliminary Wound, as the card's own row", shown.wound.parts.find(part => part.label === "Crimson Sacrifice")?.value, 1);
   check("the rehearsal reads it as useManeuverOnce's declare-maneuver", read("module", "use-maneuver.mjs")
     .includes("const answered = (await import(\"./chat.mjs\")).declarationMomentPreview(actor, { maneuver, targets: target ? [target] : [],"), true);
+}
+
+// The Ki Point Cost as it will be paid, shown in the window (the user's, 2026-12-05: Spiritual Apprentice's 0 not seen).
+{
+  const CH = await import(modUrl("chat.mjs"));
+  const controller = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
+    effects: { slots: { "energyControl.cost": true } }, tierOfPower: 2 }), getFlag: () => undefined });
+  const technique = { signature: true, attacking: true };
+  check("Energy Control's 2(T) off as the window has it: ticked, at most the price; not ticked, or not a Technique, none",
+    [CH.energyControlDiscount(controller, technique, 13, { energyControlCost: true }), CH.energyControlDiscount(controller, technique, 3, { energyControlCost: true }),
+     CH.energyControlDiscount(controller, technique, 13, {}), CH.energyControlDiscount(controller, { attacking: true }, 13, { energyControlCost: true })],
+    [4, 3, 0, 0]);
+  const USE = read("module", "use-maneuver.mjs");
+  const MAN = read("module", "maneuvers.mjs");
+  check("priced as useManeuverOnce: Energy Control, then Spiritual Apprentice (its row's answer, on the stand-in) - the wager apart",
+    [USE.includes("const free = await askSpiritualApprentice(rehearsalActor(actor), made, answered, price);"),
+     USE.includes("return { ...shown, cost: { value: Math.max(0, free - wagerPart), notes } };")], [true, true]);
+  check("shown in the Ki Point Cost's brackets, marked, its reasons on its hover",
+    [MAN.includes("costShown.textContent = `${written} [${shown.cost.value}]`;"),
+     MAN.includes('costShown.classList.toggle("dbu-aw-cost-changed", shown.cost.notes.length > 0);'),
+     read("styles", "dbu-ttrpg.css").includes(".application.dbu-dialog.dbu-attack-window .dbu-aw-cost.dbu-aw-cost-changed {")], [true, true, true]);
+  check("every box of its rows one size, its two glyphs laid over each other", read("styles", "dbu-ttrpg.css")
+    .includes("--checkbox-size: 16px; flex: none; width: 16px; height: 16px; margin: 0 2px 0 0; font-size: 16px; line-height: 16px; position: relative;"), true);
 }
 
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),

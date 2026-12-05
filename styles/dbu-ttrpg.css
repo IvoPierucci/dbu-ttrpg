@@ -4490,7 +4490,19 @@
 .dbu-aw-effects .dbu-respond-option:has(> input[type="checkbox"]) { transition: opacity 0.15s; }
 .dbu-aw-effects .dbu-respond-option:has(> input[type="checkbox"]:not(:checked)) { opacity: 0.5; }
 .dbu-aw-effects .dbu-respond-option:has(> input[type="checkbox"]:not(:checked)):hover { opacity: 0.8; }
-.dbu-aw-search-row > input[type="checkbox"] { flex: none; width: auto; margin: 0; }
+/* The Ki Point Cost an effect changed (Spiritual Apprentice's 0, Energy Control's 2(T) off): its value marked. */
+.application.dbu-dialog.dbu-attack-window .dbu-aw-cost.dbu-aw-cost-changed { color: var(--dbu-chat-accent); font-weight: 700; }
+
+/* Every box of the attack window's rows one size and in one place, ticked or not (the user's, 2026-12-05: "los toggle estan desaliñados").
+   Foundry's box is as wide as its glyphs, and a ticked one draws two side by side - wider; a search row's had no margin. Pinned, its two
+   glyphs laid over each other. */
+.dbu-attack-window .dbu-respond-option > input[type="checkbox"], .dbu-attack-window .dbu-aw-mod > input[type="checkbox"] {
+  --checkbox-size: 16px; flex: none; width: 16px; height: 16px; margin: 0 2px 0 0; font-size: 16px; line-height: 16px; position: relative;
+}
+.dbu-attack-window .dbu-respond-option > input[type="checkbox"]::before, .dbu-attack-window .dbu-aw-mod > input[type="checkbox"]::before,
+.dbu-attack-window .dbu-respond-option > input[type="checkbox"]::after, .dbu-attack-window .dbu-aw-mod > input[type="checkbox"]::after {
+  position: absolute; inset: 0; width: 16px; height: 16px; line-height: 16px;
+}
 .dbu-aw-search-row > .dbu-respond-name { flex: none; }
 .dbu-aw-search-row .gear-add-quality { flex: 1 1 auto; min-width: 0; position: relative; margin: 0; }
 .dbu-aw-search-row .gear-quality-search { width: 100%; }
@@ -6965,4 +6977,4 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-attack-window .dbu-aw-options .dbu-respond-name { font-size: 12px; }
 .dbu-attack-window .dbu-aw-options .dbu-respond-option > select { flex: 1 1 100%; width: 100%; min-width: 0; }
 .dbu-attack-window .dbu-aw-options .dbu-respond-source { flex: 1 1 100%; font-size: 10px; opacity: 0.6; line-height: 1.25; }
-.dbu-attack-window .dbu-aw-options .dbu-respond-option > input[type="checkbox"] ~ .dbu-respond-source { padding-left: 22px; }
+.dbu-attack-window .dbu-aw-options .dbu-respond-option > input[type="checkbox"] ~ .dbu-respond-source { padding-left: 24px; }

@@ -260,6 +260,9 @@ the rule and how it is applied in the code.
   there that changes the attack is added to the rehearsal too.** Not rehearsed: answerDeclare / declare-maneuver (scripts that may
   reach others - their Slots alone are read since 2026-12-05, chat.mjs declarationMomentPreview), Two-Step Strike's Thrust, Energy Control. A rehearsed step that writes on another (Way of the Pilot's Vehicle) checks
   `declared.dry` and does not.
+- **The window's Ki Point Cost follows its effects** (the owner's, 2026-12-05): previewRolls prices it as useManeuverOnce does (its effects'
+  surcharges, Energy Control - chat.mjs energyControlDiscount -, Spiritual Apprentice), the Ki Wager apart; shown in the brackets, marked,
+  each change named on its hover.
 - **An attack declared and not made takes nothing** (the owner's report, 2026-12-04): refused after its window closed (out of Melee
   Range, not affordable...), what its effects took is given back - its maker's pools, Resources, uses, Actions, States, flags, and the
   Life Points its own effects paid (`lifePaid`: Apoplectic Beast, Ferocious Assault, Questing Wisdom, Way of the Warrior) - written as a

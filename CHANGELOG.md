@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The attack window's Ki Point Cost is the one that will be paid:** Spiritual Apprentice's 0, Energy Control's 2(T) off, and what the
+  effects add (Giga Flare, Burrowed Strike, Employed for Skill...) - in its brackets, marked, with the reason on its hover.
+- **The attack window's boxes are all one size and in one line**, ticked or not.
 - **What answers an attack's declaration is on the preliminary Strike and Wound:** Crimson Sacrifice (5)'s G(T) and Kaioken Dice, God
   of Judgment's, Biological Weapon's and Battle Born's Energy Charges, Godly Training's Divine Ki - ticked in the attack window, read
   without running anything.

@@ -19053,6 +19053,23 @@ export async function spectatorTurnStart(actor) {
  * Technique, you may spend 2(T) Ki Points to apply a rank of the Homing Advantage" - qualifying, Homing's Requirement: no Area of
  * Effect; and below its 3 ranks. What was ticked: the Ki off the price, and whether Homing was bought - its Ki paid here.
  */
+/**
+ * Energy Control (2)'s 2(T) off as the attack window would have it, for its Ki Point Cost shown (the user's, 2026-12-05): open as
+ * energyControlAsk opens it, taken where its row is ticked (`energyControlCost`) or set Automatic (Technique Master (2)) - read, nothing
+ * spent.
+ */
+export function energyControlDiscount(actor, maneuver, price, answers = {}) {
+  const slots = actor?.system?.effects?.slots ?? {};
+  if ((slots["energyControl.cost"] !== true) || !(Number(price) > 0)) return 0;
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const signature = Boolean(maneuver?.signature) && !maneuver.signatureTechnique;
+  const technical = (maneuver?.tags ?? []).includes("uniqueAbility") && (maneuver.uniqueType === "technical");
+  const free = slots["techniqueMaster.freeControl"] === true;
+  if (!(signature || technical) || (!free && (actor.getFlag?.(SCOPE, "energyControlCostRound") === roundKey()))) return 0;
+  const auto = free && triggersFor(actor, ["energy-control-cost"]).some(entry => automaticIds(actor).has(entry.blockId));
+  return (auto || (answers?.energyControlCost === true)) ? Math.min(2 * tier, Number(price)) : 0;
+}
+
 export async function energyControlAsk(actor, maneuver, declared, price) {
   const none = { discount: 0, homing: false };
   const slots = actor?.system?.effects?.slots ?? {};
