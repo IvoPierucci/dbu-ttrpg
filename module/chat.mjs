@@ -10045,6 +10045,8 @@ async function respondDialog(message, respondable, { initials = new Map(), check
     // A Duel on this attack: whoever is not in it waits for its winner (the user's ruling), and
     // whoever is in it has already answered. Joining it is the one answer left.
     const waiting = unresolved && (duelRunning(attack) || Boolean(duelSideOf(attack, actor.uuid)));
+    // Whether it answers the attack itself - its Dodge, a Counter: read by the Effects' rows as well as below, so declared here.
+    const answersAttack = unresolved && !waiting;
 
     // Nothing is picked to begin with, so confirming the dialog without touching a
     // group answers nothing. The Instants carry an explicit "nothing" of their own,
@@ -10373,7 +10375,6 @@ async function respondDialog(message, respondable, { initials = new Map(), check
 
     // Who can answer at all (the user's): the target always - a Dodge costs nothing; anyone else with an Instant to play before
     // the attack, a Counter that answers something here, or a Triggered effect. The rest are shown, greyed, with why.
-    const answersAttack = unresolved && !waiting;
     // Instants are not Respond's any more (the user's): their own button, before the Maneuver (instantStage).
     const usable = answersAttack || (triggers.length > 0) || canBlock || canStop;
     const why = waiting ? "waiting on the Duel's winner" : (!respondable && !answersAttack) ? "nothing to answer here" : "nothing here answers this";
@@ -10672,10 +10673,13 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     const convert = Math.max(0, Math.min(Number(element.querySelector(`input[name="convert-${id}"]`)?.max) || 0,
       Number(element.querySelector(`input[name="convert-${id}"]`)?.value) || 0));
     const counters = counterLeft + convert;
-    // A Counter costs one: none left and none turned, not to be picked - all but the Defend, which Karmic Desperation can pay for.
+    // Karmic Desperation, where it can be taken at all (not greyed for want of a Karma Point).
+    const desperation = element.querySelector(`input[name="karma-${id}"][value="karmic-desperation"]`);
+    const desperationOpen = Boolean(desperation && !desperation.closest("label")?.classList.contains("dbu-respond-blocked"));
+    // A Counter costs one: none left and none turned, not to be picked - all but the Defend where Karmic Desperation can pay for it.
     for (const option of select?.querySelectorAll("option[data-counter-row]") ?? []) {
       if (option.dataset.blockedBy === "own") continue;
-      option.disabled = (counters < 1) && !("defend" in option.dataset);
+      option.disabled = (counters < 1) && !(("defend" in option.dataset) && desperationOpen);
       option.title = option.disabled ? "no Counter Action - turn an Action into one" : (option.dataset.note ?? "");
     }
     if (select?.selectedOptions?.[0]?.disabled) select.value = select.querySelector('option[value="dodge"]') ? "dodge" : "";
@@ -10698,8 +10702,7 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
 
     // Karmic Desperation: only with the Defend; ticked, and kept, where nothing else can pay its Counter Action (the user's).
     // A box (the user's, 2026-12-05): off and unticked without the Defend.
-    const desperation = element.querySelector(`input[name="karma-${id}"][value="karmic-desperation"]`);
-    if (desperation && !desperation.closest("label")?.classList.contains("dbu-respond-blocked")) {
+    if (desperationOpen) {
       if (!defending) {
         desperation.disabled = true;
         desperation.checked = false;
@@ -10711,7 +10714,7 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     const note = element.querySelector("[data-dw-note]");
     if (note) {
       note.innerHTML = (defending && desperation?.checked) ? '<span class="dbu-karma-tag">Karmic Desperation</span> 1 Karma Point pays its Counter Action'
-        : (defending && (counters < 1)) ? (desperation ? "only with Karmic Desperation" : "no Counter Action - turn an Action into one below")
+        : (defending && (counters < 1)) ? "no Counter Action - turn an Action into one below"
         : defending ? "" : Handlebars.escapeExpression(picked?.dataset.note ?? "");
     }
 
@@ -10724,9 +10727,9 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
       if (what === "counter") {
         const requires = entry.layout?.counterRequires?.[row.querySelector("input")?.value ?? ""];
         row.hidden = !usingCounter || Boolean(requires && !evaluateCondition(requires, { data: actor.system, context: counterContext, errors: [] }));
-        continue;
-      }
-      row.hidden = !((what === "defend") && defending && (!opts || opts.split("|").includes(option ?? "")));
+      } else row.hidden = !((what === "defend") && defending && (!opts || opts.split("|").includes(option ?? "")));
+      // Hidden, unticked: the roll's box and the Defend's price read every box ticked, and read() only those shown.
+      if (row.hidden) for (const input of row.querySelectorAll("input:checked")) input.checked = false;
     }
 
     // Each Defend option priced again with the Effects ticked (Legacy of the Scholars', Martial Artist's) - Guard Down and the attack's

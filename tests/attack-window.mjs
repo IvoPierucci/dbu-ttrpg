@@ -1186,6 +1186,18 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("its Ki Point Cost and the pools as the answer leaves them; Declare Defense and Cancel side by side",
     [CHAT.includes('<span class="dbu-dw-x" data-dw-written></span>'),
      CSS.includes(".dbu-dw .dbu-dw-buttons { display: flex; gap: 8px; flex: none; }")], [true, true]);
+  // Its build read nothing before it was declared (a `const` read early throws, and every character came out "could not be read").
+  const buildStart = CHAT.indexOf("  const build = actor => {");
+  const buildText = CHAT.slice(buildStart, CHAT.indexOf("  const entries = characters.map(actor => {", buildStart)).replace(/\/\/[^\n]*/g, "");
+  const early = [...buildText.matchAll(/^ {4}const (\w+) = /gm)].map(([, name]) => name).filter(name => {
+    const declared = buildText.search(new RegExp(`^ {4}const ${name} = `, "m"));
+    return new RegExp(`\\b${name}\\b`).test(buildText.slice(0, declared));
+  });
+  check("Declare Defense's build reads nothing before declaring it", [buildStart > 0, early], [true, []]);
+  check("a row hidden is unticked (the roll's box and the price read every box ticked); the Defend not picked with no Counter Action "
+    + "but where Karmic Desperation can pay it",
+    [CHAT.includes('if (row.hidden) for (const input of row.querySelectorAll("input:checked")) input.checked = false;'),
+     CHAT.includes('option.disabled = (counters < 1) && !(("defend" in option.dataset) && desperationOpen);')], [true, true]);
 }
 
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),

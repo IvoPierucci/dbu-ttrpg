@@ -1148,9 +1148,10 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      C.includes('label: fromPicker ? "Save" : "Declare Defense"'), C.includes('{ action: "confirm", label: "Done", default: true,'),
      C.includes('? { actor: entry.actor, counter: "dodge", instant: null, willing: null, karma: null, triggers: [], convert: 0 } : null)')],
     [true, true, true, true, true, true, true, true, true]);
-  check("Karmic Desperation: off but with the Defend, ticked and kept where no Counter Action is left; Counters greyed without one but the Defend",
+  check("Karmic Desperation: off but with the Defend, ticked and kept where no Counter Action is left; Counters greyed without one but the Defend "
+    + "where Karmic Desperation can pay it",
     [C.includes("} else if (counters < 1) {\n        desperation.checked = true;\n        desperation.disabled = true;"),
-     C.includes("option.disabled = (counters < 1) && !(\"defend\" in option.dataset);"),
+     C.includes("option.disabled = (counters < 1) && !((\"defend\" in option.dataset) && desperationOpen);"),
      C.includes(`'<span class="dbu-karma-tag">Karmic Desperation</span> 1 Karma Point pays its Counter Action'`)],
     [true, true, true]);
 }
