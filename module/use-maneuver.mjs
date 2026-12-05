@@ -82,7 +82,7 @@ import { getTrait } from "./effects/traits.mjs";
 import { traitAside } from "./aside.mjs";
 import { emptiesCapacity } from "./signature.mjs";
 import { ULTIMATES_PER_ENCOUNTER, buildArea, choicesOf, isBuilt, isUltimate, signatureOf,
-  techniqueKiPerTier, techniqueKiSplit } from "./technique.mjs";
+  techniqueKiPerTier, techniqueKiSplit, techniqueKiParts } from "./technique.mjs";
 import { MAGNITUDES, atLongRange, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
 import { techniqueUseEntries, ultimatesUsed, whyNotTechnique, whyNotTechniqueAgainst }
   from "./technique-use.mjs";
@@ -3566,6 +3566,8 @@ export function techniqueDefinition(item) {
     kiCostPerTier: techniqueKiPerTier(sig, item.actor?.system?.effects?.slots),
     // The same, part by part - the Ki Point Cost's hover (maneuvers.mjs maneuverKiCost `trace`).
     kiCostSplit: techniqueKiSplit(sig, item.actor?.system?.effects?.slots),
+    // And as numbers - made again where Efficiency is added or taken off for one use (maneuvers.mjs withUseEfficiency).
+    kiCostParts: techniqueKiParts(sig, item.actor?.system?.effects?.slots),
     level: sig.level,
     ultimate,
     superProfile: sig.superProfile,

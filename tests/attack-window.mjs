@@ -1129,6 +1129,24 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("named on the cost's hover", trace.some(part => (part.label === "Efficiency, this use") && (part.value === -8)), true);
   check("the window's Ki Point Cost marked with what this use changed of it, each named", read("module", "use-maneuver.mjs")
     .includes("const notes = workings.filter(part => forThisUse.test(part.label ?? \"\") && part.value)"), true);
+  // Taken off by Employed for Skill (the user's, 2026-12-05: "se recalcula el precio sin efficiency"): its price made again from its parts.
+  const builtEff = { ...technique, advantages: ["homing", "efficiency"], kiCostPerTier: 2,
+    kiCostParts: { fixed: false, x: 6, efficiency: 1, inefficiency: 0, superPart: 0, off: 0 } };
+  const keptEff = M.maneuverKiCost(builtEff, { ...declared, advantages: ["homing", "efficiency"] }, tiered);
+  const trimmedEff = M.maneuverKiCost(builtEff, { ...declared, advantages: ["homing"], trimmed: ["efficiency"] }, tiered);
+  const floored = { ...builtEff, kiCostPerTier: 0, kiCostParts: { fixed: false, x: 3, efficiency: 1, inefficiency: 0, superPart: 0, off: 0 } };
+  const flooredOff = M.maneuverKiCost(floored, { ...declared, advantages: ["homing"], trimmed: ["efficiency"] }, tiered)
+    - M.maneuverKiCost(floored, { ...declared, advantages: ["homing", "efficiency"] }, tiered);
+  const unsaid = M.maneuverKiCost(builtEff, { ...declared, advantages: ["homing"] }, tiered) - keptEff;
+  check("Efficiency taken off by Employed for Skill: its price made again without it (Tier 2: 8 more); from a floor its build sat on, only "
+    + "what is past it (3(T): 6); fewer in the list with nothing taken off, nothing",
+    [trimmedEff - keptEff, flooredOff, unsaid], [8, 6, 0]);
+  const trace2 = [];
+  M.maneuverKiCost(builtEff, { ...declared, advantages: ["homing"], trimmed: ["efficiency"] }, tiered, trace2);
+  check("named on the hover", trace2.some(part => (part.label === "Efficiency taken off, this use") && (part.value === 8)), true);
+  check("Employed for Skill keeps what it took off; a Technique's definition its price's parts",
+    [read("module", "maneuvers.mjs").includes("declared: { ...declared, advantages: left, trimmed: [...(declared.trimmed ?? []), ...gone],"),
+     read("module", "use-maneuver.mjs").includes("kiCostParts: techniqueKiParts(sig, item.actor?.system?.effects?.slots),")], [true, true]);
   check("Flexible Technique's Efficiency priced with them, not taken off twice",
     read("module", "use-maneuver.mjs").includes("if (declared.flexibleEfficiency) maneuver = {"), false);
 }

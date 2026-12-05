@@ -1888,7 +1888,8 @@ export async function askEmployedSkill(actor, declared) {
   const advantagesOff = sides.has("a");
   const names = gone.map(id => featureDef(id)?.name ?? id).join(", ");
   return {
-    declared: { ...declared, advantages: left,
+    // What it took off kept (`trimmed`) - its price made again without them (withUseEfficiency, the user's: Efficiency taken off).
+    declared: { ...declared, advantages: left, trimmed: [...(declared.trimmed ?? []), ...gone],
       ...(advantagesOff ? { woundExtra: [...(declared.woundExtra ?? []), { label: `Employed for Skill (${names} off)`,
         written: `+${2 * gone.length}(T)`, value: 2 * gone.length * tier }] } : {}) },
     kiPerTier: advantagesOff ? 0 : gone.length
@@ -5763,23 +5764,33 @@ export function godStrikeCost(maneuver, actor) {
 }
 
 /**
- * A Signature Technique with Efficiency or Inefficiency put on it for this use alone (the user's, 2026-12-05: Earthling-Raised's
- * Efficiency not on its price) - Earthling-Raised's, Quick Thinking's, Flexible Technique's Advantage: 4(T) a rank, as its build's would
- * be - what it adds to its Profile's never below nothing ("cannot be less than that of the Profile"). Only what was added: its build's
- * own ranks are in its price already.
+ * A Signature Technique with Efficiency or Inefficiency put on it, or taken off, for this use alone - its price made again as its build's
+ * would be (the user's, 2026-12-05): Earthling-Raised's, Quick Thinking's, Flexible Technique's Advantage added; Employed for Skill's
+ * taken off ("se recalcula el precio sin efficiency"). 4(T) a rank, what it adds to its Profile's never below nothing ("cannot be less
+ * than that of the Profile") - from its parts (kiCostParts) where its definition has them. Taken off only what Employed for Skill says it
+ * took (`trimmed`); its build's own ranks are in its price already.
  */
 function withUseEfficiency(maneuver, declared) {
   if (!maneuver?.signature || maneuver.signatureTechnique || !Array.isArray(declared?.advantages) || !Array.isArray(maneuver.advantages)) {
     return maneuver;
   }
-  const added = id => Math.max(0, declared.advantages.filter(each => each === id).length - maneuver.advantages.filter(each => each === id).length);
-  const efficiency = added("efficiency");
-  const inefficiency = added("inefficiency");
+  const count = (list, id) => (list ?? []).filter(each => each === id).length;
+  // So many more than its build's (fewer, where negative) - fewer only as far as Employed for Skill took them.
+  const more = id => Math.max(count(declared.advantages, id) - count(maneuver.advantages, id), -count(declared.trimmed, id));
+  const efficiency = more("efficiency");
+  const inefficiency = more("inefficiency");
   if (!efficiency && !inefficiency) return maneuver;
   const own = Number(maneuver.kiCostPerTier) || 0;
-  const next = Math.max(0, own - (4 * efficiency) + (4 * inefficiency));
-  const label = [efficiency ? `Efficiency${(efficiency > 1) ? ` (${efficiency})` : ""}` : "",
-    inefficiency ? `Inefficiency${(inefficiency > 1) ? ` (${inefficiency})` : ""}` : ""].filter(Boolean).join(", ");
+  const parts = maneuver.kiCostParts;
+  if (parts?.fixed) return maneuver;
+  // As technique.mjs techniqueKiPerTier sums its parts: 1/5 of its TP less 4(T) an Efficiency, 4(T) more an Inefficiency, never below
+  // nothing; its Super Profile's on top, a Fused Technique's off.
+  const next = parts
+    ? Math.max(0, Math.max(0, parts.x - (4 * Math.max(0, parts.efficiency + efficiency)) + (4 * Math.max(0, parts.inefficiency + inefficiency)))
+      + parts.superPart - parts.off)
+    : Math.max(0, own - (4 * efficiency) + (4 * inefficiency));
+  const named = (id, n) => (n ? `${id}${(Math.abs(n) > 1) ? ` (${Math.abs(n)})` : ""}${(n < 0) ? " taken off" : ""}` : "");
+  const label = [named("Efficiency", efficiency), named("Inefficiency", inefficiency)].filter(Boolean).join(", ");
   const change = next - own;
   return { ...maneuver, kiCostPerTier: next,
     ...(Array.isArray(maneuver.kiCostSplit) && maneuver.kiCostSplit.length

@@ -281,6 +281,17 @@ export function techniqueKiPerTier(sig, slots = null) {
 }
 
 /**
+ * What a Technique's price is made of, as numbers (the user's, 2026-12-05: Efficiency added or taken off for one use, its price made
+ * again - maneuvers.mjs withUseEfficiency sums them as techniqueKiPerTier does): x (1/5 of its TP, rounded up), its Efficiency and
+ * Inefficiency ranks, its Super Profile's part, a Fused Technique's off - or `fixed` where its cost is listed (High Power Rush).
+ */
+export function techniqueKiParts(sig, slots = null) {
+  if (Number(sig?.fixedKiPerTier) > 0) return { fixed: true };
+  return { fixed: false, x: Math.ceil(techniqueTP(sig, slots) / 5), efficiency: ranksOf(sig, "efficiency"), inefficiency: ranksOf(sig, "inefficiency"),
+    superPart: sig.superProfile ? superProfileKiPerTier(sig.superProfile, sig.secondProfile) : 0, off: Number(sig.kiPerTierOff) || 0 };
+}
+
+/**
  * What a Technique adds to its Profile's price, part by part (the user's, 2026-12-04: the Ki Point Cost's hover) - per Tier, as
  * techniqueKiPerTier sums them: "TP Cost" (1/5 of its TP, rounded up), Efficiency and Inefficiency by name, its Super Profile, a Fused
  * Technique's 4(T) off, and where a floor held it, what the floor took back. `{label, written, perTier}` each.
