@@ -9,7 +9,7 @@ What each version brought, in broad strokes. Every change is described in its co
   is your Dodge; Afterimage still Dodges), the Defend Maneuver's options under it with their KP, the Counter Actions and Heartbeat below;
   on the right the roll your defence makes, your pools as it leaves them, its Ki Point Cost and Capacity, and the Effects - an option's
   own shown with it (Direct Hit's, Guard's), and Karmic Desperation (a box, with the Defend). Its Ki Point Cost as the attack window's -
-  "8(bT) [22]" - priced as it will be paid: Guard Down, the attack's Energy Charges, and the Effects ticked. Declare Defense and Cancel
+  "8(bT) [22]", its workings on hover - priced as it will be paid: Guard Down, the attack's Energy Charges, and the Effects ticked. Declare Defense and Cancel
   side by side. Only the Counter Maneuvers the character has, and that answer an attack, are listed - not the Exploit, Duel Escape (the attacker's), the Blockade or the Sudden Stop.
 
 ## 0.3.34 (2026-12-05)

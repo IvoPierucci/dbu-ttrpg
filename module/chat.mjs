@@ -69,6 +69,7 @@ import { kiCostTier,
   whyNotWithinMelee,
   maneuverKiCost,
   kiCostWritten,
+  kiCostTip,
   lifeWagerProblem,
   spendLifeWager,
   movementKiCost,
@@ -10276,7 +10277,9 @@ async function respondDialog(message, respondable, { initials = new Map(), check
       // The Defend Maneuver: its option picked in the box under the list (the user's, 2026-12-05).
       // And as written, where it has a written one - "x(T) [y]" in the window.
       const written = (maneuver.defend || said) ? "" : ((maneuver.kiCostPerTier || maneuver.kiCostPerBaseTier) ? kiCostWritten(maneuver) : "");
-      return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine, written };
+      // Its cost's workings on hover, as the attack window's (maneuvers.mjs kiCostTip) - where it is priced as written; else its note.
+      const tip = (maneuver.defend || said) ? "" : kiCostTip(maneuver, null, actor);
+      return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine, written, tip };
     });
 
     // Both Dodge and the Defend Maneuver are called for by being attacked, and a Maneuver that is not an attack does not call for either -
@@ -10516,9 +10519,33 @@ export function defendPrice(actor, attack, key, ticked = []) {
   const free = slots["defend.free"] === true;
   const byTension = free && (slots["defend.byTension"] === true) && (key === "guard");
   const tier = Math.max(1, Number(actor.system?.tierOfPower) || 1);
-  const ki = defendOptionCost(key, actor, attack, { ...(byTension ? { base: 2 * tier } : {}), noSurcharge: slots["defend.noSurcharge"] === true });
+  const noSurcharge = slots["defend.noSurcharge"] === true;
+  const ki = defendOptionCost(key, actor, attack, { ...(byTension ? { base: 2 * tier } : {}), noSurcharge });
   const written = byTension ? "2(T)" : definition.kiCostPerBaseTier ? `${definition.kiCostPerBaseTier}(bT)` : String(definition.kiCost ?? 0);
-  return { ki, written };
+  // Its workings, for the Ki Point Cost's hover (the user's, 2026-12-05) - each step as defendOptionCost takes it: what the rule lists (or
+  // Martial Artist's 2(T)), what the effects on it make of that (Guard Down's 1.5...), the attack's Energy Charges (or Legacy's none),
+  // Encompassing Attack's.
+  const bT = Math.max(1, Number(actor.system?.baseTierOfPower) || 1);
+  const listed = byTension ? 2 * tier : definition.kiCostPerBaseTier ? definition.kiCostPerBaseTier * bT : (definition.kiCost ?? 0);
+  const parts = [{ label: byTension ? `${definition.label ?? key} (Martial Artist)` : (definition.label ?? key), written, value: listed }];
+  const slotKey = `defend.${key}.kiCost`;
+  const effected = applySlot(actor.system?.effects?.slots, slotKey, listed);
+  if (effected !== listed) {
+    const sources = [...new Set((actor.system?.effects?.slots?.[slotKey]?.parts ?? []).map(part => part.source).filter(Boolean))].join(", ");
+    parts.push({ label: sources || "Its effects", value: effected - listed });
+  }
+  const charges = Number(attack?.energyCharges) || 0;
+  if (definition.chargeSurcharge && charges) {
+    const counted = Math.min(charges, definition.chargeSurcharge.max);
+    parts.push(noSurcharge ? { label: "Energy Charges on the attack (Legacy of the Scholars: not counted)", value: 0 }
+      : { label: `Energy Charges on the attack (${charges}${(charges > counted) ? `, ${counted} counted` : ""})`,
+        written: `+${counted * definition.chargeSurcharge.perCharge}(bT)`, value: counted * definition.chargeSurcharge.perCharge * bT });
+  }
+  const encompassing = (attack?.technique?.features ?? []).filter(id => id === "encompassing-attack").length;
+  if (encompassing) parts.push({ label: "Encompassing Attack", written: `+${2 * encompassing}(bT)`, value: 2 * encompassing * bT });
+  // Shown only where the steps add up to what is paid - never a workings that says another number.
+  const summed = Math.max(0, parts.reduce((sum, part) => sum + part.value, 0));
+  return { ki, written, tip: breakdownTable((summed === ki) ? parts.map(part => partLine(part)) : [], ki) };
 }
 
 /**
@@ -10536,13 +10563,15 @@ function defenseWindowHtml(entry, { fromPicker = false } = {}) {
   const options = [
     layout.dodge ? `<option value="dodge" data-ki="0" data-note="No Maneuver, no Action - your Dodge Roll.">None (Dodge)</option>`
       : `<option value="" data-ki="0" data-note="Nothing to answer here with a Counter Maneuver.">None</option>`,
-    ...layout.counters.map(choice => `<option value="${esc(choice.value)}" data-ki="${Number(choice.ki) || 0}" data-written="${esc(choice.written ?? "")}"${
+    ...layout.counters.map(choice => `<option value="${esc(choice.value)}" data-ki="${Number(choice.ki) || 0}" data-written="${esc(choice.written ?? "")}"
+      data-tip="${esc(choice.tip ?? "")}"${
       choice.divine ? " data-divine" : ""}${
       choice.defend ? " data-defend" : ""} data-counter-row${choice.blocked ? ` disabled data-blocked-by="own"` : ""} data-note="${
       esc(choice.blocked ? choice.reason : choice.note)}" title="${esc(choice.blocked ? choice.reason : choice.note)}">${esc(choice.label)}</option>`)
   ].join("");
   const defend = layout.defendOptions.map((option, at) => `<label class="dbu-dw-opt" data-tooltip="${esc(option.summary)}">
-      <input type="radio" name="defendOpt-${id}" value="${esc(option.key)}" data-ki="${Number(option.ki) || 0}" data-written="${esc(option.written ?? "")}"${
+      <input type="radio" name="defendOpt-${id}" value="${esc(option.key)}" data-ki="${Number(option.ki) || 0}" data-written="${esc(option.written ?? "")}"
+        data-tip="${esc(option.tip ?? "")}"${
         at ? "" : " checked"}/>
       <span>${esc(option.label)}</span><em data-dw-opt-ki>${Number(option.ki) || 0} KP</em></label>`).join("");
   const flare = `<select name="flareFoundation-${id}" hidden><option value="energy">Wound as Energy</option><option value="magic">Wound as Magic</option>${
@@ -10674,6 +10703,7 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
         const price = defendPrice(actor, attack, input.value, ticked);
         input.dataset.ki = String(price.ki);
         input.dataset.written = price.written;
+        input.dataset.tip = price.tip;
         const shownKi = input.closest("label")?.querySelector("[data-dw-opt-ki]");
         if (shownKi) shownKi.textContent = `${price.ki} KP`;
       }
@@ -10687,6 +10717,13 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     if (cost) cost.textContent = `[${spend}]${divine ? " DKP" : ""}`;
     const writtenBox = element.querySelector("[data-dw-written]");
     if (writtenBox) writtenBox.textContent = written;
+    // Its workings on hover (the user's, 2026-12-05), as the attack window's Ki Point Cost: the Defend option's steps, a Counter's own.
+    const priceBox = element.querySelector(".dbu-dw-price");
+    if (priceBox) {
+      const tip = (defending ? chosenInput?.dataset.tip : picked?.dataset.tip) || (spend ? Handlebars.escapeExpression(picked?.dataset.note ?? "") : "");
+      if (tip) priceBox.dataset.tooltip = tip;
+      else delete priceBox.dataset.tooltip;
+    }
     const system = actor.system ?? {};
     const pool = (cls, label, now, after, max) => `<span class="dbu-attack-pool ${cls}${(after < 0) ? " short" : ""}"><em>${label}</em>${now}`
       + `<span class="dbu-attack-arrow">&rarr;</span><b>${after}</b><span class="dbu-attack-of">/ ${max}</span></span>`;

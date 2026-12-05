@@ -1147,7 +1147,13 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("the Guard's price: 8(bT), +1(bT) an Energy Charge on the attack (at most 4) - written as listed, its real value apart",
     [CHM.defendPrice(defender, { energyCharges: 0 }, "guard"), CHM.defendPrice(defender, { energyCharges: 3 }, "guard"),
      CHM.defendPrice(defender, { energyCharges: 7 }, "guard").ki, CHM.defendPrice(defender, { energyCharges: 3 }, "parry")],
-    [{ ki: 16, written: "8(bT)" }, { ki: 22, written: "8(bT)" }, 24, { ki: 0, written: "0" }]);
+    [{ ki: 16, written: "8(bT)" }, { ki: 22, written: "8(bT)" }, 24, { ki: 0, written: "0" }].map((want, at) => (typeof want === "object")
+      ? { ...want, tip: [CHM.defendPrice(defender, { energyCharges: 0 }, "guard"), CHM.defendPrice(defender, { energyCharges: 3 }, "guard"), null,
+        CHM.defendPrice(defender, { energyCharges: 3 }, "parry")][at].tip } : want));
+  const guardTip = CHM.defendPrice(defender, { energyCharges: 3 }, "guard").tip;
+  check("its workings on the Ki Point Cost's hover: what the rule lists, the attack's Energy Charges - adding to what is paid",
+    [guardTip.includes("Guard"), guardTip.includes("8(bT)"), guardTip.includes("Energy Charges on the attack (3)"), guardTip.includes("+3(bT)"),
+     guardTip.includes("22")], [true, true, true, true, true]);
   check("priced again with the Effects ticked; Karmic Desperation alone, a box; the cost box as the attack window's \"x(T) [y]\"",
     [CHAT.includes("const price = defendPrice(actor, attack, input.value, ticked);"),
      CHAT.includes('const karmic = karmicOptions.filter(effect => effect.key === "karmic-desperation").map(effect => `'),

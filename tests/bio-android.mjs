@@ -1142,7 +1142,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     ["parry,directHit,powerFlare,crossCounter,guard", "crossCounter", "directHit,powerFlare,crossCounter,guard", "guard"]);
   check("Respond: one window when one can answer, a picker for several; Intervene left to the hit; the Defend's option preset; Actions turned first",
     [C.includes("if (entries.length === 1 || usable.length === 1) {"), C.includes("chosen = await respondPicker(message, entries, initials);"),
-     C.includes('(maneuver.id !== "intervene")'), C.includes("return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine, written };"),
+     C.includes('(maneuver.id !== "intervene")'), C.includes("return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine, written, tip };"),
      C.includes("const presetOpen = preset?.defence && open.some(([key]) => key === preset.defence);"),
      C.includes("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);"),
      C.includes('label: fromPicker ? "Save" : "Declare Defense"'), C.includes('{ action: "confirm", label: "Done", default: true,'),
