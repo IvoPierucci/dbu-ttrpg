@@ -7027,5 +7027,7 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-dw .dbu-dw-cap .dbu-attack-pool { flex: 1; }
 .dbu-dw .dbu-dw-effects { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .dbu-dw .dbu-dw-effects .dbu-respond-option[hidden] { display: none; }
+/* Willing failure's and Balanced Defender's rows in line with the rest (the user's): no aside's indent nor rule. */
+.application.dbu-dialog .dbu-dw .dbu-dw-effects .dbu-respond-aside { margin-left: 0; border-left: 0; }
 .dbu-dw .dbu-dw-buttons { display: flex; gap: 8px; flex: none; }
 .application.dbu-dialog.dbu-attack-window .dbu-dw-buttons button { flex: 1; height: 32px; margin: 0; }
