@@ -6,7 +6,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## State of the system (2026-11-26)
 
-- Version **0.3.30** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
+- Version **0.3.31** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
 - **Built:**
   - Characters, Minions, Adversaries, Fusions and Vehicles (Actor types), with the full character sheet.
   - Every race and Racial Trait, Factors, Other Traits (Evolution, Bestial, Monstrous, Vocations), all Talent Categories,
@@ -77,6 +77,12 @@ What was checked, so whoever touches these knows what to trust and what to try f
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-04 (Ivo's Claude):** in 0.3.31. The attack window's preliminary Strike and Wound are the attack as its card makes it:
+  use-maneuver.mjs `rehearseDeclaration` runs useManeuverOnce's whole declaration chain `dry` on a stand-in (`rehearsalActor`,
+  `dbuRehearsal`), chat.mjs `previewAttack` builds it as postAttack does (rows, offers answered from the window, Charges, Category).
+  An attack declared and not made gives back what it took (`declarationSnapshot`/`undoDeclaration`, Life its effects paid, Way of the
+  Pilot's Vehicle). Not in the preview: what answers the declaration (answerDeclare / declare-maneuver). **Not tried in Foundry.**
 
 - **2026-12-04 (Ivo's Claude):** in 0.3.29. an attack's Ki checked as its Strike is rolled (RULINGS.md): the attack keeps how to price
   it again (`attack.priceCheck`: maneuvers.mjs `priceRecipe`, its cost; `tierPrices` as a fallback); chat.mjs `attackCostCheck`, first

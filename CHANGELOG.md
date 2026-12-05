@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.31 (2026-12-04)
+
 - **The attack window's preliminary Strike and Wound follow its effects:** each row ticked, picked or typed (Injuring Wound, Risky Bet,
   Energy of Revenge, Earthling-Raised's Advantage or Energy Charge...) redraws them as the attack would stand - its Energy Charges
   counted too. Rehearsed: nothing is spent, nothing is said in the chat (Apoplectic Beast's, Ferocious Assault's, Questing Wisdom's Life
