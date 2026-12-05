@@ -955,8 +955,13 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("the preview reads them: Injuring Wound's Strike and both Wounds in its parts",
     [shown.strike.parts.some(part => /Injuring/.test(part.label ?? "")), shown.wound.parts.filter(part => /Injuring|Risky Bet/.test(part.label ?? "")).length],
     [true, 2]);
-  check("its Energy Charges counted as the card will - what an effect added, its Profile's", [CH.previewCharges(injurer, { profile: "simple", twinCharge: true, charges: 1 }),
-    CH.previewCharges(injurer, { profile: "simple" })], [2, 0]);
+  check("its Energy Charges counted as the card will - its own, its Profile's", [CH.previewCharges(injurer, { profile: "simple", charges: 1 }),
+    CH.previewCharges(injurer, { profile: "simple" })], [1, 0]);
+  // What an effect added is in its own Charges before its Technique and its Damage Category read them, as postAttack adds it.
+  const twinned = await CH.previewAttack(injurer, M.getManeuver("basic-attack"), { profile: "simple", foundation: "physical", advantages: [],
+    twinCharge: true, greedCharges: 2 }, { held: 1 });
+  check("an effect's Energy Charges among its own, as postAttack counts them (held 1, Twin Weapon 1, Power of the Hera 2)",
+    [twinned.charges, twinned.energyCharges], [4, 4]);
   // An effect that pays Life Points as it is declared - Apoplectic Beast's - ticked: its row on the Wound, nothing lost, nothing said.
   let posted = 0;
   const hadChat = globalThis.ChatMessage;

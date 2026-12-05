@@ -5969,6 +5969,15 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target)
     declared = M.givenTechniqueAttribute(actor, declared, maneuver);
     declared = await M.askBurrowedDiminishing(dryActor, declared);
     declared = await M.askRevengeBomber(dryActor, declared);
+    // A Technique's Area, what its features build, and Pinpoint Precision's Called Shot - what the Modifiers below may be, and the Areas
+    // bought build on.
+    if (maneuver.signature && !maneuver.signatureTechnique) {
+      const built = buildArea({ profiles: [declared.profile, maneuver.secondProfile].filter(Boolean), features: declared.advantages ?? [],
+        choices: maneuver.featureChoices ?? {}, weaponSteps: Number(declared.weapon?.magnitude) || 0, superProfile: maneuver.superProfile ?? "" }).area;
+      const pinpoint = (declared.advantages ?? []).includes("pinpoint-precision") && !(declared.advantages ?? []).includes("concentrated-strike")
+        && built && (magnitudeIndex(built) <= MAGNITUDES.indexOf("standard")) && ((1 + (declared.extraTargets?.length ?? 0)) === 1);
+      maneuver = { ...maneuver, area: built, pinpointCalledShot: Boolean(pinpoint) };
+    }
     // The Modifier Maneuvers ticked (Called Shot's, Feint's...), and the Weapon armed again with them - Precision's - and Burst Fire.
     const taken = Array.isArray(state.modifiers) ? ((await askModifiers(actor, maneuver, target, state.modifiers)) ?? []) : [];
     const chosen = (declared.weapon && state.weapon) ? await askWeapon(actor, declared, state.weapon) : null;

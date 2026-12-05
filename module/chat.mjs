@@ -34184,17 +34184,14 @@ function halfWagerParts(attacker, attack) {
  * show them (strikeParts, woundParts, their dice), from an attack as far as the window knows it - no target, nothing that waits on the hit.
  */
 /**
- * The Energy Charges an attack would carry, as postAttack counts them, for the window's preliminary Wound: those it is held for, what its
- * declaration's effects added (Twin Weapon's, Shard's, Greed's, Tension's, Revenge's...), its Profile's and Weapon's, and its Technique's
- * - held to the most, past it what does not count towards it. What is asked once it is made (Combat Mode's...) is not counted.
+ * The Energy Charges an attack carries, as postAttack counts them (its `energyCharges`), for the window's preliminary Wound: its own
+ * (`charges` - previewAttack gathers them as postAttack does), its Profile's and Weapon's, and its Technique's - held to the most, past
+ * it what does not count towards it.
  */
 export function previewCharges(actor, attack, technique = null) {
   const profile = PROFILES[attack?.profile];
   if (!profile) return 0;
-  const added = (attack.overwhelm?.charge ? 1 : 0) + (attack.shardCharge ? 1 : 0) + (attack.twinCharge ? 1 : 0)
-    + (attack.integrationCharge ? 1 : 0) + (Number(attack.greedCharges) || 0) + (Number(attack.tensionCharges) || 0)
-    + (attack.revengeCharge ? 1 : 0) + (Number(attack.overwhelm?.lastResource) || 0);
-  return Math.min((Number(attack.charges) || 0) + added + (profile.grantsEnergyCharge ?? 0) + (Number(attack.weapon?.energyCharges) || 0)
+  return Math.min((Number(attack.charges) || 0) + (profile.grantsEnergyCharge ?? 0) + (Number(attack.weapon?.energyCharges) || 0)
       + (technique?.bonusCharges ?? []).reduce((sum, entry) => sum + entry.amount, 0),
     maxEnergyCharges(attack.profile, DBUCharacterData.MAX_ENERGY_CHARGES, actor) + (technique?.chargeCeilingBonus ?? 0))
     + (profile.grantsUncappedEnergyCharge ?? 0) + (Number(attack.uncappedCharges) || 0);
@@ -34224,10 +34221,14 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
     .map(offer => [offer.key, offer]));
   const { declareQuestion } = await import("./maneuvers.mjs");
   const asked = async key => (offers.has(key) ? declareQuestion(actor, { dry: true, windowPicks: { asked: answers } }, offers.get(key)) : false);
-  // Its Energy Charges: Overwhelming Assault's, Glass Shards', Twin Weapon's... (previewCharges); Combat Mode's, Reinforced Suit's,
-  // Multi-Type Gambit's, the Surging Focus's.
+  // Its Energy Charges, in postAttack's order - before its Technique and its Damage Category read them (Mega Flare's 7+): Overwhelming
+  // Assault's, Glass Shards', Twin Weapon's, Masterful Integration's, Power of the Hera's; Combat Mode's, Reinforced Suit's; Fight against
+  // Power's, Hate Empowerment's, Last Resource's; Multi-Type Gambit's, the Surging Focus's.
+  charges += (declared.overwhelm?.charge ? 1 : 0) + (declared.shardCharge ? 1 : 0) + (declared.twinCharge ? 1 : 0)
+    + (declared.integrationCharge ? 1 : 0) + (Number(declared.greedCharges) || 0);
   if (await asked("combatMode")) charges += Number(actor.system.resources?.power?.stacks) || 0;
   if (await asked("suitCharge")) charges += 1;
+  charges += (Number(declared.tensionCharges) || 0) + (declared.revengeCharge ? 1 : 0) + (Number(declared.overwhelm?.lastResource) || 0);
   if (await asked("gambit")) charges += 2;
   const focus = ((Number(actor.system.states?.surging) || 0) > 0) ? (actor.getFlag?.(SCOPE, "surgingFocus") ?? "") : "";
   if (focus && everyone.some(each => each?.uuid === focus)) charges += 1;
