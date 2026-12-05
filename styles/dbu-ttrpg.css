@@ -6957,12 +6957,15 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-attack-window .dbu-aw-roll .dbu-aw-h { border: 0; padding: 0; margin: 0; }
 
 /* Declare in gold, Cancel quiet. */
-.application.dbu-dialog.dbu-attack-window .dbu-aw-buttons .dbu-aw-declare {
+.application.dbu-dialog.dbu-attack-window .dbu-aw-buttons .dbu-aw-declare,
+.application.dbu-dialog.dbu-attack-window .dbu-dw-buttons .dbu-aw-declare {
   background: linear-gradient(180deg, #e8d36a, #c9ae3c); color: #1b1b1b; border: 1px solid #a88f2a; font-weight: bold;
   letter-spacing: 0.04em; height: 32px;
 }
-.application.dbu-dialog.dbu-attack-window .dbu-aw-buttons .dbu-aw-declare:hover { filter: brightness(1.08); }
-.application.dbu-dialog.dbu-attack-window .dbu-aw-buttons button[data-action="cancel"] {
+.application.dbu-dialog.dbu-attack-window .dbu-aw-buttons .dbu-aw-declare:hover,
+.application.dbu-dialog.dbu-attack-window .dbu-dw-buttons .dbu-aw-declare:hover { filter: brightness(1.08); }
+.application.dbu-dialog.dbu-attack-window .dbu-aw-buttons button[data-action="cancel"],
+.application.dbu-dialog.dbu-attack-window .dbu-dw-buttons button[data-action="cancel"] {
   background: transparent; border: 1px solid rgba(255, 255, 255, 0.15); color: var(--dbu-chat-dim); height: 26px;
 }
 /* A Profile's row in the window's narrow column: its name and cost on one line, its Damage Category small under the name. */
@@ -6991,3 +6994,36 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-attack-window .dbu-aw-options .dbu-respond-option > select { flex: 1 1 100%; width: 100%; min-width: 0; }
 .dbu-attack-window .dbu-aw-options .dbu-respond-source { flex: 1 1 100%; font-size: 10px; opacity: 0.6; line-height: 1.25; }
 .dbu-attack-window .dbu-aw-options .dbu-respond-option > input[type="checkbox"] ~ .dbu-respond-source { padding-left: 24px; }
+
+/* The Declare Defense window (the user's design, 2026-12-05 - Respond's): the attack window's shape, narrower, two columns - the
+   Counter Maneuver and what it asks on the left (the Defend's options, the Counter Actions, Heartbeat), on the right the roll and pools,
+   the Ki Point Cost and Capacity, the Effects, Declare Defense and Cancel side by side. */
+.dbu-defense-window .dbu-aw.dbu-dw { grid-template-columns: 220px 1fr; }
+.dbu-dw .dbu-aw-maneuver select, .dbu-dw .dbu-dw-heart select { width: 100%; }
+.dbu-dw .dbu-dw-opts { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.dbu-dw .dbu-dw-note { font-size: 11px; opacity: 0.8; line-height: 1.3; padding: 2px 2px 4px; }
+.dbu-dw .dbu-dw-defend[hidden] { display: none; }
+.dbu-dw .dbu-dw-opt { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-top: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 3px; font-size: 12px; cursor: pointer; }
+.dbu-dw .dbu-dw-opt em { margin-left: auto; font-size: 10px; font-style: normal; opacity: 0.75; white-space: nowrap; }
+.dbu-dw .dbu-dw-opt:has(input:checked) { background: rgba(223, 226, 136, 0.11); box-shadow: inset 2px 0 0 var(--dbu-chat-accent); }
+.dbu-dw .dbu-dw-defend select { width: 100%; margin-top: 4px; }
+.dbu-dw .dbu-dw-defend select[hidden] { display: none; }
+.dbu-dw .dbu-dw-counters { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; padding-top: 6px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12); font-size: 11px; }
+.dbu-dw .dbu-dw-counters input { width: 38px; height: 20px; text-align: center; }
+.dbu-dw .dbu-dw-heart { flex: none; }
+.dbu-dw .dbu-dw-pools { display: flex; gap: 6px; flex: none; }
+.dbu-dw .dbu-aw-rolls { flex: 1 1 auto; min-width: 0; }
+.dbu-dw .dbu-aw-rolls .dbu-roll-box { margin: 0; }
+.dbu-dw .dbu-dw-kirow { display: flex; gap: 8px; flex: none; align-items: stretch; }
+.dbu-dw .dbu-dw-ki { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+.dbu-dw .dbu-dw-ki b { font-size: 14px; }
+.dbu-dw .dbu-dw-cap { flex: 1 1 auto; display: flex; min-width: 0; }
+.dbu-dw .dbu-dw-cap .dbu-attack-pool { flex: 1; }
+.dbu-dw .dbu-dw-effects { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.dbu-dw .dbu-dw-effects .dbu-respond-option[hidden] { display: none; }
+.dbu-dw .dbu-dw-karma { margin-top: 4px; }
+.dbu-dw .dbu-dw-karma-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; margin: 4px 0 2px; }
+.dbu-dw .dbu-dw-buttons { display: flex; gap: 8px; flex: none; }
+.application.dbu-dialog.dbu-attack-window .dbu-dw-buttons button { flex: 1; height: 32px; margin: 0; }

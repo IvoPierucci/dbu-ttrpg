@@ -78,6 +78,10 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-05 (Ivo's Claude):** Respond renamed **Declare Defense** and redrawn in the attack window's shape (RULINGS.md): chat.mjs
+  `defenseWindowHtml`, `respondActorWindow` (same answer object as before), the Counters as data (`counterChoices`, `layout`). Checked in
+  a browser on the real window code. **Not tried in Foundry.**
+
 - **2026-12-05 (Ivo's Claude):** in 0.3.34. the attack card's Declaration stage (RULINGS.md): use-maneuver.mjs `declarationStaged`, `declareOnly`
   -> chat.mjs `postDeclaration` (DECLARATION_FLAG: form, use, provisional attack); `renderDeclaration` / `makeDeclared` -> useManeuver
   `make` (window restored: maneuvers.mjs `attackWindowForm` / `restoreAttackWindowForm`) -> postAttack `declarationCard`

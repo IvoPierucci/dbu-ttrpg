@@ -276,6 +276,12 @@ the rule and how it is applied in the code.
   Life Points its own effects paid (`lifePaid`: Apoplectic Beast, Ferocious Assault, Questing Wisdom, Way of the Warrior) - written as a
   giving back, never answered as Ki or Life regained. Not undone: what another character spent (an Ally's Glass Combat), a card already
   posted (Two-Step Strike's Thrust), and Life lost otherwise meanwhile.
+- **Declare Defense** (the owner's design, 2026-12-05 - Respond renamed): its window shaped as the attack window, narrower, no Options
+  column. Left: the **Counter Maneuver** list (None = the Dodge alone; Afterimage still a Dodge), the Defend's options in the box under
+  it, the Counter Actions, **Heartbeat** in its own box at the foot. Right: the roll, the pools, the Ki Point Cost and Capacity, the
+  **Effects** - only those of being targeted; an option's own (Direct Hit's, Guard's, the Defend's) shown with it; the **Karmic Effects**
+  among them. Only Counters answering a declared attack: **Intervene** is offered once an Ally is hit, as before. Declare Defense and
+  Cancel side by side. (chat.mjs defenseWindowHtml / respondActorWindow; what it answers is read as Respond's was.)
 - **The Declaration stage** (the owner's design, 2026-12-05 - replaces the Strike-time Ki check of 2026-12-04): an Attacking Maneuver
   an Instant may answer (Standard, in sequence, of one's own - use-maneuver.mjs `declarationStaged`) is declared in its window and its
   card posts in **Declaration**: nothing paid or counted (no Ki, Capacity, Actions, 1/Round or 1/Encounter, no declaration effects),

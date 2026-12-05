@@ -1007,7 +1007,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [["Kaioken"], ["2", "3", "4", "5", "6"], 0]);
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("offered on the Strike, in Respond (Dodge, Defend, a Counter - the Duel), on a Clash's side; taken before the roll",
-    [CH.includes('"", { combatRoll: true, heartbeat: true, attackingManeuver: true'), CH.includes('${heartbeatSection(actor, `heartbeat-${actor.id}`)}'),
+    [CH.includes('"", { combatRoll: true, heartbeat: true, attackingManeuver: true'), CH.includes('<select name="heartbeat-${id}"'),
      CH.includes("      heartbeat: true,\n"), CH.includes("if (chosen.heartbeat) await takeHeartbeat(actor, chosen.heartbeat);"),
      CH.includes("for (const choice of chosen) if (choice?.heartbeat) await takeHeartbeat(choice.actor, choice.heartbeat);")], [true, true, true, true, true]);
 }
@@ -1736,7 +1736,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("Hard as Steel (5) ticked in Respond: the Direct Hit box one Category lower (chat.mjs directHitStep, categorySteps, damageWith)",
     [step, CH.includes('const { slots } = collectReactive([{ ...entry, armed: true }], "direct-hit", scope);'),
      CH.includes(".reduce((sum, input) => sum + (Number(entry.categorySteps?.[input.value]) || 0), 0) : 0;"),
-     CH.includes("const shown = (steps && roll.damageWith) ? roll.damageWith(key, balanced, steps) : (balanced ? roll[key].balanced : roll[key]);")],
+     CH.includes("const result = (steps && roll.damageWith) ? roll.damageWith(key, balanced, steps) : (balanced ? roll[key].balanced : roll[key]);")],
     [[-1], true, true, true]);
 }
 

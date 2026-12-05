@@ -1123,6 +1123,28 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     read("module", "use-maneuver.mjs").includes("if (declared.flexibleEfficiency) maneuver = {"), false);
 }
 
+// The Declare Defense window (the user's design, 2026-12-05 - Respond's, renamed): the attack window's shape, narrower, two columns.
+{
+  const CHAT = read("module", "chat.mjs");
+  const CSS = read("styles", "dbu-ttrpg.css");
+  check("Declare Defense: the card's button and the window renamed; the attack window's fixed shape, 700 wide, no Options column",
+    [CHAT.includes('respond.textContent = "Declare Defense";'), CHAT.includes('classes: ["dbu-dialog", "dbu-attack-window", "dbu-defense-window"],'),
+     CHAT.includes("position: { width: 700, height: 540 },"), CSS.includes(".dbu-defense-window .dbu-aw.dbu-dw { grid-template-columns: 220px 1fr; }")],
+    [true, true, true, true]);
+  check("the Counter Maneuver a list starting at None (the Dodge); the Defend's options in the box under it, each its KP; Heartbeat its own box",
+    [CHAT.includes('<div class="dbu-aw-box dbu-aw-maneuver"><div class="dbu-aw-h">Counter Maneuver</div><select name="counter-${id}">'),
+     CHAT.includes('`<option value="dodge" data-ki="0" data-note="No Maneuver, no Action - your Dodge Roll.">None (Dodge)</option>`'),
+     CHAT.includes('<div class="dbu-dw-defend" data-dw-defend hidden>'), CHAT.includes('<div class="dbu-aw-box dbu-dw-heart"><div class="dbu-aw-h">Heartbeat</div>')],
+    [true, true, true, true]);
+  check("an Effect shown with what it answers - Direct Hit's, Guard's or Direct Hit's, the Defend's; the Karmic Effects among the Effects",
+    [CHAT.includes('return (moment === "direct-hit") ? "defend:directHit" : (moment === "guard-or-direct-hit") ? "defend:guard|directHit"'),
+     CHAT.includes("const triggers = [...element.querySelectorAll(`input[name=\"trigger-${id}\"]:checked`)].filter(shown);"),
+     CHAT.includes('<div class="dbu-dw-karma"><div class="dbu-dw-karma-title">Karmic Effects')], [true, true, true]);
+  check("its Ki Point Cost and the pools as the answer leaves them; Declare Defense and Cancel side by side",
+    [CHAT.includes('<div class="dbu-dw-kirow"><div class="dbu-aw-box dbu-dw-ki"><span>Ki Point Cost</span><b data-dw-cost>0</b></div>'),
+     CSS.includes(".dbu-dw .dbu-dw-buttons { display: flex; gap: 8px; flex: none; }")], [true, true]);
+}
+
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),
   read("module", "maneuvers.mjs").includes("typing = setTimeout(() => preview(stateNow()), 250);")], [true, true]);
 

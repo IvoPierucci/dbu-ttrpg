@@ -1091,7 +1091,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     ["1d10 + 2d10 + 1d4 + 9", "2d10 5d6 1d4 2d10kh", true]);
   const C = read("module", "chat.mjs");
   check("Roll window: the box (rollBoxHtml) fixed on top, every option in one scroll (rollWindowHtml) - prepareRoll and Respond",
-    [C.includes("content: rollWindowHtml({\n      top:"), C.includes("content: rollWindowHtml({ top: entry.top, body: entry.body }),"),
+    [C.includes("content: rollWindowHtml({\n      top:"), C.includes("content: defenseWindowHtml(entry, { fromPicker }),"),
      (C.match(/this roll totals 0/g) ?? []).length, read("styles", "dbu-ttrpg.css").includes(".application.dbu-dialog .dbu-roll-scroll {")],
     [true, true, 2, true]);
 }
@@ -1142,16 +1142,16 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     ["parry,directHit,powerFlare,crossCounter,guard", "crossCounter", "directHit,powerFlare,crossCounter,guard", "guard"]);
   check("Respond: one window when one can answer, a picker for several; Intervene left to the hit; the Defend's option preset; Actions turned first",
     [C.includes("if (entries.length === 1 || usable.length === 1) {"), C.includes("chosen = await respondPicker(message, entries, initials);"),
-     C.includes('(maneuver.id !== "intervene")'), C.includes("if (maneuver.defend && attack) return defendOptionRow("),
+     C.includes('(maneuver.id !== "intervene")'), C.includes("return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine };"),
      C.includes("const presetOpen = preset?.defence && open.some(([key]) => key === preset.defence);"),
      C.includes("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);"),
-     C.includes('label: fromPicker ? "Save" : "Ready"'), C.includes('{ action: "confirm", label: "Done", default: true,'),
+     C.includes('label: fromPicker ? "Save" : "Declare Defense"'), C.includes('{ action: "confirm", label: "Done", default: true,'),
      C.includes('? { actor: entry.actor, counter: "dodge", instant: null, willing: null, karma: null, triggers: [], convert: 0 } : null)')],
     [true, true, true, true, true, true, true, true, true]);
   check("Karmic Desperation: off but with the Defend, ticked and kept where no Counter Action is left; Counters greyed without one but the Defend",
     [C.includes("} else if (counters < 1) {\n        desperation.checked = true;\n        desperation.disabled = true;"),
-     C.includes("const short = (counters < 1) && !isDefend;"),
-     C.includes(`'<span class="dbu-karma-tag">Karmic Desperation</span> 1 Karma Point'`)],
+     C.includes("option.disabled = (counters < 1) && !(\"defend\" in option.dataset);"),
+     C.includes(`'<span class="dbu-karma-tag">Karmic Desperation</span> 1 Karma Point pays its Counter Action'`)],
     [true, true, true]);
 }
 

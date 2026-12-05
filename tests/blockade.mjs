@@ -181,7 +181,7 @@ const script = text => text.slice(text.indexOf("\n---") + 4);
   check("and you cannot stand in your own way",
     CHAT.includes("? \"you cannot stand in your own way\""), true);
   check("the Counter group opens on a Movement card too",
-    CHAT.includes("const counterGroup = (attack || canBlock"), true);
+    CHAT.includes("const counterList = (attack || canBlock || canStop) ? counterChoices : [];"), true);
 }
 
 // --- Played, and settled -------------------------------------------------------------------------

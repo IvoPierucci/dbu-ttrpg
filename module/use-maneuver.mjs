@@ -6185,12 +6185,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // A Counter Unique Ability answers an attack aimed at you - the Afterimage Technique - so it is played from
   // that attack's Respond, never from the sheet or the hotbar.
   if ((maneuver.type === "counter") && (maneuver.tags ?? []).includes("uniqueAbility")) {
-    ui.notifications.warn(`${maneuver.name} is a Counter Maneuver: use Respond on the card of the attack aimed at you.`);
+    ui.notifications.warn(`${maneuver.name} is a Counter Maneuver: use Declare Defense on the card of the attack aimed at you.`);
     return false;
   }
   // The Duel answers an attack aimed at you, so it is played from that attack's Respond.
   if (maneuver.duel) {
-    ui.notifications.warn(`${maneuver.name} answers an attack aimed at you: use Respond on that attack's card.`);
+    ui.notifications.warn(`${maneuver.name} answers an attack aimed at you: use Declare Defense on that attack's card.`);
     return false;
   }
   // Duel Escape answers a Duel begun against your attack, from that attack's card.

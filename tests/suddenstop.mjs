@@ -201,7 +201,7 @@ const check = (label, actual, expected) => {
   check("the Respond dialog opens on a card that is only throwing somebody",
     CHAT.includes("if (!respondable && !awaiting && !thrown) return;"), true);
   check("and the Counter group opens with it",
-    CHAT.includes("const counterGroup = (attack || canBlock || canStop)"), true);
+    CHAT.includes("const counterList = (attack || canBlock || canStop) ? counterChoices : [];"), true);
 }
 
 // --- The Movement it hands out, out of sequence ------------------------------------------------------
