@@ -252,6 +252,10 @@ the rule and how it is applied in the code.
   answered so far, nothing written - on a stand-in that answers no Moment, loses no Life and enters no State (`dbuRehearsal`). Not
   counted there: what is asked once it is made (Combat Mode's Energy Charges...), and a
   [Triggered] effect armed by the declaration (answerDeclare) - both on the real rolls as before.
+- **The preliminary Strike and Wound are the attack as postAttack makes it** (the owner's, 2026-12-04): chat.mjs previewAttack reads
+  the declaration as postAttack does - its rows, the Modifier Maneuvers ticked, what drawing a Weapon left, the post-declaration offers
+  answered from the window's rows, Energy Charges and their Dice, the Damage Category. **A row added to postAttack is added there too**
+  (the attack-window harness compares their labels). Minion Army and Blaster Master are not counted.
 - **An attack declared and not made takes nothing** (the owner's report, 2026-12-04): refused after its window closed (out of Melee
   Range, not affordable...), what its effects took is given back - its maker's pools, Resources, uses, Actions, States, flags, and the
   Life Points its own effects paid (`lifePaid`: Apoplectic Beast, Ferocious Assault, Questing Wisdom, Way of the Warrior) - written as a

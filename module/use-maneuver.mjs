@@ -5872,6 +5872,24 @@ export async function undoDeclaration(actor, snapshot, { lifePaid = 0 } = {}) {
 }
 
 /**
+ * What drawing a Weapon, or putting one away, left for a Maneuver - Quick Draw's and the Sheath/Holster's (`spent`, taken as it is used) -
+ * and a Technique Hermit, Active, with the Signature Technique chosen for it: "double the benefits from Mentor Buddy for the duration of
+ * that Attacking Maneuver" - its Combat Rolls' 1(bT) again. Rows of its Modifiers.
+ */
+function drawnRows(actor, maneuver, weaponId = "", attacking = true) {
+  const drawn = drawnBonuses(actor.items.contents, { attacking,
+    weaponId, round: game.combat?.started ? (game.combat.round ?? 0) : 0 });
+  const hermit = activeBuddies(actor.items.contents).find(each => (buddyHeader(each, getTrait, "hermit") === true)
+    && each.system.buddy?.technique && (each.system.buddy.technique === maneuver.itemId));
+  if (attacking && hermit) {
+    drawn.rows.push({ id: "technique-hermit", name: hermit.name, strikePerTier: 0, woundPerTier: 0,
+      strikePerBaseTier: 1, woundPerBaseTier: 1, damageCategoryShift: 0, note: "", atApparel: false,
+      atWeapon: null });
+  }
+  return drawn;
+}
+
+/**
  * A character to rehearse a declaration on (the attack window's preliminary Strike and Wound): reads as they are, writes nothing - its
  * flags, Resources, pools and Items left as they were.
  */
@@ -6866,12 +6884,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const rehearsed = await rehearseDeclaration(actor, maneuver, draft, state, targetActor);
       // The Energy Charges it is held for (the Energy Charge Maneuver's), read - not collected.
       const held = (maneuver.itemId && (maneuver.itemId === actor.system.charging?.maneuverId)) ? (Number(actor.system.charging?.charges) || 0) : 0;
-      const technique = (maneuver.signature && !maneuver.signatureTechnique)
-        ? (await import("./technique-attack.mjs")).techniqueAttack(actor, maneuver, { ...rehearsed, charges: held }) : null;
-      const { attackPreview, previewCharges } = await import("./chat.mjs");
-      return attackPreview(actor, { ...rehearsed, maneuverId: maneuver.id, signature: Boolean(technique), technique,
-        weapon: rehearsed.weapon ?? null, tags: maneuver.tags ?? [], secondProfile: technique ? "" : (maneuver.secondProfile ?? ""),
-        energyCharges: previewCharges(actor, { ...rehearsed, charges: held }, technique) });
+      // The Modifier Maneuvers ticked (Called Shot's, Feint's...), and what drawing a Weapon left for it (Quick Draw's, a Technique Hermit's).
+      const taken = Array.isArray(state.modifiers) ? ((await askModifiers(actor, maneuver, targetActor, state.modifiers)) ?? []) : [];
+      const modifiers = [...appliedModifiers(taken), ...drawnRows(actor, maneuver, rehearsed.weapon?.itemId ?? "").rows];
+      // The attack as postAttack will make it from that.
+      const { attackPreview, previewAttack } = await import("./chat.mjs");
+      return attackPreview(actor, await previewAttack(actor, maneuver, { ...rehearsed, modifiers }, { target: targetActor, answers: state.answers ?? {}, held }));
     };
     attackWindow.probeAsks = async state => {
       const draft = await windowDraft(state);
@@ -8107,18 +8125,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // What drawing a Weapon, or putting one away, left for this Maneuver - Quick Draw's and the
   // Sheath/Holster's - taken now, whether this is an attack or not: Quick Draw's Strike is only
   // for "your next Maneuver".
-  const drawn = drawnBonuses(actor.items.contents, { attacking: Boolean(declared),
-    weaponId: weaponItem?.id ?? "", round: game.combat?.started ? (game.combat.round ?? 0) : 0 });
+  const drawn = drawnRows(actor, maneuver, weaponItem?.id ?? "", Boolean(declared));
   if (drawn.spent.length) await actor.updateEmbeddedDocuments("Item", drawn.spent);
-  // A Technique Hermit, Active, with the Signature Technique chosen for it: "double the benefits
-  // from Mentor Buddy for the duration of that Attacking Maneuver" - its Combat Rolls' 1(bT) again.
-  const hermit = activeBuddies(actor.items.contents).find(each => (buddyHeader(each, getTrait, "hermit") === true)
-    && each.system.buddy?.technique && (each.system.buddy.technique === maneuver.itemId));
-  if (declared && hermit) {
-    drawn.rows.push({ id: "technique-hermit", name: hermit.name, strikePerTier: 0, woundPerTier: 0,
-      strikePerBaseTier: 1, woundPerBaseTier: 1, damageCategoryShift: 0, note: "", atApparel: false,
-      atWeapon: null });
-  }
 
   // "Delay its use but pay the Action Cost and KP Cost immediately." Everything that
   // costs has been paid by here and nothing below it has happened yet, which is exactly

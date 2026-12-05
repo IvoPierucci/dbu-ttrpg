@@ -417,7 +417,7 @@ const basic = M.getManeuver("basic-attack");
     html.indexOf("data-aw-strike") < html.indexOf('<div class="dbu-attack-pools"')], [true, true, true]);
   const USE = read("module", "use-maneuver.mjs");
   check("from the window's draft, a Signature Technique's read as the card reads it",
-    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("? (await import(\"./technique-attack.mjs\")).techniqueAttack(actor, maneuver, { ...rehearsed, charges: held }) : null;")],
+    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("return attackPreview(actor, await previewAttack(actor, maneuver, { ...rehearsed, modifiers }, { target: targetActor, answers: state.answers ?? {}, held }));")],
     [true, true]);
 }
 
@@ -972,6 +972,42 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("a rehearsed character answers no Moment, loses no Life, enters no State",
     [CHAT.includes("if (actor.dbuRehearsal) return null;"), CHAT.includes("if (target.dbuRehearsal) return { taken, knockedThrough: false };"),
      read("module", "effects", "moments-runtime.mjs").includes("if (actor?.dbuRehearsal) return false;")], [true, true, true]);
+}
+
+// The window's Strike and Wound as postAttack makes the attack (the user's, 2026-12-04: "fijate con los efectos de los strike y wound"):
+// the rows it adds from the declaration, what it asks once made answered from the window, the Modifier Maneuvers ticked.
+{
+  const CH = await import(modUrl("chat.mjs"));
+  const flags = {};
+  const fighter = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
+    effects: { slots: { "combatMode.charges": true } }, tierOfPower: 2, baseTierOfPower: 2,
+    resources: { revengepoints: { stacks: 2 }, power: { stacks: 3 } }, states: {}, threshold: { key: "critical" } }),
+    getFlag: (scope, key) => flags[key] });
+  const basic = M.getManeuver("basic-attack");
+  const declared = { profile: "simple", foundation: "physical", advantages: [], kiWager: 0, eyeWeapon: true, warriorTension: true, revengeSpent: 4,
+    modifiers: [{ id: "called-shot", name: "Called Shot", strikePerTier: -2, woundPerTier: 0, damageCategoryShift: 0 }] };
+  const made = await CH.previewAttack(fighter, basic, declared, { answers: { combatMode: true } });
+  const rows = made.woundExtra.map(part => `${part.label} ${part.value}`);
+  check("its declaration's rows as postAttack adds them - Eye of the Dragon's Wound, Warrior's, Energy of Revenge's (as many as held)",
+    rows, ["Eye of the Dragon 4", "Warrior 12", "Energy of Revenge (2) 4"]);
+  check("what it asks once made, answered in the window: Combat Mode's Energy Charges, one a stack of Power", made.energyCharges, 3);
+  const shown = CH.attackPreview(fighter, made);
+  check("the Modifier Maneuvers ticked on its Strike (Called Shot's); the Ki Wager with what is free beside it",
+    [shown.strike.parts.some(part => (part.label === "Called Shot") && (part.value === -4)),
+     CH.attackPreview(fighter, await CH.previewAttack(fighter, basic, { ...declared, kiWager: 3, freeWager: 2 }, {})).wound.parts
+       .find(part => part.label === "Ki Wager")?.value], [true, 5]);
+  const unasked = await CH.previewAttack(fighter, basic, { profile: "simple", foundation: "physical", advantages: [] }, { answers: { combatMode: false } });
+  check("unanswered, nothing of it", [unasked.woundExtra.length, unasked.energyCharges], [0, 0]);
+  // Every row it adds is one postAttack adds - the two kept beside each other.
+  const CHAT = read("module", "chat.mjs");
+  const body = (from, to) => CHAT.slice(CHAT.indexOf(from), CHAT.indexOf(to, CHAT.indexOf(from) + from.length));
+  const previewBody = body("export async function previewAttack(", "\nexport function attackPreview(");
+  const postBody = body("export async function postAttack(", "\n}\n");
+  const labels = [...previewBody.matchAll(/(?:strikeExtra|woundExtra)\.push\(\{ label: ("[^"]+"|`[^`]+`)/g)].map(found => found[1]);
+  check("each of its rows written as postAttack writes it", labels.filter(label => !postBody.includes(`label: ${label}`)), []);
+  check("as many as postAttack's own (Minion Army's, asked of the Master, aside)", new Set(labels).size,
+    new Set([...postBody.matchAll(/(?:strikeExtra|woundExtra) = \[\.\.\.(?:strikeExtra|woundExtra), \{ label: ("[^"]+"|`[^`]+`)/g)]
+      .map(found => found[1]).filter(label => !/Minion Army|Super Elastic Body/.test(label))).size);
 }
 
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),

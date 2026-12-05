@@ -741,7 +741,7 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
        destroyed: true } } }, sheath] }, getTrait).length], [[15], 0]);
   const USE = read("module", "use-maneuver.mjs");
   check("taken by the Maneuver after, and on the attack as rows",
-    [USE.includes("const drawn = drawnBonuses(actor.items.contents, { attacking: Boolean(declared),"),
+    [USE.includes("const drawn = drawnRows(actor, maneuver, weaponItem?.id ?? \"\", Boolean(declared));"),
      USE.includes("{ modifiers: [...appliedModifiers(modifiers), ...drawn.rows], asOutOfSequence: outOfSequence || Boolean(maneuver.godStrike) })")], [true, true]);
 }
 

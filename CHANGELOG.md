@@ -9,6 +9,12 @@ What each version brought, in broad strokes. Every change is described in its co
   Energy of Revenge, Earthling-Raised's Advantage or Energy Charge...) redraws them as the attack would stand - its Energy Charges
   counted too. Rehearsed: nothing is spent, nothing is said in the chat (Apoplectic Beast's, Ferocious Assault's, Questing Wisdom's Life
   Points), no Moment or State is set off and no window opens until it is declared.
+- **The preliminary Strike and Wound are the attack as its card will make it:** the Modifier Maneuvers ticked (Called Shot's -2(T)...),
+  what drawing a Weapon left (Quick Draw, a Technique Hermit), and every row the card adds from the declaration - Energy of Revenge's,
+  Eye of the Dragon's and Warrior's Wound, Heran-Raised, Cerealian-Raised, Alternate Sight, Punishing Blow, Feast, Bio-Berserker,
+  Neko Majin-Raised... - with what is asked once it is made answered from the window's rows (Combat Mode's, Reinforced Suit's,
+  Multi-Type Gambit's Energy Charges), a free Ki Wager (Genki, Way of the Warrior), the Energy Charges' Dice Categories and the Damage
+  Category. Not counted: Minion Army (asked of the Master) and Blaster Master (asked as it is made).
 - **An attack declared and then not made takes nothing:** refused (out of Melee Range...), not affordable or put away after its window
   closed, what its effects took since - Ki, Capacity, Resources, once a Round/Encounter uses, Actions, a State entered for it, the Life
   Points its own effects paid - is given back, as a giving back: Protector of the Dragon Ball, High Risk Battler, Vampire and the like

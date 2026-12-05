@@ -34200,6 +34200,136 @@ export function previewCharges(actor, attack, technique = null) {
     + (profile.grantsUncappedEnergyCharge ?? 0) + (Number(attack.uncappedCharges) || 0);
 }
 
+/**
+ * The attack as postAttack will make it, for the attack window's preliminary Strike and Wound (the user's, 2026-12-04: "fijate con los
+ * efectos de los strike y wound"): what postAttack puts on it from its declaration - the rows on its Strike and Wound, its Energy Charges
+ * and their Dice, its Technique, its Damage Category, its targets - read the same way, nothing spent, nothing asked. What postAttack asks
+ * once it is made (postAttackOffers) answered from the window's rows (`answers`); Minion Army's, asked of the Master, and Blaster Master's,
+ * asked as it is made, are not counted. Kept beside postAttack: a row added there is added here.
+ */
+export async function previewAttack(actor, maneuver, declared, { target = null, answers = {}, held = 0 } = {}) {
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const slots = actor.system.effects?.slots ?? {};
+  const { profile, foundation, weapon = null, damageAttribute = null } = declared;
+  const advantages = declared.advantages ?? [];
+  const modifiers = declared.modifiers ?? [];
+  const extraTargets = declared.extraTargets ?? [];
+  const everyone = [target, ...extraTargets.map(entry => fromUuidSync(entry.uuid))].filter(Boolean);
+  let strikeExtra = [...(declared.strikeExtra ?? [])];
+  let woundExtra = [...(declared.woundExtra ?? [])];
+  let charges = (Number(declared.charges) || 0) + (Number(held) || 0);
+  let uncappedCharges = Number(declared.uncappedCharges) || 0;
+  // What it asks once it is made, as the window's rows answered it (declareQuestion, `dry`).
+  const offers = new Map((await postAttackOffers(actor, maneuver, { foundation, modifiers, damageAttribute, everyone }))
+    .map(offer => [offer.key, offer]));
+  const { declareQuestion } = await import("./maneuvers.mjs");
+  const asked = async key => (offers.has(key) ? declareQuestion(actor, { dry: true, windowPicks: { asked: answers } }, offers.get(key)) : false);
+  // Its Energy Charges: Overwhelming Assault's, Glass Shards', Twin Weapon's... (previewCharges); Combat Mode's, Reinforced Suit's,
+  // Multi-Type Gambit's, the Surging Focus's.
+  if (await asked("combatMode")) charges += Number(actor.system.resources?.power?.stacks) || 0;
+  if (await asked("suitCharge")) charges += 1;
+  if (await asked("gambit")) charges += 2;
+  const focus = ((Number(actor.system.states?.surging) || 0) > 0) ? (actor.getFlag?.(SCOPE, "surgingFocus") ?? "") : "";
+  if (focus && everyone.some(each => each?.uuid === focus)) charges += 1;
+  if (await asked("oniCharges")) uncappedCharges += 2;
+  if (await asked("beatdown")) uncappedCharges += 2;
+  // Experienced Fighter (2): readied against one of these - read, not spent.
+  const readied = readiedOf(actor);
+  const experienced = (readied && ["strike", "punish"].includes(readied.kind) && everyone.some(each => each?.uuid === readied.targetUuid))
+    ? { kind: readied.kind, targetUuid: readied.targetUuid } : null;
+  if (declared.eyeWeapon) woundExtra.push({ label: "Eye of the Dragon", written: "+2(T)", value: 2 * tier });
+  if (declared.warriorTension && thresholdsBelow(actor)) {
+    woundExtra.push({ label: "Warrior", written: `+${2 * thresholdsBelow(actor)}(T)`, value: 2 * thresholdsBelow(actor) * tier });
+  }
+  const spent = Math.min(Number(actor.system.resources?.revengepoints?.stacks) || 0, Number(declared.revengeSpent) || 0);
+  if (spent > 0) {
+    const each = (maneuver.signature && !maneuver.signatureTechnique && (maneuver.ultimate || maneuver.ascended)) ? 2 : 1;
+    woundExtra.push({ label: `Energy of Revenge (${spent})`, written: `+${spent * each}(T)`, value: spent * each * tier });
+  }
+  if (experienced?.kind === "punish") woundExtra.push({ label: "Punishing Blow", written: "+3(T)", value: 3 * tier });
+  if (await asked("nekoWound")) woundExtra.push({ label: "Neko Majin-Raised", written: "+2(T)", value: 2 * tier });
+  const neoGreater = Boolean(await asked("neoGreater"));
+  if ((slots["heranRaised.flank"] === true) && heranFlanked(actor, everyone)) {
+    strikeExtra.push({ label: "Heran-Raised", written: "+1(T)", value: tier });
+    woundExtra.push({ label: "Heran-Raised", written: "+1(T)", value: tier });
+  }
+  if ((declared.viaExploit || isCalledShot({ modifiers })) && (slots["cerealianRaised.wound"] === true)) {
+    woundExtra.push({ label: "Cerealian-Raised", written: "+1(T)", value: tier });
+  }
+  if (advantages.includes("charging-assault") && (slots["ravaging.strike"] === true)) {
+    strikeExtra.push({ label: "Ravaging Charger", written: "+1(T)", value: tier });
+  }
+  if (maneuver.tailAttack && (slots["tailBeast.strike"] === true)) strikeExtra.push({ label: "Tail", written: "+1(T)", value: tier });
+  if (offers.has("feast")) {
+    const lost = Math.floor(Math.min(offers.get("feast").max, Number(await asked("feast")) || 0));
+    if (lost > 0) woundExtra.push({ label: "Feast", written: `+${2 * lost}`, value: 2 * lost });
+  }
+  if ((maneuver.id === "bite-attack") && (slots["fangs.savage"] === true)) woundExtra.push({ label: "Savage (Fangs)", written: "+2(T)", value: 2 * tier });
+  if ((foundation === "physical") && advantages.includes("charging-assault") && (slots["impaling.wound"] === true)) {
+    woundExtra.push({ label: "Impaling Horn", written: "+2(T)", value: 2 * tier });
+  }
+  const sighted = actor.getFlag?.(SCOPE, "alternateSight");
+  if (sighted && (sighted.round === roundKey()) && everyone.some(who => who?.uuid === sighted.uuid)) {
+    strikeExtra.push({ label: "Alternate Sight", written: "+1(T)", value: tier });
+    woundExtra.push({ label: "Alternate Sight", written: "+2(T)", value: 2 * tier });
+  }
+  const beside = actor.getFlag?.(SCOPE, "pseudoBeside");
+  if (beside && (beside.round === roundKey()) && everyone.some(who => who?.uuid === beside.uuid)) {
+    strikeExtra.push({ label: "Mimicry of Bestial Movement", written: "+2(T)", value: 2 * tier });
+  }
+  if ((slots["sacrificial.ownMinion"] === true) && everyone.some(who => who && isMinion(who) && (masterOf(who) === actor.id))) {
+    strikeExtra.push({ label: "Sacrificial Minion", written: "+1(T)", value: tier });
+    woundExtra.push({ label: "Sacrificial Minion", written: "+1(T)", value: tier });
+  }
+  if (actor.getFlag?.(SCOPE, "gravityStrike") === roundKey()) strikeExtra.push({ label: "Raised Gravity", written: "+1(T)", value: tier });
+  const sensed = actor.getFlag?.(SCOPE, "pseudoSensed");
+  if (sensed?.turn && (sensed.turn === turnKey()) && everyone.some(who => who?.uuid === sensed.uuid)) {
+    strikeExtra.push({ label: "Mimicry of Bestial Senses", written: "+2(T)", value: 2 * tier });
+  }
+  if (offers.has("bioBerserker") && await asked("bioBerserker")) woundExtra.push({ label: "Bio-Berserker", value: offers.get("bioBerserker").half });
+  const zoonerCalled = Boolean(await asked("zoonerCalled")) || Boolean(await asked("mindsetCalled"));
+  // Its Technique, as postAttack works it out - a Signature Technique's, or an Advantage borrowed (Angelic Technique's, Caste Combat's,
+  // Mighty Magic's Super Profile).
+  const shaken = everyone.filter(who => (Number(who?.system?.conditions?.shaken) || 0) > 0);
+  const borrowed = declared.borrowedAdvantages ?? [];
+  const technique = (maneuver.signature && !maneuver.signatureTechnique)
+    ? techniqueAttack(actor, maneuver, { ...declared, charges }, { targets: everyone, shaken })
+    : ((declared.angelicAdvantage || borrowed.length || declared.borrowedSuper)
+      ? { ...techniqueAttack(actor, { name: maneuver.name, level: "", ultimate: false,
+            advantages: [...(declared.angelicAdvantage ? [declared.angelicAdvantage] : []), ...borrowed],
+            ...(declared.borrowedSuper ? { superProfile: declared.borrowedSuper } : {}) },
+          { profile, foundation, advantages: [...new Set([...advantages, ...(declared.angelicAdvantage ? [declared.angelicAdvantage] : [])]), ...borrowed],
+            weapon, thrown: declared.thrown ?? null, charges, squaresCharged: declared.squaresCharged ?? 0 }, { targets: everyone, shaken }),
+        borrowed: true }
+      : null);
+  const area = technique ? (technique.area ?? (declared.areaAdded ? declared.area : null)) : (declared.area ?? PROFILES[profile]?.area ?? null);
+  const secondProfile = technique ? "" : (maneuver.secondProfile ?? "");
+  const appliedProfiles = declared.appliedProfiles ?? [];
+  const attack = { ...declared, strikeExtra, woundExtra, charges, uncappedCharges, maneuverId: maneuver.id, tags: maneuver.tags ?? [],
+    targets: [target, ...extraTargets].filter(Boolean).map(entry => ({ uuid: entry.uuid, name: entry.name })),
+    outsideDiminishing: Boolean(maneuver.outsideDiminishing), technique, secondProfile, appliedProfiles, modifiers, weapon,
+    signature: (maneuver.tags ?? []).includes("signature"), area,
+    kiWager: (Number(declared.kiWager) || 0) + (Number(declared.freeWager) || 0),
+    ...(experienced ? { experienced } : {}), ...(neoGreater ? { neoGreater: true } : {}), ...(zoonerCalled ? { zoonerCalled: true } : {}),
+    ...(maneuver.copied ? { copied: true } : {}),
+    punchingUp: target ? punchingUp(actor, target, sizedArea(actor, target, area, { portal: Boolean(declared.portal) }), modifiers) : 0,
+    baseKiCost: Math.max(0, maneuverKiCost(maneuver, { profile }, null)),
+    damageCategory: maneuver.forcedCategory || profileFor({ profile, technique, secondProfile, appliedProfiles }).damageCategory,
+    damageCategoryShift: profileCategoryShift(profile, charges)
+      + appliedProfiles.filter(id => (id !== profile) && PROFILES[id]?.perTwoCharges).reduce((sum, id) => sum + profileCategoryShift(id, charges), 0)
+      + modifierCategoryShift(modifiers) + (Number(weapon?.damageCategory) || 0) + (Number(maneuver.damageCategoryShift) || 0)
+      + (Number(slots["attack.damageCategory"]?.add) || 0) + (declared.overwhelm?.category ? 1 : 0) + ((experienced?.kind === "punish") ? 1 : 0)
+      + ((await asked("arcosianShift")) ? 1 : 0) + (declared.warriorTension ? 1 : 0)
+      + (heavyWager(actor, { kiWager: declared.kiWager }) ? (Number(slots["attack.damageCategory.heavyWager"]?.add) || 0) : 0)
+      + (Number(slots["attack.damageCategory.all"]?.add) || 0) + (technique ? (Number(slots["attack.damageCategory.signature"]?.add) || 0) : 0),
+    chargeCategories: (technique?.chargeCategories ?? 0) + gambitDice(actor) + ((slots["technician.chargeDie"] === true) ? 1 : 0)
+      + (Number(slots["charges.category"]?.add) || 0)
+      + (((maneuver.tags ?? []).includes("signature") || customBuffBasicIsSignature(actor.system, maneuver.id))
+        ? (Number(slots["charges.signatureCategory"]?.add) || 0) : 0)
+      + ((weapon && !weapon.unarmed) ? (Number(slots["charges.armedCategory"]?.add) || 0) : 0) };
+  return { ...attack, energyCharges: previewCharges(actor, attack, technique) };
+}
+
 export function attackPreview(actor, attack) {
   const signature = effectSignature(actor, attack);
   const preview = { targets: [], strikeExtra: [], woundExtra: [], ...attack };

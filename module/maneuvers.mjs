@@ -4991,6 +4991,9 @@ function bindAttackAsks(root, win = {}) {
       // The rows answered so far, and a Signature's own fields - what one of them adds (an Advantage Earthling-Raised picks).
       answers: Object.fromEntries([...root.querySelectorAll('[data-aw-asks] [name^="ask-"], [data-aw-asks-options] [name^="ask-"]')]
         .map(input => [input.name.slice(4), (input.type === "checkbox") ? input.checked : input.value])),
+      // The Modifier Maneuvers ticked - Called Shot's Strike, a Feint's - as declareAttack reads them.
+      ...(Array.isArray(win.modifiers) ? { modifiers: [...root.querySelectorAll('input[name="awModifier"]:checked')].map(input => ({ id: input.value,
+        aim: root.querySelector(`input[name="modaim-${input.value}"]:checked`)?.value ?? "" })) } : {}),
       ...(win.readEffects ? { technique: win.readEffects(root) } : {}) };
   };
   const run = async () => {
