@@ -1090,6 +1090,27 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     .includes("--checkbox-size: 16px; flex: none; width: 16px; height: 16px; margin: 0 2px 0 0; font-size: 16px; line-height: 16px; position: relative;"), true);
 }
 
+// Multi-Profile with Blitz (the user's, 2026-12-05): its Ki Point Cost not applied, its effects are - "If this Attacking Maneuver is a
+// Signature Technique, reduce the KP Cost by 2(T)" among them.
+{
+  const tiered = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: 3, baseTierOfPower: 3, kiCostTier: 3,
+    effects: { slots: {} } }), getFlag: () => undefined });
+  const technique = { id: "t", name: "Rush", signature: true, attacking: true, kiCostPerTier: 6, superProfile: "multi-profile" };
+  const declared = { profile: "megaFlare", foundation: "energy", kiWager: 0 };
+  const plain = M.maneuverKiCost(technique, declared, tiered);
+  const blitzed = M.maneuverKiCost({ ...technique, secondProfile: "blitz" }, declared, tiered);
+  const otherSecond = M.maneuverKiCost({ ...technique, secondProfile: "crushing" }, declared, tiered);
+  const notTechnique = M.maneuverKiCost({ ...technique, signature: false, secondProfile: "blitz" }, declared, tiered)
+    - M.maneuverKiCost({ ...technique, signature: false }, declared, tiered);
+  check("a Signature with Blitz as its second Profile: 2(T) less (Tier 3: 6); another second Profile, or no Signature, nothing off",
+    [plain - blitzed, plain - otherSecond, notTechnique], [6, 0, 0]);
+  check("its written cost with it", [M.kiCostWritten({ ...technique, secondProfile: "blitz" }, "megaFlare"), M.kiCostWritten(technique, "megaFlare")],
+    ["8(T)", "10(T)"]);
+  const trace = [];
+  M.maneuverKiCost({ ...technique, secondProfile: "blitz" }, declared, tiered, trace);
+  check("named on the cost's hover", trace.some(part => (part.label === "Blitz (its other Profile)") && (part.value === -6)), true);
+}
+
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),
   read("module", "maneuvers.mjs").includes("typing = setTimeout(() => preview(stateNow()), 250);")], [true, true]);
 

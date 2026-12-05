@@ -5343,6 +5343,8 @@ export function kiCostWritten(maneuver, profileId = "") {
     perTier += Math.max(0, (Number(profile.kiCostPerTier) || 0) - ((maneuver?.signature && profile.signatureDiscountPerTier) || 0));
     flat += Number(profile.kiCost) || 0;
   }
+  // A second Profile's own discount - Blitz's on a Multi-Profile Signature Technique.
+  perTier = Math.max(0, perTier - otherProfilesDiscountPerTier(maneuver, { profile: profileId }));
   const parts = [...(perTier ? [`${perTier}(T)`] : []), ...(maneuver?.kiCostPerBaseTier ? [`${maneuver.kiCostPerBaseTier}(bT)`] : []),
     ...(flat ? [String(flat)] : [])];
   return parts.join(" + ") || "0";
@@ -5692,6 +5694,25 @@ export function profileListedKiCost(profileId, actor) {
 }
 
 /**
+ * The Profiles on an attack but its main one - Multi-Profile's second (a Technique's, Elemental Blade's), those applied on top (God
+ * Strike's) - as chat.mjs extraProfilesOf reads them on the card.
+ */
+function otherProfilesOf(maneuver, declared) {
+  return [...new Set([maneuver?.secondProfile ?? "", ...(declared?.appliedProfiles ?? [])])]
+    .filter(id => id && (id !== declared?.profile) && PROFILES[id]);
+}
+
+/**
+ * What those other Profiles take off a Signature Technique's price (the user's, 2026-12-05: Multi-Profile with Blitz): Multi-Profile
+ * applies a Profile "but do not apply its Ki Point Cost" - its effects all the same, Blitz's "If this Attacking Maneuver is a Signature
+ * Technique, reduce the KP Cost by 2(T)" among them. Per Tier.
+ */
+export function otherProfilesDiscountPerTier(maneuver, declared) {
+  if (!maneuver?.signature) return 0;
+  return otherProfilesOf(maneuver, declared).reduce((sum, id) => sum + (Number(PROFILES[id].signatureDiscountPerTier) || 0), 0);
+}
+
+/**
  * What a Profile adds to the price.
  *
  * The listed cost, less what Blitz takes back as a Signature Technique - "reduce the KP
@@ -5867,6 +5888,13 @@ export function maneuverKiCost(maneuver, declared, actor, trace = null) {
     // Overwhelming Assault: "Reduce the Ki Point Cost for that Attacking Maneuver by 4(T)" - held to the Minimum below.
     if (declared?.overwhelm?.ki) cost -= 4 * kiCostTier(actor);
     mark("Overwhelming Assault", before, "-4(T)");
+    before = cost;
+    // Its other Profiles' own discount (the user's, 2026-12-05): Blitz as Multi-Profile's second on a Signature Technique - "reduce the KP
+    // Cost by 2(T)" - its effects applied though its Ki Point Cost is not. Held to the Minimum below, as Blitz's own is.
+    const otherOff = otherProfilesDiscountPerTier(maneuver, declared);
+    if (otherOff) cost -= otherOff * kiCostTier(actor);
+    mark(otherProfilesOf(maneuver, declared).filter(id => PROFILES[id].signatureDiscountPerTier)
+      .map(id => `${PROFILES[id].label} (its other Profile)`).join(", "), before, `-${otherOff}(T)`);
     before = cost;
     // Multi-Type Master: the one it handed over - 1(T) off for each of Multi-Type Attacker's stacks on its Foundation.
     if (declared?.foundation && (actor.getFlag?.("dbu-ttrpg", "multiTypeMasterNext") === roundNow())) {

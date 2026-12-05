@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Multi-Profile with Blitz:** on a Signature Technique, Blitz as the second Profile takes its 2(T) off the Ki Point Cost - its own Ki
+  Point Cost is not applied, its effects are. Held to the Minimum, shown in the written cost and on its hover.
 
 ## 0.3.32 (2026-12-05)
 

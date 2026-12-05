@@ -260,6 +260,9 @@ the rule and how it is applied in the code.
   there that changes the attack is added to the rehearsal too.** Not rehearsed: answerDeclare / declare-maneuver (scripts that may
   reach others - their Slots alone are read since 2026-12-05, chat.mjs declarationMomentPreview), Two-Step Strike's Thrust, Energy Control. A rehearsed step that writes on another (Way of the Pilot's Vehicle) checks
   `declared.dry` and does not.
+- **Multi-Profile's second Profile keeps its effects, its Ki Point Cost aside** (the owner's, 2026-12-05): Blitz as the second Profile
+  of a Signature Technique takes its "reduce the KP Cost by 2(T)" off the attack's price (maneuvers.mjs otherProfilesDiscountPerTier),
+  held to the Minimum as Blitz's own is. The same for any Profile applied on top (God Strike's).
 - **The window's Ki Point Cost follows its effects** (the owner's, 2026-12-05): previewRolls prices it as useManeuverOnce does (its effects'
   surcharges, Energy Control - chat.mjs energyControlDiscount -, Spiritual Apprentice), the Ki Wager apart; shown in the brackets, marked,
   each change named on its hover.
