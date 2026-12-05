@@ -1254,6 +1254,10 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     ["hitDamagePreview", 2], ["hitEntriesEach", 4], ["counterAnsweredWith", 2]].map(([name, indent]) => [name, body(name).length > 200, readEarly(body(name), indent)]),
     [["hitWindowHtml", true, []], ["hitActorWindow", true, []], ["hitCounters", true, []], ["redoOffers", true, []], ["hitAwaits", true, []],
      ["hitDamagePreview", true, []], ["hitEntriesEach", true, []], ["counterAnsweredWith", true, []]]);
+  check("the Wound Roll, once confirmed, still waits on a Clash an answer posted (Saviour's, the Bluff's); a Re-do's Actions turned only to defend again",
+    [CHAT.includes("if (targetResults(attack).some(({ own }) => own?.saviour?.pending || (own?.disarming === \"clash\"))) return;"),
+     CHAT.indexOf("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);") > CHAT.indexOf("if (kind === \"reroll\") {")],
+    [true, true]);
   check("what using a Counter answers in its Effects, as Declare Defense's: shown with a Counter picked, hidden ones unticked, nothing asked as "
     + "it is paid; the Intervene's written cost; Angelic Defense held without a Counter Action",
     [CHAT.includes('entry.counterTriggers = triggersFor(actor, ["counter-maneuver"]).filter(effect => !automatic.has(effect.blockId));'),

@@ -11069,15 +11069,16 @@ async function runRedo(message, choice) {
   if (!attack?.result || attack.result.wound) return;
   const [kind, ...rest] = String(choice.redo ?? "").split(":");
   const key = rest.join(":");
-  // The Actions turned into Counter Actions in the window - Angelic Defense's is paid with one.
-  if (choice.convert > 0) await convertActions(choice.actor, choice.convert);
   if (kind === "reroll") {
     const found = hitRerolls(message, choice.actor);
     if (found?.options.some(effect => (effect.key === key) && effect.available)) return takeAfterTheFact(message, found.situation, key);
     return;
   }
   const offer = redoOffers(message, attack, choice.actor).find(each => (each.key === key) && !each.blocked);
-  return offer?.act();
+  if (!offer) return;
+  // The Actions turned into Counter Actions in the window - Angelic Defense's, the Defend again, are paid with one; a reroll is not.
+  if (choice.convert > 0) await convertActions(choice.actor, choice.convert);
+  return offer.act();
 }
 
 /**
@@ -11289,6 +11290,9 @@ function runHitAnswers(message, attack) {
     }, 0);
     return;
   }
+  // A Clash an answer posted still to settle (Instant Transmission: Saviour's, Disarming Demeanor's Bluff): the Wound Roll waits for it - its
+  // card settled, this card is drawn again and comes back here.
+  if (targetResults(attack).some(({ own }) => own?.saviour?.pending || (own?.disarming === "clash"))) return;
   const roller = woundRoller(attack);
   const key = `wound:${message.id}`;
   if (!roller || (playerOf(roller) !== game.user) || hitClaimed.has(key)) return;
