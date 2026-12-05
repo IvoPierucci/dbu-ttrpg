@@ -1139,9 +1139,22 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("an Effect shown with what it answers - Direct Hit's, Guard's or Direct Hit's, the Defend's; the Karmic Effects among the Effects",
     [CHAT.includes('return (moment === "direct-hit") ? "defend:directHit" : (moment === "guard-or-direct-hit") ? "defend:guard|directHit"'),
      CHAT.includes("const triggers = [...element.querySelectorAll(`input[name=\"trigger-${id}\"]:checked`)].filter(shown);"),
-     CHAT.includes('<div class="dbu-dw-karma"><div class="dbu-dw-karma-title">Karmic Effects')], [true, true, true]);
+     CHAT.includes('effects: `${willing}${balanced}${triggers.length ? triggerRows : ""}${karmic}`')], [true, true, true]);
+  // A Defend option's price as it will be paid (the user's, 2026-12-05: Guard Down, the attack's Energy Charges...), and as written.
+  const CHM = await import(modUrl("chat.mjs"));
+  const defender = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: 2, baseTierOfPower: 2,
+    effects: { slots: {} } }), getFlag: () => undefined, items: Object.assign([], { contents: [] }) });
+  check("the Guard's price: 8(bT), +1(bT) an Energy Charge on the attack (at most 4) - written as listed, its real value apart",
+    [CHM.defendPrice(defender, { energyCharges: 0 }, "guard"), CHM.defendPrice(defender, { energyCharges: 3 }, "guard"),
+     CHM.defendPrice(defender, { energyCharges: 7 }, "guard").ki, CHM.defendPrice(defender, { energyCharges: 3 }, "parry")],
+    [{ ki: 16, written: "8(bT)" }, { ki: 22, written: "8(bT)" }, 24, { ki: 0, written: "0" }]);
+  check("priced again with the Effects ticked; Karmic Desperation alone, a box; the cost box as the attack window's \"x(T) [y]\"",
+    [CHAT.includes("const price = defendPrice(actor, attack, input.value, ticked);"),
+     CHAT.includes('const karmic = karmicOptions.filter(effect => effect.key === "karmic-desperation").map(effect => `'),
+     CHAT.includes("if (cost) cost.textContent = `[${spend}]${divine ? \" DKP\" : \"\"}`;"),
+     CSS.includes(".dbu-dw .dbu-dw-x { display: inline-block; min-width: 6ch; text-align: right; }")], [true, true, true, true]);
   check("its Ki Point Cost and the pools as the answer leaves them; Declare Defense and Cancel side by side",
-    [CHAT.includes('<div class="dbu-dw-kirow"><div class="dbu-aw-box dbu-dw-ki"><span>Ki Point Cost</span><b data-dw-cost>0</b></div>'),
+    [CHAT.includes('<span class="dbu-dw-x" data-dw-written></span>'),
      CSS.includes(".dbu-dw .dbu-dw-buttons { display: flex; gap: 8px; flex: none; }")], [true, true]);
 }
 

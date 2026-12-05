@@ -8,7 +8,9 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Respond is now Declare Defense**, in a window shaped like the attack window: the Counter Maneuver chosen in a list on the left (None
   is your Dodge; Afterimage still Dodges), the Defend Maneuver's options under it with their KP, the Counter Actions and Heartbeat below;
   on the right the roll your defence makes, your pools as it leaves them, its Ki Point Cost and Capacity, and the Effects - an option's
-  own shown with it (Direct Hit's, Guard's), the Karmic Effects among them. Declare Defense and Cancel side by side.
+  own shown with it (Direct Hit's, Guard's), and Karmic Desperation (a box, with the Defend). Its Ki Point Cost as the attack window's -
+  "8(bT) [22]" - priced as it will be paid: Guard Down, the attack's Energy Charges, and the Effects ticked. Declare Defense and Cancel
+  side by side.
 
 ## 0.3.34 (2026-12-05)
 

@@ -279,8 +279,10 @@ the rule and how it is applied in the code.
 - **Declare Defense** (the owner's design, 2026-12-05 - Respond renamed): its window shaped as the attack window, narrower, no Options
   column. Left: the **Counter Maneuver** list (None = the Dodge alone; Afterimage still a Dodge), the Defend's options in the box under
   it, the Counter Actions, **Heartbeat** in its own box at the foot. Right: the roll, the pools, the Ki Point Cost and Capacity, the
-  **Effects** - only those of being targeted; an option's own (Direct Hit's, Guard's, the Defend's) shown with it; the **Karmic Effects**
-  among them. Only Counters answering a declared attack: **Intervene** is offered once an Ally is hit, as before. Declare Defense and
+  **Effects** - only those of being targeted; an option's own (Direct Hit's, Guard's, the Defend's) shown with it; of the Karmic
+  Effects **Karmic Desperation alone, a box** (the owner's: the others have nothing to do with a defence). Its **Ki Point Cost "x(T) [y]"**
+  as the attack window's (room for 2 digits of x, 3 of y), priced as it will be paid (chat.mjs defendPrice: Guard Down, the attack's
+  Energy Charges, Legacy of the Scholars, Martial Artist - with what is ticked). Only Counters answering a declared attack: **Intervene** is offered once an Ally is hit, as before. Declare Defense and
   Cancel side by side. (chat.mjs defenseWindowHtml / respondActorWindow; what it answers is read as Respond's was.)
 - **The Declaration stage** (the owner's design, 2026-12-05 - replaces the Strike-time Ki check of 2026-12-04): an Attacking Maneuver
   an Instant may answer (Standard, in sequence, of one's own - use-maneuver.mjs `declarationStaged`) is declared in its window and its

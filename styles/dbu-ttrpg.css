@@ -7018,12 +7018,14 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-dw .dbu-aw-rolls .dbu-roll-box { margin: 0; }
 .dbu-dw .dbu-dw-kirow { display: flex; gap: 8px; flex: none; align-items: stretch; }
 .dbu-dw .dbu-dw-ki { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
-.dbu-dw .dbu-dw-ki b { font-size: 14px; }
+/* Its cost as written and its real value - "x(T) [y]" - room kept for 2 digits of x and 3 of y, so it never shifts (the user's). */
+.dbu-dw .dbu-dw-price { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: bold; }
+.dbu-dw .dbu-dw-x { display: inline-block; min-width: 6ch; text-align: right; }
+.dbu-dw .dbu-dw-y { display: inline-block; min-width: 5ch; text-align: left; color: var(--dbu-chat-accent); }
+.dbu-dw .dbu-dw-opt em { font-variant-numeric: tabular-nums; }
 .dbu-dw .dbu-dw-cap { flex: 1 1 auto; display: flex; min-width: 0; }
 .dbu-dw .dbu-dw-cap .dbu-attack-pool { flex: 1; }
 .dbu-dw .dbu-dw-effects { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .dbu-dw .dbu-dw-effects .dbu-respond-option[hidden] { display: none; }
-.dbu-dw .dbu-dw-karma { margin-top: 4px; }
-.dbu-dw .dbu-dw-karma-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; margin: 4px 0 2px; }
 .dbu-dw .dbu-dw-buttons { display: flex; gap: 8px; flex: none; }
 .application.dbu-dialog.dbu-attack-window .dbu-dw-buttons button { flex: 1; height: 32px; margin: 0; }

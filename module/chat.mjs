@@ -68,6 +68,7 @@ import { kiCostTier,
   atLongRange,
   whyNotWithinMelee,
   maneuverKiCost,
+  kiCostWritten,
   lifeWagerProblem,
   spendLifeWager,
   movementKiCost,
@@ -10261,7 +10262,9 @@ async function respondDialog(message, respondable, { initials = new Map(), check
       const divine = said ? (said[2] === "DKP") : Boolean(maneuver.godManeuver);
       const ki = maneuver.defend ? 0 : said ? Number(said[1]) : Math.max(0, Number(maneuverKiCost(maneuver, null, actor)) || 0);
       // The Defend Maneuver: its option picked in the box under the list (the user's, 2026-12-05).
-      return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine };
+      // And as written, where it has a written one - "x(T) [y]" in the window.
+      const written = (maneuver.defend || said) ? "" : ((maneuver.kiCostPerTier || maneuver.kiCostPerBaseTier) ? kiCostWritten(maneuver) : "");
+      return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine, written };
     });
 
     // Both Dodge and the Defend Maneuver are called for by being attacked, and a Maneuver that is not an attack does not call for either -
@@ -10317,11 +10320,11 @@ async function respondDialog(message, respondable, { initials = new Map(), check
       : [];
 
     // None to begin with: a radio cannot be unpicked, and Karmic Desperation is taken only with the Defend (the user's).
-    const karmic = (karmicOptions.length ? `<label class="dbu-respond-option"><input type="radio" name="karma-${actor.id}" value="" checked/>
-        <span class="dbu-respond-name">None</span></label>` : "") + karmicOptions.map(effect => `
+    // Karmic Desperation alone (the user's, 2026-12-05: the others have nothing to do with a defence) - a box, with the Defend.
+    const karmic = karmicOptions.filter(effect => effect.key === "karmic-desperation").map(effect => `
       <label class="dbu-respond-option${effect.blocked ? " dbu-respond-blocked" : ""}"
              ${effect.blocked ? `data-tooltip="${Handlebars.escapeExpression(effect.blocked)}"` : ""}>
-        <input type="radio" name="karma-${actor.id}" value="${effect.key}"
+        <input type="checkbox" name="karma-${actor.id}" value="${effect.key}"
                ${effect.blocked ? "disabled" : ""}/>
         <span class="dbu-respond-name">${Handlebars.escapeExpression(effect.name)}</span>
         <span class="dbu-respond-source">${
@@ -10348,11 +10351,10 @@ async function respondDialog(message, respondable, { initials = new Map(), check
     const layout = {
       dodge: answersAttack, counters: counterList, convertible, counterLeft: game.combat?.started ? actionsLeft(actor, "counter") : null,
       defendOptions: attack ? openDefendOptions(actor, attack).map(([key, option]) => ({ key, label: option.label, summary: option.summary ?? "",
-        ki: defendOptionCost(key, actor, attack) })) : [],
+        ...defendPrice(actor, attack, key) })) : [],
       flarePhysical: (actor.system.effects?.slots?.["archetype.defense"] === true) && (actor.system.effects?.slots?.["focused.physical"] === true),
       heartbeat: heartbeatOptions(actor),
-      effects: `${willing}${balanced}${triggers.length ? triggerRows : ""}${karmicOptions.length
-        ? `<div class="dbu-dw-karma"><div class="dbu-dw-karma-title">Karmic Effects &middot; ${karmaAvailable(actor)} left</div>${karmic}</div>` : ""}`
+      effects: `${willing}${balanced}${triggers.length ? triggerRows : ""}${karmic}`
     };
     return {
       actor, isTarget: answersAttack, usable, why, triggers, layout,
@@ -10487,6 +10489,27 @@ function openDefendOptions(target, attack) {
 }
 
 /**
+ * A Defend option's price as it will be paid (the user's, 2026-12-05: "el precio de la guard aumenta o disminuye por multitud de efectos,
+ * guard down, energy charges en el ataque"): defendOptionCost with what the Defend's own payment reads at the `defending` Moment - Legacy
+ * of the Scholars (3)'s Guard not raised by the attack's Energy Charges, Martial Artist (3)'s Guard set to 2(T) - its effects as they
+ * stand and those ticked in the window (`ticked`, their blocks); Guard Down's 1.5 and every effect on its Slot through defendOptionCost.
+ * `{ ki, written }`: its Ki, and its cost as written ("2(bT)", "2(T)" where set so).
+ */
+export function defendPrice(actor, attack, key, ticked = []) {
+  const definition = DEFEND_OPTIONS[key] ?? {};
+  const entries = reactiveFor(actor).map(entry => (ticked.includes(entry.blockId) ? { ...entry, armed: true } : entry));
+  const scope = { data: actor.system, errors: [], queue: [], context: { attack: true, attacker: true, attackerUuid: attack?.attackerUuid ?? "",
+    charges: Number(attack?.energyCharges) || 0, defence: key } };
+  const slots = collectReactive(entries, "defending", scope).slots ?? {};
+  const free = slots["defend.free"] === true;
+  const byTension = free && (slots["defend.byTension"] === true) && (key === "guard");
+  const tier = Math.max(1, Number(actor.system?.tierOfPower) || 1);
+  const ki = defendOptionCost(key, actor, attack, { ...(byTension ? { base: 2 * tier } : {}), noSurcharge: slots["defend.noSurcharge"] === true });
+  const written = byTension ? "2(T)" : definition.kiCostPerBaseTier ? `${definition.kiCostPerBaseTier}(bT)` : String(definition.kiCost ?? 0);
+  return { ki, written };
+}
+
+/**
  * The Declare Defense window (the user's design, 2026-12-05 - Respond's, renamed): shaped as the attack window, narrower, no Options column.
  * On the left the Counter Maneuver - None is the Dodge alone - and under it what the one picked asks (the Defend Maneuver's options, each
  * its KP), the Actions turned into Counter Actions, and Heartbeat's Transformations; on top the roll the answer makes, the pools as it
@@ -10501,13 +10524,15 @@ function defenseWindowHtml(entry, { fromPicker = false } = {}) {
   const options = [
     layout.dodge ? `<option value="dodge" data-ki="0" data-note="No Maneuver, no Action - your Dodge Roll.">None (Dodge)</option>`
       : `<option value="" data-ki="0" data-note="Nothing to answer here with a Counter Maneuver.">None</option>`,
-    ...layout.counters.map(choice => `<option value="${esc(choice.value)}" data-ki="${Number(choice.ki) || 0}"${choice.divine ? " data-divine" : ""}${
+    ...layout.counters.map(choice => `<option value="${esc(choice.value)}" data-ki="${Number(choice.ki) || 0}" data-written="${esc(choice.written ?? "")}"${
+      choice.divine ? " data-divine" : ""}${
       choice.defend ? " data-defend" : ""} data-counter-row${choice.blocked ? ` disabled data-blocked-by="own"` : ""} data-note="${
       esc(choice.blocked ? choice.reason : choice.note)}" title="${esc(choice.blocked ? choice.reason : choice.note)}">${esc(choice.label)}</option>`)
   ].join("");
   const defend = layout.defendOptions.map((option, at) => `<label class="dbu-dw-opt" data-tooltip="${esc(option.summary)}">
-      <input type="radio" name="defendOpt-${id}" value="${esc(option.key)}" data-ki="${Number(option.ki) || 0}"${at ? "" : " checked"}/>
-      <span>${esc(option.label)}</span><em>${Number(option.ki) || 0} KP</em></label>`).join("");
+      <input type="radio" name="defendOpt-${id}" value="${esc(option.key)}" data-ki="${Number(option.ki) || 0}" data-written="${esc(option.written ?? "")}"${
+        at ? "" : " checked"}/>
+      <span>${esc(option.label)}</span><em data-dw-opt-ki>${Number(option.ki) || 0} KP</em></label>`).join("");
   const flare = `<select name="flareFoundation-${id}" hidden><option value="energy">Wound as Energy</option><option value="magic">Wound as Magic</option>${
     layout.flarePhysical ? '<option value="physical">Wound as Physical (Archetype Defense)</option>' : ""}</select>`;
   const counters = (layout.counterLeft === null || layout.counterLeft === undefined) ? "" : `<div class="dbu-dw-counters">
@@ -10529,7 +10554,8 @@ function defenseWindowHtml(entry, { fromPicker = false } = {}) {
     </div>
     <div class="dbu-aw-right">
       <div class="dbu-aw-top"><div class="dbu-aw-box dbu-aw-rolls">${rollBoxHtml("", "")}</div><div class="dbu-dw-pools" data-dw-pools></div></div>
-      <div class="dbu-dw-kirow"><div class="dbu-aw-box dbu-dw-ki"><span>Ki Point Cost</span><b data-dw-cost>0</b></div>
+      <div class="dbu-dw-kirow"><div class="dbu-aw-box dbu-dw-ki"><span>Ki Point Cost</span><span class="dbu-dw-price"><span class="dbu-dw-x" data-dw-written></span>
+        <span class="dbu-dw-y" data-dw-cost>[0]</span></span></div>
         <div class="dbu-aw-cap dbu-dw-cap" data-dw-cap></div></div>
       <div class="dbu-aw-box dbu-aw-effects dbu-dw-effects"><div class="dbu-aw-h">Effects</div>
         <div class="dbu-respond-options dbu-aw-asks">${layout.effects || '<p class="dbu-aw-none">Nothing to choose here.</p>'}</div></div>
@@ -10545,6 +10571,7 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
   const counterLeft = game.combat?.started ? actionsLeft(actor, "counter") : Infinity;
   const counterOf = element => element.querySelector(`select[name="counter-${id}"]`);
   const shown = node => !node.closest("[hidden]");
+  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   const read = element => {
     const select = counterOf(element);
     const picked = select?.selectedOptions?.[0] ?? null;
@@ -10603,22 +10630,16 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     if (flareField) flareField.hidden = option !== "powerFlare";
 
     // Karmic Desperation: only with the Defend; ticked, and kept, where nothing else can pay its Counter Action (the user's).
+    // A box (the user's, 2026-12-05): off and unticked without the Defend.
     const desperation = element.querySelector(`input[name="karma-${id}"][value="karmic-desperation"]`);
-    const none = element.querySelector(`input[name="karma-${id}"][value=""]`);
     if (desperation && !desperation.closest("label")?.classList.contains("dbu-respond-blocked")) {
       if (!defending) {
         desperation.disabled = true;
-        if (desperation.checked && none) none.checked = true;
+        desperation.checked = false;
       } else if (counters < 1) {
         desperation.checked = true;
         desperation.disabled = true;
-        for (const other of element.querySelectorAll(`input[name="karma-${id}"]`)) if (other !== desperation) other.disabled = true;
-      } else {
-        desperation.disabled = false;
-        for (const other of element.querySelectorAll(`input[name="karma-${id}"]`)) {
-          if (!other.closest("label")?.classList.contains("dbu-respond-blocked")) other.disabled = false;
-        }
-      }
+      } else desperation.disabled = false;
     }
     const note = element.querySelector("[data-dw-note]");
     if (note) {
@@ -10633,11 +10654,27 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
       row.hidden = !((what === "defend") && defending && (!opts || opts.split("|").includes(option ?? "")));
     }
 
-    // What it costs, and the pools as it leaves them.
-    const spend = defending ? (Number(element.querySelector(`input[name="defendOpt-${id}"]:checked`)?.dataset.ki) || 0) : (Number(picked?.dataset.ki) || 0);
+    // Each Defend option priced again with the Effects ticked (Legacy of the Scholars', Martial Artist's) - Guard Down and the attack's
+    // Energy Charges in it always (defendPrice).
+    if (defending && attack) {
+      const ticked = [...element.querySelectorAll(`input[name="trigger-${id}"]:checked`)].filter(shown).map(input => input.value);
+      for (const input of element.querySelectorAll(`input[name="defendOpt-${id}"]`)) {
+        const price = defendPrice(actor, attack, input.value, ticked);
+        input.dataset.ki = String(price.ki);
+        input.dataset.written = price.written;
+        const shownKi = input.closest("label")?.querySelector("[data-dw-opt-ki]");
+        if (shownKi) shownKi.textContent = `${price.ki} KP`;
+      }
+    }
+    // What it costs - as written, its real value in brackets (as the attack window's) - and the pools as it leaves them.
+    const chosenInput = defending ? element.querySelector(`input[name="defendOpt-${id}"]:checked`) : null;
+    const spend = defending ? (Number(chosenInput?.dataset.ki) || 0) : (Number(picked?.dataset.ki) || 0);
     const divine = Boolean(picked && ("divine" in picked.dataset));
+    const written = (defending ? chosenInput?.dataset.written : picked?.dataset.written) || "";
     const cost = element.querySelector("[data-dw-cost]");
-    if (cost) cost.textContent = spend ? `${spend}${divine ? " DKP" : ""}` : "0";
+    if (cost) cost.textContent = `[${spend}]${divine ? " DKP" : ""}`;
+    const writtenBox = element.querySelector("[data-dw-written]");
+    if (writtenBox) writtenBox.textContent = written;
     const system = actor.system ?? {};
     const pool = (cls, label, now, after, max) => `<span class="dbu-attack-pool ${cls}${(after < 0) ? " short" : ""}"><em>${label}</em>${now}`
       + `<span class="dbu-attack-arrow">&rarr;</span><b>${after}</b><span class="dbu-attack-of">/ ${max}</span></span>`;
@@ -10684,7 +10721,6 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
       : formulaShown);
   };
 
-  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   return foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog", "dbu-attack-window", "dbu-defense-window"],
     window: { title: `Declare Defense - ${actor.name}${attack?.maneuverName ? ` · against ${attack.attackerName ?? "an attack"}'s ${attack.maneuverName}` : ""}`,
@@ -10700,7 +10736,7 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
         const select = counterOf(element);
         if (select && initial.counter && select.querySelector(`option[value="${CSS.escape(initial.counter)}"]:not(:disabled)`)) select.value = initial.counter;
         if (initial.defendOption) set("defendOpt", initial.defendOption);
-        if (initial.karma !== undefined) set("karma", initial.karma ?? "");
+        if (initial.karma) set("karma", initial.karma);
         for (const blockId of initial.triggers ?? []) set("trigger", blockId);
         const balancedBox = element.querySelector(`input[name="balanced-${id}"]`);
         if (balancedBox && !balancedBox.disabled && initial.balanced) balancedBox.checked = true;
