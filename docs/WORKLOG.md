@@ -6,7 +6,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## State of the system (2026-11-26)
 
-- Version **0.3.34** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
+- Version **0.3.35** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
 - **Built:**
   - Characters, Minions, Adversaries, Fusions and Vehicles (Actor types), with the full character sheet.
   - Every race and Racial Trait, Factors, Other Traits (Evolution, Bestial, Monstrous, Vocations), all Talent Categories,
@@ -78,7 +78,7 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-05 (Ivo's Claude):** Respond renamed **Declare Defense** and redrawn in the attack window's shape (RULINGS.md): chat.mjs
+- **2026-12-05 (Ivo's Claude):** in 0.3.35. Respond renamed **Declare Defense** and redrawn in the attack window's shape (RULINGS.md): chat.mjs
   `defenseWindowHtml`, `respondActorWindow` (same answer object as before), the Counters as data (`counterChoices`, `layout`). Checked in
   a browser on the real window code. Reviewed whole: its build read `answersAttack` before declaring it (every character came out
   "could not be read") - fixed, and tests/attack-window.mjs now checks the build for any such read. **Not tried in Foundry.**

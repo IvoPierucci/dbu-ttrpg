@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.35
+
 - **Respond is now Declare Defense**, in a window shaped like the attack window: the Counter Maneuver chosen in a list on the left (None
   is your Dodge; Afterimage still Dodges), the Defend Maneuver's options under it with their KP, the Counter Actions and Heartbeat below;
   on the right the roll your defence makes, your pools as it leaves them, its Ki Point Cost and Capacity, and the Effects - an option's
