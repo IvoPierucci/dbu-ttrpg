@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The attack window's preliminary Strike and Wound follow its effects:** each row ticked, picked or typed (Injuring Wound, Risky Bet,
+  Energy of Revenge, Earthling-Raised's Advantage or Energy Charge...) redraws them as the attack would stand - its Energy Charges
+  counted too. Rehearsed: nothing is spent and no window opens until it is declared.
 - **An attack declared and then not made takes nothing:** refused (out of Melee Range...), not affordable or put away after its window
   closed, what its effects took since - Ki, Capacity, Resources, once a Round/Encounter uses, Actions - is given back.
 

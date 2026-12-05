@@ -34181,6 +34181,23 @@ function halfWagerParts(attacker, attack) {
  * The attack window's preliminary Strike and Wound (the user's sketch, 2026-12-03): their formulas as the Strike's and the Wound's windows
  * show them (strikeParts, woundParts, their dice), from an attack as far as the window knows it - no target, nothing that waits on the hit.
  */
+/**
+ * The Energy Charges an attack would carry, as postAttack counts them, for the window's preliminary Wound: those it is held for, what its
+ * declaration's effects added (Twin Weapon's, Shard's, Greed's, Tension's, Revenge's...), its Profile's and Weapon's, and its Technique's
+ * - held to the most, past it what does not count towards it. What is asked once it is made (Combat Mode's...) is not counted.
+ */
+export function previewCharges(actor, attack, technique = null) {
+  const profile = PROFILES[attack?.profile];
+  if (!profile) return 0;
+  const added = (attack.overwhelm?.charge ? 1 : 0) + (attack.shardCharge ? 1 : 0) + (attack.twinCharge ? 1 : 0)
+    + (attack.integrationCharge ? 1 : 0) + (Number(attack.greedCharges) || 0) + (Number(attack.tensionCharges) || 0)
+    + (attack.revengeCharge ? 1 : 0) + (Number(attack.overwhelm?.lastResource) || 0);
+  return Math.min((Number(attack.charges) || 0) + added + (profile.grantsEnergyCharge ?? 0) + (Number(attack.weapon?.energyCharges) || 0)
+      + (technique?.bonusCharges ?? []).reduce((sum, entry) => sum + entry.amount, 0),
+    maxEnergyCharges(attack.profile, DBUCharacterData.MAX_ENERGY_CHARGES, actor) + (technique?.chargeCeilingBonus ?? 0))
+    + (profile.grantsUncappedEnergyCharge ?? 0) + (Number(attack.uncappedCharges) || 0);
+}
+
 export function attackPreview(actor, attack) {
   const signature = effectSignature(actor, attack);
   const preview = { targets: [], strikeExtra: [], woundExtra: [], ...attack };

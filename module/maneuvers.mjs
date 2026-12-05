@@ -1529,6 +1529,9 @@ export async function declareQuestion(actor, declared, spec) {
   const none = spec.none ?? ((kind === "confirm") ? false : (kind === "amount") ? 0 : (kind === "picks") ? [] : "");
   const who = spec.who ?? actor;
   const own = who === actor;
+  // A rehearsal (the attack window's preliminary Strike and Wound, use-maneuver.mjs rehearseDeclaration): what the window answered, else
+  // nothing - no window of its own, nobody else asked.
+  if (declared?.dry && !own) return none;
   if (Array.isArray(declared?.probe)) {
     if (own) {
       // Its hover: the printed line of the effect that offers it (the user's, 2026-12-04), else what the question says of itself.
@@ -1566,6 +1569,7 @@ export async function declareQuestion(actor, declared, spec) {
     if (kind === "amount") return Math.max(0, Math.min(Number(spec.max) || 0, Math.floor(Number(value) || 0)));
     return (spec.options ?? []).some(option => option.value === value) ? value : none;
   }
+  if (declared?.dry) return none;
   if (spec.fallback) return spec.fallback();
   if (kind === "confirm") {
     return foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: spec.title },
@@ -1679,6 +1683,8 @@ export async function askGlassApply(actor, declared) {
         title: `${member.name}: Glass Combat - ${actor.name}'s attack`,
         options: [{ value: "yes", label: `Apply the Glass Profile (${ki} Ki)` }, { value: "no", label: "No" }] })) === "yes");
     if (!yes) continue;
+    // A rehearsal: as though it were paid.
+    if (declared.dry) return { ...declared, appliedProfiles: [...(declared.appliedProfiles ?? []), "glass"] };
     if (member.isOwner) {
       if (!await spendManeuverCost(member, { name: "Glass Combat" }, ki)) continue;
       await member.setFlag("dbu-ttrpg", "glassApplyRound", round);
@@ -2096,7 +2102,7 @@ export async function askHeavyWound(actor, declared) {
   if (!yes) return declared;
   await actor.setFlag("dbu-ttrpg", "heavyWoundRound", round);
   const said = await damageWeapon(actor, item, tenth, getTrait);
-  if (said) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
+  if (said && !declared.dry) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
     content: `<div class="dbu-settled-note">Heavy Weapons Specialist: ${Handlebars.escapeExpression(said)}</div>` });
   return { ...declared, woundExtra: [...(declared.woundExtra ?? []), { label: "Heavy Weapons Specialist", value: tenth }] };
 }
@@ -4958,24 +4964,27 @@ function bindAttackAsks(root, win = {}) {
   const box = root?.querySelector?.("[data-aw-asks]");
   if (!box || !win.probeAsks) return;
   let turn = 0;
-  // The preliminary Strike and Wound redrawn with it (use-maneuver.mjs previewRolls).
-  const preview = async (state, mine) => {
+  let previewTurn = 0;
+  // The preliminary Strike and Wound redrawn with it (use-maneuver.mjs previewRolls) - and as any of its rows is answered (the user's,
+  // 2026-12-04: an effect ticked changed nothing there). The last one asked for is the one drawn.
+  const preview = async state => {
+    const mine = ++previewTurn;
     const strike = root.querySelector("[data-aw-strike]");
     const wound = root.querySelector("[data-aw-wound]");
     if (!win.previewRolls || !strike || !wound) return;
     let shown = null;
     try { shown = await win.previewRolls(state); }
     catch (err) { console.error("DBU TTRPG | the attack window's Strike and Wound", err); }
-    if (mine !== turn) return;
+    if (mine !== previewTurn) return;
     const { formulaHtml } = await import("./breakdown.mjs");
     strike.innerHTML = shown ? formulaHtml(shown.strike) : "-";
     wound.innerHTML = shown ? formulaHtml(shown.wound) : "-";
   };
-  const run = async () => {
-    const mine = ++turn;
+  // What the window says so far.
+  const stateNow = () => {
     const [foundation = "", profile = ""] = String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
     const weaponSelect = root.querySelector('select[name="awWeapon"]');
-    const state = { profile, foundation, kiWager: Number(root.querySelector('input[name="kiWager"]')?.value) || 0,
+    return { profile, foundation, kiWager: Number(root.querySelector('input[name="kiWager"]')?.value) || 0,
       weapon: (weaponSelect && !weaponSelect.closest("[hidden]")) ? weaponSelect.value : "",
       features: Object.fromEntries([...root.querySelectorAll('input[name^="feature-"]')].filter(input => !input.closest("[hidden]"))
         .map(input => [input.name.slice(8), Math.max(0, Math.floor(Number(input.value)) || 0)])),
@@ -4983,7 +4992,11 @@ function bindAttackAsks(root, win = {}) {
       answers: Object.fromEntries([...root.querySelectorAll('[data-aw-asks] [name^="ask-"], [data-aw-asks-options] [name^="ask-"]')]
         .map(input => [input.name.slice(4), (input.type === "checkbox") ? input.checked : input.value])),
       ...(win.readEffects ? { technique: win.readEffects(root) } : {}) };
-    preview(state, mine);
+  };
+  const run = async () => {
+    const mine = ++turn;
+    const state = stateNow();
+    preview(state);
     let found = [];
     try { found = await win.probeAsks(state); }
     catch (err) { console.error("DBU TTRPG | the attack window's questions", err); }
@@ -5014,8 +5027,9 @@ function bindAttackAsks(root, win = {}) {
     }
     if (event.target?.closest?.("[data-aw-asks], [data-aw-asks-options]")) {
       syncWhen(root);
-      // One whose answer changes what else is asked - Ascended Signature's, an Ultimate's questions with it.
+      // One whose answer changes what else is asked - Ascended Signature's, an Ultimate's questions with it; else the Strike and Wound.
       if (event.target.closest("[data-aw-reprobe]")) run();
+      else preview(stateNow());
     }
     else run();
   });
@@ -5035,6 +5049,9 @@ function bindAttackAsks(root, win = {}) {
     if (event.target?.matches?.('input[type="number"]')) {
       const lead = event.target.closest(".dbu-respond-option")?.querySelector?.(':scope > input[type="checkbox"]');
       if (lead) lead.checked = (Number(event.target.value) || 0) > 0;
+      // The Strike and Wound with it, a moment after.
+      clearTimeout(typing);
+      typing = setTimeout(() => preview(stateNow()), 250);
       return;
     }
     if (!event.target?.matches?.('input[type="text"]') || event.target.closest("[data-aw-asks], [data-aw-asks-options]")) return;

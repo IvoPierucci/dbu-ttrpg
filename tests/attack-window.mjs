@@ -417,7 +417,7 @@ const basic = M.getManeuver("basic-attack");
     html.indexOf("data-aw-strike") < html.indexOf('<div class="dbu-attack-pools"')], [true, true, true]);
   const USE = read("module", "use-maneuver.mjs");
   check("from the window's draft, a Signature Technique's read as the card reads it",
-    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("? (await import(\"./technique-attack.mjs\")).techniqueAttack(actor, maneuver, draft) : null;")],
+    [USE.includes("attackWindow.previewRolls = async state => {"), USE.includes("? (await import(\"./technique-attack.mjs\")).techniqueAttack(actor, maneuver, { ...rehearsed, charges: held }) : null;")],
     [true, true]);
 }
 
@@ -913,6 +913,37 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [USE.includes("if (undo) undo.snapshot = declarationSnapshot(actor);"),
      USE.includes("if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot);")], [true, true]);
 }
+
+// The preliminary Strike and Wound follow the effects answered (the user's, 2026-12-04): their declaration rehearsed - nothing written,
+// no window opened.
+{
+  const U = await import(modUrl("use-maneuver.mjs"));
+  const CH = await import(modUrl("chat.mjs"));
+  const flags = {};
+  let writes = 0;
+  const injurer = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), {
+    effects: { slots: { "wound.injuring": true, "wound.riskyBet": true } }, tierOfPower: 2, baseTierOfPower: 2 }),
+    getFlag: (scope, key) => flags[key], setFlag: async () => { writes++; }, update: async () => { writes++; } });
+  const basic = M.getManeuver("basic-attack");
+  const draft = { profile: "simple", foundation: "physical", advantages: [], kiWager: 0, probe: [] };
+  const asked = { "injuring": true, "riskyBet-on": true, riskyBet: "3" };
+  const before = opened.length;
+  const rehearsed = await U.rehearseDeclaration(injurer, basic, draft, { answers: asked }, null);
+  check("rehearsed: Injuring Wound's and Risky Bet's rows on it - nothing written to the character, no window opened",
+    [rehearsed.strikeExtra?.length, rehearsed.woundExtra?.map(part => part.value), writes, opened.length - before, "probe" in rehearsed],
+    [1, [2 * 2, 6], 0, 0, false]);
+  const unticked = await U.rehearseDeclaration(injurer, basic, draft, { answers: { injuring: false, "riskyBet-on": false, riskyBet: "3" } }, null);
+  check("unticked: nothing on it", [unticked.strikeExtra ?? [], unticked.woundExtra ?? []], [[], []]);
+  const shown = CH.attackPreview(injurer, { ...rehearsed, maneuverId: "basic-attack", tags: [] });
+  check("the preview reads them: Injuring Wound's Strike and both Wounds in its parts",
+    [shown.strike.parts.some(part => /Injuring/.test(part.label ?? "")), shown.wound.parts.filter(part => /Injuring|Risky Bet/.test(part.label ?? "")).length],
+    [true, 2]);
+  check("its Energy Charges counted as the card will - what an effect added, its Profile's", [CH.previewCharges(injurer, { profile: "simple", twinCharge: true, charges: 1 }),
+    CH.previewCharges(injurer, { profile: "simple" })], [2, 0]);
+}
+
+check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),
+  read("module", "maneuvers.mjs").includes("typing = setTimeout(() => preview(stateNow()), 250);")], [true, true]);
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

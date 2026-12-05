@@ -838,6 +838,8 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
       sig: { foundation: declared.foundation ?? "", features: (declared.advantages ?? []).map(id => ({ id })) } });
     const typed = answers.choices?.[field];
     if (offered.some(([value]) => value === typed)) return typed;
+    // A rehearsal (the window's Strike and Wound): no window - its first choice stands in.
+    if (declared.dry) return offered[0]?.[0] ?? null;
     const picked = offered.length ? await foundry.applications.api.DialogV2.wait({
       classes: ["dbu-dialog"], window: { title }, content: "",
       buttons: [...offered.map(([value, label]) => ({ action: value, label })), { action: "cancel", label: "Cancel" }],
@@ -5852,6 +5854,43 @@ export async function undoDeclaration(actor, snapshot) {
   if (Object.keys(changes).length) await actor.update(changes);
 }
 
+/**
+ * A character to rehearse a declaration on (the attack window's preliminary Strike and Wound): reads as they are, writes nothing - its
+ * flags, Resources, pools and Items left as they were.
+ */
+function rehearsalActor(actor) {
+  const quiet = async () => actor;
+  const none = async () => [];
+  return Object.create(actor, { setFlag: { value: quiet }, unsetFlag: { value: quiet }, update: { value: quiet },
+    updateEmbeddedDocuments: { value: none }, createEmbeddedDocuments: { value: none }, deleteEmbeddedDocuments: { value: none },
+    isOwner: { value: true } });
+}
+
+/**
+ * An attack's declaration rehearsed with what its window answered (the user's, 2026-12-04: "cualquier cambio en los efectos no cambia el
+ * strike y wound preliminares"): its declaration's questions (declarationAsks), Employed for Skill's, and a Signature's own fields
+ * (askTechniqueDeclaration, `preset`), each run as it will be once declared - on a character that writes nothing (rehearsalActor), no
+ * window opened (`dry`, declareQuestion). The attack as it would stand.
+ */
+export async function rehearseDeclaration(actor, maneuver, draft, state, target) {
+  const dryActor = rehearsalActor(actor);
+  const { probe, ...rest } = draft;
+  let declared = { ...rest, dry: true, windowPicks: { asked: state.answers ?? {}, technique: state.technique } };
+  try {
+    declared = (await declarationAsks(dryActor, maneuver, declared, target)) ?? declared;
+    const trimmed = await (await import("./maneuvers.mjs")).askEmployedSkill(dryActor, declared);
+    if (trimmed) declared = trimmed.declared;
+    if (maneuver.signature && !maneuver.signatureTechnique && state.technique) {
+      const asked = await askTechniqueDeclaration(dryActor, maneuver, declared, target, { preset: state.technique });
+      if (asked) declared = { ...declared, ...asked };
+    }
+  }
+  catch (err) {
+    console.warn("DBU TTRPG | the attack window's Strike and Wound, its effects", err);
+  }
+  return declared;
+}
+
 async function useManeuverThrough(actor, maneuver, options = {}) {
   if (!actor?.getFlag?.("dbu-ttrpg", "throughPortal")) return useManeuverOnce(actor, maneuver, options);
   actor._throughPortal = true;
@@ -6804,11 +6843,16 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const draft = await windowDraft(state);
       if (!draft.foundation) return null;
       const maneuver = asAnswered(state);
+      // Its effects as answered so far, rehearsed: their rows on the Strike and Wound, the Advantages and Energy Charges they add.
+      const rehearsed = await rehearseDeclaration(actor, maneuver, draft, state, targetActor);
+      // The Energy Charges it is held for (the Energy Charge Maneuver's), read - not collected.
+      const held = (maneuver.itemId && (maneuver.itemId === actor.system.charging?.maneuverId)) ? (Number(actor.system.charging?.charges) || 0) : 0;
       const technique = (maneuver.signature && !maneuver.signatureTechnique)
-        ? (await import("./technique-attack.mjs")).techniqueAttack(actor, maneuver, draft) : null;
-      return (await import("./chat.mjs")).attackPreview(actor, { maneuverId: maneuver.id, profile: draft.profile, foundation: draft.foundation,
-        signature: Boolean(technique), technique, weapon: draft.weapon ?? null, kiWager: draft.kiWager, advantages: draft.advantages ?? [],
-        damageAttribute: draft.damageAttribute ?? null, tags: maneuver.tags ?? [], secondProfile: technique ? "" : (maneuver.secondProfile ?? "") });
+        ? (await import("./technique-attack.mjs")).techniqueAttack(actor, maneuver, { ...rehearsed, charges: held }) : null;
+      const { attackPreview, previewCharges } = await import("./chat.mjs");
+      return attackPreview(actor, { ...rehearsed, maneuverId: maneuver.id, signature: Boolean(technique), technique,
+        weapon: rehearsed.weapon ?? null, tags: maneuver.tags ?? [], secondProfile: technique ? "" : (maneuver.secondProfile ?? ""),
+        energyCharges: previewCharges(actor, { ...rehearsed, charges: held }, technique) });
     };
     attackWindow.probeAsks = async state => {
       const draft = await windowDraft(state);
