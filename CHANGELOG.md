@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.36
+
 - **Apply effects is a window like Declare Defense**: the Counter Maneuver in a list (None takes the hit) - Block, Barrier, Tides of Time
   and Divine Muscle for the one hit, Intervene, Barrier and Instant Transmission: Saviour for an Ally - with what each asks under it; the
   roll it makes on top, or "Wound Roll - x" with your Soak and Damage Reduction on hover; Power Flare's Ki Wager beside the Ki Point Cost.
