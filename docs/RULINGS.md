@@ -258,7 +258,7 @@ the rule and how it is applied in the code.
   (the attack-window harness compares their labels). Minion Army and Blaster Master are not counted.
   Before it, use-maneuver.mjs rehearseDeclaration runs useManeuverOnce's whole declaration chain in its order (`dry`): **a step added
   there that changes the attack is added to the rehearsal too.** Not rehearsed: answerDeclare / declare-maneuver (scripts that may
-  reach others), Two-Step Strike's Thrust, Energy Control. A rehearsed step that writes on another (Way of the Pilot's Vehicle) checks
+  reach others - their Slots alone are read since 2026-12-05, chat.mjs declarationMomentPreview), Two-Step Strike's Thrust, Energy Control. A rehearsed step that writes on another (Way of the Pilot's Vehicle) checks
   `declared.dry` and does not.
 - **An attack declared and not made takes nothing** (the owner's report, 2026-12-04): refused after its window closed (out of Melee
   Range, not affordable...), what its effects took is given back - its maker's pools, Resources, uses, Actions, States, flags, and the

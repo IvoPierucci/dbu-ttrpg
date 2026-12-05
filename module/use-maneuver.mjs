@@ -6070,6 +6070,18 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
     if ((maneuver.id === "signature-technique") && !declared.flexibleProfile && (actor.system.effects?.slots?.["favored.technique"] === true)
       && (await import("./data/item-maneuver.mjs")).isFavoredTechnique(actor, maneuver.itemId)) collected += 1;
     declared = { ...declared, modifiers: [...appliedModifiers(taken), ...drawnRows(actor, maneuver, weaponItem?.id ?? "").rows] };
+    // What answers its declaration (declare-maneuver) - Crimson Sacrifice's, God of Judgment's... - read as Slots, nothing run.
+    if (maneuver.attacking) {
+      const glass = [declared.profile, declared.secondProfile, maneuver.secondProfile, ...(declared.appliedProfiles ?? [])].includes("glass");
+      const advantages = [...(declared.advantages ?? []), ...(declared.energyHoming ? ["homing"] : [])];
+      const answered = (await import("./chat.mjs")).declarationMomentPreview(actor, { maneuver, targets: target ? [target] : [],
+        attackingManeuver: true, kiWager: Number(declared.kiWager) || 0, divinePaid: declared.costPool === "dkp",
+        favoredProfile: M.favoredElement(actor, declared.profile), advantages, ...(glass ? { glass: true } : {}),
+        ...(declared.glassForced ? { glassForced: true } : {}) }, { answers: state.answers ?? {}, glassForced: Boolean(declared.glassForced) });
+      const { charges: momentCharges = 0, ...onIt } = answered;
+      collected += momentCharges;
+      declared = { ...declared, ...onIt };
+    }
   }
   catch (err) {
     console.warn("DBU TTRPG | the attack window's Strike and Wound, its effects", err);

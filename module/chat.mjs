@@ -34198,6 +34198,42 @@ export function previewCharges(actor, attack, technique = null) {
 }
 
 /**
+ * What answers an attack's declaration puts on it (the user's, 2026-12-05: Crimson Sacrifice (5)'s G(T) not on the preliminary Wound):
+ * the declare-maneuver Moment as useManeuverOnce fires it - its [Triggered] blocks ticked in the window (`trigger-<blockId>`) and those
+ * armed already, then what is Automatic - read as Slots alone (collectReactive), no verb run, nothing written, no use counted. Taken as
+ * useManeuverOnce takes them: the Energy Charges (God of Judgment's, Biological Weapon's and Battle Born's as many as typed, Glass
+ * Genes'), the dice on the Strike and Wound and the Wound (Crimson Sacrifice's), Godly Training's Divine Ki, Law-Defying Battle's hit.
+ * `entries`: what answers it (reactiveFor), given for a test.
+ */
+export function declarationMomentPreview(actor, context, { answers = {}, glassForced = false, entries = null } = {}) {
+  const ticked = new Set(Object.entries(answers ?? {}).filter(([key, on]) => key.startsWith("trigger-") && (on === true))
+    .map(([key]) => key.slice("trigger-".length)));
+  const held = (entries ?? reactiveFor(actor)).filter(entry => entry.available)
+    .map(entry => ((entry.armed || !ticked.has(entry.blockId)) ? entry : { ...entry, armed: true }));
+  const scope = () => ({ data: actor.system, errors: [], context, queue: [] });
+  const slots = { ...collectReactive(held, "declare-maneuver", scope(), { mode: "triggered" }).slots,
+    ...collectReactive(held, "declare-maneuver", scope(), { mode: "automatic" }).slots };
+  const out = {};
+  // Biological Weapon (4): half the Adaptation Points typed; Battle Born: as many as typed, within what is held.
+  const adaptation = Number(actor.system.resources?.adaptation?.stacks) || 0;
+  const bio = (slots["bioWeapon.charges"] === true) ? Math.floor(Math.min(adaptation, Math.max(0, Math.floor(Number(answers.bioWeapon) || 0))) / 2) : 0;
+  const per = Math.max(0, applySlot(slots, "battleBornCharges.per", 0));
+  const bornHeld = Object.keys(BATTLE_BORN).reduce((sum, key) => sum + Math.max(0, Number(actor.system.resources?.[key]?.stacks) || 0), 0);
+  const born = per ? Math.min(Math.min(Math.max(0, applySlot(slots, "battleBornCharges.max", 7)), Math.floor(bornHeld / per)),
+    Math.max(0, Number(answers.battleBorn) || 0)) : 0;
+  out.charges = Math.max(0, Number(slots["attack.energyCharges"]?.add) || 0) + bio + born + (glassForced ? 1 : 0);
+  if (slots["attack.determined"] === true) Object.assign(out, { autoHit: true, determinedNow: true });
+  if (slots["attack.divineWound"] === true) out.divineWound = true;
+  const dice = key => (slots[key] ?? []).map(die => ({ formula: die.formula, source: die.source ?? "" })).filter(die => die.formula);
+  const strikeDice = dice("attack.strikeDice");
+  const woundDice = dice("attack.woundDice");
+  if (strikeDice.length || woundDice.length) out.momentDice = { strike: strikeDice, wound: woundDice };
+  const woundAdd = Number(slots["attack.woundAdd"]?.add) || 0;
+  if (woundAdd) out.momentWound = { value: woundAdd, source: (slots["attack.woundAdd"].parts ?? []).map(part => part.source).find(Boolean) ?? "" };
+  return out;
+}
+
+/**
  * The attack as postAttack will make it, for the attack window's preliminary Strike and Wound (the user's, 2026-12-04: "fijate con los
  * efectos de los strike y wound"): what postAttack puts on it from its declaration - the rows on its Strike and Wound, its Energy Charges
  * and their Dice, its Technique, its Damage Category, its targets - read the same way, nothing spent, nothing asked. What postAttack asks

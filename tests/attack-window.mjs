@@ -1039,6 +1039,34 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
       .map(found => found[1]).filter(label => !/Minion Army|Super Elastic Body/.test(label))).size);
 }
 
+// What answers the declaration, on the preliminary Strike and Wound (the user's, 2026-12-05: Crimson Sacrifice (5)'s G(T) missing there):
+// the declare-maneuver Moment read as Slots - ticked in the window, nothing run.
+{
+  const CH = await import(modUrl("chat.mjs"));
+  const { compile } = await import(modUrl("effects/parser.mjs"));
+  const { getTrait } = await import(modUrl("effects/traits.mjs"));
+  const script = getTrait("kaioken-crimson-sacrifice").script.replaceAll("$G", "1").replaceAll("$M", "0");
+  const { program, errors } = compile(script);
+  const kaio = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: 1, baseTierOfPower: 1 }) });
+  const entries = (program.blocks ?? []).filter(b => ["triggered", "automatic"].includes(b.mode)).map(b => ({ sourceId: "cs", sourceName: "Crimson Sacrifice",
+    program: { ...program, blocks: [b] }, blockId: `cs#${b.index}`, armed: b.mode === "automatic", available: true }));
+  const ultimate = { name: "K", signature: true, ultimate: true, attacking: true };
+  const fifth = entries.find(entry => entry.program.blocks[0].mode === "triggered")?.blockId;
+  const ticked = CH.declarationMomentPreview(kaio, { maneuver: ultimate, attackingManeuver: true, kiWager: 0, targets: [] },
+    { answers: { [`trigger-${fifth}`]: true }, entries });
+  const unticked = CH.declarationMomentPreview(kaio, { maneuver: ultimate, attackingManeuver: true, kiWager: 0, targets: [] },
+    { answers: { [`trigger-${fifth}`]: false }, entries });
+  const notUltimate = CH.declarationMomentPreview(kaio, { maneuver: { ...ultimate, ultimate: false }, attackingManeuver: true, kiWager: 0, targets: [] },
+    { answers: { [`trigger-${fifth}`]: true }, entries });
+  check("Crimson Sacrifice (5), Grade 1, Tier 1, ticked: G(T) = 1 on the Wound; unticked or not an Ultimate, nothing",
+    [errors.length, ticked.momentWound?.value, unticked.momentWound ?? null, notUltimate.momentWound ?? null], [0, 1, null, null]);
+  const shown = CH.attackPreview(kaio, await CH.previewAttack(kaio, M.getManeuver("basic-attack"),
+    { profile: "simple", foundation: "physical", advantages: [], momentWound: ticked.momentWound }, {}));
+  check("on the preliminary Wound, as the card's own row", shown.wound.parts.find(part => part.label === "Crimson Sacrifice")?.value, 1);
+  check("the rehearsal reads it as useManeuverOnce's declare-maneuver", read("module", "use-maneuver.mjs")
+    .includes("const answered = (await import(\"./chat.mjs\")).declarationMomentPreview(actor, { maneuver, targets: target ? [target] : [],"), true);
+}
+
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),
   read("module", "maneuvers.mjs").includes("typing = setTimeout(() => preview(stateNow()), 250);")], [true, true]);
 

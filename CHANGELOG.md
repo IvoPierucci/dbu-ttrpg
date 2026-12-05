@@ -5,7 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **What answers an attack's declaration is on the preliminary Strike and Wound:** Crimson Sacrifice (5)'s G(T) and Kaioken Dice, God
+  of Judgment's, Biological Weapon's and Battle Born's Energy Charges, Godly Training's Divine Ki - ticked in the attack window, read
+  without running anything.
 
 ## 0.3.31 (2026-12-04)
 
