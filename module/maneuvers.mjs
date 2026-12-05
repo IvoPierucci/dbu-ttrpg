@@ -4822,6 +4822,11 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
       clampWager();
       bindProfileTabs(root);
       bindAttackPools(root);
+      // Opened again as declared: the Foundation tab of the Profile it was declared with, wherever this client last looked.
+      if (win.restore) {
+        const pane = root.querySelector('input[name="profile"]:checked')?.closest("[data-profile-pane]");
+        if (pane?.hidden) root.querySelector(`[data-profile-tab="${CSS.escape(pane.dataset.profilePane)}"]`)?.click();
+      }
       bindAttackWindow(root, win);
       bindAttackAsks(root, win);
       // The chips: what could pay each, read as they are clicked - the Profile picked, the wager typed.
@@ -4944,8 +4949,11 @@ export function restoreAttackWindowForm(root, form, { only = null } = {}) {
       if (element.checked !== Boolean(want)) { element.checked = Boolean(want); changed = true; }
     }
     else if (element.type === "radio") {
+      // A group put back only where what was picked can still be - else left as the window drew it, never with nothing picked.
+      const pickable = [...root.querySelectorAll(`input[type="radio"][name="${CSS.escape(element.name)}"]`)]
+        .some(each => (each.value === want) && !each.disabled);
+      if (!pickable) continue;
       const on = element.value === want;
-      if (on && element.disabled) continue;
       if (element.checked !== on) { element.checked = on; changed = true; }
     }
     else if (element.type === "hidden") {

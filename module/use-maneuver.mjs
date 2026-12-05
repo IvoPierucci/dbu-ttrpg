@@ -5820,9 +5820,10 @@ export async function useManeuver(actor, maneuver, options = {}) {
     await endManeuverUse(use, used === true);
   }
   // Declared only: nothing of it taken - Ferocious Fighter's given back, kept on its card to be taken as it is made.
+  // Handed back as such - a use that switched in its window to one declared only is declared only too, not counted where it began.
   if (used === DECLARED) {
     if (ferocious) await ferociousUndo(actor);
-    return true;
+    return DECLARED;
   }
   if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0, vehiclePaid: undo.vehiclePaid?.() ?? null });
   if (ferocious && !used) await ferociousUndo(actor);
@@ -6150,8 +6151,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Its /Round and /Encounter uses as they were - Instantaneous Control's Cancel takes off what making it added.
   const usesBefore = { used: [...(actor.system.usedManeuvers ?? [])], round: [...(actor.system.talentUses?.round ?? [])],
     encounter: [...(actor.system.talentUses?.encounter ?? [])] };
-  // A Maneuver of your own in sequence: a Counter Maneuver used before has run its course.
-  if (!outOfSequence) await (await import("./chat.mjs")).endCounterBoost(actor);
+  // A Maneuver of your own in sequence: a Counter Maneuver used before has run its course - as it is made, not as it is only declared.
+  if (!outOfSequence && !declareOnly) await (await import("./chat.mjs")).endCounterBoost(actor);
   // Time Freeze: no Out-of-Sequence Maneuver in a Frozen Turn - your own, or another's but a Surge.
   if (outOfSequence && (frozenTurnOf(actor) || (frozenBy(actor) && !maneuver.surge))) {
     ui.notifications.warn("Time is frozen: no Out-of-Sequence Maneuvers.");

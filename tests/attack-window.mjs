@@ -189,6 +189,13 @@ const basic = M.getManeuver("basic-attack");
   check("United Attack on a Declaration: kept there, joined as it is made",
     [CHAT.includes('await requestEdit(message, { type: "declarationJoined", entry });'), CHAT.includes("for (const entry of declaration.united ?? []) {")],
     [true, true]);
+  const MAN = read("module", "maneuvers.mjs");
+  check("declared only, handed back as such (a switch in its window to one declared is not counted where it began); a Counter's boost "
+    + "ended as it is made; the declared Profile's tab shown; a radio group put back only where its pick still can be",
+    [USE.includes("if (ferocious) await ferociousUndo(actor);") && USE.includes("    return DECLARED;"),
+     USE.includes("if (!outOfSequence && !declareOnly) await (await import(\"./chat.mjs\")).endCounterBoost(actor);"),
+     MAN.includes("if (pane?.hidden) root.querySelector(`[data-profile-tab=\"${CSS.escape(pane.dataset.profilePane)}\"]`)?.click();"),
+     MAN.includes(".some(each => (each.value === want) && !each.disabled);")], [true, true, true, true]);
   check("Declare held while it cannot be made as answered, and why (the preview's `blocked`)",
     [USE.includes("const short = priceShort(actor, made, answered, free + (Number(answered.modifierKi) || 0));"),
      read("module", "maneuvers.mjs").includes("if (declare) declare.disabled = Boolean(shown?.blocked);")], [true, true]);
