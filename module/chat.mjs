@@ -9281,8 +9281,10 @@ export async function answerCounter(actor) {
   const automatic = automaticIds(actor);
   const held = all.filter(entry => automatic.has(entry.blockId));
   const triggers = all.filter(entry => !automatic.has(entry.blockId));
-  const before = new Set(actor.system.armedTalents ?? []);
-  const applied = triggers.length ? await prepareRoll(actor, triggers, "Counter Maneuver", "", { rolling: false }) : true;
+  // Answered in Declare Defense (the user's, 2026-12-05): what it ticked, armed there - no window.
+  const inWindow = offersAnswered.moments.has("counter-maneuver");
+  const before = new Set(inWindow ? [] : (actor.system.armedTalents ?? []));
+  const applied = (triggers.length && !inWindow) ? await prepareRoll(actor, triggers, "Counter Maneuver", "", { rolling: false }) : true;
   const armed = actor.system.armedTalents ?? [];
   const chosen = [...held, ...((applied === false) ? [] : triggers.filter(entry => !before.has(entry.blockId) && armed.includes(entry.blockId)))];
   if (!chosen.length) return;
@@ -9335,6 +9337,8 @@ async function outcomeTurn(actor, kind) {
  */
 export async function offerTriggers(actor, moment, context = {}) {
   if (offersAnswered.moments.has(String(moment).split(/[(/]/)[0])) return;
+  // Answered in a window already (Declare Defense's Effects): nothing asked - on whichever client it is answered.
+  if (context?.answeredInWindow) return;
   // Asked with what happened - who fell, for Lock On's and Burning Hatred's `requires` - or a `requires` reading it was
   // never true here, and the effect never offered.
   const offered = unarmedTriggers(actor, moment, context);
@@ -10275,11 +10279,14 @@ async function respondDialog(message, respondable, { initials = new Map(), check
       const divine = said ? (said[2] === "DKP") : Boolean(maneuver.godManeuver);
       const ki = maneuver.defend ? 0 : said ? Number(said[1]) : Math.max(0, Number(maneuverKiCost(maneuver, null, actor)) || 0);
       // The Defend Maneuver: its option picked in the box under the list (the user's, 2026-12-05).
+      // The Maneuver it is, for what answers using it (counterManeuver("defend")): a Unique Ability's, God Bind's, by its own id.
+      const own = /^(?:ua|judo|techblock|stardust|mirror):(.+)$/.exec(String(maneuver.id));
+      const defId = own ? (actor.items?.get?.(own[1]) ? definitionOf(actor.items.get(own[1])).id : own[1]) : (maneuver.godBindCounter ? "god-bind" : maneuver.id);
       // And as written, where it has a written one - "x(T) [y]" in the window.
       const written = (maneuver.defend || said) ? "" : ((maneuver.kiCostPerTier || maneuver.kiCostPerBaseTier) ? kiCostWritten(maneuver) : "");
       // Its cost's workings on hover, as the attack window's (maneuvers.mjs kiCostTip) - where it is priced as written; else its note.
       const tip = (maneuver.defend || said) ? "" : kiCostTip(maneuver, null, actor);
-      return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine, written, tip };
+      return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine, written, tip, defId };
     });
 
     // Both Dodge and the Defend Maneuver are called for by being attacked, and a Maneuver that is not an attack does not call for either -
@@ -10313,8 +10320,23 @@ async function respondDialog(message, respondable, { initials = new Map(), check
       return (moment === "direct-hit") ? "defend:directHit" : (moment === "guard-or-direct-hit") ? "defend:guard|directHit"
         : (moment === "defending") ? "defend" : "";
     };
-    const triggerRows = triggers.length
-      ? triggers.map(effect => `
+    // Not one set Automatic (the user's, 2026-12-05): it answers by itself, nothing to tick.
+    const automatic = automaticIds(actor);
+    const askable = effect => !automatic.has(effect.blockId);
+    // What answers using a Counter Maneuver (Skill of the Watcher's, Combat Zen's, Frenzied Assault's...) - shown once a Counter is picked,
+    // a `requires` naming one (counterManeuver, defendingWith) with that one alone - and being targeted (Majin Genes (4)'s): ticked here,
+    // nothing asked once it is played (applyResponses `windowMoments`, counterFree, answerCounter).
+    const counterTriggers = answersAttack ? triggersFor(actor, ["counter-maneuver"]).filter(askable) : [];
+    const targetedTriggers = answersAttack ? triggersFor(actor, ["targeted-by-attack"]).filter(askable) : [];
+    const counterRequires = Object.fromEntries(counterTriggers.map(effect => [effect.blockId, effect.program.blocks?.[0]?.requires ?? null]));
+    const rowOf = (effect, when = "") => `
+          <label class="dbu-respond-option"${triggerTip(effect)}${when ? ` data-dw-when="${when}"` : ""}>
+            <input type="checkbox" name="trigger-${actor.id}" value="${effect.blockId}"/>
+            <span class="dbu-respond-name">${Handlebars.escapeExpression(effect.sourceName)}</span>
+            <span class="dbu-respond-source">${Handlebars.escapeExpression(triggerText(effect))}</span>
+          </label>`;
+    const triggerRows = triggers.filter(askable).length
+      ? triggers.filter(askable).map(effect => `
           <label class="dbu-respond-option"${triggerTip(effect)}${triggerWhen(effect) ? ` data-dw-when="${triggerWhen(effect)}"` : ""}>
             <input type="checkbox" name="trigger-${actor.id}" value="${effect.blockId}"/>
             <span class="dbu-respond-name">${Handlebars.escapeExpression(effect.sourceName)}</span>
@@ -10369,7 +10391,9 @@ async function respondDialog(message, respondable, { initials = new Map(), check
         ...defendPrice(actor, attack, key) })) : [],
       flarePhysical: (actor.system.effects?.slots?.["archetype.defense"] === true) && (actor.system.effects?.slots?.["focused.physical"] === true),
       heartbeat: heartbeatOptions(actor),
-      effects: `${willing}${balanced}${triggers.length ? triggerRows : ""}${karmic}`
+      effects: `${willing}${balanced}${triggers.filter(askable).length ? triggerRows : ""}${targetedTriggers.map(effect => rowOf(effect)).join("")}${
+        counterTriggers.map(effect => rowOf(effect, "counter")).join("")}${karmic}`,
+      counterRequires
     };
     return {
       actor, isTarget: answersAttack, usable, why, triggers, layout,
@@ -10564,7 +10588,7 @@ function defenseWindowHtml(entry, { fromPicker = false } = {}) {
     layout.dodge ? `<option value="dodge" data-ki="0" data-note="No Maneuver, no Action - your Dodge Roll.">None (Dodge)</option>`
       : `<option value="" data-ki="0" data-note="Nothing to answer here with a Counter Maneuver.">None</option>`,
     ...layout.counters.map(choice => `<option value="${esc(choice.value)}" data-ki="${Number(choice.ki) || 0}" data-written="${esc(choice.written ?? "")}"
-      data-tip="${esc(choice.tip ?? "")}"${
+      data-tip="${esc(choice.tip ?? "")}" data-def-id="${esc(choice.defId ?? choice.value)}"${
       choice.divine ? " data-divine" : ""}${
       choice.defend ? " data-defend" : ""} data-counter-row${choice.blocked ? ` disabled data-blocked-by="own"` : ""} data-note="${
       esc(choice.blocked ? choice.reason : choice.note)}" title="${esc(choice.blocked ? choice.reason : choice.note)}">${esc(choice.label)}</option>`)
@@ -10636,6 +10660,8 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
       heartbeat: element.querySelector(`select[name="heartbeat-${id}"]`)?.value ?? "",
       convert: Math.max(0, Math.min(Number(element.querySelector(`input[name="convert-${id}"]`)?.max) || 0,
         Number(element.querySelector(`input[name="convert-${id}"]`)?.value) || 0)),
+      // What its Effects answered already - using a Counter, being targeted: nothing asked of them once it is played (applyResponses).
+      windowMoments: entry.isTarget ? ["counter-maneuver", "targeted-by-attack"] : [],
       summary: summary || "Nothing"
     };
   };
@@ -10689,9 +10715,17 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
         : defending ? "" : Handlebars.escapeExpression(picked?.dataset.note ?? "");
     }
 
-    // An Effect shown with what it answers - Direct Hit's with Direct Hit, the Defend's with the Defend Maneuver.
+    // An Effect shown with what it answers - Direct Hit's with Direct Hit, the Defend's with the Defend Maneuver; using a Counter's once one
+    // is picked, and where its `requires` names one (Frenzied Assault's Cross Counter), with that one alone.
+    const usingCounter = Boolean(counter) && (counter !== "dodge");
+    const counterContext = { maneuverId: picked?.dataset.defId ?? counter ?? "", defence: option ?? "" };
     for (const row of element.querySelectorAll("[data-dw-when]")) {
       const [what, opts = ""] = String(row.dataset.dwWhen).split(":");
+      if (what === "counter") {
+        const requires = entry.layout?.counterRequires?.[row.querySelector("input")?.value ?? ""];
+        row.hidden = !usingCounter || Boolean(requires && !evaluateCondition(requires, { data: actor.system, context: counterContext, errors: [] }));
+        continue;
+      }
       row.hidden = !((what === "defend") && defending && (!opts || opts.split("|").includes(option ?? "")));
     }
 
@@ -12078,9 +12112,25 @@ async function applyResponses(message, chosen, attack) {
     if (choice.instant && (choice.instant !== "none")) {
       await playInstant(message, choice.actor, choice.instant);
     }
-    if (choice.counter && (choice.counter !== "none")) {
-      await playCounter(message, choice.actor, choice.counter, attack,
-        choice.defendOption ? { defence: choice.defendOption, kiWager: 0, foundation: choice.flareFoundation || "energy" } : null);
+    // Being targeted (Majin Genes (4)'s), ticked in Declare Defense: answered now - those alone, armed above.
+    if ((choice.windowMoments ?? []).includes("targeted-by-attack")) {
+      const targeted = triggersFor(choice.actor, ["targeted-by-attack"]).map(entry => entry.blockId).filter(id => choice.triggers.includes(id));
+      if (targeted.length) {
+        const { fireMoment } = await import("./effects/moments-runtime.mjs");
+        await fireMoment(choice.actor, "targeted-by-attack", { attackerUuid: attack?.attackerUuid ?? "" }, { blocks: targeted });
+      }
+    }
+    // Using a Counter Maneuver: answered in Declare Defense (the user's, 2026-12-05) - what it ticked, nothing asked (counterFree,
+    // answerCounter read `offersAnswered`).
+    const answeredBefore = offersAnswered.moments;
+    if ((choice.windowMoments ?? []).includes("counter-maneuver")) offersAnswered.moments = new Set([...answeredBefore, "counter-maneuver"]);
+    try {
+      if (choice.counter && (choice.counter !== "none")) {
+        await playCounter(message, choice.actor, choice.counter, attack,
+          choice.defendOption ? { defence: choice.defendOption, kiWager: 0, foundation: choice.flareFoundation || "energy" } : null);
+      }
+    } finally {
+      offersAnswered.moments = answeredBefore;
     }
     // What was ticked at a Counter Action's price - an Adversary Action on Direct Hit - paid after the Counter played (that
     // Counter's own Action first), or unticked.
@@ -32788,7 +32838,8 @@ export async function postAttack(actor, target, maneuver,
   for (const entry of (card ? attackTargets(card.getFlag(SCOPE, ATTACK_FLAG) ?? {}) : [])) {
     const other = fromUuidSync(entry.uuid);
     if (other && (other.uuid !== actor.uuid) && triggersFor(other, ["targeted-by-attack"]).length) {
-      await answerFor(other, "targeted-by-attack", { attackerUuid: actor.uuid });
+      // Its Automatic ones, now; a Triggered one is ticked in their Declare Defense (the user's, 2026-12-05) - not asked here.
+      await answerFor(other, "targeted-by-attack", { attackerUuid: actor.uuid, answeredInWindow: true });
     }
   }
   // Majin See, Majin Do: the Morale Clash against each it is aimed at; Neko Mimicry (5): against the Opponent whose Copied
@@ -34180,7 +34231,8 @@ function readyAttacker(message, armed = []) {
 function answerOf(choice) {
   const answer = { counter: choice.counter ?? null, instant: choice.instant ?? null, defendOption: choice.defendOption ?? null,
     flareFoundation: choice.flareFoundation ?? "energy", willing: choice.willing ?? null, karma: choice.karma ?? null,
-    triggers: choice.triggers ?? [], convert: Number(choice.convert) || 0, balanced: Boolean(choice.balanced), summary: choice.summary ?? "" };
+    triggers: choice.triggers ?? [], convert: Number(choice.convert) || 0, balanced: Boolean(choice.balanced), summary: choice.summary ?? "",
+    windowMoments: choice.windowMoments ?? [] };
   const something = answer.counter || (answer.instant && (answer.instant !== "none")) || answer.triggers.length || answer.karma
     || answer.willing || answer.balanced;
   return something ? answer : null;
@@ -45434,7 +45486,25 @@ function defend0() {
  */
 async function counterFree(actor, maneuver, amount = 1, extra = {}) {
   if (!actor || !game.combat?.started) return false;
-  const answered = await answerFor(actor, "counter-maneuver", { maneuverId: String(maneuver?.id ?? ""), ...extra });
+  const context = { maneuverId: String(maneuver?.id ?? ""), ...extra };
+  // Answered in Declare Defense (the user's, 2026-12-05): nothing asked (`answeredInWindow`); only what was ticked that frees it fires now -
+  // what holds for the Counter's duration (Combat Zen's...) kept armed for answerCounter, out of this answering's reach a moment.
+  let held = [];
+  if (offersAnswered.moments.has("counter-maneuver")) {
+    context.answeredInWindow = true;
+    const armed = new Set(actor.system.armedTalents ?? []);
+    held = triggersFor(actor, ["counter-maneuver"]).filter(entry => armed.has(entry.blockId)).filter(entry => {
+      const scope = { data: actor.system, errors: [], context, queue: [] };
+      return collectReactive([{ ...entry, armed: true }], "counter-maneuver", scope, { mode: "triggered" }).slots?.["counter.free"] !== true;
+    }).map(entry => entry.blockId);
+    if (held.length && actor.isOwner) await actor.update({ "system.armedTalents": [...armed].filter(id => !held.includes(id)) });
+  }
+  let answered = null;
+  try {
+    answered = await answerFor(actor, "counter-maneuver", context);
+  } finally {
+    if (held.length && actor.isOwner) await actor.update({ "system.armedTalents": [...new Set([...(actor.system.armedTalents ?? []), ...held])] });
+  }
   if (answered?.slots?.["counter.free"] !== true) return false;
   ui.notifications.info(`${actor.name}: ${maneuver?.name ?? "the Counter Maneuver"} without its Counter Action${(amount === 1) ? "" : "s"}.`);
   return true;

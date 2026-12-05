@@ -351,7 +351,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   // Three ways it is taken now: a Vehicle that hits them is the third (chat.mjs collisionTaken).
   check("wired: targeted-by-attack fired for each one aimed at; Collision ignored for a point, every way it is taken; the Warrior Clan's "
     + "half Surgency once a Round; the Dragon Clan's 4(bT) a point on Healing Hands",
-    [CH.includes('await answerFor(other, "targeted-by-attack", { attackerUuid: actor.uuid });'),
+    [CH.includes('await answerFor(other, "targeted-by-attack", { attackerUuid: actor.uuid, answeredInWindow: true });'),
      (CH.match(/const ignored = await majinCollision\(target, /g) ?? []).length,
      CH.includes('const clanAdd = ((slot === "wound") && attackingManeuver && (adapted >= 2)'),
      UM.includes("clanLife = spent * 4 * baseTier;"), CH.includes("+ (Number(plan.clanLife) || 0);")],
@@ -1142,7 +1142,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     ["parry,directHit,powerFlare,crossCounter,guard", "crossCounter", "directHit,powerFlare,crossCounter,guard", "guard"]);
   check("Respond: one window when one can answer, a picker for several; Intervene left to the hit; the Defend's option preset; Actions turned first",
     [C.includes("if (entries.length === 1 || usable.length === 1) {"), C.includes("chosen = await respondPicker(message, entries, initials);"),
-     C.includes('(maneuver.id !== "intervene")'), C.includes("return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine, written, tip };"),
+     C.includes('(maneuver.id !== "intervene")'), C.includes("return { value: maneuver.id, label, note, blocked, reason, defend: Boolean(maneuver.defend && attack), ki, divine, written, tip, defId };"),
      C.includes("const presetOpen = preset?.defence && open.some(([key]) => key === preset.defence);"),
      C.includes("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);"),
      C.includes('label: fromPicker ? "Save" : "Declare Defense"'), C.includes('{ action: "confirm", label: "Done", default: true,'),

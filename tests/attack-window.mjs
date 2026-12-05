@@ -1139,7 +1139,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("an Effect shown with what it answers - Direct Hit's, Guard's or Direct Hit's, the Defend's; the Karmic Effects among the Effects",
     [CHAT.includes('return (moment === "direct-hit") ? "defend:directHit" : (moment === "guard-or-direct-hit") ? "defend:guard|directHit"'),
      CHAT.includes("const triggers = [...element.querySelectorAll(`input[name=\"trigger-${id}\"]:checked`)].filter(shown);"),
-     CHAT.includes('effects: `${willing}${balanced}${triggers.length ? triggerRows : ""}${karmic}`')], [true, true, true]);
+     CHAT.includes('effects: `${willing}${balanced}${triggers.filter(askable).length ? triggerRows : ""}${targetedTriggers.map(effect => rowOf(effect)).join("")}${')], [true, true, true]);
   // A Defend option's price as it will be paid (the user's, 2026-12-05: Guard Down, the attack's Energy Charges...), and as written.
   const CHM = await import(modUrl("chat.mjs"));
   const defender = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: 2, baseTierOfPower: 2,
@@ -1168,6 +1168,19 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("not what answers something else: the Blockade but on a Movement, the Sudden Stop but while moved, never the Exploit nor Duel Escape",
     CHAT.includes("const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && (!maneuver.blockade || canBlock) && (!maneuver.suddenStop || canStop);"),
     true);
+  check("Effects: none set Automatic; using a Counter's (shown once one is picked, its `requires` with the one it names) and being targeted's",
+    [CHAT.includes("const askable = effect => !automatic.has(effect.blockId);"),
+     CHAT.includes('const counterTriggers = answersAttack ? triggersFor(actor, ["counter-maneuver"]).filter(askable) : [];'),
+     CHAT.includes('const targetedTriggers = answersAttack ? triggersFor(actor, ["targeted-by-attack"]).filter(askable) : [];'),
+     CHAT.includes("row.hidden = !usingCounter || Boolean(requires && !evaluateCondition(requires, { data: actor.system, context: counterContext, errors: [] }));")],
+    [true, true, true, true]);
+  check("answered there, nothing asked once played: being targeted's ticked fired then; a Counter's - what frees it as paid, the rest held "
+    + "for its duration; the attack's own asks nothing of a target's Triggered",
+    [CHAT.includes('windowMoments: entry.isTarget ? ["counter-maneuver", "targeted-by-attack"] : [],'),
+     CHAT.includes('await fireMoment(choice.actor, "targeted-by-attack", { attackerUuid: attack?.attackerUuid ?? "" }, { blocks: targeted });'),
+     CHAT.includes("if (context?.answeredInWindow) return;"), CHAT.includes('const inWindow = offersAnswered.moments.has("counter-maneuver");'),
+     CHAT.includes('await answerFor(other, "targeted-by-attack", { attackerUuid: actor.uuid, answeredInWindow: true });')],
+    [true, true, true, true, true]);
   check("Willing failure's and Balanced Defender's rows in line with the other Effects", CSS.includes(
     ".application.dbu-dialog .dbu-dw .dbu-dw-effects .dbu-respond-aside { margin-left: 0; border-left: 0; }"), true);
   check("its Ki Point Cost and the pools as the answer leaves them; Declare Defense and Cancel side by side",
