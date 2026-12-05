@@ -1159,6 +1159,9 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const offeredHere = CHM.counterManeuvers(defendOnly).map(maneuver => maneuver.id);
   check("only the Counters held - Defend's alone, none of the catalogue's other Counters", [offeredHere.includes("defend"),
     offeredHere.length, CHM.counterManeuvers().length > 3], [true, 1, true]);
+  check("not what answers something else: the Blockade but on a Movement, the Sudden Stop but while moved, never the Exploit nor Duel Escape",
+    CHAT.includes("const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && (!maneuver.blockade || canBlock) && (!maneuver.suddenStop || canStop);"),
+    true);
   check("Willing failure's and Balanced Defender's rows in line with the other Effects", CSS.includes(
     ".application.dbu-dialog .dbu-dw .dbu-dw-effects .dbu-respond-aside { margin-left: 0; border-left: 0; }"), true);
   check("its Ki Point Cost and the pools as the answer leaves them; Declare Defense and Cancel side by side",

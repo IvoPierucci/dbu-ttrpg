@@ -10133,7 +10133,11 @@ async function respondDialog(message, respondable, { initials = new Map(), check
         name: `${item.name} (Mirrored Attack)`, source: `Unique Ability - ${maneuverKiCost(maneuver, null, actor)} KP` });
     }
     // The Intervene answers an Ally being hit, not this declaration (the user's): offered on the card once one is.
-    const counterChoices = [...counterManeuvers(actor).filter(maneuver => godListed(actor, maneuver) && (maneuver.id !== "intervene")),
+    // Not what answers something else (the user's, 2026-12-05): the Blockade a Movement - only where one is to block - the Sudden Stop
+    // being moved - only while it is - the Exploit an opening, and Duel Escape the attacker's own, from its card (a Duel is still yours).
+    const answersHere = maneuver => !maneuver.exploit && !maneuver.duelEscape && (!maneuver.blockade || canBlock) && (!maneuver.suddenStop || canStop);
+    const counterChoices = [...counterManeuvers(actor).filter(maneuver => godListed(actor, maneuver) && (maneuver.id !== "intervene")
+      && answersHere(maneuver)),
       ...ownCounters].map(maneuver => {
       // A Counter Maneuver answers an Attacking Maneuver aimed at you, so a character
       // who is not the target is shown it but cannot take it.

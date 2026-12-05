@@ -282,7 +282,7 @@ the rule and how it is applied in the code.
   **Effects** - only those of being targeted; an option's own (Direct Hit's, Guard's, the Defend's) shown with it; of the Karmic
   Effects **Karmic Desperation alone, a box** (the owner's: the others have nothing to do with a defence). Its **Ki Point Cost "x(T) [y]"**
   as the attack window's (room for 2 digits of x, 3 of y), priced as it will be paid (chat.mjs defendPrice: Guard Down, the attack's
-  Energy Charges, Legacy of the Scholars, Martial Artist - with what is ticked). Only the Counters the character can use (an Item of theirs, as the Maneuvers tab lists them; a God Maneuver where granted), and only those answering a declared attack: **Intervene** is offered once an Ally is hit, as before. Declare Defense and
+  Energy Charges, Legacy of the Scholars, Martial Artist - with what is ticked). Only the Counters the character can use (an Item of theirs, as the Maneuvers tab lists them; a God Maneuver where granted), and only those answering a declared attack - never the Exploit nor Duel Escape (the attacker's own; a Duel is still the defender's), the Blockade only on a Movement, the Sudden Stop only while moved (the owner's, 2026-12-05): **Intervene** is offered once an Ally is hit, as before. Declare Defense and
   Cancel side by side. (chat.mjs defenseWindowHtml / respondActorWindow; what it answers is read as Respond's was.)
 - **The Declaration stage** (the owner's design, 2026-12-05 - replaces the Strike-time Ki check of 2026-12-04): an Attacking Maneuver
   an Instant may answer (Standard, in sequence, of one's own - use-maneuver.mjs `declarationStaged`) is declared in its window and its
