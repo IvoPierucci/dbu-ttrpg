@@ -6,7 +6,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## State of the system (2026-11-26)
 
-- Version **0.3.33** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
+- Version **0.3.34** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
 - **Built:**
   - Characters, Minions, Adversaries, Fusions and Vehicles (Actor types), with the full character sheet.
   - Every race and Racial Trait, Factors, Other Traits (Evolution, Bestial, Monstrous, Vocations), all Talent Categories,
@@ -78,7 +78,7 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-05 (Ivo's Claude):** the attack card's Declaration stage (RULINGS.md): use-maneuver.mjs `declarationStaged`, `declareOnly`
+- **2026-12-05 (Ivo's Claude):** in 0.3.34. the attack card's Declaration stage (RULINGS.md): use-maneuver.mjs `declarationStaged`, `declareOnly`
   -> chat.mjs `postDeclaration` (DECLARATION_FLAG: form, use, provisional attack); `renderDeclaration` / `makeDeclared` -> useManeuver
   `make` (window restored: maneuvers.mjs `attackWindowForm` / `restoreAttackWindowForm`) -> postAttack `declarationCard`
   (`carryDeclaration`, `declaredFirst`). Declare held by the preview's `blocked`. The Strike-time Ki check removed. **Not tried in Foundry.**
