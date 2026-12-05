@@ -10946,6 +10946,10 @@ function hitEntries(message, attack) {
       tides: Boolean(own && (own.tides === "offered") && tidesOpen(actor)), muscle: own ? divineMuscleOpen(actor, attack) : null };
     entry.used = counterAnsweredWith(attack, actor.uuid);
     entry.counters = hitCounters(attack, entry);
+    // What answers using a Counter Maneuver (Skill of the Watcher's...), as in Declare Defense (the user's, 2026-12-05): shown once one is
+    // picked, a `requires` naming one with that one alone; ticked here, nothing asked as it is paid (applyHitChoice, offersAnswered).
+    entry.counterTriggers = triggersFor(actor, ["counter-maneuver"]).filter(effect => !automatic.has(effect.blockId));
+    entry.counterRequires = Object.fromEntries(entry.counterTriggers.map(effect => [effect.blockId, effect.program?.blocks?.[0]?.requires ?? null]));
     // Re-do effects (the user's, 2026-12-05): the rerolls of the roll lost, what defends again.
     const rerolls = own ? hitRerolls(message, actor) : null;
     const offers = own ? redoOffers(message, attack, actor) : [];
@@ -10993,7 +10997,8 @@ export function redoOffers(message, attack, actor) {
       () => defendAgainst(message, actor, attack, redefendWith));
   }
   if (branch.angelic === "offered") {
-    add("angelic", "Angelic Defense", `A Counter Action: Dodge again +1(T), against a Strike of ${against}`, () => angelicRedodge(message, actor));
+    add("angelic", "Angelic Defense", `A Counter Action: Dodge again +1(T), against a Strike of ${against}`, () => angelicRedodge(message, actor),
+      (game.combat?.started && (actionsWithin(actor, "counter") < 1)) ? "no Counter Action - turn an Action into one" : "");
   }
   if (branch.mishap === "offered") {
     add("mishap", "Majin Mishaps", `Dodge again +2(T), against a Strike of ${against} (once a Round)`, () => mishapRedodge(message, actor));
@@ -11064,6 +11069,8 @@ async function runRedo(message, choice) {
   if (!attack?.result || attack.result.wound) return;
   const [kind, ...rest] = String(choice.redo ?? "").split(":");
   const key = rest.join(":");
+  // The Actions turned into Counter Actions in the window - Angelic Defense's is paid with one.
+  if (choice.convert > 0) await convertActions(choice.actor, choice.convert);
   if (kind === "reroll") {
     const found = hitRerolls(message, choice.actor);
     if (found?.options.some(effect => (effect.key === key) && effect.available)) return takeAfterTheFact(message, found.situation, key);
@@ -11088,28 +11095,29 @@ function hitCounters(attack, entry) {
     return { ki, written, tip: written ? kiCostTip(maneuver, null, actor) : "" };
   };
   if (entry.block) {
-    list.push({ value: "block", label: "Block", ...costOf(getManeuver("block") ?? { id: "block", kiCost: 0 }),
+    list.push({ value: "block", label: "Block", defId: "block", ...costOf(getManeuver("block") ?? { id: "block", kiCost: 0 }),
       note: "1 Counter Action - a Strike Roll with your Shield against their Strike: won, the Shield is hit instead of you." });
   }
   if (entry.barrier) {
-    list.push({ value: "barrier", label: entry.barrier.item.name, ...costOf(uniqueDefinitionOf(entry.barrier.item)),
+    list.push({ value: "barrier", label: entry.barrier.item.name, defId: uniqueDefinitionOf(entry.barrier.item)?.id ?? "barrier",
+      ...costOf(uniqueDefinitionOf(entry.barrier.item)),
       note: "Unique Ability - 1 Counter Action, once a Combat Round: your Wound Roll taken off the Damage." });
   }
   if (entry.tides) {
-    list.push({ value: "tides", label: "Tides of Time", ...costOf(getManeuver("tides-of-time") ?? { id: "tides-of-time", kiCost: 0 }),
+    list.push({ value: "tides", label: "Tides of Time", defId: "tides-of-time", ...costOf(getManeuver("tides-of-time") ?? { id: "tides-of-time", kiCost: 0 }),
       note: "1 Counter Action - no Damage received: what you would have taken comes off your Ki Points instead, the rest off your Life Points." });
   }
   if (entry.muscle) {
-    list.push({ value: "muscle", label: entry.muscle.name, ...costOf(entry.muscle), divine: true,
+    list.push({ value: "muscle", label: entry.muscle.name, defId: entry.muscle.id, ...costOf(entry.muscle), divine: true,
       note: "God Maneuver - 1 Counter Action: your Soak Value 1(T) higher for each Super Stack, before any calculation; treated as the "
         + "Direct Hit option of the Defend Maneuver for any effect, and gains its effects." });
   }
   if (entry.intervene) {
-    list.push({ value: "intervene", label: "Intervene", ki: 0, written: "", tip: "",
+    list.push({ value: "intervene", label: "Intervene", defId: "intervene", ki: 0, written: "", tip: "",
       note: `1 Counter Action - Boosted Speed ${actor.system.speed?.boosted ?? 0} Squares to reach them.` });
   }
   if (entry.saviour) {
-    list.push({ value: "saviour", label: entry.saviour.item.name, ...costOf(uniqueDefinitionOf(entry.saviour.item)),
+    list.push({ value: "saviour", label: entry.saviour.item.name, defId: "instant-transmission-saviour", ...costOf(uniqueDefinitionOf(entry.saviour.item)),
       note: "Unique Ability - 1 Counter Action: a Clash (Impulsive vs Impulsive/Cognitive) against the attacker - won, your Ally evades it; "
         + "where you both land, the table's." });
   }
@@ -11224,7 +11232,7 @@ async function openHitWindows(message, initials = new Map()) {
 /** A hit's answer as the card keeps it till the Wound Roll is confirmed: what was picked, and nothing of the window's own. */
 function hitAnswerOf(choice) {
   return { man: choice.man ?? "", shieldId: choice.shieldId ?? null, effect: choice.effect ?? null, ally: choice.ally ?? null,
-    barrier: choice.barrier ?? null, saviourAlly: choice.saviourAlly ?? null,
+    barrier: choice.barrier ?? null, saviourAlly: choice.saviourAlly ?? null, counterAnswered: Boolean(choice.counterAnswered),
     triggers: choice.triggers ?? [], wager: choice.wager ?? null, convert: Number(choice.convert) || 0, summary: choice.summary ?? "" };
 }
 
@@ -11391,7 +11399,7 @@ function hitWindowHtml(message, attack, entry, { fromPicker = false } = {}) {
   const options = [`<option value="" data-ki="0" data-note="${esc(entry.isHit ? "No Maneuver, no Action - you take the hit as it is."
     : "Nothing - the one hit takes it as it is.")}">${entry.isHit ? "None (take the hit)" : "None"}</option>`,
   ...entry.counters.map(choice => `<option value="${esc(choice.value)}" data-ki="${Number(choice.ki) || 0}" data-written="${esc(choice.written ?? "")}"
-      data-tip="${esc(choice.tip ?? "")}"${choice.divine ? " data-divine" : ""} data-counter-row${choice.blocked ? ' disabled data-blocked-by="own"' : ""}
+      data-tip="${esc(choice.tip ?? "")}" data-def-id="${esc(choice.defId ?? choice.value)}"${choice.divine ? " data-divine" : ""} data-counter-row${choice.blocked ? ' disabled data-blocked-by="own"' : ""}
       data-note="${esc(choice.blocked ? choice.reason : choice.note)}" title="${esc(choice.blocked ? choice.reason : choice.note)}">${esc(choice.label)}</option>`)].join("");
   const bodies = [];
   if (entry.block && (entry.block.shields.length > 1)) {
@@ -11415,7 +11423,8 @@ function hitWindowHtml(message, attack, entry, { fromPicker = false } = {}) {
   }
   if (entry.intervene) {
     bodies.push(`<div data-hw-body="intervene" hidden><label class="dbu-hw-field"><span>Effect</span><select name="hit-effect">${Object.entries(INTERVENE_OPTIONS)
-      .map(([key, option]) => `<option value="${key}" data-ki="${interveneOptionCost(key, actor)}" title="${esc(option.summary)}">${esc(option.label)} [${
+      .map(([key, option]) => `<option value="${key}" data-ki="${interveneOptionCost(key, actor)}" data-written="${option.kiCostPerBaseTier
+        ? `${option.kiCostPerBaseTier}(bT)` : ""}" title="${esc(option.summary)}">${esc(option.label)} [${
         interveneOptionCost(key, actor)} KP]</option>`).join("")}</select></label>
       <label class="dbu-hw-field"><span>For</span><select name="hit-ally">${entry.intervene.map(ally =>
         `<option value="${ally.uuid}">${esc(ally.name)}</option>`).join("")}</select></label></div>`);
@@ -11432,12 +11441,13 @@ function hitWindowHtml(message, attack, entry, { fromPicker = false } = {}) {
   const wagerMax = entry.flare ? maxKiWager(actor) : 0;
   const wager = entry.flare ? `<span class="dbu-hw-wager" data-tooltip="Ki Wager - at most ${wagerMax}, half your Capacity"><span>Ki Wager</span>
       <input type="number" class="dbu-roll-number" name="hit-wager" min="0" max="${wagerMax}" value="0"/></span>` : "";
-  const effects = entry.triggers.map(effect => `
-    <label class="dbu-respond-option"${triggerTip(effect)}>
+  const effectRow = (effect, when = "") => `
+    <label class="dbu-respond-option"${triggerTip(effect)}${when ? ` data-hw-when="${when}"` : ""}>
       <input type="checkbox" name="hit-trigger" value="${effect.blockId}"/>
       <span class="dbu-respond-name">${esc(effect.sourceName)}</span>
       <span class="dbu-respond-source">${esc(triggerText(effect))}</span>
-    </label>`).join("");
+    </label>`;
+  const effects = [...entry.triggers.map(effect => effectRow(effect)), ...(entry.counterTriggers ?? []).map(effect => effectRow(effect, "counter"))].join("");
   // Re-do effects (the user's, 2026-12-05): one at a time - a reroll of the roll lost (a Karmic Effect's cost in purple, a Trait's in blue),
   // or what defends again.
   const redoRow = (value, name, tag, tagClass, text, blocked) => `
@@ -11556,6 +11566,14 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
         : esc(picked?.dataset.note ?? "");
     }
     for (const body of element.querySelectorAll("[data-hw-body]")) body.hidden = body.dataset.hwBody !== man;
+    // Using a Counter's effects, with the Counter picked - its `requires` (counterManeuver) with that one; hidden, unticked (Declare Defense's
+    // lesson: the price and the box read every box ticked).
+    for (const row of element.querySelectorAll('[data-hw-when="counter"]')) {
+      const requires = entry.counterRequires?.[row.querySelector("input")?.value ?? ""];
+      row.hidden = redoing || !man || Boolean(requires && !evaluateCondition(requires, { data: actor.system,
+        context: { maneuverId: picked?.dataset.defId ?? man, defence: "" }, errors: [] }));
+      if (row.hidden) for (const input of row.querySelectorAll("input:checked")) input.checked = false;
+    }
 
     // What it costs: as written, its real value in brackets - the Intervene's by the effect picked, Massive Barrier's everyone - and its workings.
     const effectOption = element.querySelector('select[name="hit-effect"]')?.selectedOptions?.[0];
@@ -11565,7 +11583,7 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     const divine = Boolean(picked && ("divine" in picked.dataset));
     const wager = entry.flare ? number(element, "hit-wager", wagerMax) : 0;
     const writtenBox = element.querySelector("[data-hw-written]");
-    if (writtenBox) writtenBox.textContent = (man === "intervene") ? "" : `${picked?.dataset.written ?? ""}${((man === "barrier") && all?.checked)
+    if (writtenBox) writtenBox.textContent = (man === "intervene") ? (effectOption?.dataset.written ?? "") : `${picked?.dataset.written ?? ""}${((man === "barrier") && all?.checked)
       ? (all.dataset.written ?? "") : ""}`;
     const cost = element.querySelector("[data-hw-cost]");
     if (cost) cost.textContent = `[${spend}]${divine ? " DKP" : ""}`;
@@ -11638,10 +11656,11 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
   const read = element => {
     if (redoing) {
       const radio = element.querySelector('input[name="hit-redo"]:checked');
-      return radio ? { actor, entry, redo: radio.value, summary: radio.closest("label")?.querySelector(".dbu-respond-name")?.textContent?.trim() ?? "" } : null;
+      return radio ? { actor, entry, redo: radio.value, convert: number(element, "hit-convert", convertible),
+        summary: radio.closest("label")?.querySelector(".dbu-respond-name")?.textContent?.trim() ?? "" } : null;
     }
     const man = value(element, "hit-man");
-    const triggersPicked = [...element.querySelectorAll('input[name="hit-trigger"]:checked')];
+    const triggersPicked = [...element.querySelectorAll('input[name="hit-trigger"]:checked')].filter(input => !input.closest("[hidden]"));
     const allyId = value(element, "hit-ally");
     const effect = value(element, "hit-effect");
     const label = element.querySelector('select[name="hit-man"]')?.selectedOptions?.[0]?.textContent?.trim() ?? "";
@@ -11656,6 +11675,8 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
       saviourAlly: (man === "saviour") ? (value(element, "hit-saviour-ally") || null) : null,
       wager: entry.flare ? number(element, "hit-wager", wagerMax) : null,
       convert: number(element, "hit-convert", convertible),
+      // Using a Counter's effects answered here: nothing asked as it is paid (applyHitChoice).
+      counterAnswered: Boolean(man),
       summary: summary || (entry.isHit ? "Take the hit" : "Nothing") };
   };
 
@@ -11765,6 +11786,20 @@ async function applyHitChoice(message, attack, choice) {
     if ((wager > 0) && !await payEffectKi(actor, wager, { reason: "the Ki Wager" })) return;
     await requestEdit(message, { type: "flareWager", uuid: actor.uuid, wager, foundation: entry.own?.defenceFoundation ?? "energy" });
   }
+  // Using a Counter Maneuver's effects were answered in the window (the user's, 2026-12-05, as Declare Defense's): what was ticked, armed
+  // above - nothing asked as the Counter is paid (counterFree, answerCounter read `offersAnswered`).
+  const answeredBefore = offersAnswered.moments;
+  if (choice.counterAnswered) offersAnswered.moments = new Set([...answeredBefore, "counter-maneuver"]);
+  try {
+    return await playHitCounter(message, attack, choice);
+  } finally {
+    offersAnswered.moments = answeredBefore;
+  }
+}
+
+/** The Counter Maneuver picked in Apply effects, played. */
+async function playHitCounter(message, attack, choice) {
+  const { actor, entry } = choice;
   if (choice.man === "block" && entry.block) {
     const shield = entry.block.shields.find(item => item.id === choice.shieldId) ?? entry.block.shields[0];
     return blockStage(message, attack, actor, [shield]);

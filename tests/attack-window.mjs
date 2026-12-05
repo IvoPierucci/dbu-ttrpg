@@ -1240,6 +1240,27 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [CHAT.includes("!maneuver.divineMuscle && (!maneuver.blockade || canBlock)"), CHAT.includes('if ((choice.man === "tides") && entry.tides) {'),
      CHAT.includes("if (clash.winEffects.saviour) return settleSaviour(message, clash, challenger);"),
      CHAT.includes("if (own.saviour?.pending || (own.disarming === \"clash\")) return true;")], [true, true, true, true]);
+  // Nothing read before it is declared (Declare Defense's build did - every character "could not be read"), in each of its functions.
+  const body = name => (name === "hitEntriesEach") ? body("hitEntries").slice(body("hitEntries").indexOf("owned.values()].map(")) : bodyOf(name);
+  const bodyOf = name => { const at = CHAT.search(new RegExp(`^(export )?(async )?function ${name}\\(`, "m")); return CHAT.slice(at, CHAT.indexOf("\n}\n", at)); };
+  // Only the function's own statements (a closure reading a later name runs later); a property (`entry.counters`) is not the name.
+  const readEarly = (text, indent) => [...text.matchAll(new RegExp(`^ {${indent}}const (\\w+) = `, "gm"))].map(([, name]) => name).filter(name => {
+    const declared = text.search(new RegExp(`^ {${indent}}const ${name} = `, "m"));
+    const before = text.slice(0, declared).split("\n").filter(line => new RegExp(`^ {${indent}}\\S`).test(line)).join("\n")
+      .replace(/\/\/[^\n]*/g, "");
+    return new RegExp(`(?<![.\\w$])${name}\\b`).test(before);
+  });
+  check("Apply effects reads nothing before declaring it", [["hitWindowHtml", 2], ["hitActorWindow", 2], ["hitCounters", 2], ["redoOffers", 2], ["hitAwaits", 2],
+    ["hitDamagePreview", 2], ["hitEntriesEach", 4], ["counterAnsweredWith", 2]].map(([name, indent]) => [name, body(name).length > 200, readEarly(body(name), indent)]),
+    [["hitWindowHtml", true, []], ["hitActorWindow", true, []], ["hitCounters", true, []], ["redoOffers", true, []], ["hitAwaits", true, []],
+     ["hitDamagePreview", true, []], ["hitEntriesEach", true, []], ["counterAnsweredWith", true, []]]);
+  check("what using a Counter answers in its Effects, as Declare Defense's: shown with a Counter picked, hidden ones unticked, nothing asked as "
+    + "it is paid; the Intervene's written cost; Angelic Defense held without a Counter Action",
+    [CHAT.includes('entry.counterTriggers = triggersFor(actor, ["counter-maneuver"]).filter(effect => !automatic.has(effect.blockId));'),
+     CHAT.includes("if (choice.counterAnswered) offersAnswered.moments = new Set([...answeredBefore, \"counter-maneuver\"]);"),
+     CHAT.includes("if (row.hidden) for (const input of row.querySelectorAll(\"input:checked\")) input.checked = false;\n    }\n"),
+     CHAT.includes('(game.combat?.started && (actionsWithin(actor, "counter") < 1)) ? "no Counter Action - turn an Action into one" : "");')],
+    [true, true, true, true]);
 }
 
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),
