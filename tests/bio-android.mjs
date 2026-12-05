@@ -1294,7 +1294,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   check("No stage, nothing held for Instants: the row at an attack's foot while open; the window plays at once; Instant Assault, frozen, last an Instant",
     [["instantStageOf(", "instantWaiting(", "renderInstantStage(", "applyInstantDecide(", "instantsInOrder("].some(name => C.includes(name)),
      C.includes("renderInstantRow(message, html);"), C.includes('button.addEventListener("click", () => instantWindows(message, attack));'),
-     C.includes("const open = respondable && !message.getFlag(SCOPE, MANEUVER_USE_FLAG)?.cancelled && !clash?.icCancelled && !clash?.result")
+     C.includes("const open = declaring || (respondable && !message.getFlag(SCOPE, MANEUVER_USE_FLAG)?.cancelled && !clash?.icCancelled && !clash?.result")
        && !C.includes('instant.textContent = "Instant Maneuver";'),
      C.includes("if (id && actor) await useCardInstant(message, actor, id);"), !C.includes("else await playInstant(message, actor, id);"),
      C.includes("<summary>Instant Maneuvers</summary>"), C.includes('else if (whyNotAnotherInstant(actor)) reason = "your last Maneuver was an Instant";'),
@@ -1565,7 +1565,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     check("A use's refund given back by kind of Action, its Ki, Capacity and uses; the Instant row shut once a Clash is rolled or cancelled",
       [before.ki, before.actions.standard, changes["system.ki.value"], changes["system.capacity.spent"], changes["system.actionsSpent.standard"],
        changes["system.actionsSpent.counter"], changes["system.usedManeuvers"].join(","), changes["system.talentUses"].round.length,
-       U.includes("const use = beginManeuverUse(actor, maneuver, aimed.filter(Boolean),"), U.includes("await endManeuverUse(use, used);"),
+       U.includes("const use = beginManeuverUse(actor, maneuver, aimed.filter(Boolean),"), U.includes("await endManeuverUse(use, used === true);"),
        C.includes("if (flags[ATTACK_FLAG] || flags[MANEUVER_USE_FLAG] || !(flags[RESPONDABLE_FLAG] || flags[CLASH_FLAG] || maneuverCard)) return;")
          && C.includes('...(("defenderRoll" in clash) ? { defenderRoll: "" } : {}),')
          && C.includes("String(clash.reason).split(clash.defenderName).join(to.name)"),

@@ -742,7 +742,7 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
   const USE = read("module", "use-maneuver.mjs");
   check("taken by the Maneuver after, and on the attack as rows",
     [USE.includes("const drawn = drawnRows(actor, maneuver, weaponItem?.id ?? \"\", Boolean(declared));"),
-     USE.includes("{ modifiers: [...appliedModifiers(modifiers), ...drawn.rows], asOutOfSequence: outOfSequence || Boolean(maneuver.godStrike) })")], [true, true]);
+     USE.includes("{ modifiers: [...appliedModifiers(modifiers), ...drawn.rows], asOutOfSequence: outOfSequence || Boolean(maneuver.godStrike),")], [true, true]);
 }
 
 // --- Borrowed Categories, the Parry, out of sequence ---------------------------------------------

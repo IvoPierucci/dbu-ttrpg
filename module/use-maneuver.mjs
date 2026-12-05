@@ -5783,9 +5783,13 @@ export async function useManeuver(actor, maneuver, options = {}) {
   // Tail Proficiency (3): a Tail Attack through it alone - once an Encounter, the Simple Profile, no variant asked.
   const { tailProficiencyOnly, tailProfiles } = await import("./maneuvers.mjs");
   if (tailProficiencyOnly(actor, maneuver)) maneuver = { ...maneuver, encounterLimit: 1, tailVariant: "simple-only", ...tailProfiles("") };
-  // Ferocious Fighter (4): a Signature Technique while Feral - asked; not used after all, given back.
+  // Its Declaration stage (the user's, 2026-12-05): an attack an Instant may answer is declared in its window and its card waits - nothing
+  // paid, nothing counted - till Make Attacking Maneuver opens the window again to make it (`make`).
+  const declaring = declarationStaged(maneuver, options);
+  // Ferocious Fighter (4): a Signature Technique while Feral - asked; not used after all, given back. Declared only: asked, kept on the
+  // card and given back at once - taken as it is made, not asked again (`make.ferocious`).
   const { askFerocious, ferociousUndo } = await import("./maneuvers.mjs");
-  const ferocious = await askFerocious(actor, maneuver);
+  const ferocious = await askFerocious(actor, maneuver, options.make ? Boolean(options.make.ferocious) : undefined);
   // Genetic Catalogue (2), (3): a Genetic Donor's Unique Ability, or Signature Technique - each kind once a Round.
   const { geneticOf } = await import("./genetic.mjs");
   const genetic = geneticOf(actor?.items?.get(options.techniqueId || maneuver?.itemId || ""));
@@ -5796,8 +5800,8 @@ export async function useManeuver(actor, maneuver, options = {}) {
     if (ferocious) await ferociousUndo(actor);
     return false;
   }
-  // Mystic Power (2): readied this Round - the Unique Ability now used, Might and Saving Throws 1(T) for it.
-  if ((maneuver?.tags ?? []).includes("uniqueAbility")) await (await import("./chat.mjs")).mysticPowerOn(actor);
+  // Mystic Power (2): readied this Round - the Unique Ability now used, Might and Saving Throws 1(T) for it. As it is made.
+  if ((maneuver?.tags ?? []).includes("uniqueAbility") && !declaring) await (await import("./chat.mjs")).mysticPowerOn(actor);
   // A targeted Maneuver's use (the user's): what it cost, kept on its cards for the GM's Targets - Instantaneous Control.
   const { beginManeuverUse, endManeuverUse } = await import("./chat.mjs");
   // Only a Maneuver that aims at someone - a target needed, a Clash opened - not whatever token happens to be targeted.
@@ -5811,14 +5815,36 @@ export async function useManeuver(actor, maneuver, options = {}) {
   // An attack declared in its window and then not made - refused, not affordable, put away: all it took since given back (undoDeclaration).
   const undo = {};
   try {
-    used = await useManeuverThrough(actor, maneuver, { ...options, undo });
+    used = await useManeuverThrough(actor, maneuver, { ...options, undo, declareOnly: declaring, ferocious });
   } finally {
-    await endManeuverUse(use, used);
+    await endManeuverUse(use, used === true);
+  }
+  // Declared only: nothing of it taken - Ferocious Fighter's given back, kept on its card to be taken as it is made.
+  if (used === DECLARED) {
+    if (ferocious) await ferociousUndo(actor);
+    return true;
   }
   if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0, vehiclePaid: undo.vehiclePaid?.() ?? null });
   if (ferocious && !used) await ferociousUndo(actor);
   if (used && geneticFlag && game.combat?.started) await actor.setFlag("dbu-ttrpg", geneticFlag, round);
   return used;
+}
+
+/** A use declared only - its Declaration card posted, nothing paid (useManeuverOnce `declareOnly`). */
+export const DECLARED = "declared";
+
+/**
+ * Whether a use goes through the Declaration stage (the user's, 2026-12-05): an Attacking Maneuver used in sequence, of its own - one an
+ * Instant may answer (chat.mjs isRespondable: Standard, not out of sequence) - not one an effect hands over already shaped (a Technique
+ * through Exploit, a Throw's preset, Spirit Sword's, Volleyball Time's, Planet Burst's...), and not one being made from its card (`make`).
+ */
+export function declarationStaged(maneuver, options = {}) {
+  if (!maneuver || options.make || options.outOfSequence) return false;
+  if (!(maneuver.attacking || maneuver.signatureTechnique)) return false;
+  if ((maneuver.type ?? "standard") !== "standard") return false;
+  return !options.via && !options.presetThrown && !options.techniqueExtras && !options.atFeature && !options.spiritSword && !options.volleyball
+    && !options.meteor && !options.armedAs && !options.extraCharges && !(options.extraTargets?.length) && !options.combo && !options.portal
+    && !options.kiLinkTo;
 }
 
 /**
@@ -6074,7 +6100,8 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
     if (finishing) collected += Number(actor.system.resources?.finisher?.stacks) || 0;
     if ((maneuver.id === "signature-technique") && !declared.flexibleProfile && (actor.system.effects?.slots?.["favored.technique"] === true)
       && (await import("./data/item-maneuver.mjs")).isFavoredTechnique(actor, maneuver.itemId)) collected += 1;
-    declared = { ...declared, modifiers: [...appliedModifiers(taken), ...drawnRows(actor, maneuver, weaponItem?.id ?? "").rows] };
+    declared = { ...declared, modifiers: [...appliedModifiers(taken), ...drawnRows(actor, maneuver, weaponItem?.id ?? "").rows],
+      modifierKi: taken.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0) };
     // What answers its declaration (declare-maneuver) - Crimson Sacrifice's, God of Judgment's... - read as Slots, nothing run.
     if (maneuver.attacking) {
       const glass = [declared.profile, declared.secondProfile, maneuver.secondProfile, ...(declared.appliedProfiles ?? [])].includes("glass");
@@ -6099,7 +6126,7 @@ async function useManeuverThrough(actor, maneuver, options = {}) {
   actor._throughPortal = true;
   try {
     const used = await useManeuverOnce(actor, maneuver, { ...options, portal: true });
-    if (used) await actor.unsetFlag("dbu-ttrpg", "throughPortal");
+    if (used === true) await actor.unsetFlag("dbu-ttrpg", "throughPortal");
     return used;
   }
   finally {
@@ -6112,8 +6139,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
                                                     presetThrown = null, volleyball = null, meteor = "",
                                                     portal = false, combo = false, spiritSword = null,
                                                     extraTargets = [], armedAs = "", extraCharges = 0,
-                                                    kiLinkTo = "", techniqueExtras = null, undo = null } = {}) {
+                                                    kiLinkTo = "", techniqueExtras = null, undo = null,
+                                                    declareOnly = false, make = null, ferocious = false } = {}) {
   if (!actor || !maneuver) return false;
+  // The Maneuver used, as it was handed over - what its Declaration card makes again (the Signature Technique Maneuver, not the Technique).
+  const originalItemId = maneuver.itemId ?? "";
+  const originalId = maneuver.id ?? "";
   // Expert Pilot (4): "[1/Round]: Use the Ride Maneuver as an Instant Maneuver" - asked first, as it changes what it is (vehicles.mjs).
   if (maneuver.id === "ride") maneuver = await rideAsInstant(actor, maneuver);
   // Its /Round and /Encounter uses as they were - Instantaneous Control's Cancel takes off what making it added.
@@ -6997,7 +7028,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       : DBUCharacterData.FOUNDATIONS;
     // The attack window's own parts (attackWindowOf): switching only on a use of their own, in sequence, nothing preset.
     const switchable = !outOfSequence && !via && !presetThrown && !techniqueExtras && !atFeature && !spiritSword && !volleyball && !meteor
-      && !armedAs && !extraCharges && !extraTargets.length && !combo && !portal && !actor.system.charging?.maneuverId;
+      && !armedAs && !extraCharges && !extraTargets.length && !combo && !portal && !actor.system.charging?.maneuverId && !make;
     const weaponAsked = !thrown && !(maneuver.tags ?? []).includes("unarmed") && !maneuver.buddyAttack && (armedAs !== "unarmed")
       && !spiritSword && !pilotedBy(actor)
       && !((maneuver.tags ?? []).includes("signature") && !(maneuver.advantages ?? []).includes("weapon-assisted"));
@@ -7075,7 +7106,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       price = Math.max(0, price - discount);
       const free = await askSpiritualApprentice(rehearsalActor(actor), made, answered, price);
       if (free < price) notes.push("Spiritual Apprentice: no Ki Point Cost");
-      return { ...shown, cost: { value: Math.max(0, free - wagerPart), notes } };
+      // What stops it being made as answered (the user's, 2026-12-05) - its price with the Modifiers' Ki as useManeuverOnce checks it
+      // (priceShort), a wager in Life or Divine Ki (lifeWagerProblem): the window holds Declare and says why.
+      const short = priceShort(actor, made, answered, free + (Number(answered.modifierKi) || 0));
+      const capacityPart = ((answered.costPool === "dkp") && actor.system.divineKi?.active) ? Math.ceil(free / 2) : free;
+      const blocked = short ? `${actor.name} cannot pay for ${made.name}: ${short}.` : (lifeWagerProblem(actor, answered, capacityPart) ?? "");
+      return { ...shown, cost: { value: Math.max(0, free - wagerPart), notes }, ...(blocked ? { blocked } : {}) };
     };
     attackWindow.probeAsks = async state => {
       const draft = await windowDraft(state);
@@ -7155,8 +7191,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       }
       return draft.probe;
     };
+    // Made from its Declaration card: the window as it was answered (maneuvers.mjs restoreAttackWindowForm) - its Maneuver and Signature
+    // fixed (not `switchable`).
+    if (make?.form) attackWindow.restore = make.form;
     declared = await declareAttack(locked, foundationsOffered, actor,
-      { ...(maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {}), window: attackWindow });
+      { ...(maneuver.throws ? { wagerCap: Math.ceil((actor.system.ki?.value ?? 0) / 4) } : {}), window: attackWindow,
+        ...(declareOnly ? { declareOnly: true } : {}) });
     if (!declared) return false;
     // Another Attacking Maneuver or Signature picked in the window: the use made again with it - nothing was paid yet.
     // The window kept open and drawn again with it (maneuvers.mjs attackWindowWait) - closed if that use never draws it.
@@ -7173,6 +7213,15 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       finally {
         await (await import("./maneuvers.mjs")).releaseAttackWindow(actor);
       }
+    }
+    // Declared only (the user's, 2026-12-05): its Declaration card - the window as answered kept on it, nothing paid or counted; the Instant
+    // row and Make Attacking Maneuver on it (chat.mjs postDeclaration).
+    if (declared.declaredOnly) {
+      const { postDeclaration } = await import("./chat.mjs");
+      const card = await postDeclaration(actor, maneuver, declared, { target: targetActor,
+        use: { itemId: originalItemId, maneuverId: originalId, techniqueId: (maneuver.signature && !maneuver.signatureTechnique) ? (maneuver.itemId ?? "") : "",
+          targetUuid: targetActor?.uuid ?? "", ...(thrown ? { thrown } : {}), ...(ferocious ? { ferocious: true } : {}) } });
+      return card ? DECLARED : false;
     }
     // What it may take from here on, kept to give back should it not be made after all (the user's, 2026-12-04: refused out of Melee
     // Range after an effect was ticked, and its use spent all the same) - useManeuver's `undo`.
@@ -8254,16 +8303,6 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }
   if (!crossing) await spendLifeWager(actor, declared);
   if (!crossing && declared) declared = { ...declared, paid: paidSince(actor, before) };
-  // How to price it again as its Strike is rolled (chat.mjs attackCostCheck, the user's, 2026-12-04): whatever changed it meanwhile - Holding
-  // Back's stacks taken off, a Combat Condition - its cost read again against the character then. Not where its cost was not paid in Ki
-  // (Spiritual Apprentice's, Evil Points, a Device's store) nor by a Vehicle.
-  if (!crossing && declared && maneuver.attacking && !fromStore && !pilotedBy(actor)
-    && (price > ((declared.wagerFromLife || declared.wagerFromDivine) ? 0 : (Number(declared.kiWager) || 0)))) {
-    const { maneuverKiCost: costNow, priceRecipe, tierPrices } = await import("./maneuvers.mjs");
-    declared = { ...declared, priceCheck: { ...(tierPrices(maneuver, declared, actor) ?? {}), price: costNow(maneuver, declared, actor),
-      recipe: priceRecipe(maneuver, declared), itemId: maneuver.itemId ?? "", costPool: maneuver.costPool || "ki",
-      technique: Boolean(maneuver.signature && !maneuver.signatureTechnique) } };
-  }
   // Lifeless Weapon (3): its Life Points to 0 as it is paid for - "not Defeated until after concluding the Attacking Maneuver", held as
   // Final Chance's.
   if (declared?.lifelessLife) {
@@ -8764,7 +8803,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         ...(portal ? { portal: true } : {}), ...(spiritSword ? { spiritSword } : {}),
         ...(extraTargets.length ? { extraTargets: [...(declared.extraTargets ?? []), ...extraTargets] } : {}) },
         // God Strike: "use the Basic Attack Maneuver as an Out-of-Sequence Maneuver".
-        { modifiers: [...appliedModifiers(modifiers), ...drawn.rows], asOutOfSequence: outOfSequence || Boolean(maneuver.godStrike) })
+        { modifiers: [...appliedModifiers(modifiers), ...drawn.rows], asOutOfSequence: outOfSequence || Boolean(maneuver.godStrike),
+          // Declared first (the user's, 2026-12-05): the card it was declared on carries on as its attack.
+          ...(make?.messageId ? { declarationCard: game.messages?.get(make.messageId) ?? null } : {}) })
     // A Movement card carries whether Rapid Movement was paid for, because the Dodge
     // bonus it buys is against "an Exploit Maneuver provoked by this instance" - and this
     // card is that instance. It carries what was paid for the same reason: a Blockade

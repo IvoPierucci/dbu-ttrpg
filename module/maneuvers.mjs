@@ -3510,6 +3510,12 @@ function profileGroups(foundations, allowed = [], actor = null) {
  * @returns {Promise<?{profile: string, foundation: string}>}
  */
 export async function declareAttack(maneuver, foundations, actor, limits = {}) {
+  // Its Declaration (the user's, 2026-12-05): the window answered, nothing else asked or taken - all of it once it is made (`declareOnly`).
+  if (limits.declareOnly) {
+    const answered = await pickProfile(maneuver, foundations, actor, limits);
+    if (answered?.switchTo) return { switchTo: answered.switchTo };
+    return answered ? { ...answered, declaredOnly: true } : null;
+  }
   // Entrusted (4): Full Wager and All or Nothing, asked before the Ki Wager is.
   const allIn = await askEntrustedAllIn(actor, maneuver);
   if (allIn === null) return null;
@@ -4798,6 +4804,9 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
       const root = dialog.element.querySelector(".dbu-aw") ?? dialog.element;
       // A Signature's own fields in the Effects (use-maneuver.mjs askTechniqueDeclaration `build`), wired first - their chips their own.
       await win.renderEffects?.(root);
+      // Opened again to make what its Declaration card declared (the user's, 2026-12-05): as it was answered - its questions' rows once
+      // they are drawn (bindAttackAsks).
+      if (win.restore) restoreAttackWindowForm(root, win.restore, { only: name => !name.startsWith("ask-") });
       // The Ki Wager held to its most as it is typed (the user's, 2026-12-04), and again as the Profile or what pays it changes - before
       // the pools are drawn from it.
       const wagerBox = root.querySelector('input[name="kiWager"]');
@@ -4879,6 +4888,8 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
           const weapon = (weaponSelect && shown(weaponSelect)) ? weaponSelect.value : (weaponSelect ? "" : undefined);
           return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, costPool, ...(wagerPool ? { wagerPool } : {}),
             ...(foundation ? { foundation } : {}),
+            // The whole window as answered - its Declaration card keeps it, to open it again so to be made (attackWindowForm).
+            form: attackWindowForm(root),
             window: { features: featuresTyped, ...(Array.isArray(win.modifiers) ? { modifiers } : {}),
               ...((weapon !== undefined) ? { weapon } : {}),
               // A Signature's own fields, as its window read them (askTechniqueDeclaration `preset`).
@@ -4899,6 +4910,63 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   });
 
   return (chosen && (typeof chosen === "object")) ? chosen : null;
+}
+
+/**
+ * The attack window as it was answered (the user's, 2026-12-05: the Declaration stage): every named field - boxes ticked, radios picked,
+ * selects, numbers, the pay chips' hidden fields - and Earthling-Raised's search, kept on its Declaration card to be given back as it is
+ * opened again to be made (restoreAttackWindowForm). The Maneuver switch left out.
+ */
+export function attackWindowForm(root) {
+  const form = {};
+  for (const element of root?.querySelectorAll?.("input[name], select[name], textarea[name]") ?? []) {
+    if (element.name === "awSwitch") continue;
+    if (element.type === "checkbox") form[element.name] = element.checked;
+    else if (element.type === "radio") { if (element.checked) form[element.name] = element.value; }
+    else form[element.name] = element.value;
+  }
+  const search = root?.querySelector?.("[data-earthling-search]");
+  if (search) form["@earthling"] = { value: search.value ?? "", picked: search.dataset.picked ?? "" };
+  return form;
+}
+
+/**
+ * A kept form put back on the window (attackWindowForm): each field it names as it was - a pay chip through setKiChip, a select only to
+ * a value it still offers. `only` picks which fields (its questions' rows are drawn later). Whether anything changed.
+ */
+export function restoreAttackWindowForm(root, form, { only = null } = {}) {
+  if (!root || !form) return false;
+  let changed = false;
+  for (const element of root.querySelectorAll("input[name], select[name], textarea[name]")) {
+    if (!Object.hasOwn(form, element.name) || (only && !only(element.name))) continue;
+    const want = form[element.name];
+    if (element.type === "checkbox") {
+      if (element.checked !== Boolean(want)) { element.checked = Boolean(want); changed = true; }
+    }
+    else if (element.type === "radio") {
+      const on = element.value === want;
+      if (on && element.disabled) continue;
+      if (element.checked !== on) { element.checked = on; changed = true; }
+    }
+    else if (element.type === "hidden") {
+      const chip = element.parentElement?.querySelector(`[data-ki-chip="${CSS.escape(element.name)}"]`);
+      if (chip && (chip.dataset.pool !== want)) { setKiChip(chip, String(want)); changed = true; }
+      else if (!chip && (element.value !== String(want))) { element.value = String(want); changed = true; }
+    }
+    else if (element.tagName === "SELECT") {
+      if ([...element.options].some(option => option.value === String(want)) && (element.value !== String(want))) {
+        element.value = String(want); changed = true;
+      }
+    }
+    else if (element.value !== String(want)) { element.value = String(want); changed = true; }
+  }
+  const search = root.querySelector("[data-earthling-search]");
+  if (search && form["@earthling"] && (!only || only("@earthling"))) {
+    search.value = form["@earthling"].value ?? "";
+    if (form["@earthling"].picked) search.dataset.picked = form["@earthling"].picked;
+    changed = true;
+  }
+  return changed;
 }
 
 /**
@@ -4966,6 +5034,9 @@ function bindAttackAsks(root, win = {}) {
   if (!box || !win.probeAsks) return;
   let turn = 0;
   let previewTurn = 0;
+  // Its questions' kept answers, put back as their rows are drawn (opened again to be made).
+  let restoring = win.restore ?? null;
+  let restorePasses = 0;
   // The preliminary Strike and Wound redrawn with it (use-maneuver.mjs previewRolls) - and as any of its rows is answered (the user's,
   // 2026-12-04: an effect ticked changed nothing there). The last one asked for is the one drawn.
   const preview = async state => {
@@ -4980,6 +5051,18 @@ function bindAttackAsks(root, win = {}) {
     const { formulaHtml } = await import("./breakdown.mjs");
     strike.innerHTML = shown ? formulaHtml(shown.strike) : "-";
     wound.innerHTML = shown ? formulaHtml(shown.wound) : "-";
+    // What stops it being made as answered (the user's, 2026-12-05): said in red above Declare, which is held till it is changed.
+    const declare = root.querySelector('button[data-action="confirm"]');
+    let blocked = root.querySelector("[data-aw-blocked]");
+    if (declare && !blocked) {
+      blocked = document.createElement("div");
+      blocked.className = "dbu-aw-blocked";
+      blocked.dataset.awBlocked = "";
+      blocked.hidden = true;
+      declare.parentElement?.insertBefore(blocked, declare);
+    }
+    if (declare) declare.disabled = Boolean(shown?.blocked);
+    if (blocked) { blocked.textContent = shown?.blocked ?? ""; blocked.hidden = !shown?.blocked; }
     // Its Ki Point Cost as it will be paid (the user's, 2026-12-05: Spiritual Apprentice's 0 not shown): its real value in the brackets,
     // marked where an effect changed it, and what did on its hover beside its workings.
     const costShown = root.querySelector("[data-aw-cost]");
@@ -5034,6 +5117,17 @@ function bindAttackAsks(root, win = {}) {
       if (!(input.name in kept)) continue;
       if (input.type === "checkbox") input.checked = Boolean(kept[input.name]);
       else input.value = kept[input.name];
+    }
+    // Opened again to be made: its rows as its declaration answered them, once - drawn again where one of them changes what is asked.
+    if (restoring) {
+      const reprobed = [...root.querySelectorAll("[data-aw-reprobe] [name]")].map(input => [input.name, input.type === "checkbox" ? input.checked : input.value]);
+      restoreAttackWindowForm(root, restoring, { only: name => name.startsWith("ask-") });
+      const again = reprobed.some(([name, was]) => { const input = root.querySelector(`[data-aw-reprobe] [name="${CSS.escape(name)}"]`);
+        return input && ((input.type === "checkbox" ? input.checked : input.value) !== was); });
+      if (!again || (restorePasses += 1) > 2) restoring = null;
+      syncWhen(root);
+      if (again && restoring) { run(); return; }
+      preview(stateNow());
     }
     syncWhen(root);
     const none = root.querySelector("[data-aw-none]");
@@ -5228,51 +5322,6 @@ function bindAttackWindow(root, win = {}) {
  * The Tier of Power a Ki Point Cost is counted at. Breakthrough: "When you temporarily increase your Tier of Power, you do not
  * increase your Ki Point Costs" - the current Tier, but never above the Base Tier (actor-character.mjs kiCostTier).
  */
-/**
- * An Attacking Maneuver's Ki Point Cost at each Tier its cost could rise to, read as it is paid (the user's, 2026-12-04: Holding Back's
- * stacks taken off mid-attack raise the Tier, and its price with it) - {tier: the Tier it was paid at, prices: {Tier: cost}}, or null
- * where no higher Tier would cost more (already at the base Tier of Power, the most a Ki Point Cost's Tier is - Breakthrough). Each read
- * as maneuverKiCost reads it, at that cost Tier; what an effect took off or added was counted at the Tier it was paid at.
- */
-export function tierPrices(maneuver, declared, actor) {
-  const tier = kiCostTier(actor);
-  const top = Math.max(tier, Number(actor?.system?.baseTierOfPower) || tier);
-  const atTier = cost => Object.create(actor, { system: { value: Object.create(actor.system, { kiCostTier: { value: cost } }) } });
-  const prices = {};
-  for (let each = tier; each <= Math.min(top, tier + 20); each++) prices[each] = maneuverKiCost(maneuver, declared, atTier(each));
-  return (prices[top] ?? prices[tier]) > prices[tier] ? { tier, prices } : null;
-}
-
-/**
- * What an attack needs to be priced again later (the user's, 2026-12-04): its Maneuver and declaration as plain data - not what the card
- * keeps of its own (what it paid, the window's answers) - or null where they cannot be written down.
- */
-export function priceRecipe(maneuver, declared) {
-  const { paid, refund, priceCheck, windowPicks, probe, pendingUse, ...kept } = declared ?? {};
-  try {
-    return JSON.parse(JSON.stringify({ maneuver, declared: kept }));
-  } catch {
-    return null;
-  }
-}
-
-/**
- * An attack's Ki Point Cost read again as its Strike is rolled (chat.mjs attackCostCheck): by its recipe
- * against the character as they are now - every (T) in it at the Tier now had, an effect's 1(T) off its cost too (Spirit Control's) -
- * else by the prices kept for each Tier. {extra: what more it costs, price: its cost now, tier: the cost Tier now}.
- */
-export function raisedPrice(check, actor) {
-  const tier = kiCostTier(actor);
-  const was = Number(check?.price ?? check?.prices?.[check?.tier]) || 0;
-  let now = was;
-  if (check?.recipe?.maneuver) now = maneuverKiCost(check.recipe.maneuver, check.recipe.declared ?? {}, actor);
-  else if (check?.prices) {
-    const top = Math.max(...Object.keys(check.prices).map(Number));
-    now = Number(check.prices[Math.min(tier, top)]) || was;
-  }
-  return { extra: Math.max(0, now - was), price: Math.max(now, was), tier };
-}
-
 export function kiCostTier(actor) {
   const system = actor?.system;
   const own = Number(system?.kiCostTier);
@@ -6199,13 +6248,15 @@ export async function masterfulMove(actor, destroyed) {
  * effect of the Wild level of the Feral State." A Signature Technique refused only for that: asked, once an Encounter - its mark
  * held for that Maneuver (states/feral.dbu), taken off as it is concluded (chat.mjs reservedEnds).
  */
-export async function askFerocious(actor, maneuver) {
+export async function askFerocious(actor, maneuver, preset = undefined) {
   const slots = actor?.system?.effects?.slots ?? {};
   if (!(maneuver?.tags ?? []).includes("signature") || (slots["ferocious.signature"] !== true)
     || !((Number(actor.system?.states?.feral) || 0) > 0) || (slots.signatureTechniques !== false)) return false;
   const encounter = game.combat?.id ?? "none";
   if (actor.getFlag?.("dbu-ttrpg", "ferociousEncounter") === encounter) return false;
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
+  // Made from its Declaration card: as it was answered there, not asked again (use-maneuver.mjs useManeuver `make.ferocious`).
+  if (preset === false) return false;
+  const yes = (preset === true) || await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"],
     window: { title: `${actor.name} - Ferocious Fighter` },
     content: '<p data-tooltip="Once an Encounter: Wild\'s first effect ignored for this Maneuver">Use it, Feral?</p>', rejectClose: false });
   if (!yes) return false;

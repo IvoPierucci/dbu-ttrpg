@@ -125,13 +125,6 @@ Hooks.once("init", () => {
     return showChoice(data);
   };
 
-  // An attack declared again, by the player whose character made it - its Ki not payable as its Strike was rolled (chat.mjs attackCostCheck).
-  CONFIG.queries["dbu-ttrpg.redeclare"] = async (data) => {
-    const { redeclareAttack } = await import("./chat.mjs");
-    await redeclareAttack(data);
-    return true;
-  };
-
   // An amount an effect asks for, of the player whose character it is - Discarded Divinity's Ki for Life Points.
   CONFIG.queries["dbu-ttrpg.amount"] = async (data) => {
     const { showAmount } = await import("./chat.mjs");

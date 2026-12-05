@@ -359,6 +359,14 @@ function applyRequest(request) {
         ((entry.uuid === request.uuid) ? { ...entry, defenceWager: request.wager, defenceFoundation: request.foundation || entry.defenceFoundation,
           flareWagered: true } : entry)) } });
     }
+    // United Attack joined on an attack's Declaration (the user's, 2026-12-05): kept there, joined as it is made.
+    case "declarationJoined": {
+      const card = game.messages.get(request.messageId);
+      const declaration = card?.getFlag(SCOPE, DECLARATION_FLAG);
+      if (!declaration || declaration.made) return;
+      return card.setFlag(SCOPE, DECLARATION_FLAG, { ...declaration, united: [...(declaration.united ?? []), request.entry],
+        attack: { ...declaration.attack, united: [...(declaration.attack?.united ?? []), { uuid: request.entry.uuid, name: request.entry.name }] } });
+    }
     case "instantUsedOn": {
       const card = game.messages.get(request.messageId);
       if (!card) return;
@@ -4934,6 +4942,7 @@ function onRenderChatMessage(message, html) {
   renderAttack(message, html);
   renderMoment(message, html);
   renderInstantResponses(message, html);
+  renderDeclaration(message, html);
   renderInstantRow(message, html);
   renderUseTargets(message, html);
   renderOutOfSequence(message, html);
@@ -11664,6 +11673,121 @@ export function anchorNewMessage(data) {
   data.updateSource?.({ timestamp: chatAnchor.before - 1000 + chatAnchor.count });
 }
 
+/** An attack's Declaration (the user's, 2026-12-05): what was declared, kept on its card till it is made (postDeclaration). */
+export const DECLARATION_FLAG = "declaration";
+
+/**
+ * The attack an Instant answers on a card: an attack declared and not yet made - its Declaration's, as far as it is known (who, its
+ * Profile and Foundation, its wager, at whom, its Technique's Advantages) - or the attack made.
+ */
+function instantAttackOf(message) {
+  const declaration = message?.getFlag(SCOPE, DECLARATION_FLAG);
+  if (declaration && !declaration.made) return declaration.attack;
+  return message?.getFlag(SCOPE, ATTACK_FLAG) ?? null;
+}
+
+/**
+ * An attack declared (the user's, 2026-12-05): its card in the Declaration stage - nothing paid, nothing counted. What its window answered
+ * is kept on it (`form`) with how to use it again (`use`), and the attack as far as it is known (`attack`, for the Instants played on it).
+ * Its foot: the Instant row, and Make Attacking Maneuver (renderDeclaration), which opens the window again to make it on this card.
+ */
+export async function postDeclaration(actor, maneuver, declared, { target = null, use = {} } = {}) {
+  const technique = Boolean(maneuver.signature && !maneuver.signatureTechnique);
+  const aimed = [target, ...Array.from(game.user?.targets ?? []).map(token => token.actor)]
+    .filter((who, at, all) => who && (all.findIndex(other => other?.uuid === who.uuid) === at));
+  const profile = PROFILES[declared.profile];
+  const declaration = {
+    actorUuid: actor.uuid, actorName: actor.name, maneuverName: maneuver.name, made: false, use, form: declared.form ?? {},
+    attack: { attackerUuid: actor.uuid, attackerName: actor.name, maneuverName: maneuver.name, profile: declared.profile ?? "",
+      foundation: declared.foundation ?? "", kiWager: Number(declared.kiWager) || 0, signature: technique,
+      targets: aimed.map(who => ({ uuid: who.uuid, name: who.name })), technique: technique ? { features: [...(maneuver.advantages ?? [])] } : null,
+      united: [], declaration: true },
+    united: []
+  };
+  const esc = text => Handlebars.escapeExpression(text ?? "");
+  const content = `<div class="dbu-declaration">
+    <div class="dbu-declared-name">${esc(maneuver.name)}</div>
+    <div class="dbu-declared-line">Declared${profile ? ` &middot; ${esc(profile.label)}` : ""}${declared.foundation
+      ? ` (${esc(DBUCharacterData.FOUNDATIONS[declared.foundation]?.label ?? declared.foundation)})` : ""}${
+      aimed.length ? ` &middot; at ${aimed.map(who => esc(who.name)).join(", ")}` : ""}</div>
+    <div class="dbu-declared-hint">Not made yet: nothing paid. An Instant may come before it.</div></div>`;
+  const card = await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content,
+    flags: { [SCOPE]: { [DECLARATION_FLAG]: declaration } } });
+  // Declared while an Instant of theirs held them: an Instant of theirs on it comes after that one (instantOptions).
+  const { instantHeld } = await import("./maneuvers.mjs");
+  if (card && instantHeld?.(actor.system?.instantPlayed ?? {})) await card.setFlag(SCOPE, "makerInstantHeld", true);
+  return card;
+}
+
+/** Its Declaration's foot: Make Attacking Maneuver, for whoever plays its maker - till it is made. */
+function renderDeclaration(message, html) {
+  const declaration = message.getFlag(SCOPE, DECLARATION_FLAG);
+  if (!declaration || declaration.made) return;
+  const maker = fromUuidSync(declaration.actorUuid);
+  // Whoever plays its maker and may write on this card - its author, or a GM: it carries on as the attack (carryDeclaration).
+  if (!maker?.isOwner || !(message.isAuthor || game.user.isGM)) return;
+  const container = html.querySelector(".message-content") ?? html;
+  const row = document.createElement("div");
+  row.className = "dbu-declaration-row";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "dbu-declaration-make";
+  button.textContent = "Make Attacking Maneuver";
+  button.dataset.tooltip = "Its window again, as declared - your pools as they are now. Paid and counted from here; no Instant after.";
+  button.addEventListener("click", () => makeDeclared(message));
+  row.append(button);
+  container.append(row);
+}
+
+/** One Make at a time on a card. */
+const MAKING = new Set();
+
+/**
+ * Make Attacking Maneuver (the user's, 2026-12-05): the Maneuver used again as it was declared - its window opened with what was answered,
+ * its pools as they are now, Declare held while it cannot be made so - and, made, this card carries on as its attack (postAttack
+ * `declarationCard`). Put away, the card stays as it was.
+ */
+async function makeDeclared(message) {
+  const declaration = message.getFlag(SCOPE, DECLARATION_FLAG);
+  if (!declaration || declaration.made || MAKING.has(message.id)) return;
+  const actor = fromUuidSync(declaration.actorUuid);
+  if (!actor?.isOwner) return;
+  const { definitionOf, useManeuver } = await import("./use-maneuver.mjs");
+  const item = declaration.use?.itemId ? actor.items.get(declaration.use.itemId) : null;
+  const maneuver = item ? definitionOf(item) : getManeuver(declaration.use?.maneuverId ?? "");
+  if (!maneuver) {
+    ui.notifications.warn(`${actor.name} no longer has ${declaration.maneuverName}.`);
+    return;
+  }
+  MAKING.add(message.id);
+  try {
+    await useManeuver(actor, maneuver, { ...(declaration.use?.targetUuid ? { targetUuid: declaration.use.targetUuid } : {}),
+      ...(declaration.use?.techniqueId ? { techniqueId: declaration.use.techniqueId } : {}),
+      ...(declaration.use?.thrown ? { presetThrown: declaration.use.thrown } : {}),
+      make: { messageId: message.id, form: declaration.form ?? {}, ferocious: Boolean(declaration.use?.ferocious) } });
+  } finally {
+    MAKING.delete(message.id);
+  }
+}
+
+/**
+ * The attack made on the card it was declared on (postAttack `declarationCard`): its content and flags written over the Declaration's -
+ * kept, marked made - the Instants played on it kept; whoever joined it with United Attack while it was declared joined now (withJoiner).
+ */
+async function carryDeclaration(message, data, attacker) {
+  const declaration = message.getFlag(SCOPE, DECLARATION_FLAG) ?? {};
+  await message.update({ content: data.content ?? "",
+    flags: { [SCOPE]: { ...(data.flags?.[SCOPE] ?? {}), [DECLARATION_FLAG]: { ...declaration, made: true } } } });
+  const card = game.messages?.get(message.id) ?? message;
+  for (const entry of declaration.united ?? []) {
+    const attack = card.getFlag(SCOPE, ATTACK_FLAG);
+    if (!attack) break;
+    await requestEdit(card, { type: "attack", attack: withJoiner(attack, entry, attacker,
+      { ceiling: maxEnergyCharges(attack.profile, DBUCharacterData.MAX_ENERGY_CHARGES, attacker) }) });
+  }
+  return card;
+}
+
 /**
  * An Instant played on a card (the user's), used as it is from the sheet - its own card, its price paid then - that card placed before
  * the Maneuver it answers, in the order played. The order among several is the table's.
@@ -11675,7 +11799,7 @@ async function useCardInstant(message, actor, maneuverId) {
   chatAnchor.count = 0;
   let used = false;
   try {
-    if (owned?.system?.united) used = Boolean(await uniteOnCard(message, message.getFlag(SCOPE, ATTACK_FLAG), actor));
+    if (owned?.system?.united) used = Boolean(await uniteOnCard(message, instantAttackOf(message), actor));
     else if (owned) {
       const { useOwnedManeuver } = await import("./use-maneuver.mjs");
       used = Boolean(await useOwnedManeuver(actor, owned.id));
@@ -11686,7 +11810,7 @@ async function useCardInstant(message, actor, maneuverId) {
   } finally {
     chatAnchor.before = null;
   }
-  if (used) await afterCardInstant(message, actor, message.getFlag(SCOPE, ATTACK_FLAG), owned?.name ?? getManeuver(maneuverId)?.name ?? "");
+  if (used) await afterCardInstant(message, actor, instantAttackOf(message), owned?.name ?? getManeuver(maneuverId)?.name ?? "");
 }
 
 /**
@@ -11695,9 +11819,11 @@ async function useCardInstant(message, actor, maneuverId) {
  * that can be answered, while the card is there. Gone for whoever played one on it already. What was played stays noted, in yellow.
  */
 function renderInstantRow(message, html) {
+  const declaration = message.getFlag(SCOPE, DECLARATION_FLAG);
+  const declaring = Boolean(declaration && !declaration.made);
   const found = message.getFlag(SCOPE, ATTACK_FLAG);
-  const attack = found?.attackerUuid ? found : null;
-  const respondable = Boolean(message.getFlag(SCOPE, RESPONDABLE_FLAG));
+  const attack = declaring ? declaration.attack : (found?.attackerUuid ? found : null);
+  const respondable = declaring || Boolean(message.getFlag(SCOPE, RESPONDABLE_FLAG));
   const played = message.getFlag(SCOPE, INSTANTS_PLAYED_FLAG) ?? [];
   if (!attack && !respondable && !played.length) return;
   const container = html.querySelector(".message-content") ?? html;
@@ -11705,8 +11831,9 @@ function renderInstantRow(message, html) {
   // Before anything is rolled (the user's: an Instant comes before the Maneuver is known to end one way or another) - an attack till
   // every side is ready or it is settled, a Clash (a Skill Clash, the Grapple's) till its dice are in; none once cancelled.
   const clash = message.getFlag(SCOPE, CLASH_FLAG);
-  const open = respondable && !message.getFlag(SCOPE, MANEUVER_USE_FLAG)?.cancelled && !clash?.icCancelled && !clash?.result
-    && (!attack || (!attack.result && !attack.icCancelled && !attackIsReady(attack)));
+  // An attack declared first (the user's, 2026-12-05): an Instant on its Declaration alone - none once it is made.
+  const open = declaring || (respondable && !message.getFlag(SCOPE, MANEUVER_USE_FLAG)?.cancelled && !clash?.icCancelled && !clash?.result
+    && !found?.declaredFirst && (!attack || (!attack.result && !attack.icCancelled && !attackIsReady(attack))));
   const mine = open ? ownedCharacters().filter(actor => hasInstant(actor, message, attack)) : [];
   if (!played.length && !mine.length) return;
   const row = document.createElement("div");
@@ -31833,7 +31960,7 @@ export async function postAttack(actor, target, maneuver,
                                    superCombination = 0, powerbomb = false, areaFrom = "",
                                    extraTargets = [], freeWager = 0, unitedWith = null,
                                    markFrom = "", compressedElement = false, volleyball = null, longShotRanks = 0,
-                                   genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null, priceCheck = null,
+                                   genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null,
                                    appliedProfiles = [], stretched = false, burrowed = false, doublesDiminishing = false,
                                    woundExtra = [], strikeExtra = [], maliceBacklash = 0, moraleGuard = false, selfExplosion = false,
                                    earthlingCharge = false, featureChoices = null, overwhelm = null, primed = false,
@@ -31848,7 +31975,7 @@ export async function postAttack(actor, target, maneuver,
                                    divineWound = false, windowPicks = null, pendingUse = null },
                                  { asOutOfSequence = false, provokedBy = null, viaExploit = false,
                                    reflecting = null, modifiers = [],
-                                   defencesAllowed = [] } = {}) {
+                                   defencesAllowed = [], declarationCard = null } = {}) {
   // A Vehicle's crew (vehicle-crew.mjs): an attack at someone in a Vehicle is at the Vehicle - once, an area's too - but a Called Shot.
   if (!reflecting && target) ({ target, extraTargets } = vehicleTargets(target, extraTargets, isCalledShot({ modifiers })));
   // Swaggering Wager (2): "if you have used at least 1 Attacking Maneuver since the start of your previous turn".
@@ -32177,7 +32304,7 @@ export async function postAttack(actor, target, maneuver,
 
   // Handed back for the reason postManeuver hands its card back: which card a Maneuver
   // was played on is part of the Instant rule.
-  const card = await ChatMessage.create({
+  const cardData = {
     speaker: ChatMessage.getSpeaker({ actor }),
     content: "",
     flags: {
@@ -32201,6 +32328,8 @@ export async function postAttack(actor, target, maneuver,
           // Made as an Instant Maneuver - Wild Side Awakened (4) reads it.
           ...(((maneuver.type === "instant") && !asOutOfSequence) ? { madeInstant: true } : {}),
           attacksCounted: counts,
+          // Past its Declaration: no Instant on it from here (renderInstantRow).
+          ...(declarationCard ? { declaredFirst: true } : {}),
           tags: maneuver.tags ?? [],
           // "Do not suffer from... the penalty from Diminishing Offense." Carried on the
           // attack rather than looked up at the Strike Roll: whether this attack was
@@ -32386,8 +32515,6 @@ export async function postAttack(actor, target, maneuver,
           paid,
           // And all it took - Actions, uses - for Instantaneous Control's Cancel (the GM's Targets).
           refund,
-          // How to price it again as its Strike is rolled (attackCostCheck).
-          ...(priceCheck ? { priceCheck } : {}),
           // Paid in Life Points rather than Ki. Added to the Wound Roll all the same - it
           // is a Ki Wager either way - and only the card's note says the difference.
           wagerFromLife: Boolean(wagerFromLife && kiWager),
@@ -32526,7 +32653,9 @@ export async function postAttack(actor, target, maneuver,
         }
       }
     }
-  });
+  };
+  // Declared first (the user's, 2026-12-05): its Declaration card carries on as this attack - else a card of its own.
+  const card = declarationCard ? await carryDeclaration(declarationCard, cardData, actor) : await ChatMessage.create(cardData);
 
   // "If you are targeted by an Attacking Maneuver" - Majin Genes (4)'s: each one it is aimed at, its maker aside.
   for (const entry of (card ? attackTargets(card.getFlag(SCOPE, ATTACK_FLAG) ?? {}) : [])) {
@@ -34606,10 +34735,6 @@ async function resolveAttackWork(message, attack) {
     ui.notifications.warn("One of the actors in this attack no longer exists.");
     return;
   }
-  // Its Ki checked before its Strike is rolled: what it costs now paid, or the attack cancelled and declared again (attackCostCheck).
-  const checked = await attackCostCheck(message, attack, attacker);
-  if (!checked) return;
-  attack = checked;
 
   // Tier of Power Extra Dice ride on every combat roll, each side using its own.
   const attackerOptions = {
@@ -40067,64 +40192,6 @@ async function powerDuelShaken(winner, loser) {
   await shakenBy(winner, loser);
 }
 
-/**
- * An attack's Ki checked as its Strike is rolled (the user's, 2026-12-04: "no tiene que estar unido a los holding backs, solamente hace un
- * chequeo cuando queres tirar el strike"): its Ki Point Cost read again against its maker as they are then (raisedPrice) - whatever
- * raised it meanwhile, Holding Back's stacks taken off, a Combat Condition. More than was paid: the difference paid now, by the same pool,
- * and said on its card. Not payable - their Ki taken, their Capacity lowered: the attack cancelled, all it took regained (as Instantaneous
- * Control's Cancel), and its declaration's window opened again for its maker - to choose again at what it truly costs.
- *
- * @returns {Promise<?object>} the attack to roll (its cost now paid), or null - cancelled
- */
-export async function attackCostCheck(message, attack, attacker) {
-  if (!attack?.priceCheck || !attacker) return attack;
-  const { paidSince, poolSnapshot, raisedPrice, spendManeuverCost } = await import("./maneuvers.mjs");
-  const { extra, price } = raisedPrice(attack.priceCheck, attacker);
-  if (!extra) return attack;
-  const before = poolSnapshot(attacker);
-  if (await spendManeuverCost(attacker, { name: `${attack.maneuverName} (its cost now)`, costPool: attack.priceCheck.costPool || "ki" }, extra)) {
-    const paid = paidSince(attacker, before);
-    const refund = attack.refund ?? attack.paid ?? {};
-    return { ...attack, priceCheck: { ...attack.priceCheck, price }, kiRaised: (Number(attack.kiRaised) || 0) + extra,
-      refund: { ...refund, ki: (Number(refund.ki) || 0) + paid.ki, capacity: (Number(refund.capacity) || 0) + paid.capacity,
-        divine: (Number(refund.divine) || 0) + paid.divine } };
-  }
-  // Not paid: cancelled - its Actions, Ki and uses given back - and declared again, by its maker's player.
-  await regainRefund(attacker, attack.refund ?? attack.paid ?? {});
-  await freeGeneticUse(message);
-  await requestEdit(message, { type: "attack", attack: { ...attack, icCancelled: true, pending: [],
-    cancelledBy: `its Ki Point Cost is ${extra} higher than was paid and could not be paid - declared again` } });
-  const again = { actorUuid: attacker.uuid, itemId: attack.priceCheck.itemId ?? "", technique: Boolean(attack.priceCheck.technique),
-    targetUuid: attack.targetUuid ?? "", note: `${attack.maneuverName}: ${extra} Ki more than was paid, and not enough to pay it - declare it again.` };
-  const player = playerOf(attacker);
-  // Not waited on: this card is done with; the new declaration makes its own.
-  if (!player || (player === game.user)) {
-    redeclareAttack(again);
-    return null;
-  }
-  player.query(REDECLARE_QUERY, again, { timeout: 120000 }).catch(error => console.warn("DBU TTRPG | the attack could not be declared again", error));
-  return null;
-}
-
-/** The query an attack declared again is put through, of its maker's player's client. */
-export const REDECLARE_QUERY = "dbu-ttrpg.redeclare";
-
-/** An attack declared again: its Maneuver (or Signature Technique) used again at the same target - its window, on this client. */
-export async function redeclareAttack({ actorUuid, itemId, technique, targetUuid, note }) {
-  const actor = fromUuidSync(actorUuid);
-  const item = actor?.items?.get?.(itemId);
-  if (!item) return;
-  if (note) ui.notifications.warn(note);
-  const { definitionOf, useManeuver, useTechnique } = await import("./use-maneuver.mjs");
-  if (technique) return useTechnique(actor, item.id, { targetUuid });
-  return useManeuver(actor, definitionOf(item), { targetUuid });
-}
-
-/** What its Ki Point Cost had risen to by its Strike, paid then - on its card. */
-function kiRaisedRow(attack) {
-  return (Number(attack?.kiRaised) > 0) ? `<div class="dbu-respond-hint">Its Ki Point Cost ${Number(attack.kiRaised)} higher by its Strike - paid.</div>` : "";
-}
-
 /** Who joined this attack with the United Attack Maneuver, and whom the Technique is waiting on. */
 function unitedRows(attack) {
   const escape = Handlebars.escapeExpression;
@@ -40297,6 +40364,11 @@ async function uniteOnCard(message, attack, joiner) {
     content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${joiner.name} joins `
       + `${attack.attackerName}'s ${attack.maneuverName} with United Attack${entry.techniqueName
         ? ` (${entry.techniqueName})` : ""}: ${entry.cost} Ki${entry.wager ? `, ${entry.wager} wagered` : ""}.`)}</div>` });
+  // Declared, not made: kept on its Declaration - joined as it is made (carryDeclaration).
+  if (attack?.declaration) {
+    await requestEdit(message, { type: "declarationJoined", entry });
+    return true;
+  }
   await requestEdit(message, { type: "attack", attack: withJoiner(attack, entry, attacker,
     { ceiling: maxEnergyCharges(attack.profile, DBUCharacterData.MAX_ENERGY_CHARGES, attacker) }) });
   return true;
@@ -43546,7 +43618,6 @@ function renderAttack(message, html) {
           ? `${attack.attackerName} won the Duel` : "hit automatically")}</div>`)
       : attackerRow(attack)}
     ${unitedRows(attack)}
-    ${kiRaisedRow(attack)}
     ${duelRows(attack)}
     ${attackTargets(attack).map(target => targetRow(attack, target)).join("")}
     ${followUpRows(attack)}

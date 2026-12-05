@@ -147,6 +147,51 @@ const basic = M.getManeuver("basic-attack");
     [declared?.profile, declared?.foundation, declared?.kiWager, declared?.windowPicks],
     ["simple", "physical", 2, { modifiers: [{ id: "cs", note: "the arm", aim: "apparel" }], weapon: "w1:0" }]);
   check("and the Advantage's number typed there, not asked in a window of its own", [declared?.squaresCharged, opened.length > 0], [3, true]);
+  // Its Declaration (the user's, 2026-12-05): the window answered and nothing else - its whole form kept for its card.
+  await M.releaseAttackWindow(parent);
+  press = form({ profile: "physical|simple", wager: 2 });
+  const declaredOnly = await M.declareAttack({ ...basic, itemId: "b" }, DBUCharacterData.FOUNDATIONS, parent, { window: win, declareOnly: true });
+  press = null;
+  check("declared only: what the window answered, marked so, its form kept - nothing else asked",
+    [declaredOnly?.declaredOnly, declaredOnly?.profile, declaredOnly?.kiWager, typeof declaredOnly?.form], [true, "simple", 2, "object"]);
+}
+
+// The Declaration stage (the user's, 2026-12-05): which uses go through it, and its card.
+{
+  const U = await import(modUrl("use-maneuver.mjs"));
+  const CH = await import(modUrl("chat.mjs"));
+  const basic = M.getManeuver("basic-attack");
+  check("staged: an Attacking Maneuver of one's own in sequence; not out of sequence, made, handed over by an effect, nor a Counter",
+    [U.declarationStaged(basic, {}), U.declarationStaged(basic, { outOfSequence: true }), U.declarationStaged(basic, { make: { messageId: "m" } }),
+     U.declarationStaged(basic, { via: "exploit" }), U.declarationStaged({ ...basic, type: "counter" }, {}),
+     U.declarationStaged({ id: "x", name: "Power Up", type: "standard" }, {})],
+    [true, false, false, false, false, false]);
+  let made = null;
+  const hadChat = globalThis.ChatMessage;
+  globalThis.ChatMessage = { create: async data => { made = data; return { id: "card", setFlag: async () => {} }; }, getSpeaker: () => ({}) };
+  const target = { uuid: "Actor.vegeta", name: "Vegeta" };
+  await CH.postDeclaration(parent, { ...basic, advantages: ["homing"] }, { profile: "simple", foundation: "physical", kiWager: 3, form: { kiWager: "3" } },
+    { target, use: { itemId: "b", maneuverId: "basic-attack", targetUuid: target.uuid } });
+  globalThis.ChatMessage = hadChat;
+  const declaration = made?.flags?.["dbu-ttrpg"]?.declaration;
+  check("its card: not made, the window's form and how to use it again kept, the attack as far as known - no attack, no Maneuver card's name",
+    [declaration?.made, declaration?.form, declaration?.use?.itemId, declaration?.attack?.profile, declaration?.attack?.kiWager,
+     declaration?.attack?.targets, Boolean(made?.flags?.["dbu-ttrpg"]?.attack), String(made?.content ?? "").includes("dbu-maneuver-name")],
+    [false, { kiWager: "3" }, "b", "simple", 3, [{ uuid: "Actor.vegeta", name: "Vegeta" }], false, false]);
+  const CHAT = read("module", "chat.mjs");
+  const USE = read("module", "use-maneuver.mjs");
+  check("made on it: the window opened again as declared, the same card carrying on as the attack, no Instant past it",
+    [USE.includes("if (make?.form) attackWindow.restore = make.form;"),
+     USE.includes("...(make?.messageId ? { declarationCard: game.messages?.get(make.messageId) ?? null } : {}) })"),
+     CHAT.includes("const card = declarationCard ? await carryDeclaration(declarationCard, cardData, actor) : await ChatMessage.create(cardData);"),
+     CHAT.includes("...(declarationCard ? { declaredFirst: true } : {}),"), CHAT.includes("&& !found?.declaredFirst && (!attack ||")],
+    [true, true, true, true, true]);
+  check("United Attack on a Declaration: kept there, joined as it is made",
+    [CHAT.includes('await requestEdit(message, { type: "declarationJoined", entry });'), CHAT.includes("for (const entry of declaration.united ?? []) {")],
+    [true, true]);
+  check("Declare held while it cannot be made as answered, and why (the preview's `blocked`)",
+    [USE.includes("const short = priceShort(actor, made, answered, free + (Number(answered.modifierKi) || 0));"),
+     read("module", "maneuvers.mjs").includes("if (declare) declare.disabled = Boolean(shown?.blocked);")], [true, true]);
 }
 
 // --- Wired --------------------------------------------------------------------------------------------------------------------
@@ -795,92 +840,10 @@ check("an Effects row with its box unticked dimmed", read("styles", "dbu-ttrpg.c
     [true, true]);
 }
 
-// Holding Back's stacks taken off mid-attack (the user's, 2026-12-04): its Ki Point Cost at the Tier now theirs, or declared again.
-{
-  const held = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: 1, baseTierOfPower: 3, kiCostTier: 1 }) });
-  const basic = M.getManeuver("basic-attack");
-  const priced = M.tierPrices(basic, { profile: "blitz", foundation: "physical", advantages: [] }, held);
-  check("its price at each Tier it could rise to - from the one it was paid at to the base Tier, rising",
-    [priced?.tier, Object.keys(priced?.prices ?? {}), priced?.prices[3] > priced?.prices[1],
-     priced?.prices[2] - priced?.prices[1] === priced?.prices[3] - priced?.prices[2]], [1, ["1", "2", "3"], true, true]);
-  const full = Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: 3, baseTierOfPower: 3, kiCostTier: 3 }) });
-  check("none at the base Tier already - nothing higher to cost more", M.tierPrices(basic, { profile: "blitz", foundation: "physical" }, full), null);
-  const USE = read("module", "use-maneuver.mjs"), CHAT = read("module", "chat.mjs"), MAIN = read("module", "dbu-ttrpg.mjs");
-  // Not on Holding Back alone (the user's, 2026-12-04): checked as its Strike is rolled, whatever raised it meanwhile.
-  check("kept on the attack as it is paid; checked as its Strike is rolled; the difference paid, or cancelled (all regained) and declared again by its player",
-    [USE.includes("declared = { ...declared, priceCheck: { ...(tierPrices(maneuver, declared, actor) ?? {}), price: costNow(maneuver, declared, actor),"),
-     CHAT.includes("...(priceCheck ? { priceCheck } : {}),"),
-     !MAIN.includes("holdingBackRaised") && CHAT.includes("const checked = await attackCostCheck(message, attack, attacker);\n  if (!checked) return;"),
-     CHAT.includes("if (await spendManeuverCost(attacker, { name: `${attack.maneuverName} (its cost now)`"),
-     CHAT.includes("await regainRefund(attacker, attack.refund ?? attack.paid ?? {});\n  await freeGeneticUse(message);"),
-     CHAT.includes("player.query(REDECLARE_QUERY, again, { timeout: 120000 })") && MAIN.includes('CONFIG.queries["dbu-ttrpg.redeclare"]'),
-     CHAT.includes("${kiRaisedRow(attack)}")], [true, true, true, true, true, true, true]);
-}
-
-// Priced again against the character as they are now (the user's, 2026-12-04): an effect's 1(T) off its cost grows with the Tier too.
-{
-  const basic = M.getManeuver("basic-attack");
-  const declared = { profile: "blitz", foundation: "physical", advantages: [], paid: { ki: 9 }, windowPicks: { asked: {} } };
-  // Spirit Control (5)'s "1(T) lower", as the character's prepared Slots hold it: 1 at cost Tier 1, 3 at cost Tier 3.
-  const at = (tier) => Object.assign(Object.create(parent), { system: Object.assign(Object.create(model), { tierOfPower: tier, baseTierOfPower: 3,
-    kiCostTier: tier, effects: { ...model.effects, slots: { ...(model.effects?.slots ?? {}), "attack.kiCost": { add: -tier } } } }) });
-  const low = at(1), high = at(3);
-  const priced = M.tierPrices(basic, declared, low);
-  const recipe = M.priceRecipe(basic, declared);
-  const tierPrice = { ...priced, price: priced.prices[1], recipe };
-  const raised = M.raisedPrice(tierPrice, high);
-  const truth = M.maneuverKiCost(basic, declared, high) - M.maneuverKiCost(basic, declared, low);
-  check("its recipe plain data, without what the card keeps of its own", [Boolean(recipe?.maneuver), "paid" in (recipe?.declared ?? {}),
-    "windowPicks" in (recipe?.declared ?? {})], [true, false, false]);
-  check("raised by the recipe: exactly what it costs at the Tier now, the 1(T) off grown with it", [raised.extra, raised.tier], [truth, 3]);
-  check("the Tier-only table would have charged the discount's growth too", (priced.prices[3] - priced.prices[1]) - truth, 2);
-  check("no recipe: the table, as before", M.raisedPrice({ tier: 1, prices: { 1: 5, 2: 8, 3: 11 } }, high).extra, 6);
-}
-
-// The check as the Strike is rolled, run (chat.mjs attackCostCheck): paid where it can be, else cancelled and declared again.
-{
-  const CH = await import(modUrl("chat.mjs"));
-  const basic = M.getManeuver("basic-attack");
-  const declared = { profile: "blitz", foundation: "physical", advantages: [] };
-  const maker = (tier, ki) => {
-    const system = Object.assign(Object.create(model), { tierOfPower: tier, baseTierOfPower: 3, kiCostTier: tier,
-      ki: { value: ki, max: 200 }, capacity: { spent: 10, remaining: 190, max: 200 }, divineKi: { active: false, value: 0 },
-      effects: { ...model.effects, slots: { ...(model.effects?.slots ?? {}), "attack.kiCost": { add: -tier } } }, actionsSpent: { standard: 1 } });
-    const actor = Object.assign(Object.create(parent), { uuid: "Actor.maker", name: "Maker", system, items: Object.assign([], { get: () => null }),
-      isOwner: true, getFlag: () => undefined,
-      update: async changes => { for (const [key, value] of Object.entries(changes)) globalThis.foundry.utils.setProperty(actor, key, value); } });
-    return actor;
-  };
-  const low = maker(1, 200);
-  const priceCheck = { price: M.maneuverKiCost(basic, declared, low), recipe: M.priceRecipe(basic, declared), itemId: "i", costPool: "ki" };
-  const attack = { maneuverName: "Basic Attack", attackerUuid: "Actor.maker", targetUuid: "Actor.t", priceCheck,
-    refund: { ki: priceCheck.price, capacity: priceCheck.price, actions: 1, kind: "standard" } };
-  const flags = {};
-  const message = { id: "m1", isAuthor: true, getFlag: (scope, key) => flags[key], setFlag: async (scope, key, value) => { flags[key] = value; } };
-  const before = { messages: game.messages, users: game.users, fromUuidSync: globalThis.fromUuidSync };
-  game.messages = new Map([["m1", message]]);
-  game.users = Object.assign([], { activeGM: null });
-  let made = null;
-  globalThis.fromUuidSync = uuid => (uuid === "Actor.maker") ? made : null;
-  // Its Tier risen since it was paid, Ki to spare: the difference paid, the card told, a Cancel would give it back too.
-  made = maker(3, 200);
-  const truth = M.maneuverKiCost(basic, declared, made) - priceCheck.price;
-  const checked = await CH.attackCostCheck(message, attack, made);
-  check("cost risen, Ki to spare: the difference paid, kept on the attack to roll, and in what a Cancel gives back",
-    [checked?.kiRaised, 200 - made.system.ki.value, checked?.refund.ki - attack.refund.ki, checked?.priceCheck.price, Boolean(flags.attack)],
-    [truth, truth, truth, priceCheck.price + truth, false]);
-  // The same, its Ki taken meanwhile: cancelled - all it took regained - and declared again.
-  made = maker(3, 0);
-  const cancelled = await CH.attackCostCheck(message, attack, made);
-  check("cost risen, no Ki to pay it: cancelled, all it took regained (Ki, Capacity, its Action), said on its card",
-    [cancelled, flags.attack?.icCancelled, String(flags.attack?.cancelledBy ?? "").startsWith(`its Ki Point Cost is ${truth} higher`),
-     made.system.ki.value, made.system.capacity.spent, made.system.actionsSpent.standard], [null, true, true, priceCheck.price, 10 - priceCheck.price < 0 ? 0 : 10 - priceCheck.price, 0]);
-  // Nothing risen: rolled as it is, nothing asked.
-  made = maker(1, 0);
-  check("cost the same: the attack rolled as it is, even with no Ki left", await CH.attackCostCheck(message, { ...attack, icCancelled: false }, made) !== null, true);
-  Object.assign(game, { messages: before.messages, users: before.users });
-  globalThis.fromUuidSync = before.fromUuidSync;
-}
+// The Strike-time Ki check is gone (the user's, 2026-12-05): an attack is paid as it is made, past its Declaration - nothing priced again
+// as its Strike is rolled.
+check("no Strike-time Ki check, no declaring again from it", ["attackCostCheck", "REDECLARE_QUERY", "redeclareAttack", "kiRaisedRow", "priceCheck"]
+  .some(name => read("module", "chat.mjs").includes(name) || read("module", "use-maneuver.mjs").includes(name)), false);
 
 // Every number of the window held to its most as it is typed (the user's, 2026-12-04: Risky Bet's, as the Ki Wager is).
 check("any number of the window capped at its most as typed - the Ki Wager by its own", read("module", "maneuvers.mjs")
@@ -1081,7 +1044,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const MAN = read("module", "maneuvers.mjs");
   check("priced as useManeuverOnce: Energy Control, then Spiritual Apprentice (its row's answer, on the stand-in) - the wager apart",
     [USE.includes("const free = await askSpiritualApprentice(rehearsalActor(actor), made, answered, price);"),
-     USE.includes("return { ...shown, cost: { value: Math.max(0, free - wagerPart), notes } };")], [true, true]);
+     USE.includes("return { ...shown, cost: { value: Math.max(0, free - wagerPart), notes }, ...(blocked ? { blocked } : {}) };")], [true, true]);
   check("shown in the Ki Point Cost's brackets, marked, its reasons on its hover",
     [MAN.includes("costShown.textContent = `${written} [${shown.cost.value}]`;"),
      MAN.includes('costShown.classList.toggle("dbu-aw-cost-changed", shown.cost.notes.length > 0);'),

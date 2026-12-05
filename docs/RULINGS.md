@@ -276,12 +276,15 @@ the rule and how it is applied in the code.
   Life Points its own effects paid (`lifePaid`: Apoplectic Beast, Ferocious Assault, Questing Wisdom, Way of the Warrior) - written as a
   giving back, never answered as Ki or Life regained. Not undone: what another character spent (an Ally's Glass Combat), a card already
   posted (Two-Step Strike's Thrust), and Life lost otherwise meanwhile.
-- **An attack's Ki is checked as its Strike is rolled** (the owner's, 2026-12-04 - not tied to Holding Back): its Ki Point Cost read
-  again against the attacker as they are then, whatever changed it (Holding Back's stacks taken off, Fatigued...), an effect's (T) on
-  it at the Tier now had (Spirit Control's 1(T) off). More than was paid: the difference paid then. Not payable (Ki taken, Capacity
-  lowered): the attack cancelled (all it took regained, as Instantaneous Control's Cancel) and its window opened again for its player.
-  **Only a cost that rose asks anything** (confirmed by the owner, 2026-12-04): Ki or Capacity lost with the cost unchanged takes nothing
-  back that was paid. The assistant's readings: the Ki Wager is a plain number, not read again; a cost that fell gives nothing back.
+- **The Declaration stage** (the owner's design, 2026-12-05 - replaces the Strike-time Ki check of 2026-12-04): an Attacking Maneuver
+  an Instant may answer (Standard, in sequence, of one's own - use-maneuver.mjs `declarationStaged`) is declared in its window and its
+  card posts in **Declaration**: nothing paid or counted (no Ki, Capacity, Actions, 1/Round or 1/Encounter, no declaration effects),
+  the window's whole form kept on the card. Its foot: the **Instant** row, and **Make Attacking Maneuver** (its maker's author or a GM),
+  which opens the window again as answered - Maneuver and Signature fixed, pools as they are now; **Declare is held, the reason in red,
+  while it cannot be made so** (the first window too). Made, it is paid and counted and **the same card** carries on as the attack;
+  **no Instant past it**. United Attack joined on a Declaration is kept and joined as it is made. Out of sequence, Reflect, an offer's
+  attack: no Declaration, as before. **A withdrawn attack is Instantaneous Control, or the card simply ignored/deleted** - it took
+  nothing; the attacker's other Maneuvers are **not blocked** while one is declared (the table polices it).
 - **A [Triggered] row's box comes first** (the owner's report, 2026-12-04): ticked, taken. Its pick holds only the ways to take it -
   no "No"/"None" in it - and setting its pick or number ticks the box. **Its hover is the printed line of the effect that offers
   it**, not a summary.

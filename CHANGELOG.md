@@ -5,7 +5,11 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **The attack card's Declaration stage:** using an Attacking Maneuver opens its window and posts its card as declared - nothing paid or
+  counted yet. On it, the Instant button and **Make Attacking Maneuver**, which opens the window again with everything chosen, the pools
+  as they are now; Declare is held, the reason in red, while it can't be made so. Made, it is paid and the same card goes on to the
+  Strike - with no Instant after. United Attack joined while declared is joined as it is made.
+- **The Strike-time Ki check is gone** (and its window to declare again): the attack is paid right before its Strike now.
 
 ## 0.3.33 (2026-12-05)
 
