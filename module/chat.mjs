@@ -10624,7 +10624,7 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     if (note) {
       note.innerHTML = (defending && desperation?.checked) ? '<span class="dbu-karma-tag">Karmic Desperation</span> 1 Karma Point pays its Counter Action'
         : (defending && (counters < 1)) ? (desperation ? "only with Karmic Desperation" : "no Counter Action - turn an Action into one below")
-        : Handlebars.escapeExpression(picked?.dataset.note ?? "");
+        : defending ? "" : Handlebars.escapeExpression(picked?.dataset.note ?? "");
     }
 
     // An Effect shown with what it answers - Direct Hit's with Direct Hit, the Defend's with the Defend Maneuver.
