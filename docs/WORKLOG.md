@@ -78,6 +78,9 @@ Found playing them in Foundry; nothing changed for these.
 - Intervene, now only for an Ally: a Duplicate is not its Master's Ally (Minion Rules), so it cannot step in for them.
 
 ### Known gaps
+- **The attack window's Ki Point Cost box and the Modifier Maneuvers' Ki** (ruled 2026-12-10, RULINGS.md): the box must count them. Left
+  until the second contributor's patch (modifiers' Ki in the preview, Called Shot kept on Make, Intervene only for Allies - not pushed
+  yet, 2026-12-10) is in, since it is the same code; then build it on top.
 - **`README.md` screenshots and install manifest:** not set up.
 - **Adversary Transformations, still the table's** (each says so in its file):
   - Archetypal Trickster (6): moving an Opponent's Natural Result after their Combat Roll - the window after a roll is the roller's own
@@ -90,6 +93,9 @@ Found playing them in Foundry; nothing changed for these.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-10 (Ivo's Claude):** the owner's answers to the second contributor's questions (RULINGS.md): no Re-do after a Willing failure
+  (chat.mjs `failedOnPurpose`), Guard's Category step shown in `hitDamagePreview`; the Ki Point Cost box to count modifiers - built on
+  their patch (0729a457). "Triggered" among the Modifier Maneuvers is the core-rule Triggered Maneuver (traits/maneuvers/triggered.dbu).
 - **2026-12-06 (Giuliano's Claude):** the attack window, Declare Defense and Apply effects (0.3.36) audited and **played in Foundry**
   (a Saiyan against a Saiyan, in a Combat, from the sheet's buttons): Declaration -> Make Attacking Maneuver, Called Shot and a Ki Wager
   on the preview, Declare Defense's Counters (Duel, Energy Cancel greyed with why), Guard priced 8(bT) [16] and paid 16, its Wound

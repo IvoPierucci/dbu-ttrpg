@@ -10950,9 +10950,11 @@ export function hitEntries(message, attack) {
     // picked, a `requires` naming one with that one alone; ticked here, nothing asked as it is paid (applyHitChoice, offersAnswered).
     entry.counterTriggers = triggersFor(actor, ["counter-maneuver"]).filter(effect => !automatic.has(effect.blockId));
     entry.counterRequires = Object.fromEntries(entry.counterTriggers.map(effect => [effect.blockId, effect.program?.blocks?.[0]?.requires ?? null]));
-    // Re-do effects (the user's, 2026-12-05): the rerolls of the roll lost, what defends again.
-    const rerolls = own ? hitRerolls(message, actor) : null;
-    const offers = own ? redoOffers(message, attack, actor) : [];
+    // Re-do effects (the user's, 2026-12-05): the rerolls of the roll lost, what defends again - none after a Willing failure (the user's,
+    // 2026-12-10: "No, no deberia"): failed on purpose, it is not to be undone.
+    const redoable = own && !failedOnPurpose(own);
+    const rerolls = redoable ? hitRerolls(message, actor) : null;
+    const offers = redoable ? redoOffers(message, attack, actor) : [];
     entry.redo = (rerolls || offers.some(offer => !offer.blocked)) ? { rerolls, offers } : null;
     entry.usable = Boolean(entry.counters.some(choice => !choice.blocked) || triggers.length || flare || entry.redo);
     entry.why = entry.usable ? "" : "nothing here answers this hit";
@@ -11048,8 +11050,14 @@ function hitAwaits(message, attack, actor, own) {
   if (counterFree && !answered && barrier && !own.barrier && (maneuverUsesLeft(actor, uniqueDefinitionOf(barrier)) > 0)) return true;
   const automatic = automaticIds(actor);
   if (relevantTriggers(actor, message, "hit").some(effect => !automatic.has(effect.blockId))) return true;
+  if (failedOnPurpose(own)) return false;
   if (redoOffers(message, attack, actor).some(offer => !offer.blocked)) return true;
   return Boolean(hitRerolls(message, actor));
+}
+
+/** The one hit's defence failed on purpose (Willing failure: the roll totals 0) - nothing of it re-done (the user's, 2026-12-10). */
+function failedOnPurpose(own) {
+  return own?.answer?.outcome === "willing";
 }
 
 /** Those the Wound Roll waits on: each one hit with something to apply and nothing kept yet - and a Clash on their line still to settle. */
@@ -11364,6 +11372,10 @@ export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = f
     { label: "Divine Muscle", value: muscle }].filter(row => row.value);
   const base = rows.reduce((sum, row) => sum + row.value, 0);
   const category = DAMAGE_CATEGORIES[own?.damageCategory] ?? DAMAGE_CATEGORIES.standard;
+  // The attack's own Category, before this one's defence moved it - Guard's step down (the user's, 2026-12-10: it was only not said).
+  const declaredKey = resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0);
+  const declared = DAMAGE_CATEGORIES[declaredKey];
+  const moved = Boolean(declared && own?.damageCategory && (declaredKey !== own.damageCategory));
   const multiplier = category?.soakMultiplier ?? 1;
   const counted = Math.floor(base * multiplier);
   const defence = directHit ? "directHit" : (own?.defense ?? "dodge");
@@ -11373,6 +11385,7 @@ export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = f
   const soak = Math.max(0, afterDefence - ignored - pierce);
   const reduction = Number(actor.system.damageReduction) || 0;
   const lines = [...rows.map(row => [row.label, `${(row.value > 0) && (row !== rows[0]) ? "+" : ""}${row.value}`]),
+    ...(moved ? [[`${(own?.defense === "guard") ? "Guard" : "Its defence"}: the Damage Category ${declared.label} to ${category.label}`, ""]] : []),
     ...((multiplier !== 1) ? [[`${category.label} Category: ${category.summary ?? ""}`, `&times; ${multiplier}`]] : []),
     ...((afterDefence !== counted) ? [["Direct Hit: half again", `+${afterDefence - counted}`]] : []),
     ...(ignored ? [["Ignored by the attack", `&minus;${ignored}`]] : []), ...(pierce ? [["Piercing", `&minus;${pierce}`]] : []),
@@ -11382,7 +11395,8 @@ export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = f
     guardHalves ? `<tr><td>${esc("Guard: their Wound Roll halved first")}</td><td>&divide; 2</td></tr>` : ""}<tr class="dbu-hw-total"><td>taken off their Wound Roll</td>`
     + `<td>${soak + reduction}</td></tr></table>`;
   return {
-    what: `Damage if hit &middot; ${esc(category?.label ?? "")} Category`,
+    what: `Damage if hit &middot; ${moved ? `${esc(declared.label)} &rarr; <span class="dbu-roll-up">${esc(category.label)}</span>${
+      (own?.defense === "guard") ? " (Guard)" : ""}` : esc(category?.label ?? "")} Category`,
     line: `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="${esc("Their Wound Roll - rolled once everyone hit has applied their effects")}">`
       + `Wound Roll</span>${guardHalves ? ' <span class="dbu-formula-piece" data-tooltip="Guard: their Wound Roll halved">&divide; 2</span>' : ""}`
       + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${esc(tip)}">${soak + reduction}</span>`

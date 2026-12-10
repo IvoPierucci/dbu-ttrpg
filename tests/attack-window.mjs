@@ -1280,6 +1280,14 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [built("dodge"), built("guard"), built("powerFlare"), built("dodge", { attack: { hitPending: [{ uuid: "HA", id: "1", answer: {} }] } })],
     [["", true, ["karmic-boost", "karmic-chance"], true, true, false, ["HA"]], ["Guard", false, null, true, false, false, []],
      ["Power Flare", true, null, true, false, true, ["HA"]], ["", true, ["karmic-boost", "karmic-chance"], true, true, false, []]]);
+  // The user's, 2026-12-10: no Re-do after a Willing failure; Guard's step down the Category was only not said.
+  check("no Re-do after a Willing failure - nothing to re-do, nobody waited on for it",
+    [built("dodge", { own: { answer: { total: 0, natural: 6, outcome: "willing", lines: [] } } })], [["", false, null, true, false, false, []]]);
+  const guarded = { damageCategory: "direct", targets: [{ uuid: "A" }], attackerUuid: "", result: { targets: [] } };
+  const guardLine = CHM.hitDamagePreview(defender, guarded, { uuid: "A", hit: true, defense: "guard", damageCategory: "standard" });
+  check("Guard's step down the Damage Category said: Direct to Standard, on the box and on its hover",
+    [guardLine.what.includes("Direct &rarr;"), guardLine.what.includes("(Guard)"), guardLine.line.includes("Guard: the Damage Category Direct to Standard")],
+    [true, true, true]);
   check("the Wound Roll, once confirmed, still waits on a Clash an answer posted (Saviour's, the Bluff's); a Re-do's Actions turned only to defend again",
     [CHAT.includes("if (targetResults(attack).some(({ own }) => own?.saviour?.pending || (own?.disarming === \"clash\"))) return;"),
      CHAT.indexOf("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);") > CHAT.indexOf("if (kind === \"reroll\") {")],

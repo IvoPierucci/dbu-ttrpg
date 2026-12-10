@@ -304,6 +304,12 @@ the rule and how it is applied in the code.
   still hit, the card is as before and Apply effects still there. Power Flare: nothing rolled yet, nothing to reroll. **The Wound Roll
   waits on everyone hit applying effects** (None included), no longer on rerolls - only on those with something there to choose. The
   attacker keeps the card's Reroll; Clash cards and lone Checks keep theirs; the Damage stage's rerolls wait for that stage.
+  **No Re-do after a Willing failure** (the owner's, 2026-12-10): a defence failed on purpose is not re-done - no rerolls, no defending
+  again, and the Wound Roll does not wait on it.
+- **Guard lowers the Damage Category one step, and says so** (the owner's, 2026-12-10: the step was right, only its label was missing):
+  Apply effects' "Wound Roll - x" reads "Direct -> Standard (Guard)", its hover naming the step.
+- **The Ki Point Cost box counts the Modifier Maneuvers' Ki** (the owner's, 2026-12-10, answering the second contributor's question):
+  not only in their own row and the pools as left - the box's total includes them.
 - **The Declaration stage** (the owner's design, 2026-12-05 - replaces the Strike-time Ki check of 2026-12-04): an Attacking Maneuver
   an Instant may answer (Standard, in sequence, of one's own - use-maneuver.mjs `declarationStaged`) is declared in its window and its
   card posts in **Declaration**: nothing paid or counted (no Ki, Capacity, Actions, 1/Round or 1/Encounter, no declaration effects),
