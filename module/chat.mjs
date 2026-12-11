@@ -18581,7 +18581,13 @@ async function chooseShape(actor, unique, name, fixedActions = null) {
     buttons: [{ action: "apply", label: "Shapeshift", default: true, callback: () => "apply" }, { action: "cancel", label: "Cancel" }],
     rejectClose: false
   });
-  if (chosen !== "apply" || shapeWhyNot(state, offers, options)) return null;
+  if (chosen !== "apply") return null;
+  // Its button shut till the answer can be taken - Enter goes past it, so the reason is said rather than nothing happening.
+  const why = shapeWhyNot(state, offers, options);
+  if (why) {
+    ui.notifications.warn(`${name}: ${why}`);
+    return null;
+  }
   if (state.become !== "effects") return { mode: "apply", form: state.become, size: "", swaps: [], actions: fixedActions ?? (can.quick ? 1 : 2) };
   const swaps = state.rows.filter(row => shapeRowDone(row, offers))
     .map(row => ({ racial: row.racial, bestial: row.bestial, option: row.option, choice: row.choice }));
