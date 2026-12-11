@@ -1404,6 +1404,10 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      (() => { ironHolder.system.effects = { slots: { "crossCounter.damageReduction": { add: 4 } } };
        const n = drOf({}, { ...ironLine, defense: "crossCounter" }) - drOf({}); ironHolder.system.effects = { slots: {} }; return n; })()],
     [8, 4, 4]);
+  // Full Metal Body's cut in the hit's preview, inside Guard's halving.
+  const metalLine = CHM.hitDamagePreview(ironHolder, { ...ironAttack, metalCut: [{ uuid: "IG", value: 6 }] }, { ...ironLine, defense: "guard" }).line;
+  check("the hit's preview: Full Metal Body's cut off the Wound, inside Guard's halving",
+    [metalLine.includes("(Wound Roll</span>"), metalLine.includes("&minus; 6)</span>"), metalLine.indexOf("&minus; 6)") < metalLine.indexOf("&divide; 2")], [true, true, true]);
   // One list (the user's, 2026-12-11): a hit's Damage, an Absolute miss's half and both previews read beingHitParts, and nothing else sums them.
   check("what comes with being hit is one list: a hit's Soak and DR, an Absolute's half and both previews take beingHitParts; no second copy",
     [(CHAT.match(/beingHitParts\(/g) ?? []).length, CHAT.includes("const base = target.system.soakValue + soakBonus + exoSoak + muscleSoak + partsTotal(hitParts.soak);"),

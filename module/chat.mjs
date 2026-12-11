@@ -11526,14 +11526,17 @@ export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = f
       ...(fullCounterReduction ? [["Full Counter", `+${fullCounterReduction}`]] : []),
       ...hitParts.reduction.map(part => [part.label, `+${part.value}`])])];
   const guardHalves = (defence === "guard");
+  const metalCut = -metalParts(attack, actor).reduce((sum, part) => sum + part.value, 0);
   const tip = `<table class="dbu-hw-tip">${lines.map(([label, value]) => `<tr><td>${esc(label)}</td><td>${value}</td></tr>`).join("")}${
     guardHalves ? `<tr><td>${esc("Guard: their Wound Roll halved first")}</td><td>&divide; 2</td></tr>` : ""}<tr class="dbu-hw-total"><td>taken off their Wound Roll</td>`
     + `<td>${soak + reduction}</td></tr></table>`;
   return {
     what: `Damage if hit &middot; ${moved ? `${esc(declared.label)} &rarr; <span class="dbu-roll-up">${esc(category.label)}</span>${
       (own?.defense === "guard") ? " (Guard)" : ""}` : esc(category?.label ?? "")} Category`,
+    // Full Metal Body (4): its cut off the Wound against them (metalParts), inside Guard's halving as the Wound has it.
     line: `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="${esc("Their Wound Roll - rolled once everyone hit has applied their effects")}">`
-      + `Wound Roll</span>${guardHalves ? ' <span class="dbu-formula-piece" data-tooltip="Guard: their Wound Roll halved">&divide; 2</span>' : ""}`
+      + `${metalCut ? "(" : ""}Wound Roll</span>${metalCut ? ` <span class="dbu-formula-piece" data-tooltip="${esc(`Full Metal Body: ${metalCut} off the Wound Roll`)}">`
+        + `&minus; ${metalCut})</span>` : ""}${guardHalves ? ' <span class="dbu-formula-piece" data-tooltip="Guard: their Wound Roll halved">&divide; 2</span>' : ""}`
       + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${esc(tip)}">${soak + reduction}</span>`
   };
 }
