@@ -129,8 +129,11 @@ the rule and how it is applied in the code.
   counts - half again, as the Direct Hit it is treated as. Instant Transmission: Saviour is left out for them (evading still takes half).
 - **What comes with being hit counts on its half** (the owner, 2026-12-11: "si cuentan"): "the target's Soak Value and Damage Reduction"
   takes their own Soak and Damage Reduction bonuses for being hit - Iron Guard, King's Stature, Tough Warrior, Artificial Warrior, Tai Chi,
-  Greed, Refined Combat, Battle Born, Evil Points and the rest of a hit's target-side parts (chat.mjs `absoluteReachParts`, kept in step
-  with rollAttackWoundWork's). Not a defence option's (they Dodged) nor the attacker's (Piercing, Bludgeoning); no Damage Category on it.
+  Greed, Refined Combat, Battle Born, Evil Points and the rest of a hit's target-side parts. Not a defence option's (they Dodged) nor the
+  attacker's (Piercing, Bludgeoning); no Damage Category on it.
+- **One list for what comes with being hit** (the owner, 2026-12-11): chat.mjs `beingHitParts` (and `beingHitAsked` for Battle Born / Evil
+  Points) is read by a hit's Damage, an Absolute miss's half and both windows' previews. A new Soak or Damage Reduction bonus for being hit
+  goes there and nowhere else; attack-window.mjs fails if a second copy of the sum appears.
   Their being-hit answers (Superior's more Damage) and a hit's Damage steps (Hyper Resilience, Undying Determination, Incorporeal...) too.
 
 ## Characters and sides

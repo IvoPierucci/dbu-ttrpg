@@ -1361,7 +1361,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("Evil of Legend (4): its own id written in", [script.includes("stopTranscended($self);")], [true]);
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("wired: Evil Points on the Wound and the Damage Reduction, spent heard; the area Clash settled; Berserk's Clash; Battle Born for Evil Points",
-    [CH.includes('const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");'), CH.includes("+ bornReduction + evilReduction"),
+    [CH.includes('const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");'), CH.includes("+ askedReduction + fullCounter + wiseReduction") && CH.includes('+ await evilPointsAsked(target, "evilPoints.onReduction", "your Damage Reduction");'),
      CH.includes('await answerFor(actor, "evil-points-spent", { spent: before - capped });'), CH.includes("await settleWinEffects(message, clash);"),
      CH.includes("await berserkClash(target, armsUser, attack);"), CH.includes('if (then === "evil-points") {')], Array(6).fill(true));
 }

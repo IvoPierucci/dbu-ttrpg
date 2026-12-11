@@ -123,7 +123,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   check("wired: the Combat Roll's Adaptation Points asked and on its Dice Score; the hit's on the Damage Reduction; the two new Moments fired",
     [CH.includes('const adapted = (answered?.slots?.["adaptationSpend.roll"] === true) ? await spendAdaptation(actor, "this Combat Roll") : 0;'),
      CH.includes("const adapt = (hit || attack.absolute) ? await adaptationReductionFor(target, attack, uuid) : { value: 0, step: 0, soak: 0 };"),
-     CH.includes("+ (Number(own.greedReduction) || 0) + (Number(own.adaptationReduction) || 0)"),
+     CH.includes('{ label: "Greed of the Hera", value: Number(own?.greedReduction) || 0 },') && CH.includes('{ label: "Artificial Warrior", value: Number(own?.adaptationReduction) || 0 },'),
      CH.includes('if (struck && !knockedThrough) await answerFor(target, "hit-not-knocked");'),
      CH.includes('await answerFor(armsUser, "damaged-opponent", { targetUuid: target.uuid, ...(effectSignature(fromUuidSync(attack.attackerUuid ?? ""), attack) ? { bySignature: true } : {}),')],
     [true, true, true, true, true]);
@@ -486,7 +486,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [compile(t.script).errors.length, k.effects.slots["save.racial.morale"], true, true,
      compile(t.script).program.blocks.filter(b => b.mode !== "passive").map(b => `${b.moment}/${b.budget?.encounter ?? ""}`),
      [mark.combatCondition, compile(mark.script).errors.length, mark.script.includes("allow superior.noExtraDamage;")],
-     CH.includes('parts.push({ label: "Konatsian Genes", value });'), CH.includes("+ (Number(own.adaptationSoak) || 0)"),
+     CH.includes('parts.push({ label: "Konatsian Genes", value });'), CH.includes('{ label: "Konatsian Genes", value: Number(own?.adaptationSoak) || 0 },'),
      CH.includes("adaptationSoak: adapt.soak,")],
     [0, true, true, true, ["adaptation-on-roll/", "adaptation-on-hit/", "ally-defeated/", "start-of-turn/"], [false, 0, true], true, true, true]);
   check("Konatsian Genes (6) no button: asked as knocked through and as the turn begins, once an Encounter",
@@ -897,7 +897,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      ["focus-tall-yardrat-genes", "focus-bulbous-yardrat-genes"].map(id => [getTrait(id).follows, compile(getTrait(id).script).errors.length]),
      g.effects.slots["focusYardrat.tall"], g.effects.slots["focusYardrat.bioBond"],
      ["strike", "dodge", "wound", "soak"].map(kind => CH.includes(`bioBondParts(${(kind === "soak") ? "target" : ((kind === "dodge") ? "actor" : "attacker")}, "${kind}")`)),
-     CH.includes("+ (attack.bioBondReduction ?? []).filter(entry => entry.uuid === target.uuid)"), CH.includes("  bioBondButtons(message, attack, container);")],
+     CH.includes('{ label: "Genetic Focus: Yardrat", value: mine(attack?.bioBondReduction) },'), CH.includes("  bioBondButtons(message, attack, container);")],
     ["primary", 0, "yardrat-genes", ["empowered-ally/1"], [["tall-yardrat-genes", 0], ["bulbous-yardrat-genes", 0]], true, true,
      [true, true, true, true], true, true]);
 }

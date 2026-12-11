@@ -1381,7 +1381,12 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      CHAT.includes("greedReduction: (hit || attack.absolute) ? await greedReductionFor(target, attack, uuid) : 0,"),
      (CHAT.match(/if \(reachedBefore\(attack, before\)\)/g) ?? []).length,
      CHAT.includes("for (const entry of raisedFor) reached.push(await ironGuarded(entry, attack));"),
-     CHAT.includes('+ await battleBornAsked(target, "battleBorn.reduction", "your Damage Reduction")')], [true, true, 5, true, true]);
+     CHAT.includes("+ (isVehicle(target) ? await (await import(\"./vehicles.mjs\")).energyShield(target) : 0) + await beingHitAsked(target);")], [true, true, 5, true, true]);
+  // One list (the user's, 2026-12-11): a hit's Damage, an Absolute miss's half and both previews read beingHitParts, and nothing else sums them.
+  check("what comes with being hit is one list: a hit's Soak and DR, an Absolute's half and both previews take beingHitParts; no second copy",
+    [(CHAT.match(/beingHitParts\(/g) ?? []).length, CHAT.includes("const base = target.system.soakValue + soakBonus + exoSoak + muscleSoak + partsTotal(hitParts.soak);"),
+     CHAT.includes("+ partsTotal(hitParts.reduction));"), (CHAT.match(/filter\(entry => entry\.uuid === target\.uuid\)\.reduce|\(Number\(own\.toughReduction\) \|\| 0\)|label: "Iron Body"/g) ?? []).length],
+    [5, true, true, 0]);
   check("Combination's Strikes rolled as Roll Wound is pressed, Multiple Arms ticked there; the card's Re-do Wound and, with no one hit, Strike again",
     [CHAT.includes("await rollFollowUpStrikes(message, fresh, attacker, { preset: { withArms } });"),
      CHAT.includes("await attackSettles(message, now => Boolean(now?.result?.followUps));"),

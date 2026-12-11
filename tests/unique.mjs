@@ -304,7 +304,7 @@ const check = (label, actual, expected) => {
      read("module", "maneuvers.mjs").includes('if (given?.flags?.["dbu-ttrpg"]?.sourceId === "unique-monstrosity") cost -= 2 * Math.max(1, tier);'),
      CH.includes('if (offer.elasticLaunch) return takeElasticLaunch(message, actor, offer);'),
      CH.includes('if ((own.defense === "directHit") && (damage <= 0) && armsUser && (armsUser.uuid !== target.uuid)'),
-     CH.includes('+ (((target.system.effects?.slots?.["elastic.reduction"] === true) && ["physical", "energy"].includes(attack.foundation))')],
+     CH.includes('{ label: "Super Elastic Body", value: ((slots["elastic.reduction"] === true) && ["physical", "energy"].includes(attack?.foundation)) ? 2 * tier : 0 }')],
     [ids.map(() => ["monstrous", 0]), [["battle-weather", 0], ["light", 0]], [0, 0, -2], 20, true, true, true, true]);
 }
 
@@ -567,7 +567,7 @@ const check = (label, actual, expected) => {
      compile(getTrait("demonic-god-option").script).errors.length,
      CH.includes('const evil = await heartOfEvilAgainst(actor, "Steadfast Check");'), CH.includes('if (evil) parts.push({ label: "Heart of Evil", value: -evil });'),
      CH.includes('if (clash.impede.choose === "heart-of-evil") {'), CH.includes("if (opponent && combat) sadisticCondition(by, actor, key);"),
-     CH.includes('(((target.system.effects?.slots?.["resilientDemon.soak"] === true) && conditioned(attacker))')],
+     CH.includes('(attacker && (slots["resilientDemon.soak"] === true) && conditioned(attacker)) ? tier : 0')],
     [["Any", 1, true], ["demon-clansman", "mind", 1, 0],
      ["sadistic-demon-lord", "resilient-demon-lord", "evil-saiyan-of-legend", "demonic-skills", "demonic-god"],
      [["", 0], ["", 0], ["saiyan", 0], ["namekian", 0], ["shinjin", 0]], 0, true, true, true, true, true]);

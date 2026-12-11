@@ -11413,15 +11413,10 @@ function hitRollData(actor, attack) {
 export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = false } = {}) {
   const attacker = fromUuidSync(attack.attackerUuid ?? "");
   const esc = text => Handlebars.escapeExpression(text ?? "");
-  const mine = list => list.filter(entry => entry.uuid === actor.uuid).reduce((sum, entry) => sum + (Number(entry.value ?? entry.soak) || 0), 0);
-  const rows = [{ label: "Soak Value", value: Number(actor.system.soakValue) || 0 },
-    { label: "Size", value: Number(own?.sizeSoak) || 0 }, { label: "Iron Body", value: Number(own?.ironSoak) || 0 },
-    { label: "Adaptation", value: Number(own?.adaptationSoak) || 0 }, { label: "Refined Combat", value: Number(own?.refinedSoak) || 0 },
-    ...(attacker ? [...refinedParts(actor, attacker), ...draconicParts(actor, attacker)] : []), ...bioBondParts(actor, "soak"),
-    ...balancedParts(actor, attack, "Soak"),
-    { label: "Power of the Weak", value: mine(attack.bondSoak ?? []) + mine((attack.weak ?? []).map(each => ({ uuid: each.uuid, value: each.soak }))) },
-    { label: "Brute", value: mine(attack.bruteSoak ?? []) }, { label: "Tremendous Lord", value: mine(attack.tremendousSoak ?? []) },
-    { label: "Divine Muscle", value: muscle }].filter(row => row.value);
+  // What comes with being hit, theirs - the same list a hit's Damage takes (beingHitParts).
+  const hitParts = beingHitParts(actor, attacker, attack, own);
+  const rows = [{ label: "Soak Value", value: Number(actor.system.soakValue) || 0 }, ...hitParts.soak,
+    { label: "Divine Muscle", value: muscle }].filter((row, index) => (index === 0) || row.value);
   const base = rows.reduce((sum, row) => sum + row.value, 0);
   const category = DAMAGE_CATEGORIES[own?.damageCategory] ?? DAMAGE_CATEGORIES.standard;
   // The attack's own Category, before this one's defence moved it - Guard's step down (the user's, 2026-12-10: it was only not said).
@@ -11435,13 +11430,14 @@ export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = f
   const ignored = attacker ? (Number(profileSoakIgnored(attacker, attack)) || 0) : 0;
   const pierce = Math.ceil(Math.max(0, base) * ((Number(attack.weapon?.soakIgnored) || 0) + (attack.pierceQuarter ? 0.25 : 0)));
   const soak = Math.max(0, afterDefence - ignored - pierce);
-  const reduction = Number(actor.system.damageReduction) || 0;
+  const reduction = (Number(actor.system.damageReduction) || 0) + partsTotal(hitParts.reduction);
   const lines = [...rows.map(row => [row.label, `${(row.value > 0) && (row !== rows[0]) ? "+" : ""}${row.value}`]),
     ...(moved ? [[`${(own?.defense === "guard") ? "Guard" : "Its defence"}: the Damage Category ${declared.label} to ${category.label}`, ""]] : []),
     ...((multiplier !== 1) ? [[`${category.label} Category: ${category.summary ?? ""}`, `&times; ${multiplier}`]] : []),
     ...((afterDefence !== counted) ? [["Direct Hit: half again", `+${afterDefence - counted}`]] : []),
     ...(ignored ? [["Ignored by the attack", `&minus;${ignored}`]] : []), ...(pierce ? [["Piercing", `&minus;${pierce}`]] : []),
-    ["Soak", String(soak)], ["Damage Reduction", `+${reduction}`]];
+    ["Soak", String(soak)], ["Damage Reduction", `+${Number(actor.system.damageReduction) || 0}`],
+    ...hitParts.reduction.map(part => [part.label, `+${part.value}`])];
   const guardHalves = (defence === "guard");
   const tip = `<table class="dbu-hw-tip">${lines.map(([label, value]) => `<tr><td>${esc(label)}</td><td>${value}</td></tr>`).join("")}${
     guardHalves ? `<tr><td>${esc("Guard: their Wound Roll halved first")}</td><td>&divide; 2</td></tr>` : ""}<tr class="dbu-hw-total"><td>taken off their Wound Roll</td>`
@@ -33843,12 +33839,13 @@ function partsTotal(parts) {
 }
 
 /**
- * What the one an Absolute miss reached adds to their Soak Value and Damage Reduction against its half (the user's, 2026-12-11: what comes
- * with being hit counts on it). The target's own parts of a hit's Soak and Damage Reduction in rollAttackWoundWork - keep the two in step -
- * never a defence option's (Guard, Direct Hit, Cross Counter, the Defend Maneuver's: they Dodged) nor the attacker's (Piercing, Bludgeoning).
- * Labelled, for the window's hover. Battle Born, Evil Points and a Vehicle's Energy Shield are asked, at the Wound alone.
+ * What comes with being hit, the target's own: their Soak Value and Damage Reduction bonuses against this attack. ONE list for a hit's
+ * Damage (rollAttackWoundWork), an Absolute miss's half (the user's, 2026-12-11: they count on it) and the windows' previews
+ * (hitDamagePreview, absoluteMissLine) - a new one goes here and nowhere else (the user's, 2026-12-11). Not here: a defence option's (Guard,
+ * Direct Hit, Cross Counter, the Defend Maneuver's), the attacker's (Piercing, Bludgeoning), a Called Shot's Vehicle shelter (Piercing takes
+ * it with the sheet's), and what is asked at the Wound (beingHitAsked). Labelled, for the hovers.
  */
-function absoluteReachParts(target, attacker, attack, own) {
+function beingHitParts(target, attacker, attack, own) {
   const tier = Math.max(1, Number(target?.system?.tierOfPower) || 1);
   const slots = target?.system?.effects?.slots ?? {};
   const mine = (list, key = "value") => (list ?? []).filter(entry => entry.uuid === target.uuid)
@@ -33865,12 +33862,14 @@ function absoluteReachParts(target, attacker, attack, own) {
     { label: "Spiritual Warrior", value: mine(attack?.weak, "soak") },
     ...balancedParts(target, attack, "Soak"),
     { label: "Brute", value: mine(attack?.bruteSoak) },
-    { label: "Resilient Demon Lord", value: ((slots["resilientDemon.soak"] === true) && conditioned(attacker)) ? tier : 0 },
+    // Resilient Demon Lord: against the attack of one suffering from a Combat Condition, 1(T).
+    { label: "Resilient Demon Lord", value: (attacker && (slots["resilientDemon.soak"] === true) && conditioned(attacker)) ? tier : 0 },
     { label: "Tremendous Lord", value: mine(attack?.tremendousSoak) }
   ];
   const reduction = [
-    { label: "Called Shot (Vehicle)", value: calledShotShelter(target, isCalledShot(attack)) },
-    { label: "Demonic Combat", value: conditioned(attacker) ? (Number(slots["damageReduction.vsConditioned"]?.add) || 0) : 0 },
+    // Demonic Combat (2): 1(T) more against the attack of one suffering from a Combat Condition.
+    { label: "Demonic Combat", value: (attacker && conditioned(attacker)) ? (Number(slots["damageReduction.vsConditioned"]?.add) || 0) : 0 },
+    // Taunt (1): 1(bT) more against the attack of one with the Compelled Combat Condition.
     { label: "Taunt", value: ((Number(attacker?.system?.conditions?.compelled) || 0) > 0) ? (Number(slots["damageReduction.vsCompelled"]?.add) || 0) : 0 },
     { label: "Tai Chi Practitioner", value: Number(own?.taiChiReduction) || 0 },
     { label: "Greed of the Hera", value: Number(own?.greedReduction) || 0 },
@@ -33878,9 +33877,16 @@ function absoluteReachParts(target, attacker, attack, own) {
     { label: "Tough Warrior", value: Number(own?.toughReduction) || 0 },
     { label: "Party Tactics", value: mine(attack?.partyReduction) },
     { label: "Genetic Focus: Yardrat", value: mine(attack?.bioBondReduction) },
+    // Super Elastic Body (1): "Increase your Damage Reduction against Physical and Energy Attacks by 2(T)."
     { label: "Super Elastic Body", value: ((slots["elastic.reduction"] === true) && ["physical", "energy"].includes(attack?.foundation)) ? 2 * tier : 0 }
   ];
   return { soak: soak.filter(part => part.value), reduction: reduction.filter(part => part.value) };
+}
+
+/** What is asked of them on their Damage Reduction as it hits them: Full Power of the Super Saiyan (3)'s Battle Born, Power of Evil (3)'s Evil Points. */
+async function beingHitAsked(target) {
+  return await battleBornAsked(target, "battleBorn.reduction", "your Damage Reduction")
+    + await evilPointsAsked(target, "evilPoints.onReduction", "your Damage Reduction");
 }
 
 /**
@@ -33913,7 +33919,7 @@ function absoluteOutcome(target, wound, attack = null, own = null, extras = null
   // What the one it reached answered it with (the owner's ruling B, 2026-12-10): Divine Muscle's Soak - 1(T) a Super Stack, doubled with True
   // God of Power - half again as the Direct Hit it is treated as; a Barrier's Dice Score off what is left.
   const muscle = attack ? defenceFor(attack, target.uuid)?.divineMuscle : null;
-  // The Soak Value with what comes with being hit (absoluteReachParts); True God of Power doubles the sheet's, as on a hit.
+  // The Soak Value with what comes with being hit (beingHitParts); True God of Power doubles the sheet's, as on a hit.
   const sheet = Math.max(0, target.system.soakValue ?? 0);
   const own0 = sheet + Math.max(0, Number(extras?.soak) || 0);
   const withMuscle = own0 + (Number(muscle?.soak) || 0) + (muscle?.doubleSoak ? sheet : 0);
@@ -37042,8 +37048,8 @@ function absoluteMissLine(target, own = null, attack = null) {
   const soak = Math.max(0, Number(target.system?.soakValue) || 0);
   const reduction = Math.max(0, Number(target.system?.damageReduction) || 0);
   const small = (target.system?.effects?.slots?.["sizeDoesntMatter.absolute"] === true) ? 2 * Math.max(1, Number(target.system?.baseTierOfPower) || 1) : 0;
-  // What comes with being hit, theirs (absoluteReachParts) - what is asked at the Wound (Battle Born, Evil Points) not yet in it.
-  const reach = attack ? absoluteReachParts(target, fromUuidSync(attack.attackerUuid ?? ""), attack, own) : { soak: [], reduction: [] };
+  // What comes with being hit, theirs (beingHitParts) - what is asked at the Wound (Battle Born, Evil Points) not yet in it.
+  const reach = attack ? beingHitParts(target, fromUuidSync(attack.attackerUuid ?? ""), attack, own) : { soak: [], reduction: [] };
   const extra = [...reach.soak, ...reach.reduction];
   const total = soak + reduction + small + partsTotal(extra);
   const tip = `<table class="dbu-hw-tip"><tr><td>${esc("Absolute: half the Wound Roll")}</td><td>&divide; 2</td></tr><tr><td>Soak Value</td><td>${soak}</td></tr>`
@@ -38179,10 +38185,9 @@ async function rollAttackWoundWork(message, attack) {
         continue;
       }
       // What comes with being hit, theirs (the user's, 2026-12-11): the parts worked out, then what is asked of them as it reaches them.
-      const reach = absoluteReachParts(target, attacker, attack, own);
-      const asked = (isVehicle(target) ? await (await import("./vehicles.mjs")).energyShield(target) : 0)
-        + await battleBornAsked(target, "battleBorn.reduction", "your Damage Reduction")
-        + await evilPointsAsked(target, "evilPoints.onReduction", "your Damage Reduction");
+      const reach = beingHitParts(target, attacker, attack, own);
+      const asked = calledShotShelter(target, isCalledShot(attack))
+        + (isVehicle(target) ? await (await import("./vehicles.mjs")).energyShield(target) : 0) + await beingHitAsked(target);
       const outcome = absoluteOutcome(target, wound, attack, own, { soak: partsTotal(reach.soak), reduction: partsTotal(reach.reduction) + asked });
       settledTargets.push({ ...own, ...outcome, ...await absoluteDamageAnswers(target, attack, wound, outcome.damage) });
       continue;
@@ -38234,27 +38239,10 @@ async function rollAttackWoundWork(message, attack) {
     // Divine Muscle: 1(T) a Super Stack; True God of Power (5), the Category Standard already - the Soak Value doubled.
     const muscleSoak = (Number(defenceFor(attack, target.uuid)?.divineMuscle?.soak) || 0)
       + (defenceFor(attack, target.uuid)?.divineMuscle?.doubleSoak ? (Number(target.system.soakValue) || 0) : 0);
-    const base = target.system.soakValue + soakBonus + (Number(own.sizeSoak) || 0) + (Number(own.ironSoak) || 0) + exoSoak + muscleSoak
-      + (Number(own.adaptationSoak) || 0)
-      // Refined Combat (1) against one Studied, and Defender's half Surgency for this attack.
-      + refinedParts(target, attacker).reduce((sum, part) => sum + part.value, 0) + (Number(own.refinedSoak) || 0)
-      // Draconic Physique (2): an Impaired Opponent's attack.
-      + draconicParts(target, attacker).reduce((sum, part) => sum + part.value, 0)
-      // Power of the Weak (6): the Ki of whoever is Bonded to them.
-      + (attack.bondSoak ?? []).filter(entry => entry.uuid === target.uuid).reduce((sum, entry) => sum + (Number(entry.value) || 0), 0)
-      // Genetic Focus: Yardrat (5): Tall's and Bulbous' Soak.
-      + bioBondParts(target, "soak").reduce((sum, part) => sum + part.value, 0)
-      // Spiritual Warrior (2): Power of the Weak (3)'s Ki on the Soak Value as well.
-      + (attack.weak ?? []).filter(entry => entry.uuid === target.uuid).reduce((sum, entry) => sum + (Number(entry.soak) || 0), 0)
-      // Balanced Defender (2).
-      + balancedParts(target, attack, "Soak").reduce((sum, part) => sum + part.value, 0)
-      // Brute (4): half again, for this attack.
-      + (attack.bruteSoak ?? []).filter(entry => entry.uuid === target.uuid).reduce((sum, entry) => sum + (Number(entry.value) || 0), 0)
-      // Resilient Demon Lord: against the attack of one suffering from a Combat Condition, 1(T).
-      + (((target.system.effects?.slots?.["resilientDemon.soak"] === true) && conditioned(attacker))
-        ? Math.max(1, Number(target.system.tierOfPower) || 1) : 0)
-      // Tremendous Lord (3): 1(bT) for each Size Category larger than its maker.
-      + (attack.tremendousSoak ?? []).filter(entry => entry.uuid === target.uuid).reduce((sum, entry) => sum + (Number(entry.value) || 0), 0);
+    // What comes with being hit, theirs - King's Stature, Iron Guard, Refined Combat, Brute... - one list with an Absolute miss's half and the
+    // windows' previews (beingHitParts): a new one goes there.
+    const hitParts = beingHitParts(target, attacker, attack, own);
+    const base = target.system.soakValue + soakBonus + exoSoak + muscleSoak + partsTotal(hitParts.soak);
     const counted = Math.floor(base * DAMAGE_CATEGORIES[own.damageCategory].soakMultiplier);
     // Piercing: "ignore 1/4 (rounded up) of your target's Soak Value (before any reductions)".
     // Mimicry of Penetrating Fangs (2): another quarter, the same way.
@@ -38371,11 +38359,6 @@ async function rollAttackWoundWork(message, attack) {
     const braced = ["directHit", "guard"].includes(own.defense) ? heldAt(target, "guard-or-direct-hit") : null;
     // Scarlet Spotter (1): a Called Shot that spent 2 Critical Eye - "ignore that Opponent's Damage Reduction", all of it.
     const unreduced = (attack.modifiers ?? []).some(entry => entry.ignoresDamageReduction) || Boolean(attack.ignoresDamageReduction);
-    // Demonic Combat (2): 1(T) more against the attack of one suffering from a Combat Condition.
-    const demonic = conditioned(attacker) ? (Number(target.system.effects?.slots?.["damageReduction.vsConditioned"]?.add) || 0) : 0;
-    // Taunt (1): 1(bT) more against the attack of one with the Compelled Combat Condition.
-    const taunted = ((Number(attacker?.system?.conditions?.compelled) || 0) > 0)
-      ? (Number(target.system.effects?.slots?.["damageReduction.vsCompelled"]?.add) || 0) : 0;
     // Full Counter (1): "Increase your Damage Reduction when using the Cross Counter option of the Defend Maneuver by 2(T)."
     const fullCounter = (own.defense === "crossCounter")
       ? (Number(target.system.effects?.slots?.["crossCounter.damageReduction"]?.add) || 0) : 0;
@@ -38384,21 +38367,12 @@ async function rollAttackWoundWork(message, attack) {
     // that Maneuver" - its 1/Round spent here.
     const wiseReduction = Number(defending?.slots?.damageReduction?.add) || 0;
     if (wiseReduction) spendWriting(target, defending, "damageReduction");
-    // Full Power of the Super Saiyan (3): Battle Born on the Damage Reduction, asked.
-    const bornReduction = (own.hit && !isAbsoluteMiss(own)) ? await battleBornAsked(target, "battleBorn.reduction", "your Damage Reduction") : 0;
-    // Power of Evil (3): Evil Points as Damage Reduction against it, asked as it hit.
-    const evilReduction = (own.hit && !isAbsoluteMiss(own)) ? await evilPointsAsked(target, "evilPoints.onReduction", "your Damage Reduction") : 0;
-    const reduction = unreduced ? 0 : (Math.max(0, afterPierce - halved) + (Number(braced?.slots?.damageReduction?.add) || 0) + demonic + taunted
-      + bornReduction + evilReduction
-      + fullCounter + wiseReduction + (Number(own.taiChiReduction) || 0)
-      + (Number(own.greedReduction) || 0) + (Number(own.adaptationReduction) || 0) + (Number(own.toughReduction) || 0)
-      // Party Tactics (3): a stack of an Ally's Tension, for this attack.
-      + (attack.partyReduction ?? []).filter(entry => entry.uuid === target.uuid).reduce((sum, entry) => sum + (Number(entry.value) || 0), 0)
-      // Genetic Focus: Yardrat (4): the Adaptation Points of whoever is Bio-Bonded to them, for this attack.
-      + (attack.bioBondReduction ?? []).filter(entry => entry.uuid === target.uuid).reduce((sum, entry) => sum + (Number(entry.value) || 0), 0)
-      // Super Elastic Body (1): "Increase your Damage Reduction against Physical and Energy Attacks by 2(T)."
-      + (((target.system.effects?.slots?.["elastic.reduction"] === true) && ["physical", "energy"].includes(attack.foundation))
-        ? 2 * Math.max(1, Number(target.system.tierOfPower) || 1) : 0));
+    // Battle Born and Evil Points on the Damage Reduction, asked as it hit (beingHitAsked).
+    const askedReduction = (own.hit && !isAbsoluteMiss(own)) ? await beingHitAsked(target) : 0;
+    const reduction = unreduced ? 0 : (Math.max(0, afterPierce - halved) + (Number(braced?.slots?.damageReduction?.add) || 0)
+      + askedReduction + fullCounter + wiseReduction
+      // What comes with being hit, theirs (beingHitParts) - Tai Chi, Greed, Tough Warrior, Party Tactics, Super Elastic Body...
+      + partsTotal(hitParts.reduction));
 
     const negated = counterWound && (counterWound.total > wound.total);
     const raw = negated ? 0 : Math.max(0, effectiveWound - soak - reduction);
