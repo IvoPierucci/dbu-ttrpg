@@ -778,7 +778,7 @@ const bagAt = (model, moment) =>
     COMBAT.includes("await edgeReached(actor, EDGES.ROUND);"), true);
   check("before the Round's own effects fire",
     COMBAT.indexOf("await edgeReached(actor, EDGES.ROUND);")
-      < COMBAT.indexOf('await fireMoment(actor, "start-of-round");'), true);
+      < COMBAT.indexOf('() => fireMoment(actor, "start-of-round")'), true);
   // The lightning is not in the Round any more, so what has to be true is only that the
   // edge is counted before the Round's own effects fire.
   check("and nothing in the Round hands one out before the edge is counted",

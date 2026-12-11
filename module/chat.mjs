@@ -42420,7 +42420,7 @@ async function applyInterventionDamage(message, attack, entry) {
  * appears once rather than once per connected player.
  */
 export async function postMoment(moment, {
-  title, subjectUuid = "", subjectName = "", subjects = [], pending = false, detail = "", threshold = "", knockedBy = ""
+  title, subjectUuid = "", subjectName = "", subjects = [], pending = false, detail = "", threshold = "", knockedBy = "", lines = []
 } = {}) {
   return ChatMessage.create({
     speaker: subjectUuid
@@ -42433,6 +42433,8 @@ export async function postMoment(moment, {
         [RESPONDABLE_FLAG]: false,
         [MOMENT_FLAG]: {
           moment, title, subjectUuid, subjectName, subjects, pending, detail,
+          // What its Moment said - Life and Ki given back, what fired by itself (moments-runtime.mjs withAnnouncementsHeld): its list.
+          ...(lines.length ? { lines } : {}),
           // Which Health Threshold, on a Threshold's card - what answering it is answering.
           ...(threshold ? { threshold } : {}),
           // A Defeated card's: who did it - whose the Death or KO intent is to declare.
@@ -42558,8 +42560,13 @@ function renderMoment(message, html) {
     <div class="dbu-moment-title">${Handlebars.escapeExpression(card.title)}</div>
     ${card.detail
       ? `<div class="dbu-moment-detail">${Handlebars.escapeExpression(card.detail)}</div>`
-      : ""}`;
-  if ((card.title && !card.quietTitle) || card.detail) content.append(box);
+      : ""}
+    ${(card.lines ?? []).length ? `<ul class="dbu-auto-list">${card.lines.join("")}</ul>` : ""}`;
+  // Its numbers kept to whoever may watch them, as anywhere they are said (regainedLines' `data-private-of`).
+  for (const number of box.querySelectorAll("[data-private-of]")) {
+    if (!maySeeRolls(fromUuidSync(number.dataset.privateOf))) number.remove();
+  }
+  if ((card.title && !card.quietTitle) || card.detail || (card.lines ?? []).length) content.append(box);
 
   const buttons = document.createElement("div");
   buttons.className = "dbu-clash-buttons";
@@ -42888,13 +42895,23 @@ async function answerMoment(message, card, actor) {
   // Another's turn beginning: what was ticked answers an Opponent's turn starting (opponent-start-of-turn, momentTriggers) - that
   // Opponent the one it names (`opponentUuid`).
   const opponentsTurn = (card.moment === "start-of-turn") && card.subjectUuid && (card.subjectUuid !== actor.uuid);
-  if (keyword.length && opponentsTurn) {
-    await fireMoment(actor, "opponent-start-of-turn", { opponentUuid: card.subjectUuid }, { blocks: keyword.map(entry => entry.blockId) });
-  }
-  else if (keyword.length) {
-    await fireMoment(actor, card.moment, threshold ? { threshold: card.threshold, from: card.thresholdFrom ?? "", knockerUuid: card.knockedBy ?? "" }
-      : (defeated ? { damage: 0 } : ((card.moment === "transform") ? { ...(card.transformContext ?? {}), cardId: message.id } : {})),
-      { blocks: keyword.map(entry => entry.blockId) });
+  // On the turn's or the Round's card, what it says - Lord of Balance's Life and Ki back - said on that card (the user's, 2026-12-11).
+  const { withAnnouncementsHeld } = await import("./effects/moments-runtime.mjs");
+  const onCard = ["start-of-turn", "start-of-round"].includes(card.moment);
+  const said = await withAnnouncementsHeld(onCard ? [card.moment, "opponent-start-of-turn"] : [], async () => {
+    if (keyword.length && opponentsTurn) {
+      await fireMoment(actor, "opponent-start-of-turn", { opponentUuid: card.subjectUuid }, { blocks: keyword.map(entry => entry.blockId) });
+    }
+    else if (keyword.length) {
+      await fireMoment(actor, card.moment, threshold ? { threshold: card.threshold, from: card.thresholdFrom ?? "", knockerUuid: card.knockedBy ?? "" }
+        : (defeated ? { damage: 0 } : ((card.moment === "transform") ? { ...(card.transformContext ?? {}), cardId: message.id } : {})),
+        { blocks: keyword.map(entry => entry.blockId) });
+    }
+  });
+  if (said.length) {
+    const now = message.getFlag(SCOPE, MOMENT_FLAG) ?? card;
+    requestEdit(message, { type: "moment", moment: { ...now, applied: [...new Set([...(now.applied ?? []), actor.uuid])],
+      lines: [...(now.lines ?? []), ...said] } });
   }
   if (lethal.length) await fireMoment(actor, "lethal-damage", { damage: 0 }, { blocks: lethal.map(entry => entry.blockId) });
   // Caught: the rescue counts against the one allowed per Encounter, as one answered by itself does (combat.mjs) - unless

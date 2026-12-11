@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- What the start of a turn or of a Combat Round gives back - Untiring's, Majin Mania's, Lord of Balance's Life and Ki, and anything else
+  that answers it by itself - is listed on that turn's or that Round's card, by whose it is, not a card of its own each; so is what is
+  ticked on those cards. Its numbers still shown only to whoever may watch that character.
 - Fixed: Lock On (set Automatic) held the start-of-turn card until its Target was chosen. It is asked without holding anything now - and
   so are Burning Hatred's Enemy, Tuffle Superiority's Inferior and Genetic Focus: Neo-Tuffle's Specimen at the start of the Round.
 - Fixed: an effect with several Options, each with its own Triggered/Automatic button (Technological Being (3): Surging Power, Hyper

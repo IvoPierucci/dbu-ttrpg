@@ -1604,6 +1604,26 @@ export function regainedLines(actor, slots, before) {
   return lines;
 }
 
+/**
+ * What the Moments named say, held rather than posted - for the card of that Moment to carry (the user's, 2026-12-11: Untiring, Lord of
+ * Balance, Majin Mania healing at the start of the turn or the Round, each a card of its own): the turn's card (combat.mjs), the Round's,
+ * and what is ticked on them (chat.mjs answerMoment). Null the rest of the time.
+ */
+let heldSaying = null;
+
+/** Run `run` with what `moments` say held; what they said - lines for a card's list. */
+export async function withAnnouncementsHeld(moments, run) {
+  const outer = heldSaying;
+  const mine = { moments: new Set(moments), lines: [] };
+  heldSaying = mine;
+  try {
+    await run();
+  } finally {
+    heldSaying = outer;
+  }
+  return mine.lines;
+}
+
 /** What fired by itself, said - and what it gave back (regainedLines), in the same message: one, not two. */
 async function announce(actor, entries, spent, moment, regained = []) {
   const byId = new Map(entries.map(entry => [entry.blockId, entry]));
@@ -1613,6 +1633,15 @@ async function announce(actor, entries, spent, moment, regained = []) {
     .filter(entry => entry?.program?.blocks?.[0]?.mode === "automatic")
     // What only puts buttons on the card that is there says nothing of its own (no extra chat cards).
     .filter(entry => !onlyOffers(entry));
+  // Held for the Moment's own card: its lines, by whose they are - what it gave back, and what fired by itself giving nothing back.
+  if (heldSaying?.moments.has(moment)) {
+    const who = `<b>${Handlebars.escapeExpression(actor.name)}</b> &middot; `;
+    const gave = regained.map(line => line.replace(/^<li>/, `<li>${who}`));
+    const silent = fired.filter(entry => !regained.some(line => line.includes(Handlebars.escapeExpression(entry.sourceName))))
+      .map(entry => `<li>${who}${Handlebars.escapeExpression(entry.sourceName)} (Automatic)</li>`);
+    heldSaying.lines.push(...gave, ...silent);
+    return;
+  }
   if (!fired.length) {
     if (!regained.length) return;
     return ChatMessage.create({

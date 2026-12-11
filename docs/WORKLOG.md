@@ -90,6 +90,9 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-11 (Ivo's Claude):** the start of a turn / a Round says what it gave on its card: moments-runtime.mjs `withAnnouncementsHeld`
+  holds what `announce` would post for those Moments; combat.mjs passes it to the turn's and the Round's card (postMoment `lines`,
+  renderMoment draws them, `data-private-of` kept to Observers); what is ticked on those cards adds its lines there (answerMoment).
 - **2026-12-11 (Ivo's Claude):** a Skill Clash's challenger may be offered two Skills (`clash.skills` -> `challengerSkills`), chosen on the
   card as the defender's are (`choose`, `skillPicked`, `prompt`); Enhanced Search (5) and Find use it instead of a window before the card.
 - **2026-12-11 (Ivo's Claude):** the Absolute Attack by choice - Hefty Muscle (2), Size Matters (2), Wild Swings (2) - asked through

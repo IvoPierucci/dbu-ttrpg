@@ -1501,6 +1501,20 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   [read("module", "maneuvers.mjs").includes('data-ki="${Number(entry.ki) || 0}"'), read("module", "maneuvers.mjs").includes("const kiSpend = costKi + wagerKi - fromStamina + modifierKi;"),
     read("module", "use-maneuver.mjs").includes("      ki: Number(entry.ki) || 0,")], [true, true, true]);
 
+// --- What the start of a turn or a Round says, on its card (the user's, 2026-12-11: Untiring, Lord of Balance, Majin Mania) -------------
+{
+  const RT = await import(modUrl("effects/moments-runtime.mjs"));
+  const COMBAT = read("module", "combat.mjs");
+  const SRC = read("module", "chat.mjs");
+  const lines = await RT.withAnnouncementsHeld(["start-of-turn"], async () => {});
+  check("held for the card: the turn's Moment, the Round's, what is ticked on them; the card draws them, numbers kept to Observers",
+    [Array.isArray(lines), COMBAT.includes('withAnnouncementsHeld(["start-of-turn"], async () => ({ slots } = await fireMoment(actor, "start-of-turn")))'),
+     COMBAT.includes('withAnnouncementsHeld(["start-of-round"],'), COMBAT.includes("lines: roundLines"),
+     SRC.includes("const said = await withAnnouncementsHeld(onCard ? [card.moment, \"opponent-start-of-turn\"] : [], async () => {"),
+     SRC.includes('${(card.lines ?? []).length ? `<ul class="dbu-auto-list">${card.lines.join("")}</ul>` : ""}')],
+    [true, true, true, true, true, true]);
+}
+
 // --- Whom a start-of-turn / start-of-Round effect picks is asked, not waited for: the turn's card not held (the user's, 2026-12-11: Lock On) ---
 {
   const RT = read("module", "effects", "moments-runtime.mjs");

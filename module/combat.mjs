@@ -72,6 +72,8 @@ async function startRound(combat) {
   const { EDGES, edgeReached } = await import("./durations.mjs");
   // The attacks the Round ending counted, for what reads them as the next begins - Experienced Fighter's.
   const lastAttacks = new Map();
+  // What each one's start-of-round said, for the Round's card.
+  const roundLines = [];
 
   // Precognition's "for this Combat Round": whoever it moved and never had their turn goes back to their own Initiative -
   // the rest went back as their turn ended (combatTurnChange). Not told as a turn changing.
@@ -117,7 +119,9 @@ async function startRound(combat) {
       n: Number(actor.system.attacksThisRound) || 0 });
     await actor.update(newRoundFor(actor));
     if (actor.system.foresight?.opponentUuid) await actor.update({ "system.foresight": FORESEEN_NOTHING });
-    await fireMoment(actor, "start-of-round");
+    // What it says - Lord of Balance's Life and Ki back - on the Round's card, not a card each (the user's, 2026-12-11).
+    roundLines.push(...await (await import("./effects/moments-runtime.mjs")).withAnnouncementsHeld(["start-of-round"],
+      () => fireMoment(actor, "start-of-round")));
 
     // "At the end of each Combat Round ... you lose a stack of Held Breath." The end of
     // the last Round and the start of this one are the same moment from here - nothing
@@ -163,7 +167,8 @@ async function startRound(combat) {
   const roundCard = await announce("start-of-round", {
     title: `Start of Combat Round ${combat.round}`,
     subjects: combatants(combat).map(actor => actor.uuid),
-    ...(recovered.length ? { detail: recovered.join(" ") } : {})
+    ...(recovered.length ? { detail: recovered.join(" ") } : {}),
+    lines: roundLines
   });
   // Experienced Fighter (1): Combat Recovery out of sequence, on the Round's card.
   if ((combat.round ?? 0) > 1) {
@@ -437,10 +442,11 @@ async function startEncounter(combat) {
  * client is that one, the same way relayed chat edits work.
  */
 /** A turn beginning, said in chat. Its Moment is the turn-taker's own. */
-async function announceTurn(actor, { skipped = false, ran = [] } = {}) {
-  const notes = [
+async function announceTurn(actor, { skipped = false, ran = [], notes = [] } = {}) {
+  notes = [
     skipped ? "The turn still began and still ends - only the acting is lost." : "",
-    ran.length ? `Ran out: ${ran.join(", ")}` : ""
+    ran.length ? `Ran out: ${ran.join(", ")}` : "",
+    ...notes
   ].filter(Boolean);
 
   // And whoever answers an Opponent's turn beginning (opponent-start-of-turn): their offers on this card too.
@@ -452,7 +458,8 @@ async function announceTurn(actor, { skipped = false, ran = [] } = {}) {
     subjectUuid: actor.uuid,
     subjectName: actor.name,
     subjects: [actor.uuid, ...watchers],
-    detail: notes.join(" ")
+    detail: notes.filter(note => !String(note).startsWith("<li>")).join(" "),
+    lines: notes.filter(note => String(note).startsWith("<li>"))
   });
 }
 
@@ -550,7 +557,10 @@ async function beginTurn(actor) {
   await (await import("./chat.mjs")).galaxyHoldsPower(actor);
   // Fiendish Evolution (2): Demonic Pressure (3) ignored once an Encounter - asked before the Moment loses the stacks, put back after it.
   const fiendishKept = await (await import("./chat.mjs")).demonicPressureKeep(actor);
-  const { slots } = await fireMoment(actor, "start-of-turn");
+  // What it says - Untiring's, Majin Mania's Life and Ki back - on the turn's card, not a card each (the user's, 2026-12-11).
+  const { withAnnouncementsHeld } = await import("./effects/moments-runtime.mjs");
+  let slots = {};
+  const turnLines = await withAnnouncementsHeld(["start-of-turn"], async () => ({ slots } = await fireMoment(actor, "start-of-turn")));
   if (fiendishKept) await (await import("./chat.mjs")).demonicPressureRestore(actor, fiendishKept);
   // Konatsian Genes (6): asked, once an Encounter.
   await (await import("./chat.mjs")).konatsianSuperior(actor);
@@ -564,7 +574,7 @@ async function beginTurn(actor) {
     // Gadabout (3)'s 1, with no 3 Tension spent for it - rolled in the Moment just fired.
     || (actor.getFlag?.("dbu-ttrpg", "gadaboutSkip") === `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`);
 
-  const turnCard = await announceTurn(actor, { skipped, ran });
+  const turnCard = await announceTurn(actor, { skipped, ran, notes: turnLines });
   // Speedster (3): the Movement, out of sequence, offered on it.
   (await import("./chat.mjs")).speedsterTurnOffers(turnCard);
 
