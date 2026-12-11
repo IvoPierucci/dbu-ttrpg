@@ -394,8 +394,9 @@ function source(name) {
 {
   check("swept where an attack is settled against a target",
     CHAT.includes('const ran = await endedBy(target, "being-hit");'), true);
+  // Hit - or reached by an Absolute miss, a hit for them (the owner's ruling B, 2026-12-10).
   check("only when they were actually hit",
-    CHAT.includes('if (hit && (game.users.activeGM === game.user)) {'), true);
+    CHAT.includes('if ((hit || attack.absolute) && (game.users.activeGM === game.user)) {'), true);
   check("and by the GM's client alone, as the turn edges are",
     CHAT.includes("(game.users.activeGM === game.user)"), true);
   check("said at the table when something ends",

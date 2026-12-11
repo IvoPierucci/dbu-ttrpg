@@ -222,6 +222,9 @@ check("an Absolute miss taken off (absolute: false) applies nothing; its half ta
    CHAT.includes("settledTargets.push({ ...own, ...outcome, ...await absoluteDamageAnswers(target, attack, wound, outcome.damage) });")],
   [true, true, true, true]);
 
+// What lasts "until they are hit" (Guard Down's) ends with an Absolute miss too.
+check("an Absolute miss ends what lasts until they are hit", CHAT.includes("if ((hit || attack.absolute) && (game.users.activeGM === game.user)) {"), true);
+
 // Nor the attacker's Wound window: with no one hit, what answers hitting is not offered (before-wound's still is).
 check("an Absolute Attack that hit no one: its Wound window offers nothing that answers hitting",
   CHAT.includes("const triggers = relevantTriggers(attacker, message, \"hit\").filter(entry => anyoneHit(attack)"), true);

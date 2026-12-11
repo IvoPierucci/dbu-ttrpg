@@ -35565,7 +35565,8 @@ async function resolveAttackWork(message, attack) {
     // clock can be kept by somebody this client does not own. With no GM connected the
     // Guard Down comes off at the end of the turn instead, which is the other half of the
     // same sentence: it outlasts its welcome rather than sticking for ever.
-    if (hit && (game.users.activeGM === game.user)) {
+    // An Absolute miss is a hit for the one it reached (the owner's ruling B, 2026-12-10): what lasts "until they are hit" ends with it too.
+    if ((hit || attack.absolute) && (game.users.activeGM === game.user)) {
       const ran = await endedBy(target, "being-hit");
       if (ran.length) {
         await settledNote(message,
