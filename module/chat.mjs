@@ -8184,7 +8184,9 @@ async function resettleAttack(message, situation, given = null) {
     // so this does not have to find the tokens again - and cannot come to a different
     // answer than the first settling did.
     const against = Math.max(0, strike.total - (own.longRange ?? 0));
-    const hit = own.automatic || (answer ? (against > answer.total) : true);
+    // Not hit by an effect's say-so - Perfect Defense (2), Law-Defying Battle (4), a Saviour won: not the Strike's to undo.
+    const keptOff = (own.perfectDefense === "done") || (own.notHit === "done") || Boolean(own.saviour?.won);
+    const hit = keptOff ? false : (own.automatic || (answer ? (against > answer.total) : true));
 
     // The defender's own answer to being hit was collected when the Clash first
     // settled, and only if it landed. An attack that only now connects has never asked -

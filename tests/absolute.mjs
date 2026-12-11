@@ -270,6 +270,10 @@ check("a Re-do Wound with only an Intervene left still settles it",
   [CHAT.includes("if (!branches.length && !intervened) return false;"), CHAT.includes("const theirs = (isAttacker ? branches[0]?.own?.counterWound : result.wound) ?? mineNow;")],
   [true, true]);
 
+// A Strike made again does not undo what an effect said is no hit (Perfect Defense, Law-Defying, a Saviour won).
+check("a Strike made again keeps Perfect Defense's, Law-Defying's and a won Saviour's no-hit",
+  CHAT.includes('const keptOff = (own.perfectDefense === "done") || (own.notHit === "done") || Boolean(own.saviour?.won);'), true);
+
 // A Strike rerolled to a hit: an Absolute's miss had its being-hit answers gathered and spent already - not again.
 check("a Strike rerolled to a hit asks being-hit again only where it was not an Absolute's", CHAT.includes("if (hit && !own.hit && !attack.absolute) {"), true);
 
