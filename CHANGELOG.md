@@ -16,7 +16,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - Fixed: Goblin (3) chosen, a Re-do Wound asked it again - its once a Round spent - and dealt the Damage in full. The choice is kept now.
 - Fixed: a **Re-do Wound** worked the Damage out again without what had been answered (Hyper Resilience, Undying Determination, Elemental
   Adaptation, Incorporeal, Light Consumption), what the Damage adds (the Technique's, against a Minion, Rubbery Body) and what before-wound
-  answers did; and it left an Absolute Attack's half at the old Wound. It now goes through the same steps as the Wound, nothing asked twice.
+  answers did; and it left an Absolute Attack's half at the old Wound. It now goes through the same steps as the Wound; what was taken
+  stands without being asked again (one declined may be asked again where the new Damage calls for it).
 - The attack card's line now names what answered the Damage (Undying Determination, Resisted, Incorporeal, Goblin...), and an Absolute
   Attack's names its Barrier, so the arithmetic it quotes adds up to the Damage.
 - Fixed: Apply effects' "Wound - x" left out Resilient Demon Lord and every Damage Reduction bonus for being hit (Tough Warrior, Greed,

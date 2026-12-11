@@ -94,6 +94,10 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   The owner: their Soak / DR bonuses for being hit count on it. Those bonuses are now **one list**, `beingHitParts` (+ `beingHitAsked`),
   read by a hit's Damage, the Absolute's half and both previews - add a new one there only (RULINGS.md). The Apply effects preview had
   drifted (no Resilient Demon Lord, no DR bonuses) and now matches the Damage.
+  The owner's repeated passes then found: Goblin (3)'s choice lost on a Re-do Wound; resettleWound (Re-do Wound) skipping an Absolute's
+  half and dropping every Damage answer, the Technique's / Minion / Rubbery Body extras and before-wound's - it now shares `damageAnswers`
+  and `woundExtraParts` with the Wound; the card's line not naming the answers or an Absolute's Barrier. Left: a Re-do that turns 0
+  Damage into some does not ask before-wound's answers; a declined Undying / Incorporeal may be asked again on a Re-do.
 
 - **2026-12-10 (Ivo's Claude):** the attacker's Wound Roll window (RULINGS.md): chat.mjs prepareRoll `woundLayout`, `woundLeftHtml`,
   `strikeAgainOffers`, `bindStrikeAgain`, woundStage `{ missed }` and the follow-ups rolled inside (rollFollowUpStrikes `preset`,
