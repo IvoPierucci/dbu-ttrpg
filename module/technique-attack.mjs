@@ -307,7 +307,8 @@ export function karmicSteps(attacker, attack, target) {
 
 /**
  * What the Technique adds to the Damage a target takes, once it is known there is some - and
- * not on an Absolute miss, which "doesn't count as hitting or damaging for triggering effects".
+ * not on an Absolute miss, which does not count as hitting or dealing Damage "for any of the attacking Character's effects" - the
+ * Technique is its maker's (the owner's ruling B, 2026-12-10).
  *
  * @returns {Array<{label: string, value: number}>}
  */

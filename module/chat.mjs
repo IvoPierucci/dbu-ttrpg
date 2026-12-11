@@ -37330,7 +37330,8 @@ async function woundStage(message, attack, { missed = false } = {}) {
   const questions = HIT_ANSWERS.has(message.id) ? [] : await hitQuestions(attacker, attack, struck);
 
   // An Absolute Attack that hit no one rolls its Wound all the same - but "does not count as hitting a Character with an Attacking Maneuver
-  // ... for any effects" (the user's, 2026-12-10): what answers hitting is not offered; what answers the Wound Roll itself is.
+  // ... for any of the attacking Character's effects" (the owner's text, 2026-12-10): its maker's answers to hitting are not offered;
+  // what answers the Wound Roll itself is.
   const triggers = relevantTriggers(attacker, message, "hit").filter(entry => anyoneHit(attack)
     || (String(entry.program?.blocks?.[0]?.moment ?? "").split(/[(/]/)[0] !== "hit"));
   const category = DAMAGE_CATEGORIES[resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0)]?.label ?? "";
@@ -41543,10 +41544,10 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // this is the first point at which "if you deal Damage" has an answer - the stacks
   // were handed out when the Clash was, before the Wound Roll existed. So the second
   // helping is added now, and only when Damage was actually dealt.
-  // Not for an Absolute Attack: "this does not count as hitting a Character with an
+  // Not for an Absolute Attack's miss: "this does not count as hitting a Character with an
   // Attacking Maneuver, or dealing damage to that Character with an Attacking Maneuver,
-  // for any effects that would trigger as a result" - and Sweeping's second helping is
-  // written "if you deal Damage with this Attacking Maneuver", so it is one of them.
+  // for any of the attacking Character's effects" - and Sweeping's second helping is its
+  // maker's, written "if you deal Damage with this Attacking Maneuver".
   const doubled = (damage > 0)
     && !isAbsoluteMiss(own)
     && profileFor(attack)?.doublesDiminishingDefense

@@ -8,9 +8,11 @@
  * that landed on nobody, Damage owed by a line that missed - and every gate along it was
  * written expecting a hit.
  *
- * The other half is what it must NOT set off: "this does not count as hitting a
+ * The other half is what it must NOT set off: "This does not count as hitting a
  * Character with an Attacking Maneuver, or dealing damage to that Character with an
- * Attacking Maneuver, for any effects that would trigger as a result." That half is
+ * Attacking Maneuver, for any of the attacking Character's effects." Its maker's alone -
+ * for the one it reached, their Allies and anyone else it is a hit and Damage from an
+ * Attacking Maneuver (the owner's ruling B, 2026-12-10; docs/RULINGS.md). That half is
  * invisible until some effect keys off one of them, which is exactly when it is too late
  * to notice.
  */
