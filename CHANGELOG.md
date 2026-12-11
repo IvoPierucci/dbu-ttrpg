@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Fixed: Lock On (set Automatic) held the start-of-turn card until its Target was chosen. It is asked without holding anything now - and
+  so are Burning Hatred's Enemy, Tuffle Superiority's Inferior and Genetic Focus: Neo-Tuffle's Specimen at the start of the Round.
 - Fixed: an effect with several Options, each with its own Triggered/Automatic button (Technological Being (3): Surging Power, Hyper
   Resilience), said "Automatic" on all of them when one was set so; now each Option's line follows its own button.
 - Enhanced Search (5) and Find: Perception or Clairvoyance is chosen on the Clash card as you press your button - as the defender chooses

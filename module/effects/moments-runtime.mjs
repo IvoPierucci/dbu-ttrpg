@@ -876,19 +876,21 @@ async function runVerb(actor, call, context) {
       const { parasiteDrain } = await import("../chat.mjs");
       return parasiteDrain(actor, context);
     }
-    case "chooseSpecimen": return (await import("../chat.mjs")).askSpecimen(actor);
+    // Whom, asked of whoever plays them - not waited for (the user's, 2026-12-11: Lock On held the turn's card till it was answered). What
+    // is chosen is only kept (their Target, Enemy, Inferior), read later; nothing on the turn's or the Round's card waits on it.
+    case "chooseSpecimen": return askedApart((await import("../chat.mjs")).askSpecimen(actor), "Genetic Focus: Neo-Tuffle");
     case "chooseInferior": {
       const { askInferior } = await import("../chat.mjs");
-      return askInferior(actor);
+      return askedApart(askInferior(actor), "Tuffle Superiority");
     }
     case "chooseEnemy": {
       const { askEnemy } = await import("../chat.mjs");
-      return askEnemy(actor);
+      return askedApart(askEnemy(actor), "Burning Hatred");
     }
 
     case "lockOn": {
       const { askLockOn } = await import("../chat.mjs");
-      return askLockOn(actor);
+      return askedApart(askLockOn(actor), "Lock On");
     }
 
     case "encounterTechnique": {
@@ -1389,6 +1391,14 @@ async function clockFor(duration) {
  * saying "this lasts until the start of your next turn" is not also saying what sort of
  * thing it is - the file already said that when it granted it.
  */
+/**
+ * A question whose answer nothing after it waits on - asked, not awaited, so a turn's or a Round's card is not held till it is answered;
+ * a failure said in the console rather than lost.
+ */
+function askedApart(asking, name) {
+  Promise.resolve(asking).catch(error => console.error(`DBU TTRPG | ${name}: the question failed`, error));
+}
+
 export async function expiresAt(actor, name, duration, stacks = 1) {
   if (!actor || !name) return false;
 

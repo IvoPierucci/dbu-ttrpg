@@ -1501,6 +1501,14 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   [read("module", "maneuvers.mjs").includes('data-ki="${Number(entry.ki) || 0}"'), read("module", "maneuvers.mjs").includes("const kiSpend = costKi + wagerKi - fromStamina + modifierKi;"),
     read("module", "use-maneuver.mjs").includes("      ki: Number(entry.ki) || 0,")], [true, true, true]);
 
+// --- Whom a start-of-turn / start-of-Round effect picks is asked, not waited for: the turn's card not held (the user's, 2026-12-11: Lock On) ---
+{
+  const RT = read("module", "effects", "moments-runtime.mjs");
+  check("Lock On, Burning Hatred, Tuffle Superiority, Genetic Focus: Neo-Tuffle - asked apart, not awaited",
+    ["askedApart(askLockOn(actor)", "askedApart(askEnemy(actor)", "askedApart(askInferior(actor)", "askSpecimen(actor), \"Genetic Focus: Neo-Tuffle\")"]
+      .map(text => RT.includes(text)), Array(4).fill(true));
+}
+
 // --- A Multi-Option's Options each set Automatic on its own button, and said so alone (the user's, 2026-12-11: Technological Being (3)) ---
 {
   const { keywordsLive } = await import(modUrl("racial.mjs"));
