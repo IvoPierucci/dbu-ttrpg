@@ -8233,12 +8233,14 @@ async function resettleWound(message, situation, attack, result, given = null) {
   const branches = isAttacker
     ? woundRedoBranches(attack)
     : targetResults(attack).filter(entry => entry.uuid === situation.actor.uuid);
-  if (!branches.length) return false;
+  // The attacker's with no one left to work out again but whoever Intervened: theirs is the Damage there is (before, it stopped here).
+  const intervened = isAttacker && interventions(attack).some(entry => takesWoundFor(entry) && entry.outcome && !entry.outcome.applied);
+  if (!branches.length && !intervened) return false;
 
   const mineNow = isAttacker ? result.wound : branches[0].own.counterWound;
   // A lone Wound Roll has nothing on the other side of it. Its own total stands in, so
   // the margin an effect might read comes to nothing rather than to nonsense.
-  const theirs = (isAttacker ? branches[0].own.counterWound : result.wound) ?? mineNow;
+  const theirs = (isAttacker ? branches[0]?.own?.counterWound : result.wound) ?? mineNow;
 
   const answered = given ?? collectAfterTheFact(situation, mineNow, theirs);
   if (!given && !answered.spent.length) return false;

@@ -265,6 +265,11 @@ check("Bruising Wound and a Re-do Wound work the Damage out again one way",
    CHAT.includes("return settleWoundAgain(message, attack, result, wound, branches, { isAttacker, counterWound: isAttacker ? null : settled });"),
    (CHAT.match(/const dealt = Math\.max\(0, damageTaken\(raw, \{ "incoming\.damage": own\.incomingDamage \}\) - /g) ?? []).length], [true, true, 0]);
 
+// A Re-do Wound where whoever Intervened is all that is left to work out again still settles them.
+check("a Re-do Wound with only an Intervene left still settles it",
+  [CHAT.includes("if (!branches.length && !intervened) return false;"), CHAT.includes("const theirs = (isAttacker ? branches[0]?.own?.counterWound : result.wound) ?? mineNow;")],
+  [true, true]);
+
 // Full Metal Body in the Absolute's preview: inside the half, one rounding - as absoluteHalf works it out.
 check("the Absolute's preview writes Full Metal Body's cut inside the half", CHAT.includes("+ `(Wound &minus; ${cut}) &divide; 2</span>`"), true);
 
