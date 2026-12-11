@@ -14,6 +14,9 @@ What each version brought, in broad strokes. Every change is described in its co
 - Fixed: Perfect Defense (2) could stop the attack card with an error - a function it used was not loaded.
 - Fixed: Perfect Defense (2) or Law-Defying Battle (4) taking an Absolute Attack off you still dealt you its half.
 - Fixed: Goblin (3) chosen, a Re-do Wound asked it again - its once a Round spent - and dealt the Damage in full. The choice is kept now.
+- Fixed: a **Re-do Wound** worked the Damage out again without what had been answered (Hyper Resilience, Undying Determination, Elemental
+  Adaptation, Incorporeal, Light Consumption), what the Damage adds (the Technique's, against a Minion, Rubbery Body) and what before-wound
+  answers did; and it left an Absolute Attack's half at the old Wound. It now goes through the same steps as the Wound, nothing asked twice.
 - Fixed: Apply effects' "Wound - x" left out Resilient Demon Lord and every Damage Reduction bonus for being hit (Tough Warrior, Greed,
   Tai Chi...), so it could show less than the Damage taken. It now reads the same list as the Damage, each named in its hover.
 - **The Wound Roll is a window like Declare Defense**: whom it hit (their "Wound - x" if you are their Observer), Combination's Strikes

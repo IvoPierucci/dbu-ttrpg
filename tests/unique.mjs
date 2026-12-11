@@ -647,7 +647,7 @@ const check = (label, actual, expected) => {
      R.includes('&& (actor.system?.effects?.slots?.["devil.anyUnique"] === true))'), R.includes("made.grants.talents = [...(made.grants.talents ?? []), insteadTalent];"),
      CH.includes("return ghostCategory((steps && entry.own?.hit)"), CH.includes('...(fairy ? [{ name: "fairy", label: `Fairy: +${fairy}`, tip: "Once a Round." }] : []),'),
      CH.includes("const used = surge ? await useManeuver(actor, { ...surge, surgencyShare: 0.25 }, { outOfSequence: true }) : null;"),
-     CH.includes("const goblin = await goblinDrop(target, dealtDamage, previous);") && CH.includes("...(goblin.dropped ? { goblinDropped: true } : {}),")
+     CH.includes("const goblin = await goblinDrop(target, dealt, previous);") && CH.includes("return { damage: goblin.damage, goblinDropped: goblin.dropped || undefined,")
        && CH.includes("if (previous?.goblinDropped) return { damage: Math.min(damage, Math.max(0, life - least)), dropped: true };"),
      read("module", "data", "actor-character.mjs").includes('soakModifier: (((this.effects?.slots?.["goblin.soakAsLarge"] === true)')],
     ["Earthling or Demon", ids.map((id, i) => ["monster", "body", i + 1]), [0, 0, 0, 0, 0, 0],

@@ -8230,8 +8230,9 @@ async function resettleWound(message, situation, attack, result, given = null) {
   // One Wound Roll, and one line of consequences per person it reached. The attacker
   // rescuing their own roll redoes the Damage for all of them; a defender's Power Flare
   // answers it for that defender and leaves the rest exactly as they were.
+  // An Absolute miss's line too (the owner's ruling B): its half is the Wound's - not one a Shield took (it took it as it was).
   const branches = isAttacker
-    ? targetResults(attack).filter(entry => entry.own?.hit && !entry.own.applied)
+    ? targetResults(attack).filter(entry => (entry.own?.hit || ((entry.own?.absolute === true) && !entry.own.weaponHit)) && !entry.own?.applied)
     : targetResults(attack).filter(entry => entry.uuid === situation.actor.uuid);
   if (!branches.length) return false;
 
@@ -8252,7 +8253,17 @@ async function resettleWound(message, situation, attack, result, given = null) {
 
   for (const entry of branches) {
     const own = entry.own;
+    const target = fromUuidSync(entry.uuid);
     const counterWound = isAttacker ? own.counterWound : settled;
+
+    // An Absolute miss's half again, against what it met on the Wound (kept on the line), what they answered it with standing.
+    if (!own.hit) {
+      if (!target) continue;
+      const outcome = absoluteOutcome(target, wound, attack, own, own.absoluteExtras ?? null);
+      const answers = await damageAnswers(target, attack, wound, outcome.damage, own);
+      settledTargets = settledTargets.map(line => (line.uuid === entry.uuid) ? { ...own, ...outcome, ...answers } : line);
+      continue;
+    }
 
     // The same arithmetic the Wound step does, on the numbers it already worked out.
     const defence = DEFENCES[own.defense] ?? DEFENCES.dodge;
@@ -8261,16 +8272,22 @@ async function resettleWound(message, situation, attack, result, given = null) {
     const raw = negated
       ? 0
       : Math.max(0, effectiveWound - (own.soak ?? 0) - (own.reduction ?? 0));
-    const dealt = Math.max(0, damageTaken(raw, { "incoming.damage": own.incomingDamage }) - (Number(own.barrier?.total) || 0));
+    // Their being-hit answers and before-wound's, as on the Wound; what the Damage adds once there is some (woundExtraParts); a Barrier last.
+    const taken = damageTaken(raw, { "incoming.damage": own.incomingDamage }, { "incoming.damage": own.beforeWoundDamage ?? null });
+    const extra = (target && attacker) ? woundExtraParts(attacker, attack, target, own, taken) : [];
+    const dealt = Math.max(0, taken + extra.reduce((sum, part) => sum + part.value, 0) - (Number(own.barrier?.total) || 0));
     // Punching Down's 1d6(T), as rolled - and only while there is Damage for it to add to.
-    const damage = dealt + ((dealt > 0) ? (Number(own.punchingDown) || 0) : 0);
+    const rolled = dealt + ((dealt > 0) ? (Number(own.punchingDown) || 0) : 0);
+    // What they answered it with, standing (damageAnswers - before, a Re-do Wound dropped them).
+    const answers = target ? await damageAnswers(target, attack, wound, rolled, own) : { damage: rolled };
+    const damage = answers.damage;
 
     // A Karmic Effect that takes the Damage down to nothing rattles the attacker
     // exactly as a Direct Hit that did so on its own would.
-    if (attacker) await maybeShakeAttacker(attacker, attack, defence, damage, fromUuidSync(entry.uuid));
+    if (attacker) await maybeShakeAttacker(attacker, attack, defence, damage, target);
 
     settledTargets = settledTargets.map(line =>
-      (line.uuid === entry.uuid) ? { ...own, counterWound, effectiveWound, damage } : line);
+      (line.uuid === entry.uuid) ? { ...own, counterWound, effectiveWound, ...answers, techniqueExtra: extra.length ? extra : undefined } : line);
   }
 
   requestEdit(message, {
@@ -33874,28 +33891,62 @@ async function beingHitAsked(target) {
 }
 
 /**
- * What the one an Absolute miss reached answers its Damage with (the owner's ruling B, 2026-12-10: for them a hit and Damage from an Attacking
- * Maneuver) - the same steps a hit's Damage takes on the Wound, on the half: Hyper Resilience (light-damage, Automatic spent, else offered in
- * Deal Damage), Undying Determination (1), Elemental Adaptation (2), Incorporeal (1), Light Consumption, Goblin (3).
+ * What the one taking it answers a Damage with, once it is worked out - ONE list for a hit's Damage and an Absolute miss's half on the Wound
+ * (the owner's ruling B, 2026-12-10: for them a hit and Damage from an Attacking Maneuver) and for both settled again (resettleWound, a Re-do
+ * Wound): Hyper Resilience (light-damage, Automatic spent, else offered in Deal Damage), Undying Determination (1), Elemental Adaptation (2),
+ * Incorporeal (1), Light Consumption, Goblin (3). `previous` is the line as settled before, if it was: what was answered then stands, nothing
+ * asked or spent twice (before, a Re-do Wound dropped every one of them).
  */
-async function absoluteDamageAnswers(target, attack, wound, rolled) {
+async function damageAnswers(target, attack, wound, rolled, previous = null) {
+  // Hyper Resilience: "If you take less Damage than 1/2 of your Soak Value from an Attacking Maneuver, you take no Damage" - Automatic, or
+  // asked of whoever plays them once the Damage is known (the user's); spent only where it took it away, and once.
   const light = (rolled > 0) && (rolled < (Number(target.system.soakValue) || 0) / 2);
-  const resilient = light ? lightDamageAutomatic(target) : null;
-  if (resilient) await spendTriggeredEffect(target, resilient.blockId);
+  const resilient = !light ? null : (previous?.resilientSpent ? true : lightDamageAutomatic(target));
+  if (resilient && (resilient !== true)) await spendTriggeredEffect(target, resilient.blockId);
+  // Left to choose in Deal Damage's "Before the Damage" (the user's) - what cancels it there takes away what answers taking it.
   const lightOffer = (light && !resilient) ? unarmedTriggers(target, "light-damage").map(entry => entry.blockId) : [];
   const untouched = resilient ? 0 : rolled;
-  const previous = (attack.result?.targets ?? []).find(entry => entry.uuid === target.uuid);
+  // Undying Determination (1): past their Life Points, halved - asked once; settled again, as it was answered.
   const halving = previous?.undyingHalved ? true : ((untouched > (Number(target.system.life?.value) || 0))
     ? await overkillAnswer(target, untouched) : null);
   if (halving && (halving !== true)) await spendTriggeredEffect(target, halving.blockId);
   const unresisted = halving ? Math.floor(untouched / 2) : untouched;
+  // Elemental Adaptation (2): "Halve all Damage you receive from Attacking Maneuvers of your Resisted Element."
   const resistedBy = [attack.profile, ...extraProfilesOf(attack)].some(id => id && (target.system.effects?.slots?.[`resisted.${id}`] === true));
+  // Incorporeal (1): "If any Attacking Maneuver you are targeted by possesses a Wound Roll whose Dice Score is less than 1/4 of your
+  // Maximum Life Points, you receive no Damage from that Attacking Maneuver" - asked once.
   const ghostly = previous?.incorporealNone ? true : await incorporealAnswer(target, wound, unresisted);
+  // Light Consumption (2): its Might Clash won - "you take no Damage from that Attacking Maneuver".
   const consumed = (attack.consumed ?? []).includes(target.uuid);
   const dealt = (ghostly || consumed) ? 0 : (resistedBy ? Math.floor(unresisted / 2) : unresisted);
+  // Goblin (3): Injured or worse - the Life Points their least instead, asked.
   const goblin = await goblinDrop(target, dealt, previous);
-  return { damage: goblin.damage, ...(goblin.dropped ? { goblinDropped: true } : {}), ...(halving ? { undyingHalved: true } : {}), ...(resistedBy ? { resistedHalved: true } : {}),
-    ...(ghostly ? { incorporealNone: true } : {}), ...(lightOffer.length ? { lightOffer } : {}) };
+  // Each answer kept, so the next settle keeps it; one no longer there (a Re-do Wound dealing less) is put off the line.
+  return { damage: goblin.damage, goblinDropped: goblin.dropped || undefined, undyingHalved: halving ? true : undefined,
+    resistedHalved: resistedBy || undefined, incorporealNone: ghostly ? true : undefined, lightOffer: lightOffer.length ? lightOffer : undefined,
+    resilientSpent: (resilient || previous?.resilientSpent) ? true : undefined };
+}
+
+/**
+ * What a hit's Damage adds once there is some (`taken`): the Technique's (Minion Destroyer, Shattering Blow, Complete Annihilation), against a
+ * Minion, Rubbery Body's at Direct or higher. ONE list for the Wound and a Re-do Wound (before, a Re-do dropped them).
+ */
+function woundExtraParts(attacker, attack, target, own, taken) {
+  const extra = techniqueDamageParts(attacker, attack, target, taken);
+  // "Minions suffer double Damage from your Attacking Maneuvers" (damage.vsMinions.multiplier): the rest of it, on the Damage there is.
+  const minionTimes = Number(attacker?.system?.effects?.slots?.["damage.vsMinions.multiplier"]?.multiply) || 1;
+  // Any Minion, Special ones too - not the Thresholds rule's typical Minion (minion.mjs harness).
+  const struckMinion = (minionTimes > 1) && isMinion(target ?? null);
+  if (struckMinion && (taken > 0)) {
+    extra.push({ label: "Against a Minion", value: Math.floor(taken * (minionTimes - 1)) });
+  }
+  // Rubbery Body: "Increase the Damage you receive from an Attacking Maneuver that has a Damage Category of Direct or
+  // higher by 5(bT)" - Damage there already is.
+  const softer = Number(target.system.effects?.slots?.["incoming.damage.directOrHigher"]?.add) || 0;
+  if (softer && (taken > 0) && ((DAMAGE_CATEGORIES[own.damageCategory]?.value ?? 1) >= DAMAGE_CATEGORIES.direct.value)) {
+    extra.push({ label: `${DAMAGE_CATEGORIES[own.damageCategory].label} Damage`, value: softer });
+  }
+  return extra;
 }
 
 /**
@@ -38192,8 +38243,11 @@ async function rollAttackWoundWork(message, attack) {
       const reach = beingHitParts(target, attacker, attack, own);
       const asked = calledShotShelter(target, isCalledShot(attack))
         + (isVehicle(target) ? await (await import("./vehicles.mjs")).energyShield(target) : 0) + await beingHitAsked(target);
-      const outcome = absoluteOutcome(target, wound, attack, own, { soak: partsTotal(reach.soak), reduction: partsTotal(reach.reduction) + asked });
-      settledTargets.push({ ...own, ...outcome, ...await absoluteDamageAnswers(target, attack, wound, outcome.damage) });
+      const absoluteExtras = { soak: partsTotal(reach.soak), reduction: partsTotal(reach.reduction) + asked };
+      const outcome = absoluteOutcome(target, wound, attack, own, absoluteExtras);
+      const previousLine = (attack.result?.targets ?? []).find(entry => entry.uuid === target.uuid);
+      // Kept on the line, so a Re-do Wound works its half out again against the same (resettleWound), nothing asked twice.
+      settledTargets.push({ ...own, ...outcome, absoluteExtras, ...await damageAnswers(target, attack, wound, outcome.damage, previousLine) });
       continue;
     }
 
@@ -38400,22 +38454,8 @@ async function rollAttackWoundWork(message, attack) {
     const taken = damageTaken(raw,
       { "incoming.damage": own.incomingDamage },
       beforeWound?.slots);
-    // What the Technique adds once there is Damage: Minion Destroyer, Shattering Blow, Complete
-    // Annihilation against the Undying.
-    const extra = techniqueDamageParts(attacker, attack, target, taken);
-    // Rubbery Body: "Increase the Damage you receive from an Attacking Maneuver that has a Damage Category of Direct or
-    // higher by 5(bT)" - Damage there already is.
-    // "Minions suffer double Damage from your Attacking Maneuvers" (damage.vsMinions.multiplier): the rest of it, on the Damage there is.
-    const minionTimes = Number(attacker?.system?.effects?.slots?.["damage.vsMinions.multiplier"]?.multiply) || 1;
-    // Any Minion, Special ones too - not the Thresholds rule's typical Minion (minion.mjs harness).
-    const struckMinion = (minionTimes > 1) && isMinion(target ?? null);
-    if (struckMinion && (taken > 0)) {
-      extra.push({ label: "Against a Minion", value: Math.floor(taken * (minionTimes - 1)) });
-    }
-    const softer = Number(target.system.effects?.slots?.["incoming.damage.directOrHigher"]?.add) || 0;
-    if (softer && (taken > 0) && ((DAMAGE_CATEGORIES[own.damageCategory]?.value ?? 1) >= DAMAGE_CATEGORIES.direct.value)) {
-      extra.push({ label: `${DAMAGE_CATEGORIES[own.damageCategory].label} Damage`, value: softer });
-    }
+    // What the Damage adds once there is some - the Technique's, against a Minion, Rubbery Body's (woundExtraParts: one list with a Re-do Wound).
+    const extra = woundExtraParts(attacker, attack, target, own, taken);
     // Barrier: "Reduce the Damage you receive by the Dice Score."
     const dealt = Math.max(0, taken + extra.reduce((sum, part) => sum + part.value, 0) - (Number(own.barrier?.total) || 0));
     // Punching Down: "If you hit a Character with an Attacking Maneuver that is 2+ Size Categories smaller than you,
@@ -38439,43 +38479,17 @@ async function rollAttackWoundWork(message, attack) {
     const punchingAgain = (punchingRoll && colossalAnswer) ? await punchingDownRoll(attacker) : 0;
     const punchingDown = punchingRoll + punchingAgain
       + ((punchingRoll && giantAnswer) ? 2 * Math.max(1, Number(attacker.system.baseTierOfPower) || 1) : 0);
-    // Hyper Resilience: "If you take less Damage than 1/2 of your Soak Value from an Attacking Maneuver, you take no
-    // Damage" - Automatic, or asked of whoever plays them once the Damage is known (the user's); spent only where it took
-    // it away.
-    const rolledDamage = dealt + punchingDown;
-    const light = (rolledDamage > 0) && (rolledDamage < (Number(target.system.soakValue) || 0) / 2);
-    const resilient = light ? lightDamageAutomatic(target) : null;
-    if (resilient) await spendTriggeredEffect(target, resilient.blockId);
-    // Left to choose in Deal Damage's "Before the Damage" (the user's) - what cancels it there takes away what answers taking it.
-    const lightOffer = (light && !resilient) ? unarmedTriggers(target, "light-damage").map(entry => entry.blockId) : [];
-    const untouched = resilient ? 0 : rolledDamage;
-    // Undying Determination (1): past their Life Points, halved - asked once; settled again, as it was answered.
+    // What they answer it with - Hyper Resilience, Undying Determination, Elemental Adaptation, Incorporeal, Light Consumption, Goblin
+    // (damageAnswers: one list with an Absolute's half and a Re-do Wound). Settled again, what was answered stands.
     const previous = (attack.result?.targets ?? []).find(entry => entry.uuid === target.uuid);
-    const halving = previous?.undyingHalved ? true : ((untouched > (Number(target.system.life?.value) || 0))
-      ? await overkillAnswer(target, untouched) : null);
-    if (halving && (halving !== true)) await spendTriggeredEffect(target, halving.blockId);
-    const unresisted = halving ? Math.floor(untouched / 2) : untouched;
-    // Elemental Adaptation (2): "Halve all Damage you receive from Attacking Maneuvers of your Resisted Element."
-    const resistedBy = [attack.profile, ...extraProfilesOf(attack)].some(id => id
-      && (target.system.effects?.slots?.[`resisted.${id}`] === true));
-    // Incorporeal (1): "If any Attacking Maneuver you are targeted by possesses a Wound Roll whose Dice Score is less than 1/4 of your
-    // Maximum Life Points, you receive no Damage from that Attacking Maneuver" - asked once.
-    const ghostly = previous?.incorporealNone ? true : await incorporealAnswer(target, wound, unresisted);
-    // Light Consumption (2): its Might Clash won - "you take no Damage from that Attacking Maneuver".
-    const consumed = (attack.consumed ?? []).includes(target.uuid);
-    const dealtDamage = (ghostly || consumed) ? 0 : (resistedBy ? Math.floor(unresisted / 2) : unresisted);
-    // Goblin (3): Injured or worse - the Life Points their least instead, asked.
-    const goblin = await goblinDrop(target, dealtDamage, previous);
-    const damage = goblin.damage;
+    const answers = await damageAnswers(target, attack, wound, dealt + punchingDown, previous);
+    const damage = answers.damage;
 
     await maybeShakeAttacker(attacker, attack, defence, damage, target);
 
-    settledTargets.push({ ...own, ...woundAgainst, counterWound, effectiveWound, soak, reduction, damage,
-      ...(halving ? { undyingHalved: true } : {}),
-      ...(goblin.dropped ? { goblinDropped: true } : {}),
-      ...(resistedBy ? { resistedHalved: true } : {}),
-      ...(ghostly ? { incorporealNone: true } : {}),
-      ...(lightOffer.length ? { lightOffer } : {}),
+    settledTargets.push({ ...own, ...woundAgainst, counterWound, effectiveWound, soak, reduction, ...answers,
+      // What before-wound's answers did to it (Broken's...), kept for a Re-do Wound to do again.
+      beforeWoundDamage: beforeWound?.slots?.["incoming.damage"] ?? null,
       ...(punchingDown ? { punchingDown } : {}),
       ...(extra.length ? { techniqueExtra: extra } : {}) });
   }

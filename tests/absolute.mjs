@@ -171,7 +171,8 @@ check("and the card carries it, settled at declaration",
   // Worked out, not zeroed - what the one it reached answered it with counted (the owner's ruling B, 2026-12-10: a Block's Shield, a Barrier,
   // Divine Muscle).
   check("a missed line is worked out rather than zeroed",
-    CHAT.includes("const outcome = absoluteOutcome(target, wound, attack, own, { soak: partsTotal(reach.soak), reduction: partsTotal(reach.reduction) + asked });"), true);
+    CHAT.includes("const absoluteExtras = { soak: partsTotal(reach.soak), reduction: partsTotal(reach.reduction) + asked };")
+      && CHAT.includes("const outcome = absoluteOutcome(target, wound, attack, own, absoluteExtras);"), true);
 
   // And the Damage button is offered on a line that never hit.
   check("Damage is offered on a line that missed",
@@ -219,11 +220,23 @@ check("an Absolute miss taken off (absolute: false) applies nothing; its half ta
   [CHAT.includes("if (!attack.absolute || (own.absolute === false)) {"),
    CHAT.includes("const incoming = (hit || attack.absolute) ? atMoment(target, \"being-hit\""),
    CHAT.includes("damageTaken(Math.max(0, half - soak - reduction - small), { \"incoming.damage\": own?.incomingDamage ?? null })"),
-   CHAT.includes("settledTargets.push({ ...own, ...outcome, ...await absoluteDamageAnswers(target, attack, wound, outcome.damage) });")],
+   CHAT.includes("settledTargets.push({ ...own, ...outcome, absoluteExtras, ...await damageAnswers(target, attack, wound, outcome.damage, previousLine) });")],
   [true, true, true, true]);
 
 // What lasts "until they are hit" (Guard Down's) ends with an Absolute miss too.
 check("an Absolute miss ends what lasts until they are hit", CHAT.includes("if ((hit || attack.absolute) && (game.users.activeGM === game.user)) {"), true);
+
+// A Re-do Wound (resettleWound, 2026-12-11): an Absolute's half again against what it met; a hit's extras, before-wound's and its answers
+// kept - one list each with the Wound (woundExtraParts, damageAnswers) rather than a copy that dropped them.
+check("a Re-do Wound: an Absolute's reached too, against its kept extras; the same extras and answers as the Wound, nothing asked twice",
+  [CHAT.includes("? targetResults(attack).filter(entry => (entry.own?.hit || ((entry.own?.absolute === true) && !entry.own.weaponHit)) && !entry.own?.applied)"),
+   CHAT.includes("const outcome = absoluteOutcome(target, wound, attack, own, own.absoluteExtras ?? null);"),
+   CHAT.includes("const taken = damageTaken(raw, { \"incoming.damage\": own.incomingDamage }, { \"incoming.damage\": own.beforeWoundDamage ?? null });"),
+   CHAT.includes("const answers = target ? await damageAnswers(target, attack, wound, rolled, own) : { damage: rolled };"),
+   (CHAT.match(/woundExtraParts\(attacker, attack, target, own, taken\)/g) ?? []).length, (CHAT.match(/await damageAnswers\(/g) ?? []).length,
+   (CHAT.match(/lightDamageAutomatic\(target\)/g) ?? []).length],
+  // (each count holds its definition: woundExtraParts's and lightDamageAutomatic's own line)
+  [true, true, true, true, 3, 4, 2]);
 
 // Nor the attacker's Wound window: with no one hit, what answers hitting is not offered (before-wound's still is).
 check("an Absolute Attack that hit no one: its Wound window offers nothing that answers hitting",
