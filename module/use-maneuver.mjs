@@ -83,7 +83,7 @@ import { traitAside } from "./aside.mjs";
 import { emptiesCapacity } from "./signature.mjs";
 import { ULTIMATES_PER_ENCOUNTER, buildArea, choicesOf, isBuilt, isUltimate, signatureOf,
   techniqueKiPerTier, techniqueKiSplit, techniqueKiParts } from "./technique.mjs";
-import { MAGNITUDES, atLongRange, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
+import { MAGNITUDES, atLongRange, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
 import { techniqueUseEntries, ultimatesUsed, whyNotTechnique, whyNotTechniqueAgainst }
   from "./technique-use.mjs";
 // Imported as a bag rather than by name: `soarNote` is not async and cannot wait for a
@@ -1959,6 +1959,8 @@ async function attackWindowOf(actor, maneuver, { switchable = false, target = nu
     const buddy = (entry.modifier.targetsApparel && target) ? targetableBuddy(target.items.contents, getTrait) : null;
     return { id: entry.modifier.itemId, maneuverId: entry.modifier.id, name: entry.modifier.name, disabled: entry.left <= 0, asks: entry.modifier.asks ?? "",
       ki: Number(entry.ki) || 0,
+      // Its cost as written, for the Ki Point Cost box's "x(T)+y(T) [z]" (the owner's, 2026-12-10).
+      written: (entry.modifier.kiCostPerTier || entry.modifier.kiCostPerBaseTier) ? kiCostWritten(entry.modifier) : "",
       price: [entry.actions ? `${entry.actions} ${entry.kind} Action(s)` : "", entry.ki ? `${entry.ki} KP` : ""].filter(Boolean)
         .join(" \u00b7 ") || "free",
       aims: entry.modifier.targetsApparel ? [{ value: "", label: "Them", tip: "The Damage is theirs, as any attack's." },

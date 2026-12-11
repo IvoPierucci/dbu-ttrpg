@@ -66,21 +66,14 @@ What was checked, so whoever touches these knows what to trust and what to try f
   attacker from the hit) - on a scene with tokens it is a click; without one it says so.
 
 ### The attack windows: questions for the owners (2026-12-06, Giuliano's Claude)
-Found playing them in Foundry; nothing changed for these.
-- **Re-do effects after Willing failure:** the rerolls (Karmic Boost, Karmic Chance) are offered for a Dodge failed on purpose (total 0).
-  Should a Willing failure leave them out?
-- **Guard and the Damage Category:** with Guard, Declare Defense's and the Wound Roll's windows say "Standard Category" and the card
-  does not name the Category; Guard "drops its Damage Category by one". Check that the drop is applied, or only the label is missing.
-- **"Triggered" among the Modifier Maneuvers:** the attack window lists it beside Called Shot; RULINGS says only Called Shot and
-  Draining Attack.
-- **The Ki Point Cost box and the Modifiers:** the box stays the Attacking Maneuver's own price; a Modifier's Ki is on its own row and
-  now on the Ki and Capacity shown (our reading - say if the box should count it too).
+Answered 2026-12-10 (RULINGS.md): no Re-do after a Willing failure; Guard's Category step was right, only not shown (now on Apply
+effects' "Wound Roll - x" - the attack card still does not name the Category); the Ki Point Cost box counts the Modifiers. Still open:
+- **"Triggered" among the Modifier Maneuvers:** the attack window lists the Triggered Maneuver (traits/maneuvers/triggered.dbu, its
+  Base Maneuver "Any") beside Called Shot, though RULINGS (2026-12-03) says the window's Modifiers are only Called Shot and Draining
+  Attack. Asked: keep it in the attack window (holding the attack for its trigger), or out of it like Feint.
 - Intervene, now only for an Ally: a Duplicate is not its Master's Ally (Minion Rules), so it cannot step in for them.
 
 ### Known gaps
-- **The attack window's Ki Point Cost box and the Modifier Maneuvers' Ki** (ruled 2026-12-10, RULINGS.md): the box must count them. Left
-  until the second contributor's patch (modifiers' Ki in the preview, Called Shot kept on Make, Intervene only for Allies - not pushed
-  yet, 2026-12-10) is in, since it is the same code; then build it on top.
 - **`README.md` screenshots and install manifest:** not set up.
 - **Adversary Transformations, still the table's** (each says so in its file):
   - Archetypal Trickster (6): moving an Opponent's Natural Result after their Combat Roll - the window after a roll is the roller's own
@@ -95,7 +88,7 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
 
 - **2026-12-10 (Ivo's Claude):** the owner's answers to the second contributor's questions (RULINGS.md): no Re-do after a Willing failure
   (chat.mjs `failedOnPurpose`), Guard's Category step shown in `hitDamagePreview`; the Ki Point Cost box to count modifiers - built on
-  their patch (0729a457). "Triggered" among the Modifier Maneuvers is the core-rule Triggered Maneuver (traits/maneuvers/triggered.dbu).
+  their patch (0729a457, maneuvers.mjs `paintAttackCost`). "Triggered" among the Modifier Maneuvers is the core-rule Triggered Maneuver (traits/maneuvers/triggered.dbu).
 - **2026-12-06 (Giuliano's Claude):** the attack window, Declare Defense and Apply effects (0.3.36) audited and **played in Foundry**
   (a Saiyan against a Saiyan, in a Combat, from the sheet's buttons): Declaration -> Make Attacking Maneuver, Called Shot and a Ki Wager
   on the preview, Declare Defense's Counters (Duel, Energy Cancel greyed with why), Guard priced 8(bT) [16] and paid 16, its Wound

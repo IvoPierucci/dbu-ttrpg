@@ -585,7 +585,7 @@ check("the chip right after the cost; the room for \"99(T) [999]\" kept after it
   check("drawn as a workings table, the wager left out", [tip.includes('class="dbu-breakdown"'), tip.includes("50/5(T)"), tip.includes(`[${total}]`)],
     [true, true, true]);
   const MAN = read("module", "maneuvers.mjs");
-  check("shown on the cost's text for the Profile picked", MAN.includes("try { costShown.dataset.tooltip = win.costTip(picked ? profile : \"\"); }"), true);
+  check("shown on the cost's text for the Profile picked", MAN.includes("try { costShown.dataset.baseTip = win.costTip(picked ? profile : \"\"); }"), true);
 }
 
 // A Technique's own cost, part by part, adds up to what it charges (technique.mjs techniqueKiSplit, techniqueKiPerTier).
@@ -1055,9 +1055,16 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [USE.includes("const free = await askSpiritualApprentice(rehearsalActor(actor), made, answered, price);"),
      USE.includes("return { ...shown, cost: { value: Math.max(0, free - wagerPart), notes }, ...(blocked ? { blocked } : {}) };")], [true, true]);
   check("shown in the Ki Point Cost's brackets, marked, its reasons on its hover",
-    [MAN.includes("costShown.textContent = `${written} [${shown.cost.value}]`;"),
+    [MAN.includes("costShown.dataset.value = String(shown.cost.value);"),
      MAN.includes('costShown.classList.toggle("dbu-aw-cost-changed", shown.cost.notes.length > 0);'),
      read("styles", "dbu-ttrpg.css").includes(".application.dbu-dialog.dbu-attack-window .dbu-aw-cost.dbu-aw-cost-changed {")], [true, true, true]);
+  // The owner's, 2026-12-10: the box counts the Modifier Maneuvers' Ki - "x(T)+y(T) [z]", each on its hover; the pools apart.
+  check("the Ki Point Cost box counts each Modifier ticked, as written and in its brackets, named on its hover",
+    [MAN.includes("box.textContent = `${written} [${(Number(box.dataset.value) || 0) + extra}]`;"),
+     MAN.includes("const written = `${box.dataset.written ?? \"\"}${ticked.map(each => `+${each.dataset.written || (Number(each.dataset.ki) || 0)}`).join(\"\")}`;"),
+     MAN.includes('data-written="${esc(entry.written ?? \"\")}"'),
+     read("module", "use-maneuver.mjs").includes("written: (entry.modifier.kiCostPerTier || entry.modifier.kiCostPerBaseTier) ? kiCostWritten(entry.modifier) : \"\",")],
+    [true, true, true, true]);
   check("every box of its rows one size, its two glyphs laid over each other", read("styles", "dbu-ttrpg.css")
     .includes("--checkbox-size: 16px; flex: none; width: 16px; height: 16px; margin: 0 2px 0 0; font-size: 16px; line-height: 16px; position: relative;"), true);
 }

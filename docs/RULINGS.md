@@ -309,7 +309,8 @@ the rule and how it is applied in the code.
 - **Guard lowers the Damage Category one step, and says so** (the owner's, 2026-12-10: the step was right, only its label was missing):
   Apply effects' "Wound Roll - x" reads "Direct -> Standard (Guard)", its hover naming the step.
 - **The Ki Point Cost box counts the Modifier Maneuvers' Ki** (the owner's, 2026-12-10, answering the second contributor's question):
-  not only in their own row and the pools as left - the box's total includes them.
+  not only in their own row and the pools as left - the box reads "2(bT)+2(T) [8]" with a Called Shot ticked, each on its hover
+  (maneuvers.mjs paintAttackCost; the pools still take them apart, never from the box).
 - **The Declaration stage** (the owner's design, 2026-12-05 - replaces the Strike-time Ki check of 2026-12-04): an Attacking Maneuver
   an Instant may answer (Standard, in sequence, of one's own - use-maneuver.mjs `declarationStaged`) is declared in its window and its
   card posts in **Declaration**: nothing paid or counted (no Ki, Capacity, Actions, 1/Round or 1/Encounter, no declaration effects),

@@ -4684,7 +4684,8 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   const noProfileCost = noProfile ? maneuverKiCost(maneuver, {}, actor) : null;
   const costShown = (noProfileCost !== null) ? `${kiCostWritten(maneuver)} [${noProfileCost}]` : "";
   const wager = `<div class="dbu-wager dbu-wager-top dbu-wager-row">${piloting ? "" : `
-    <span class="dbu-wager-cost"><span>Ki Point Cost</span><span class="dbu-aw-cost-pay"><span class="dbu-aw-cost" data-aw-cost>${costShown}</span>${
+    <span class="dbu-wager-cost"><span>Ki Point Cost</span><span class="dbu-aw-cost-pay"><span class="dbu-aw-cost" data-aw-cost${(noProfileCost !== null)
+      ? ` data-written="${Handlebars.escapeExpression(kiCostWritten(maneuver))}" data-value="${noProfileCost}"` : ""}>${costShown}</span>${
       chipFor("costPool", costStart)}</span></span>`}
       <span class="dbu-wager-side"><span class="dbu-wager-line"><label class="dbu-wager-ki"><span>Ki Wager</span>
         <input type="number" name="kiWager" value="${wagerMin}" min="${wagerMin}" max="${Math.max(wagerMax, lifeMax, fullMax, fullLifeMax, divineMax)}"/></label>
@@ -4756,7 +4757,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     : `<div class="dbu-aw-h">Profile</div>${body || `<p class="dbu-aw-none">No Profile - only its Ki Wager.</p>`}`;
   const modifierBox = (win.modifiers ?? []).length ? `<div class="dbu-aw-box dbu-aw-modifiers"><div class="dbu-aw-h">Modifier Maneuvers</div>${
     win.modifiers.map(entry => `<label class="dbu-aw-mod${entry.disabled ? " dbu-respond-blocked" : ""}"${entry.disabled
-      ? ' data-tooltip="No uses of this left."' : ""}><input type="checkbox" name="awModifier" value="${esc(entry.id)}" data-ki="${Number(entry.ki) || 0}" ${entry.disabled
+      ? ' data-tooltip="No uses of this left."' : ""}><input type="checkbox" name="awModifier" value="${esc(entry.id)}" data-ki="${Number(entry.ki) || 0}" data-written="${esc(entry.written ?? "")}" ${entry.disabled
       ? "disabled" : ""}/><span>${esc(entry.name)}</span><em>${esc(entry.price)}</em></label>`).join("")}</div>` : "";
   const content = `<div class="dbu-aw">
     <input type="hidden" name="awSwitch" value=""/>
@@ -4927,6 +4928,25 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
  * opened again to be made (restoreAttackWindowForm). The Maneuver switch left out.
  */
 /**
+ * The attack window's Ki Point Cost box (the owner's, 2026-12-10: it counts the Modifier Maneuvers' Ki): the attack's price as its writers
+ * keep it on the box (`data-written`, `data-value`, `data-base-tip` - the Profile picked's, then the preview's as it will be paid), and each
+ * Modifier ticked on top - "2(bT)+2(T) [8]", each on its hover. The pools take the Modifiers' Ki apart (bindAttackPools), never this box.
+ */
+function paintAttackCost(root) {
+  const box = root?.querySelector?.("[data-aw-cost]");
+  if (!box || !("value" in box.dataset)) return;
+  const ticked = [...(root.querySelectorAll?.('input[name="awModifier"]:checked') ?? [])].filter(each => Number(each.dataset.ki) > 0);
+  const name = each => String(each.closest("label")?.querySelector("span")?.textContent ?? "").trim();
+  const extra = ticked.reduce((sum, each) => sum + (Number(each.dataset.ki) || 0), 0);
+  const written = `${box.dataset.written ?? ""}${ticked.map(each => `+${each.dataset.written || (Number(each.dataset.ki) || 0)}`).join("")}`;
+  box.textContent = `${written} [${(Number(box.dataset.value) || 0) + extra}]`;
+  const lines = ticked.map(each => Handlebars.escapeExpression(`${name(each)}: +${Number(each.dataset.ki) || 0} KP`));
+  const tip = [box.dataset.baseTip ?? "", ...lines].filter(Boolean).join("<br>");
+  if (tip) box.dataset.tooltip = tip;
+  else delete box.dataset.tooltip;
+}
+
+/**
  * The key a field is kept under in attackWindowForm: its name - a box that shares its name with others (the Modifier Maneuvers'
  * `awModifier`, one per Modifier, told apart by value) its name and value, else the last box of the name stood for all of them
  * (found 2026-12-06: a Called Shot ticked came back unticked on the Declaration's Make Attacking Maneuver, Triggered's box after it).
@@ -5090,14 +5110,15 @@ function bindAttackAsks(root, win = {}) {
     // marked where an effect changed it, and what did on its hover beside its workings.
     const costShown = root.querySelector("[data-aw-cost]");
     if (costShown && shown?.cost) {
-      const written = String(costShown.textContent ?? "").replace(/\s*\[[^\]]*\]\s*$/, "");
-      costShown.textContent = `${written} [${shown.cost.value}]`;
+      if (!("written" in costShown.dataset)) costShown.dataset.written = String(costShown.textContent ?? "").replace(/\s*\[[^\]]*\]\s*$/, "");
+      costShown.dataset.value = String(shown.cost.value);
       costShown.classList.toggle("dbu-aw-cost-changed", shown.cost.notes.length > 0);
       const [, profile = ""] = String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
       let workings = "";
       try { workings = win.costTip ? win.costTip(profile) : ""; } catch { workings = ""; }
       const said = shown.cost.notes.map(note => Handlebars.escapeExpression(note));
-      if (workings || said.length) costShown.dataset.tooltip = [workings, ...said].filter(Boolean).join("<br>");
+      if (workings || said.length) costShown.dataset.baseTip = [workings, ...said].filter(Boolean).join("<br>");
+      paintAttackCost(root);
     }
   };
   // What the window says so far.
@@ -5304,11 +5325,15 @@ function bindAttackWindow(root, win = {}) {
     // The Ki Point Cost of the Profile picked: as written, its real value in brackets.
     const picked = root.querySelector('input[name="profile"]:checked');
     const costShown = root.querySelector("[data-aw-cost]");
-    if (costShown && picked) costShown.textContent = `${picked.dataset.costWritten ?? ""} [${picked.dataset.cost ?? 0}]`;
+    if (costShown && picked) {
+      costShown.dataset.written = picked.dataset.costWritten ?? "";
+      costShown.dataset.value = String(picked.dataset.cost ?? 0);
+    }
     if (costShown && win.costTip) {
-      try { costShown.dataset.tooltip = win.costTip(picked ? profile : ""); }
+      try { costShown.dataset.baseTip = win.costTip(picked ? profile : ""); }
       catch (err) { console.error("DBU TTRPG | the Ki Point Cost's workings", err); }
     }
+    paintAttackCost(root);
     for (const row of root.querySelectorAll("[data-aw-profiles]")) row.hidden = !row.dataset.awProfiles.split(" ").includes(profile);
     const weapons = root.querySelector("[data-aw-weapons]");
     const select = weapons?.querySelector("select");
