@@ -33808,26 +33808,6 @@ function damageTaken(raw, ...changes) {
   return Math.max(0, damage);
 }
 
-/**
- * What an Absolute Attack does to somebody it failed to hit.
- *
- * "If you fail to hit a target with an Attacking Maneuver, you still roll the Wound Roll
- * for that Attacking Maneuver and apply 1/2 of the Dice Score of that roll to the
- * target's Soak Value and Damage Reduction. The amount you exceed the cumulative of the
- * target's Soak Value and Damage Reduction is dealt as Damage."
- *
- * Half the Dice Score - the whole Wound Roll, dice and bonuses together - against the
- * two of them added up. Deliberately plain: no Damage Category, since the rule names
- * the Dice Score rather than the Damage the attack would have done, and none of what a
- * defence does to Soak, since nothing was defended against. Soak ignored by the Profile
- * and Damage Reduction the attack pierces are left out for the same reason - the rule
- * names the target's Soak Value and Damage Reduction, and an attack that did not land
- * is not getting past anything.
- *
- * The line is marked `absolute` because what follows from it differs: this is not a hit,
- * and what it deals is not Damage dealt with an Attacking Maneuver for anything that
- * would trigger on either.
- */
 /** Settled again: one the attack reached before - hit, or an Absolute miss not taken off. What they spent then stands. */
 function reachedBefore(attack, before) {
   return Boolean(before?.hit || (attack?.absolute && before && (before.absolute !== false)));
@@ -33914,6 +33894,26 @@ async function absoluteDamageAnswers(target, attack, wound, rolled) {
     ...(ghostly ? { incorporealNone: true } : {}), ...(lightOffer.length ? { lightOffer } : {}) };
 }
 
+/**
+ * What an Absolute Attack does to somebody it failed to hit.
+ *
+ * "If you fail to hit a target with an Attacking Maneuver, you still roll the Wound Roll
+ * for that Attacking Maneuver and apply 1/2 of the Dice Score of that roll to the
+ * target's Soak Value and Damage Reduction. The amount you exceed the cumulative of the
+ * target's Soak Value and Damage Reduction is dealt as Damage."
+ *
+ * Half the Dice Score - the whole Wound Roll, dice and bonuses together - against the
+ * two of them added up. No Damage Category, since the rule names the Dice Score rather
+ * than the Damage the attack would have done; nothing the attacker's attack does to them
+ * either (Soak ignored by the Profile, Piercing, Bludgeoning), as it did not land. Their
+ * Soak Value and Damage Reduction are theirs whole: with what comes with being hit
+ * (`extras`, beingHitParts - the owner, 2026-12-11) and what they answered it with
+ * (Divine Muscle, a Barrier).
+ *
+ * The line is marked `absolute`: for its maker no hit and no Damage dealt; for the one it
+ * reached and everyone else a hit and Damage from an Attacking Maneuver (the owner's
+ * ruling B, 2026-12-10).
+ */
 function absoluteOutcome(target, wound, attack = null, own = null, extras = null) {
   const half = Math.floor((wound.total ?? 0) / 2);
   // What the one it reached answered it with (the owner's ruling B, 2026-12-10): Divine Muscle's Soak - 1(T) a Super Stack, doubled with True
@@ -37012,7 +37012,7 @@ export function woundLeftHtml(message, attack, attacker, offers) {
     if (!own) return "";
     if (!own.hit || isAbsoluteMiss(own)) {
       // An Absolute Attack still reaches the one it missed: "1/2 of the Dice Score of that roll to the target's Soak Value and Damage
-      // Reduction" (absoluteOutcome) - said, its "Wound / 2 - x" to an Observer of theirs; not a hit for any effect.
+      // Reduction" (absoluteOutcome) - said, its "Wound / 2 - x" to an Observer of theirs; a hit for their effects, not the attacker's (ruling B).
       const absolute = attack.absolute ? `<div class="dbu-ww-sub"><span class="dbu-ww-cat">Absolute</span> &middot; ${(actor && maySeeRolls(actor))
         ? absoluteMissLine(actor, own, attack) : '<span class="dbu-roll-dim">half the Wound against their Soak and DR</span>'}</div>` : "";
       return `<div class="dbu-ww-hit dbu-ww-miss"><div class="dbu-ww-who"><b>${label}</b><em>missed</em></div>
@@ -37042,7 +37042,7 @@ export function woundLeftHtml(message, attack, attacker, offers) {
 }
 
 /** An Absolute Attack's reach at one it missed, before the Wound is rolled - as absoluteOutcome settles it: half of it, less their whole Soak
- * Value, Damage Reduction, and Size Doesn't Matter (2)'s 2(bT) where it is theirs. */
+ * Value, Damage Reduction, what comes with being hit (beingHitParts), and Size Doesn't Matter (2)'s 2(bT) where it is theirs. */
 function absoluteMissLine(target, own = null, attack = null) {
   const esc = text => Handlebars.escapeExpression(text ?? "");
   const soak = Math.max(0, Number(target.system?.soakValue) || 0);
