@@ -8262,7 +8262,7 @@ async function resettleWound(message, situation, attack, result, given = null) {
     if (own.weaponHit) {
       const item = target?.items?.get(own.weaponHit.itemId);
       const blow = own.hit
-        ? (DEFENCES[own.defense] ?? DEFENCES.dodge).wound(wound.total + (Number(own.woundBonus) || 0)) : Math.floor((wound.total ?? 0) / 2);
+        ? (DEFENCES[own.defense] ?? DEFENCES.dodge).wound(wound.total + (Number(own.woundBonus) || 0)) : absoluteHalf(wound, attack, target);
       const landed = item ? weaponHit(item, target, blow, { getTrait, breaker: Boolean(attack.weapon?.breaker) }) : null;
       settledTargets = settledTargets.map(line => (line.uuid === entry.uuid) ? { ...own, effectiveWound: blow,
         weaponHit: landed ?? { ...own.weaponHit, damage: 0 } } : line);
@@ -26282,7 +26282,7 @@ async function settleLightCounter(message, clash) {
 
 /** Petrification Plating (3): "If you are hit by an Attacking Maneuver, you can spend 1 Plate to increase your Damage Reduction by 5(bT)". */
 function plateButtons(message, attack, container) {
-  for (const entry of targetResults(attack).filter(each => each.own?.hit)) {
+  for (const entry of targetResults(attack).filter(each => reachedBy(attack, each.own))) {
     const target = fromUuidSync(entry.uuid);
     if (!target?.isOwner || (entry.uuid === attack.attackerUuid) || (target.system?.effects?.slots?.["plating.spend"] !== true)) continue;
     if (!((Number(target.system.resources?.plate?.stacks) || 0) > 0) || (target.getFlag?.(SCOPE, "plateRound") === roundKey())) continue;
@@ -26306,7 +26306,7 @@ function plateButtons(message, attack, container) {
  */
 function metalButtons(message, attack, container) {
   const attacker = fromUuidSync(attack.attackerUuid ?? "");
-  for (const entry of targetResults(attack).filter(each => each.own?.hit)) {
+  for (const entry of targetResults(attack).filter(each => reachedBy(attack, each.own))) {
     const target = fromUuidSync(entry.uuid);
     if (!target?.isOwner || (entry.uuid === attack.attackerUuid) || (target.system?.effects?.slots?.["fullMetal.spend"] !== true)) continue;
     if (attacker && !areOpponents(attacker, target)) continue;
@@ -26609,7 +26609,7 @@ function bruteButtons(message, attack, container) {
   for (const { uuid } of attackTargets(attack)) {
     const target = fromUuidSync(uuid);
     if (!target?.isOwner || (uuid === attack.attackerUuid) || (target.system?.effects?.slots?.["brute.soak"] !== true)) continue;
-    if (!targetResult(attack, uuid)?.hit || (attack.bruteSoak ?? []).some(entry => entry.uuid === uuid)) continue;
+    if (!reachedBy(attack, targetResult(attack, uuid)) || (attack.bruteSoak ?? []).some(entry => entry.uuid === uuid)) continue;
     // Dodged, or nothing - no Counter Maneuver.
     const answered = (attack.defences ?? []).find(entry => entry.uuid === uuid)?.defence;
     if ((answered && (answered !== "dodge")) || (target.getFlag?.(SCOPE, "bruteRound") === roundKey())) continue;
@@ -26637,7 +26637,7 @@ function tremendousLordButtons(message, attack, container) {
     { slot: "colossal.soak", flag: "colossalRound", name: "Colossal Demon", base: false }];
   for (const { uuid } of attackTargets(attack)) {
     const target = fromUuidSync(uuid);
-    if (!target?.isOwner || (uuid === attack.attackerUuid) || !targetResult(attack, uuid)?.hit) continue;
+    if (!target?.isOwner || (uuid === attack.attackerUuid) || !reachedBy(attack, targetResult(attack, uuid))) continue;
     const larger = (Number(target.system.size?.steps) || 0) - (Number(attacker.system?.size?.steps) || 0);
     if (larger <= 0) continue;
     for (const kind of kinds) {
@@ -27620,7 +27620,7 @@ function giantButtons(message, attack, container) {
   for (const { uuid } of attackTargets(attack)) {
     const target = fromUuidSync(uuid);
     if (!target?.isOwner || (uuid === attack.attackerUuid) || (target.system?.effects?.slots?.["giantGene.calledShot"] !== true)) continue;
-    if (!targetResult(attack, uuid)?.hit || (target.getFlag?.(SCOPE, "giantCalledRound") === roundKey())) continue;
+    if (!reachedBy(attack, targetResult(attack, uuid)) || (target.getFlag?.(SCOPE, "giantCalledRound") === roundKey())) continue;
     if ((attack.partyReduction ?? []).some(entry => (entry.uuid === uuid) && entry.giant)) continue;
     const value = 2 * Math.max(1, Number(target.system.baseTierOfPower) || 1);
     cardButton(container, `Giant Gene - ${target.name}`, `Once a Round: Damage Reduction ${value} higher for this Called Shot.`, async () => {
@@ -29170,7 +29170,8 @@ export async function unwieldShape(actor, itemId) {
 function bioBondButtons(message, attack, container) {
   const result = attack?.result;
   if (!result || result.wound) return;
-  const hits = (result.targets ?? []).filter(entry => entry.hit).map(entry => entry.uuid);
+  // Hit - or reached by an Absolute miss, a hit for them and their Allies (ruling B).
+  const hits = (result.targets ?? []).filter(entry => reachedBy(attack, entry)).map(entry => entry.uuid);
   const seen = new Set();
   for (const token of canvas?.tokens?.placeables ?? []) {
     const holder = token.actor;
@@ -29294,8 +29295,10 @@ function bondButtons(message, attack, container) {
   const result = attack?.result;
   if (!result || result.wound) return;
   const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  // (5) is its maker's Ally's - a hit that landed; (6) the one hit's - an Absolute miss too (ruling B).
   const hits = (result.targets ?? []).filter(entry => entry.hit).map(entry => fromUuidSync(entry.uuid)).filter(Boolean);
-  if (!attacker || !hits.length) return;
+  const reached = (result.targets ?? []).filter(entry => reachedBy(attack, entry)).map(entry => fromUuidSync(entry.uuid)).filter(Boolean);
+  if (!attacker || !reached.length) return;
   const opposed = (one, other) => (one.uuid !== other.uuid) && areOpponents(one, other);
   const seen = new Set();
   for (const token of canvas?.tokens?.placeables ?? []) {
@@ -29337,7 +29340,7 @@ function bondButtons(message, attack, container) {
         `Up to ${3 * base} Ki Points: as much on this Wound Roll (twice a Round)`);
     }
     // (6) Them hit by an Opponent's.
-    const struck = hits.find(each => (each.uuid === bond.uuid) && opposed(attacker, each));
+    const struck = reached.find(each => (each.uuid === bond.uuid) && opposed(attacker, each));
     if ((slots["bond.soak"] === true) && struck) {
       offer("bondSoak", struck, `Power of the Weak - ${struck.name}'s Soak`,
         `Up to ${3 * base} Ki Points: as much on ${struck.name}'s Soak Value for this attack (twice a Round)`);
@@ -34080,8 +34083,14 @@ function woundExtraParts(attacker, attack, target, own, taken) {
  * reached and everyone else a hit and Damage from an Attacking Maneuver (the owner's
  * ruling B, 2026-12-10).
  */
+/** An Absolute miss's half: of the Wound Roll against them - less Full Metal Body (4)'s cut, theirs (ruling B) - rounded down. */
+function absoluteHalf(wound, attack, target) {
+  const cut = attack ? metalParts(attack, target).reduce((sum, part) => sum + part.value, 0) : 0;
+  return Math.floor(Math.max(0, (Number(wound?.total) || 0) + cut) / 2);
+}
+
 function absoluteOutcome(target, wound, attack = null, own = null, extras = null) {
-  const half = Math.floor((wound.total ?? 0) / 2);
+  const half = absoluteHalf(wound, attack, target);
   // What the one it reached answered it with (the owner's ruling B, 2026-12-10): Divine Muscle's Soak - 1(T) a Super Stack, doubled with True
   // God of Power - half again as the Direct Hit it is treated as; a Barrier's Dice Score off what is left.
   const muscle = attack ? defenceFor(attack, target.uuid)?.divineMuscle : null;
@@ -37218,7 +37227,10 @@ function absoluteMissLine(target, own = null, attack = null) {
   const reach = attack ? beingHitParts(target, fromUuidSync(attack.attackerUuid ?? ""), attack, ironGuardPreview(target, own)) : { soak: [], reduction: [] };
   // A Called Shot's Vehicle shelter, as the Wound adds it to their Damage Reduction.
   const shelter = attack ? calledShotShelter(target, isCalledShot(attack)) : 0;
-  const extra = [...reach.soak, ...reach.reduction, ...(shelter ? [{ label: "Called Shot (Vehicle)", value: shelter }] : [])];
+  // Full Metal Body (4): its cut off the Wound before the half - said as taking twice as little off the half.
+  const metal = attack ? metalParts(attack, target) : [];
+  const extra = [...reach.soak, ...reach.reduction, ...(shelter ? [{ label: "Called Shot (Vehicle)", value: shelter }] : []),
+    ...metal.map(part => ({ label: `${part.label} (off the Wound, so half off its half)`, value: Math.floor(-part.value / 2) }))];
   const total = soak + reduction + small + partsTotal(extra);
   const tip = `<table class="dbu-hw-tip"><tr><td>${esc("Absolute: half the Wound Roll")}</td><td>&divide; 2</td></tr><tr><td>Soak Value</td><td>${soak}</td></tr>`
     + `<tr><td>Damage Reduction</td><td>+${reduction}</td></tr>${small ? `<tr><td>${esc("Size Doesn't Matter")}</td><td>+${small}</td></tr>` : ""}`
@@ -38345,7 +38357,7 @@ async function rollAttackWoundWork(message, attack) {
       // Blocked (the owner's ruling B, 2026-12-10: an Absolute miss is a hit for the one it reached): the Shield takes the half instead.
       const blocked = own.block?.won ? struckWeapon(attack, uuid, own) : null;
       if (blocked) {
-        const half = Math.floor((wound.total ?? 0) / 2);
+        const half = absoluteHalf(wound, attack, target);
         const item = target.items?.get(blocked.itemId);
         const landed = item ? weaponHit(item, target, half, { getTrait, breaker: Boolean(attack.weapon?.breaker) }) : null;
         settledTargets.push({ ...own, absolute: true, counterWound: null, effectiveWound: half, soak: 0, reduction: 0, damage: 0,

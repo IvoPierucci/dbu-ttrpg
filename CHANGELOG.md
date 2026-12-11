@@ -21,6 +21,9 @@ What each version brought, in broad strokes. Every change is described in its co
   Weapon or Shield that took the blow and to whoever Intervened (their spill-over too), and no longer gives Damage to the one they stood
   in front of. Attack Absorption's Ki and Adamantine Muscle (2)'s heal follow the new Dice Score too, and one it leaves at no Damage is
   offered what answers that (Violent Rebuke, Feline Build, Sinister) - as is one an Absolute Attack reached for none.
+- One an Absolute Attack missed is offered their being-hit buttons before its Wound - Petrification Plating, Full Metal Body, Brute,
+  Tremendous Lord, Giant Gene (5) - and so are their Allies' (Genetic Focus: Yardrat (4), Power of the Weak (6)). Full Metal Body's cut
+  comes off the Wound before it is halved.
 - Apply effects' "Wound - x" counts a readied Iron Guard (2) - its Soak and its Damage Category step - as the Damage will, and the Damage
   Reduction as the Damage has it where that is fixed by then: Bludgeoning's and a Weapon's fractions ignored, Scarlet Spotter's all of it,
   Full Counter on a Cross Counter, a Called Shot's Vehicle shelter. What is chosen at the Wound (the attacker's piercing...) is not in it.
