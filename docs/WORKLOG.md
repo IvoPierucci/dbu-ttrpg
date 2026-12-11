@@ -72,6 +72,10 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 - Intervene, now only for an Ally: a Duplicate is not its Master's Ally (Minion Rules), so it cannot step in for them.
 
 ### Known gaps
+- **Absolute Attacks - asked of the owner (2026-12-11):** does an Absolute miss's half meet the Soak / Damage Reduction bonuses that come with
+  being hit (Iron Guard's 2(T), King's Stature's size Soak, Tough Warrior, Artificial Warrior, Tai Chi, Greed, Refined Defender), or only the
+  sheet's Soak Value and Damage Reduction ("the target's Soak Value and Damage Reduction")? Built as the sheet's (plus Divine Muscle's and a
+  Barrier); those bonuses are not asked for on an Absolute miss.
 - **`README.md` screenshots and install manifest:** not set up.
 - **Adversary Transformations, still the table's** (each says so in its file):
   - Archetypal Trickster (6): moving an Opponent's Natural Result after their Combat Roll - the window after a roll is the roller's own
