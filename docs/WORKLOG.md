@@ -90,7 +90,7 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   knock-through. Found on the way: `resourceLimits` used in chat.mjs without being imported (Perfect Defense's) - imported.
   Known gap: an Ally's Intervene for one an Absolute missed takes the Wound as the Intervene always does, not its half. **Not tried in Foundry.**
   Then, rechecked: Perfect Defense / Law-Defying taking the Absolute off still dealt its half (fixed); its half takes their being-hit answers
-  (Superior's) and a hit's Damage steps (`absoluteDamageAnswers`); what lasts "until hit" ends with it; a third Absolute in a Round warned.
+  (Superior's) and a hit's Damage steps (`damageAnswers`, shared with a hit's Damage and the Re-do); what lasts "until hit" ends with it; a third Absolute in a Round warned.
   The owner: their Soak / DR bonuses for being hit count on it. Those bonuses are now **one list**, `beingHitParts` (+ `beingHitAsked`),
   read by a hit's Damage, the Absolute's half and both previews - add a new one there only (RULINGS.md). The Apply effects preview had
   drifted (no Resilient Demon Lord, no DR bonuses) and now matches the Damage.
