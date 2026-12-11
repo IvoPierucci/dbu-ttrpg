@@ -26983,19 +26983,23 @@ export async function mutantConsume(actor) {
 /**
  * Goblin (3): "If you are hit by an Attacking Maneuver while below the Injured Health Threshold, you may choose to reduce your Life Points
  * to their lowest possible value instead of receiving Damage" - asked, once a Round; taken, what Unrelenting (3)'s Healing Surge doubles
- * kept on them. The Damage it comes to.
+ * kept on them. The Damage it comes to, and whether it was taken (`dropped`) - kept on the line, so the Wound settled again (a Re-do Wound)
+ * keeps it rather than asking once more, its once a Round already spent (before, nothing kept it: a Re-do lost the choice).
  */
-async function goblinDrop(target, damage) {
-  if ((damage <= 0) || (target?.system?.effects?.slots?.["goblin.drop"] !== true)) return damage;
-  if (!["injured", "critical"].includes(target.system.threshold?.key) || (target.getFlag?.(SCOPE, "goblinRound") === roundKey())) return damage;
-  const life = Number(target.system.life?.value) || 0;
-  const least = Number(target.system.life?.min) || 0;
+async function goblinDrop(target, damage, previous = null) {
+  const life = Number(target?.system?.life?.value) || 0;
+  const least = Number(target?.system?.life?.min) || 0;
+  if (previous?.goblinDropped) return { damage: Math.min(damage, Math.max(0, life - least)), dropped: true };
+  if ((damage <= 0) || (target?.system?.effects?.slots?.["goblin.drop"] !== true)) return { damage, dropped: false };
+  if (!["injured", "critical"].includes(target.system.threshold?.key) || (target.getFlag?.(SCOPE, "goblinRound") === roundKey())) {
+    return { damage, dropped: false };
+  }
   if ((await askPlayerChoice(target, `${target.name}: Goblin - ${damage} Damage`,
     [{ value: "yes", label: `Your Life Points to their least (${least}) instead (once a Round)` }, { value: "no", label: "Take the Damage" }])) !== "yes") {
-    return damage;
+    return { damage, dropped: false };
   }
   await requestActorUpdate(target, { [`flags.${SCOPE}.goblinRound`]: roundKey(), [`flags.${SCOPE}.goblinSurge`]: true });
-  return Math.max(0, life - least);
+  return { damage: Math.max(0, life - least), dropped: true };
 }
 
 /** Genie (4): no Damage from an Opponent's attack at you - the Surge offered on its card, a quarter of the Surgency. Once a Round. */
@@ -33889,8 +33893,8 @@ async function absoluteDamageAnswers(target, attack, wound, rolled) {
   const ghostly = previous?.incorporealNone ? true : await incorporealAnswer(target, wound, unresisted);
   const consumed = (attack.consumed ?? []).includes(target.uuid);
   const dealt = (ghostly || consumed) ? 0 : (resistedBy ? Math.floor(unresisted / 2) : unresisted);
-  const damage = previous?.goblinDrop ? dealt : await goblinDrop(target, dealt);
-  return { damage, ...(halving ? { undyingHalved: true } : {}), ...(resistedBy ? { resistedHalved: true } : {}),
+  const goblin = await goblinDrop(target, dealt, previous);
+  return { damage: goblin.damage, ...(goblin.dropped ? { goblinDropped: true } : {}), ...(halving ? { undyingHalved: true } : {}), ...(resistedBy ? { resistedHalved: true } : {}),
     ...(ghostly ? { incorporealNone: true } : {}), ...(lightOffer.length ? { lightOffer } : {}) };
 }
 
@@ -38461,12 +38465,14 @@ async function rollAttackWoundWork(message, attack) {
     const consumed = (attack.consumed ?? []).includes(target.uuid);
     const dealtDamage = (ghostly || consumed) ? 0 : (resistedBy ? Math.floor(unresisted / 2) : unresisted);
     // Goblin (3): Injured or worse - the Life Points their least instead, asked.
-    const damage = previous?.goblinDrop ? dealtDamage : await goblinDrop(target, dealtDamage);
+    const goblin = await goblinDrop(target, dealtDamage, previous);
+    const damage = goblin.damage;
 
     await maybeShakeAttacker(attacker, attack, defence, damage, target);
 
     settledTargets.push({ ...own, ...woundAgainst, counterWound, effectiveWound, soak, reduction, damage,
       ...(halving ? { undyingHalved: true } : {}),
+      ...(goblin.dropped ? { goblinDropped: true } : {}),
       ...(resistedBy ? { resistedHalved: true } : {}),
       ...(ghostly ? { incorporealNone: true } : {}),
       ...(lightOffer.length ? { lightOffer } : {}),
