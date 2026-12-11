@@ -1958,6 +1958,7 @@ async function attackWindowOf(actor, maneuver, { switchable = false, target = nu
     const weapons = (entry.modifier.targetsApparel && target) ? wieldedWeapons(target.items.contents) : [];
     const buddy = (entry.modifier.targetsApparel && target) ? targetableBuddy(target.items.contents, getTrait) : null;
     return { id: entry.modifier.itemId, maneuverId: entry.modifier.id, name: entry.modifier.name, disabled: entry.left <= 0, asks: entry.modifier.asks ?? "",
+      ki: Number(entry.ki) || 0,
       price: [entry.actions ? `${entry.actions} ${entry.kind} Action(s)` : "", entry.ki ? `${entry.ki} KP` : ""].filter(Boolean)
         .join(" \u00b7 ") || "free",
       aims: entry.modifier.targetsApparel ? [{ value: "", label: "Them", tip: "The Damage is theirs, as any attack's." },

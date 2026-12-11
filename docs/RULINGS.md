@@ -292,6 +292,10 @@ the rule and how it is applied in the code.
   held is shown greyed with what the attack was answered with. No Heartbeat here ("ya es tarde"). The roll box: none picked, **"Wound
   Roll - x"**, x the Soak and Damage Reduction applied, on hover each and what lowers them (Category, Guard's halving...); with Power
   Flare its own Wound Roll, its **Ki Wager picked beside the Ki Point Cost**. Effects: none set Automatic.
+- **Intervene only for an Ally** (the rule's own words, "between your Ally and the Character who used the Attacking Maneuver"; Giuliano's
+  Claude, 2026-12-06): chat.mjs shieldableTargets asks `areAllies` - an Opponent is never offered it, a Minion is for its Master (not a
+  Duplicate). **A Modifier Maneuver's Ki is on the attack window's Ki and Capacity** (our reading, 2026-12-06): paid apart from the attack's
+  price (payModifiers), so the Ki Point Cost box stays the Attacking Maneuver's own.
 - **Re-do effects** (the owner's, 2026-12-05): the one hit's **Reroll leaves the card** for a gold "Re-do effects" beside the Effects'
   title. Clicked, the Effects are unticked and the Counter goes back to None; listed are the rerolls of the roll lost (Lucky, Earthling
   Resolve... of the Karmic Effects **only Karmic Boost and Karmic Chance**) and what defends again (Disarming Demeanor, Angelic

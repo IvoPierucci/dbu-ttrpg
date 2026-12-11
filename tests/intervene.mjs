@@ -390,5 +390,10 @@ check("and the dialog says whose call the Squares are",
 check("the table's share is written down where the options are",
   /Where a character stands is the table's to\s+\*?\s*settle/.test(MANEUVERS), true);
 
+// "Between your Ally and the Character who used the Attacking Maneuver" (found 2026-12-06: Apply effects offered an Opponent's Minion the
+// Intervene, as "an Ally hit"): only an Ally of the intervener is stepped in for - a Minion and its Master are Allies (allies.mjs).
+check("only an Ally of the intervener can be stepped in for",
+  CHAT.includes("&& areAllies(intervener, fromUuidSync(entry.uuid)));"), true);
+
 console.log(`\n${failed} failing`);
 process.exit(failed ? 1 : 0);

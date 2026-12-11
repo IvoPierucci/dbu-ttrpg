@@ -4502,9 +4502,13 @@ function bindAttackPools(root) {
     const costFromStamina = (costPool === "ns") ? Math.min(staminaHeld, costKi) : 0;
     const wagerFromStamina = (poolOf("wagerPool") === "ns") ? Math.min(staminaHeld - costFromStamina, wagerKi) : 0;
     const fromStamina = costFromStamina + wagerFromStamina;
-    const kiSpend = costKi + wagerKi - fromStamina;
+    // The Modifier Maneuvers ticked (Called Shot's 2(T)...): paid in Ki apart from the attack's own price, Capacity with it
+    // (use-maneuver.mjs payModifiers - spendManeuverCost); found 2026-12-06, the window showed 92 -> 92 and 4 was paid.
+    const modifierKi = [...(root.querySelectorAll?.('input[name="awModifier"]:checked') ?? [])].reduce((sum, box) => sum + (Number(box.dataset.ki) || 0), 0);
+    const kiSpend = costKi + wagerKi - fromStamina + modifierKi;
     const capCost = has("capCost") ? num("capCost") : cost;
-    const capSpend = Math.max(0, (costInDivine ? Math.ceil(capCost / 2) : capCost) + (divineWager ? Math.ceil(wager / 2) : wager) - fromStamina);
+    const capSpend = Math.max(0, (costInDivine ? Math.ceil(capCost / 2) : capCost) + (divineWager ? Math.ceil(wager / 2) : wager) - fromStamina)
+      + modifierKi;
     const ignored = Boolean(num("capIgnored"));
     const capacity = pool("capacity", "Capacity", num("cap"), num("cap") - capSpend, num("capMax"), ignored ? " left &middot; ignored" : " left",
       !ignored && ((num("cap") - capSpend) < 0));
@@ -4752,7 +4756,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     : `<div class="dbu-aw-h">Profile</div>${body || `<p class="dbu-aw-none">No Profile - only its Ki Wager.</p>`}`;
   const modifierBox = (win.modifiers ?? []).length ? `<div class="dbu-aw-box dbu-aw-modifiers"><div class="dbu-aw-h">Modifier Maneuvers</div>${
     win.modifiers.map(entry => `<label class="dbu-aw-mod${entry.disabled ? " dbu-respond-blocked" : ""}"${entry.disabled
-      ? ' data-tooltip="No uses of this left."' : ""}><input type="checkbox" name="awModifier" value="${esc(entry.id)}" ${entry.disabled
+      ? ' data-tooltip="No uses of this left."' : ""}><input type="checkbox" name="awModifier" value="${esc(entry.id)}" data-ki="${Number(entry.ki) || 0}" ${entry.disabled
       ? "disabled" : ""}/><span>${esc(entry.name)}</span><em>${esc(entry.price)}</em></label>`).join("")}</div>` : "";
   const content = `<div class="dbu-aw">
     <input type="hidden" name="awSwitch" value=""/>
@@ -4922,11 +4926,21 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
  * selects, numbers, the pay chips' hidden fields - and Earthling-Raised's search, kept on its Declaration card to be given back as it is
  * opened again to be made (restoreAttackWindowForm). The Maneuver switch left out.
  */
+/**
+ * The key a field is kept under in attackWindowForm: its name - a box that shares its name with others (the Modifier Maneuvers'
+ * `awModifier`, one per Modifier, told apart by value) its name and value, else the last box of the name stood for all of them
+ * (found 2026-12-06: a Called Shot ticked came back unticked on the Declaration's Make Attacking Maneuver, Triggered's box after it).
+ */
+export function attackFormKey(element) {
+  const shared = (element.type === "checkbox") && element.hasAttribute("value") && (element.value !== "on");
+  return shared ? `${element.name}=${element.value}` : element.name;
+}
+
 export function attackWindowForm(root) {
   const form = {};
   for (const element of root?.querySelectorAll?.("input[name], select[name], textarea[name]") ?? []) {
     if (element.name === "awSwitch") continue;
-    if (element.type === "checkbox") form[element.name] = element.checked;
+    if (element.type === "checkbox") form[attackFormKey(element)] = element.checked;
     else if (element.type === "radio") { if (element.checked) form[element.name] = element.value; }
     else form[element.name] = element.value;
   }
@@ -4943,8 +4957,9 @@ export function restoreAttackWindowForm(root, form, { only = null } = {}) {
   if (!root || !form) return false;
   let changed = false;
   for (const element of root.querySelectorAll("input[name], select[name], textarea[name]")) {
-    if (!Object.hasOwn(form, element.name) || (only && !only(element.name))) continue;
-    const want = form[element.name];
+    const key = attackFormKey(element);
+    if (!Object.hasOwn(form, key) || (only && !only(element.name))) continue;
+    const want = form[key];
     if (element.type === "checkbox") {
       if (element.checked !== Boolean(want)) { element.checked = Boolean(want); changed = true; }
     }

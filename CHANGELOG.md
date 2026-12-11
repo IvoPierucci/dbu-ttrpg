@@ -5,7 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- Fixed (the three new windows audited and played in Foundry, 2026-12-06): Make Attacking Maneuver on a Declaration card brought the
+  window back with its Modifier Maneuvers unticked (a Called Shot was lost, its area kept); the attack window's Ki and Capacity now take
+  off the Modifier Maneuvers' Ki (Called Shot's 2(T)) as they are paid; Intervene is offered only for an Ally of the one stepping in
+  (Apply effects offered it to an Opponent's Minion).
 
 ## 0.3.36
 

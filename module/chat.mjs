@@ -33510,12 +33510,17 @@ function possibleInterveners(attack) {
   return [...seen.values()];
 }
 
-/** Who on this attack could still be stepped in for: hit, and not already covered. */
+/**
+ * Who on this attack could still be stepped in for: hit, not already covered, and the intervener's Ally - "between your Ally and the
+ * Character who used the Attacking Maneuver" (found 2026-12-06: Apply effects offered an Opponent's Minion the Intervene, "an Ally hit";
+ * Instant Transmission: Saviour already asked areAllies).
+ */
 function shieldableTargets(attack, intervener) {
   return targetResults(attack).filter(entry =>
     entry.own?.hit
     && (entry.uuid !== intervener?.uuid)
-    && !interventionFor(attack, entry.uuid));
+    && !interventionFor(attack, entry.uuid)
+    && areAllies(intervener, fromUuidSync(entry.uuid)));
 }
 
 /**

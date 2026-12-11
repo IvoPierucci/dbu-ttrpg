@@ -65,6 +65,18 @@ What was checked, so whoever touches these knows what to trust and what to try f
 - **Seen while testing, not changed:** Dangerous Counter (3)'s Basic Attack asks for a targeted token (the verb does not take the
   attacker from the hit) - on a scene with tokens it is a click; without one it says so.
 
+### The attack windows: questions for the owners (2026-12-06, Giuliano's Claude)
+Found playing them in Foundry; nothing changed for these.
+- **Re-do effects after Willing failure:** the rerolls (Karmic Boost, Karmic Chance) are offered for a Dodge failed on purpose (total 0).
+  Should a Willing failure leave them out?
+- **Guard and the Damage Category:** with Guard, Declare Defense's and the Wound Roll's windows say "Standard Category" and the card
+  does not name the Category; Guard "drops its Damage Category by one". Check that the drop is applied, or only the label is missing.
+- **"Triggered" among the Modifier Maneuvers:** the attack window lists it beside Called Shot; RULINGS says only Called Shot and
+  Draining Attack.
+- **The Ki Point Cost box and the Modifiers:** the box stays the Attacking Maneuver's own price; a Modifier's Ki is on its own row and
+  now on the Ki and Capacity shown (our reading - say if the box should count it too).
+- Intervene, now only for an Ally: a Duplicate is not its Master's Ally (Minion Rules), so it cannot step in for them.
+
 ### Known gaps
 - **`README.md` screenshots and install manifest:** not set up.
 - **Adversary Transformations, still the table's** (each says so in its file):
@@ -77,6 +89,17 @@ What was checked, so whoever touches these knows what to trust and what to try f
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-06 (Giuliano's Claude):** the attack window, Declare Defense and Apply effects (0.3.36) audited and **played in Foundry**
+  (a Saiyan against a Saiyan, in a Combat, from the sheet's buttons): Declaration -> Make Attacking Maneuver, Called Shot and a Ki Wager
+  on the preview, Declare Defense's Counters (Duel, Energy Cancel greyed with why), Guard priced 8(bT) [16] and paid 16, its Wound
+  halved; Apply effects' "Wound Roll - x" matching the damage dealt; Re-do effects with Karmic Boost (Dodge 12 -> 18, missed, 1 Karma).
+  No console errors. Three bugs fixed (CHANGELOG Unreleased): maneuvers.mjs `attackFormKey` (boxes sharing a name kept by name and
+  value), the Modifier Maneuvers' Ki on the window's pools (`data-ki`, bindAttackPools), chat.mjs shieldableTargets asks `areAllies`.
+  Not played: Signature Techniques, Power Flare, Block/Barrier/Saviour, Heartbeat, Divine Muscle, a Counter's effects, an Instant on a
+  Declaration, more than one target, a player's (not GM) client. Questions for the owners in Open items ("The attack windows").
+  Note for whoever runs a harness by hand: run it on an LF copy as tests/check.sh does (tests/lf-tree.py) - on this CRLF checkout
+  tests/attack-window.mjs reports 3 false failures.
 
 - **2026-12-05 (Ivo's Claude):** in 0.3.36. Apply effects rebuilt in Declare Defense's shape, with Re-do effects (RULINGS.md): chat.mjs `hitEntries` /
   `hitCounters`, `hitWindowHtml` / `hitActorWindow`, `hitDamagePreview`, `redoOffers` / `hitRerolls` / `runRedo`, `hitAnswersAwaited`;

@@ -1296,5 +1296,23 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
 check("the Strike and Wound redrawn as a row is answered, and as a number is typed", [read("module", "maneuvers.mjs").includes("else preview(stateNow());"),
   read("module", "maneuvers.mjs").includes("typing = setTimeout(() => preview(stateNow()), 250);")], [true, true]);
 
+// The Declaration's Make Attacking Maneuver opens the window as answered (found 2026-12-06): the Modifier Maneuvers' boxes share one name,
+// so each is kept by name and value - a Called Shot ticked, then Triggered's box unticked after it, came back unticked.
+{
+  const box = (name, value, checked) => ({ name, value, checked, type: "checkbox", tagName: "INPUT",
+    hasAttribute: attr => (attr === "value") && (value !== undefined) });
+  const fields = [box("awModifier", "cs", true), box("awModifier", "trig", false), { name: "kiWager", type: "number", tagName: "INPUT", value: "6" }];
+  const form = M.attackWindowForm({ querySelectorAll: () => fields, querySelector: () => null });
+  check("each Modifier Maneuver's box kept by its own value", [form["awModifier=cs"], form["awModifier=trig"], form.kiWager], [true, false, "6"]);
+  const fresh = [box("awModifier", "cs", false), box("awModifier", "trig", false), { name: "kiWager", type: "number", tagName: "INPUT", value: "0" }];
+  M.restoreAttackWindowForm({ querySelectorAll: () => fresh, querySelector: () => null }, form);
+  check("opened again: the Called Shot ticked, Triggered not, the wager as it was", [fresh[0].checked, fresh[1].checked, fresh[2].value],
+    [true, false, "6"]);
+}
+// The Modifier Maneuvers' Ki on the window's Ki and Capacity (found 2026-12-06: Called Shot ticked, 92 -> 92 shown and 4 paid).
+check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Capacity shown",
+  [read("module", "maneuvers.mjs").includes('data-ki="${Number(entry.ki) || 0}"'), read("module", "maneuvers.mjs").includes("const kiSpend = costKi + wagerKi - fromStamina + modifierKi;"),
+    read("module", "use-maneuver.mjs").includes("      ki: Number(entry.ki) || 0,")], [true, true, true]);
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
