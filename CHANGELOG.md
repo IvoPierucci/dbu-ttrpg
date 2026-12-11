@@ -33,6 +33,10 @@ What each version brought, in broad strokes. Every change is described in its co
 - The attacker's Wound window shows each one hit as the Wound will settle them: taken in their place by whoever Intervened, a Shield,
   Weapon or Buddy taking the blow, Divine Muscle's Soak (True God of Power's doubling too) and a Barrier's Dice Score counted.
 - A Re-do Wound on an attack whose only target an Ally Intervened for now settles the Intervene again.
+- An Absolute Attack taken off someone (Perfect Defense, Law-Defying Battle) shows no half in the Wound window and says so on the card
+  (it read "Wound Roll still owed", then "undefined"); taken off everyone it reached and no one hit, it owes no Wound Roll.
+- A Strike made again (a reroll after the fact) no longer undoes Perfect Defense's, Law-Defying Battle's or a won Saviour's no-hit, and
+  does not gather and spend an Absolute miss's being-hit answers a second time.
 - The attack card's line now names what answered the Damage (Undying Determination, Resisted, Incorporeal, Goblin...), and an Absolute
   Attack's names its Barrier, so the arithmetic it quotes adds up to the Damage.
 - Fixed: Apply effects' "Wound - x" left out Resilient Demon Lord and every Damage Reduction bonus for being hit (Tough Warrior, Greed,

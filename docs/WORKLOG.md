@@ -108,6 +108,9 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   Wound window each line as the Wound settles it (Intervene, Shield / Weapon / Buddy, Divine Muscle with True God of Power, a Barrier); a
   Re-do with only an Intervene left settles it. The previews still leave out what is asked or chosen at the Wound itself (the attacker's
   piercing, Damage Inhibitor, Combat Wisdom, a defending Talent's Soak, Metallic Exoskeleton, Battle Born, Evil Points, Energy Shield).
+  Passes 20-25: an Absolute taken off (`absolute: false`) shows no half and says so on the card; owesWound owes none once it is taken
+  off everyone; a Strike made again keeps Perfect Defense's / Law-Defying's / a won Saviour's no-hit (resettleAttack `keptOff`) and does
+  not gather an Absolute miss's being-hit answers twice.
 
 - **2026-12-10 (Ivo's Claude):** the attacker's Wound Roll window (RULINGS.md): chat.mjs prepareRoll `woundLayout`, `woundLeftHtml`,
   `strikeAgainOffers`, `bindStrikeAgain`, woundStage `{ missed }` and the follow-ups rolled inside (rollFollowUpStrikes `preset`,
