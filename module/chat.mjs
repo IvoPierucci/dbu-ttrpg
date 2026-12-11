@@ -18426,8 +18426,8 @@ export function shapeWindowHtml(actor, state, offers, { can, most, fixedActions 
       (key && !state.size && full) ? " disabled" : ""}><span class="name">${size ? esc(size.label) : "No change"}</span><span class="step">${
       size ? shapeSizeStep(size) : `keep ${esc(sizeNow?.label ?? "")}`}</span></button>`).join("")}<button type="button" class="dbu-shape-chip" disabled>`
     + `<span class="name">Colossal</span><span class="step">not allowed</span></button></div></div>` : "";
-  const sizeSection = `<section class="dbu-shape-section"><div class="dbu-shape-label"><span>Change Size</span><em>${can.fixedSize
-      ? "Specific Form's" : "once"}</em></div><div class="dbu-shape-pair"><div class="dbu-shape-slot fixed"><span class="name">${esc(sizeNow?.label ?? now)}</span>`
+  const sizeSection = `<section class="dbu-shape-section"><div class="dbu-shape-label"><span>Change Size</span><em>${can.fixedSizeHeld
+      ? "Specific Form's - already that Size" : can.fixedSize ? "Specific Form's" : "once"}</em></div><div class="dbu-shape-pair"><div class="dbu-shape-slot fixed"><span class="name">${esc(sizeNow?.label ?? now)}</span>`
     + `<span class="kind">Current Size</span></div><div class="dbu-shape-arrow">&rarr;</div>${slot("size", Boolean(sizeTo), sizeTo ? esc(sizeTo.label) : "No change",
       sizeTo ? shapeSizeStep(sizeTo) : "New Size", { disabled: !sizeTo && full, fixed: Boolean(can.fixedSize) })}</div>${sizePicker}</section>`;
   // The exchanges.
@@ -18505,13 +18505,17 @@ export function shapeWhyNot(state, offers, { can, most }) {
   const effects = (state.size ? 1 : 0) + started.length;
   if (!effects) return "Nothing chosen yet.";
   if (effects > most) return `At most ${most} effect${(most === 1) ? "" : "s"}.`;
-  if (can.fixedSize && (state.size !== can.fixedSize)) return "Specific Form's Size must be taken.";
+  // Its Size - none to take where they are that Size already ("any other Size Category" cannot be the one they are).
+  if (can.fixedSize && (state.size !== can.fixedSize) && !can.fixedSizeHeld) return "Specific Form's Size must be taken.";
   if (can.fixedBestial.some(id => !started.some(row => row.bestial === id))) return "Specific Form's Bestial Traits must be taken.";
   return "";
 }
 
 async function chooseShape(actor, unique, name, fixedActions = null) {
-  const can = shapeTraits(unique);
+  const now = actor.system.size?.bodyKey ?? actor.system.size?.trueKey ?? "";
+  // Specific Form's Size held already: met, and no effect spent on it.
+  const can = { ...shapeTraits(unique), fixedSizeHeld: false };
+  if (can.fixedSize && (can.fixedSize === now)) can.fixedSizeHeld = true;
   // How many effects: Quick Shift's up to 3; a Reshape's the Actions it was used with; else as many Actions as are left, 3 at most.
   const left = game.combat?.started ? actionsLeft(actor, "standard") : 3;
   const most = can.quick ? 3 : Math.max(1, Math.min(3, Number(fixedActions) || left));
@@ -18520,7 +18524,7 @@ async function chooseShape(actor, unique, name, fixedActions = null) {
   // Specific Form: its Size and Bestial Traits filled in, held to - the Racial Traits they take the place of the player's.
   const fixedRows = can.fixedBestial.filter(id => offers.bestial.some(each => (each.id === id) && !each.owned))
     .map(id => ({ racial: "", bestial: id, option: "", choice: "", fixed: true }));
-  const needed = (can.fixedSize ? 1 : 0) + fixedRows.length;
+  const needed = ((can.fixedSize && !can.fixedSizeHeld) ? 1 : 0) + fixedRows.length;
   if (needed > most) {
     ui.notifications.warn(`${name}: Specific Form needs ${needed} effects - ${most} Action${(most === 1) ? "" : "s"} to spend.`);
     return null;

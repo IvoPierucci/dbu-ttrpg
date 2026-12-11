@@ -1537,7 +1537,8 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   check("not taken till whole: nothing, a half exchange, an Option missing, Specific Form's Size or Bestial Trait not in; whole, nothing said",
     [CHS.shapeWhyNot(state("", []), offers, { can, most: 3 }), CHS.shapeWhyNot(state("", [{ racial: "pp", bestial: "", option: "", choice: "" }]), offers, { can, most: 3 }),
      CHS.shapeWhyNot(state("", [{ racial: "pp", bestial: "fangs", option: "", choice: "" }]), offers, { can, most: 3 }),
-     CHS.shapeWhyNot(two, offers, { can: { ...can, fixedSize: "small" }, most: 3 }),
+     CHS.shapeWhyNot(two, offers, { can: { ...can, fixedSize: "small" }, most: 3 })
+       + (CHS.shapeWhyNot(state("", [{ racial: "pp", bestial: "tail", option: "", choice: "" }]), offers, { can: { ...can, fixedSize: "medium", fixedSizeHeld: true }, most: 3 }) ? " - held refused" : ""),
      CHS.shapeWhyNot(two, offers, { can: { ...can, fixedBestial: ["winged-beast"] }, most: 3 }), CHS.shapeWhyNot(two, offers, { can, most: 3 }),
      CHS.shapeWhyNot(state("large", [{ racial: "pp", bestial: "tail" }, { racial: "bw", bestial: "claws" }].map(row => ({ ...row, option: "", choice: "" }))), offers, { can, most: 2 })],
     ["Nothing chosen yet.", "An exchange is not chosen whole.", "An exchange is not chosen whole.", "Specific Form's Size must be taken.",

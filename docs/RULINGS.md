@@ -159,7 +159,7 @@ the rule and how it is applied in the code.
 - **Vehicle Shift / Weapon Shift**: "Become: Effects / A Vehicle / A Weapon" only with those Advancements, at 2+ Actions.
 - **Specific Form** keeps its Size and 0~2 Bestial Traits (asked as it is applied, kept as "size|bestial,bestial"); the window fills them
   in and holds to them, the Racial Traits they take the place of the player's. Vampire's is written (`uniqueRestrictionChoices`: Small,
-  Winged Beast).
+  Winged Beast). *My reading:* already that Size, it is met and costs no effect (Shapeshift's Size is "any other Size Category").
 
 ## Characters and sides
 
