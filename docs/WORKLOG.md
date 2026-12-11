@@ -93,6 +93,11 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
 - **2026-12-11 (Ivo's Claude):** the Absolute Attack by choice - Hefty Muscle (2), Size Matters (2), Wild Swings (2) - asked through
   postAttackOffers (a box in the attack window's Effects; declareQuestion) instead of their own windows (askHeftyAbsolute & co. gone;
   heftyAbsoluteTaken & co. spend them as taken). None offered where the attack is Absolute already (Herculean Power's Ultimate too).
+  Then the rest asked the same way (the user's "otros efectos con la misma situacion"): Blaster Master (2)(3) / Magic Master (3) / Supreme
+  Fist (3), Stealth Strike (2), Surprise Tactics (2) into postAttackOffers (askBlasterMaster & the two Clashes take postAsk); Monstrous
+  Ascension (4), Battle Born / Evil Points on the Wound, Golden Beast (5), Dangerous Amplification (2)(4), Coup de Grace (4) into
+  hitQuestions / answerHit's answered section. Left as windows on purpose: Minion Army (2) - its Master's, another player; Unpredictable
+  Combat (6) - any Maneuver, not an attack; one-time setups (God Strike's, Finish Sign's, Tail Attack's).
 - **2026-12-11 (Ivo's Claude):** Shapeshift's window (RULINGS.md "Shapeshift"): chat.mjs `shapeOffers`, `shapeWindowHtml`, `shapeWhyNot`,
   `chooseShape`, `giveShapeBestial`, applyShape / endShape with `shapeSwaps` (item-maneuver.mjs); aside.mjs sets the exchanged Racial
   Trait aside and the given Bestial Trait off once the shape ends; use-maneuver.mjs takes its Actions from the window; unique-ask.mjs asks

@@ -21292,7 +21292,7 @@ async function silentFootstepsAttacked(attack) {
  * win, you become Hidden to them for the duration of this Attacking Maneuver." Asked as it is made, once a Round: a Clash at
  * each Opponent it is aimed at you are not Hidden from already, the attack held till they are settled (settleStealthStrike).
  */
-async function stealthStrikeClashes(card, actor) {
+async function stealthStrikeClashes(card, actor, ask) {
   const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack || (actor?.system?.effects?.slots?.["stealthStrike.clash"] !== true)) return;
   // Once a Round - more with Master Assassin (2): how many this Round, kept with the Round.
@@ -21305,14 +21305,8 @@ async function stealthStrikeClashes(card, actor) {
   const aimed = attackTargets(attack).map(entry => fromUuidSync(entry.uuid))
     .filter(other => other && (other.uuid !== actor.uuid) && !allies.has(other.uuid) && !isHiddenFrom(actor, other));
   if (!aimed.length) return;
-  const escape = Handlebars.escapeExpression;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: `${actor.name} - Stealth Strike` },
-    content: `<p data-tooltip="Won: Hidden from them for this Attacking Maneuver. ${(most > 1) ? `${most} times` : "Once"} a Round.">A Skill Clash (Stealth vs Perception) at ${
-      escape(aimed.map(other => other.name).join(", "))}?</p>`,
-    rejectClose: false
-  });
-  if (!yes) return;
+  // Ticked in the attack window's Effects (postAttackOffers) - its own window only where it was not there.
+  if (!await ask("stealthStrike")) return;
   await actor.setFlag(SCOPE, "stealthStrikeRound", { round: roundKey(), n: times + 1 });
   const now = card.getFlag(SCOPE, ATTACK_FLAG);
   await requestEdit(card, { type: "attack", attack: { ...now, stealthHold: { pending: true, left: aimed.length, name: "Stealth Strike" } } });
@@ -21329,19 +21323,14 @@ async function stealthStrikeClashes(card, actor) {
  * at, the attack held till they are settled - with Stealth Strike's, if both (`stealthHold`); won, the two on its rolls against them
  * (surpriseParts).
  */
-async function surpriseClashes(card, actor) {
+async function surpriseClashes(card, actor, ask) {
   const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack || (actor?.system?.effects?.slots?.["surprise.clash"] !== true) || (actor.getFlag?.(SCOPE, "surpriseRound") === roundKey())) return;
   const aimed = attackTargets(attack).map(entry => fromUuidSync(entry.uuid))
     .filter(other => other && (other.uuid !== actor.uuid) && areOpponents(other, actor));
   if (!aimed.length) return;
-  const yes = await foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title: `${actor.name} - Surprise Tactics` },
-    content: `<p data-tooltip="Won: Strike 1(T), Wound half your Life Modifier (T), against them. Once a Round.">A Skill Clash (Stealth vs
-      Perception/Clairvoyance) at ${Handlebars.escapeExpression(aimed.map(other => other.name).join(", "))}?</p>`,
-    rejectClose: false
-  });
-  if (!yes) return;
+  // Ticked in the attack window's Effects (postAttackOffers) - its own window only where it was not there.
+  if (!await ask("surpriseTactics")) return;
   await actor.setFlag(SCOPE, "surpriseRound", roundKey());
   const now = card.getFlag(SCOPE, ATTACK_FLAG);
   const held = now?.stealthHold?.pending ? (Number(now.stealthHold.left) || 0) : 0;
@@ -28180,32 +28169,31 @@ async function burningFuryBreak(attacker, struck) {
  * Magnitude of this Attacking Maneuver's AoE by 1." Asked, once a Round. (3): "If you make an Energy Attack, increase the
  * Damage Category of that Attacking Maneuver by 1 Category" - asked, once an Encounter. What they add (postAttack).
  */
-async function askBlasterMaster(actor, area, charges, foundation = "energy") {
-  const slots = actor?.system?.effects?.slots ?? {};
+/**
+ * Blaster Master (3): an Energy Attack's Damage Category up; Magic Master (3): "If you make a Magic Attack, increase the Damage Category of
+ * that Attacking Maneuver by 1 Category" - the same question, its own once an Encounter; Supreme Fist (3): a Physical Attack's. Null for
+ * another Foundation.
+ */
+function blasterCategoryOf(foundation) {
+  if (foundation === "magic") return { slot: "magicMaster.category", flag: "magicMasterEncounter", name: "Magic Master", kind: "Magic" };
+  if (foundation === "physical") return { slot: "supremeFist.category", flag: "supremeFistEncounter", name: "Supreme Fist", kind: "Physical" };
+  if (foundation === "energy") return { slot: "blaster.category", flag: "blasterEncounter", name: "Blaster Master", kind: "Energy" };
+  return null;
+}
+
+async function askBlasterMaster(actor, area, charges, foundation = "energy", ask = async () => false) {
   const out = { dice: 0, magnitude: 0, category: 0 };
-  // Magic Master (3): "If you make a Magic Attack, increase the Damage Category of that Attacking Maneuver by 1 Category" - the
-  // same question, its own once an Encounter.
-  // Supreme Fist (3): a Physical Attack's.
-  const own = (foundation === "magic")
-    ? { slot: "magicMaster.category", flag: "magicMasterEncounter", name: "Magic Master", kind: "Magic" }
-    : (foundation === "physical")
-    ? { slot: "supremeFist.category", flag: "supremeFistEncounter", name: "Supreme Fist", kind: "Physical" }
-    : { slot: "blaster.category", flag: "blasterEncounter", name: "Blaster Master", kind: "Energy" };
-  if ((foundation === "energy") && (slots["blaster.chargeOrMagnitude"] === true) && area && (charges >= 1)
-    && (actor.getFlag?.(SCOPE, "blasterRound") !== roundKey())) {
-    const which = await askPlayerChoice(actor, `${actor.name}: Blaster Master`,
-      [{ value: "dice", label: "Energy Charge Dice one Category up" }, { value: "magnitude", label: "AoE Magnitude +1" },
-        { value: "no", label: "No" }]);
+  // Ticked in the attack window's Effects (postAttackOffers, `ask`) - its own window only where it was not there.
+  if ((foundation === "energy") && area && (charges >= 1)) {
+    const which = await ask("blasterChoice");
     if (["dice", "magnitude"].includes(which)) {
       await actor.setFlag(SCOPE, "blasterRound", roundKey());
       out[which] = 1;
     }
   }
-  const encounter = game.combat?.id ?? "none";
-  if ((slots[own.slot] === true) && (actor.getFlag?.(SCOPE, own.flag) !== encounter)
-    && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - ${own.name}` },
-      content: `<p data-tooltip="Once an Encounter">This ${own.kind} Attack's Damage Category +1?</p>`, rejectClose: false })) {
-    await actor.setFlag(SCOPE, own.flag, encounter);
+  const own = blasterCategoryOf(foundation);
+  if (own && await ask("categoryUp")) {
+    await actor.setFlag(SCOPE, own.flag, game.combat?.id ?? "none");
     out.category = 1;
   }
   return out;
@@ -32764,7 +32752,9 @@ async function takeOutOfSequence(message, actor, offer) {
  * window (the user's, 2026-12-03; use-maneuver.mjs probeAsks), so the two never disagree. Each a declareQuestion spec: Combat Mode (2),
  * Reinforced Suit (4), Multi-Type Gambit (2), Neko Majin-Raised (3), Neo-Tuffle-Raised (3), Oni-Raised (3), Bureaucratic Beatdown (3),
  * Arcosian-Raised (2), Feast (3), Mimicry of Penetrating Fangs (2), Bio-Berserker (7), Zooner-Raised (3), Shooting Mindset (3); and the
- * Absolute Attack's - Size Matters (2), Hefty Muscle (2), Wild Swings (2) (the user's, 2026-12-11: a box in Effects, not a window apart).
+ * Absolute Attack's - Size Matters (2), Hefty Muscle (2), Wild Swings (2) (the user's, 2026-12-11: a box in Effects, not a window apart);
+ * Blaster Master (2), and (3) with Magic Master (3) and Supreme Fist (3); Stealth Strike (2), Surprise Tactics (2) (the same, asked of
+ * "other effects in the same situation").
  */
 export async function postAttackOffers(actor, maneuver, { reflecting = null, everyone = [], foundation = "", modifiers = [],
   damageAttribute = null } = {}) {
@@ -32832,6 +32822,44 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
       text: "No Strike penalty for the Called Shot?" });
   }
   // Made an Absolute Attack by choice - none where it is one already. Taken in order, the first ticked: one is enough.
+  // Blaster Master (2): "an Energy Attack with an AoE and at least 1 Energy Charge" - which of its two, once a Round; the AoE and the Charge
+  // are read as it is made (askBlasterMaster), not all known here.
+  if ((foundation === "energy") && (slots["blaster.chargeOrMagnitude"] === true) && (flag("blasterRound") !== roundKey())) {
+    offers.push({ key: "blasterChoice", kind: "choice", none: "no", slot: "blaster.chargeOrMagnitude", title: `${actor.name}: Blaster Master`,
+      tip: "Once a Round. With an AoE and at least 1 Energy Charge.", text: "With an AoE and an Energy Charge",
+      options: [{ value: "dice", label: "Energy Charge Dice one Category up" }, { value: "magnitude", label: "AoE Magnitude +1" },
+        { value: "no", label: "No" }] });
+  }
+  // Blaster Master (3), Magic Master (3), Supreme Fist (3): its Foundation's Attack a Damage Category up, once an Encounter.
+  const categoryUp = blasterCategoryOf(foundation);
+  if (categoryUp && (slots[categoryUp.slot] === true) && (flag(categoryUp.flag) !== encounter)) {
+    offers.push({ key: "categoryUp", slot: categoryUp.slot, title: `${actor.name} - ${categoryUp.name}`, tip: "Once an Encounter",
+      text: `This ${categoryUp.kind} Attack's Damage Category +1?` });
+  }
+  // Stealth Strike (2): a Skill Clash (Stealth vs Perception) at each Opponent aimed at you are not Hidden from - once a Round (Master
+  // Assassin (2): more).
+  if ((slots["stealthStrike.clash"] === true) && atOpponent) {
+    const used = flag("stealthStrikeRound");
+    const times = (used?.round === roundKey()) ? (Number(used.n) || 0) : ((used === roundKey()) ? 1 : 0);
+    const most = 1 + Math.max(0, Math.floor(Number(slots["stealthStrike.extraUses"]?.add) || 0));
+    const { isHiddenFrom } = await import("./hidden.mjs");
+    const allies = new Set(alliesOnScene(actor).map(ally => ally.uuid));
+    const aimed = everyone.filter(other => other && (other.uuid !== actor.uuid) && !allies.has(other.uuid) && !isHiddenFrom(actor, other));
+    if ((times < most) && aimed.length) {
+      offers.push({ key: "stealthStrike", slot: "stealthStrike.clash", title: `${actor.name} - Stealth Strike`,
+        tip: `Won: Hidden from them for this Attacking Maneuver. ${(most > 1) ? `${most} times` : "Once"} a Round.`,
+        text: `A Skill Clash (Stealth vs Perception) at ${aimed.map(other => other.name).join(", ")}?` });
+    }
+  }
+  // Surprise Tactics (2): a Skill Clash (Stealth vs Perception/Clairvoyance) at each Opponent aimed at - once a Round.
+  if ((slots["surprise.clash"] === true) && (flag("surpriseRound") !== roundKey())) {
+    const aimed = everyone.filter(other => other && (other.uuid !== actor.uuid) && areOpponents(other, actor));
+    if (aimed.length) {
+      offers.push({ key: "surpriseTactics", slot: "surprise.clash", title: `${actor.name} - Surprise Tactics`,
+        tip: "Won: Strike 1(T), Wound half your Life Modifier (T), against them. Once a Round.",
+        text: `A Skill Clash (Stealth vs Perception/Clairvoyance) at ${aimed.map(other => other.name).join(", ")}?` });
+    }
+  }
   const herculean = signature && maneuver.ultimate && (slots["herculean.ultimate"] === true);
   if (maneuver.attacking && !maneuver.absolute && !herculean) {
     // Size Matters (2): "where you would apply the Punching Down rules to all targets" - every one 2+ Size Categories smaller.
@@ -33201,7 +33229,7 @@ export async function postAttack(actor, target, maneuver,
     : await askBlasterMaster(actor, technique ? (technique.area ?? (areaAdded ? area : null)) : (area ?? PROFILES[profile]?.area ?? null),
       (Number(charges) || 0) + (PROFILES[profile]?.grantsEnergyCharge ?? 0) + (Number(weapon?.energyCharges) || 0)
         + (technique?.bonusCharges ?? []).reduce((sum, entry) => sum + entry.amount, 0)
-        + (PROFILES[profile]?.grantsUncappedEnergyCharge ?? 0) + (Number(uncappedCharges) || 0), foundation);
+        + (PROFILES[profile]?.grantsUncappedEnergyCharge ?? 0) + (Number(uncappedCharges) || 0), foundation, postAsk);
 
   // "Do not count towards the penalty from Diminishing Offense." The count is what the
   // penalty is worked out from, so an attack outside it does not raise the count - and the
@@ -33619,8 +33647,8 @@ export async function postAttack(actor, target, maneuver,
     }
   }
   // Stealth Strike (2): its Clash at each it is aimed at, the attack held till they are settled.
-  if (card && !reflecting) await stealthStrikeClashes(card, actor);
-  if (card && !reflecting) await surpriseClashes(card, actor);
+  if (card && !reflecting) await stealthStrikeClashes(card, actor, postAsk);
+  if (card && !reflecting) await surpriseClashes(card, actor, postAsk);
   // Yoink (3): at the one Snatched from this turn - Guard Down for this attack.
   if (card && !reflecting) await yoinkGuardAttack(card, actor);
   // Experienced Fighter (1): this Round's attacks, one with a Ki Wager or more than 1 Energy Charge marked.
@@ -37183,6 +37211,13 @@ async function hitQuestions(attacker, attack, struck) {
     await impalingCategory(attacker, attack, struck);
     await styleGreed(attacker);
     await furiousFlexAsk(attacker);
+    // And those asked after them (the user's, 2026-12-11: "other effects in the same situation") - each in this section too.
+    await monsterSpeedAsk(attacker);
+    await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");
+    await punchSizesAsked(attacker, attack);
+    await lifeOnWoundAsked(attacker, attack);
+    await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");
+    await beyondLethalPierce(attacker, attack);
   } catch (error) {
     console.warn("DBU TTRPG | The Wound's questions could not all be gathered", error);
   } finally {
@@ -37235,6 +37270,17 @@ function hitAnswerScript(questions, spent = {}) {
   };
 }
 
+/** Monstrous Ascension (4), High Speed: "moved your Boosted Speed this Round" - half of it on the Wound, asked, once a Round. What it adds. */
+async function monsterSpeedAsk(attacker) {
+  if ((attacker?.system?.effects?.slots?.["monster.highSpeedWound"] !== true) || (attacker.getFlag?.(SCOPE, "boostedRound") !== roundKey())
+    || (attacker.getFlag?.(SCOPE, "monsterSpeedRound") === roundKey())) return 0;
+  const half = Math.floor((Number(attacker.system.speed?.boosted) || 0) / 2);
+  if (!half || ((await askPlayerChoice(attacker, `${attacker.name}: Monstrous Ascension`, [{ value: "yes", label: `+${half} on the Wound (once a Round)` },
+    { value: "no", label: "No" }])) !== "yes")) return 0;
+  await requestActorUpdate(attacker, { [`flags.${SCOPE}.monsterSpeedRound`]: roundKey() });
+  return half;
+}
+
 async function answerHit(message, attack, attacker, struck, script = null) {
   if (HIT_ANSWERS.has(message.id)) return HIT_ANSWERS.get(message.id);
   const answer = { marks: {}, pressure: false, pressureMost: false, unseen: 0, searing: false };
@@ -37269,6 +37315,25 @@ async function answerHit(message, attack, attacker, struck, script = null) {
   // Furious Flex (2): the Top Layer destroyed, asked - twice its Apparel Bonus on this Wound Roll.
   const flexed = await furiousFlexAsk(attacker);
   if (flexed) Object.assign(answer.marks, { furiousWound: flexed.value, furiousName: flexed.name });
+  // Monstrous Ascension (4), High Speed: moved your Boosted Speed this Round - half of it on the Wound, asked, once a Round.
+  const monsterWound = await monsterSpeedAsk(attacker);
+  if (monsterWound) answer.marks.monsterSpeedWound = monsterWound;
+  // Full Power of the Super Saiyan (4): Battle Born on the Wound, asked.
+  const bornWound = await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");
+  if (bornWound) answer.marks.battleBornWound = bornWound;
+  // Golden Beast (5): every target small enough for Punching Down - 1(T) for each Size Category larger than the largest, asked.
+  const sizeWound = await punchSizesAsked(attacker, attack);
+  if (sizeWound) answer.marks.sizeWound = sizeWound;
+  // Dangerous Amplification (2)(4): Life Points on the Wound, asked - and an Energy Charge for more than 8(bT), once an Encounter.
+  const lifeWound = await lifeOnWoundAsked(attacker, attack);
+  if (lifeWound.spent) answer.marks.lifeWound = lifeWound.spent;
+  if (lifeWound.label) answer.marks.lifeWoundLabel = lifeWound.label;
+  if (lifeWound.charge) answer.marks.lifeCharge = true;
+  // Power of Evil (2): Evil Points on the Wound, asked.
+  const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");
+  if (evilWound) answer.marks.evilWound = evilWound;
+  // Coup de Grace (4): beyond Lethal as declared - every target's Damage Reduction ignored, asked.
+  Object.assign(answer.marks, await beyondLethalPierce(attacker, attack));
   } finally {
     askScript = null;
   }
@@ -37289,30 +37354,6 @@ async function answerHit(message, attack, attacker, struck, script = null) {
     revengeSpent: Number(attack.revengeSpentDone) || 0 });
   // Variable Champion (2): the other kind of attack, out of sequence - on this card.
   offerVariableChampion(message, attacker, armedHit);
-  // Monstrous Ascension (4), High Speed: moved your Boosted Speed this Round - half of it on the Wound, asked, once a Round.
-  if ((attacker.system.effects?.slots?.["monster.highSpeedWound"] === true) && (attacker.getFlag?.(SCOPE, "boostedRound") === roundKey())
-    && (attacker.getFlag?.(SCOPE, "monsterSpeedRound") !== roundKey())) {
-    const half = Math.floor((Number(attacker.system.speed?.boosted) || 0) / 2);
-    if (half && ((await askPlayerChoice(attacker, `${attacker.name}: Monstrous Ascension`, [{ value: "yes", label: `+${half} on the Wound (once a Round)` },
-      { value: "no", label: "No" }])) === "yes")) {
-      await requestActorUpdate(attacker, { [`flags.${SCOPE}.monsterSpeedRound`]: roundKey() });
-      answer.marks.monsterSpeedWound = half;
-    }
-  }
-  // Full Power of the Super Saiyan (4): Battle Born on the Wound, asked.
-  const bornWound = await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");
-  if (bornWound) answer.marks.battleBornWound = bornWound;
-  // Golden Beast (5): every target small enough for Punching Down - 1(T) for each Size Category larger than the largest, asked.
-  const sizeWound = await punchSizesAsked(attacker, attack);
-  if (sizeWound) answer.marks.sizeWound = sizeWound;
-  // Dangerous Amplification (2)(4): Life Points on the Wound, asked - and an Energy Charge for more than 8(bT), once an Encounter.
-  const lifeWound = await lifeOnWoundAsked(attacker, attack);
-  if (lifeWound.spent) answer.marks.lifeWound = lifeWound.spent;
-  if (lifeWound.label) answer.marks.lifeWoundLabel = lifeWound.label;
-  if (lifeWound.charge) answer.marks.lifeCharge = true;
-  // Power of Evil (2): Evil Points on the Wound, asked.
-  const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");
-  if (evilWound) answer.marks.evilWound = evilWound;
   answer.pressure = answered?.slots?.["wound.pressure"] === true;
   answer.pressureMost = answered?.slots?.["wound.pressureMost"] === true;
   if (answered?.slots?.["wound.oblivious"] === true) {
@@ -38476,10 +38517,9 @@ async function rollAttackWoundWork(message, attack) {
   // Stealthy Trick (3): 1(T) for every 2 stacks of Overwhelm, against each one hit who was Oblivious of you.
   let unseen = 0;
   // Answered as the hit landed - before the Wound's window was opened, where it was - and not again (answerHit).
+  // Coup de Grace (4)'s among them (its `ignoresDamageReduction`).
   const hitAnswer = await answerHit(message, attack, attacker, struckOpponents);
   attack = { ...attack, ...hitAnswer.marks };
-  // Coup de Grace (4): beyond Lethal as declared - every target's Damage Reduction ignored, asked.
-  attack = { ...attack, ...(await beyondLethalPierce(attacker, attack)) };
   searing = hitAnswer.searing;
   unseen = hitAnswer.unseen;
   if (hitAnswer.pressure) {
@@ -46408,15 +46448,19 @@ async function lifeOnWoundAsked(actor, attack) {
   if (actor?.system?.effects?.slots?.["lifeOnWound.upToKiCost"] !== true) return none;
   const most = Math.max(0, Math.min(Number(attack?.baseKiCost) || 0, Number(actor.system.life?.value) || 0));
   if (!most) return none;
-  const spent = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Dangerous Amplification`, most,
-    "Life Points on the Wound Roll", { note: `Up to the Ki Point Cost [${most}]` })) || 0));
-  if (!spent) return none;
-  await requestActorUpdate(actor, { "system.life.value": (Number(actor.system.life?.value) || 0) - spent });
   const base = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
   const encounter = game.combat?.id ?? "none";
-  const charge = (spent > 8 * base) && (actor.getFlag?.(SCOPE, "amplifiedChargeEncounter") !== encounter)
-    && ((await askPlayerChoice(actor, `${actor.name}: Dangerous Amplification`, [{ value: "yes", label: "An Energy Charge on it (1/Encounter)" },
-      { value: "no", label: "No" }])) === "yes");
+  // (4): "more than 8(bT) Life Points" - reachable at all, and its once an Encounter free.
+  const chargeOpen = (most > 8 * base) && (actor.getFlag?.(SCOPE, "amplifiedChargeEncounter") !== encounter);
+  const askCharge = async () => (await askPlayerChoice(actor, `${actor.name}: Dangerous Amplification (4)`, [
+    { value: "yes", label: `An Energy Charge on it - spending more than ${8 * base} Life Points (1/Encounter)` }, { value: "no", label: "No" }])) === "yes";
+  const spent = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Dangerous Amplification`, most,
+    "Life Points on the Wound Roll", { note: `Up to the Ki Point Cost [${most}]` })) || 0));
+  // In the Wound's section (askScript) both are said at once, so the Charge is asked whatever the Life Points come to - taken only past 8(bT).
+  const chargeWanted = (askScript && chargeOpen) ? await askCharge() : false;
+  if (!spent) return none;
+  await requestActorUpdate(actor, { "system.life.value": (Number(actor.system.life?.value) || 0) - spent });
+  const charge = (spent > 8 * base) && chargeOpen && (askScript ? chargeWanted : await askCharge());
   if (charge) await requestActorUpdate(actor, { [`flags.${SCOPE}.amplifiedChargeEncounter`]: encounter });
   return { spent, charge };
 }

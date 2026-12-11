@@ -1515,6 +1515,19 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
      ["askHeftyAbsolute", "askWildSwings", "askSizeMatters"].some(name => SRC.includes(`function ${name}(`)),
      SRC.includes("|| (!reflecting && maneuver.attacking && await heftyAbsoluteTaken())")],
     [["heftyAbsolute", "wildSwings"], [], [], false, true]);
+  // The same for the others asked as an attack is made: Blaster Master (2)(3), Magic Master (3), Supreme Fist (3), Surprise Tactics (2).
+  const offered = async (who, foundation, everyone = []) => (await CHA.postAttackOffers(who, { attacking: true }, { everyone, foundation }))
+    .map(offer => offer.key).filter(key => ["blasterChoice", "categoryUp", "stealthStrike", "surpriseTactics"].includes(key));
+  const blasting = { "blaster.chargeOrMagnitude": true, "blaster.category": true, "magicMaster.category": true, "surprise.clash": true };
+  check("Blaster Master (2)(3), Magic Master (3) by Foundation, Surprise Tactics with an Opponent aimed at - boxes; spent, none",
+    [await offered(chooser(blasting), "energy"), await offered(chooser(blasting), "magic"), await offered(chooser(blasting), "physical"),
+     await offered(chooser(blasting, { blasterRound: "none:0", blasterEncounter: "none" }), "energy")],
+    [["blasterChoice", "categoryUp"], ["categoryUp"], [], []]);
+  // And the Wound's: in its "Spend on this roll" section with the rest (hitQuestions), answered from there (answerHit, askScript).
+  const gathered = SRC.slice(SRC.indexOf("async function hitQuestions("), SRC.indexOf("/** A question's name, its asker's own name"));
+  check("the Wound's section gathers Monstrous Ascension, Battle Born, Golden Beast, Dangerous Amplification, Evil Points, Coup de Grace",
+    ["monsterSpeedAsk(attacker)", "battleBornAsked(attacker, \"battleBorn.wound\"", "punchSizesAsked(attacker, attack)", "lifeOnWoundAsked(attacker, attack)",
+     "evilPointsAsked(attacker, \"evilPoints.onWound\"", "beyondLethalPierce(attacker, attack)"].map(call => gathered.includes(call)), Array(6).fill(true));
 }
 
 // --- Shapeshift's window (the user's, 2026-12-11) ---------------------------------------------------------------------------------

@@ -1147,7 +1147,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes("...((maneuver.madeThrough && !reflecting) ? { madeThrough: maneuver.madeThrough } : {}),"),
      CH.includes("...(attack.madeThrough ? { madeThrough: attack.madeThrough } : {}) });")], [true, true, true, true]);
   check("wired: Coup de Grace (4) asked as the Wound is rolled, every Damage Reduction ignored; Legend Realized's d6",
-    [CH.includes("attack = { ...attack, ...(await beyondLethalPierce(attacker, attack)) };"),
+    [CH.includes("Object.assign(answer.marks, await beyondLethalPierce(attacker, attack));"),
      CH.includes("|| Boolean(attack.ignoresDamageReduction);"), CH.includes('${d6 ? ` + ${d6}d6` : ""}')], [true, true, true]);
   check("the two Maneuvers: Special, an Instant once a Round, 2 Overwhelm",
     ["coup-de-grace-strike", "mutants-resilience-counter"].map(id => (m => [m?.type, m?.special, m?.usageLimit, m?.stacksCost])(getTrait(id))),

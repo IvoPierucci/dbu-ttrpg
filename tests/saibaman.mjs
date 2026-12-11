@@ -175,7 +175,7 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
     [AC.includes("this.racialLifeModifier = withEffects(this, \"racialLifeModifier\", this.racialLifeModifier, { min: null, parts: lifeModifierParts });"),
      AC.includes("racialLifeModifier: this.racialLifeModifier - (Number(this.lifeModifierGained) || 0),"),
      CH.includes("return (basic && await useManeuver(actor, basic, { outOfSequence: true, targetUuid: target.uuid })) ? undefined : UNSPENT;"),
-     CH.includes("if (card && !reflecting) await surpriseClashes(card, actor);"),
+     CH.includes("if (card && !reflecting) await surpriseClashes(card, actor, postAsk);"),
      CH.includes("stealthHold: { pending: true, left: held + aimed.length,"),
      CH.includes("...surpriseParts(attack, target, \"strike\"),") && CH.includes("...surpriseParts(attack, target, \"wound\"),"),
      CH.includes("return (await ownOutOfSequence(actor, \"grapple\")) ? undefined : UNSPENT;"),

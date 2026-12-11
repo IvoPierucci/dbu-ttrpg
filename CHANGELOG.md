@@ -6,7 +6,10 @@ What each version brought, in broad strokes. Every change is described in its co
 ## Unreleased
 
 - Hefty Muscle (2), Size Matters (2) and Wild Swings (2) - "make this an Absolute Attack" - are boxes in the attack window's Effects now,
-  not a window of their own as the attack is made.
+  not a window of their own as the attack is made. So are Blaster Master (2), the Damage Category of Blaster Master (3), Magic Master (3)
+  and Supreme Fist (3), Stealth Strike (2) and Surprise Tactics (2). And what the Wound asks - Monstrous Ascension (4), Battle Born on the
+  Wound, Golden Beast (5), Dangerous Amplification (2)(4), Evil Points on the Wound, Coup de Grace (4) - is in the Wound window's "Spend on
+  this roll" with the rest, not a window each after it.
 - **Shapeshift's new window**: the Size in chips (not Colossal), up to three Body-Category Secondary Racial Traits each exchanged for a
   Bestial Trait in the Majin picker's chips (its Option or choice asked there), and the Actions it costs counted as you choose - one an
   effect, Quick Shift's always 1. The exchange is real: the Racial Trait stops applying and the Bestial Trait works while the shape holds,
