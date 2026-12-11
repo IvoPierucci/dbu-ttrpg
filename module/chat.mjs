@@ -32842,6 +32842,11 @@ export async function postAttack(actor, target, maneuver,
     || (!reflecting && maneuver.attacking && await askHeftyAbsolute(actor))
     // Wild Swings (2): "If you use an Attacking Maneuver, it becomes an Absolute Attack" - Triggered, twice a Round.
     || (!reflecting && maneuver.attacking && await askWildSwings(actor)));
+  // "You can't do more than 2 Absolute Attacks during a single Combat Round" (the owner's text, 2026-12-10): warned, never refused - the
+  // table's to say (CLAUDE.md: limits are warned about).
+  if (absolute && ((Number(actor.system?.absoluteAttacksThisRound) || 0) >= (Number(DBUCharacterData.MAX_ABSOLUTE_ATTACKS_PER_ROUND) || 2))) {
+    ui.notifications.warn(`${actor.name}: a third Absolute Attack this Combat Round - no more than ${Number(DBUCharacterData.MAX_ABSOLUTE_ATTACKS_PER_ROUND) || 2} are allowed.`);
+  }
   // Distant Explosion: "select a Square occupied by an Opponent to be the Target Square" - theirs.
   if (technique?.area?.centredOnTarget) technique.area.centreName = target.name;
   // Volatile Explosion with its Sphere on the user: they are inside it, so they are a target, hit.

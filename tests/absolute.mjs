@@ -209,6 +209,10 @@ check("an Absolute miss: the one reached's answers as for a hit (Incorporeal, He
    CHAT.includes("vampireBite(message, armsUser, target);") && CHAT.includes("if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) vampireBite")],
   [true, true, true, true, true, true]);
 
+// "You can't do more than 2 Absolute Attacks during a single Combat Round": counted, and a third warned about, never refused.
+check("a third Absolute Attack in a Round is warned about, not refused",
+  CHAT.includes("if (absolute && ((Number(actor.system?.absoluteAttacksThisRound) || 0) >= (Number(DBUCharacterData.MAX_ABSOLUTE_ATTACKS_PER_ROUND) || 2))) {"), true);
+
 // Nor the attacker's Wound window: with no one hit, what answers hitting is not offered (before-wound's still is).
 check("an Absolute Attack that hit no one: its Wound window offers nothing that answers hitting",
   CHAT.includes("const triggers = relevantTriggers(attacker, message, \"hit\").filter(entry => anyoneHit(attack)"), true);
