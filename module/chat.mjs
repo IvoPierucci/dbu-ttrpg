@@ -36883,8 +36883,12 @@ export function woundLeftHtml(message, attack, attacker, offers) {
     const label = esc(actor?.name ?? name ?? "");
     if (!own) return "";
     if (!own.hit || isAbsoluteMiss(own)) {
+      // An Absolute Attack still reaches the one it missed: "1/2 of the Dice Score of that roll to the target's Soak Value and Damage
+      // Reduction" (absoluteOutcome) - said, its "Wound / 2 - x" to an Observer of theirs; not a hit for any effect.
+      const absolute = attack.absolute ? `<div class="dbu-ww-sub"><span class="dbu-ww-cat">Absolute</span> &middot; ${(actor && maySeeRolls(actor))
+        ? absoluteMissLine(actor) : '<span class="dbu-roll-dim">half the Wound against their Soak and DR</span>'}</div>` : "";
       return `<div class="dbu-ww-hit dbu-ww-miss"><div class="dbu-ww-who"><b>${label}</b><em>missed</em></div>
-        <div class="dbu-ww-sub">${esc(own.defenseLabel ?? "Dodge")}</div></div>`;
+        <div class="dbu-ww-sub">${esc(own.defenseLabel ?? "Dodge")}</div>${absolute}</div>`;
     }
     const declared = resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0);
     const to = DAMAGE_CATEGORIES[own.damageCategory]?.label ?? "";
@@ -36907,6 +36911,20 @@ export function woundLeftHtml(message, attack, attacker, offers) {
         <span class="dbu-respond-source">${esc(offer.blocked || offer.text)}</span></label>`).join("")}</div>
       <button type="button" class="dbu-hw-redo dbu-ww-go" data-ww-again disabled>Strike again</button></div>` : "";
   return `<div class="dbu-aw-box dbu-ww-hits"><div class="dbu-aw-h">Hit</div>${rows || '<p class="dbu-aw-none">No one.</p>'}</div>${combo}${again}`;
+}
+
+/** An Absolute Attack's reach at one it missed, before the Wound is rolled - as absoluteOutcome settles it: half of it, less their whole Soak
+ * Value, Damage Reduction, and Size Doesn't Matter (2)'s 2(bT) where it is theirs. */
+function absoluteMissLine(target) {
+  const esc = text => Handlebars.escapeExpression(text ?? "");
+  const soak = Math.max(0, Number(target.system?.soakValue) || 0);
+  const reduction = Math.max(0, Number(target.system?.damageReduction) || 0);
+  const small = (target.system?.effects?.slots?.["sizeDoesntMatter.absolute"] === true) ? 2 * Math.max(1, Number(target.system?.baseTierOfPower) || 1) : 0;
+  const tip = `<table class="dbu-hw-tip"><tr><td>${esc("Absolute: half the Wound Roll")}</td><td>&divide; 2</td></tr><tr><td>Soak Value</td><td>${soak}</td></tr>`
+    + `<tr><td>Damage Reduction</td><td>+${reduction}</td></tr>${small ? `<tr><td>${esc("Size Doesn't Matter")}</td><td>+${small}</td></tr>` : ""}`
+    + `<tr class="dbu-hw-total"><td>taken off half the Wound</td><td>${soak + reduction + small}</td></tr></table>`;
+  return `<span class="dbu-formula-piece dbu-formula-base">Wound &divide; 2</span> &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${
+    esc(tip)}">${soak + reduction + small}</span>`;
 }
 
 /** The pools on the Wound window's top, as they stand. */

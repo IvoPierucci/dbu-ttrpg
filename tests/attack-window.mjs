@@ -1360,6 +1360,14 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      String(drawn.content).includes("data-roll-formula"), String(drawn.content).includes('<span class="dbu-attack-pool ki">KI</span>'),
      String(drawn.content).includes(">Roll Wound</button>"), String(drawn.content).includes(">Cancel</button>")],
     [true, '{"width":700,"height":540}', true, true, true, true, true]);
+  // An Absolute Attack's miss: still half the Wound against their Soak and DR (absoluteOutcome) - said on the Hit list.
+  // Observers of both (Foundry's Actor has testUserPermission; the harness's stand-ins are given it).
+  for (const each of [cast.HA, cast.HB]) each.testUserPermission = () => true;
+  const absoluteLeft = CHM.woundLeftHtml(aoeMessage, { ...aoeMiss, absolute: true }, striker, []);
+  check("Absolute: the one it missed shown missed, and reached all the same - half the Wound less their Soak and DR",
+    [absoluteLeft.includes("<em>missed</em>"), absoluteLeft.includes("Absolute</span>"), absoluteLeft.includes("Wound &divide; 2")
+      || absoluteLeft.includes("half the Wound against their Soak and DR"),
+     CHM.woundLeftHtml(aoeMessage, aoeMiss, striker, []).includes("Absolute</span>")], [true, true, true, false]);
   check("Combination's Strikes rolled as Roll Wound is pressed, Multiple Arms ticked there; the card's Re-do Wound and, with no one hit, Strike again",
     [CHAT.includes("await rollFollowUpStrikes(message, fresh, attacker, { preset: { withArms } });"),
      CHAT.includes("await attackSettles(message, now => Boolean(now?.result?.followUps));"),
