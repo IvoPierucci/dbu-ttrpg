@@ -8326,6 +8326,8 @@ async function resettleWound(message, situation, attack, result, given = null) {
   }
   // Adamantine Muscle (2): its heal's difference.
   if (isAttacker) await adamantineHeal(message, attack, wound, settledTargets, result.wound);
+  // Left at no Damage by it: what answers being hit for none, offered (once each).
+  offerUnharmed(message, attack, settledTargets);
 
   requestEdit(message, {
     type: "attack",
@@ -33922,6 +33924,22 @@ async function adamantineHeal(message, attack, wound, lines, previousWound = nul
     : `Adamantine Muscle: ${healer.name} regains ${healed} Life Points.`);
 }
 
+/**
+ * Hit for no Damage - there is nothing to apply, so it is said on the card as the Wound is settled, and again as a Re-do Wound leaves
+ * one at none: Feline Build (4)'s Copied Technique, Violent Rebuke (3)'s Basic Attack, Sinister Dragon's. Their own effects, so one an
+ * Absolute miss reached counts as hit (the owner's ruling B). Each offer is made once.
+ */
+function offerUnharmed(message, attack, lines) {
+  for (const line of lines) {
+    if (!(line.hit || isAbsoluteMiss(line)) || (line.uuid === attack.attackerUuid) || ((Number(line.damage) || 0) > 0)) continue;
+    const who = fromUuidSync(line.uuid);
+    if (!who) continue;
+    offerFelineTechnique(message, who);
+    offerRebuke(message, who, fromUuidSync(attack.attackerUuid ?? ""));
+    offerSinisterUnharmed(message, who, fromUuidSync(attack.attackerUuid ?? ""));
+  }
+}
+
 /** Settled again: one the attack reached before - hit, or an Absolute miss not taken off. What they spent then stands. */
 function reachedBefore(attack, before) {
   return Boolean(before?.hit || (attack?.absolute && before && (before.absolute !== false)));
@@ -38629,15 +38647,8 @@ async function rollAttackWoundWork(message, attack) {
     await answerFor(woundMaker, "adaptation-wound-damage", { spent: woundSpent });
   }
 
-  // Hit for no Damage - there is nothing to apply, so it is said now: Feline Build (4)'s Copied Technique, Violent Rebuke
-  // (3)'s Basic Attack.
-  for (const line of settledTargets) {
-    if (!line.hit || (line.uuid === attack.attackerUuid) || ((Number(line.damage) || 0) > 0)) continue;
-    const who = fromUuidSync(line.uuid);
-    offerFelineTechnique(message, who);
-    offerRebuke(message, who, fromUuidSync(attack.attackerUuid ?? ""));
-    offerSinisterUnharmed(message, who, fromUuidSync(attack.attackerUuid ?? ""));
-  }
+  // Hit for no Damage - there is nothing to apply, so it is said now (offerUnharmed).
+  offerUnharmed(message, attack, settledTargets);
 
   // "If you hit the Volleyball with the Spike! Signature Technique, after concluding that Attacking Maneuver, Volleyball
   // Time! ends and that Opponent is no longer Pinned through your use of the Binding Maneuver."
