@@ -44433,6 +44433,21 @@ function interveneText(attack, entry) {
  * Damage all the same. The arithmetic is spelt out only to the two sides, as everywhere
  * else - it quotes the Wound Roll and the Soak Value, which are theirs.
  */
+/**
+ * What answered a Damage, said on the card's line before what it came to (damageAnswers' kept answers): the arithmetic quoted beside it
+ * would not add up to the Damage otherwise - "a number that no longer matches the arithmetic" reads as a bug.
+ */
+function damageAnswerNotes(attack, own, uuid) {
+  const notes = [];
+  if (own.resilientSpent && ((Number(own.damage) || 0) <= 0)) notes.push("Hyper Resilience: none");
+  if (own.undyingHalved) notes.push("Undying Determination: halved");
+  if (own.resistedHalved) notes.push("Resisted: halved");
+  if (own.incorporealNone) notes.push("Incorporeal: none");
+  if ((attack.consumed ?? []).includes(uuid)) notes.push("Light Consumption: none");
+  if (own.goblinDropped) notes.push("Goblin: Life to its least");
+  return notes.length ? ` (${notes.join(", ")})` : "";
+}
+
 function absoluteOutcomeText(attack, own, uuid) {
   const { soak, reduction, damage, effectiveWound } = own;
 
@@ -44444,15 +44459,16 @@ function absoluteOutcomeText(attack, own, uuid) {
       : "missed - Absolute Attack";
   }
 
-  const defences = reduction
-    ? `${soak} soak + ${reduction} reduction`
-    : `${soak} soak`;
+  // A Barrier's Dice Score comes off it too (the owner's ruling B) - named, as on a hit's line.
+  const defences = (reduction ? `${soak} soak + ${reduction} reduction` : `${soak} soak`)
+    + (own.barrier ? ` + ${own.barrier.name} ${own.barrier.total}` : "");
+  const answered = damageAnswerNotes(attack, own, uuid);
 
   return (damage <= 0)
     ? `missed - Absolute Attack: half the Wound Roll is ${effectiveWound}, `
-      + `stopped by ${defences}`
+      + `stopped by ${defences}${answered}`
     : `missed - Absolute Attack: half the Wound Roll is ${effectiveWound}, `
-      + `less ${defences} = ${damage} damage`;
+      + `less ${defences}${answered} = ${damage} damage`;
 }
 
 /** What the attack came to for one of the people it reached. */
@@ -44514,7 +44530,7 @@ function outcomeFor(attack, { own, uuid }) {
   const barred = own.barrier ? ` - ${own.barrier.name} ${own.barrier.total}` : "";
   const down = own.punchingDown ? ` + Punching Down ${own.punchingDown}` : "";
   const woundText = woundTip ? `<span class="dbu-wound-against"${woundTip}>Wound ${effectiveWound}</span>` : `Wound ${effectiveWound}`;
-  const detail = `${woundText}${named}${reduced} - Soak ${soak}${stepped}${dr}${barred}${down}`;
+  const detail = `${woundText}${named}${reduced} - Soak ${soak}${stepped}${dr}${barred}${down}${damageAnswerNotes(attack, own, uuid)}`;
   return (damage <= 0) ? `${detail}: no damage` : `${detail} = ${damage} damage`;
 }
 

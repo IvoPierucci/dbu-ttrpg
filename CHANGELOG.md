@@ -17,6 +17,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - Fixed: a **Re-do Wound** worked the Damage out again without what had been answered (Hyper Resilience, Undying Determination, Elemental
   Adaptation, Incorporeal, Light Consumption), what the Damage adds (the Technique's, against a Minion, Rubbery Body) and what before-wound
   answers did; and it left an Absolute Attack's half at the old Wound. It now goes through the same steps as the Wound, nothing asked twice.
+- The attack card's line now names what answered the Damage (Undying Determination, Resisted, Incorporeal, Goblin...), and an Absolute
+  Attack's names its Barrier, so the arithmetic it quotes adds up to the Damage.
 - Fixed: Apply effects' "Wound - x" left out Resilient Demon Lord and every Damage Reduction bonus for being hit (Tough Warrior, Greed,
   Tai Chi...), so it could show less than the Damage taken. It now reads the same list as the Damage, each named in its hover.
 - **The Wound Roll is a window like Declare Defense**: whom it hit (their "Wound - x" if you are their Observer), Combination's Strikes

@@ -238,6 +238,11 @@ check("a Re-do Wound: an Absolute's reached too, against its kept extras; the sa
   // (each count holds its definition: woundExtraParts's and lightDamageAutomatic's own line)
   [true, true, true, true, 3, 4, 2]);
 
+// The card's line names what answered the Damage, and an Absolute's names its Barrier, so the arithmetic quoted adds up (2026-12-11).
+check("the card names a Barrier on an Absolute's line, and what answered the Damage on both lines",
+  [CHAT.includes("+ (own.barrier ? ` + ${own.barrier.name} ${own.barrier.total}` : \"\");"),
+   (CHAT.match(/damageAnswerNotes\(attack, own, uuid\)/g) ?? []).length], [true, 3]);
+
 // Nor the attacker's Wound window: with no one hit, what answers hitting is not offered (before-wound's still is).
 check("an Absolute Attack that hit no one: its Wound window offers nothing that answers hitting",
   CHAT.includes("const triggers = relevantTriggers(attacker, message, \"hit\").filter(entry => anyoneHit(attack)"), true);
