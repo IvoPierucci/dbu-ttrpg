@@ -98,6 +98,12 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   half and dropping every Damage answer, the Technique's / Minion / Rubbery Body extras and before-wound's - it now shares `damageAnswers`
   and `woundExtraParts` with the Wound; the card's line not naming the answers or an Absolute's Barrier. Left: a Re-do that turns 0
   Damage into some does not ask before-wound's answers; a declined Undying / Incorporeal may be asked again on a Re-do.
+  Further passes: the previews count a readied Iron Guard and the fixed parts of the Damage Reduction (Bludgeoning, a Weapon's fraction,
+  Scarlet Spotter, Full Counter, a Called Shot's shelter); a Re-do Wound also redoes a Weapon's / Shield's blow, the Intervene and its
+  spill-over (before-wound's kept), Attack Absorption's Ki and Adamantine Muscle's heal (their difference), and offers what answers being
+  hit for none; it no longer gives Damage to one an Ally Intervened for. Bruising Wound (2) shares the Re-do's working out
+  (`settleWoundAgain`, `woundRedoBranches`) instead of its own copy. Being-hit buttons (Petrification Plating, Full Metal Body, Brute,
+  Tremendous Lord, Giant Gene (5), Yardrat Focus (4), Power of the Weak (6)) are offered to one an Absolute missed.
 
 - **2026-12-10 (Ivo's Claude):** the attacker's Wound Roll window (RULINGS.md): chat.mjs prepareRoll `woundLayout`, `woundLeftHtml`,
   `strikeAgainOffers`, `bindStrikeAgain`, woundStage `{ missed }` and the follow-ups rolled inside (rollFollowUpStrikes `preset`,

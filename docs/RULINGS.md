@@ -131,6 +131,10 @@ the rule and how it is applied in the code.
   takes their own Soak and Damage Reduction bonuses for being hit - Iron Guard, King's Stature, Tough Warrior, Artificial Warrior, Tai Chi,
   Greed, Refined Combat, Battle Born, Evil Points and the rest of a hit's target-side parts. Not a defence option's (they Dodged) nor the
   attacker's (Piercing, Bludgeoning); no Damage Category on it.
+- **Their being-hit buttons** before its Wound (Petrification Plating, Full Metal Body, Brute, Tremendous Lord, Giant Gene (5), and their
+  Allies' Genetic Focus: Yardrat (4), Power of the Weak (6)) are offered to one an Absolute missed - from "si cuentan". Power of the Weak
+  (5) is its maker's Ally's and needs a landed hit. *My reading, not asked:* Full Metal Body's cut comes off the Wound before it is halved
+  (it reduces "the Wound Roll"). Hit for no Damage by it, their Feline Build / Violent Rebuke / Sinister are offered.
 - **One list for what comes with being hit** (the owner, 2026-12-11): chat.mjs `beingHitParts` (and `beingHitAsked` for Battle Born / Evil
   Points) is read by a hit's Damage, an Absolute miss's half and both windows' previews. A new Soak or Damage Reduction bonus for being hit
   goes there and nowhere else; attack-window.mjs fails if a second copy of the sum appears.
