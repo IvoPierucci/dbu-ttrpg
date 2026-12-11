@@ -85,8 +85,10 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
 - **2026-12-11 (Ivo's Claude):** Absolute Attacks re-read from the owner's text, ruling B (RULINGS.md "Absolute Attacks"): the Damage stage
-  split (applyAttackDamage `struck` / `landed`). Still to do: the hit stage for one an Absolute missed (Apply effects, Block / Barrier /
-  Divine Muscle / Tides / Intervene against it, absoluteOutcome counting them), Heran-Raised (3)'s knock-through.
+  split (applyAttackDamage `struck` / `landed`), then the hit stage (`absoluteReach`, `reachedBy`: Apply effects, Block, Barrier, the
+  Intervene, Tides, Perfect Defense and Law-Defying offered; `absoluteOutcome` counting Block, Barrier, Divine Muscle), Heran-Raised (3)'s
+  knock-through. Found on the way: `resourceLimits` used in chat.mjs without being imported (Perfect Defense's) - imported.
+  Known gap: an Ally's Intervene for one an Absolute missed takes the Wound as the Intervene always does, not its half. **Not tried in Foundry.**
 
 - **2026-12-10 (Ivo's Claude):** the attacker's Wound Roll window (RULINGS.md): chat.mjs prepareRoll `woundLayout`, `woundLeftHtml`,
   `strikeAgainOffers`, `bindStrikeAgain`, woundStage `{ missed }` and the follow-ups rolled inside (rollFollowUpStrikes `preset`,

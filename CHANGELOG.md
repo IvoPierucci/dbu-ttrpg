@@ -7,6 +7,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - Apply effects: no Re-do effects after a Willing failure; Guard's step down the Damage Category shown on "Wound Roll - x".
 - The attack window's Ki Point Cost box counts the Modifier Maneuvers ticked: "2(bT)+2(T) [8]" with a Called Shot.
+- **Absolute Attacks as the rule writes them**: only the attacking Character's effects ignore a miss. For the one it reached it is a hit and
+  Damage from an Attacking Maneuver - their effects answer it, Apply effects is theirs (Block, Barrier, Divine Muscle, Tides, an Ally's
+  Intervene), and what they answer with lowers the half they take; knocking someone through a Health Threshold with it counts.
+- Fixed: Perfect Defense (2) could stop the attack card with an error - a function it used was not loaded.
 - **The Wound Roll is a window like Declare Defense**: whom it hit (their "Wound - x" if you are their Observer), Combination's Strikes
   rolled inside it, and **Strike again** - the Strike's Reroll, Homing, Focused Strike, Majin Mishaps, a Critical Strike - in place of their
   buttons. After the roll, one gold **Re-do Wound** (its rerolls, Bruising Wound).

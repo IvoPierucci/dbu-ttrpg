@@ -31,7 +31,7 @@ import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANK
 // answered there first, and two answers to one question is how they come to disagree.
 import { environmentOf } from "./breath.mjs";
 import { highTraitOf, isAirborne, qualitiesOf } from "./environments.mjs";
-import { getTrait, traitsOfKind } from "./effects/traits.mjs";
+import { getTrait, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
 import { heartbeatOptions, takeHeartbeat } from "./transformations.mjs";
 import { useTransformationQuestion } from "./aside.mjs";
 import { allKarmicEffects, karmicOptionsFor, spendKarma } from "./karma.mjs";
@@ -10966,7 +10966,8 @@ export function hitEntries(message, attack) {
   const interveners = !deflection(attack) ? possibleInterveners(attack).filter(who => shieldableTargets(attack, who).length) : [];
   const stepping = new Map(interveners.map(actor => [actor.uuid, shieldableTargets(attack, actor)]));
   const saviours = new Map(possibleSaviours(attack).map(entry => [entry.user.uuid, entry]));
-  const hits = new Map(targetResults(attack).filter(({ own }) => own?.hit && !isAbsoluteMiss(own)).map(entry => [entry.uuid, entry]));
+  // An Absolute miss among them (the owner's ruling B, 2026-12-10): hit, for the one it reached.
+  const hits = new Map(targetResults(attack).filter(({ own }) => reachedBy(attack, own)).map(entry => [entry.uuid, entry]));
   const owned = new Map();
   for (const uuid of [...hits.keys(), ...barriers.keys(), ...stepping.keys(), ...saviours.keys()]) {
     const actor = fromUuidSync(uuid);
@@ -11022,7 +11023,21 @@ export function hitRerolls(message, actor) {
  */
 export function redoOffers(message, attack, actor) {
   const branch = (attack?.result?.targets ?? []).find(each => each.uuid === actor?.uuid);
-  if (!branch?.hit || attack.result.wound) return [];
+  // One an Absolute Attack missed: only what takes the Absolute off them - Perfect Defense, Law-Defying Battle; a Dodge again is won already.
+  const reach = !branch?.hit && absoluteReach(attack, branch);
+  if (!(branch?.hit || reach) || attack.result.wound) return [];
+  if (reach) {
+    const offers = [];
+    if (branch.perfectDefense === "offered") {
+      offers.push({ key: "perfectDefense", name: "Perfect Defense", text: `Spend ${Number(resourceLimits(actor).adaptation) || 0} Adaptation Points: `
+        + "dodge it instead - its Wound not applied (1/Encounter)", act: () => adaptationDodge(message, actor), blocked: "" });
+    }
+    if (branch.notHit === "offered") {
+      offers.push({ key: "notHit", name: "Law-Defying Battle", text: "Not hit by it instead - the Absolute Attack's effects not applied (once a Round)",
+        act: () => notHitTaken(message, actor), blocked: "" });
+    }
+    return offers;
+  }
   const against = Number(branch.against) || 0;
   const slots = actor.system?.effects?.slots ?? {};
   const offers = [];
@@ -11100,7 +11115,7 @@ function failedOnPurpose(own) {
 /** Those the Wound Roll waits on: each one hit with something to apply and nothing kept yet - and a Clash on their line still to settle. */
 export function hitAnswersAwaited(message, attack) {
   const kept = new Set((attack.hitPending ?? []).map(entry => entry.uuid));
-  return targetResults(attack).filter(({ own }) => own?.hit && !isAbsoluteMiss(own)).filter(({ uuid, own }) => {
+  return targetResults(attack).filter(({ own }) => reachedBy(attack, own)).filter(({ uuid, own }) => {
     if (own.saviour?.pending || (own.disarming === "clash")) return true;
     if (kept.has(uuid)) return false;
     const actor = fromUuidSync(uuid);
@@ -11466,7 +11481,7 @@ export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {
     const wounds = user.system.combat?.wound ?? {};
     const foundations = ["physical", "energy", "magic"].filter(key => key in wounds);
     const best = foundations.reduce((top, key) => ((wounds[key] ?? 0) > (wounds[top] ?? -Infinity) ? key : top), foundations[0]);
-    const hitCount = targetResults(attack).filter(({ own }) => own?.hit && !isAbsoluteMiss(own)).length;
+    const hitCount = targetResults(attack).filter(({ own }) => reachedBy(attack, own)).length;
     const massiveKi = (massive && attackArea(attack) && (hitCount > 1)) ? (Number(massive.massiveKiPerTier) || 0) * tier : 0;
     bodies.push(`<div data-hw-body="barrier" hidden>${((covers.length > 1) || (covers[0]?.uuid !== user.uuid)) ? `<label class="dbu-hw-field"><span>On</span>
         <select name="hit-barrier-on">${covers.map(each => `<option value="${esc(each.uuid)}"${(each.uuid === user.uuid) ? " selected" : ""}>${
@@ -11701,6 +11716,8 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
       return show("Wound Roll &middot; Power Flare &middot; against their Wound", `${formulaHtml(roll.flare.formula)} + <span class="dbu-formula-piece" `
         + `data-tooltip="Ki Wager - set beside the Ki Point Cost">${wager} Ki Wager</span>`);
     }
+    // Missed by an Absolute Attack: half of it, against their Soak and Damage Reduction.
+    if (entry.isHit && !entry.own?.hit) return show("Damage &middot; Absolute: half the Wound", absoluteMissLine(actor));
     if (entry.isHit) {
       const preview = hitDamagePreview(actor, attack, entry.own);
       return show(preview.what, preview.line);
@@ -25765,13 +25782,14 @@ function besideAny(actor, others) {
  * Attack Maneuver as an Out-of-Sequence Maneuver, but they must target that Opponent." Each offered on the card to each such Ally - once
  * a Round of yours, counted as one is taken.
  */
-function heranOffers(message, attacker, target, knocked) {
+function heranOffers(message, attacker, target, knocked, { landed = true } = {}) {
   const slots = attacker.system?.effects?.slots ?? {};
   const allies = alliesOnScene(attacker).filter(ally => !ally.system?.defeated);
   if (allies.some(ally => ally.uuid === target.uuid)) return;
   const offers = message.getFlag(SCOPE, OOS_OFFERS_FLAG) ?? [];
   const offered = flag => offers.some(offer => offer.grants?.giverFlag?.flag === flag);
-  if ((slots["heranRaised.move"] === true) && (attacker.getFlag?.(SCOPE, "heranMoveRound") !== roundKey()) && !offered("heranMoveRound")) {
+  // (2) "If you hit": its maker's - not off an Absolute miss (`landed`); (3)'s knock-through counts one (the owner's ruling B, 2026-12-10).
+  if (landed && (slots["heranRaised.move"] === true) && (attacker.getFlag?.(SCOPE, "heranMoveRound") !== roundKey()) && !offered("heranMoveRound")) {
     for (const ally of allies.filter(each => besideAny(target, [each]))) {
       requestEdit(message, { type: "offer", offer: { actorUuid: ally.uuid, actorName: ally.name, maneuverId: "movement", maneuverName: "Movement",
         reason: `Heran-Raised - ${attacker.name}; no Exploit from it`, noExploit: true,
@@ -33511,7 +33529,7 @@ function possibleInterveners(attack) {
  */
 function shieldableTargets(attack, intervener) {
   return targetResults(attack).filter(entry =>
-    entry.own?.hit
+    reachedBy(attack, entry.own)
     && (entry.uuid !== intervener?.uuid)
     && !interventionFor(attack, entry.uuid)
     && areAllies(intervener, fromUuidSync(entry.uuid)));
@@ -33806,9 +33824,15 @@ function damageTaken(raw, ...changes) {
  * and what it deals is not Damage dealt with an Attacking Maneuver for anything that
  * would trigger on either.
  */
-function absoluteOutcome(target, wound) {
+function absoluteOutcome(target, wound, attack = null, own = null) {
   const half = Math.floor((wound.total ?? 0) / 2);
-  const soak = Math.max(0, target.system.soakValue ?? 0);
+  // What the one it reached answered it with (the owner's ruling B, 2026-12-10): Divine Muscle's Soak - 1(T) a Super Stack, doubled with True
+  // God of Power - half again as the Direct Hit it is treated as; a Barrier's Dice Score off what is left.
+  const muscle = attack ? defenceFor(attack, target.uuid)?.divineMuscle : null;
+  const own0 = Math.max(0, target.system.soakValue ?? 0);
+  const withMuscle = own0 + (Number(muscle?.soak) || 0) + (muscle?.doubleSoak ? own0 : 0);
+  const soak = muscle ? Math.floor(withMuscle * 1.5) : own0;
+  const barrier = Math.max(0, Number(own?.barrier?.total) || 0);
   const reduction = Math.max(0, target.system.damageReduction ?? 0);
   // Size Doesn't Matter (2): Small or smaller - "reduce that Damage by 2(bT)".
   const small = (target.system.effects?.slots?.["sizeDoesntMatter.absolute"] === true)
@@ -33820,7 +33844,7 @@ function absoluteOutcome(target, wound) {
     effectiveWound: half,
     soak,
     reduction,
-    damage: Math.max(0, half - soak - reduction - small)
+    damage: Math.max(0, half - soak - reduction - small - barrier)
   };
 }
 
@@ -35678,11 +35702,12 @@ async function resolveAttackWork(message, attack) {
       // Alternative Warrior Race (4): hit, and the roll is theirs to make - the Wound Roll waits on it.
       altWarrior: (hit && !automatic && altWarriorOpen(target, attacker, attack)) ? "offered" : null,
       // Perfect Defense (2): hit by a Basic Attack, the Adaptation Points held - the Wound Roll waits on it.
-      perfectDefense: (hit && !automatic && adaptationDodgeOpen(target, attacker, attack)) ? "offered" : null,
+      // An Absolute miss too (the owner's ruling B, 2026-12-10): dodged instead, its Wound not applied.
+      perfectDefense: ((hit || attack.absolute) && !automatic && adaptationDodgeOpen(target, attacker, attack)) ? "offered" : null,
       // Law-Defying Battle (4): hit, and not being hit instead is theirs to take - the Wound Roll waits on it.
-      notHit: (hit && notHitOpen(target, attacker)) ? "offered" : null,
+      notHit: ((hit || attack.absolute) && notHitOpen(target, attacker)) ? "offered" : null,
       // Tides of Time: hit, no Counter Maneuver used in answer - its Damage from the Ki Points instead, theirs to take.
-      tides: (hit && !automatic && (defense === "dodge") && tidesOpen(target)) ? "offered" : null,
+      tides: ((hit || attack.absolute) && !automatic && (defense === "dodge") && tidesOpen(target)) ? "offered" : null,
       applied: false
     });
     // Beyond the Time (6): "The Damage Category of this Attacking Maneuver cannot be reduced by any means" - nothing taken off it here.
@@ -37509,6 +37534,20 @@ function isAbsoluteMiss(own) {
 }
 
 /**
+ * One an Absolute Attack missed, before its Wound is rolled: reached all the same (half of it) and, for their own effects and everyone's but
+ * its maker's, hit (the owner's ruling B, 2026-12-10). Not where Perfect Defense or Law-Defying Battle took the Absolute off them
+ * (`absolute: false`), nor once it is deflected away from everyone.
+ */
+function absoluteReach(attack, own) {
+  return Boolean(attack?.absolute) && Boolean(own) && !own.hit && (own.absolute !== false) && !attack.result?.wound && !deflection(attack);
+}
+
+/** Hit, as the one it reached and their Allies read it (Apply effects, Block, Barrier, the Intervene): a hit that landed, or an Absolute miss. */
+function reachedBy(attack, own) {
+  return Boolean(own?.hit && !isAbsoluteMiss(own)) || absoluteReach(attack, own);
+}
+
+/**
  * The window Combination's follow-up Strikes are rolled from: the roll as a formula - the Base Die, each group of Extra
  * Dice, the bonus - every piece naming what it is on hover; the effects that may apply to them; Roll and Close.
  *
@@ -38033,7 +38072,17 @@ async function rollAttackWoundWork(message, attack) {
         continue;
       }
 
-      settledTargets.push({ ...own, ...absoluteOutcome(target, wound) });
+      // Blocked (the owner's ruling B, 2026-12-10: an Absolute miss is a hit for the one it reached): the Shield takes the half instead.
+      const blocked = own.block?.won ? struckWeapon(attack, uuid, own) : null;
+      if (blocked) {
+        const half = Math.floor((wound.total ?? 0) / 2);
+        const item = target.items?.get(blocked.itemId);
+        const landed = item ? weaponHit(item, target, half, { getTrait, breaker: Boolean(attack.weapon?.breaker) }) : null;
+        settledTargets.push({ ...own, absolute: true, counterWound: null, effectiveWound: half, soak: 0, reduction: 0, damage: 0,
+          weaponHit: landed ?? { itemId: blocked.itemId, name: blocked.name, damage: 0 } });
+        continue;
+      }
+      settledTargets.push({ ...own, ...absoluteOutcome(target, wound, attack, own) });
       continue;
     }
 
@@ -39438,7 +39487,7 @@ export function counterAnsweredWith(attack, uuid) {
  * answered this attack with a Counter Maneuver (Direct Hit and Barrier on one attack were two).
  */
 function possibleBarriers(attack) {
-  const hits = targetResults(attack).filter(({ own }) => own?.hit && !own.barrier && !isAbsoluteMiss(own));
+  const hits = targetResults(attack).filter(({ own }) => reachedBy(attack, own) && !own.barrier);
   if (!hits.length) return [];
   const found = [];
   for (const user of ownedCharacters()) {
@@ -39465,7 +39514,7 @@ function possibleBarriers(attack) {
 async function barrierStage(message, attack, { user, item, covers, massive }, preset = null) {
   const escape = Handlebars.escapeExpression;
   const tier = Math.max(1, user.system.tierOfPower ?? 1);
-  const hitCount = targetResults(attack).filter(({ own }) => own?.hit && !isAbsoluteMiss(own)).length;
+  const hitCount = targetResults(attack).filter(({ own }) => reachedBy(attack, own)).length;
   const massiveKi = (massive && attackArea(attack) && (hitCount > 1)) ? (Number(massive.massiveKiPerTier) || 0) * tier : 0;
   const wounds = user.system.combat?.wound ?? {};
   const foundations = ["physical", "energy", "magic"].filter(key => key in wounds);
@@ -39539,7 +39588,7 @@ async function barrierStage(message, attack, { user, item, covers, massive }, pr
   }
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const on = chosen.all
-    ? targetResults(fresh).filter(({ own }) => own?.hit && !isAbsoluteMiss(own)).map(({ uuid }) => uuid)
+    ? targetResults(fresh).filter(({ own }) => reachedBy(fresh, own)).map(({ uuid }) => uuid)
     : [chosen.on];
   // On the attack's own card, on each line it covers - no card of its own (the user's); its roll on the line's hover.
   const barrier = { name: item.name, byName: user.name, byUuid: user.uuid, total: roll.total, breakdown: roll.breakdown ?? "" };
@@ -39551,7 +39600,7 @@ async function barrierStage(message, attack, { user, item, covers, massive }, pr
 function possibleBlockers(attack) {
   const found = [];
   for (const { uuid, own } of targetResults(attack)) {
-    if (!own?.hit || own.block || isAbsoluteMiss(own) || ((own.defense ?? "dodge") !== "dodge")) continue;
+    if (!reachedBy(attack, own) || own.block || ((own.defense ?? "dodge") !== "dodge")) continue;
     // Nor after their own Barrier, or any other Counter they answered it with: one Counter Action answers one Maneuver.
     if (answeredWithCounter(attack, uuid)) continue;
     const target = fromUuidSync(uuid);
@@ -41414,7 +41463,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   }
   // Heran-Raised (2), (3): an Opponent hit with an Ally beside them - that Ally's Movement; knocked through - an Ally beside you, the
   // Basic Attack at them.
-  if (own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) heranOffers(message, armsUser, target, knockedFor);
+  if (struck && armsUser && (armsUser.uuid !== target.uuid)) heranOffers(message, armsUser, target, knockedFor, { landed: Boolean(own.hit) && !isAbsoluteMiss(own) });
   // Majin-Raised (4): "If you fail to hit an Opponent with an Attacking Maneuver" - the Clash, asked.
   if ((!own.hit || isAbsoluteMiss(own)) && armsUser && (armsUser.uuid !== target.uuid)) await majinRaisedMiss(armsUser, target);
   // Fangs' Venomous: Damage dealt by the Bite Attack - a Clash (Corporeal), asked, twice an Encounter.

@@ -1375,6 +1375,26 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      CHAT.includes("if (chosen.key === BRUISING_REDO) return declareWoundCritical(message, actor);"),
      CHAT.includes("again.addEventListener(\"click\", () => woundStage(message, message.getFlag(SCOPE, ATTACK_FLAG) ?? attack, { missed: true }));")],
     [true, true, true, true, true]);
+  // One an Absolute Attack missed (the owner's ruling B, 2026-12-10): hit, for their own effects - in Apply effects; their Re-do only what
+  // takes the Absolute off them.
+  const absoluteMissed = (extra = {}) => ({ targets: [{ uuid: "HA", name: "HA" }, { uuid: "HB", name: "HB" }], attackerUuid: "X", absolute: true,
+    result: { strike: { total: 24 }, targets: [{ uuid: "HA", hit: false, defense: "dodge", against: 24, answer: { total: 27, natural: 9, lines: [] }, ...extra },
+      { uuid: "HB", hit: false, defense: "dodge" }] } });
+  const reachedEntry = (() => { const attack = absoluteMissed(); const message = { id: "m", getFlag: (scope, key) => (key === "attack") ? attack : undefined };
+    return CHM.hitEntries(message, attack).find(each => each.actor.uuid === "HA"); })();
+  check("Apply effects: one an Absolute Attack missed is among those hit (their own effects answer it)", [Boolean(reachedEntry), reachedEntry?.isHit], [true, true]);
+  const reachOffers = extra => CHM.redoOffers({}, absoluteMissed(extra), cast.HA).map(offer => offer.key);
+  check("their Re-do: Perfect Defense and Law-Defying Battle (the Absolute off them), not a Dodge again; nothing once Law-Defying took it off",
+    [reachOffers({ notHit: "offered", perfectDefense: "offered", disarming: "offered" }), reachOffers({ notHit: "offered", absolute: false })],
+    [["perfectDefense", "notHit"], []]);
+  check("Heran-Raised: (2) its maker's hit, not off an Absolute miss; (3)'s knock-through counts one; resourceLimits imported (Perfect Defense)",
+    [CHAT.includes("heranOffers(message, armsUser, target, knockedFor, { landed: Boolean(own.hit) && !isAbsoluteMiss(own) });"),
+     CHAT.includes('if (landed && (slots["heranRaised.move"] === true)'),
+     CHAT.includes('import { getTrait, resourceLimits, traitsOfKind } from "./effects/traits.mjs";')], [true, true, true]);
+  check("its Wound for them: a Block's Shield takes the half; a Barrier's Dice Score and Divine Muscle's Soak off it",
+    [CHAT.includes("const blocked = own.block?.won ? struckWeapon(attack, uuid, own) : null;"),
+     CHAT.includes("damage: Math.max(0, half - soak - reduction - small - barrier)"),
+     CHAT.includes("const soak = muscle ? Math.floor(withMuscle * 1.5) : own0;")], [true, true, true]);
   check("the Wound Roll, once confirmed, still waits on a Clash an answer posted (Saviour's, the Bluff's); a Re-do's Actions turned only to defend again",
     [CHAT.includes("if (targetResults(attack).some(({ own }) => own?.saviour?.pending || (own?.disarming === \"clash\"))) return;"),
      CHAT.indexOf("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);") > CHAT.indexOf("if (kind === \"reroll\") {")],

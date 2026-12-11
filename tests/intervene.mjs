@@ -372,8 +372,9 @@ check("the button is offered before the Wound Roll",
   /  if \(!result\.wound && !attack\.woundHeld\) \{\n    const entries = hitEntries\(message, attack\);[\s\S]{0,1200}?openHitWindows\(message\)/.test(CHAT)
     && CHAT.includes("const interveners = !deflection(attack) ? possibleInterveners(attack).filter(who => shieldableTargets(attack, who).length) : [];"),
   true);
+// Hit as the one it reached reads it - an Absolute miss too (the owner's ruling B, 2026-12-10).
 check("and only for Allies the attack actually hit",
-  /entry\.own\?\.hit\s*\n\s*&& \(entry\.uuid !== intervener\?\.uuid\)\s*\n\s*&& !interventionFor/
+  /reachedBy\(attack, entry\.own\)\s*\n\s*&& \(entry\.uuid !== intervener\?\.uuid\)\s*\n\s*&& !interventionFor/
     .test(CHAT), true);
 
 // --- What is left to the table ---------------------------------------------------------------

@@ -2406,7 +2406,7 @@ allow counter.free;`).program.blocks[0].requires;
     [CH.includes('if (burst) await actor.unsetFlag(SCOPE, "wildBurst");'),
      SH.includes("instantMode: fitsAsInstant(maneuver, instantMode(this.actor)),") && !CH.includes("export async function standardAsInstant("),
      // Apply effects' Re-do effects (the user's, 2026-12-05): only for the one still hit.
-     CH.includes("if (!branch?.hit || attack.result.wound) return [];") && CH.includes('if (!branch || (branch.mishap !== "offered") || !branch.hit) return;'),
+     CH.includes("if (!(branch?.hit || reach) || attack.result.wound) return [];") && CH.includes('if (!branch || (branch.mishap !== "offered") || !branch.hit) return;'),
      UM.includes("const was = (had && !asArea) ? superProfileKiPerTier(had, \"\") : 0;")],
     [true, true, true, true]);
 }

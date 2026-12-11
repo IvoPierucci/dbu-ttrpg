@@ -122,6 +122,11 @@ the rule and how it is applied in the code.
   from an Attacking Maneuver**: their "when hit" and "when you take Damage" effects answer it (chat.mjs applyAttackDamage `struck`).
   Only its maker's own effects read it as no hit and no Damage (`landed`). Knocking through a Health Threshold with it counts as done
   through the attack, for its maker too (Bonus Momentum, Poisoned, Staggering...).
+- **Before its Wound** (chat.mjs `absoluteReach`, `reachedBy`): the one it missed is among those hit in Apply effects - their being-hit
+  effects, Block, Barrier, Divine Muscle, Tides of Time, an Ally's Intervene - and the Wound waits on them as on anyone hit. Their Re-do
+  is only what takes the Absolute off them (Perfect Defense, Law-Defying Battle): a Dodge again is won already. Its half is worked out
+  with what they answered (`absoluteOutcome`): a Block's Shield takes it instead, a Barrier's Dice Score comes off, Divine Muscle's Soak
+  counts - half again, as the Direct Hit it is treated as. Instant Transmission: Saviour is left out for them (evading still takes half).
 
 ## Characters and sides
 

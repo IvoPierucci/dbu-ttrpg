@@ -168,9 +168,10 @@ check("and the card carries it, settled at declaration",
     /if \(!result\.wound && owesWound\(attack\)\)/.test(CHAT), true);
 
   // The Wound step works out the miss instead of skipping it.
+  // Worked out, not zeroed - what the one it reached answered it with counted (the owner's ruling B, 2026-12-10: a Block's Shield, a Barrier,
+  // Divine Muscle).
   check("a missed line is worked out rather than zeroed",
-    /if \(!attack\.absolute\) \{[\s\S]{0,200}?continue;\s*\}\s*\n\s*settledTargets\.push\(\{ \.\.\.own, \.\.\.absoluteOutcome\(target, wound\) \}\);/
-      .test(CHAT), true);
+    CHAT.includes("settledTargets.push({ ...own, ...absoluteOutcome(target, wound, attack, own) });"), true);
 
   // And the Damage button is offered on a line that never hit.
   check("Damage is offered on a line that missed",
@@ -192,9 +193,9 @@ check("and the card carries it, settled at declaration",
 
   // The hit triggers are offered off `own.hit`, which an Absolute miss never sets - so
   // nothing keyed to hitting is offered either.
-  // Apply effects (the user's, 2026-12-05): only those hit, an Absolute miss not among them.
-  check("and nothing keyed to hitting is offered",
-    [/own\?\.hit && !isAbsoluteMiss\(own\)\)\.map\(entry => \[entry\.uuid, entry\]\)\);/.test(CHAT),
+  // The owner's ruling B (2026-12-10): for the one it reached an Absolute miss is a hit - Apply effects offers them their own.
+  check("and what the one it reached answers being hit with is offered them (ruling B)",
+    [CHAT.includes("const hits = new Map(targetResults(attack).filter(({ own }) => reachedBy(attack, own)).map(entry => [entry.uuid, entry]));"),
      /const triggers = own \? relevantTriggers\(actor, message, "hit"\)/.test(CHAT)], [true, true]);
 
   // The rule as the owner gave it (2026-12-10): "for any of the attacking Character's effects" - and their ruling: for everyone else an
