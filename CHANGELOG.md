@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Hefty Muscle (2), Size Matters (2) and Wild Swings (2) - "make this an Absolute Attack" - are boxes in the attack window's Effects now,
+  not a window of their own as the attack is made.
 - **Shapeshift's new window**: the Size in chips (not Colossal), up to three Body-Category Secondary Racial Traits each exchanged for a
   Bestial Trait in the Majin picker's chips (its Option or choice asked there), and the Actions it costs counted as you choose - one an
   effect, Quick Shift's always 1. The exchange is real: the Racial Trait stops applying and the Bestial Trait works while the shape holds,

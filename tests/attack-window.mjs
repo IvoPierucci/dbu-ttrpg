@@ -1501,6 +1501,22 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   [read("module", "maneuvers.mjs").includes('data-ki="${Number(entry.ki) || 0}"'), read("module", "maneuvers.mjs").includes("const kiSpend = costKi + wagerKi - fromStamina + modifierKi;"),
     read("module", "use-maneuver.mjs").includes("      ki: Number(entry.ki) || 0,")], [true, true, true]);
 
+// --- The Absolute Attack by choice (the user's, 2026-12-11): a box in the attack window's Effects, not a window apart ----------------
+{
+  const CHA = await import(modUrl("chat.mjs"));
+  const SRC = read("module", "chat.mjs");
+  const chooser = (slots, flags = {}) => ({ uuid: "AB", system: { effects: { slots }, size: { steps: 0 } }, getFlag: (scope, key) => flags[key] });
+  const keys = async (who, maneuver = { attacking: true }) => (await CHA.postAttackOffers(who, maneuver, { everyone: [] })).map(offer => offer.key)
+    .filter(key => ["heftyAbsolute", "wildSwings", "sizeMatters"].includes(key));
+  const both = { "hefty.absolute": true, "wildSwings.absolute": true };
+  check("Hefty Muscle and Wild Swings offered as boxes; none for an Absolute already, none spent; their windows apart gone",
+    [await keys(chooser(both)), await keys(chooser(both), { attacking: true, absolute: true }),
+     await keys(chooser(both, { heftyRound: "none:0", wildSwings: { round: "none:0", count: 2 } })),
+     ["askHeftyAbsolute", "askWildSwings", "askSizeMatters"].some(name => SRC.includes(`function ${name}(`)),
+     SRC.includes("|| (!reflecting && maneuver.attacking && await heftyAbsoluteTaken())")],
+    [["heftyAbsolute", "wildSwings"], [], [], false, true]);
+}
+
 // --- Shapeshift's window (the user's, 2026-12-11) ---------------------------------------------------------------------------------
 // The Size once, up to 3 Body-Category Secondary Racial Traits each for a Bestial Trait, one Action an effect; the exchange for real.
 {

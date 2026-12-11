@@ -464,7 +464,7 @@ const ADV = await import(modUrl("adversary.mjs"));
   const TAB = read("templates", "parts", "actor-adversary.hbs");
   check("wired: the Bonus Momentum, the Absolute Attack twice a Round, the Soar alone, the Defeated (2) once an Encounter as its Keyword is",
     [CHAT.includes('else if (knockedFor && (target.system.effects?.slots?.["dauntless.noBonus"] !== true)) {'),
-     CHAT.includes("|| (!reflecting && maneuver.attacking && await askWildSwings(actor)));"), CHAT.includes("if (count >= 2) return false;"),
+     CHAT.includes("|| (!reflecting && maneuver.attacking && await wildSwingsTaken()));"), CHAT.includes("if ((slots[\"wildSwings.absolute\"] === true) && (swings < 2)) {"),
      USE.includes('if (maneuver.special && (maneuver.id !== "soar") && (slots?.["statstick.noSpecial"] === true)) {'),
      getTrait("second-phase").script.includes("[triggered/defeated, effect 2]\nlife.value += floor(life.max / 2);")],
     [true, true, true, true, true]);

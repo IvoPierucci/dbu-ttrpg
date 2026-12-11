@@ -20,5 +20,6 @@ if (superStack.stacks >= 3) {
     wound.physical += 1(T);
     wound.energy += 1(T);
 }
-# (2) Asked as the attack is made, once a Round - the player's to time: an Absolute Attack (chat.mjs askHeftyAbsolute).
+# (2) A box in the attack window's Effects, once a Round - the player's to time: an Absolute Attack (chat.mjs postAttackOffers,
+# heftyAbsoluteTaken; the user's, 2026-12-11: not a window apart).
 allow hefty.absolute;

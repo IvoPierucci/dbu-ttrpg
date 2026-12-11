@@ -17,6 +17,6 @@ text: >
 if (size.steps >= 2) {
   damageReduction += 1(T);
 }
-# (2) Every target 2+ Size Categories smaller, as the attack is made: asked, once a Round - an Absolute Attack (chat.mjs
-# askSizeMatters).
+# (2) Every target 2+ Size Categories smaller: a box in the attack window's Effects, once a Round - an Absolute Attack (chat.mjs
+# postAttackOffers, sizeMattersTaken).
 allow sizeMatters.absolute;

@@ -13,5 +13,5 @@ text: >
 # (1)
 strike -= 2(bT);
 wound += 3(T);
-# (2) Asked as an Attacking Maneuver is used, twice a Round (chat.mjs askWildSwings).
+# (2) A box in the attack window's Effects, twice a Round (chat.mjs postAttackOffers, wildSwingsTaken).
 allow wildSwings.absolute;

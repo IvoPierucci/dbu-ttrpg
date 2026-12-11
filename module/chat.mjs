@@ -24563,45 +24563,6 @@ async function fleetTarget(message, actor) {
   return true;
 }
 
-/**
- * Size Matters (2): "If you would make an Attacking Maneuver where you would apply the Punching Down rules to all targets of that
- * Attacking Maneuver, that Attacking Maneuver becomes an Absolute Attack." Every target 2+ Size Categories smaller: asked, once a
- * Round.
- */
-async function askSizeMatters(actor, everyone) {
-  if ((actor?.system?.effects?.slots?.["sizeMatters.absolute"] !== true) || (actor.getFlag?.(SCOPE, "sizeMattersRound") === roundKey())) return false;
-  const aimed = everyone.filter(Boolean);
-  if (!aimed.length || !aimed.every(each => sizeDifference(actor, each) >= 2)) return false;
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Size Matters` },
-    content: `<p data-tooltip="Once a Round">Make this an Absolute Attack?</p>`, rejectClose: false });
-  if (yes) await actor.setFlag(SCOPE, "sizeMattersRound", roundKey());
-  return Boolean(yes);
-}
-
-/**
- * Wild Swings (2), a Villainous Trait's: "[Triggered, 2/Round]: If you use an Attacking Maneuver, it becomes an Absolute Attack." Asked,
- * twice a Round - counted where it is taken.
- */
-async function askWildSwings(actor) {
-  if (actor?.system?.effects?.slots?.["wildSwings.absolute"] !== true) return false;
-  const used = actor.getFlag?.(SCOPE, "wildSwings");
-  const count = (used?.round === roundKey()) ? (Number(used.count) || 0) : 0;
-  if (count >= 2) return false;
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Wild Swings` },
-    content: `<p data-tooltip="Twice a Round - ${2 - count} left">Make this an Absolute Attack?</p>`, rejectClose: false });
-  if (yes) await actor.setFlag(SCOPE, "wildSwings", { round: roundKey(), count: count + 1 });
-  return Boolean(yes);
-}
-
-/** Hefty Muscle (2): "When making an Attacking Maneuver, you may declare that it is an Absolute Attack." Asked, once a Round. */
-async function askHeftyAbsolute(actor) {
-  if ((actor?.system?.effects?.slots?.["hefty.absolute"] !== true) || (actor.getFlag?.(SCOPE, "heftyRound") === roundKey())) return false;
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - Hefty Muscle` },
-    content: `<p data-tooltip="Once a Round">Make this an Absolute Attack?</p>`, rejectClose: false });
-  if (yes) await actor.setFlag(SCOPE, "heftyRound", roundKey());
-  return Boolean(yes);
-}
-
 /** Miniature Warrior (1): "Increase your Wound Rolls against an Opponent with a larger Size Category than you by 1(T)." */
 function largerParts(attacker, target) {
   const slot = attacker?.system?.effects?.slots?.["wound.vsLarger"];
@@ -32802,7 +32763,8 @@ async function takeOutOfSequence(message, actor, offer) {
  * What postAttack asks once an attack is made, each where it is offered now - one list, read by postAttack itself and probed by the attack
  * window (the user's, 2026-12-03; use-maneuver.mjs probeAsks), so the two never disagree. Each a declareQuestion spec: Combat Mode (2),
  * Reinforced Suit (4), Multi-Type Gambit (2), Neko Majin-Raised (3), Neo-Tuffle-Raised (3), Oni-Raised (3), Bureaucratic Beatdown (3),
- * Arcosian-Raised (2), Feast (3), Mimicry of Penetrating Fangs (2), Bio-Berserker (7), Zooner-Raised (3), Shooting Mindset (3).
+ * Arcosian-Raised (2), Feast (3), Mimicry of Penetrating Fangs (2), Bio-Berserker (7), Zooner-Raised (3), Shooting Mindset (3); and the
+ * Absolute Attack's - Size Matters (2), Hefty Muscle (2), Wild Swings (2) (the user's, 2026-12-11: a box in Effects, not a window apart).
  */
 export async function postAttackOffers(actor, maneuver, { reflecting = null, everyone = [], foundation = "", modifiers = [],
   damageAttribute = null } = {}) {
@@ -32868,6 +32830,29 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
     offers.push({ key: "zoonerCalled", slot: "zoonerRaised.calledShot", title: `${actor.name} - Zooner-Raised`,
       tip: "Once a Round. Done, your Awareness, Defense Value and Soak Value 1(bT) lower till the start of your next turn.",
       text: "No Strike penalty for the Called Shot?" });
+  }
+  // Made an Absolute Attack by choice - none where it is one already. Taken in order, the first ticked: one is enough.
+  const herculean = signature && maneuver.ultimate && (slots["herculean.ultimate"] === true);
+  if (maneuver.attacking && !maneuver.absolute && !herculean) {
+    // Size Matters (2): "where you would apply the Punching Down rules to all targets" - every one 2+ Size Categories smaller.
+    const aimed = everyone.filter(Boolean);
+    if ((slots["sizeMatters.absolute"] === true) && (flag("sizeMattersRound") !== roundKey()) && aimed.length
+      && aimed.every(each => sizeDifference(actor, each) >= 2)) {
+      offers.push({ key: "sizeMatters", slot: "sizeMatters.absolute", title: `${actor.name} - Size Matters`, tip: "Once a Round",
+        text: "Make this an Absolute Attack?" });
+    }
+    // Hefty Muscle (2): "When making an Attacking Maneuver, you may declare that it is an Absolute Attack."
+    if ((slots["hefty.absolute"] === true) && (flag("heftyRound") !== roundKey())) {
+      offers.push({ key: "heftyAbsolute", slot: "hefty.absolute", title: `${actor.name} - Hefty Muscle`, tip: "Once a Round",
+        text: "Make this an Absolute Attack?" });
+    }
+    // Wild Swings (2): "[Triggered, 2/Round]: If you use an Attacking Maneuver, it becomes an Absolute Attack."
+    const swung = flag("wildSwings");
+    const swings = (swung?.round === roundKey()) ? (Number(swung.count) || 0) : 0;
+    if ((slots["wildSwings.absolute"] === true) && (swings < 2)) {
+      offers.push({ key: "wildSwings", slot: "wildSwings.absolute", title: `${actor.name} - Wild Swings`, tip: `Twice a Round - ${2 - swings} left`,
+        text: "Make this an Absolute Attack?" });
+    }
   }
   if (signature && called && (slots["shootingMindset.calledShot"] === true) && (flag("mindsetCalledRound") !== roundKey())) {
     offers.push({ key: "mindsetCalled", slot: "shootingMindset.calledShot", title: `${actor.name} - Shooting Mindset`, tip: "Once a Round. Done, a stack of Focus Fatigue.",
@@ -32937,6 +32922,24 @@ export async function postAttack(actor, target, maneuver,
     .map(offer => [offer.key, offer]));
   const { declareQuestion } = await import("./maneuvers.mjs");
   const postAsk = async key => (postOffers.has(key) ? declareQuestion(actor, { windowPicks }, postOffers.get(key)) : false);
+  // The Absolute Attack by choice, each spent where it is taken (its once a Round, Wild Swings' twice).
+  const sizeMattersTaken = async () => {
+    if (!await postAsk("sizeMatters")) return false;
+    await actor.setFlag(SCOPE, "sizeMattersRound", roundKey());
+    return true;
+  };
+  const heftyAbsoluteTaken = async () => {
+    if (!await postAsk("heftyAbsolute")) return false;
+    await actor.setFlag(SCOPE, "heftyRound", roundKey());
+    return true;
+  };
+  const wildSwingsTaken = async () => {
+    const used = actor.getFlag?.(SCOPE, "wildSwings");
+    const count = (used?.round === roundKey()) ? (Number(used.count) || 0) : 0;
+    if (!await postAsk("wildSwings")) return false;
+    await actor.setFlag(SCOPE, "wildSwings", { round: roundKey(), count: count + 1 });
+    return true;
+  };
   // Combat Mode (2): "you can add an Energy Charge to that Attacking Maneuver for each stack of Power you possess. After using this effect,
   // remove all stacks of Power you possess and gain an equal amount of stacks for the Fatigued Combat Condition" - asked, once an Encounter.
   const powerHeld = Number(actor.system.resources?.power?.stacks) || 0;
@@ -33179,11 +33182,10 @@ export async function postAttack(actor, target, maneuver,
     // Herculean Power (2): "All of your Ultimate Signature Techniques are Absolute Attacks."
     || (!reflecting && maneuver.attacking && maneuver.signature && !maneuver.signatureTechnique && maneuver.ultimate
       && (actor.system.effects?.slots?.["herculean.ultimate"] === true))
-    || (!reflecting && maneuver.attacking && await askSizeMatters(actor, everyone))
-    // Hefty Muscle (2): "you may declare that it is an Absolute Attack".
-    || (!reflecting && maneuver.attacking && await askHeftyAbsolute(actor))
-    // Wild Swings (2): "If you use an Attacking Maneuver, it becomes an Absolute Attack" - Triggered, twice a Round.
-    || (!reflecting && maneuver.attacking && await askWildSwings(actor)));
+    // Size Matters (2), Hefty Muscle (2), Wild Swings (2): ticked in the attack window's Effects (postAttackOffers) - spent as taken.
+    || (!reflecting && maneuver.attacking && await sizeMattersTaken())
+    || (!reflecting && maneuver.attacking && await heftyAbsoluteTaken())
+    || (!reflecting && maneuver.attacking && await wildSwingsTaken()));
   // "You can't do more than 2 Absolute Attacks during a single Combat Round" (the owner's text, 2026-12-10): warned, never refused - the
   // table's to say (CLAUDE.md: limits are warned about).
   if (absolute && ((Number(actor.system?.absoluteAttacksThisRound) || 0) >= (Number(DBUCharacterData.MAX_ABSOLUTE_ATTACKS_PER_ROUND) || 2))) {
