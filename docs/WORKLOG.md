@@ -72,6 +72,12 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 - Intervene, now only for an Ally: a Duplicate is not its Master's Ally (Minion Rules), so it cannot step in for them.
 
 ### Known gaps
+- **Absolute Attacks (2026-12-11):** an Ally's Intervene for one an Absolute missed takes the whole Wound, as an Intervene always does,
+  not its half - the owner has not said which. Instant Transmission: Saviour is not offered to one it missed.
+- **Re-do Wound / Bruising Wound (2026-12-11):** a re-done Wound that turns 0 Damage into some does not ask before-wound's answers (they
+  are asked only where the first Wound left Damage); an answer the player declined (Undying Determination, Incorporeal) may be asked again.
+- **Damage previews (Apply effects, the Wound window):** they leave out what is asked or chosen at the Wound itself - the attacker's
+  piercing, Damage Inhibitor, Combat Wisdom, a defending Talent's Soak, Metallic Exoskeleton, Battle Born, Evil Points, Energy Shield.
 - **`README.md` screenshots and install manifest:** not set up.
 - **Adversary Transformations, still the table's** (each says so in its file):
   - Archetypal Trickster (6): moving an Opponent's Natural Result after their Combat Roll - the window after a roll is the roller's own
