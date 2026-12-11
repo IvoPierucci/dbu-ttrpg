@@ -422,10 +422,13 @@ check("equalling it is not exceeding it", beats(9, 9), false);
   // The Wound button waits for them, which is the whole of the request.
   // The follow-up button returns before the Wound button is ever reached, which is
   // the whole of the request: no Wound Roll until the extra Strikes are in.
-  check("the Wound button is not reached while they are owed",
-    CHAT.indexOf("additional Strikes") < CHAT.indexOf('roll.textContent = "Roll Wound"'), true);
-  check("and the follow-up step returns rather than falling through",
-    /more[.]addEventListener[^]{0,120}container[.]append\(more\);[^]{0,40}return;/.test(CHAT), true);
+  // Rolled inside the Wound window now (the user's, 2026-12-10): as Roll Wound is pressed, before the Wound Roll is made.
+  const woundStageBody = CHAT.slice(CHAT.indexOf("async function woundStage("), CHAT.indexOf("async function attackSettles("));
+  check("the Wound is not rolled while they are owed",
+    woundStageBody.indexOf("await rollFollowUpStrikes(message, fresh, attacker, { preset: { withArms } });")
+      < woundStageBody.indexOf("return rollAttackWound(message, attack);"), true);
+  check("and the Wound waits for them to be on the card",
+    woundStageBody.includes("await attackSettles(message, now => Boolean(now?.result?.followUps));"), true);
   // Rolled once and written down, so the Wound Roll adds a settled number.
   check("the bonus is settled when they are rolled, not when the Wound is",
     /function combinationFollowUps\(attacker, attack\)/.test(CHAT), true);

@@ -2097,7 +2097,7 @@ allow counter.free;`).program.blocks[0].requires;
        && getTrait("whimsical-majin-wild-round").script.includes("instantModeOn(0, wild-round);")
        && getTrait("whimsical-majin-wild-round").script.includes("instantModeOff(wild-round);"),
      CH.includes("mishap: (hit && !automatic && (defense === \"dodge\") && answer && mishapOpen(target, attacker)) ? \"offered\" : null,")
-       && CH.includes("mishapStrikeButtons(message, container, attack);"),
+       && CH.includes("add(`mishap:${branch.uuid}`, `Majin Mishaps at ${nameOf(branch.uuid)}`, \"Trait\", "),
      MN.includes('.filter(([key, value]) => key.startsWith("counterMark.") && (value === true))') && CH.includes("(getTrait(key)?.counterMark === true)"),
      CH.includes('await answerFor(target, "hit-unharmed", { attackerUuid: attack?.attackerUuid ?? "" });')],
     [true, true, true, true, true]);

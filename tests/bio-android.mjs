@@ -1114,7 +1114,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     ["Critical Eye", 2, "yes", "uuid-a", 0, null]);
   check("Strike window: Strike Roll - name, Strike slot previewed, Ready; Wound window: Wound Roll - name, its Category, Spend on this roll",
     [C.includes("prepareRoll(attacker, triggers, `Strike Roll - ${attacker.name}`"), C.includes('slot: "strike", confirmLabel: "Ready",'),
-     C.includes("prepareRoll(attacker, triggers, `Wound Roll - ${attacker.name}`"), C.includes("spend: hitSpendRows(attacker, questions),"),
+     C.includes("prepareRoll(attacker, triggers, `Wound Roll - ${attacker.name} · ${attack.maneuverName ?? \"\"}`"), C.includes("spend: hitSpendRows(attacker, questions),"),
      C.includes("await answerHit(message, attack, attacker, struck, questions.length ? hitAnswerScript(questions, ready?.spent ?? {}) : null);"),
      // Its note too (2026-11-26): what is held, or the most as written, shown in the row.
      C.includes("if (askScript) return answer(askScript.amount({ title, max, label, per, note }));"), C.includes("if (askScript) return askScript.choice({ title, options, per, text });")],
@@ -1169,13 +1169,14 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      JSON.stringify(rerollKind("karmic-boost")), rerollKind("nudge:x"), JSON.stringify(diceSpan("1d10+1d4"))],
     ['{"base":true,"keepHigher":true}', '{"base":true}', '{"base":true}', '{"boost":true}', null, '{"low":2,"high":14}']);
   // The one hit's Reroll gone from the card (the user's, 2026-12-05): Apply effects' Re-do effects; the attacker's stays.
-  check("Reroll: orange button for a side that lost (the attacker's - the one hit's in Apply effects), the same window for Strike, Clash and lone Check; "
+  // The attacker's Reroll is the Wound window's Strike again (the user's, 2026-12-10); with no one hit, the card's gold Strike again.
+  check("Reroll: the attacker's in the Wound window's Strike again (the one hit's in Apply effects), the same window for Clash and lone Check; "
     + "No reroll relayed; the Wound waits",
     [!C.includes("container.append(rerollButton(message, target, karmic.situation, karmic.options));"),
-     C.includes("if (karmic?.situation?.lost && !rerollsClosed(message, attacker)) container.append(rerollButton(message, attacker, karmic.situation, karmic.options));"),
+     C.includes('again.textContent = "Strike again";') && C.includes("const found = afterTheFactFor(message, attacker);"),
      C.includes("container.append(rerollButton(message, situation.actor, situation, options, `${situation.actor.name}: Reroll`));"),
      C.includes("button.addEventListener(\"click\", () => rerollWindow(message, actor, { check, options }));"),
-     C.includes('case "rerollDone": {'), C.includes("const waiting = pendingRerolls(message);"),
+     C.includes('case "rerollDone": {'), C.includes("const waiting = [];"),
      C.includes("if (!actor || (!actor.isOwner && !everySide.on)) return [];")],
     [true, true, true, true, true, true, true]);
 }
@@ -1241,9 +1242,10 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
 // --- A reroll never after the hit is answered: No reroll or Apply effects closes the Reroll button --------------------------------
 {
   const C = read("module", "chat.mjs");
+  // No Reroll buttons left to close (the user's, 2026-12-05/10): the one hit's in Apply effects' Re-do, the attacker's in Strike again.
   check("Reroll closed once No reroll is said or the hit answered; Apply effects only after the rerolls",
-    [C.includes("return kept || (message.getFlag(SCOPE, REROLLS_DONE_FLAG) ?? []).includes(actor?.uuid);"),
-     C.includes("const kept = (message.getFlag(SCOPE, ATTACK_FLAG)?.hitPending ?? []).some(entry => entry.uuid === actor?.uuid);"),
+    [!C.includes("function rerollsClosed("),
+     C.includes("export function strikeAgainOffers(message, attack, attacker) {"),
      C.includes("  if (!result.wound && !attack.woundHeld) {\n    const entries = hitEntries(message, attack);"),
      C.includes("const stepping = new Map(interveners.map(actor => [actor.uuid, shieldableTargets(attack, actor)]));")],
     [true, true, true, true]);

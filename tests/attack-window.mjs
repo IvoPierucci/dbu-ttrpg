@@ -1238,7 +1238,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("the card: no Reroll of the one hit, nor its re-defences' buttons; the Wound Roll waits on everyone hit applying effects, and the attacker's reroll",
     [CHAT.includes("const applying = hitAnswersAwaited(message, attack);"), CHAT.includes("waiting on ${[applying.length ? `${applying.map(actor => actor.name).join(\", \")} applying effects`"),
      !CHAT.includes("function disarmingButtons("), !CHAT.includes("function tidesButtons("), !CHAT.includes("function cunningDodgeButtons("),
-     CHAT.includes("&& (entry.uuid === attackerUuid)")], [true, true, true, true, true, true]);
+     !CHAT.includes("function pendingRerolls(")], [true, true, true, true, true, true]);
   check("Re-do effects: in gold beside the Effects' title; the Counter back to None, the Effects unticked; done there and then, nothing kept",
     [CHAT.includes('<button type="button" class="dbu-hw-redo" data-hw-redo'), CHAT.includes("if (on) for (const box of element.querySelectorAll('input[name=\"hit-trigger\"]:checked')) box.checked = false;"),
      CHAT.includes("if (redo) return runRedo(message, redo);"), CHAT.includes('return (effect.trait || !String(effect.key ?? "").startsWith("karmic-")') ||
@@ -1334,6 +1334,39 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      CHAT.includes('maneuverId: "divine-healing",\n      maneuverName: healing.name, reason: "Hit and Damage taken" } });'),
      CHAT.includes('requestEdit(message, { type: "offer", offer: { actorUuid: target.uuid, actorName: target.name, maneuverId: "basic-attack",')],
     [true, true, true, true, false, true]);
+  // The attacker's Wound Roll window (the user's design, 2026-12-10), run on a Saiyan of the sheet's model: what Strike again offers, and the
+  // window prepareRoll draws for it.
+  const striker = mkActor("ST");
+  cast.ST = striker;
+  striker.system.effects = { ...(striker.system.effects ?? {}), slots: { ...(striker.system.effects?.slots ?? {}), "strike.focusedReroll": true } };
+  const aoeMiss = { attackerUuid: "ST", attackerName: "ST", maneuverName: "Kamehameha", shardHoming: true, targets: [{ uuid: "HA", name: "HA" }, { uuid: "HB", name: "HB" }],
+    result: { strike: { total: 24, natural: 6, outcome: "", lines: [] }, targets: [
+      { uuid: "HA", hit: true, defense: "dodge", against: 24, damageCategory: "standard", answer: { total: 21, natural: 5, lines: [] } },
+      { uuid: "HB", hit: false, defense: "dodge", against: 24, answer: { total: 27, natural: 9, lines: [] } }] } };
+  const aoeMessage = { id: "aoe", getFlag: (scope, key) => (key === "attack") ? aoeMiss : undefined };
+  const againKeys = CHM.strikeAgainOffers(aoeMessage, aoeMiss, striker).map(offer => offer.key);
+  check("Strike again for a Strike one dodged: its Reroll (Karmic Boost and Chance), Homing and Focused Strike at the one it missed - none at the one hit",
+    [againKeys.includes("reroll:karmic-boost"), againKeys.includes("reroll:karmic-chance"), againKeys.includes("homing:HB"), againKeys.includes("focused:HB"),
+     againKeys.some(key => key.endsWith(":HA"))], [true, true, true, true, false]);
+  check("nothing to Strike again where it hit all and holds nothing for it", CHM.strikeAgainOffers({ id: "one", getFlag: () => undefined },
+    { ...aoeMiss, shardHoming: false, result: { ...aoeMiss.result, targets: [aoeMiss.result.targets[0]] } }, mkActor("SZ")), []);
+  opened = [];
+  await CHM.prepareRoll(striker, [], "Wound Roll - ST", "", { slot: "wound", combatRoll: true, attackingManeuver: true, confirmLabel: "Roll Wound",
+    formula: { what: "Wound Roll", base: "1d10", dice: [], parts: [{ label: "Wound", value: 18 }] },
+    woundLayout: { left: '<div class="dbu-ww-hits">HIT</div>', pools: '<span class="dbu-attack-pool ki">KI</span>' } });
+  const drawn = opened.at(-1) ?? {};
+  check("its window: Declare Defense's fixed shape, the caller's left column, the Wound in its box with the pools, Effects, Roll Wound and Cancel",
+    [drawn.classes?.includes("dbu-wound-window"), JSON.stringify(drawn.position), String(drawn.content).includes('<div class="dbu-aw-left"><div class="dbu-ww-hits">HIT</div></div>'),
+     String(drawn.content).includes("data-roll-formula"), String(drawn.content).includes('<span class="dbu-attack-pool ki">KI</span>'),
+     String(drawn.content).includes(">Roll Wound</button>"), String(drawn.content).includes(">Cancel</button>")],
+    [true, '{"width":700,"height":540}', true, true, true, true, true]);
+  check("Combination's Strikes rolled as Roll Wound is pressed, Multiple Arms ticked there; the card's Re-do Wound and, with no one hit, Strike again",
+    [CHAT.includes("await rollFollowUpStrikes(message, fresh, attacker, { preset: { withArms } });"),
+     CHAT.includes("await attackSettles(message, now => Boolean(now?.result?.followUps));"),
+     CHAT.includes('if (redo) container.append(rerollButton(message, who, redo.situation, redo.options, "Re-do Wound"));'),
+     CHAT.includes("if (chosen.key === BRUISING_REDO) return declareWoundCritical(message, actor);"),
+     CHAT.includes("again.addEventListener(\"click\", () => woundStage(message, message.getFlag(SCOPE, ATTACK_FLAG) ?? attack, { missed: true }));")],
+    [true, true, true, true, true]);
   check("the Wound Roll, once confirmed, still waits on a Clash an answer posted (Saviour's, the Bluff's); a Re-do's Actions turned only to defend again",
     [CHAT.includes("if (targetResults(attack).some(({ own }) => own?.saviour?.pending || (own?.disarming === \"clash\"))) return;"),
      CHAT.indexOf("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);") > CHAT.indexOf("if (kind === \"reroll\") {")],

@@ -4496,13 +4496,18 @@
 /* Every box of the attack window's rows one size and in one place, ticked or not (the user's, 2026-12-05: "los toggle estan desaliñados").
    Foundry's box is as wide as its glyphs, and a ticked one draws two side by side - wider; a search row's had no margin. Pinned, its two
    glyphs laid over each other. */
-.dbu-attack-window .dbu-respond-option > input[type="checkbox"], .dbu-attack-window .dbu-aw-mod > input[type="checkbox"] {
+.dbu-attack-window .dbu-respond-option > input[type="checkbox"], .dbu-attack-window .dbu-aw-mod > input[type="checkbox"],
+.dbu-attack-window .dbu-respond-option > input[type="radio"] {
   --checkbox-size: 16px; flex: none; width: 16px; height: 16px; margin: 0 2px 0 0; font-size: 16px; line-height: 16px; position: relative;
 }
 .dbu-attack-window .dbu-respond-option > input[type="checkbox"]::before, .dbu-attack-window .dbu-aw-mod > input[type="checkbox"]::before,
-.dbu-attack-window .dbu-respond-option > input[type="checkbox"]::after, .dbu-attack-window .dbu-aw-mod > input[type="checkbox"]::after {
+.dbu-attack-window .dbu-respond-option > input[type="checkbox"]::after, .dbu-attack-window .dbu-aw-mod > input[type="checkbox"]::after,
+.dbu-attack-window .dbu-respond-option > input[type="radio"]::before, .dbu-attack-window .dbu-respond-option > input[type="radio"]::after {
   position: absolute; inset: 0; width: 16px; height: 16px; line-height: 16px;
 }
+/* Strike again's and Re-do's rows (narrow lists): the name and its tag on one line, what it does under them. */
+.dbu-ww .dbu-ww-again .dbu-respond-option, .dbu-hw [data-hw-redolist] .dbu-respond-option { flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.dbu-ww .dbu-ww-again .dbu-respond-source, .dbu-hw [data-hw-redolist] .dbu-respond-source { flex: 1 1 100%; padding-left: 22px; font-size: 10px; opacity: 0.65; }
 .dbu-aw-search-row > .dbu-respond-name { flex: none; }
 .dbu-aw-search-row .gear-add-quality { flex: 1 1 auto; min-width: 0; position: relative; margin: 0; }
 .dbu-aw-search-row .gear-quality-search { width: 100%; }
@@ -7058,6 +7063,21 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
   background: linear-gradient(180deg, #8a6d33, #5a4a2a); color: #f5e3c0; border-color: #a8843c;
 }
 .application.dbu-dialog.dbu-attack-window .dbu-dw-buttons .dbu-aw-declare:disabled { opacity: 0.5; }
+/* The attacker's Wound Roll window (the user's design, 2026-12-10): whom it hit, Combination's Strikes, Strike again. */
+.dbu-ww .dbu-ww-hits { flex: none; max-height: 190px; overflow-y: auto; }
+.dbu-ww .dbu-ww-hit { padding: 4px 2px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.dbu-ww .dbu-ww-hit:first-of-type { border-top: 0; }
+.dbu-ww .dbu-ww-who { display: flex; align-items: baseline; gap: 6px; font-size: 12px; }
+.dbu-ww .dbu-ww-who b { color: #eee; font-weight: 600; }
+.dbu-ww .dbu-ww-who em { margin-left: auto; font-style: normal; font-size: 10px; opacity: 0.7; }
+.dbu-ww .dbu-ww-sub { font-size: 10px; opacity: 0.8; line-height: 1.3; padding-left: 2px; }
+.dbu-ww .dbu-ww-cat { color: var(--dbu-chat-accent); }
+.dbu-ww .dbu-ww-miss .dbu-ww-who b { color: var(--dbu-chat-dim); text-decoration: line-through; }
+.dbu-ww .dbu-ww-combo { flex: none; }
+.dbu-ww .dbu-ww-combo .dbu-dw-note b { color: var(--dbu-chat-accent); }
+.dbu-ww .dbu-ww-again { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.application.dbu-dialog .dbu-ww .dbu-ww-again .dbu-ww-go { margin: 6px 0 0; width: 100%; height: 24px; min-height: 24px; flex: none; }
+.application.dbu-dialog .dbu-ww .dbu-ww-go:disabled { opacity: 0.45; }
 /* "Wound Roll - x": its workings on hover. */
 .dbu-hw-tip { border-collapse: collapse; }
 .dbu-hw-tip td { padding: 1px 4px; }

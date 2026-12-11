@@ -7007,6 +7007,8 @@ async function rerollWindow(message, actor, { situation = null, check = null, op
   if (!chosen || (typeof chosen !== "object")) return;
   if (chosen.none) return requestEdit(message, { type: "rerollDone", uuid: actor.uuid });
   if (!chosen.key) return;
+  // Bruising Wound (2), among the Re-do Wound's (the user's, 2026-12-10): not a reroll - the Wound Roll a Critical Result.
+  if (chosen.key === BRUISING_REDO) return declareWoundCritical(message, actor);
   if (situation) return takeAfterTheFact(message, situation, chosen.key);
   if (check) return takeOnCheck(message, actor, check, chosen.key);
 }
@@ -7030,25 +7032,38 @@ function rerollSpan(actor, side, key) {
 }
 
 /**
- * Whoever lost the Strike and still has a reroll to take, and has not said they take none - the Wound Roll waits on them (the user's),
- * since a reroll can turn a hit into a miss. Every side, whoever plays it.
+ * A reroll's row, short, for the narrow lists (Apply effects' Re-do, the Wound window's Strike again): what it does in a few words - its
+ * rules text on hover. Karmic Boost's and Karmic Chance's said; another's its first sentence.
  */
-function pendingRerolls(message) {
-  everySide.on = true;
-  let sides = [];
-  try { sides = clashSides(message); } finally { everySide.on = false; }
-  const done = [...(message.getFlag(SCOPE, REROLLS_DONE_FLAG) ?? []),
-    ...(message.getFlag(SCOPE, ATTACK_FLAG)?.hitPending ?? []).map(entry => entry.uuid)];
-  const attackerUuid = message.getFlag(SCOPE, ATTACK_FLAG)?.attackerUuid;
-  return sides.filter(entry => (entry.stage === "strike") && entry.lost && !done.includes(entry.uuid) && (entry.uuid === attackerUuid)
-    && offerableTo(entry, message).some(effect => effect.available)).map(entry => entry.actor);
+const KARMIC_SHORT = Object.freeze({ "karmic-boost": "+1(bT) and your Greater Dice on the roll", "karmic-chance": "a die rolled again - kept unless lower" });
+export function rerollShort(effect) {
+  if (KARMIC_SHORT[effect?.key]) return KARMIC_SHORT[effect.key];
+  if (effect?.trait && effect.costLabel) return effect.costLabel;
+  const first = String(effect?.text ?? "").split(/(?<=\.)\s/)[0];
+  return (first.length > 70) ? `${first.slice(0, 67).trimEnd()}...` : first;
 }
 
-/** Whether this side has done with its Strike's rerolls - No reroll said, or the hit answered (the user's). */
-function rerollsClosed(message, actor) {
-  // An answer to the hit kept on the card closes them too (the user's) - and Change, taking it back, opens them again.
-  const kept = (message.getFlag(SCOPE, ATTACK_FLAG)?.hitPending ?? []).some(entry => entry.uuid === actor?.uuid);
-  return kept || (message.getFlag(SCOPE, REROLLS_DONE_FLAG) ?? []).includes(actor?.uuid);
+/** Bruising Wound (2)'s row in the Re-do Wound window, by the key it is picked with. */
+const BRUISING_REDO = "bruising-wound";
+
+/**
+ * The Wound Roll's "Re-do Wound" (the user's, 2026-12-10: one gold button on the card once it is rolled): its rerolls - the Wound's after-the-
+ * fact options, Karmic Chance, Karmic Boost against a Power Flare - and Bruising Wound (2), its Natural Result 1 below the Critical Target a
+ * Critical Result, once a Round. `{ situation, options }`, or null where there is nothing to re-do.
+ */
+function woundRedo(message, attack, attacker) {
+  const wound = attack?.result?.wound;
+  if (!wound || !(attack.result.targets ?? []).some(entry => entry.hit && !entry.applied)) return null;
+  const found = afterTheFactFor(message, attacker);
+  const situation = found?.situation ?? clashSides(message).find(entry => entry.uuid === attacker.uuid) ?? { side: wound, stage: "wound", uuid: attacker.uuid };
+  const options = [...(found?.options ?? [])];
+  if ((attacker.system.effects?.slots?.["wound.bruisingCritical"] === true) && oneBelowCritical(attacker, wound) && (wound.outcome !== "critical")) {
+    const used = attacker.getFlag?.(SCOPE, "bruisingRound") === roundKey();
+    options.push({ key: BRUISING_REDO, trait: true, when: "after", name: "Bruising Wound", available: !used,
+      text: "If your Wound Roll's Natural Result is 1 below the Critical Target, score a Critical Result on that Wound Roll.",
+      costLabel: "a Critical Result (1/Round)", ...(used ? { blocked: "Once a Combat Round" } : {}) });
+  }
+  return options.some(effect => effect.available) ? { situation, options } : null;
 }
 
 /** The orange Reroll button (the user's), for a side that lost - its window behind it. */
@@ -9781,7 +9796,7 @@ export async function prepareRoll(actor, effects, title, hint = "",
                                     combatRoll = false, attackingManeuver = false,
                                     difficulties = false, senses = [], formula = null, offerWilling = true,
                                     pick = null, boxes = [], slot = null, top = "", confirmLabel = null, spend = "",
-                                    heartbeat = false } = {}) {
+                                    heartbeat = false, woundLayout = null } = {}) {
   // Heartbeat: the first roll of a Maneuver's card - its Strike, a Clash's side (the user's).
   const heartbeatPart = heartbeat ? heartbeatSection(actor) : "";
   // What each offered effect would do to this roll, worked out before it is ticked - so the box shows it the moment it is
@@ -9889,12 +9904,29 @@ export async function prepareRoll(actor, effects, title, hint = "",
       <span class="dbu-respond-name">${DBUCharacterData.SENSES[sense]?.label ?? sense}</span>
     </label>`).join("");
 
+  // The attacker's Wound Roll (the user's design, 2026-12-10): Declare Defense's and Apply effects' shape - its left column the caller's
+  // (whom it hit, the Additional Strikes, Strike again), on the right the Wound in its box, the pools, then what is spent and the Effects.
+  const effectsInner = `${spend ? `<div class="dbu-hw-group">Spend on this roll</div>${spend}` : ""}${willing}${rows}${traitRows}${karmicRows}`;
+  const content = woundLayout ? `<div class="dbu-aw dbu-dw dbu-hw dbu-ww">
+      <div class="dbu-aw-left">${woundLayout.left ?? ""}</div>
+      <div class="dbu-aw-right">
+        <div class="dbu-aw-top"><div class="dbu-aw-box dbu-aw-rolls">${formula ? rollBoxHtml(formula.what ?? title,
+          `<span data-roll-formula>${formulaHtml({ ...formula, parts: [...(formula.parts ?? []), ...multiFormRow(actor, combatRoll)] })}</span>`)
+          : rollBoxHtml(woundLayout.boxWhat ?? "", woundLayout.boxLine ?? "")}</div><div class="dbu-dw-pools">${woundLayout.pools ?? ""}</div></div>
+        <div class="dbu-aw-box dbu-aw-effects dbu-dw-effects"><div class="dbu-aw-h">Effects</div>
+          <div class="dbu-respond-options dbu-aw-asks">${effectsInner || '<p class="dbu-aw-none">Nothing to choose here.</p>'}</div></div>
+        <div class="dbu-dw-buttons">${woundLayout.missed ? "" : `<button type="submit" data-action="confirm" class="dbu-aw-declare">${
+          Handlebars.escapeExpression(confirmLabel ?? "Roll Wound")}</button>`}
+          <button type="submit" data-action="cancel">${woundLayout.missed ? "Close" : "Cancel"}</button></div>
+      </div>
+    </div>` : null;
   const chosen = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"],
-    window: { title },
+    classes: woundLayout ? ["dbu-dialog", "dbu-attack-window", "dbu-defense-window", "dbu-wound-window"] : ["dbu-dialog"],
+    window: woundLayout ? { title, resizable: false } : { title },
+    ...(woundLayout ? { position: { width: 700, height: 540 } } : {}),
     // Fixed on top: what is rolled, in its box of one size - the same as Respond's (the user's); under it one scroll for
     // everything that can be ticked, so the roll stays in sight however long the list (rollWindowHtml).
-    content: rollWindowHtml({
+    content: content ?? rollWindowHtml({
       top: `${top}${hint ? `<p class="dbu-respond-hint">${hint}</p>` : ""}${formula ? rollBoxHtml(formula.what ?? title,
         `<span data-roll-formula>${formulaHtml({ ...formula, parts: [...(formula.parts ?? []), ...multiFormRow(actor, combatRoll)] })}</span>`) : ""}`,
       // What is spent on the roll (the Wound's), then the Effects - Willing failure, the Triggered ones never folded, the
@@ -9905,6 +9937,7 @@ export async function prepareRoll(actor, effects, title, hint = "",
     }),
     // The box follows what is ticked and spent, before anything is rolled.
     render: (event, dialog) => {
+      woundLayout?.onRender?.(dialog.element, dialog);
       const shown = dialog.element.querySelector("[data-roll-formula]");
       if (!formula || !shown) return;
       const redraw = () => shown.innerHTML = formulaHtml(livePreview(actor, formula, combatRoll, slot, previews, dialog.element));
@@ -11468,15 +11501,15 @@ export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {
   const effects = [...entry.triggers.map(effect => effectRow(effect)), ...(entry.counterTriggers ?? []).map(effect => effectRow(effect, "counter"))].join("");
   // Re-do effects (the user's, 2026-12-05): one at a time - a reroll of the roll lost (a Karmic Effect's cost in purple, a Trait's in blue),
   // or what defends again.
-  const redoRow = (value, name, tag, tagClass, text, blocked) => `
-    <label class="dbu-respond-option${blocked ? " dbu-respond-blocked" : ""}"${blocked ? ` data-tooltip="${esc(blocked)}"` : ""}>
+  const redoRow = (value, name, tag, tagClass, text, blocked, tip = "") => `
+    <label class="dbu-respond-option${blocked ? " dbu-respond-blocked" : ""}"${(blocked || tip) ? ` data-tooltip="${esc(blocked || tip)}"` : ""}>
       <input type="radio" name="hit-redo" value="${esc(value)}"${blocked ? " disabled" : ""}/>
       <span class="dbu-respond-name">${esc(name)}</span><span class="${tagClass}">${esc(tag)}</span>
       <span class="dbu-respond-source">${esc(blocked || text)}</span>
     </label>`;
   const rerollRows = (entry.redo?.rerolls?.options ?? []).map(effect => redoRow(`reroll:${effect.key}`, effect.name,
     effect.trait ? "Trait" : (effect.costLabel ?? "Karma"), effect.trait ? "dbu-trait-tag" : "dbu-karma-tag",
-    effect.trait ? effect.costLabel : effect.text, effect.blocked ?? "")).join("");
+    rerollShort(effect), effect.blocked ?? "", effect.text ?? "")).join("");
   const offerRows = (entry.redo?.offers ?? []).map(offer => redoRow(`offer:${offer.key}`, offer.name, "Defend again", "dbu-trait-tag", offer.text,
     offer.blocked)).join("");
   const rollName = entry.redo?.rerolls ? rerollRollName(message, entry.redo.rerolls.situation) : "";
@@ -23753,29 +23786,6 @@ async function mishapRedodge(message, target) {
   if (!hit) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
 }
 
-/** Majin Mishaps (2), as the attacker: each Opponent the Strike lost to, a button before the Wound Roll - the Strike again, 2(T) higher. */
-function mishapStrikeButtons(message, container, attack) {
-  const result = attack?.result;
-  const attacker = fromUuidSync(attack?.attackerUuid ?? "");
-  if (!result || result.wound || !attacker?.isOwner || (attacker.system.effects?.slots?.["mishap.reroll"] !== true)) return;
-  const used = attacker.getFlag?.(SCOPE, "mishapRound") === roundKey();
-  for (const branch of result.targets ?? []) {
-    const target = fromUuidSync(branch.uuid ?? "");
-    if (!target || branch.hit || !branch.answer || branch.mishapStrike || !areOpponents(target, attacker)) continue;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "dbu-clash-button";
-    button.textContent = `Majin Mishaps - ${target.name}`;
-    button.disabled = used;
-    button.dataset.tooltip = used ? "Once a Combat Round." : `Reroll the Strike +2(T) against their ${branch.answer.total ?? 0} (1/Round)`;
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      await mishapRestrike(message, attacker, target.uuid);
-    });
-    container.append(button);
-  }
-}
-
 async function mishapRestrike(message, attacker, uuid) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   const own = targetResult(attack, uuid);
@@ -27912,42 +27922,6 @@ function artfulRefused(actor) {
   return (actor?.getFlag?.(SCOPE, "artfulRound") === roundKey()) ? "Once a Combat Round." : "";
 }
 
-/** Its button: the attacker's, once the Strike is rolled and before the Wound Roll, on a Strike that is not one already. */
-function criticalStrikeButton(message, container, attack) {
-  const attacker = fromUuidSync(attack.attackerUuid ?? "");
-  const strike = attack.result?.strike;
-  if (!attacker?.isOwner || !strike || attack.result.wound || (strike.outcome === "critical")) return;
-  // Artful Strike (2): a Natural Result 1 below the Critical Target.
-  if (artfulOpen(attacker, strike)) {
-    const refused = artfulRefused(attacker);
-    const artful = document.createElement("button");
-    artful.type = "button";
-    artful.className = "dbu-clash-button";
-    artful.textContent = "Critical - Artful Strike";
-    artful.disabled = Boolean(refused);
-    artful.dataset.tooltip = refused || "Its Natural Result is 1 below the Critical Target: a Critical Result (1/Round)";
-    artful.addEventListener("click", async () => {
-      artful.disabled = true;
-      await declareStrikeCritical(message, attacker, { via: "artful" });
-    });
-    container.append(artful);
-  }
-  if (attacker.system.effects?.slots?.["strike.declareCritical"] !== true) return;
-  const refused = criticalStrikeRefused(attacker);
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "dbu-clash-button";
-  button.textContent = "Critical";
-  button.disabled = Boolean(refused);
-  button.dataset.tooltip = refused || "Evolved Right Eye: this Strike Roll a Critical Result, whatever its Natural Result - "
-    + "and no Botch (1/Round, 2/Encounter)";
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    await declareStrikeCritical(message, attacker);
-  });
-  container.append(button);
-}
-
 /** The defences that answer with a Dodge Roll - a Cross Counter's among them. */
 const DODGE_DEFENCES = Object.freeze(["dodge", "crossCounter", "crossCounterSignature"]);
 
@@ -28180,26 +28154,6 @@ async function brawlerGrapple(actor, target) {
   const own = Array.from(actor.items ?? []).find(item => (item.type === "maneuver") && (item.flags?.[SCOPE]?.sourceId === "grapple"));
   if (!await useManeuver(actor, own ? definitionOf(own) : getManeuver("grapple"), { outOfSequence: true, targetUuid: target.uuid })) return;
   await requestActorUpdate(actor, { [`flags.${SCOPE}.brawlerRound`]: roundKey() });
-}
-
-function woundCriticalButton(message, container, attack) {
-  const attacker = fromUuidSync(attack?.attackerUuid ?? "");
-  const wound = attack?.result?.wound;
-  if (!attacker?.isOwner || !wound || (attacker.system.effects?.slots?.["wound.bruisingCritical"] !== true)
-    || !oneBelowCritical(attacker, wound)
-    || !(attack.result.targets ?? []).some(entry => entry.hit && !entry.applied)) return;
-  const used = attacker.getFlag?.(SCOPE, "bruisingRound") === roundKey();
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "dbu-clash-button";
-  button.textContent = "Critical - Bruising Wound";
-  button.disabled = used;
-  button.dataset.tooltip = used ? "Once a Combat Round." : "Its Natural Result is 1 below the Critical Target: a Critical Result (1/Round)";
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    await declareWoundCritical(message, attacker);
-  });
-  container.append(button);
 }
 
 /**
@@ -36855,9 +36809,141 @@ function struckBy(attack, attacker) {
     .filter(entry => entry.actor && entry.own?.hit && (entry.uuid !== attacker.uuid));
 }
 
-async function woundStage(message, attack) {
+/**
+ * The Wound window's "Strike again" (the user's design, 2026-12-10 - the attacker's Re-do, done there and then): the Reroll of the Strike
+ * that lost to someone (of the Karmic Effects Boost and Chance, as the defender's Re-do), Homing, Focused Strike (2), Majin Mishaps (2) at
+ * whom it missed, and a Critical Result on the Strike - Evolved Right Eye (5), Artful Strike (2). Each `{ key, name, tag, tagClass, text,
+ * act, blocked }`. Their buttons on the card are gone; with no one hit, the card's gold "Strike again" opens the window for them alone.
+ */
+export function strikeAgainOffers(message, attack, attacker) {
+  const result = attack?.result;
+  if (!result?.strike || result.wound || !attacker) return [];
+  const offers = [];
+  const add = (key, name, tag, tagClass, text, act, blocked = "", tip = "") => offers.push({ key, name, tag, tagClass, text, act, blocked, tip });
+  const nameOf = uuid => fromUuidSync(uuid)?.name ?? "them";
+  // The Strike's Reroll, where it lost to someone.
+  const found = afterTheFactFor(message, attacker);
+  if (found?.situation?.lost && (found.situation.stage === "strike")) {
+    for (const effect of found.options.filter(each => each.trait || !String(each.key ?? "").startsWith("karmic-")
+      || ["karmic-boost", "karmic-chance"].includes(each.key))) {
+      add(`reroll:${effect.key}`, effect.name, effect.trait ? "Trait" : (effect.costLabel ?? "Karma"), effect.trait ? "dbu-trait-tag" : "dbu-karma-tag",
+        rerollShort(effect), () => takeAfterTheFact(message, found.situation, effect.key), effect.blocked ?? "", effect.text ?? "");
+    }
+  }
+  const missed = (result.targets ?? []).filter(branch => !branch.hit && branch.answer);
+  // Homing (Glass Shards', Energy Control's ranks too): the Strike again at each it missed, +1(T) a try.
+  const homingRanks = Math.max(Math.min(3, featureRanks(attack.technique?.features ?? [], "homing") + (attack.energyHoming ? 1 : 0)),
+    attack.shardHoming ? 1 : 0);
+  for (const branch of homingRanks ? missed : []) {
+    const tries = Number(branch.homingTries) || 0;
+    if (branch.homingDone || (tries >= homingRanks)) continue;
+    add(`homing:${branch.uuid}`, `Homing at ${nameOf(branch.uuid)} (${homingRanks - tries} left)`, "Advantage", "dbu-trait-tag",
+      `the Strike again, +${tries + 1}(T), against the defence they made`, () => homingRetry(message, message.getFlag(SCOPE, ATTACK_FLAG) ?? attack, branch.uuid));
+  }
+  const slots = attacker.system.effects?.slots ?? {};
+  // Focused Strike (2): at an Opponent it missed, once a Round.
+  if (slots["strike.focusedReroll"] === true) {
+    const used = attacker.getFlag?.(SCOPE, "focusedRound") === roundKey();
+    for (const branch of missed.filter(each => !each.focused && areOpponents(fromUuidSync(each.uuid), attacker))) {
+      add(`focused:${branch.uuid}`, `Focused Strike at ${nameOf(branch.uuid)}`, "Talent", "dbu-trait-tag",
+        `the Strike again against their ${branch.answer.total ?? 0}`, () => focusedRetry(message, attacker, branch.uuid), used ? "Once a Combat Round" : "");
+    }
+  }
+  // Majin Mishaps (2): the same, 2(T) higher, once a Round.
+  if (slots["mishap.reroll"] === true) {
+    const used = attacker.getFlag?.(SCOPE, "mishapRound") === roundKey();
+    for (const branch of missed.filter(each => !each.mishapStrike && areOpponents(fromUuidSync(each.uuid), attacker))) {
+      add(`mishap:${branch.uuid}`, `Majin Mishaps at ${nameOf(branch.uuid)}`, "Trait", "dbu-trait-tag",
+        `the Strike again +2(T) against their ${branch.answer.total ?? 0}`, () => mishapRestrike(message, attacker, branch.uuid), used ? "Once a Combat Round" : "");
+    }
+  }
+  // A Critical Result on the Strike: Artful Strike (2)'s on a Natural 1 below the Critical Target, Evolved Right Eye (5)'s whatever it was.
+  if (result.strike.outcome !== "critical") {
+    if (artfulOpen(attacker, result.strike)) {
+      add("artful", "Artful Strike", "Talent", "dbu-trait-tag", "its Natural Result 1 below the Critical Target: a Critical Result (1/Round)",
+        () => declareStrikeCritical(message, attacker, { via: "artful" }), artfulRefused(attacker));
+    }
+    if (slots["strike.declareCritical"] === true) {
+      add("eye", "Evolved Right Eye", "Trait", "dbu-trait-tag", "this Strike a Critical Result, and no Botch (1/Round, 2/Encounter)",
+        () => declareStrikeCritical(message, attacker), criticalStrikeRefused(attacker));
+    }
+  }
+  return offers;
+}
+
+/**
+ * The Wound window's left column (the user's design, 2026-12-10): "Hit" - each it hit, their defence and Damage Category (a Guard's step
+ * said), their "Wound - x" only to an Observer of theirs (who sees what) - and each it missed; Combination's Additional Strikes, rolled as
+ * Roll Wound is pressed (Multiple Arms ticked here); Strike again, its own button.
+ */
+export function woundLeftHtml(message, attack, attacker, offers) {
+  const esc = text => Handlebars.escapeExpression(text ?? "");
+  const rows = targetResults(attack).map(({ uuid, name, own }) => {
+    const actor = fromUuidSync(uuid);
+    const label = esc(actor?.name ?? name ?? "");
+    if (!own) return "";
+    if (!own.hit || isAbsoluteMiss(own)) {
+      return `<div class="dbu-ww-hit dbu-ww-miss"><div class="dbu-ww-who"><b>${label}</b><em>missed</em></div>
+        <div class="dbu-ww-sub">${esc(own.defenseLabel ?? "Dodge")}</div></div>`;
+    }
+    const declared = resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0);
+    const to = DAMAGE_CATEGORIES[own.damageCategory]?.label ?? "";
+    const from = (own.damageCategory && (declared !== own.damageCategory)) ? `${esc(DAMAGE_CATEGORIES[declared]?.label ?? "")} &rarr; ` : "";
+    const damage = (actor && maySeeRolls(actor)) ? hitDamagePreview(actor, attack, own).line
+      : '<span class="dbu-roll-dim" data-tooltip="Their Soak and Damage Reduction are not yours to see - you are not their Observer">its Damage on their card</span>';
+    return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>
+      <div class="dbu-ww-sub"><span class="dbu-ww-cat">${from}${esc(to)}${(from && (own.defense === "guard")) ? " (Guard)" : ""}</span> Category &middot; ${damage}</div></div>`;
+  }).join("");
+  const follow = awaitsFollowUps(attack) ? profileFor(attack).followUps : null;
+  const count = follow ? follow.rolls + (Number(attack.technique?.followUpRolls) || 0) : 0;
+  const combo = follow ? `<div class="dbu-aw-box dbu-ww-combo"><div class="dbu-aw-h">Additional Strikes</div>
+      <div class="dbu-dw-note"><b>${count} Strike${(count === 1) ? "" : "s"}</b> rolled first as you press Roll Wound, each against the defence they
+        made: each that beats it +${follow.woundPerHitPerTier}(T) on the Wound Roll.</div>${armsCombinationOpen(attacker)
+        ? '<label class="dbu-hw-check"><input type="checkbox" name="ww-arms"/> Multiple Arms: one Strike more (1/Round)</label>' : ""}</div>` : "";
+  const again = offers.length ? `<div class="dbu-aw-box dbu-dw-opts dbu-ww-again"><div class="dbu-aw-h">Strike again</div>
+      <div class="dbu-respond-options">${offers.map(offer => `<label class="dbu-respond-option${offer.blocked ? " dbu-respond-blocked" : ""}"${
+        (offer.blocked || offer.tip) ? ` data-tooltip="${esc(offer.blocked || offer.tip)}"` : ""}><input type="radio" name="ww-again" value="${esc(offer.key)}"${offer.blocked ? " disabled" : ""}/>
+        <span class="dbu-respond-name">${esc(offer.name)}</span><span class="${offer.tagClass}">${esc(offer.tag)}</span>
+        <span class="dbu-respond-source">${esc(offer.blocked || offer.text)}</span></label>`).join("")}</div>
+      <button type="button" class="dbu-hw-redo dbu-ww-go" data-ww-again disabled>Strike again</button></div>` : "";
+  return `<div class="dbu-aw-box dbu-ww-hits"><div class="dbu-aw-h">Hit</div>${rows || '<p class="dbu-aw-none">No one.</p>'}</div>${combo}${again}`;
+}
+
+/** The pools on the Wound window's top, as they stand. */
+export function woundPoolsHtml(actor) {
+  const system = actor?.system ?? {};
+  const pool = (cls, label, now, max) => `<span class="dbu-attack-pool ${cls}"><em>${label}</em><b>${now}</b><span class="dbu-attack-of">/ ${max}</span></span>`;
+  return pool("life", "Life", Number(system.life?.value) || 0, Number(system.life?.max) || 0)
+    + pool("ki", "Ki", Number(system.ki?.value) || 0, Number(system.ki?.max) || 0)
+    + pool("capacity", "Capacity", Number(system.capacity?.remaining) || 0, Number(system.capacity?.max) || 0);
+}
+
+/** Its Strike again picked and done at once: the window closed, the card as it leaves it (Roll Wound there again). */
+function bindStrikeAgain(element, dialog, offers) {
+  const go = element.querySelector("[data-ww-again]");
+  if (!go) return;
+  element.querySelectorAll('input[name="ww-again"]').forEach(input => input.addEventListener("change", () => { go.disabled = false; }));
+  go.addEventListener("click", async () => {
+    const key = element.querySelector('input[name="ww-again"]:checked')?.value;
+    const offer = offers.find(each => (each.key === key) && !each.blocked);
+    if (!offer) return;
+    go.disabled = true;
+    await dialog.close();
+    await offer.act();
+  });
+}
+
+async function woundStage(message, attack, { missed = false } = {}) {
   const attacker = woundRoller(attack);
   if (!attacker) return;
+  const offers = strikeAgainOffers(message, attack, attacker);
+  // No one hit: Strike again alone, from the card's gold button - nothing to roll the Wound for.
+  if (missed) {
+    return prepareRoll(attacker, [], `Strike again - ${attacker.name}`, "", { rolling: false, offerWilling: false,
+      woundLayout: { missed: true, left: woundLeftHtml(message, attack, attacker, offers), pools: woundPoolsHtml(attacker),
+        boxWhat: "Missed", boxLine: '<span class="dbu-roll-dim">Nothing hit - no Wound Roll</span>',
+        onRender: (element, dialog) => bindStrikeAgain(element, dialog, offers) } });
+  }
   // What the hit asks - Critical Eye, Blaster Master, Furious Flex... - gathered into the window's "Spend on this roll" (the user's),
   // answered from it once the window is confirmed; nothing spent before that.
   const struck = struckBy(attack, attacker);
@@ -36865,8 +36951,13 @@ async function woundStage(message, attack) {
 
   const triggers = relevantTriggers(attacker, message, "hit");
   const category = DAMAGE_CATEGORIES[resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0)]?.label ?? "";
-  const ready = await prepareRoll(attacker, triggers, `Wound Roll - ${attacker.name}`,
+  let windowElement = null;
+  const ready = await prepareRoll(attacker, triggers, `Wound Roll - ${attacker.name} · ${attack.maneuverName ?? ""}`,
     "", {
+      // The user's design (2026-12-10): Declare Defense's shape - whom it hit, Combination's Strikes, Strike again on the left.
+      confirmLabel: "Roll Wound",
+      woundLayout: { left: woundLeftHtml(message, attack, attacker, offers), pools: woundPoolsHtml(attacker),
+        onRender: (element, dialog) => { windowElement = element; bindStrikeAgain(element, dialog, offers); } },
       // The Strike's shape (the user's): what they have, whom it hit, the Wound in its box with its Damage Category - known
       // before the dice, as the Wound is not - and the Effects.
       slot: "wound",
@@ -36878,7 +36969,8 @@ async function woundStage(message, attack) {
       urgent: Boolean(attack.urgentWound || attack.urgentRolls),
       // A Wound Roll recorded when it hit - Delayed's - is not rolled again, so it has no formula.
       spend: hitSpendRows(attacker, questions),
-      formula: Number.isFinite(attack.fixedWound) ? null : { what: `Wound Roll${category ? ` &middot; ${category} Category` : ""}`,
+      formula: Number.isFinite(attack.fixedWound) ? null : { what: `Wound Roll${category ? ` &middot; ${category} Category` : ""}${
+          awaitsFollowUps(attack) ? " &middot; + what the Additional Strikes add" : ""}`,
         base: DBUCharacterData.BASE_DIE,
         dice: combatDiceGroups(attacker, woundDice(attacker, attack), "wound", effectSignature(attacker, attack)),
         parts: windowParts(attacker, woundParts(attacker, attack)) }
@@ -36888,9 +36980,25 @@ async function woundStage(message, attack) {
   if (!HIT_ANSWERS.has(message.id)) {
     await answerHit(message, attack, attacker, struck, questions.length ? hitAnswerScript(questions, ready?.spent ?? {}) : null);
   }
+  // Combination's Additional Strikes (the user's, 2026-12-10: rolled inside it, as Roll Wound is pressed): first, Multiple Arms as ticked -
+  // the card holding them before the Wound reads them.
+  const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+  if (awaitsFollowUps(fresh)) {
+    const withArms = Boolean(windowElement?.querySelector('input[name="ww-arms"]')?.checked);
+    await rollFollowUpStrikes(message, fresh, attacker, { preset: { withArms } });
+    await attackSettles(message, now => Boolean(now?.result?.followUps));
+  }
   // Both sides confirmed (the user's): what was kept for the hit - an Intervene, a Block - carried out first, then the roll.
   if ((message.getFlag(SCOPE, ATTACK_FLAG)?.hitPending ?? []).length) return requestEdit(message, { type: "woundHeld" });
   return rollAttackWound(message, attack);
+}
+
+/**
+ * Till the attack's card says what was just written to it (an edit relayed through the GM): `settled(attack)` true, or 5 seconds gone.
+ */
+async function attackSettles(message, settled, ms = 5000) {
+  const until = Date.now() + ms;
+  while (!settled(message.getFlag(SCOPE, ATTACK_FLAG)) && (Date.now() < until)) await new Promise(resolve => setTimeout(resolve, 100));
 }
 
 /**
@@ -37442,7 +37550,7 @@ async function askFollowUps(attack, attacker, { plan, beatable, line = null }) {
  * rebuilding would silently drop it. Collected effects are not offered again, though -
  * these are three repetitions of one roll, not three more exchanges.
  */
-async function rollFollowUpStrikes(message, attack, attacker) {
+async function rollFollowUpStrikes(message, attack, attacker, { preset = null } = {}) {
   const profile = profileFor(attack);
   const plan = profile?.followUps;
   if (!plan) return;
@@ -37468,7 +37576,8 @@ async function rollFollowUpStrikes(message, attack, attacker) {
   const longRange = line?.longRange ?? 0;
 
   // The window first: what each Strike rolls, the effects that may join it, and Roll - or Close, to leave them for now.
-  const asked = await askFollowUps(attack, attacker, { plan, beatable, line });
+  // Asked in the Wound window (the user's, 2026-12-10): Multiple Arms ticked there; else its own window.
+  const asked = preset ?? await askFollowUps(attack, attacker, { plan, beatable, line });
   if (!asked) return;
   const withArms = asked.withArms;
 
@@ -37604,34 +37713,6 @@ async function homingRetry(message, attack, uuid) {
   await settledNote(message, `Homing: Strike ${roll.total} against ${own.answer?.total ?? 0} - `
     + `${hit ? "it finds them." : "missed again."}`);
   if (chased) await postHostileChase(attack, attacker);
-}
-
-/**
- * Focused Strike (2): "If you fail to hit an Opponent with an Attacking Maneuver, reroll your Strike Roll and apply it
- * against the same roll you lost against." For each Opponent it missed who answered it, a button before the Wound Roll, once
- * a Round: the Strike rolled again from what it was made of - the Long Range it paid against them paid again - and settled
- * against their defence as it stood. Hit, they are hit, and what being hit gathers is gathered.
- */
-function focusedButtons(message, container, attack) {
-  const result = attack?.result;
-  const attacker = fromUuidSync(attack?.attackerUuid ?? "");
-  if (!result || result.wound || !attacker?.isOwner || (attacker.system.effects?.slots?.["strike.focusedReroll"] !== true)) return;
-  const used = attacker.getFlag?.(SCOPE, "focusedRound") === roundKey();
-  for (const branch of result.targets ?? []) {
-    const target = fromUuidSync(branch.uuid ?? "");
-    if (!target || branch.hit || !branch.answer || branch.focused || !areOpponents(target, attacker)) continue;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "dbu-clash-button";
-    button.textContent = `Focused Strike - ${target.name}`;
-    button.disabled = used;
-    button.dataset.tooltip = used ? "Once a Combat Round." : `Reroll the Strike against their ${branch.answer.total ?? 0} (1/Round)`;
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      await focusedRetry(message, attacker, target.uuid);
-    });
-    container.append(button);
-  }
 }
 
 async function focusedRetry(message, attacker, uuid) {
@@ -44465,12 +44546,19 @@ function renderAttack(message, html) {
   // The attacker gets the same. Usually it matters when the Strike is the roll that
   // lost - that is the side a Karmic Effect rescues - but Karmic Chance is about any
   // die, so it is offered on a Strike that landed too.
-  if (!result.wound) {
+  // The attacker's Reroll, Homing, Focused Strike, Majin Mishaps, a Critical Strike: the Wound window's "Strike again" (the user's,
+  // 2026-12-10). With no one hit there is no Wound to roll: a gold "Strike again" opens it for them alone.
+  if (!result.wound && !owesWound(attack)) {
     const attacker = fromUuidSync(attack.attackerUuid);
-    const karmic = attacker?.isOwner ? afterTheFactFor(message, attacker) : null;
-
-    // A Strike that missed: its Reroll (the user's) - the same window as anyone's.
-    if (karmic?.situation?.lost && !rerollsClosed(message, attacker)) container.append(rerollButton(message, attacker, karmic.situation, karmic.options));
+    if (attacker?.isOwner && strikeAgainOffers(message, attack, attacker).some(offer => !offer.blocked)) {
+      const again = document.createElement("button");
+      again.type = "button";
+      again.className = "dbu-clash-button dbu-reroll-button";
+      again.textContent = "Strike again";
+      again.dataset.tooltip = "The Strike missed: its Reroll, Homing, Focused Strike, Majin Mishaps, a Critical Result";
+      again.addEventListener("click", () => woundStage(message, message.getFlag(SCOPE, ATTACK_FLAG) ?? attack, { missed: true }));
+      container.append(again);
+    }
   }
 
   // Once the Wound Roll is made and before the Damage is dealt, both sides get one
@@ -44480,7 +44568,14 @@ function renderAttack(message, html) {
   if (result.wound) {
     for (const uuid of attackParticipants(attack)) {
       const who = fromUuidSync(uuid);
-      const karmic = who?.isOwner ? afterTheFactFor(message, who) : null;
+      if (!who?.isOwner) continue;
+      // The one who rolled the Wound: one gold "Re-do Wound" (the user's, 2026-12-10) - its rerolls and Bruising Wound (2) together.
+      if (uuid === woundRoller(attack)?.uuid) {
+        const redo = woundRedo(message, attack, who);
+        if (redo) container.append(rerollButton(message, who, redo.situation, redo.options, "Re-do Wound"));
+        continue;
+      }
+      const karmic = afterTheFactFor(message, who);
       if (!karmic) continue;
 
       container.append(rerollButton(message, who, karmic.situation, karmic.options, `${who.name}: Reroll`));
@@ -44493,11 +44588,8 @@ function renderAttack(message, html) {
   floatMirrorButtons(message, container, attack);
   // Conduit of Spirit (4): an Opponent's AoE at you and an Ally - the same window, once an Encounter.
   conduitButtons(message, container, attack);
-  // Evolved Right Eye (5): the Strike a Critical Result, before the Wound Roll.
-  criticalStrikeButton(message, container, attack);
-  // Artful Strike (2) on a Parry, Cunning Dodge (2), Instinctual Dodge (2): Apply effects' Re-do effects (the user's, 2026-12-05).
-  // Bruising Wound (2): the Wound Roll a Natural Result 1 below its Critical Target - before the Damage is dealt.
-  woundCriticalButton(message, container, attack);
+  // Evolved Right Eye (5), Artful Strike (2) on the Strike: the Wound window's Strike again (the user's, 2026-12-10). Artful Strike on a
+  // Parry, Cunning Dodge (2), Instinctual Dodge (2): Apply effects' Re-do effects (2026-12-05). Bruising Wound (2): Re-do Wound, above.
   // Brawler (2): an Opponent hit by an Unarmed Physical Attack - the Grapple at them, out of sequence.
   brawlerButtons(message, container, attack);
   // Suplex (2): a Powered or Crushing attack at the one you hold, on the ground - their Ground Collision.
@@ -44595,50 +44687,9 @@ function renderAttack(message, html) {
     container.append(toss);
   }
 
-  // Focused Strike (2): an Opponent it missed - the Strike again, against their defence.
-  focusedButtons(message, container, attack);
-  // Majin Mishaps (2): the same, 2(T) higher, once a Round.
-  mishapStrikeButtons(message, container, attack);
+  // Focused Strike (2), Majin Mishaps (2), Homing: the Wound window's Strike again (the user's, 2026-12-10).
 
-  // Glass Shards (2): "gain the Homing Advantage", at Shard Carriers alone.
-  // Energy Control (2): a rank more, bought for it - never past Homing's 3.
-  const homingRanks = Math.max(Math.min(3, featureRanks(attack.technique?.features ?? [], "homing") + (attack.energyHoming ? 1 : 0)),
-    attack.shardHoming ? 1 : 0);
-  if (homingRanks && !result.wound) {
-    const attacker = fromUuidSync(attack.attackerUuid);
-    for (const branch of result.targets ?? []) {
-      if (branch.hit || !branch.answer || branch.homingDone || !attacker?.isOwner) continue;
-      const tries = Number(branch.homingTries) || 0;
-      if (tries >= homingRanks) continue;
-      const name = attackTargets(attack).find(entry => entry.uuid === branch.uuid)?.name ?? "them";
-      const again = document.createElement("button");
-      again.type = "button";
-      again.className = "dbu-clash-button";
-      again.textContent = `Homing at ${name} (${homingRanks - tries} left)`;
-      again.dataset.tooltip = `Roll the Strike again, +${tries + 1}(T), against the defence they made.`
-        + (attack.technique?.features?.includes("rebound") ? " Rebound: or aim it at somebody else." : "");
-      again.addEventListener("click", () => homingRetry(message, attack, branch.uuid));
-      container.append(again);
-    }
-  }
-
-  if (awaitsFollowUps(attack)) {
-    const attacker = fromUuidSync(attack.attackerUuid);
-    if (!attacker?.isOwner) return;
-
-    const plan = profileFor(attack).followUps;
-    const count = plan.rolls + (Number(attack.technique?.followUpRolls) || 0);
-    const more = document.createElement("button");
-    more.type = "button";
-    more.className = "dbu-clash-button";
-    more.textContent = `Roll ${count} additional Strikes`;
-    more.dataset.tooltip = "Each one that beats the defence they already made adds "
-      + `${plan.woundPerHitPerTier}(T) to the Wound Roll.`;
-    // Opens the window they are rolled from - the formula, the effects that may join them (Multiple Arms), Roll.
-    more.addEventListener("click", () => rollFollowUpStrikes(message, attack, attacker));
-    container.append(more);
-    return;
-  }
+  // Combination's Additional Strikes: rolled inside the Wound window, as Roll Wound is pressed (the user's, 2026-12-10).
 
   // Disarming Demeanor (2), Angelic Defense (2), Majin Mishaps (2), Alternative Warrior Race (4), Perfect Defense (2), Law-Defying Battle (4):
   // Apply effects' Re-do effects; Tides of Time, a Counter of its list (the user's, 2026-12-05). The Wound Roll waits on the one hit applying
@@ -44658,7 +44709,8 @@ function renderAttack(message, html) {
     // Not before everyone hit has applied effects (the user's, 2026-12-05) - a Re-do among them could turn the hit into a miss - nor before
     // the attacker's own reroll.
     const applying = hitAnswersAwaited(message, attack);
-    const waiting = pendingRerolls(message);
+    // The attacker's own reroll is in the Wound window's Strike again now (the user's, 2026-12-10): nothing to wait on there.
+    const waiting = [];
     if (applying.length || waiting.length) {
       const held = document.createElement("button");
       held.type = "button";

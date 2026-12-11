@@ -357,8 +357,9 @@ check("and nothing about them is keyed by a uuid",
 
   // Every early return in this function belongs to the attacker or to a target. None of
   // them may stand between a third party and their own button.
+  // Combination's extra Strikes are rolled inside the Wound window now (the user's, 2026-12-10): no step of theirs on the card at all.
+  check("Combination's extra Strikes cannot come between a third party and the button", !body.includes("if (awaitsFollowUps(attack)) {"), true);
   for (const [what, marker] of [
-    ["Combination's extra Strikes", "if (awaitsFollowUps(attack)) {"],
     ["the Wound Roll", "if (!result.wound && owesWound(attack)) {"],
     ["applying the Damage", "if (!result.wound) return;"]
   ]) {

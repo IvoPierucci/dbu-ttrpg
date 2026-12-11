@@ -84,6 +84,11 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-10 (Ivo's Claude):** the attacker's Wound Roll window (RULINGS.md): chat.mjs prepareRoll `woundLayout`, `woundLeftHtml`,
+  `strikeAgainOffers`, `bindStrikeAgain`, woundStage `{ missed }` and the follow-ups rolled inside (rollFollowUpStrikes `preset`,
+  `attackSettles`), `woundRedo` / BRUISING_REDO in rerollWindow, `rerollShort`. The card's re-strike, Critical-Strike, Bruising and
+  attacker-Reroll buttons removed. Checked in a browser on the real window's HTML. **Not tried in Foundry.**
+
 - **2026-12-10 (Ivo's Claude):** Divine Healing in the Damage window's own section (chat.mjs `divineHealingOpen`, `divineHealingOffer`,
   dealDamageChoices `healing`, applyAttackDamage `divineHealing`); its card offer removed, Divine Judgement's kept. **Not tried in Foundry.**
 

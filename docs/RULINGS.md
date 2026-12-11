@@ -307,6 +307,14 @@ the rule and how it is applied in the code.
   attacker keeps the card's Reroll; Clash cards and lone Checks keep theirs; the Damage stage's rerolls wait for that stage.
   **No Re-do after a Willing failure** (the owner's, 2026-12-10): a defence failed on purpose is not re-done - no rerolls, no defending
   again, and the Wound Roll does not wait on it.
+- **The attacker's Wound Roll window** (the owner's design, 2026-12-10): Declare Defense's and Apply effects' shape. Left: **Hit** - each
+  hit with their defence and Damage Category (a Guard's step said), their "Wound - x" **only to an Observer of theirs**, else just the
+  Category; each missed. **Additional Strikes** (Combination) **rolled inside, first, as Roll Wound is pressed** (Multiple Arms ticked
+  there). **Strike again** - the attacker's Re-do, done at once: the Strike's Reroll (Karmic Boost and Chance), Homing, Focused Strike,
+  Majin Mishaps, Evolved Right Eye, Artful Strike - their card buttons gone; with no one hit, a gold **Strike again** on the card opens the
+  window for them alone. Right: the Wound and the pools, then Spend on this roll and the Effects. After the roll a gold **Re-do Wound** on
+  the card: the Wound's rerolls and Bruising Wound. Kept on the card: Angelic Offense, Brawler, Suplex, Power of the Weak, Cyclone,
+  Tremendous Warrior. The mockup's "x(T) [y]" for Spend on this roll is not built: those questions carry no Ki price to add.
 - **The Damage window** (the owner's, 2026-12-10): no new window - the same Effects and the Damage expected, and **Divine Healing in a
   section of its own** ("God Maneuver"), apart from the ordinary Effects, there only where it is theirs (God Ki, its Domain, a use left
   this Round, its 2 Counter Actions) and closed where no Damage is taken; ticked, it is used once the Damage from an Opponent is taken -
