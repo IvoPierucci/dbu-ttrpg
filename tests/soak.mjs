@@ -127,12 +127,12 @@ check("no Broken, no shortfall", settleSoak(7, undefined), { soak: 7, shortfall:
   // function - the Wound step and the re-settling after a Karmic Effect.
   check("the rule has one definition",
     (CHAT.match(/function damageTaken\(raw, \.\.\.changes\)/g) ?? []).length, 1);
-  // Five places work Damage out now (Bruising Wound's Critical on the Wound Roll the fifth) - the Wound step, the re-settling after a Karmic
-  // Effect, somebody who took a Wound Roll in another's place, and what spills past them
-  // onto the Ally - and every one of them asks it. Counted rather than listed, since the
+  // Four places work Damage out now - the Wound step, the re-settling after a Karmic Effect (settleWoundAgain, which Bruising Wound's
+  // Critical on the Wound Roll now shares rather than carrying its own copy - 2026-12-11), somebody who took a Wound Roll in another's
+  // place, and what spills past them onto the Ally - and every one of them asks it. Counted rather than listed, since the
   // thing that matters is that none of them does the arithmetic itself.
   check("every place that works Damage out asks it",
-    (CHAT.match(/damageTaken\(raw,/g) ?? []).length - 1, 5);
+    (CHAT.match(/damageTaken\(raw,/g) ?? []).length - 1, 4);
   // Asked of everything but the function itself, which is the one place the Slot is
   // meant to be applied.
   {

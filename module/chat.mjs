@@ -8230,11 +8230,8 @@ async function resettleWound(message, situation, attack, result, given = null) {
   // One Wound Roll, and one line of consequences per person it reached. The attacker
   // rescuing their own roll redoes the Damage for all of them; a defender's Power Flare
   // answers it for that defender and leaves the rest exactly as they were.
-  // An Absolute miss's line too (the owner's ruling B): its half is the Wound's - not one a Shield took (it took it as it was).
   const branches = isAttacker
-    ? targetResults(attack).filter(entry => (entry.own?.hit || (entry.own?.absolute === true)) && !entry.own?.applied
-      // Someone stepped in front of them (the Intervene takes it, settled below), or their Buddy took it: nothing of theirs to work out again.
-      && !entry.own.shieldedBy && !entry.own.buddyHit)
+    ? woundRedoBranches(attack)
     : targetResults(attack).filter(entry => entry.uuid === situation.actor.uuid);
   if (!branches.length) return false;
 
@@ -8250,13 +8247,32 @@ async function resettleWound(message, situation, attack, result, given = null) {
   spendChosen(situation.actor, answered);
 
   const wound = isAttacker ? settled : result.wound;
+  return settleWoundAgain(message, attack, result, wound, branches, { isAttacker, counterWound: isAttacker ? null : settled });
+}
+
+/**
+ * Whom a Wound Roll made again works out again (a Re-do Wound, Bruising Wound): everyone it reached not yet dealt - hit, or an Absolute
+ * miss's half (the owner's ruling B) - but one an Ally stood in front of (the Intervene takes it, settled with it) or whose Buddy took it.
+ */
+function woundRedoBranches(attack) {
+  return targetResults(attack).filter(entry => (entry.own?.hit || (entry.own?.absolute === true)) && !entry.own?.applied
+    && !entry.own.shieldedBy && !entry.own.buddyHit);
+}
+
+/**
+ * The Damage worked out again for a Wound Roll made again - ONE way for a Re-do Wound (resettleWound) and Bruising Wound (2): each line in
+ * `branches` against the numbers the Wound worked out (a Weapon's blow, an Absolute's half, a hit's Damage with its extras and answers kept),
+ * and, the attacker's Wound, whoever Intervened, Attack Absorption's Ki, Adamantine Muscle's heal, what answers being hit for none.
+ * `counterWound` is a defender's own Power Flare made again, theirs alone.
+ */
+async function settleWoundAgain(message, attack, result, wound, branches, { isAttacker = true, counterWound: flared = null } = {}) {
   let settledTargets = result.targets ?? [];
   const attacker = fromUuidSync(attack.attackerUuid);
 
   for (const entry of branches) {
     const own = entry.own;
     const target = fromUuidSync(entry.uuid);
-    const counterWound = isAttacker ? own.counterWound : settled;
+    const counterWound = isAttacker ? own.counterWound : flared;
 
     // A Weapon took it (a Called Shot at it, a Block's Shield): its blow again - the Wound against this one, or an Absolute's half.
     if (own.weaponHit) {
@@ -28267,17 +28283,9 @@ async function declareWoundCritical(message, attacker) {
   const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total);
   const lines = [...withoutOutcome(side.lines ?? []), fromOutcome(diceLine(extra, "Critical - Bruising Wound"))];
   const wound = { ...side, total, outcome: "critical", lines, breakdown: breakdownText(lines, total) };
-  let settledTargets = result.targets ?? [];
-  for (const own of settledTargets.filter(entry => entry.hit && !entry.applied)) {
-    const defence = DEFENCES[own.defense] ?? DEFENCES.dodge;
-    const effectiveWound = defence.wound(wound.total + (Number(own.woundBonus) || 0));
-    const negated = own.counterWound && (own.counterWound.total > wound.total);
-    const raw = negated ? 0 : Math.max(0, effectiveWound - (own.soak ?? 0) - (own.reduction ?? 0));
-    const dealt = Math.max(0, damageTaken(raw, { "incoming.damage": own.incomingDamage }) - (Number(own.barrier?.total) || 0));
-    const damage = dealt + ((dealt > 0) ? (Number(own.punchingDown) || 0) : 0);
-    settledTargets = settledTargets.map(line => (line.uuid === own.uuid) ? { ...own, effectiveWound, damage } : line);
-  }
-  requestEdit(message, { type: "attack", attack: { ...attack, result: { ...result, wound, targets: settledTargets } } });
+  // Its Damage worked out again as a Re-do Wound works it out (settleWoundAgain - before, a short copy dropped the answers, the extras, an
+  // Absolute's half, a Shield's blow and the Intervene).
+  await settleWoundAgain(message, attack, result, wound, woundRedoBranches(attack));
   await answerFor(attacker, "critical-scored", { rollKind: "wound" });
 }
 

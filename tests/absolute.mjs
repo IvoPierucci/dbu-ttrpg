@@ -229,7 +229,7 @@ check("an Absolute miss ends what lasts until they are hit", CHAT.includes("if (
 // A Re-do Wound (resettleWound, 2026-12-11): an Absolute's half again against what it met; a hit's extras, before-wound's and its answers
 // kept - one list each with the Wound (woundExtraParts, damageAnswers) rather than a copy that dropped them.
 check("a Re-do Wound: an Absolute's reached too, against its kept extras; the same extras and answers as the Wound, nothing asked twice",
-  [CHAT.includes("? targetResults(attack).filter(entry => (entry.own?.hit || (entry.own?.absolute === true)) && !entry.own?.applied")
+  [CHAT.includes("return targetResults(attack).filter(entry => (entry.own?.hit || (entry.own?.absolute === true)) && !entry.own?.applied")
      && CHAT.includes("const blow = own.hit") && CHAT.includes(": absoluteHalf(wound, attack, target);"),
    CHAT.includes("const outcome = absoluteOutcome(target, wound, attack, own, own.absoluteExtras ?? null);"),
    CHAT.includes("const taken = damageTaken(raw, { \"incoming.damage\": own.incomingDamage }, { \"incoming.damage\": own.beforeWoundDamage ?? null });"),
@@ -258,6 +258,12 @@ check("being-hit buttons for one an Absolute miss reached; Power of the Weak (5)
    CHAT.includes("const struck = reached.find(each => (each.uuid === bond.uuid) && opposed(attacker, each));"),
    CHAT.includes("if ((slots[\"bond.wound\"] === true) && (bond.uuid === attacker.uuid) && hits.some(each => opposed(attacker, each))) {"),
    CHAT.includes("const half = absoluteHalf(wound, attack, target);")], [2, 3, true, true, true]);
+
+// Bruising Wound (2) works its Damage out as a Re-do Wound does - one way (settleWoundAgain), not a short copy.
+check("Bruising Wound and a Re-do Wound work the Damage out again one way",
+  [CHAT.includes("await settleWoundAgain(message, attack, result, wound, woundRedoBranches(attack));"),
+   CHAT.includes("return settleWoundAgain(message, attack, result, wound, branches, { isAttacker, counterWound: isAttacker ? null : settled });"),
+   (CHAT.match(/const dealt = Math\.max\(0, damageTaken\(raw, \{ "incoming\.damage": own\.incomingDamage \}\) - /g) ?? []).length], [true, true, 0]);
 
 // The card's line names what answered the Damage, and an Absolute's names its Barrier, so the arithmetic quoted adds up (2026-12-11).
 check("the card names a Barrier on an Absolute's line, and what answered the Damage on both lines",

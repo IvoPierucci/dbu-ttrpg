@@ -21,6 +21,7 @@ What each version brought, in broad strokes. Every change is described in its co
   Weapon or Shield that took the blow and to whoever Intervened (their spill-over too), and no longer gives Damage to the one they stood
   in front of. Attack Absorption's Ki and Adamantine Muscle (2)'s heal follow the new Dice Score too, and one it leaves at no Damage is
   offered what answers that (Violent Rebuke, Feline Build, Sinister) - as is one an Absolute Attack reached for none.
+- Bruising Wound (2) works the Damage out again the same way as a Re-do Wound (it had its own short copy, with every gap above).
 - One an Absolute Attack missed is offered their being-hit buttons before its Wound - Petrification Plating, Full Metal Body, Brute,
   Tremendous Lord, Giant Gene (5) - and so are their Allies' (Genetic Focus: Yardrat (4), Power of the Weak (6)). Full Metal Body's cut
   comes off the Wound before it is halved.
