@@ -234,6 +234,9 @@ function source(name) {
   check("an attack that hit nobody owes no Wound Roll", owesWound({}), false);
   check("one that hit somebody does", owesWound({ hit: true }), true);
   check("an Absolute Attack owes one having missed", owesWound({ absolute: true }), true);
+  // Not once Perfect Defense / Law-Defying took it off everyone it reached (2026-12-11).
+  check("but not once it was taken off everyone it reached", [owesWound({ absolute: true, result: { targets: [{ hit: false, absolute: false }] } }),
+    owesWound({ absolute: true, result: { targets: [{ hit: false, absolute: false }, { hit: false }] } })], [false, true]);
 
   // "As if you were hit." There was no hit, and the roll is owed anyway - which is the
   // whole of what the absorber is buying.

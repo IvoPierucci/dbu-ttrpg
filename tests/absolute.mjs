@@ -163,7 +163,7 @@ check("and the card carries it, settled at declaration",
   // fails on the next thing that goes in between.
   const owes = /function owesWound\([\s\S]*?\n\}/.exec(CHAT)?.[0] ?? "";
   check("the Wound Roll is owed when nothing landed",
-    owes.includes("anyoneHit(attack) || Boolean(attack.absolute)"), true);
+    owes.includes("anyoneHit(attack) || (Boolean(attack.absolute) && !takenOff)"), true);
   check("and the button asks that rather than whether anyone was hit",
     /if \(!result\.wound && owesWound\(attack\)\)/.test(CHAT), true);
 

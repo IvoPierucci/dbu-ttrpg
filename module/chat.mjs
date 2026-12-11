@@ -37852,7 +37852,11 @@ function owesWound(attack) {
   // Roll for their Attacking Maneuver as if you were hit". Half its Dice Score is the
   // whole point of the Maneuver, so the roll is owed even when the attack landed on
   // nobody at all.
-  return anyoneHit(attack) || Boolean(attack.absolute) || Boolean(attack.absorbed);
+  // An Absolute Attack's, whatever landed - but not once Perfect Defense or Law-Defying took it off everyone it reached (absolute: false on
+  // every line, none hit): there is no one left for its Wound Roll to reach.
+  const takenOff = Boolean((attack.result?.targets ?? []).length)
+    && attack.result.targets.every(line => !line.hit && (line.absolute === false));
+  return anyoneHit(attack) || (Boolean(attack.absolute) && !takenOff) || Boolean(attack.absorbed);
 }
 
 /** Whether this line is an Absolute Attack's answer to having missed. */
