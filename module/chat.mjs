@@ -1688,7 +1688,7 @@ async function shakenBy(by, target, context = {}) {
 function taiChiReductionFor(target, attacker, incoming, attack, uuid) {
   // Settled again - the same hit: what it gave then.
   const before = (attack?.result?.targets ?? []).find(entry => entry.uuid === uuid);
-  if (before?.hit) return Number(before.taiChiReduction) || 0;
+  if (reachedBefore(attack, before)) return Number(before.taiChiReduction) || 0;
   if ((incoming?.slots?.["reduction.taiChi"] !== true) || !attacker || (attacker.uuid === target.uuid)
     || alliesOnScene(target).some(ally => ally.uuid === attacker.uuid)) return 0;
   const value = Math.ceil(Math.max(0, Number(attacker.system?.might) || 0) / 4);
@@ -1715,7 +1715,7 @@ async function sizeSoakFor(target, attacker, incoming) {
  */
 async function greedReductionFor(target, attack, uuid) {
   const before = (attack.result?.targets ?? []).find(entry => entry.uuid === uuid);
-  if (before?.hit) return Number(before.greedReduction) || 0;
+  if (reachedBefore(attack, before)) return Number(before.greedReduction) || 0;
   if (target?.system?.effects?.slots?.["greed.reduction"] !== true) return 0;
   const held = Number(target.system.resources?.greed?.stacks) || 0;
   if (held <= 0) return 0;
@@ -1749,7 +1749,7 @@ async function spendAdaptation(actor, what) {
  */
 async function adaptationReductionFor(target, attack, uuid) {
   const before = (attack.result?.targets ?? []).find(entry => entry.uuid === uuid);
-  if (before?.hit) return { value: Number(before.adaptationReduction) || 0, step: Number(before.adaptationStep) || 0,
+  if (reachedBefore(attack, before)) return { value: Number(before.adaptationReduction) || 0, step: Number(before.adaptationStep) || 0,
     soak: Number(before.adaptationSoak) || 0 };
   const none = { value: 0, step: 0, soak: 0 };
   if (target?.system?.effects?.slots?.["adaptationSpend.hit"] !== true) return none;
@@ -1889,7 +1889,7 @@ export async function blueprintPower(actor) {
  */
 async function toughReductionFor(target, attack, uuid) {
   const before = (attack.result?.targets ?? []).find(entry => entry.uuid === uuid);
-  if (before?.hit) return { value: Number(before.toughReduction) || 0, step: Number(before.toughStep) || 0 };
+  if (reachedBefore(attack, before)) return { value: Number(before.toughReduction) || 0, step: Number(before.toughStep) || 0 };
   const none = { value: 0, step: 0 };
   if ((target?.system?.effects?.slots?.["reduction.byKi"] !== true) || (target.getFlag?.(SCOPE, "toughRound") === roundKey())) return none;
   const full = 4 * Math.max(1, Number(target.system.baseTierOfPower) || 1);
@@ -11717,7 +11717,7 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
         + `data-tooltip="Ki Wager - set beside the Ki Point Cost">${wager} Ki Wager</span>`);
     }
     // Missed by an Absolute Attack: half of it, against their Soak and Damage Reduction.
-    if (entry.isHit && !entry.own?.hit) return show("Damage &middot; Absolute: half the Wound", absoluteMissLine(actor));
+    if (entry.isHit && !entry.own?.hit) return show("Damage &middot; Absolute: half the Wound", absoluteMissLine(actor, entry.own, attack));
     if (entry.isHit) {
       const preview = hitDamagePreview(actor, attack, entry.own);
       return show(preview.what, preview.line);
@@ -19591,7 +19591,7 @@ async function unstudy(actor, uuid) {
  */
 async function refinedDefenderFor(target, attacker, attack, uuid) {
   const before = (attack.result?.targets ?? []).find(entry => entry.uuid === uuid);
-  if (before?.hit) return before.refinedSoak ? { soak: before.refinedSoak } : null;
+  if (reachedBefore(attack, before)) return before.refinedSoak ? { soak: before.refinedSoak } : null;
   if (!attacker || !refinedOpen(target, "defender") || !isStudiedBy(target, attacker.uuid)) return null;
   const soak = halfSurgency(target);
   const yes = (await askPlayerChoice(target, `${target.name}: Refined Combat - hit by ${attacker.name}`,
@@ -30588,10 +30588,13 @@ export async function experiencedFighter(actor, target) {
 }
 
 /** Iron Guard (2), readied this Round - spent on the next attack to hit them: Soak 2(T), its Damage Category a step down. */
-async function ironGuarded(entry) {
+async function ironGuarded(entry, attack = null) {
   const target = entry.actor ?? fromUuidSync(entry.uuid);
   const readied = readiedOf(target);
-  if (!entry.own?.hit || isAbsoluteMiss(entry.own) || (readied?.kind !== "iron") || (readied.round !== roundKey())) return entry;
+  // An Absolute miss is a hit for the one it reached (the owner's ruling B, 2026-12-10) - not one Perfect Defense or Law-Defying took off.
+  const reachedHere = (entry.own?.hit && !isAbsoluteMiss(entry.own))
+    || Boolean(attack?.absolute && entry.own && !entry.own.hit && (entry.own.absolute !== false));
+  if (!reachedHere || (readied?.kind !== "iron") || (readied.round !== roundKey())) return entry;
   await requestActorUpdate(target, { [`flags.${SCOPE}.readied`]: null });
   return { ...entry, own: { ...entry.own, damageCategory: resolveDamageCategory(entry.own.damageCategory, -1),
     ironSoak: 2 * Math.max(1, Number(target.system?.tierOfPower) || 1) } };
@@ -33829,6 +33832,57 @@ function damageTaken(raw, ...changes) {
  * and what it deals is not Damage dealt with an Attacking Maneuver for anything that
  * would trigger on either.
  */
+/** Settled again: one the attack reached before - hit, or an Absolute miss not taken off. What they spent then stands. */
+function reachedBefore(attack, before) {
+  return Boolean(before?.hit || (attack?.absolute && before && (before.absolute !== false)));
+}
+
+/** A list of labelled parts, summed. */
+function partsTotal(parts) {
+  return (parts ?? []).reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+}
+
+/**
+ * What the one an Absolute miss reached adds to their Soak Value and Damage Reduction against its half (the user's, 2026-12-11: what comes
+ * with being hit counts on it). The target's own parts of a hit's Soak and Damage Reduction in rollAttackWoundWork - keep the two in step -
+ * never a defence option's (Guard, Direct Hit, Cross Counter, the Defend Maneuver's: they Dodged) nor the attacker's (Piercing, Bludgeoning).
+ * Labelled, for the window's hover. Battle Born, Evil Points and a Vehicle's Energy Shield are asked, at the Wound alone.
+ */
+function absoluteReachParts(target, attacker, attack, own) {
+  const tier = Math.max(1, Number(target?.system?.tierOfPower) || 1);
+  const slots = target?.system?.effects?.slots ?? {};
+  const mine = (list, key = "value") => (list ?? []).filter(entry => entry.uuid === target.uuid)
+    .reduce((sum, entry) => sum + (Number(entry[key]) || 0), 0);
+  const soak = [
+    { label: "King's Stature", value: Number(own?.sizeSoak) || 0 },
+    { label: "Iron Guard", value: Number(own?.ironSoak) || 0 },
+    { label: "Konatsian Genes", value: Number(own?.adaptationSoak) || 0 },
+    ...refinedParts(target, attacker),
+    { label: "Refined Combat (Defender)", value: Number(own?.refinedSoak) || 0 },
+    ...draconicParts(target, attacker),
+    { label: "Power of the Weak", value: mine(attack?.bondSoak) },
+    ...bioBondParts(target, "soak"),
+    { label: "Spiritual Warrior", value: mine(attack?.weak, "soak") },
+    ...balancedParts(target, attack, "Soak"),
+    { label: "Brute", value: mine(attack?.bruteSoak) },
+    { label: "Resilient Demon Lord", value: ((slots["resilientDemon.soak"] === true) && conditioned(attacker)) ? tier : 0 },
+    { label: "Tremendous Lord", value: mine(attack?.tremendousSoak) }
+  ];
+  const reduction = [
+    { label: "Called Shot (Vehicle)", value: calledShotShelter(target, isCalledShot(attack)) },
+    { label: "Demonic Combat", value: conditioned(attacker) ? (Number(slots["damageReduction.vsConditioned"]?.add) || 0) : 0 },
+    { label: "Taunt", value: ((Number(attacker?.system?.conditions?.compelled) || 0) > 0) ? (Number(slots["damageReduction.vsCompelled"]?.add) || 0) : 0 },
+    { label: "Tai Chi Practitioner", value: Number(own?.taiChiReduction) || 0 },
+    { label: "Greed of the Hera", value: Number(own?.greedReduction) || 0 },
+    { label: "Artificial Warrior", value: Number(own?.adaptationReduction) || 0 },
+    { label: "Tough Warrior", value: Number(own?.toughReduction) || 0 },
+    { label: "Party Tactics", value: mine(attack?.partyReduction) },
+    { label: "Genetic Focus: Yardrat", value: mine(attack?.bioBondReduction) },
+    { label: "Super Elastic Body", value: ((slots["elastic.reduction"] === true) && ["physical", "energy"].includes(attack?.foundation)) ? 2 * tier : 0 }
+  ];
+  return { soak: soak.filter(part => part.value), reduction: reduction.filter(part => part.value) };
+}
+
 /**
  * What the one an Absolute miss reached answers its Damage with (the owner's ruling B, 2026-12-10: for them a hit and Damage from an Attacking
  * Maneuver) - the same steps a hit's Damage takes on the Wound, on the half: Hyper Resilience (light-damage, Automatic spent, else offered in
@@ -33854,16 +33908,18 @@ async function absoluteDamageAnswers(target, attack, wound, rolled) {
     ...(ghostly ? { incorporealNone: true } : {}), ...(lightOffer.length ? { lightOffer } : {}) };
 }
 
-function absoluteOutcome(target, wound, attack = null, own = null) {
+function absoluteOutcome(target, wound, attack = null, own = null, extras = null) {
   const half = Math.floor((wound.total ?? 0) / 2);
   // What the one it reached answered it with (the owner's ruling B, 2026-12-10): Divine Muscle's Soak - 1(T) a Super Stack, doubled with True
   // God of Power - half again as the Direct Hit it is treated as; a Barrier's Dice Score off what is left.
   const muscle = attack ? defenceFor(attack, target.uuid)?.divineMuscle : null;
-  const own0 = Math.max(0, target.system.soakValue ?? 0);
-  const withMuscle = own0 + (Number(muscle?.soak) || 0) + (muscle?.doubleSoak ? own0 : 0);
+  // The Soak Value with what comes with being hit (absoluteReachParts); True God of Power doubles the sheet's, as on a hit.
+  const sheet = Math.max(0, target.system.soakValue ?? 0);
+  const own0 = sheet + Math.max(0, Number(extras?.soak) || 0);
+  const withMuscle = own0 + (Number(muscle?.soak) || 0) + (muscle?.doubleSoak ? sheet : 0);
   const soak = muscle ? Math.floor(withMuscle * 1.5) : own0;
   const barrier = Math.max(0, Number(own?.barrier?.total) || 0);
-  const reduction = Math.max(0, target.system.damageReduction ?? 0);
+  const reduction = Math.max(0, target.system.damageReduction ?? 0) + Math.max(0, Number(extras?.reduction) || 0);
   // Size Doesn't Matter (2): Small or smaller - "reduce that Damage by 2(bT)".
   const small = (target.system.effects?.slots?.["sizeDoesntMatter.absolute"] === true)
     ? 2 * Math.max(1, Number(target.system.baseTierOfPower) || 1) : 0;
@@ -35594,7 +35650,8 @@ async function resolveAttackWork(message, attack) {
       : 0;
 
     // Refined Combat's Defender: hit by one you Studied - half the Surgency on the Soak, the Category one down, asked.
-    const defender = hit ? await refinedDefenderFor(target, attacker, attack, uuid) : null;
+    // An Absolute miss too (the user's, 2026-12-11: its half meets what comes with being hit) - here and for the four below.
+    const defender = (hit || attack.absolute) ? await refinedDefenderFor(target, attacker, attack, uuid) : null;
     const shift = (attack.damageCategoryShift ?? 0)
       + (defender ? -1 : 0)
       + criticalStep
@@ -35663,10 +35720,10 @@ async function resolveAttackWork(message, attack) {
     }
 
     // Tough Warrior (2): Ki spent as the hit is, as much Damage Reduction - and Superior Durability (3)'s Category down.
-    const tough = hit ? await toughReductionFor(target, attack, uuid) : { value: 0, step: 0 };
+    const tough = (hit || attack.absolute) ? await toughReductionFor(target, attack, uuid) : { value: 0, step: 0 };
     // Artificial Warrior (3): Adaptation Points spent as the hit is, 1(T) of Damage Reduction each for this attack - and with 2+, Combat
     // Blueprint's Genetic Survivor, its Category one down.
-    const adapt = hit ? await adaptationReductionFor(target, attack, uuid) : { value: 0, step: 0, soak: 0 };
+    const adapt = (hit || attack.absolute) ? await adaptationReductionFor(target, attack, uuid) : { value: 0, step: 0, soak: 0 };
 
     branches.push({
       uuid,
@@ -35711,11 +35768,11 @@ async function resolveAttackWork(message, attack) {
       // King's Stature: "increase your Soak Value by 1(T) for every Size Category they are smaller than you for the
       // duration of that Attacking Maneuver" - worked out as the hit is, spent only where it gives something.
       sizeSoak: await sizeSoakFor(target, attacker, incoming),
-      taiChiReduction: hit ? taiChiReductionFor(target, attacker, incoming, attack, uuid) : 0,
+      taiChiReduction: (hit || attack.absolute) ? taiChiReductionFor(target, attacker, incoming, attack, uuid) : 0,
       // Miniature Warrior (2): ticked as it was hit - no Punching Down on it.
       ...((incoming?.slots?.["miniature.noPunchingDown"] === true) ? { noPunchingDown: true } : {}),
       // Greed of the Hera (6): Greed spent as the hit is, 2(T) of Damage Reduction each for this attack.
-      greedReduction: hit ? await greedReductionFor(target, attack, uuid) : 0,
+      greedReduction: (hit || attack.absolute) ? await greedReductionFor(target, attack, uuid) : 0,
       adaptationReduction: adapt.value,
       adaptationStep: adapt.step,
       // Konatsian Genes (2): Soak for this attack.
@@ -36951,7 +37008,7 @@ export function woundLeftHtml(message, attack, attacker, offers) {
       // An Absolute Attack still reaches the one it missed: "1/2 of the Dice Score of that roll to the target's Soak Value and Damage
       // Reduction" (absoluteOutcome) - said, its "Wound / 2 - x" to an Observer of theirs; not a hit for any effect.
       const absolute = attack.absolute ? `<div class="dbu-ww-sub"><span class="dbu-ww-cat">Absolute</span> &middot; ${(actor && maySeeRolls(actor))
-        ? absoluteMissLine(actor) : '<span class="dbu-roll-dim">half the Wound against their Soak and DR</span>'}</div>` : "";
+        ? absoluteMissLine(actor, own, attack) : '<span class="dbu-roll-dim">half the Wound against their Soak and DR</span>'}</div>` : "";
       return `<div class="dbu-ww-hit dbu-ww-miss"><div class="dbu-ww-who"><b>${label}</b><em>missed</em></div>
         <div class="dbu-ww-sub">${esc(own.defenseLabel ?? "Dodge")}</div>${absolute}</div>`;
     }
@@ -36980,16 +37037,21 @@ export function woundLeftHtml(message, attack, attacker, offers) {
 
 /** An Absolute Attack's reach at one it missed, before the Wound is rolled - as absoluteOutcome settles it: half of it, less their whole Soak
  * Value, Damage Reduction, and Size Doesn't Matter (2)'s 2(bT) where it is theirs. */
-function absoluteMissLine(target) {
+function absoluteMissLine(target, own = null, attack = null) {
   const esc = text => Handlebars.escapeExpression(text ?? "");
   const soak = Math.max(0, Number(target.system?.soakValue) || 0);
   const reduction = Math.max(0, Number(target.system?.damageReduction) || 0);
   const small = (target.system?.effects?.slots?.["sizeDoesntMatter.absolute"] === true) ? 2 * Math.max(1, Number(target.system?.baseTierOfPower) || 1) : 0;
+  // What comes with being hit, theirs (absoluteReachParts) - what is asked at the Wound (Battle Born, Evil Points) not yet in it.
+  const reach = attack ? absoluteReachParts(target, fromUuidSync(attack.attackerUuid ?? ""), attack, own) : { soak: [], reduction: [] };
+  const extra = [...reach.soak, ...reach.reduction];
+  const total = soak + reduction + small + partsTotal(extra);
   const tip = `<table class="dbu-hw-tip"><tr><td>${esc("Absolute: half the Wound Roll")}</td><td>&divide; 2</td></tr><tr><td>Soak Value</td><td>${soak}</td></tr>`
     + `<tr><td>Damage Reduction</td><td>+${reduction}</td></tr>${small ? `<tr><td>${esc("Size Doesn't Matter")}</td><td>+${small}</td></tr>` : ""}`
-    + `<tr class="dbu-hw-total"><td>taken off half the Wound</td><td>${soak + reduction + small}</td></tr></table>`;
+    + extra.map(part => `<tr><td>${esc(part.label)}</td><td>+${part.value}</td></tr>`).join("")
+    + `<tr class="dbu-hw-total"><td>taken off half the Wound</td><td>${total}</td></tr></table>`;
   return `<span class="dbu-formula-piece dbu-formula-base">Wound &divide; 2</span> &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${
-    esc(tip)}">${soak + reduction + small}</span>`;
+    esc(tip)}">${total}</span>`;
 }
 
 /** The pools on the Wound window's top, as they stand. */
@@ -38080,7 +38142,7 @@ async function rollAttackWoundWork(message, attack) {
   });
   // Iron Guard (2): readied this Round - the first attack to hit them, its Damage Category a step down and Soak 2(T).
   const reached = [];
-  for (const entry of raisedFor) reached.push(await ironGuarded(entry));
+  for (const entry of raisedFor) reached.push(await ironGuarded(entry, attack));
 
   // Whoever stepped in front of somebody takes the Wound Roll in their place. Settled
   // before the loop, because it changes two lines at once: the Ally takes nothing and
@@ -38116,7 +38178,12 @@ async function rollAttackWoundWork(message, attack) {
           weaponHit: landed ?? { itemId: blocked.itemId, name: blocked.name, damage: 0 } });
         continue;
       }
-      const outcome = absoluteOutcome(target, wound, attack, own);
+      // What comes with being hit, theirs (the user's, 2026-12-11): the parts worked out, then what is asked of them as it reaches them.
+      const reach = absoluteReachParts(target, attacker, attack, own);
+      const asked = (isVehicle(target) ? await (await import("./vehicles.mjs")).energyShield(target) : 0)
+        + await battleBornAsked(target, "battleBorn.reduction", "your Damage Reduction")
+        + await evilPointsAsked(target, "evilPoints.onReduction", "your Damage Reduction");
+      const outcome = absoluteOutcome(target, wound, attack, own, { soak: partsTotal(reach.soak), reduction: partsTotal(reach.reduction) + asked });
       settledTargets.push({ ...own, ...outcome, ...await absoluteDamageAnswers(target, attack, wound, outcome.damage) });
       continue;
     }

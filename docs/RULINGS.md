@@ -127,6 +127,11 @@ the rule and how it is applied in the code.
   is only what takes the Absolute off them (Perfect Defense, Law-Defying Battle): a Dodge again is won already. Its half is worked out
   with what they answered (`absoluteOutcome`): a Block's Shield takes it instead, a Barrier's Dice Score comes off, Divine Muscle's Soak
   counts - half again, as the Direct Hit it is treated as. Instant Transmission: Saviour is left out for them (evading still takes half).
+- **What comes with being hit counts on its half** (the owner, 2026-12-11: "si cuentan"): "the target's Soak Value and Damage Reduction"
+  takes their own Soak and Damage Reduction bonuses for being hit - Iron Guard, King's Stature, Tough Warrior, Artificial Warrior, Tai Chi,
+  Greed, Refined Combat, Battle Born, Evil Points and the rest of a hit's target-side parts (chat.mjs `absoluteReachParts`, kept in step
+  with rollAttackWoundWork's). Not a defence option's (they Dodged) nor the attacker's (Piercing, Bludgeoning); no Damage Category on it.
+  Their being-hit answers (Superior's more Damage) and a hit's Damage steps (Hyper Resilience, Undying Determination, Incorporeal...) too.
 
 ## Characters and sides
 

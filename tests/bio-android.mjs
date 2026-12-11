@@ -122,7 +122,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   const CH = read("module", "chat.mjs");
   check("wired: the Combat Roll's Adaptation Points asked and on its Dice Score; the hit's on the Damage Reduction; the two new Moments fired",
     [CH.includes('const adapted = (answered?.slots?.["adaptationSpend.roll"] === true) ? await spendAdaptation(actor, "this Combat Roll") : 0;'),
-     CH.includes("const adapt = hit ? await adaptationReductionFor(target, attack, uuid) : { value: 0, step: 0, soak: 0 };"),
+     CH.includes("const adapt = (hit || attack.absolute) ? await adaptationReductionFor(target, attack, uuid) : { value: 0, step: 0, soak: 0 };"),
      CH.includes("+ (Number(own.greedReduction) || 0) + (Number(own.adaptationReduction) || 0)"),
      CH.includes('if (struck && !knockedThrough) await answerFor(target, "hit-not-knocked");'),
      CH.includes('await answerFor(armsUser, "damaged-opponent", { targetUuid: target.uuid, ...(effectSignature(fromUuidSync(attack.attackerUuid ?? ""), attack) ? { bySignature: true } : {}),')],

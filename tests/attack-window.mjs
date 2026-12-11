@@ -1368,6 +1368,20 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [absoluteLeft.includes("<em>missed</em>"), absoluteLeft.includes("Absolute</span>"), absoluteLeft.includes("Wound &divide; 2")
       || absoluteLeft.includes("half the Wound against their Soak and DR"),
      CHM.woundLeftHtml(aoeMessage, aoeMiss, striker, []).includes("Absolute</span>")], [true, true, true, false]);
+  // What comes with being hit counts on its half (the user's, 2026-12-11): Tough Warrior's DR and King's Stature's Soak, named in the hover.
+  const withReach = extra => ({ ...aoeMiss, absolute: true, result: { ...aoeMiss.result, targets: aoeMiss.result.targets.map(line =>
+    (line.uuid === "HB") ? { ...line, ...extra } : line) } });
+  const takenOff = html => Number((html.split("Wound &divide; 2").at(-1).match(/dbu-formula-bonus" data-tooltip="[^"]*">(\d+)<\/span>/) ?? [])[1]);
+  const plainHalf = CHM.woundLeftHtml(aoeMessage, withReach({}), striker, []);
+  const reachHalf = CHM.woundLeftHtml(aoeMessage, withReach({ toughReduction: 3, sizeSoak: 2 }), striker, []);
+  check("Absolute: what comes with being hit (Tough Warrior's DR, King's Stature's Soak) off its half as well, named in the hover",
+    [takenOff(reachHalf) - takenOff(plainHalf), reachHalf.includes("Tough Warrior"), plainHalf.includes("Tough Warrior")], [5, true, false]);
+  check("asked as an Absolute miss reaches them as on a hit, once: Refined Defender, Tough / Artificial Warrior, Tai Chi, Greed; Iron Guard spent on it",
+    [CHAT.includes("const tough = (hit || attack.absolute) ? await toughReductionFor(target, attack, uuid) : { value: 0, step: 0 };"),
+     CHAT.includes("greedReduction: (hit || attack.absolute) ? await greedReductionFor(target, attack, uuid) : 0,"),
+     (CHAT.match(/if \(reachedBefore\(attack, before\)\)/g) ?? []).length,
+     CHAT.includes("for (const entry of raisedFor) reached.push(await ironGuarded(entry, attack));"),
+     CHAT.includes('+ await battleBornAsked(target, "battleBorn.reduction", "your Damage Reduction")')], [true, true, 5, true, true]);
   check("Combination's Strikes rolled as Roll Wound is pressed, Multiple Arms ticked there; the card's Re-do Wound and, with no one hit, Strike again",
     [CHAT.includes("await rollFollowUpStrikes(message, fresh, attacker, { preset: { withArms } });"),
      CHAT.includes("await attackSettles(message, now => Boolean(now?.result?.followUps));"),

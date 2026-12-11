@@ -171,7 +171,7 @@ check("and the card carries it, settled at declaration",
   // Worked out, not zeroed - what the one it reached answered it with counted (the owner's ruling B, 2026-12-10: a Block's Shield, a Barrier,
   // Divine Muscle).
   check("a missed line is worked out rather than zeroed",
-    CHAT.includes("const outcome = absoluteOutcome(target, wound, attack, own);"), true);
+    CHAT.includes("const outcome = absoluteOutcome(target, wound, attack, own, { soak: partsTotal(reach.soak), reduction: partsTotal(reach.reduction) + asked });"), true);
 
   // And the Damage button is offered on a line that never hit.
   check("Damage is offered on a line that missed",
