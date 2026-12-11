@@ -229,7 +229,8 @@ check("an Absolute miss ends what lasts until they are hit", CHAT.includes("if (
 // A Re-do Wound (resettleWound, 2026-12-11): an Absolute's half again against what it met; a hit's extras, before-wound's and its answers
 // kept - one list each with the Wound (woundExtraParts, damageAnswers) rather than a copy that dropped them.
 check("a Re-do Wound: an Absolute's reached too, against its kept extras; the same extras and answers as the Wound, nothing asked twice",
-  [CHAT.includes("? targetResults(attack).filter(entry => (entry.own?.hit || ((entry.own?.absolute === true) && !entry.own.weaponHit)) && !entry.own?.applied)"),
+  [CHAT.includes("? targetResults(attack).filter(entry => (entry.own?.hit || (entry.own?.absolute === true)) && !entry.own?.applied")
+     && CHAT.includes("const blow = own.hit") && CHAT.includes(": Math.floor((wound.total ?? 0) / 2);"),
    CHAT.includes("const outcome = absoluteOutcome(target, wound, attack, own, own.absoluteExtras ?? null);"),
    CHAT.includes("const taken = damageTaken(raw, { \"incoming.damage\": own.incomingDamage }, { \"incoming.damage\": own.beforeWoundDamage ?? null });"),
    CHAT.includes("const answers = target ? await damageAnswers(target, attack, wound, rolled, own) : { damage: rolled };"),

@@ -17,7 +17,9 @@ What each version brought, in broad strokes. Every change is described in its co
 - Fixed: a **Re-do Wound** worked the Damage out again without what had been answered (Hyper Resilience, Undying Determination, Elemental
   Adaptation, Incorporeal, Light Consumption), what the Damage adds (the Technique's, against a Minion, Rubbery Body) and what before-wound
   answers did; and it left an Absolute Attack's half at the old Wound. It now goes through the same steps as the Wound; what was taken
-  stands without being asked again (one declined may be asked again where the new Damage calls for it).
+  stands without being asked again (one declined may be asked again where the new Damage calls for it). It also takes the new Wound to a
+  Weapon or Shield that took the blow and to whoever Intervened (their spill-over too), and no longer gives Damage to the one they stood
+  in front of.
 - Apply effects' "Wound - x" counts a readied Iron Guard (2) - its Soak and its Damage Category step - as the Damage will, and the Damage
   Reduction as the Damage has it where that is fixed by then: Bludgeoning's and a Weapon's fractions ignored, Scarlet Spotter's all of it,
   Full Counter on a Cross Counter, a Called Shot's Vehicle shelter. What is chosen at the Wound (the attacker's piercing...) is not in it.

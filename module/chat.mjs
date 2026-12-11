@@ -8232,7 +8232,9 @@ async function resettleWound(message, situation, attack, result, given = null) {
   // answers it for that defender and leaves the rest exactly as they were.
   // An Absolute miss's line too (the owner's ruling B): its half is the Wound's - not one a Shield took (it took it as it was).
   const branches = isAttacker
-    ? targetResults(attack).filter(entry => (entry.own?.hit || ((entry.own?.absolute === true) && !entry.own.weaponHit)) && !entry.own?.applied)
+    ? targetResults(attack).filter(entry => (entry.own?.hit || (entry.own?.absolute === true)) && !entry.own?.applied
+      // Someone stepped in front of them (the Intervene takes it, settled below), or their Buddy took it: nothing of theirs to work out again.
+      && !entry.own.shieldedBy && !entry.own.buddyHit)
     : targetResults(attack).filter(entry => entry.uuid === situation.actor.uuid);
   if (!branches.length) return false;
 
@@ -8255,6 +8257,17 @@ async function resettleWound(message, situation, attack, result, given = null) {
     const own = entry.own;
     const target = fromUuidSync(entry.uuid);
     const counterWound = isAttacker ? own.counterWound : settled;
+
+    // A Weapon took it (a Called Shot at it, a Block's Shield): its blow again - the Wound against this one, or an Absolute's half.
+    if (own.weaponHit) {
+      const item = target?.items?.get(own.weaponHit.itemId);
+      const blow = own.hit
+        ? (DEFENCES[own.defense] ?? DEFENCES.dodge).wound(wound.total + (Number(own.woundBonus) || 0)) : Math.floor((wound.total ?? 0) / 2);
+      const landed = item ? weaponHit(item, target, blow, { getTrait, breaker: Boolean(attack.weapon?.breaker) }) : null;
+      settledTargets = settledTargets.map(line => (line.uuid === entry.uuid) ? { ...own, effectiveWound: blow,
+        weaponHit: landed ?? { ...own.weaponHit, damage: 0 } } : line);
+      continue;
+    }
 
     // An Absolute miss's half again, against what it met on the Wound (kept on the line), what they answered it with standing.
     if (!own.hit) {
@@ -8290,9 +8303,16 @@ async function resettleWound(message, situation, attack, result, given = null) {
       (line.uuid === entry.uuid) ? { ...own, counterWound, effectiveWound, ...answers, techniqueExtra: extra.length ? extra : undefined } : line);
   }
 
+  // Whoever took the Wound in somebody's place takes the new one (before, a Re-do Wound left their Damage at the old) - not once it is dealt.
+  const settledInterventions = [];
+  for (const entry of interventions(attack)) {
+    settledInterventions.push((isAttacker && takesWoundFor(entry) && entry.outcome && !entry.outcome.applied)
+      ? { ...entry, outcome: await interventionOutcome(attack, entry, wound, entry.outcome) } : entry);
+  }
+
   requestEdit(message, {
     type: "attack",
-    attack: { ...attack, result: { ...result, wound, targets: settledTargets } }
+    attack: { ...attack, interventions: settledInterventions, result: { ...result, wound, targets: settledTargets } }
   });
 
   return true;
@@ -33387,7 +33407,7 @@ export async function postAttack(actor, target, maneuver,
  * Attacking Maneuver by 1 Category for the sake of calculating your Damage" - for
  * calculating theirs, and nobody else's.
  */
-async function interventionOutcome(attack, entry, wound) {
+async function interventionOutcome(attack, entry, wound, previous = null) {
   const actor = fromUuidSync(entry.uuid);
   const ally = fromUuidSync(entry.allyUuid);
   if (!actor) return null;
@@ -33414,14 +33434,16 @@ async function interventionOutcome(attack, entry, wound) {
   // Wound Roll is taking a Wound Roll whether or not it was aimed at you.
   const raw = Math.max(0, wound.total - soak - reduction);
 
-  const beforeWound = (raw > 0)
+  // Settled again (a Re-do Wound, `previous`): what before-wound's answers did then, kept - not asked and spent twice.
+  const beforeWound = previous ? null : ((raw > 0)
     ? atMoment(actor, "before-wound", { attack: 1, damageCategory: 1 })
-    : null;
+    : null);
   if (beforeWound) spendChosen(actor, beforeWound);
+  const beforeWoundDamage = previous ? (previous.beforeWoundDamage ?? null) : (beforeWound?.slots?.["incoming.damage"] ?? null);
 
   const damage = damageTaken(raw,
     { "incoming.damage": entry.incomingDamage },
-    beforeWound?.slots);
+    { "incoming.damage": beforeWoundDamage });
 
   // "If you are Defeated by this Attacking Maneuver, any excess Damage is inflicted to
   // that Ally - but is reduced by their Soak Value and Damage Reduction as usual for
@@ -33434,7 +33456,7 @@ async function interventionOutcome(attack, entry, wound) {
   const excess = (option.takesWound && (damage > life)) ? (damage - life) : 0;
 
   const spill = (excess && ally)
-    ? await spilloverTo(ally, excess, attack)
+    ? await spilloverTo(ally, excess, attack, previous?.spill ?? null)
     : null;
 
   return {
@@ -33443,6 +33465,7 @@ async function interventionOutcome(attack, entry, wound) {
     soak,
     reduction,
     damage,
+    beforeWoundDamage,
     defeated: excess > 0,
     excess,
     spill,
@@ -33462,7 +33485,7 @@ async function interventionOutcome(attack, entry, wound) {
  * ordinary way and is treated the ordinary way, which is also what stops it when the two
  * swallow it whole.
  */
-async function spilloverTo(ally, excess, attack) {
+async function spilloverTo(ally, excess, attack, previous = null) {
   const own = targetResult(attack, ally.uuid);
   const category = own?.damageCategory ?? attack.damageCategory;
 
@@ -33472,10 +33495,12 @@ async function spilloverTo(ally, excess, attack) {
 
   const raw = Math.max(0, excess - soak - reduction);
 
-  const beforeWound = (raw > 0)
+  // Settled again (a Re-do Wound): before-wound's answers as they were - not asked and spent twice.
+  const beforeWound = previous ? null : ((raw > 0)
     ? atMoment(ally, "before-wound", { attack: 1, damageCategory: 1 })
-    : null;
+    : null);
   if (beforeWound) spendChosen(ally, beforeWound);
+  const beforeWoundDamage = previous ? (previous.beforeWoundDamage ?? null) : (beforeWound?.slots?.["incoming.damage"] ?? null);
 
   return {
     uuid: ally.uuid,
@@ -33486,7 +33511,8 @@ async function spilloverTo(ally, excess, attack) {
     // it, whatever was standing in the way afterwards.
     damage: damageTaken(raw,
       { "incoming.damage": own?.incomingDamage },
-      beforeWound?.slots),
+      { "incoming.damage": beforeWoundDamage }),
+    beforeWoundDamage,
     applied: false
   };
 }
