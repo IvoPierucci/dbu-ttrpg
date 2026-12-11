@@ -37208,6 +37208,12 @@ export function woundLeftHtml(message, attack, attacker, offers) {
       return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>
         <div class="dbu-ww-sub">${esc(`Taken in their place by ${shield.name ?? "an Ally"} (Intervene)`)}</div></div>`;
     }
+    // A Called Shot at their Buddy: it takes the blow unless they Guard or Direct Hit (rollAttackWoundWork's atBuddy).
+    const buddy = own.hit ? (attack.modifiers ?? []).find(entry => entry.atBuddy?.ownerUuid === uuid)?.atBuddy : null;
+    if (buddy && !["guard", "directHit"].includes(own.defense)) {
+      return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>
+        <div class="dbu-ww-sub">${esc(`${buddy.name} takes the blow (Called Shot)`)}</div></div>`;
+    }
     const weapon = reachedHere ? struckWeapon(attack, uuid, own) : null;
     if (weapon) {
       return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>

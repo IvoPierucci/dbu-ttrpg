@@ -1417,7 +1417,9 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("the Wound window: one Intervened for taken in their place, a Shield takes the blow, a Barrier's Dice Score off the Damage",
     [CHM.woundLeftHtml(aoeMessage, shieldedAttack, striker, []).includes("Taken in their place by Iv (Intervene)"),
      CHM.woundLeftHtml(aoeMessage, blockedAttack, striker, []).includes("Round Shield takes the blow"),
-     CHM.woundLeftHtml(aoeMessage, barrierAttack, striker, []).includes("Barrier 7</span>")], [true, true, true]);
+     CHM.woundLeftHtml(aoeMessage, barrierAttack, striker, []).includes("Barrier 7</span>"),
+     CHM.woundLeftHtml(aoeMessage, { ...aoeMiss, modifiers: [{ atBuddy: { ownerUuid: "HA", itemId: "b", name: "Puar" } }] }, striker, []).includes("Puar takes the blow (Called Shot)")],
+    [true, true, true, true]);
   // Full Metal Body's cut in the hit's preview, inside Guard's halving.
   const metalLine = CHM.hitDamagePreview(ironHolder, { ...ironAttack, metalCut: [{ uuid: "IG", value: 6 }] }, { ...ironLine, defense: "guard" }).line;
   check("the hit's preview: Full Metal Body's cut off the Wound, inside Guard's halving",
