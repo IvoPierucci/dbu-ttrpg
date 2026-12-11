@@ -37220,7 +37220,8 @@ export function woundLeftHtml(message, attack, attacker, offers) {
         <div class="dbu-ww-sub">${esc(`${weapon.name} takes the blow${own.hit ? "" : " - half the Wound (Absolute)"}`)}</div></div>`;
     }
     const muscle = defenceFor(attack, uuid)?.divineMuscle;
-    const muscleSoak = Number(muscle?.soak) || 0;
+    // Its Super Stacks' Soak, and True God of Power (5)'s doubling of the sheet's when it was taken - as the Wound adds them.
+    const muscleSoak = (Number(muscle?.soak) || 0) + (muscle?.doubleSoak ? Math.max(0, Number(actor?.system?.soakValue) || 0) : 0);
     const barrier = own.barrier ? ` &minus; <span class="dbu-formula-piece" data-tooltip="${esc("Their Barrier's Dice Score, off the Damage")}">${
       esc(own.barrier.name ?? "Barrier")} ${Number(own.barrier.total) || 0}</span>` : "";
     if (!own.hit || isAbsoluteMiss(own)) {

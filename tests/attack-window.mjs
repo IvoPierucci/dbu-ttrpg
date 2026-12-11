@@ -1418,7 +1418,8 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [CHM.woundLeftHtml(aoeMessage, shieldedAttack, striker, []).includes("Taken in their place by Iv (Intervene)"),
      CHM.woundLeftHtml(aoeMessage, blockedAttack, striker, []).includes("Round Shield takes the blow"),
      CHM.woundLeftHtml(aoeMessage, barrierAttack, striker, []).includes("Barrier 7</span>"),
-     CHM.woundLeftHtml(aoeMessage, { ...aoeMiss, modifiers: [{ atBuddy: { ownerUuid: "HA", itemId: "b", name: "Puar" } }] }, striker, []).includes("Puar takes the blow (Called Shot)")],
+     CHM.woundLeftHtml(aoeMessage, { ...aoeMiss, modifiers: [{ atBuddy: { ownerUuid: "HA", itemId: "b", name: "Puar" } }] }, striker, []).includes("Puar takes the blow (Called Shot)")
+       && CHAT.includes("const muscleSoak = (Number(muscle?.soak) || 0) + (muscle?.doubleSoak ? Math.max(0, Number(actor?.system?.soakValue) || 0) : 0);")],
     [true, true, true, true]);
   // Full Metal Body's cut in the hit's preview, inside Guard's halving.
   const metalLine = CHM.hitDamagePreview(ironHolder, { ...ironAttack, metalCut: [{ uuid: "IG", value: 6 }] }, { ...ironLine, defense: "guard" }).line;
