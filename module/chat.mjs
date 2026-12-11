@@ -37235,16 +37235,17 @@ function absoluteMissLine(target, own = null, attack = null) {
   const reach = attack ? beingHitParts(target, fromUuidSync(attack.attackerUuid ?? ""), attack, ironGuardPreview(target, own)) : { soak: [], reduction: [] };
   // A Called Shot's Vehicle shelter, as the Wound adds it to their Damage Reduction.
   const shelter = attack ? calledShotShelter(target, isCalledShot(attack)) : 0;
-  // Full Metal Body (4): its cut off the Wound before the half - said as taking twice as little off the half.
-  const metal = attack ? metalParts(attack, target) : [];
-  const extra = [...reach.soak, ...reach.reduction, ...(shelter ? [{ label: "Called Shot (Vehicle)", value: shelter }] : []),
-    ...metal.map(part => ({ label: `${part.label} (off the Wound, so half off its half)`, value: Math.floor(-part.value / 2) }))];
+  // Full Metal Body (4): its cut off the Wound before the half (absoluteHalf) - written inside it, as one rounding: "(Wound - 6) / 2".
+  const cut = attack ? -metalParts(attack, target).reduce((sum, part) => sum + part.value, 0) : 0;
+  const extra = [...reach.soak, ...reach.reduction, ...(shelter ? [{ label: "Called Shot (Vehicle)", value: shelter }] : [])];
   const total = soak + reduction + small + partsTotal(extra);
   const tip = `<table class="dbu-hw-tip"><tr><td>${esc("Absolute: half the Wound Roll")}</td><td>&divide; 2</td></tr><tr><td>Soak Value</td><td>${soak}</td></tr>`
     + `<tr><td>Damage Reduction</td><td>+${reduction}</td></tr>${small ? `<tr><td>${esc("Size Doesn't Matter")}</td><td>+${small}</td></tr>` : ""}`
     + extra.map(part => `<tr><td>${esc(part.label)}</td><td>+${part.value}</td></tr>`).join("")
     + `<tr class="dbu-hw-total"><td>taken off half the Wound</td><td>${total}</td></tr></table>`;
-  return `<span class="dbu-formula-piece dbu-formula-base">Wound &divide; 2</span> &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${
+  const halfOf = cut ? `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="${esc(`Full Metal Body: ${cut} off the Wound Roll before it is halved`)}">`
+    + `(Wound &minus; ${cut}) &divide; 2</span>` : '<span class="dbu-formula-piece dbu-formula-base">Wound &divide; 2</span>';
+  return `${halfOf} &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${
     esc(tip)}">${total}</span>`;
 }
 

@@ -265,6 +265,9 @@ check("Bruising Wound and a Re-do Wound work the Damage out again one way",
    CHAT.includes("return settleWoundAgain(message, attack, result, wound, branches, { isAttacker, counterWound: isAttacker ? null : settled });"),
    (CHAT.match(/const dealt = Math\.max\(0, damageTaken\(raw, \{ "incoming\.damage": own\.incomingDamage \}\) - /g) ?? []).length], [true, true, 0]);
 
+// Full Metal Body in the Absolute's preview: inside the half, one rounding - as absoluteHalf works it out.
+check("the Absolute's preview writes Full Metal Body's cut inside the half", CHAT.includes("+ `(Wound &minus; ${cut}) &divide; 2</span>`"), true);
+
 // The card's line names what answered the Damage, and an Absolute's names its Barrier, so the arithmetic quoted adds up (2026-12-11).
 check("the card names a Barrier on an Absolute's line, and what answered the Damage on both lines",
   [CHAT.includes("+ (own.barrier ? ` + ${own.barrier.name} ${own.barrier.total}` : \"\");"),
