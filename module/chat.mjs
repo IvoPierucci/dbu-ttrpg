@@ -11449,14 +11449,27 @@ export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = f
   const ignored = attacker ? (Number(profileSoakIgnored(attacker, attack)) || 0) : 0;
   const pierce = Math.ceil(Math.max(0, base) * ((Number(attack.weapon?.soakIgnored) || 0) + (attack.pierceQuarter ? 0.25 : 0)));
   const soak = Math.max(0, afterDefence - ignored - pierce);
-  const reduction = (Number(actor.system.damageReduction) || 0) + partsTotal(hitParts.reduction);
+  // The Damage Reduction as the Wound works it out, what is fixed by now: a Called Shot's Vehicle shelter; Bludgeoning's and the Weapon's
+  // fractions ignored; Scarlet Spotter's all of it; Full Counter (1) on a Cross Counter. What is chosen or asked at the Wound - the attacker's
+  // piercing (before-wound), Damage Inhibitor, Combat Wisdom, Battle Born, Evil Points, a Vehicle's Energy Shield - is not in it yet.
+  const sheetReduction = (Number(actor.system.damageReduction) || 0) + calledShotShelter(actor, isCalledShot(attack));
+  const ignoredReduction = (profileFor(attack)?.ignoresHalfDamageReduction ? Math.floor(sheetReduction / 2) : 0)
+    + Math.floor(sheetReduction * (Number(attack.weapon?.damageReductionIgnored) || 0));
+  const unreduced = (attack.modifiers ?? []).some(entry => entry.ignoresDamageReduction) || Boolean(attack.ignoresDamageReduction);
+  const fullCounterReduction = (own?.defense === "crossCounter")
+    ? (Number(actor.system.effects?.slots?.["crossCounter.damageReduction"]?.add) || 0) : 0;
+  const reduction = unreduced ? 0
+    : Math.max(0, sheetReduction - ignoredReduction) + fullCounterReduction + partsTotal(hitParts.reduction);
   const lines = [...rows.map(row => [row.label, `${(row.value > 0) && (row !== rows[0]) ? "+" : ""}${row.value}`]),
     ...(moved ? [[`${own?.ironPreview ? "Iron Guard" : ((own?.defense === "guard") ? "Guard" : "Its defence")}: the Damage Category ${declared.label} to ${category.label}`, ""]] : []),
     ...((multiplier !== 1) ? [[`${category.label} Category: ${category.summary ?? ""}`, `&times; ${multiplier}`]] : []),
     ...((afterDefence !== counted) ? [["Direct Hit: half again", `+${afterDefence - counted}`]] : []),
     ...(ignored ? [["Ignored by the attack", `&minus;${ignored}`]] : []), ...(pierce ? [["Piercing", `&minus;${pierce}`]] : []),
-    ["Soak", String(soak)], ["Damage Reduction", `+${Number(actor.system.damageReduction) || 0}`],
-    ...hitParts.reduction.map(part => [part.label, `+${part.value}`])];
+    ["Soak", String(soak)],
+    ...(unreduced ? [["Damage Reduction: ignored by the attack", "+0"]] : [["Damage Reduction", `+${sheetReduction}`],
+      ...(ignoredReduction ? [["Damage Reduction ignored by the attack", `&minus;${ignoredReduction}`]] : []),
+      ...(fullCounterReduction ? [["Full Counter", `+${fullCounterReduction}`]] : []),
+      ...hitParts.reduction.map(part => [part.label, `+${part.value}`])])];
   const guardHalves = (defence === "guard");
   const tip = `<table class="dbu-hw-tip">${lines.map(([label, value]) => `<tr><td>${esc(label)}</td><td>${value}</td></tr>`).join("")}${
     guardHalves ? `<tr><td>${esc("Guard: their Wound Roll halved first")}</td><td>&divide; 2</td></tr>` : ""}<tr class="dbu-hw-total"><td>taken off their Wound Roll</td>`
@@ -37118,7 +37131,9 @@ function absoluteMissLine(target, own = null, attack = null) {
   const small = (target.system?.effects?.slots?.["sizeDoesntMatter.absolute"] === true) ? 2 * Math.max(1, Number(target.system?.baseTierOfPower) || 1) : 0;
   // What comes with being hit, theirs (beingHitParts) - what is asked at the Wound (Battle Born, Evil Points) not yet in it.
   const reach = attack ? beingHitParts(target, fromUuidSync(attack.attackerUuid ?? ""), attack, ironGuardPreview(target, own)) : { soak: [], reduction: [] };
-  const extra = [...reach.soak, ...reach.reduction];
+  // A Called Shot's Vehicle shelter, as the Wound adds it to their Damage Reduction.
+  const shelter = attack ? calledShotShelter(target, isCalledShot(attack)) : 0;
+  const extra = [...reach.soak, ...reach.reduction, ...(shelter ? [{ label: "Called Shot (Vehicle)", value: shelter }] : [])];
   const total = soak + reduction + small + partsTotal(extra);
   const tip = `<table class="dbu-hw-tip"><tr><td>${esc("Absolute: half the Wound Roll")}</td><td>&divide; 2</td></tr><tr><td>Soak Value</td><td>${soak}</td></tr>`
     + `<tr><td>Damage Reduction</td><td>+${reduction}</td></tr>${small ? `<tr><td>${esc("Size Doesn't Matter")}</td><td>+${small}</td></tr>` : ""}`

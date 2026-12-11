@@ -1395,6 +1395,15 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("Iron Guard readied: the hit's preview names it (its Soak, its Category step) - nothing spent",
     [CHAT.includes("own = ironGuardPreview(actor, own);"), CHAT.includes("ironGuardPreview(target, own)) : { soak: [], reduction: [] };"),
      plainIron.includes("Iron Guard"), readiedIron.includes("Iron Guard"), offOf(readiedIron) > offOf(plainIron)], [true, true, false, true, true]);
+  // Its Damage Reduction as the Wound has it, what is fixed by now: Bludgeoning's half off, Scarlet Spotter's all of it, Full Counter on a Cross Counter.
+  ironHolder.getFlag = () => undefined; ironHolder.system.damageReduction = 8;
+  const drOf = (attack, line = ironLine) => offOf(CHM.hitDamagePreview(ironHolder, { ...ironAttack, ...attack }, line).line);
+  const drPlain = drOf({});
+  check("the hit's preview: Scarlet Spotter's DR ignored whole, a Weapon's half ignored, Full Counter on a Cross Counter",
+    [drPlain - drOf({ ignoresDamageReduction: true }), drPlain - drOf({ weapon: { damageReductionIgnored: 0.5 } }),
+     (() => { ironHolder.system.effects = { slots: { "crossCounter.damageReduction": { add: 4 } } };
+       const n = drOf({}, { ...ironLine, defense: "crossCounter" }) - drOf({}); ironHolder.system.effects = { slots: {} }; return n; })()],
+    [8, 4, 4]);
   // One list (the user's, 2026-12-11): a hit's Damage, an Absolute miss's half and both previews read beingHitParts, and nothing else sums them.
   check("what comes with being hit is one list: a hit's Soak and DR, an Absolute's half and both previews take beingHitParts; no second copy",
     [(CHAT.match(/beingHitParts\(/g) ?? []).length, CHAT.includes("const base = target.system.soakValue + soakBonus + exoSoak + muscleSoak + partsTotal(hitParts.soak);"),

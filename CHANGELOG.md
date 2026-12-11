@@ -18,7 +18,9 @@ What each version brought, in broad strokes. Every change is described in its co
   Adaptation, Incorporeal, Light Consumption), what the Damage adds (the Technique's, against a Minion, Rubbery Body) and what before-wound
   answers did; and it left an Absolute Attack's half at the old Wound. It now goes through the same steps as the Wound; what was taken
   stands without being asked again (one declined may be asked again where the new Damage calls for it).
-- Apply effects' "Wound - x" counts a readied Iron Guard (2) - its Soak and its Damage Category step - as the Damage will.
+- Apply effects' "Wound - x" counts a readied Iron Guard (2) - its Soak and its Damage Category step - as the Damage will, and the Damage
+  Reduction as the Damage has it where that is fixed by then: Bludgeoning's and a Weapon's fractions ignored, Scarlet Spotter's all of it,
+  Full Counter on a Cross Counter, a Called Shot's Vehicle shelter. What is chosen at the Wound (the attacker's piercing...) is not in it.
 - The attack card's line now names what answered the Damage (Undying Determination, Resisted, Incorporeal, Goblin...), and an Absolute
   Attack's names its Barrier, so the arithmetic it quotes adds up to the Damage.
 - Fixed: Apply effects' "Wound - x" left out Resilient Demon Lord and every Damage Reduction bonus for being hit (Tough Warrior, Greed,
