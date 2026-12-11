@@ -7261,8 +7261,13 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       }
       uses.set(effect, was);
     }
+    // Automatic by effect - and, where one effect holds several Options each with its own button (a Multi-Option's: Technological
+    // Being (3)'s Surging Power, Hyper Resilience), by "effect|Option", so setting one does not say the others are (the user's, 2026-12-11).
     const automatic = new Set(this.#toggleButtons(item, triggered).filter(button => button.automatic)
-      .map(button => Number(String(button.group).split("|")[0])).filter(Boolean));
+      .map(button => {
+        const [effect, option] = String(button.group).split("|");
+        return option ? `${Number(effect)}|${option}` : Number(effect);
+      }).filter(Boolean));
     const owner = item.system?.transformation ? this.actor.items.get(item.system.transformation) : null;
     return { actor: this.actor, uses, automatic, letters: owner ? lettersOf(owner, fileOf(owner)) : {},
       realValues: !this.actor.system.hideRealValues };

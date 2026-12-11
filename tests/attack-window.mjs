@@ -1501,6 +1501,17 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   [read("module", "maneuvers.mjs").includes('data-ki="${Number(entry.ki) || 0}"'), read("module", "maneuvers.mjs").includes("const kiSpend = costKi + wagerKi - fromStamina + modifierKi;"),
     read("module", "use-maneuver.mjs").includes("      ki: Number(entry.ki) || 0,")], [true, true, true]);
 
+// --- A Multi-Option's Options each set Automatic on its own button, and said so alone (the user's, 2026-12-11: Technological Being (3)) ---
+{
+  const { keywordsLive } = await import(modUrl("racial.mjs"));
+  const live = { automatic: new Set(["3|Surging Power"]) };
+  const plain = { automatic: new Set([2]) };
+  check("one Option of an effect Automatic: its own line says so, the other's still Triggered; an effect's own number still all of it",
+    [keywordsLive(3, "Triggered/Power", live, "Surging Power").includes("Automatic"), keywordsLive(3, "Triggered, 2/Round", live, "Hyper Resilience").includes("Automatic"),
+     keywordsLive(2, "Triggered", plain).includes("Automatic"), keywordsLive(2, "Triggered", plain, "Any").includes("Automatic")],
+    [true, false, true, true]);
+}
+
 // --- The Absolute Attack by choice (the user's, 2026-12-11): a box in the attack window's Effects, not a window apart ----------------
 {
   const CHA = await import(modUrl("chat.mjs"));

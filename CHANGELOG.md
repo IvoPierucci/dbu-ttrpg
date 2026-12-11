@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Fixed: an effect with several Options, each with its own Triggered/Automatic button (Technological Being (3): Surging Power, Hyper
+  Resilience), said "Automatic" on all of them when one was set so; now each Option's line follows its own button.
 - Enhanced Search (5) and Find: Perception or Clairvoyance is chosen on the Clash card as you press your button - as the defender chooses
   Stealth or Concealment - not in a window before the card.
 - Hefty Muscle (2), Size Matters (2) and Wild Swings (2) - "make this an Absolute Attack" - are boxes in the attack window's Effects now,

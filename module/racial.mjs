@@ -2886,7 +2886,8 @@ const tip = text => Handlebars.escapeExpression(text);
 /**
  * The sheet's lines (`live`): the Trait's name at its start and each effect's "(N)-[keywords]:" bold, as the site has them; in the
  * keywords, the uses left of a limit counted (`live.uses`: effect -> {round, encounter, roundMax, encounterMax}) - all yellow, some
- * spent orange, none red - and "Triggered" said "Automatic" where its button is so (`live.automatic`, effect numbers); and, unless
+ * spent orange, none red - and "Triggered" said "Automatic" where its button is so (`live.automatic`, effect numbers - "effect|Option" for
+ * an Option with a button of its own); and, unless
  * hidden in Settings (`live.realValues`), each amount's value for this character in brackets after it - "1(T) [3]" (realValues).
  */
 export function liveLines(lines, live) {
@@ -2907,7 +2908,7 @@ export function liveLines(lines, live) {
       html = html.slice(effect[0].length);
     }
     else if (option) {
-      head = `${/^[*•]/.test(html) ? "• " : ""}${strong(option[1])} [${strong(keywordsLive(current, option[2], live))}]:`;
+      head = `${/^[*•]/.test(html) ? "• " : ""}${strong(option[1])} [${strong(keywordsLive(current, option[2], live, option[1].trim()))}]:`;
       html = html.slice(option[0].length);
     }
     else if ((at === first) && !line.bullet) {
@@ -2923,8 +2924,8 @@ export function liveLines(lines, live) {
   });
 }
 
-/** An effect's keywords: its limits as what is left, "Triggered" as "Automatic" where set so. */
-function keywordsLive(n, keywords, live) {
+/** An effect's keywords: its limits as what is left, "Triggered" as "Automatic" where set so - an Option's own, where it has a button of its own. */
+export function keywordsLive(n, keywords, live, option = "") {
   const uses = live.uses?.get?.(n);
   let html = keywords.replace(/(^|[\s,])([0-9A-Z]+)\/(Round|Encounter)\b/g, (whole, before, count, period) => {
     const key = period.toLowerCase();
@@ -2934,7 +2935,7 @@ function keywordsLive(n, keywords, live) {
     const kind = (left >= most) ? "full" : (left > 0) ? "part" : "none";
     return `${before}<span class="dbu-uses-${kind}" data-tooltip="${tip(`${left} of ${most} left this ${period}`)}">${left}</span>/${period}`;
   });
-  if (live.automatic?.has?.(n)) {
+  if (live.automatic?.has?.(n) || (option && live.automatic?.has?.(`${n}|${option}`))) {
     html = html.replace(/\bTriggered\b/g, '<span class="dbu-keyword-auto" data-tooltip="Set to Automatic on its button - it answers by itself">Automatic</span>');
   }
   return html;
