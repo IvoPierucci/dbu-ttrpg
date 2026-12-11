@@ -8187,9 +8187,10 @@ async function resettleAttack(message, situation, given = null) {
     const hit = own.automatic || (answer ? (against > answer.total) : true);
 
     // The defender's own answer to being hit was collected when the Clash first
-    // settled, and only if it landed. An attack that only now connects has never asked.
+    // settled, and only if it landed. An attack that only now connects has never asked -
+    // but an Absolute's miss has (a hit for them, ruling B): asked and spent then, not again.
     let incomingDamage = own.incomingDamage;
-    if (hit && !own.hit) {
+    if (hit && !own.hit && !attack.absolute) {
       const target = fromUuidSync(entry.uuid);
       if (target) {
         const incoming = atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" });

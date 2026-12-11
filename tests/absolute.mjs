@@ -270,6 +270,9 @@ check("a Re-do Wound with only an Intervene left still settles it",
   [CHAT.includes("if (!branches.length && !intervened) return false;"), CHAT.includes("const theirs = (isAttacker ? branches[0]?.own?.counterWound : result.wound) ?? mineNow;")],
   [true, true]);
 
+// A Strike rerolled to a hit: an Absolute's miss had its being-hit answers gathered and spent already - not again.
+check("a Strike rerolled to a hit asks being-hit again only where it was not an Absolute's", CHAT.includes("if (hit && !own.hit && !attack.absolute) {"), true);
+
 // The card's line for one the Absolute was taken off: said so, not a half owed nor one of "undefined".
 check("the card says an Absolute taken off", CHAT.includes('if (own.absolute === false) return "missed - the Absolute Attack taken off them";'), true);
 
