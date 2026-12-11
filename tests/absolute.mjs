@@ -197,7 +197,20 @@ check("and the card carries it, settled at declaration",
     [/own\?\.hit && !isAbsoluteMiss\(own\)\)\.map\(entry => \[entry\.uuid, entry\]\)\);/.test(CHAT),
      /const triggers = own \? relevantTriggers\(actor, message, "hit"\)/.test(CHAT)], [true, true]);
 
-  // The line is marked, which is what all of the above read.
+  // And what follows the Damage (the user's, 2026-12-10): Incorporeal (2)'s leaving, Wondrous White Magic's Healing Hands, and the Damage
+// window's own lists - only what answers any Damage at all, nothing of an attack's.
+check("an Absolute miss leaves no Incorporeal, offers no Healing Hands, and its Damage window offers only what answers any Damage",
+  [CHAT.includes("if ((damage > 0) && !isAbsoluteMiss(own) && ((Number(target.system?.states?.incorporeal) || 0) > 0)) await incorporealShaken(target);"),
+   CHAT.includes("if ((damage > 0) && !isAbsoluteMiss(own) && armsUser && areOpponents(armsUser, target)) offerWhiteMagicHeal(message, target);"),
+   CHAT.includes('const taken = DAMAGE_MOMENTS.taken.filter(moment => !absoluteMiss || (moment === "damage-applied"))'),
+   CHAT.includes("const none = absoluteMiss ? [] : DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment));")],
+  [true, true, true, true]);
+
+// Nor the attacker's Wound window: with no one hit, what answers hitting is not offered (before-wound's still is).
+check("an Absolute Attack that hit no one: its Wound window offers nothing that answers hitting",
+  CHAT.includes("const triggers = relevantTriggers(attacker, message, \"hit\").filter(entry => anyoneHit(attack)"), true);
+
+// The line is marked, which is what all of the above read.
   check("the line says it was an Absolute Attack's answer to a miss",
     /function isAbsoluteMiss\(own\) \{\s*\n\s*return Boolean\(own\?\.absolute\) && !own\?\.hit;/
       .test(CHAT), true);

@@ -11929,8 +11929,12 @@ function dealDamageChoices(target, own, attack = null) {
   const before = (own?.lightOffer ?? []).map(id => reactiveFor(target).find(entry => entry.blockId === id)).filter(entry => entry?.available);
   // What lowers the Damage by an amount (the damage-cut Moment - Unending (3)'s Surgency): ticked, it is taken that much less.
   const cut = ((Number(own?.damage) || 0) > 0) ? unarmedTriggers(target, "damage-cut").filter(entry => entry.available !== false) : [];
-  const taken = DAMAGE_MOMENTS.taken.flatMap(moment => unarmedTriggers(target, moment));
-  const none = DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment));
+  // An Absolute Attack's miss (the user's, 2026-12-10): its Damage "does not count as hitting a Character with an Attacking Maneuver, or
+  // dealing damage to that Character with an Attacking Maneuver, for any effects" - only what answers any Damage at all (damage-applied)
+  // is offered; nothing that answers an attack's Damage, nor being hit for none.
+  const absoluteMiss = isAbsoluteMiss(own);
+  const taken = DAMAGE_MOMENTS.taken.filter(moment => !absoluteMiss || (moment === "damage-applied")).flatMap(moment => unarmedTriggers(target, moment));
+  const none = absoluteMiss ? [] : DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment));
   const unique = list => [...new Map(list.map(entry => [entry.blockId, entry])).values()];
   // An Adversary's Narrative Stamina, against a hit that costs Life Points: how much of it to spend is theirs to choose.
   const stamina = ((Number(own?.damage) || 0) > 0) ? staminaLeft(target) : 0;
@@ -36967,7 +36971,10 @@ async function woundStage(message, attack, { missed = false } = {}) {
   const struck = struckBy(attack, attacker);
   const questions = HIT_ANSWERS.has(message.id) ? [] : await hitQuestions(attacker, attack, struck);
 
-  const triggers = relevantTriggers(attacker, message, "hit");
+  // An Absolute Attack that hit no one rolls its Wound all the same - but "does not count as hitting a Character with an Attacking Maneuver
+  // ... for any effects" (the user's, 2026-12-10): what answers hitting is not offered; what answers the Wound Roll itself is.
+  const triggers = relevantTriggers(attacker, message, "hit").filter(entry => anyoneHit(attack)
+    || (String(entry.program?.blocks?.[0]?.moment ?? "").split(/[(/]/)[0] !== "hit"));
   const category = DAMAGE_CATEGORIES[resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0)]?.label ?? "";
   let windowElement = null;
   const ready = await prepareRoll(attacker, triggers, `Wound Roll - ${attacker.name} · ${attack.maneuverName ?? ""}`,
@@ -41322,7 +41329,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   if (armsUser && (armsUser.uuid !== target.uuid)) offerRebuke(message, target, armsUser);
   // Incorporeal (2): "If you suffer Damage from an Attacking Maneuver, leave the Incorporeal State" - and not again till the end of the
   // next turn.
-  if ((damage > 0) && ((Number(target.system?.states?.incorporeal) || 0) > 0)) await incorporealShaken(target);
+  // Not an Absolute Attack's miss: "does not count as ... dealing damage to that Character with an Attacking Maneuver" (the user's, 2026-12-10).
+  if ((damage > 0) && !isAbsoluteMiss(own) && ((Number(target.system?.states?.incorporeal) || 0) > 0)) await incorporealShaken(target);
   // Light Consumption (2): "you regain Ki Points equal to 1/2 of the Dice Score. For every 1/5 of your Maximum Ki Point Pool regained as
   // Ki Points, gain 1(bT) Light Stack(s)."
   if ((attack.consumed ?? []).includes(target.uuid)) await lightRegain(target, Number(attack.result?.wound?.total) || 0);
@@ -41546,7 +41554,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // An Ally of the attacker's answering their Damage with a Basic Attack at the same Opponent (`allyDamage.basicAttack`).
   if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) offerAllyDamageBasic(message, armsUser, target);
   // Wondrous White Magic (6): an Ally hurt by an Opponent's attack - Healing Hands at them, out of sequence, offered here.
-  if ((damage > 0) && armsUser && areOpponents(armsUser, target)) offerWhiteMagicHeal(message, target);
+  if ((damage > 0) && !isAbsoluteMiss(own) && armsUser && areOpponents(armsUser, target)) offerWhiteMagicHeal(message, target);
 
   // "If you successfully Damage an Opponent" - which is answered here and nowhere
   // earlier. The Clash arrives as its own card, because it is a Clash: two characters,
