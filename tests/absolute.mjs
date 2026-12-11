@@ -206,6 +206,19 @@ check("an Absolute miss leaves no Incorporeal, offers no Healing Hands, and its 
    CHAT.includes("const none = absoluteMiss ? [] : DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment));")],
   [true, true, true, true]);
 
+// Its Damage window (the user's, 2026-12-10, rechecked): none of what answers an attack's Damage - Unending (3)'s cut, Pure Chaos (5)'s
+// half, Divine Healing; the Wound's own line says it is half; and the Wound's Re-do still there, though it hit no one.
+check("an Absolute miss's Damage window: no Unending, Pure Chaos or Divine Healing; half their Wound said; Re-do Wound still offered",
+  [CHAT.includes('const cut = (((Number(own?.damage) || 0) > 0) && !absoluteMiss) ? unarmedTriggers(target, "damage-cut")'),
+   CHAT.includes('const chaosHalf = ((Number(own?.damage) || 0) > 0) && !absoluteMiss &&'),
+   CHAT.includes("const healing = ((Number(own?.damage) || 0) > 0) && !absoluteMiss && attacker"),
+   CHAT.includes("Half their Wound Roll - an Absolute Attack's, though it missed"),
+   CHAT.includes("some(entry => (entry.hit || entry.absolute) && !entry.applied)) return null;")], [true, true, true, true, true]);
+
+// Declare Defense says it with the Dodge: dodged, half its Wound still reaches them.
+check("Declare Defense: against an Absolute Attack, the Dodge says half its Wound still reaches you",
+  [CHAT.includes("absolute: Boolean(attack?.absolute),"), CHAT.includes("An Absolute Attack: dodged, half its Wound Roll still reaches you")], [true, true]);
+
 // Nor the attacker's Wound window: with no one hit, what answers hitting is not offered (before-wound's still is).
 check("an Absolute Attack that hit no one: its Wound window offers nothing that answers hitting",
   CHAT.includes("const triggers = relevantTriggers(attacker, message, \"hit\").filter(entry => anyoneHit(attack)"), true);

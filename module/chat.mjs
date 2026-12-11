@@ -7053,7 +7053,8 @@ const BRUISING_REDO = "bruising-wound";
  */
 function woundRedo(message, attack, attacker) {
   const wound = attack?.result?.wound;
-  if (!wound || !(attack.result.targets ?? []).some(entry => entry.hit && !entry.applied)) return null;
+  // Someone it still reaches: hit, or missed by an Absolute Attack (half of it) - the Damage not dealt yet.
+  if (!wound || !(attack.result.targets ?? []).some(entry => (entry.hit || entry.absolute) && !entry.applied)) return null;
   const found = afterTheFactFor(message, attacker);
   const situation = found?.situation ?? clashSides(message).find(entry => entry.uuid === attacker.uuid) ?? { side: wound, stage: "wound", uuid: attacker.uuid };
   const options = [...(found?.options ?? [])];
@@ -10441,6 +10442,8 @@ async function respondDialog(message, respondable, { initials = new Map(), check
       defendOptions: attack ? openDefendOptions(actor, attack).map(([key, option]) => ({ key, label: option.label, summary: option.summary ?? "",
         ...defendPrice(actor, attack, key) })) : [],
       flarePhysical: (actor.system.effects?.slots?.["archetype.defense"] === true) && (actor.system.effects?.slots?.["focused.physical"] === true),
+      // An Absolute Attack (the user's, 2026-12-10): dodged, half its Wound still reaches them - said with the Dodge.
+      absolute: Boolean(attack?.absolute),
       heartbeat: heartbeatOptions(actor),
       effects: `${willing}${balanced}${triggers.filter(askable).length ? triggerRows : ""}${targetedTriggers.map(effect => rowOf(effect)).join("")}${
         counterTriggers.map(effect => rowOf(effect, "counter")).join("")}${karmic}`,
@@ -10636,7 +10639,8 @@ function defenseWindowHtml(entry, { fromPicker = false } = {}) {
   const layout = entry.layout ?? { dodge: Boolean(entry.isTarget), counters: [], defendOptions: [], heartbeat: [], effects: "", convertible: 0 };
   const esc = text => Handlebars.escapeExpression(text ?? "");
   const options = [
-    layout.dodge ? `<option value="dodge" data-ki="0" data-note="No Maneuver, no Action - your Dodge Roll.">None (Dodge)</option>`
+    layout.dodge ? `<option value="dodge" data-ki="0" data-note="No Maneuver, no Action - your Dodge Roll.${layout.absolute
+      ? " An Absolute Attack: dodged, half its Wound Roll still reaches you, against your Soak and Damage Reduction." : ""}">None (Dodge)</option>`
       : `<option value="" data-ki="0" data-note="Nothing to answer here with a Counter Maneuver.">None</option>`,
     ...layout.counters.map(choice => `<option value="${esc(choice.value)}" data-ki="${Number(choice.ki) || 0}" data-written="${esc(choice.written ?? "")}"
       data-tip="${esc(choice.tip ?? "")}" data-def-id="${esc(choice.defId ?? choice.value)}"${
@@ -11926,24 +11930,25 @@ const DAMAGE_MOMENTS = Object.freeze({ taken: ["opponent-damage", "heavy-hit", "
  * answers taking it, or taking none. `any` false, it is dealt by itself.
  */
 function dealDamageChoices(target, own, attack = null) {
-  const before = (own?.lightOffer ?? []).map(id => reactiveFor(target).find(entry => entry.blockId === id)).filter(entry => entry?.available);
-  // What lowers the Damage by an amount (the damage-cut Moment - Unending (3)'s Surgency): ticked, it is taken that much less.
-  const cut = ((Number(own?.damage) || 0) > 0) ? unarmedTriggers(target, "damage-cut").filter(entry => entry.available !== false) : [];
   // An Absolute Attack's miss (the user's, 2026-12-10): its Damage "does not count as hitting a Character with an Attacking Maneuver, or
   // dealing damage to that Character with an Attacking Maneuver, for any effects" - only what answers any Damage at all (damage-applied)
-  // is offered; nothing that answers an attack's Damage, nor being hit for none.
+  // is offered; nothing that answers an attack's Damage (Unending (3), Pure Chaos (5), Divine Healing: "from an Attacking Maneuver"), nor
+  // being hit for none.
   const absoluteMiss = isAbsoluteMiss(own);
+  const before = (own?.lightOffer ?? []).map(id => reactiveFor(target).find(entry => entry.blockId === id)).filter(entry => entry?.available);
+  // What lowers the Damage by an amount (the damage-cut Moment - Unending (3)'s Surgency): ticked, it is taken that much less.
+  const cut = (((Number(own?.damage) || 0) > 0) && !absoluteMiss) ? unarmedTriggers(target, "damage-cut").filter(entry => entry.available !== false) : [];
   const taken = DAMAGE_MOMENTS.taken.filter(moment => !absoluteMiss || (moment === "damage-applied")).flatMap(moment => unarmedTriggers(target, moment));
   const none = absoluteMiss ? [] : DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment));
   const unique = list => [...new Map(list.map(entry => [entry.blockId, entry])).values()];
   // An Adversary's Narrative Stamina, against a hit that costs Life Points: how much of it to spend is theirs to choose.
   const stamina = ((Number(own?.damage) || 0) > 0) ? staminaLeft(target) : 0;
   // Pure Chaos (5): "If you take Damage from an Attacking Maneuver, you may spend a stack of Channeled Chaos to halve the amount of Damage".
-  const chaosHalf = ((Number(own?.damage) || 0) > 0) && (target.system?.effects?.slots?.["chaos.halveDamage"] === true)
+  const chaosHalf = ((Number(own?.damage) || 0) > 0) && !absoluteMiss && (target.system?.effects?.slots?.["chaos.halveDamage"] === true)
     && ((Number(target.system?.resources?.channeledchaos?.stacks) || 0) > 0);
   // Divine Healing (the user's, 2026-12-10): its own section, only where it is theirs - and only from an Opponent's attack.
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
-  const healing = ((Number(own?.damage) || 0) > 0) && attacker && areOpponents(attacker, target) && divineHealingOpen(target);
+  const healing = ((Number(own?.damage) || 0) > 0) && !absoluteMiss && attacker && areOpponents(attacker, target) && divineHealingOpen(target);
   return { before, cut: unique(cut), taken: unique(taken), none: unique(none), stamina, chaosHalf, healing,
     any: Boolean(before.length || cut.length || taken.length || none.length || stamina) || chaosHalf || healing };
 }
@@ -12026,7 +12031,8 @@ async function dealDamageWindow(message, target, attack) {
     box.querySelector(".dbu-roll-what").innerHTML = `Damage &middot; ${esc(category)} Category &middot; Life ${life} &rarr; ${lost
       ? `<span class="dbu-roll-bad">${life - lost}</span>` : `<span class="dbu-roll-good">${life}</span>`}${spent ? ` &middot; ${spent} off it in Narrative Stamina` : ""}`;
     const wound = Number(own.effectiveWound ?? attack.result?.wound?.total) || 0;
-    box.querySelector(".dbu-roll-line").innerHTML = `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="Their Wound Roll">${wound}</span>`
+    box.querySelector(".dbu-roll-line").innerHTML = `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="${isAbsoluteMiss(own)
+      ? "Half their Wound Roll - an Absolute Attack's, though it missed" : "Their Wound Roll"}">${wound}</span>`
       + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="Soak Value, as the Damage Category leaves it">${own.soak ?? 0} Soak</span>`
       + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="Damage Reduction">${own.reduction ?? 0} DR</span>`
       // What the attack card's line has past them (damageDetail): a Barrier's Dice Score off, Punching Down's 1d6(T) on - in the

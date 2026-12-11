@@ -1140,7 +1140,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [true, true, true, true]);
   check("the Counter Maneuver a list starting at None (the Dodge); the Defend's options in the box under it, each its KP; Heartbeat its own box",
     [CHAT.includes('<div class="dbu-aw-box dbu-aw-maneuver"><div class="dbu-aw-h">Counter Maneuver</div><select name="counter-${id}">'),
-     CHAT.includes('`<option value="dodge" data-ki="0" data-note="No Maneuver, no Action - your Dodge Roll.">None (Dodge)</option>`'),
+     CHAT.includes('`<option value="dodge" data-ki="0" data-note="No Maneuver, no Action - your Dodge Roll.${layout.absolute'),
      CHAT.includes('<div class="dbu-dw-defend" data-dw-defend hidden>'), CHAT.includes('<div class="dbu-aw-box dbu-dw-heart"><div class="dbu-aw-h">Heartbeat</div>')],
     [true, true, true, true]);
   check("an Effect shown with what it answers - Direct Hit's, Guard's or Direct Hit's, the Defend's; the Karmic Effects among the Effects",
