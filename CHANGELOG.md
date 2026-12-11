@@ -7,6 +7,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - Apply effects: no Re-do effects after a Willing failure; Guard's step down the Damage Category shown on "Wound Roll - x".
 - The attack window's Ki Point Cost box counts the Modifier Maneuvers ticked: "2(bT)+2(T) [8]" with a Called Shot.
+- The attack card names the Damage Category as it comes to (a Weapon's or an effect's step in), and on a Guarding target's line "Guard:
+  Direct -> Standard".
 - Fixed (the three new windows audited and played in Foundry, 2026-12-06): Make Attacking Maneuver on a Declaration card brought the
   window back with its Modifier Maneuvers unticked (a Called Shot was lost, its area kept); the attack window's Ki and Capacity now take
   off the Modifier Maneuvers' Ki (Called Shot's 2(T)) as they are paid; Intervene is offered only for an Ally of the one stepping in

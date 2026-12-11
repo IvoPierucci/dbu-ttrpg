@@ -307,7 +307,9 @@ the rule and how it is applied in the code.
   **No Re-do after a Willing failure** (the owner's, 2026-12-10): a defence failed on purpose is not re-done - no rerolls, no defending
   again, and the Wound Roll does not wait on it.
 - **Guard lowers the Damage Category one step, and says so** (the owner's, 2026-12-10: the step was right, only its label was missing):
-  Apply effects' "Wound Roll - x" reads "Direct -> Standard (Guard)", its hover naming the step.
+  Apply effects' "Wound Roll - x" reads "Direct -> Standard (Guard)", its hover naming the step; **the attack card names it too** (the
+  owner's, 2026-12-10): its head the Category the attack comes to (its own steps in, its Profile's on hover), and the line of one whose
+  defence moved it "Guard: Direct -> Standard".
 - **The Ki Point Cost box counts the Modifier Maneuvers' Ki** (the owner's, 2026-12-10, answering the second contributor's question):
   not only in their own row and the pools as left - the box reads "2(bT)+2(T) [8]" with a Called Shot ticked, each on its hover
   (maneuvers.mjs paintAttackCost; the pools still take them apart, never from the box).

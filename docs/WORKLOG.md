@@ -67,7 +67,7 @@ What was checked, so whoever touches these knows what to trust and what to try f
 
 ### The attack windows: questions for the owners (2026-12-06, Giuliano's Claude)
 Answered 2026-12-10 (RULINGS.md): no Re-do after a Willing failure; Guard's Category step was right, only not shown (now on Apply
-effects' "Wound Roll - x" - the attack card still does not name the Category); the Ki Point Cost box counts the Modifiers. Still open:
+effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel, targetCategoryNote); the Ki Point Cost box counts the Modifiers. Still open:
 - **"Triggered" among the Modifier Maneuvers:** the attack window lists the Triggered Maneuver (traits/maneuvers/triggered.dbu, its
   Base Maneuver "Any") beside Called Shot, though RULINGS (2026-12-03) says the window's Modifiers are only Called Shot and Draining
   Attack. Asked: keep it in the attack window (holding the attack for its trigger), or out of it like Feint.

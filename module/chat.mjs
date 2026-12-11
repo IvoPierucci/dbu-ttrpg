@@ -43886,7 +43886,7 @@ function strikeShown(attack) {
  * A target's line on the card. Named from the moment the attack is declared: who has
  * to answer is worth knowing before they do, and until now the card said nothing.
  */
-function targetRow(attack, target) {
+function targetRowOf(attack, target) {
   const name = Handlebars.escapeExpression(target.name);
   const own = targetResult(attack, target.uuid);
 
@@ -43939,6 +43939,40 @@ function targetRow(attack, target) {
       <span class="dbu-clash-name">${name}<em> ${Handlebars.escapeExpression(label)}</em></span>
       <span class="dbu-clash-outcome">${why}</span>
     </div>`;
+}
+
+/**
+ * The attack's Damage Category on its card's head (the owner's, 2026-12-10: the card names it): what it comes to with its own steps (a
+ * Weapon's, an effect's) - not only its Profile's - the Profile's on hover where they differ.
+ */
+export function attackCategoryLabel(attack) {
+  const key = resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0);
+  const label = DAMAGE_CATEGORIES[key]?.label ?? DAMAGE_CATEGORIES[attack.damageCategory]?.label ?? "";
+  const profile = DAMAGE_CATEGORIES[attack.damageCategory]?.label ?? "";
+  const tip = (profile && (key !== attack.damageCategory)) ? ` data-tooltip="${Handlebars.escapeExpression(`Its Profile's: ${profile}`)}"` : "";
+  return `<span class="dbu-attack-category"${tip}>${Handlebars.escapeExpression(label)}</span>`;
+}
+
+/**
+ * Where one hit's defence moved the Damage Category for them (the owner's, 2026-12-10: Guard's step was right, only not said) - on their
+ * line: "Guard: Direct -> Standard". Nothing where it is the attack's own.
+ */
+export function targetCategoryNote(attack, own) {
+  if (!own?.hit || !own.damageCategory) return "";
+  const declared = resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0);
+  if (declared === own.damageCategory) return "";
+  const from = DAMAGE_CATEGORIES[declared]?.label ?? "";
+  const to = DAMAGE_CATEGORIES[own.damageCategory]?.label ?? "";
+  const by = (own.defense === "guard") ? "Guard: " : "";
+  return `<span class="dbu-clash-outcome dbu-category-moved" data-tooltip="${Handlebars.escapeExpression(`The Damage Category for them: ${to} (the attack's: ${from})`)}">`
+    + `${Handlebars.escapeExpression(`${by}${from} \u2192 ${to}`)}</span>`;
+}
+
+/** A target's line, the Damage Category their defence moved said on it (targetCategoryNote). */
+function targetRow(attack, target) {
+  const row = targetRowOf(attack, target);
+  const note = targetCategoryNote(attack, targetResult(attack, target.uuid));
+  return note ? row.replace(/<\/div>\s*$/, `${note}</div>`) : row;
 }
 
 /**
@@ -44211,7 +44245,7 @@ function renderAttack(message, html) {
       ? ' <button type="button" class="dbu-gm-targets" data-tooltip="Change this Maneuver\'s targets, or cancel it (Instantaneous Control)">Targets</button>' : ""}
       <span class="dbu-clash-skill">${Handlebars.escapeExpression(attack.profileLabel)} &middot;
         ${Handlebars.escapeExpression(attack.foundationLabel)} &middot;
-        ${Handlebars.escapeExpression(DAMAGE_CATEGORIES[attack.damageCategory]?.label ?? "")}${
+        ${attackCategoryLabel(attack)}${
           attack.reflectedFrom
             ? ` &middot; ${Handlebars.escapeExpression(attack.reflectedFrom)} thrown back at `
               + `${Handlebars.escapeExpression(attack.woundByName ?? "")}`

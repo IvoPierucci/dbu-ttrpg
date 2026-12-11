@@ -1295,6 +1295,16 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("Guard's step down the Damage Category said: Direct to Standard, on the box and on its hover",
     [guardLine.what.includes("Direct &rarr;"), guardLine.what.includes("(Guard)"), guardLine.line.includes("Guard: the Damage Category Direct to Standard")],
     [true, true, true]);
+  // The owner's, 2026-12-10: the card names the Damage Category - its own, and where a hit's defence moved it for them.
+  const cardAttack = { damageCategory: "standard", damageCategoryShift: 1 };
+  check("the card's head: the Category the attack comes to (a Standard Profile one step up: Direct), its Profile's on hover; a Guard's step "
+    + "on that one's line, none where it is the attack's own or they were not hit",
+    [CHM.attackCategoryLabel(cardAttack).includes(">Direct<"), CHM.attackCategoryLabel(cardAttack).includes("Its Profile&#x27;s: Standard")
+      || CHM.attackCategoryLabel(cardAttack).includes("Its Profile's: Standard"),
+     CHM.targetCategoryNote(cardAttack, { hit: true, defense: "guard", damageCategory: "standard" }).includes("Guard: Direct \u2192 Standard"),
+     CHM.targetCategoryNote(cardAttack, { hit: true, defense: "dodge", damageCategory: "direct" }),
+     CHM.targetCategoryNote(cardAttack, { hit: false, defense: "guard", damageCategory: "standard" })],
+    [true, true, true, "", ""]);
   check("the Wound Roll, once confirmed, still waits on a Clash an answer posted (Saviour's, the Bluff's); a Re-do's Actions turned only to defend again",
     [CHAT.includes("if (targetResults(attack).some(({ own }) => own?.saviour?.pending || (own?.disarming === \"clash\"))) return;"),
      CHAT.indexOf("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);") > CHAT.indexOf("if (kind === \"reroll\") {")],
