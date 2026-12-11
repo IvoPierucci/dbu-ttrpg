@@ -6,7 +6,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## State of the system (2026-11-26)
 
-- Version **0.3.36** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
+- Version **0.3.37** in `system.json`. Everything up to it is pushed; later commits may not be (see `git log origin/main..`).
 - **Built:**
   - Characters, Minions, Adversaries, Fusions and Vehicles (Actor types), with the full character sheet.
   - Every race and Racial Trait, Factors, Other Traits (Evolution, Bestial, Monstrous, Vocations), all Talent Categories,
@@ -90,7 +90,7 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-11 (Ivo's Claude):** Absolute Attacks re-read from the owner's text, ruling B (RULINGS.md "Absolute Attacks"): the Damage stage
+- **2026-12-11 (Ivo's Claude):** in 0.3.37. Absolute Attacks re-read from the owner's text, ruling B (RULINGS.md "Absolute Attacks"): the Damage stage
   split (applyAttackDamage `struck` / `landed`), then the hit stage (`absoluteReach`, `reachedBy`: Apply effects, Block, Barrier, the
   Intervene, Tides, Perfect Defense and Law-Defying offered; `absoluteOutcome` counting Block, Barrier, Divine Muscle), Heran-Raised (3)'s
   knock-through. Found on the way: `resourceLimits` used in chat.mjs without being imported (Perfect Defense's) - imported.
@@ -118,15 +118,15 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   off everyone; a Strike made again keeps Perfect Defense's / Law-Defying's / a won Saviour's no-hit (resettleAttack `keptOff`) and does
   not gather an Absolute miss's being-hit answers twice.
 
-- **2026-12-10 (Ivo's Claude):** the attacker's Wound Roll window (RULINGS.md): chat.mjs prepareRoll `woundLayout`, `woundLeftHtml`,
+- **2026-12-10 (Ivo's Claude):** in 0.3.37. the attacker's Wound Roll window (RULINGS.md): chat.mjs prepareRoll `woundLayout`, `woundLeftHtml`,
   `strikeAgainOffers`, `bindStrikeAgain`, woundStage `{ missed }` and the follow-ups rolled inside (rollFollowUpStrikes `preset`,
   `attackSettles`), `woundRedo` / BRUISING_REDO in rerollWindow, `rerollShort`. The card's re-strike, Critical-Strike, Bruising and
   attacker-Reroll buttons removed. Checked in a browser on the real window's HTML. **Not tried in Foundry.**
 
-- **2026-12-10 (Ivo's Claude):** Divine Healing in the Damage window's own section (chat.mjs `divineHealingOpen`, `divineHealingOffer`,
+- **2026-12-10 (Ivo's Claude):** in 0.3.37. Divine Healing in the Damage window's own section (chat.mjs `divineHealingOpen`, `divineHealingOffer`,
   dealDamageChoices `healing`, applyAttackDamage `divineHealing`); its card offer removed, Divine Judgement's kept. **Not tried in Foundry.**
 
-- **2026-12-10 (Ivo's Claude):** the owner's answers to the second contributor's questions (RULINGS.md): no Re-do after a Willing failure
+- **2026-12-10 (Ivo's Claude):** in 0.3.37. the owner's answers to the second contributor's questions (RULINGS.md): no Re-do after a Willing failure
   (chat.mjs `failedOnPurpose`), Guard's Category step shown in `hitDamagePreview`; the Ki Point Cost box to count modifiers - built on
   their patch (0729a457, maneuvers.mjs `paintAttackCost`). "Triggered" among the Modifier Maneuvers is the core-rule Triggered Maneuver (traits/maneuvers/triggered.dbu).
 - **2026-12-06 (Giuliano's Claude):** the attack window, Declare Defense and Apply effects (0.3.36) audited and **played in Foundry**

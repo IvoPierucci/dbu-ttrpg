@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.37
+
 - Apply effects: no Re-do effects after a Willing failure; Guard's step down the Damage Category shown on "Wound Roll - x".
 - The attack window's Ki Point Cost box counts the Modifier Maneuvers ticked: "2(bT)+2(T) [8]" with a Called Shot.
 - **Absolute Attacks as the rule writes them**: only the attacking Character's effects ignore a miss. For the one it reached it is a hit and
