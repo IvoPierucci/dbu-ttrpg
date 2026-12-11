@@ -12,6 +12,9 @@ What each version brought, in broad strokes. Every change is described in its co
   Intervene), and what they answer with lowers the half they take - their Soak and Damage Reduction bonuses for being hit too (Iron
   Guard, Tough Warrior, Greed...), named in the window's hover; knocking someone through a Health Threshold with it counts.
 - Fixed: Perfect Defense (2) could stop the attack card with an error - a function it used was not loaded.
+- Fixed: Perfect Defense (2) or Law-Defying Battle (4) taking an Absolute Attack off you still dealt you its half.
+- Fixed: Apply effects' "Wound - x" left out Resilient Demon Lord and every Damage Reduction bonus for being hit (Tough Warrior, Greed,
+  Tai Chi...), so it could show less than the Damage taken. It now reads the same list as the Damage, each named in its hover.
 - **The Wound Roll is a window like Declare Defense**: whom it hit (their "Wound - x" if you are their Observer), Combination's Strikes
   rolled inside it, and **Strike again** - the Strike's Reroll, Homing, Focused Strike, Majin Mishaps, a Critical Strike - in place of their
   buttons. After the roll, one gold **Re-do Wound** (its rerolls, Bruising Wound).
