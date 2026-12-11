@@ -222,7 +222,8 @@ the rule and how it is applied in the code.
 - **One window, of fixed size**, for using an Attacking Maneuver: not resizable; its measures are set (900x580) and changed only
   once seen in Foundry. Left: the Attacking Maneuver (Basic Attack, the Signature Technique Maneuver and the Maneuvers that act as
   Attacking Maneuvers - **no Unique Ability is one**), then its Profile or which Signature (a fixed-Profile Maneuver shows only its
-  own; God Finisher only its designated Signature), then the Modifier Maneuvers - **only Called Shot and Draining Attack**. **Feint is
+  own; God Finisher only its designated Signature), then the Modifier Maneuvers - **only Called Shot and Draining Attack**, and **the Triggered Maneuver** (the owner's, 2026-12-10:
+  kept there - ticked, the attack is paid and held for its trigger, used free out of sequence before the next turn). **Feint is
   not there**: it is an Instant, used from the card.
 - **Top:** the preliminary Strike and Wound, Life, Ki · Capacity · DKP. **One box for the Ki Point Cost and the Ki Wager**, above
   Effects. **No "Changes in your Resources"** column.
