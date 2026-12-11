@@ -84,6 +84,9 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-10 (Ivo's Claude):** Divine Healing in the Damage window's own section (chat.mjs `divineHealingOpen`, `divineHealingOffer`,
+  dealDamageChoices `healing`, applyAttackDamage `divineHealing`); its card offer removed, Divine Judgement's kept. **Not tried in Foundry.**
+
 - **2026-12-10 (Ivo's Claude):** the owner's answers to the second contributor's questions (RULINGS.md): no Re-do after a Willing failure
   (chat.mjs `failedOnPurpose`), Guard's Category step shown in `hitDamagePreview`; the Ki Point Cost box to count modifiers - built on
   their patch (0729a457, maneuvers.mjs `paintAttackCost`). "Triggered" among the Modifier Maneuvers is the core-rule Triggered Maneuver (traits/maneuvers/triggered.dbu).

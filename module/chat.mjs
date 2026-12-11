@@ -11892,7 +11892,7 @@ const DAMAGE_MOMENTS = Object.freeze({ taken: ["opponent-damage", "heavy-hit", "
  * What Deal Damage has to offer one hit (the user's): "Before the Damage" - what can lower or cancel it, Hyper Resilience - and what
  * answers taking it, or taking none. `any` false, it is dealt by itself.
  */
-function dealDamageChoices(target, own) {
+function dealDamageChoices(target, own, attack = null) {
   const before = (own?.lightOffer ?? []).map(id => reactiveFor(target).find(entry => entry.blockId === id)).filter(entry => entry?.available);
   // What lowers the Damage by an amount (the damage-cut Moment - Unending (3)'s Surgency): ticked, it is taken that much less.
   const cut = ((Number(own?.damage) || 0) > 0) ? unarmedTriggers(target, "damage-cut").filter(entry => entry.available !== false) : [];
@@ -11904,8 +11904,11 @@ function dealDamageChoices(target, own) {
   // Pure Chaos (5): "If you take Damage from an Attacking Maneuver, you may spend a stack of Channeled Chaos to halve the amount of Damage".
   const chaosHalf = ((Number(own?.damage) || 0) > 0) && (target.system?.effects?.slots?.["chaos.halveDamage"] === true)
     && ((Number(target.system?.resources?.channeledchaos?.stacks) || 0) > 0);
-  return { before, cut: unique(cut), taken: unique(taken), none: unique(none), stamina, chaosHalf,
-    any: Boolean(before.length || cut.length || taken.length || none.length || stamina) || chaosHalf };
+  // Divine Healing (the user's, 2026-12-10): its own section, only where it is theirs - and only from an Opponent's attack.
+  const attacker = fromUuidSync(attack?.attackerUuid ?? "");
+  const healing = ((Number(own?.damage) || 0) > 0) && attacker && areOpponents(attacker, target) && divineHealingOpen(target);
+  return { before, cut: unique(cut), taken: unique(taken), none: unique(none), stamina, chaosHalf, healing,
+    any: Boolean(before.length || cut.length || taken.length || none.length || stamina) || chaosHalf || healing };
 }
 
 /**
@@ -11917,7 +11920,7 @@ async function dealDamageWindow(message, target, attack) {
   const own = targetResult(attack, target.uuid);
   if (!own || own.applied) return;
   const esc = text => Handlebars.escapeExpression(text ?? "");
-  const choices = dealDamageChoices(target, own);
+  const choices = dealDamageChoices(target, own, attack);
   const life = Number(target.system.life?.value) || 0;
   const max = Number(target.system.life?.max) || 0;
   const category = DAMAGE_CATEGORIES[own.damageCategory]?.label ?? "";
@@ -11944,6 +11947,13 @@ async function dealDamageWindow(message, target, attack) {
       lines.map(line => `<span class="dbu-stamina-line" style="left: ${line.fraction * 100}%" data-tooltip="${esc(line.label)} at ${line.at} Life Points or fewer"><em>${esc(line.label)} ${line.at}</em></span>`).join("")}</div>
     <div class="dbu-stamina-says" data-says></div>`)}</div>` : "";
   const thresholdOf = value => DBUCharacterData.THRESHOLDS[DBUCharacterData.thresholdKey(value, max, typicalMinion(target))]?.label ?? "";
+  const healingManeuver = choices.healing ? getManeuver("divine-healing") : null;
+  const healingSection = healingManeuver ? `<div class="dbu-divine-healing" data-healing>${rollSection("God Maneuver", `<label class="dbu-respond-option"
+      data-tooltip="${esc(String(healingManeuver.text ?? "").split("–Effect:")[1]?.trim() ?? healingManeuver.description ?? "")}">
+      <input type="checkbox" name="divinehealing"/>
+      <span class="dbu-respond-name">${esc(healingManeuver.name)}</span>
+      <span class="dbu-respond-source">${esc(`Once the Damage is taken: regain 2d10(bT) Life Points + your Surgency - ${maneuverKiCost(healingManeuver, null, target)} DKP, `
+        + `${Number(healingManeuver.actionCost) || 2} Counter Actions (1/Round)`)}</span></label>`)}</div>` : "";
   const staminaIn = element => {
     const typed = Math.floor(Number(element.querySelector('input[name="stamina"]')?.value) || 0);
     return Math.max(0, Math.min(staminaMost, typed));
@@ -11952,7 +11962,9 @@ async function dealDamageWindow(message, target, attack) {
       <span class="dbu-respond-name">Pure Chaos</span><span class="dbu-respond-source">Half the Damage (${Math.floor(taken / 2)}) - a stack of Channeled Chaos</span></label>`) : ""}${(choices.before.length || choices.cut.length) ? rollSection("Before the Damage", [...choices.before.map(entry => row(entry, "before")),
       ...choices.cut.map(entry => row(entry, "cut"))].join("")) : ""}${
     choices.taken.length ? `<div data-taken>${rollSection("On taking Damage", choices.taken.map(entry => row(entry, "taken")).join(""))}</div>` : ""}${
-    choices.none.length ? `<div data-none>${rollSection("On taking no Damage", choices.none.map(entry => row(entry, "none")).join(""))}</div>` : ""}`;
+    choices.none.length ? `<div data-none>${rollSection("On taking no Damage", choices.none.map(entry => row(entry, "none")).join(""))}</div>` : ""}${
+    // Divine Healing (the user's, 2026-12-10): a section of its own, apart from the ordinary Effects - there only where it is theirs.
+    healingSection}`;
   const top = `<div class="dbu-roll-resources"><span>Life <b>${life}</b> / ${max}</span><span>Soak <b>${own.soak ?? target.system.soakValue ?? 0}</b></span>
     <span>DR <b>${own.reduction ?? target.system.damageReduction ?? 0}</b></span></div>${rollBoxHtml("", "")}`;
   const redraw = element => {
@@ -11997,6 +12009,12 @@ async function dealDamageWindow(message, target, attack) {
     }
     const noneBox = element.querySelector("[data-none]");
     if (noneBox) noneBox.hidden = Boolean(damage);
+    // Divine Healing: "and take Damage" - closed, and unticked, where none is taken.
+    const healingBox = element.querySelector("[data-healing]");
+    if (healingBox) {
+      healingBox.classList.toggle("dbu-respond-blocked", !damage);
+      healingBox.querySelectorAll("input").forEach(input => { input.disabled = !damage; if (!damage) input.checked = false; });
+    }
   };
   const chosen = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
@@ -12019,7 +12037,8 @@ async function dealDamageWindow(message, target, attack) {
         chaosHalf: Boolean(dialog.element.querySelector('input[name="chaoshalf"]:checked')),
         before: [...dialog.element.querySelectorAll('input[name="before"]:checked')].map(input => input.value),
         cut: [...dialog.element.querySelectorAll('input[name="cut"]:checked')].map(input => input.value),
-        after: [...dialog.element.querySelectorAll('input[name="taken"]:checked, input[name="none"]:checked')].map(input => input.value) }) },
+        after: [...dialog.element.querySelectorAll('input[name="taken"]:checked, input[name="none"]:checked')].map(input => input.value),
+        divineHealing: Boolean(dialog.element.querySelector('input[name="divinehealing"]:checked')) }) },
       { action: "cancel", label: "Close" }
     ],
     rejectClose: false
@@ -12046,7 +12065,7 @@ async function dealDamageWindow(message, target, attack) {
   const absorbed = chosen.before.length ? 0 : Math.min(Number(chosen.stamina) || 0, staminaLeft(target));
   if (absorbed) await target.update({ "system.narrativeStamina.value": staminaLeft(target) - absorbed });
   return dealAttackDamage(message, target, attack, { damageOverride: chaosOverride, absorbed,
-    answered: [...DAMAGE_MOMENTS.taken, ...DAMAGE_MOMENTS.none, "light-damage"] });
+    answered: [...DAMAGE_MOMENTS.taken, ...DAMAGE_MOMENTS.none, "light-damage"], divineHealing: chosen.divineHealing });
 }
 
 /**
@@ -41027,10 +41046,10 @@ function featureNote(profile, attack = null) {
  * Deal Damage's (the user's): the Damage as its window left it - nothing, where "Before the Damage" cancelled it - and the Moments it
  * answered not asked again: what was left unticked there was declined.
  */
-async function dealAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0, answered = [] } = {}) {
+async function dealAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0, answered = [], divineHealing = false } = {}) {
   offersAnswered.moments = new Set(answered);
   try {
-    return await applyAttackDamage(message, target, attack, { damageOverride, absorbed });
+    return await applyAttackDamage(message, target, attack, { damageOverride, absorbed, divineHealing });
   } finally {
     offersAnswered.moments = new Set();
   }
@@ -41078,7 +41097,7 @@ async function drainOnDamage(target, lifeLost) {
   }
 }
 
-async function applyAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0 } = {}) {
+async function applyAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0, divineHealing = false } = {}) {
   const own = targetResult(attack, target.uuid);
   if (!own || own.applied) return;
   // Delayed: "instead of your Opponent taking any Damage, keep a record of the Dice Score of your
@@ -41377,9 +41396,11 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     && !own.shieldedBy && !own.weaponHit && !own.buddyHit) {
     await divineFlexBack(target, armsUser, flexed.name);
   }
-  // Divine Judgement, Divine Healing: hit and Damage taken from an Opponent - offered on the card.
+  // Divine Judgement: hit and Damage taken from an Opponent - offered on the card, with the other Out-of-Sequence Maneuvers. Divine Healing:
+  // ticked in the Damage window (the user's, 2026-12-10), used now the Damage is taken.
   if ((damage > 0) && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid) && areOpponents(armsUser, target)) {
     offerDomainAfterDamage(message, target, armsUser, damage);
+    if (divineHealing && divineHealingOpen(target)) await takeOutOfSequence(message, target, divineHealingOffer(target));
   }
   // Tornado Attack: hit, and dealt 0 Damage - the Basic Attack back, offered.
   if (own.hit && !isAbsoluteMiss(own) && (damage <= 0)) offerTornadoStrike(message, attack, target, "no Damage");
@@ -44768,7 +44789,7 @@ function renderAttack(message, html) {
 
     // Deal Damage (the user's): always its button, never dealt by itself - with something to choose, its window; with nothing, the
     // click deals it to that target. A Wound the Soak Value absorbed entirely, with nothing answering that, is nothing to deal.
-    const choices = dealDamageChoices(target, entry.own);
+    const choices = dealDamageChoices(target, entry.own, attack);
     if ((entry.own.damage <= 0) && !choices.any) continue;
     const button = document.createElement("button");
     button.type = "button";
@@ -44939,11 +44960,24 @@ function offerDomainAfterDamage(message, target, attacker, damage) {
       grants: { godCost: { id: "divine-judgement", cost: free ? 0 : 5 * tier }, ...(free ? { charges: 1, encounterFlag: "divineJudgementFree" } : {}),
         ...(extra ? { woundExtra: [{ label: "Divine Judgement (half the Damage taken)", value: extra }] } : {}) } } });
   }
+}
+
+/**
+ * Divine Healing open to one hit (the user's, 2026-12-10: its own section of the Damage window, there only where it is theirs): "If you are
+ * hit by an Attacking Maneuver and take Damage, you may use this Maneuver" - in God Ki, its Domain's, a use left this Round, its 2 Counter
+ * Actions to be had. Whether Damage is taken, and from an Opponent, is asked where it is dealt.
+ */
+function divineHealingOpen(target) {
   const healing = getManeuver("divine-healing");
-  if ((slots["maneuver.divine-healing"] === true) && healing && (maneuverUsesLeft(target, healing) > 0)) {
-    requestEdit(message, { type: "offer", offer: { actorUuid: target.uuid, actorName: target.name, maneuverId: "divine-healing",
-      maneuverName: healing.name, reason: "Hit and Damage taken" } });
-  }
+  return Boolean(healing && target?.system?.divineKi?.active && (target.system.effects?.slots?.["maneuver.divine-healing"] === true)
+    && (maneuverUsesLeft(target, healing) > 0) && (!game.combat?.started || (actionsWithin(target, "counter") >= (Number(healing.actionCost) || 2))));
+}
+
+/** Divine Healing as it is used once the Damage is taken: out of sequence, its 2 Counter Actions paid (its Action Cost) and its Divine Ki. */
+function divineHealingOffer(target) {
+  const healing = getManeuver("divine-healing");
+  return { actorUuid: target.uuid, actorName: target.name, maneuverId: "divine-healing", maneuverName: healing?.name ?? "Divine Healing",
+    reason: "Hit and Damage taken", counterCost: Number(healing?.actionCost) || 2 };
 }
 
 /**

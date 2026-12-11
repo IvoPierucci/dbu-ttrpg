@@ -1323,6 +1323,17 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("the Counters a character of core Maneuvers alone can use: no God Maneuver, no Float Mirror, no Tides of Time",
     CHM.counterManeuvers(holder({})).map(maneuver => maneuver.name),
     ["Blockade", "Defend", "Duel", "Duel Escape", "Energy Cancel", "Exploit", "Intervene", "Sudden Stop"]);
+  // The Damage window (the user's, 2026-12-10): Divine Healing a section of its own, only where it is theirs; Divine Judgement stays on the
+  // card with the other Out-of-Sequence Maneuvers.
+  check("Divine Healing: its own section of the Damage window where it is open (God Ki, its Domain, a use, 2 Counter Actions), closed with no "
+    + "Damage; used once the Damage from an Opponent is taken, its Counter Actions paid; no longer offered on the card - Divine Judgement still is",
+    [CHAT.includes('const healingSection = healingManeuver ? `<div class="dbu-divine-healing" data-healing>${rollSection("God Maneuver",'),
+     CHAT.includes('healingBox.querySelectorAll("input").forEach(input => { input.disabled = !damage; if (!damage) input.checked = false; });'),
+     CHAT.includes("if (divineHealing && divineHealingOpen(target)) await takeOutOfSequence(message, target, divineHealingOffer(target));"),
+     CHAT.includes("reason: \"Hit and Damage taken\", counterCost: Number(healing?.actionCost) || 2 };"),
+     CHAT.includes('maneuverId: "divine-healing",\n      maneuverName: healing.name, reason: "Hit and Damage taken" } });'),
+     CHAT.includes('requestEdit(message, { type: "offer", offer: { actorUuid: target.uuid, actorName: target.name, maneuverId: "basic-attack",')],
+    [true, true, true, true, false, true]);
   check("the Wound Roll, once confirmed, still waits on a Clash an answer posted (Saviour's, the Bluff's); a Re-do's Actions turned only to defend again",
     [CHAT.includes("if (targetResults(attack).some(({ own }) => own?.saviour?.pending || (own?.disarming === \"clash\"))) return;"),
      CHAT.indexOf("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);") > CHAT.indexOf("if (kind === \"reroll\") {")],

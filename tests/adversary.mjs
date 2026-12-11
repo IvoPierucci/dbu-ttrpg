@@ -292,7 +292,8 @@ const ADV = await import(modUrl("adversary.mjs"));
     [CHAT.includes("const absorbed = chosen.before.length ? 0 : Math.min(Number(chosen.stamina) || 0, staminaLeft(target));"),
      CHAT.includes('if (absorbed) await target.update({ "system.narrativeStamina.value": staminaLeft(target) - absorbed });'),
      CHAT.includes("const settled = target.system.life.value - Math.max(0, damage - Math.max(0, Number(absorbed) || 0));"),
-     CHAT.includes("return await applyAttackDamage(message, target, attack, { damageOverride, absorbed });")],
+     // Divine Healing ticked rides with it (the user's, 2026-12-10).
+     CHAT.includes("return await applyAttackDamage(message, target, attack, { damageOverride, absorbed, divineHealing });")],
     [true, true, true, true]);
 }
 

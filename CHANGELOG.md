@@ -7,6 +7,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - Apply effects: no Re-do effects after a Willing failure; Guard's step down the Damage Category shown on "Wound Roll - x".
 - The attack window's Ki Point Cost box counts the Modifier Maneuvers ticked: "2(bT)+2(T) [8]" with a Called Shot.
+- Divine Healing is ticked in the Damage window, in a section of its own, and used once the Damage is taken (its 2 Counter Actions paid) -
+  no longer a button on the card. Divine Judgement stays on the card with the other Out-of-Sequence Maneuvers.
 - The attack card names the Damage Category as it comes to (a Weapon's or an effect's step in), and on a Guarding target's line "Guard:
   Direct -> Standard".
 - Fixed (the three new windows audited and played in Foundry, 2026-12-06): Make Attacking Maneuver on a Declaration card brought the

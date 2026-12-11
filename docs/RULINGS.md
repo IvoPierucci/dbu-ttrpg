@@ -307,6 +307,11 @@ the rule and how it is applied in the code.
   attacker keeps the card's Reroll; Clash cards and lone Checks keep theirs; the Damage stage's rerolls wait for that stage.
   **No Re-do after a Willing failure** (the owner's, 2026-12-10): a defence failed on purpose is not re-done - no rerolls, no defending
   again, and the Wound Roll does not wait on it.
+- **The Damage window** (the owner's, 2026-12-10): no new window - the same Effects and the Damage expected, and **Divine Healing in a
+  section of its own** ("God Maneuver"), apart from the ordinary Effects, there only where it is theirs (God Ki, its Domain, a use left
+  this Round, its 2 Counter Actions) and closed where no Damage is taken; ticked, it is used once the Damage from an Opponent is taken -
+  its Divine Ki and **its 2 Counter Actions** paid (the card's old offer charged no Counter Actions). **Divine Judgement is not a
+  Counter**: an Out-of-Sequence Maneuver, it stays on the attack card with the other Out-of-Sequence offers.
 - **Guard lowers the Damage Category one step, and says so** (the owner's, 2026-12-10: the step was right, only its label was missing):
   Apply effects' "Wound Roll - x" reads "Direct -> Standard (Guard)", its hover naming the step; **the attack card names it too** (the
   owner's, 2026-12-10): its head the Category the attack comes to (its own steps in, its Profile's on hover), and the line of one whose
