@@ -104,6 +104,10 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   hit for none; it no longer gives Damage to one an Ally Intervened for. Bruising Wound (2) shares the Re-do's working out
   (`settleWoundAgain`, `woundRedoBranches`) instead of its own copy. Being-hit buttons (Petrification Plating, Full Metal Body, Brute,
   Tremendous Lord, Giant Gene (5), Yardrat Focus (4), Power of the Weak (6)) are offered to one an Absolute missed.
+  Passes 13-19: previews show Full Metal Body's cut (one rounding inside the Absolute's half), Divine Muscle on an Absolute miss, and the
+  Wound window each line as the Wound settles it (Intervene, Shield / Weapon / Buddy, Divine Muscle with True God of Power, a Barrier); a
+  Re-do with only an Intervene left settles it. The previews still leave out what is asked or chosen at the Wound itself (the attacker's
+  piercing, Damage Inhibitor, Combat Wisdom, a defending Talent's Soak, Metallic Exoskeleton, Battle Born, Evil Points, Energy Shield).
 
 - **2026-12-10 (Ivo's Claude):** the attacker's Wound Roll window (RULINGS.md): chat.mjs prepareRoll `woundLayout`, `woundLeftHtml`,
   `strikeAgainOffers`, `bindStrikeAgain`, woundStage `{ missed }` and the follow-ups rolled inside (rollFollowUpStrikes `preset`,

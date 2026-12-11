@@ -28,6 +28,11 @@ What each version brought, in broad strokes. Every change is described in its co
 - Apply effects' "Wound - x" counts a readied Iron Guard (2) - its Soak and its Damage Category step - as the Damage will, and the Damage
   Reduction as the Damage has it where that is fixed by then: Bludgeoning's and a Weapon's fractions ignored, Scarlet Spotter's all of it,
   Full Counter on a Cross Counter, a Called Shot's Vehicle shelter. What is chosen at the Wound (the attacker's piercing...) is not in it.
+- Full Metal Body (4)'s cut is shown in both previews - inside the Absolute's half, and before Guard's halving on a hit. Divine Muscle
+  ticked by one an Absolute missed previews its half with the Soak half again, not a hit's Damage.
+- The attacker's Wound window shows each one hit as the Wound will settle them: taken in their place by whoever Intervened, a Shield,
+  Weapon or Buddy taking the blow, Divine Muscle's Soak (True God of Power's doubling too) and a Barrier's Dice Score counted.
+- A Re-do Wound on an attack whose only target an Ally Intervened for now settles the Intervene again.
 - The attack card's line now names what answered the Damage (Undying Determination, Resisted, Incorporeal, Goblin...), and an Absolute
   Attack's names its Barrier, so the arithmetic it quotes adds up to the Damage.
 - Fixed: Apply effects' "Wound - x" left out Resilient Demon Lord and every Damage Reduction bonus for being hit (Tough Warrior, Greed,

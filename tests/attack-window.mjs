@@ -1421,6 +1421,12 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      CHM.woundLeftHtml(aoeMessage, { ...aoeMiss, modifiers: [{ atBuddy: { ownerUuid: "HA", itemId: "b", name: "Puar" } }] }, striker, []).includes("Puar takes the blow (Called Shot)")
        && CHAT.includes("const muscleSoak = (Number(muscle?.soak) || 0) + (muscle?.doubleSoak ? Math.max(0, Number(actor?.system?.soakValue) || 0) : 0);")],
     [true, true, true, true]);
+  // An Absolute miss's row with Divine Muscle and a Barrier: its half, the Soak half again (named), the Barrier off.
+  const absMuscleAttack = { ...aoeMiss, absolute: true, defences: [{ uuid: "HB", defence: "directHit", divineMuscle: { soak: 4 } }],
+    result: { ...aoeMiss.result, targets: aoeMiss.result.targets.map(line => (line.uuid === "HB") ? { ...line, barrier: { name: "Barrier", total: 5 } } : line) } };
+  const absMuscleRow = CHM.woundLeftHtml(aoeMessage, absMuscleAttack, striker, []).split("Wound &divide; 2").at(-1);
+  check("an Absolute miss's row: Divine Muscle's Soak and its Direct Hit half again named, the Barrier off",
+    [absMuscleRow.includes("Divine Muscle"), absMuscleRow.includes("Direct Hit: Soak half again"), absMuscleRow.includes("Barrier 5</span>")], [true, true, true]);
   // Full Metal Body's cut in the hit's preview, inside Guard's halving.
   const metalLine = CHM.hitDamagePreview(ironHolder, { ...ironAttack, metalCut: [{ uuid: "IG", value: 6 }] }, { ...ironLine, defense: "guard" }).line;
   check("the hit's preview: Full Metal Body's cut off the Wound, inside Guard's halving",
