@@ -34338,7 +34338,7 @@ async function markArea(message, attack, { others = false } = {}) {
  *   Pinpoint Precision   "If you hit an Opponent with a Called Shot, apply a rank of the Broken
  *                        Combat Condition until the start of your next turn"
  *
- * Not on an Absolute miss, which does not count as a hit.
+ * Not on an Absolute miss, which does not count as a hit "for any of the attacking Character's effects" - the Technique is its maker's.
  */
 async function techniqueOnHit(attacker, attack, target) {
   const tech = attack.technique;

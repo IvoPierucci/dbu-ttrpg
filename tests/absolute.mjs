@@ -183,8 +183,8 @@ check("and the card carries it, settled at declaration",
 
 // --- What it must not set off -----------------------------------------------------
 // "This does not count as hitting a Character with an Attacking Maneuver, or dealing
-// damage to that Character with an Attacking Maneuver, for any effects that would
-// trigger as a result."
+// damage to that Character with an Attacking Maneuver, for any of the attacking
+// Character's effects." - its maker's below (ruling B: for the one reached it is a hit).
 {
   check("Sweeping's second helping of stacks does not follow from it",
     /const doubled = \(damage > 0\)\s*\n\s*&& !isAbsoluteMiss\(own\)/.test(CHAT), true);

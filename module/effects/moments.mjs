@@ -404,8 +404,9 @@ const TABLE = [
     doc: "Hitting for no damage is still a hit: Soak and Damage Reduction taking the "
        + "Wound Roll down to nothing is not a miss. An Absolute Attack deals Damage "
        + "without hitting and does not fire this - \"it does not count as hitting a "
-       + "Character with an Attacking Maneuver for any effects that would trigger as a "
-       + "result\", and the Damage it deals does not count either." },
+       + "Character with an Attacking Maneuver ... for any of the attacking Character's "
+       + "effects\", and the Damage it deals does not count either. For the one it reached "
+       + "it is a hit (the owner's ruling)." },
   { key: "miss", label: "Your attack fails", provides: [CTX.ATTACK, CTX.TARGET],
     doc: "Failing to hit at all: the Strike lost, the target dodged, an Intervene "
        + "deflected it, or a Defend Maneuver avoided it completely. An Absolute Attack "
