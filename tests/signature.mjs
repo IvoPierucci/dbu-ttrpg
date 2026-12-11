@@ -286,9 +286,9 @@ check("Launching is what doubles the Collision Damage, not Knockback",
   // to every Attacking Maneuver - so the Clash opens for either reason and for no other.
   check("and for an attack that brought its own or an Environment that hands it out",
     CHAT.includes("if (foe && (broughtItsOwn || here)) {"), true);
-  // Not for an Absolute Attack, whose Damage "does not count as dealing damage to that
-  // Character with an Attacking Maneuver for any effects that would trigger as a result"
-  // - and Knockback is one of them.
+  // Not for an Absolute Attack's miss, whose Damage "does not count as ... dealing damage to
+  // that Character with an Attacking Maneuver, for any of the attacking Character's effects"
+  // - and Knockback is its maker's (the owner's ruling B, 2026-12-10).
   check("and not for Damage an Absolute Attack dealt without hitting",
     CHAT.includes("if ((damage > 0) && !isAbsoluteMiss(own)) {"), true);
   check("the attack card offers no Knockback button",
