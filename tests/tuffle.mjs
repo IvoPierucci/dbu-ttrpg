@@ -215,7 +215,7 @@ const foe = { documentName: "Actor", uuid: "A.foe", id: "foe", type: "character"
     [UA.includes("const relyOpen = !free && !syncOpen && !rageOpen && (joiner.system?.effects?.slots?.[\"teamReliance.freeUnited\"] === true)"),
      UA.includes("const noAction = free || synced || raged || relied;"),
      UA.includes("if (relied) await joiner.setFlag(\"dbu-ttrpg\", \"relianceUnitedRound\", round);"),
-     CH.includes("if (own.hit && !isAbsoluteMiss(own)) offerTeamReliance(message, attack, target);"),
+     CH.includes("if (struck) offerTeamReliance(message, attack, target);"),
      CH.includes("maneuverName: \"Basic Attack\", targetUuid: attacker.uuid, reason: `Team Reliance - ${target.name} hit, once a Round`,"),
      CH.includes("...(x ? { woundExtra: [{ label: \"Team Reliance\", written: `+${x}(T)`, value: x * tier }] } : {}) } } });"),
      MAIN.includes("\"skilled-ogre\", \"petite-genius\"]);"), MAIN.includes("\"recolored-saibaman\", \"team-reliance\", \"more-than-a-minion\"]);")],

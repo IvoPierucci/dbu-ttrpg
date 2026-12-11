@@ -110,6 +110,19 @@ the rule and how it is applied in the code.
   - A roll can be Critical and Botch at once.
   - Natural Result raises affect only the Base Die, and never go above 10.
 
+## Absolute Attacks (the owner's text and ruling, 2026-12-10)
+
+- The rule as the owner gave it: "if you fail to hit a target (or one of their Weapons) ... you still roll the Wound Roll ... and apply
+  1/2 of the Dice Score of that roll to the target's Soak Value and Damage Reduction ... This does not count as hitting a Character with
+  an Attacking Maneuver, or dealing damage to that Character with an Attacking Maneuver, for any of the **attacking Character's
+  effects** ... If you knock a Character through a Health Threshold with an Absolute Attack, treat it still as if it was done through
+  your Attacking Maneuver. You can't do more than 2 Absolute Attacks during a single Combat Round." (The code had been built on "for
+  any effects".)
+- **Ruling (B):** for everyone but its maker - the one it reached, their Allies, anyone else - an Absolute miss **is a hit and Damage
+  from an Attacking Maneuver**: their "when hit" and "when you take Damage" effects answer it (chat.mjs applyAttackDamage `struck`).
+  Only its maker's own effects read it as no hit and no Damage (`landed`). Knocking through a Health Threshold with it counts as done
+  through the attack, for its maker too (Bonus Momentum, Poisoned, Staggering...).
+
 ## Characters and sides
 
 - **Allies are the Settings tab's Allies list**, and the relation is mutual. Token disposition never matters.

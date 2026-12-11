@@ -1078,7 +1078,7 @@ const check = (label, actual, expected) => {
       optionsOf([holder(2)])({ ...situation, kind: "clash" }).length],
      ["life.value += gained * 1(bT);", "[triggered/ally-critical-scored, 1/round, effect 5]", "[triggered/critical-scored, 1/round, effect 5]"].every(text => dl.script.includes(text)),
      MO.includes('key: "ally-critical-scored"') && CH.includes('await answerFor(ally, "ally-critical-scored", {});'),
-     CH.includes("const damage = (own.hit && !isAbsoluteMiss(own) && (shielded > 0)) ? await lightRescue(target, shielded) : shielded;")
+     CH.includes("const damage = (struck && (shielded > 0)) ? await lightRescue(target, shielded) : shielded;")
        && CH.includes('for (const holder of alliesWithin(target, "light.rescue", SPHERE_RADIUS.large - 1)) {')],
     [["Shadow Dragon", 1], ["inverted-shadow", "body", "secondary", 0], true, true,
      [[["dragon-of-light:H", true]], [false], 0, 0, 0], true, true, true]);

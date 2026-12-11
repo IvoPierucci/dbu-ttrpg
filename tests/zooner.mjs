@@ -148,7 +148,7 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
   check("wired: no Damage, the Signature Technique Maneuver offered once a Round (a Technique offer honours its round flag); the Power Up's Movement "
     + "and its claim; the next attack's Strike; the Called Shot's Focus Fatigue; the Charges' Category; Focus Fatigue off for Ki",
     [CH.includes("    offerGravityTechnique(message, target, attacker);"),
-     CH.includes("if (own.hit && (damage <= 0) && armsUser && (armsUser.uuid !== target.uuid)) offerGravityTechnique(message, target, armsUser);"),
+     CH.includes("if (struck && (damage <= 0) && armsUser && (armsUser.uuid !== target.uuid)) offerGravityTechnique(message, target, armsUser);"),
      CH.includes("if (used && offer.grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.roundFlag}`]: roundKey() });"),
      CH.includes("return (await useManeuver(actor, { ...movement, gravityMove: true }, { outOfSequence: true })) ? undefined : UNSPENT;"),
      CH.includes("if (maneuver?.movement && card && maneuver.gravityMove) {"),

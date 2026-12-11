@@ -184,8 +184,11 @@ const dark = PROFILES.elementalDark;
 // --- On whoever took the Damage, on the attacker's clock --------------------------------------------
 {
   const apply = source(CHAT, "applyAttackDamage");
+  // The Square on Damage is its maker's effect - not off an Absolute miss (`landedHere`); the Condition on a knock-through counts it (the
+  // user's ruling B, 2026-12-10).
   check("only when Damage was dealt, and not off an Absolute miss",
-    apply.includes("if (attacker && (damage > 0) && !isAbsoluteMiss(own)) {"), true);
+    apply.includes("if (attacker && (damage > 0)) {") && apply.includes("const landedHere = Boolean(own.hit) && !isAbsoluteMiss(own);")
+      && apply.includes("if (landedHere && riders.squareMark && !attackArea(attack)) {"), true);
   check("the Damage step puts the Profile's mark on them, to the start of the attacker's turn",
     apply.includes("await markUntilNextTurn(attacker, target, riders.squareMark.condition,")
       && apply.includes("riders.squareMark.stacks, clock.edge, riders.label, true, clock.extra);")
@@ -521,10 +524,10 @@ const dark = PROFILES.elementalDark;
   // Applied where the others are, off the same Damage.
   const apply = source(CHAT, "applyAttackDamage");
   check("the Damage step applies it",
-    apply.includes("if (riders.squareQuality && !attackArea(attack)) await applySquareQuality(target, riders.squareQuality);"),
+    apply.includes("if (landedHere && riders.squareQuality && !attackArea(attack)) await applySquareQuality(target, riders.squareQuality);"),
     true);
   check("inside the same guard as every other rider",
-    apply.indexOf("if (riders.squareQuality && !attackArea(attack))") > apply.indexOf("if (attacker && (damage > 0) && !isAbsoluteMiss(own)) {"),
+    apply.indexOf("if (landedHere && riders.squareQuality && !attackArea(attack))") > apply.indexOf("if (attacker && (damage > 0)) {"),
     true);
 
   const put = source(CHAT, "applySquareQuality");

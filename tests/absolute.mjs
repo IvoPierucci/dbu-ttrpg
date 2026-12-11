@@ -197,27 +197,16 @@ check("and the card carries it, settled at declaration",
     [/own\?\.hit && !isAbsoluteMiss\(own\)\)\.map\(entry => \[entry\.uuid, entry\]\)\);/.test(CHAT),
      /const triggers = own \? relevantTriggers\(actor, message, "hit"\)/.test(CHAT)], [true, true]);
 
-  // And what follows the Damage (the user's, 2026-12-10): Incorporeal (2)'s leaving, Wondrous White Magic's Healing Hands, and the Damage
-// window's own lists - only what answers any Damage at all, nothing of an attack's.
-check("an Absolute miss leaves no Incorporeal, offers no Healing Hands, and its Damage window offers only what answers any Damage",
-  [CHAT.includes("if ((damage > 0) && !isAbsoluteMiss(own) && ((Number(target.system?.states?.incorporeal) || 0) > 0)) await incorporealShaken(target);"),
-   CHAT.includes("if ((damage > 0) && !isAbsoluteMiss(own) && armsUser && areOpponents(armsUser, target)) offerWhiteMagicHeal(message, target);"),
-   CHAT.includes('const taken = DAMAGE_MOMENTS.taken.filter(moment => !absoluteMiss || (moment === "damage-applied"))'),
-   CHAT.includes("const none = absoluteMiss ? [] : DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment));")],
-  [true, true, true, true]);
-
-// Its Damage window (the user's, 2026-12-10, rechecked): none of what answers an attack's Damage - Unending (3)'s cut, Pure Chaos (5)'s
-// half, Divine Healing; the Wound's own line says it is half; and the Wound's Re-do still there, though it hit no one.
-check("an Absolute miss's Damage window: no Unending, Pure Chaos or Divine Healing; half their Wound said; Re-do Wound still offered",
-  [CHAT.includes('const cut = (((Number(own?.damage) || 0) > 0) && !absoluteMiss) ? unarmedTriggers(target, "damage-cut")'),
-   CHAT.includes('const chaosHalf = ((Number(own?.damage) || 0) > 0) && !absoluteMiss &&'),
-   CHAT.includes("const healing = ((Number(own?.damage) || 0) > 0) && !absoluteMiss && attacker"),
-   CHAT.includes("Half their Wound Roll - an Absolute Attack's, though it missed"),
-   CHAT.includes("some(entry => (entry.hit || entry.absolute) && !entry.applied)) return null;")], [true, true, true, true, true]);
-
-// Declare Defense says it with the Dodge: dodged, half its Wound still reaches them.
-check("Declare Defense: against an Absolute Attack, the Dodge says half its Wound still reaches you",
-  [CHAT.includes("absolute: Boolean(attack?.absolute),"), CHAT.includes("An Absolute Attack: dodged, half its Wound Roll still reaches you")], [true, true]);
+  // The rule as the owner gave it (2026-12-10): "for any of the attacking Character's effects" - and their ruling: for everyone else an
+// Absolute miss is a hit and Damage from an Attacking Maneuver (applyAttackDamage `struck`); its maker's effects read `landed`.
+check("an Absolute miss: the one reached's answers as for a hit (Incorporeal, Healing Hands, the Damage window's lists), its maker's not",
+  [CHAT.includes("const struck = Boolean(own.hit) || isAbsoluteMiss(own);"),
+   CHAT.includes("if ((damage > 0) && ((Number(target.system?.states?.incorporeal) || 0) > 0)) await incorporealShaken(target);"),
+   CHAT.includes("if ((damage > 0) && armsUser && areOpponents(armsUser, target)) offerWhiteMagicHeal(message, target);"),
+   CHAT.includes("const taken = DAMAGE_MOMENTS.taken.flatMap(moment => unarmedTriggers(target, moment));"),
+   CHAT.includes("if (landed && areOpponents(armsUser, target)) {"),
+   CHAT.includes("vampireBite(message, armsUser, target);") && CHAT.includes("if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) vampireBite")],
+  [true, true, true, true, true, true]);
 
 // Nor the attacker's Wound window: with no one hit, what answers hitting is not offered (before-wound's still is).
 check("an Absolute Attack that hit no one: its Wound window offers nothing that answers hitting",

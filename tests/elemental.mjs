@@ -279,7 +279,7 @@ const USE = read("module", "use-maneuver.mjs");
     apply.includes("if (attacker && attackArea(attack) && squareRider(attack) && !attack.areaMarked) await markArea(message, attack);"),
     true);
   check("the per-target mark only without an Area",
-    apply.includes("if (riders.squareMark && !attackArea(attack)) {"), true);
+    apply.includes("if (landedHere && riders.squareMark && !attackArea(attack)) {"), true);
   check("both Profiles' Threshold effects",
     apply.includes("for (const id of [...new Set([attack.profile, ...extraProfilesOf(attack)].filter(Boolean))]) {"), true);
   check("a button for the attacker once the Wound is rolled", CHAT.includes(": mark the Area`"), true);

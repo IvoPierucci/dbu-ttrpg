@@ -1093,7 +1093,7 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
      amounts([piece(3, [])], 3)], [[], [], []]);
 
   check("posted when an Unarmed Physical Attack hits the one wearing it - Damage or not",
-    CHAT.includes('if (attacker && own.hit && !isAbsoluteMiss(own) && (attack.foundation === "physical")\n'
+    CHAT.includes('if (attacker && struck && (attack.foundation === "physical")\n'
       + "    && (!attack.weapon || attack.weapon.unarmed)) {\n    await postGearSpikes(target, attacker);"), true);
   check("the button for the GM and whoever plays the wearer, gone once pressed",
     [CHAT.includes("if (!spikes || spikes.applied) return;"),

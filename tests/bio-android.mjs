@@ -124,7 +124,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [CH.includes('const adapted = (answered?.slots?.["adaptationSpend.roll"] === true) ? await spendAdaptation(actor, "this Combat Roll") : 0;'),
      CH.includes("const adapt = hit ? await adaptationReductionFor(target, attack, uuid) : { value: 0, step: 0, soak: 0 };"),
      CH.includes("+ (Number(own.greedReduction) || 0) + (Number(own.adaptationReduction) || 0)"),
-     CH.includes('if (own.hit && !isAbsoluteMiss(own) && !knockedThrough) await answerFor(target, "hit-not-knocked");'),
+     CH.includes('if (struck && !knockedThrough) await answerFor(target, "hit-not-knocked");'),
      CH.includes('await answerFor(armsUser, "damaged-opponent", { targetUuid: target.uuid, ...(effectSignature(fromUuidSync(attack.attackerUuid ?? ""), attack) ? { bySignature: true } : {}),')],
     [true, true, true, true, true]);
 }
