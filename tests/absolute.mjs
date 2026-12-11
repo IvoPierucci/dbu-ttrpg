@@ -270,6 +270,9 @@ check("a Re-do Wound with only an Intervene left still settles it",
   [CHAT.includes("if (!branches.length && !intervened) return false;"), CHAT.includes("const theirs = (isAttacker ? branches[0]?.own?.counterWound : result.wound) ?? mineNow;")],
   [true, true]);
 
+// The card's line for one the Absolute was taken off: said so, not a half owed nor one of "undefined".
+check("the card says an Absolute taken off", CHAT.includes('if (own.absolute === false) return "missed - the Absolute Attack taken off them";'), true);
+
 // Full Metal Body in the Absolute's preview: inside the half, one rounding - as absoluteHalf works it out.
 check("the Absolute's preview writes Full Metal Body's cut inside the half", CHAT.includes("+ `(Wound &minus; ${cut}) &divide; 2</span>`"), true);
 

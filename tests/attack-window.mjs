@@ -1421,6 +1421,10 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      CHM.woundLeftHtml(aoeMessage, { ...aoeMiss, modifiers: [{ atBuddy: { ownerUuid: "HA", itemId: "b", name: "Puar" } }] }, striker, []).includes("Puar takes the blow (Called Shot)")
        && CHAT.includes("const muscleSoak = (Number(muscle?.soak) || 0) + (muscle?.doubleSoak ? Math.max(0, Number(actor?.system?.soakValue) || 0) : 0);")],
     [true, true, true, true]);
+  // One the Absolute was taken off (Perfect Defense, Law-Defying): no half shown.
+  const takenOffRow = CHM.woundLeftHtml(aoeMessage, { ...aoeMiss, absolute: true, result: { ...aoeMiss.result, targets: aoeMiss.result.targets.map(line =>
+    (line.uuid === "HB") ? { ...line, absolute: false } : line) } }, striker, []);
+  check("the Wound window: one the Absolute was taken off shows no half", takenOffRow.includes("Absolute</span>"), false);
   // An Absolute miss's row with Divine Muscle and a Barrier: its half, the Soak half again (named), the Barrier off.
   const absMuscleAttack = { ...aoeMiss, absolute: true, defences: [{ uuid: "HB", defence: "directHit", divineMuscle: { soak: 4 } }],
     result: { ...aoeMiss.result, targets: aoeMiss.result.targets.map(line => (line.uuid === "HB") ? { ...line, barrier: { name: "Barrier", total: 5 } } : line) } };

@@ -37227,7 +37227,8 @@ export function woundLeftHtml(message, attack, attacker, offers) {
     if (!own.hit || isAbsoluteMiss(own)) {
       // An Absolute Attack still reaches the one it missed: "1/2 of the Dice Score of that roll to the target's Soak Value and Damage
       // Reduction" (absoluteOutcome) - said, its "Wound / 2 - x" to an Observer of theirs; a hit for their effects, not the attacker's (ruling B).
-      const absolute = attack.absolute ? `<div class="dbu-ww-sub"><span class="dbu-ww-cat">Absolute</span> &middot; ${(actor && maySeeRolls(actor))
+      // Not one Perfect Defense or Law-Defying Battle took it off (`absolute: false`): they take nothing.
+      const absolute = (attack.absolute && (own.absolute !== false)) ? `<div class="dbu-ww-sub"><span class="dbu-ww-cat">Absolute</span> &middot; ${(actor && maySeeRolls(actor))
         ? `${absoluteMissLine(actor, own, attack, { muscle: muscle ? muscleSoak : 0 })}${barrier}` : '<span class="dbu-roll-dim">half the Wound against their Soak and DR</span>'}</div>` : "";
       return `<div class="dbu-ww-hit dbu-ww-miss"><div class="dbu-ww-who"><b>${label}</b><em>missed</em></div>
         <div class="dbu-ww-sub">${esc(own.defenseLabel ?? "Dodge")}</div>${absolute}</div>`;
@@ -44637,6 +44638,8 @@ function outcomeFor(attack, { own, uuid }) {
     // An Absolute Attack that missed still has a Wound Roll owed and Damage to come, so
     // "missed" on its own would read as the end of it.
     if (!attack.absolute) return "missed";
+    // Taken off them (Perfect Defense, Law-Defying Battle - `absolute: false`): nothing of it reaches them.
+    if (own.absolute === false) return "missed - the Absolute Attack taken off them";
     if (!attack.result.wound) return "missed - Absolute Attack, Wound Roll still owed";
     return absoluteOutcomeText(attack, own, uuid);
   }
