@@ -239,6 +239,12 @@ check("a Re-do Wound: an Absolute's reached too, against its kept extras; the sa
   // (each count holds its definition: woundExtraParts's and lightDamageAutomatic's own line)
   [true, true, true, true, 3, 4, 2]);
 
+// A Re-do Wound settles Attack Absorption's Ki and Adamantine Muscle's heal again - their difference (2026-12-11).
+check("a Re-do Wound: Absorption's Ki and Adamantine Muscle's heal settled again, by their difference",
+  [CHAT.includes("if (isAttacker) await adamantineHeal(message, attack, wound, settledTargets, result.wound);"),
+   CHAT.includes("await adamantineHeal(message, attack, wound, settledTargets);"),
+   CHAT.includes("const regained = Math.max(0, Math.min(max, before + Math.floor((wound.total ?? 0) / 2)) - before);")], [true, true, true]);
+
 // The card's line names what answered the Damage, and an Absolute's names its Barrier, so the arithmetic quoted adds up (2026-12-11).
 check("the card names a Barrier on an Absolute's line, and what answered the Damage on both lines",
   [CHAT.includes("+ (own.barrier ? ` + ${own.barrier.name} ${own.barrier.total}` : \"\");"),

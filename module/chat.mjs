@@ -8310,9 +8310,26 @@ async function resettleWound(message, situation, attack, result, given = null) {
       ? { ...entry, outcome: await interventionOutcome(attack, entry, wound, entry.outcome) } : entry);
   }
 
+  // Attack Absorption: "You regain Ki Points equal to 1/2 of the Dice Score" - given as the Wound was rolled; the new Dice Score's half,
+  // its difference (Ki spent since is not counted back).
+  let absorbed = attack.absorbed;
+  const absorber = (isAttacker && Number.isFinite(Number(absorbed?.regained))) ? fromUuidSync(absorbed.uuid ?? "") : null;
+  if (absorber) {
+    const max = Number(absorber.system.ki?.max) || 0;
+    const now = Number(absorber.system.ki?.value) || 0;
+    const before = Math.max(0, now - Number(absorbed.regained));
+    const regained = Math.max(0, Math.min(max, before + Math.floor((wound.total ?? 0) / 2)) - before);
+    if (regained !== Number(absorbed.regained)) {
+      await requestActorUpdate(absorber, { "system.ki.value": Math.max(0, Math.min(max, now + regained - Number(absorbed.regained))) });
+      absorbed = { ...absorbed, regained };
+    }
+  }
+  // Adamantine Muscle (2): its heal's difference.
+  if (isAttacker) await adamantineHeal(message, attack, wound, settledTargets, result.wound);
+
   requestEdit(message, {
     type: "attack",
-    attack: { ...attack, interventions: settledInterventions, result: { ...result, wound, targets: settledTargets } }
+    attack: { ...attack, ...(absorbed ? { absorbed } : {}), interventions: settledInterventions, result: { ...result, wound, targets: settledTargets } }
   });
 
   return true;
@@ -33881,6 +33898,30 @@ function damageTaken(raw, ...changes) {
   return Math.max(0, damage);
 }
 
+/**
+ * Adamantine Muscle (2): "If that Attacking Maneuver deals Damage to an Opponent, regain Life Points equal to 1/4 (rounded up) of the Dice
+ * Score for that Attacking Maneuver's Wound Roll." Its Damage, not an Absolute miss's (its maker's effect - ruling B). Once an attack; a Re-do
+ * Wound (`previousWound`, as it stood) settles the difference - more or less Life, or the heal it now gives or no longer gives.
+ */
+async function adamantineHeal(message, attack, wound, lines, previousWound = null) {
+  const healer = attack.adamantineHeal ? fromUuidSync(attack.attackerUuid ?? "") : null;
+  if (!healer || !wound) return;
+  const healedBefore = healer.getFlag?.(SCOPE, "adamantineHealedFor") === message.id;
+  if (healedBefore && !previousWound) return;
+  const allies = new Set(alliesOnScene(healer).map(ally => ally.uuid));
+  const deals = lines.some(line => line.hit && (line.uuid !== healer.uuid) && !allies.has(line.uuid) && ((Number(line.damage) || 0) > 0));
+  const quarter = roll => Math.ceil(Math.max(0, Number(roll?.total) || 0) / 4);
+  const healed = deals ? quarter(wound) : 0;
+  const before = healedBefore ? quarter(previousWound) : 0;
+  if (healed === before) return;
+  const { value, max } = healer.system.life;
+  await requestActorUpdate(healer, { "system.life.value": Math.min(max, value + healed - before),
+    [`flags.${SCOPE}.adamantineHealedFor`]: healed ? message.id : null });
+  await settledNote(message, before
+    ? `Adamantine Muscle, the Wound re-done: ${healer.name} ${(healed > before) ? "regains" : "loses"} ${Math.abs(healed - before)} Life Points.`
+    : `Adamantine Muscle: ${healer.name} regains ${healed} Life Points.`);
+}
+
 /** Settled again: one the attack reached before - hit, or an Absolute miss not taken off. What they spent then stands. */
 function reachedBefore(attack, before) {
   return Boolean(before?.hit || (attack?.absolute && before && (before.absolute !== false)));
@@ -38578,20 +38619,8 @@ async function rollAttackWoundWork(message, attack) {
     }
   });
 
-  // Adamantine Muscle (2): "If that Attacking Maneuver deals Damage to an Opponent, regain Life Points equal to 1/4 (rounded up)
-  // of the Dice Score for that Attacking Maneuver's Wound Roll." Once its Damage is worked out.
-  const healer = attack.adamantineHeal ? fromUuidSync(attack.attackerUuid ?? "") : null;
-  if (healer && wound && (healer.getFlag?.(SCOPE, "adamantineHealedFor") !== message.id)) {
-    const allies = new Set(alliesOnScene(healer).map(ally => ally.uuid));
-    if (healer && settledTargets.some(line => line.hit && (line.uuid !== healer.uuid) && !allies.has(line.uuid)
-      && ((Number(line.damage) || 0) > 0))) {
-      const healed = Math.ceil(Math.max(0, Number(wound.total) || 0) / 4);
-      const { value, max } = healer.system.life;
-      await requestActorUpdate(healer, { "system.life.value": Math.min(max, value + healed),
-        [`flags.${SCOPE}.adamantineHealedFor`]: message.id });
-      await settledNote(message, `Adamantine Muscle: ${healer.name} regains ${healed} Life Points.`);
-    }
-  }
+  // Adamantine Muscle (2): once its Damage is worked out (adamantineHeal - a Re-do Wound settles its difference).
+  await adamantineHeal(message, attack, wound, settledTargets);
 
   // Genetic Focus: Arcosian (4): Adaptation Points spent on this Wound Roll, and Damage on a target of it - once an attack.
   const woundSpent = Number(wound?.adapted) || 0;
