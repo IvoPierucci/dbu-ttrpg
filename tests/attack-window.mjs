@@ -1404,6 +1404,10 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      (() => { ironHolder.system.effects = { slots: { "crossCounter.damageReduction": { add: 4 } } };
        const n = drOf({}, { ...ironLine, defense: "crossCounter" }) - drOf({}); ironHolder.system.effects = { slots: {} }; return n; })()],
     [8, 4, 4]);
+  // Divine Muscle ticked by one an Absolute missed: its half, the Soak with Divine Muscle's half again - not a hit's Damage.
+  const absMuscle = CHM.woundLeftHtml ? CHAT.includes('if (!entry.own?.hit) return show("Damage &middot; Absolute: half the Wound &middot; Divine Muscle (Direct Hit)"') : false;
+  check("Divine Muscle on an Absolute miss previews its half, the Soak half again", [absMuscle,
+    CHAT.includes("const directHit = muscle ? Math.floor(allSoak * 1.5) - allSoak : 0;")], [true, true]);
   // Full Metal Body's cut in the hit's preview, inside Guard's halving.
   const metalLine = CHM.hitDamagePreview(ironHolder, { ...ironAttack, metalCut: [{ uuid: "IG", value: 6 }] }, { ...ironLine, defense: "guard" }).line;
   check("the hit's preview: Full Metal Body's cut off the Wound, inside Guard's halving",

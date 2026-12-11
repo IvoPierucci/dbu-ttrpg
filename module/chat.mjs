@@ -11792,6 +11792,8 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
         + 'instead - the rest off your Life Points">their Wound Roll &rarr; your Ki</span>');
     }
     if (man === "muscle") {
+      // One an Absolute miss reached: its half against their Soak, Divine Muscle's in and half again (absoluteOutcome), not a hit's Damage.
+      if (!entry.own?.hit) return show("Damage &middot; Absolute: half the Wound &middot; Divine Muscle (Direct Hit)", absoluteMissLine(actor, entry.own, attack, { muscle: muscleSoak }));
       const preview = hitDamagePreview(actor, attack, entry.own, { muscle: muscleSoak, directHit: true });
       return show(`${preview.what} &middot; Divine Muscle (Direct Hit)`, preview.line);
     }
@@ -37231,7 +37233,7 @@ export function woundLeftHtml(message, attack, attacker, offers) {
 
 /** An Absolute Attack's reach at one it missed, before the Wound is rolled - as absoluteOutcome settles it: half of it, less their whole Soak
  * Value, Damage Reduction, what comes with being hit (beingHitParts), and Size Doesn't Matter (2)'s 2(bT) where it is theirs. */
-function absoluteMissLine(target, own = null, attack = null) {
+function absoluteMissLine(target, own = null, attack = null, { muscle = 0 } = {}) {
   const esc = text => Handlebars.escapeExpression(text ?? "");
   const soak = Math.max(0, Number(target.system?.soakValue) || 0);
   const reduction = Math.max(0, Number(target.system?.damageReduction) || 0);
@@ -37242,7 +37244,12 @@ function absoluteMissLine(target, own = null, attack = null) {
   const shelter = attack ? calledShotShelter(target, isCalledShot(attack)) : 0;
   // Full Metal Body (4): its cut off the Wound before the half (absoluteHalf) - written inside it, as one rounding: "(Wound - 6) / 2".
   const cut = attack ? -metalParts(attack, target).reduce((sum, part) => sum + part.value, 0) : 0;
-  const extra = [...reach.soak, ...reach.reduction, ...(shelter ? [{ label: "Called Shot (Vehicle)", value: shelter }] : [])];
+  // Divine Muscle ticked (`muscle`, its Super Stacks' Soak): treated as a Direct Hit - the whole Soak, its own in, half again (absoluteOutcome).
+  const soakParts = [...reach.soak, ...(muscle ? [{ label: "Divine Muscle", value: muscle }] : [])];
+  const allSoak = soak + partsTotal(soakParts);
+  const directHit = muscle ? Math.floor(allSoak * 1.5) - allSoak : 0;
+  const extra = [...soakParts, ...(directHit ? [{ label: "Direct Hit: Soak half again", value: directHit }] : []),
+    ...reach.reduction, ...(shelter ? [{ label: "Called Shot (Vehicle)", value: shelter }] : [])];
   const total = soak + reduction + small + partsTotal(extra);
   const tip = `<table class="dbu-hw-tip"><tr><td>${esc("Absolute: half the Wound Roll")}</td><td>&divide; 2</td></tr><tr><td>Soak Value</td><td>${soak}</td></tr>`
     + `<tr><td>Damage Reduction</td><td>+${reduction}</td></tr>${small ? `<tr><td>${esc("Size Doesn't Matter")}</td><td>+${small}</td></tr>` : ""}`
