@@ -37200,18 +37200,35 @@ export function woundLeftHtml(message, attack, attacker, offers) {
     const actor = fromUuidSync(uuid);
     const label = esc(actor?.name ?? name ?? "");
     if (!own) return "";
+    // As the Wound will settle it: one an Ally stood in front of takes nothing (the Intervene takes it); a Weapon or a Block's Shield
+    // takes the blow; Divine Muscle's Soak and a Barrier's Dice Score come off - named rather than a number the Damage will not match.
+    const reachedHere = own.hit || (attack.absolute && (own.absolute !== false));
+    const shield = reachedHere ? interventions(attack).find(entry => (entry.allyUuid === uuid) && takesWoundFor(entry)) : null;
+    if (shield) {
+      return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>
+        <div class="dbu-ww-sub">${esc(`Taken in their place by ${shield.name ?? "an Ally"} (Intervene)`)}</div></div>`;
+    }
+    const weapon = reachedHere ? struckWeapon(attack, uuid, own) : null;
+    if (weapon) {
+      return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>
+        <div class="dbu-ww-sub">${esc(`${weapon.name} takes the blow${own.hit ? "" : " - half the Wound (Absolute)"}`)}</div></div>`;
+    }
+    const muscle = defenceFor(attack, uuid)?.divineMuscle;
+    const muscleSoak = Number(muscle?.soak) || 0;
+    const barrier = own.barrier ? ` &minus; <span class="dbu-formula-piece" data-tooltip="${esc("Their Barrier's Dice Score, off the Damage")}">${
+      esc(own.barrier.name ?? "Barrier")} ${Number(own.barrier.total) || 0}</span>` : "";
     if (!own.hit || isAbsoluteMiss(own)) {
       // An Absolute Attack still reaches the one it missed: "1/2 of the Dice Score of that roll to the target's Soak Value and Damage
       // Reduction" (absoluteOutcome) - said, its "Wound / 2 - x" to an Observer of theirs; a hit for their effects, not the attacker's (ruling B).
       const absolute = attack.absolute ? `<div class="dbu-ww-sub"><span class="dbu-ww-cat">Absolute</span> &middot; ${(actor && maySeeRolls(actor))
-        ? absoluteMissLine(actor, own, attack) : '<span class="dbu-roll-dim">half the Wound against their Soak and DR</span>'}</div>` : "";
+        ? `${absoluteMissLine(actor, own, attack, { muscle: muscle ? muscleSoak : 0 })}${barrier}` : '<span class="dbu-roll-dim">half the Wound against their Soak and DR</span>'}</div>` : "";
       return `<div class="dbu-ww-hit dbu-ww-miss"><div class="dbu-ww-who"><b>${label}</b><em>missed</em></div>
         <div class="dbu-ww-sub">${esc(own.defenseLabel ?? "Dodge")}</div>${absolute}</div>`;
     }
     const declared = resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0);
     const to = DAMAGE_CATEGORIES[own.damageCategory]?.label ?? "";
     const from = (own.damageCategory && (declared !== own.damageCategory)) ? `${esc(DAMAGE_CATEGORIES[declared]?.label ?? "")} &rarr; ` : "";
-    const damage = (actor && maySeeRolls(actor)) ? hitDamagePreview(actor, attack, own).line
+    const damage = (actor && maySeeRolls(actor)) ? `${hitDamagePreview(actor, attack, own, muscle ? { muscle: muscleSoak, directHit: true } : {}).line}${barrier}`
       : '<span class="dbu-roll-dim" data-tooltip="Their Soak and Damage Reduction are not yours to see - you are not their Observer">its Damage on their card</span>';
     return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>
       <div class="dbu-ww-sub"><span class="dbu-ww-cat">${from}${esc(to)}${(from && (own.defense === "guard")) ? " (Guard)" : ""}</span> Category &middot; ${damage}</div></div>`;

@@ -1408,6 +1408,16 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const absMuscle = CHM.woundLeftHtml ? CHAT.includes('if (!entry.own?.hit) return show("Damage &middot; Absolute: half the Wound &middot; Divine Muscle (Direct Hit)"') : false;
   check("Divine Muscle on an Absolute miss previews its half, the Soak half again", [absMuscle,
     CHAT.includes("const directHit = muscle ? Math.floor(allSoak * 1.5) - allSoak : 0;")], [true, true]);
+  // The Wound window says what the Wound will do: one Intervened for takes nothing, a Shield takes the blow, Divine Muscle and a Barrier counted.
+  const shieldedAttack = { ...aoeMiss, interventions: [{ uuid: "IV", name: "Iv", allyUuid: "HA", effect: "defenseWall" }] };
+  const blockedAttack = { ...aoeMiss, result: { ...aoeMiss.result, targets: aoeMiss.result.targets.map(line => (line.uuid === "HA")
+    ? { ...line, block: { won: true, itemId: "s", name: "Round Shield" }, barrier: { name: "Barrier", total: 7 } } : line) } };
+  const barrierAttack = { ...aoeMiss, result: { ...aoeMiss.result, targets: aoeMiss.result.targets.map(line => (line.uuid === "HA")
+    ? { ...line, barrier: { name: "Barrier", total: 7 } } : line) } };
+  check("the Wound window: one Intervened for taken in their place, a Shield takes the blow, a Barrier's Dice Score off the Damage",
+    [CHM.woundLeftHtml(aoeMessage, shieldedAttack, striker, []).includes("Taken in their place by Iv (Intervene)"),
+     CHM.woundLeftHtml(aoeMessage, blockedAttack, striker, []).includes("Round Shield takes the blow"),
+     CHM.woundLeftHtml(aoeMessage, barrierAttack, striker, []).includes("Barrier 7</span>")], [true, true, true]);
   // Full Metal Body's cut in the hit's preview, inside Guard's halving.
   const metalLine = CHM.hitDamagePreview(ironHolder, { ...ironAttack, metalCut: [{ uuid: "IG", value: 6 }] }, { ...ironLine, defense: "guard" }).line;
   check("the hit's preview: Full Metal Body's cut off the Wound, inside Guard's halving",
