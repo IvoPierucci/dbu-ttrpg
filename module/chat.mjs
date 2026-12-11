@@ -11428,6 +11428,8 @@ function hitRollData(actor, attack) {
  * Muscle's, `muscle` its Soak), Piercing, Guard's halving. What is asked as the Damage is dealt (Metallic Exoskeleton's) is not in it.
  */
 export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = false } = {}) {
+  // Iron Guard (2), readied and not yet spent on it: as the Wound will have it (ironGuardPreview).
+  own = ironGuardPreview(actor, own);
   const attacker = fromUuidSync(attack.attackerUuid ?? "");
   const esc = text => Handlebars.escapeExpression(text ?? "");
   // What comes with being hit, theirs - the same list a hit's Damage takes (beingHitParts).
@@ -11449,7 +11451,7 @@ export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = f
   const soak = Math.max(0, afterDefence - ignored - pierce);
   const reduction = (Number(actor.system.damageReduction) || 0) + partsTotal(hitParts.reduction);
   const lines = [...rows.map(row => [row.label, `${(row.value > 0) && (row !== rows[0]) ? "+" : ""}${row.value}`]),
-    ...(moved ? [[`${(own?.defense === "guard") ? "Guard" : "Its defence"}: the Damage Category ${declared.label} to ${category.label}`, ""]] : []),
+    ...(moved ? [[`${own?.ironPreview ? "Iron Guard" : ((own?.defense === "guard") ? "Guard" : "Its defence")}: the Damage Category ${declared.label} to ${category.label}`, ""]] : []),
     ...((multiplier !== 1) ? [[`${category.label} Category: ${category.summary ?? ""}`, `&times; ${multiplier}`]] : []),
     ...((afterDefence !== counted) ? [["Direct Hit: half again", `+${afterDefence - counted}`]] : []),
     ...(ignored ? [["Ignored by the attack", `&minus;${ignored}`]] : []), ...(pierce ? [["Piercing", `&minus;${pierce}`]] : []),
@@ -30604,6 +30606,17 @@ export async function experiencedFighter(actor, target) {
   if (holder !== actor) ui.notifications.info(`${actor.name}: Way of the Champion - ${choices[picked].split(" - ")[0]} readied for ${holder.name}.`);
 }
 
+/**
+ * The windows' previews of a Damage, as the Wound will have it: Iron Guard (2) readied this Round and not yet spent (ironGuarded spends it on
+ * the Wound) - its Soak 2(T) and the Category a step down, marked `ironPreview` for the hover to name. Spends nothing.
+ */
+function ironGuardPreview(actor, own) {
+  const readied = readiedOf(actor);
+  if (!own || own.ironSoak || (readied?.kind !== "iron") || (readied.round !== roundKey())) return own;
+  return { ...own, ironPreview: true, ironSoak: 2 * Math.max(1, Number(actor.system?.tierOfPower) || 1),
+    ...(own.damageCategory ? { damageCategory: resolveDamageCategory(own.damageCategory, -1) } : {}) };
+}
+
 /** Iron Guard (2), readied this Round - spent on the next attack to hit them: Soak 2(T), its Damage Category a step down. */
 async function ironGuarded(entry, attack = null) {
   const target = entry.actor ?? fromUuidSync(entry.uuid);
@@ -37104,7 +37117,7 @@ function absoluteMissLine(target, own = null, attack = null) {
   const reduction = Math.max(0, Number(target.system?.damageReduction) || 0);
   const small = (target.system?.effects?.slots?.["sizeDoesntMatter.absolute"] === true) ? 2 * Math.max(1, Number(target.system?.baseTierOfPower) || 1) : 0;
   // What comes with being hit, theirs (beingHitParts) - what is asked at the Wound (Battle Born, Evil Points) not yet in it.
-  const reach = attack ? beingHitParts(target, fromUuidSync(attack.attackerUuid ?? ""), attack, own) : { soak: [], reduction: [] };
+  const reach = attack ? beingHitParts(target, fromUuidSync(attack.attackerUuid ?? ""), attack, ironGuardPreview(target, own)) : { soak: [], reduction: [] };
   const extra = [...reach.soak, ...reach.reduction];
   const total = soak + reduction + small + partsTotal(extra);
   const tip = `<table class="dbu-hw-tip"><tr><td>${esc("Absolute: half the Wound Roll")}</td><td>&divide; 2</td></tr><tr><td>Soak Value</td><td>${soak}</td></tr>`

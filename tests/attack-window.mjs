@@ -1382,6 +1382,19 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      (CHAT.match(/if \(reachedBefore\(attack, before\)\)/g) ?? []).length,
      CHAT.includes("for (const entry of raisedFor) reached.push(await ironGuarded(entry, attack));"),
      CHAT.includes("+ (isVehicle(target) ? await (await import(\"./vehicles.mjs\")).energyShield(target) : 0) + await beingHitAsked(target);")], [true, true, 5, true, true]);
+  // Iron Guard readied: the previews count it as the Wound will (it is spent only there) - its Soak and its Category step, named.
+  const ironHolder = mkActor("IG");
+  ironHolder.system.soakValue = 10; ironHolder.system.tierOfPower = 2; ironHolder.system.damageReduction = 0;
+  const ironLine = { uuid: "IG", hit: true, defense: "dodge", damageCategory: "standard" };
+  const ironAttack = { attackerUuid: "X", damageCategory: "standard", targets: [{ uuid: "IG" }], result: { targets: [ironLine] } };
+  const plainIron = CHM.hitDamagePreview(ironHolder, ironAttack, ironLine).line;
+  // roundKey() with no Combat: "none:0".
+  ironHolder.getFlag = (scope, key) => (key === "readied") ? { kind: "iron", combatId: game.combat?.id ?? "none", round: `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}` } : undefined;
+  const readiedIron = CHM.hitDamagePreview(ironHolder, ironAttack, ironLine).line;
+  const offOf = html => Number((/data-tooltip="[^"]*">(\d+)<\/span>$/.exec(html) ?? [])[1]);
+  check("Iron Guard readied: the hit's preview names it (its Soak, its Category step) - nothing spent",
+    [CHAT.includes("own = ironGuardPreview(actor, own);"), CHAT.includes("ironGuardPreview(target, own)) : { soak: [], reduction: [] };"),
+     plainIron.includes("Iron Guard"), readiedIron.includes("Iron Guard"), offOf(readiedIron) > offOf(plainIron)], [true, true, false, true, true]);
   // One list (the user's, 2026-12-11): a hit's Damage, an Absolute miss's half and both previews read beingHitParts, and nothing else sums them.
   check("what comes with being hit is one list: a hit's Soak and DR, an Absolute's half and both previews take beingHitParts; no second copy",
     [(CHAT.match(/beingHitParts\(/g) ?? []).length, CHAT.includes("const base = target.system.soakValue + soakBonus + exoSoak + muscleSoak + partsTotal(hitParts.soak);"),
