@@ -1305,6 +1305,24 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      CHM.targetCategoryNote(cardAttack, { hit: true, defense: "dodge", damageCategory: "direct" }),
      CHM.targetCategoryNote(cardAttack, { hit: false, defense: "guard", damageCategory: "standard" })],
     [true, true, true, "", ""]);
+  // Only what the character has (the user's, 2026-12-10: "Draining aparezca solo si la tenes"): every Core Rule Maneuver is an Item of
+  // every character, a Special one (Draining Attack, Dance, Darkness Mixer, Float Mirror) or a God one listed only once something opens it.
+  const UMW = await import(modUrl("use-maneuver.mjs"));
+  const coreItems = UMW.coreManeuverItems({});
+  const holder = flags => { const actor = new ActorStub({}, { strict: false });
+    const items = coreItems.map((item, at) => ({ ...item, id: `c${at}`, uuid: `Item.c${at}`, parent: actor, flags: item.flags ?? {}, getFlag: () => undefined,
+      system: { ...item.system } }));
+    Object.assign(actor, { type: "character", name: "Saiyan", uuid: "Actor.core", id: "core", isOwner: true, items, getFlag: (scope, key) => flags[key] });
+    items.contents = items; items.get = id => items.find(each => each.id === id);
+    const sheet = new DBUCharacterData({ powerLevel: 12, race: "saiyan" }, { strict: false, parent: actor });
+    actor.system = sheet; sheet.prepareBaseData?.(); sheet.prepareDerivedData(); return actor; };
+  const modifiersOf = actor => UMW.modifiersFor(actor, UMW.definitionOf(actor.items.find(each => each.name === "Basic Attack"))).map(entry => entry.modifier.name);
+  check("the attack window's Modifier Maneuvers: only those held and open - Draining Attack once something grants it (Uncanny Monster's)",
+    [modifiersOf(holder({})), modifiersOf(holder({ debugManeuvers: ["draining-attack"] }))],
+    [["Called Shot", "Triggered"], ["Called Shot", "Draining Attack", "Triggered"]]);
+  check("the Counters a character of core Maneuvers alone can use: no God Maneuver, no Float Mirror, no Tides of Time",
+    CHM.counterManeuvers(holder({})).map(maneuver => maneuver.name),
+    ["Blockade", "Defend", "Duel", "Duel Escape", "Energy Cancel", "Exploit", "Intervene", "Sudden Stop"]);
   check("the Wound Roll, once confirmed, still waits on a Clash an answer posted (Saviour's, the Bluff's); a Re-do's Actions turned only to defend again",
     [CHAT.includes("if (targetResults(attack).some(({ own }) => own?.saviour?.pending || (own?.disarming === \"clash\"))) return;"),
      CHAT.indexOf("if (choice.convert > 0) await convertActions(choice.actor, choice.convert);") > CHAT.indexOf("if (kind === \"reroll\") {")],
