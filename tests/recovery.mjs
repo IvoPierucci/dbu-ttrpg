@@ -73,7 +73,7 @@ check("the whole effect compiles", compile(scriptOf(TRAIT), null).errors.map(e =
   // Asked before anything is paid, while the whole thing can still be dropped - the same
   // place the Ki Point Cost is checked and for the same reason.
   check("the player is asked how many",
-    /const actionsSpent = await askActionsSpent\(actor, maneuver\);/.test(USE), true);
+    /let actionsSpent = await askActionsSpent\(actor, maneuver\);/.test(USE), true);
   check("before anything is paid",
     USE.indexOf("const actionsSpent = await askActionsSpent")
       < USE.indexOf("await payActions(actor, maneuver, actionsSpent)"), true);

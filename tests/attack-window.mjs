@@ -1501,5 +1501,65 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   [read("module", "maneuvers.mjs").includes('data-ki="${Number(entry.ki) || 0}"'), read("module", "maneuvers.mjs").includes("const kiSpend = costKi + wagerKi - fromStamina + modifierKi;"),
     read("module", "use-maneuver.mjs").includes("      ki: Number(entry.ki) || 0,")], [true, true, true]);
 
+// --- Shapeshift's window (the user's, 2026-12-11) ---------------------------------------------------------------------------------
+// The Size once, up to 3 Body-Category Secondary Racial Traits each for a Bestial Trait, one Action an effect; the exchange for real.
+{
+  const CHS = await import(modUrl("chat.mjs"));
+  const { traitAside } = await import(modUrl("aside.mjs"));
+  const SRC = read("module", "chat.mjs");
+  const racialItem = (id, sourceId, extra = {}) => ({ id, name: sourceId, type: "racial", flags: { "dbu-ttrpg": { sourceId, ...(extra.flags ?? {}) } },
+    system: { category: "body", importance: "secondary", other: "", ...(extra.system ?? {}) } });
+  const shifter = (() => { const actor = new ActorStub({}, { strict: false }); Object.assign(actor, { type: "character", name: "SH", uuid: "SH", id: "SH",
+    isOwner: true, getFlag: () => undefined });
+    const data = new DBUCharacterData({ powerLevel: 12, race: "saiyan" }, { strict: false, parent: actor });
+    actor.system = data; data.prepareBaseData?.(); data.prepareDerivedData(); return actor; })();
+  const list = [racialItem("bw", "blood-of-the-warrior"), racialItem("pp", "powerful-physique"), racialItem("mm", "majin-mass-shift"),
+    racialItem("cl", "claws", { system: { category: "", importance: "", other: "bestial" } })];
+  list.get = id => list.find(each => each.id === id);
+  shifter.items = list;
+  const offers = await CHS.shapeOffers(shifter);
+  const bestial = id => offers.bestial.find(each => each.id === id);
+  check("Shapeshift offers: the Body-Category Secondary Racial Traits (Majin Mass-Shift shut); the Bestial Traits but the Pseudo-Bestial, one had shut; Options and choices",
+    [offers.racial.map(each => `${each.id}${each.locked ? " (locked)" : ""}`), offers.bestial.some(each => /mimicry/.test(each.id)), bestial("claws")?.owned,
+     bestial("bestial-build")?.options.length, bestial("fangs")?.options.map(([id]) => id), (bestial("elemental-adaptation")?.choices.length ?? 0) > 0,
+     (bestial("weather-resilient")?.choices.length ?? 0) > 0],
+    [["bw", "pp", "mm (locked)"], false, true, 2, ["savage", "venomous"], true, true]);
+  const can = { quick: false, unlimited: false, vehicle: false, weapon: false, fixedSize: "", fixedBestial: [] };
+  const empty = () => ({ racial: "", bestial: "", option: "", choice: "" });
+  const state = (size, rows) => ({ size, become: "effects", open: null, rows: [...rows, ...Array.from({ length: 3 - rows.length }, empty)] });
+  const html = (st, extra = {}) => CHS.shapeWindowHtml(shifter, st, offers, { can, most: 3, ...extra });
+  const two = state("large", [{ racial: "pp", bestial: "tail", option: "", choice: "" }]);
+  check("its count: one Action an effect (a Size and an exchange, 2); Quick Shift's 1; a Reshape's as it was used; said by name",
+    [html(two).includes("<b>2 Actions</b>"), html(two, { can: { ...can, quick: true } }).includes("<b>1 Action</b>"),
+     html(two, { fixedActions: 3 }).includes("as it was used"), html(two).includes("<b>Tail</b> for powerful-physique")
+       && html(state("", [{ racial: "pp", bestial: "fangs", option: "savage", choice: "" }])).includes("<b>Fangs (Savage)</b> for powerful-physique")],
+    [true, true, true, true]);
+  check("not taken till whole: nothing, a half exchange, an Option missing, Specific Form's Size or Bestial Trait not in; whole, nothing said",
+    [CHS.shapeWhyNot(state("", []), offers, { can, most: 3 }), CHS.shapeWhyNot(state("", [{ racial: "pp", bestial: "", option: "", choice: "" }]), offers, { can, most: 3 }),
+     CHS.shapeWhyNot(state("", [{ racial: "pp", bestial: "fangs", option: "", choice: "" }]), offers, { can, most: 3 }),
+     CHS.shapeWhyNot(two, offers, { can: { ...can, fixedSize: "small" }, most: 3 }),
+     CHS.shapeWhyNot(two, offers, { can: { ...can, fixedBestial: ["winged-beast"] }, most: 3 }), CHS.shapeWhyNot(two, offers, { can, most: 3 }),
+     CHS.shapeWhyNot(state("large", [{ racial: "pp", bestial: "tail" }, { racial: "bw", bestial: "claws" }].map(row => ({ ...row, option: "", choice: "" }))), offers, { can, most: 2 })],
+    ["Nothing chosen yet.", "An exchange is not chosen whole.", "An exchange is not chosen whole.", "Specific Form's Size must be taken.",
+     "Specific Form's Bestial Traits must be taken.", "", "At most 2 effects."]);
+  // For real: the exchanged one set aside while its Shapeshift is in use; the one it gave off once it is not.
+  const shape = applied => ({ id: "ss", type: "maneuver", system: { unique: { shapeshift: true, applied, shapeSwaps: [{ racial: "pp", bestial: "gv" }] } } });
+  const given = racialItem("gv", "tail", { system: { category: "", importance: "", other: "bestial" }, flags: { grantedBy: "ss", shapeshiftGiven: true } });
+  check("the exchange for real: the Racial Trait set aside while the shape holds, the Bestial Trait given off once it does not; the rest untouched",
+    [traitAside(list.get("pp"), [...list, shape(true), given], shifter), traitAside(list.get("pp"), [...list, shape(false), given], shifter),
+     traitAside(given, [...list, shape(true), given], shifter), traitAside(given, [...list, shape(false), given], shifter), traitAside(given, [...list, given], shifter),
+     traitAside(list.get("bw"), [...list, shape(true), given], shifter)], ["shapeshift", "", "", "shapeshift", "shapeshift", ""]);
+  check("made and taken off with it: the Bestial Trait given by Shapeshift, its Option and choice answered; ended, taken off; the Actions its window's",
+    [SRC.includes("return addRacialTrait(actor, trait, { grantedBy: item.id, made, grants: {} });"),
+     SRC.includes("for (const id of given) await removeRacialTrait(actor, id);"),
+     read("module", "use-maneuver.mjs").includes("actionsSpent = Math.max(1, Number(shaping.actions) || actionsSpent);"),
+     read("module", "use-maneuver.mjs").includes("if (maneuver.shapeshift) return least;")], [true, true, true, true]);
+  check("Specific Form keeps its Bestial Traits; Vampire's written (Small, Winged Beast); Majin Mass-Shift barred",
+    [read("module", "unique-ask.mjs").includes("return bestial.length ? `${picked}|${bestial.join(\",\")}` : picked;"),
+     read("traits", "factors", "monster", "vampire.dbu").includes("uniqueRestrictionChoices: specific-form=small|winged-beast"),
+     read("module", "racial.mjs").includes("{ chosenType, applied: grant.restrictions, choices: grant.choices ?? {} });"),
+     read("traits", "races", "majin", "majin-mass-shift.dbu").includes("noShapeshiftSwap: true")], [true, true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

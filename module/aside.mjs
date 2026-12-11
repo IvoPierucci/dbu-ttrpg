@@ -6,6 +6,8 @@
  * - Were-Beast's (Beast-Man): the Were-Traits apply only in a Combat Round they were chosen for (4); the Normal Trait not in one.
  * - Wild Child's: a Pseudo-Bestial Trait applies only while you have access to it - (4), (5) - till the start of your next turn.
  * - Disguised Shadow's (2): Personified Dragon Ball's Bestial Trait, not in the Normal State (transformations.mjs inNormalState).
+ * - Shapeshift's (chat.mjs applyShape): a Body-Category Secondary Racial Trait exchanged for a Bestial Trait, while the shape holds; and
+ *   a Bestial Trait it gave, once it does not (its Shapeshift ended, or gone).
  *
  * The reason, or "".
  */
@@ -48,6 +50,11 @@ export function traitAside(item, items, actor = item?.parent) {
   // A Villainous Trait switched off - by hand, or by a Weakpoint hit: had, and doing nothing (the user's).
   if (flags.villainousOff) return "villainous";
   if (flags.bestialOff && list.some(other => other.id === flags.bestialOff)) return "bestial";
+  // Shapeshift: "Exchange one of your Body-Category Secondary Racial Traits for a Bestial Trait of your choice" - the one exchanged
+  // off while a Shapeshift in use lists it; the one it gave off once that Shapeshift is not in use (or gone).
+  if ((item?.type === "racial") && list.some(other => (other.type === "maneuver") && other.system?.unique?.shapeshift
+    && other.system.unique.applied && (other.system.unique.shapeSwaps ?? []).some(swap => swap?.racial === item.id))) return "shapeshift";
+  if (flags.shapeshiftGiven && !(giver?.system?.unique?.shapeshift && giver.system.unique.applied)) return "shapeshift";
   if (flags.wereTrait || flags.normalTrait) {
     const chosen = actor?.getFlag?.("dbu-ttrpg", "wereChoice");
     const round = `${globalThis.game?.combat?.id ?? "none"}:${globalThis.game?.combat?.round ?? 0}`;

@@ -733,8 +733,17 @@ export function otherTraitsInOrder() {
 /** A label as a choice's value: "Enormous" -> "enormous". */
 const slug = label => String(label ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-/** What a `choose:` header offers, as [value, label] pairs. */
-async function choicesFor(kind, source = null, { actor = null, earlier = [], counted = [] } = {}) {
+/**
+ * `uniqueRestrictionChoices: <restriction>=<choice>; ...` - what a Restriction it gives with a Unique Ability is applied with, written
+ * by its giver: Vampire's Specific Form, "Small Size Category and Winged Beast Bestial Trait" (`specific-form=small|winged-beast`).
+ */
+function restrictionChoicesOf(trait) {
+  return Object.fromEntries(String(trait?.uniqueRestrictionChoices ?? "").split(";").map(each => each.split("=").map(part => part.trim()))
+    .filter(([key, value]) => key && value));
+}
+
+/** What a `choose:` header offers, as [value, label] pairs - Shapeshift's window too (chat.mjs shapeOffers). */
+export async function choicesFor(kind, source = null, { actor = null, earlier = [], counted = [] } = {}) {
   // A Skill, any - or one the character has 2+ Skill Ranks in, the Rank just chosen counted (Functional Purpose's) - less
   // what `chooseExcept:` names ("You cannot choose Perception for either choice").
   if ((kind === "skill") || (kind === "skillRanked")) {
@@ -1702,7 +1711,7 @@ export async function racialItemFrom(trait, actor = null, { presetOption = "", p
   const scripts = [own];
   const texts = [];
   const unique = listOf(trait.grantsUnique).map(id => ({ id, restrictions: listOf(trait.uniqueRestrictions),
-    insteadTp: Number(trait.grantsUniqueInstead) || 0 }));
+    choices: restrictionChoicesOf(trait), insteadTp: Number(trait.grantsUniqueInstead) || 0 }));
   const talents = listOf(trait.grantsTalent);
   // One chosen of a TP Cost or less - the Trait's own (Denizen of the Demon Realm's) or an Option's (Riches of Mysticism's).
   let uniqueChoice = Number(trait.grantsUniqueChoice) || 0;
@@ -2426,7 +2435,7 @@ async function giveGrants(actor, item, grants, name, answers = undefined) {
       if (!["technical", "magical"].includes(chosenType)) chosenType = "magical";
     }
     const data = uniqueItemFrom(definition, traitsOfKind("unique", definition.id),
-      { chosenType, applied: grant.restrictions, choices: {} });
+      { chosenType, applied: grant.restrictions, choices: grant.choices ?? {} });
     data.system.unique.free = true;
     // And an Advancement on it, bought and free - Bestower's Unleash Dormant Power (`uniqueAdvancements`).
     if (grant.advancements?.length) {

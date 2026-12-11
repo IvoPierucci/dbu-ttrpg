@@ -136,6 +136,8 @@ async function askActionsSpent(actor, maneuver) {
   // "As if you spent 3 Actions" - People of the Spirit's Empower: the count given, not asked.
   if (Number(maneuver.presetActions) > 0) return Number(maneuver.presetActions);
   const least = maneuver.actionCost ?? 1;
+  // Shapeshift: one Action an effect, counted in its own window (chat.mjs chooseShape) - not asked here.
+  if (maneuver.shapeshift) return least;
   const kind = (maneuver.type === "counter") ? "counter" : "standard";
 
   // "All of your remaining Actions (Min. 2)": nothing to ask - every one left, if that is enough.
@@ -6316,7 +6318,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // "Action Cost: Variable (2~3 Actions)" - so the player says how many, before anything
   // is paid and while the whole thing can still be dropped. One for a Maneuver that costs
   // what it costs, which is every other one.
-  const actionsSpent = await askActionsSpent(actor, maneuver);
+  let actionsSpent = await askActionsSpent(actor, maneuver);
   if (actionsSpent === null) return false;
   // Quick Sleep: "When using the Combat Recovery Maneuver, reduce the Action Cost by 1" - asked, twice an Encounter.
   if (!outOfSequence && (maneuver.id === "combat-recovery")
@@ -7862,6 +7864,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     else if (maneuver.shapeshift) {
       shaping = await (await import("./chat.mjs")).askShapeshift(actor, maneuver, actionsSpent);
       if (!shaping) return false;
+      // As many Actions as its window counted - one an effect; Quick Shift's 1.
+      actionsSpent = Math.max(1, Number(shaping.actions) || actionsSpent);
     }
     else if (maneuver.sustained && !maneuver.togglesState && !maneuver.debilitates && !maneuver.summonsWeather) {
       sustaining = await askSustain(actor, maneuver);

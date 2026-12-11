@@ -794,6 +794,14 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
         trapName: new fields.StringField({ required: true, blank: true, initial: "" }),
         shapeSize: new fields.StringField({ required: true, blank: true, initial: "" }),
         shapeBestial: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 }),
+        /** Its exchanges: the Racial Trait set aside (Item id), the Bestial Trait given for it (Item id), their names for the sheet. */
+        shapeSwaps: new fields.ArrayField(new fields.SchemaField({
+          racial: new fields.StringField({ required: true, blank: true, initial: "" }),
+          bestial: new fields.StringField({ required: true, blank: true, initial: "" }),
+          traitId: new fields.StringField({ required: true, blank: true, initial: "" }),
+          name: new fields.StringField({ required: true, blank: true, initial: "" }),
+          from: new fields.StringField({ required: true, blank: true, initial: "" })
+        }), { required: true, initial: () => [] }),
         shapeForm: new fields.StringField({ required: true, blank: true, initial: "" }),
         /** Weapon Shift: the uuid of the character wielding you. */
         shapeWielder: new fields.StringField({ required: true, blank: true, initial: "" }),

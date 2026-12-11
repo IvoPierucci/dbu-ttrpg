@@ -4,9 +4,9 @@ order: 10
 category: body
 importance: secondary
 # (1) The Shapeshift Unique Ability, given free with the Trait. "You cannot swap this Racial Trait out through its
-# effects" - which Body-Category Secondary Racial Traits a Shapeshift exchanges is the table's (chat.mjs), so this one is
-# simply not among them.
+# effects" - shown and shut in Shapeshift's window (chat.mjs shapeOffers).
 grantsUnique: shapeshift
+noShapeshiftSwap: true
 description: >
   You have the ability to sculpt your body at will.
 text: >

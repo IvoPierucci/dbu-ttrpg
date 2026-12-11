@@ -7083,3 +7083,82 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-hw-tip td { padding: 1px 4px; }
 .dbu-hw-tip td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dbu-hw-tip .dbu-hw-total td { border-top: 1px solid rgba(255, 255, 255, 0.3); font-weight: bold; }
+
+/* --------------------------------------------------------------------------
+   Shapeshift's window (chat.mjs chooseShape, the user's 2026-12-11): the Size, Racial -> Bestial exchanges in the Majin picker's chips,
+   and the Actions it costs. Its own colours - a dialog is not inside .dbu-ttrpg.
+   -------------------------------------------------------------------------- */
+.dbu-shape {
+  --dbu-shape-text: #e8e8e8;
+  --dbu-shape-dim: #a8a8a8;
+  --dbu-shape-raised: #272727;
+  --dbu-shape-border: #4a4a4a;
+  --dbu-shape-accent: #f5a623;
+  --dbu-shape-ready: #2f9e55;
+  --dbu-shape-ready-text: #7fd69c;
+  --dbu-shape-pending: #d1544a;
+  --dbu-shape-gold: #d4a64a;
+  display: grid;
+  gap: 14px;
+  color: var(--dbu-shape-text);
+}
+.dbu-shape-section { display: grid; gap: 6px; }
+.dbu-shape-label { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--dbu-shape-dim); }
+.dbu-shape-label em { font-style: normal; text-transform: none; letter-spacing: 0; }
+.dbu-shape-pair { display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); align-items: stretch; gap: 6px; }
+.dbu-shape-arrow { display: grid; place-items: center; color: var(--dbu-shape-dim); font-size: 15px; }
+.dbu-shape-rows { display: grid; gap: 8px; }
+.dbu-shape button.dbu-shape-slot { display: grid; gap: 1px; min-width: 0; height: auto; margin: 0; padding: 6px 8px; text-align: left;
+  background: var(--dbu-shape-raised); color: var(--dbu-shape-text); border: 1px solid #555; border-radius: 3px; font: inherit;
+  line-height: 1.2; cursor: pointer; }
+.dbu-shape .dbu-shape-slot { display: grid; gap: 1px; padding: 6px 8px; background: var(--dbu-shape-raised); border: 1px dashed #555;
+  border-radius: 3px; }
+.dbu-shape .dbu-shape-slot .name { font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
+.dbu-shape .dbu-shape-slot .kind { font-size: 10px; color: var(--dbu-shape-dim); }
+.dbu-shape button.dbu-shape-slot.empty .name { color: var(--dbu-shape-dim); font-weight: 400; font-style: italic; }
+.dbu-shape button.dbu-shape-slot.set { border-color: var(--dbu-shape-ready); background: rgba(47, 158, 85, 0.18); }
+.dbu-shape button.dbu-shape-slot.set .kind { color: var(--dbu-shape-ready-text); }
+.dbu-shape button.dbu-shape-slot.open { border-color: var(--dbu-shape-accent); }
+.dbu-shape button.dbu-shape-slot.fixed { border-style: dashed; cursor: default; opacity: 1; }
+.dbu-shape button.dbu-shape-slot:hover:not(:disabled) { border-color: var(--dbu-shape-accent); box-shadow: none; }
+.dbu-shape button.dbu-shape-slot:disabled:not(.fixed) { opacity: 0.38; cursor: default; }
+.dbu-shape-picker { margin-top: 6px; padding: 8px; border: 1px solid var(--dbu-shape-border); border-radius: 3px; background: #191919; }
+.dbu-shape-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px; }
+.dbu-shape button.dbu-shape-chip { display: grid; gap: 1px; justify-items: center; min-width: 0; height: auto; margin: 0; padding: 6px 2px 5px;
+  background: var(--dbu-shape-raised); color: var(--dbu-shape-text); border: 1px solid #555; border-radius: 3px; font: inherit;
+  line-height: 1.2; cursor: pointer; }
+.dbu-shape button.dbu-shape-chip:hover:not(:disabled) { border-color: var(--dbu-shape-accent); box-shadow: none; }
+.dbu-shape button.dbu-shape-chip .name { font-size: 12px; text-align: center; overflow-wrap: anywhere; }
+.dbu-shape button.dbu-shape-chip .step { font-size: 10px; color: var(--dbu-shape-dim); font-variant-numeric: tabular-nums; }
+.dbu-shape button.dbu-shape-chip.on { border-color: var(--dbu-shape-ready); background: rgba(47, 158, 85, 0.22); }
+.dbu-shape button.dbu-shape-chip.on .step { color: var(--dbu-shape-ready-text); }
+.dbu-shape button.dbu-shape-chip.none .name { color: var(--dbu-shape-dim); font-style: italic; }
+.dbu-shape button.dbu-shape-chip:disabled { opacity: 0.38; cursor: default; }
+.dbu-shape-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--dbu-shape-dim); }
+.dbu-shape-opts button.dbu-shape-chip { padding: 4px 10px; }
+.dbu-shape-note { margin-top: 4px; font-size: 11px; color: var(--dbu-shape-dim); }
+.dbu-shape-note.warn { color: var(--dbu-shape-pending); }
+.dbu-shape-cost { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--dbu-shape-border); }
+.dbu-shape-counter { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.dbu-shape-what b { color: var(--dbu-shape-gold); }
+.dbu-shape-pips { display: flex; gap: 5px; }
+.dbu-shape-pip { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; color: var(--dbu-shape-dim);
+  border: 1px solid var(--dbu-shape-border); background: var(--dbu-shape-raised); }
+.dbu-shape-pip.on { border-color: var(--dbu-shape-gold); background: rgba(212, 166, 74, 0.22); color: var(--dbu-shape-gold); font-weight: 700; }
+.dbu-shape-ki, .dbu-shape-summary { font-size: 12px; color: var(--dbu-shape-dim); }
+.dbu-shape-summary b { color: var(--dbu-shape-text); }
+/* Ahead of the dialog's own span / b colours and its 440px ceiling. */
+.application.dbu-dialog.dbu-shape-window .window-content { max-width: none; }
+.application.dbu-dialog .window-content .dbu-shape span.kind,
+.application.dbu-dialog .window-content .dbu-shape span.step { color: var(--dbu-shape-dim); }
+.application.dbu-dialog .window-content .dbu-shape span.name { color: var(--dbu-shape-text); }
+.application.dbu-dialog .window-content .dbu-shape .set span.kind,
+.application.dbu-dialog .window-content .dbu-shape .on span.step { color: var(--dbu-shape-ready-text); }
+.application.dbu-dialog .window-content .dbu-shape .empty span.name,
+.application.dbu-dialog .window-content .dbu-shape .none span.name { color: var(--dbu-shape-dim); }
+.application.dbu-dialog .window-content .dbu-shape .dbu-shape-label span,
+.application.dbu-dialog .window-content .dbu-shape .dbu-shape-pip { color: var(--dbu-shape-dim); }
+.application.dbu-dialog .window-content .dbu-shape .dbu-shape-pip.on { color: var(--dbu-shape-gold); }
+.application.dbu-dialog .window-content .dbu-shape .dbu-shape-what b { color: var(--dbu-shape-gold); }
+.application.dbu-dialog .window-content .dbu-shape .dbu-shape-summary b { color: var(--dbu-shape-text); }

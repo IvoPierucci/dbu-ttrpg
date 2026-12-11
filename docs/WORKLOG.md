@@ -90,6 +90,11 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-11 (Ivo's Claude):** Shapeshift's window (RULINGS.md "Shapeshift"): chat.mjs `shapeOffers`, `shapeWindowHtml`, `shapeWhyNot`,
+  `chooseShape`, `giveShapeBestial`, applyShape / endShape with `shapeSwaps` (item-maneuver.mjs); aside.mjs sets the exchanged Racial
+  Trait aside and the given Bestial Trait off once the shape ends; use-maneuver.mjs takes its Actions from the window; unique-ask.mjs asks
+  Specific Form's Bestial Traits; racial.mjs `uniqueRestrictionChoices` (Vampire), `choicesFor` exported; `noShapeshiftSwap` on Majin
+  Mass-Shift. Checked headlessly (attack-window.mjs) and the real window's HTML in a browser. **Not tried in Foundry.**
 - **2026-12-11 (Ivo's Claude):** in 0.3.37. Absolute Attacks re-read from the owner's text, ruling B (RULINGS.md "Absolute Attacks"): the Damage stage
   split (applyAttackDamage `struck` / `landed`), then the hit stage (`absoluteReach`, `reachedBy`: Apply effects, Block, Barrier, the
   Intervene, Tides, Perfect Defense and Law-Defying offered; `absoluteOutcome` counting Block, Barrier, Divine Muscle), Heran-Raised (3)'s

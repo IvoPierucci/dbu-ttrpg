@@ -7,9 +7,10 @@ type: standard
 actionCost: 1
 actionCostMax: 3
 kiCostPerBaseTier: 8
-# "Gain a number of the following effects for 5 turns based on the number of Actions spent" - asked as it is used: the
-# Size (any but Colossal, Apparel kept whole), the rest Bestial Traits said on the card for the table (Races are not in the
-# system). Applied on the Item, its Size read by the sheet; "you must pay 1/2 of the KP Cost for Shapeshift at the start
+# "Gain a number of the following effects for 5 turns based on the number of Actions spent" - its window (the user's, 2026-12-11):
+# the Size (any but Colossal, Apparel kept whole) once, and up to 3 Body-Category Secondary Racial Traits each exchanged for a Bestial
+# Trait - set aside and given for real while it holds (aside.mjs, chat.mjs applyShape); one Action an effect, counted there. Its Size
+# read by the sheet; "you must pay 1/2 of the KP Cost for Shapeshift at the start
 # of each of your turns" - upkeepHalf - and 5 turns counted there; used again, put off with 6(T) Ki Points back and a
 # Reshape at 6(T); Defeated or a Steadfast Check failed, gone (chat.mjs postShapeshift).
 shapeshift: true

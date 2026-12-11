@@ -2686,7 +2686,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         shape: (unique.shapeshift && unique.applied) ? [
           unique.shapeForm ? `A ${unique.shapeForm.charAt(0).toUpperCase()}${unique.shapeForm.slice(1)}` : "",
           unique.shapeSize ? (DBUCharacterData.SIZES[unique.shapeSize]?.label ?? "") : "",
-          unique.shapeBestial ? `${unique.shapeBestial} Bestial` : "",
+          ...(unique.shapeSwaps ?? []).map(swap => `${swap.name} for ${swap.from}`),
           unique.shapeLeft ? `${unique.shapeLeft} turn${(unique.shapeLeft === 1) ? "" : "s"} left` : ""
         ].filter(Boolean).join(" · ") : "",
         // Vehicle Shift, Weapon Shift: its Destroyed button.
@@ -7090,13 +7090,19 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         // Wild Child's: a Pseudo-Bestial Trait, and whether you have access to it now.
         : (item.system?.other === "pseudo-bestial") ? "Pseudo-Bestial"
         // Disguised Shadow (2): Personified Dragon Ball's Bestial Trait, set aside in the Normal State.
-        : (traitAside(item, this.actor.items, this.actor) === "disguised") ? "Disguised Shadow" : "",
-      wereAside: ["were", "normal", "pseudo", "disguised"].includes(traitAside(item, this.actor.items, this.actor)),
+        : (traitAside(item, this.actor.items, this.actor) === "disguised") ? "Disguised Shadow"
+        // Shapeshift: a Racial Trait exchanged while the shape holds, or the Bestial Trait it gave for one.
+        : ((traitAside(item, this.actor.items, this.actor) === "shapeshift") || item.flags?.["dbu-ttrpg"]?.shapeshiftGiven) ? "Shapeshift" : "",
+      wereAside: ["were", "normal", "pseudo", "disguised", "shapeshift"].includes(traitAside(item, this.actor.items, this.actor)),
       wereTip: (item.system?.other === "pseudo-bestial") ? "Wild Child: access through the Power Up, till the start of your next turn"
         : (traitAside(item, this.actor.items, this.actor) === "disguised") ? "Disguised Shadow (2): no access while in your Normal State"
+        : item.flags?.["dbu-ttrpg"]?.shapeshiftGiven ? "Shapeshift: given for a Body-Category Secondary Racial Trait while the shape holds"
+        : (traitAside(item, this.actor.items, this.actor) === "shapeshift") ? "Shapeshift: exchanged for a Bestial Trait while the shape holds"
         : "Were-Beast: chosen at the start of each Combat Round",
       wereOff: (item.system?.other === "pseudo-bestial") ? "no access"
-        : (traitAside(item, this.actor.items, this.actor) === "disguised") ? "Normal State" : "not this Round",
+        : (traitAside(item, this.actor.items, this.actor) === "disguised") ? "Normal State"
+        : item.flags?.["dbu-ttrpg"]?.shapeshiftGiven ? "shape ended"
+        : (traitAside(item, this.actor.items, this.actor) === "shapeshift") ? "exchanged" : "not this Round",
       bestialOffFor: this.actor.items.get(item.flags?.["dbu-ttrpg"]?.bestialOff ?? "")?.name ?? "",
       // Unfolded to its text as printed - an Option effect showing only what was chosen - and the choices made for it.
       open: Boolean(this.#openSections[`trait-${item.id}`]),

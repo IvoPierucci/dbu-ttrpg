@@ -9,7 +9,7 @@ import { staminaLeft, staminaToStay, thresholdLines } from "./adversary.mjs";
 import { canPayKi, kiChipHtml, kiHeldMost, payKi, wireKiChips } from "./ki-pools.mjs";
 import { desperationCost, desperationEffect, desperationHolders, payDesperation } from "./desperation.mjs";
 import { alliesRuling, alliesWithin, bestTier, guidanceRangeGap, guidingAllies, opponentsWithin, SPHERE_RADIUS, withinGuidance } from "./guidance.mjs";
-import { entryEffectLine } from "./racial.mjs";
+import { entryEffectLine, plainText } from "./racial.mjs";
 import { getRace } from "./races.mjs";
 import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelParticipants, duelRunning, duelSideOf, duelSides, duelTieLoss,
   duelTotal, duelUnderway, duelWaitingOn, duelWagerCap, duelWagerRows, endedByDuel, powerDuelWound, settleDuelClash, whyNotDuel,
@@ -33,7 +33,7 @@ import { environmentOf } from "./breath.mjs";
 import { highTraitOf, isAirborne, qualitiesOf } from "./environments.mjs";
 import { getTrait, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
 import { heartbeatOptions, takeHeartbeat } from "./transformations.mjs";
-import { useTransformationQuestion } from "./aside.mjs";
+import { traitAside, useTransformationQuestion } from "./aside.mjs";
 import { allKarmicEffects, karmicOptionsFor, spendKarma } from "./karma.mjs";
 import { customBuffBasicIsSignature, customBuffMarked, customBuffOn } from "./custom-buffs.mjs";
 import { armorPiercing, damageAttributeOf, namedDamageAttribute, karmicSteps, linkedPick, skyAssaultWaives,
@@ -18320,12 +18320,16 @@ function shapeTraits(unique) {
   const bought = unique ? boughtTraits(unique, getTrait) : [];
   const applied = unique ? appliedTraits(unique, getTrait) : [];
   const form = applied.find(trait => trait.shapeFixed === true);
+  // Specific Form: "Select a specific Size Category and 0~2 specific Bestial Traits" - kept as "size|bestial,bestial" (unique-ask.mjs).
+  const [fixedSize = "", fixedBestial = ""] = (form ? String((unique.restrictions ?? []).find(entry => entry.key === form.id)?.choice ?? "") : "")
+    .split("|");
   return {
     quick: bought.some(trait => trait.oneAction === true),
     unlimited: bought.some(trait => trait.noTurnLimit === true),
     vehicle: bought.some(trait => trait.shapeVehicle === true),
     weapon: bought.some(trait => trait.shapeWeapon === true),
-    fixedSize: form ? String((unique.restrictions ?? []).find(entry => entry.key === form.id)?.choice ?? "") : ""
+    fixedSize,
+    fixedBestial: fixedBestial.split(",").map(each => each.trim()).filter(Boolean).slice(0, 2)
   };
 }
 
@@ -18336,52 +18340,249 @@ function shapeSizes(actor) {
 }
 
 /**
- * "Gain a number of the following effects for 5 turns based on the number of Actions spent on this Maneuver (you may
- * select the first effect multiple times)" - the Size once, Bestial Traits for the rest (the table's: Races are not in
- * the system). Quick Shift's "as if you spent up to 3 Actions (you decide how many)"; Vehicle and Weapon Shift's form at
- * 2+; Specific Form's Size, held to. Null if dropped.
+ * "Gain a number of the following effects for 5 turns based on the number of Actions spent on this Maneuver (you may select the first
+ * effect multiple times)": "Exchange one of your Body-Category Secondary Racial Traits for a Bestial Trait of your choice" and "Change your
+ * Size Category to any other Size Category except Colossal" - a window (the user's, 2026-12-11): the Size once, up to 3 exchanges, one
+ * Action an effect. Quick Shift's "the Action Cost is always 1 Standard Action ... as if you spent up to 3 Actions"; Vehicle and Weapon
+ * Shift's "instead of selecting effects" at 2+; Specific Form's Size and Bestial Traits, held to. Null if dropped.
  */
 export async function askShapeshift(actor, maneuver, actionsSpent) {
   const unique = actor.items?.get(maneuver.itemId)?.system?.unique;
   if (!unique) return null;
-  if (unique.applied) return { mode: "remove", actions: actionsSpent };
-  return chooseShape(actor, unique, maneuver.name, actionsSpent);
+  // Used while in it: its effects off, 6(T) Ki Points back - at the least it costs.
+  if (unique.applied) return { mode: "remove", actions: Math.max(1, Number(actionsSpent) || 1) };
+  return chooseShape(actor, unique, maneuver.name);
 }
 
-async function chooseShape(actor, unique, name, actionsSpent) {
+/**
+ * What the window offers (the user's, 2026-12-11): the Body-Category Secondary Racial Traits of their race (Majin picks too) not set aside
+ * and not barred from it - a Trait's `noShapeshiftSwap` (Majin Mass-Shift: "You cannot swap this Racial Trait out through its effects"),
+ * shown and shut; the Bestial Traits (not the Pseudo-Bestial - Alternate Upbringing's), one had already shut; each one's Option and
+ * choice where it asks one (Bestial Build, Fangs; Elemental Adaptation, Weather Resilient).
+ */
+export async function shapeOffers(actor) {
+  const { isRaceTraitItem } = await import("./race-traits.mjs");
+  const { optionGroupsOf, choicesFor } = await import("./racial.mjs");
+  const items = Array.from(actor?.items ?? []);
+  const racial = items.filter(item => isRaceTraitItem(item) && (String(item.system?.category ?? "") === "body")
+    && (String(item.system?.importance ?? "") === "secondary") && !traitAside(item, actor.items, actor))
+    .map(item => {
+      const file = getTrait(item.flags?.[SCOPE]?.sourceId ?? "");
+      return { id: item.id, name: item.name, locked: file?.noShapeshiftSwap === true, description: plainText(file?.description ?? "") };
+    });
+  const owned = new Set(items.map(item => item.flags?.[SCOPE]?.sourceId).filter(Boolean));
+  const bestial = [];
+  for (const trait of traitsOfKind("other").filter(each => (each.owner === "bestial") && !each.optionOf)
+    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || String(a.name).localeCompare(String(b.name)))) {
+    const group = optionGroupsOf(trait)[0] ?? null;
+    bestial.push({ id: trait.id, name: trait.name, description: plainText(trait.description ?? ""), owned: owned.has(trait.id),
+      effect: group?.effect ?? null, options: group ? group.options.map(option => [option.id, option.name]) : [],
+      choices: trait.choose ? await choicesFor(trait.choose, trait, { actor }) : [] });
+  }
+  return { racial, bestial };
+}
+
+/** A Size's chip line: what it changes from Medium. */
+function shapeSizeStep(size) {
+  const signed = value => `${(value > 0) ? "+" : (value < 0) ? "&minus;" : ""}${Math.abs(value)}`;
+  return [size.squares !== "1" ? `${size.squares}` : "", size.meleeRange ? `Reach ${size.meleeRange}` : "",
+    size.defensePerTier ? `Def ${signed(size.defensePerTier)}(T)` : "", size.soakPerTier ? `Soak ${signed(size.soakPerTier)}(T)` : ""]
+    .filter(Boolean).slice(0, 2).join(" &middot; ");
+}
+
+/** One exchange chosen whole: the Racial Trait, the Bestial Trait, and its Option and choice where it asks them. */
+function shapeRowDone(row, offers) {
+  const trait = offers.bestial.find(each => each.id === row.bestial);
+  return Boolean(row.racial && trait && (!trait.options.length || row.option) && (!trait.choices.length || row.choice));
+}
+
+/**
+ * The window's body, drawn from where it stands - exported for the harness. `can` its Advancements and Restriction (shapeTraits),
+ * `most` the most effects it may take, `fixedActions` a Reshape's (the Actions it was used with) or null.
+ */
+export function shapeWindowHtml(actor, state, offers, { can, most, fixedActions = null }) {
+  const esc = text => Handlebars.escapeExpression(text ?? "");
+  const sizes = shapeSizes(actor);
+  const now = actor.system.size?.bodyKey ?? actor.system.size?.trueKey ?? "medium";
+  const done = state.rows.filter(row => shapeRowDone(row, offers));
+  const effects = (state.size ? 1 : 0) + done.length;
+  const full = effects >= most;
+  const asForm = state.become !== "effects";
+  const formsOpen = (can.vehicle || can.weapon) && (can.quick || (most >= 2));
+  const become = formsOpen ? `<section class="dbu-shape-section"><div class="dbu-shape-label"><span>Become</span>
+      <em>Vehicle / Weapon Shift: at 2+ Actions, instead of the effects</em></div><div class="dbu-shape-chips">${[
+      ["effects", "Effects", "Size, Bestial Traits"], ...(can.vehicle ? [["vehicle", "A Vehicle", "Craftsmanship Grade &frac12; Tier"]] : []),
+      ...(can.weapon ? [["weapon", "A Weapon", "Craftsmanship Grade 2 + bT"]] : [])].map(([key, label, step]) =>
+      `<button type="button" class="dbu-shape-chip${(state.become === key) ? " on" : ""}" data-become="${key}"><span class="name">${label}</span>`
+      + `<span class="step">${step}</span></button>`).join("")}</div></section>` : "";
+  const slot = (open, set, name, kind, { disabled = false, fixed = false } = {}) => `<button type="button" class="dbu-shape-slot${set ? " set" : " empty"}${
+    fixed ? " fixed" : ""}${(state.open === open) ? " open" : ""}" data-open="${open}"${(disabled || fixed) ? " disabled" : ""}><span class="name">${name}</span>`
+    + `<span class="kind">${kind}</span></button>`;
+  // The Size: once - Specific Form's, held to.
+  const sizeNow = DBUCharacterData.SIZES[now];
+  const sizeTo = state.size ? DBUCharacterData.SIZES[state.size] : null;
+  const sizePicker = (state.open === "size") ? `<div class="dbu-shape-picker"><div class="dbu-shape-chips">${[["", null], ...sizes].map(([key, size]) =>
+    `<button type="button" class="dbu-shape-chip${key ? "" : " none"}${(state.size === key) ? " on" : ""}" data-size="${key}"${
+      (key && !state.size && full) ? " disabled" : ""}><span class="name">${size ? esc(size.label) : "No change"}</span><span class="step">${
+      size ? shapeSizeStep(size) : `keep ${esc(sizeNow?.label ?? "")}`}</span></button>`).join("")}<button type="button" class="dbu-shape-chip" disabled>`
+    + `<span class="name">Colossal</span><span class="step">not allowed</span></button></div></div>` : "";
+  const sizeSection = `<section class="dbu-shape-section"><div class="dbu-shape-label"><span>Change Size</span><em>${can.fixedSize
+      ? "Specific Form's" : "once"}</em></div><div class="dbu-shape-pair"><div class="dbu-shape-slot fixed"><span class="name">${esc(sizeNow?.label ?? now)}</span>`
+    + `<span class="kind">Current Size</span></div><div class="dbu-shape-arrow">&rarr;</div>${slot("size", Boolean(sizeTo), sizeTo ? esc(sizeTo.label) : "No change",
+      sizeTo ? shapeSizeStep(sizeTo) : "New Size", { disabled: !sizeTo && full, fixed: Boolean(can.fixedSize) })}</div>${sizePicker}</section>`;
+  // The exchanges.
+  const used = state.rows.map(row => row.racial).filter(Boolean);
+  const taken = state.rows.map(row => row.bestial).filter(Boolean);
+  const swappable = offers.racial.filter(each => !each.locked);
+  const rows = state.rows.map((row, at) => {
+    const trait = offers.bestial.find(each => each.id === row.bestial);
+    const racial = offers.racial.find(each => each.id === row.racial);
+    const started = Boolean(row.racial || row.bestial);
+    const lacking = !started && (used.length >= swappable.length);
+    const can_ = started || (!full && !lacking);
+    let picker = "";
+    if (state.open === `r${at}`) {
+      picker = `<div class="dbu-shape-picker"><div class="dbu-shape-chips">${offers.racial.map(each => {
+        const elsewhere = used.includes(each.id) && (row.racial !== each.id);
+        return `<button type="button" class="dbu-shape-chip${(row.racial === each.id) ? " on" : ""}" data-racial="${at}" data-id="${esc(each.id)}"${
+          (elsewhere || each.locked) ? " disabled" : ""} data-tooltip="${esc(each.locked ? "Its own text: you cannot swap this Racial Trait out through Shapeshift"
+          : each.description)}"><span class="name">${esc(each.name)}</span><span class="step">${each.locked ? "cannot be swapped"
+          : elsewhere ? "already exchanged" : "Body &middot; Secondary"}</span></button>`;
+      }).join("")}</div></div>`;
+    }
+    if (state.open === `b${at}`) {
+      picker = `<div class="dbu-shape-picker"><div class="dbu-shape-chips">${offers.bestial.map(each => {
+        const elsewhere = taken.includes(each.id) && (row.bestial !== each.id);
+        return `<button type="button" class="dbu-shape-chip${(row.bestial === each.id) ? " on" : ""}" data-bestial="${at}" data-id="${esc(each.id)}"${
+          (elsewhere || each.owned) ? " disabled" : ""} data-tooltip="${esc(each.description)}"><span class="name">${esc(each.name)}</span><span class="step">${
+          each.owned ? "already yours" : elsewhere ? "already taken" : (each.options.length || each.choices.length) ? "choose one" : "Bestial"}</span></button>`;
+      }).join("")}</div></div>`;
+    }
+    const sub = (list, key, value) => list.length ? `<div class="dbu-shape-opts">${esc(trait.name)}:${list.map(([id, label]) =>
+      `<button type="button" class="dbu-shape-chip${(value === id) ? " on" : ""}" data-${key}="${at}" data-id="${esc(id)}"><span class="name">${esc(label)}</span></button>`)
+      .join("")}</div>` : "";
+    const half = started && !shapeRowDone(row, offers);
+    const note = lacking ? '<div class="dbu-shape-note">No Body-Category Secondary Racial Trait left to exchange.</div>'
+      : half ? `<div class="dbu-shape-note warn">Choose ${!row.racial ? "the Racial Trait" : !row.bestial ? "the Bestial Trait"
+        : "its option"} - until then it is not counted.</div>` : "";
+    const fixedBestial = Boolean(row.fixed);
+    return `<div><div class="dbu-shape-pair">${slot(`r${at}`, Boolean(racial), racial ? esc(racial.name) : "Racial Trait", "Body &middot; Secondary",
+      { disabled: !can_ })}<div class="dbu-shape-arrow">&rarr;</div>${slot(`b${at}`, Boolean(trait) && shapeRowDone(row, offers) || (Boolean(trait) && !half),
+      trait ? esc(trait.name + (row.option ? ` (${trait.options.find(([id]) => id === row.option)?.[1] ?? row.option})` : "")
+        + (row.choice ? ` (${trait.choices.find(([id]) => id === row.choice)?.[1] ?? row.choice})` : "")) : "Bestial Trait",
+      fixedBestial ? "Specific Form's" : "Bestial", { disabled: !can_, fixed: fixedBestial })}</div>${trait ? sub(trait.options, "option", row.option) : ""}${
+      trait ? sub(trait.choices, "choice", row.choice) : ""}${picker}${note}</div>`;
+  }).join("");
+  const exchange = `<section class="dbu-shape-section"><div class="dbu-shape-label"><span>Exchange for Bestial Traits</span>
+    <em>Body-Category Secondary Racial Trait &rarr; Bestial Trait</em></div><div class="dbu-shape-rows">${rows}</div></section>`;
+  // The Actions: one an effect - Quick Shift's always 1; a Reshape's, those it was used with; a Vehicle or a Weapon at 2.
+  const actions = fixedActions ?? (can.quick ? 1 : (asForm ? 2 : Math.max(1, effects)));
+  const said = fixedActions ? `<b>${actions} Action${(actions === 1) ? "" : "s"}</b> &middot; as it was used`
+    : can.quick ? `<b>1 Action</b> &middot; ${asForm ? "as if 2+" : `${effects} of 3 effects`} (Quick Shift)`
+    : asForm ? "<b>2 Actions</b>" : `<b>${actions} Action${(actions === 1) ? "" : "s"}</b> &middot; ${effects} of ${most} effect${(most === 1) ? "" : "s"}`;
+  const parts = asForm ? [`Become <b>${(state.become === "vehicle") ? "a Vehicle" : "a Weapon"}</b>`]
+    : [sizeTo ? `<b>${esc(sizeTo.label)}</b> Size` : "", ...done.map(row => {
+      const trait = offers.bestial.find(each => each.id === row.bestial);
+      // With its Option or choice - "Fangs (Savage)".
+      const picked = [...(trait?.options ?? []), ...(trait?.choices ?? [])].find(([id]) => (id === row.option) || (id === row.choice))?.[1];
+      return `<b>${esc(`${trait?.name ?? row.bestial}${picked ? ` (${picked})` : ""}`)}</b> for ${esc(offers.racial.find(each => each.id === row.racial)?.name ?? "")}`;
+    })].filter(Boolean);
+  return `<div class="dbu-shape">${become}${asForm ? "" : sizeSection + exchange}<footer class="dbu-shape-cost"><div class="dbu-shape-counter">
+      <div class="dbu-shape-what">${said}</div><div class="dbu-shape-pips">${[1, 2, 3].map(n =>
+      `<span class="dbu-shape-pip${(n <= actions) ? " on" : ""}">${n}</span>`).join("")}</div></div>
+    <div class="dbu-shape-ki">Half its Ki Point Cost at the start of each of your turns while it lasts${can.unlimited ? "" : " &middot; 5 turns"}</div>
+    <div class="dbu-shape-summary">${parts.length ? parts.join(" &middot; ") : "Nothing chosen yet."}</div></footer></div>`;
+}
+
+/**
+ * Whether the window's answer can be taken: an effect at least, no exchange half chosen, Specific Form's all in - "You cannot use the
+ * Shapeshift Unique Ability if you cannot spend enough Actions to apply all of these chosen effects". The reason, or "".
+ */
+export function shapeWhyNot(state, offers, { can, most }) {
+  if (state.become !== "effects") return "";
+  const started = state.rows.filter(row => row.racial || row.bestial);
+  if (started.some(row => !shapeRowDone(row, offers))) return "An exchange is not chosen whole.";
+  const effects = (state.size ? 1 : 0) + started.length;
+  if (!effects) return "Nothing chosen yet.";
+  if (effects > most) return `At most ${most} effect${(most === 1) ? "" : "s"}.`;
+  if (can.fixedSize && (state.size !== can.fixedSize)) return "Specific Form's Size must be taken.";
+  if (can.fixedBestial.some(id => !started.some(row => row.bestial === id))) return "Specific Form's Bestial Traits must be taken.";
+  return "";
+}
+
+async function chooseShape(actor, unique, name, fixedActions = null) {
   const can = shapeTraits(unique);
-  const most = can.quick ? 3 : Math.max(1, Number(actionsSpent) || 1);
-  const escape = Handlebars.escapeExpression;
-  const sizes = shapeSizes(actor).filter(([key]) => !can.fixedSize || (key === can.fixedSize));
-  const forms = [["shapes", "Effects"], ...((most >= 2) && can.vehicle ? [["vehicle", "A Vehicle"]] : []),
-    ...((most >= 2) && can.weapon ? [["weapon", "A Weapon"]] : [])];
-  const chosen = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"],
-    window: { title: `${actor.name} - ${name}` },
-    content: `${(forms.length > 1) ? `<label>Become <select name="form" class="dbu-gear-pick">${forms.map(([key, label]) =>
-        `<option value="${key}">${label}</option>`).join("")}</select></label>` : ""}
-      ${can.quick ? `<label>Effects <select name="count" class="dbu-gear-pick">${[1, 2, 3].map(n =>
-        `<option value="${n}" ${(n === 3) ? "selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
-      <label>Size <select name="size" class="dbu-gear-pick">${can.fixedSize ? "" : `<option value="">No change</option>`}${sizes.map(([key, size]) =>
-        `<option value="${key}">${escape(size.label)}</option>`).join("")}</select></label>
-      <p class="dbu-respond-note">The rest are Bestial Traits, each for a Body-Category Secondary Racial Trait.</p>`,
-    buttons: [{ action: "apply", label: "Shapeshift", default: true, callback: (event, button, dialog) => ({
-      form: dialog.element.querySelector('select[name="form"]')?.value ?? "shapes",
-      count: Number(dialog.element.querySelector('select[name="count"]')?.value) || most,
-      size: dialog.element.querySelector('select[name="size"]')?.value ?? "" }) },
-    { action: "cancel", label: "Cancel" }],
-    rejectClose: false
-  });
-  if (!chosen || (chosen === "cancel")) return null;
-  if (chosen.form !== "shapes") return { mode: "apply", form: chosen.form, size: "", bestial: 0, actions: actionsSpent };
-  // Specific Form: "You cannot use the Shapeshift Unique Ability if you cannot spend enough Actions to apply all of these
-  // chosen effects" - its Size, at least.
-  if (can.fixedSize && !chosen.size) {
-    ui.notifications.warn(`${name}: Specific Form's Size must be taken.`);
+  // How many effects: Quick Shift's up to 3; a Reshape's the Actions it was used with; else as many Actions as are left, 3 at most.
+  const left = game.combat?.started ? actionsLeft(actor, "standard") : 3;
+  const most = can.quick ? 3 : Math.max(1, Math.min(3, Number(fixedActions) || left));
+  const offers = await shapeOffers(actor);
+  const sizes = shapeSizes(actor).map(([key]) => key);
+  // Specific Form: its Size and Bestial Traits filled in, held to - the Racial Traits they take the place of the player's.
+  const fixedRows = can.fixedBestial.filter(id => offers.bestial.some(each => (each.id === id) && !each.owned))
+    .map(id => ({ racial: "", bestial: id, option: "", choice: "", fixed: true }));
+  const needed = (can.fixedSize ? 1 : 0) + fixedRows.length;
+  if (needed > most) {
+    ui.notifications.warn(`${name}: Specific Form needs ${needed} effects - ${most} Action${(most === 1) ? "" : "s"} to spend.`);
     return null;
   }
-  const count = Math.min(most, Math.max(1, chosen.count));
-  return { mode: "apply", form: "", size: chosen.size, bestial: count - (chosen.size ? 1 : 0), actions: actionsSpent };
+  const state = { size: (can.fixedSize && sizes.includes(can.fixedSize)) ? can.fixedSize : "", become: "effects", open: null,
+    rows: [...fixedRows, ...Array.from({ length: 3 - fixedRows.length }, () => ({ racial: "", bestial: "", option: "", choice: "" }))] };
+  const options = { can, most, fixedActions };
+  const chosen = await foundry.applications.api.DialogV2.wait({
+    classes: ["dbu-dialog", "dbu-shape-window"],
+    window: { title: `${actor.name} - ${name}` },
+    position: { width: 600 },
+    content: `<div data-shape-body>${shapeWindowHtml(actor, state, offers, options)}</div>`,
+    render: (event, dialog) => {
+      const body = dialog.element.querySelector("[data-shape-body]");
+      const go = dialog.element.querySelector('button[data-action="apply"]');
+      const draw = () => {
+        body.innerHTML = shapeWindowHtml(actor, state, offers, options);
+        const why = shapeWhyNot(state, offers, options);
+        if (go) {
+          go.disabled = Boolean(why);
+          go.dataset.tooltip = why;
+        }
+      };
+      body.addEventListener("click", clicked => {
+        const button = clicked.target.closest("button");
+        if (!button || button.disabled) return;
+        const { dataset } = button;
+        if (dataset.become) state.become = dataset.become;
+        else if (dataset.open) state.open = (state.open === dataset.open) ? null : dataset.open;
+        else if (dataset.size !== undefined) {
+          state.size = dataset.size;
+          state.open = null;
+        }
+        else if (dataset.racial !== undefined) {
+          const row = state.rows[Number(dataset.racial)];
+          row.racial = (row.racial === dataset.id) ? "" : dataset.id;
+          state.open = (row.racial && !row.bestial) ? `b${dataset.racial}` : null;
+        }
+        else if (dataset.bestial !== undefined) {
+          const row = state.rows[Number(dataset.bestial)];
+          const same = row.bestial === dataset.id;
+          row.bestial = same ? "" : dataset.id;
+          row.option = "";
+          row.choice = "";
+          state.open = (!same && !row.racial) ? `r${dataset.bestial}` : null;
+        }
+        else if (dataset.option !== undefined) state.rows[Number(dataset.option)].option = dataset.id;
+        else if (dataset.choice !== undefined) state.rows[Number(dataset.choice)].choice = dataset.id;
+        else return;
+        draw();
+      });
+      draw();
+    },
+    buttons: [{ action: "apply", label: "Shapeshift", default: true, callback: () => "apply" }, { action: "cancel", label: "Cancel" }],
+    rejectClose: false
+  });
+  if (chosen !== "apply" || shapeWhyNot(state, offers, options)) return null;
+  if (state.become !== "effects") return { mode: "apply", form: state.become, size: "", swaps: [], actions: fixedActions ?? (can.quick ? 1 : 2) };
+  const swaps = state.rows.filter(row => shapeRowDone(row, offers))
+    .map(row => ({ racial: row.racial, bestial: row.bestial, option: row.option, choice: row.choice }));
+  const effects = (state.size ? 1 : 0) + swaps.length;
+  return { mode: "apply", form: "", size: state.size, swaps, actions: fixedActions ?? (can.quick ? 1 : Math.max(1, effects)) };
 }
 
 /** The shape, said: its Size, its Bestial Traits for the table, or the Vehicle or Weapon the table makes. */
@@ -18390,19 +18591,41 @@ function shapeSaid(plan, actor = null) {
   // Weapon Shift: "a Craftsmanship Grade equal to 2 + your base Tier of Power".
   if (plan.form === "weapon") return `a Weapon - Craftsmanship Grade ${2 + Math.max(1, Number(actor?.system?.baseTierOfPower) || 1)}`;
   const size = plan.size ? DBUCharacterData.SIZES[plan.size]?.label : "";
-  return [size ? `${size} Size` : "", plan.bestial
-    ? `${plan.bestial} Bestial Trait${(plan.bestial === 1) ? "" : "s"} for Body-Category Secondary Racial Traits` : ""]
+  return [size ? `${size} Size` : "", ...(plan.swaps ?? []).map(swap => `${swap.name} for ${swap.from}`)]
     .filter(Boolean).join(", ") || "no change";
+}
+
+/**
+ * One exchange made: the Bestial Trait given by Shapeshift (`grantedBy`), its Option and choice as the window answered them - nothing
+ * asked; what it gives goes with it (Claws' Weapon). Its Racial Trait is set aside while the shape holds (aside.mjs). The Item, or null.
+ */
+async function giveShapeBestial(actor, item, trait, swap) {
+  const { racialItemFrom, addRacialTrait, optionGroupsOf } = await import("./racial.mjs");
+  const group = optionGroupsOf(trait)[0] ?? null;
+  const made = await racialItemFrom(trait, actor, { answers: { choices: swap.choice ? { 1: swap.choice } : {},
+    options: (group && swap.option) ? { [group.effect]: [swap.option] } : {}, optionChoices: {} } });
+  if (!made) return null;
+  made.data.flags[SCOPE].shapeshiftGiven = true;
+  return addRacialTrait(actor, trait, { grantedBy: item.id, made, grants: {} });
 }
 
 /** The shape put on the Item - applied, kept up at half its KP Cost each turn (upkeepUniques), 5 turns without Diploma. */
 async function applyShape(actor, item, plan) {
   const can = shapeTraits(item.system.unique);
+  // The exchanges, made for real (the user's, 2026-12-11): each Racial Trait set aside, its Bestial Trait given, while the shape holds.
+  const swaps = [];
+  for (const swap of plan.form ? [] : (plan.swaps ?? [])) {
+    const racial = actor.items.get(swap.racial);
+    const trait = getTrait(swap.bestial);
+    if (!racial || !trait) continue;
+    const given = await giveShapeBestial(actor, item, trait, swap);
+    if (given) swaps.push({ racial: racial.id, bestial: given.id, traitId: trait.id, name: given.name, from: racial.name });
+  }
   await item.update({ "system.unique.applied": true, "system.unique.shapeSize": plan.size || "",
-    "system.unique.shapeBestial": plan.bestial || 0, "system.unique.shapeForm": plan.form || "",
+    "system.unique.shapeBestial": swaps.length, "system.unique.shapeSwaps": swaps, "system.unique.shapeForm": plan.form || "",
     "system.unique.shapeLeft": can.unlimited ? 0 : 5 });
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
-    content: `<p>${Handlebars.escapeExpression(item.name)}: ${Handlebars.escapeExpression(shapeSaid(plan, actor))}`
+    content: `<p>${Handlebars.escapeExpression(item.name)}: ${Handlebars.escapeExpression(shapeSaid({ ...plan, swaps }, actor))}`
       + `${can.unlimited ? "" : " - for 5 turns"}.</p>` });
 }
 
@@ -18423,10 +18646,13 @@ export async function postShapeshift(actor, maneuver, plan) {
     flags: { [SCOPE]: { [SHAPE_FLAG]: { actorUuid: actor.uuid, itemId: item.id, actions: plan.actions, ki, reshaped: false } } } });
 }
 
-/** Its effects off the Item: the Size given back with them. */
+/** Its effects off the Item: the Size given back with them; the Bestial Traits it gave taken off, their Racial Traits applying again. */
 async function endShape(actor, item) {
+  const given = (item.system.unique.shapeSwaps ?? []).map(swap => swap.bestial).filter(id => actor.items?.get(id));
   await item.update({ "system.unique.applied": false, "system.unique.shapeSize": "", "system.unique.shapeBestial": 0,
-    "system.unique.shapeForm": "", "system.unique.shapeLeft": 0, "system.unique.shapeWielder": "" });
+    "system.unique.shapeSwaps": [], "system.unique.shapeForm": "", "system.unique.shapeLeft": 0, "system.unique.shapeWielder": "" });
+  const { removeRacialTrait } = await import("./racial.mjs");
+  for (const id of given) await removeRacialTrait(actor, id);
 }
 
 /**
@@ -18485,7 +18711,7 @@ function renderShapeshift(message, html) {
   button.dataset.tooltip = `${shape.ki} KP: its effects applied again at once`;
   button.addEventListener("click", async () => {
     if (!canPayKi(actor, shape.ki)) return ui.notifications.warn(`${actor.name} has not the Ki Points for that.`);
-    const plan = await chooseShape(actor, item.system.unique, item.name, shape.actions);
+    const plan = await chooseShape(actor, item.system.unique, item.name, Math.max(1, Number(shape.actions) || 1));
     if (!plan) return;
     button.disabled = true;
     if (!await payEffectKi(actor, shape.ki, { reason: item.name })) { button.disabled = false; return; }

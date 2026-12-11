@@ -9,6 +9,7 @@ grantsTalentIfManeuver: soar=frequent-flyer
 # (3)
 grantsUnique: shapeshift
 uniqueRestrictions: specific-form
+uniqueRestrictionChoices: specific-form=small|winged-beast
 # (4)
 grantsOther: monstrous, bestial
 grantsOtherFrom: feast, fangs
@@ -27,7 +28,7 @@ text: >
 ---
 
 # (2) Frequent Flyer, where the Soar was had already as this is gained; (3) Shapeshift with Specific Form - the Small Size Category and
-# Winged Beast, its Form the player's to keep to; (4) Feast, and Fangs with Savage - not asked. All its headers.
+# Winged Beast, held to in Shapeshift's window (uniqueRestrictionChoices); (4) Feast, and Fangs with Savage - not asked. All its headers.
 [passive]
 # (1), (2)
 allow unnatural;

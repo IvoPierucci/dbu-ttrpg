@@ -144,6 +144,23 @@ the rule and how it is applied in the code.
 - **A Re-do Wound or Bruising Wound** works its half out again against what it met on the Wound (`settleWoundAgain`), what they answered
   standing.
 
+## Shapeshift (the owner's, 2026-12-11)
+
+- **Its window** (chat.mjs `chooseShape`, `shapeWindowHtml`): Change Size - the current Size, then chips (any but Colossal, once); Exchange
+  for Bestial Traits - up to three rows "Body-Category Secondary Racial Trait -> Bestial Trait", in the Majin picker's chips; one Action
+  an effect, counted in the window (Quick Shift: 1 Action, up to 3 effects; a Reshape at the Actions it was used with). Its Option or
+  choice where a Bestial Trait asks one (Bestial Build, Fangs, Elemental Adaptation, Weather Resilient).
+- **The exchange is real**: the Racial Trait stops applying (aside.mjs) and the Bestial Trait is given (`grantedBy` the Shapeshift, with
+  what it gives - Claws' Weapon) while the shape holds; ended any way, the Bestial Trait is taken off and the Racial Trait applies again.
+  The Bestial Limit is asked as for any Bestial Trait gained.
+- **Not offered**: a Bestial Trait the character already has, or one taken in another row; the Pseudo-Bestial Traits (Alternate
+  Upbringing's alone); a Racial Trait whose text bars it - `noShapeshiftSwap` (Majin Mass-Shift: "You cannot swap this Racial Trait out
+  through its effects"), shown and shut.
+- **Vehicle Shift / Weapon Shift**: "Become: Effects / A Vehicle / A Weapon" only with those Advancements, at 2+ Actions.
+- **Specific Form** keeps its Size and 0~2 Bestial Traits (asked as it is applied, kept as "size|bestial,bestial"); the window fills them
+  in and holds to them, the Racial Traits they take the place of the player's. Vampire's is written (`uniqueRestrictionChoices`: Small,
+  Winged Beast).
+
 ## Characters and sides
 
 - **Allies are the Settings tab's Allies list**, and the relation is mutual. Token disposition never matters.

@@ -3,7 +3,7 @@ name: Specific Form
 restriction: true
 reduction: 5
 locked: Vehicle Shift, Weapon Shift
-# Its Size chosen here, held to when Shapeshift is used; its 0~2 Bestial Traits are the table's.
+# Its Size and its 0~2 Bestial Traits chosen as it is applied (unique-ask.mjs), held to in Shapeshift's window.
 choices: nano, tiny, small, medium, large, enormous, gigantic
 shapeFixed: true
 source: Core Rule
