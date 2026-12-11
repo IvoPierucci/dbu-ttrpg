@@ -1393,7 +1393,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      CHAT.includes('import { getTrait, resourceLimits, traitsOfKind } from "./effects/traits.mjs";')], [true, true, true]);
   check("its Wound for them: a Block's Shield takes the half; a Barrier's Dice Score and Divine Muscle's Soak off it",
     [CHAT.includes("const blocked = own.block?.won ? struckWeapon(attack, uuid, own) : null;"),
-     CHAT.includes("damage: Math.max(0, half - soak - reduction - small - barrier)"),
+     CHAT.includes("- barrier)") && CHAT.includes("const barrier = Math.max(0, Number(own?.barrier?.total) || 0);"),
      CHAT.includes("const soak = muscle ? Math.floor(withMuscle * 1.5) : own0;")], [true, true, true]);
   check("the Wound Roll, once confirmed, still waits on a Clash an answer posted (Saviour's, the Bluff's); a Re-do's Actions turned only to defend again",
     [CHAT.includes("if (targetResults(attack).some(({ own }) => own?.saviour?.pending || (own?.disarming === \"clash\"))) return;"),

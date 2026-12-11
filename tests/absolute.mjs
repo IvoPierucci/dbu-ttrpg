@@ -171,7 +171,7 @@ check("and the card carries it, settled at declaration",
   // Worked out, not zeroed - what the one it reached answered it with counted (the owner's ruling B, 2026-12-10: a Block's Shield, a Barrier,
   // Divine Muscle).
   check("a missed line is worked out rather than zeroed",
-    CHAT.includes("settledTargets.push({ ...own, ...absoluteOutcome(target, wound, attack, own) });"), true);
+    CHAT.includes("const outcome = absoluteOutcome(target, wound, attack, own);"), true);
 
   // And the Damage button is offered on a line that never hit.
   check("Damage is offered on a line that missed",
@@ -212,6 +212,15 @@ check("an Absolute miss: the one reached's answers as for a hit (Incorporeal, He
 // "You can't do more than 2 Absolute Attacks during a single Combat Round": counted, and a third warned about, never refused.
 check("a third Absolute Attack in a Round is warned about, not refused",
   CHAT.includes("if (absolute && ((Number(actor.system?.absoluteAttacksThisRound) || 0) >= (Number(DBUCharacterData.MAX_ABSOLUTE_ATTACKS_PER_ROUND) || 2))) {"), true);
+
+// Rechecked (2026-12-11): Perfect Defense / Law-Defying take it off for good; their being-hit answers and the Damage steps a hit's takes
+// (Hyper Resilience, Undying Determination, Elemental Adaptation, Incorporeal (1), Light Consumption, Goblin) on its half.
+check("an Absolute miss taken off (absolute: false) applies nothing; its half takes their being-hit answers and a hit's Damage steps",
+  [CHAT.includes("if (!attack.absolute || (own.absolute === false)) {"),
+   CHAT.includes("const incoming = (hit || attack.absolute) ? atMoment(target, \"being-hit\""),
+   CHAT.includes("damageTaken(Math.max(0, half - soak - reduction - small), { \"incoming.damage\": own?.incomingDamage ?? null })"),
+   CHAT.includes("settledTargets.push({ ...own, ...outcome, ...await absoluteDamageAnswers(target, attack, wound, outcome.damage) });")],
+  [true, true, true, true]);
 
 // Nor the attacker's Wound window: with no one hit, what answers hitting is not offered (before-wound's still is).
 check("an Absolute Attack that hit no one: its Wound window offers nothing that answers hitting",

@@ -33829,6 +33829,31 @@ function damageTaken(raw, ...changes) {
  * and what it deals is not Damage dealt with an Attacking Maneuver for anything that
  * would trigger on either.
  */
+/**
+ * What the one an Absolute miss reached answers its Damage with (the owner's ruling B, 2026-12-10: for them a hit and Damage from an Attacking
+ * Maneuver) - the same steps a hit's Damage takes on the Wound, on the half: Hyper Resilience (light-damage, Automatic spent, else offered in
+ * Deal Damage), Undying Determination (1), Elemental Adaptation (2), Incorporeal (1), Light Consumption, Goblin (3).
+ */
+async function absoluteDamageAnswers(target, attack, wound, rolled) {
+  const light = (rolled > 0) && (rolled < (Number(target.system.soakValue) || 0) / 2);
+  const resilient = light ? lightDamageAutomatic(target) : null;
+  if (resilient) await spendTriggeredEffect(target, resilient.blockId);
+  const lightOffer = (light && !resilient) ? unarmedTriggers(target, "light-damage").map(entry => entry.blockId) : [];
+  const untouched = resilient ? 0 : rolled;
+  const previous = (attack.result?.targets ?? []).find(entry => entry.uuid === target.uuid);
+  const halving = previous?.undyingHalved ? true : ((untouched > (Number(target.system.life?.value) || 0))
+    ? await overkillAnswer(target, untouched) : null);
+  if (halving && (halving !== true)) await spendTriggeredEffect(target, halving.blockId);
+  const unresisted = halving ? Math.floor(untouched / 2) : untouched;
+  const resistedBy = [attack.profile, ...extraProfilesOf(attack)].some(id => id && (target.system.effects?.slots?.[`resisted.${id}`] === true));
+  const ghostly = previous?.incorporealNone ? true : await incorporealAnswer(target, wound, unresisted);
+  const consumed = (attack.consumed ?? []).includes(target.uuid);
+  const dealt = (ghostly || consumed) ? 0 : (resistedBy ? Math.floor(unresisted / 2) : unresisted);
+  const damage = previous?.goblinDrop ? dealt : await goblinDrop(target, dealt);
+  return { damage, ...(halving ? { undyingHalved: true } : {}), ...(resistedBy ? { resistedHalved: true } : {}),
+    ...(ghostly ? { incorporealNone: true } : {}), ...(lightOffer.length ? { lightOffer } : {}) };
+}
+
 function absoluteOutcome(target, wound, attack = null, own = null) {
   const half = Math.floor((wound.total ?? 0) / 2);
   // What the one it reached answered it with (the owner's ruling B, 2026-12-10): Divine Muscle's Soak - 1(T) a Super Stack, doubled with True
@@ -33849,7 +33874,8 @@ function absoluteOutcome(target, wound, attack = null, own = null) {
     effectiveWound: half,
     soak,
     reduction,
-    damage: Math.max(0, half - soak - reduction - small - barrier)
+    // Their own answers to being hit on it (Superior's more Damage... - gathered as the Strike was settled), then a Barrier's Dice Score.
+    damage: Math.max(0, damageTaken(Math.max(0, half - soak - reduction - small), { "incoming.damage": own?.incomingDamage ?? null }) - barrier)
   };
 }
 
@@ -35512,7 +35538,8 @@ async function resolveAttackWork(message, attack) {
 
     // What this defender's own effects do about being hit - Superior taking more
     // Damage, Prone taking it a category harder. Collected once, used at the Wound Roll.
-    const incoming = hit ? atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" }) : null;
+    // An Absolute miss too (the owner's ruling B, 2026-12-10): for the one it reached, a hit.
+    const incoming = (hit || attack.absolute) ? atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" }) : null;
     // Damage Inhibitor: "If you use the Direct Hit option of the Defend Maneuver, reduce the Damage Category of that
     // Attacking Maneuver by 1 Category for the sake of your Damage calculation."
     const inhibited = (hit && (defense === "directHit")) ? heldAt(target, "direct-hit") : null;
@@ -38071,8 +38098,9 @@ async function rollAttackWoundWork(message, attack) {
     }
 
     if (!own.hit) {
-      // An ordinary miss takes nothing, and there is nothing here to work out for it.
-      if (!attack.absolute) {
+      // An ordinary miss takes nothing, and there is nothing here to work out for it - nor one Perfect Defense or Law-Defying Battle took
+      // the Absolute off (`absolute: false`: "do not still apply the Wound Roll").
+      if (!attack.absolute || (own.absolute === false)) {
         settledTargets.push({ ...own, counterWound: null, soak: 0, reduction: 0, damage: 0 });
         continue;
       }
@@ -38087,7 +38115,8 @@ async function rollAttackWoundWork(message, attack) {
           weaponHit: landed ?? { itemId: blocked.itemId, name: blocked.name, damage: 0 } });
         continue;
       }
-      settledTargets.push({ ...own, ...absoluteOutcome(target, wound, attack, own) });
+      const outcome = absoluteOutcome(target, wound, attack, own);
+      settledTargets.push({ ...own, ...outcome, ...await absoluteDamageAnswers(target, attack, wound, outcome.damage) });
       continue;
     }
 
