@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Enhanced Search (5) and Find: Perception or Clairvoyance is chosen on the Clash card as you press your button - as the defender chooses
+  Stealth or Concealment - not in a window before the card.
 - Hefty Muscle (2), Size Matters (2) and Wild Swings (2) - "make this an Absolute Attack" - are boxes in the attack window's Effects now,
   not a window of their own as the attack is made. So are Blaster Master (2), the Damage Category of Blaster Master (3), Magic Master (3)
   and Supreme Fist (3), Stealth Strike (2) and Surprise Tactics (2). And what the Wound asks - Monstrous Ascension (4), Battle Born on the

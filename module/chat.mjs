@@ -8837,13 +8837,11 @@ async function takeSearch(message, actor, offer) {
     ui.notifications.warn(`${target.name} is not Hidden from ${actor.name}.`);
     return;
   }
-  const skill = await askPlayerChoice(actor, `${actor.name}: find ${target.name}`,
-    [{ value: "perception", label: "Perception" }, { value: "clairvoyance", label: "Clairvoyance" }]);
-  if (!skill) return;
+  // Perception or Clairvoyance: chosen on the card as its button is pressed (the user's, 2026-12-11).
   requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
   await recordManeuverType(actor, "outOfSequence", { messageId: message.id });
   return postSkillClash(actor, target, { name: "Find (Out-of-Sequence)", type: "outOfSequence",
-    clash: { skill, defenderSkills: ["stealth", "concealment"] } }, { search: { applied: false } });
+    clash: { skill: "perception", skills: ["perception", "clairvoyance"], defenderSkills: ["stealth", "concealment"] } }, { search: { applied: false } });
 }
 
 /**
@@ -14319,11 +14317,18 @@ const CLASH_ROLLS = ({
     prompt: (actor, clash, uuid) => ((uuid === clash.defenderUuid)
       && ((clash.defenderSkills ?? []).length > 1))
       ? (clash.defenderSkills ?? []).map(key => skillLabel(actor, key)).join(" or ")
+      : ((uuid === clash.challengerUuid) && ((clash.challengerSkills ?? []).length > 1) && !clash.challengerSkill)
+      ? clash.challengerSkills.map(key => skillLabel(actor, key)).join(" or ")
       : skillLabel(actor, skillPicked(clash, uuid)),
 
-    // The defender's question alone: the challenger's Skill is named outright by the rule,
-    // and there is nothing for them to choose between.
+    // The defender's question - and the challenger's, where the rule names two for them (challengerSkills: Enhanced Search's and Find's
+    // "Perception/Clairvoyance"), asked the same way as they press their button.
     choose: async (clash, actor) => {
+      if ((actor.uuid === clash.challengerUuid) && ((clash.challengerSkills ?? []).length > 1)) {
+        const chosen = await pick(`${clash.maneuverName} - ${actor.name}`, "Roll the Clash with which Skill?",
+          clash.challengerSkills.map(key => ({ action: key, label: `${skillLabel(actor, key)} ${actor.system.skills[key]?.roll ?? 0}` })));
+        return chosen ? { challengerSkill: chosen } : null;
+      }
       // Cat Burglar (3): "If you have to use another Skill for a Clash initiated by an Opponent, you may use your Thievery Skill
       // instead" - once a Round.
       const challenger = fromUuidSync(clash.challengerUuid ?? "");
@@ -14666,7 +14671,8 @@ function grappleDefenceParts(actor) {
  * written before a rule named two.
  */
 function skillPicked(clash, uuid) {
-  if (uuid !== clash.defenderUuid) return clash.skill;
+  // The challenger's: the one they chose on the card where the rule names two (challengerSkills), else the one it names.
+  if (uuid !== clash.defenderUuid) return clash.challengerSkill || clash.skill;
   const offered = clash.defenderSkills ?? [];
   return clash.defenderSkill || offered[0] || clash.skill;
 }
@@ -14738,6 +14744,9 @@ async function pick(title, question, buttons) {
 
 export async function postSkillClash(actor, target, maneuver, leaves = {}) {
   const skillKey = maneuver.clash.skill;
+  // The Skills the challenger may roll, where the rule names two ("Perception/Clairvoyance") - chosen as they press their button on the
+  // card, as the defender chooses theirs (the user's, 2026-12-11); `skill` the first, till then.
+  const challengerSkills = [...(maneuver.clash.skills ?? [])];
 
   // The Skills the other side may answer with, where the rule names something other than
   // the challenger's. Empty on every Clash that names one Skill, and read there as "the
@@ -14756,7 +14765,9 @@ export async function postSkillClash(actor, target, maneuver, leaves = {}) {
         [CLASH_FLAG]: {
           category: "skill",
           skill: skillKey,
-          skillLabel: actor.system.skills[skillKey].label,
+          skillLabel: (challengerSkills.length > 1)
+            ? challengerSkills.map(key => actor.system.skills[key]?.label ?? key).join("/") : actor.system.skills[skillKey].label,
+          ...((challengerSkills.length > 1) ? { challengerSkills, challengerSkill: "" } : {}),
           defenderSkills: offered,
           // Which of them they took. Unset until they say, and they are asked before
           // either side has seen a number - as a Saving Throw Clash asks.
@@ -21473,13 +21484,10 @@ export async function enhancedMark(actor) {
     [...pool.map(each => ({ value: each.uuid, label: each.name })), { value: "none", label: "None" }]);
   const target = pool.find(each => each.uuid === picked);
   if (!target) return UNSPENT;
-  // "(Perception/Clairvoyance ...)": which one, the player's (the user's, 2026-12-03) - each with what it rolls, as Search's "find them".
-  const skills = actor.system.skills ?? {};
-  const skill = await askPlayerChoice(actor, `${actor.name}: Enhanced Search - roll with`, ["perception", "clairvoyance"].map(key =>
-    ({ value: key, label: `${skills[key]?.label ?? (key.charAt(0).toUpperCase() + key.slice(1))} (${(Number(skills[key]?.roll) || 0) >= 0 ? "+" : ""}${Number(skills[key]?.roll) || 0})` })));
-  if (!skill) return UNSPENT;
+  // "(Perception/Clairvoyance ...)": which one, the player's (the user's, 2026-12-03) - chosen on the card as they press its button, as the
+  // defender chooses theirs (the user's, 2026-12-11), not in a window before it.
   return postSkillClash(actor, target, { name: "Enhanced Search", type: "outOfSequence",
-    clash: { skill, defenderSkills: ["stealth", "concealment"] } }, { searchMark: { applied: false } });
+    clash: { skill: "perception", skills: ["perception", "clairvoyance"], defenderSkills: ["stealth", "concealment"] } }, { searchMark: { applied: false } });
 }
 
 /** Enhanced Search (5), settled: won, Marked on them till the start of your next turn - your clock, as Analysis's is. */

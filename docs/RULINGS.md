@@ -188,6 +188,12 @@ the rule and how it is applied in the code.
 - **Requirements are warned about, never refused.** This covers Race, Tier of Power, Prerequisites, Quality slots, the
   Awakening Limit and Mastery caps.
 
+## A Clash's Skill, chosen on its card (the owner's, 2026-12-11)
+
+- Where a Clash names two Skills for either side - the defender's "Stealth/Concealment", the challenger's "Perception/Clairvoyance"
+  (Enhanced Search (5), Find) - the side chooses as it presses its button on the Clash card, not in a window before the card is made
+  (chat.mjs postSkillClash `skills` -> `challengerSkills`, the skill Clash's `choose`).
+
 ## What the system leaves to the table
 
 - **Things the group says out loud are the table's on purpose.** Examples: who a Compelled character's target is, which
