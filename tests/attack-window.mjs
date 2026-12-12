@@ -1703,8 +1703,19 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
     [keywordChangesOf({ items: [wild, wondrous] }).size, [...(changes.get("I-mutualism")?.keys() ?? [])].length,
      keywordChangesOf({ items: [itemOf("whimsical-majin-wild-side-awakened", "racial"), wondrous] }).get(wondrous.id)?.get(3)?.[0]?.gain],
     [0, 0, "1/Round"]);
+  // The effect changing them says so at its end (the user's, 2026-12-12), only where the change is shown.
+  const changerOf = (id, changing) => liveLines(racialTraitLines(items.find(each => each.id === `I-${id}`)), { changing, realValues: false })
+    .map(line => line.html ?? "").filter(html => html.includes("[Change displayed on the named effect's Keywords]"));
+  const changingOf = id => new Set([...changes.values()].flatMap(effects => [...effects.values()].flat())
+    .filter(change => change.from === `I-${id}`).map(change => change.effect));
+  check("Tai Chi Expert (1) and Conserving Strength (2) end with the note; Mutualism, whose change is not shown, without",
+    [changerOf("tai-chi-expert", changingOf("tai-chi-expert")).map(html => /^\(<strong[^>]*>(\d+)/.exec(html)?.[1]),
+     changerOf("conserving-strength", changingOf("conserving-strength")).map(html => /^\(<strong[^>]*>(\d+)/.exec(html)?.[1]),
+     changerOf("mutualism", changingOf("mutualism")).length],
+    [["1"], ["2"], 0]);
   const SHEET = read("module", "sheets", "actor-character-sheet.mjs");
-  check("the sheet's live lines carry them", [SHEET.includes("keywordChanges: keywordChangesOf(this.actor).get(item.id) ?? null")], [true]);
+  check("the sheet's live lines carry them", [SHEET.includes("keywordChanges: changes.get(item.id) ?? null,"),
+    SHEET.includes("const changes = keywordChangesOf(this.actor);"), SHEET.includes(".filter(change => change.from === item.id)")], [true, true, true]);
 }
 
 // --- The Absolute Attack by choice (the user's, 2026-12-11): a box in the attack window's Effects, not a window apart ----------------

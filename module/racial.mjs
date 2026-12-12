@@ -2948,7 +2948,7 @@ export function keywordChangesOf(actor) {
         const names = [target.name, getTrait(target.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.name].map(each => String(each ?? "").trim().toLowerCase());
         if ((target.id === item.id) || !names.includes(name)) continue;
         const effects = out.get(target.id) ?? new Map();
-        effects.set(n, [...(effects.get(n) ?? []), { lose: lose.trim(), gain: gain.trim(), by: `${item.name} (${by})` }]);
+        effects.set(n, [...(effects.get(n) ?? []), { lose: lose.trim(), gain: gain.trim(), by: `${item.name} (${by})`, from: item.id, effect: Number(by) }]);
         out.set(target.id, effects);
       }
     }
@@ -3021,6 +3021,8 @@ export function liveLines(lines, live) {
       }
     }
     if (live.realValues !== false) html = realValues(html, live);
+    // The effect that changes another's Keywords, where that change is shown on the other (the user's, 2026-12-12).
+    if (effect && live.changing?.has?.(current)) html += ' <span class="dbu-keyword-shown">[Change displayed on the named effect\'s Keywords]</span>';
     return { ...line, html: head + html };
   });
 }

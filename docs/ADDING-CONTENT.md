@@ -19,7 +19,8 @@ that have worked, with the steps people tend to miss.
    themselves; a character value the text names and the sheet does not know yet goes in `STAT_NAMES` there.
    An effect that changes another's Keywords is read off its text too (`keywordChangesOf`), and the other effect is shown with the
    Keywords it has now, the printed ones on hover - as long as the line is written "The 3rd effect of Wild and Wondrous loses the
-   [1/Encounter] Keyword and gains the [1/Round] Keyword." with no condition in front ("While in Symbiosis, ..." is not read). This is
+   [1/Encounter] Keyword and gains the [1/Round] Keyword." with no condition in front ("While in Symbiosis, ..." is not read); the
+   changing effect then ends with "[Change displayed on the named effect's Keywords]". This is
    display only: what the change does is still the script's to build.
 4. **Register the file:** run `python tools/reindex.py --write`, which adds new files to `traits/index.json` and drops
    deleted ones.

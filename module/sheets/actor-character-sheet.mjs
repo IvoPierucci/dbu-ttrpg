@@ -7269,10 +7269,14 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         return option ? `${Number(effect)}|${option}` : Number(effect);
       }).filter(Boolean));
     const owner = item.system?.transformation ? this.actor.items.get(item.system.transformation) : null;
+    const changes = keywordChangesOf(this.actor);
     return { actor: this.actor, uses, automatic, letters: owner ? lettersOf(owner, fileOf(owner)) : {},
       realValues: !this.actor.system.hideRealValues,
       // Its Keywords as another effect of theirs that applies changes them - Wild Side Awakened (1) on Wild and Wondrous (3) (the user's, 2026-12-12).
-      keywordChanges: keywordChangesOf(this.actor).get(item.id) ?? null };
+      keywordChanges: changes.get(item.id) ?? null,
+      // The effects of its own that change another's - "[Change displayed on the named effect's Keywords]" after them.
+      changing: new Set([...changes.values()].flatMap(effects => [...effects.values()].flat()).filter(change => change.from === item.id)
+        .map(change => change.effect)) };
   }
 
   /**

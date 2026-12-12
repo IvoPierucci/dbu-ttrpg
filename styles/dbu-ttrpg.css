@@ -6602,6 +6602,11 @@
   cursor: help;
 }
 
+/* After the effect that changes them: said, as the real values are. */
+.dbu-ttrpg .dbu-keyword-shown {
+  color: #9a9a9a;
+}
+
 .dbu-ttrpg .dbu-keyword-auto,
 .dbu-ttrpg .trait-arm.active[data-action="automateTrigger"] {
   color: #7fb4d4;
