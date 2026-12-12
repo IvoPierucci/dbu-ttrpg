@@ -378,7 +378,9 @@ the rule and how it is applied in the code.
   Flare its own Wound Roll, its **Ki Wager picked beside the Ki Point Cost**. Effects: none set Automatic.
 - **What being hit lets you spend is in Apply effects** (the user's, 2026-12-12: "es como deberia ser"): Tough Warrior (2)'s Ki - with
   Superior Durability (3)'s Category down at its most -, Artificial Warrior (3)'s Adaptation Points - with Combat Blueprint's Genetic
-  Survivor at 2+ -, Greed of the Hera (6)'s Greed and Refined Combat's Defender are rows of the one hit's Effects, each its line on hover,
+  Survivor at 2+ -, Greed of the Hera (6)'s Greed, Refined Combat's Defender, Full Power of the Super Saiyan (3)'s Battle Born and Power
+  of Evil (3)'s Evil Points on the Damage Reduction, Metallic Exoskeleton (2) / Insect Shell (3)'s Soak through a Direct Hit or Guard,
+  and Concentrated Energy (3) on a Power Flare's Wound are rows of the one hit's Effects, each its line on hover,
   the box's Wound showing what they leave; paid as the Wound is confirmed, before it is rolled. No window of their own as the hit is
   settled (that window, on another's client - the GM's after Disarming Demeanor's Go on - left the card waiting on it).
 - **What answers the Damage is in Deal Damage** (the user's, 2026-12-12: "los efectos del daño aparecen en el apply effects después",

@@ -1807,6 +1807,39 @@ export function hitSpends(actor, attack, own) {
     rows.push({ key: "greed", kind: "amount", name: "Greed of the Hera", max: greed, each: 2 * tier,
       label: `Greed stacks - ${2 * tier} Damage Reduction each (${greed} held)`, tip: traitEffectLine("greed-of-the-hera", 6) });
   }
+  // Full Power of the Super Saiyan (3): "increase your Damage Reduction by 1(T) for every 2 stacks of Battle Born you possess" - a stack lost
+  // after the attack (settleOwedBattleBorn).
+  const pairs = (slots["battleBorn.reduction"] === true) ? Math.floor(battleBornTotal(actor) / 2) : 0;
+  if (pairs) {
+    rows.push({ key: "battleBorn", kind: "choice", name: "Full Power of the Super Saiyan", value: pairs * tier,
+      label: `Damage Reduction +${pairs * tier} - a stack of Battle Born lost after the attack`,
+      tip: traitEffectLine("full-power-super-saiyan-full-power-of-the-super-saiyan", 3) });
+  }
+  // Power of Evil (3): up to 5(bT) Evil Points, as much Damage Reduction.
+  const evil = Number(actor.system.resources?.evilpoints?.stacks) || 0;
+  const evilMost = Math.min(evil, 5 * base);
+  if ((slots["evilPoints.onReduction"] === true) && (evilMost > 0)) {
+    rows.push({ key: "evil", kind: "amount", name: "Power of Evil", max: evilMost, each: 1,
+      label: `Evil Points - as much Damage Reduction (up to 5(bT) [${5 * base}], ${evil} held)`, tip: traitEffectLine("evil-aura-power-of-evil", 3) });
+  }
+  // Metallic Exoskeleton (2) / Insect Shell (3): the Direct Hit or the Guard - its Natural Armor's Apparel Bonus on the Soak Value, once a Round.
+  const shell = Number(actor.system.naturalArmor?.apparelBonus) || 0;
+  if (["directHit", "guard"].includes(own.defense) && (slots["exoskeleton.soak"] === true) && shell
+    && (actor.getFlag?.(SCOPE, "exoskeletonRound") !== roundKey())) {
+    const armor = Array.from(actor.items ?? []).find(item => item.flags?.[SCOPE]?.naturalArmor === true && item.system?.equipped);
+    const insect = Array.from(actor.items ?? []).some(item => item.flags?.[SCOPE]?.sourceId === "insect-shell");
+    rows.push({ key: "exoskeleton", kind: "choice", name: armor?.name ?? "Natural Armor", value: shell,
+      label: `Soak Value +${shell} for this attack - once a Round`, tip: insect ? traitEffectLine("insect-shell", 3) : traitEffectLine("metallic-exoskeleton", 2) });
+  }
+  // Concentrated Energy (3): Power Flare's Wound Roll - (2)'s bonus doubled; set Automatic, added by itself.
+  if ((own.defense === "powerFlare") && !own.flareWagered) {
+    const bonus = concentratedBonus(actor);
+    const blocks = bonus ? triggersFor(actor, ["concentrated-flare"]) : [];
+    if (blocks.length && !blocks.some(entry => automaticIds(actor).has(entry.blockId))) {
+      rows.push({ key: "flareDouble", kind: "choice", name: "Concentrated Energy", value: bonus,
+        label: `Power Flare's Wound Roll +${bonus} - the second effect's bonus doubled`, tip: traitEffectLine("concentrated-energy", 3) });
+    }
+  }
   const attacker = fromUuidSync(attack.attackerUuid ?? "");
   if (attacker && refinedOpen(actor, "defender") && isStudiedBy(actor, attacker.uuid)) {
     rows.push({ key: "refined", kind: "choice", name: "Refined Combat (Defender)", soak: halfSurgency(actor),
@@ -1865,6 +1898,20 @@ async function applyHitSpends(message, actor, own, spends = {}) {
     values.refinedSoak = halfSurgency(actor);
     values.unstudyBy = attack.attackerUuid;
   }
+  if (offered.has("battleBorn") && spends.battleBorn) {
+    await requestActorUpdate(actor, { [`flags.${SCOPE}.battleBornOwed`]: (Number(actor.getFlag?.(SCOPE, "battleBornOwed")) || 0) + 1 });
+    values.battleBornReduction = offered.get("battleBorn").value;
+  }
+  const evil = amount("evil");
+  if (evil) {
+    await setResource(actor, "evilpoints", (Number(actor.system.resources?.evilpoints?.stacks) || 0) - evil);
+    values.evilReduction = evil;
+  }
+  if (offered.has("exoskeleton") && spends.exoskeleton) {
+    await requestActorUpdate(actor, { [`flags.${SCOPE}.exoskeletonRound`]: roundKey() });
+    values.exoSoak = offered.get("exoskeleton").value;
+  }
+  if (offered.has("flareDouble") && spends.flareDouble) values.concentratedFlare = true;
   await requestEdit(message, { type: "hitSpend", uuid: actor.uuid, values });
 }
 
@@ -27927,20 +27974,6 @@ function syntheticButtons(message, attack, container) {
   });
 }
 
-/** Metallic Exoskeleton (2): the Direct Hit or the Guard used - "you may increase your Soak Value ... by your Metal Exoskeleton's Apparel Bonus". */
-async function exoskeletonSoak(target, own) {
-  if (!["directHit", "guard"].includes(own?.defense) || (target?.system?.effects?.slots?.["exoskeleton.soak"] !== true)) return 0;
-  if (target.getFlag?.(SCOPE, "exoskeletonRound") === roundKey()) return 0;
-  const bonus = Number(target.system.naturalArmor?.apparelBonus) || 0;
-  if (!bonus) return 0;
-  // Its Natural Armor by name - Metallic Exoskeleton's Metal Exoskeleton, Insect Shell's (3) Insect Shell.
-  const armor = Array.from(target.items ?? []).find(item => item.flags?.[SCOPE]?.naturalArmor === true && item.system?.equipped);
-  if ((await askPlayerChoice(target, `${target.name}: ${armor?.name ?? "Natural Armor"}`,
-    [{ value: "yes", label: `Soak Value ${bonus} higher for this attack (once a Round)` }, { value: "no", label: "No" }])) !== "yes") return 0;
-  await requestActorUpdate(target, { [`flags.${SCOPE}.exoskeletonRound`]: roundKey() });
-  return bonus;
-}
-
 /** Onboard Computer (3): this Round's Opponent - the Strike at them, or the Dodge against them, 2(T). */
 function onboardParts(actor, otherUuid, roll) {
   const focus = actor?.getFlag?.(SCOPE, "onboardFocus");
@@ -34424,9 +34457,9 @@ function partsTotal(parts) {
  * Damage (rollAttackWoundWork), an Absolute miss's half (the user's, 2026-12-11: they count on it) and the windows' previews
  * (hitDamagePreview, absoluteMissLine) - a new one goes here and nowhere else (the user's, 2026-12-11). Not here: a defence option's (Guard,
  * Direct Hit, Cross Counter, the Defend Maneuver's), the attacker's (Piercing, Bludgeoning), a Called Shot's Vehicle shelter (Piercing takes
- * it with the sheet's), and what is asked at the Wound (beingHitAsked). Labelled, for the hovers.
+ * it with the sheet's). What being hit lets them spend is here too once spent in Apply effects (hitSpends). Labelled, for the hovers.
  */
-function beingHitParts(target, attacker, attack, own) {
+export function beingHitParts(target, attacker, attack, own) {
   const tier = Math.max(1, Number(target?.system?.tierOfPower) || 1);
   const slots = target?.system?.effects?.slots ?? {};
   const mine = (list, key = "value") => (list ?? []).filter(entry => entry.uuid === target.uuid)
@@ -34437,6 +34470,8 @@ function beingHitParts(target, attacker, attack, own) {
     { label: "Konatsian Genes", value: Number(own?.adaptationSoak) || 0 },
     ...refinedParts(target, attacker),
     { label: "Refined Combat (Defender)", value: Number(own?.refinedSoak) || 0 },
+    // Metallic Exoskeleton (2) / Insect Shell (3), taken in Apply effects (hitSpends).
+    { label: "Natural Armor (Direct Hit / Guard)", value: Number(own?.exoSoak) || 0 },
     ...draconicParts(target, attacker),
     { label: "Power of the Weak", value: mine(attack?.bondSoak) },
     ...bioBondParts(target, "soak"),
@@ -34456,18 +34491,15 @@ function beingHitParts(target, attacker, attack, own) {
     { label: "Greed of the Hera", value: Number(own?.greedReduction) || 0 },
     { label: "Artificial Warrior", value: Number(own?.adaptationReduction) || 0 },
     { label: "Tough Warrior", value: Number(own?.toughReduction) || 0 },
+    // Full Power of the Super Saiyan (3)'s Battle Born, Power of Evil (3)'s Evil Points - spent in Apply effects (hitSpends).
+    { label: "Full Power of the Super Saiyan", value: Number(own?.battleBornReduction) || 0 },
+    { label: "Power of Evil", value: Number(own?.evilReduction) || 0 },
     { label: "Party Tactics", value: mine(attack?.partyReduction) },
     { label: "Genetic Focus: Yardrat", value: mine(attack?.bioBondReduction) },
     // Super Elastic Body (1): "Increase your Damage Reduction against Physical and Energy Attacks by 2(T)."
     { label: "Super Elastic Body", value: ((slots["elastic.reduction"] === true) && ["physical", "energy"].includes(attack?.foundation)) ? 2 * tier : 0 }
   ];
   return { soak: soak.filter(part => part.value), reduction: reduction.filter(part => part.value) };
-}
-
-/** What is asked of them on their Damage Reduction as it hits them: Full Power of the Super Saiyan (3)'s Battle Born, Power of Evil (3)'s Evil Points. */
-async function beingHitAsked(target) {
-  return await battleBornAsked(target, "battleBorn.reduction", "your Damage Reduction")
-    + await evilPointsAsked(target, "evilPoints.onReduction", "your Damage Reduction");
 }
 
 /**
@@ -37162,14 +37194,14 @@ function concentratedBonus(actor) {
  * effect of Concentrated Energy for the duration of that Maneuver" - (2)'s once more on its Wound Roll. Its button Automatic,
  * added; Triggered, asked.
  */
-async function concentratedFlare(actor) {
+function concentratedFlare(actor, own = null) {
   const bonus = concentratedBonus(actor);
   if (!bonus) return [];
   const blocks = triggersFor(actor, ["concentrated-flare"]);
   if (!blocks.length) return [];
+  // Ticked in Apply effects (hitSpends, the user's, 2026-12-12), or set Automatic - nothing asked as the Wound is rolled.
   const automatic = blocks.some(entry => automaticIds(actor).has(entry.blockId));
-  if (!automatic && ((await askPlayerChoice(actor, `${actor.name}: Concentrated Energy - Power Flare`,
-    [{ value: "yes", label: `Its Wound bonus doubled (+${bonus})` }, { value: "no", label: "No" }])) !== "yes")) return [];
+  if (!automatic && !own?.concentratedFlare) return [];
   return [{ label: "Concentrated Energy (Power Flare)", value: bonus }];
 }
 
@@ -38889,7 +38921,7 @@ async function rollAttackWoundWork(message, attack) {
       // What comes with being hit, theirs (the user's, 2026-12-11): the parts worked out, then what is asked of them as it reaches them.
       const reach = beingHitParts(target, attacker, attack, own);
       const asked = calledShotShelter(target, isCalledShot(attack))
-        + (isVehicle(target) ? await (await import("./vehicles.mjs")).energyShield(target) : 0) + await beingHitAsked(target);
+        + (isVehicle(target) ? await (await import("./vehicles.mjs")).energyShield(target) : 0);
       const absoluteExtras = { soak: partsTotal(reach.soak), reduction: partsTotal(reach.reduction) + asked };
       const outcome = absoluteOutcome(target, wound, attack, own, absoluteExtras);
       const previousLine = (attack.result?.targets ?? []).find(entry => entry.uuid === target.uuid);
@@ -38916,8 +38948,8 @@ async function rollAttackWoundWork(message, attack) {
           { label: "Wound", value: target.system.combat.wound[flareFoundation] ?? 0 },
           { label: "Ki Wager", value: own.defenceWager ?? 0 },
           ...respondingParts(target, attack),
-          // Concentrated Energy (3).
-          ...await concentratedFlare(target)
+          // Concentrated Energy (3): taken in Apply effects (hitSpends), or Automatic.
+          ...concentratedFlare(target, own)
         ], {
           extraDice: target.system.dice.extra.formula,
           criticalDice: target.system.dice.critical.formula,
@@ -38939,15 +38971,14 @@ async function rollAttackWoundWork(message, attack) {
 
     // Only what the Damage Category leaves of the Soak Value counts, and the defence
     // adjusts what survives that.
-    // Metallic Exoskeleton (2): the Direct Hit or the Guard - its Apparel Bonus "before any calculations", asked.
-    const exoSoak = await exoskeletonSoak(target, own);
     // Divine Muscle: 1(T) a Super Stack; True God of Power (5), the Category Standard already - the Soak Value doubled.
     const muscleSoak = (Number(defenceFor(attack, target.uuid)?.divineMuscle?.soak) || 0)
       + (defenceFor(attack, target.uuid)?.divineMuscle?.doubleSoak ? (Number(target.system.soakValue) || 0) : 0);
     // What comes with being hit, theirs - King's Stature, Iron Guard, Refined Combat, Brute... - one list with an Absolute miss's half and the
     // windows' previews (beingHitParts): a new one goes there.
     const hitParts = beingHitParts(target, attacker, attack, own);
-    const base = target.system.soakValue + soakBonus + exoSoak + muscleSoak + partsTotal(hitParts.soak);
+    // Metallic Exoskeleton's Apparel Bonus "before any calculations" among them (hitParts.soak, taken in Apply effects).
+    const base = target.system.soakValue + soakBonus + muscleSoak + partsTotal(hitParts.soak);
     const counted = Math.floor(base * DAMAGE_CATEGORIES[own.damageCategory].soakMultiplier);
     // Piercing: "ignore 1/4 (rounded up) of your target's Soak Value (before any reductions)".
     // Mimicry of Penetrating Fangs (2): another quarter, the same way.
@@ -39072,10 +39103,9 @@ async function rollAttackWoundWork(message, attack) {
     // that Maneuver" - its 1/Round spent here.
     const wiseReduction = Number(defending?.slots?.damageReduction?.add) || 0;
     if (wiseReduction) spendWriting(target, defending, "damageReduction");
-    // Battle Born and Evil Points on the Damage Reduction, asked as it hit (beingHitAsked).
-    const askedReduction = (own.hit && !isAbsoluteMiss(own)) ? await beingHitAsked(target) : 0;
+    // Battle Born and Evil Points on the Damage Reduction: spent in Apply effects, among hitParts.reduction.
     const reduction = unreduced ? 0 : (Math.max(0, afterPierce - halved) + (Number(braced?.slots?.damageReduction?.add) || 0)
-      + askedReduction + fullCounter + wiseReduction
+      + fullCounter + wiseReduction
       // What comes with being hit, theirs (beingHitParts) - Tai Chi, Greed, Tough Warrior, Party Tactics, Super Elastic Body...
       + partsTotal(hitParts.reduction));
 

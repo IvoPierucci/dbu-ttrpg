@@ -526,7 +526,7 @@ const check = (label, actual, expected) => {
      ["supercomputer-mark", "rocket-wound-mark", "rocket-dodge-mark"].map(id => compile(getTrait(id).script).errors.length),
      getTrait("metallic-exoskeleton").naturalArmor, [oc.grantsGear, oc.grantsGearDC, oc.grantsGearIntegrated],
      read("module", "combat.mjs").includes('const nano = actor.getFlag?.("dbu-ttrpg", "nanoRevive");'),
-     CH.includes('...onboardParts(actor, attack?.attackerUuid, "dodge")];'), CH.includes("const exoSoak = await exoskeletonSoak(target, own);"),
+     CH.includes('...onboardParts(actor, attack?.attackerUuid, "dodge")];'), CH.includes('{ label: "Natural Armor (Direct Hit / Guard)", value: Number(own?.exoSoak) || 0 },'),
      CH.includes("    ...syntheticDice(attacker, attack),"), US.includes('await expiresAt(actor, "rocket-dodge-mark", "start-of-next-turn");'),
      US.includes('answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Signature Amplifier");'),
      read("module", "racial.mjs").includes('await (await import("./talents.mjs")).grantTalentGear(actor, item, { ...trait, grantsGear: otherGear.join(",") });')],

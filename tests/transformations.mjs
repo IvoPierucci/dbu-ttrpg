@@ -1222,7 +1222,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes('if ((choice.man === "muscle") && entry.muscle) return divineMuscleOnHit(message, actor, entry.muscle);'),
      CH.includes("offerDomainAfterDamage(message, target, armsUser, damage);"),
      CH.includes("if (cost && !await spendManeuverCost(actor, { ...(god ?? {}), id: god?.id ?? offer.grants.godCost.id, godManeuver: true }, cost)) return;"),
-     CH.includes('damageCategory: defenceFor(attack, uuid)?.divineMuscle?.standard ? "standard"'), CH.includes("+ exoSoak + muscleSoak"),
+     CH.includes('damageCategory: defenceFor(attack, uuid)?.divineMuscle?.standard ? "standard"'), CH.includes("+ soakBonus + muscleSoak + partsTotal(hitParts.soak)"),
      CH.includes("const again = Math.max(0, Number(attack.damageAttributeAgain) || 0);"), CH.includes("&& !maneuver.afterDamage);")],
     [true, true, true, true, true, true, true, true]);
 }
@@ -1290,7 +1290,10 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("wired: Battle Born on the hit and on the Damage Reduction, owed and lost as the attack concludes",
     [CH.includes('const bornWound = await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");'),
-     CH.includes('await battleBornAsked(target, "battleBorn.reduction", "your Damage Reduction")'), (CH.match(/await settleOwedBattleBorn\(attack\);/g) ?? []).length],
+     // The Damage Reduction's in Apply effects since 2026-12-12 (hitSpends), owed as it is taken.
+     CH.includes('rows.push({ key: "battleBorn", kind: "choice", name: "Full Power of the Super Saiyan", value: pairs * tier,')
+       && CH.includes('await requestActorUpdate(actor, { [`flags.${SCOPE}.battleBornOwed`]: (Number(actor.getFlag?.(SCOPE, "battleBornOwed")) || 0) + 1 });'),
+     (CH.match(/await settleOwedBattleBorn\(attack\);/g) ?? []).length],
     [true, true, 2]);
 }
 
@@ -1361,7 +1364,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("Evil of Legend (4): its own id written in", [script.includes("stopTranscended($self);")], [true]);
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("wired: Evil Points on the Wound and the Damage Reduction, spent heard; the area Clash settled; Berserk's Clash; Battle Born for Evil Points",
-    [CH.includes('const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");'), CH.includes("+ askedReduction + fullCounter + wiseReduction") && CH.includes('+ await evilPointsAsked(target, "evilPoints.onReduction", "your Damage Reduction");'),
+    [CH.includes('const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");'), CH.includes("+ fullCounter + wiseReduction") && CH.includes('{ label: "Power of Evil", value: Number(own?.evilReduction) || 0 },'),
      CH.includes('await answerFor(actor, "evil-points-spent", { spent: before - capped });'), CH.includes("await settleWinEffects(message, clash);"),
      CH.includes("await berserkClash(target, armsUser, attack);"), CH.includes('if (then === "evil-points") {')], Array(6).fill(true));
 }

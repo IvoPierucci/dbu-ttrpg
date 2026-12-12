@@ -9,6 +9,9 @@ What each version brought, in broad strokes. Every change is described in its co
   window of its own as the Wound Roll is made: Undying Determination (half of it), Incorporeal (none of it) and Goblin (your Life
   Points to their least instead), beside Hyper Resilience - the box showing the Damage as you tick them. Incorporeal set Automatic (its
   default) still takes it away by itself.
+- More of what being hit lets you spend in **Apply effects**, not asked as the Wound is rolled: Full Power of the Super Saiyan's Battle
+  Born and Power of Evil's Evil Points on your Damage Reduction, Metallic Exoskeleton's / Insect Shell's Soak through a Direct Hit or
+  Guard, Concentrated Energy's doubling on your Power Flare. Their Damage Reduction and Soak are now in the window's Damage preview too.
 
 ## 0.3.40
 

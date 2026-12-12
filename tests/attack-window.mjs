@@ -1310,6 +1310,21 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
        // Its chip beside it - what pays its Ki, as its amount window had - read into the answer and handed to payEffectKi.
        html.includes('data-ki-chip="hit-spend-tough-pool"'), read("module", "chat.mjs").includes('pool: spends.toughPool || "ki",')],
       [["tough", "adapt", "greed"], true, true, true, true, true, true, true, true]);
+    // And the rest of what being hit lets them spend: Full Power of the Super Saiyan's Battle Born, Power of Evil's Evil Points, the Natural
+    // Armor's Soak through a Guard - each in beingHitParts once spent, so the box and the Damage count it.
+    Object.assign(slots, { "battleBorn.reduction": true, "evilPoints.onReduction": true, "exoskeleton.soak": true });
+    const armorBefore = ha.system.naturalArmor;
+    ha.system.naturalArmor = { ...(armorBefore ?? {}), apparelBonus: 5 };
+    ha.system.resources = { ...ha.system.resources, battlebornwound: { stacks: 4 }, evilpoints: { stacks: 7 } };
+    const more = CHM.hitSpends(ha, attack, attack.result.targets[0]).map(row => row.key);
+    const parts = CHM.beingHitParts(ha, null, attack, { uuid: "HA", battleBornReduction: 4, evilReduction: 5, exoSoak: 5 });
+    check("Battle Born and Evil Points on the Damage Reduction, the Natural Armor's Soak through a Guard - in Apply effects; spent, in the one list",
+      [["battleBorn", "evil", "exoskeleton"].every(key => more.includes(key)),
+       parts.reduction.map(part => [part.label, part.value]).filter(([label]) => ["Full Power of the Super Saiyan", "Power of Evil"].includes(label)),
+       parts.soak.map(part => [part.label, part.value]).filter(([label]) => label.startsWith("Natural Armor"))],
+      [true, [["Full Power of the Super Saiyan", 4], ["Power of Evil", 5]], [["Natural Armor (Direct Hit / Guard)", 5]]]);
+    ha.system.naturalArmor = armorBefore;
+    for (const key of ["battleBorn.reduction", "evilPoints.onReduction", "exoskeleton.soak"]) delete slots[key];
     check("the Wound Roll waits on them for it - nothing else theirs to choose through a Guard - and no longer once it is kept",
       [CHM.hitAnswersAwaited(message, attack).map(actor => actor.uuid),
        CHM.hitAnswersAwaited(message, { ...attack, hitPending: [{ uuid: "HA", id: "1", answer: {} }] }).map(actor => actor.uuid)], [["HA"], []]);
@@ -1466,7 +1481,8 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      CHAT.includes("greedReduction: (hit || attack.absolute) ? await greedReductionFor(target, attack, uuid) : 0,"),
      (CHAT.match(/if \(reachedBefore\(attack, before\)\)/g) ?? []).length + (CHAT.match(/return \(?reachedBefore\(attack, before\)/g) ?? []).length,
      CHAT.includes("for (const entry of raisedFor) reached.push(await ironGuarded(entry, attack));"),
-     CHAT.includes("+ (isVehicle(target) ? await (await import(\"./vehicles.mjs\")).energyShield(target) : 0) + await beingHitAsked(target);")], [true, true, 5, true, true]);
+     // Battle Born's and Evil Points' Damage Reduction spent in Apply effects since 2026-12-12 (hitSpends), in beingHitParts.
+     CHAT.includes("+ (isVehicle(target) ? await (await import(\"./vehicles.mjs\")).energyShield(target) : 0);")], [true, true, 5, true, true]);
   // Iron Guard readied: the previews count it as the Wound will (it is spent only there) - its Soak and its Category step, named.
   const ironHolder = mkActor("IG");
   ironHolder.system.soakValue = 10; ironHolder.system.tierOfPower = 2; ironHolder.system.damageReduction = 0;
@@ -1522,7 +1538,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [metalLine.includes("(Wound Roll</span>"), metalLine.includes("&minus; 6)</span>"), metalLine.indexOf("&minus; 6)") < metalLine.indexOf("&divide; 2")], [true, true, true]);
   // One list (the user's, 2026-12-11): a hit's Damage, an Absolute miss's half and both previews read beingHitParts, and nothing else sums them.
   check("what comes with being hit is one list: a hit's Soak and DR, an Absolute's half and both previews take beingHitParts; no second copy",
-    [(CHAT.match(/beingHitParts\(/g) ?? []).length, CHAT.includes("const base = target.system.soakValue + soakBonus + exoSoak + muscleSoak + partsTotal(hitParts.soak);"),
+    [(CHAT.match(/beingHitParts\(/g) ?? []).length, CHAT.includes("const base = target.system.soakValue + soakBonus + muscleSoak + partsTotal(hitParts.soak);"),
      CHAT.includes("+ partsTotal(hitParts.reduction));"), (CHAT.match(/filter\(entry => entry\.uuid === target\.uuid\)\.reduce|\(Number\(own\.toughReduction\) \|\| 0\)|label: "Iron Body"/g) ?? []).length],
     [5, true, true, 0]);
   check("Combination's Strikes rolled as Roll Wound is pressed, Multiple Arms ticked there; the card's Re-do Wound and, with no one hit, Strike again",

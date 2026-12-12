@@ -219,7 +219,9 @@ function arlian(items, { at = null } = {}) {
   check("wired: Insect Shell (3) by its armor's name, (4)'s mark; the ally-knocked Moment, Rook's Opponents; Pawn's broken Shell; the Choice "
     + "following Pieces of the Hive; the Qualities on another's Natural Armor; Shell Burst for the Insect Shell; King's Damage Attribute; "
     + "Knight's dodge, said whose; Pawn's Advantages carried",
-    [CH.includes("if ((await askPlayerChoice(target, `${target.name}: ${armor?.name ?? \"Natural Armor\"}`,"),
+    // In Apply effects since 2026-12-12 (hitSpends): by its armor's name, Insect Shell (3)'s line on hover.
+    [CH.includes('rows.push({ key: "exoskeleton", kind: "choice", name: armor?.name ?? "Natural Armor", value: shell,')
+       && CH.includes('tip: insect ? traitEffectLine("insect-shell", 3) : traitEffectLine("metallic-exoskeleton", 2) });'),
      CH.includes("await markUntilNextTurn(actor, actor, \"insect-shell-doubled\", 1, \"start\", \"Insect Shell\");"),
      CB.includes("await fireMoment(ally, \"ally-knocked\", { knockedUuid: actor.uuid });"),
      CB.includes("&& (areAllies(token.actor, actor) || opponentsCountAsAllies(token.actor)))"),
