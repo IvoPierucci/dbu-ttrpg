@@ -1703,6 +1703,14 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
     [keywordChangesOf({ items: [wild, wondrous] }).size, [...(changes.get("I-mutualism")?.keys() ?? [])].length,
      keywordChangesOf({ items: [itemOf("whimsical-majin-wild-side-awakened", "racial"), wondrous] }).get(wondrous.id)?.get(3)?.[0]?.gain],
     [0, 0, "1/Round"]);
+  // In the Transformation, Mastered: its Trait changes them - its Transformation, not a Trait or Talent, read off the whole list.
+  await import(modUrl("transformations.mjs"));
+  const majin = (active, mastery) => ({ id: "T-majin", type: "transformation", name: "Whimsical Majin", flags: {},
+    system: { transformationId: "whimsical-majin", active, mastery } });
+  const awakened = itemOf("whimsical-majin-wild-side-awakened", "racial", { system: { text: "", chosen: [], transformation: "T-majin" } });
+  const shownIn = owner => keywordChangesOf({ items: [owner, awakened, wondrous] }).get(wondrous.id)?.get(3)?.[0]?.gain ?? "";
+  check("Wild Side Awakened in Whimsical Majin, Mastered: Wild and Wondrous (3) [1/Round]; not Mastered, or not in it: printed",
+    [shownIn(majin(true, 1)), shownIn(majin(true, 0)), shownIn(majin(false, 1))], ["1/Round", "", ""]);
   // The effect changing them says so at its end (the user's, 2026-12-12), only where the change is shown.
   const changerOf = (id, changing) => liveLines(racialTraitLines(items.find(each => each.id === `I-${id}`)), { changing, realValues: false })
     .map(line => line.html ?? "").filter(html => html.includes("[Change displayed on the named effect's Keywords]"));

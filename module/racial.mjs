@@ -2930,13 +2930,15 @@ const ORDINAL_WORDS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixt
  */
 export function keywordChangesOf(actor) {
   const out = new Map();
-  const items = Array.from(actor?.items ?? []).filter(item => ["racial", "talent"].includes(item.type));
+  // Asked of the whole list - a Transformation's Trait finds its Transformation there.
+  const all = Array.from(actor?.items ?? []);
+  const items = all.filter(item => ["racial", "talent"].includes(item.type));
   for (const item of items) {
     const text = traitTextOf(item);
     if (!/ Keywords?\b/.test(text) || !/\bloses\b/.test(text)) continue;
     // Not applying now - a Transformation's Trait outside it, a Wild Card switched off - changes nothing.
-    if (traitAside(item, items, actor)) continue;
-    if (item.system?.transformation && (transformationQuestion("traitApplies", item, items) !== true)) continue;
+    if (traitAside(item, all, actor)) continue;
+    if (item.system?.transformation && (transformationQuestion("traitApplies", item, all) !== true)) continue;
     for (const line of printedLines(text)) {
       const match = KEYWORD_CHANGE.exec(String(line).trim());
       if (!match) continue;
