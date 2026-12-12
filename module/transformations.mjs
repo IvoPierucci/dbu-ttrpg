@@ -1845,11 +1845,13 @@ export function topTierInUse(actor) {
  */
 /**
  * The Wild Cards switched on by its Traits (Wild and Wondrous (2): "gain access to that Wild Card until you leave this Transformation") -
- * the updates that switch them off, for one left. None for any other.
+ * the updates that switch them off, for one left. None for any other, nor while its Traits still apply (a higher Stage of its Line in
+ * use inheriting them).
  */
 export function wildCardsLeft(item, items = item?.parent?.items) {
   const list = Array.from(items ?? []);
-  const traits = new Set(list.filter(each => each.system?.transformation === item?.id).map(each => each.id));
+  const traits = new Set(list.filter(each => (each.system?.transformation === item?.id) && (traitStanding(each, list) !== "in"))
+    .map(each => each.id));
   return list.filter(each => each.flags?.["dbu-ttrpg"]?.wildCard && each.flags?.["dbu-ttrpg"]?.wildOn
     && traits.has(each.flags?.["dbu-ttrpg"]?.grantedBy)).map(each => ({ _id: each.id, "flags.dbu-ttrpg.wildOn": false }));
 }
