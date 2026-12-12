@@ -239,6 +239,11 @@ the rule and how it is applied in the code.
   - **An Evolved Stage is a Form** (the owner's, 2026-12-11): a Form with extra Traits, taken by its Original Form - not an Enhancement
     on top of one. Entered together with its Form (straight from base or from another Form), it is **one Stress Test** - the Form's and
     each Stage's Requirement added (combinedRequirement).
+- **Evolved Stages and Scaling** (the owner's reading of the Evolved Stages page, 2026-12-11): "it is applied atop the Transformation
+  accounting for the Scaling Aspect" - beneath an Evolved Stage there are **no Higher Scales to choose**: its Original Form counts at
+  the highest it may have (its Scaling level, up to the Tiers of Power you exceed its original Requirement by) - its bonuses, and
+  **+2 Stress Test Requirement each** (and +1 Tier of Power Requirement each). Not yet so in code: the Form's chosen `system.scales`
+  is what counts today.
 - **A Transformation above your Tier of Power** (the owner's, 2026-12-11): shown greyed with its warning in the Transformation window -
   whoever wants to enter it anyway may.
 - **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded down**. Only one Burst Limit per
