@@ -5,6 +5,12 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.41
+
+- Fixed: Goblin's "Life Points to their least instead" was halved by a Resource held for it (Numb's), stopping short of the least;
+  and ticked with Undying Determination, Undying Determination was spent for nothing.
 - What answers the Damage you take is chosen in your **Deal Damage** window's "Before the Damage" (the same card's button), not in a
   window of its own as the Wound Roll is made: Undying Determination (half of it), Incorporeal (none of it) and Goblin (your Life
   Points to their least instead), beside Hyper Resilience - the box showing the Damage as you tick them. Incorporeal set Automatic (its
