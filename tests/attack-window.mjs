@@ -1711,6 +1711,16 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
   const shownIn = owner => keywordChangesOf({ items: [owner, awakened, wondrous] }).get(wondrous.id)?.get(3)?.[0]?.gain ?? "";
   check("Wild Side Awakened in Whimsical Majin, Mastered: Wild and Wondrous (3) [1/Round]; not Mastered, or not in it: printed",
     [shownIn(majin(true, 1)), shownIn(majin(true, 0)), shownIn(majin(false, 1))], ["1/Round", "", ""]);
+  // A limit the change touches is not counted off the printed one's uses (Majin Mishaps (4)'s 1/Encounter block is not its 3/Encounter);
+  // one it leaves is (Reserved Combatant (2)'s 1/Encounter, its Automatic made Triggered).
+  const usesHead = (text, change, uses) => liveLines([{ html: text }, { html: text }], { keywordChanges: new Map([[4, [change]]]),
+    uses: new Map([[4, uses]]), realValues: false })[1].html;
+  const spent = { round: Infinity, roundMax: Infinity, encounter: 0, encounterMax: 1 };
+  check("a changed limit shown as it is, not with the printed one's uses; an unchanged one still counted",
+    [usesHead("(4)-[Triggered, 1/Encounter]: x", { lose: "1/Encounter", gain: "1/Round, 3/Encounter", by: "W (2)" }, spent).includes("dbu-uses-"),
+     usesHead("(4)-[Triggered, 1/Encounter]: x", { lose: "1/Encounter", gain: "1/Round, 3/Encounter", by: "W (2)" }, spent).includes("1/Round, 3/Encounter"),
+     usesHead("(4)-[Automatic, 1/Encounter]: x", { lose: "Automatic", gain: "Triggered", by: "C (2)" }, spent).includes("dbu-uses-none")],
+    [false, true, true]);
   // The effect changing them says so at its end (the user's, 2026-12-12), only where the change is shown.
   const changerOf = (id, changing) => liveLines(racialTraitLines(items.find(each => each.id === `I-${id}`)), { changing, realValues: false })
     .map(line => line.html ?? "").filter(html => html.includes("[Change displayed on the named effect's Keywords]"));

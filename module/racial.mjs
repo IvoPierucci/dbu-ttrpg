@@ -3005,7 +3005,13 @@ export function liveLines(lines, live) {
       // Changed by another effect that applies now (keywordChangesOf): the Keywords it has, what was printed and why on hover.
       const changes = live.keywordChanges?.get?.(current);
       const keywords = changes?.length ? changedKeywords(effect[2], changes) : effect[2];
-      const shown = strong(keywordsLive(current, keywords, live));
+      // A limit the change touches is not the printed one's: its uses are not counted off that one's (Majin Mishaps (4)'s 3/Encounter).
+      const touched = new Set((changes ?? []).flatMap(change => [...`${change.lose} ${change.gain}`.matchAll(/\/(Round|Encounter)\b/gi)]
+        .map(match => match[1].toLowerCase())));
+      const own = live.uses?.get?.(current);
+      const counted = (touched.size && own) ? { ...live, uses: new Map(live.uses).set(current, Object.fromEntries(Object.entries(own)
+        .filter(([key]) => !touched.has(key.replace(/Max$/, ""))))) } : live;
+      const shown = strong(keywordsLive(current, keywords, counted));
       head = `(${strong(effect[1])})-[${(keywords !== effect[2]) ? `<span class="dbu-keyword-changed" data-tooltip="${
         tip(`Printed [${effect[2]}] - changed by ${changes.map(change => change.by).join(", ")}`)}">${shown}</span>` : shown}]:`;
       html = html.slice(effect[0].length);
