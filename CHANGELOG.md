@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.40
+
 - What being hit lets you spend is chosen in your **Apply effects** window, in its Effects - not in a window of its own as the hit
   lands: Tough Warrior's Ki (and Superior Durability's step down at its most), Artificial Warrior's Adaptation Points (and Combat
   Blueprint's Genetic Survivor), Greed of the Hera's Greed, Refined Combat's Defender. The box shows the Wound they leave you as you type,
