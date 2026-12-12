@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.38
+
 - **The Transformation Maneuver's new window** (the owner's design): what you may enter in two columns at a fixed size - In use, Forms,
   Enhancements, one by name - and what you picked on the right: what you end up in, what leaves and what stays, its Aspects & Effects
   (each hovering the exact line it comes from) and its Stress Test worked out line by line, the Requirement still typed over if the table

@@ -93,19 +93,19 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-11 (Ivo's Claude):** the Transformation Maneuver's window rebuilt from the owner's mockup - transformation-window.mjs
+- **2026-12-11 (Ivo's Claude):** in 0.3.38. the Transformation Maneuver's window rebuilt from the owner's mockup - transformation-window.mjs
   `transformationWindow` (askTransformation opens it; postTransformation enters its `stageIds` after the Form, `intoTier` to Exhausting).
   Engine (12c22dae): inUseChanges' Transcended, mostScales/scalesOf, stressRequirementFor `stages` and `rows`, enteringTier, evolvedTogether,
   evolvedUnmet against a Form not in use. maneuvers.mjs overlayScrollbar exported for it. Harness tests/transformation-window.mjs.
   Then the Maneuver at its foot (the owner's): use-maneuver.mjs `transformingChoices` (Maneuver Items with `transforms`, Special/God
   ones only where opened) handed through askTransformation; askActionsSpent skips `transforms`; another picked is held to its uses,
   whyNotSpecial and permitted, its Actions to canAffordActions, before anything is paid.
-- **2026-12-11 (Ivo's Claude):** the start of a turn / a Round says what it gave on its card: moments-runtime.mjs `withAnnouncementsHeld`
+- **2026-12-11 (Ivo's Claude):** in 0.3.38. the start of a turn / a Round says what it gave on its card: moments-runtime.mjs `withAnnouncementsHeld`
   holds what `announce` would post for those Moments; combat.mjs passes it to the turn's and the Round's card (postMoment `lines`,
   renderMoment draws them, `data-private-of` kept to Observers); what is ticked on those cards adds its lines there (answerMoment).
-- **2026-12-11 (Ivo's Claude):** a Skill Clash's challenger may be offered two Skills (`clash.skills` -> `challengerSkills`), chosen on the
+- **2026-12-11 (Ivo's Claude):** in 0.3.38. a Skill Clash's challenger may be offered two Skills (`clash.skills` -> `challengerSkills`), chosen on the
   card as the defender's are (`choose`, `skillPicked`, `prompt`); Enhanced Search (5) and Find use it instead of a window before the card.
-- **2026-12-11 (Ivo's Claude):** the Absolute Attack by choice - Hefty Muscle (2), Size Matters (2), Wild Swings (2) - asked through
+- **2026-12-11 (Ivo's Claude):** in 0.3.38. the Absolute Attack by choice - Hefty Muscle (2), Size Matters (2), Wild Swings (2) - asked through
   postAttackOffers (a box in the attack window's Effects; declareQuestion) instead of their own windows (askHeftyAbsolute & co. gone;
   heftyAbsoluteTaken & co. spend them as taken). None offered where the attack is Absolute already (Herculean Power's Ultimate too).
   Then the rest asked the same way (the user's "otros efectos con la misma situacion"): Blaster Master (2)(3) / Magic Master (3) / Supreme
@@ -113,7 +113,7 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   Ascension (4), Battle Born / Evil Points on the Wound, Golden Beast (5), Dangerous Amplification (2)(4), Coup de Grace (4) into
   hitQuestions / answerHit's answered section. Left as windows on purpose: Minion Army (2) - its Master's, another player; Unpredictable
   Combat (6) - any Maneuver, not an attack; one-time setups (God Strike's, Finish Sign's, Tail Attack's).
-- **2026-12-11 (Ivo's Claude):** Shapeshift's window (RULINGS.md "Shapeshift"): chat.mjs `shapeOffers`, `shapeWindowHtml`, `shapeWhyNot`,
+- **2026-12-11 (Ivo's Claude):** in 0.3.38. Shapeshift's window (RULINGS.md "Shapeshift"): chat.mjs `shapeOffers`, `shapeWindowHtml`, `shapeWhyNot`,
   `chooseShape`, `giveShapeBestial`, applyShape / endShape with `shapeSwaps` (item-maneuver.mjs); aside.mjs sets the exchanged Racial
   Trait aside and the given Bestial Trait off once the shape ends; use-maneuver.mjs takes its Actions from the window; unique-ask.mjs asks
   Specific Form's Bestial Traits; racial.mjs `uniqueRestrictionChoices` (Vampire), `choicesFor` exported; `noShapeshiftSwap` on Majin
