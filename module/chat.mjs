@@ -43423,7 +43423,8 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
   const enhancedOpen = (actor.system.effects?.slots?.["transform.enhanced"] === true)
     && (actor.getFlag?.(SCOPE, "enhancedTransformation") !== (game.combat?.id ?? "none"));
   // The window (the owner's design, 2026-12-11): transformation-window.mjs - what is entered, its Stages, its options and Requirement.
-  const asked = await (await import("./transformation-window.mjs")).transformationWindow(actor, maneuver, { rolls, overwhelm, enhancedOpen });
+  const asked = await (await import("./transformation-window.mjs")).transformationWindow(actor, maneuver, { rolls, overwhelm, enhancedOpen,
+    actionsSpent });
   if (!asked) return null;
   const item = asked.itemId ? actor.items.get(asked.itemId) : null;
   const row = rows.find(each => each.item.id === item?.id);
@@ -43469,9 +43470,10 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
     .some(each => (each.id !== item.id) && (T.kindOf(T.fileOf(each)) !== "awakening"));
   // Holy Transformation: "Enter a Transformation with the God Ki Aspect" - one without it said, not refused.
   const entersAspect = String(getTrait(String(maneuver.maneuverId ?? maneuver.id ?? ""))?.entersAspect ?? "");
-  if (item && entersAspect
-    && !T.aspectsWithOriginal(item, actor.items).some(aspect => aspect.id === entersAspect)) {
-    ui.notifications.warn(`${item.name} has no ${T.aspectFile(entersAspect)?.name ?? entersAspect} Aspect (${maneuver.name}): said, not refused.`);
+  // A Form entered with its Stages: any of them with it (an Evolved Stage gains its Original's Aspects).
+  if (item && entersAspect && ![item, ...stageItems].some(each => T.aspectsWithOriginal(each, actor.items).some(aspect => aspect.id === entersAspect)
+    || T.aspectsOf(each, actor.items).some(aspect => aspect.id === entersAspect))) {
+    ui.notifications.warn(`${name} has no ${T.aspectFile(entersAspect)?.name ?? entersAspect} Aspect (${maneuver.name}): said, not refused.`);
   }
   if (!rolls || natural) return { name, roll: false, ...entering, natural };
   if (!Number.isFinite(asked.requirement)) {

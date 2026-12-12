@@ -12,6 +12,8 @@ What each version brought, in broad strokes. Every change is described in its co
   several Stages where Pinnacle lets them. The Form in use, clicked, opens its own Stages - or takes it to another number of its Higher
   Scales. Step-by-Step, Exhausting (and when it does not apply), a Transformation above your Tier of Power (greyed, still enterable)
   and two Enhancements that do not stack are all said before you roll. Each column scrolls on its own, the scrollbar taking no room.
+  Divine Pulse and Holy Transformation open it too: Divine Pulse's lower Stress Bonus is on the roll's line and its Actions counted; Holy
+  Transformation shows no Stress Test and flags what has no God Ki Aspect (said, still enterable). Long Transformation's Actions counted.
 - Transformations: a Transcended Enhancement counts as a Form - it stays beside an Enhancement, and a Form entered leaves it. Beneath an
   Evolved Stage the Form counts the most Higher Scales it may have (bonuses, Tier, and +2 Stress each) - no Higher Scales chosen there.
   Exhausting does not apply when the Tier entered - a Form with its Stages, the highest of them - is higher than the one left.

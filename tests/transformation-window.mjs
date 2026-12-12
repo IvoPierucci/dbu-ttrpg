@@ -226,6 +226,21 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
      strip(seen[2].cost).startsWith("3 Actions")], [true, true, true]);
 }
 
+// --- What functions as it: Divine Pulse, Holy Transformation ------------------------------------------------------------------------
+{
+  script = [{ click: ss2.id }];
+  await W.transformationWindow(goku, { ...M.getManeuver("divine-pulse"), maneuverId: "divine-pulse" }, { rolls: true, actionsSpent: 2 });
+  check("Divine Pulse with 2 Actions: the Stress Bonus 2 lower on the roll, and 2 Actions counted",
+    [strip(seen[1].detail).includes("Roll 1d10 + 9 − 2 (Stress Bonus, Divine Pulse: 1 lower for each Action spent)"), strip(seen[1].cost).startsWith("2 Actions")],
+    [true, true]);
+  script = [{ click: ss2.id }];
+  await W.transformationWindow(goku, { ...M.getManeuver("holy-transformation"), maneuverId: "holy-transformation" }, { rolls: false });
+  check("Holy Transformation: no Stress Test; a Transformation without the God Ki Aspect flagged and warned, still enterable",
+    [strip(seen[1].detail).includes("Holy Transformation: no Stress Test."), seen[0].list.includes("no God Ki Aspect"),
+     strip(seen[1].detail).includes("Holy Transformation enters a Transformation with the God Ki Aspect - Super Saiyan 2 has none."), seen[1].blocked],
+    [true, true, true, false]);
+}
+
 // --- One by name ------------------------------------------------------------------------------------------------------------------
 {
   const answer = await open(goku, [{ click: "byname" }, { field: "name", value: "Super Saiyan Blue" }, { field: "typedRequirement", value: "20" }]);
@@ -236,7 +251,7 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
 {
   const chat = read("module", "chat.mjs");
   check("askTransformation opens it, and enters its Stages with the Form (postTransformation), Exhausting against the Tier entered",
-    [chat.includes('(await import("./transformation-window.mjs")).transformationWindow(actor, maneuver, { rolls, overwhelm, enhancedOpen })'),
+    [chat.includes('(await import("./transformation-window.mjs")).transformationWindow(actor, maneuver, { rolls, overwhelm, enhancedOpen,\n    actionsSpent });'),
      chat.includes("for (const id of into.stageIds ?? []) {"), chat.includes("if (stage) await T.enterTransformation(actor, stage, { intoTier: into.intoTier });"),
      chat.includes("stageIds: stageItems.map(each => each.id), intoTier: asked.intoTier,"), chat.includes("const name = asked.name || item?.name;")],
     [true, true, true, true, true]);
