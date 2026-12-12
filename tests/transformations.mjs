@@ -2727,6 +2727,65 @@ allow counter.free;`).program.blocks[0].requires;
     [true, true, true, true, true]);
 }
 
+// --- The Transformation window's rules (the owner's, 2026-12-11) ------------------------------------------------------------------
+
+{
+  const owner4 = list => { const actor = { system: { tierOfPower: 4 }, items: list }; for (const item of list) item.parent = actor; return actor; };
+  const off = changes => (changes ?? []).filter(change => change["system.active"] === false).map(change => change._id);
+  // A Transcended Enhancement counts as a Form: it keeps an Enhancement and puts the Form by; an Enhancement keeps it; a Form puts it by.
+  const ss1 = transformation("super-saiyan-1", { active: true });
+  const kk = transformation("kaioken", { active: true });
+  const light = transformation("lightspeed-mode");
+  owner4([ss1, kk, light]);
+  check("Transcended entered: the Form put by, the Enhancement kept; not Transcended: the Enhancement put by, the Form kept",
+    [off(T.inUseChanges([ss1, kk, light], light, true, { transcended: true })), off(T.inUseChanges([ss1, kk, light], light, true))],
+    [[ss1.id], [kk.id]]);
+  const lightOn = transformation("lightspeed-mode", { active: true, transcended: true });
+  const boiling = transformation("kaioken");
+  const ss2 = transformation("super-saiyan-2");
+  owner4([lightOn, boiling, ss2]);
+  check("beside a Transcended one: an Enhancement entered keeps it; a Form entered puts it by",
+    [off(T.inUseChanges([lightOn, boiling, ss2], boiling, true)), off(T.inUseChanges([lightOn, boiling, ss2], ss2, true))], [[], [lightOn.id]]);
+  // Beneath an Evolved Stage, the Form at the most Higher Scales it may have - bonuses, Stress +2 each, Tier +1 each.
+  const pb = transformation("power-boost", { active: true, mastery: 1, scales: 0 });
+  const initial = traitItem(pb, "power-boost-initial-power");
+  const fp = transformation("full-power-evolved");
+  const actor = owner4([pb, initial, fp]);
+  const most = T.mostScales(pb, actor.items);
+  check("Power Boost at Tier 4 with Scaling (Initial Power): its most Higher Scales, none counted while it is alone",
+    [most > 0, T.scalesOf(pb, actor.items)], [true, 0]);
+  const entering = T.stressRequirementFor(actor, fp);
+  check("Full Power entered on it: the Form at its most Higher Scales (+2 each), the Stage's +2, Step-by-Step 2 lower",
+    entering.requirement, 12 + 2 * most + 2 - 2);
+  check("and its rows say so", entering.rows.map(row => [row.label, row.value]),
+    [[`Power Boost + Full Power (its highest Higher Scales, ${most})`, 12 + 2 * most + 2], ["Step-by-Step (an Evolved Stage over its Form)", -2]]);
+  fp.system.active = true;
+  check("Full Power in use: Power Boost counts its most Higher Scales - Tier and bonuses",
+    [T.scalesOf(pb, actor.items), T.tierRequirementOf(pb, T.fileOf(pb), actor.items)], [most, 2 + most]);
+  // A Form and Evolved Stages entered together: one Stress Test, no Step-by-Step of the Stage's own; the Tier the highest of them.
+  const base = transformation("power-boost", { mastery: 1 });
+  const baseTrait = traitItem(base, "power-boost-initial-power");
+  const pc = transformation("perfected-constraint");
+  const fp2 = transformation("full-power-evolved");
+  const fresh = owner4([base, baseTrait, pc, fp2]);
+  const together = T.stressRequirementFor(fresh, base, { stages: [pc, fp2] });
+  check("Power Boost with Perfected Constraint and Full Power from base: 12 + 2 per Higher Scale + 4 + 2, one Requirement",
+    [together.requirement, together.rows.length], [12 + 2 * T.mostScales(base, fresh.items) + 4 + 2, 1]);
+  check("its Tier entered: the highest of the Form at its most Higher Scales and its Stages",
+    T.enteringTier(base, { stages: [pc, fp2] }, fresh.items), Math.max(2 + T.mostScales(base, fresh.items), 3));
+  check("Two Evolved Stages together where either is Pinnacle (Full Power LV2), not two without it",
+    [T.evolvedTogether(fp2, pc), T.evolvedTogether(pc, transformation("perfected-constraint"))], [true, false]);
+  // An Evolved Stage's prerequisites against a Form clicked, not in use.
+  check("evolvedUnmet against a Form not in use: Full Power asks its Original Mastered",
+    [T.evolvedUnmet(fp2, fresh.items, base), T.evolvedUnmet(fp2, fresh.items, transformation("super-saiyan-1"))],
+    ["", "Super Saiyan 1 is not Mastered"]);
+  // Exhausting: against the highest Tier entered, passed in.
+  const TS = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8");
+  check("Exhausting's exception reads the Tier entered with its Stages (intoTier), passed on by enterTransformation",
+    [TS.includes("(Number.isFinite(intoTier) ? intoTier : tierRequirementOf(into, fileOf(into), items))"),
+     TS.includes("await leftTransformation(actor, left, { into: item, intoTier });")], [true, true]);
+}
+
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------
 
 const code = [];

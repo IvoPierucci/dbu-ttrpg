@@ -387,7 +387,7 @@ export function bonusesOf(item, file = fileOf(item)) {
     if (!extra) continue;
     table[attribute] = had ? `${had.coefficient + extra.coefficient}(${had.unit || extra.unit})` : bonusWritten(extra);
   }
-  const scales = Math.max(0, Number(item?.system?.scales) || 0);
+  const scales = scalesOf(item, item?.parent?.items);
   const awakening = kindOf(file) === "awakening";
   const bonuses = {};
   for (const [attribute, written] of Object.entries(table)) {
@@ -526,36 +526,52 @@ export function originalFormOf(items) {
  * - an Evolved Stage is ticked and unticked as an Enhancement is, on whatever Form you are in - none, and it may not be entered.
  *   Another Evolved Stage put by, but where either is Pinnacle;
  * - a Form puts any other Form by - an Evolved Stage in use stays, on the Form now in use;
- * - an Enhancement puts any other Enhancement by;
+ * - an Enhancement puts any other Enhancement by - but a Transcended one, which counts as a Form (the owner's, 2026-12-11: "only with a
+ *   Form, or a Transcended Enhancement"): it puts the Form by and any other Transcended one, and keeps an Enhancement; a Form puts a
+ *   Transcended one by ("Transcended takes the Form's place", the user's, 2026-11-12). `transcended`: as it is entered, not as it was;
  * - the last Form put by takes the Evolved Stages with it.
  */
-export function inUseChanges(items, item, on) {
+export function inUseChanges(items, item, on, { transcended } = {}) {
   const kind = kindOf(fileOf(item));
   const all = Array.from(items ?? []).filter(each => (each.type === TRANSFORMATION_TYPE) && (each.id !== item.id));
   const kindOfEach = each => kindOf(fileOf(each));
-  // Pinnacle: "this Evolved Stage may be applied on top of another Evolved Stage of the same Original Form ... it cannot be applied on top
-  // of another Evolved Stage with the Pinnacle Aspect"; at level 2 "you may choose whether to apply it" - so two with it go together
-  // where one of them is at level 2, its own left aside (my reading).
-  const pinnacle = each => {
-    const found = parseAspects(fileOf(each)?.aspects).find(aspect => aspect.id === "pinnacle");
-    return found ? (Number(found.level) || 1) : 0;
-  };
-  const together = (a, b) => {
-    const [pa, pb] = [pinnacle(a), pinnacle(b)];
-    return Boolean(pa || pb) && !(pa && pb && (pa < 2) && (pb < 2));
-  };
+  const together = evolvedTogether;
   const putBy = list => list.map(each => ({ _id: each.id, "system.active": false }));
   if (on && (kind === "evolved")) {
     if (!originalFormOf(all)) return null;
     return putBy(all.filter(each => each.system?.active && (kindOfEach(each) === "evolved") && !together(item, each)));
   }
-  if (on && ((kind === "form") || (kind === "enhancement"))) {
-    return putBy(all.filter(each => each.system?.active && (kindOfEach(each) === kind)));
+  const transcendedOf = each => (kindOfEach(each) === "enhancement") && Boolean(each.system?.transcended);
+  const asForm = each => (kindOfEach(each) === "form") || transcendedOf(each);
+  const enteredTranscended = (kind === "enhancement") && Boolean(transcended ?? item.system?.transcended);
+  if (on && ((kind === "form") || enteredTranscended)) {
+    const formsLeft = all.filter(each => each.system?.active && asForm(each));
+    // The Form left with no other taking its place: its Evolved Stages with it.
+    const stagesLeft = enteredTranscended && formsLeft.some(each => kindOfEach(each) === "form")
+      ? all.filter(each => each.system?.active && (kindOfEach(each) === "evolved")) : [];
+    return putBy([...formsLeft, ...stagesLeft]);
+  }
+  if (on && (kind === "enhancement")) {
+    return putBy(all.filter(each => each.system?.active && (kindOfEach(each) === "enhancement") && !transcendedOf(each)));
   }
   if (!on && (kind === "form") && !originalFormOf(all)) {
     return putBy(all.filter(each => each.system?.active && (kindOfEach(each) === "evolved")));
   }
   return [];
+}
+
+/**
+ * Pinnacle: "this Evolved Stage may be applied on top of another Evolved Stage of the same Original Form ... it cannot be applied on top
+ * of another Evolved Stage with the Pinnacle Aspect"; at level 2 "you may choose whether to apply it" - so two with it go together where
+ * one of them is at level 2, its own left aside (my reading). Whether two Evolved Stages may be used together.
+ */
+export function evolvedTogether(a, b) {
+  const pinnacle = each => {
+    const found = parseAspects(fileOf(each)?.aspects).find(aspect => aspect.id === "pinnacle");
+    return found ? (Number(found.level) || 1) : 0;
+  };
+  const [pa, pb] = [pinnacle(a), pinnacle(b)];
+  return Boolean(pa || pb) && !(pa && pb && (pa < 2) && (pb < 2));
 }
 
 /** Those in use. */
@@ -1105,7 +1121,7 @@ export function tierRequirementOf(item, file = fileOf(item), items = item?.paren
     if (plus && !own) tier = base + Number(plus[1]);
     else if (/same|equal/i.test(written)) tier = base;
   }
-  const scales = Math.max(0, Number(item?.system?.scales) || 0);
+  const scales = scalesOf(item, items);
   return Math.max(0, tier + scales - (item?.system?.prelude ? 1 : 0));
 }
 
@@ -1117,12 +1133,13 @@ export function ownStressRequirement(item, { grade, scales, prelude } = {}, item
   const file = fileOf(item);
   if (kindOf(file) === "evolved") {
     const on = (original !== undefined) ? original : originalFormOf(Array.from(items ?? []).filter(each => each.id !== item?.id));
-    return on ? ownStressRequirement(on, {}, items) + evolvedAdd(item, { grade, scales, prelude }, items) : NaN;
+    // Its Original beneath it at the most Higher Scales it may have (scalesOf).
+    return on ? ownStressRequirement(on, { scales: mostScales(on, items) }, items) + evolvedAdd(item, { grade, scales, prelude }, items) : NaN;
   }
   const g = Math.max(1, Number(grade ?? item?.system?.grade) || 1);
   const written = String(gradeRow(file, g).values.stress ?? file?.stress ?? "").trim();
   const base = Number(/^-?\d+/.exec(written)?.[0]);
-  const s = Math.max(0, Number(scales ?? item?.system?.scales) || 0);
+  const s = Math.max(0, Number(scales ?? scalesOf(item, items)) || 0);
   // Pure Chaos (1): "Increase the Stress Test Requirement of this Transformation by 9" - its Traits that apply (`stressAdd:`).
   const added = ownTraitHeaders(item, items, "stressAdd").reduce((sum, value) => sum + (Number(value) || 0), 0);
   return base + added + (2 * s) - ((prelude ?? item?.system?.prelude) ? 3 : 0) - stressTakenOff(item, items);
@@ -1284,12 +1301,19 @@ export function stressRequirementFor(actor, item, options = {}) {
   const items = Array.from(actor?.items ?? []);
   const file = fileOf(item);
   const kind = kindOf(file);
-  const leaving = new Set((inUseChanges(items, item, true) ?? []).filter(change => change["system.active"] === false).map(change => change._id));
-  const others = transformationItems(actor).filter(each => (each.id !== item.id) && inUse(each) && !leaving.has(each.id)
-    && (kindOf(fileOf(each)) !== "awakening"));
-  const worked = combinedRequirement([item, ...others], items, item, options);
+  // Evolved Stages entered together with the Form (`stages`, the Transformation window's): one Stress Test, the Form's and each Stage's
+  // added - an Evolved Stage is a Form (the owner's, 2026-12-11). Those in use that do not go with them, left.
+  const stages = (kind === "form") ? Array.from(options.stages ?? []).filter(each => each && (each.id !== item.id)) : [];
+  const stageIds = new Set(stages.map(each => each.id));
+  const leaving = new Set((inUseChanges(items, item, true, { transcended: options.transcended }) ?? [])
+    .filter(change => change["system.active"] === false).map(change => change._id));
+  const others = transformationItems(actor).filter(each => (each.id !== item.id) && inUse(each) && !leaving.has(each.id) && !stageIds.has(each.id)
+    && (kindOf(fileOf(each)) !== "awakening")
+    && !(stages.length && (kindOf(fileOf(each)) === "evolved") && !stages.every(stage => evolvedTogether(stage, each))));
+  const worked = combinedRequirement([item, ...stages, ...others], items, item, options);
   let { requirement } = worked;
   const parts = [...worked.parts];
+  const rows = [...worked.rows];
   // Step-by-Step: in a Form, into another Form of a higher Tier of Power Requirement - 2 lower within its Line. An Evolved Stage is "always
   // 1 Stage higher than its Original Form" and "a part of its Line": from the Form it is on, 2 lower where it asks a higher Tier of Power
   // than all of what it goes on (my reading).
@@ -1297,27 +1321,44 @@ export function stressRequirementFor(actor, item, options = {}) {
   const nowIn = transformationItems(actor).filter(each => (each.id !== item.id) && inUse(each));
   if (kind === "form") {
     const from = formOf(nowIn);
-    if (from && (tierRequirementOf(item, file, items) > tierRequirementOf(from, fileOf(from), items))) {
+    if (from && (enteringTier(item, options, items) > tierRequirementOf(from, fileOf(from), items))) {
       const line = lineOf(file, items);
       const sameLine = Boolean(line) && (lineOf(fileOf(from), items) === line);
       requirement -= sameLine ? 2 : 1;
       parts.push(`Step-by-Step -${sameLine ? 2 : 1}`);
+      rows.push({ label: `Step-by-Step (${from.name} into ${item.name}${sameLine ? ", same Line" : ""})`, value: -(sameLine ? 2 : 1) });
     }
   }
+  // An Evolved Stage entered with its Form steps up from nothing: none of its own (my reading).
   if (kind === "evolved") {
     const under = nowIn.filter(each => ["form", "evolved"].includes(kindOf(fileOf(each))));
     const top = Math.max(0, ...under.map(each => tierRequirementOf(each, fileOf(each), items)));
     if (under.length && (tierRequirementOf(item, file, items, formOf(under)) > top)) {
       requirement -= 2;
       parts.push("Step-by-Step -2");
+      rows.push({ label: "Step-by-Step (an Evolved Stage over its Form)", value: -2 });
     }
   }
   // Natural: every one of them; "an Evolved Stage does not gain ... Natural" from its Original. Narrative Transformation (1): the Form or
   // Line chosen (`naturalForChosen:`) - "You do not need to roll Stress Tests for that Transformation or Transformation Line unless you are
   // using another Transformation in conjunction with them".
-  const natural = [item, ...others].every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural"))
-    || (!others.length && narrativeFor(item, items));
-  return { requirement, parts, natural };
+  const natural = [item, ...stages, ...others].every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural"))
+    || (!others.length && !stages.length && narrativeFor(item, items));
+  return { requirement, parts, rows, natural, leaving: [...leaving] };
+}
+
+/**
+ * The Tier of Power Requirement one is entered at, with the Higher Scales and Prelude chosen for it (not those it was last left with); a Form
+ * with Evolved Stages, at the highest of them all - the Form at the most Higher Scales it may have (scalesOf).
+ */
+export function enteringTier(item, options = {}, items = item?.parent?.items) {
+  const file = fileOf(item);
+  const stored = Math.max(0, Number(item?.system?.scales) || 0);
+  const stages = Array.from(options.stages ?? []);
+  const scales = stages.length ? mostScales(item, items) : Math.max(0, Number(options.scales ?? stored) || 0);
+  const prelude = (options.prelude ?? item?.system?.prelude) ? 1 : 0;
+  const own = tierRequirementOf(item, file, items) - scalesOf(item, items) + (item?.system?.prelude ? 1 : 0) + scales - prelude;
+  return Math.max(own, ...stages.map(stage => tierRequirementOf(stage, fileOf(stage), items, item)));
 }
 
 /**
@@ -1346,9 +1387,11 @@ function combinedRequirement(list, items, entered, options) {
   const evolved = list.filter(each => kindOf(fileOf(each)) === "evolved");
   const entries = [];
   if (form) {
-    const value = ownStressRequirement(form, optionsFor(form), items)
+    // Beneath an Evolved Stage, the Form at the most Higher Scales it may have (scalesOf) - each of them +2.
+    const scales = evolved.length ? mostScales(form, items) : undefined;
+    const value = ownStressRequirement(form, (scales === undefined) ? optionsFor(form) : { ...optionsFor(form), scales }, items)
       + evolved.reduce((sum, each) => sum + evolvedAdd(each, optionsFor(each), items), 0);
-    entries.push({ name: [form, ...evolved].map(each => each.name).join(" + "), value, whole: false, item: form });
+    entries.push({ name: [form, ...evolved].map(each => each.name).join(" + "), value, whole: false, item: form, highest: scales || 0 });
   }
   for (const each of list.filter(one => !["form", "evolved"].includes(kindOf(fileOf(one))))) {
     entries.push({ name: each.name, value: ownStressRequirement(each, optionsFor(each), items), whole: Boolean(fileOf(each)?.stressWhole),
@@ -1368,26 +1411,34 @@ function combinedRequirement(list, items, entered, options) {
   const halved = valid.filter(entry => !entry.whole || (valid.length === 1)).sort((a, b) => b.value - a.value);
   const whole = valid.filter(entry => entry.whole && (valid.length > 1));
   const parts = [];
+  // The same, as label and what it adds - for the Transformation window's Stress Test list.
+  const rows = [];
+  const named = entry => `${entry.name}${entry.highest ? ` (its highest Higher Scales, ${entry.highest})` : ""}`;
   let requirement = halved[0]?.value ?? 0;
-  if (halved.length) parts.push(`${halved[0].name} ${halved[0].value}`);
+  if (halved.length) {
+    parts.push(`${halved[0].name} ${halved[0].value}`);
+    rows.push({ label: named(halved[0]), value: halved[0].value, entered: halved[0].item === entered });
+  }
   for (const other of halved.slice(1)) {
     requirement += Math.floor(other.value / 2);
     parts.push(`half of ${other.name}'s ${other.value}`);
+    rows.push({ label: `${named(other)} (half of ${other.value})`, value: Math.floor(other.value / 2), entered: other.item === entered });
   }
   for (const other of whole) {
     requirement += other.value;
     parts.push(`${other.name}'s ${other.value} whole${other.less ? ` (less ${other.less})` : ""}`);
+    rows.push({ label: `${named(other)}, whole${other.less ? ` (less ${other.less})` : ""}`, value: other.value, entered: other.item === entered });
   }
   if (!valid.length) requirement = NaN;
-  return { requirement, parts };
+  return { requirement, parts, rows };
 }
 
 /**
  * Entered: in use with what was chosen - Grade, Higher Scales, Prelude, Transcended - and what that puts by (inUseChanges). Null where
  * it may not be (an Evolved Stage in no Form).
  */
-export async function enterTransformation(actor, item, { grade, scales, prelude, transcended } = {}) {
-  const changes = inUseChanges(Array.from(actor.items), item, true);
+export async function enterTransformation(actor, item, { grade, scales, prelude, transcended, intoTier } = {}) {
+  const changes = inUseChanges(Array.from(actor.items), item, true, { transcended });
   if (!changes) return null;
   const own = { _id: item.id, "system.active": true };
   if (grade !== undefined) own["system.grade"] = Math.max(1, Number(grade) || 1);
@@ -1414,7 +1465,7 @@ export async function enterTransformation(actor, item, { grade, scales, prelude,
   // Multiple per Stage: a lower Stage held twice - which one this inherits from, asked.
   await askInheritance(actor, actor.items.get(item.id));
   // What leaving those does - Exhausting, Fading - but into a higher Tier of Power Requirement, Exhausting's exception.
-  for (const left of leaving) await leftTransformation(actor, left, { into: item });
+  for (const left of leaving) await leftTransformation(actor, left, { into: item, intoTier });
   // Bursting: "Upon entering this Transformation, destroy your Top Layer of Apparel" - as the Transformation Maneuver enters it (a tick on its
   // row destroys nothing). Its Apparel Bonus kept on its row (Style of Super Saiyan (4)'s).
   if (aspectsOf(actor.items.get(item.id), actor.items).some(aspect => aspect.id === "bursting")) await burstTopLayer(actor, actor.items.get(item.id));
@@ -1426,11 +1477,13 @@ export async function enterTransformation(actor, item, { grade, scales, prelude,
  * "Stress Exhaustion and Impediment until the end of your next turn" - not into one of a higher Tier of Power Requirement through the
  * Transformation Maneuver. Fading 1: not again this Encounter (said); Fading 2: access lost.
  */
-export async function leftTransformation(actor, item, { into = null } = {}) {
+export async function leftTransformation(actor, item, { into = null, intoTier = undefined } = {}) {
   const items = Array.from(actor.items);
   const aspects = aspectsOf(item, items);
   const level = id => aspects.find(aspect => aspect.id === id)?.level ?? (aspects.some(aspect => aspect.id === id) ? 1 : 0);
-  const higher = into && (tierRequirementOf(into, fileOf(into), items) > tierRequirementOf(item, fileOf(item), items));
+  // Into a Form with Evolved Stages: the highest Tier of Power Requirement of them all (`intoTier`, enteringTier).
+  const higher = into && ((Number.isFinite(intoTier) ? intoTier : tierRequirementOf(into, fileOf(into), items))
+    > tierRequirementOf(item, fileOf(item), items));
   // Unlimited Power (4) left behind: Ki Points past the Maximum brought down to it.
   if ((actor.system.effects?.slots?.["ki.overMax"] !== true) && ((Number(actor.system.ki?.value) || 0) > (Number(actor.system.ki?.max) || 0))) {
     await actor.update({ "system.ki.value": Number(actor.system.ki?.max) || 0 });
@@ -1534,6 +1587,31 @@ export function inAForm(actor) {
   });
 }
 
+/**
+ * The most Higher Scales one may have: "a Higher Scale for each Tier of Power you exceed the original (before any modifications) Tier of
+ * Power Requirement ... up to their level of the Scaling Aspect" (Scaling).
+ */
+export function mostScales(item, items = item?.parent?.items) {
+  const found = aspectsOf(item, items).find(aspect => aspect.id === "scaling");
+  const level = found ? (Number(found.level) || 1) : 0;
+  const tier = Number(item?.parent?.system?.tierOfPower) || 1;
+  const written = Number(/^(\d+)/.exec(writtenTier(item))?.[1]) || 0;
+  return Math.max(0, Math.min(level, tier - written));
+}
+
+/**
+ * The Higher Scales one counts with: those chosen as it was entered; a Form beneath an Evolved Stage in use, the most it may have - no
+ * Higher Scales to choose there (Evolved Stages and Scaling: "applied atop the Transformation accounting for the Scaling Aspect"; the
+ * owner's, 2026-12-11).
+ */
+export function scalesOf(item, items = item?.parent?.items) {
+  const own = Math.max(0, Number(item?.system?.scales) || 0);
+  if ((kindOf(fileOf(item)) !== "form") || !item?.system?.active) return own;
+  const evolvedOn = Array.from(items ?? []).some(each => (each.type === TRANSFORMATION_TYPE) && (each.id !== item.id) && each.system?.active
+    && (kindOf(fileOf(each)) === "evolved"));
+  return evolvedOn ? mostScales(item, items) : own;
+}
+
 /** Its Tier of Power Requirement as its file writes it for its Grade - before Higher Scales, Prelude or an Original. */
 function writtenTier(item, file = fileOf(item)) {
   return String(gradeRow(file, lettersOf(item, file).G).values.tier ?? file?.tier ?? "").trim();
@@ -1588,10 +1666,11 @@ export function aspectsWithOriginal(item, items = item?.parent?.items) {
  * Why an Evolved Stage does not fit the Form it would go on - said, never refused (the user's): Unique to another Form ("only on the Form
  * listed in brackets, and its Variants"), "Original Form is Mastered", "Fully Mastered <Form>". "" where nothing is amiss.
  */
-export function evolvedUnmet(item, items = item?.parent?.items) {
+export function evolvedUnmet(item, items = item?.parent?.items, form = undefined) {
   const file = fileOf(item);
   if (kindOf(file) !== "evolved") return "";
-  const on = originalFormOf(Array.from(items ?? []).filter(each => each.id !== item?.id));
+  // `form`: the Form it would go on - the Transformation window's, one clicked and not yet entered.
+  const on = form ?? originalFormOf(Array.from(items ?? []).filter(each => each.id !== item?.id));
   if (!on) return "it goes on the Form you are in, and you are in none";
   const onFile = fileOf(on);
   const said = [];
