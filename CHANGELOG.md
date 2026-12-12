@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.43
+
 - Fixed: entering Whimsical Majin let you tick all your Wild Cards at once, and then none was had - you now choose one. Wild Round's
   two lost are ticked as two, the rest shut.
 - Fixed: leaving Whimsical Majin, your Wild Cards still counted as Racial Traits you had. Now they are switched off as you leave it, a

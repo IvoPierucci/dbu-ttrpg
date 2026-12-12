@@ -110,6 +110,9 @@ v14 on 0.3.41, each limit and each price.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-12 (Ivo's Claude):** in 0.3.43. Wild Cards: chosen one at a time entering it (chat.mjs pickWildCards radios); switched off
+  as it is left (transformations.mjs wildCardsLeft, an updateItem hook); not had while off (actor-character racialTraits) and not listed
+  (the sheet's #racialTraitChoices).
 - **2026-12-12 (Ivo's Claude):** in 0.3.42. Goblin (3) into Apply effects, not Damage; the Transformation Maneuver granted for one thing
   only (transformations.mjs `into` spec: intoTerms/resolveInto; verbs transformationOutOfSequence, offerTransformationInto; Trait header
   `insteadOfState`); Wild Cards' verb words (compile-traits `bareWordsAsAmounts`); Keywords another effect changes shown changed
