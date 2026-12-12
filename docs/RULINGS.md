@@ -234,6 +234,13 @@ the rule and how it is applied in the code.
     Rage in; Super Saiyan 2 entered in Power Boost - Power Boost left. Already so (transformations.mjs inUseChanges: a Form puts the Form
     in use by, an Enhancement the Enhancement in use; stressRequirementFor leaves those out). Not yet so: the Transcended exception - an
     Enhancement and a Transcended one should stay together; inUseChanges puts either by.
+  - **A Form stacks with one Enhancement only** (the owner's, 2026-12-11): in Super Saiyan 2 with Kaioken, entering Boiling Rage leaves
+    Kaioken - replaced as in base. Already so (inUseChanges).
+  - **An Evolved Stage is a Form** (the owner's, 2026-12-11): a Form with extra Traits, taken by its Original Form - not an Enhancement
+    on top of one. Entered together with its Form (straight from base or from another Form), it is **one Stress Test** - the Form's and
+    each Stage's Requirement added (combinedRequirement).
+- **A Transformation above your Tier of Power** (the owner's, 2026-12-11): shown greyed with its warning in the Transformation window -
+  whoever wants to enter it anyway may.
 - **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded down**. Only one Burst Limit per
   Encounter in total.
 - **What pays Ki** (the user's, 2026-11-28): Ki, Divine Ki (DKP), an Adversary's Narrative Stamina (NS), an Evil Technique's Evil
