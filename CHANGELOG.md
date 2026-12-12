@@ -5,7 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- A Transformation's Prerequisite on hover is the Prerequisite alone.
 
 ## 0.3.44
 

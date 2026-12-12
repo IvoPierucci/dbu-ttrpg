@@ -1762,7 +1762,7 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
       [true, true, true, ""]);
     const TFT = read("templates", "parts", "actor-transformations.hbs");
     check("a Transformation's Prerequisite a yellow '!' with it on hover, not its text on the row",
-      [TFT.includes('<span class="dbu-tf-prereq" data-tooltip="Prerequisite: {{row.prerequisite}} - the table\'s to check"'), TFT.includes(">Prerequisite: {{row.prerequisite}}</span>"),
+      [TFT.includes('<span class="dbu-tf-prereq" data-tooltip="Prerequisite: {{row.prerequisite}}"'), TFT.includes(">Prerequisite: {{row.prerequisite}}</span>"),
        read("styles", "dbu-ttrpg.css").includes(".dbu-ttrpg .dbu-tf-prereq { color: #e0b04a;")], [true, false, true]);
   }
   // The effect changing them says so at its end (the user's, 2026-12-12), only where the change is shown.
