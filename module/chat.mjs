@@ -11918,6 +11918,10 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
       return { ...own, toughReduction: add(own.toughReduction, spent("tough")), greedReduction: add(own.greedReduction, spent("greed")),
         adaptationReduction: add(own.adaptationReduction, spent("adapt")),
         refinedSoak: (refined && ticked("refined")) ? refined.soak : own.refinedSoak,
+        // Battle Born's and Evil Points' Damage Reduction, the Natural Armor's Soak - as applyHitSpends writes them (beingHitParts reads them).
+        battleBornReduction: ticked("battleBorn") ? (entry.spends.find(row => row.key === "battleBorn")?.value ?? 0) : own.battleBornReduction,
+        evilReduction: add(own.evilReduction, spent("evil")),
+        exoSoak: ticked("exoskeleton") ? (entry.spends.find(row => row.key === "exoskeleton")?.value ?? 0) : own.exoSoak,
         ...(steps && !defenceFor(attack, own.uuid)?.divineMuscle?.standard ? { categoryShift, damageCategory: resolveDamageCategory(attack.damageCategory, categoryShift) } : {}) };
     })();
     // What it costs: as written, its real value in brackets - the Intervene's by the effect picked, Massive Barrier's everyone - and its workings.

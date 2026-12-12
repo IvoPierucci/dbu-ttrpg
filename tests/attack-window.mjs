@@ -1335,6 +1335,10 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     globalThis.fromUuidSync = fateCast;
     delete slots["fate.lowerWound"];
     const CHF = read("module", "chat.mjs");
+    check("the window's Damage preview counts each as it is ticked or typed - Battle Born's and Evil Points' DR, the Natural Armor's Soak too",
+      [CHF.includes('battleBornReduction: ticked("battleBorn") ? (entry.spends.find(row => row.key === "battleBorn")?.value ?? 0) : own.battleBornReduction,'),
+       CHF.includes('evilReduction: add(own.evilReduction, spent("evil")),'),
+       CHF.includes('exoSoak: ticked("exoskeleton") ? (entry.spends.find(row => row.key === "exoskeleton")?.value ?? 0) : own.exoSoak,')], [true, true, true]);
     check("Blessed by Fate in Apply effects for a hit by an Opponent; spent there, the Wound rolled twice with nothing asked",
       [fateRows.includes("fated"), CHF.includes("if (!own.blessedByFate) return 0;"),
        /async function fatedWound[\s\S]*?\n}\n/.exec(CHF)?.[0]?.includes("DialogV2"), CHF.includes("values.blessedByFate = true;")],
