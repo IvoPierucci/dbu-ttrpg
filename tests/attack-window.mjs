@@ -1747,6 +1747,24 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
      usesHead("(4)-[Triggered, 1/Encounter]: x", { lose: "1/Encounter", gain: "1/Round, 3/Encounter", by: "W (2)" }, spent).includes("1/Round, 3/Encounter"),
      usesHead("(4)-[Automatic, 1/Encounter]: x", { lose: "Automatic", gain: "Triggered", by: "C (2)" }, spent).includes("dbu-uses-none")],
     [false, true, true]);
+  // Its own box (Wild Side Awakened (2) runs Majin Mishaps (4) at its new Keywords): on hover, what it does (the user's, 2026-12-12).
+  {
+    const { changedEffectLine, effectLineOf } = await import(modUrl("racial.mjs"));
+    const mishaps = itemOf("whimsical-majin-majin-mishaps", "racial");
+    const side = itemOf("whimsical-majin-wild-side-awakened", "racial");
+    side.parent = { items: [side, mishaps] };
+    const alone = itemOf("whimsical-majin-wild-side-awakened", "racial");
+    alone.parent = { items: [alone] };
+    const shown = changedEffectLine(side, effectLineOf(side, 2));
+    check("Wild Side Awakened (2)'s box says what it does: Majin Mishaps (4) at [Triggered, 1/Round, 3/Encounter]; from its file where not held; another line, nothing",
+      [shown.startsWith("Majin Mishaps (4)-[Triggered, 1/Round, 3/Encounter]: If you use a Healing Surge"), shown.endsWith("(Wild Side Awakened (2) changes its Keywords)"),
+       changedEffectLine(alone, effectLineOf(alone, 2)).startsWith("Majin Mishaps (4)-[Triggered, 1/Round, 3/Encounter]"), changedEffectLine(side, effectLineOf(side, 3))],
+      [true, true, true, ""]);
+    const TFT = read("templates", "parts", "actor-transformations.hbs");
+    check("a Transformation's Prerequisite a yellow '!' with it on hover, not its text on the row",
+      [TFT.includes('<span class="dbu-tf-prereq" data-tooltip="Prerequisite: {{row.prerequisite}} - the table\'s to check"'), TFT.includes(">Prerequisite: {{row.prerequisite}}</span>"),
+       read("styles", "dbu-ttrpg.css").includes(".dbu-ttrpg .dbu-tf-prereq { color: #e0b04a;")], [true, false, true]);
+  }
   // The effect changing them says so at its end (the user's, 2026-12-12), only where the change is shown.
   const changerOf = (id, changing) => liveLines(racialTraitLines(items.find(each => each.id === `I-${id}`)), { changing, realValues: false })
     .map(line => line.html ?? "").filter(html => html.includes("[Change displayed on the named effect's Keywords]"));

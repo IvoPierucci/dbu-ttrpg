@@ -63,7 +63,9 @@
           {{#each row.facts as |fact|}}<span class="dbu-tf-dim">{{fact}}</span>{{/each}}
           {{#if row.variant}}<span class="dbu-tf-chip">{{row.variant}}</span>{{/if}}
           {{#if row.racialUnmet}}<span class="dbu-tf-chip warn" data-tooltip="Its Racial Requirement: said, never refused">{{row.racialUnmet}}</span>{{/if}}
-          {{#if row.prerequisite}}<span class="dbu-tf-chip warn" data-tooltip="Its Prerequisite: the table's to check">Prerequisite: {{row.prerequisite}}</span>{{/if}}
+          {{! Its Prerequisite: a yellow "!", what it asks on hover - the text took the row's room (the user's, 2026-12-12). }}
+          {{#if row.prerequisite}}<span class="dbu-tf-prereq" data-tooltip="Prerequisite: {{row.prerequisite}} - the table's to check"
+            aria-label="Prerequisite: {{row.prerequisite}}"><i class="fa-solid fa-circle-exclamation"></i></span>{{/if}}
           <span class="dbu-tf-fields">
             {{#if row.transcendent}}
             <label class="dbu-tf-in"><input type="checkbox" data-tf-field="transcended" {{checked row.transcended}}/>Transcended</label>

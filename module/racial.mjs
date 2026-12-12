@@ -297,10 +297,32 @@ export function effectLineOf(item, n) {
 export function entryEffectLine(entry) {
   const item = entry?.sourceUuid ? fromUuidSync(entry.sourceUuid) : null;
   const n = entry?.program?.blocks?.[0]?.modifiers?.effect;
-  if (n) return effectLineOf(item, n);
+  if (n) return changedEffectLine(item, effectLineOf(item, n)) || effectLineOf(item, n);
   // A text not written as numbered effects - an older Talent's, Power of the Z-Warrior's - is shown whole.
   const lines = printedLines(traitTextOf(item));
   return lines.some(line => /^\(\d+\)-/.test(line)) ? "" : plainText(lines.join(" "));
+}
+
+/**
+ * An effect that only changes another's Keywords, whose own block does that other effect so changed - Wild Side Awakened (2) running
+ * Majin Mishaps (4) at [1/Round, 3/Encounter]: on its box's hover, what it does - that effect's line, its Keywords as changed, and by
+ * what (the user's, 2026-12-12: "what does this do?"). "" for any other line, or where the effect it names is not found.
+ */
+export function changedEffectLine(item, line) {
+  const match = KEYWORD_CHANGE.exec(String(line ?? "").trim());
+  if (!match) return "";
+  const [, by, ordinal, named, lose, gain = ""] = match;
+  const n = Number(/^(\d+)/.exec(ordinal)?.[1]) || ORDINAL_WORDS[ordinal.toLowerCase()] || 0;
+  const name = named.replace(/\s+(?:Factor\s+)?(?:Trait|Talent)$/i, "").trim().toLowerCase();
+  const isNamed = each => String(each ?? "").trim().toLowerCase() === name;
+  // Theirs first, then its file - the first of that name with that effect (Majin Mishaps' counter mark shares its name).
+  const own = [...Array.from(item?.parent?.items ?? []).filter(each => isNamed(each.name) || isNamed(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.name)),
+    ...allTraits().filter(trait => isNamed(trait.name)).map(trait => ({ system: { text: trait.text ?? "" } }))]
+    .map(each => effectLineOf(each, n)).find(Boolean) ?? "";
+  const head = /^\((\d+)\)-\[([^\]]*)\]:\s*/.exec(own);
+  if (!head) return "";
+  const keywords = changedKeywords(head[2], [{ lose: lose.trim(), gain: gain.trim() }]);
+  return `${named.trim()} (${head[1]})-[${keywords}]: ${own.slice(head[0].length)} (${item?.name ?? "This"} (${by}) changes its Keywords)`;
 }
 
 /** A character's Trait's printed effect, by the Trait's id - its own Item's text, or the file's. */

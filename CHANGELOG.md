@@ -7,6 +7,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - Fixed: on the Transformations tab, a row whose head wrapped (a long Prerequisite) pushed its first line to the right - the
   Transformation Maneuver window's styles reached the sheet's rows. They are the window's own now.
+- A Transformation's Prerequisite is a yellow "!" on its row, the Prerequisite on hover - no longer its whole text.
+- An effect that changes another's Keywords and does it by itself (Wild Side Awakened (2) for Majin Mishaps (4)) says what it does on its
+  box's hover: that effect's line with its Keywords as changed.
 
 ## 0.3.43
 
