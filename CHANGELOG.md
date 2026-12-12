@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.44
+
 - Fixed: on the Transformations tab, a row whose head wrapped (a long Prerequisite) pushed its first line to the right - the
   Transformation Maneuver window's styles reached the sheet's rows. They are the window's own now.
 - A Transformation's Prerequisite is a yellow "!" on its row, the Prerequisite on hover - no longer its whole text.

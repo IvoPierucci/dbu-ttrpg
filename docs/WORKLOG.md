@@ -110,6 +110,9 @@ v14 on 0.3.41, each limit and each price.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-12 (Ivo's Claude):** in 0.3.44. The Transformation window's CSS scoped under `.dbu-tf` (it leaked onto the sheet's
+  Transformations; transformation-window.mjs harness guards it); a Prerequisite a yellow "!" (`.dbu-tf-prereq`); racial.mjs
+  changedEffectLine on trigger boxes' hovers; Fiendish Mastery (3)'s 3/Encounter.
 - **2026-12-12 (Ivo's Claude):** in 0.3.43. Wild Cards: chosen one at a time entering it (chat.mjs pickWildCards radios); switched off
   as it is left (transformations.mjs wildCardsLeft, an updateItem hook); not had while off (actor-character racialTraits) and not listed
   (the sheet's #racialTraitChoices).
