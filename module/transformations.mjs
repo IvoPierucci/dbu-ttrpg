@@ -1302,8 +1302,9 @@ export function stressRequirementFor(actor, item, options = {}) {
   const file = fileOf(item);
   const kind = kindOf(file);
   // Evolved Stages entered together with the Form (`stages`, the Transformation window's): one Stress Test, the Form's and each Stage's
-  // added - an Evolved Stage is a Form (the owner's, 2026-12-11). Those in use that do not go with them, left.
-  const stages = (kind === "form") ? Array.from(options.stages ?? []).filter(each => each && (each.id !== item.id)) : [];
+  // added - an Evolved Stage is a Form (the owner's, 2026-12-11); or more Stages with one, on the Form in use (Pinnacle). Those in use that
+  // do not go with them, left.
+  const stages = ["form", "evolved"].includes(kind) ? Array.from(options.stages ?? []).filter(each => each && (each.id !== item.id)) : [];
   const stageIds = new Set(stages.map(each => each.id));
   const leaving = new Set((inUseChanges(items, item, true, { transcended: options.transcended }) ?? [])
     .filter(change => change["system.active"] === false).map(change => change._id));
@@ -1333,7 +1334,7 @@ export function stressRequirementFor(actor, item, options = {}) {
   if (kind === "evolved") {
     const under = nowIn.filter(each => ["form", "evolved"].includes(kindOf(fileOf(each))));
     const top = Math.max(0, ...under.map(each => tierRequirementOf(each, fileOf(each), items)));
-    if (under.length && (tierRequirementOf(item, file, items, formOf(under)) > top)) {
+    if (under.length && (Math.max(...[item, ...stages].map(each => tierRequirementOf(each, fileOf(each), items, formOf(under)))) > top)) {
       requirement -= 2;
       parts.push("Step-by-Step -2");
       rows.push({ label: "Step-by-Step (an Evolved Stage over its Form)", value: -2 });
@@ -1355,10 +1356,11 @@ export function enteringTier(item, options = {}, items = item?.parent?.items) {
   const file = fileOf(item);
   const stored = Math.max(0, Number(item?.system?.scales) || 0);
   const stages = Array.from(options.stages ?? []);
-  const scales = stages.length ? mostScales(item, items) : Math.max(0, Number(options.scales ?? stored) || 0);
+  const scales = (stages.length && (kindOf(file) === "form")) ? mostScales(item, items) : Math.max(0, Number(options.scales ?? stored) || 0);
   const prelude = (options.prelude ?? item?.system?.prelude) ? 1 : 0;
   const own = tierRequirementOf(item, file, items) - scalesOf(item, items) + (item?.system?.prelude ? 1 : 0) + scales - prelude;
-  return Math.max(own, ...stages.map(stage => tierRequirementOf(stage, fileOf(stage), items, item)));
+  const original = (kindOf(file) === "form") ? item : undefined;
+  return Math.max(own, ...stages.map(stage => tierRequirementOf(stage, fileOf(stage), items, original)));
 }
 
 /**

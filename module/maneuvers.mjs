@@ -5016,7 +5016,7 @@ export function restoreAttackWindowForm(root, form, { only = null } = {}) {
  * A scrollbar that takes no room (the user's, 2026-12-04: the Profiles' column fits just without one): the box's own hidden, a thin
  * thumb drawn over its edge in its place, shown only while it scrolls and gone a moment after.
  */
-function overlayScrollbar(box) {
+export function overlayScrollbar(box) {
   if (!box) return;
   box.classList.add("dbu-aw-overlay-scroll");
   const thumb = document.createElement("div");

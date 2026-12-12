@@ -5,6 +5,16 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The Transformation Maneuver's new window** (the owner's design): what you may enter in two columns at a fixed size - In use, Forms,
+  Enhancements, one by name - and what you picked on the right: what you end up in, what leaves and what stays, its Aspects & Effects
+  (each hovering the exact line it comes from) and its Stress Test worked out line by line, the Requirement still typed over if the table
+  says so. A Form clicked unfolds the Evolved Stages that fit it: a Form and its Stages are entered together with one Stress Test, and
+  several Stages where Pinnacle lets them. The Form in use, clicked, opens its own Stages - or takes it to another number of its Higher
+  Scales. Step-by-Step, Exhausting (and when it does not apply), a Transformation above your Tier of Power (greyed, still enterable)
+  and two Enhancements that do not stack are all said before you roll. Each column scrolls on its own, the scrollbar taking no room.
+- Transformations: a Transcended Enhancement counts as a Form - it stays beside an Enhancement, and a Form entered leaves it. Beneath an
+  Evolved Stage the Form counts the most Higher Scales it may have (bonuses, Tier, and +2 Stress each) - no Higher Scales chosen there.
+  Exhausting does not apply when the Tier entered - a Form with its Stages, the highest of them - is higher than the one left.
 - What the start of a turn or of a Combat Round gives back - Untiring's, Majin Mania's, Lord of Balance's Life and Ki, and anything else
   that answers it by itself - is listed on that turn's or that Round's card, by whose it is, not a card of its own each; so is what is
   ticked on those cards. Its numbers still shown only to whoever may watch that character.

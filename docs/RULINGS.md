@@ -232,18 +232,25 @@ the rule and how it is applied in the code.
   Enhancements, neither Transcended (Kaioken and Boiling Rage), do not stack.
   - **Entering one that cannot stack leaves the other** (the owner's, 2026-12-11): Boiling Rage entered in Kaioken - Kaioken left, Boiling
     Rage in; Super Saiyan 2 entered in Power Boost - Power Boost left. Already so (transformations.mjs inUseChanges: a Form puts the Form
-    in use by, an Enhancement the Enhancement in use; stressRequirementFor leaves those out). Not yet so: the Transcended exception - an
-    Enhancement and a Transcended one should stay together; inUseChanges puts either by.
+    in use by, an Enhancement the Enhancement in use; stressRequirementFor leaves those out). A Transcended Enhancement counts as a
+    Form: entered, it puts the Form by and keeps an Enhancement; an Enhancement entered keeps it; a Form entered puts it by ("Transcended
+    takes the Form's place", the user's, 2026-11-12) - inUseChanges, with `transcended` as it is entered.
   - **A Form stacks with one Enhancement only** (the owner's, 2026-12-11): in Super Saiyan 2 with Kaioken, entering Boiling Rage leaves
     Kaioken - replaced as in base. Already so (inUseChanges).
   - **An Evolved Stage is a Form** (the owner's, 2026-12-11): a Form with extra Traits, taken by its Original Form - not an Enhancement
     on top of one. Entered together with its Form (straight from base or from another Form), it is **one Stress Test** - the Form's and
-    each Stage's Requirement added (combinedRequirement).
+    each Stage's Requirement added (combinedRequirement). No Step-by-Step of the Stage's own there - nothing was stepped up from (my
+    reading); on the Form in use, a Stage asking a higher Tier than it still has its 2 lower.
 - **Evolved Stages and Scaling** (the owner's reading of the Evolved Stages page, 2026-12-11): "it is applied atop the Transformation
   accounting for the Scaling Aspect" - beneath an Evolved Stage there are **no Higher Scales to choose**: its Original Form counts at
   the highest it may have (its Scaling level, up to the Tiers of Power you exceed its original Requirement by) - its bonuses, and
-  **+2 Stress Test Requirement each** (and +1 Tier of Power Requirement each). Not yet so in code: the Form's chosen `system.scales`
-  is what counts today.
+  **+2 Stress Test Requirement each** (and +1 Tier of Power Requirement each) - transformations.mjs mostScales / scalesOf. Step-by-Step
+  of a Stage on the Form in use compares the Form as it was, with its chosen Higher Scales (my reading, the owner did not object).
+- **Higher Scales changed by the Transformation Maneuver** (the user's, 2026-12-11): not at its highest, the Form in use may be taken to
+  another number of its Higher Scales - Scaling's "make a Stress Test for this Transformation with a different number" - from the window
+  (the Form in use clicked); down too, as "a different number" says (my reading). Not while an Evolved Stage is on it.
+- **Exhausting's exception** - "into one of a higher Tier of Power Requirement": a Form entered with Evolved Stages compares the highest
+  of them all, the Form at its most Higher Scales (enteringTier, my reading).
 - **A Transformation above your Tier of Power** (the owner's, 2026-12-11): shown greyed with its warning in the Transformation window -
   whoever wants to enter it anyway may.
 - **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded down**. Only one Burst Limit per

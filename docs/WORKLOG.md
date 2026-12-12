@@ -79,6 +79,9 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 - **Damage previews (Apply effects, the Wound window):** they leave out what is asked or chosen at the Wound itself - the attacker's
   piercing, Damage Inhibitor, Combat Wisdom, a defending Talent's Soak, Metallic Exoskeleton, Battle Born, Evil Points, Energy Shield.
 - **`README.md` screenshots and install manifest:** not set up.
+- **Transformation window (2026-12-11):** an Evolved Stage whose prerequisites evolvedUnmet does not read (Perfected Constraint's
+  "Glowing Aspect") is shown under every Form; one entered with its Form gives one Legend Realized for the Maneuver, the Form's
+  (my reading); Graded Evolved Stages offer no Grade in the window.
 - **Adversary Transformations, still the table's** (each says so in its file):
   - Archetypal Trickster (6): moving an Opponent's Natural Result after their Combat Roll - the window after a roll is the roller's own
     (their Karmic Effects), and an Opponent's choice has no place in it yet.
@@ -90,6 +93,10 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-11 (Ivo's Claude):** the Transformation Maneuver's window rebuilt from the owner's mockup - transformation-window.mjs
+  `transformationWindow` (askTransformation opens it; postTransformation enters its `stageIds` after the Form, `intoTier` to Exhausting).
+  Engine (12c22dae): inUseChanges' Transcended, mostScales/scalesOf, stressRequirementFor `stages` and `rows`, enteringTier, evolvedTogether,
+  evolvedUnmet against a Form not in use. maneuvers.mjs overlayScrollbar exported for it. Harness tests/transformation-window.mjs.
 - **2026-12-11 (Ivo's Claude):** the start of a turn / a Round says what it gave on its card: moments-runtime.mjs `withAnnouncementsHeld`
   holds what `announce` would post for those Moments; combat.mjs passes it to the turn's and the Round's card (postMoment `lines`,
   renderMoment draws them, `data-private-of` kept to Observers); what is ticked on those cards adds its lines there (answerMoment).

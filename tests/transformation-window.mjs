@@ -1,0 +1,250 @@
+/**
+ * The Transformation Maneuver's window (the owner's design and mockup, 2026-12-11; transformation-window.mjs). Run here against a stubbed
+ * DialogV2 and a stand-in for its element: opened at its fixed size, clicked as a player would, and what it draws and answers read -
+ * the Forms' Evolved Stages unfolding, Pinnacle's several, what leaves and what stays, Step-by-Step, Exhausting, the Higher Scales of the
+ * Form in use, a Tier above yours greyed, the Aspects & Effects' hovers - and askTransformation / postTransformation carrying it on.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const ROOT = process.argv[2];
+const APP = (process.env.FOUNDRY_APP || String.raw`C:\Program Files\Foundry Virtual Tabletop\resources\app`);
+const appUrl = p => pathToFileURL(path.join(APP, p)).href;
+const modUrl = p => pathToFileURL(path.join(ROOT, "module", p)).href;
+
+globalThis.CONST = {};
+globalThis.foundry = {};
+await import(appUrl("common/primitives/_module.mjs"));
+globalThis.foundry.utils = { ...await import(appUrl("common/utils/_module.mjs")) };
+globalThis.foundry.data = { ...await import(appUrl("common/data/_module.mjs")) };
+globalThis.foundry.data.operators = { ForcedReplacement: { create: value => value } };
+const { default: DataModel } = await import(appUrl("common/abstract/data.mjs"));
+globalThis.foundry.abstract = { DataModel, TypeDataModel: DataModel };
+globalThis.ui = { notifications: { warn: () => {}, error: () => {}, info: () => {} } };
+globalThis.Handlebars = { escapeExpression: s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;") };
+globalThis.game = { combat: null, user: { targets: new Set() }, users: {}, settings: { get: () => false } };
+// The overlay scrollbar's thumb (maneuvers.mjs overlayScrollbar) - made, never seen here.
+globalThis.document = { createElement: () => ({ className: "", classList: { add() {}, remove() {} }, style: {} }) };
+
+const TRAITS = path.join(ROOT, "traits");
+globalThis.foundry.utils.fetchJsonWithTimeout = async () => JSON.parse(fs.readFileSync(path.join(TRAITS, "index.json"), "utf8"));
+globalThis.fetch = async url => {
+  const file = path.join(TRAITS, String(url).replace("systems/dbu-ttrpg/traits/", ""));
+  if (!fs.existsSync(file)) return { ok: false, status: 404, statusText: "missing" };
+  return { ok: true, status: 200, text: async () => fs.readFileSync(file, "utf8") };
+};
+
+// The window: its options kept; rendered on a stand-in element, the clicks of `script` played on it, its Transform pressed.
+let opened = null;
+let script = [];
+let seen = [];
+const node = () => ({ innerHTML: "", disabled: false, classList: { add() {}, remove() {} }, style: {}, appendChild() {}, addEventListener() {},
+  contains: () => true, scrollHeight: 0, clientHeight: 0, scrollTop: 0, replaceChildren() {} });
+class DialogStub {
+  static async wait(options) {
+    opened = options;
+    const nodes = Object.fromEntries([".dbu-tf-list-body", ".dbu-tf-detail-body", ".dbu-tf-cost", ".dbu-tf-list", ".dbu-tf-detail",
+      'button[data-action="transform"]'].map(sel => [sel, node()]));
+    const listeners = {};
+    const root = { querySelector: sel => nodes[sel] ?? null, addEventListener: (type, fn) => (listeners[type] ??= []).push(fn) };
+    options.render(null, { element: root });
+    const look = () => ({ list: nodes[".dbu-tf-list-body"].innerHTML, detail: nodes[".dbu-tf-detail-body"].innerHTML,
+      cost: nodes[".dbu-tf-cost"].innerHTML, blocked: nodes['button[data-action="transform"]'].disabled });
+    seen = [look()];
+    for (const step of script) {
+      if (step.click !== undefined) {
+        const dataset = (step.click === "byname") ? { byname: "" } : String(step.click).includes(":") ? { step: step.click } : { pick: step.click };
+        for (const fn of listeners.click ?? []) fn({ target: { closest: () => ({ dataset, disabled: false }) } });
+      } else if (step.flag) {
+        for (const fn of listeners.change ?? []) fn({ target: { dataset: { flag: step.flag }, checked: step.checked ?? true } });
+      } else if (step.field) {
+        for (const fn of listeners.change ?? []) fn({ target: { dataset: { field: step.field }, value: step.value } });
+      }
+      seen.push(look());
+    }
+    return options.buttons.find(button => button.action === "transform").callback();
+  }
+}
+globalThis.foundry.applications = { api: { DialogV2: DialogStub } };
+
+const { loadTraits, getTrait } = await import(modUrl("effects/traits.mjs"));
+const M = await import(modUrl("maneuvers.mjs"));
+const T = await import(modUrl("transformations.mjs"));
+const { default: DBUTransformationData } = await import(modUrl("data/item-transformation.mjs"));
+const W = await import(modUrl("transformation-window.mjs"));
+await loadTraits();
+await M.loadManeuvers();
+
+let failed = 0;
+const check = (label, actual, expected) => {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  if (!ok) failed++;
+  console.log(`${ok ? "ok  " : "FAIL"}  ${label}`);
+  if (!ok) console.log(`        expected ${JSON.stringify(expected)}\n        got      ${JSON.stringify(actual)}`);
+};
+const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+
+let ids = 0;
+const transformation = (id, system = {}) => {
+  const file = T.transformationFile(id);
+  return { id: `t${++ids}`, name: file.name, type: "transformation", sort: ids, flags: {},
+    system: new DBUTransformationData({ transformationId: id, ...system }, { strict: false }) };
+};
+const traitItem = (owner, traitId) => ({ id: `r${++ids}`, name: getTrait(traitId).name, type: "racial", flags: { "dbu-ttrpg": { sourceId: traitId } },
+  system: { transformation: owner.id, script: getTrait(traitId).script, chosen: [] } });
+const character = (list, { tier = 4 } = {}) => {
+  const items = [...list];
+  items.get = id => items.find(each => each.id === id);
+  const actor = { name: "Goku", system: { tierOfPower: tier, stressBonus: 9, ki: { value: 50, max: 80 } }, items, getFlag: () => undefined };
+  for (const item of items) item.parent = actor;
+  return actor;
+};
+const open = async (actor, steps, options = {}) => {
+  script = steps;
+  return W.transformationWindow(actor, { name: "Transformation" }, { rolls: true, overwhelm: 0, enhancedOpen: false, ...options });
+};
+const strip = html => String(html).replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+
+// --- Opened -------------------------------------------------------------------------------------------------------------------
+const ss1 = transformation("super-saiyan-1", { active: true, mastery: 1 });
+const ss2 = transformation("super-saiyan-2", { mastery: 1 });
+const fp = transformation("full-power-evolved");
+const pc = transformation("perfected-constraint");
+const kk = transformation("kaioken", { active: true, grade: 2 });
+const light = transformation("lightspeed-mode");
+const goku = character([ss1, ss2, fp, pc, kk, light]);
+{
+  await open(goku, []);
+  check("one window, fixed: 860 by 600, not resizable, its own class",
+    [opened.position, opened.window.resizable, opened.classes], [{ width: 860, height: 600 }, false, ["dbu-dialog", "dbu-tf-window"]]);
+  const list = strip(seen[0].list);
+  check("In use, Forms, Enhancements and one by name; nothing picked, Transform held",
+    [list.startsWith("In use Super Saiyan 1 in use"), list.includes("Forms Stress Super Saiyan 2"), list.includes("Enhancements Stress Lightspeed Mode"),
+     list.endsWith("Another, by name…"), seen[0].blocked], [true, true, true, true, true]);
+  check("an Enhancement not Transcended says what it replaces", seen[0].list.includes("replaces Kaioken"), true);
+  check("no Evolved Stage shown till its Form is clicked", list.includes("Full Power"), false);
+  check("a Form's line says its Form Type and Stage; a Stress written by Grade is a dash, not NaN",
+    [list.includes("Alternate Form · Stage 2"), list.includes("NaN")], [true, false]);
+}
+
+// --- A Form clicked: its Evolved Stages unfold; Pinnacle keeps two -----------------------------------------------------------------
+{
+  const answer = await open(goku, [{ click: ss2.id }, { click: fp.id }, { click: pc.id }]);
+  const [, onForm, oneStage, both] = seen;
+  check("Super Saiyan 2 clicked: picked, its Stages unfolded under it - those it fits",
+    [onForm.list.includes(`data-pick="${fp.id}"`), onForm.list.includes(`data-pick="${pc.id}"`), strip(onForm.detail).includes("Super Saiyan 1 → Super Saiyan 2")],
+    [true, true, true]);
+  check("from Super Saiyan 1: Step-by-Step 2 lower (same Line), Super Saiyan 1 leaves, Kaioken stays",
+    [strip(onForm.detail).includes("Step-by-Step (Super Saiyan 1 into Super Saiyan 2, same Line) -2"),
+     strip(onForm.detail).includes("One Form at a time: entering Super Saiyan 2, you leave Super Saiyan 1."), strip(onForm.detail).includes("Kaioken stays")],
+    [true, true, true]);
+  check("Full Power then Perfected Constraint: both kept (Full Power is Pinnacle), entered with the Form as one Stress Test",
+    [strip(both.detail).includes("Super Saiyan 2 + Full Power + Perfected Constraint"), strip(both.detail).includes("Pinnacle: on top of another"),
+     strip(both.detail).includes("one Stress Test"), strip(oneStage.cost)], [true, true, true, "1 Action · enters 2 Transformations"]);
+  check("what it answers: the Form, its Stages, their names, the highest Tier entered",
+    [answer.itemId, answer.stageIds, answer.name, answer.intoTier, answer.form],
+    [ss2.id, [fp.id, pc.id], "Super Saiyan 2 + Full Power + Perfected Constraint", T.enteringTier(ss2, { stages: [fp, pc] }, goku.items), true]);
+  check("its Requirement the one stressRequirementFor works out",
+    answer.requirement, T.stressRequirementFor(goku, ss2, { stages: [fp, pc], grade: 1, prelude: false, transcended: false }).requirement);
+}
+{
+  // Two that do not go together: the second in place of the first; the Form clicked again, back to it alone; again, nothing.
+  const answer = await open(goku, [{ click: ss2.id }, { click: pc.id }, { click: pc.id }, { click: ss2.id }]);
+  check("a Stage clicked again is unpicked; the Form clicked again with none picked folds it", [strip(seen[3].cost), seen[4].blocked, answer],
+    ["1 Action · enters 1 Transformation", true, null]);
+}
+
+// --- The Form in use: its Stages on it, it stays -----------------------------------------------------------------------------------
+{
+  const answer = await open(goku, [{ click: ss1.id }, { click: fp.id }]);
+  check("Super Saiyan 1 in use clicked: its Stages open, nothing picked (no Scaling) - choose a Stage, it stays",
+    [strip(seen[1].detail), seen[1].list.includes(`data-pick="${fp.id}"`)], ["Choose an Evolved Stage of Super Saiyan 1 - it stays in use.", true]);
+  check("Full Power on it: Super Saiyan 1 stays, Step-by-Step 2 lower over its Form, entered alone",
+    [strip(seen[2].detail).includes("Super Saiyan 1 + Full Power"), strip(seen[2].detail).includes("Step-by-Step (an Evolved Stage over its Form) -2"),
+     answer.itemId, answer.stageIds, answer.name], [true, true, fp.id, [], "Full Power"]);
+}
+
+// --- Enhancements: they don't stack, but a Transcended one counts as a Form ------------------------------------------------------
+{
+  await open(goku, [{ click: light.id }, { flag: "transcended" }]);
+  check("Lightspeed Mode: Kaioken leaves; Transcended, Kaioken stays and Super Saiyan 1 leaves",
+    [strip(seen[1].detail).includes("Kaioken leaves"), strip(seen[1].detail).includes("They don't stack: entering it, you leave Kaioken."),
+     strip(seen[2].detail).includes("Kaioken stays"), strip(seen[2].detail).includes("Super Saiyan 1 leaves") || seen[2].detail.includes("form leaves")],
+    [true, true, true, true]);
+  check("its Transcended box hovers the Transcendent Aspect's text, under Aspects & Effects",
+    [seen[1].detail.includes("Aspects &amp; Effects"), seen[1].detail.includes(Handlebars.escapeExpression(String(T.aspectFile("transcendent").text).trim()))],
+    [true, true]);
+}
+
+// --- The Form in use with Scaling: another number of its Higher Scales --------------------------------------------------------------
+{
+  const pb = transformation("power-boost", { active: true, mastery: 1, scales: 0 });
+  const initial = traitItem(pb, "power-boost-initial-power");
+  const ssj = transformation("super-saiyan-1");
+  const ssj2 = transformation("super-saiyan-2");
+  const boosted = character([pb, initial, ssj, ssj2]);
+  const most = T.mostScales(pb, boosted.items);
+  const answer = await open(boosted, [{ click: pb.id }]);
+  check("Power Boost in use clicked: picked for its Higher Scales, one up; the path and the cost say so",
+    [strip(seen[1].detail).includes("Power Boost · Higher Scale 0 → Power Boost · Higher Scale 1"), strip(seen[1].cost).endsWith("Higher Scales 0 → 1"),
+     answer.itemId, answer.scales, seen[0].list.includes(`in use · Higher Scale 0/${most}`)], [true, true, pb.id, 1, true]);
+  // Exhausting: Power Boost left for Super Saiyan 1 (Tier 2, not higher) - said; for Super Saiyan 2 (Tier 3) - none. Without Initial
+  // Power, which takes its Exhausting off.
+  const plain = transformation("power-boost", { active: true });
+  await open(character([plain, ssj, ssj2]), [{ click: ssj.id }, { click: ssj2.id }]);
+  check("Exhausting: leaving Power Boost for Tier 2 warned, for Tier 3 none; Step-by-Step 1 lower into another Line",
+    [strip(seen[1].detail).includes("Exhausting: leaving Power Boost - Stress Exhaustion and Impediment"),
+     strip(seen[2].detail).includes("Exhausting: none - Power Boost is left for a higher Tier of Power Requirement (3 over 2)."),
+     strip(seen[2].detail).includes("Step-by-Step (Power Boost into Super Saiyan 2) -1")], [true, true, true]);
+  // At its highest: Transform held.
+  const top = transformation("power-boost", { active: true, mastery: 1, scales: most });
+  const topTrait = traitItem(top, "power-boost-initial-power");
+  await open(character([top, topTrait]), [{ click: top.id }]);
+  check("at its highest Higher Scale: Transform held, and why", [seen[1].blocked, strip(seen[1].detail).includes("At its highest Higher Scale")], [true, true]);
+}
+
+// --- Above your Tier of Power: greyed and warned, enterable ----------------------------------------------------------------------
+{
+  const low = character([transformation("super-saiyan-2")], { tier: 2 });
+  const [only] = low.items;
+  const answer = await open(low, [{ click: only.id }]);
+  check("Super Saiyan 2 at Tier 2: its row greyed, the warning said, and it may still be entered",
+    [seen[0].list.includes("above") && seen[0].list.includes("Tier 3 - above yours"),
+     strip(seen[1].detail).includes("Tier of Power Requirement 3, above yours (2) - you may enter it anyway."), seen[1].blocked, answer.itemId],
+    [true, true, false, only.id]);
+}
+
+// --- Enhanced Transformation: its tick on a Form, hovering its line; +2 on the Stress Test ----------------------------------------
+{
+  await open(goku, [{ click: ss2.id }, { flag: "enhanced" }], { enhancedOpen: true });
+  const line = (/^\(2\)-.*$/m.exec(getTrait("enhanced-transformation").text) ?? [""])[0];
+  check("Enhanced Transformation's box hovers its (2) line; ticked, +2 on the Stress Test and 3 Actions",
+    [seen[1].detail.includes(Handlebars.escapeExpression(`Enhanced Transformation ${line}`)), strip(seen[2].detail).includes("Enhanced Transformation 2"),
+     strip(seen[2].cost).startsWith("3 Actions")], [true, true, true]);
+}
+
+// --- One by name ------------------------------------------------------------------------------------------------------------------
+{
+  const answer = await open(goku, [{ click: "byname" }, { field: "name", value: "Super Saiyan Blue" }, { field: "typedRequirement", value: "20" }]);
+  check("Another, by name: its name and Requirement typed", [answer.itemId, answer.name, answer.requirement], ["", "Super Saiyan Blue", 20]);
+}
+
+// --- Carried on -------------------------------------------------------------------------------------------------------------------
+{
+  const chat = read("module", "chat.mjs");
+  check("askTransformation opens it, and enters its Stages with the Form (postTransformation), Exhausting against the Tier entered",
+    [chat.includes('(await import("./transformation-window.mjs")).transformationWindow(actor, maneuver, { rolls, overwhelm, enhancedOpen })'),
+     chat.includes("for (const id of into.stageIds ?? []) {"), chat.includes("if (stage) await T.enterTransformation(actor, stage, { intoTier: into.intoTier });"),
+     chat.includes("stageIds: stageItems.map(each => each.id), intoTier: asked.intoTier,"), chat.includes("const name = asked.name || item?.name;")],
+    [true, true, true, true, true]);
+  const css = read("styles", "dbu-ttrpg.css");
+  check("its columns scroll on their own; a row above your Tier greyed",
+    [css.includes(".dbu-tf-list, .dbu-tf-detail { overflow-y: auto; min-height: 0; position: relative; }"),
+     css.includes(".application.dbu-dialog .window-content .dbu-tf button.dbu-tf-row.above { opacity: 0.5; }")], [true, true]);
+}
+
+console.log(failed ? `${failed} failing` : "all passing");
+process.exit(failed ? 1 : 0);

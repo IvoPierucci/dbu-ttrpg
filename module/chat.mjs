@@ -43422,77 +43422,13 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
   // its tick, for a Form, once a Combat Encounter.
   const enhancedOpen = (actor.system.effects?.slots?.["transform.enhanced"] === true)
     && (actor.getFlag?.(SCOPE, "enhancedTransformation") !== (game.combat?.id ?? "none"));
-  const asked = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"],
-    window: { title: `${actor.name} - ${maneuver.name}` },
-    content: `<label class="dbu-respond-option"><span class="dbu-respond-name">Transformation</span>
-        <select name="pick">${rows.map(row => `<option value="${escape(row.item.id)}">${escape(row.item.name)}${T.inUse(row.item) ? " (in use)" : ""}</option>`).join("")}
-          <option value="">Another, by name</option></select></label>
-      <label class="dbu-respond-option" data-tf-typed hidden><span class="dbu-respond-name">Name</span><input type="text" name="name"/></label>
-      <label class="dbu-respond-option" data-tf-grade hidden><span class="dbu-respond-name">Grade</span>
-        <input type="number" name="grade" min="1" step="1" value="1"/></label>
-      <label class="dbu-respond-option" data-tf-scales hidden data-tooltip="Scaling: +1(T) to its Attribute Modifier Bonuses (but SC/IN/PE), +2 Stress, +1 Tier of Power Requirement each">
-        <span class="dbu-respond-name">Higher Scales</span><input type="number" name="scales" min="0" step="1" value="0"/></label>
-      <label class="dbu-respond-option" data-tf-prelude hidden data-tooltip="Prelude: Tier of Power Requirement -1, Stress -3; its Attribute Modifier Bonuses -1(T) and its last Trait not had">
-        <span class="dbu-respond-name">Prelude</span><input type="checkbox" name="prelude"/></label>
-      <label class="dbu-respond-option" data-tf-transcended hidden><span class="dbu-respond-name">Transcended</span><input type="checkbox" name="transcended"/></label>
-      ${enhancedOpen ? `<label class="dbu-respond-option" data-tf-enhanced hidden data-tooltip="Enhanced Transformation: 2 Actions more - its Stress Test Requirement 2 higher, its Attribute Modifier Bonus (FO/MA) 2(T) higher until you fail to enter it or leave it (1/Encounter)">
-        <span class="dbu-respond-name">Enhanced Transformation</span><input type="checkbox" name="enhanced"/></label>` : ""}
-      ${rolls ? `<label class="dbu-respond-option"><span class="dbu-respond-name">Stress Test Requirement</span>
-        <input type="number" name="requirement" min="0" step="1"/></label><p class="dbu-respond-hint" data-tf-parts></p>` : ""}
-      ${(overwhelm >= 2) ? `<label class="dbu-respond-option" data-tooltip="Emperor: 1 on the Stress Bonus for every 2 spent">
-        <span class="dbu-respond-name">Overwhelm spent</span>
-        <input type="number" name="overwhelm" min="0" max="${overwhelm}" step="2" value="0"/></label>` : ""}
-      <label class="dbu-respond-option" data-tf-form data-tooltip="${escape(LEGEND_TIP)}">
-        <span class="dbu-respond-name">Form</span><input type="checkbox" name="form"/></label>`,
-    render: (event, dialog) => {
-      const root = dialog.element;
-      const field = name => root.querySelector(`[name="${name}"]`);
-      const show = (selector, on) => { const node = root.querySelector(selector); if (node) node.hidden = !on; };
-      const update = () => {
-        const row = rows.find(each => each.item.id === field("pick").value);
-        show("[data-tf-typed]", !row);
-        show("[data-tf-form]", !row);
-        show("[data-tf-grade]", Boolean(row?.grades));
-        show("[data-tf-scales]", Boolean(row?.scales));
-        show("[data-tf-prelude]", Boolean(row?.prelude));
-        show("[data-tf-transcended]", Boolean(row?.transcendent));
-        show("[data-tf-enhanced]", Boolean(row) && (T.kindOf(T.fileOf(row.item)) === "form"));
-        if (row?.grades) field("grade").max = row.grades;
-        if (row?.scales) field("scales").max = row.scales;
-        if (!row || !field("requirement")) return;
-        const worked = T.stressRequirementFor(actor, row.item, { grade: Number(field("grade").value) || 1,
-          scales: row.scales ? (Number(field("scales").value) || 0) : 0, prelude: row.prelude && field("prelude").checked });
-        const enhanced = Boolean(field("enhanced")?.checked) && !root.querySelector("[data-tf-enhanced]")?.hidden;
-        field("requirement").value = Number.isFinite(worked.requirement) ? worked.requirement + (enhanced ? 2 : 0) : "";
-        const hint = root.querySelector("[data-tf-parts]");
-        if (hint) hint.textContent = worked.natural ? "Natural: no Stress Test." : [...worked.parts, ...(enhanced ? ["Enhanced Transformation +2"] : [])].join(", ");
-      };
-      for (const name of ["pick", "grade", "scales", "prelude", "enhanced"]) field(name)?.addEventListener("change", update);
-      if (rows[0]) {
-        field("grade").value = Math.max(1, Number(rows[0].item.system.grade) || 1);
-      }
-      update();
-    },
-    buttons: [
-      { action: "confirm", label: maneuver.name, default: true, callback: (event, button, dialog) => {
-        const element = dialog.element;
-        const value = name => element.querySelector(`[name="${name}"]`);
-        return { itemId: String(value("pick")?.value ?? ""), name: String(value("name")?.value ?? "").trim(),
-          grade: Number(value("grade")?.value) || 1, scales: Number(value("scales")?.value) || 0,
-          prelude: Boolean(value("prelude")?.checked), transcended: Boolean(value("transcended")?.checked),
-          requirement: Number(value("requirement")?.value), overwhelm: Number(value("overwhelm")?.value) || 0,
-          form: Boolean(value("form")?.checked),
-          enhanced: Boolean(value("enhanced")?.checked) && !element.querySelector("[data-tf-enhanced]")?.hidden };
-      } },
-      { action: "cancel", label: "Cancel" }
-    ],
-    rejectClose: false
-  });
-  if (!asked || (typeof asked !== "object")) return null;
+  // The window (the owner's design, 2026-12-11): transformation-window.mjs - what is entered, its Stages, its options and Requirement.
+  const asked = await (await import("./transformation-window.mjs")).transformationWindow(actor, maneuver, { rolls, overwhelm, enhancedOpen });
+  if (!asked) return null;
   const item = asked.itemId ? actor.items.get(asked.itemId) : null;
   const row = rows.find(each => each.item.id === item?.id);
-  const name = item?.name ?? asked.name;
+  // A Form with its Evolved Stages: all of them named (the window's "Super Saiyan 2 + Full Power").
+  const name = asked.name || item?.name;
   if (!name) return null;
   if (item && T.fadedOut(item)) ui.notifications.warn(`${item.name}: Fading - not again this Combat Encounter (said, not refused).`);
   // An Evolved Stage on a Form it does not fit - Unique to another, its Original not Mastered: said, never refused (the user's).
@@ -43509,7 +43445,11 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
   }
   // Long Transformation: "requires an additional Action per level to enter".
   const longLevel = item ? T.longTransformationLevel(actor, item) : 0;
-  const entering = item ? { itemId: item.id, longLevel, grade: row?.grades ? asked.grade : undefined, scales: row?.scales ? asked.scales : undefined,
+  // Evolved Stages entered with it (the window's `stageIds`): the Form's Higher Scales left as they were - beneath a Stage it counts the most
+  // it may have (scalesOf).
+  const stageItems = (asked.stageIds ?? []).map(id => actor.items.get(id)).filter(Boolean);
+  const entering = item ? { itemId: item.id, longLevel, grade: row?.grades ? asked.grade : undefined,
+    scales: (row?.scales && !stageItems.length) ? asked.scales : undefined, stageIds: stageItems.map(each => each.id), intoTier: asked.intoTier,
     prelude: row?.prelude ? asked.prelude : undefined, transcended: row?.transcendent ? asked.transcended : undefined,
     form: ["form", "evolved"].includes(T.kindOf(T.fileOf(item))),
     // Specialized Transformation (2): its Stress Test rolled twice, the highest taken.
@@ -43521,7 +43461,8 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
     await actor.setFlag(SCOPE, "enhancedTransformation", game.combat?.id ?? "none");
     entering.enhancedBoost = true;
   }
-  const natural = item ? T.stressRequirementFor(actor, item, { grade: asked.grade, scales: asked.scales, prelude: asked.prelude }).natural : false;
+  const natural = item ? T.stressRequirementFor(actor, item, { grade: asked.grade, scales: asked.scales, prelude: asked.prelude,
+    transcended: asked.transcended, stages: stageItems }).natural : false;
   // New Level of Power: an Enhancement's or a Form's - "automatically succeed on Stress Tests for this Transformation (unless it is
   // being used in conjunction with another Transformation)": none other in use but Awakenings.
   const automatic = Boolean(item?.system?.newLevel) && !T.transformationsInUse(actor)
@@ -43929,6 +43870,11 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     const T = await import("./transformations.mjs");
     const item = into.itemId ? actor.items.get(into.itemId) : null;
     if (item) await T.enterTransformation(actor, item, into);
+    // Evolved Stages entered with it (the Transformation window's): on the Form now in use, as one entering.
+    for (const id of into.stageIds ?? []) {
+      const stage = actor.items.get(id);
+      if (stage) await T.enterTransformation(actor, stage, { intoTier: into.intoTier });
+    }
     // What this entering's Legend Realized gives is recorded anew (legendRealized `entering`): none yet.
     if (actor.getFlag?.(SCOPE, "legendEntered")) await requestActorUpdate(actor, { ...unset(`flags.${SCOPE}.legendEntered`) });
     // Enhanced Transformation (2): its Attribute Modifier Bonus (FO/MA) 2(T) higher until it is left - entered, so set.
@@ -43947,7 +43893,7 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     if (item) {
       // Whether it was an Evolved Stage - Controlled Chaos (4)'s.
       // And which one: a Burst Limit is offered on the card of entering its own Transformation alone (momentTriggers).
-      const transformContext = { evolvedEntered: T.kindOf(T.fileOf(item)) === "evolved", enteredId: item.id };
+      const transformContext = { evolvedEntered: (T.kindOf(T.fileOf(item)) === "evolved") || Boolean(into.stageIds?.length), enteredId: item.id };
       await card.setFlag(SCOPE, MOMENT_FLAG, { moment: "transform", title: `${actor.name} enters ${into.name}`, quietTitle: true, subjectUuid: actor.uuid, subjectName: actor.name,
         subjects: [actor.uuid], pending: false, detail: "", applied: [], weathered: [], transformContext });
       await (await import("./effects/moments-runtime.mjs")).fireMoment(actor, "transform", { ...transformContext, cardId: card.id });

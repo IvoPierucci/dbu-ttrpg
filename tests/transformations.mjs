@@ -2383,7 +2383,8 @@ allow counter.free;`).program.blocks[0].requires;
   // a United Attack joiner's window offers neither Energy Control's Homing nor the efficient Advantage; Automatic declares hear the window's.
   const CHB = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), UMB = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
   check("a Burst Limit on the card of its own Transformation alone, one ticked at a time; the joiner's window without them",
-    [CHB.includes('const transformContext = { evolvedEntered: T.kindOf(T.fileOf(item)) === "evolved", enteredId: item.id };'),
+    // With its Evolved Stages entered with it (the Transformation window's stageIds), an Evolved Stage entered too.
+    [CHB.includes('const transformContext = { evolvedEntered: (T.kindOf(T.fileOf(item)) === "evolved") || Boolean(into.stageIds?.length), enteredId: item.id };'),
      CHB.includes("|| (transformationOwnerOf(actor, entry.sourceId) === entered));"),
      CHB.includes('if (ticked.filter(entry => burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0]) === "shared").length > 1) {'),
      UMB.includes("target, { joining: true });"), UMB.includes('const energyHomingOpen = !joining && (actor.system.effects?.slots?.["energyControl.homing"] === true)'),
