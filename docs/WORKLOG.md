@@ -110,7 +110,11 @@ v14 on 0.3.41, each limit and each price.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-12 (Giuliano's Claude):** the nine Shinjin and time Awakenings (above). New verbs, questions, headers and the Moments
+- **2026-12-12 (Ivo's Claude):** in 0.3.42. Goblin (3) into Apply effects, not Damage; the Transformation Maneuver granted for one thing
+  only (transformations.mjs `into` spec: intoTerms/resolveInto; verbs transformationOutOfSequence, offerTransformationInto; Trait header
+  `insteadOfState`); Wild Cards' verb words (compile-traits `bareWordsAsAmounts`); Keywords another effect changes shown changed
+  (racial.mjs keywordChangesOf); Majin Style's Default Costume dropdown and the Wild Cards' box and window (wildCardPlan/wildCardsWindow).
+- **2026-12-12 (Giuliano's Claude):** in 0.3.42. the nine Shinjin and time Awakenings (above). New verbs, questions, headers and the Moments
   `counter-used` and `uses-counted`: WRITING-EFFECTS 12g; always-states.mjs. A Unique Ability's Maneuver id is its Item's: read its file's by
   `uniqueLibraryOf`. `maneuver.unique` is never set: ask its `uniqueAbility` tag (use-maneuver.mjs magicalUnique). What a Profile inflicts by its Damage goes through `inflictedBy` (chat.mjs), so conditionGained knows who did it. An
   order decided for the Round is kept on `roundOrder`, put back by startRound.

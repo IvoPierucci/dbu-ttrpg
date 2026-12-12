@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.42
+
 - Added nine Awakenings: **Warrior of the Core World**, **Divine Overseer**, **Otherworldly Class Up** and **Katchin Combat** (Lesser),
   **Vengeful God**, **Ascension** and **Wings of Time** (Greater), **Divine Authority** and **Ruler of Time** (Super, each with its Grand
   Awakening) - with the **Time Labyrinth** Unique Ability and the **Time Rail** Maneuver.
