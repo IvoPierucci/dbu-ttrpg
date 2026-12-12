@@ -12351,9 +12351,10 @@ async function dealDamageWindow(message, target, attack) {
   // instead (Goblin).
   const beforeDamage = element => {
     if (element.querySelector('input[name="before"]:checked, input[name="incorporeal"]:checked')) return { damage: 0, cancelled: true };
+    // Goblin takes the Damage's place whole: Undying Determination's half no longer counts beside it (nor is it spent).
+    if (element.querySelector('input[name="goblin"]:checked')) return { damage: Math.max(0, life - least), cancelled: false };
     let damage = taken;
     if (element.querySelector('input[name="overkill"]:checked')) damage = Math.floor(damage / 2);
-    if (element.querySelector('input[name="goblin"]:checked')) damage = Math.max(0, life - least);
     return { damage, cancelled: false };
   };
   const redraw = element => {
@@ -12398,6 +12399,13 @@ async function dealDamageWindow(message, target, attack) {
     }
     const noneBox = element.querySelector("[data-none]");
     if (noneBox) noneBox.hidden = Boolean(damage);
+    // Goblin ticked: Undying Determination's box closed and unticked - Goblin takes the Damage's place whole.
+    const goblinTicked = Boolean(element.querySelector('input[name="goblin"]:checked'));
+    for (const input of element.querySelectorAll('input[name="overkill"]')) {
+      input.disabled = goblinTicked;
+      if (goblinTicked) input.checked = false;
+      input.closest("label")?.classList.toggle("dbu-respond-blocked", goblinTicked);
+    }
     // Divine Healing: "and take Damage" - closed, and unticked, where none is taken.
     const healingBox = element.querySelector("[data-healing]");
     if (healingBox) {
@@ -12443,13 +12451,15 @@ async function dealDamageWindow(message, target, attack) {
   const lineMarks = {};
   let base = Number(own.damage) || 0;
   if (cancelled && chosen.incorporeal && choices.incorporeal) lineMarks.incorporealNone = true;
-  const overkillPicked = cancelled ? null : choices.overkill.find(entry => (chosen.overkill ?? []).includes(entry.blockId));
+  // Goblin takes the Damage's place whole: Undying Determination not spent beside it.
+  const goblinPicked = !cancelled && choices.goblin && chosen.goblin;
+  const overkillPicked = (cancelled || goblinPicked) ? null : choices.overkill.find(entry => (chosen.overkill ?? []).includes(entry.blockId));
   if (overkillPicked) {
     await spendTriggeredEffect(target, overkillPicked.blockId);
     base = Math.floor(base / 2);
     lineMarks.undyingHalved = true;
   }
-  if (!cancelled && choices.goblin && chosen.goblin) {
+  if (goblinPicked) {
     await requestActorUpdate(target, { [`flags.${SCOPE}.goblinRound`]: roundKey(), [`flags.${SCOPE}.goblinSurge`]: true });
     base = Math.max(0, (Number(target.system.life?.value) || 0) - least);
     lineMarks.goblinDropped = true;

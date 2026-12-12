@@ -1400,9 +1400,14 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
       [/askPlayer(Choice|Amount)/.test(body("damageAnswers") + body("incorporealOpen") + body("goblinOpen")),
        CH.includes("if (element.querySelector('input[name=\"before\"]:checked, input[name=\"incorporeal\"]:checked')) return { damage: 0, cancelled: true };"),
        CH.includes("if (element.querySelector('input[name=\"overkill\"]:checked')) damage = Math.floor(damage / 2);"),
-       CH.includes("if (element.querySelector('input[name=\"goblin\"]:checked')) damage = Math.max(0, life - least);"),
+       CH.includes("if (element.querySelector('input[name=\"goblin\"]:checked')) return { damage: Math.max(0, life - least), cancelled: false };"),
        (CH.match(/replaceTarget\(attack, target\.uuid, \{ applied: true, \.\.\.lineMarks \}\)/g) ?? []).length],
       [false, true, true, true, 2]);
+    check("Goblin takes the Damage's place whole: Undying Determination's box closed beside it, and not spent",
+      [CH.includes("if (element.querySelector('input[name=\"goblin\"]:checked')) return { damage: Math.max(0, life - least), cancelled: false };"),
+       CH.includes("input.disabled = goblinTicked;"),
+       CH.includes("const overkillPicked = (cancelled || goblinPicked) ? null : choices.overkill.find(entry => (chosen.overkill ?? []).includes(entry.blockId));")],
+      [true, true, true]);
   }
   // The user's, 2026-12-10: no Re-do after a Willing failure; Guard's step down the Category was only not said.
   check("no Re-do after a Willing failure - nothing to re-do, nobody waited on for it",
