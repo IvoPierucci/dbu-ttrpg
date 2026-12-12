@@ -286,6 +286,27 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
     [true, true, true]);
 }
 
+// --- A Graded one: its Grade chosen in Aspects & Effects, its Stress Test and Tier its Grade's --------------------------------------
+{
+  const k1 = transformation("kaioken", { grade: 1 });
+  const s1 = transformation("super-saiyan-1");
+  const graded = character([s1, k1]);
+  const answer = await open(graded, [{ click: k1.id }, { click: "grade:1" }, { click: "grade:1" }]);
+  check("Kaioken's row says its Grades; picked, a Grade box (the Graded Aspect's text on hover) - Grade 3: its Stress 10",
+    [seen[0].list.includes("Grades 1~6"), seen[1].detail.includes('data-step="grade:1"'),
+     seen[1].detail.includes(Handlebars.escapeExpression(String(T.aspectFile("graded").text).trim())),
+     strip(seen[3].detail).includes("Kaioken 10"), answer.grade, answer.requirement], [true, true, true, true, 3, 10]);
+  await open(graded, [{ click: k1.id }, { click: "grade:1" }, { click: "grade:1" }, { click: "grade:1" }]);
+  check("its Grade's label and what it needs said beside it: Grade 3 x4; Grade 4 x10, needs Mastery 1 (not refused)",
+    [strip(seen[3].detail).includes("1~6 · x4"), strip(seen[4].detail).includes("1~6 · x10 · needs Mastery 1 (said, not refused)"), seen[4].blocked],
+    [true, true, false]);
+  const k2 = transformation("kaioken", { active: true, grade: 2 });
+  const inUse = character([k2]);
+  const again = await open(inUse, [{ click: k2.id }, { click: "grade:1" }]);
+  check("Kaioken in use: G2 on its row; picked, from its Grade - one up, Grade 3, its path G2 → G3",
+    [seen[0].list.includes(">G2<"), strip(seen[2].detail).includes("Kaioken G2 → Kaioken G3"), again.grade], [true, true, 3]);
+}
+
 // --- One by name ------------------------------------------------------------------------------------------------------------------
 {
   const answer = await open(goku, [{ click: "byname" }, { field: "name", value: "Super Saiyan Blue" }, { field: "typedRequirement", value: "20" }]);

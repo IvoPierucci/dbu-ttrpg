@@ -88,7 +88,8 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     return { item, extra, stages, onInForm, rescaling, options };
   };
   const scalesShown = item => (kindOf(item) !== "evolved") && (T.mostScales(item, items) > 0);
-  const gradesOf = item => T.gradesOf(T.fileOf(item));
+  // A file's Grades (every reader below hands it the file).
+  const gradesOf = file => T.gradesOf(file);
 
   // --- The list ---------------------------------------------------------------------------------------------------------------
   const tierOfRow = (item, form = null) => (kindOf(item) === "evolved") ? T.tierRequirementOf(item, T.fileOf(item), items, form)
@@ -205,7 +206,10 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     const opts = [];
     const target = form ?? item;
     const file = T.fileOf(pick);
-    if (!stages.length && gradesOf(file)) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("graded"))}"><span>Grade<small>1~${gradesOf(file)}</small></span>
+    // Its Grade's own label (Kaioken's x3) and what it needs (a Mastery, a State) - said, never refused, as the sheet and Heartbeat say it.
+    const gradeValues = gradesOf(file) ? (T.gradeRow(file, state.grade).values ?? {}) : {};
+    if (!stages.length && gradesOf(file)) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("graded"))}"><span>Grade<small>1~${gradesOf(file)}${
+      gradeValues.label ? ` · ${esc(gradeValues.label)}` : ""}${gradeValues.needs ? ` · needs ${esc(gradeValues.needs)} (said, not refused)` : ""}</small></span>
       <span class="step"><button type="button" data-step="grade:-1">−</button><b>${state.grade}</b><button type="button" data-step="grade:1">+</button></span></div>`);
     if (!stages.length && scalesShown(pick)) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("scaling"))}"><span>Higher Scales<small>0~${T.mostScales(pick, items)} · +2 Stress and +1 Tier each</small></span>
       <span class="step"><button type="button" data-step="scales:-1">−</button><b>${state.scales}</b><button type="button" data-step="scales:1">+</button></span></div>`);
