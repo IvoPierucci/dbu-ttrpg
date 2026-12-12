@@ -773,6 +773,17 @@ async function applyMoment(messageId, moment) {
  */
 let afflicting = null;
 
+/** What `work` puts on a character, inflicted by this one - told on this card (conditionGained). */
+async function inflictedBy(message, by, work) {
+  const before = afflicting;
+  afflicting = { message, by };
+  try {
+    return await work();
+  } finally {
+    afflicting = before;
+  }
+}
+
 async function applyClash(messageId, clash) {
   const message = game.messages.get(messageId);
   const parties = [clash?.challengerUuid, clash?.defenderUuid].map(uuid => fromUuidSync(uuid ?? "")).filter(Boolean);
@@ -9945,7 +9956,9 @@ export function rollAttackLine(attack, verb = "Attacking") {
   if (!attack) return "";
   const esc = text => Handlebars.escapeExpression(text ?? "");
   const whom = attackTargets(attack).map(entry => fromUuidSync(entry.uuid)?.name).filter(Boolean).join(", ");
-  const bits = [attack.maneuverName, attack.profileLabel, attack.foundationLabel, DAMAGE_CATEGORIES[attack.damageCategory]?.label,
+  const bits = [attack.maneuverName, attack.profileLabel, attack.foundationLabel,
+    // What it comes to with its own steps, as its card says it (attackCategoryLabel).
+    DAMAGE_CATEGORIES[resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0)]?.label,
     attack.energyCharges ? `${attack.energyCharges} Energy Charge${(attack.energyCharges === 1) ? "" : "s"}` : "",
     attack.kiWager ? `Ki Wager ${attack.kiWager}` : ""].filter(Boolean).map(esc);
   return `<div class="dbu-roll-attack"><span class="dbu-roll-dim">${esc(verb)}</span> <b>${esc(whom)}</b> <span class="dbu-roll-dim">with</span> ${bits.join(" &middot; ")}</div>`;
@@ -31216,7 +31229,9 @@ async function pickStandardManeuver(actor, title) {
   const { definitionOf } = await import("./use-maneuver.mjs");
   const offered = Array.from(actor.items ?? []).filter(item => item.type === "maneuver").map(item => definitionOf(item))
     .filter(maneuver => maneuver && (maneuver.type === "standard") && ((Number(maneuver.actionCost) || 0) === 1)
-      && !maneuver.actionCostOpen && !(maneuver.actionCostMax > 1) && getManeuver(maneuver.id))
+      && !maneuver.actionCostOpen && !(maneuver.actionCostMax > 1) && getManeuver(maneuver.id)
+      // A Trait's own only with its Trait; a Special or God Maneuver only where something opens it to them.
+      && !(maneuver.fromTrait && !traitActive(actor, maneuver.fromTrait)) && !whyNotSpecial(actor, maneuver))
     .sort((a, b) => a.name.localeCompare(b.name));
   if (!offered.length) {
     ui.notifications.warn(`${actor.name} has no Standard Maneuver of 1 Action to use.`);
@@ -42532,7 +42547,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
         riders.squareMark.stacks, clock.edge, riders.label, true, clock.extra);
     }
     if (landedHere && riders.squareQuality && !attackArea(attack)) await applySquareQuality(target, riders.squareQuality);
-    for (const id of [...new Set([attack.profile, ...extraProfilesOf(attack)].filter(Boolean))]) {
+    // Inflicted by the attacker, as a hit's are - Honorable Demon, Patient Sniper (2) and `inflict-condition` hear them.
+    await inflictedBy(message, attacker, async () => { for (const id of [...new Set([attack.profile, ...extraProfilesOf(attack)].filter(Boolean))]) {
       // The Time Profile's: "If you deal Damage to an Opponent with this Attacking Maneuver".
       if (landedHere && areOpponents(attacker, target)) {
         for (const rider of PROFILES[id]?.onDamage ?? []) {
@@ -42544,7 +42560,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
         await markUntilNextTurn(attacker, target, onThreshold.condition,
           onThreshold.stacks, onThreshold.untimed ? null : "end", PROFILES[id].label);
       }
-    }
+    } });
   }
 
   // Spiked: "When you are struck by an Unarmed Physical Attack from an Opponent on an
@@ -43164,6 +43180,8 @@ async function answerMoment(message, card, actor) {
       .filter(id => !chosen.some(entry => entry.blockId === id)) });
     return;
   }
+  const usesOf = id => (actor.system.talentUses?.encounter ?? []).filter(each => each === id).length;
+  const paidUses = new Map(cost ? chosen.map(entry => [entry.blockId, usesOf(entry.blockId)]) : []);
   const { fireMoment } = await import("./effects/moments-runtime.mjs");
   // Lion's Heart (2)'s kind, ticked on the Defeated card: its own Moment - the Keyword's one an Encounter not spent by it.
   const lethal = defeated ? chosen.filter(entry => String(entry.program.blocks?.[0]?.moment ?? "").split(/[(/]/)[0] === "lethal-damage") : [];
@@ -43208,6 +43226,10 @@ async function answerMoment(message, card, actor) {
   // The end of the Round before, answered now - from each Trait whose effect was ticked for it.
   const late = chosen.filter(entry => String(entry.program.blocks?.[0]?.moment ?? "") === "end-of-round");
   if (late.length) await fireMoment(actor, "end-of-round", {}, { blocks: late.map(entry => entry.blockId) });
+  // Its window closed on nothing, its use not spent (UNSPENT) - nor the Actions paid for it (Reactionary Warrior (3)'s Surge cancelled).
+  const unused = chosen.filter(entry => paidUses.has(entry.blockId) && (usesOf(entry.blockId) <= paidUses.get(entry.blockId)))
+    .reduce((sum, entry) => sum + (Number(entry.program.blocks?.[0]?.budget?.actions) || 0), 0);
+  if (unused) await refundActions(actor, unused, "standard");
 }
 
 /**
@@ -46869,6 +46891,7 @@ async function counterFree(actor, maneuver, amount = 1, extra = {}) {
 /** A Counter Maneuver's Counter Actions paid - or not, where an effect makes it free (counterFree). True where it may go ahead. */
 export async function payCounter(actor, maneuver, amount = 1, extra = {}) {
   if (await counterFree(actor, maneuver, amount, extra)) return true;
+  if (await (await import("./use-maneuver.mjs")).demonicPowerPays(actor, maneuver, amount, "counter")) return true;
   return spendActions(actor, amount, "counter");
 }
 

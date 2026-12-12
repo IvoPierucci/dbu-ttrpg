@@ -5488,7 +5488,7 @@ export function minionLine(actor, maneuver) {
 }
 
 /** The library id of the Unique Ability a Maneuver is, or "" for one that is not. */
-function uniqueLibraryOf(actor, maneuver) {
+export function uniqueLibraryOf(actor, maneuver) {
   return String(actor?.items?.get?.(maneuver?.itemId ?? "")?.system?.unique?.libraryId ?? "");
 }
 
@@ -5939,6 +5939,13 @@ export function maneuverKiCost(maneuver, declared, actor, trace = null) {
   // applies to attacks in general.
   let cost = applySlot(slots, `${maneuver.id}.kiCost`, base);
   markSlot(`${maneuver.id}.kiCost`, base, maneuver.name);
+  // A Unique Ability named by the file it comes from (`time-freeze.kiCost`): its own id is its Item's.
+  const library = uniqueLibraryOf(actor, maneuver);
+  if (library && (library !== maneuver.id)) {
+    before = cost;
+    cost = Math.max(0, applySlot(slots, `${library}.kiCost`, cost));
+    markSlot(`${library}.kiCost`, before, maneuver.name);
+  }
   // Elemental Demon (Demon Realm Elite (4)): "Reduce the Ki Point Cost of your Favored Elements by 2(T)".
   before = cost;
   if (declared?.profile && favoredElement(actor, declared.profile)) cost += Number(slots?.["favored.kiCost"]?.add) || 0;

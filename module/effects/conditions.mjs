@@ -370,7 +370,7 @@ const PREDICATES = {
     && scope.context?.maneuver?.ultimate),
 
   /** No Counter Action left - Lingering Instincts' "while you possess no Counter Actions". */
-  noCounterActions: scope => (Number(scope.data?.actions?.counterLeft) || 0) <= 0,
+  noCounterActions: scope => (Number(scope.data?.counterActionsHeld ?? scope.data?.actions?.counterLeft) || 0) <= 0,
 
   /** Is this character in their own Frozen Turn - Time Freeze's (God of Time's "during Frozen Turns"). */
   frozenTurn: scope => Boolean(scope.data?.parent?.getFlag?.("dbu-ttrpg", "frozenTurn")),

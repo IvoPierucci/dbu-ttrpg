@@ -2713,6 +2713,12 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       });
     }
 
+    // The Counter Actions still held, known ahead of the bulk for what asks how many (counterActionsAtLeast) - the Actions themselves are
+    // worked out after it; what an effect adds to the Round's own allowance is counted only then. Pinned has none.
+    this.counterActionsHeld = ((Number(this.conditions?.pinned) || 0) > 0) ? 0 : Math.max(0, (this.minion ? 0 : (this.adversaryNarrative ? this.adversaryGains.pcc : DBUCharacterData.BASE_COUNTER_ACTIONS))
+      + this.actionModifiers.counter + (this.foresight?.active ? 1 : 0) + (Number(this.actionsSpent?.converted) || 0)
+      - (Number(this.actionsSpent?.fromCounter) || 0) - (Number(this.actionsSpent?.counter) || 0));
+
     // The bulk of the pass. Everything an amount could read is settled by now, so this
     // is where most effects land.
     runPhase(this, "core");
@@ -2953,6 +2959,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     };
     // The Counter Actions still held - Skill of the Watcher's "for each Counter Action you possess".
     this.actions.counterLeft = Math.max(0, this.actions.counter - (Number(this.actionsSpent?.counter) || 0));
+    this.counterActionsHeld = this.actions.counterLeft;
     // And those left unused when the last Combat Round ended - what its end answers, taken then or on the next Round's card.
     this.actions.counterLeftLastRound = Math.max(0, Number(this.parent?.getFlag?.("dbu-ttrpg", "lastRoundCounterLeft")) || 0);
 

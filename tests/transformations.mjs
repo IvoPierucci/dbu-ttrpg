@@ -2811,6 +2811,45 @@ allow counter.free;`).program.blocks[0].requires;
      TS.includes("await leftTransformation(actor, left, { into: item, intoTier });")], [true, true]);
 }
 
+// --- Put right while trying the Shinjin and time Awakenings (2026-12-12) --------------------------------------------------------
+{
+  const CX = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  const UX = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+  const MX = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
+  const { uniqueLibraryOf } = await import(modUrl("maneuvers.mjs"));
+  const unique = { id: "u1", type: "maneuver", name: "Time Freeze", system: { unique: { libraryId: "time-freeze" } }, flags: {} };
+  const uniqueActor = { items: Object.assign([unique], { get: id => ((id === "u1") ? unique : null) }) };
+  check("a Unique Ability is known by its file's id, its Maneuver's id being its Item's", uniqueLibraryOf(uniqueActor, { id: "u1", itemId: "u1" }), "time-freeze");
+  check("'On used' is heard by the Maneuver's own Item alone: none, none", /usedMoment = !maneuver\.itemId \? null/.test(UX), true);
+  check("what the Time Profile does on Damage is inflicted by the attacker (inflict-condition hears it)",
+    /await inflictedBy\(message, attacker, async \(\) => \{ for \(const id of \[\.\.\.new Set\(\[attack\.profile/.test(CX), true);
+  check("a Maneuver picked as another's effect is one they have: its Trait's active, a Special one opened to them",
+    CX.includes("&& !(maneuver.fromTrait && !traitActive(actor, maneuver.fromTrait)) && !whyNotSpecial(actor, maneuver))"), true);
+  // Angel-Raised (1): no Counter Actions asked before they are worked out - held, spent, and Pinned's none.
+  let tier = 0;
+  const raised = (extra = {}) => {
+    const item = { id: "ar", name: "Angel-Raised", type: "racial", uuid: "Actor.me.Item.ar", flags: {}, system: { script: getTrait("angel-raised").script, chosen: [] } };
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = [item];
+    item.parent = parent;
+    parent.uuid = "Actor.me";
+    const model = new DBUCharacterData({ powerLevel: 20, progression: progressionTo(20), ...extra }, { parent, strict: false });
+    parent.system = model;
+    model.prepareBaseData?.();
+    model.prepareDerivedData();
+    tier = model.tierOfPower;
+    return partsOf(parent, "defenseValue").reduce((total, [, value]) => total + value, 0);
+  };
+  check("Angel-Raised (1): nothing with a Counter Action held, 1(T) with it spent, and while Pinned",
+    [raised(), raised({ actionsSpent: { counter: 1 } }), raised({ conditions: { pinned: 1 } })], [0, tier, tier]);
+  check("a Magical Unique Ability is known by its tag (Demon Realm Elite (3), True God of Magic (5)), never by a `unique` a definition has not",
+    [/function magicalUnique\(maneuver\) \{\s*return \(maneuver\?\.tags \?\? \[\]\)\.includes\("uniqueAbility"\)/.test(UX), /\bmaneuver\??\.unique\b/.test(UX + MX + CX),
+      CX.includes('demonicPowerPays(actor, maneuver, amount, "counter")'), UX.includes("if (demonicPowerMayPay(actor, maneuver, amount)) return true;")], [true, false, true, true]);
+  const { rollAttackLine } = { rollAttackLine: CX.slice(CX.indexOf("export function rollAttackLine"), CX.indexOf("/** One titled section of a roll window")) };
+  check("the Strike's window names the Damage Category the attack comes to, not its Profile's",
+    [rollAttackLine.includes("resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0)"), rollAttackLine.includes("DAMAGE_CATEGORIES[attack.damageCategory]")], [true, false]);
+}
+
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------
 
 const code = [];

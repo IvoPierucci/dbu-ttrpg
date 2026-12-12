@@ -1021,6 +1021,7 @@ export const VERBS = Object.freeze({
   },
   enterStateOneOf: {
     args: [3, 3],
+    names: [0, 1, 2],
     doc: "One of two States, which asked, for the duration named - Overflowing Power (4)'s Superior or Surging till the end of your turn."
   },
   fillResource: {

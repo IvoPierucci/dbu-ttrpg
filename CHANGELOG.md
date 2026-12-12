@@ -5,6 +5,18 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Fixed: what answers "when you use" a Maneuver was run for every Maneuver of the character's when one without an Item was used
+  (Telekinesis's Throw).
+- Fixed: what lowers one Unique Ability's Ki Point Cost (Dominion Over Time (2)) did nothing; Overflowing Power (4)'s window could not
+  name its States.
+- Fixed: an effect paid with Actions gives them back where its window is closed. A Maneuver picked as another's effect lists only those
+  the character has.
+- Fixed: **Angel-Raised (1)** raised the Defense Value with Counter Actions still held. **Demon Realm Elite (3)** never offered a stack of Demonic
+  Power for the Action (or Counter Action) of a Magical Unique Ability - now also with none left to spend. **True God of Magic (5)** never
+  counted the Magical Unique Ability used this Combat Round.
+- Fixed: the Strike Roll's window names the Damage Category the attack comes to (a Weapon's, an effect's steps), as its card does.
+- Fixed: the Combat Conditions a Profile inflicts by its Damage (Time's, Elemental Fire's and Ice's through a Threshold) are inflicted by
+  the attacker for what answers it (Archetypal Trickster (5), Patient Sniper, Honorable Demon).
 - Goblin (3) is chosen in your **Apply effects** when you are hit ("If you are hit"), no longer in Deal Damage - and taken, it is not
   Damage: the attack deals you none, and Deal Damage sets your Life Points to their least. What answers taking Damage no longer hears it.
 - A **Transformation Maneuver granted for one thing only** opens its window listing only that: Specialized Transformation (3) (your

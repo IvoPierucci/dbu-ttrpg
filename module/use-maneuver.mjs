@@ -241,6 +241,8 @@ function canAffordActions(actor, maneuver) {
   const { kind, amount } = actionCostOf(maneuver);
   if (amount <= 0) return true;
   if (actionsWithin(actor, kind) >= amount) return true;
+  // A stack of Demonic Power in their place (demonicPowerPays).
+  if (demonicPowerMayPay(actor, maneuver, amount)) return true;
   // A Villainous Maneuver's Action Cost in Adversary Actions (villainous.mjs).
   if (isVillainousManeuver(maneuver) && actor.system?.adversaryNarrative && ((Number(actor.system.actions?.counterLeft) || 0) >= amount)) return true;
 
@@ -3310,6 +3312,35 @@ export function adversaryCostRefused(actor, maneuver) {
   return false;
 }
 
+/** Whether a Magical Unique Ability, by its definition - whose tag says it is a Unique Ability. */
+function magicalUnique(maneuver) {
+  return (maneuver?.tags ?? []).includes("uniqueAbility") && (maneuver.uniqueType === "magical");
+}
+
+/** Demon Realm Elite (3) may pay this one: a Magical Unique Ability of 1 Action or Counter Action, a stack held, not this Combat Round yet. */
+function demonicPowerMayPay(actor, maneuver, amount) {
+  return Boolean(game.combat?.started) && magicalUnique(maneuver) && (amount === 1)
+    && (actor.system.effects?.slots?.["demonicPower.asActions"] === true) && ((Number(actor.system.resources?.demonicpower?.stacks) || 0) > 0)
+    && (actor.getFlag?.("dbu-ttrpg", "demonicActionRound") !== `${game.combat.id}:${game.combat.round ?? 0}`);
+}
+
+/**
+ * Demon Realm Elite (3): "You may spend stacks of Demonic Power as if they were Actions/Counter Actions for the Action Cost of your Magical
+ * Unique Abilities that have an Action Cost of 1 Action/Counter Action" - once a Round, asked; with none left to spend, the stack.
+ */
+export async function demonicPowerPays(actor, maneuver, amount, kind) {
+  if (!demonicPowerMayPay(actor, maneuver, amount)) return false;
+  const { askPlayerChoice, setResource } = await import("./chat.mjs");
+  const word = (kind === "counter") ? "Counter Action" : "Action";
+  if ((actionsWithin(actor, kind) >= amount) && ((await askPlayerChoice(actor, `${actor.name}: Demon Realm Elite`,
+    [{ value: "power", label: `A stack of Demonic Power for its ${word}` },
+      { value: "action", label: (kind === "counter") ? "A Counter Action" : "An Action" }])) !== "power")) return false;
+  await actor.setFlag("dbu-ttrpg", "demonicActionRound", `${game.combat.id}:${game.combat.round ?? 0}`);
+  await setResource(actor, "demonicpower", (Number(actor.system.resources?.demonicpower?.stacks) || 0) - 1);
+  ui.notifications.info(`${actor.name}: ${maneuver.name} for a stack of Demonic Power, not its ${word}.`);
+  return true;
+}
+
 async function payActions(actor, maneuver, spent = null) {
   // A Maneuver that also spends Adversary Actions (header adversaryActionCost) - a Surge paid in them,
   // "Spend an Adversary Action": checked before anything was paid (adversaryCostRefused), spent here beside its Action Cost.
@@ -3326,19 +3357,7 @@ async function payActions(actor, maneuver, spent = null) {
     await spendActions(actor, amount, "counter");
     return;
   }
-  // Demon Realm Elite (3): "You may spend stacks of Demonic Power as if they were Actions/Counter Actions for the Action Cost of your Magical Unique
-  // Abilities that have an Action Cost of 1 Action/Counter Action" - once a Round, asked.
-  if (maneuver.unique && (maneuver.uniqueType === "magical") && (amount === 1) && game.combat?.started
-    && (actor.system.effects?.slots?.["demonicPower.asActions"] === true) && ((Number(actor.system.resources?.demonicpower?.stacks) || 0) > 0)
-    && (actor.getFlag?.("dbu-ttrpg", "demonicActionRound") !== `${game.combat.id}:${game.combat.round ?? 0}`)) {
-    const { askPlayerChoice, setResource } = await import("./chat.mjs");
-    if ((await askPlayerChoice(actor, `${actor.name}: Demon Realm Elite`, [{ value: "power", label: "A stack of Demonic Power for its Action" },
-      { value: "action", label: "An Action" }])) === "power") {
-      await actor.setFlag("dbu-ttrpg", "demonicActionRound", `${game.combat.id}:${game.combat.round ?? 0}`);
-      await setResource(actor, "demonicpower", (Number(actor.system.resources?.demonicpower?.stacks) || 0) - 1);
-      return;
-    }
-  }
+  if ((kind === "standard") && await demonicPowerPays(actor, maneuver, amount, "standard")) return;
   // True Divinity (2): "You may spend your Counter Actions as if they were Actions for Combat Recovery" - how many, asked.
   const owed = Math.max(0, amount - (Number(maneuver.actionDiscount) || 0));
   if ((kind === "standard") && (maneuver.id === "combat-recovery") && owed && game.combat?.started
@@ -8592,7 +8611,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }
 
   // A Magical Unique Ability used: this Combat Round's, for True God of Magic (5).
-  if (maneuver.unique && (maneuver.uniqueType === "magical") && game.combat?.started) {
+  if (magicalUnique(maneuver) && game.combat?.started) {
     await actor.setFlag("dbu-ttrpg", "magicalUniqueRound", `${game.combat.id}:${game.combat.round ?? 0}`);
   }
   // Its price in stacks, paid now it is certain to happen (`stacksCost`) - spent, as Overwhelm's Moment hears it.
@@ -8606,8 +8625,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 
   // And what this Maneuver itself does, which is a different question: `declare-maneuver`
   // is heard by everything the character holds, and this is heard only by the Maneuver
-  // being used. Scoped by the Item's own id, which is what `only` is for.
-  const usedMoment = await fireMoment(actor, "on-used", {
+  // being used. Scoped by the Item's own id, which is what `only` is for - and one handed over from the library, held by nobody
+  // (Telekinesis's Throw), has no script of theirs to run: unscoped, it would run every `on used` they own.
+  const usedMoment = !maneuver.itemId ? null : await fireMoment(actor, "on-used", {
     maneuver,
     // What the player gave it, for a Maneuver that asked. Readable in its own script as
     // `actionsSpent`, and one everywhere else.
