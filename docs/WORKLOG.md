@@ -93,6 +93,9 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-12 (Ivo's Claude):** in 0.3.39. Review passes over the Transformation window (5, the last two clean) and the user's Kaioken
+  report: askTransformation `vet` (use-maneuver.mjs) before Enhanced Transformation spends; mostScales' Tier falls back to the Base Tier and
+  the Power Level's on a first preparation; `$scales` and Realization's key read scalesOf; the window's `gradesOf` takes the file.
 - **2026-12-11 (Ivo's Claude):** in 0.3.38. the Transformation Maneuver's window rebuilt from the owner's mockup - transformation-window.mjs
   `transformationWindow` (askTransformation opens it; postTransformation enters its `stageIds` after the Form, `intoTier` to Exhausting).
   Engine (12c22dae): inUseChanges' Transcended, mostScales/scalesOf, stressRequirementFor `stages` and `rows`, enteringTier, evolvedTogether,

@@ -7,6 +7,16 @@ What each version brought, in broad strokes. Every change is described in its co
 
 (Nothing yet.)
 
+## 0.3.39
+
+- Fixed: the Transformation window offered no Grade for a Graded Transformation (Kaioken could not be entered at a chosen Grade). Its
+  Grade is chosen in Aspects & Effects again, its Stress Test its Grade's, and beside it the Grade's label (x4, x10...) and what it
+  needs ("needs Mastery 1" - said, not refused). In use, its row says "G2" and the path "G2 → G3".
+- Fixed: another Maneuver picked in the Transformation window (Divine Pulse, Holy Transformation) that may not be used now, or too few
+  Actions left, lost Enhanced Transformation's 2 Actions and its once an Encounter all the same; it is checked before anything is spent.
+- Fixed: beneath an Evolved Stage, the Form showed none of its Higher Scales in its bonuses on a character's first preparation (a world
+  loaded) till the next update. A Trait's `$scales` (True God of Wisdom (2)) and Realization's Legend Realized count them too.
+
 ## 0.3.38
 
 - **The Transformation Maneuver's new window** (the owner's design): what you may enter in two columns at a fixed size - In use, Forms,
