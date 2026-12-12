@@ -1065,15 +1065,29 @@ async function setWildOn(actor, cards, ids) {
   return actor.updateEmbeddedDocuments("Item", cards.map(card => ({ _id: card.id, [`flags.${SCOPE}.wildOn`]: ids.includes(card.id) })));
 }
 
-/** So many of these Wild Cards, ticked - [] where it was dropped or the count is not met. */
+/**
+ * So many of these Wild Cards, ticked - [] where it was dropped or the count is not met. One alone a choice of one (radios: "Select a Wild
+ * Card" - the user's, 2026-12-12, all three could be ticked at once and then none was had); more, the rest shut once that many are ticked.
+ */
 async function pickWildCards(actor, title, cards, count) {
   const escape = Handlebars.escapeExpression;
+  const one = count === 1;
   const picked = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"], window: { title: `${actor.name}: ${title}` },
-    content: `<p class="dbu-respond-hint">${count} of them</p>${cards.map(card => `<label class="dbu-respond-option">
-      <input type="checkbox" name="${escape(card.id)}"/><span class="dbu-respond-name">${escape(card.name)}</span></label>`).join("")}`,
-    buttons: [{ action: "take", label: "Done", default: true, callback: (event, button, dialog) => cards
-      .filter(card => dialog.element.querySelector(`input[name="${CSS.escape(card.id)}"]`)?.checked).map(card => card.id) },
+    content: `<p class="dbu-respond-hint">${one ? "Choose one" : `Choose ${count}`}</p>${cards.map(card => `<label class="dbu-respond-option">
+      <input type="${one ? "radio" : "checkbox"}" name="${one ? "wild-card" : escape(card.id)}" value="${escape(card.id)}" data-wild-pick/><span
+        class="dbu-respond-name">${escape(card.name)}</span></label>`).join("")}`,
+    render: (event, dialog) => {
+      if (one) return;
+      const boxes = [...dialog.element.querySelectorAll("input[data-wild-pick]")];
+      const shut = () => {
+        const full = boxes.filter(box => box.checked).length >= count;
+        for (const box of boxes) box.disabled = full && !box.checked;
+      };
+      for (const box of boxes) box.addEventListener("change", shut);
+    },
+    buttons: [{ action: "take", label: "Done", default: true, callback: (event, button, dialog) => [...dialog.element
+      .querySelectorAll("input[data-wild-pick]:checked")].map(box => box.value).filter(id => cards.some(card => card.id === id)) },
       { action: "cancel", label: "Cancel" }],
     rejectClose: false
   });

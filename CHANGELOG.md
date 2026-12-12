@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- Fixed: entering Whimsical Majin let you tick all your Wild Cards at once, and then none was had - you now choose one. Wild Round's
+  two lost are ticked as two, the rest shut.
 
 ## 0.3.42
 

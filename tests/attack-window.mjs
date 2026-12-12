@@ -1666,6 +1666,32 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
     [true, false, true, true]);
 }
 
+// --- Wild and Wondrous (2): "Select a Wild Card" - one, not all three ticked at once (the user's, 2026-12-12) --------------------------
+{
+  const CH = await import(modUrl("chat.mjs"));
+  const flags = {};
+  const card = (id, on = false) => ({ id, name: `Card ${id}`, flags: { "dbu-ttrpg": { wildCard: 1, wildOn: on } } });
+  const actorOf = cards => ({ name: "Sereh", items: cards, getFlag: (scope, key) => flags[key], setFlag: async (scope, key, value) => { flags[key] = value; },
+    unsetFlag: async (scope, key) => { delete flags[key]; }, updateEmbeddedDocuments: async () => [] });
+  opened = [];
+  await CH.wildCards(actorOf([card("a"), card("b"), card("c")]), "pick");
+  const pick = opened.at(-1);
+  // Wild Round's end: two of three lost - the third box shut once two are ticked.
+  flags.wildBurst = { left: 1 };
+  opened = [];
+  await CH.wildCards(actorOf([card("a", true), card("b", true), card("c", true)]), "turnEnd");
+  const lose = opened.at(-1);
+  const box = value => ({ value, checked: false, disabled: false, listeners: [], addEventListener(type, fn) { this.listeners.push(fn); } });
+  const boxes = ["a", "b", "c"].map(box);
+  lose.render(null, { element: { querySelectorAll: () => boxes } });
+  boxes[0].checked = true; boxes[0].listeners.forEach(fn => fn());
+  boxes[1].checked = true; boxes[1].listeners.forEach(fn => fn());
+  check("one Wild Card picked entering it: a choice of one (radios), not boxes; two lost: boxes, the rest shut once two are ticked",
+    [(pick.content.match(/type="radio"/g) ?? []).length, /type="checkbox"/.test(pick.content), pick.content.includes("Choose one"),
+     (lose.content.match(/type="checkbox"/g) ?? []).length, boxes.map(each => each.disabled)],
+    [3, false, true, 3, [false, false, true]]);
+}
+
 // --- A Keyword another effect changes is shown changed on the effect it changes (the user's, 2026-12-12: Wild Side Awakened (1)) ----
 {
   const { keywordChangesOf, changedKeywords, liveLines, racialTraitLines } = await import(modUrl("racial.mjs"));
