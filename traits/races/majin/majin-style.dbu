@@ -4,7 +4,8 @@ order: 13
 category: body
 importance: secondary
 # (1) Gained, a piece of Apparel picked as the Default Costume - one already had, or a new one of Grade 2 with no Apparel
-# Qualities (racial.mjs askDefaultCostume). Its Equipment Points, Qualities and Special Quality are the player's and the
+# Qualities (racial.mjs askDefaultCostume) - changed later on the Trait's Options tab, a dropdown of the character's Apparel or a
+# new one (defaultCostumeRow, the user's 2026-12-12). Its Equipment Points, Qualities and Special Quality are the player's and the
 # table's, made on the Item by hand (the user's); the system only knows which one it is, for the effects below.
 defaultCostume: true
 description: >

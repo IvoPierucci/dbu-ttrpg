@@ -113,8 +113,10 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
 
     // Its own choices - Practiced's Skills, Elementalist's Profile - changeable on the Options tab, a Talent's and a Racial
     // Trait's alike (the user's); and a Talent's Options, where its file has an Option effect.
-    const { choiceRowsOf } = await import("../racial.mjs");
+    const { choiceRowsOf, defaultCostumeRow } = await import("../racial.mjs");
     context.choices = await choiceRowsOf(this.item);
+    // Majin Style's Default Costume: which Apparel of the character's it is, changeable (the user's, 2026-12-12).
+    context.defaultCostume = defaultCostumeRow(this.item);
     if (this.item.type === "talent") {
       const { chosenOptions, optionGroupsOf, ordinal } = await import("../racial.mjs");
       const { getTrait } = await import("../effects/traits.mjs");
@@ -164,6 +166,13 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
         if (!changed) this.render();
       });
     }
+    // The Default Costume picked: that Apparel marked, the one before unmarked - or a new one made.
+    this.element.querySelector("select[data-default-costume]")?.addEventListener("change", async event => {
+      event.stopPropagation();
+      const { changeDefaultCostume } = await import("../racial.mjs");
+      await changeDefaultCostume(this.item, event.target.value);
+      this.render();
+    });
     // The Option in use changed - Dynamic Hype's.
     for (const select of this.element.querySelectorAll("select[data-in-use]")) {
       select.addEventListener("change", async event => {

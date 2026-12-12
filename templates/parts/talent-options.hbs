@@ -45,6 +45,20 @@
     {{/if}}
   </section>
   {{/if}}
+  {{! Majin Style's Default Costume: which of the character's Apparel it is - changeable later, or a new one made. }}
+  {{#if defaultCostume}}
+  <section class="panel racial-options">
+    <label class="racial-option-row{{#unless defaultCostume.current}} dbu-pending-row{{/unless}}" data-tooltip="Which of your Apparel on the Gear tab is your Default Costume">
+      <span>Default Costume{{#unless defaultCostume.current}} <span class="dbu-pending-chip"><span class="dbu-pending-dot"></span>Pick one</span>{{/unless}}</span>
+      <select data-default-costume>
+        {{#unless defaultCostume.current}}<option value="" selected>-</option>{{/unless}}
+        {{#each defaultCostume.options as |option|}}
+        <option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{option.label}}</option>
+        {{/each}}
+      </select>
+    </label>
+  </section>
+  {{/if}}
   {{#if racial.tail}}
   <section class="panel racial-options">
     <label class="racial-option-row" data-tooltip="Lost to a Called Shot: not Tailed, or benefiting from it, until it regrows">

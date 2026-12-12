@@ -71,6 +71,7 @@ import { getRace, isMinionRace, racialSavingThrows, subraceName } from "./races.
 import { racesOf } from "./fusion.mjs";
 import { grantedTechniqueItems, isTechniqueData, techniqueItemsFrom, whyNoNewTechnique } from "./full-power.mjs";
 import { traitAside, transformationQuestion } from "./aside.mjs";
+import { unset } from "./deletions.mjs";
 
 /** The Item type a Racial Trait is. */
 export const RACIAL_TYPE = "racial";
@@ -2363,6 +2364,11 @@ async function askDefaultCostume(actor) {
     await picked?.setFlag("dbu-ttrpg", "defaultCostume", true);
     return picked;
   }
+  return newDefaultCostume(actor);
+}
+
+/** A new Default Costume: Apparel of Craftsmanship Grade 2 with no Apparel Qualities, marked. */
+async function newDefaultCostume(actor) {
   const { craftedItemFrom } = await import("./gear.mjs");
   const data = craftedItemFrom("apparel", actor, getTrait);
   if (!data) return null;
@@ -2371,6 +2377,34 @@ async function askDefaultCostume(actor) {
   data.flags = { ...(data.flags ?? {}), "dbu-ttrpg": { ...(data.flags?.["dbu-ttrpg"] ?? {}), defaultCostume: true } };
   const [costume] = await actor.createEmbeddedDocuments("Item", [data]);
   return costume;
+}
+
+/**
+ * The Default Costume row of a Trait's Options tab (`defaultCostume:` - Majin Style's; the user's, 2026-12-12): which of the
+ * character's Apparel it is, changeable later - or a new one. Null for any other Trait, or one with no character.
+ */
+export function defaultCostumeRow(item) {
+  const actor = item?.actor ?? item?.parent;
+  if (!actor || !getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.defaultCostume) return null;
+  const apparel = Array.from(actor.items ?? []).filter(each => (each.type === "gear") && (each.system?.crafted?.kind === "apparel"));
+  const marked = apparel.find(each => each.getFlag?.("dbu-ttrpg", "defaultCostume"));
+  return { current: marked?.id ?? "", options: [...apparel.map(each => ({ value: each.id, label: each.name, selected: each.id === marked?.id })),
+    { value: "new", label: "A new one (Grade 2)", selected: false }] };
+}
+
+/** The Default Costume changed on that row: the one picked marked, any other unmarked; "new" makes one. */
+export async function changeDefaultCostume(item, value) {
+  const actor = item?.actor ?? item?.parent;
+  if (!actor || !value) return null;
+  const picked = (value === "new") ? null : actor.items.get(value);
+  if ((value !== "new") && !picked) return null;
+  const others = Array.from(actor.items).filter(each => (each.id !== picked?.id) && each.getFlag?.("dbu-ttrpg", "defaultCostume"));
+  if (others.length) await actor.updateEmbeddedDocuments("Item", others.map(each => ({ _id: each.id, ...unset("flags.dbu-ttrpg.defaultCostume") })));
+  if (picked) {
+    await picked.setFlag("dbu-ttrpg", "defaultCostume", true);
+    return picked;
+  }
+  return newDefaultCostume(actor);
 }
 
 /** A Unique Ability given by a Racial Trait: free, marked as given by it. */

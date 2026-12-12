@@ -2478,5 +2478,37 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
     ITEM_SHEET.includes("|| (context.crafted ? getTrait(system.crafted.category)?.text : \"\")"), true);
 }
 
+// --- Majin Style's Default Costume picked on its Options tab, changeable later (the user's, 2026-12-12) -----------------------------
+{
+  const { defaultCostumeRow, changeDefaultCostume } = await import(modUrl("racial.mjs"));
+  const updates = [];
+  const piece = (id, name, kind = "apparel", marked = false) => {
+    const flags = { "dbu-ttrpg": marked ? { defaultCostume: true } : {} };
+    return { id, name, type: "gear", flags, system: { crafted: { kind } },
+      getFlag: (scope, key) => flags[scope]?.[key], setFlag: async (scope, key, value) => { flags[scope][key] = value; } };
+  };
+  const coat = piece("A1", "Coat", "apparel", true);
+  const gi = piece("A2", "Gi");
+  const sword = piece("W1", "Sword", "weapon");
+  const items = [coat, gi, sword];
+  const actor = { items: Object.assign(items, { get: id => items.find(each => each.id === id) }),
+    updateEmbeddedDocuments: async (type, changes) => {
+      updates.push(...changes);
+      for (const change of changes) if (Object.keys(change).some(key => key.includes("defaultCostume"))) delete items.find(each => each.id === change._id).flags["dbu-ttrpg"].defaultCostume;
+    } };
+  const style = { actor, flags: { "dbu-ttrpg": { sourceId: "majin-style" } } };
+  const row = defaultCostumeRow(style);
+  await changeDefaultCostume(style, "A2");
+  const ITEM_TALENT = read("module", "sheets", "item-talent-sheet.mjs");
+  const OPTIONS = read("templates", "parts", "talent-options.hbs");
+  check("Majin Style's Options tab: a dropdown of the character's Apparel (no Weapon), its Default Costume picked, and a new one; changed, the old one unmarked",
+    [row.current, row.options.map(option => option.label), defaultCostumeRow({ actor, flags: { "dbu-ttrpg": { sourceId: "majin-mishaps" } } }),
+     Boolean(gi.getFlag("dbu-ttrpg", "defaultCostume")), Boolean(coat.getFlag("dbu-ttrpg", "defaultCostume")), updates.map(each => each._id)],
+    ["A1", ["Coat", "Gi", "A new one (Grade 2)"], null, true, false, ["A1"]]);
+  check("wired: the sheet's row, its template's select, its change",
+    [ITEM_TALENT.includes("context.defaultCostume = defaultCostumeRow(this.item);"), OPTIONS.includes("<select data-default-costume>"),
+     ITEM_TALENT.includes("await changeDefaultCostume(this.item, event.target.value);")], [true, true, true]);
+}
+
 console.log(`${failed} failing`);
 process.exit(failed ? 1 : 0);
