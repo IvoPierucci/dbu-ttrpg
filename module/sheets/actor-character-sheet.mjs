@@ -6416,7 +6416,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     await item.update({ "system.charges": left });
     // The Sake Bottle's Drink: Drunk entered - its first level, or a level higher in it already - till the start of the next turn.
     if (item.system.gearId === "sake-bottle") {
-      await (await import("../effects/moments-runtime.mjs")).enterState(this.actor, "drunk", 1, "start-of-next-turn", item.name);
+      await (await import("../effects/moments-runtime.mjs")).enterState(this.actor, "drunk", 1, "start-of-next-turn", item.name, { fromGear: "sake-bottle" });
     }
     return ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),

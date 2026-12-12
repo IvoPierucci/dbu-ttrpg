@@ -12,6 +12,10 @@ What each version brought, in broad strokes. Every change is described in its co
   (Kaioken at its 6th Grade), Scalding Assault (1), That Actually Hurt (5), Concentrated Power of the Great Ape (5) (Wrathful), True Power
   of the Saiyan Race (4) (the Super Saiyan Form Aspect), Enhanced Fusion (4) (an Enhancement, not Transcended). Fake Moon now offers it,
   a button on its card for each Character on the scene with a Transformation with the Blutz Wave Aspect.
+- **Deep Red (5):** ending your turn in Kaioken's 6th Grade puts a Transformation Maneuver button on your latest card, its window
+  listing only Kaioken at any Grade lower than the 6th.
+- **Power of the Bottle (1)** and **Mad Dog Attack (1):** drinking from a Sake Bottle (Drunk), or any effect that would put you in the
+  Feral State, first asks whether you take the State or the Transformation Maneuver into that Transformation instead.
 
 ## 0.3.41
 

@@ -76,6 +76,9 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
   const fitsInto = (item, form = null) => !into || T.intoMatches(actor, item, into) || Boolean(form && T.intoMatches(actor, form, into));
   const reachesInto = form => !into || fitsInto(form) || stagesFor(form).some(stage => T.intoMatches(actor, stage, into));
   const heldGrade = file => (into?.grade && gradesOf(file)) ? Math.min(into.grade, gradesOf(file)) : 0;
+  // Its highest Grade there: below the one named (Deep Red (5)'s "a lower Grade"), else the file's.
+  const gradeMost = file => (into?.gradeBelow && gradesOf(file)) ? Math.max(1, Math.min(gradesOf(file), into.gradeBelow - 1)) : gradesOf(file);
+  const startGrade = item => heldGrade(T.fileOf(item)) || Math.min(gradeMost(T.fileOf(item)) || 1, Math.max(1, Number(item?.system?.grade) || 1));
 
   const first = choiceList.find(choice => choice.itemId === (maneuver.itemId ?? "")) ?? choiceList[0];
   const state = { man: first.itemId, actions: Math.min(first.most, Math.max(first.least, Number(actionsSpent) || 1)),
@@ -83,11 +86,12 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     byName: false, name: "", typedRequirement: "", typedForm: false, requirement: "", overwhelm: 0 };
   // Granted for one thing only, and one it may enter: that one picked as it opens.
   if (into) {
-    const only = all.filter(item => (kindOf(item) !== "evolved") && !item.system?.active && fitsInto(item));
+    // An Enhancement in use too - Deep Red (5)'s Kaioken, to another Grade.
+    const only = all.filter(item => (kindOf(item) !== "evolved") && (!item.system?.active || (kindOf(item) === "enhancement")) && fitsInto(item));
     if (only.length === 1) {
       state.pick = only[0].id;
       state.form = (kindOf(only[0]) === "form") ? only[0].id : null;
-      state.grade = heldGrade(T.fileOf(only[0])) || 1;
+      state.grade = only[0].system?.active ? startGrade(only[0]) : (heldGrade(T.fileOf(only[0])) || 1);
     }
   }
 
@@ -232,7 +236,8 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     const gradeValues = gradesOf(file) ? (T.gradeRow(file, state.grade).values ?? {}) : {};
     // Held to one by what grants it (Deep Red (6)'s 6th): said, no steps.
     const held = heldGrade(file);
-    if (!stages.length && gradesOf(file)) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("graded"))}"><span>Grade<small>${held ? `${esc(intoBy)}'s` : `1~${gradesOf(file)}`}${
+    if (!stages.length && gradesOf(file)) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("graded"))}"><span>Grade<small>${held ? `${esc(intoBy)}'s` : `1~${gradeMost(file)}${
+      (gradeMost(file) < gradesOf(file)) ? ` · ${esc(intoBy)}: lower than ${into.gradeBelow}` : ""}`}${
       gradeValues.label ? ` · ${esc(gradeValues.label)}` : ""}${gradeValues.needs ? ` · needs ${esc(gradeValues.needs)} (said, not refused)` : ""}</small></span>
       ${held ? `<span class="step"><b>${state.grade}</b></span>` : `<span class="step"><button type="button" data-step="grade:-1">−</button><b>${state.grade}</b><button type="button" data-step="grade:1">+</button></span>`}</div>`);
     if (!stages.length && scalesShown(pick)) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("scaling"))}"><span>Higher Scales<small>0~${T.mostScales(pick, items)} · +2 Stress and +1 Tier each</small></span>
@@ -353,7 +358,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
       overlayScrollbar(root.querySelector(".dbu-tf-detail"));
       const reset = id => {
         const item = byId(id);
-        state.grade = heldGrade(T.fileOf(item)) || Math.max(1, Number(item?.system?.grade) || 1);
+        state.grade = startGrade(item);
         state.scales = (inForm && (id === inForm.id)) ? Math.min(T.mostScales(inForm, items), T.scalesOf(inForm, items) + 1) : 0;
         state.prelude = false; state.transcended = !into?.untranscended && Boolean(item?.system?.active && item.system.transcended); state.enhanced = false;
       };
@@ -397,7 +402,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
             state.actions = Math.max(current().least, Math.min(current().most, state.actions + Number(delta)));
           } else {
             const pick = byId(state.pick);
-            const most = (field === "grade") ? (gradesOf(T.fileOf(pick)) || 1) : T.mostScales(pick, items);
+            const most = (field === "grade") ? (gradeMost(T.fileOf(pick)) || 1) : T.mostScales(pick, items);
             state[field] = Math.max((field === "grade") ? 1 : 0, Math.min(most, state[field] + Number(delta)));
           }
         }

@@ -93,7 +93,10 @@ Special Maneuver.
     what it may enter as one argument - `offerTransformationInto("...")` for a button on the card, `transformationOutOfSequence("...")`
     to open it at once. Terms parted by spaces, all of them to hold: `This` (the Trait's own Transformation), an id or `line:<line>`,
     `aspect:<id>`, `enhancement`/`form`, `noLong`, `grade:<n>`, `untranscended`, `keeps:entered`. The window then lists only that,
-    and nothing is offered when they have none (transformations.mjs `intoTerms`).
+    and nothing is offered when they have none (transformations.mjs `intoTerms`). `gradeBelow:<n>` keeps its Grades lower than n.
+  - **"Instead of entering the X State, use the Transformation Maneuver to enter this Transformation":** the header
+    `insteadOfState: <state>` (with `from:<gear id>` where only that Gear's use counts - Power of the Bottle's Sake Bottle). Any effect
+    entering that State asks first (chat.mjs `stateTakenInstead`).
 
 ### Gear, Qualities and Environments
 `traits/gear/`, `traits/crafting/` (Apparel and Weapon Qualities), `traits/qualities/` (Environmental Qualities) and

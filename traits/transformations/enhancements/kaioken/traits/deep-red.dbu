@@ -31,7 +31,11 @@ if ($G >= 4) {
     insight.mod += 1(T);
 }
 
-# (5) The 6th Grade left at the end of your turn, (7) Threshold effects from its own Life Point Cost: the table's.
+# (5) Ending your turn in its 6th Grade: the Transformation Maneuver out of sequence - a button on your latest card, its window listing only
+# Kaioken, any Grade lower than the 6th (the user's, 2026-12-12). (7) Threshold effects from its own Life Point Cost: the table's.
+[automatic/end-of-turn, effect 5]
+requires $G >= 6;
+offerTransformationInto("This gradeBelow:6");
 
 # (6) Entering the Entrusted State: the Transformation Maneuver out of sequence, its window listing only Kaioken, held to its 6th Grade.
 [triggered/state/entrusted, outOfSequence, effect 6]

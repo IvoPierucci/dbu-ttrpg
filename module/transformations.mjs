@@ -1739,17 +1739,18 @@ export function inTransformationOf(actor, wanted) {
  * Transformation", Deep Red (6)'s "to enter the 6th Grade of Kaioken", True Power of the Saiyan Race (4)'s "a Transformation with the Super
  * Saiyan Form Aspect", Fake Moon's Blutz Wave: terms parted by spaces, every one to hold. A Transformation by its id or name, a Line
  * ("line:<line>") or "any" (one of them); "aspect:<id>"; "enhancement" / "form"; "noLong" (none with a level of Long Transformation). And what
- * the window holds it to: "grade:<n>" (that Grade), "untranscended" (not Transcended), "keeps:<item id>" (said where entering it would leave
- * that one - "can be used in conjunction with"). The Transformation window lists only what it may enter (transformation-window.mjs).
+ * the window holds it to: "grade:<n>" (that Grade), "gradeBelow:<n>" (a Grade lower than it - Deep Red (5)'s), "untranscended" (not
+ * Transcended), "keeps:<item id>" (said where entering it would leave that one - "can be used in conjunction with"). The Transformation window lists only what it may enter (transformation-window.mjs).
  */
 export function intoTerms(spec) {
-  const terms = { names: [], aspects: [], kind: "", noLong: false, grade: 0, untranscended: false, keeps: "" };
+  const terms = { names: [], aspects: [], kind: "", noLong: false, grade: 0, gradeBelow: 0, untranscended: false, keeps: "" };
   for (const term of String(spec ?? "").trim().split(/\s+/).filter(Boolean)) {
     const at = term.indexOf(":");
     const key = (at > 0) ? term.slice(0, at) : term;
     const value = (at > 0) ? term.slice(at + 1) : "";
     if (key === "aspect") terms.aspects.push(aspectId(value));
     else if (key === "grade") terms.grade = Math.max(1, Number(value) || 1);
+    else if (key === "gradeBelow") terms.gradeBelow = Math.max(2, Number(value) || 2);
     else if (key === "keeps") terms.keeps = value;
     else if ((term === "enhancement") || (term === "form")) terms.kind = term;
     else if (term === "noLong") terms.noLong = true;

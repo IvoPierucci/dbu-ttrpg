@@ -20996,7 +20996,7 @@ export async function sakeDrink(actor) {
   const left = Math.max(0, (Number(item.system.charges) || 0) - 1);
   await item.update({ "system.charges": left });
   // Drunk entered - its first level, or a level higher in it already - till the start of your next turn.
-  await (await import("./effects/moments-runtime.mjs")).enterState(actor, "drunk", 1, "start-of-next-turn", item.name);
+  await (await import("./effects/moments-runtime.mjs")).enterState(actor, "drunk", 1, "start-of-next-turn", item.name, { fromGear: "sake-bottle" });
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
     content: `<p>${Handlebars.escapeExpression(`${actor.name} uses 1 ${item.system.chargesLabel || "Alcohol"} from ${item.name} `
       + `(${left} left) out of sequence (Experienced Drunk), and ${item.system.chargeUseNote || "enters the Drunk Special State"}.`)}</p>` });
@@ -22501,6 +22501,39 @@ export async function reservedEnds(attack, actor = null) {
   // Mystic Power (2): its Unique Ability's attack done.
   if (attack) await mysticPowerEnds(maker);
   if ((Number(maker?.system?.conditions?.["ferocious-mark"]) || 0) > 0) await setCondition(maker, "ferocious-mark", 0);
+}
+
+/**
+ * A State's place taken: "instead of entering the Drunk State, you may use the Transformation Maneuver to enter this Transformation as an
+ * Out-of-Sequence Maneuver" (Power of the Bottle (1), from a Sake Bottle), "If you would use an effect that would let you enter the Feral
+ * Special State, you may instead use the Transformation Maneuver to enter this Transformation" (Mad Dog Attack (1)). A Trait of a
+ * Transformation they have and are not in, `insteadOfState: <state> [from:<gear id>]`: its player asked which; the Transformation Maneuver
+ * taken, its window listing only that Transformation - made, no State (true); turned down or closed, the State as it would have been.
+ */
+export async function stateTakenInstead(actor, state, fromGear = "") {
+  if (!actor?.items) return false;
+  const T = await import("./transformations.mjs");
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  for (const trait of Array.from(actor.items)) {
+    const definition = getTrait(trait.flags?.[SCOPE]?.sourceId ?? "");
+    const [wanted, ...rest] = String(definition?.insteadOfState ?? "").trim().split(/\s+/);
+    if (!wanted || (wanted.toLowerCase() !== state)) continue;
+    const from = rest.find(term => term.startsWith("from:"))?.slice(5) ?? "";
+    if (from && (from !== fromGear)) continue;
+    const own = actor.items.get(trait.system?.transformation ?? "");
+    if (!own || own.system?.active) continue;
+    const into = T.resolveInto(actor, "This", { sourceId: trait.id });
+    if (!T.intoOpen(actor, into)) continue;
+    const named = state.replace(/^\w/, letter => letter.toUpperCase());
+    const choice = await askPlayerChoice(actor, `${actor.name}: ${definition.name}`, [
+      { value: "state", label: `Enter the ${named} State` },
+      { value: "transform", label: `The Transformation Maneuver into ${own.name} instead` }],
+      { text: String(definition.text ?? "").split("\n").find(line => /^\(1\)-/.test(line.trim()))?.trim() ?? "" });
+    if (choice !== "transform") return false;
+    const used = await allOutTransform(actor, { into, intoBy: definition.name });
+    return Boolean(used) && (used !== UNSPENT);
+  }
+  return false;
 }
 
 /**

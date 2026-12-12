@@ -71,6 +71,12 @@ the rule and how it is applied in the code.
     at its 6th Grade; Scalding Assault (1) and That Actually Hurt (5) their own; Concentrated Power of the Great Ape (5) Wrathful;
     True Power of the Saiyan Race (4) and Fake Moon (a button each for those on the scene) the Super Saiyan Form / Blutz Wave
     Aspect; Enhanced Fusion (4) an Enhancement, never Transcended. No other Maneuver at its foot, nothing by name.
+  - **Deep Red (5)** (the user's, 2026-12-12: "es solo transformation maneuver con kaioken pero elegis cualquier grado menos el
+    sexto"): ending your turn in the 6th Grade, a button on your latest card (`gradeBelow:6`). Never clicked, the table's - it says "must".
+  - **Power of the Bottle (1), Mad Dog Attack (1)** ("instead of entering the Drunk State" / the Feral State): asked as the State would
+    be entered by an effect (a Sake Bottle's Drink for the first), a window of two - the State, or the Transformation Maneuver into their
+    Transformation. The Transformation window closed, the State is entered as it would have been (our reading). A State ticked by hand
+    on the sheet is no effect: nothing asked.
 - **Cards roll themselves.** A Check against a known Difficulty is rolled on the card and settles itself. Keep the text
   short: no "Made it / Failed it" buttons, and re-judge it if a reroll changes it.
 - **Who sees numbers:** stats that could be worked backwards (Max Life, Soak, Damage Reduction, Might, totals) are shown

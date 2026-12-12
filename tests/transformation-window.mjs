@@ -376,6 +376,24 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
      scriptOf("kaioken-deep-red").includes('transformationOutOfSequence("This grade:6");'),
      scriptOf("full-power-super-saiyan-true-power-of-the-saiyan-race").includes('transformationOutOfSequence("aspect:super-saiyan-form");')],
     Array(7).fill(true));
+  // Deep Red (5) (the user's, 2026-12-12): "elegis cualquier grado menos el sexto" - Kaioken in use at 6, any lower.
+  kk.system.grade = 6;
+  const lower = await only("kaioken gradeBelow:6", [{ click: "grade:1" }, { click: "grade:-1" }]);
+  kk.system.grade = 2;
+  check("a Grade below the one named: Kaioken in use picked as it opens at 5, never above it, lower ones open",
+    [lower?.itemId, seen[0].detail.includes("lower than 6"), seen[1].detail.includes("<b>5</b>"), lower?.grade], [kk.id, true, true, 4]);
+  check("Deep Red (5): ending the turn in the 6th Grade, a button for the Transformation Maneuver, its Grades lower",
+    [scriptOf("kaioken-deep-red").includes('[automatic/end-of-turn, effect 5]\nrequires $G >= 6;\nofferTransformationInto("This gradeBelow:6");')], [true]);
+  // Power of the Bottle (1), Mad Dog Attack (1): a State's place taken (insteadOfState), asked as it would be entered.
+  const RT = read("module", "effects", "moments-runtime.mjs");
+  const chatNow = read("module", "chat.mjs");
+  check("a State's place taken: asked as an effect would enter it, the Transformation Maneuver into the Trait's own; the Sake Bottle's Drink named",
+    [getTrait("drunken-fist-power-of-the-bottle").insteadOfState, getTrait("feral-fist-mad-dog-attack").insteadOfState,
+     RT.includes("&& await (await import(\"../chat.mjs\")).stateTakenInstead(actor, key, fromGear)) return false;"),
+     chatNow.includes("const used = await allOutTransform(actor, { into, intoBy: definition.name });"),
+     (chatNow.match(/enterState\(actor, "drunk", 1, "start-of-next-turn", item\.name, \{ fromGear: "sake-bottle" \}\)/g) ?? []).length,
+     read("module", "sheets", "actor-character-sheet.mjs").includes('item.name, { fromGear: "sake-bottle" });')],
+    ["drunk from:sake-bottle", "feral", true, true, 1, true]);
   const chat = read("module", "chat.mjs");
   check("Fake Moon: a Transformation Maneuver button on its card for each on the scene with a Blutz Wave one, only those",
     [chat.includes('const into = "aspect:blutz-wave";'), chat.includes("oneOf: { id: \"transformation\", into, intoBy: maneuver.name } }));")], [true, true]);

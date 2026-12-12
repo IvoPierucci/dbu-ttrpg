@@ -1448,13 +1448,17 @@ export async function expiresAt(actor, name, duration, stacks = 1) {
  * duration is named in the rulebook's own words and turned into edges where that rule
  * lives, rather than being counted here.
  */
-export async function enterState(actor, name, level, duration, source = "") {
+export async function enterState(actor, name, level, duration, source = "", { fromGear = "" } = {}) {
   if (!name) return false;
   // A declaration rehearsed (use-maneuver.mjs rehearsalActor): no State entered.
   if (actor?.dbuRehearsal) return false;
 
   const { raiseState } = await import("../conditions.mjs");
   const key = String(name).toLowerCase();
+  // Asked first where a Trait of theirs may take its place - the Transformation Maneuver into its Transformation instead (Power of the
+  // Bottle (1)'s Drunk from a Sake Bottle, Mad Dog Attack (1)'s Feral; chat.mjs stateTakenInstead). Taken, no State.
+  if (Array.from(actor?.items ?? []).some(item => getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.insteadOfState)
+    && await (await import("../chat.mjs")).stateTakenInstead(actor, key, fromGear)) return false;
 
   // Out of it, its first level unless the effect says; in it already, a level higher for as long as this would have entered you
   // - and down again as that ends (the user's ruling; conditions.mjs raiseState).

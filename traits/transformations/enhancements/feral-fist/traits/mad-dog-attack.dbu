@@ -5,6 +5,8 @@ slot: trait
 replaces: Power of the Bottle
 # Its [Constant] effects: a [Triggered] one that may be used outside the Transformation (the user's).
 constant: 1
+# (1) Any effect that would enter the Feral State: asked, the Transformation Maneuver into this one instead (chat.mjs stateTakenInstead).
+insteadOfState: feral
 resource: ferocity
 resourceLabel: Ferocity
 resourceMax: 3
@@ -23,7 +25,8 @@ text: >
 
 ---
 
-# (1) Constant: an effect into the Feral State, this instead - the table's to offer. (2) Counter and Out-of-Sequence Unique Abilities
+# (1) Constant: an effect into the Feral State, asked first - the State, or the Transformation Maneuver out of sequence instead, its window
+# listing only this Transformation (its header's insteadOfState). (2) Counter and Out-of-Sequence Unique Abilities
 # while Feral, (8) the Basic Attack for 2 Ferocity ending the Movement beside an Opponent: the table's.
 
 # (3) In the Feral State's Unhinged Level: the Wound Roll's Critical Target 2 lower.
