@@ -1287,6 +1287,47 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [built("dodge"), built("guard"), built("powerFlare"), built("dodge", { attack: { hitPending: [{ uuid: "HA", id: "1", answer: {} }] } })],
     [["", true, ["karmic-boost", "karmic-chance"], true, true, false, ["HA"]], ["Guard", false, null, true, false, false, []],
      ["Power Flare", true, null, true, false, true, ["HA"]], ["", true, ["karmic-boost", "karmic-chance"], true, true, false, []]]);
+  // What being hit lets them spend (the user's, 2026-12-12): in Apply effects' Effects, not a window each as the hit is settled - Tough Warrior's
+  // Ki (Superior Durability's step at its most), Artificial Warrior's Adaptation Points, Greed of the Hera's Greed; spent, on their line.
+  {
+    const ha = cast.HA;
+    const slots = ha.system.effects.slots;
+    Object.assign(slots, { "reduction.byKi": true, "reduction.byKiCategory": true, "greed.reduction": true, "adaptationSpend.hit": true });
+    ha.system.resources = { ...(ha.system.resources ?? {}), greed: { stacks: 2 }, adaptation: { stacks: 3 } };
+    const attack = { attackerUuid: "X", attackerName: "X", maneuverName: "Kamehameha", damageCategory: "standard", targets: [{ uuid: "HA", name: "HA" }],
+      defences: [{ uuid: "HA", defence: "guard" }],
+      result: { strike: { total: 24 }, targets: [{ uuid: "HA", hit: true, defense: "guard", against: 24, damageCategory: "standard", categoryShift: 0 }] } };
+    let written = null;
+    const message = { id: "spend", isAuthor: true, getFlag: (scope, key) => (key === "attack") ? attack : undefined,
+      setFlag: async (scope, key, value) => { written = value; } };
+    const entry = CHM.hitEntries(message, attack)[0];
+    const html = CHM.hitWindowHtml(message, attack, entry);
+    const full = 4 * Math.max(1, Number(ha.system.baseTierOfPower) || 1);
+    check("hit through a Guard - nothing else to answer - Tough Warrior, Artificial Warrior and Greed of the Hera in its Effects: Apply effects is usable",
+      [entry.spends.map(row => row.key), entry.usable, html.includes('name="hit-spend-tough"'), html.includes('name="hit-spend-adapt" min="0" max="3"'),
+       html.includes('name="hit-spend-greed" min="0" max="2"'), html.includes(`data-hw-follow="tough" data-hw-at="${full}" hidden`),
+       html.includes(CHM.hitSpends(ha, attack, attack.result.targets[0])[0].tip.slice(0, 40).replace(/"/g, "&quot;")),
+       // Its chip beside it - what pays its Ki, as its amount window had - read into the answer and handed to payEffectKi.
+       html.includes('data-ki-chip="hit-spend-tough-pool"'), read("module", "chat.mjs").includes('pool: spends.toughPool || "ki",')],
+      [["tough", "adapt", "greed"], true, true, true, true, true, true, true, true]);
+    // Spent: written on their line - the Damage Reduction, the Category one down for Superior Durability, marked answered and not offered again.
+    const games = globalThis.game.messages;
+    globalThis.game.messages = { get: id => (id === message.id) ? message : games?.get?.(id) };
+    await CHM.requestEdit(message, { type: "hitSpend", uuid: "HA", values: { toughReduction: full, toughStep: 1, greedReduction: 6 } });
+    globalThis.game.messages = games;
+    const line = written?.result?.targets?.[0] ?? {};
+    check("spent: on their line - Tough Warrior's Damage Reduction, Superior Durability's step taking the Category down, Greed's - answered once",
+      [line.toughReduction, line.greedReduction, line.categoryShift, line.damageCategory, line.spendsAnswered,
+       CHM.hitSpends(ha, written, line).length],
+      [full, 6, -1, M.resolveDamageCategory("standard", -1), true, 0]);
+    const CH = read("module", "chat.mjs");
+    const body = name => { const at = CH.search(new RegExp(`^async function ${name}\\(`, "m")); return CH.slice(at, CH.indexOf("\n}\n", at)); };
+    check("nothing asked as the hit is settled - none of the four opens a window there; paid as the Wound is confirmed, before it is rolled",
+      [["toughReductionFor", "greedReductionFor", "adaptationReductionFor", "refinedDefenderFor"].map(name => /askPlayer(Amount|Choice)/.test(body(name))),
+       CH.includes("if (entry.own && Object.values(choice.spends ?? {}).some(Boolean)) await applyHitSpends(message, actor, entry.own, choice.spends);")],
+      [[false, false, false, false], true]);
+    for (const key of ["reduction.byKi", "reduction.byKiCategory", "greed.reduction", "adaptationSpend.hit"]) delete slots[key];
+  }
   // The user's, 2026-12-10: no Re-do after a Willing failure; Guard's step down the Category was only not said.
   check("no Re-do after a Willing failure - nothing to re-do, nobody waited on for it",
     [built("dodge", { own: { answer: { total: 0, natural: 6, outcome: "willing", lines: [] } } })], [["", false, null, true, false, false, []]]);
@@ -1376,10 +1417,11 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const reachHalf = CHM.woundLeftHtml(aoeMessage, withReach({ toughReduction: 3, sizeSoak: 2 }), striker, []);
   check("Absolute: what comes with being hit (Tough Warrior's DR, King's Stature's Soak) off its half as well, named in the hover",
     [takenOff(reachHalf) - takenOff(plainHalf), reachHalf.includes("Tough Warrior"), plainHalf.includes("Tough Warrior")], [5, true, false]);
-  check("asked as an Absolute miss reaches them as on a hit, once: Refined Defender, Tough / Artificial Warrior, Tai Chi, Greed; Iron Guard spent on it",
+  // Spent in Apply effects since 2026-12-12 (hitSpends), not asked as the hit is settled: what was spent before kept as it is settled again.
+  check("reached by an Absolute miss as on a hit, once: Refined Defender, Tough / Artificial Warrior, Tai Chi, Greed; Iron Guard spent on it",
     [CHAT.includes("const tough = (hit || attack.absolute) ? await toughReductionFor(target, attack, uuid) : { value: 0, step: 0 };"),
      CHAT.includes("greedReduction: (hit || attack.absolute) ? await greedReductionFor(target, attack, uuid) : 0,"),
-     (CHAT.match(/if \(reachedBefore\(attack, before\)\)/g) ?? []).length,
+     (CHAT.match(/if \(reachedBefore\(attack, before\)\)/g) ?? []).length + (CHAT.match(/return \(?reachedBefore\(attack, before\)/g) ?? []).length,
      CHAT.includes("for (const entry of raisedFor) reached.push(await ironGuarded(entry, attack));"),
      CHAT.includes("+ (isVehicle(target) ? await (await import(\"./vehicles.mjs\")).energyShield(target) : 0) + await beingHitAsked(target);")], [true, true, 5, true, true]);
   // Iron Guard readied: the previews count it as the Wound will (it is spent only there) - its Soak and its Category step, named.

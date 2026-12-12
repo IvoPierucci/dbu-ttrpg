@@ -6,7 +6,7 @@ import { hasRace, karmaAvailable, racesOf } from "./fusion.mjs";
 import { DANCE_CARD, DANCE_SIDE, danceFuse, danceMishap, danceOutcome, danceRoll, settleDanceSide } from "./fusion-dance.mjs";
 import { renderKiSync } from "./fusion-of-ki.mjs";
 import { staminaLeft, staminaToStay, thresholdLines } from "./adversary.mjs";
-import { canPayKi, kiChipHtml, kiHeldMost, payKi, wireKiChips } from "./ki-pools.mjs";
+import { canPayKi, kiChipHtml, kiHeldMost, payKi, setKiChip, wireKiChips } from "./ki-pools.mjs";
 import { desperationCost, desperationEffect, desperationHolders, payDesperation } from "./desperation.mjs";
 import { alliesRuling, alliesWithin, bestTier, guidanceRangeGap, guidingAllies, opponentsWithin, SPHERE_RADIUS, withinGuidance } from "./guidance.mjs";
 import { entryEffectLine, plainText } from "./racial.mjs";
@@ -360,6 +360,24 @@ function applyRequest(request) {
       return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result, targets: attack.result.targets.map(entry =>
         ((entry.uuid === request.uuid) ? { ...entry, defenceWager: request.wager, defenceFoundation: request.foundation || entry.defenceFoundation,
           flareWagered: true } : entry)) } });
+    }
+    // What the one hit spent on being hit, in Apply effects (applyHitSpends): on their line, the Damage Category worked out again.
+    case "hitSpend": {
+      const card = game.messages.get(request.messageId);
+      const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
+      if (!attack?.result?.targets || attack.result.wound) return;
+      const values = request.values ?? {};
+      const steps = (Number(values.toughStep) || 0) + (Number(values.adaptationStep) || 0) + (values.refinedSoak ? 1 : 0);
+      return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result, targets: attack.result.targets.map(entry => {
+        if (entry.uuid !== request.uuid) return entry;
+        const categoryShift = (Number(entry.categoryShift) || 0) - steps;
+        const { unstudyBy, ...kept } = values;
+        return { ...entry, ...kept, spendsAnswered: true, categoryShift,
+          // Divine Muscle's Standard stands (it sets it).
+          damageCategory: defenceFor(attack, entry.uuid)?.divineMuscle?.standard ? entry.damageCategory
+            : resolveDamageCategory(attack.damageCategory, categoryShift),
+          ...(unstudyBy ? { unstudy: [...(entry.unstudy ?? []), { by: entry.uuid, uuid: unstudyBy }] } : {}) };
+      }) } });
     }
     // United Attack joined on an attack's Declaration (the user's, 2026-12-05): kept there, joined as it is made.
     case "declarationJoined": {
@@ -1710,25 +1728,12 @@ async function sizeSoakFor(target, attacker, incoming) {
 
 /**
  * Greed of the Hera (6): "When you are hit by an Attacking Maneuver, you may spend any number of Greed stacks to increase your
- * Damage Reduction for the duration of that Attacking Maneuver by 2(T) for each stack of Greed spent." Asked of them as the
- * hit is settled; settled again, what was spent stands and nothing is asked twice.
+ * Damage Reduction for the duration of that Attacking Maneuver by 2(T) for each stack of Greed spent." Spent in the one hit's Apply effects
+ * (hitSpends, applyHitSpends - the user's, 2026-12-12: no window of its own as the hit is settled); settled again, what was spent stands.
  */
 async function greedReductionFor(target, attack, uuid) {
   const before = (attack.result?.targets ?? []).find(entry => entry.uuid === uuid);
-  if (reachedBefore(attack, before)) return Number(before.greedReduction) || 0;
-  if (target?.system?.effects?.slots?.["greed.reduction"] !== true) return 0;
-  const held = Number(target.system.resources?.greed?.stacks) || 0;
-  if (held <= 0) return 0;
-  const tier = Math.max(1, Number(target.system.tierOfPower) || 1);
-  const spent = Math.min(held, await askPlayerAmount(target, `${target.name}: Greed of the Hera - hit by ${attack.maneuverName ?? "an attack"}`,
-    held, `Greed stacks (${2 * tier} Damage Reduction each)`));
-  if (spent <= 0) return 0;
-  const { replaceObject } = await import("./conditions.mjs");
-  const resources = { ...(target.system.resources ?? {}) };
-  if (held - spent > 0) resources.greed = { ...resources.greed, stacks: held - spent };
-  else delete resources.greed;
-  await requestActorUpdate(target, { "system.resources": replaceObject(resources) });
-  return spent * 2 * tier;
+  return reachedBefore(attack, before) ? (Number(before.greedReduction) || 0) : 0;
 }
 
 /** Artificial Warrior: how many Adaptation Points to spend, asked of whoever plays them; spent. How many. */
@@ -1744,29 +1749,123 @@ async function spendAdaptation(actor, what) {
 
 /**
  * Artificial Warrior (3): "When you are hit by an Attacking Maneuver, you may spend any number of Adaptation Points. For each spent,
- * increase your Damage Reduction by 1(T) for the duration of that Attacking Maneuver." Asked as the hit is settled; settled again, what
- * was spent stands and nothing is asked twice.
+ * increase your Damage Reduction by 1(T) for the duration of that Attacking Maneuver." Spent in the one hit's Apply effects (hitSpends,
+ * applyHitSpends - the user's, 2026-12-12); settled again, what was spent stands.
  */
 async function adaptationReductionFor(target, attack, uuid) {
   const before = (attack.result?.targets ?? []).find(entry => entry.uuid === uuid);
-  if (reachedBefore(attack, before)) return { value: Number(before.adaptationReduction) || 0, step: Number(before.adaptationStep) || 0,
-    soak: Number(before.adaptationSoak) || 0 };
-  const none = { value: 0, step: 0, soak: 0 };
-  if (target?.system?.effects?.slots?.["adaptationSpend.hit"] !== true) return none;
-  const spent = await spendAdaptation(target, `hit by ${attack.maneuverName ?? "an attack"}`);
-  // Combat Blueprint (2), Genetic Survivor: "If you spend 2+ Adaptation Points through the 3rd effect of Artificial Warrior, you may reduce
-  // the Damage Category of that Attacking Maneuver by 1 Category for the sake of your Damage Calculation" - asked, once a Round.
-  const step = (spent >= 2) && (target.system.effects?.slots?.["blueprint.survivor"] === true)
-    && (target.getFlag?.(SCOPE, "blueprintSurvivorRound") !== roundKey())
-    && ((await askPlayerChoice(target, `${target.name}: Combat Blueprint`,
-      [{ value: "down", label: "This attack's Damage Category one down" }, { value: "no", label: "No" }])) === "down");
-  if (step) await requestActorUpdate(target, { [`flags.${SCOPE}.blueprintSurvivorRound`]: roundKey() });
-  // Konatsian Genes (2): "increase your Soak Value by 1(T) for each Health Threshold you are below for the duration of that Attacking
-  // Maneuver" - its Moment, Automatic or asked in its window as its button says.
-  const onHit = spent ? await answerFor(target, "adaptation-on-hit", { spent }) : null;
-  const soak = (onHit?.slots?.["konatsianSoak.depth"] === true)
-    ? (Number(target.system.threshold?.depth) || 0) * Math.max(1, Number(target.system.tierOfPower) || 1) : 0;
-  return { value: spent * Math.max(1, Number(target.system.tierOfPower) || 1), step: step ? 1 : 0, soak };
+  return reachedBefore(attack, before) ? { value: Number(before.adaptationReduction) || 0, step: Number(before.adaptationStep) || 0,
+    soak: Number(before.adaptationSoak) || 0 } : { value: 0, step: 0, soak: 0 };
+}
+
+/** One Trait effect's line as printed - "(2)-[Triggered, 1/Round]: ..." - or its whole text where it is one effect (an Option's). */
+function traitEffectLine(id, n = 0) {
+  const trait = getTrait(id);
+  const text = String(trait?.text ?? "");
+  const line = n ? new RegExp(`^\\s*\\(${n}\\)-.*$`, "m").exec(text)?.[0]?.trim() : "";
+  return line ? `${trait.name} ${line}` : text.trim();
+}
+
+/**
+ * What the one hit may spend on being hit, for this attack - answered in their Apply effects (the user's, 2026-12-12: "es como deberia ser";
+ * before, each was a window of its own as the hit was settled, and with the attack settled on another's client that client waited on it):
+ * - Tough Warrior (2): up to 4(bT) Ki, as much Damage Reduction - and at its most, Superior Durability (3)'s Category one down;
+ * - Artificial Warrior (3): Adaptation Points, 1(T) of Damage Reduction each - and with 2+, Combat Blueprint's Genetic Survivor, its Category
+ *   one down (both once a Round, where it says so); Konatsian Genes (2) answering it as it always did;
+ * - Greed of the Hera (6): Greed stacks, 2(T) of Damage Reduction each;
+ * - Refined Combat's Defender: hit by one you Studied - half your Surgency on the Soak, the Category one down, no longer Studied after.
+ * Rows for the window, each its line on hover; none once spent on this attack (`spendsAnswered`) or the Wound rolled.
+ */
+export function hitSpends(actor, attack, own) {
+  const rows = [];
+  if (!actor || !own || attack?.result?.wound || own.spendsAnswered) return rows;
+  const slots = actor.system?.effects?.slots ?? {};
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const base = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
+  if ((slots["reduction.byKi"] === true) && (actor.getFlag?.(SCOPE, "toughRound") !== roundKey())) {
+    const full = 4 * base;
+    const most = Math.min(full, kiHeldMost(actor), Number(actor.system.capacity?.remaining) || 0);
+    if (most > 0) {
+      // Its chip beside it - what pays it (Ki, Divine Ki...), as its amount window had (kiPay: true).
+      rows.push({ key: "tough", kind: "amount", name: "Tough Warrior", max: most, each: 1, ki: true, kiPay: true,
+        label: `Ki Points - as much Damage Reduction (${mostNote("4(bT)", full, most)})`, tip: traitEffectLine("tough-warrior", 2),
+        follow: ((slots["reduction.byKiCategory"] === true) && (actor.getFlag?.(SCOPE, "superiorDurabilityRound") !== roundKey()))
+          ? { key: "superior", name: "Superior Durability", at: full, label: `At ${full} Ki: this attack's Damage Category one down`,
+            tip: traitEffectLine("superior-durability", 3) } : null });
+    }
+  }
+  const adaptation = Number(actor.system.resources?.adaptation?.stacks) || 0;
+  if ((slots["adaptationSpend.hit"] === true) && (adaptation > 0)) {
+    rows.push({ key: "adapt", kind: "amount", name: "Artificial Warrior", max: adaptation, each: tier,
+      label: `Adaptation Points - ${tier} Damage Reduction each (${adaptationNote(adaptation)})`, tip: traitEffectLine("artificial-warrior", 3),
+      follow: ((slots["blueprint.survivor"] === true) && (actor.getFlag?.(SCOPE, "blueprintSurvivorRound") !== roundKey()))
+        ? { key: "survivor", name: "Combat Blueprint", at: 2, label: "With 2+: this attack's Damage Category one down",
+          tip: traitEffectLine("blueprint-survivor") } : null });
+  }
+  const greed = Number(actor.system.resources?.greed?.stacks) || 0;
+  if ((slots["greed.reduction"] === true) && (greed > 0)) {
+    rows.push({ key: "greed", kind: "amount", name: "Greed of the Hera", max: greed, each: 2 * tier,
+      label: `Greed stacks - ${2 * tier} Damage Reduction each (${greed} held)`, tip: traitEffectLine("greed-of-the-hera", 6) });
+  }
+  const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  if (attacker && refinedOpen(actor, "defender") && isStudiedBy(actor, attacker.uuid)) {
+    rows.push({ key: "refined", kind: "choice", name: "Refined Combat (Defender)", soak: halfSurgency(actor),
+      label: `Soak +${halfSurgency(actor)}, Damage Category -1; ${attacker.name} no longer Studied after`,
+      tip: (/^\s*\* Defender .*$/m.exec(String(getTrait("refined-combat")?.text ?? ""))?.[0] ?? "").replace(/^\s*\*\s*/, "Refined Combat - ") });
+  }
+  return rows;
+}
+
+/**
+ * What was spent in Apply effects on being hit (hitSpends), paid - each held to what may still be spent - and written on their line of the
+ * card before the Wound is rolled: the Damage Reduction, the Soak, the Category steps (the Damage Category worked out again).
+ */
+async function applyHitSpends(message, actor, own, spends = {}) {
+  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  const offered = new Map(hitSpends(actor, attack, own).map(row => [row.key, row]));
+  if (!offered.size) return;
+  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
+  const amount = key => Math.max(0, Math.min(offered.get(key)?.max ?? 0, Math.floor(Number(spends[key]) || 0)));
+  const values = {};
+  const tough = amount("tough");
+  if (tough && await payEffectKi(actor, tough, { reason: "Tough Warrior", pool: spends.toughPool || "ki",
+    extra: { [`flags.${SCOPE}.toughRound`]: roundKey() } })) {
+    values.toughReduction = tough;
+    const superior = offered.get("tough").follow;
+    if (superior && spends.superior && (tough >= superior.at)) {
+      values.toughStep = 1;
+      await requestActorUpdate(actor, { [`flags.${SCOPE}.superiorDurabilityRound`]: roundKey() });
+    }
+  }
+  const adapt = amount("adapt");
+  if (adapt) {
+    await setResource(actor, "adaptation", (Number(actor.system.resources?.adaptation?.stacks) || 0) - adapt);
+    values.adaptationReduction = adapt * tier;
+    if (offered.get("adapt").follow && spends.survivor && (adapt >= 2)) {
+      values.adaptationStep = 1;
+      await requestActorUpdate(actor, { [`flags.${SCOPE}.blueprintSurvivorRound`]: roundKey() });
+    }
+    // Konatsian Genes (2): "increase your Soak Value by 1(T) for each Health Threshold you are below for the duration of that Attacking
+    // Maneuver" - its Moment, Automatic or asked in its window as its button says.
+    const onHit = await answerFor(actor, "adaptation-on-hit", { spent: adapt });
+    if (onHit?.slots?.["konatsianSoak.depth"] === true) values.adaptationSoak = (Number(actor.system.threshold?.depth) || 0) * tier;
+  }
+  const greed = amount("greed");
+  if (greed) {
+    const { replaceObject } = await import("./conditions.mjs");
+    const resources = { ...(actor.system.resources ?? {}) };
+    const held = Number(resources.greed?.stacks) || 0;
+    if (held - greed > 0) resources.greed = { ...resources.greed, stacks: held - greed };
+    else delete resources.greed;
+    await requestActorUpdate(actor, { "system.resources": replaceObject(resources) });
+    values.greedReduction = greed * 2 * tier;
+  }
+  if (offered.has("refined") && spends.refined) {
+    await refinedSpent(actor, "defender");
+    values.refinedSoak = halfSurgency(actor);
+    values.unstudyBy = attack.attackerUuid;
+  }
+  await requestEdit(message, { type: "hitSpend", uuid: actor.uuid, values });
 }
 
 /**
@@ -1884,30 +1983,12 @@ export async function blueprintPower(actor) {
 
 /**
  * Tough Warrior (2): "If you are hit by an Attacking Maneuver, spend up to 4(bT) Ki Points. Increase your Damage Reduction by an
- * equal amount for the duration of that Attacking Maneuver." Asked as the hit is settled, once a Round; settled again, what was
- * spent stands and nothing is asked twice.
+ * equal amount for the duration of that Attacking Maneuver." Spent in the one hit's Apply effects, once a Round - and Superior Durability
+ * (3)'s Category down at its most (hitSpends, applyHitSpends - the user's, 2026-12-12); settled again, what was spent stands.
  */
 async function toughReductionFor(target, attack, uuid) {
   const before = (attack.result?.targets ?? []).find(entry => entry.uuid === uuid);
-  if (reachedBefore(attack, before)) return { value: Number(before.toughReduction) || 0, step: Number(before.toughStep) || 0 };
-  const none = { value: 0, step: 0 };
-  if ((target?.system?.effects?.slots?.["reduction.byKi"] !== true) || (target.getFlag?.(SCOPE, "toughRound") === roundKey())) return none;
-  const full = 4 * Math.max(1, Number(target.system.baseTierOfPower) || 1);
-  const most = Math.min(full, kiHeldMost(target), Number(target.system.capacity?.remaining) || 0);
-  if (most <= 0) return none;
-  const asked = await askPlayerAmount(target, `${target.name}: Tough Warrior - hit by ${attack.maneuverName ?? "an attack"}`,
-    most, "Ki Points - as much Damage Reduction", { note: mostNote("4(bT)", full, most), kiPay: true });
-  const spent = Math.min(most, asked.amount);
-  if (spent <= 0) return none;
-  if (!await payEffectKi(target, spent, { reason: "Tough Warrior", pool: asked.pool, extra: { [`flags.${SCOPE}.toughRound`]: roundKey() } })) return none;
-  // Superior Durability (3): "spend the maximum amount of Ki Points through its second effect, you can reduce the Damage
-  // Category of that Attacking Maneuver by 1 Category" - asked, once a Round.
-  const step = (spent >= full) && (target.system.effects?.slots?.["reduction.byKiCategory"] === true)
-    && (target.getFlag?.(SCOPE, "superiorDurabilityRound") !== roundKey())
-    && ((await askPlayerChoice(target, `${target.name}: Superior Durability`,
-      [{ value: "down", label: "This attack's Damage Category one down" }, { value: "no", label: "No" }])) === "down");
-  if (step) await requestActorUpdate(target, { [`flags.${SCOPE}.superiorDurabilityRound`]: roundKey() });
-  return { value: spent, step: step ? 1 : 0 };
+  return reachedBefore(attack, before) ? { value: Number(before.toughReduction) || 0, step: Number(before.toughStep) || 0 } : { value: 0, step: 0 };
 }
 
 /** Frigid Tricks' 1(T) - `clash.unique` - on a Might or Saving Throw Clash one of your Unique Abilities opened. */
@@ -11069,7 +11150,9 @@ export function hitEntries(message, attack) {
     const rerolls = redoable ? hitRerolls(message, actor) : null;
     const offers = redoable ? redoOffers(message, attack, actor) : [];
     entry.redo = (rerolls || offers.some(offer => !offer.blocked)) ? { rerolls, offers } : null;
-    entry.usable = Boolean(entry.counters.some(choice => !choice.blocked) || triggers.length || flare || entry.redo);
+    // What being hit lets them spend on it (the user's, 2026-12-12): in the Effects, not a window each as the hit is settled.
+    entry.spends = own ? hitSpends(actor, attack, own) : [];
+    entry.usable = Boolean(entry.counters.some(choice => !choice.blocked) || triggers.length || flare || entry.redo || entry.spends.length);
     entry.why = entry.usable ? "" : "nothing here answers this hit";
     return entry;
   });
@@ -11369,7 +11452,8 @@ async function openHitWindows(message, initials = new Map()) {
 function hitAnswerOf(choice) {
   return { man: choice.man ?? "", shieldId: choice.shieldId ?? null, effect: choice.effect ?? null, ally: choice.ally ?? null,
     barrier: choice.barrier ?? null, saviourAlly: choice.saviourAlly ?? null, counterAnswered: Boolean(choice.counterAnswered),
-    triggers: choice.triggers ?? [], wager: choice.wager ?? null, convert: Number(choice.convert) || 0, summary: choice.summary ?? "" };
+    triggers: choice.triggers ?? [], wager: choice.wager ?? null, convert: Number(choice.convert) || 0, spends: choice.spends ?? {},
+    summary: choice.summary ?? "" };
 }
 
 /** Kept on the card - the one before replaced; refused once the Wound Roll is confirmed. */
@@ -11606,7 +11690,23 @@ export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {
       <span class="dbu-respond-name">${esc(effect.sourceName)}</span>
       <span class="dbu-respond-source">${esc(triggerText(effect))}</span>
     </label>`;
-  const effects = [...entry.triggers.map(effect => effectRow(effect)), ...(entry.counterTriggers ?? []).map(effect => effectRow(effect, "counter"))].join("");
+  // What being hit lets them spend (hitSpends): an amount, or a box - and what an amount opens at its most (Superior Durability, Genetic Survivor).
+  const spendRow = row => (row.kind === "amount") ? `
+    <label class="dbu-respond-option dbu-hw-spend" data-tooltip="${esc(row.tip)}">
+      <input type="number" class="dbu-roll-number" name="hit-spend-${row.key}" min="0" max="${row.max}" value="0"${row.ki ? " data-spend-ki" : ""}/>${
+        row.kiPay ? kiChipHtml(`hit-spend-${row.key}-pool`) : ""}
+      <span class="dbu-respond-name">${esc(row.name)}</span><span class="dbu-respond-source">${esc(row.label)}</span>
+    </label>${row.follow ? `
+    <label class="dbu-respond-option" data-tooltip="${esc(row.follow.tip)}" data-hw-follow="${row.key}" data-hw-at="${row.follow.at}" hidden>
+      <input type="checkbox" name="hit-spend-${row.follow.key}"/>
+      <span class="dbu-respond-name">${esc(row.follow.name)}</span><span class="dbu-respond-source">${esc(row.follow.label)}</span>
+    </label>` : ""}` : `
+    <label class="dbu-respond-option" data-tooltip="${esc(row.tip)}">
+      <input type="checkbox" name="hit-spend-${row.key}"/>
+      <span class="dbu-respond-name">${esc(row.name)}</span><span class="dbu-respond-source">${esc(row.label)}</span>
+    </label>`;
+  const effects = [...entry.triggers.map(effect => effectRow(effect)), ...(entry.counterTriggers ?? []).map(effect => effectRow(effect, "counter")),
+    ...(entry.spends ?? []).map(spendRow)].join("");
   // Re-do effects (the user's, 2026-12-05): one at a time - a reroll of the roll lost (a Karmic Effect's cost in purple, a Trait's in blue),
   // or what defends again.
   const redoRow = (value, name, tag, tagClass, text, blocked, tip = "") => `
@@ -11734,6 +11834,31 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
       if (row.hidden) for (const input of row.querySelectorAll("input:checked")) input.checked = false;
     }
 
+    // What an amount opens at its most (Superior Durability's 4(bT), Genetic Survivor's 2+): shown there, unticked below it.
+    for (const row of element.querySelectorAll("[data-hw-follow]")) {
+      const spendRow = (entry.spends ?? []).find(each => each.key === row.dataset.hwFollow);
+      row.hidden = redoing || (number(element, `hit-spend-${row.dataset.hwFollow}`, spendRow?.max ?? 0) < (Number(row.dataset.hwAt) || 0));
+      if (row.hidden) for (const input of row.querySelectorAll("input:checked")) input.checked = false;
+    }
+    // Tough Warrior's Ki, spent with the rest: on the Ki and Capacity as they will be left - where its chip has Ki pay it.
+    const spendKi = (entry.spends ?? []).filter(row => row.ki && ((value(element, `hit-spend-${row.key}-pool`) || "ki") === "ki"))
+      .reduce((sum, row) => sum + number(element, `hit-spend-${row.key}`, row.max), 0);
+    // Their line as what is spent here would leave it - its Damage Reduction, Soak and Category - for the box's Wound (as applyHitSpends writes it).
+    const ownNow = (() => {
+      const own = entry.own;
+      if (!own || !(entry.spends ?? []).length) return own;
+      const spent = key => { const row = entry.spends.find(each => each.key === key); return row ? number(element, `hit-spend-${key}`, row.max) * row.each : 0; };
+      const ticked = key => Boolean(element.querySelector(`input[name="hit-spend-${key}"]`)?.checked);
+      const refined = entry.spends.find(row => row.key === "refined");
+      const steps = (ticked("superior") ? 1 : 0) + (ticked("survivor") ? 1 : 0) + ((refined && ticked("refined")) ? 1 : 0);
+      const categoryShift = (Number(own.categoryShift) || 0) - steps;
+      // What is spent here on top of what the line already holds; beingHitParts sums them as it always does.
+      const add = (had, more) => (Number(had) || 0) + more;
+      return { ...own, toughReduction: add(own.toughReduction, spent("tough")), greedReduction: add(own.greedReduction, spent("greed")),
+        adaptationReduction: add(own.adaptationReduction, spent("adapt")),
+        refinedSoak: (refined && ticked("refined")) ? refined.soak : own.refinedSoak,
+        ...(steps && !defenceFor(attack, own.uuid)?.divineMuscle?.standard ? { categoryShift, damageCategory: resolveDamageCategory(attack.damageCategory, categoryShift) } : {}) };
+    })();
     // What it costs: as written, its real value in brackets - the Intervene's by the effect picked, Massive Barrier's everyone - and its workings.
     const effectOption = element.querySelector('select[name="hit-effect"]')?.selectedOptions?.[0];
     const all = element.querySelector('input[name="hit-barrier-all"]');
@@ -11759,14 +11884,14 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     const pools = element.querySelector("[data-hw-pools]");
     if (pools) {
       pools.innerHTML = pool("life", "Life", Number(system.life?.value) || 0, Number(system.life?.value) || 0, Number(system.life?.max) || 0)
-        + pool("ki", "Ki", ki, ki - (divine ? 0 : spend) - wager, Number(system.ki?.max) || 0)
+        + pool("ki", "Ki", ki, ki - (divine ? 0 : spend) - wager - spendKi, Number(system.ki?.max) || 0)
         + (system.divineKi?.active ? pool("divine", "DKP", Number(system.divineKi.value) || 0, (Number(system.divineKi.value) || 0) - (divine ? spend : 0),
           Number(system.divineKi.max) || 0) : "");
     }
     const capBox = element.querySelector("[data-hw-cap]");
     if (capBox) {
       const remaining = Number(system.capacity?.remaining) || 0;
-      capBox.innerHTML = pool("capacity", "Capacity", remaining, remaining - (divine ? Math.ceil(spend / 2) : spend) - wager, Number(system.capacity?.max) || 0);
+      capBox.innerHTML = pool("capacity", "Capacity", remaining, remaining - (divine ? Math.ceil(spend / 2) : spend) - wager - spendKi, Number(system.capacity?.max) || 0);
     }
 
     // The box: what the answer rolls - or, none picked, what the hit leaves of their Wound Roll (Power Flare's own Wound Roll and its Ki Wager).
@@ -11794,8 +11919,8 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     }
     if (man === "muscle") {
       // One an Absolute miss reached: its half against their Soak, Divine Muscle's in and half again (absoluteOutcome), not a hit's Damage.
-      if (!entry.own?.hit) return show("Damage &middot; Absolute: half the Wound &middot; Divine Muscle (Direct Hit)", absoluteMissLine(actor, entry.own, attack, { muscle: muscleSoak }));
-      const preview = hitDamagePreview(actor, attack, entry.own, { muscle: muscleSoak, directHit: true });
+      if (!entry.own?.hit) return show("Damage &middot; Absolute: half the Wound &middot; Divine Muscle (Direct Hit)", absoluteMissLine(actor, ownNow, attack, { muscle: muscleSoak }));
+      const preview = hitDamagePreview(actor, attack, ownNow, { muscle: muscleSoak, directHit: true });
       return show(`${preview.what} &middot; Divine Muscle (Direct Hit)`, preview.line);
     }
     if (man === "saviour") {
@@ -11808,9 +11933,9 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
         + `data-tooltip="Ki Wager - set beside the Ki Point Cost">${wager} Ki Wager</span>`);
     }
     // Missed by an Absolute Attack: half of it, against their Soak and Damage Reduction.
-    if (entry.isHit && !entry.own?.hit) return show("Damage &middot; Absolute: half the Wound", absoluteMissLine(actor, entry.own, attack));
+    if (entry.isHit && !entry.own?.hit) return show("Damage &middot; Absolute: half the Wound", absoluteMissLine(actor, ownNow, attack));
     if (entry.isHit) {
-      const preview = hitDamagePreview(actor, attack, entry.own);
+      const preview = hitDamagePreview(actor, attack, ownNow);
       return show(preview.what, preview.line);
     }
     box.style.visibility = "hidden";
@@ -11827,9 +11952,20 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     const allyId = value(element, "hit-ally");
     const effect = value(element, "hit-effect");
     const label = element.querySelector('select[name="hit-man"]')?.selectedOptions?.[0]?.textContent?.trim() ?? "";
+    // What being hit let them spend (hitSpends): amounts and boxes, by key.
+    const spends = {};
+    for (const row of entry.spends ?? []) {
+      if (row.kind === "amount") {
+        spends[row.key] = number(element, `hit-spend-${row.key}`, row.max);
+        if (row.follow) spends[row.follow.key] = Boolean(element.querySelector(`input[name="hit-spend-${row.follow.key}"]`)?.checked)
+          && !element.querySelector(`[data-hw-follow="${row.key}"]`)?.hidden;
+        if (row.kiPay) spends[`${row.key}Pool`] = value(element, `hit-spend-${row.key}-pool`) || "ki";
+      } else spends[row.key] = Boolean(element.querySelector(`input[name="hit-spend-${row.key}"]`)?.checked);
+    }
+    const spentNames = (entry.spends ?? []).filter(row => spends[row.key]).map(row => (row.kind === "amount") ? `${row.name} ${spends[row.key]}` : row.name);
     const summary = [man === "intervene" ? `Intervene (${INTERVENE_OPTIONS[effect]?.label ?? ""}, for ${fromUuidSync(allyId)?.name ?? ""})`
       : man === "saviour" ? `${label} (${fromUuidSync(value(element, "hit-saviour-ally"))?.name ?? ""})` : man ? label : "",
-      ...triggersPicked.map(input => input.closest("label")?.querySelector(".dbu-respond-name")?.textContent?.trim()),
+      ...triggersPicked.map(input => input.closest("label")?.querySelector(".dbu-respond-name")?.textContent?.trim()), ...spentNames,
       entry.flare ? `Ki Wager ${number(element, "hit-wager", wagerMax)}` : ""].filter(Boolean).join(" &middot; ");
     return { actor, entry, man, shieldId: value(element, "hit-shield") || entry.block?.shields?.[0]?.id || null,
       effect: effect || null, ally: allyId || null, triggers: triggersPicked.map(input => input.value),
@@ -11838,6 +11974,7 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
       saviourAlly: (man === "saviour") ? (value(element, "hit-saviour-ally") || null) : null,
       wager: entry.flare ? number(element, "hit-wager", wagerMax) : null,
       convert: number(element, "hit-convert", convertible),
+      spends,
       // Using a Counter's effects answered here: nothing asked as it is paid (applyHitChoice).
       counterAnswered: Boolean(man),
       summary: summary || (entry.isHit ? "Take the hit" : "Nothing") };
@@ -11871,7 +12008,18 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
           const box = element.querySelector(`input[name="hit-trigger"][value="${blockId}"]`);
           if (box) box.checked = true;
         }
+        // What being hit let them spend (hitSpends): amounts, boxes and Tough Warrior's chip as they were.
+        for (const [key, given] of Object.entries(initial.spends ?? {})) {
+          const field = element.querySelector(`[name="hit-spend-${key.endsWith("Pool") ? `${key.slice(0, -4)}-pool` : key}"]`);
+          if (!field) continue;
+          if (field.type === "checkbox") field.checked = Boolean(given);
+          else if (key.endsWith("Pool")) setKiChip(element.querySelector(`[data-ki-chip="${field.name}"]`), String(given));
+          else field.value = String(Number(given) || 0);
+        }
       }
+      // Tough Warrior's chip: what may pay the Ki typed beside it.
+      wireKiChips(element, actor, Object.fromEntries((entry.spends ?? []).filter(row => row.kiPay)
+        .map(row => [`hit-spend-${row.key}-pool`, () => ({ amount: number(element, `hit-spend-${row.key}`, row.max), title: row.name })])));
       element.querySelectorAll("input, select").forEach(input => {
         input.addEventListener("change", () => redraw(element));
         input.addEventListener("input", () => redraw(element));
@@ -11940,6 +12088,8 @@ async function hitPicker(message, attack, entries, initials = new Map()) {
 async function applyHitChoice(message, attack, choice) {
   const { actor, entry } = choice;
   if (choice.convert > 0) await convertActions(actor, choice.convert);
+  // What being hit let them spend (hitSpends): paid and on their line before the Wound is rolled.
+  if (entry.own && Object.values(choice.spends ?? {}).some(Boolean)) await applyHitSpends(message, actor, entry.own, choice.spends);
   if (choice.triggers?.length) {
     await actor.update({ "system.armedTalents": [...new Set([...(actor.system.armedTalents ?? []), ...choice.triggers])] });
     await payTickedCounterCosts(actor, choice.triggers);
@@ -19926,19 +20076,12 @@ async function unstudy(actor, uuid) {
 /**
  * Refined Combat's Defender: "When you are hit by an attack from a Studied Opponent, you may increase your Soak Value by 1/2
  * of your Surgency for the duration of that Attacking Maneuver and reduce the Damage Category of that Attacking Maneuver by
- * 1. If you do, that Opponent stops being Studied after you complete that Maneuver." Asked once a Round; settled again, what
- * was taken stands.
+ * 1. If you do, that Opponent stops being Studied after you complete that Maneuver." Taken in the one hit's Apply effects, once a Round
+ * (hitSpends, applyHitSpends - the user's, 2026-12-12); settled again, what was taken stands.
  */
 async function refinedDefenderFor(target, attacker, attack, uuid) {
   const before = (attack.result?.targets ?? []).find(entry => entry.uuid === uuid);
-  if (reachedBefore(attack, before)) return before.refinedSoak ? { soak: before.refinedSoak } : null;
-  if (!attacker || !refinedOpen(target, "defender") || !isStudiedBy(target, attacker.uuid)) return null;
-  const soak = halfSurgency(target);
-  const yes = (await askPlayerChoice(target, `${target.name}: Refined Combat - hit by ${attacker.name}`,
-    [{ value: "yes", label: `Soak +${soak}, Damage Category -1; no longer Studied after` }, { value: "no", label: "No" }])) === "yes";
-  if (!yes) return null;
-  await refinedSpent(target, "defender");
-  return { soak };
+  return (reachedBefore(attack, before) && before.refinedSoak) ? { soak: before.refinedSoak } : null;
 }
 
 /**
@@ -36252,6 +36395,9 @@ async function resolveAttackWork(message, attack) {
       adaptationSoak: adapt.soak,
       toughReduction: tough.value,
       toughStep: tough.step,
+      // Spent in Apply effects already (hitSpends): settled again, not offered twice.
+      ...((attack.result?.targets ?? []).find(entry => (entry.uuid === uuid) && reachedBefore(attack, entry) && entry.spendsAnswered)
+        ? { spendsAnswered: true } : {}),
       ...(defender ? { refinedSoak: defender.soak, unstudy: [{ by: target.uuid, uuid: attacker.uuid }] } : {}),
       // Stealthy Trick (3): whether they were Oblivious of the attacker as it hit.
       oblivious,

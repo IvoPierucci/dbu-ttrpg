@@ -217,7 +217,8 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      CH.includes("const each = 2 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);"),
      CH.includes("if ((spent >= 2) && resourceLimits(actor).adaptation) {"),
      CH.includes("categoryShift: shift - tough.step - adapt.step,"),
-     CH.includes('(target.system.effects?.slots?.["blueprint.survivor"] === true)'),
+     // Offered in Apply effects since 2026-12-12 (hitSpends), with 2+ Adaptation Points spent there.
+     CH.includes('follow: ((slots["blueprint.survivor"] === true) && (actor.getFlag?.(SCOPE, "blueprintSurvivorRound") !== roundKey()))'),
      CH.includes("...(strike.blueprintCharge ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}),"),
      CH.includes('if (String(parts[index].label).startsWith("Dim. Defense")) parts.splice(index, 1);'),
      CH.includes("if (first.blueprintCharge) kept.blueprintCharge = true;")],
@@ -1873,7 +1874,8 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   check("Adaptation Points held shown in every window spending them; Tough Warrior and like ones their most as written and [in number]",
     [C.includes('`Adaptation Points (1(T) each)`, { note: adaptationNote(held) }));'),
      (C.match(/note: adaptationNote\(/g) ?? []).length + (U.match(/note: adaptationNote\(/g) ?? []).length,
-     C.includes('most, "Ki Points - as much Damage Reduction", { note: mostNote("4(bT)", full, most), kiPay: true });'),
+     // Tough Warrior's in Apply effects since 2026-12-12 (hitSpends): its most as written and in number on its row.
+     C.includes('label: `Ki Points - as much Damage Reduction (${mostNote("4(bT)", full, most)})`, tip: traitEffectLine("tough-warrior", 2),'),
      C.includes('return `Up to ${written} [${full}]${(most < full) ? ` - ${most} ${short}` : ""}`;'),
      C.includes('note ? `<p class="dbu-respond-source">${escape(note)}</p>` : ""}</div>`,'),
      C.includes("if (askScript) return answer(askScript.amount({ title, max, label, per, note }));"),

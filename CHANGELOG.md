@@ -5,7 +5,11 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- What being hit lets you spend is chosen in your **Apply effects** window, in its Effects - not in a window of its own as the hit
+  lands: Tough Warrior's Ki (and Superior Durability's step down at its most), Artificial Warrior's Adaptation Points (and Combat
+  Blueprint's Genetic Survivor), Greed of the Hera's Greed, Refined Combat's Defender. The box shows the Wound they leave you as you type,
+  and what you spend is paid as the Wound Roll is confirmed. It may also be what froze an attack card after Disarming Demeanor's Go on:
+  the GM's client waited on that window, open on the player's.
 
 ## 0.3.39
 
