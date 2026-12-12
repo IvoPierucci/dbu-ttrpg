@@ -35,6 +35,9 @@ What each version brought, in broad strokes. Every change is described in its co
   was read as an amount and came to nothing, and Wild Cards chosen on the Trait's Options with no Trait behind them are now given as they
   are read. The same fault silenced Wild Round's As Instant, Wild Card Swap, Improved Power (6)'s Power, Overflowing Power (4)'s Superior
   or Surging and Among Gods' Power Up; the Trait check now fails on any word a verb would read as an amount.
+- An effect whose Keywords another effect of yours changes shows them changed on the sheet - Wild and Wondrous (3) "[1/Round]" with Wild
+  Side Awakened, Tai Chi Practitioner (2) with no 1/Round under Tai Chi Expert - underlined, the printed ones and what changed them on
+  hover. Only while the effect changing them applies.
 
 ## 0.3.41
 

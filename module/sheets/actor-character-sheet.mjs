@@ -24,7 +24,7 @@ import { areAllies, masterOf, minionsOf } from "../allies.mjs";
 import { importCoreTalents, ownedTalents, refreshTalents, reloadCoreTalents, talentChoicesFor } from "../talents.mjs";
 import { traitAside } from "../aside.mjs";
 import { addCustomVillainousTrait, ownedVillainousTraits, villainousTraitFiles } from "../racial.mjs";
-import { factorName, addRacialTrait, optionGroupsOf, pendingOf, bestialLimit, bestialOff, otherGroupName, otherTraitUnfit, otherTraitsInOrder, racialTraitUnfit, minionRacialUnfit, ownedOtherTraits, factorSummary, optionNameOfBlock, sharedOptionEffect, ownedRacialTraits, racialTraitKind, racialTraitLines, maneuversOpenedBy, plainText, racialTraitRace,
+import { factorName, addRacialTrait, optionGroupsOf, pendingOf, bestialLimit, bestialOff, otherGroupName, otherTraitUnfit, otherTraitsInOrder, racialTraitUnfit, minionRacialUnfit, ownedOtherTraits, factorSummary, optionNameOfBlock, sharedOptionEffect, ownedRacialTraits, racialTraitKind, racialTraitLines, keywordChangesOf, maneuversOpenedBy, plainText, racialTraitRace,
   racialTraitsInOrder,
   removeRacialTrait } from "../racial.mjs";
 import { reactiveFor, chosenAsItHappens, burstLimitBlock, automaticIds, STATE_CODE_TRIGGERS, stateTriggerBlocks } from "../effects/registry.mjs";
@@ -7270,7 +7270,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       }).filter(Boolean));
     const owner = item.system?.transformation ? this.actor.items.get(item.system.transformation) : null;
     return { actor: this.actor, uses, automatic, letters: owner ? lettersOf(owner, fileOf(owner)) : {},
-      realValues: !this.actor.system.hideRealValues };
+      realValues: !this.actor.system.hideRealValues,
+      // Its Keywords as another effect of theirs that applies changes them - Wild Side Awakened (1) on Wild and Wondrous (3) (the user's, 2026-12-12).
+      keywordChanges: keywordChangesOf(this.actor).get(item.id) ?? null };
   }
 
   /**

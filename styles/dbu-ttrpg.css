@@ -6596,6 +6596,12 @@
 .dbu-ttrpg .dbu-uses-part { color: #e8a25a; }
 .dbu-ttrpg .dbu-uses-none { color: #e06c6c; }
 
+/* A Keyword another effect changed (racial.mjs keywordChangesOf): what was printed on hover. */
+.dbu-ttrpg .dbu-keyword-changed {
+  border-bottom: 1px dotted currentColor;
+  cursor: help;
+}
+
 .dbu-ttrpg .dbu-keyword-auto,
 .dbu-ttrpg .trait-arm.active[data-action="automateTrigger"] {
   color: #7fb4d4;

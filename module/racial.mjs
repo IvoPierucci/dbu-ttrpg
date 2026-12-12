@@ -70,7 +70,7 @@ import { isCharacter, isMinion } from "./actor-types.mjs";
 import { getRace, isMinionRace, racialSavingThrows, subraceName } from "./races.mjs";
 import { racesOf } from "./fusion.mjs";
 import { grantedTechniqueItems, isTechniqueData, techniqueItemsFrom, whyNoNewTechnique } from "./full-power.mjs";
-import { traitAside } from "./aside.mjs";
+import { traitAside, transformationQuestion } from "./aside.mjs";
 
 /** The Item type a Racial Trait is. */
 export const RACIAL_TYPE = "racial";
@@ -2915,6 +2915,71 @@ const strong = html => `<strong class="dbu-site-strong">${html}</strong>`;
 const tip = text => Handlebars.escapeExpression(text);
 
 /**
+ * "(1)-[Passive]: The 3rd effect of Wild and Wondrous loses the [1/Encounter] Keyword and gains the [1/Round] Keyword." - one effect
+ * changing another's Keywords, as its text says it: the effect, the ordinal, the Trait named, what is lost and what is gained. Written
+ * with no condition in front only - Mutualism's "While in Symbiosis, the 9th effect ..." is not read (it is the table's).
+ */
+const KEYWORD_CHANGE = /^\((\d+)\)-\[[^\]]*\]:\s*The (\w+) effect (?:of )?(?:the )?(.+?) loses (?:the|its) \[?([^\]]+?)\]? Keywords?(?: and gains the \[?([^\]]+?)\]? Keywords?)?\./i;
+const ORDINAL_WORDS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
+
+/**
+ * The Keywords changed on a character's Traits and Talents by another of theirs that applies now (the user's, 2026-12-12: "show the
+ * changed keyword instead of the original"): Item id -> effect number -> [{lose, gain, by}], read off the changing effect's own text -
+ * Wild Side Awakened (1) on Wild and Wondrous (3), Tai Chi Expert (1) on Tai Chi Practitioner (2). Only shown: what each change does
+ * is its own script's.
+ */
+export function keywordChangesOf(actor) {
+  const out = new Map();
+  const items = Array.from(actor?.items ?? []).filter(item => ["racial", "talent"].includes(item.type));
+  for (const item of items) {
+    const text = traitTextOf(item);
+    if (!/ Keywords?\b/.test(text) || !/\bloses\b/.test(text)) continue;
+    // Not applying now - a Transformation's Trait outside it, a Wild Card switched off - changes nothing.
+    if (traitAside(item, items, actor)) continue;
+    if (item.system?.transformation && (transformationQuestion("traitApplies", item, items) !== true)) continue;
+    for (const line of printedLines(text)) {
+      const match = KEYWORD_CHANGE.exec(String(line).trim());
+      if (!match) continue;
+      const [, by, ordinal, named, lose, gain = ""] = match;
+      const n = Number(/^(\d+)/.exec(ordinal)?.[1]) || ORDINAL_WORDS[ordinal.toLowerCase()] || 0;
+      const name = named.replace(/\s+(?:Factor\s+)?(?:Trait|Talent)$/i, "").trim().toLowerCase();
+      if (!n || !name) continue;
+      for (const target of items) {
+        const names = [target.name, getTrait(target.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.name].map(each => String(each ?? "").trim().toLowerCase());
+        if ((target.id === item.id) || !names.includes(name)) continue;
+        const effects = out.get(target.id) ?? new Map();
+        effects.set(n, [...(effects.get(n) ?? []), { lose: lose.trim(), gain: gain.trim(), by: `${item.name} (${by})` }]);
+        out.set(target.id, effects);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * An effect's Keywords as changed: each lost one taken out - "Automatic" out of "Automatic/Start of Turn" leaving the rest for what is
+ * gained - and what is gained put in its place, once.
+ */
+export function changedKeywords(keywords, changes = []) {
+  let parts = String(keywords).split(/\s*,\s*/).filter(Boolean);
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  for (const change of changes) {
+    const gained = String(change.gain ?? "").split(/\s*,\s*/).filter(Boolean);
+    let at = parts.findIndex(part => same(part, change.lose));
+    let put = gained;
+    if (at < 0) {
+      // "loses the Automatic Keyword and gains the Triggered Keyword" on "[Automatic/Start of Turn]": its Moment kept.
+      at = parts.findIndex(part => part.toLowerCase().startsWith(`${change.lose.trim().toLowerCase()}/`));
+      if ((at >= 0) && (gained.length === 1) && !gained[0].includes("/")) put = [`${gained[0]}${parts[at].slice(change.lose.trim().length)}`];
+    }
+    put = put.filter(each => !parts.some((part, index) => (index !== at) && same(part, each)));
+    if (at >= 0) parts.splice(at, 1, ...put);
+    else parts.push(...put);
+  }
+  return parts.join(", ");
+}
+
+/**
  * The sheet's lines (`live`): the Trait's name at its start and each effect's "(N)-[keywords]:" bold, as the site has them; in the
  * keywords, the uses left of a limit counted (`live.uses`: effect -> {round, encounter, roundMax, encounterMax}) - all yellow, some
  * spent orange, none red - and "Triggered" said "Automatic" where its button is so (`live.automatic`, effect numbers - "effect|Option" for
@@ -2935,7 +3000,12 @@ export function liveLines(lines, live) {
     const option = !effect && (at !== first) && /^(?:[*•]\s*)?([^[<:*•][^[<:]{0,60}?) \[([^\]]*)\]:/.exec(html);
     if (effect) {
       current = Number(effect[1]);
-      head = `(${strong(effect[1])})-[${strong(keywordsLive(current, effect[2], live))}]:`;
+      // Changed by another effect that applies now (keywordChangesOf): the Keywords it has, what was printed and why on hover.
+      const changes = live.keywordChanges?.get?.(current);
+      const keywords = changes?.length ? changedKeywords(effect[2], changes) : effect[2];
+      const shown = strong(keywordsLive(current, keywords, live));
+      head = `(${strong(effect[1])})-[${(keywords !== effect[2]) ? `<span class="dbu-keyword-changed" data-tooltip="${
+        tip(`Printed [${effect[2]}] - changed by ${changes.map(change => change.by).join(", ")}`)}">${shown}</span>` : shown}]:`;
       html = html.slice(effect[0].length);
     }
     else if (option) {

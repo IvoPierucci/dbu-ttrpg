@@ -1938,7 +1938,8 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   const SH = read("module", "sheets", "actor-character-sheet.mjs");
   check("wired: Talents, Racial and Other Traits and a Transformation's Traits pass #liveOf; the Settings box; the CSS",
     [(SH.match(/racialTraitLines\(item, this\.#liveOf\(item, triggered\)\)/g) ?? []).length, SH.includes("lines: held ? racialTraitLines(held, this.#liveOf(held, triggered))"),
-     SH.includes("realValues: !this.actor.system.hideRealValues };"), read("templates", "parts", "actor-settings.hbs").includes('name="system.hideRealValues"'),
+     // The Keywords another effect changes ride along after it (attack-window.mjs: the user's, 2026-12-12).
+     SH.includes("realValues: !this.actor.system.hideRealValues,"), read("templates", "parts", "actor-settings.hbs").includes('name="system.hideRealValues"'),
      ["dbu-site-strong", "dbu-uses-part", "dbu-uses-none", "dbu-keyword-auto", "dbu-real-value"].every(name => read("styles", "dbu-ttrpg.css").includes(`.${name}`))],
     [2, true, true, true, true]);
 }

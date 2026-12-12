@@ -1666,6 +1666,47 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
     [true, false, true, true]);
 }
 
+// --- A Keyword another effect changes is shown changed on the effect it changes (the user's, 2026-12-12: Wild Side Awakened (1)) ----
+{
+  const { keywordChangesOf, changedKeywords, liveLines, racialTraitLines } = await import(modUrl("racial.mjs"));
+  const { getTrait } = await import(modUrl("effects/traits.mjs"));
+  const itemOf = (id, type = "talent", extra = {}) => ({ id: `I-${id}`, type, name: getTrait(id).name,
+    flags: { "dbu-ttrpg": { sourceId: id } }, system: { text: getTrait(id).text, chosen: [] }, ...extra });
+  const items = ["tai-chi-practitioner", "tai-chi-expert", "reserved-combatant", "conserving-strength", "energy-control", "technique-master",
+    "mutualism"].map(id => itemOf(id));
+  const actor = { items };
+  const changes = keywordChangesOf(actor);
+  const headOf = id => {
+    const item = items.find(each => each.id === `I-${id}`);
+    return liveLines(racialTraitLines(item), { keywordChanges: changes.get(item.id) ?? null, realValues: false }).map(line => line.html ?? "");
+  };
+  check("Tai Chi Expert (1) and Technique Master (2) take the 1/Round off, Conserving Strength (2) gives Reserved Combatant (2) Triggered - shown on theirs, printed on hover",
+    [[...(changes.get("I-tai-chi-practitioner")?.keys() ?? [])], [...(changes.get("I-reserved-combatant")?.keys() ?? [])],
+     headOf("tai-chi-practitioner").some(html => html.includes("(<strong class=\"dbu-site-strong\">2</strong>)-[<span class=\"dbu-keyword-changed\"")
+       && html.includes(">Triggered</strong></span>]") && html.includes("Printed [Triggered, 1/Round] - changed by Tai Chi Expert (1)")),
+     headOf("reserved-combatant").some(html => html.includes(">Triggered, 1/Encounter</strong></span>]")),
+     headOf("energy-control").some(html => html.includes("dbu-keyword-changed") && html.includes(">Triggered</strong></span>]")),
+     headOf("tai-chi-expert").some(html => html.includes("dbu-keyword-changed"))],
+    [[2], [2], true, true, true, false]);
+  check("lost and gained Keywords: in its place, its Moment kept, none twice; nothing to lose, added",
+    [changedKeywords("1/Encounter", [{ lose: "1/Encounter", gain: "1/Round" }]),
+     changedKeywords("Triggered, 1/Encounter", [{ lose: "1/Encounter", gain: "1/Round, 3/Encounter" }]),
+     changedKeywords("Automatic/Start of Turn", [{ lose: "Automatic", gain: "Triggered" }]),
+     changedKeywords("Automatic/Start of Turn", [{ lose: "Automatic/Start of Turn", gain: "Triggered/Start of Turn" }]),
+     changedKeywords("Triggered, 1/Round", [{ lose: "1/Round", gain: "" }]),
+     changedKeywords("Triggered", [{ lose: "1/Encounter", gain: "1/Round" }])],
+    ["1/Round", "Triggered, 1/Round, 3/Encounter", "Triggered/Start of Turn", "Triggered/Start of Turn", "Triggered", "Triggered, 1/Round"]);
+  // A Transformation's Trait changes them only while it applies; Mutualism's "While in Symbiosis, ..." is not read (the table's).
+  const wild = itemOf("whimsical-majin-wild-side-awakened", "racial", { system: { text: "", chosen: [], transformation: "T-none" } });
+  const wondrous = itemOf("whimsical-majin-wild-and-wondrous", "racial");
+  check("Wild Side Awakened outside its Transformation changes nothing; Mutualism's conditional one not read",
+    [keywordChangesOf({ items: [wild, wondrous] }).size, [...(changes.get("I-mutualism")?.keys() ?? [])].length,
+     keywordChangesOf({ items: [itemOf("whimsical-majin-wild-side-awakened", "racial"), wondrous] }).get(wondrous.id)?.get(3)?.[0]?.gain],
+    [0, 0, "1/Round"]);
+  const SHEET = read("module", "sheets", "actor-character-sheet.mjs");
+  check("the sheet's live lines carry them", [SHEET.includes("keywordChanges: keywordChangesOf(this.actor).get(item.id) ?? null")], [true]);
+}
+
 // --- The Absolute Attack by choice (the user's, 2026-12-11): a box in the attack window's Effects, not a window apart ----------------
 {
   const CHA = await import(modUrl("chat.mjs"));
