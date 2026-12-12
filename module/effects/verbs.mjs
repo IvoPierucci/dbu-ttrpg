@@ -251,6 +251,8 @@ export const VERBS = Object.freeze({
   },
   wildCards: {
     args: [1, 1],
+    // Its mode a word, not an amount (2026-12-12: read as one, "pick" was looked up on the character and nothing switched).
+    names: [0],
     doc: "Whimsical Majin's Wild Cards: pick (one on, entering it), swap (one for another), all (Wild Round), turnEnd (its count kept) - "
        + "chat.mjs wildCards."
   },
@@ -1057,22 +1059,31 @@ export const VERBS = Object.freeze({
   },
   outOfSequenceForDivine: {
     args: [2, 2],
+    // Words, not amounts (2026-12-12 sweep: read as amounts they were looked up on the character and came to nothing).
+    names: [1],
     doc: "Divine Ki Points paid, then a Maneuver of yours out of sequence - given back where it is not used (chat.mjs outOfSequenceForDivine)."
   },
   instantModeOn: {
     args: [1, 2],
+    // Words, not amounts (2026-12-12 sweep: read as amounts they were looked up on the character and came to nothing).
+    names: [1],
     doc: "Manage's As Instant on, that many Actions off each one's Action Cost, and whose it is - Wild Round's 0 (use-maneuver.mjs instantGranted)."
   },
   instantModeOff: {
     args: [1, 1],
+    // Words, not amounts (2026-12-12 sweep: read as amounts they were looked up on the character and came to nothing).
+    names: [0],
     doc: "Manage's As Instant off, where the effect named turned it on (Wild Round's, at the start of your next turn)."
   },
   fillResourceFor: {
     args: [2, 2],
+    // Words, not amounts (2026-12-12 sweep: read as amounts they were looked up on the character and came to nothing).
+    names: [0, 1],
     doc: "A Resource to its most, each stack gained on the clock named - Improved Power (6)'s Power, till the end of your next turn."
   },
   enterStateOneOf: {
     args: [3, 3],
+    // Words, not amounts (2026-12-12 sweep: read as amounts they were looked up on the character and came to nothing).
     names: [0, 1, 2],
     doc: "One of two States, which asked, for the duration named - Overflowing Power (4)'s Superior or Surging till the end of your turn."
   },

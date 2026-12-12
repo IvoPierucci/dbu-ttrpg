@@ -2290,6 +2290,32 @@ async function askWildCards(actor, item, file) {
   return true;
 }
 
+/**
+ * The Wild Cards a Trait has chosen (its `#wild<n>` choices) and no Item for: each given now, marked as changeWildCard marks it - a choice
+ * recorded with its Racial Trait gone (2026-12-12: chosen on its Options tab, "no Wild Cards chosen yet" as it was entered). How many.
+ */
+export async function wildCardsGiven(actor) {
+  let given = 0;
+  for (const item of Array.from(actor?.items ?? [])) {
+    const file = getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+    if (!file?.wildCardsOf) continue;
+    for (let which = 1; which <= wildCountOf(file); which++) {
+      const value = (item.system?.chosen ?? []).find(entry => entry.key === `${file.id}#wild${which}`)?.value ?? "";
+      if (!value) continue;
+      const held = Array.from(actor.items).some(each => (each.flags?.["dbu-ttrpg"]?.grantedBy === item.id)
+        && (each.flags?.["dbu-ttrpg"]?.wildCard === which));
+      if (held) continue;
+      const trait = racialGrantChoices(wildFileOf(file), actor, value).find(each => each.id === value);
+      if (!trait) continue;
+      const made = await addRacialTrait(actor, trait, { grantedBy: item.id });
+      if (!made) continue;
+      await made.update({ "flags.dbu-ttrpg.wildCard": which, "flags.dbu-ttrpg.wildOn": false });
+      given++;
+    }
+  }
+  return given;
+}
+
 async function changeWildCard(item, file, which, value) {
   const actor = item?.actor;
   if (!actor || !file?.wildCardsOf || (which < 1) || (which > wildCountOf(file))) return false;

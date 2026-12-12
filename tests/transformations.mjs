@@ -2094,6 +2094,21 @@ allow counter.free;`).program.blocks[0].requires;
      [plain["counterMark.mishap-counter-mark"], plain["mishap.reroll"], getTrait("mishap-counter-mark")?.counterMark],
      [Boolean(full["wound.instantOrOutOfSequence"]?.add), full["whimsical.mastered"]]],
     [["1(T)", "1(T)"], "majin", [true, undefined, undefined, true], [true, true, true], [true, true]]);
+  // wildCards' mode is a word (2026-12-12: read as an amount, "pick" was looked up on the character - "not something this character has").
+  {
+    const { compile } = await import(modUrl("effects/parser.mjs"));
+    const modes = ["whimsical-majin-wild-and-wondrous", "whimsical-majin-wild-round"].map(id => {
+      const { program, errors } = compile(getTrait(id).script.replaceAll("$M", "0"), {});
+      const calls = JSON.stringify(program).match(/"verb":"wildCards"[^}]*/g) ?? [];
+      return [errors.length, calls.map(call => /"(pick|all|turnEnd)"/.exec(call)?.[1] ?? "?")];
+    });
+    const { VERBS } = await import(modUrl("effects/verbs.mjs"));
+    check("Wild Cards' mode read as a word (the interpreter's verbArgument: a name, not looked up): pick entering it, all and turnEnd for Wild Round",
+      [modes, (VERBS.wildCards.names ?? []).includes(0)], [[[0, ["pick"]], [0, ["all", "turnEnd"]]], true]);
+    check("a Wild Card chosen on its Options and not given: given as the Wild Cards are read (racial.mjs wildCardsGiven)",
+      [fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").includes('await (await import("./racial.mjs")).wildCardsGiven(actor);'),
+       fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8").includes("export async function wildCardsGiven(actor) {")], [true, true]);
+  }
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
   check("its machinery: Wild Cards on and off; any Standard as an Instant; the Strike or Dodge again; the counter mark kept and cleared; the hit-for-nothing's maker",
     [CH.includes("export async function wildCards(actor, mode) {") && CH.includes('await actor.setFlag(SCOPE, "wildBurst", { at: now, left: 2 });'),

@@ -31,6 +31,10 @@ What each version brought, in broad strokes. Every change is described in its co
   listing only Kaioken at any Grade lower than the 6th.
 - **Power of the Bottle (1)** and **Mad Dog Attack (1):** drinking from a Sake Bottle (Drunk), or any effect that would put you in the
   Feral State, first asks whether you take the State or the Transformation Maneuver into that Transformation instead.
+- Fixed: Whimsical Majin's Wild Cards did nothing - entering it said "no Wild Cards chosen yet" with three chosen. The Wild Card switched on
+  was read as an amount and came to nothing, and Wild Cards chosen on the Trait's Options with no Trait behind them are now given as they
+  are read. The same fault silenced Wild Round's As Instant, Wild Card Swap, Improved Power (6)'s Power, Overflowing Power (4)'s Superior
+  or Surging and Among Gods' Power Up; the Trait check now fails on any word a verb would read as an amount.
 
 ## 0.3.41
 

@@ -21,6 +21,25 @@ const MODULES = pathToFileURL(path.join(ROOT, "module", "effects")).href;
 const { parseTraitFile } = await import(`${MODULES}/traits.mjs`);
 const { compile } = await import(`${MODULES}/parser.mjs`);
 const { decompile } = await import(`${MODULES}/decompile.mjs`);
+const { VERBS } = await import(`${MODULES}/verbs.mjs`);
+
+/**
+ * A bare word handed to a verb where the verb does not say that place is a name (its `names`): the interpreter looks it up on the
+ * character as an amount, finds nothing, and the verb gets "" (2026-12-12: Wild and Wondrous's "pick", Wild Round's, Improved Power's,
+ * Overflowing Power's, Among Gods' - silent till then). A dotted path or a letter ($G) is an amount and fine.
+ */
+function bareWordsAsAmounts(node, out = []) {
+  if (!node || (typeof node !== "object")) return out;
+  if ((node.type === "call") && VERBS[node.verb] && Array.isArray(node.args)) {
+    const names = VERBS[node.verb].names ?? [];
+    node.args.forEach((arg, index) => {
+      if ((arg?.type === "path") && !names.includes(index) && !String(arg.path).includes(".") && !String(arg.path).startsWith("$"))
+        out.push(`${node.verb}(...${arg.path}...): argument ${index + 1} is a word, read as an amount - add it to the verb's names`);
+    });
+  }
+  for (const value of Object.values(node)) bareWordsAsAmounts(value, out);
+  return out;
+}
 
 /**
  * A character's data, only as far as the validator reads it.
@@ -163,6 +182,7 @@ for (const file of files) {
       problems.push(`${e.line ? `line ${e.line}: ` : ""}${e.message}`);
     }
 
+    if (!errors.length) for (const problem of bareWordsAsAmounts(program)) problems.push(problem);
     if (!errors.length) {
       if (script === scripts[0]) compiled++;
       // Round trip: what the program prints as must parse back to the same program.

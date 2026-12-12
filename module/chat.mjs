@@ -1015,6 +1015,8 @@ export async function standardOutOfSequence(actor) {
  */
 export async function wildCards(actor, mode) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  // Chosen on its Trait's Options and not given (racial.mjs wildCardsGiven): given now.
+  await (await import("./racial.mjs")).wildCardsGiven(actor);
   const cards = Array.from(actor?.items ?? []).filter(item => item.flags?.[SCOPE]?.wildCard);
   const burst = actor?.getFlag?.(SCOPE, "wildBurst") ?? null;
   if (mode === "turnEnd") {
