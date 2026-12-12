@@ -2626,7 +2626,8 @@ allow counter.free;`).program.blocks[0].requires;
   check("wired: hit below the Soak met fired, offers on that card; Energy Charges carried to the Maneuver taken; knockedByAttack registered; "
     + "knockedJustBelow on your own threshold Moment",
     [CH.includes('await answerFor(target, "hit-below-soak", { attackerUuid: attack?.attackerUuid ?? "", cardId: message?.id ?? "" });'),
-     CH.includes(': await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0 });'),
+     // `into` carried too since 2026-12-12 (a Transformation Maneuver granted for one thing only).
+     CH.includes(': await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0, into: oneOf.into ?? "", intoBy: oneOf.intoBy ?? "" });'),
      CH.includes("{ outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;"), PA.includes('"knockedByAttack",'),
      MO.includes('key: "hit-below-soak"'), RT.includes("(context?.threshold ? actor : null);")], Array(6).fill(true));
 }

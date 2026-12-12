@@ -777,7 +777,12 @@ async function runVerb(actor, call, context) {
     }
     case "transformationOutOfSequence": {
       const { allOutTransform } = await import("../chat.mjs");
-      return allOutTransform(actor);
+      // Granted for one thing only (its argument, transformations.mjs intoTerms): none of theirs it may enter, nothing.
+      if (!args[0]) return allOutTransform(actor);
+      const T = await import("../transformations.mjs");
+      const into = T.resolveInto(actor, String(args[0]), call?.use ?? null, context);
+      if (!T.intoOpen(actor, into)) return UNSPENT;
+      return allOutTransform(actor, { into, intoBy: call?.use?.name ?? "" });
     }
     case "markKnocked": {
       const { markKnocked } = await import("../chat.mjs");
@@ -1115,6 +1120,7 @@ async function runVerb(actor, call, context) {
     case "instantOneOf": return (await import("../chat.mjs")).instantOneOf(actor, args.map(each => String(each ?? "")).filter(Boolean));
     case "offerOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.map(each => String(each ?? "")).filter(Boolean),
       call?.use ?? null, context);
+    case "offerTransformationInto": return (await import("../chat.mjs")).offerTransformationInto(actor, String(args[0] ?? ""), call?.use ?? null, context);
     case "offerChargedOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.slice(1).map(each => String(each ?? "")).filter(Boolean),
       call?.use ?? null, context, Number(args[0]) || 0);
     // Opened by a Special Maneuver's script: its Clashes so marked (`bySpecial`) - what Rebellious Spirit (9)'s Rebellion may be spent on.
@@ -1520,7 +1526,7 @@ async function recordUses(actor, spent, definition, context, disarmed = spent) {
 }
 
 /** Verbs that only put a choice on a card already there - Scarlet Multiplier's buttons. */
-const OFFER_VERBS = new Set(["offerOneOf"]);
+const OFFER_VERBS = new Set(["offerOneOf", "offerTransformationInto"]);
 
 /** An effect whose every line only puts a choice on a card. */
 function onlyOffers(entry) {

@@ -20,8 +20,9 @@ text: >
 
 # (1), (2) In its header.
 
-# (3) Another entered through the Transformation Maneuver, once an Encounter: the Transformation Maneuver out of sequence - a button - to enter
-# your Specialized Transformation. Whether it can be used with the one entered, and whether it has Long Transformation: the table's to say.
+# (3) Another entered through the Transformation Maneuver, once an Encounter: the Transformation Maneuver out of sequence - a button - its
+# window listing only your Specialized Transformation (or that Line's), none with Long Transformation; one that would leave what you just
+# entered said ("can be used in conjunction with"), the table's to let it.
 [triggered/transform, 1/encounter, outOfSequence, effect 3]
 requires !inTransformation("$choice");
-offerOneOf(transformation);
+offerTransformationInto("$choice noLong keeps:entered");

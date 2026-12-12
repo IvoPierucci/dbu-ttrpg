@@ -16104,9 +16104,18 @@ export async function postFakeMoon(actor, maneuver) {
   const lasting = boughtTraits(item.system.unique, getTrait).some(trait => trait.moonLasting === true);
   const rounds = lasting ? 0 : (Number(item.system.unique.moonRounds) || 0);
   await item.update({ "system.unique.applied": true, "system.unique.moonLeft": rounds });
+  // "All Characters with access to a Transformation with the Blutz Wave Aspect may use the Transformation Maneuver as an Out-of-Sequence
+  // Maneuver to enter a Transformation with that Aspect": a button each on this card, for those on the scene - only those it may enter.
+  const T = await import("./transformations.mjs");
+  const into = "aspect:blutz-wave";
+  const reach = [...new Map((canvas?.tokens?.placeables ?? []).filter(token => token.actor && T.intoOpen(token.actor, into))
+    .map(token => [token.actor.uuid, token.actor])).values()];
+  const offers = reach.map(each => ({ actorUuid: each.uuid, actorName: each.name, maneuverId: "transformation", maneuverName: "Transformation",
+    reason: `${maneuver.name} - into one with Blutz Wave`, oneOf: { id: "transformation", into, intoBy: maneuver.name } }));
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
     content: `<p>${Handlebars.escapeExpression(maneuver.name)}: a False Moon - ${rounds
-      ? `${rounds} Combat Rounds` : "the rest of the Combat Encounter"}</p>` });
+      ? `${rounds} Combat Rounds` : "the rest of the Combat Encounter"}</p>`,
+    ...(offers.length ? { flags: { [SCOPE]: { [OOS_OFFERS_FLAG]: offers } } } : {}) });
 }
 
 /**
@@ -22355,10 +22364,12 @@ export async function maneuverOutOfSequence(actor, id) {
   return (await ownOutOfSequence(actor, id)) ? undefined : UNSPENT;
 }
 
-async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0 } = {}) {
+async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, into = "", intoBy = "" } = {}) {
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
   const own = Array.from(actor?.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === id));
-  const maneuver = own ? definitionOf(own) : getManeuver(id);
+  const found = own ? definitionOf(own) : getManeuver(id);
+  // Granted for one thing only (transformations.mjs intoTerms): the window lists only that.
+  const maneuver = (found && into) ? { ...found, into, intoBy } : found;
   return maneuver ? useManeuver(actor, through ? { ...maneuver, madeThrough: through } : maneuver,
     { outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;
 }
@@ -22492,9 +22503,12 @@ export async function reservedEnds(attack, actor = null) {
   if ((Number(maker?.system?.conditions?.["ferocious-mark"]) || 0) > 0) await setCondition(maker, "ferocious-mark", 0);
 }
 
-/** All-Out Start (1): "Use the Transformation Maneuver immediately as an Out-of-Sequence Maneuver." */
-export async function allOutTransform(actor) {
-  const used = await ownOutOfSequence(actor, "transformation");
+/**
+ * All-Out Start (1): "Use the Transformation Maneuver immediately as an Out-of-Sequence Maneuver." Granted for one thing only (`into`,
+ * transformations.mjs intoTerms - True Power of the Saiyan Race (4)'s Super Saiyan Form Aspect): the window lists only that.
+ */
+export async function allOutTransform(actor, { into = "", intoBy = "" } = {}) {
+  const used = await ownOutOfSequence(actor, "transformation", "", { into, intoBy });
   return used ? used : (await import("./effects/moments-runtime.mjs")).UNSPENT;
 }
 
@@ -46681,7 +46695,7 @@ async function lifeOnWoundAsked(actor, attack) {
  * your latest: one button each, one taken and the others gone (renderOutOfSequence). The effect is used as it is activated - what it gives
  * comes with that (Scarlet Multiplier's Life and Ki, regainAnyway beside it: the user's, 2026-11-21), the button only the Maneuver.
  */
-export async function offerOneOf(actor, ids, use, context = {}, charges = 0) {
+export async function offerOneOf(actor, ids, use, context = {}, charges = 0, { into = "", intoBy = "" } = {}) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   if (!actor || !ids.length) return UNSPENT;
   // Energy Charges applied to the Attacking Maneuver taken (offerChargedOneOf - Directed Wrath (4)'s).
@@ -46691,7 +46705,8 @@ export async function offerOneOf(actor, ids, use, context = {}, charges = 0) {
   // Maneuver or Unique Ability of yours of 1 Action, asked (domainOutOfSequence) - True God of Wisdom (6)'s Divine Wisdom.
   const ANY = { "any-special": "A Special Maneuver (1 Action)", "any-unique": "A Unique Ability (1 Action)" };
   const offers = ids.map(id => ({ actorUuid: actor.uuid, actorName: actor.name, maneuverId: id,
-    maneuverName: ANY[id] ?? getManeuver(id)?.name ?? id, reason: `${use?.name ?? ""}${said}`, oneOf: { id, ...(extra ? { charges: extra } : {}) },
+    maneuverName: ANY[id] ?? getManeuver(id)?.name ?? id, reason: `${use?.name ?? ""}${said}`,
+    oneOf: { id, ...(extra ? { charges: extra } : {}), ...(into ? { into, intoBy } : {}) },
     ...((id === "signature-technique") ? { technique: { via: "", any: true } } : {}),
     ...((extra && (id === "signature-technique")) ? { grants: { charges: extra } } : {}) }));
   const card = game.messages?.get(context?.cardId ?? "")
@@ -46703,11 +46718,24 @@ export async function offerOneOf(actor, ids, use, context = {}, charges = 0) {
   }
 }
 
+/**
+ * The Transformation Maneuver out of sequence, granted for one thing only, a button on the card of the moment (offerOneOf) - Specialized
+ * Transformation (3)'s, Concentrated Power of the Great Ape (5)'s. `spec` as transformations.mjs intoTerms reads it, "This" and
+ * "keeps:entered" put in (resolveInto); none of theirs it may enter, nothing offered.
+ */
+export async function offerTransformationInto(actor, spec, use, context = {}) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const T = await import("./transformations.mjs");
+  const into = T.resolveInto(actor, spec, use, context);
+  if (!actor || !T.intoOpen(actor, into)) return UNSPENT;
+  return offerOneOf(actor, ["transformation"], use, context, 0, { into, intoBy: use?.name ?? "" });
+}
+
 /** One of those taken: the Maneuver out of sequence; made, the rest go. */
 async function takeOneOf(message, actor, oneOf) {
   const kind = { "any-special": "special", "any-unique": "unique" }[oneOf.id];
   const used = kind ? (((await domainOutOfSequence(actor, kind)) !== "unspent") || null)
-    : await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0 });
+    : await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0, into: oneOf.into ?? "", intoBy: oneOf.intoBy ?? "" });
   if (used) requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
   return used;
 }

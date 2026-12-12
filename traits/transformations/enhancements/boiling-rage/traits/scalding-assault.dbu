@@ -20,11 +20,12 @@ text: >
 
 ---
 
-# (1) Constant: the Power Up's window, where Steaming Fury (3) answers it - in its place, the Transformation Maneuver out of sequence.
+# (1) Constant: the Power Up's window, where Steaming Fury (3) answers it - in its place, the Transformation Maneuver out of sequence, its
+# window listing only this Transformation.
 # Its uses Steaming Fury (3)'s, one and the same 1/Round and 3/Encounter (its header's sharesUses): either used, both are spent.
 [triggered/power, 1/round, 3/encounter, outOfSequence, effect 1]
 requires holdsTrait("steaming-fury");
-maneuverOutOfSequence(transformation);
+transformationOutOfSequence("This");
 
 # (2) Steaming Fury's Sphere a Magnitude larger: whom it catches is your player's targets (chat.mjs steamCloud) - the table's.
 

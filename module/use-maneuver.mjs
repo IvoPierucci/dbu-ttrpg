@@ -6748,7 +6748,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       }
       return outOfSequence || canAffordActions(actor, { ...picked, actionCost: actions });
     };
-    const into = await askTransformation(actor, maneuver, actionsSpent, { choices: await transformingChoices(actor, maneuver), vet });
+    // Granted for one thing only (`maneuver.into`): that Maneuver, none other at the window's foot.
+    const into = await askTransformation(actor, maneuver, actionsSpent, { choices: maneuver.into ? [] : await transformingChoices(actor, maneuver), vet });
     if (!into) return false;
     // Used from here on in its place: what is paid, counted and posted.
     if (into.maneuverItemId && (into.maneuverItemId !== (maneuver.itemId ?? ""))) {

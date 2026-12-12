@@ -27,6 +27,7 @@ if (aspectInUse("super-saiyan-form")) {
     capacity.maxFraction += 0.25;
 }
 
-# (4) A Steadfast Check passed, once an Encounter: the Transformation Maneuver out of sequence - into one with the Super Saiyan Form Aspect.
+# (4) A Steadfast Check passed, once an Encounter: the Transformation Maneuver out of sequence, its window listing only those with the Super
+# Saiyan Form Aspect.
 [triggered/steadfast-passed, 1/encounter, outOfSequence, effect 4]
-transformationOutOfSequence();
+transformationOutOfSequence("aspect:super-saiyan-form");

@@ -7,6 +7,11 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - Goblin (3) is chosen in your **Apply effects** when you are hit ("If you are hit"), no longer in Deal Damage - and taken, it is not
   Damage: the attack deals you none, and Deal Damage sets your Life Points to their least. What answers taking Damage no longer hears it.
+- A **Transformation Maneuver granted for one thing only** opens its window listing only that: Specialized Transformation (3) (your
+  Specialized Transformation or Line - none with Long Transformation, and said if it would leave what you just entered), Deep Red (6)
+  (Kaioken at its 6th Grade), Scalding Assault (1), That Actually Hurt (5), Concentrated Power of the Great Ape (5) (Wrathful), True Power
+  of the Saiyan Race (4) (the Super Saiyan Form Aspect), Enhanced Fusion (4) (an Enhancement, not Transcended). Fake Moon now offers it,
+  a button on its card for each Character on the scene with a Transformation with the Blutz Wave Aspect.
 
 ## 0.3.41
 

@@ -65,6 +65,12 @@ the rule and how it is applied in the code.
   - An effect that hands over Maneuvers out of sequence ("use X, Y or Z") puts one button per Maneuver on that card, using
     `offerOneOf`. Taking one hides the others.
   - What the effect gives (Life, Ki, a State) is given when it is activated, not when the Maneuver is used.
+  - **A Transformation Maneuver granted for one thing only lists only that** (the user's, 2026-12-12: "hacelo generico"): its window
+    shows what the effect names and nothing else - Specialized Transformation (3) its Transformation or Line, none with Long
+    Transformation, one that would leave what you just entered said ("in conjunction with", the table may let it); Deep Red (6) Kaioken
+    at its 6th Grade; Scalding Assault (1) and That Actually Hurt (5) their own; Concentrated Power of the Great Ape (5) Wrathful;
+    True Power of the Saiyan Race (4) and Fake Moon (a button each for those on the scene) the Super Saiyan Form / Blutz Wave
+    Aspect; Enhanced Fusion (4) an Enhancement, never Transcended. No other Maneuver at its foot, nothing by name.
 - **Cards roll themselves.** A Check against a known Difficulty is rolled on the card and settles itself. Keep the text
   short: no "Made it / Failed it" buttons, and re-judge it if a reroll changes it.
 - **Who sees numbers:** stats that could be worked backwards (Max Life, Soak, Damage Reduction, Might, totals) are shown

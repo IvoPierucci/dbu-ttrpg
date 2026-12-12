@@ -1352,9 +1352,18 @@ export const VERBS = Object.freeze({
        + "the Straining Aspect's \"at the start of each of your turns\"."
   },
   transformationOutOfSequence: {
-    args: [0, 0],
-    doc: "The Transformation Maneuver offered out of sequence on your latest card (chat.mjs allOutTransform) - Emperor (5)'s, Second "
-       + "Phase (2)'s, Enhanced Fusion (4)'s."
+    args: [0, 1],
+    names: [0],
+    doc: "The Transformation Maneuver out of sequence (chat.mjs allOutTransform) - Emperor (5)'s, Second Phase (2)'s. Its argument, where "
+       + "it is granted for one thing only: what it may enter (transformations.mjs intoTerms) - \"This\" (the Trait's Transformation), an id "
+       + "or \"line:<line>\", \"aspect:<id>\", \"enhancement\"/\"form\", \"noLong\", \"grade:<n>\", \"untranscended\", \"keeps:entered\"; "
+       + "the window lists only that, and none of theirs, nothing (Deep Red (6)'s \"This grade:6\")."
+  },
+  offerTransformationInto: {
+    args: [1, 1],
+    names: [0],
+    doc: "The Transformation Maneuver out of sequence for one thing only, a button on the card of the moment (chat.mjs offerTransformationInto) "
+       + "- its argument as transformationOutOfSequence's: Specialized Transformation (3)'s \"$choice noLong keeps:entered\"."
   },
   markKnocked: {
     args: [2, 3],

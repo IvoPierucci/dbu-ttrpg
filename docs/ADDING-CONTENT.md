@@ -89,6 +89,11 @@ Special Maneuver.
   - `[triggered/transform, 1/encounter, effect 1]`. The player ticks it with Apply effects on the entering card.
   - If it grants Maneuvers out of sequence, add the `outOfSequence` keyword and use `offerOneOf(power-up, movement, ...)`
     for the buttons; `offerChargedOneOf(N, basic-attack, signature-technique)` puts N Energy Charges on the one taken.
+  - **The Transformation Maneuver granted for one thing only** ("to enter this Transformation", "into one with the X Aspect"): give
+    what it may enter as one argument - `offerTransformationInto("...")` for a button on the card, `transformationOutOfSequence("...")`
+    to open it at once. Terms parted by spaces, all of them to hold: `This` (the Trait's own Transformation), an id or `line:<line>`,
+    `aspect:<id>`, `enhancement`/`form`, `noLong`, `grade:<n>`, `untranscended`, `keeps:entered`. The window then lists only that,
+    and nothing is offered when they have none (transformations.mjs `intoTerms`).
 
 ### Gear, Qualities and Environments
 `traits/gear/`, `traits/crafting/` (Apparel and Weapon Qualities), `traits/qualities/` (Environmental Qualities) and

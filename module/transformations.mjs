@@ -1735,6 +1735,63 @@ export function inTransformationOf(actor, wanted) {
 }
 
 /**
+ * A Transformation Maneuver granted for one thing only (`into`) - Specialized Transformation (3)'s "to enter your Specialized
+ * Transformation", Deep Red (6)'s "to enter the 6th Grade of Kaioken", True Power of the Saiyan Race (4)'s "a Transformation with the Super
+ * Saiyan Form Aspect", Fake Moon's Blutz Wave: terms parted by spaces, every one to hold. A Transformation by its id or name, a Line
+ * ("line:<line>") or "any" (one of them); "aspect:<id>"; "enhancement" / "form"; "noLong" (none with a level of Long Transformation). And what
+ * the window holds it to: "grade:<n>" (that Grade), "untranscended" (not Transcended), "keeps:<item id>" (said where entering it would leave
+ * that one - "can be used in conjunction with"). The Transformation window lists only what it may enter (transformation-window.mjs).
+ */
+export function intoTerms(spec) {
+  const terms = { names: [], aspects: [], kind: "", noLong: false, grade: 0, untranscended: false, keeps: "" };
+  for (const term of String(spec ?? "").trim().split(/\s+/).filter(Boolean)) {
+    const at = term.indexOf(":");
+    const key = (at > 0) ? term.slice(0, at) : term;
+    const value = (at > 0) ? term.slice(at + 1) : "";
+    if (key === "aspect") terms.aspects.push(aspectId(value));
+    else if (key === "grade") terms.grade = Math.max(1, Number(value) || 1);
+    else if (key === "keeps") terms.keeps = value;
+    else if ((term === "enhancement") || (term === "form")) terms.kind = term;
+    else if (term === "noLong") terms.noLong = true;
+    else if (term === "untranscended") terms.untranscended = true;
+    else terms.names.push(term);
+  }
+  return terms;
+}
+
+/** Whether a Transformation of theirs is one such a Transformation Maneuver may enter (intoTerms). */
+export function intoMatches(actor, item, spec) {
+  const terms = (typeof spec === "string") ? intoTerms(spec) : spec;
+  const file = fileOf(item);
+  if (!terms || !file) return false;
+  const items = actor?.items ?? [];
+  if (terms.kind && (kindOf(file) !== terms.kind)) return false;
+  if (terms.names.length && !terms.names.some(name => namesTransformation(name, file, items))) return false;
+  if (terms.aspects.length && !terms.aspects.every(id => aspectsWithOriginal(item, items).some(aspect => aspect.id === id))) return false;
+  if (terms.noLong && (longTransformationLevel(actor, item) > 0)) return false;
+  return true;
+}
+
+/** Whether they have any it may enter - none, nothing offered. */
+export function intoOpen(actor, spec) {
+  return enterableItems(actor).some(item => intoMatches(actor, item, spec));
+}
+
+/**
+ * An effect's `into` as it is offered: "This" the Transformation its Trait is of (a Variant's inherited Trait, its own); "keeps:entered" the
+ * one the Moment entered (the transform Moment's `enteredId`). "This" with no Transformation behind it matches nothing.
+ */
+export function resolveInto(actor, spec, use = null, context = {}) {
+  const trait = actor?.items?.get(use?.sourceId ?? "");
+  const own = actor?.items?.get(trait?.system?.transformation ?? "");
+  return String(spec ?? "").trim().split(/\s+/).filter(Boolean).map(term => {
+    if (/^this$/i.test(term)) return own?.system?.transformationId || "no-transformation";
+    if (term === "keeps:entered") return context?.enteredId ? `keeps:${context.enteredId}` : "";
+    return term;
+  }).filter(Boolean).join(" ");
+}
+
+/**
  * The Transformation Line a Form is part of "for your effects": its own, or the one a Trait had puts it in - Emperor (2)'s "All of your
  * Forms with a Racial Requirement of Arcosian are considered to be a part of the Metamorphosis Transformation Line" (`formsOfRaceInLine:
  * <race> <line>`).

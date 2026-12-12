@@ -34,9 +34,9 @@ requires inTransformation("wrathful");
 incoming.damage.category.shift -= 1;
 
 # (5) Knocked through a Health Threshold by an Attacking Maneuver's Damage, once an Encounter: your Life Points 1 below that Threshold's line,
-# then the Transformation Maneuver out of sequence - a button on the card; which Transformation it enters is chosen in its window (Wrathful,
-# the table's to pick). The Out-of-Sequence Maneuver makes it chosen, never Automatic.
+# then the Transformation Maneuver out of sequence - a button on the card, its window listing only Wrathful. The Out-of-Sequence Maneuver
+# makes it chosen, never Automatic.
 [triggered/threshold, 1/encounter, outOfSequence, effect 5]
 requires knockedByAttack;
 knockedJustBelow();
-offerOneOf(transformation);
+offerTransformationInto("wrathful");

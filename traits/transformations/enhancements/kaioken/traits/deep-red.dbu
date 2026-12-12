@@ -33,6 +33,6 @@ if ($G >= 4) {
 
 # (5) The 6th Grade left at the end of your turn, (7) Threshold effects from its own Life Point Cost: the table's.
 
-# (6) Entering the Entrusted State: the Transformation Maneuver out of sequence - into its 6th Grade, offered on your latest card.
+# (6) Entering the Entrusted State: the Transformation Maneuver out of sequence, its window listing only Kaioken, held to its 6th Grade.
 [triggered/state/entrusted, outOfSequence, effect 6]
-transformationOutOfSequence();
+transformationOutOfSequence("This grade:6");

@@ -9,7 +9,8 @@ kiCostPerBaseTier: 6
 # The False Moon is counted and nothing more (the user's ruling): applied when used, one at a time, its Combat Rounds
 # counted down at the start of each (combat.mjs), gone at none, at the end of the Encounter, or by the Destroy Moon
 # button on its entry - said on a card, with the Stress Exhaustion it leaves. Its Life Points, who attacks it, where
-# it stands, the Light Level and the Transformations it opens are the table's.
+# it stands and the Light Level are the table's. The Transformations it opens: a Transformation Maneuver button on its card for each
+# Character on the scene with one with the Blutz Wave Aspect, its window listing only those (chat.mjs postFakeMoon).
 fakeMoon: true
 moonRounds: 5
 source: Core Rule

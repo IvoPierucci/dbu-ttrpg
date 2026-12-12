@@ -25,7 +25,7 @@ if (enhancementsAtLeast(2)) {
     wound += 2(T);
 }
 
-# (4) At the start of your turn: the Transformation Maneuver out of sequence, into a non-Transcended Enhancement; leaving it at the end of
-# that turn, with no Stress Exhaustion: the table's.
+# (4) At the start of your turn: the Transformation Maneuver out of sequence, its window listing only Enhancements, never Transcended;
+# leaving it at the end of that turn, with no Stress Exhaustion: the table's.
 [triggered/start-of-turn, outOfSequence, effect 4]
-transformationOutOfSequence();
+transformationOutOfSequence("enhancement untranscended");

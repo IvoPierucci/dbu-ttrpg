@@ -51,6 +51,8 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     return line ? `${trait.name} ${line}` : "";
   };
   const fits = (stage, form) => !T.evolvedUnmet(stage, items, form);
+  // A file's Grades (every reader below hands it the file).
+  const gradesOf = file => T.gradesOf(file);
   // What functions as the Transformation Maneuver (Divine Pulse, Holy Transformation): the Actions spent on it; the Stress Bonus lower for
   // each (`stressPerAction`); the Aspect what it enters must have (`entersAspect` - Holy Transformation's God Ki), said, never refused.
   // The one used, where it came alone (no choices handed in).
@@ -67,11 +69,27 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
   // An Evolved Stage gains its Original's Aspects - the Form it would go on.
   const lacksWanted = (item, form = null) => Boolean(wantedAspect()) && !has(item, wantedAspect()) && !(form && has(form, wantedAspect()));
   const stagesFor = form => all.filter(item => (kindOf(item) === "evolved") && fits(item, form));
+  // Granted for one thing only (`maneuver.into`, transformations.mjs intoTerms): only what it may enter is listed - an Evolved Stage by
+  // itself or by its Form; a Form with a Stage it may enter, to reach it. Its Grade held where it names one, never Transcended where it says.
+  const into = maneuver.into ? T.intoTerms(maneuver.into) : null;
+  const intoBy = String(maneuver.intoBy ?? "") || maneuver.name;
+  const fitsInto = (item, form = null) => !into || T.intoMatches(actor, item, into) || Boolean(form && T.intoMatches(actor, form, into));
+  const reachesInto = form => !into || fitsInto(form) || stagesFor(form).some(stage => T.intoMatches(actor, stage, into));
+  const heldGrade = file => (into?.grade && gradesOf(file)) ? Math.min(into.grade, gradesOf(file)) : 0;
 
   const first = choiceList.find(choice => choice.itemId === (maneuver.itemId ?? "")) ?? choiceList[0];
   const state = { man: first.itemId, actions: Math.min(first.most, Math.max(first.least, Number(actionsSpent) || 1)),
     pick: null, form: null, stages: [], grade: 1, scales: 0, prelude: false, transcended: false, enhanced: false,
     byName: false, name: "", typedRequirement: "", typedForm: false, requirement: "", overwhelm: 0 };
+  // Granted for one thing only, and one it may enter: that one picked as it opens.
+  if (into) {
+    const only = all.filter(item => (kindOf(item) !== "evolved") && !item.system?.active && fitsInto(item));
+    if (only.length === 1) {
+      state.pick = only[0].id;
+      state.form = (kindOf(only[0]) === "form") ? only[0].id : null;
+      state.grade = heldGrade(T.fileOf(only[0])) || 1;
+    }
+  }
 
   // What is entered as it stands: the item the Stress Test is for, the Stages with it, and the options.
   const entering = () => {
@@ -88,8 +106,6 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     return { item, extra, stages, onInForm, rescaling, options };
   };
   const scalesShown = item => (kindOf(item) !== "evolved") && (T.mostScales(item, items) > 0);
-  // A file's Grades (every reader below hands it the file).
-  const gradesOf = file => T.gradesOf(file);
 
   // --- The list ---------------------------------------------------------------------------------------------------------------
   const tierOfRow = (item, form = null) => (kindOf(item) === "evolved") ? T.tierRequirementOf(item, T.fileOf(item), items, form)
@@ -125,21 +141,22 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
         <br><span class="sub">${esc(sub.filter(Boolean).join(" · "))}</span></span><span class="num">${esc(num)}</span></button>`;
   };
   const opened = form => {
-    const fitting = stagesFor(form);
+    const fitting = stagesFor(form).filter(stage => fitsInto(stage, form));
     return fitting.length ? fitting.map(stage => row(stage, { child: true, form })).join("")
       : `<div class="dbu-tf-hint child">No Evolved Stage of yours fits ${esc(form.name)}.</div>`;
   };
   const listHtml = () => {
-    const enhancementsInUse = all.filter(item => (kindOf(item) === "enhancement") && item.system?.active);
-    const inUse = [inForm ? row(inForm) + (state.form === inForm.id ? opened(inForm) : stagesInUse.map(stage => row(stage, { child: true, form: inForm })).join("")) : "",
+    const enhancementsInUse = all.filter(item => (kindOf(item) === "enhancement") && item.system?.active && fitsInto(item));
+    const inUse = [(inForm && reachesInto(inForm)) ? row(inForm) + (state.form === inForm.id ? opened(inForm) : stagesInUse.map(stage => row(stage, { child: true, form: inForm })).join("")) : "",
       ...enhancementsInUse.map(item => row(item))].join("");
-    const forms = all.filter(item => (kindOf(item) === "form") && !item.system?.active)
+    const forms = all.filter(item => (kindOf(item) === "form") && !item.system?.active && reachesInto(item))
       .map(item => row(item) + ((state.form === item.id) ? opened(item) : "")).join("");
-    const enhancements = all.filter(item => (kindOf(item) === "enhancement") && !item.system?.active).map(item => row(item)).join("");
-    return `${inUse ? `<div class="dbu-tf-label"><span>In use</span></div><div class="dbu-tf-group">${inUse}</div>` : ""}
+    const enhancements = all.filter(item => (kindOf(item) === "enhancement") && !item.system?.active && fitsInto(item)).map(item => row(item)).join("");
+    const none = (into && !inUse && !forms && !enhancements) ? `<div class="dbu-tf-hint">Nothing of yours ${esc(intoBy)} may enter.</div>` : "";
+    return `${none}${inUse ? `<div class="dbu-tf-label"><span>In use</span></div><div class="dbu-tf-group">${inUse}</div>` : ""}
       ${forms ? `<div class="dbu-tf-label"><span>Forms</span><span>Stress</span></div><div class="dbu-tf-group">${forms}</div>` : ""}
       ${enhancements ? `<div class="dbu-tf-label"><span>Enhancements</span><span>Stress</span></div><div class="dbu-tf-group">${enhancements}</div>` : ""}
-      <button type="button" class="dbu-tf-byname${state.byName ? " on" : ""}" data-byname>Another, by name…</button>`;
+      ${into ? "" : `<button type="button" class="dbu-tf-byname${state.byName ? " on" : ""}" data-byname>Another, by name…</button>`}`;
   };
 
   // --- The detail -------------------------------------------------------------------------------------------------------------
@@ -197,6 +214,11 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     if (wantedAspect() && enteredAll.length && enteredAll.every(each => lacksWanted(each, onInForm ? inForm : form)))
       warns.push(`${esc(current().name)} enters a Transformation with the ${esc(wantedName())} Aspect - ${esc(enteredAll.map(each => each.name).join(" + "))} has none.`);
     if (tierIn > tier) warns.push(`Tier of Power Requirement ${tierIn}, above yours (${tier}) - you may enter it anyway.`);
+    // Granted for one thing only: a Form alone, where only a Stage of it is that one; one it would leave that must stay ("in conjunction with").
+    if (into && enteredAll.length && !enteredAll.some(each => fitsInto(each, onInForm ? inForm : form)))
+      warns.push(`${esc(intoBy)} enters ${esc(enteredAll.map(each => each.name).join(" + "))}? Only what it names - choose one of its Evolved Stages.`);
+    const kept = into?.keeps ? byId(into.keeps) : null;
+    if (kept && leaving.has(kept.id)) warns.push(`Entering it leaves ${esc(kept.name)} - ${esc(intoBy)} enters one that can be used with it (the table may let it).`);
     for (const left of [...leaving].map(byId).filter(each => each && has(each, "exhausting"))) {
       const theirs = T.tierRequirementOf(left, T.fileOf(left), items);
       if (tierIn > theirs) hints.push(`Exhausting: none - ${esc(left.name)} is left for a higher Tier of Power Requirement (${tierIn} over ${theirs}).`);
@@ -208,14 +230,16 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     const file = T.fileOf(pick);
     // Its Grade's own label (Kaioken's x3) and what it needs (a Mastery, a State) - said, never refused, as the sheet and Heartbeat say it.
     const gradeValues = gradesOf(file) ? (T.gradeRow(file, state.grade).values ?? {}) : {};
-    if (!stages.length && gradesOf(file)) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("graded"))}"><span>Grade<small>1~${gradesOf(file)}${
+    // Held to one by what grants it (Deep Red (6)'s 6th): said, no steps.
+    const held = heldGrade(file);
+    if (!stages.length && gradesOf(file)) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("graded"))}"><span>Grade<small>${held ? `${esc(intoBy)}'s` : `1~${gradesOf(file)}`}${
       gradeValues.label ? ` · ${esc(gradeValues.label)}` : ""}${gradeValues.needs ? ` · needs ${esc(gradeValues.needs)} (said, not refused)` : ""}</small></span>
-      <span class="step"><button type="button" data-step="grade:-1">−</button><b>${state.grade}</b><button type="button" data-step="grade:1">+</button></span></div>`);
+      ${held ? `<span class="step"><b>${state.grade}</b></span>` : `<span class="step"><button type="button" data-step="grade:-1">−</button><b>${state.grade}</b><button type="button" data-step="grade:1">+</button></span>`}</div>`);
     if (!stages.length && scalesShown(pick)) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("scaling"))}"><span>Higher Scales<small>0~${T.mostScales(pick, items)} · +2 Stress and +1 Tier each</small></span>
       <span class="step"><button type="button" data-step="scales:-1">−</button><b>${state.scales}</b><button type="button" data-step="scales:1">+</button></span></div>`);
     if (!rescaling && !onInForm && has(target, "prelude") && !target.system?.active) opts.push(`<label class="dbu-tf-opt" data-tooltip="${esc(aspectText("prelude"))}"><span>Prelude<small>Tier −1, Stress −3</small></span>
       <input type="checkbox" data-flag="prelude" ${state.prelude ? "checked" : ""}/></label>`);
-    if (!stages.length && (kindOf(pick) === "enhancement") && has(pick, "transcendent")) opts.push(`<label class="dbu-tf-opt" data-tooltip="${esc(aspectText("transcendent"))}"><span>Transcended<small>counts as a Form</small></span>
+    if (!stages.length && (kindOf(pick) === "enhancement") && has(pick, "transcendent") && !into?.untranscended) opts.push(`<label class="dbu-tf-opt" data-tooltip="${esc(aspectText("transcendent"))}"><span>Transcended<small>counts as a Form</small></span>
       <input type="checkbox" data-flag="transcended" ${state.transcended ? "checked" : ""}/></label>`);
     const enhancedHere = enhancedOpen && !rescaling && ["form", "evolved"].includes(kindOf(item));
     if (enhancedHere) opts.push(`<label class="dbu-tf-opt" data-tooltip="${esc(effectLine("enhanced-transformation", 2))}"><span>Enhanced Transformation<small>2 Actions more · once an Encounter</small></span>
@@ -284,7 +308,8 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
   };
 
   const content = `<div class="dbu-tf">
-      <div class="dbu-tf-head"><span class="pool">Stress Bonus <b>${stressBonus}</b></span><span class="pool">Tier of Power <b>${tier}</b></span></div>
+      <div class="dbu-tf-head"><span class="pool">Stress Bonus <b>${stressBonus}</b></span><span class="pool">Tier of Power <b>${tier}</b></span>${
+        into ? `<span class="pool">Through <b>${esc(intoBy)}</b> - only what it names</span>` : ""}</div>
       <div class="dbu-tf-cols"><div class="dbu-tf-list"><div class="dbu-tf-list-body"></div></div>
         <div class="dbu-tf-right"><div class="dbu-tf-detail"><div class="dbu-tf-detail-body"></div></div><div class="dbu-tf-box dbu-tf-maneuver"></div></div></div>
       <div class="dbu-tf-cost"></div></div>`;
@@ -328,9 +353,9 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
       overlayScrollbar(root.querySelector(".dbu-tf-detail"));
       const reset = id => {
         const item = byId(id);
-        state.grade = Math.max(1, Number(item?.system?.grade) || 1);
+        state.grade = heldGrade(T.fileOf(item)) || Math.max(1, Number(item?.system?.grade) || 1);
         state.scales = (inForm && (id === inForm.id)) ? Math.min(T.mostScales(inForm, items), T.scalesOf(inForm, items) + 1) : 0;
-        state.prelude = false; state.transcended = Boolean(item?.system?.active && item.system.transcended); state.enhanced = false;
+        state.prelude = false; state.transcended = !into?.untranscended && Boolean(item?.system?.active && item.system.transcended); state.enhanced = false;
       };
       root.addEventListener("click", event => {
         const target = event.target.closest("[data-pick], [data-step], [data-byname]");

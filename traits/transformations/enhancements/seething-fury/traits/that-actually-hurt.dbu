@@ -41,6 +41,7 @@ if (belowThreshold("critical")) {
     allow superProfileOffer.desperate;
 }
 
-# (5) Constant: knocked through a Health Threshold, once an Encounter - the Transformation Maneuver out of sequence, into it.
+# (5) Constant: knocked through a Health Threshold, once an Encounter - the Transformation Maneuver out of sequence, its window listing only
+# this Transformation.
 [triggered/threshold, 1/encounter, outOfSequence, effect 5]
-maneuverOutOfSequence(transformation);
+transformationOutOfSequence("This");

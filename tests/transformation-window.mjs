@@ -270,7 +270,8 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
   const chat = read("module", "chat.mjs");
   check("no Actions window before it; the Maneuvers offered; another picked held to its uses, its Special/God lock and what permits it",
     [use.includes("  if (maneuver.transforms) return least;"),
-     use.includes("const into = await askTransformation(actor, maneuver, actionsSpent, { choices: await transformingChoices(actor, maneuver), vet });"),
+     // Granted for one thing only (maneuver.into, 2026-12-12): no other Maneuver at its foot.
+     use.includes("const into = await askTransformation(actor, maneuver, actionsSpent, { choices: maneuver.into ? [] : await transformingChoices(actor, maneuver), vet });"),
      use.includes("if (maneuverUsesLeft(actor, picked) <= 0) {"), use.includes("const why = whyNotSpecial(actor, picked);"),
      use.includes("if (!permitted(actor, picked)) return false;"),
      use.includes("return outOfSequence || canAffordActions(actor, { ...picked, actionCost: actions });")],
@@ -325,6 +326,59 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
   check("its columns scroll on their own; a row above your Tier greyed",
     [css.includes(".dbu-tf-list, .dbu-tf-detail { overflow-y: auto; min-height: 0; position: relative; }"),
      css.includes(".application.dbu-dialog .window-content .dbu-tf button.dbu-tf-row.above { opacity: 0.5; }")], [true, true]);
+}
+
+// --- Granted for one thing only (the user's, 2026-12-12: "hacelo generico") -------------------------------------------------------
+// Specialized Transformation (3), Deep Red (6), True Power of the Saiyan Race (4), Enhanced Fusion (4), Fake Moon...: the window lists only
+// what it may enter (transformations.mjs intoTerms / intoMatches; maneuver.into).
+{
+  const only = async (into, steps = []) => {
+    script = steps;
+    return W.transformationWindow(goku, { name: "Transformation", into, intoBy: "Specialized Transformation" }, { rolls: true });
+  };
+  const answer = await only("super-saiyan-2 noLong");
+  const list = strip(seen[0].list);
+  check("by its id: that one alone listed and picked as it opens, nothing by name, said in its head",
+    [list.includes("Super Saiyan 2"), list.includes("Lightspeed Mode"), list.includes("Another, by name"), answer?.itemId,
+     opened.content.includes("Through <b>Specialized Transformation</b> - only what it names")],
+    [true, false, false, ss2.id, true]);
+  await only("aspect:super-saiyan-form");
+  check("by an Aspect: the Forms with it, not an Enhancement without", [strip(seen[0].list).includes("Super Saiyan 2"), strip(seen[0].list).includes("Lightspeed Mode")],
+    [true, false]);
+  const graded = await only("kaioken grade:6", [{ click: kk.id }]);
+  const most = T.gradesOf(T.fileOf(kk));
+  check("held to a Grade: Kaioken in use picked, at that Grade (or its highest), no steps for it",
+    [graded?.itemId, graded?.grade, seen[1].detail.includes('data-step="grade:1"')], [kk.id, Math.min(6, most), false]);
+  await only("enhancement untranscended");
+  check("Enhancements only: no Form listed", [strip(seen[0].list).includes("Super Saiyan 2"), strip(seen[0].list).includes("Lightspeed Mode")], [false, true]);
+  await only("wrathful");
+  check("none of theirs: said so", [strip(seen[0].list).includes("Nothing of yours Specialized Transformation may enter."), T.intoOpen(goku, "wrathful"),
+    T.intoOpen(goku, "super-saiyan-2")], [true, false, true]);
+  // What an effect hands it: "This" the Trait's own Transformation, "keeps:entered" the one the Moment entered.
+  const deep = traitItem(kk, "kaioken-deep-red");
+  goku.items.push(deep);
+  check("resolveInto: This the Trait's Transformation, keeps:entered the one entered; This with none behind it matches nothing",
+    [T.resolveInto(goku, "This grade:6", { sourceId: deep.id }), T.resolveInto(goku, "$x keeps:entered", null, { enteredId: "t9" }),
+     T.intoOpen(goku, T.resolveInto(goku, "This", { sourceId: "missing" }))],
+    ["kaioken grade:6", "$x keeps:t9", false]);
+  goku.items.pop();
+  const R = read("module", "transformation-window.mjs");
+  check("one it would leave that must stay is said; never Transcended where it says",
+    [R.includes("if (kept && leaving.has(kept.id)) warns.push(`Entering it leaves ${esc(kept.name)} - ${esc(intoBy)} enters one that can be used with it (the table may let it).`);"),
+     R.includes('has(pick, "transcendent") && !into?.untranscended) opts.push(')], [true, true]);
+  const scriptOf = id => getTrait(id)?.script ?? "";
+  check("its effects: Specialized Transformation, Concentrated Power, Scalding Assault, That Actually Hurt, Enhanced Fusion, Deep Red, True Power",
+    [scriptOf("specialized-transformation").includes('offerTransformationInto("$choice noLong keeps:entered");'),
+     scriptOf("immensely-wrathful-concentrated-power-of-the-great-ape").includes('offerTransformationInto("wrathful");'),
+     /transformationOutOfSequence\("This"\);/.test(scriptOf("boiling-rage-scalding-assault")),
+     /transformationOutOfSequence\("This"\);/.test(scriptOf("seething-fury-that-actually-hurt")),
+     scriptOf("enhanced-fusion").includes('transformationOutOfSequence("enhancement untranscended");'),
+     scriptOf("kaioken-deep-red").includes('transformationOutOfSequence("This grade:6");'),
+     scriptOf("full-power-super-saiyan-true-power-of-the-saiyan-race").includes('transformationOutOfSequence("aspect:super-saiyan-form");')],
+    Array(7).fill(true));
+  const chat = read("module", "chat.mjs");
+  check("Fake Moon: a Transformation Maneuver button on its card for each on the scene with a Blutz Wave one, only those",
+    [chat.includes('const into = "aspect:blutz-wave";'), chat.includes("oneOf: { id: \"transformation\", into, intoBy: maneuver.name } }));")], [true, true]);
 }
 
 console.log(failed ? `${failed} failing` : "all passing");
