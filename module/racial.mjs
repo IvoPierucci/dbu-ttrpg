@@ -2255,8 +2255,9 @@ function wildCountOf(file) {
 }
 
 /**
- * A Trait's Wild Cards as one choice (the user's, 2026-12-12: as the Majins' Secondary Racial Traits are picked): the Traits it may pick -
- * those not had, and those it has picked - how many, and those picked, in their order. Null for a Trait with none.
+ * A Trait's Wild Cards as one choice (the user's, 2026-12-12: as the Majins' Secondary Racial Traits are picked): every Trait of its kind
+ * (`pool`), those the character has already (`had` - "that you do not possess": an Item of theirs, not one of these Wild Cards, or a
+ * Secondary Racial Trait picked on the Progression tab not given yet), how many, and those picked, in their order. Null for a Trait with none.
  */
 export function wildCardPlan(item) {
   const file = getTrait(item?.flags?.["dbu-ttrpg"]?.sourceId ?? "");
@@ -2266,9 +2267,11 @@ export function wildCardPlan(item) {
   const choose = wildCountOf(file);
   const picked = Array.from({ length: choose }, (unused, at) => chosen.find(entry => entry.key === `${file.id}#wild${at + 1}`)?.value ?? "")
     .filter(Boolean);
-  const pool = [...racialGrantChoices(wildFileOf(file), actor), ...picked.map(id => getTrait(id)).filter(Boolean)]
-    .filter((trait, at, list) => list.findIndex(each => each.id === trait.id) === at).sort((a, b) => a.name.localeCompare(b.name));
-  return { file, choose, picked, pool };
+  const pool = racialGrantChoices(wildFileOf(file), null);
+  const owned = new Set([...Array.from(actor?.items ?? []).filter(each => !((each.flags?.["dbu-ttrpg"]?.grantedBy === item.id)
+    && each.flags?.["dbu-ttrpg"]?.wildCard)).map(each => each.flags?.["dbu-ttrpg"]?.sourceId), ...(actor?.system?.racialPicks ?? [])]);
+  const had = pool.map(trait => trait.id).filter(id => owned.has(id));
+  return { file, choose, picked, pool, had };
 }
 
 /** Its Options tab's Wild Cards row: their names, one box - "Disarming Demeanor, Dangerous Liquid, Majin Malice" - and how many are left. */
@@ -2341,11 +2344,15 @@ export function wildCardsWindow(item, host = null) {
     body.innerHTML = groups.map(group => `<div><div class="dbu-benefit-label">${escape(group)}</div><div class="dbu-benefit-row skills">${
       plan.pool.filter(file => category(file) === group).map(file => {
         const on = picks.includes(file.id);
-        const shut = !on && (picks.length >= plan.choose);
-        const tip = [`${file.name} - ${category(file)} · Secondary`, plainText(file.description ?? "")].filter(Boolean).join(" - ");
-        return `<button type="button" class="dbu-benefit-toggle${on ? " on" : ""}" data-toggle="${escape(file.id)}"
+        // One they have already - "that you do not possess": not to be chosen (the user's, 2026-12-12); one chosen before they had it,
+        // marked, to be taken back.
+        const had = plan.had.includes(file.id);
+        const shut = !on && (had || (picks.length >= plan.choose));
+        const tip = [`${file.name} - ${category(file)} · Secondary`, had ? (on ? "You have it already - choose it again to take it back"
+          : "You have it already") : "", plainText(file.description ?? "")].filter(Boolean).join(" - ");
+        return `<button type="button" class="dbu-benefit-toggle${on ? " on" : ""}${(on && had) ? " over" : ""}" data-toggle="${escape(file.id)}"
           aria-pressed="${on}" ${shut ? "disabled" : ""} data-tooltip="${escape(tip)}"><span class="name">${escape(file.name)}</span>`
-          + `<span class="step">Secondary</span></button>`;
+          + `<span class="step">${had ? "Had" : "Secondary"}</span></button>`;
       }).join("")}</div></div>`).join("")
       + `<div class="dbu-benefit-hint">${(picks.length >= plan.choose) ? `All ${plan.choose} chosen: choose one again to take it back.` : ""}</div>`
       + `<div class="dbu-benefit-summary">${picks.length ? `<b>${escape(picks.map(id => getTrait(id)?.name ?? id).join(", "))}</b>` : "Nothing chosen yet."}</div>`;
@@ -2356,7 +2363,7 @@ export function wildCardsWindow(item, host = null) {
     const id = pressed.dataset.toggle;
     const at = picks.indexOf(id);
     if (at >= 0) picks.splice(at, 1);
-    else if (picks.length < plan.choose) picks.push(id);
+    else if ((picks.length < plan.choose) && !plan.had.includes(id)) picks.push(id);
     draw();
     body.querySelector(`[data-toggle="${CSS.escape(id)}"]`)?.focus();
   });

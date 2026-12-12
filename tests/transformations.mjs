@@ -2121,10 +2121,18 @@ allow counter.free;`).program.blocks[0].requires;
       return self;
     };
     const plan = RAC.wildCardPlan(wondrousItem([a, b, ""], [{ id: "X", type: "racial", flags: { "dbu-ttrpg": { sourceId: d } } }]));
-    check("its plan: 3 to pick, those picked in order, the Majin Secondary Racial Traits not had - and those picked - offered",
-      [plan.choose, plan.picked, plan.pool.some(trait => trait.id === a), plan.pool.some(trait => trait.id === c), plan.pool.some(trait => trait.id === d),
-       plan.pool.length === majinSecondary.length - 1, RAC.wildCardPlan({ flags: { "dbu-ttrpg": { sourceId: "majin-style" } }, system: {} })],
-      [3, [a, b], true, true, false, true, null]);
+    check("its plan: 3 to pick, those picked in order, every Majin Secondary Racial Trait listed; those had - not as these Wild Cards - marked",
+      [plan.choose, plan.picked, plan.pool.length === majinSecondary.length, plan.had, RAC.wildCardPlan({ flags: { "dbu-ttrpg": { sourceId: "majin-style" } }, system: {} })],
+      [3, [a, b], true, [d], null]);
+    // "Select 3 Majin Secondary Racial Traits that you do not possess" (the user's, 2026-12-12: not to be chosen): one picked on the
+    // Progression tab, not given yet, had all the same.
+    const picking = wondrousItem(["", "", ""]);
+    picking.actor.system = { racialPicks: [c] };
+    const SRCW = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
+    check("had, not to be chosen in the window: an Item of theirs, a Secondary picked on the Progression tab; said and shut",
+      [RAC.wildCardPlan(picking).had, SRCW.includes("const shut = !on && (had || (picks.length >= plan.choose));"),
+       SRCW.includes("else if ((picks.length < plan.choose) && !plan.had.includes(id)) picks.push(id);"), SRCW.includes('`<span class="step">${had ? "Had" : "Secondary"}</span></button>`')],
+      [[c], true, true, true]);
     const rowOf = RAC.wildCardsRow(wondrousItem([a, b, ""]));
     check("its row: the names in one box, how many left", [rowOf.names, rowOf.left, RAC.wildCardsRow(wondrousItem(["", "", ""])).names],
       [`${getTrait(a).name}, ${getTrait(b).name}`, 1, ""]);
