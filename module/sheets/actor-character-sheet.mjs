@@ -7075,7 +7075,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
    * call it, what was chosen for it, and - as a Talent's are - its Triggered effects to Arm.
    */
   #racialTraitChoices(triggered = [], items = ownedRacialTraits(this.actor)) {
-    return items.map(item => ({
+    // A Wild Card not had now - switched off, or outside its Transformation - not listed (the user's, 2026-12-12).
+    return items.filter(item => !(item.flags?.["dbu-ttrpg"]?.wildCard && traitAside(item, this.actor.items, this.actor))).map(item => ({
       item,
       kind: racialTraitKind(item.system),
       // An Other Trait's group in the place of a race: "Evolution · Arcosian".

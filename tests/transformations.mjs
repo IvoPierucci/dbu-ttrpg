@@ -2093,7 +2093,9 @@ allow counter.free;`).program.blocks[0].requires;
     [hadOf([wm, wild, card(true)]).includes(secondary.id), hadOf([wm, wild, card(false)]).includes(secondary.id), hadOf([out, outWild, outCard]).includes(secondary.id),
      T.wildCardsLeft(wm, [wm, wild, card(true), card(false)]), T.wildCardsLeft(wild, [wm, wild, card(true)]),
      TRW.includes('if (foundry.utils.getProperty(changes, "system.active") !== false) return;'),
-     SHEETW.includes(': item.flags?.["dbu-ttrpg"]?.wildCard ? "Wild Card"'), SHEETW.includes('wereOff: item.flags?.["dbu-ttrpg"]?.wildCard ? "off"')],
+     SHEETW.includes(': item.flags?.["dbu-ttrpg"]?.wildCard ? "Wild Card"'),
+     // One not had is not listed at all (the user's, 2026-12-12: "make them disappear if they are not active").
+     SHEETW.includes('return items.filter(item => !(item.flags?.["dbu-ttrpg"]?.wildCard && traitAside(item, this.actor.items, this.actor))).map(item => ({')],
     [true, false, false, [{ _id: "wc1", "flags.dbu-ttrpg.wildOn": false }], [], true, true, true]);
   const mastered = transformation("whimsical-majin", { active: true, mastery: 1 });
   const ids = ["wild-and-wondrous", "majin-mishaps", "wild-round", "wild-side-awakened"];
