@@ -844,6 +844,13 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("Fiendish Evolution: Armored with 2+ Demonic Power",
     [armored("super-demon", { active: true, mastery: 2 }, "super-demon-fiendish-evolution", { resources: { demonicpower: { stacks: 2 } } }),
      armored("super-demon", { active: true, mastery: 2 }, "super-demon-fiendish-evolution", { resources: { demonicpower: { stacks: 1 } } })], [true, false]);
+  // Fiendish Mastery (3): Fiendish Power (6) "[M/Round, 3/Encounter]" - its 3 an Encounter was missing (2026-12-12).
+  {
+    const { compile } = await import(modUrl("effects/parser.mjs"));
+    const { program } = compile(getTrait("super-demon-fiendish-mastery").script.replaceAll("$M", "2"), {});
+    const block = (program.blocks ?? []).find(each => (each.moment === "pressure-passed") && (Number(each.modifiers?.effect) === 3));
+    check("Fiendish Mastery (3): Fiendish Power (6) M times a Round, 3 an Encounter", [block?.budget?.round, block?.budget?.encounter], [2, 3]);
+  }
   check("Accelerated Growth: Armored from its 3rd Grade - Great Namekian, its Variant, too (This)",
     [armored("giant-form", { active: true, grade: 3 }, "giant-form-accelerated-growth", {}),
      armored("giant-form", { active: true, grade: 2 }, "giant-form-accelerated-growth", {}),

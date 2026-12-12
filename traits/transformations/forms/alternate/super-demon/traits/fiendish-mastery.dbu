@@ -23,7 +23,7 @@ text: >
 [passive, effect 3]
 allow fiendish.mastered;
 
-[triggered/pressure-passed, $M/round, effect 3]
+[triggered/pressure-passed, $M/round, 3/encounter, effect 3]
 requires powerBeforeAtLeast(2);
 mightToOpponentsNear(4);
 

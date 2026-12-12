@@ -10,6 +10,7 @@ What each version brought, in broad strokes. Every change is described in its co
 - A Transformation's Prerequisite is a yellow "!" on its row, the Prerequisite on hover - no longer its whole text.
 - An effect that changes another's Keywords and does it by itself (Wild Side Awakened (2) for Majin Mishaps (4)) says what it does on its
   box's hover: that effect's line with its Keywords as changed.
+- Fixed: Fiendish Mastery (3) let Fiendish Power (6) be used M times a Round with no Encounter limit - it is 3 an Encounter too.
 
 ## 0.3.43
 
