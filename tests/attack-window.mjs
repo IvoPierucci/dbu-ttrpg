@@ -1325,6 +1325,20 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
       [true, [["Full Power of the Super Saiyan", 4], ["Power of Evil", 5]], [["Natural Armor (Direct Hit / Guard)", 5]]]);
     ha.system.naturalArmor = armorBefore;
     for (const key of ["battleBorn.reduction", "evilPoints.onReduction", "exoskeleton.soak"]) delete slots[key];
+    // Blessed by Fate (Extremely Lucky (4)) - "if you are hit" - in Apply effects, before the Wound; ticked, the Wound rolled twice, nothing asked.
+    slots["fate.lowerWound"] = true;
+    ha.system.resources = { ...ha.system.resources, chance: { stacks: 1 } };
+    const fateCast = globalThis.fromUuidSync;
+    const opponent = mkActor("FX");
+    globalThis.fromUuidSync = uuid => (uuid === "X") ? opponent : fateCast(uuid);
+    const fateRows = CHM.hitSpends(ha, attack, attack.result.targets[0]).map(row => row.key);
+    globalThis.fromUuidSync = fateCast;
+    delete slots["fate.lowerWound"];
+    const CHF = read("module", "chat.mjs");
+    check("Blessed by Fate in Apply effects for a hit by an Opponent; spent there, the Wound rolled twice with nothing asked",
+      [fateRows.includes("fated"), CHF.includes("if (!own.blessedByFate) return 0;"),
+       /async function fatedWound[\s\S]*?\n}\n/.exec(CHF)?.[0]?.includes("DialogV2"), CHF.includes("values.blessedByFate = true;")],
+      [true, true, false, true]);
     check("the Wound Roll waits on them for it - nothing else theirs to choose through a Guard - and no longer once it is kept",
       [CHM.hitAnswersAwaited(message, attack).map(actor => actor.uuid),
        CHM.hitAnswersAwaited(message, { ...attack, hitPending: [{ uuid: "HA", id: "1", answer: {} }] }).map(actor => actor.uuid)], [["HA"], []]);

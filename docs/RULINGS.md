@@ -380,13 +380,15 @@ the rule and how it is applied in the code.
   Superior Durability (3)'s Category down at its most -, Artificial Warrior (3)'s Adaptation Points - with Combat Blueprint's Genetic
   Survivor at 2+ -, Greed of the Hera (6)'s Greed, Refined Combat's Defender, Full Power of the Super Saiyan (3)'s Battle Born and Power
   of Evil (3)'s Evil Points on the Damage Reduction, Metallic Exoskeleton (2) / Insect Shell (3)'s Soak through a Direct Hit or Guard,
-  and Concentrated Energy (3) on a Power Flare's Wound are rows of the one hit's Effects, each its line on hover,
+  Concentrated Energy (3) on a Power Flare's Wound and Blessed by Fate's Extremely Lucky (4) ("on hit": the Wound rolled twice, the
+  lower - the user's, 2026-12-12) are rows of the one hit's Effects, each its line on hover,
   the box's Wound showing what they leave; paid as the Wound is confirmed, before it is rolled. No window of their own as the hit is
   settled (that window, on another's client - the GM's after Disarming Demeanor's Go on - left the card waiting on it).
 - **What answers the Damage is in Deal Damage** (the user's, 2026-12-12: "los efectos del daño aparecen en el apply effects después",
   the same card's Deal Damage button - no new card): Undying Determination (1) (halved), Incorporeal (1) (none) and Goblin (3) (their Life
   to its least instead) are boxes of its "Before the Damage", with Hyper Resilience - not a window each as the Wound is rolled. Set
-  Automatic (Incorporeal's is, by default), they answer by themselves as before.
+  Automatic (Incorporeal's is, by default), they answer by themselves as before. The attacker's own after the Wound - Feral's Unhinged,
+  Offensive Design (4), Giant Gene (4), Colossal Demon (4) - keep their window (the user's, 2026-12-12: "ventana aparte esta bien").
 - **Intervene only for an Ally** (the rule's own words, "between your Ally and the Character who used the Attacking Maneuver"; Giuliano's
   Claude, 2026-12-06): chat.mjs shieldableTargets asks `areAllies` - an Opponent is never offered it, a Minion is for its Master (not a
   Duplicate). **A Modifier Maneuver's Ki is on the attack window's Ki and Capacity** (our reading, 2026-12-06): paid apart from the attack's

@@ -1997,7 +1997,8 @@ allow counter.free;`).program.blocks[0].requires;
   check("its machinery: Lucky again for 2 Chance (no Chance from it); the lucky-higher Moment on a higher reroll (only where whoever's Lucky it was holds Blessed by Fate); the whole Wound Roll twice and the lower; the Natural Result up a Chance",
     [CH.includes("const LUCKY_CHANCE = \":chance\";"), CH.includes("return { verb: \"reroll\", forced: true, label: option.name, lucky: holder.uuid, noChance: byChance };"),
      CH.includes("const answered = await fire(holder, \"lucky-higher\", {}, { quiet: false });"),
-     CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,") && CH.includes("() => rollSide(attacker, woundParts(attacker, attack), { ...woundOptions, collect: false }));"),
+     // Ticked in Apply effects since 2026-12-12 (hitSpends, `blessedByFate`); rolled again here, nothing asked.
+     CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,") && CH.includes("if (!own.blessedByFate) return 0;") && CH.includes("() => rollSide(attacker, woundParts(attacker, attack), { ...woundOptions, collect: false }));"),
      CH.includes("if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);"),
      MR.includes('case "actionOnRoll": {')],
     [true, true, true, true, true, true]);

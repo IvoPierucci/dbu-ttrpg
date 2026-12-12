@@ -1841,6 +1841,14 @@ export function hitSpends(actor, attack, own) {
     }
   }
   const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  // Extremely Lucky (4), Blessed by Fate: "If you are hit by an Opponent's Attacking Maneuver, you may spend a stack of Chance to force that
+  // Opponent to roll their Wound Roll twice and take the lower result" - on hit, before the Wound (the user's, 2026-12-12); a real hit.
+  const chance = Number(actor.system.resources?.chance?.stacks) || 0;
+  if ((slots["fate.lowerWound"] === true) && (chance > 0) && own.hit && !isAbsoluteMiss(own) && attacker && areOpponents(attacker, actor)) {
+    rows.push({ key: "fated", kind: "choice", name: "Blessed by Fate",
+      label: `A stack of Chance (${chance} held): ${attacker.name} rolls the Wound Roll twice against you, the lower taken`,
+      tip: traitEffectLine("blessed-by-fate-extremely-lucky", 4) });
+  }
   if (attacker && refinedOpen(actor, "defender") && isStudiedBy(actor, attacker.uuid)) {
     rows.push({ key: "refined", kind: "choice", name: "Refined Combat (Defender)", soak: halfSurgency(actor),
       label: `Soak +${halfSurgency(actor)}, Damage Category -1; ${attacker.name} no longer Studied after`,
@@ -1912,6 +1920,10 @@ async function applyHitSpends(message, actor, own, spends = {}) {
     values.exoSoak = offered.get("exoskeleton").value;
   }
   if (offered.has("flareDouble") && spends.flareDouble) values.concentratedFlare = true;
+  if (offered.has("fated") && spends.fated) {
+    await setResource(actor, "chance", (Number(actor.system.resources?.chance?.stacks) || 0) - 1);
+    values.blessedByFate = true;
+  }
   await requestEdit(message, { type: "hitSpend", uuid: actor.uuid, values });
 }
 
@@ -46467,14 +46479,9 @@ async function adaptationDodge(message, target) {
  */
 async function fatedWound(target, attacker, wound, own, again) {
   if (!target || !attacker || !own?.hit || isAbsoluteMiss(own) || !areOpponents(attacker, target)) return 0;
-  if (target.system?.effects?.slots?.["fate.lowerWound"] !== true) return 0;
-  const held = Number(target.system?.resources?.chance?.stacks) || 0;
-  if (held <= 0) return 0;
-  const yes = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${target.name} - Blessed by Fate` },
-    content: `<p>${Handlebars.escapeExpression(attacker.name)}'s Wound Roll against you: a stack of Chance (${held} held) to make them roll it twice and take the lower?</p>`,
-    rejectClose: false });
-  if (!yes) return 0;
-  await setResource(target, "chance", held - 1);
+  // Ticked in their Apply effects, its stack of Chance spent there (hitSpends, the user's, 2026-12-12): nothing asked here - before, a window
+  // on whichever client rolled the Wound, not the one hit's.
+  if (!own.blessedByFate) return 0;
   const second = await again();
   return Math.min(0, (Number(second?.total) || 0) - (Number(wound?.total) || 0));
 }

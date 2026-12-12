@@ -11,7 +11,9 @@ What each version brought, in broad strokes. Every change is described in its co
   default) still takes it away by itself.
 - More of what being hit lets you spend in **Apply effects**, not asked as the Wound is rolled: Full Power of the Super Saiyan's Battle
   Born and Power of Evil's Evil Points on your Damage Reduction, Metallic Exoskeleton's / Insect Shell's Soak through a Direct Hit or
-  Guard, Concentrated Energy's doubling on your Power Flare. Their Damage Reduction and Soak are now in the window's Damage preview too.
+  Guard, Concentrated Energy's doubling on your Power Flare, and Blessed by Fate (a stack of Chance: their Wound Roll twice, the lower).
+  Their Damage Reduction and Soak are now in the window's Damage preview too.
+- Fixed: Blessed by Fate's question opened on whoever rolled the Wound, not on the one hit's player - it is ticked in their Apply effects.
 
 ## 0.3.40
 
