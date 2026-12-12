@@ -11260,6 +11260,8 @@ function hitAwaits(message, attack, actor, own) {
   if (counterFree && !answered && barrier && !own.barrier && (maneuverUsesLeft(actor, uniqueDefinitionOf(barrier)) > 0)) return true;
   const automatic = automaticIds(actor);
   if (relevantTriggers(actor, message, "hit").some(effect => !automatic.has(effect.blockId))) return true;
+  // What being hit lets them spend (hitSpends) - a defence failed on purpose still hit, so still theirs to spend.
+  if (hitSpends(actor, attack, own).length) return true;
   if (failedOnPurpose(own)) return false;
   if (redoOffers(message, attack, actor).some(offer => !offer.blocked)) return true;
   return Boolean(hitRerolls(message, actor));

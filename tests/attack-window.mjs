@@ -1310,6 +1310,9 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
        // Its chip beside it - what pays its Ki, as its amount window had - read into the answer and handed to payEffectKi.
        html.includes('data-ki-chip="hit-spend-tough-pool"'), read("module", "chat.mjs").includes('pool: spends.toughPool || "ki",')],
       [["tough", "adapt", "greed"], true, true, true, true, true, true, true, true]);
+    check("the Wound Roll waits on them for it - nothing else theirs to choose through a Guard - and no longer once it is kept",
+      [CHM.hitAnswersAwaited(message, attack).map(actor => actor.uuid),
+       CHM.hitAnswersAwaited(message, { ...attack, hitPending: [{ uuid: "HA", id: "1", answer: {} }] }).map(actor => actor.uuid)], [["HA"], []]);
     // Spent: written on their line - the Damage Reduction, the Category one down for Superior Durability, marked answered and not offered again.
     const games = globalThis.game.messages;
     globalThis.game.messages = { get: id => (id === message.id) ? message : games?.get?.(id) };
