@@ -43397,16 +43397,17 @@ export async function takeDivineMovement(actor, maneuver) {
  * Natural - it and every other in use - none to roll. Then its Stress Test from the roll window - 1d10 plus the Stress Bonus, less
  * Divine Pulse's 1 for each Action spent. Holy Transformation rolls none. Closed anywhere, nothing is used.
  */
-export async function askTransformation(actor, maneuver, actionsSpent = 1) {
+export async function askTransformation(actor, maneuver, actionsSpent = 1, { choices = [] } = {}) {
   const T = await import("./transformations.mjs");
-  const rolls = !maneuver.noStressTest;
+  let rolls = !maneuver.noStressTest;
   // "you cannot enter a Transformation with 0 Ki Points".
   if ((Number(actor.system.ki?.value) || 0) <= 0) {
     ui.notifications.warn(`${actor.name} has no Ki Points: no Transformation can be entered.`);
     return null;
   }
   // Emperor (3): "spend any amount of Overwhelm Stacks to increase your Stress Bonus by 1 for every 2 stacks of Overwhelm spent".
-  const overwhelm = (rolls && (actor.system.effects?.slots?.["emperor.stress"] === true))
+  // Asked whichever Maneuver is picked in the window; spent only where it rolls.
+  const overwhelm = (actor.system.effects?.slots?.["emperor.stress"] === true)
     ? (Number(actor.system.resources?.overwhelm?.stacks) || 0) : 0;
   const escape = Handlebars.escapeExpression;
   const had = T.enterableItems(actor);
@@ -43424,8 +43425,14 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
     && (actor.getFlag?.(SCOPE, "enhancedTransformation") !== (game.combat?.id ?? "none"));
   // The window (the owner's design, 2026-12-11): transformation-window.mjs - what is entered, its Stages, its options and Requirement.
   const asked = await (await import("./transformation-window.mjs")).transformationWindow(actor, maneuver, { rolls, overwhelm, enhancedOpen,
-    actionsSpent });
+    actionsSpent, choices });
   if (!asked) return null;
+  // The Maneuver picked at its foot, and its Actions: what is rolled, said and paid from here on (use-maneuver.mjs holds it to its limits).
+  const picked = choices.find(choice => choice.itemId === asked.maneuverItemId);
+  if (picked && (picked.itemId !== (maneuver.itemId ?? ""))) maneuver = picked.maneuver;
+  if (Number(asked.actionsSpent) > 0) actionsSpent = Number(asked.actionsSpent);
+  rolls = !maneuver.noStressTest;
+  const chosenManeuver = { maneuverItemId: picked?.itemId ?? (maneuver.itemId ?? ""), actionsSpent };
   const item = asked.itemId ? actor.items.get(asked.itemId) : null;
   const row = rows.find(each => each.item.id === item?.id);
   // A Form with its Evolved Stages: all of them named (the window's "Super Saiyan 2 + Full Power").
@@ -43475,7 +43482,7 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
     || T.aspectsOf(each, actor.items).some(aspect => aspect.id === entersAspect))) {
     ui.notifications.warn(`${name} has no ${T.aspectFile(entersAspect)?.name ?? entersAspect} Aspect (${maneuver.name}): said, not refused.`);
   }
-  if (!rolls || natural) return { name, roll: false, ...entering, natural };
+  if (!rolls || natural) return { name, roll: false, ...entering, natural, ...chosenManeuver };
   if (!Number.isFinite(asked.requirement)) {
     ui.notifications.warn(`${maneuver.name}: its Stress Test Requirement is a number.`);
     return null;
@@ -43495,7 +43502,7 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1) {
   // Heart of Evil (2): what an Opponent near spent on it.
   const evil = await heartOfEvilAgainst(actor, "Stress Test");
   if (evil) parts.push({ label: "Heart of Evil", value: -evil });
-  return { name, roll: true, requirement: asked.requirement, parts, automatic, ...entering };
+  return { name, roll: true, requirement: asked.requirement, parts, automatic, ...entering, ...chosenManeuver };
 }
 
 /** What the Transformation window's Form box means, on hover. */

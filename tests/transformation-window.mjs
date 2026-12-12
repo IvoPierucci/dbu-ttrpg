@@ -47,12 +47,13 @@ class DialogStub {
   static async wait(options) {
     opened = options;
     const nodes = Object.fromEntries([".dbu-tf-list-body", ".dbu-tf-detail-body", ".dbu-tf-cost", ".dbu-tf-list", ".dbu-tf-detail",
-      'button[data-action="transform"]'].map(sel => [sel, node()]));
+      ".dbu-tf-maneuver", ".window-title", 'button[data-action="transform"]'].map(sel => [sel, node()]));
     const listeners = {};
     const root = { querySelector: sel => nodes[sel] ?? null, addEventListener: (type, fn) => (listeners[type] ??= []).push(fn) };
     options.render(null, { element: root });
     const look = () => ({ list: nodes[".dbu-tf-list-body"].innerHTML, detail: nodes[".dbu-tf-detail-body"].innerHTML,
-      cost: nodes[".dbu-tf-cost"].innerHTML, blocked: nodes['button[data-action="transform"]'].disabled });
+      cost: nodes[".dbu-tf-cost"].innerHTML, blocked: nodes['button[data-action="transform"]'].disabled,
+      foot: nodes[".dbu-tf-maneuver"].innerHTML, title: nodes[".window-title"].textContent });
     seen = [look()];
     for (const step of script) {
       if (step.click !== undefined) {
@@ -241,6 +242,45 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
     [true, true, true, false]);
 }
 
+// --- The Maneuver picked at its foot (the owner's, 2026-12-11) ---------------------------------------------------------------------
+{
+  const def = id => ({ ...M.getManeuver(id), itemId: `m-${id}` });
+  const choice = (id, extra = {}) => ({ itemId: `m-${id}`, maneuver: def(id), name: M.getManeuver(id).name, blocked: "", least: 1, most: 1,
+    limit: "", usesLeft: null, price: 0, perAction: false, pool: "Ki Point", stressPerAction: Number(M.getManeuver(id).stressPerAction) || 0,
+    noStressTest: Boolean(M.getManeuver(id).noStressTest), entersAspect: String(M.getManeuver(id).entersAspect ?? ""),
+    text: String(M.getManeuver(id).text ?? "").trim(), ...extra });
+  const choices = [choice("transformation"), choice("divine-pulse", { most: 2, price: 4, perAction: true, pool: "Divine Ki Point", limit: "1/Round", usesLeft: 1 }),
+    choice("holy-transformation", { blocked: "no uses left this encounter" })];
+  script = [{ click: ss2.id }, { field: "man", value: "m-divine-pulse" }, { click: "actions:1" }, { click: "actions:1" }];
+  const answer = await W.transformationWindow(goku, def("transformation"), { rolls: true, choices });
+  check("at its foot: the Maneuvers that function as it, the one used picked, one with no uses left said and not picked; no Actions for it",
+    [seen[0].foot.includes('<option value="m-transformation" selected>Transformation</option>'),
+     seen[0].foot.includes('<option value="m-holy-transformation" disabled>Holy Transformation - no uses left this encounter</option>'),
+     seen[0].foot.includes('data-step="actions:1"')], [true, true, false]);
+  check("Divine Pulse picked: its Actions beside it, its title, the Stress Bonus 1 lower, 1 Action and its Divine Ki in the footer",
+    [seen[2].foot.includes('data-step="actions:1"'), seen[2].title, strip(seen[2].detail).includes("Roll 1d10 + 9 − 1 (Stress Bonus, Divine Pulse: 1 lower for each Action spent)"),
+     strip(seen[2].cost).startsWith("1 Action · Divine Ki Point Cost 4")], [true, "Goku - Divine Pulse", true, true]);
+  check("2 Actions, no more: 2 lower, its price twice, and what it answers",
+    [strip(seen[4].detail).includes("Roll 1d10 + 9 − 2"), strip(seen[4].cost).startsWith("2 Actions · Divine Ki Point Cost 8"),
+     answer.maneuverItemId, answer.actionsSpent], [true, true, "m-divine-pulse", 2]);
+  check("its hover the Maneuver's own text", seen[2].foot.includes(Handlebars.escapeExpression(String(M.getManeuver("divine-pulse").text).trim())), true);
+}
+{
+  const use = read("module", "use-maneuver.mjs");
+  const chat = read("module", "chat.mjs");
+  check("no Actions window before it; the Maneuvers offered; another picked held to its uses, its Special/God lock and what permits it",
+    [use.includes("  if (maneuver.transforms) return least;"),
+     use.includes("const into = await askTransformation(actor, maneuver, actionsSpent, { choices: await transformingChoices(actor, maneuver) });"),
+     use.includes("if (maneuverUsesLeft(actor, switched) <= 0) {"), use.includes("const why = whyNotSpecial(actor, switched);"),
+     use.includes("if (!permitted(actor, switched)) return false;"),
+     use.includes("if (!outOfSequence && !canAffordActions(actor, { ...maneuver, actionCost: actionsSpent })) return false;")],
+    [true, true, true, true, true, true]);
+  check("askTransformation goes on with the Maneuver and Actions picked - what is rolled, said and paid",
+    [chat.includes("if (picked && (picked.itemId !== (maneuver.itemId ?? \"\"))) maneuver = picked.maneuver;"),
+     chat.includes("rolls = !maneuver.noStressTest;"), chat.includes("return { name, roll: true, requirement: asked.requirement, parts, automatic, ...entering, ...chosenManeuver };")],
+    [true, true, true]);
+}
+
 // --- One by name ------------------------------------------------------------------------------------------------------------------
 {
   const answer = await open(goku, [{ click: "byname" }, { field: "name", value: "Super Saiyan Blue" }, { field: "typedRequirement", value: "20" }]);
@@ -251,7 +291,7 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
 {
   const chat = read("module", "chat.mjs");
   check("askTransformation opens it, and enters its Stages with the Form (postTransformation), Exhausting against the Tier entered",
-    [chat.includes('(await import("./transformation-window.mjs")).transformationWindow(actor, maneuver, { rolls, overwhelm, enhancedOpen,\n    actionsSpent });'),
+    [chat.includes('(await import("./transformation-window.mjs")).transformationWindow(actor, maneuver, { rolls, overwhelm, enhancedOpen,\n    actionsSpent, choices });'),
      chat.includes("for (const id of into.stageIds ?? []) {"), chat.includes("if (stage) await T.enterTransformation(actor, stage, { intoTier: into.intoTier });"),
      chat.includes("stageIds: stageItems.map(each => each.id), intoTier: asked.intoTier,"), chat.includes("const name = asked.name || item?.name;")],
     [true, true, true, true, true]);

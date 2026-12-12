@@ -7187,6 +7187,12 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-tf-head .pool b { color: var(--dbu-tf-text); }
 .dbu-tf-cols { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 12px; flex: 1; min-height: 0; }
 .dbu-tf-list, .dbu-tf-detail { overflow-y: auto; min-height: 0; position: relative; }
+/* The right column: the detail scrolling, the Maneuver it is made with fixed at its foot. */
+.dbu-tf-right { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+.dbu-tf-right > .dbu-tf-detail { flex: 1; }
+.dbu-tf-maneuver { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.dbu-tf-maneuver select { width: 100%; height: 26px; }
+.dbu-tf-maneuver .acts { display: grid; gap: 3px; }
 .dbu-tf-list-body, .dbu-tf-detail-body { display: grid; gap: 6px; align-content: start; }
 .dbu-tf-detail-body { gap: 10px; }
 .dbu-tf-label { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;

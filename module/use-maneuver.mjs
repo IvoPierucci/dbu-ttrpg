@@ -132,12 +132,49 @@ export async function empowerAs(actor, ally, actions) {
   return transferKi(actor, ally, actions);
 }
 
+/**
+ * The Maneuvers that function as the Transformation Maneuver which this character may pick in its window - their Maneuver Items with
+ * `transforms` (the Transformation Maneuver, Divine Pulse, Holy Transformation...): the one used always; a Special or God one only where
+ * something opens it (maneuverAccessLock, Debug). Each with what the window shows - its limit and uses, why it may not be used now, its
+ * Actions (least to most affordable), its price for one, what it changes (Stress Bonus less per Action, no Stress Test, the Aspect it
+ * enters) and its text for the hover.
+ */
+async function transformingChoices(actor, current) {
+  const { maneuverAccessLock, debugManeuvers } = await import("./maneuvers.mjs");
+  const opened = new Set(debugManeuvers(actor));
+  const list = Array.from(actor.items ?? []).filter(item => (item.type === "maneuver") && item.system?.transforms);
+  const choices = list.map(item => ({ item, def: definitionOf(item) }))
+    .filter(({ item, def }) => (item.id === current.itemId) || !(def.special || def.godManeuver)
+      || maneuverAccessLock(actor, def) || opened.has(def.id))
+    .map(({ item, def }) => choiceOf(item.id, def));
+  if (!choices.some(choice => choice.itemId === (current.itemId ?? ""))) choices.unshift(choiceOf(current.itemId ?? "", current));
+  return choices;
+
+  function choiceOf(itemId, def) {
+    const file = getManeuver(def.id) ?? {};
+    const left = maneuverUsesLeft(actor, def);
+    const blocked = (itemId === (current.itemId ?? "")) ? ""
+      : (left <= 0) ? `no uses left this ${def.usageLimit?.per ?? "encounter"}` : (whyNotSpecial(actor, def) ?? "");
+    const least = Number(def.actionCost ?? 1) || 1;
+    const affordable = game.combat?.started ? actionsWithin(actor, "standard") : (def.actionCostMax || least);
+    const most = Math.max(least, Math.min(def.actionCostMax || least, Math.max(least, affordable)));
+    return { itemId, maneuver: def, name: def.name, blocked, least, most,
+      limit: def.usageLimit ? `${def.usageLimit.amount}/${def.usageLimit.per === "round" ? "Round" : "Encounter"}` : "",
+      usesLeft: Number.isFinite(left) ? left : null, price: maneuverKiCost(def, null, actor), perAction: Boolean(def.kiPerAction),
+      pool: def.godManeuver ? "Divine Ki Point" : "Ki Point", stressPerAction: Number(def.stressPerAction) || 0, noStressTest: Boolean(def.noStressTest),
+      entersAspect: String(file.entersAspect ?? ""), text: String(file.text ?? "").trim() };
+  }
+}
+
 async function askActionsSpent(actor, maneuver) {
   // "As if you spent 3 Actions" - People of the Spirit's Empower: the count given, not asked.
   if (Number(maneuver.presetActions) > 0) return Number(maneuver.presetActions);
   const least = maneuver.actionCost ?? 1;
   // Shapeshift: one Action an effect, counted in its own window (chat.mjs chooseShape) - not asked here.
   if (maneuver.shapeshift) return least;
+  // What functions as the Transformation Maneuver (Divine Pulse): its Actions chosen at the Transformation window's foot, beside the Maneuver
+  // (the owner's, 2026-12-11) - not asked here.
+  if (maneuver.transforms) return least;
   const kind = (maneuver.type === "counter") ? "counter" : "standard";
 
   // "All of your remaining Actions (Min. 2)": nothing to ask - every one left, if that is enough.
@@ -6691,8 +6728,29 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // and its Stress Test asked and rolled before anything is paid, then the price, and the card settling it.
   if (maneuver.transforms) {
     const { askTransformation, postTransformation } = await import("./chat.mjs");
-    const into = await askTransformation(actor, maneuver, actionsSpent);
+    // Each that functions as it, the character's - picked at the window's foot, as the attack window's Attacking Maneuver (the owner's,
+    // 2026-12-11) - with its Actions where they vary.
+    const into = await askTransformation(actor, maneuver, actionsSpent, { choices: await transformingChoices(actor, maneuver) });
     if (!into) return false;
+    // Another picked there: held to what it would have been held to, used from here on in its place.
+    if (into.maneuverItemId && (into.maneuverItemId !== (maneuver.itemId ?? ""))) {
+      const other = actor.items.get(into.maneuverItemId);
+      if (!other) return false;
+      const switched = definitionOf(other);
+      if (maneuverUsesLeft(actor, switched) <= 0) {
+        ui.notifications.warn(`${actor.name} has no uses of ${switched.name} left.`);
+        return false;
+      }
+      const why = whyNotSpecial(actor, switched);
+      if (why) {
+        ui.notifications.warn(why);
+        return false;
+      }
+      if (!permitted(actor, switched)) return false;
+      maneuver = switched;
+    }
+    if (Number(into.actionsSpent) > 0) actionsSpent = Number(into.actionsSpent);
+    if (!outOfSequence && !canAffordActions(actor, { ...maneuver, actionCost: actionsSpent })) return false;
     const price = maneuverKiCost(maneuver, null, actor)
       + (maneuver.kiPerAction ? (Math.max(1, Number(actionsSpent) || 1) - 1) * maneuverKiCost(maneuver, null, actor) : 0);
     if ((price > 0) && !await spendManeuverCost(actor, maneuver, price)) return false;

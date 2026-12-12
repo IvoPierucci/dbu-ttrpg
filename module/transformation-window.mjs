@@ -14,15 +14,20 @@
  * - above your Tier of Power: greyed and warned, still enterable; Exhausting said, and whether the Tier entered is higher;
  * - Step-by-Step, as stressRequirementFor works it.
  *
- * What it answers: { itemId, stageIds, name, grade, scales, prelude, transcended, requirement, overwhelm, form, enhanced, intoTier } -
- * askTransformation (chat.mjs) carries on from there as before; null if closed.
+ * - the Maneuver it is made with picked at the right column's foot (the owner's, 2026-12-11), as the attack window's Attacking Maneuver:
+ *   each the character has that functions as the Transformation Maneuver (use-maneuver.mjs transformingChoices) - Divine Pulse's Actions
+ *   beside it, each its Stress Bonus 1 lower; Holy Transformation's no Stress Test, and what lacks its God Ki Aspect flagged.
+ *
+ * What it answers: { itemId, stageIds, name, grade, scales, prelude, transcended, requirement, overwhelm, form, enhanced, intoTier,
+ * maneuverItemId, actionsSpent } - askTransformation (chat.mjs) carries on from there; null if closed.
  */
 
 import { getTrait } from "./effects/traits.mjs";
 
 const esc = value => Handlebars.escapeExpression(String(value ?? ""));
 
-export async function transformationWindow(actor, maneuver, { rolls = true, overwhelm = 0, enhancedOpen = false, actionsSpent = 1 } = {}) {
+export async function transformationWindow(actor, maneuver, { rolls = true, overwhelm = 0, enhancedOpen = false, actionsSpent = 1,
+                                                          choices = [] } = {}) {
   const T = await import("./transformations.mjs");
   const { overlayScrollbar } = await import("./maneuvers.mjs");
   const items = Array.from(actor.items);
@@ -48,15 +53,24 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
   const fits = (stage, form) => !T.evolvedUnmet(stage, items, form);
   // What functions as the Transformation Maneuver (Divine Pulse, Holy Transformation): the Actions spent on it; the Stress Bonus lower for
   // each (`stressPerAction`); the Aspect what it enters must have (`entersAspect` - Holy Transformation's God Ki), said, never refused.
-  const spentActions = Math.max(1, Number(actionsSpent) || 1);
-  const stressLess = (Number(maneuver.stressPerAction) || 0) * spentActions;
-  const wantedAspect = String(getTrait(String(maneuver.maneuverId ?? maneuver.id ?? ""))?.entersAspect ?? "");
-  const wantedName = wantedAspect ? (T.aspectFile(wantedAspect)?.name ?? wantedAspect) : "";
+  // The one used, where it came alone (no choices handed in).
+  const alone = { itemId: maneuver.itemId ?? "", maneuver, name: maneuver.name, blocked: "", limit: "", usesLeft: null, price: 0, perAction: false,
+    pool: "Ki Point", least: Math.max(1, Number(actionsSpent) || 1), most: Math.max(1, Number(actionsSpent) || 1),
+    stressPerAction: Number(maneuver.stressPerAction) || 0, noStressTest: !rolls,
+    entersAspect: String(getTrait(String(maneuver.maneuverId ?? maneuver.id ?? ""))?.entersAspect ?? ""), text: "" };
+  const choiceList = choices.length ? choices : [alone];
+  const current = () => choiceList.find(choice => choice.itemId === state.man) ?? choiceList[0];
+  const stressLess = () => current().stressPerAction * state.actions;
+  const rollsNow = () => !current().noStressTest;
+  const wantedAspect = () => current().entersAspect;
+  const wantedName = () => (wantedAspect() ? (T.aspectFile(wantedAspect())?.name ?? wantedAspect()) : "");
   // An Evolved Stage gains its Original's Aspects - the Form it would go on.
-  const lacksWanted = (item, form = null) => Boolean(wantedAspect) && !has(item, wantedAspect) && !(form && has(form, wantedAspect));
+  const lacksWanted = (item, form = null) => Boolean(wantedAspect()) && !has(item, wantedAspect()) && !(form && has(form, wantedAspect()));
   const stagesFor = form => all.filter(item => (kindOf(item) === "evolved") && fits(item, form));
 
-  const state = { pick: null, form: null, stages: [], grade: 1, scales: 0, prelude: false, transcended: false, enhanced: false,
+  const first = choiceList.find(choice => choice.itemId === (maneuver.itemId ?? "")) ?? choiceList[0];
+  const state = { man: first.itemId, actions: Math.min(first.most, Math.max(first.least, Number(actionsSpent) || 1)),
+    pick: null, form: null, stages: [], grade: 1, scales: 0, prelude: false, transcended: false, enhanced: false,
     byName: false, name: "", typedRequirement: "", typedForm: false, requirement: "", overwhelm: 0 };
 
   // What is entered as it stands: the item the Stress Test is for, the Stages with it, and the options.
@@ -105,7 +119,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
       data-pick="${esc(item.id)}"${above ? ` data-tooltip="Tier of Power Requirement ${needs}, above yours (${tier})"` : ""}${fixed ? " disabled" : ""}>
       <span class="bar"></span><span class="what"><span class="name">${esc(item.name)}</span>${inUse ? `<span class="tag">in use${most
         ? ` · Higher Scale ${T.scalesOf(item, items)}/${most}` : ""}</span>` : ""}${has(item, "exhausting") ? '<span class="tag warn">Exhausting</span>' : ""}${pinnacle
-        ? `<span class="tag evolved">Pinnacle${(pinnacle > 1) ? ` LV${pinnacle}` : ""}</span>` : ""}${above ? `<span class="flag">Tier ${needs} - above yours</span>` : ""}${lacks ? `<span class="flag">no ${esc(wantedName)} Aspect</span>` : ""}${replaces.length
+        ? `<span class="tag evolved">Pinnacle${(pinnacle > 1) ? ` LV${pinnacle}` : ""}</span>` : ""}${above ? `<span class="flag">Tier ${needs} - above yours</span>` : ""}${lacks ? `<span class="flag">no ${esc(wantedName())} Aspect</span>` : ""}${replaces.length
         ? `<span class="flag" data-tooltip="Two Enhancements, neither a Form nor Transcended: entering it leaves ${esc(replaces.join(", "))}">replaces ${esc(replaces.join(", "))}</span>` : ""}
         <br><span class="sub">${esc(sub.filter(Boolean).join(" · "))}</span></span><span class="num">${esc(num)}</span></button>`;
   };
@@ -133,7 +147,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     if (state.byName) {
       return `<div class="dbu-tf-box"><div class="dbu-tf-title"><h4>Another, by name</h4></div>
         <label class="dbu-tf-opt"><span>Name</span><input type="text" data-field="name" value="${esc(state.name)}"/></label>
-        ${rolls ? `<label class="dbu-tf-opt"><span>Stress Test Requirement</span><input type="number" min="0" step="1" data-field="typedRequirement" value="${esc(state.typedRequirement)}"/></label>` : ""}
+        ${rollsNow() ? `<label class="dbu-tf-opt"><span>Stress Test Requirement</span><input type="number" min="0" step="1" data-field="typedRequirement" value="${esc(state.typedRequirement)}"/></label>` : ""}
         <label class="dbu-tf-opt" data-tooltip="${esc(LEGEND_TIP)}"><span>Form</span><input type="checkbox" data-flag="typedForm" ${state.typedForm ? "checked" : ""}/></label></div>`;
     }
     const now = entering();
@@ -179,8 +193,8 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     const tierIn = T.enteringTier(item, options, items);
     const warns = [];
     const enteredAll = rescaling ? [] : [...(form ? [form] : (onInForm ? [] : [item])), ...stages];
-    if (wantedAspect && enteredAll.length && enteredAll.every(each => lacksWanted(each, onInForm ? inForm : form)))
-      warns.push(`${esc(maneuver.name)} enters a Transformation with the ${esc(wantedName)} Aspect - ${esc(enteredAll.map(each => each.name).join(" + "))} has none.`);
+    if (wantedAspect() && enteredAll.length && enteredAll.every(each => lacksWanted(each, onInForm ? inForm : form)))
+      warns.push(`${esc(current().name)} enters a Transformation with the ${esc(wantedName())} Aspect - ${esc(enteredAll.map(each => each.name).join(" + "))} has none.`);
     if (tierIn > tier) warns.push(`Tier of Power Requirement ${tierIn}, above yours (${tier}) - you may enter it anyway.`);
     for (const left of [...leaving].map(byId).filter(each => each && has(each, "exhausting"))) {
       const theirs = T.tierRequirementOf(left, T.fileOf(left), items);
@@ -202,21 +216,22 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     const enhancedHere = enhancedOpen && !rescaling && ["form", "evolved"].includes(kindOf(item));
     if (enhancedHere) opts.push(`<label class="dbu-tf-opt" data-tooltip="${esc(effectLine("enhanced-transformation", 2))}"><span>Enhanced Transformation<small>2 Actions more · once an Encounter</small></span>
       <input type="checkbox" data-flag="enhanced" ${state.enhanced ? "checked" : ""}/></label>`);
-    if (rolls && (overwhelm >= 2)) opts.push(`<label class="dbu-tf-opt" data-tooltip="${esc(effectLine("emperor", 3))}"><span>Overwhelm spent<small>1 on the Stress Bonus for every 2</small></span>
+    if (rollsNow() && (overwhelm >= 2)) opts.push(`<label class="dbu-tf-opt" data-tooltip="${esc(effectLine("emperor", 3))}"><span>Overwhelm spent<small>1 on the Stress Bonus for every 2</small></span>
       <input type="number" min="0" max="${overwhelm}" step="2" data-field="overwhelm" value="${Number(state.overwhelm) || 0}"/></label>`);
     // The Stress Test: its rows, Enhanced Transformation's 2, the Requirement - typed over if the table says otherwise.
     const rowsOf = [...(worked.rows ?? []), ...((state.enhanced && enhancedHere) ? [{ label: "Enhanced Transformation", value: 2 }] : [])];
     const worked2 = Number.isFinite(worked.requirement) ? worked.requirement + ((state.enhanced && enhancedHere) ? 2 : 0) : NaN;
     if (state.requirementFor !== key()) { state.requirement = Number.isFinite(worked2) ? String(worked2) : ""; state.requirementFor = key(); }
     const spent = Math.floor((Number(state.overwhelm) || 0) / 2);
-    const need = Math.max(1, (Number(state.requirement) || 0) - stressBonus - spent + stressLess);
-    const stress = !rolls ? `<div class="dbu-tf-hint">${esc(maneuver.name)}: no Stress Test.</div>`
+    const less = stressLess();
+    const need = Math.max(1, (Number(state.requirement) || 0) - stressBonus - spent + less);
+    const stress = !rollsNow() ? `<div class="dbu-tf-hint">${esc(current().name)}: no Stress Test.</div>`
       : worked.natural ? `<div class="dbu-tf-hint">Natural: no Stress Test.</div>`
       : `<div class="dbu-tf-stress"><div class="parts">${rowsOf.map(each => `<div><span>${esc(each.label)}</span><span>${(each.value > 0 && each !== rowsOf[0]) ? "+" : ""}${each.value}</span></div>`).join("")}
           <div class="total"><span>Requirement</span><span>${esc(state.requirement)}</span></div></div>
           <input class="req" type="number" min="0" step="1" data-field="requirement" value="${esc(state.requirement)}" data-tooltip="Worked out - type another if the table says so"/></div>
-        <div class="dbu-tf-roll">Roll <b>1d10 + ${stressBonus}${spent ? ` + ${spent}` : ""}${stressLess ? ` − ${stressLess}` : ""}</b> (Stress Bonus${spent ? ", Overwhelm" : ""}${stressLess
-          ? `, ${esc(maneuver.name)}: 1 lower for each Action spent` : ""}) - <b>${need}+</b> on the die to ${rescaling ? "change it" : "enter it"}.</div>`;
+        <div class="dbu-tf-roll">Roll <b>1d10 + ${stressBonus}${spent ? ` + ${spent}` : ""}${less ? ` − ${less}` : ""}</b> (Stress Bonus${spent ? ", Overwhelm" : ""}${less
+          ? `, ${esc(current().name)}: ${current().stressPerAction} lower for each Action spent` : ""}) - <b>${need}+</b> on the die to ${rescaling ? "change it" : "enter it"}.</div>`;
     const title = rescaling ? inForm.name : stages.length ? stages[stages.length - 1].name : item.name;
     const kindLabel = { form: "Form", evolved: "Evolved Stage", enhancement: "Enhancement" }[kindOf(byId(state.stages.at(-1)) ?? item)] ?? "";
     return `<div class="dbu-tf-box"><div class="dbu-tf-title"><h4>${esc(title)}</h4><span class="kind">${esc(kindLabel)}</span></div>
@@ -231,16 +246,32 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
   const costHtml = () => {
     const now = entering();
     const plural = n => `${n} Action${(n > 1) ? "s" : ""}`;
-    if (state.byName) return `<b>${plural(spentActions)}</b> · ${esc(state.name || "a Transformation by name")}`;
-    if (!now) return `<b>${plural(spentActions)}</b> · nothing chosen yet.`;
+    // The Maneuver's own price - Divine Pulse's for each Action spent - in what pays it (a God Maneuver's Divine Ki).
+    const choice = current();
+    const price = (Number(choice.price) || 0) * (choice.perAction ? state.actions : 1);
+    const cost = price ? ` · ${choice.pool} Cost <b>${price}</b>` : "";
+    if (state.byName) return `<b>${plural(state.actions)}</b>${cost} · ${esc(state.name || "a Transformation by name")}`;
+    if (!now) return `<b>${plural(state.actions)}</b>${cost} · nothing chosen yet.`;
     // Long Transformation: "an additional Action per level to enter".
     const long = now.rescaling ? 0 : T.longTransformationLevel(actor, now.item);
-    const actions = spentActions + ((state.enhanced && enhancedOpen) ? 2 : 0) + long;
+    const actions = state.actions + ((state.enhanced && enhancedOpen) ? 2 : 0) + long;
     const count = now.rescaling ? 0 : (now.stages.length ? now.stages.length + (now.onInForm ? 0 : 1) : 1);
-    return `<b>${plural(actions)}</b>${long ? ` (Long Transformation ${long})` : ""} · ${now.rescaling ? `Higher Scales ${T.scalesOf(inForm, items)} → ${state.scales}`
+    return `<b>${plural(actions)}</b>${long ? ` (Long Transformation ${long})` : ""}${cost} · ${now.rescaling ? `Higher Scales ${T.scalesOf(inForm, items)} → ${state.scales}`
       : `enters ${count} Transformation${(count > 1) ? "s" : ""}`}`;
   };
+  // The Maneuver it is made with, at the right column's foot: each the character has that functions as the Transformation Maneuver, its
+  // limit beside it and its text on hover; one that may not be used now said so and not picked. Its Actions where they vary.
+  const maneuverHtml = () => {
+    const choice = current();
+    const options = choiceList.map(each => `<option value="${esc(each.itemId)}"${(each.itemId === state.man) ? " selected" : ""}${each.blocked ? " disabled" : ""}>${esc(each.name)}${
+      each.limit ? ` · ${esc(each.limit)}${(each.usesLeft !== null) ? ` (${each.usesLeft} left)` : ""}` : ""}${each.blocked ? ` - ${esc(each.blocked)}` : ""}</option>`).join("");
+    return `<div class="what" data-tooltip="${esc(choice.text)}"><div class="dbu-tf-label"><span>Maneuver</span></div>
+        <select data-field="man">${options}</select></div>
+      ${(choice.most > choice.least) ? `<div class="acts" data-tooltip="${esc(choice.text)}"><div class="dbu-tf-label"><span>Actions</span></div>
+        <span class="step"><button type="button" data-step="actions:-1">−</button><b>${state.actions}</b><button type="button" data-step="actions:1">+</button></span></div>` : ""}`;
+  };
   const ready = () => {
+    if (current().blocked) return false;
     if (state.byName) return Boolean(state.name.trim());
     const now = entering();
     if (!now) return false;
@@ -250,11 +281,12 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
 
   const content = `<div class="dbu-tf">
       <div class="dbu-tf-head"><span class="pool">Stress Bonus <b>${stressBonus}</b></span><span class="pool">Tier of Power <b>${tier}</b></span></div>
-      <div class="dbu-tf-cols"><div class="dbu-tf-list"><div class="dbu-tf-list-body"></div></div><div class="dbu-tf-detail"><div class="dbu-tf-detail-body"></div></div></div>
+      <div class="dbu-tf-cols"><div class="dbu-tf-list"><div class="dbu-tf-list-body"></div></div>
+        <div class="dbu-tf-right"><div class="dbu-tf-detail"><div class="dbu-tf-detail-body"></div></div><div class="dbu-tf-box dbu-tf-maneuver"></div></div></div>
       <div class="dbu-tf-cost"></div></div>`;
   const answer = () => {
     if (state.byName) return { itemId: "", stageIds: [], name: state.name.trim(), requirement: Number(state.typedRequirement), form: state.typedForm,
-      overwhelm: 0, grade: 1, scales: 0, prelude: false, transcended: false, enhanced: false };
+      overwhelm: 0, grade: 1, scales: 0, prelude: false, transcended: false, enhanced: false, maneuverItemId: state.man, actionsSpent: state.actions };
     const now = entering();
     if (!now) return null;
     const pick = byId(state.pick);
@@ -262,7 +294,8 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
       name: [now.onInForm ? null : (now.stages.length ? byId(state.form) : now.item), ...now.stages].filter(Boolean).map(each => each.name).join(" + "),
       grade: state.grade, scales: now.options.scales ?? 0, prelude: state.prelude, transcended: state.transcended,
       requirement: Number(state.requirement), overwhelm: Number(state.overwhelm) || 0, form: ["form", "evolved"].includes(kindOf(now.item)),
-      enhanced: state.enhanced, intoTier: T.enteringTier(now.item, now.options, items), picked: pick?.id ?? "" };
+      enhanced: state.enhanced, intoTier: T.enteringTier(now.item, now.options, items), picked: pick?.id ?? "",
+      maneuverItemId: state.man, actionsSpent: state.actions };
   };
 
   const picked = await foundry.applications.api.DialogV2.wait({
@@ -280,6 +313,11 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
         list.innerHTML = listHtml();
         detail.innerHTML = detailHtml();
         root.querySelector(".dbu-tf-cost").innerHTML = costHtml();
+        const foot = root.querySelector(".dbu-tf-maneuver");
+        if (foot) foot.innerHTML = maneuverHtml();
+        // Its title the Maneuver picked.
+        const title = root.querySelector(".window-title");
+        if (title) title.textContent = `${actor.name} - ${current().name}`;
         if (go) go.disabled = !ready();
       };
       overlayScrollbar(root.querySelector(".dbu-tf-list"));
@@ -326,9 +364,13 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
           }
         } else if (target.dataset.step) {
           const [field, delta] = target.dataset.step.split(":");
-          const pick = byId(state.pick);
-          const most = (field === "grade") ? (gradesOf(T.fileOf(pick)) || 1) : T.mostScales(pick, items);
-          state[field] = Math.max((field === "grade") ? 1 : 0, Math.min(most, state[field] + Number(delta)));
+          if (field === "actions") {
+            state.actions = Math.max(current().least, Math.min(current().most, state.actions + Number(delta)));
+          } else {
+            const pick = byId(state.pick);
+            const most = (field === "grade") ? (gradesOf(T.fileOf(pick)) || 1) : T.mostScales(pick, items);
+            state[field] = Math.max((field === "grade") ? 1 : 0, Math.min(most, state[field] + Number(delta)));
+          }
         }
         draw();
       });
@@ -338,6 +380,8 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
         if (flag) state[flag] = event.target.checked;
         else if (field) state[field] = event.target.value;
         else return;
+        // Another Maneuver: its least Actions.
+        if (field === "man") state.actions = current().least;
         // A typed Requirement kept; anything else drawn again.
         if (field === "requirement") {
           state.requirementFor = key();

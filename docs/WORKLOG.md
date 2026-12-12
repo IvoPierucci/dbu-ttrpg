@@ -97,6 +97,9 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   `transformationWindow` (askTransformation opens it; postTransformation enters its `stageIds` after the Form, `intoTier` to Exhausting).
   Engine (12c22dae): inUseChanges' Transcended, mostScales/scalesOf, stressRequirementFor `stages` and `rows`, enteringTier, evolvedTogether,
   evolvedUnmet against a Form not in use. maneuvers.mjs overlayScrollbar exported for it. Harness tests/transformation-window.mjs.
+  Then the Maneuver at its foot (the owner's): use-maneuver.mjs `transformingChoices` (Maneuver Items with `transforms`, Special/God
+  ones only where opened) handed through askTransformation; askActionsSpent skips `transforms`; another picked is held to its uses,
+  whyNotSpecial and permitted, its Actions to canAffordActions, before anything is paid.
 - **2026-12-11 (Ivo's Claude):** the start of a turn / a Round says what it gave on its card: moments-runtime.mjs `withAnnouncementsHeld`
   holds what `announce` would post for those Moments; combat.mjs passes it to the turn's and the Round's card (postMoment `lines`,
   renderMoment draws them, `data-private-of` kept to Observers); what is ticked on those cards adds its lines there (answerMoment).
