@@ -270,11 +270,16 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
   const chat = read("module", "chat.mjs");
   check("no Actions window before it; the Maneuvers offered; another picked held to its uses, its Special/God lock and what permits it",
     [use.includes("  if (maneuver.transforms) return least;"),
-     use.includes("const into = await askTransformation(actor, maneuver, actionsSpent, { choices: await transformingChoices(actor, maneuver) });"),
-     use.includes("if (maneuverUsesLeft(actor, switched) <= 0) {"), use.includes("const why = whyNotSpecial(actor, switched);"),
-     use.includes("if (!permitted(actor, switched)) return false;"),
-     use.includes("if (!outOfSequence && !canAffordActions(actor, { ...maneuver, actionCost: actionsSpent })) return false;")],
+     use.includes("const into = await askTransformation(actor, maneuver, actionsSpent, { choices: await transformingChoices(actor, maneuver), vet });"),
+     use.includes("if (maneuverUsesLeft(actor, picked) <= 0) {"), use.includes("const why = whyNotSpecial(actor, picked);"),
+     use.includes("if (!permitted(actor, picked)) return false;"),
+     use.includes("return outOfSequence || canAffordActions(actor, { ...picked, actionCost: actions });")],
     [true, true, true, true, true, true]);
+  // Held before anything is spent: the vet asked as the window closes, ahead of Enhanced Transformation's 2 Actions and its once an Encounter.
+  const askAt = chat.indexOf("export async function askTransformation(");
+  const vetAt = chat.indexOf("if (vet && !await vet(maneuver, actionsSpent + ((asked.enhanced && enhancedOpen) ? 2 : 0))) return null;", askAt);
+  const spendAt = chat.indexOf("if (await spendActions(actor, 2) === false) return null;", askAt);
+  check("the Maneuver picked and its Actions held to its limits before Enhanced Transformation spends anything", [vetAt > askAt, vetAt < spendAt], [true, true]);
   check("askTransformation goes on with the Maneuver and Actions picked - what is rolled, said and paid",
     [chat.includes("if (picked && (picked.itemId !== (maneuver.itemId ?? \"\"))) maneuver = picked.maneuver;"),
      chat.includes("rolls = !maneuver.noStressTest;"), chat.includes("return { name, roll: true, requirement: asked.requirement, parts, automatic, ...entering, ...chosenManeuver };")],

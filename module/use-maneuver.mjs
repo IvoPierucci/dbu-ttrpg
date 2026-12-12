@@ -6730,27 +6730,33 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     const { askTransformation, postTransformation } = await import("./chat.mjs");
     // Each that functions as it, the character's - picked at the window's foot, as the attack window's Attacking Maneuver (the owner's,
     // 2026-12-11) - with its Actions where they vary.
-    const into = await askTransformation(actor, maneuver, actionsSpent, { choices: await transformingChoices(actor, maneuver) });
+    // Another picked there, or more Actions: held to what it would have been held to - asked as the window closes, before askTransformation
+    // spends anything (Enhanced Transformation's Actions, counted in `actions`).
+    const original = maneuver;
+    const vet = async (picked, actions) => {
+      if ((picked.itemId ?? "") !== (original.itemId ?? "")) {
+        if (maneuverUsesLeft(actor, picked) <= 0) {
+          ui.notifications.warn(`${actor.name} has no uses of ${picked.name} left.`);
+          return false;
+        }
+        const why = whyNotSpecial(actor, picked);
+        if (why) {
+          ui.notifications.warn(why);
+          return false;
+        }
+        if (!permitted(actor, picked)) return false;
+      }
+      return outOfSequence || canAffordActions(actor, { ...picked, actionCost: actions });
+    };
+    const into = await askTransformation(actor, maneuver, actionsSpent, { choices: await transformingChoices(actor, maneuver), vet });
     if (!into) return false;
-    // Another picked there: held to what it would have been held to, used from here on in its place.
+    // Used from here on in its place: what is paid, counted and posted.
     if (into.maneuverItemId && (into.maneuverItemId !== (maneuver.itemId ?? ""))) {
       const other = actor.items.get(into.maneuverItemId);
       if (!other) return false;
-      const switched = definitionOf(other);
-      if (maneuverUsesLeft(actor, switched) <= 0) {
-        ui.notifications.warn(`${actor.name} has no uses of ${switched.name} left.`);
-        return false;
-      }
-      const why = whyNotSpecial(actor, switched);
-      if (why) {
-        ui.notifications.warn(why);
-        return false;
-      }
-      if (!permitted(actor, switched)) return false;
-      maneuver = switched;
+      maneuver = definitionOf(other);
     }
     if (Number(into.actionsSpent) > 0) actionsSpent = Number(into.actionsSpent);
-    if (!outOfSequence && !canAffordActions(actor, { ...maneuver, actionCost: actionsSpent })) return false;
     const price = maneuverKiCost(maneuver, null, actor)
       + (maneuver.kiPerAction ? (Math.max(1, Number(actionsSpent) || 1) - 1) * maneuverKiCost(maneuver, null, actor) : 0);
     if ((price > 0) && !await spendManeuverCost(actor, maneuver, price)) return false;

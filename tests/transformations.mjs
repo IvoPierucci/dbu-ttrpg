@@ -2763,6 +2763,16 @@ allow counter.free;`).program.blocks[0].requires;
   fp.system.active = true;
   check("Full Power in use: Power Boost counts its most Higher Scales - Tier and bonuses",
     [T.scalesOf(pb, actor.items), T.tierRequirementOf(pb, T.fileOf(pb), actor.items)], [most, 2 + most]);
+  // On a character prepared the first time (a world loaded): its Tier of Power not worked out yet as its bonuses are - the Base Tier read.
+  {
+    const firstPb = transformation("power-boost", { active: true, mastery: 2, scales: 0 });
+    const firstFp = transformation("full-power-evolved", { active: true });
+    const prepared = holding([firstPb, firstFp, traitItem(firstPb, "power-boost-initial-power")], { powerLevel: 20 });
+    const most = T.mostScales(firstPb, prepared.items);
+    check("beneath Full Power, prepared once: Power Boost's FO 1(T) + its most Higher Scales, at the Tier of Power",
+      [most, partsOf(prepared, "force.mod").find(([name]) => name === "Power Boost")?.[1]],
+      [2, (1 + 2) * prepared.system.tierOfPower]);
+  }
   // A Form and Evolved Stages entered together: one Stress Test, no Step-by-Step of the Stage's own; the Tier the highest of them.
   const base = transformation("power-boost", { mastery: 1 });
   const baseTrait = traitItem(base, "power-boost-initial-power");

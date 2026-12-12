@@ -1596,7 +1596,11 @@ export function inAForm(actor) {
 export function mostScales(item, items = item?.parent?.items) {
   const found = aspectsOf(item, items).find(aspect => aspect.id === "scaling");
   const level = found ? (Number(found.level) || 1) : 0;
-  const tier = Number(item?.parent?.system?.tierOfPower) || 1;
+  // Its bonuses are worked out as the character is prepared, before its Tier of Power or even its Base Tier is: the Tier its Power Level
+  // gives, the first time round (a world loaded) - an effect raising it counted from the next.
+  const system = item?.parent?.system;
+  const tier = Number(system?.tierOfPower) || Number(system?.baseTierOfPower)
+    || Number(system?.constructor?.tierOfPowerFor?.(Number(system?.powerLevel) || 1)) || 1;
   const written = Number(/^(\d+)/.exec(writtenTier(item))?.[1]) || 0;
   return Math.max(0, Math.min(level, tier - written));
 }

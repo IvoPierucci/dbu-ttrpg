@@ -43397,7 +43397,7 @@ export async function takeDivineMovement(actor, maneuver) {
  * Natural - it and every other in use - none to roll. Then its Stress Test from the roll window - 1d10 plus the Stress Bonus, less
  * Divine Pulse's 1 for each Action spent. Holy Transformation rolls none. Closed anywhere, nothing is used.
  */
-export async function askTransformation(actor, maneuver, actionsSpent = 1, { choices = [] } = {}) {
+export async function askTransformation(actor, maneuver, actionsSpent = 1, { choices = [], vet = null } = {}) {
   const T = await import("./transformations.mjs");
   let rolls = !maneuver.noStressTest;
   // "you cannot enter a Transformation with 0 Ki Points".
@@ -43432,6 +43432,9 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1, { cho
   if (picked && (picked.itemId !== (maneuver.itemId ?? ""))) maneuver = picked.maneuver;
   if (Number(asked.actionsSpent) > 0) actionsSpent = Number(asked.actionsSpent);
   rolls = !maneuver.noStressTest;
+  // Held to what it is held to - another Maneuver's uses and lock, the Actions it and Enhanced Transformation take - before anything is
+  // spent here (use-maneuver.mjs `vet`): Enhanced Transformation's 2 Actions and its once an Encounter are spent just below.
+  if (vet && !await vet(maneuver, actionsSpent + ((asked.enhanced && enhancedOpen) ? 2 : 0))) return null;
   const chosenManeuver = { maneuverItemId: picked?.itemId ?? (maneuver.itemId ?? ""), actionsSpent };
   const item = asked.itemId ? actor.items.get(asked.itemId) : null;
   const row = rows.find(each => each.item.id === item?.id);
