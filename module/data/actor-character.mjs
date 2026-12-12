@@ -2192,9 +2192,12 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
 
     // The Racial Traits had - the files their Items came from - for whatever asks for one by name (traitActive).
     // A Transformation's outside it not among them: "you don't count as having the Trait" (the user's).
-    this.racialTraits = Array.from(this.parent?.items ?? []).filter(item => (item.type === "racial")
-      && !(item.system?.transformation && traitAside(item, this.parent?.items, this.parent)))
-      .map(item => item.flags?.["dbu-ttrpg"]?.sourceId).filter(Boolean);
+    // Nor one given by a Transformation's Trait outside it, nor a Wild Card not switched on: not had (aside.mjs "transformation", "wild").
+    this.racialTraits = Array.from(this.parent?.items ?? []).filter(item => {
+      if (item.type !== "racial") return false;
+      const why = traitAside(item, this.parent?.items, this.parent);
+      return !((item.system?.transformation && why) || ["transformation", "wild"].includes(why));
+    }).map(item => item.flags?.["dbu-ttrpg"]?.sourceId).filter(Boolean);
 
     // Racial Life Modifier, from whichever race is selected. An unknown or unset race
     // contributes nothing rather than breaking the Life calculation.

@@ -2084,6 +2084,17 @@ allow counter.free;`).program.blocks[0].requires;
   check("Whimsical Majin: a Wild Card had while switched on in it, aside while off, aside outside it",
     [traitAside(card(true), [wm, wild, card(true)]), traitAside(card(false), [wm, wild, card(false)]), traitAside(outCard, [out, outWild, outCard])],
     ["", "wild", "transformation"]);
+  // Left: still listed, but not had (the user's, 2026-12-12: "I leave Whimsical Majin and still have the Wild Cards") - not among the
+  // Racial Traits had, marked "Wild Card - off" on the sheet, and switched off as it is left (wildCardsLeft).
+  const hadOf = items => holding(items).system.racialTraits ?? [];
+  const SHEETW = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+  const TRW = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8");
+  check("a Wild Card had in it, switched on; not had switched off, nor outside it; switched off as it is left; marked on the sheet",
+    [hadOf([wm, wild, card(true)]).includes(secondary.id), hadOf([wm, wild, card(false)]).includes(secondary.id), hadOf([out, outWild, outCard]).includes(secondary.id),
+     T.wildCardsLeft(wm, [wm, wild, card(true), card(false)]), T.wildCardsLeft(wild, [wm, wild, card(true)]),
+     TRW.includes('if (foundry.utils.getProperty(changes, "system.active") !== false) return;'),
+     SHEETW.includes(': item.flags?.["dbu-ttrpg"]?.wildCard ? "Wild Card"'), SHEETW.includes('wereOff: item.flags?.["dbu-ttrpg"]?.wildCard ? "off"')],
+    [true, false, false, [{ _id: "wc1", "flags.dbu-ttrpg.wildOn": false }], [], true, true, true]);
   const mastered = transformation("whimsical-majin", { active: true, mastery: 1 });
   const ids = ["wild-and-wondrous", "majin-mishaps", "wild-round", "wild-side-awakened"];
   const plain = holding([wm, ...ids.map(id => traitItem(wm, `whimsical-majin-${id}`))]).system.effects?.slots ?? {};

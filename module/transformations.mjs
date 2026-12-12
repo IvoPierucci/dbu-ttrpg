@@ -1843,7 +1843,25 @@ export function topTierInUse(actor) {
  * A Transformation deleted any way at all - its Traits with it, and what they gave: kept on no Item it no longer belongs to (a Factor
  * Trait's `grantsTransformation` going, the sidebar).
  */
+/**
+ * The Wild Cards switched on by its Traits (Wild and Wondrous (2): "gain access to that Wild Card until you leave this Transformation") -
+ * the updates that switch them off, for one left. None for any other.
+ */
+export function wildCardsLeft(item, items = item?.parent?.items) {
+  const list = Array.from(items ?? []);
+  const traits = new Set(list.filter(each => each.system?.transformation === item?.id).map(each => each.id));
+  return list.filter(each => each.flags?.["dbu-ttrpg"]?.wildCard && each.flags?.["dbu-ttrpg"]?.wildOn
+    && traits.has(each.flags?.["dbu-ttrpg"]?.grantedBy)).map(each => ({ _id: each.id, "flags.dbu-ttrpg.wildOn": false }));
+}
+
 export function registerTransformationHooks() {
+  // One left: the Wild Cards its Traits switched on, off (wildCardsLeft) - from the client that left it.
+  Hooks.on("updateItem", async (item, changes, options, userId) => {
+    if ((item.type !== TRANSFORMATION_TYPE) || !item.parent || (userId !== game.user.id)) return;
+    if (foundry.utils.getProperty(changes, "system.active") !== false) return;
+    const off = wildCardsLeft(item);
+    if (off.length) await item.parent.updateEmbeddedDocuments("Item", off);
+  });
   // Ki at 0 in a Form or Enhancement: said to whoever plays them, from the client that brought it there (chat.mjs kiEmptied).
   Hooks.on("updateActor", async (actor, changes, options, userId) => {
     if ((userId !== game.user.id) || !foundry.utils.hasProperty(changes, "system.ki.value")) return;

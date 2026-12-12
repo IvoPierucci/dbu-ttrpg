@@ -7087,19 +7087,24 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       bestialOff: bestialOff(item, this.actor.items),
       // Were-Beast's: a Were-Trait or the Normal Trait, and whether it applies this Round.
       wereMark: item.flags?.["dbu-ttrpg"]?.wereTrait ? "Were-Trait" : item.flags?.["dbu-ttrpg"]?.normalTrait ? "Normal Trait"
+        // A Wild Card (Wild and Wondrous): had only while switched on, in its Transformation (the user's, 2026-12-12: it still showed as had).
+        : item.flags?.["dbu-ttrpg"]?.wildCard ? "Wild Card"
         // Wild Child's: a Pseudo-Bestial Trait, and whether you have access to it now.
         : (item.system?.other === "pseudo-bestial") ? "Pseudo-Bestial"
         // Disguised Shadow (2): Personified Dragon Ball's Bestial Trait, set aside in the Normal State.
         : (traitAside(item, this.actor.items, this.actor) === "disguised") ? "Disguised Shadow"
         // Shapeshift: a Racial Trait exchanged while the shape holds, or the Bestial Trait it gave for one.
         : ((traitAside(item, this.actor.items, this.actor) === "shapeshift") || item.flags?.["dbu-ttrpg"]?.shapeshiftGiven) ? "Shapeshift" : "",
-      wereAside: ["were", "normal", "pseudo", "disguised", "shapeshift"].includes(traitAside(item, this.actor.items, this.actor)),
-      wereTip: (item.system?.other === "pseudo-bestial") ? "Wild Child: access through the Power Up, till the start of your next turn"
+      wereAside: ["were", "normal", "pseudo", "disguised", "shapeshift"].includes(traitAside(item, this.actor.items, this.actor))
+        || (Boolean(item.flags?.["dbu-ttrpg"]?.wildCard) && Boolean(traitAside(item, this.actor.items, this.actor))),
+      wereTip: item.flags?.["dbu-ttrpg"]?.wildCard ? "A Wild Card: had only while switched on, in its Transformation - chosen as you enter it"
+        : (item.system?.other === "pseudo-bestial") ? "Wild Child: access through the Power Up, till the start of your next turn"
         : (traitAside(item, this.actor.items, this.actor) === "disguised") ? "Disguised Shadow (2): no access while in your Normal State"
         : item.flags?.["dbu-ttrpg"]?.shapeshiftGiven ? "Shapeshift: given for a Body-Category Secondary Racial Trait while the shape holds"
         : (traitAside(item, this.actor.items, this.actor) === "shapeshift") ? "Shapeshift: exchanged for a Bestial Trait while the shape holds"
         : "Were-Beast: chosen at the start of each Combat Round",
-      wereOff: (item.system?.other === "pseudo-bestial") ? "no access"
+      wereOff: item.flags?.["dbu-ttrpg"]?.wildCard ? "off"
+        : (item.system?.other === "pseudo-bestial") ? "no access"
         : (traitAside(item, this.actor.items, this.actor) === "disguised") ? "Normal State"
         : item.flags?.["dbu-ttrpg"]?.shapeshiftGiven ? "shape ended"
         : (traitAside(item, this.actor.items, this.actor) === "shapeshift") ? "exchanged" : "not this Round",
