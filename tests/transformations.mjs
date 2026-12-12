@@ -2108,6 +2108,38 @@ allow counter.free;`).program.blocks[0].requires;
     check("a Wild Card chosen on its Options and not given: given as the Wild Cards are read (racial.mjs wildCardsGiven)",
       [fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").includes('await (await import("./racial.mjs")).wildCardsGiven(actor);'),
        fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8").includes("export async function wildCardsGiven(actor) {")], [true, true]);
+    // Picked as the Majins' Secondary Racial Traits are (the user's, 2026-12-12): one box, their names; a window of buttons.
+    const RAC = await import(modUrl("racial.mjs"));
+    const majinSecondary = traitsOfKind("races").filter(trait => (trait.owner === "majin") && !trait.optionOf && !trait.subrace
+      && (trait.importance === "secondary")).map(trait => trait.id);
+    const [a, b, c, d] = majinSecondary;
+    const wondrousItem = (chosen, extra = []) => {
+      const self = { id: "WW", name: "Wild and Wondrous", type: "racial", flags: { "dbu-ttrpg": { sourceId: "whimsical-majin-wild-and-wondrous" } },
+        system: { chosen: chosen.map((value, at) => ({ key: `whimsical-majin-wild-and-wondrous#wild${at + 1}`, value })).filter(entry => entry.value) } };
+      const cards = chosen.filter(Boolean).map((id, at) => ({ id: `C${at}`, type: "racial", flags: { "dbu-ttrpg": { sourceId: id, grantedBy: "WW", wildCard: at + 1 } } }));
+      self.actor = { items: [self, ...cards, ...extra] };
+      return self;
+    };
+    const plan = RAC.wildCardPlan(wondrousItem([a, b, ""], [{ id: "X", type: "racial", flags: { "dbu-ttrpg": { sourceId: d } } }]));
+    check("its plan: 3 to pick, those picked in order, the Majin Secondary Racial Traits not had - and those picked - offered",
+      [plan.choose, plan.picked, plan.pool.some(trait => trait.id === a), plan.pool.some(trait => trait.id === c), plan.pool.some(trait => trait.id === d),
+       plan.pool.length === majinSecondary.length - 1, RAC.wildCardPlan({ flags: { "dbu-ttrpg": { sourceId: "majin-style" } }, system: {} })],
+      [3, [a, b], true, true, false, true, null]);
+    const rowOf = RAC.wildCardsRow(wondrousItem([a, b, ""]));
+    check("its row: the names in one box, how many left", [rowOf.names, rowOf.left, RAC.wildCardsRow(wondrousItem(["", "", ""])).names],
+      [`${getTrait(a).name}, ${getTrait(b).name}`, 1, ""]);
+    check("picked anew: kept ones stay in their place, a dropped one's place takes the new one, a free place the next, none twice",
+      [RAC.wildCardMoves([a, b, c], [c, a, d]), RAC.wildCardMoves(["", "", ""], [a, b, c]), RAC.wildCardMoves([a, b, c], [a, b, c]),
+       RAC.wildCardMoves([a, b, c], [a]), RAC.wildCardMoves([a, "", c], [b, b, a, c])],
+      [[[2, d]], [[1, a], [2, b], [3, c]], [], [[2, ""], [3, ""]], [[2, b]]]);
+    const OPT = fs.readFileSync(path.join(ROOT, "templates", "parts", "talent-options.hbs"), "utf8");
+    const ITS = fs.readFileSync(path.join(ROOT, "module", "sheets", "item-talent-sheet.mjs"), "utf8");
+    const RSRC = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
+    check("wired: the Options tab's box and its window over the sheet; gained, the same window over the screen; no Wild Card rows of dropdowns",
+      [OPT.includes("data-wild-cards"), ITS.includes("context.wildCards = wildCardsRow(this.item);"),
+       ITS.includes("if (await wildCardsWindow(this.item, this.element)) this.render();"),
+       RSRC.includes("return file?.wildCardsOf ? wildCardsWindow(item) : null;"), (await RAC.choiceRowsOf(wondrousItem([a, b, ""]))).some(row => String(row.which).startsWith("wild"))],
+      [true, true, true, true, false]);
   }
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
   check("its machinery: Wild Cards on and off; any Standard as an Instant; the Strike or Dodge again; the counter mark kept and cleared; the hit-for-nothing's maker",

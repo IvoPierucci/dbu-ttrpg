@@ -45,6 +45,18 @@
     {{/if}}
   </section>
   {{/if}}
+  {{! Whimsical Majin's Wild Cards: one box, their names, its window - as the Majins' Secondary Racial Traits are picked. }}
+  {{#if wildCards}}
+  <section class="panel racial-options">
+    <div class="racial-option-row{{#unless wildCards.names}} dbu-pending-row{{/unless}}">
+      <span>Wild Cards{{#unless wildCards.names}} <span class="dbu-pending-chip"><span class="dbu-pending-dot"></span>Pick {{wildCards.choose}}</span>{{/unless}}</span>
+      <div class="racial-skills dbu-wild-cards">
+        <button type="button" class="benefit-pick{{#unless wildCards.names}} empty{{/unless}}" data-wild-cards
+                {{#if wildCards.names}}data-tooltip="{{wildCards.names}}"{{/if}}><span class="benefit-text">{{#if wildCards.names}}{{wildCards.names}}{{else}}Choose&hellip;{{/if}}</span>{{#if wildCards.left}}<span class="benefit-left">({{wildCards.left}} left)</span>{{/if}}</button>
+      </div>
+    </div>
+  </section>
+  {{/if}}
   {{! Majin Style's Default Costume: which of the character's Apparel it is - changeable later, or a new one made. }}
   {{#if defaultCostume}}
   <section class="panel racial-options">

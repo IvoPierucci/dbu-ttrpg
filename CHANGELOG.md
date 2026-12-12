@@ -38,6 +38,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - An effect whose Keywords another effect of yours changes shows them changed on the sheet - Wild and Wondrous (3) "[1/Round]" with Wild
   Side Awakened, Tai Chi Practitioner (2) with no 1/Round under Tai Chi Expert - underlined, the printed ones and what changed them on
   hover. Only while the effect changing them applies; that effect then ends with "[Change displayed on the named effect's Keywords]".
+- **Wild and Wondrous:** the Wild Cards are picked as the Majins' Secondary Racial Traits are - on its Options tab one box with their
+  names, opening a window of buttons by Category ("2 of 3 Wild Cards"); the same window as Whimsical Majin is gained.
 - **Majin Style:** its Options tab says which of your Apparel is your Default Costume, a dropdown to change it later - or to make a new
   one of Grade 2.
 

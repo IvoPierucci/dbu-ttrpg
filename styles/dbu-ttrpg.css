@@ -1948,6 +1948,19 @@
   flex: 1 1 auto;
 }
 
+/* The Wild Cards' box (Options tab): the rest of the row. */
+.dbu-ttrpg .racial-option-row > .dbu-wild-cards {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The Wild Cards' window as a Trait is gained, with no sheet under it: over the whole screen. */
+.dbu-ttrpg.dbu-wild-host {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+}
+
 /* A Racial Trait's row: its head opens it, as a Maneuver's does, the arrow turning with it. */
 .dbu-ttrpg .trait-fold {
   cursor: pointer;
