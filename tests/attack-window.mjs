@@ -1331,6 +1331,46 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
       [[false, false, false, false], true]);
     for (const key of ["reduction.byKi", "reduction.byKiCategory", "greed.reduction", "adaptationSpend.hit"]) delete slots[key];
   }
+  // What answers the Damage itself is chosen in Deal Damage's "Before the Damage" (the user's, 2026-12-12) - nothing asked as the Wound is
+  // rolled: Incorporeal (none), Goblin (their Life to its least instead), Undying Determination (halved); Automatic ones still by themselves.
+  {
+    const ha = cast.HA;
+    const attack = { attackerUuid: "X", maneuverName: "Kamehameha", profile: "", targets: [{ uuid: "HA" }], result: { targets: [{ uuid: "HA", hit: true }] } };
+    const maxLife = Number(ha.system.life?.max) || 0;
+    ha.system.states = { ...(ha.system.states ?? {}), incorporeal: 1 };
+    // Incorporeal's is Automatic by default (a State's): by itself, none. Set to Triggered, offered instead.
+    const automaticGhost = await CHM.damageAnswers(ha, attack, { total: Math.floor(maxLife / 4) - 1 }, 5, null);
+    const flagOf = ha.getFlag;
+    ha.getFlag = (scope, key) => (key === "triggered") ? ["state:incorporeal#no-damage"] : flagOf?.(scope, key);
+    const ghost = await CHM.damageAnswers(ha, attack, { total: Math.floor(maxLife / 4) - 1 }, 5, null);
+    ha.system.states.incorporeal = 0;
+    ha.system.effects.slots["goblin.drop"] = true;
+    const threshold = ha.system.threshold;
+    ha.system.threshold = { ...(threshold ?? {}), key: "injured" };
+    const goblin = await CHM.damageAnswers(ha, attack, { total: 30 }, 5, null);
+    const kept = await CHM.damageAnswers(ha, attack, { total: 30 }, 5, { goblinDropped: true });
+    ha.system.threshold = threshold;
+    delete ha.system.effects.slots["goblin.drop"];
+    ha.system.states.incorporeal = 1;
+    const offered = CHM.dealDamageChoices(ha, { uuid: "HA", hit: true, damage: 5, ...ghost, goblinOffer: true }, attack);
+    ha.system.states.incorporeal = 0;
+    ha.getFlag = flagOf;
+    check("as the Wound is rolled nothing asked: Incorporeal and Goblin offered on the line, the Damage left as it is; Goblin taken before kept",
+      [[automaticGhost.damage, automaticGhost.incorporealNone], [ghost.damage, ghost.incorporealOffer, ghost.incorporealNone],
+       [goblin.damage, goblin.goblinOffer, goblin.goblinDropped], [kept.goblinDropped, kept.goblinOffer]],
+      [[0, true], [5, true, undefined], [5, true, undefined], [true, undefined]]);
+    check("Deal Damage offers them in Before the Damage - its window opened for them",
+      [offered.incorporeal, offered.goblin, offered.any], [true, true, true]);
+    const CH = read("module", "chat.mjs");
+    const body = name => { const at = CH.search(new RegExp(`^(export )?(async )?function ${name}\\(`, "m")); return CH.slice(at, CH.indexOf("\n}\n", at)); };
+    check("no window as the Wound is rolled for them; ticked in Deal Damage, none / halved / their Life to its least, kept on the line for its notes",
+      [/askPlayer(Choice|Amount)/.test(body("damageAnswers") + body("incorporealOpen") + body("goblinOpen")),
+       CH.includes("if (element.querySelector('input[name=\"before\"]:checked, input[name=\"incorporeal\"]:checked')) return { damage: 0, cancelled: true };"),
+       CH.includes("if (element.querySelector('input[name=\"overkill\"]:checked')) damage = Math.floor(damage / 2);"),
+       CH.includes("if (element.querySelector('input[name=\"goblin\"]:checked')) damage = Math.max(0, life - least);"),
+       (CH.match(/replaceTarget\(attack, target\.uuid, \{ applied: true, \.\.\.lineMarks \}\)/g) ?? []).length],
+      [false, true, true, true, 2]);
+  }
   // The user's, 2026-12-10: no Re-do after a Willing failure; Guard's step down the Category was only not said.
   check("no Re-do after a Willing failure - nothing to re-do, nobody waited on for it",
     [built("dodge", { own: { answer: { total: 0, natural: 6, outcome: "willing", lines: [] } } })], [["", false, null, true, false, false, []]]);

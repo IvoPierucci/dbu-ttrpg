@@ -86,7 +86,8 @@ check("Multiple Arms (2) Triggered, as printed - on entering and as each Round s
 const CHAT = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
 check("Feral's Unhinged and Incorporeal's no Damage answer through the same question, by default",
   [CHAT.includes('if (automaticOn(attacker, "state:feral#unhinged")) return true;'),
-   CHAT.includes('if (automaticOn(target, "state:incorporeal#no-damage")) return true;'),
+   // Incorporeal's: by itself where Automatic, else offered in Deal Damage (the user's, 2026-12-12).
+   CHAT.includes('return automaticOn(target, "state:incorporeal#no-damage") ? true : "offer";'),
    CHAT.includes("return automaticIds(actor).has(id);"), CHAT.includes('getFlag?.(SCOPE, "automatic")'),
    automaticIds(actorWith()).has("state:feral#unhinged"), automaticIds(actorWith([], ["state:feral#unhinged"])).has("state:feral#unhinged")],
   [true, true, true, false, true, false]);

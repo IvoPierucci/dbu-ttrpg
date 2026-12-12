@@ -283,17 +283,20 @@ const ADV = await import(modUrl("adversary.mjs"));
   const CHAT = read("module", "chat.mjs");
   check("the Take Damage window: its own section, offered whenever there is Stamina and a hit that costs Life Points",
     [CHAT.includes("const stamina = ((Number(own?.damage) || 0) > 0) ? staminaLeft(target) : 0;"),
-     CHAT.includes("any: Boolean(before.length || cut.length || taken.length || none.length || stamina)"),
+     // Undying Determination's, Incorporeal's and Goblin's beside it since 2026-12-12.
+     CHAT.includes("any: Boolean(before.length || overkill.length || cut.length || taken.length || none.length || stamina)"),
      CHAT.includes('<input type="number" name="stamina" value="0" min="0" max="${staminaMost}" step="1"/>'),
      CHAT.includes("Stay above the line"), CHAT.includes("lines.map(line => `<span class=\"dbu-stamina-line\""),
      CHAT.includes("stamina: staminaIn(dialog.element),")],
     [true, true, true, true, true, true]);
   check("spent: gone from the Stamina, and that many Life Points fewer lost - the Damage itself as it was; none where it was cancelled",
-    [CHAT.includes("const absorbed = chosen.before.length ? 0 : Math.min(Number(chosen.stamina) || 0, staminaLeft(target));"),
+    // Cancelled by Hyper Resilience or Incorporeal (2026-12-12): none spent.
+    [CHAT.includes("const absorbed = cancelled ? 0 : Math.min(Number(chosen.stamina) || 0, staminaLeft(target));"),
      CHAT.includes('if (absorbed) await target.update({ "system.narrativeStamina.value": staminaLeft(target) - absorbed });'),
      CHAT.includes("const settled = target.system.life.value - Math.max(0, damage - Math.max(0, Number(absorbed) || 0));"),
      // Divine Healing ticked rides with it (the user's, 2026-12-10).
-     CHAT.includes("return await applyAttackDamage(message, target, attack, { damageOverride, absorbed, divineHealing });")],
+     // And what Deal Damage answered, kept on the line (lineMarks, 2026-12-12).
+     CHAT.includes("return await applyAttackDamage(message, target, attack, { damageOverride, absorbed, divineHealing, lineMarks });")],
     [true, true, true, true]);
 }
 

@@ -93,6 +93,10 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-12 (Ivo's Claude):** the Damage's answers into Deal Damage (chat.mjs damageAnswers leaves `overkillOffer`, `incorporealOffer`,
+  `goblinOffer` on the line - incorporealOpen / goblinOpen ask nothing; dealDamageChoices / dealDamageWindow's "Before the Damage" rows;
+  what is ticked kept on the line through applyAttackDamage's `lineMarks`). Next: Battle Born / Evil Points DR, Metallic Exoskeleton,
+  Concentrated Energy's Power Flare into Apply effects; Blessed by Fate into Deal Damage.
 - **2026-12-12 (Ivo's Claude):** in 0.3.40. the hit's spends moved into Apply effects (chat.mjs `hitSpends` rows in `hitEntries`/`hitWindowHtml`,
   read into the answer's `spends`, paid by `applyHitSpends` in applyHitChoice, written by the `hitSpend` edit - its Category worked out again).
   toughReductionFor / greedReductionFor / adaptationReductionFor / refinedDefenderFor only keep what was spent when settled again; Tough

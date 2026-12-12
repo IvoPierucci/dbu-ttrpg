@@ -12189,10 +12189,15 @@ const DAMAGE_MOMENTS = Object.freeze({ taken: ["opponent-damage", "heavy-hit", "
  * What Deal Damage has to offer one hit (the user's): "Before the Damage" - what can lower or cancel it, Hyper Resilience - and what
  * answers taking it, or taking none. `any` false, it is dealt by itself.
  */
-function dealDamageChoices(target, own, attack = null) {
+export function dealDamageChoices(target, own, attack = null) {
   // An Absolute Attack's miss is a hit and Damage from an Attacking Maneuver for the one it reached (the user's ruling, 2026-12-10 - only
   // "the attacking Character's effects" do not count it): everything here is theirs, offered as for a hit.
   const before = (own?.lightOffer ?? []).map(id => reactiveFor(target).find(entry => entry.blockId === id)).filter(entry => entry?.available);
+  // Undying Determination (1) - past their Life Points, halved -, Incorporeal (1) - none -, Goblin (3) - their Life to its least instead (the
+  // user's, 2026-12-12: here, not a window each as the Wound is rolled).
+  const overkill = (own?.overkillOffer ?? []).map(id => reactiveFor(target).find(entry => entry.blockId === id)).filter(entry => entry?.available);
+  const incorporeal = Boolean(own?.incorporealOffer) && ((Number(target.system?.states?.incorporeal) || 0) > 0);
+  const goblin = Boolean(own?.goblinOffer) && (target.getFlag?.(SCOPE, "goblinRound") !== roundKey());
   // What lowers the Damage by an amount (the damage-cut Moment - Unending (3)'s Surgency): ticked, it is taken that much less.
   const cut = ((Number(own?.damage) || 0) > 0) ? unarmedTriggers(target, "damage-cut").filter(entry => entry.available !== false) : [];
   const taken = DAMAGE_MOMENTS.taken.flatMap(moment => unarmedTriggers(target, moment));
@@ -12206,8 +12211,8 @@ function dealDamageChoices(target, own, attack = null) {
   // Divine Healing (the user's, 2026-12-10): its own section, only where it is theirs - and only from an Opponent's attack.
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
   const healing = ((Number(own?.damage) || 0) > 0) && attacker && areOpponents(attacker, target) && divineHealingOpen(target);
-  return { before, cut: unique(cut), taken: unique(taken), none: unique(none), stamina, chaosHalf, healing,
-    any: Boolean(before.length || cut.length || taken.length || none.length || stamina) || chaosHalf || healing };
+  return { before, overkill, incorporeal, goblin, cut: unique(cut), taken: unique(taken), none: unique(none), stamina, chaosHalf, healing,
+    any: Boolean(before.length || overkill.length || cut.length || taken.length || none.length || stamina) || incorporeal || goblin || chaosHalf || healing };
 }
 
 /**
@@ -12257,18 +12262,39 @@ async function dealDamageWindow(message, target, attack) {
     const typed = Math.floor(Number(element.querySelector('input[name="stamina"]')?.value) || 0);
     return Math.max(0, Math.min(staminaMost, typed));
   };
+  // Before the Damage's own rows: Incorporeal (none), Undying Determination (halved), Goblin (their Life to its least instead).
+  const least = Number(target.system.life?.min) || 0;
+  const incorporealRow = choices.incorporeal ? `<label class="dbu-respond-option" data-tooltip="${esc(String(getTrait("incorporeal")?.text ?? "").trim())}">
+      <input type="checkbox" name="incorporeal"/><span class="dbu-respond-name">Incorporeal</span>
+      <span class="dbu-respond-source">Its Wound Roll under a quarter of your Maximum Life Points - take no Damage from it</span></label>` : "";
+  const overkillRows = choices.overkill.map(entry => `<label class="dbu-respond-option"${triggerTip(entry)}>
+      <input type="checkbox" name="overkill" value="${entry.blockId}"/><span class="dbu-respond-name">${esc(entry.sourceName)}</span>
+      <span class="dbu-respond-source">More than your Life Points - halve it (${Math.floor(taken / 2)})</span></label>`).join("");
+  const goblinRow = choices.goblin ? `<label class="dbu-respond-option" data-tooltip="${esc(traitEffectLine("goblin", 3))}">
+      <input type="checkbox" name="goblin"/><span class="dbu-respond-name">Goblin</span>
+      <span class="dbu-respond-source">Your Life Points to their least (${least}) instead of the Damage - once a Round</span></label>` : "";
+  const beforeRows = [...choices.before.map(entry => row(entry, "before")), incorporealRow, overkillRows, goblinRow, ...choices.cut.map(entry => row(entry, "cut"))]
+    .filter(Boolean).join("");
   const body = `${staminaSection}${choices.chaosHalf ? rollSection("Channeled Chaos", `<label class="dbu-respond-option"><input type="checkbox" name="chaoshalf"/>
-      <span class="dbu-respond-name">Pure Chaos</span><span class="dbu-respond-source">Half the Damage (${Math.floor(taken / 2)}) - a stack of Channeled Chaos</span></label>`) : ""}${(choices.before.length || choices.cut.length) ? rollSection("Before the Damage", [...choices.before.map(entry => row(entry, "before")),
-      ...choices.cut.map(entry => row(entry, "cut"))].join("")) : ""}${
+      <span class="dbu-respond-name">Pure Chaos</span><span class="dbu-respond-source">Half the Damage (${Math.floor(taken / 2)}) - a stack of Channeled Chaos</span></label>`) : ""}${
+    beforeRows ? rollSection("Before the Damage", beforeRows) : ""}${
     choices.taken.length ? `<div data-taken>${rollSection("On taking Damage", choices.taken.map(entry => row(entry, "taken")).join(""))}</div>` : ""}${
     choices.none.length ? `<div data-none>${rollSection("On taking no Damage", choices.none.map(entry => row(entry, "none")).join(""))}</div>` : ""}${
     // Divine Healing (the user's, 2026-12-10): a section of its own, apart from the ordinary Effects - there only where it is theirs.
     healingSection}`;
   const top = `<div class="dbu-roll-resources"><span>Life <b>${life}</b> / ${max}</span><span>Soak <b>${own.soak ?? target.system.soakValue ?? 0}</b></span>
     <span>DR <b>${own.reduction ?? target.system.damageReduction ?? 0}</b></span></div>${rollBoxHtml("", "")}`;
+  // The Damage as Before the Damage leaves it: none (Hyper Resilience, Incorporeal); halved (Undying Determination); their Life to its least
+  // instead (Goblin).
+  const beforeDamage = element => {
+    if (element.querySelector('input[name="before"]:checked, input[name="incorporeal"]:checked')) return { damage: 0, cancelled: true };
+    let damage = taken;
+    if (element.querySelector('input[name="overkill"]:checked')) damage = Math.floor(damage / 2);
+    if (element.querySelector('input[name="goblin"]:checked')) damage = Math.max(0, life - least);
+    return { damage, cancelled: false };
+  };
   const redraw = element => {
-    const cancelled = Boolean(element.querySelector('input[name="before"]:checked'));
-    const damage = cancelled ? 0 : taken;
+    const { damage, cancelled } = beforeDamage(element);
     // What the Narrative Stamina spent takes off the Life Points lost - the Damage itself as it was.
     const spent = damage ? staminaIn(element) : 0;
     const lost = Math.max(0, damage - spent);
@@ -12336,6 +12362,9 @@ async function dealDamageWindow(message, target, attack) {
         stamina: staminaIn(dialog.element),
         chaosHalf: Boolean(dialog.element.querySelector('input[name="chaoshalf"]:checked')),
         before: [...dialog.element.querySelectorAll('input[name="before"]:checked')].map(input => input.value),
+        incorporeal: Boolean(dialog.element.querySelector('input[name="incorporeal"]:checked')),
+        overkill: [...dialog.element.querySelectorAll('input[name="overkill"]:checked')].map(input => input.value),
+        goblin: Boolean(dialog.element.querySelector('input[name="goblin"]:checked')),
         cut: [...dialog.element.querySelectorAll('input[name="cut"]:checked')].map(input => input.value),
         after: [...dialog.element.querySelectorAll('input[name="taken"]:checked, input[name="none"]:checked')].map(input => input.value),
         divineHealing: Boolean(dialog.element.querySelector('input[name="divinehealing"]:checked')) }) },
@@ -12344,15 +12373,31 @@ async function dealDamageWindow(message, target, attack) {
     rejectClose: false
   });
   if (!chosen || (typeof chosen !== "object")) return;
-  // Before the Damage first: spent, and the Damage nothing.
+  // Before the Damage first: spent, and the Damage nothing - Incorporeal's too; or halved (Undying Determination), or their Life to its least
+  // instead (Goblin) - each kept on their line, as it was answered.
   for (const blockId of chosen.before) await spendTriggeredEffect(target, blockId);
+  const cancelled = Boolean(chosen.before.length || (choices.incorporeal && chosen.incorporeal));
+  const lineMarks = {};
+  let base = Number(own.damage) || 0;
+  if (cancelled && chosen.incorporeal && choices.incorporeal) lineMarks.incorporealNone = true;
+  const overkillPicked = cancelled ? null : choices.overkill.find(entry => (chosen.overkill ?? []).includes(entry.blockId));
+  if (overkillPicked) {
+    await spendTriggeredEffect(target, overkillPicked.blockId);
+    base = Math.floor(base / 2);
+    lineMarks.undyingHalved = true;
+  }
+  if (!cancelled && choices.goblin && chosen.goblin) {
+    await requestActorUpdate(target, { [`flags.${SCOPE}.goblinRound`]: roundKey(), [`flags.${SCOPE}.goblinSurge`]: true });
+    base = Math.max(0, (Number(target.system.life?.value) || 0) - least);
+    lineMarks.goblinDropped = true;
+  }
   // Pure Chaos (5): half of it, a stack of Channeled Chaos spent.
-  const damageOverride = chosen.before.length ? 0 : null;
-  const chaosHalved = !chosen.before.length && chosen.chaosHalf;
+  const damageOverride = cancelled ? 0 : ((overkillPicked || lineMarks.goblinDropped) ? base : null);
+  const chaosHalved = !cancelled && chosen.chaosHalf;
   if (chaosHalved) await setResource(target, "channeledchaos", (Number(target.system.resources?.channeledchaos?.stacks) || 0) - 1);
-  let chaosOverride = chaosHalved ? Math.floor((Number(own.damage) || 0) / 2) : damageOverride;
+  let chaosOverride = chaosHalved ? Math.floor(base / 2) : damageOverride;
   // What lowers it by an amount, ticked (damage-cut): fired now, the Damage that much less - none of it below nothing.
-  if (!chosen.before.length && (chosen.cut ?? []).length) {
+  if (!cancelled && (chosen.cut ?? []).length) {
     const { fireMoment } = await import("./effects/moments-runtime.mjs");
     const { slots } = await fireMoment(target, "damage-cut", {}, { blocks: chosen.cut });
     const by = Math.max(0, Math.floor(applySlot(slots ?? {}, "damage.cut", 0)));
@@ -12362,10 +12407,10 @@ async function dealDamageWindow(message, target, attack) {
     await target.update({ "system.armedTalents": [...new Set([...(target.system.armedTalents ?? []), ...chosen.after])] });
   }
   // Narrative Stamina spent on it: gone, and that many Life Points fewer lost - nothing of it where the Damage was cancelled.
-  const absorbed = chosen.before.length ? 0 : Math.min(Number(chosen.stamina) || 0, staminaLeft(target));
+  const absorbed = cancelled ? 0 : Math.min(Number(chosen.stamina) || 0, staminaLeft(target));
   if (absorbed) await target.update({ "system.narrativeStamina.value": staminaLeft(target) - absorbed });
   return dealAttackDamage(message, target, attack, { damageOverride: chaosOverride, absorbed,
-    answered: [...DAMAGE_MOMENTS.taken, ...DAMAGE_MOMENTS.none, "light-damage"], divineHealing: chosen.divineHealing });
+    answered: [...DAMAGE_MOMENTS.taken, ...DAMAGE_MOMENTS.none, "light-damage", "overkill-damage"], divineHealing: chosen.divineHealing, lineMarks });
 }
 
 /**
@@ -26817,13 +26862,14 @@ async function incorporealShaken(actor) {
   await expiresAt(actor, "incorporeal-lock", "next-turn");
 }
 
-/** Incorporeal (1), asked: the Wound's Dice Score under 1/4 of their Maximum Life Points - no Damage, or null. */
-async function incorporealAnswer(target, wound, damage) {
+/**
+ * Incorporeal (1): the Wound's Dice Score under 1/4 of their Maximum Life Points - true where it is set Automatic (no Damage, by itself),
+ * "offer" where it is theirs to choose in Deal Damage's "Before the Damage" (the user's, 2026-12-12), else null.
+ */
+function incorporealOpen(target, wound, damage) {
   if (!((Number(target?.system?.states?.incorporeal) || 0) > 0) || !(damage > 0)) return null;
   if (!((Number(wound?.total) || 0) < ((Number(target.system.life?.max) || 0) / 4))) return null;
-  if (automaticOn(target, "state:incorporeal#no-damage")) return true;
-  return (await askPlayerChoice(target, `${target.name}: Incorporeal - its Wound under a quarter of your Maximum Life Points`,
-    [{ value: "yes", label: "Take no Damage from it" }, { value: "no", label: "Take it" }])) === "yes";
+  return automaticOn(target, "state:incorporeal#no-damage") ? true : "offer";
 }
 
 /** Spectral Monster (1): "enter the Incorporeal Special State" - not while its (2) holds you out. */
@@ -27418,11 +27464,11 @@ export async function mutantConsume(actor) {
 
 /**
  * Goblin (3): "If you are hit by an Attacking Maneuver while below the Injured Health Threshold, you may choose to reduce your Life Points
- * to their lowest possible value instead of receiving Damage" - asked, once a Round; taken, what Unrelenting (3)'s Healing Surge doubles
- * kept on them. The Damage it comes to, and whether it was taken (`dropped`) - kept on the line, so the Wound settled again (a Re-do Wound)
+ * to their lowest possible value instead of receiving Damage" - offered in Deal Damage, once a Round; taken, what Unrelenting (3)'s Healing
+ * Surge doubles kept on them. The Damage it comes to, and whether it was taken (`dropped`) - kept on the line, so the Wound settled again (a Re-do Wound)
  * keeps it rather than asking once more, its once a Round already spent (before, nothing kept it: a Re-do lost the choice).
  */
-async function goblinDrop(target, damage, previous = null) {
+function goblinOpen(target, damage, previous = null) {
   const life = Number(target?.system?.life?.value) || 0;
   const least = Number(target?.system?.life?.min) || 0;
   if (previous?.goblinDropped) return { damage: Math.min(damage, Math.max(0, life - least)), dropped: true };
@@ -27430,12 +27476,8 @@ async function goblinDrop(target, damage, previous = null) {
   if (!["injured", "critical"].includes(target.system.threshold?.key) || (target.getFlag?.(SCOPE, "goblinRound") === roundKey())) {
     return { damage, dropped: false };
   }
-  if ((await askPlayerChoice(target, `${target.name}: Goblin - ${damage} Damage`,
-    [{ value: "yes", label: `Your Life Points to their least (${least}) instead (once a Round)` }, { value: "no", label: "Take the Damage" }])) !== "yes") {
-    return { damage, dropped: false };
-  }
-  await requestActorUpdate(target, { [`flags.${SCOPE}.goblinRound`]: roundKey(), [`flags.${SCOPE}.goblinSurge`]: true });
-  return { damage: Math.max(0, life - least), dropped: true };
+  // Theirs to choose in Deal Damage's "Before the Damage" (the user's, 2026-12-12) - spent there.
+  return { damage, dropped: false, offer: true };
 }
 
 /** Genie (4): no Damage from an Opponent's attack at you - the Surge offered on its card, a quarter of the Surgency. Once a Round. */
@@ -31416,19 +31458,6 @@ async function painDenies(target, knocker) {
   return true;
 }
 
-/**
- * Undying Determination (1): "if you receive Damage from an Attacking Maneuver that exceeds your remaining Life Points, halve
- * that Damage" - the effects answering it (`overkill-damage`), asked of whoever plays them; the one picked, or null.
- */
-async function overkillAnswer(target, damage) {
-  const offered = unarmedTriggers(target, "overkill-damage");
-  if (!offered.length) return null;
-  const picked = await askPlayerChoice(target, `${target.name}: ${damage} Damage - more than your Life Points`, [
-    ...offered.map(entry => ({ value: entry.blockId, label: `Halve it (${Math.floor(damage / 2)}) - ${entry.sourceName}` })),
-    { value: "take", label: "Take it" }]);
-  return offered.find(entry => entry.blockId === picked) ?? null;
-}
-
 /** An effect answering light Damage by itself (Hyper Resilience set Automatic), or null. */
 function lightDamageAutomatic(target) {
   return reactiveFor(target).find(entry => entry.available && entry.armed
@@ -34448,7 +34477,7 @@ async function beingHitAsked(target) {
  * Incorporeal (1), Light Consumption, Goblin (3). `previous` is the line as settled before, if it was: what was answered then stands, nothing
  * asked or spent twice (before, a Re-do Wound dropped every one of them).
  */
-async function damageAnswers(target, attack, wound, rolled, previous = null) {
+export async function damageAnswers(target, attack, wound, rolled, previous = null) {
   // Hyper Resilience: "If you take less Damage than 1/2 of your Soak Value from an Attacking Maneuver, you take no Damage" - Automatic, or
   // asked of whoever plays them once the Damage is known (the user's); spent only where it took it away, and once.
   const light = (rolled > 0) && (rolled < (Number(target.system.soakValue) || 0) / 2);
@@ -34457,24 +34486,29 @@ async function damageAnswers(target, attack, wound, rolled, previous = null) {
   // Left to choose in Deal Damage's "Before the Damage" (the user's) - what cancels it there takes away what answers taking it.
   const lightOffer = (light && !resilient) ? unarmedTriggers(target, "light-damage").map(entry => entry.blockId) : [];
   const untouched = resilient ? 0 : rolled;
-  // Undying Determination (1): past their Life Points, halved - asked once; settled again, as it was answered.
-  const halving = previous?.undyingHalved ? true : ((untouched > (Number(target.system.life?.value) || 0))
-    ? await overkillAnswer(target, untouched) : null);
-  if (halving && (halving !== true)) await spendTriggeredEffect(target, halving.blockId);
+  // Undying Determination (1): past their Life Points, halved - chosen in Deal Damage's "Before the Damage" (the user's, 2026-12-12: no
+  // window of its own as the Wound is rolled); settled again, as it was answered.
+  const halving = Boolean(previous?.undyingHalved);
+  const overkillOffer = (!halving && (untouched > (Number(target.system.life?.value) || 0)))
+    ? unarmedTriggers(target, "overkill-damage").map(entry => entry.blockId) : [];
   const unresisted = halving ? Math.floor(untouched / 2) : untouched;
   // Elemental Adaptation (2): "Halve all Damage you receive from Attacking Maneuvers of your Resisted Element."
   const resistedBy = [attack.profile, ...extraProfilesOf(attack)].some(id => id && (target.system.effects?.slots?.[`resisted.${id}`] === true));
   // Incorporeal (1): "If any Attacking Maneuver you are targeted by possesses a Wound Roll whose Dice Score is less than 1/4 of your
-  // Maximum Life Points, you receive no Damage from that Attacking Maneuver" - asked once.
-  const ghostly = previous?.incorporealNone ? true : await incorporealAnswer(target, wound, unresisted);
+  // Maximum Life Points, you receive no Damage from that Attacking Maneuver" - set Automatic, by itself; else chosen in Deal Damage.
+  const incorporeal = previous?.incorporealNone ? true : incorporealOpen(target, wound, unresisted);
+  const ghostly = incorporeal === true;
   // Light Consumption (2): its Might Clash won - "you take no Damage from that Attacking Maneuver".
   const consumed = (attack.consumed ?? []).includes(target.uuid);
   const dealt = (ghostly || consumed) ? 0 : (resistedBy ? Math.floor(unresisted / 2) : unresisted);
-  // Goblin (3): Injured or worse - the Life Points their least instead, asked.
-  const goblin = await goblinDrop(target, dealt, previous);
-  // Each answer kept, so the next settle keeps it; one no longer there (a Re-do Wound dealing less) is put off the line.
+  // Goblin (3): Injured or worse - the Life Points their least instead, chosen in Deal Damage; settled again, as it was answered.
+  const goblin = goblinOpen(target, dealt, previous);
+  // Each answer kept, so the next settle keeps it; one no longer there (a Re-do Wound dealing less) is put off the line. What is left to
+  // choose, offered in Deal Damage's "Before the Damage" (lightOffer, overkillOffer, incorporealOffer, goblinOffer).
   return { damage: goblin.damage, goblinDropped: goblin.dropped || undefined, undyingHalved: halving ? true : undefined,
     resistedHalved: resistedBy || undefined, incorporealNone: ghostly ? true : undefined, lightOffer: lightOffer.length ? lightOffer : undefined,
+    overkillOffer: overkillOffer.length ? overkillOffer : undefined, incorporealOffer: (incorporeal === "offer") ? true : undefined,
+    goblinOffer: goblin.offer ? true : undefined,
     resilientSpent: (resilient || previous?.resilientSpent) ? true : undefined };
 }
 
@@ -41894,10 +41928,10 @@ function featureNote(profile, attack = null) {
  * Deal Damage's (the user's): the Damage as its window left it - nothing, where "Before the Damage" cancelled it - and the Moments it
  * answered not asked again: what was left unticked there was declined.
  */
-async function dealAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0, answered = [], divineHealing = false } = {}) {
+async function dealAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0, answered = [], divineHealing = false, lineMarks = {} } = {}) {
   offersAnswered.moments = new Set(answered);
   try {
-    return await applyAttackDamage(message, target, attack, { damageOverride, absorbed, divineHealing });
+    return await applyAttackDamage(message, target, attack, { damageOverride, absorbed, divineHealing, lineMarks });
   } finally {
     offersAnswered.moments = new Set();
   }
@@ -41945,7 +41979,7 @@ async function drainOnDamage(target, lifeLost) {
   }
 }
 
-async function applyAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0, divineHealing = false } = {}) {
+async function applyAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0, divineHealing = false, lineMarks = {} } = {}) {
   const own = targetResult(attack, target.uuid);
   if (!own || own.applied) return;
   // An Absolute Attack's miss (the user's, 2026-12-10 - its rule as written: "This does not count as hitting a Character with an Attacking
@@ -42060,7 +42094,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Character's answering the hit. Destroyed at 0 (vehicles.mjs).
   if (isVehicle(target)) {
     requestEdit(message, { type: "attack",
-      attack: { ...attack, result: { ...attack.result, targets: replaceTarget(attack, target.uuid, { applied: true }) } } });
+      attack: { ...attack, result: { ...attack.result, targets: replaceTarget(attack, target.uuid, { applied: true, ...lineMarks }) } } });
     return;
   }
   if (arms) await offerArmsHit(armsUser, target);
@@ -42454,7 +42488,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     type: "attack",
     attack: {
       ...attack,
-      result: { ...attack.result, targets: replaceTarget(attack, target.uuid, { applied: true }) }
+      result: { ...attack.result, targets: replaceTarget(attack, target.uuid, { applied: true, ...lineMarks }) }
     }
   });
 }
