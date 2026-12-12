@@ -2129,10 +2129,13 @@ allow counter.free;`).program.blocks[0].requires;
     const picking = wondrousItem(["", "", ""]);
     picking.actor.system = { racialPicks: [c] };
     const SRCW = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
-    check("had, not to be chosen in the window: an Item of theirs, a Secondary picked on the Progression tab; said and shut",
-      [RAC.wildCardPlan(picking).had, SRCW.includes("const shut = !on && (had || (picks.length >= plan.choose));"),
+    // One picked there and exchanged for a Factor Trait is not had: the Factor Trait is, in its place.
+    const swapped = wondrousItem(["", "", ""], [{ id: "F", type: "racial", system: { factor: "x" }, flags: { "dbu-ttrpg": { sourceId: "some-factor-trait", exchangedFor: c } } }]);
+    swapped.actor.system = { racialPicks: [c, d] };
+    check("had, not to be chosen in the window: an Item of theirs, a Secondary picked on the Progression tab - not one exchanged for a Factor Trait; said and shut",
+      [RAC.wildCardPlan(picking).had, RAC.wildCardPlan(swapped).had, SRCW.includes("const shut = !on && (had || (picks.length >= plan.choose));"),
        SRCW.includes("else if ((picks.length < plan.choose) && !plan.had.includes(id)) picks.push(id);"), SRCW.includes('`<span class="step">${had ? "Had" : "Secondary"}</span></button>`')],
-      [[c], true, true, true]);
+      [[c], [d], true, true, true]);
     const rowOf = RAC.wildCardsRow(wondrousItem([a, b, ""]));
     check("its row: the names in one box, how many left", [rowOf.names, rowOf.left, RAC.wildCardsRow(wondrousItem(["", "", ""])).names],
       [`${getTrait(a).name}, ${getTrait(b).name}`, 1, ""]);

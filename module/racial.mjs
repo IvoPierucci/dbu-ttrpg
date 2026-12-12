@@ -2268,8 +2268,12 @@ export function wildCardPlan(item) {
   const picked = Array.from({ length: choose }, (unused, at) => chosen.find(entry => entry.key === `${file.id}#wild${at + 1}`)?.value ?? "")
     .filter(Boolean);
   const pool = racialGrantChoices(wildFileOf(file), null);
-  const owned = new Set([...Array.from(actor?.items ?? []).filter(each => !((each.flags?.["dbu-ttrpg"]?.grantedBy === item.id)
-    && each.flags?.["dbu-ttrpg"]?.wildCard)).map(each => each.flags?.["dbu-ttrpg"]?.sourceId), ...(actor?.system?.racialPicks ?? [])]);
+  const items = Array.from(actor?.items ?? []);
+  // A pick exchanged for a Factor Trait (race-traits.mjs `exchangedFor`) is not had: the Factor Trait is, in its place.
+  const exchanged = new Set(items.map(each => String(each.flags?.["dbu-ttrpg"]?.exchangedFor ?? "")).filter(Boolean));
+  const owned = new Set([...items.filter(each => !((each.flags?.["dbu-ttrpg"]?.grantedBy === item.id)
+    && each.flags?.["dbu-ttrpg"]?.wildCard)).map(each => each.flags?.["dbu-ttrpg"]?.sourceId),
+    ...Array.from(actor?.system?.racialPicks ?? []).filter(id => !exchanged.has(id))]);
   const had = pool.map(trait => trait.id).filter(id => owned.has(id));
   return { file, choose, picked, pool, had };
 }
