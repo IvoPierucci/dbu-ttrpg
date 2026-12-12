@@ -1365,7 +1365,8 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     for (const key of ["reduction.byKi", "reduction.byKiCategory", "greed.reduction", "adaptationSpend.hit"]) delete slots[key];
   }
   // What answers the Damage itself is chosen in Deal Damage's "Before the Damage" (the user's, 2026-12-12) - nothing asked as the Wound is
-  // rolled: Incorporeal (none), Goblin (their Life to its least instead), Undying Determination (halved); Automatic ones still by themselves.
+  // rolled: Incorporeal (none), Undying Determination (halved); Automatic ones still by themselves. Goblin (3) is "if you are hit": a row of
+  // Apply effects (the user's, 2026-12-12), and taken no Damage at all - their Life to its least as it is dealt, not as Damage.
   {
     const ha = cast.HA;
     const attack = { attackerUuid: "X", maneuverName: "Kamehameha", profile: "", targets: [{ uuid: "HA" }], result: { targets: [{ uuid: "HA", hit: true }] } };
@@ -1382,34 +1383,39 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     ha.system.threshold = { ...(threshold ?? {}), key: "injured" };
     const goblin = await CHM.damageAnswers(ha, attack, { total: 30 }, 5, null);
     const kept = await CHM.damageAnswers(ha, attack, { total: 30 }, 5, { goblinDropped: true });
+    const goblinRow = CHM.hitSpends(ha, attack, { uuid: "HA", hit: true }).find(row => row.key === "goblin");
+    ha.system.threshold = { ...(threshold ?? {}), key: "bruised" };
+    const goblinHealthy = CHM.hitSpends(ha, attack, { uuid: "HA", hit: true }).some(row => row.key === "goblin");
     ha.system.threshold = threshold;
     delete ha.system.effects.slots["goblin.drop"];
     ha.system.states.incorporeal = 1;
-    const offered = CHM.dealDamageChoices(ha, { uuid: "HA", hit: true, damage: 5, ...ghost, goblinOffer: true }, attack);
+    const offered = CHM.dealDamageChoices(ha, { uuid: "HA", hit: true, damage: 5, ...ghost }, attack);
     ha.system.states.incorporeal = 0;
     ha.getFlag = flagOf;
-    check("as the Wound is rolled nothing asked: Incorporeal and Goblin offered on the line, the Damage left as it is; Goblin taken before kept",
+    check("as the Wound is rolled nothing asked: Incorporeal offered on the line, the Damage left as it is; Goblin taken in Apply effects, no Damage",
       [[automaticGhost.damage, automaticGhost.incorporealNone], [ghost.damage, ghost.incorporealOffer, ghost.incorporealNone],
-       [goblin.damage, goblin.goblinOffer, goblin.goblinDropped], [kept.goblinDropped, kept.goblinOffer]],
-      [[0, true], [5, true, undefined], [5, true, undefined], [true, undefined]]);
-    check("Deal Damage offers them in Before the Damage - its window opened for them",
-      [offered.incorporeal, offered.goblin, offered.any], [true, true, true]);
+       [goblin.damage, goblin.goblinDropped], [kept.damage, kept.goblinDropped]],
+      [[0, true], [5, true, undefined], [5, undefined], [0, true]]);
+    check("Goblin: a choice row of Apply effects below Injured, its line on hover; not above it",
+      [goblinRow?.kind, String(goblinRow?.tip ?? "").includes("instead of receiving Damage"), goblinHealthy], ["choice", true, false]);
+    check("Deal Damage offers Incorporeal in Before the Damage - its window opened for it; Goblin no longer there",
+      [offered.incorporeal, offered.goblin, offered.any], [true, undefined, true]);
     const CH = read("module", "chat.mjs");
     const body = name => { const at = CH.search(new RegExp(`^(export )?(async )?function ${name}\\(`, "m")); return CH.slice(at, CH.indexOf("\n}\n", at)); };
     check("no window as the Wound is rolled for them; ticked in Deal Damage, none / halved / their Life to its least, kept on the line for its notes",
-      [/askPlayer(Choice|Amount)/.test(body("damageAnswers") + body("incorporealOpen") + body("goblinOpen")),
+      [/askPlayer(Choice|Amount)/.test(body("damageAnswers") + body("incorporealOpen")),
        CH.includes("if (element.querySelector('input[name=\"before\"]:checked, input[name=\"incorporeal\"]:checked')) return { damage: 0, cancelled: true };"),
        CH.includes("if (element.querySelector('input[name=\"overkill\"]:checked')) damage = Math.floor(damage / 2);"),
-       CH.includes("if (element.querySelector('input[name=\"goblin\"]:checked')) return { damage: Math.max(0, life - least), cancelled: false };"),
+       !CH.includes('name="goblin"'),
        (CH.match(/replaceTarget\(attack, target\.uuid, \{ applied: true, \.\.\.lineMarks \}\)/g) ?? []).length],
       [false, true, true, true, 2]);
-    check("Goblin's Life to its least is not halved by a Resource held for it (Numb's), nor its stack spent",
-      [CH.includes("const halved = lineMarks.goblinDropped ? settledDamage : await halveByResource(target, settledDamage);")], [true]);
-    check("Goblin takes the Damage's place whole: Undying Determination's box closed beside it, and not spent",
-      [CH.includes("if (element.querySelector('input[name=\"goblin\"]:checked')) return { damage: Math.max(0, life - least), cancelled: false };"),
-       CH.includes("input.disabled = goblinTicked;"),
-       CH.includes("const overkillPicked = (cancelled || goblinPicked) ? null : choices.overkill.find(entry => (chosen.overkill ?? []).includes(entry.blockId));")],
-      [true, true, true]);
+    check("Goblin dealt: their Life to its least as a reduction, not Damage (no Damage answers, nor halved); its Deal Damage button kept at 0 Damage",
+      [CH.includes("  if (own.goblinDropped) {\n    const least = Number(target.system.life?.min) || 0;"),
+       CH.includes('await requestActorUpdate(target, { "system.life.value": least });'),
+       CH.includes("if ((entry.own.damage <= 0) && !choices.any && !entry.own.goblinDropped) continue;"),
+       CH.includes("const goblin = previous?.goblinDropped ? { damage: 0, dropped: true } : { damage: dealt, dropped: false };"),
+       /function goblinOpen\(/.test(CH)],
+      [true, true, true, true, false]);
   }
   // The user's, 2026-12-10: no Re-do after a Willing failure; Guard's step down the Category was only not said.
   check("no Re-do after a Willing failure - nothing to re-do, nobody waited on for it",

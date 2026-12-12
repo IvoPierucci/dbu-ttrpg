@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- Goblin (3) is chosen in your **Apply effects** when you are hit ("If you are hit"), no longer in Deal Damage - and taken, it is not
+  Damage: the attack deals you none, and Deal Damage sets your Life Points to their least. What answers taking Damage no longer hears it.
 
 ## 0.3.41
 

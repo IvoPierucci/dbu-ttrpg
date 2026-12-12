@@ -1209,8 +1209,8 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [true, true, true, false]);
   check("Before the Damage: Hyper Resilience left to the window unless Automatic; ticked, the Damage nothing, what answers taking it off, being hit for none on",
     [C.includes('const lightOffer = (light && !resilient) ? unarmedTriggers(target, "light-damage").map(entry => entry.blockId) : [];'),
-     // Incorporeal's, Undying Determination's and Goblin's beside it since 2026-12-12: cancelled, halved, or their Life to its least.
-     C.includes("const damageOverride = cancelled ? 0 : ((overkillPicked || lineMarks.goblinDropped) ? base : null);"),
+     // Incorporeal's and Undying Determination's beside it since 2026-12-12: cancelled, or halved (Goblin's is Apply effects', no Damage).
+     C.includes("const damageOverride = cancelled ? 0 : (overkillPicked ? base : null);"),
      C.includes('takenBox.querySelectorAll("input").forEach(input => { input.disabled = !damage; if (!damage) input.checked = false; });'),
      C.includes('if (noneBox) noneBox.hidden = Boolean(damage);'),
      C.includes("if (offersAnswered.moments.has(String(moment).split(/[(/]/)[0])) return;"),

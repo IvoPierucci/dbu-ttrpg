@@ -22,6 +22,7 @@ text: >
 # (1) Small; the Soak Value's Size bonus a Large one's while smaller (actor-character.mjs).
 allow size.base.small;
 allow goblin.soakAsLarge;
-# (3) Hit, Injured or worse: asked as its Damage is worked out, once a Round - your Life Points their least instead; the Healing Surge
-# Unrelenting (3) then gives, its Surgency doubled (chat.mjs goblinDrop, takeSurge).
+# (3) Hit, Injured or worse: a row of the one hit's Apply effects, once a Round (the user's, 2026-12-12: on hit) - taken, no Damage from
+# that attack, and Deal Damage sets your Life Points to their least, not as Damage (chat.mjs hitSpends, applyAttackDamage); the Healing
+# Surge Unrelenting (3) then gives, its Surgency doubled (goblinSurge, takeSurge).
 allow goblin.drop;

@@ -384,10 +384,14 @@ the rule and how it is applied in the code.
   lower - the user's, 2026-12-12) are rows of the one hit's Effects, each its line on hover,
   the box's Wound showing what they leave; paid as the Wound is confirmed, before it is rolled. No window of their own as the hit is
   settled (that window, on another's client - the GM's after Disarming Demeanor's Go on - left the card waiting on it).
+- **Goblin (3) is on hit, and not Damage** (the user's, 2026-12-12: "pasalo a apply effects y que no cuente como daño"): "If you are hit
+  ... instead of receiving Damage" - a row of Apply effects, below Injured, once a Round; taken, the attack deals them no Damage (its line
+  0, so nothing that answers taking Damage hears it - nor Undying Determination, Numb's halving), and Deal Damage sets their Life to its
+  least as a Life Point reduction (a Health Threshold passed still breaks Apparel). "You are hit and take no Damage" (hit-unharmed) does
+  hear it - our reading of "instead of receiving Damage".
 - **What answers the Damage is in Deal Damage** (the user's, 2026-12-12: "los efectos del daño aparecen en el apply effects después",
-  the same card's Deal Damage button - no new card): Undying Determination (1) (halved), Incorporeal (1) (none) and Goblin (3) (their Life
-  to its least instead) are boxes of its "Before the Damage", with Hyper Resilience - not a window each as the Wound is rolled; Goblin
-  takes the Damage's place whole, so Undying Determination is closed beside it and not spent. Set
+  the same card's Deal Damage button - no new card): Undying Determination (1) (halved) and Incorporeal (1) (none) are boxes of its
+  "Before the Damage", with Hyper Resilience - not a window each as the Wound is rolled. Set
   Automatic (Incorporeal's is, by default), they answer by themselves as before. The attacker's own after the Wound - Feral's Unhinged,
   Offensive Design (4), Giant Gene (4), Colossal Demon (4) - keep their window (the user's, 2026-12-12: "ventana aparte esta bien").
 - **Intervene only for an Ally** (the rule's own words, "between your Ally and the Character who used the Attacking Maneuver"; Giuliano's

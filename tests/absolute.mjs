@@ -312,8 +312,9 @@ check("an Absolute Attack that hit no one: its Wound window offers nothing that 
   // there is no second path for it - so the Life it takes moves the Health Threshold
   // exactly as an ordinary hit would. That is the whole of "treat it still as if it was
   // done through your Attacking Maneuver".
+  // Goblin (3)'s Life to its least is the other write (2026-12-12, the user's): not Damage, so not counted here.
   check("an attack's Damage is taken in one place",
-    (body.match(/"system\.life\.value":/g) ?? []).length, 1);
+    [(body.match(/"system\.life\.value":/g) ?? []).length, body.includes('await requestActorUpdate(target, { "system.life.value": least });')], [2, true]);
   check("and nothing applies an Absolute Attack's Damage separately",
     /absolute[\s\S]{0,40}(apply|deal)[\s\S]{0,40}life/i.test(CHAT.replace(body, "")), false);
 }
