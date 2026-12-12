@@ -12,6 +12,8 @@ kiCostPerBaseTier: 14
 # card (chat.mjs postTimeFreeze, endFrozenTurn). Applying Energy Charges through Traits during it is the table's.
 # Passive: "You are not affected by the usual rules during another Character's Frozen Turn" - whoever has it is left out.
 timeFreeze: true
+# Its uses this Combat Encounter counted, for what asks how many (maneuvers.mjs countEncounterUse).
+countsUses: true
 source: Core Rule
 description: >
   An Instant Frozen Turn of 2 Actions: Standard Maneuvers only, no Ki Wager; everyone else's Defense Value 2(bT) and

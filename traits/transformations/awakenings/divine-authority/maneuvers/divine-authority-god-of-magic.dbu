@@ -1,0 +1,26 @@
+id: divine-authority-god-of-magic
+name: Divine Authority: God of Magic
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# A Special Maneuver, open while its Trait effect applies (its `allow`).
+special: true
+# None used: its use given back.
+handsOver: true
+source: Core Rule
+description: >
+  You may use a Unique Ability that is a Standard Action with an Action Cost of 1 Action as an Instant Maneuver.
+text: >
+  You may use a Unique Ability that is a Standard Action with an Action Cost of 1 Action as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: A Unique Ability of yours with an Action Cost of 1 Action, its Ki Point Cost paid.
+
+---
+
+[on used]
+uniqueAsInstant();

@@ -1,0 +1,72 @@
+id: ascension-celestial-perfection
+name: Celestial Perfection
+order: 1
+slot: trait
+# (4) Two God Maneuvers, chosen on its sheet.
+choose: godManeuver
+choose2: godManeuver
+description: >
+  Your spark of divinity has grown stronger, allowing you to apply your divine nature to combat.
+text: >
+  Celestial Perfection: Your spark of divinity has grown stronger, allowing you to apply your divine nature to combat.
+  (1)-[Passive]: While you are at the Healthy Health Threshold, increase your Combat Rolls and Soak Value by 1(T).
+  (2)-[Passive]: While you are below the Injured Health Threshold, increase your Surgency by 2(T).
+  (3)-[Passive]: While in the God Ki Special State, reduce the Ki Point Cost of your Attacking Maneuvers by 1(T).
+  (4)-[Passive]: Upon gaining access to this Awakening, select 2 God Maneuvers. While you are in the God Ki Special State, you have access to your selected God Maneuvers.
+  (5)-[Triggered]: If you regain Ki Points through the 4th effect of Skill of the Watcher while in the God Ki State, you may regain an equal amount of Divine Ki Points.
+  (6)-[Triggered/Start of Turn]: You may spend 1 Counter Action to enter the God Ki Special State until the start of your next turn.
+  (7)-[1/Encounter]: As an Instant Maneuver, gain 1 Counter Action.
+  (8)-[Triggered, 1/Encounter]: If you use an Attacking Maneuver while in the God Ki Special State, you may spend up to 2 Counter Actions to apply an equal number of Energy Charges to that Attacking Maneuver.
+
+---
+
+# (1) Healthy: Combat Rolls and Soak Value 1(T).
+[passive, effect 1]
+if (!belowThreshold("bruised")) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}
+
+# (2) Below the Injured Health Threshold - the Bruised one, where an effect says so (`watcher.surgencyFromBruised`): Surgency 2(T).
+[passive, effect 2]
+if (belowThreshold("injured") || (belowThreshold("bruised") && flagged("watcher.surgencyFromBruised"))) {
+    surgency += 2(T);
+}
+
+# (3) In the God Ki Special State: Attacking Maneuvers 1(T) cheaper.
+[passive, effect 3]
+if (inState("god-ki")) {
+    attack.kiCost -= 1(T);
+}
+
+# (4) The two God Maneuvers chosen, open in the God Ki Special State.
+[passive, effect 4]
+if (inState("god-ki")) {
+    allow maneuver.$choice;
+    allow maneuver.$choice2;
+}
+
+# (5) Skill of the Watcher (4)'s Ki Points regained in the God Ki State: as many Divine Ki Points, asked as they come - what was regained, no
+# more (chat.mjs watcherRegain).
+[passive, effect 5]
+allow watcher.divineKi;
+
+# (6) The start of your turn, a Counter Action: the God Ki Special State until the start of your next turn - that or the Surging State, asked,
+# where an effect says so (`godKi.enterSurging`).
+[triggered/start-of-turn, costs 1 counter, chosen, effect 6]
+requires !flagged("godKi.enterSurging");
+enterState(god-ki, 1, start-of-next-turn);
+
+[triggered/start-of-turn, costs 1 counter, chosen, effect 6]
+requires flagged("godKi.enterSurging");
+enterStateOneOf(surging, god-ki, start-of-next-turn);
+
+# (7) A Counter Action as an Instant, once an Encounter: its own Maneuver (maneuvers/).
+[passive, effect 7]
+allow maneuver.ascension-counter-action;
+
+# (8) An attack in the God Ki Special State, once an Encounter: up to 2 Counter Actions, an Energy Charge each, asked as it is declared
+# (chat.mjs counterCharges).
+[triggered/declare-maneuver, 1/encounter, effect 8]
+requires attackingManeuver && inState("god-ki") && counterActionsAtLeast(1);
+counterCharges.max = 2;

@@ -1,0 +1,43 @@
+id: katchin-combat-god-of-creation
+name: God of Creation
+order: 1
+slot: trait
+text: >
+  God of Creation:
+  (1)-[Passive]: Treat the number of Difficulty Categories beyond Qualified you exceed as 1 more than you exceeded for the effects of World Forging (this effect can allow you to exceed Grandmaster).
+  (2)-[Passive]: While at your base Tier of Power or higher, increase the maximum Hardness Rank of your created Features to 5.
+  (2)-[Passive]: Increase the Skill Bonus of your Use Magic Skill by 1.
+  (3)-[Passive]: Reduce the Ki Point Cost of the Telekinesis, Magical Materialization, and World Forging Unique Abilities by 1(T).
+  (4)-[Triggered]: If you create a Feature through the effects of World Forging, you may spend a Counter Action to increase the amount of Life Points it possesses by 1/2 of your base Tier of Power.
+  (5)-[Triggered, 1/Round]: If you create a Feature through the effects of the World Forging Unique Ability, you may spend a Counter Action to use the Telekinesis Unique Ability as an Instant Maneuver. If you do, you must target that Feature with its effects.
+
+---
+
+# The page numbers two effects (2): both are kept as printed.
+# (1) World Forging: a Difficulty Category beyond Qualified more than it passed, past Grandmaster too (chat.mjs forgedHardness).
+[passive, effect 1]
+worldForging.categories += 1;
+
+# (2) At your base Tier of Power or higher: the Features you make, Hardness Rank 5 at most.
+[passive, effect 2]
+if (tierOfPower >= baseTierOfPower) {
+    worldForging.hardnessMost = 5;
+}
+
+# (2), again: Use Magic's Skill Bonus 1.
+[passive, effect 2]
+skill.useMagic.bonus += 1;
+
+# (3) Telekinesis, Magical Materialization and World Forging 1(T) cheaper.
+[passive, effect 3]
+telekinesis.kiCost -= 1(T);
+magical-materialization.kiCost -= 1(T);
+world-forging.kiCost -= 1(T);
+
+# (4), (5) A Feature made: a Counter Action each on World Forging's card - its Life Points 1/2 of your base Tier of Power more, and, once a
+# Round, Telekinesis at it as an Instant Maneuver (chat.mjs forgeButtons). The Feature itself is on the map, its Life Points the table's to keep.
+[passive, effect 4]
+allow worldForging.reinforce;
+
+[passive, effect 5]
+allow worldForging.telekinesis;

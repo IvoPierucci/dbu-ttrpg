@@ -284,6 +284,9 @@ const TABLE = [
   { key: "pressure-passed", label: "You succeed at a Pressure Check", provides: [],
     doc: "Fired once a Pressure Check succeeds, with the Demonic Power held before it as `powerBefore` (chat.mjs pressureCheck) - Fiendish Power "
        + "(6)'s, Fiendish Mastery (4)'s. What is the player's is asked in a window first." },
+  { key: "counter-used", label: "You used a Counter Maneuver", provides: [],
+    doc: "Fired once a Counter Maneuver is used, whatever it holds for its duration held (chat.mjs counterUsed) - what it gives there and then, "
+       + "Class of the Watcher (3)'s Ki Points. What is the player's is asked in a window first; `maneuverId` which." },
   { key: "counter-spent", label: "You spend Counter Actions", provides: [],
     doc: "Fired as Counter Actions are spent, with how many as `spent` and this Combat Round's as `counterTotal` (combat.mjs spendActions) - "
        + "Divine Entity (3)'s, True Divinity (3)'s. What is the player's is asked in a window first." },
@@ -438,6 +441,9 @@ const TABLE = [
   { key: "surge-maneuver", label: "You use the Surge Maneuver", provides: [],
     doc: "Fired as the Surge Maneuver's Surge is chosen, before what it gives back is worked out (chat.mjs takeSurge) - Evolutionary "
        + "Peak (4)'s `surge.regainedTimes`. What is the player's is asked in a window first." },
+  { key: "uses-counted", label: "A Maneuver counted this Combat Encounter is used", provides: [],
+    doc: "Fired as a Maneuver whose file says `countsUses: true` is used in a Combat Encounter, once it is counted (maneuvers.mjs "
+       + "countEncounterUse) - what a Grand Trigger of so many uses answers (`usedTimesThisEncounter`)." },
   { key: "full-awakening", label: "You use the Full Awakening Maneuver", provides: [],
     doc: "Fired once the Grand Awakening is active and its Life and Ki are back (transformations.mjs fullAwakening) - Boundless Majin (7)'s." },
   { key: "ki-surge", label: "You take a Ki Surge", provides: [CTX.AMOUNT],

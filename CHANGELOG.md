@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Added nine Awakenings: **Warrior of the Core World**, **Divine Overseer**, **Otherworldly Class Up** and **Katchin Combat** (Lesser),
+  **Vengeful God**, **Ascension** and **Wings of Time** (Greater), **Divine Authority** and **Ruler of Time** (Super, each with its Grand
+  Awakening) - with the **Time Labyrinth** Unique Ability and the **Time Rail** Maneuver.
 - Fixed: what answers "when you use" a Maneuver was run for every Maneuver of the character's when one without an Item was used
   (Telekinesis's Throw).
 - Fixed: what lowers one Unique Ability's Ki Point Cost (Dominion Over Time (2)) did nothing; Overflowing Power (4)'s window could not

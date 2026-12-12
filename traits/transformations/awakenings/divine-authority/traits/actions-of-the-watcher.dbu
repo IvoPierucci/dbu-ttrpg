@@ -1,0 +1,115 @@
+id: divine-authority-actions-of-the-watcher
+name: Actions of The Watcher
+order: 1
+slot: trait
+description: >
+  You have borne witness to the lives of mortals for eons and now, with absolute conviction, you know just what to do to in order to fulfill your duties.
+text: >
+  Actions of The Watcher: You have borne witness to the lives of mortals for eons and now, with absolute conviction, you know just what to do to in order to fulfill your duties.
+  (1)-[Passive]: Increase your Stress Bonus by 1.
+  (2)-[Passive]: The 2nd effect of Celestial Perfection applies when you are below the Bruised Health Threshold, rather than the Injured Health Threshold.
+  (3)-[Passive]: Increase the amount of Life and Ki Points regained through Combat Recovery by 1/2 of your Surgency.
+  (4)-[Passive]: You are always in the God Ki Special State.
+  (5)-[Passive]: Instead of the God Ki Special State, you may enter the Surging State through the 6th effect of Celestial Perfection.
+  (6)-[Choice]: Depending on your choice for the 3rd effect of Divine Magic, gain the following effects:
+
+  • God of Peace [Passive]: While in the Mindful State, increase your Combat Rolls by 1(T).
+  • God of Judgment [Passive]: Increase the Dice Category of your Energy Charge Extra Dice by 1 Category.
+  • God of Power [Passive]: For each stack of Super Stack you possess, increase your Wound Rolls by 1(T).
+  • God of Survival [Triggered/Threshold]: Use the Combat Recovery Maneuver (as if you spent 1 Action) as an Out-of-Sequence Maneuver.
+  • God of Wisdom [Passive]: Increase your Scholarship and Personality Modifiers by 1(T).
+  • God of War [Passive]: Your Armed Attacks have their Critical Target for their Wound Rolls reduced by 1. Additionally, if you score a Critical Result on the Wound Roll for an Armed Attack, increase the Wound Roll by 2(T).
+  • God of Magic [1/Round]: You may use a Unique Ability that is a Standard Action with an Action Cost of 1 Action as an Instant Maneuver.
+  • God of Many [Passive]: Increase the Combat Rolls and Soak Value of your Minions by 1(bT).
+  • God of Time [Passive]: Reduce the Ki Point Cost of all Unique Abilities with ‘Time’ in their name by 2(T).
+  • God of an Element [Passive]: Reduce the Ki Point Cost of your Favored Element by 2(T).
+
+---
+
+# (1) Stress Bonus 1.
+[passive, effect 1]
+stressBonus += 1;
+
+# (2) Celestial Perfection (2) from the Bruised Health Threshold - read by that Trait's own script.
+[passive, effect 2]
+allow watcher.surgencyFromBruised;
+
+# (3) Combat Recovery's Life and Ki Points: 1/2 of your Surgency more.
+[passive, effect 3]
+allow combatRecovery.halfSurgency;
+
+# (4) Always in the God Ki Special State (always-states.mjs).
+[passive, effect 4]
+allow godKi.always;
+
+# (5) Celestial Perfection (6): the Surging State instead, asked there.
+[passive, effect 5]
+allow godKi.enterSurging;
+
+# (6) As Divine Magic chose (its Option on that Trait - `optionChosen`):
+# God of Peace - in the Mindful State, Combat Rolls 1(T).
+[passive, effect 6]
+if (inState("mindful") && optionChosen("god-of-peace")) {
+    combatRolls += 1(T);
+}
+
+# God of Judgment - the Energy Charges' dice a Category up.
+[passive, effect 6]
+if (optionChosen("god-of-judgment")) {
+    charges.category += 1;
+}
+
+# God of Power - Wound 1(T) for each stack of Super Stack.
+[passive, effect 6]
+if (optionChosen("god-of-power")) {
+    wound += superStacks * 1(T);
+}
+
+# God of Survival - knocked through a Health Threshold: Combat Recovery out of sequence, as if 1 Action was spent (chat.mjs recoveryAsIf).
+[triggered/threshold, outOfSequence, effect 6]
+requires optionChosen("god-of-survival");
+recoveryAsIf(1);
+
+# God of Wisdom - Scholarship and Personality Modifiers 1(T).
+[passive, effect 6]
+if (optionChosen("god-of-wisdom")) {
+    scholarship.mod += 1(T);
+    personality.mod += 1(T);
+}
+
+# God of War - an Armed Attack's Wound Roll: its Critical Target 1 lower, and 2(T) on it where it scores a Critical Result.
+[passive, effect 6]
+if (optionChosen("god-of-war")) {
+    criticalTarget.woundArmed -= 1;
+    critical.woundArmed += 2(T);
+}
+
+# God of Magic - a Unique Ability of 1 Action as an Instant, once a Round: its own Maneuver (maneuvers/).
+[passive, effect 6]
+if (optionChosen("god-of-magic")) {
+    allow maneuver.divine-authority-god-of-magic;
+}
+
+# God of Many - your Minions' Combat Rolls and Soak Value 1(bT).
+[passive, effect 6]
+if (optionChosen("god-of-many")) {
+    minions.combatRolls += 1(bT);
+    minions.soakValue += 1(bT);
+}
+
+# God of Time - the Unique Abilities with 'Time' in their name 2(T) cheaper: every one written so far, a new one added here.
+[passive, effect 6]
+if (optionChosen("god-of-time")) {
+    time-freeze.kiCost -= 2(T);
+    time-seal.kiCost -= 2(T);
+    time-reversion.kiCost -= 2(T);
+    time-skip.kiCost -= 2(T);
+    time-labyrinth.kiCost -= 2(T);
+    space-time-connection.kiCost -= 2(T);
+}
+
+# God of an Element - your Favored Element's Profiles 2(T) cheaper.
+[passive, effect 6]
+if (optionChosen("god-of-an-element")) {
+    favored.kiCost -= 2(T);
+}

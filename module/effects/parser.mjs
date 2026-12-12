@@ -495,6 +495,12 @@ const PREDICATE_NAMES = new Set([
   "wearing", "inEnvironment",
   // Elemental Adaptation's: a Profile some Battle Weather is connected to.
   "weatherConnected", "holdsTrait", "inWeather",
+  // Held by other means than a Transformation's Trait; the Condition the Moment says was inflicted.
+  "holdsTraitElsewhere", "inflictedIs",
+  // Counter Actions still held, that many or more; Actions left this Round, that many or fewer.
+  "counterActionsAtLeast", "actionsLeftAtMost",
+  // The declared attack of that Profile; of the one an Option of yours chose (God of an Element's).
+  "ofProfile", "profileChosenBy", "usedTimesThisEncounter",
   // Is the Maneuver being declared that one - Cosmic Efficiency's Combat Recovery.
   "using", "racialBeside", "counterManeuver", "defendingWith", "hasAdvancement", "powerBeforeAtLeast", "flagged", "alliesNear", "usedThisRound", "counterReached",
   // Resources' stacks between them, and a Health Threshold reached - Blood of the Warrior's.
@@ -532,7 +538,7 @@ const PREDICATE_NAMES = new Set([
 ]);
 
 /** The ones written without brackets, because they take nothing. */
-const BARE_PREDICATES = new Set(["desperateBattle", "clashOpenedAgainst", "allyDefeated", "selfDefeated", "opponentInMelee", "allOpponentsLowerTier", "targetsAllLowerTier", "defending", "isMinion", "attackingManeuver", "paidWithDivine", "favoredAttack", "kiRegainHalved", "evolvedEntered", "inflictedOnOpponent", "opponentsBelowBruised", "knockedConditioned", "opponentsTurn", "ownOrAllyTurn", "targetConditioned", "conditionedOpponentAdjacent", "magicalUniqueThisRound",
+const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting", "desperateBattle", "clashOpenedAgainst", "allyDefeated", "selfDefeated", "opponentInMelee", "allOpponentsLowerTier", "targetsAllLowerTier", "defending", "isMinion", "attackingManeuver", "paidWithDivine", "favoredAttack", "kiRegainHalved", "evolvedEntered", "inflictedOnOpponent", "opponentsBelowBruised", "knockedConditioned", "opponentsTurn", "ownOrAllyTurn", "targetConditioned", "conditionedOpponentAdjacent", "magicalUniqueThisRound",
   // Bonded to an Ally - Power of the Weak (4)'s (Battle Yardrat's "While you are not Bonded").
   "bonded",
   "intendedForYou", "wieldingWeapon", "adventuring",

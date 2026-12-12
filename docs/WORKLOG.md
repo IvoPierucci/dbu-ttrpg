@@ -71,6 +71,19 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 - ~~"Triggered" among the Modifier Maneuvers~~ - answered 2026-12-10: it stays in the attack window (RULINGS.md, the attack window).
 - Intervene, now only for an Ally: a Duplicate is not its Master's Ally (Minion Rules), so it cannot step in for them.
 
+### Shinjin and time Awakenings: to confirm (2026-12-12, Giuliano's Claude)
+
+Nine, from their pages on dbu-rpg.com (Giuliano's authorisation to look them up, 2026-12-11): warrior-of-the-core-world, divine-overseer,
+otherworldly-class-up, katchin-combat, vengeful-god, ascension, divine-authority, wings-of-time, ruler-of-time. Every effect tried in Foundry
+v14 on 0.3.41, each limit and each price.
+
+- **Readings, the owners' to confirm:** Katchin Combat's "Advanced Creation" is Advanced Construction (the page prints two effects (2), kept);
+  Vengeful God (2) and (3) add up; Ascension (5) gives the Ki actually regained; Divine Authority (6) follows the Option chosen at Character
+  Creation; God of Many keeps the Minions of one blow; a Mastery Ruler of Time gives stays if it is taken off; Time Labyrinth's Condition
+  stays till released, or taken off by hand; two Super Awakenings are warned of.
+- **The table's:** exact Squares (Wings of Time (5), Features), Exploits from a marked Opponent's Maneuver that has no card, and Maneuvers that
+  are no attack against God of Many's Minions.
+
 ### Known gaps
 - **Absolute Attacks (2026-12-11):** an Ally's Intervene for one an Absolute missed takes the whole Wound, as an Intervene always does,
   not its half - the owner has not said which. Instant Transmission: Saviour is not offered to one it missed.
@@ -97,6 +110,11 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-12 (Giuliano's Claude):** the nine Shinjin and time Awakenings (above). New verbs, questions, headers and the Moments
+  `counter-used` and `uses-counted`: WRITING-EFFECTS 12g; always-states.mjs. A Unique Ability's Maneuver id is its Item's: read its file's by
+  `uniqueLibraryOf`. `maneuver.unique` is never set: ask its `uniqueAbility` tag (use-maneuver.mjs magicalUnique). What a Profile inflicts by its Damage goes through `inflictedBy` (chat.mjs), so conditionGained knows who did it. An
+  order decided for the Round is kept on `roundOrder`, put back by startRound.
+  `noCounterActions` reads `counterActionsHeld`, known before the bulk of the pass; Pinned holds none.
 - **2026-12-12 (Ivo's Claude):** in 0.3.41. the Damage's answers into Deal Damage (chat.mjs damageAnswers leaves `overkillOffer`, `incorporealOffer`,
   `goblinOffer` on the line - incorporealOpen / goblinOpen ask nothing; dealDamageChoices / dealDamageWindow's "Before the Damage" rows;
   what is ticked kept on the line through applyAttackDamage's `lineMarks`). Then Battle Born / Evil Points DR, Metallic Exoskeleton /

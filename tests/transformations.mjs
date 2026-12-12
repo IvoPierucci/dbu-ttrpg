@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29)", files.length, 92);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11)", files.length, 101);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2848,6 +2848,84 @@ allow counter.free;`).program.blocks[0].requires;
   const { rollAttackLine } = { rollAttackLine: CX.slice(CX.indexOf("export function rollAttackLine"), CX.indexOf("/** One titled section of a roll window")) };
   check("the Strike's window names the Damage Category the attack comes to, not its Profile's",
     [rollAttackLine.includes("resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0)"), rollAttackLine.includes("DAMAGE_CATEGORIES[attack.damageCategory]")], [true, false]);
+}
+
+// --- The Shinjin and time Awakenings (the user's links, 2026-12-11) ------------------------------------------------------------
+{
+  const MX = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
+  const CX = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  const UX = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+  const BX = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
+  const kept = globalThis.game.combat;
+  globalThis.game.combat = { started: true, id: "c9", round: 1 };
+  // One of them held, with the Options chosen, the States and the rest the character is in.
+  const held = (id, { options = [], forms = [], extra = {}, grand = false, met = false } = {}) => {
+    const main = transformation(id, { stacks: 1 });
+    if (grand || met) main.flags["dbu-ttrpg"] = { grandMet: "c9", ...(grand ? { grandOn: "c9" } : {}) };
+    const others = forms.map(form => transformation(form, { active: true }));
+    const items = [main, ...T.traitFilesFor(T.transformationFile(id)).map(t => traitItem(main, t.id)), ...others,
+      ...options.map(option => ({ id: `r${++ids}`, name: "Option", type: "racial", uuid: `Actor.me.Item.r${ids}`, flags: {},
+        system: { script: "", chosen: [{ key: "option", value: option }] } }))];
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = items;
+    for (const item of items) item.parent = parent;
+    parent.uuid = "Actor.me";
+    const model = new DBUCharacterData({ powerLevel: 20, progression: progressionTo(20), ...extra }, { parent, strict: false });
+    parent.system = model;
+    model.prepareBaseData?.();
+    model.prepareDerivedData();
+    return parent;
+  };
+  const allows = (actor, key) => actor.system.effects.slots[key] === true;
+  const sum = (actor, key) => partsOf(actor, key).reduce((total, [, value]) => total + value, 0);
+  const T4 = held("vengeful-god").system.tierOfPower;
+
+  check("the nine, each its kind, Origin and Tier", ["warrior-of-the-core-world", "divine-overseer", "otherworldly-class-up", "katchin-combat", "vengeful-god",
+    "ascension", "divine-authority", "wings-of-time", "ruler-of-time"].map(id => { const f = T.transformationFile(id); return [f?.subtype, f?.origin, f?.tier].join(" "); }),
+  ["lesser mind 1+", "lesser mind 2+", "lesser mind 4+", "lesser mind 3+", "greater mind 1+", "greater body 2+", "super mind 4+", "greater body 4+", "super mind 4+"]);
+
+  const overseer = option => held("divine-overseer", { options: [option] });
+  check("Divine Overseer (4) reads Divine Magic's Option: War's armed Wound, Survival's Surge, Many's Minions - and none of them without it",
+    [sum(overseer("god-of-war"), "wound.armed"), sum(overseer("god-of-survival"), "surge.uses"), allows(overseer("god-of-many"), "minions.keptAtOne"),
+      sum(overseer("god-of-peace"), "wound.armed"), allows(overseer("god-of-peace"), "minions.keptAtOne")], [2 * T4, 1, true, 0, false]);
+  const vengeful = held("vengeful-god");
+  check("Vengeful God: the Exploit's Wound, 2 Exploits a Round when targeted, its Basic Attack for Counter Actions",
+    [sum(vengeful, "wound.viaExploit"), sum(vengeful, "exploit.whenTargeted"), allows(vengeful, "maneuver.vengeful-god-basic-attack")], [T4, 2, true]);
+  check("Katchin Combat: a Category more, Hardness to 5, 1(T) less for World Forging", [sum(held("katchin-combat"), "worldForging.categories"),
+    sum(held("katchin-combat"), "world-forging.kiCost")], [1, -T4]);
+
+  // Each Grand Awakening's Full Awakening Maneuver opens with its Grand Trigger met, and what it gives only once used.
+  for (const [id, own] of [["divine-authority", "maneuver.divine-authority-standard-maneuver"], ["ruler-of-time", "maneuver.time-rail"]]) {
+    const forms = ["time-power"];
+    const closed = held(id, { forms }), open = held(id, { forms, met: true }), on = held(id, { forms, grand: true });
+    check(`${id}: Full Awakening once its Grand Trigger is met, its Grand Awakening once used`,
+      [closed, open, on].map(actor => [allows(actor, "maneuver.full-awakening"), allows(actor, own)]), [[false, false], [true, false], [true, true]]);
+  }
+  const wings = forms => held("wings-of-time", { forms });
+  check("Wings of Time: Combat Rolls in Time Power alone, its Instant and the free 'Time' Unique Ability always",
+    [sum(wings(["time-power"]), "strike") - sum(wings([]), "strike"), allows(wings([]), "maneuver.wings-of-time-step"), allows(wings([]), "unique.freeNamed.time")], [T4, true, true]);
+  check("freeNamedUnique asked of a Unique Ability by its tag - the definition has no `unique` of its own",
+    MX.includes('(maneuver?.tags ?? []).includes("uniqueAbility") && await freeNamedUnique('), true);
+  const ruler = held("ruler-of-time"), bare = held("vengeful-god");
+  check("Ruler of Time (2)(3): a Stress Bonus more, Maximum Ki a fifth more", [sum(ruler, "stressBonus"), ruler.system.ki.max > bare.system.ki.max], [1, true]);
+  globalThis.game.combat = kept;
+
+  // God of Time names every Unique Ability that has 'Time' in its name, a new one missing from it said here.
+  const timed = traitsOfKind("unique").filter(each => !each.owner && /\btime\b/i.test(each.name ?? "")).map(each => each.id).sort();
+  const listed = [...getTrait("divine-authority-actions-of-the-watcher").script.matchAll(/([a-z-]+)\.kiCost -= 2\(T\)/g)].map(m => m[1]);
+  check("every Unique Ability with 'Time' in its name is in God of Time's list", [timed.length > 3, timed.filter(id => !listed.includes(id))], [true, []]);
+
+  // The two Moments of theirs: known to the list, and fired where they happen.
+  const MO = fs.readFileSync(path.join(ROOT, "module", "effects", "moments.mjs"), "utf8");
+  check("counter-used and uses-counted are Moments, and fired", ["counter-used", "uses-counted"].map(key => [MO.includes(`key: "${key}"`),
+    [CX, UX, MX].some(text => text.includes(`"${key}"`))]), [[true, true], [true, true]]);
+  check("an Initiative Order decided for the Round is put back as the next begins, not as each turn ends",
+    [CX.includes("[`flags.${SCOPE}.roundOrder`]: each.getFlag(SCOPE, \"roundOrder\") ??"),
+      BX.includes('each.getFlag("dbu-ttrpg", "roundOrder").own ?? null, "flags.dbu-ttrpg.roundOrder": null')], [true, true]);
+  // Every Maneuver a Transformation opens reaches the sheet: in the core list, or given by the Maneuver or Unique Ability it is of.
+  const opened = files.filter(file => ["divine-authority", "ruler-of-time", "wings-of-time", "vengeful-god", "ascension", "otherworldly-class-up"].includes(file.id))
+    .flatMap(file => T.traitFilesOf(file)).flatMap(trait => [...trait.script.matchAll(/allow maneuver\.([a-z-]+);/g)].map(m => m[1]));
+  check("every Maneuver they open is a Core Rule one, so it is on the sheet", [opened.length > 6, opened.filter(id => getTrait(id)?.source !== "Core Rule")], [true, []]);
 }
 
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------

@@ -1,0 +1,28 @@
+id: vengeful-god-basic-attack
+name: Vengeful God: Basic Attack
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# A Special Maneuver, open while its Trait effect applies (its `allow`). Its Counter Actions paid as it is used; its window closed, they come
+# back, its use with them (use-maneuver.mjs `counterActionCost`).
+special: true
+counterActionCost: 2
+usableWhen: !inState("multiple-arms")
+usableSaid: not in the Multiple Arms Special State
+source: Core Rule
+description: >
+  If you are not in the Multiple Arms Special State, you may spend 2 Counter Actions to use the Basic Attack Maneuver as an Instant Maneuver.
+text: >
+  If you are not in the Multiple Arms Special State, you may spend 2 Counter Actions to use the Basic Attack Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: 2 Counter Actions
+  –KP Cost: N/A
+  –Effect: The Basic Attack Maneuver.
+
+---
+
+[on used]
+instantOneOf(basic-attack);

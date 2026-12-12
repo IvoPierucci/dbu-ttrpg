@@ -121,7 +121,7 @@ export async function fireMoment(actor, moment, context = {}, { only = null, sta
   const fired = chosen.fired + byItself.fired;
   if (!fired) return nothing;
 
-  return { slots: { ...chosen.slots, ...byItself.slots }, fired };
+  return { slots: { ...chosen.slots, ...byItself.slots }, fired, ...((chosen.declined || byItself.declined) ? { declined: true } : {}) };
 }
 
 /**
@@ -190,7 +190,7 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
   // Quiet where the caller says what it did on a card of its own - a Maneuver's Life and Ki, by source (chat.mjs gainsHtml).
   if (!quiet) await announce(actor, entries, spent, moment, regained);
 
-  return { slots, fired: spent.length };
+  return { slots, fired: spent.length, declined: declined.size > 0 };
 }
 
 /**
@@ -1105,6 +1105,17 @@ async function runVerb(actor, call, context) {
     case "timeSkip": return (await import("../chat.mjs")).timeSkip(actor, context);
     case "timeLag": return (await import("../chat.mjs")).timeLag(actor);
     case "thresholdForKi": return (await import("../chat.mjs")).thresholdForKi(actor, Number(args[0]) || 0);
+    case "clashForCondition": return (await import("../chat.mjs")).clashForCondition(actor, args, context, call?.use ?? null);
+    case "clashesToHold": return (await import("../chat.mjs")).clashesToHold(actor, String(args[0] ?? ""), context?.maneuver ?? call?.use ?? null);
+    case "releaseHeld": return (await import("../chat.mjs")).releaseHeld(actor, String(args[0] ?? ""));
+    case "basicAttackBackAt": return (await import("../chat.mjs")).basicAttackBackAt(actor, context?.maneuver ?? call?.use ?? null);
+    case "decideInitiative": return (await import("../chat.mjs")).decideInitiative(actor);
+    case "steadfastReset": return (await import("../chat.mjs")).steadfastReset(actor, Number(args[0]) || 0,
+      args.slice(1).map(each => String(each ?? "")).filter(Boolean), call?.use ?? null);
+    case "exploitMark": return (await import("../chat.mjs")).exploitMark(actor, call?.use ?? null);
+    case "uniqueAsInstant": return (await import("../chat.mjs")).uniqueAsInstant(actor);
+    case "recoveryAsIf": return (await import("../chat.mjs")).recoveryAsIf(actor, Math.max(1, Number(args[0]) || 1), call?.use ?? null);
+    case "watcherRegain": return (await import("../chat.mjs")).watcherRegain(actor, Number(args[0]) || 0);
     case "timeSeal": return (await import("../chat.mjs")).timeSeal(actor);
     case "timeReversion": return (await import("../chat.mjs")).timeReversion(actor);
     case "freeUnique": return (await import("../chat.mjs")).freeUnique(actor, String(args[0] ?? ""));

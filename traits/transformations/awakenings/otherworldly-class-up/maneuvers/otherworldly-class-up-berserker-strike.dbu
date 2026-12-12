@@ -1,0 +1,28 @@
+id: otherworldly-class-up-berserker-strike
+name: Otherworldly Class Up: Berserker
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+# A Special Maneuver, open while its Trait effect applies (its `allow`). Its Counter Actions paid as it is used; its window closed, they come
+# back (use-maneuver.mjs `counterActionCost`).
+special: true
+counterActionCost: 1
+# "This Attacking Maneuver is considered a Counter Maneuver for all of your effects."
+countsAsCounter: true
+source: Core Rule
+description: >
+  You may spend 1 Counter Action to use the Basic Attack Maneuver as an Instant Maneuver. This Attacking Maneuver is considered a Counter Maneuver for all of your effects.
+text: >
+  You may spend 1 Counter Action to use the Basic Attack Maneuver as an Instant Maneuver. This Attacking Maneuver is considered a Counter Maneuver for all of your effects.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: 1 Counter Action
+  –KP Cost: N/A
+  –Effect: The Basic Attack Maneuver, a Counter Maneuver for your effects.
+
+---
+
+[on used]
+instantOneOf(basic-attack);

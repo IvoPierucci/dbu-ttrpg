@@ -1,0 +1,16 @@
+id: turn-taken-away
+name: Next Turn Skipped
+kind: condition
+maxStacks: 1
+# Not one of the published Combat Conditions: a turn lost, gone as it is skipped.
+combatCondition: no
+description: >
+  Their next turn is skipped.
+text: >
+  If you win, they skip their next turn.
+
+---
+
+[automatic/start-of-turn]
+turn.skip = true;
+remove("turn-taken-away");

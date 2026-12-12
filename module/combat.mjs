@@ -83,6 +83,15 @@ async function startRound(combat) {
     await combatant.update({ initiative: kept }, { turnEvents: false });
     await combatant.unsetFlag("dbu-ttrpg", "foreseen");
   }
+  // The Round's whole order decided by somebody (chat.mjs decideInitiative): each back to their own, at once - and this Round begun with
+  // whoever is first again, not with who was first in that order.
+  const ordered = (combat.combatants?.contents ?? []).filter(each => each.getFlag?.("dbu-ttrpg", "roundOrder"));
+  if (ordered.length) {
+    await combat.updateEmbeddedDocuments("Combatant", ordered.map(each => ({ _id: each.id,
+      initiative: each.getFlag("dbu-ttrpg", "roundOrder").own ?? null, "flags.dbu-ttrpg.roundOrder": null })), { turnEvents: false });
+    const first = combat.turns.find(each => !(combat.settings?.skipDefeated && each.isDefeated));
+    if (first) await keepTurnWith(combat, first.id);
+  }
   // Jump Start (2)'s: their own Initiative back, its Round over.
   for (const combatant of combat.combatants ?? []) {
     const kept = combatant.getFlag?.("dbu-ttrpg", "jumpStarted");

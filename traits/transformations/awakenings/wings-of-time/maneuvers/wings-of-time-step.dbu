@@ -1,0 +1,22 @@
+id: wings-of-time-step
+name: Wings of Time: Step
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# A Special Maneuver, open while its Trait effect applies (its `allow`).
+special: true
+# Nothing to Exploit in it. Which Square, and that it is free and within your Boosted Speed, the map's: the token is moved by hand.
+says: >
+  Move to an unoccupied Square within range of your Boosted Speed - over none between, triggering no Exploit.
+source: Core Rule
+description: >
+  As an Instant Maneuver, select an unoccupied Square on the Battlefield that is within range of your Boosted Speed. Move to that Square. This movement does not trigger the Exploit Maneuver and does not move over any Squares between the Square you are on and the Square that you are moving to; you move onto the target Square as if it was adjacent to the Square you are currently occupying.
+text: >
+  As an Instant Maneuver, select an unoccupied Square on the Battlefield that is within range of your Boosted Speed. Move to that Square. This movement does not trigger the Exploit Maneuver and does not move over any Squares between the Square you are on and the Square that you are moving to; you move onto the target Square as if it was adjacent to the Square you are currently occupying.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: A move straight to a Square within your Boosted Speed.

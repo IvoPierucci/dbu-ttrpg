@@ -1967,7 +1967,10 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   if (transformationsGiven.length) {
     const T = await import("./transformations.mjs");
     for (const id of transformationsGiven) {
-      if (T.transformationItems(actor).some(each => each.system?.transformationId === id)) continue;
+      const already = T.transformationItems(actor).find(each => each.system?.transformationId === id);
+      // "If you already have access to the ... Enhancement, master it if it isn't already mastered" (`mastersGranted: true`).
+      if (already && (trait.mastersGranted === true) && !(Number(already.system?.mastery) > 0)) await already.update({ "system.mastery": 1 });
+      if (already) continue;
       const given = await T.addTransformation(actor, id);
       if (given) await given.setFlag("dbu-ttrpg", "grantedBy", item.id);
     }
@@ -2114,6 +2117,8 @@ async function grantOtherTrait(actor, item, group, from = [], presets = {}) {
   const offered = traitsOfKind("other", group).filter(trait => !had.has(trait.id) && (!from.length || from.includes(trait.id)))
     .sort((a, b) => a.name.localeCompare(b.name));
   const name = otherGroupName(group);
+  // The one it names, and only it ("You gain access to the Winged Beast Bestial Trait"): nothing to ask - had already, nothing to give.
+  if (from.length === 1) return offered.length ? giveOtherTrait(actor, item, offered[0].id, presets) : null;
   if (!offered.length) {
     ui.notifications.info(`${item.name}: there are no ${name} Traits to choose from yet.`);
     return null;

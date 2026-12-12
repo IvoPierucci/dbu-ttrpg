@@ -1,0 +1,26 @@
+id: divine-authority-standard-maneuver
+name: Divine Authority: Divine Speech
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# A Special Maneuver, open while its Trait effect applies (its `allow`). Its Counter Actions paid as it is used; its window closed, they come
+# back, its use with them (use-maneuver.mjs `counterActionCost`).
+special: true
+counterActionCost: 2
+source: Core Rule
+description: >
+  As an Instant Maneuver, you may spend 2 Counter Actions to use a Standard Maneuver with an Action Cost of 1 Action as an Out-of-Sequence Maneuver.
+text: >
+  As an Instant Maneuver, you may spend 2 Counter Actions to use a Standard Maneuver with an Action Cost of 1 Action as an Out-of-Sequence Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: 2 Counter Actions
+  –KP Cost: N/A
+  –Effect: A Standard Maneuver with an Action Cost of 1 Action.
+
+---
+
+[on used]
+standardOutOfSequence();

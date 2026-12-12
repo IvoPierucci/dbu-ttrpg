@@ -79,6 +79,8 @@ import { brokenByPowerUp, damageAttributeOffers, movementPayment, thrownAs,
   drawnBonuses, borrowedCategory, withBorrowed, buddyOnlyTechniques, activeBuddy, activeBuddies, buddyHeader,
   buddyAttribute, targetableBuddy } from "./gear.mjs";
 import { getTrait } from "./effects/traits.mjs";
+import { compile as compileScript } from "./effects/parser.mjs";
+import { evaluate as evaluateCondition } from "./effects/conditions.mjs";
 import { traitAside } from "./aside.mjs";
 import { emptiesCapacity } from "./signature.mjs";
 import { ULTIMATES_PER_ENCOUNTER, buildArea, choicesOf, isBuilt, isUltimate, signatureOf,
@@ -6170,7 +6172,7 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
       const advantages = [...(declared.advantages ?? []), ...(declared.energyHoming ? ["homing"] : [])];
       const answered = (await import("./chat.mjs")).declarationMomentPreview(actor, { maneuver, targets: target ? [target] : [],
         attackingManeuver: true, kiWager: Number(declared.kiWager) || 0, divinePaid: declared.costPool === "dkp",
-        favoredProfile: M.favoredElement(actor, declared.profile), advantages, ...(glass ? { glass: true } : {}),
+        favoredProfile: M.favoredElement(actor, declared.profile), profiles: profilesOf(maneuver, declared), advantages, ...(glass ? { glass: true } : {}),
         ...(declared.glassForced ? { glassForced: true } : {}) }, { answers: state.answers ?? {}, glassForced: Boolean(declared.glassForced) });
       const { charges: momentCharges = 0, ...onIt } = answered;
       collected += momentCharges;
@@ -6181,6 +6183,25 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
     console.warn("DBU TTRPG | the attack window's Strike and Wound, its effects", err);
   }
   return { maneuver, declared, collected };
+}
+
+/** Every Profile an attack is of as it is declared: its own, a Multi-Profile's second, those applied to it. */
+function profilesOf(maneuver, declared) {
+  return [declared?.profile, declared?.secondProfile, maneuver?.secondProfile, ...(declared?.appliedProfiles ?? [])].filter(Boolean);
+}
+
+/**
+ * Why a Maneuver whose file says when it may be used (`usableWhen: <a condition of the effects language>`) cannot be now - its
+ * `usableSaid`, or the condition itself - or "".
+ */
+export function whyNotUsable(actor, maneuver) {
+  const trait = getTrait(actor?.items?.get?.(maneuver?.itemId ?? "")?.system?.unique?.libraryId || maneuver?.id || "");
+  const when = String(trait?.usableWhen ?? "").trim();
+  if (!when) return "";
+  const { program, errors } = compileScript(`[passive]\nrequires ${when};\nsoakValue += 0;\n`);
+  const requires = errors?.length ? null : program.blocks?.[0]?.requires;
+  if (!requires || evaluateCondition(requires, { data: actor.system, context: {}, errors: [] })) return "";
+  return `${maneuver.name} - ${trait.usableSaid ?? `only while ${when}`}`;
 }
 
 async function useManeuverThrough(actor, maneuver, options = {}) {
@@ -6335,6 +6356,18 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       ui.notifications.warn(`${maneuver.name} spends ${Number(costCount) || 1} stacks of ${costName} - ${actor.name} has not got them.`);
       return false;
     }
+  }
+  const notNow = whyNotUsable(actor, maneuver);
+  if (notNow) {
+    ui.notifications.warn(notNow);
+    return false;
+  }
+  // Priced in Counter Actions though no Counter Maneuver - its file's `counterActionCost: 2` ("you may spend 2 Counter Actions to use ...
+  // as an Instant Maneuver"): not used without them.
+  const counterPrice = game.combat?.started ? Math.max(0, Number(getTrait(maneuver.id)?.counterActionCost) || 0) : 0;
+  if (counterPrice && (actionsWithin(actor, "counter") < counterPrice)) {
+    ui.notifications.warn(`${maneuver.name} spends ${counterPrice} Counter Action${(counterPrice === 1) ? "" : "s"} - ${actor.name} has not got them.`);
+    return false;
   }
   if (maneuver.requiresState && !((Number(actor.system.states?.[maneuver.requiresState]) || 0) > 0)) {
     const state = getTrait(maneuver.requiresState)?.name ?? maneuver.requiresState;
@@ -7264,7 +7297,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const control = await (await import("./chat.mjs")).energyControlAsk(actor, maneuver, draft, price);
       await askSpiritualApprentice(actor, maneuver, draft, Math.max(0, price - control.discount));
       await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [],
-        attackingManeuver: true, kiWager: draft.kiWager, advantages: draft.advantages ?? [], probe: draft.probe });
+        attackingManeuver: true, kiWager: draft.kiWager, advantages: draft.advantages ?? [], profiles: profilesOf(maneuver, draft),
+        probe: draft.probe });
       // What it asks once made (chat.mjs postAttackOffers) - those only a Called Shot opens, under its box.
       const { postAttackOffers } = await import("./chat.mjs");
       const everyone = [targetActor, ...Array.from(game.user?.targets ?? []).map(token => token.actor)]
@@ -8567,7 +8601,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   const wagerContext = declared ? { attackingManeuver: true, kiWager: Number(declared.kiWager) || 0,
     // Paid in Divine Ki Points, of a Favored Element - True God of an Element (5)'s.
     divinePaid: (Number(declared.paid?.divine) || 0) > 0,
-    favoredProfile: (await import("./maneuvers.mjs")).favoredElement(actor, declared.profile) } : {};
+    favoredProfile: (await import("./maneuvers.mjs")).favoredElement(actor, declared.profile),
+    // Every Profile it is of (`ofProfile`, `profileChosenBy`).
+    profiles: profilesOf(maneuver, declared) } : {};
   // The Advantages on it as declared - those this use added in its window, and Energy Control's Homing (advantageRanksAtLeast).
   const declaredAdvantages = declared ? [...(declared.advantages ?? []), ...(declared.energyHoming ? ["homing"] : [])] : null;
   await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [], ...wagerContext,
@@ -8579,6 +8615,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   const poolsBefore = { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
   const declaring = await fireMoment(actor, "declare-maneuver", {
     maneuver,
+    // What it was given, where it asked - Combat Recovery's Actions (`actionsSpent`).
+    actionsSpent,
     targets: targetActor ? [targetActor] : [],
     ...wagerContext,
     // Automatic ones read them too - Refined Control (5)'s Wound with what the window added.
@@ -8592,13 +8630,21 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Saiyans Are a True Warrior Race (7): ticked - how many Energy Charges for stacks of Battle Born, asked (chat.mjs battleBornCharges).
   const bornCharges = (declared && declaring?.slots?.["battleBornCharges.per"])
     ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn) : 0;
+  // Energy Charges for Counter Actions, up to so many (`counterCharges.max`): ticked - how many, asked (chat.mjs counterCharges).
+  const counterPaid = (declared && declaring?.slots?.["counterCharges.max"])
+    ? await (await import("./chat.mjs")).counterCharges(actor, declaring.slots, declared.windowPicks?.asked?.counterCharges) : 0;
   // Genetic Focus: Glass (4): Glass Genes (5)'s Energy Charge, its 2 Adaptation Points paid as it was applied.
-  const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + bioCharges + bornCharges
+  const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + counterPaid + bioCharges + bornCharges
     + (declared.glassForced ? 1 : 0) : 0;
   // Law-Defying Battle (5): "enter the Determined State for the duration of that Attacking Maneuver" - it hits automatically; no turn lost.
   if (declared && (declaring?.slots?.["attack.determined"] === true)) declared = { ...declared, autoHit: true, determinedNow: true };
   // Godly Training (2): its Divine Ki Points on its Wound (chat.mjs divineWoundParts).
   if (declared && (declaring?.slots?.["attack.divineWound"] === true)) declared = { ...declared, divineWound: true };
+  // A Damage Category more for this attack alone, or Wound where it is Lethal already (chat.mjs momentCategoryOf).
+  if (declared) {
+    const momentCategory = (await import("./chat.mjs")).momentCategoryOf(declaring?.slots);
+    if (momentCategory) declared = { ...declared, momentCategory };
+  }
   // Crimson Sacrifice (5): dice on its Strike and Wound, and Wound, for this attack alone.
   if (declared && maneuver.attacking) {
     const dice = key => (declaring?.slots?.[key] ?? []).map(die => ({ formula: die.formula, source: die.source ?? "" })).filter(die => die.formula);
@@ -8623,6 +8669,17 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     }
   }
 
+  // Its price in Counter Actions, paid now; what it hands over "is considered a Counter Maneuver for all of your effects" where its file
+  // says so (`countsAsCounter: true`) - those answering one asked, and held while it lasts (chat.mjs answerCounter).
+  if (counterPrice) {
+    if (!await spendActions(actor, counterPrice, "counter")) return false;
+    if (getTrait(maneuver.id)?.countsAsCounter === true) {
+      const { answerCounter, counterUsed } = await import("./chat.mjs");
+      await answerCounter(actor);
+      await counterUsed(actor, maneuver.id);
+    }
+  }
+
   // And what this Maneuver itself does, which is a different question: `declare-maneuver`
   // is heard by everything the character holds, and this is heard only by the Maneuver
   // being used. Scoped by the Item's own id, which is what `only` is for - and one handed over from the library, held by nobody
@@ -8634,6 +8691,14 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     actionsSpent,
     targets: targetActor ? [targetActor] : []
   }, { only: maneuver.itemId, quiet: true });
+  // What it was to hand over not taken - its window closed: its Counter Actions and its use back, nothing posted.
+  if (usedMoment?.declined && (counterPrice || (getTrait(maneuver.id)?.handsOver === true))) {
+    if (counterPrice) await refundActions(actor, counterPrice, "counter");
+    const uses = [...(actor.system.usedManeuvers ?? [])];
+    const at = uses.lastIndexOf(`${maneuver.usageLimit?.per}:${maneuver.id}`);
+    if (at >= 0) await actor.update({ "system.usedManeuvers": uses.filter((entry, index) => index !== at) });
+    return false;
+  }
   // The Hype Maneuver used - Show Stopping Performance's Options: Automatic, or asked in a window. Before its card, so what
   // they give back is said on it, and before the last Maneuver is written over (Explosive Performance's).
   // The Brace used - Team Survivalist (3): Automatic, or asked in a window.
@@ -8747,7 +8812,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     : maneuver.portals
     ? await (await import("./chat.mjs")).postPortals(actor, maneuver)
     : maneuver.timeFreeze
-    ? await (await import("./chat.mjs")).postTimeFreeze(actor, maneuver)
+    ? await (await import("./chat.mjs")).postTimeFreeze(actor, maneuver, { extra: Number(declaring?.slots?.["frozenTurn.action"]?.add) || 0 })
     : maneuver.tornado
     ? await (await import("./chat.mjs")).postTornado(actor, maneuver)
     : (maneuver.toss && tossing)
@@ -8904,7 +8969,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // card is that instance. It carries what was paid for the same reason: a Blockade
     // that wins hands it all back, and by then there is nothing on the character that
     // says what this particular Movement took.
-    : await postManeuver(actor, maneuver, {
+    : await postManeuver(actor, (actionsSpent && !outOfSequence) ? { ...maneuver, actionsSpent } : maneuver, {
         rapidMovement: Boolean(crossing?.rapid),
         // What a Maneuver whose whole effect is a number and a sentence says at the table,
         // and which way one that throws a State went. Blank on everything that does

@@ -1,0 +1,39 @@
+id: time-labyrinth
+name: Time Labyrinth
+uaType: magical
+prerequisite: Ruler of Time
+tpCost: 0
+type: standard
+actionCost: 3
+kiCost: 0
+# "Max Capacity (ignoring any reductions to your Max Capacity)".
+kiCostMaxCapacity: true
+usageLimit: 1/encounter
+minions: Non-Minion
+# Commander of Chronology's, in Time Power, "While benefiting from Ki Multiplier".
+usableWhen: inTransformation("time-power") && benefitingKiMultiplier
+usableSaid: only in the Time Power Enhancement and benefiting from Ki Multiplier
+# Three Clashes at the Character targeted, all three won or nothing (chat.mjs clashesToHold). Moving them to a Dimension outside of time as the
+# Encounter ends is the table's: they keep the Condition till they are let go.
+source: Ruler of Time
+description: >
+  You trap your target outside the standard flow of time.
+text: >
+  Time Labyrinth
+  You trap your target outside the standard flow of time.
+  –Ability Type: Magical
+  –Prerequisites: Ruler of Time
+  –TP Cost: N/A
+  –KP Cost: Max Capacity (ignoring any reductions to your Max Capacity)
+  –Maneuver Type: Standard
+  –Action Cost: 3 Actions
+  –Minions: Non-Minion
+  –Passive Bonus: N/A
+  –Effect: While benefiting from Ki Multiplier, target a Character. Make 3 Clashes (Cognitive vs Impulsive/Corporeal/Cognitive/Morale) in a row. If you win all 3 of these Clashes, that Opponent is frozen in time and cannot take a Turn, gain Actions or Counter Actions, or otherwise use any Maneuvers.
+  At the end of the Combat Encounter, if a Character is frozen in time due to your use of Time Labyrinth, you may move them to a Dimension (see — Dimensions) outside of time.
+  You can only use Time Labyrinth once per Combat Encounter.
+
+---
+
+[on used]
+clashesToHold(outside-time);

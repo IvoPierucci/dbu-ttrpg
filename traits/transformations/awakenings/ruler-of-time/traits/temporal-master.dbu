@@ -1,0 +1,51 @@
+id: ruler-of-time-temporal-master
+name: Temporal Master
+order: 1
+slot: trait
+# (1) [Permanent]: Time Power given with it - Mastered where it was had already and was not.
+permanent: 1
+grantsTransformation: time-power
+mastersGranted: true
+description: >
+  You rule over the timeline with an iron fist, dictating every ebb and flow.
+text: >
+  Temporal Master: You rule over the timeline with an iron fist, dictating every ebb and flow.
+  (1)-[Permanent]: Gain access to the Time Power Enhancement. If you already have access to the Time Power Enhancement, master it if it isn’t already mastered.
+  (2)-[Passive]: Increase your Stress Bonus by 1.
+  (3)-[Passive]: Increase your Maximum Ki Points by 1/5.
+  (4)-[Passive]: Increase your Combat Rolls during Frozen Turns by 1(T).
+  (5)-[1/Round]: You may use the Basic Attack Maneuver or Movement Maneuver as an Instant Maneuver.
+  (6)-[Triggered, 1/Encounter]: If you inflict the Slowed Combat Condition to an Opponent, make a Clash (Cognitive vs Impulsive/Corporeal/Cognitive/Morale) against that Opponent. If you win, they skip their next turn.
+  (7)-[Adventurous]: You may spend Ki Points equal to your Max Capacity (before applying Ki Multiplier) to free someone from the Dimension outside of time you trapped them in through the effects of Time Labyrinth. If you do, they stop being frozen in time.
+
+---
+
+# (1) Its header.
+
+# (2) Stress Bonus 1.
+[passive, effect 2]
+stressBonus += 1;
+
+# (3) Maximum Ki Points 1/5 more.
+[passive, effect 3]
+ki.max *= 1.2;
+
+# (4) During a Frozen Turn: Combat Rolls 1(T).
+[passive, effect 4]
+if (frozenTurn) {
+    combatRolls += 1(T);
+}
+
+# (5) The Basic Attack or the Movement as an Instant, once a Round; (7) whoever Time Labyrinth holds let go for Ki Points: their own Maneuvers
+# (maneuvers/).
+[passive, effect 5]
+allow maneuver.ruler-of-time-instant;
+
+[passive, effect 7]
+allow maneuver.ruler-of-time-release;
+
+# (6) Slowed inflicted on an Opponent, once an Encounter: the Clash (Cognitive vs Impulsive/Corporeal/Cognitive/Morale) - won, their next turn
+# skipped (chat.mjs clashForCondition; the mark goes with the turn).
+[triggered/inflict-condition, 1/encounter, chosen, effect 6]
+requires inflictedIs("slowed");
+clashForCondition(turn-taken-away, none, any, cognitive, vs, impulsive, corporeal, cognitive, morale);

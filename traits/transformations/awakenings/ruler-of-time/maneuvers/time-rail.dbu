@@ -1,0 +1,29 @@
+id: time-rail
+name: Time Rail
+type: counter
+actionCost: 1
+kiCostPerTier: 5
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# Commander of Chronology's, in Time Power (its `allow`). Used while a Basic Attack aimed at you waits to be rolled: the Clash at its maker - won, it
+# is at them alone, its Combat Rolls Urgent, no AoE (chat.mjs basicAttackBackAt).
+special: true
+usableWhen: basicAttackWaiting
+usableSaid: no Basic Attack aimed at you waits to be answered
+source: Core Rule
+description: >
+  You manipulate time so that an enemy’s attack strikes back at the source.
+text: >
+  Time Rail [1/Round]: You manipulate time so that an enemy’s attack strikes back at the source.
+  –Maneuver Type: Counter Maneuver
+  –Action Cost: 1 Counter Action
+  –Minions: N/A
+  –KP Cost: 5(T)
+  –Effect: If you are targeted by an Attacking Maneuver made through the Basic Attack Maneuver, you may make a Clash (Cognitive vs Impulsive/Corporeal/Cognitive/Morale) against that attacking Character. If you win, the only target of that Attacking Maneuver becomes the attacker and all involved Combat Rolls become Urgent.
+  If the Attacking Maneuver was an AoE, the AoE is removed and the only target for that Attacking Maneuver becomes the attacker.
+
+---
+
+[on used]
+basicAttackBackAt();

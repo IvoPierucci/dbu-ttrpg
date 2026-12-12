@@ -1,0 +1,60 @@
+id: ruler-of-time-commander-of-chronology
+name: Commander of Chronology
+order: 2
+# A Super Awakening's Grand Awakening: inactive until the Full Awakening Maneuver activates it, for the Combat Encounter; its Grand
+# Trigger (1) answers meanwhile (transformations.mjs grandOn, grandTrigger).
+slot: grand
+grandTrigger: 1
+# (4) Time Labyrinth, its own only while this applies, in Time Power (`usableWhen`).
+grantsUnique: time-labyrinth
+description: >
+  When it comes to the flow of time, your word is law.
+text: >
+  Commander of Chronology: When it comes to the flow of time, your word is law.
+  (1)-[Grand Trigger]: You have used the Time Freeze Unique Ability 3+ times during this Combat Encounter and are below the Injured Health Threshold.
+  (2)-[Passive]: Increase your Combat Rolls by 1(T).
+  (3)-[Passive]: All of your Attacking Maneuvers made during a Frozen Turn gain an Energy Charge.
+  (4)-[Passive]: If you are in the Time Power Enhancement, you gain access to the Time Labyrinth Unique Ability and Time Rail Special Maneuver.
+  (5)-[Triggered/Start of Combat Round, 1/Encounter]: Decide the Initiative Order of all Characters for this Combat Round (the Initiative Order will return to normal after this Combat Round concludes).
+  (6)-[Triggered/Defeated, 1/Encounter]: Make a Steadfast Check (with your Dice Score reduced by 2). If you succeed, reset your Life Points and Ki Points to their maximum values, but you lose access to all Resources, and exit any Transformations you are in that do not possess the Natural Aspect (except Time Power).
+
+---
+
+# (1) Time Freeze used 3+ times this Combat Encounter and below the Injured Health Threshold: its Grand Trigger, met by itself - as the third is
+# counted, or as a Health Threshold is passed after it.
+[automatic/uses-counted, effect 1]
+requires usedTimesThisEncounter("time-freeze", 3) && belowThreshold("injured") && !grandTriggerMet;
+grandTrigger();
+
+[automatic/threshold, effect 1]
+requires usedTimesThisEncounter("time-freeze", 3) && belowThreshold("injured") && !grandTriggerMet;
+grandTrigger();
+
+[passive, effect 1]
+if (grandTriggerMet) {
+    allow maneuver.full-awakening;
+}
+
+# (2) Combat Rolls 1(T).
+[passive, effect 2]
+combatRolls += 1(T);
+
+# (3) An attack during a Frozen Turn: an Energy Charge.
+[automatic/declare-maneuver, effect 3]
+requires attackingManeuver && frozenTurn;
+attack.energyCharges += 1;
+
+# (4) In Time Power: Time Labyrinth (its header) and Time Rail.
+[passive, effect 4]
+if (inTransformation("time-power")) {
+    allow maneuver.time-rail;
+}
+
+# (5) The start of the Combat Round, once an Encounter: everyone's place in the Initiative Order, for this Round (chat.mjs decideInitiative).
+[triggered/start-of-round, 1/encounter, chosen, effect 5]
+decideInitiative();
+
+# (6) Defeated, once an Encounter: a Steadfast Check at 2 less - made, Life and Ki Points to their maximum, every Resource lost, every
+# Transformation without the Natural Aspect left but Time Power (chat.mjs steadfastReset). The Awakenings are not "in": they stay.
+[triggered/defeated, 1/encounter, effect 6]
+steadfastReset(-2, time-power);

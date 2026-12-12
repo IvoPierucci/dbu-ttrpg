@@ -1,0 +1,69 @@
+id: otherworldly-class-up-class-of-the-watcher
+name: Class of the Watcher
+order: 1
+slot: trait
+description: >
+  Thanks to your observant nature, you have honed your chosen specialization to a razor’s edge.
+text: >
+  Class of the Watcher: Thanks to your observant nature, you have honed your chosen specialization to a razor’s edge.
+  (1)-[Passive]: Increase your Surgency by 1(T).
+  (2)-[Passive]: Increase the amount of Life and Ki Points you regain from your Combat Recovery by 2(bT).
+  (3)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+
+  • Hero [Passive]: For the duration of any Maneuver you use a Counter Maneuver in response to, increase your Soak Value by 1(T).
+  • Elite [Triggered]: If you use a Counter Maneuver, regain 2(bT) Ki Points.
+  • Berserker [Passive]: For the duration of your Counter Maneuvers, increase your Wound Rolls by 2(T).
+
+  (4)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+
+  • Hero [Triggered/Power, 1/Encounter]: Gain 1 Counter Action.
+  • Elite [Triggered, 1/Encounter]: If you use the Surge Maneuver, gain 1 Counter Action.
+  • Berserker [1/Encounter]: You may spend 1 Counter Action to use the Basic Attack Maneuver as an Instant Maneuver. This Attacking Maneuver is considered a Counter Maneuver for all of your effects.
+
+---
+
+# (1) Surgency 1(T).
+[passive, effect 1]
+surgency += 1(T);
+
+# (2) Combat Recovery's Life and Ki Points 2(bT) more - no Ki where none comes back this way.
+[automatic/declare-maneuver, effect 2]
+requires using("combat-recovery");
+life.value += 2(bT);
+if (!kiLocked) {
+    ki.value += 2(bT);
+}
+
+# (3) As Class Up's Class Selection chose (its Option on that Trait - `optionChosen`):
+# Hero - answering a Maneuver with a Counter Maneuver: Soak Value 1(T) for that exchange, held by itself (chat.mjs answerCounter), as Skill of
+# the Watcher (3) is.
+[automatic/counter-maneuver, effect 3]
+if (optionChosen("class-up-hero")) {
+    soakValue += 1(T);
+}
+
+# Elite - a Counter Maneuver used: 2(bT) Ki Points, offered as it is used.
+[triggered/counter-used, effect 3]
+requires optionChosen("class-up-elite");
+ki.value += 2(bT);
+
+# Berserker - for your Counter Maneuver's duration: Wound 2(T), held by itself.
+[automatic/counter-maneuver, effect 3]
+if (optionChosen("class-up-berserker")) {
+    wound += 2(T);
+}
+
+# (4) Hero - the Power Up, once an Encounter: a Counter Action. Elite - the Surge Maneuver used, once an Encounter: a Counter Action.
+[triggered/power, 1/encounter, effect 4]
+requires optionChosen("class-up-hero");
+actions.counterGained += 1;
+
+[triggered/surge-maneuver, 1/encounter, effect 4]
+requires optionChosen("class-up-elite");
+actions.counterGained += 1;
+
+# Berserker - a Counter Action for the Basic Attack as an Instant, a Counter Maneuver for your effects: its own Maneuver (maneuvers/).
+[passive, effect 4]
+if (optionChosen("class-up-berserker")) {
+    allow maneuver.otherworldly-class-up-berserker-strike;
+}

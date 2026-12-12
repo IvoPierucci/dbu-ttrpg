@@ -1,0 +1,24 @@
+id: ruler-of-time-release
+name: Ruler of Time: Release
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+# A Special Maneuver, open while its Trait effect applies (its `allow`).
+special: true
+# [Adventurous]: out of a Combat Encounter. Where they come back to, the table's.
+source: Core Rule
+description: >
+  You may spend Ki Points equal to your Max Capacity (before applying Ki Multiplier) to free someone from the Dimension outside of time you trapped them in through the effects of Time Labyrinth. If you do, they stop being frozen in time.
+text: >
+  You may spend Ki Points equal to your Max Capacity (before applying Ki Multiplier) to free someone from the Dimension outside of time you trapped them in through the effects of Time Labyrinth. If you do, they stop being frozen in time.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: Equal to your Max Capacity
+  –Effect: One Time Labyrinth holds is let go.
+
+---
+
+[on used]
+releaseHeld(outside-time);

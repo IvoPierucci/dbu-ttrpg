@@ -1,0 +1,101 @@
+id: divine-overseer-watcher-of-millenia
+name: Watcher of Millenia
+order: 1
+slot: trait
+description: >
+  Patiently, you spend your eons watching over the mortal realm.
+text: >
+  Watcher of Millenia: Patiently, you spend your eons watching over the mortal realm.
+  (1)-[Triggered, 1/Encounter]: If you spend only 1 Action to use Combat Recovery, this does not trigger the Exploit Maneuver.
+  (2)-[Passive]: Increase the amount of Life and Ki points you regain through Combat Recovery by 1d10(bT).
+  (3)-[Passive]: Increase the Skill Bonus for all of your Skills by 1.
+  (4)-[Choice]: Depending on your choice for the Option effect of Divine Magic, gain the following effect:
+
+  • God of Peace [Passive]: Increase your Strike Rolls by 1(T) while in the Mindful State.
+  • God of Judgment [Passive]: Increase the Strike Rolls of your Attacking Maneuvers with 1+ Energy Charges by 1(T).
+  • God of Power [Passive]: Increase your Strike Rolls by 1(T) when using an Attacking Maneuver that uses Force as your Damage Attribute.
+  • God of Survival [Passive]: You may use the Surge Maneuver an additional time per Combat Encounter.
+  • God of Wisdom [Passive]: Increase your Soak Value and Surgency by 1/4 (rounded up) of your Scholarship or Personality Modifier (whichever is higher).
+  • God of War [Passive]: Increase the Wound Rolls of your Armed Attacks by 2(T).
+  • God of Magic [Passive]: Increase the Wound Rolls of your Magic Attacks by 2(T).
+  • God of Many [Triggered, 1/Encounter]: If your Minion(s) would be Defeated by an Attacking Maneuver or Special Maneuver, they are not Defeated. Instead, set their Life Points to 1.
+  • God of Time [Triggered, 1/Encounter]: If you use the Time Freeze Unique Ability, gain an additional Action through the effects of the Time Freeze Unique Ability.
+  • God of an Element [Triggered, 1/Round]: If you use an Attacking Maneuver that possesses the Profile you selected to be a Favored Element through the effect of God of an Element, increase the Damage Category of that Attacking Maneuver by 1 Category. If that Attacking Maneuver was already Lethal, increase the Wound Roll by 2(T) instead.
+
+---
+
+# (1) Combat Recovery with only 1 Action (Skill of the Watcher (2)), once an Encounter: no Exploit from it, asked (chat.mjs offerExploits).
+[passive, effect 1]
+allow combatRecovery.oneActionUnexploited;
+
+# (2) Combat Recovery's Life and Ki Points, 1d10(bT) more each use, rolled apart as its own dice are - no Ki where none comes back this way.
+[automatic/declare-maneuver, effect 2]
+requires using("combat-recovery");
+life.value += 1d10(bT);
+if (!kiLocked) {
+    ki.value += 1d10(bT);
+}
+
+# (3) Every Skill's Skill Bonus 1.
+[passive, effect 3]
+skills.allBonus += 1;
+
+# (4) As Divine Magic chose (its Option on that Trait - `optionChosen`):
+# God of Peace - in the Mindful State, Strike 1(T).
+[passive, effect 4]
+if (inState("mindful") && optionChosen("god-of-peace")) {
+    strike += 1(T);
+}
+
+# God of Judgment - the Strike of an attack with 1+ Energy Charges. God of Power - of one with Force as its Damage Attribute.
+[passive, effect 4]
+if (optionChosen("god-of-judgment")) {
+    strike.charged += 1(T);
+}
+
+[passive, effect 4]
+if (optionChosen("god-of-power")) {
+    strike.force += 1(T);
+}
+
+# God of Survival - the Surge Maneuver once more an Encounter.
+[passive, effect 4]
+if (optionChosen("god-of-survival")) {
+    surge.uses += 1;
+}
+
+# God of Wisdom - Soak Value and Surgency, 1/4 (rounded up) of the higher of the two Modifiers.
+[passive, effect 4]
+if (optionChosen("god-of-wisdom")) {
+    soakValue += ceil(max(scholarship.mod, personality.mod) / 4);
+    surgency += ceil(max(scholarship.mod, personality.mod) / 4);
+}
+
+# God of War - Armed Attacks' Wound. God of Magic - Magic Attacks' Wound.
+[passive, effect 4]
+if (optionChosen("god-of-war")) {
+    wound.armed += 2(T);
+}
+
+[passive, effect 4]
+if (optionChosen("god-of-magic")) {
+    wound.magic += 2(T);
+}
+
+# God of Many - your Minions an Attacking Maneuver would Defeat, once an Encounter: their Life Points 1 instead, asked of you (chat.mjs
+# minionKeptAtOne, before the Damage is written). A Special Maneuver that is not an attack Defeating one is the table's: nothing says what took their Life Points.
+[passive, effect 4]
+if (optionChosen("god-of-many")) {
+    allow minions.keptAtOne;
+}
+
+# God of Time - Time Freeze used, once an Encounter: an Action more in its Frozen Turn (chat.mjs postTimeFreeze).
+[triggered/declare-maneuver, 1/encounter, effect 4]
+requires using("time-freeze") && optionChosen("god-of-time");
+frozenTurn.action += 1;
+
+# God of an Element - an attack of the Profile that Option chose, once a Round: its Damage Category 1 higher; Lethal already, its Wound 2(T).
+[triggered/declare-maneuver, 1/round, effect 4]
+requires attackingManeuver && profileChosenBy("god-of-an-element");
+attack.categoryUp += 1;
+attack.lethalWound += 2(T);

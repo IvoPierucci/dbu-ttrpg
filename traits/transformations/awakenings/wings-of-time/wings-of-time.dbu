@@ -1,0 +1,22 @@
+id: wings-of-time
+name: Wings of Time
+type: awakening
+subtype: greater
+origin: body
+racial: Any
+prerequisites: Access to the Time Power Enhancement
+tier: 4+
+maxStacks: 1
+bonuses: AG +1, FO +1, TE +1, SC +1, IN +1, MA +1, PE +1
+text: >
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Greater / Awakening Origin: Body / Prerequisite(s): Access to the Time Power Enhancement / Maximum No of Stacks: 1 / Tier of Power Requirement. 4+
+  AG +1 · FO +1 · TE +1 · SC +1 · IN +1 · MA +1 · PE +1
+
+  Beyond the Time:
+  (1)-[Passive]: You gain access to the Winged Beast Bestial Trait. If you already have access to the Winged Beast Bestial Trait, double the bonuses from the 2nd and 3rd effects of the Winged Beast Bestial Trait.
+  (2)-[Passive]: While you are in the Time Power Enhancement, increase your Combat Rolls by 1(T) and you are always considered to be in the Low Sky or High Sky Battle Environment for the 2nd and 3rd effects of the Winged Beast Bestial Trait.
+  (3)-[Passive]: Reduce the Stress Test Requirement of the Time Power Enhancement by 2.
+  (4)-[Passive]: Increase your Wound Rolls and Soak Value by 1(T) during a Frozen Turn.
+  (5)-[1/Round]: As an Instant Maneuver, select an unoccupied Square on the Battlefield that is within range of your Boosted Speed. Move to that Square. This movement does not trigger the Exploit Maneuver and does not move over any Squares between the Square you are on and the Square that you are moving to; you move onto the target Square as if it was adjacent to the Square you are currently occupying.
+  (6)-[Triggered, 1/Round]: If you use an Attacking Maneuver of the Time Profile, apply an Energy Charge to that Attacking Maneuver.
+  (7)-[Triggered, 1/Encounter]: If you use a Unique Ability with ‘Time’ in the name, you do not have to pay the Ki Point Cost.

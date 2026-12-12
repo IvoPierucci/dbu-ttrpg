@@ -1,0 +1,45 @@
+id: divine-authority-divine-speech
+name: Divine Speech
+order: 2
+# A Super Awakening's Grand Awakening: inactive until the Full Awakening Maneuver activates it, for the Combat Encounter; its Grand
+# Trigger (1) answers meanwhile (transformations.mjs grandOn, grandTrigger).
+slot: grand
+grandTrigger: 1
+description: >
+  No one understands your true glory, but by extolling your divine virtue, you draw power from your own grandeur, your certainty that your path is righteous and your cause just.
+text: >
+  Divine Speech: No one understands your true glory, but by extolling your divine virtue, you draw power from your own grandeur, your certainty that your path is righteous and your cause just.
+  (1)-[Grand Trigger]: You spend 3 Actions on the Combat Recovery Maneuver while below the Injured Health Threshold.
+  (2)-[Passive]: Increase your Combat Rolls and Surgency by 1(T) and 2(T) respectively.
+  (3)-[1/Round]: As an Instant Maneuver, you may spend 2 Counter Actions to use a Standard Maneuver with an Action Cost of 1 Action as an Out-of-Sequence Maneuver.
+  (4)-[Triggered, 1/Encounter]: Upon using the Full Awakening Maneuver, gain 2 Counter Actions.
+  (5)-[Triggered/Start of Combat Round]: Gain an additional Counter Action.
+
+---
+
+# (1) Combat Recovery with 3 Actions below the Injured Health Threshold: its Grand Trigger, met by itself - the Full Awakening Maneuver open.
+[automatic/declare-maneuver, effect 1]
+requires using("combat-recovery") && actionsSpent >= 3 && belowThreshold("injured") && !grandTriggerMet;
+grandTrigger();
+
+[passive, effect 1]
+if (grandTriggerMet) {
+    allow maneuver.full-awakening;
+}
+
+# (2) Combat Rolls 1(T), Surgency 2(T).
+[passive, effect 2]
+combatRolls += 1(T);
+surgency += 2(T);
+
+# (3) A Standard Maneuver of 1 Action out of sequence for 2 Counter Actions, as an Instant, once a Round: its own Maneuver (maneuvers/).
+[passive, effect 3]
+allow maneuver.divine-authority-standard-maneuver;
+
+# (4) The Full Awakening Maneuver used: 2 Counter Actions.
+[triggered/full-awakening, 1/encounter, effect 4]
+actions.counterGained += 2;
+
+# (5) The start of the Combat Round: a Counter Action.
+[triggered/start-of-round, effect 5]
+actions.counterGained += 1;

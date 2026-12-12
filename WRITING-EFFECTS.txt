@@ -443,6 +443,12 @@ From the flow of combat:
   being-hit           An attack connects on you.  gives: attack, attacker
   before-wound        Before the Wound Roll.      gives: attack, damage category
   damage-applied      Damage is dealt.            gives: amount, type, source
+  inflict-condition   You inflict a Combat Condition on
+                      an Opponent.                gives: condition (inflictedIs)
+  counter-used        You used a Counter Maneuver, what it holds while it lasts
+                      held - what it gives there and then (Ki Points) is here.
+  uses-counted        A Maneuver whose file says `countsUses: true` is used, and
+                      counted (usedTimesThisEncounter).
   end-of-turn         Your turn ends.
   defeat-resolved     You are Defeated, after it is settled - this is when you
                       leave any Transformation or State. Different from
@@ -872,6 +878,47 @@ Tokens written in for the attack: `$simple`, `$calledShot`, `$aoe`, `$lineAoe`, 
 `# until switched on`, where any do - Super Heavy's Strike.
 
 And a question any script may ask: `wieldingWeapon` - Parrying Armor's `if (!wieldingWeapon)`.
+
+
+12g. A GRAND AWAKENING, COUNTER ACTIONS AND HELD CONDITIONS
+-----------------------------------------------------------
+
+What the Shinjin and time Awakenings added (2026-12-12). Every Slot, verb and Moment has its own
+`doc` beside it (module/effects/slots.mjs, verbs.mjs, moments.mjs) - this is how they go together.
+
+A Grand Awakening (`slot: grand`, `grandTrigger: 1`) needs two things: what meets its Grand
+Trigger, and the Maneuver opened by it -
+
+  [automatic/uses-counted, effect 1]
+  requires usedTimesThisEncounter("time-freeze", 3) && belowThreshold("injured") && !grandTriggerMet;
+  grandTrigger();
+
+  [passive, effect 1]
+  if (grandTriggerMet) {
+      allow maneuver.full-awakening;
+  }
+
+Questions: `counterActionsAtLeast(3)`, `actionsLeftAtMost(1)`, `ofProfile("time")`,
+`profileChosenBy("god-of-an-element")` (the Profile an Option of yours chose), `inflictedIs("slowed")`,
+`usedTimesThisEncounter("time-freeze", 3)`, `benefitingKiMultiplier`, `basicAttackWaiting`,
+`holdsTraitElsewhere("winged-beast")` (had, and not from a Transformation's Trait), `using("time-freeze")`
+(a Maneuver by its file's id, a Unique Ability's too).
+
+Verbs: `clashForCondition(condition, until, reach, saves..., vs, theirs...)`, `clashesToHold(condition)`
+(three Clashes, all won), `releaseHeld(condition)`, `basicAttackBackAt()`, `decideInitiative()`,
+`steadfastReset(-2, kept-transformation)`, `exploitMark()`, `uniqueAsInstant()`, `recoveryAsIf(1)`.
+
+Headers of a Maneuver or a Unique Ability's file:
+
+  countsUses: true          counted each time it is used this Combat Encounter
+  counterActionCost: 2      priced in Counter Actions, though no Counter Maneuver
+  countsAsCounter: true     used, it answers what a Counter Maneuver does
+  kiCostMaxCapacity: true   its Ki Point Cost is your Max Capacity
+  usableWhen: / usableSaid: the question that opens it, and how the sheet says it
+  mastersGranted: true      (a Trait's, with grantsTransformation) had already, it is Mastered
+
+A [automatic/counter-maneuver] block holds while the Counter Maneuver lasts, as a passive would:
+ask with `if (...)` inside it, not with `requires`.
 
 
 13. WHEN SOMETHING IS WRONG

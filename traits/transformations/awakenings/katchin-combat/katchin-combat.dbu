@@ -1,0 +1,21 @@
+id: katchin-combat
+name: Katchin Combat
+type: awakening
+subtype: lesser
+origin: mind
+racial: Shinjin
+prerequisites: World Forging Unique Ability and its Advanced Creation Advancement
+tier: 3+
+maxStacks: 1
+bonuses: AG +1, FO +1, IN +2, MA +1
+text: >
+  Racial Requirement: Shinjin / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Mind / Prerequisite(s): World Forging Unique Ability and its Advanced Creation Advancement / Maximum No of Stacks: 1 / Tier of Power Requirement. 3+
+  AG +1 · FO +1 · TE – · SC – · IN +2 · MA +1 · PE –
+
+  God of Creation:
+  (1)-[Passive]: Treat the number of Difficulty Categories beyond Qualified you exceed as 1 more than you exceeded for the effects of World Forging (this effect can allow you to exceed Grandmaster).
+  (2)-[Passive]: While at your base Tier of Power or higher, increase the maximum Hardness Rank of your created Features to 5.
+  (2)-[Passive]: Increase the Skill Bonus of your Use Magic Skill by 1.
+  (3)-[Passive]: Reduce the Ki Point Cost of the Telekinesis, Magical Materialization, and World Forging Unique Abilities by 1(T).
+  (4)-[Triggered]: If you create a Feature through the effects of World Forging, you may spend a Counter Action to increase the amount of Life Points it possesses by 1/2 of your base Tier of Power.
+  (5)-[Triggered, 1/Round]: If you create a Feature through the effects of the World Forging Unique Ability, you may spend a Counter Action to use the Telekinesis Unique Ability as an Instant Maneuver. If you do, you must target that Feature with its effects.

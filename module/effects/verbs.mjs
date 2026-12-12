@@ -690,6 +690,58 @@ export const VERBS = Object.freeze({
     doc: "Your Life Points brought to 1 below your next Health Threshold, as many Ki Points regained - at most so many (bT) (chat.mjs "
        + "thresholdForKi) - Realized Superiority (4)."
   },
+  clashForCondition: {
+    args: [4, 9],
+    wantsUse: true,
+    names: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    doc: "A Clash of Saving Throws at an Opponent - asked, or the one the Moment names - that leaves a Condition: which, until when (start, end, "
+       + "their-end, none), how far (melee, any), the Saving Throws, and past `vs` the target's (chat.mjs clashForCondition)."
+  },
+  clashesToHold: {
+    args: [1, 1],
+    wantsUse: true,
+    names: [0],
+    doc: "Three Clashes (Cognitive vs Impulsive/Corporeal/Cognitive/Morale) at the Character targeted, all won: that Condition, kept (chat.mjs)."
+  },
+  releaseHeld: {
+    args: [1, 1],
+    names: [0],
+    doc: "One you hold with that Condition let go, for Ki Points equal to your Max Capacity before any Ki Multiplier (chat.mjs releaseHeld)."
+  },
+  basicAttackBackAt: {
+    args: [0, 0],
+    wantsUse: true,
+    doc: "Targeted by a Basic Attack: a Clash at its maker - won, the attack's only target is them, its rolls Urgent, no AoE (chat.mjs)."
+  },
+  decideInitiative: {
+    args: [0, 0],
+    doc: "The Initiative Order of everyone this Combat Round, decided by the player; back to their own after it (chat.mjs decideInitiative)."
+  },
+  steadfastReset: {
+    args: [1, 5],
+    wantsUse: true,
+    names: [1, 2, 3, 4],
+    doc: "A Steadfast Check with that on its Dice Score: made, Life and Ki Points to their maximum, every Resource lost, every Transformation in "
+       + "use without the Natural Aspect left - but those named (chat.mjs steadfastReset)."
+  },
+  exploitMark: {
+    args: [0, 0],
+    wantsUse: true,
+    doc: "An Opponent, asked: until the start of your next turn, any Maneuver they use triggers your Exploit (chat.mjs exploitMark)."
+  },
+  uniqueAsInstant: {
+    args: [0, 0],
+    doc: "A Unique Ability of yours, a Standard Maneuver of 1 Action, as an Instant - which, asked (chat.mjs uniqueAsInstant)."
+  },
+  recoveryAsIf: {
+    args: [1, 1],
+    wantsUse: true,
+    doc: "Combat Recovery out of sequence, as if that many Actions were spent, offered on the Moment's card (chat.mjs recoveryAsIf)."
+  },
+  watcherRegain: {
+    args: [1, 1],
+    doc: "Skill of the Watcher (4)'s Life and Ki Points, where an effect changes them - asked (chat.mjs watcherRegain)."
+  },
   timeSeal: {
     args: [0, 0],
     doc: "Time Seal: 3 Clashes (Cognitive vs Impulsive/Corporeal/Cognitive/Morale) at the Opponent targeted - a stack of Slowed till the end "

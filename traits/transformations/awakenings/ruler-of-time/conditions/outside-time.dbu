@@ -1,0 +1,21 @@
+id: outside-time
+name: Outside Time
+kind: condition
+maxStacks: 1
+# Not one of the published Combat Conditions: Time Labyrinth's, kept till whoever trapped them lets them go (chat.mjs clashesToHold, releaseHeld)
+# or it is taken off by hand.
+combatCondition: no
+description: >
+  Frozen in time: no turn, no Actions or Counter Actions, no Maneuvers.
+text: >
+  That Opponent is frozen in time and cannot take a Turn, gain Actions or Counter Actions, or otherwise use any Maneuvers.
+
+---
+
+[passive]
+forbid maneuvers;
+actions.standard *= 0;
+actions.counter *= 0;
+
+[automatic/start-of-turn]
+turn.skip = true;

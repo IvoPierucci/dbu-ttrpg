@@ -1,0 +1,32 @@
+id: otherworldly-class-up
+name: Otherworldly Class Up
+type: awakening
+subtype: lesser
+origin: mind
+racial: Shinjin
+prerequisites: Class Up Awakening
+tier: 4+
+maxStacks: 1
+bonuses: AG +1, FO +1, TE +1, MA +1
+description: >
+  You’ve progressed your specialization in your specific combat role, fueled by your keen observations of the mortal races. In order to uphold your sacred task, you sharpen your skills, aiming to become the strongest defender of Otherworld.
+text: >
+  You’ve progressed your specialization in your specific combat role, fueled by your keen observations of the mortal races. In order to uphold your sacred task, you sharpen your skills, aiming to become the strongest defender of Otherworld.
+
+  Racial Requirement: Shinjin / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Mind / Prerequisite(s): Class Up Awakening / Maximum No of Stacks: 1 / Tier of Power Requirement. 4+
+  AG +1 · FO +1 · TE +1 · SC – · IN – · MA +1 · PE –
+
+  Class of the Watcher: Thanks to your observant nature, you have honed your chosen specialization to a razor’s edge.
+  (1)-[Passive]: Increase your Surgency by 1(T).
+  (2)-[Passive]: Increase the amount of Life and Ki Points you regain from your Combat Recovery by 2(bT).
+  (3)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+
+  • Hero [Passive]: For the duration of any Maneuver you use a Counter Maneuver in response to, increase your Soak Value by 1(T).
+  • Elite [Triggered]: If you use a Counter Maneuver, regain 2(bT) Ki Points.
+  • Berserker [Passive]: For the duration of your Counter Maneuvers, increase your Wound Rolls by 2(T).
+
+  (4)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+
+  • Hero [Triggered/Power, 1/Encounter]: Gain 1 Counter Action.
+  • Elite [Triggered, 1/Encounter]: If you use the Surge Maneuver, gain 1 Counter Action.
+  • Berserker [1/Encounter]: You may spend 1 Counter Action to use the Basic Attack Maneuver as an Instant Maneuver. This Attacking Maneuver is considered a Counter Maneuver for all of your effects.

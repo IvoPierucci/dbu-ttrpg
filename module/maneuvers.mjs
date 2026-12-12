@@ -1621,7 +1621,7 @@ export function declareRowsHtml(found = [], place = "effects") {
     const triggered = ((entry.place ?? "effects") === "effects") && !((entry.kind === "amount") && entry.when);
     const on = `<input type="checkbox" name="${field}-on"/>`;
     if (entry.kind === "amount") {
-      return `<label class="dbu-respond-option"${tip}${when}>${triggered ? on : ""}${name}<input type="number" name="${field}" value="0" min="0" max="${entry.max}"/>
+      return `<label class="dbu-respond-option"${tip}${when}>${triggered ? on : ""}${name}<input type="number" name="${field}" value="${Number(entry.none) || 0}" min="${Number(entry.none) || 0}" max="${entry.max}"/>
         <span class="dbu-respond-source">${text} (up to ${entry.max})</span></label>`;
     }
     if (entry.kind === "picks") {
@@ -2995,6 +2995,8 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
   const capacityCost = Number.isFinite(maneuver?.capacityCost) ? maneuver.capacityCost : null;
   const cost = costOverride ?? maneuver.kiCost ?? 0;
   if (cost <= 0) return true;
+  // A Unique Ability with that word in its name, once an Encounter without its Ki Point Cost (`unique.freeNamed.<word>`) - asked.
+  if ((maneuver?.tags ?? []).includes("uniqueAbility") && await freeNamedUnique(actor, maneuver, cost)) return true;
 
   // What pays it (the user's, 2026-11-28): the chip's choice where its window had one (`costPool`) - asked here where none was drawn
   // (ki-pools.mjs askKiPool), and only where something besides Ki could pay it. A God Maneuver pays in Divine Ki, always.
@@ -4196,8 +4198,9 @@ export async function recordManeuverType(actor, type, { messageId = "", maneuver
   // A Counter Maneuver used: what answers it is offered there and then - Skill of the Watcher's 1(T), held for its
   // duration (chat.mjs answerCounter).
   if ((type === "counter") && actor?.isOwner) {
-    const { answerCounter } = await import("./chat.mjs");
+    const { answerCounter, counterUsed } = await import("./chat.mjs");
     await answerCounter(actor);
+    await counterUsed(actor, maneuverId);
   }
 
   // Debilitated: "loses Life Points equal to 1/4 (rounded up) of your Magic Modifier each time they use a Maneuver".
@@ -5384,6 +5387,8 @@ function surchargeKiCost(maneuver, profileId, actor) {
 }
 
 function baseKiCost(maneuver, actor) {
+  // "KP Cost: Max Capacity (ignoring any reductions to your Max Capacity)" - its file's `kiCostMaxCapacity`.
+  if (actor && (getTrait(uniqueLibraryOf(actor, maneuver) || maneuver.id || "")?.kiCostMaxCapacity === true)) return Number(actor.system?.capacity?.unreduced ?? actor.system?.capacity?.max) || 0;
   // And what each earlier use this Encounter added - Namekian Biology's Healing Surge, 2(bT) more each time.
   const grown = (Number(maneuver.kiCostGrowsPerBaseTier) || 0) * (actor?.system?.baseTierOfPower ?? 1)
     * (actor?.system?.usedManeuvers ?? []).filter(entry => entry === `encounter:${maneuver.id}.grown`).length;
@@ -6367,9 +6372,39 @@ async function primeCriticalPoint(actor) {
 }
 
 export async function recordManeuverUse(actor, maneuver) {
+  await countEncounterUse(actor, maneuver);
   const { entries, flags } = maneuverUseRecord(maneuver);
   if (!entries.length && foundry.utils.isEmpty(flags)) return;
   await actor.update({ ...flags, "system.usedManeuvers": [...actor.system.usedManeuvers, ...entries] });
+}
+
+/** Whether a Unique Ability goes without its Ki Point Cost for a word in its name (`unique.freeNamed.time`): asked, once a Combat Encounter. */
+async function freeNamedUnique(actor, maneuver, cost) {
+  const slots = actor.system?.effects?.slots ?? {};
+  const named = Object.keys(slots).filter(key => key.startsWith("unique.freeNamed.") && (slots[key] === true))
+    .map(key => key.slice("unique.freeNamed.".length)).find(word => new RegExp(`\\b${word}\\b`, "i").test(String(maneuver.name ?? "")));
+  const now = game.combat?.id ?? "none";
+  if (!named || (actor.getFlag?.("dbu-ttrpg", "freeNamedUnique") === now)) return false;
+  const { askPlayerChoice } = await import("./chat.mjs");
+  if ((await askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [{ value: "free", label: `Without its Ki Point Cost, ${cost} (1/Encounter)` },
+    { value: "pay", label: `Pay ${cost} Ki Points` }])) !== "free") return false;
+  await actor.update({ "flags.dbu-ttrpg.freeNamedUnique": now });
+  return true;
+}
+
+/**
+ * How many times a Maneuver whose file asks for it (`countsUses: true`) has been used this Combat Encounter - what `usedTimesThisEncounter`
+ * reads: apart from the limits, which only a Maneuver with one counts. Then what answers it (`uses-counted`).
+ */
+async function countEncounterUse(actor, maneuver) {
+  const id = uniqueLibraryOf(actor, maneuver) || maneuver?.id || "";
+  if ((getTrait(id)?.countsUses !== true) || !game.combat?.started) return;
+  const held = actor.getFlag?.("dbu-ttrpg", "encounterUses");
+  const uses = (held?.combat === game.combat.id) ? { ...(held.uses ?? {}) } : {};
+  uses[id] = (Number(uses[id]) || 0) + 1;
+  await actor.update({ "flags.dbu-ttrpg.encounterUses": { combat: game.combat.id, uses } });
+  const { fireMoment } = await import("./effects/moments-runtime.mjs");
+  await fireMoment(actor, "uses-counted", { maneuver });
 }
 
 /**

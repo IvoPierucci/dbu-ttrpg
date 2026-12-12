@@ -2908,6 +2908,10 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       * (kiMultiplied ? DBUCharacterData.KI_MULTIPLIER_CAPACITY : 1);
 
     this.capacity.max = Math.max(0, Math.floor(baseCapacity * capacityMultiplier));
+    // Without what lowers it ("ignoring any reductions to your Max Capacity"), and before the Ki Multiplier.
+    this.capacity.unreduced = Math.max(this.capacity.max, (capacityFraction < 0)
+      ? Math.floor(baseCapacity * capacityMultiplier / ((1 + capacityFraction) || 1)) : 0);
+    this.capacity.beforeMultiplier = Math.floor(this.capacity.max / (kiMultiplied ? DBUCharacterData.KI_MULTIPLIER_CAPACITY : 1));
     this.capacity.remaining = Math.max(0, this.capacity.max - this.capacity.spent);
     // Without Capacity: "Adversaries should be allowed to ignore the rules on Capacity entirely" - an Elite's and a Villain's
     // always (the user's); a Standard one keeps it. Its Maximum stays worked out and shown, and what is spent against it stays

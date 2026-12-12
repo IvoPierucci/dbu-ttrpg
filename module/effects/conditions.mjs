@@ -369,6 +369,29 @@ const PREDICATES = {
   usingUltimate: scope => Boolean(scope.context?.maneuver?.signature && !scope.context?.maneuver?.signatureTechnique
     && scope.context?.maneuver?.ultimate),
 
+  /** That many Counter Actions or more still held (`counterActionsHeld`, known before the bulk of the pass reads it). */
+  counterActionsAtLeast: (scope, amount) => (Number(scope.data?.counterActionsHeld ?? scope.data?.actions?.counterLeft) || 0) >= (Number(amount) || 0),
+  /** That many Actions or fewer left to spend - "If you only possess 1 Action". */
+  actionsLeftAtMost: (scope, amount) => Math.max(0, (Number(scope.data?.actions?.standard) || 0) - (Number(scope.data?.actionsSpent?.standard) || 0))
+    <= (Number(amount) || 0),
+  /** The attack declared is of that Profile, its own or one applied to it ("an Attacking Maneuver of the Time Profile"). */
+  ofProfile: (scope, id) => (scope.context?.profiles ?? []).includes(String(id?.value ?? id ?? "")),
+  /** Of the Profile that Option of yours chose ("the Profile you selected to be a Favored Element through the effect of ..."). */
+  profileChosenBy: (scope, id) => Array.from(scope.data?.parent?.items ?? []).some(item => (item.type === "racial")
+    && (item.system?.chosen ?? []).some(entry => (entry?.key === String(id?.value ?? id)) && (scope.context?.profiles ?? []).includes(entry.value))),
+  /** The Combat Condition the Moment says you inflicted (inflict-condition). */
+  inflictedIs: (scope, id) => String(scope.context?.condition ?? "") === String(id?.value ?? id ?? ""),
+  /** That Maneuver used so many times this Combat Encounter (maneuvers.mjs countEncounterUse, its file's `countsUses`). */
+  usedTimesThisEncounter: (scope, id, times) => {
+    const held = scope.data?.parent?.getFlag?.("dbu-ttrpg", "encounterUses");
+    return Boolean(globalThis.game?.combat?.started) && (held?.combat === globalThis.game.combat.id)
+      && ((Number(held.uses?.[String(id?.value ?? id ?? "")]) || 0) >= (Number(times) || 1));
+  },
+  /** Benefiting from the Ki Multiplier, however it came. */
+  benefitingKiMultiplier: scope => (scope.data?.debug?.kiMultiplier === true) || (scope.data?.effects?.slots?.["kiMultiplier.always"] === true),
+  /** An Attacking Maneuver made through the Basic Attack Maneuver waits at you, not yet rolled (chat.mjs waitingBasicAttack). */
+  basicAttackWaiting: scope => transformationQuestion("basicAttackWaiting", scope.data?.parent) === true,
+
   /** No Counter Action left - Lingering Instincts' "while you possess no Counter Actions". */
   noCounterActions: scope => (Number(scope.data?.counterActionsHeld ?? scope.data?.actions?.counterLeft) || 0) <= 0,
 
@@ -376,7 +399,9 @@ const PREDICATES = {
   frozenTurn: scope => Boolean(scope.data?.parent?.getFlag?.("dbu-ttrpg", "frozenTurn")),
 
   /** Is the Maneuver being declared that one, by its id - Cosmic Efficiency's Combat Recovery. */
-  using: (scope, id) => (scope.context?.maneuver?.id ?? "") === String(id).trim(),
+  using: (scope, id) => ((scope.context?.maneuver?.id ?? "") === String(id).trim())
+    // A Unique Ability, by the file it comes from: its own id is its Item's (Time Freeze's).
+    || (scope.data?.parent?.items?.get?.(scope.context?.maneuver?.itemId ?? "")?.system?.unique?.libraryId === String(id).trim()),
   /** An Ally within so many Squares - Divine Role's "Allies within a Large Sphere AoE (centered on you)" (3 Squares; Huge, 4). */
   alliesNear: (scope, gap) => alliesNear(scope.data?.parent, Number(gap?.value ?? gap) || 0).length > 0,
   /** That Maneuver used this Combat Round - Divine Role (5)'s "you have not used Combat Recovery this Combat Round". */
@@ -609,6 +634,13 @@ const PREDICATES = {
   lightNormalOrHigher: scope => lightLevelOf(scope.data, traitLookup) >= 0,
 
   /** A Racial or Other Trait held by its id - and applied: one the Bestial Limit set aside, not (Underwater Beast's). */
+  holdsTraitElsewhere: (scope, id) => {
+    // Given by no Trait of a Transformation: what "If you already have access to" it asks.
+    const items = Array.from(scope.data?.parent?.items ?? []);
+    return items.some(item => (item.type === "racial") && (item.flags?.["dbu-ttrpg"]?.sourceId === String(id))
+      && !traitAside(item, items, scope.data?.parent)
+      && !items.find(other => other.id === item.flags?.["dbu-ttrpg"]?.grantedBy)?.system?.transformation);
+  },
   holdsTrait: (scope, id) => {
     const items = Array.from(scope.data?.parent?.items ?? []);
     return items.some(item => (item.type === "racial") && !traitAside(item, items, scope.data?.parent)

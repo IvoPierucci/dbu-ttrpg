@@ -6,6 +6,7 @@ import DBUVehicleData from "./data/actor-vehicle.mjs";
 import DBUVehicleSheet from "./sheets/actor-vehicle-sheet.mjs";
 import { registerVehicleHooks } from "./vehicles.mjs";
 import { registerTokenSizeHooks } from "./token-size.mjs";
+import { registerAlwaysStateHooks } from "./always-states.mjs";
 import DBUTalentData from "./data/item-talent.mjs";
 import DBURacialData from "./data/item-racial.mjs";
 import { registerRacialHooks } from "./racial.mjs";
@@ -176,6 +177,7 @@ Hooks.once("init", () => {
   registerCombatHooks();
   registerVehicleHooks();
   registerTokenSizeHooks();
+  registerAlwaysStateHooks();
   registerDefeatHooks();
   registerRacialLifeHooks();
   registerRacialHooks();
@@ -547,6 +549,8 @@ Hooks.once("setup", async () => {
     // A Minion reads its Master's effects (allies.mjs minionGifts): again, now every Master's are prepared.
     for (const actor of game.actors ?? []) if (isMinion(actor)) actor.prepareData();
   })());
+  // A card drawn before them, whose buttons read an effect (World Forging's Feature): drawn again.
+  (await import("./chat.mjs")).redrawOpenCards();
 });
 
 /**

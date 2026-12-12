@@ -1,0 +1,60 @@
+id: vengeful-god-spited-divinity
+name: Spited Divinity
+order: 1
+slot: trait
+text: >
+  Spited Divinity:
+  (1)-[Passive]: Increase the Wound Rolls of Attacking Maneuvers made through the Exploit Maneuver by 1(T).
+  (2)-[Passive]: While below the Bruised Health Threshold, increase your Combat Rolls and Soak Value by 1(T).
+  (3)-[Passive]: Increase your Strike and Dodge Rolls by 1(T) while in the Healthy Health Threshold, but increase your Wound Rolls by 2(T) while below the Bruised Health Threshold.
+  (4)-[Passive]: While below the Injured Health Threshold, increase the Dice Category of your Energy Charges by 1 Category.
+  (5)-[1/Round]: If you are not in the Multiple Arms Special State, you may spend 2 Counter Actions to use the Basic Attack Maneuver as an Instant Maneuver.
+  (6)-[Triggered]: You may forgo gaining any Life Points through the 4th effect of Skill of the Watcher to double the amount of Ki Points regained.
+  (7)-[Triggered, 2/Round]: If you are targeted by an Opponent’s Attacking Maneuver, this triggers your Exploit Maneuver.
+  (8)-[Triggered/Start of Turn, 1/Encounter]: Target an Opponent. Until the start of your next turn, any Maneuver they use triggers your Exploit Maneuver.
+
+---
+
+# (1) An attack made through the Exploit Maneuver: Wound 1(T).
+[passive, effect 1]
+wound.viaExploit += 1(T);
+
+# (2) Below the Bruised Health Threshold: Combat Rolls and Soak Value 1(T).
+[passive, effect 2]
+if (belowThreshold("bruised")) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}
+
+# (3) Healthy: Strike and Dodge 1(T) - below the Bruised Health Threshold, Wound 2(T), with (2)'s.
+[passive, effect 3]
+if (!belowThreshold("bruised")) {
+    strike += 1(T);
+    dodge += 1(T);
+}
+if (belowThreshold("bruised")) {
+    wound += 2(T);
+}
+
+# (4) Below the Injured Health Threshold: the Energy Charges' dice a Category up.
+[passive, effect 4]
+if (belowThreshold("injured")) {
+    charges.category += 1;
+}
+
+# (5) The Basic Attack as an Instant for 2 Counter Actions, not in the Multiple Arms Special State: its own Maneuver (maneuvers/).
+[passive, effect 5]
+allow maneuver.vengeful-god-basic-attack;
+
+# (6) Skill of the Watcher (4)'s Life Points forgone for twice its Ki Points: asked as they come (chat.mjs watcherRegain).
+[passive, effect 6]
+allow watcher.forgoLife;
+
+# (7) Targeted by an Opponent's attack: your Exploit offered on its card, twice a Round, counted as it is taken (chat.mjs offerTargetedExploits).
+[passive, effect 7]
+exploit.whenTargeted += 2;
+
+# (8) The start of your turn, once an Encounter: an Opponent, asked, marked till the start of your next turn - your Exploit offered on the card
+# of every Maneuver they use (chat.mjs exploitMark, offerMarkedExploits). A Maneuver that posts no card is the table's.
+[triggered/start-of-turn, 1/encounter, chosen, effect 8]
+exploitMark();
