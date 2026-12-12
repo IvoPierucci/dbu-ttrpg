@@ -77,7 +77,11 @@ effects' "Wound Roll - x", and on the attack card: chat.mjs attackCategoryLabel,
 - **Re-do Wound / Bruising Wound (2026-12-11):** a re-done Wound that turns 0 Damage into some does not ask before-wound's answers (they
   are asked only where the first Wound left Damage); an answer the player declined (Undying Determination, Incorporeal) may be asked again.
 - **Damage previews (Apply effects, the Wound window):** they leave out what is asked or chosen at the Wound itself - the attacker's
-  piercing, Damage Inhibitor, Combat Wisdom, a defending Talent's Soak, Metallic Exoskeleton, Battle Born, Evil Points, Energy Shield.
+  piercing, Damage Inhibitor, Combat Wisdom, a defending Talent's Soak, Energy Shield. (Metallic Exoskeleton, Battle Born and Evil Points
+  are spent in Apply effects since 2026-12-12 and counted.)
+- **A Power Flare's own Wound Roll (2026-12-12):** made as the attacker's Wound is, so what any Combat Roll offers its roller - Artificial
+  Warrior (2)'s Adaptation Points, Battle Born stacks, a Critical's or Botch's triggers - is asked of the one who flared in a window of its
+  own; not yet in their Apply effects beside the Ki Wager.
 - **`README.md` screenshots and install manifest:** not set up.
 - **Transformation window (2026-12-11):** an Evolved Stage whose prerequisites evolvedUnmet does not read (Perfected Constraint's
   "Glowing Aspect") is shown under every Form; one entered with its Form gives one Legend Realized for the Maneuver, the Form's

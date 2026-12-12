@@ -386,7 +386,8 @@ the rule and how it is applied in the code.
   settled (that window, on another's client - the GM's after Disarming Demeanor's Go on - left the card waiting on it).
 - **What answers the Damage is in Deal Damage** (the user's, 2026-12-12: "los efectos del daño aparecen en el apply effects después",
   the same card's Deal Damage button - no new card): Undying Determination (1) (halved), Incorporeal (1) (none) and Goblin (3) (their Life
-  to its least instead) are boxes of its "Before the Damage", with Hyper Resilience - not a window each as the Wound is rolled. Set
+  to its least instead) are boxes of its "Before the Damage", with Hyper Resilience - not a window each as the Wound is rolled; Goblin
+  takes the Damage's place whole, so Undying Determination is closed beside it and not spent. Set
   Automatic (Incorporeal's is, by default), they answer by themselves as before. The attacker's own after the Wound - Feral's Unhinged,
   Offensive Design (4), Giant Gene (4), Colossal Demon (4) - keep their window (the user's, 2026-12-12: "ventana aparte esta bien").
 - **Intervene only for an Ally** (the rule's own words, "between your Ally and the Character who used the Attacking Maneuver"; Giuliano's
