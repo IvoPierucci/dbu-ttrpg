@@ -797,8 +797,9 @@ export function transformationTraitScript(item, items = item?.parent?.items) {
     .replace(/\$([GZSM])\b/g, (all, letter) => String(letters[letter] ?? 0))
     // An Adversary's PCC - an Adversary Transformation's "PCC(bT)" and "PCC/Encounter" (adversary.mjs adversaryGains); 0 for anyone else.
     .replace(/\$PCC\b/g, String(Number(owner?.parent?.system?.adversaryGains?.pcc) || 0))
-    // Its Higher Scales - True God of Wisdom (2)'s "the Transformation's Attribute Modifier Bonus (MA)".
-    .replace(/\$scales/g, String(Number(owner?.system?.scales) || 0))
+    // Its Higher Scales - True God of Wisdom (2)'s "the Transformation's Attribute Modifier Bonus (MA)": those it counts (scalesOf), the most
+    // it may have beneath an Evolved Stage.
+    .replace(/\$scales/g, String(scalesOf(owner, owner?.parent?.items)))
     // The highest Tier of Power Requirement of the others in use beside it - Angelic Technique's "of any Transformation used in
     // conjunction with this Transformation"; 0 alone.
     .replace(/\$besideTier\b/g, String(Math.max(0, ...transformationItems({ items }).filter(inUse)

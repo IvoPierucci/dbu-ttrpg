@@ -43527,7 +43527,8 @@ async function legendRealizedByForm(actor, name, item = null, { double = false }
   // Realization: "each Higher Scale ... as if it was a different Transformation for the sake of Legend Realized".
   const T = item ? await import("./transformations.mjs") : null;
   const realization = item && T.aspectsOf(item, actor.items).some(aspect => aspect.id === "realization");
-  const key = `${String(name).trim().toLowerCase()}${realization ? `#${Number(item.system.scales) || 0}` : ""}`;
+  // Its Higher Scales as it counts them - beneath an Evolved Stage entered with it, the most it may have (scalesOf).
+  const key = `${String(name).trim().toLowerCase()}${realization ? `#${T.scalesOf(item, actor.items)}` : ""}`;
   if (names.includes(key)) return;
   // "You cannot gain Legend Realized from a Transformation with the same Form Type and Tier of Power Requirement as another".
   const kind = item ? `${T.formTypeFor(item, actor.items) || "form"}:${T.tierRequirementOf(item, T.fileOf(item), actor.items)}` : "";

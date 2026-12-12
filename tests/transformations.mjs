@@ -2773,6 +2773,15 @@ allow counter.free;`).program.blocks[0].requires;
       [most, partsOf(prepared, "force.mod").find(([name]) => name === "Power Boost")?.[1]],
       [2, (1 + 2) * prepared.system.tierOfPower]);
   }
+  // What else reads its Higher Scales reads those it counts: a Trait script's $scales, Realization's Legend Realized.
+  {
+    const TS = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8");
+    const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+    check("$scales and Realization's key read the Higher Scales it counts (scalesOf), not those chosen",
+      [TS.includes(".replace(/\\$scales/g, String(scalesOf(owner, owner?.parent?.items)))"),
+       CH.includes("realization ? `#${T.scalesOf(item, actor.items)}` : \"\""), /system\??\.scales\) \|\| 0\)\)\s*$/m.test(TS)],
+      [true, true, false]);
+  }
   // A Form and Evolved Stages entered together: one Stress Test, no Step-by-Step of the Stage's own; the Tier the highest of them.
   const base = transformation("power-boost", { mastery: 1 });
   const baseTrait = traitItem(base, "power-boost-initial-power");
