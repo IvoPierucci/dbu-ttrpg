@@ -1403,6 +1403,8 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
        CH.includes("if (element.querySelector('input[name=\"goblin\"]:checked')) return { damage: Math.max(0, life - least), cancelled: false };"),
        (CH.match(/replaceTarget\(attack, target\.uuid, \{ applied: true, \.\.\.lineMarks \}\)/g) ?? []).length],
       [false, true, true, true, 2]);
+    check("Goblin's Life to its least is not halved by a Resource held for it (Numb's), nor its stack spent",
+      [CH.includes("const halved = lineMarks.goblinDropped ? settledDamage : await halveByResource(target, settledDamage);")], [true]);
     check("Goblin takes the Damage's place whole: Undying Determination's box closed beside it, and not spent",
       [CH.includes("if (element.querySelector('input[name=\"goblin\"]:checked')) return { damage: Math.max(0, life - least), cancelled: false };"),
        CH.includes("input.disabled = goblinTicked;"),

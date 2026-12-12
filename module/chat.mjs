@@ -42059,8 +42059,11 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   const settledDamage = (damageOverride !== null) ? damageOverride : (atApparel ? Math.floor(own.damage / 2) : own.damage);
   // Intelligent Fighter (4): a Studied Ally about to be Defeated - their Surgency off it, asked. Dragon of Light (6): the same, its
   // Life Points given first.
+  // Goblin (3) taken in Deal Damage: their Life to its least instead of the Damage - not halved by a Resource held for it (Numb's), nor its
+  // stack spent.
+  const halved = lineMarks.goblinDropped ? settledDamage : await halveByResource(target, settledDamage);
   const shielded = (struck && (settledDamage > 0))
-    ? await studiedShield(target, fromUuidSync(attack.attackerUuid ?? ""), await halveByResource(target, settledDamage)) : settledDamage;
+    ? await studiedShield(target, fromUuidSync(attack.attackerUuid ?? ""), halved) : settledDamage;
   const damage = (struck && (shielded > 0)) ? await lightRescue(target, shielded) : shielded;
 
   // Sweeping: "if you deal Damage with this Attacking Maneuver, double the amount of

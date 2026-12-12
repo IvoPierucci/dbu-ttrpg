@@ -725,7 +725,9 @@ const ADV = await import(modUrl("adversary.mjs"));
      (CHAT.match(/await payTickedCounterCosts\(/g) ?? []).length],
     [true, true, 2]);
   check("Damage: halved by a Resource held for it (resourceHalvesDamage), a Resource worn down by it (resourceDrainedByDamage) leaving its Transformation at 0",
-    [CHAT.includes("await studiedShield(target, fromUuidSync(attack.attackerUuid ?? \"\"), await halveByResource(target, settledDamage))"),
+    // Not Goblin's Life to its least (2026-12-12): no Damage to halve there.
+    [CHAT.includes("const halved = lineMarks.goblinDropped ? settledDamage : await halveByResource(target, settledDamage);")
+       && CHAT.includes("await studiedShield(target, fromUuidSync(attack.attackerUuid ?? \"\"), halved)"),
      CHAT.includes("await drainOnDamage(target, Math.max(0, damage - Math.max(0, Number(absorbed) || 0)));"),
      CHAT.includes("await TR.leaveTransformations(target, [item.id]);"),
      read("module", "effects/traits.mjs").includes("halvesDamage: Boolean(trait.resourceHalvesDamage),")],
