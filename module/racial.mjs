@@ -1628,15 +1628,13 @@ async function grantRowsOf(item, file) {
   if (!actor || !file) return [];
   const rows = [];
   for (const spec of grantSpecsOf(file, chosenOptions(item).map(option => option.id))) {
+    // Its Other Traits (Monstrous Ascension's Monstrous and Bestial Trait, Uncanny Monster's): one box, their names, its window - as the
+    // Wild Cards are picked (the user's, 2026-12-13). `current` its names, "" for none.
     if (spec.kind === "other") {
-      const given = grantRows(grantedOthers(actor, item, spec), spec.count).map(each => String(each?.flags?.["dbu-ttrpg"]?.sourceId ?? ""));
-      for (let at = 0; at < spec.count; at++) {
-        const current = given[at] ?? "";
-        const offered = otherGrantOffered(actor, spec, [current]);
-        rows.push({ which: `other|${spec.group}|${spec.option}|${at}`, current,
-          label: `${otherGroupName(spec.group)} Trait${(spec.count > 1) ? ` ${at + 1}` : ""}`,
-          options: offered.map(trait => ({ value: trait.id, label: trait.name, selected: trait.id === current })) });
-      }
+      const plan = otherGrantPlan(item, spec);
+      rows.push({ pick: true, which: `grantpick|${spec.key}`, key: spec.key, current: plan.picked.map(id => getTrait(id)?.name ?? id).join(", "),
+        label: `${otherGroupName(spec.group)} Trait${(spec.count > 1) ? "s" : ""}`, left: Math.max(0, plan.choose - plan.picked.length),
+        choose: plan.choose });
     }
     if (spec.kind === "unique") {
       const had = grantedUniqueChoice(actor, item, file);
@@ -1654,6 +1652,46 @@ async function grantRowsOf(item, file) {
     }
   }
   return rows;
+}
+
+/**
+ * An Other Trait grant (`grantsOther` - its own or its Option's) as one choice: every Trait of its group (its `grantsOtherFrom` list), those had
+ * not given by it there (`had`), how many, those given by row (`places`) and picked.
+ */
+export function otherGrantPlan(item, spec) {
+  const actor = item?.actor ?? item?.parent ?? null;
+  const mine = grantedOthers(actor, item, spec);
+  const places = grantRows(mine, spec.count).map(each => String(each?.flags?.["dbu-ttrpg"]?.sourceId ?? ""));
+  const pool = traitsOfKind("other", spec.group).filter(trait => !trait.optionOf && (!spec.from.length || spec.from.includes(trait.id)))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const mineIds = new Set(mine.map(each => each.id));
+  const owned = new Set(Array.from(actor?.items ?? []).filter(each => !mineIds.has(each.id)).map(each => each.flags?.["dbu-ttrpg"]?.sourceId));
+  return { spec, choose: spec.count, places, picked: places.filter(Boolean), pool, had: pool.map(trait => trait.id).filter(id => owned.has(id)) };
+}
+
+/** Its Other Traits set to those picked, row by row as the Wild Cards are (wildCardMoves; each by changeGrant). Whether any changed. */
+export async function setOtherGrant(item, spec, picks) {
+  const file = getTrait(item?.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+  const plan = otherGrantPlan(item, spec);
+  let changed = false;
+  for (const [which, next] of wildCardMoves(plan.places, picks, plan.choose)) {
+    const current = item.actor?.items?.get?.(item.id) ?? item;
+    changed = (await changeGrant(current, file, `other|${spec.group}|${spec.option}|${which - 1}`, next)) || changed;
+  }
+  return changed;
+}
+
+/** Its Other Traits' window (traitPickWindow) over `host`, for the grant of that key: what is picked set as it closes. Whether any changed. */
+export async function otherGrantWindow(item, key, host) {
+  const file = getTrait(item?.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+  const spec = grantSpecsOf(file, chosenOptions(item).map(option => option.id)).find(each => (each.kind === "other") && (each.key === key));
+  if (!spec || !host) return false;
+  const plan = otherGrantPlan(item, spec);
+  if (!plan.pool.length) return false;
+  const name = otherGroupName(spec.group);
+  const picks = await traitPickWindow(host, { title: `${item.name} - ${name} Trait${(spec.count > 1) ? "s" : ""}`, noun: `${name} Traits`,
+    step: name, pool: plan.pool, picked: plan.picked, had: plan.had, choose: plan.choose });
+  return picks ? setOtherGrant(item, spec, picks) : false;
 }
 
 /** A grant row changed (grantRowsOf): the one it gave there taken off, the new one given by it ("" - none). False where nothing changed. */
@@ -2348,48 +2386,39 @@ export async function setWildCards(item, picks) {
 }
 
 /**
- * The Wild Cards' window, drawn as the Secondary Racial Traits' is (the sheet's pickRacialTraits): each Trait a button by its Category, as
- * many as it picks, taken back by choosing it again; what is picked set as it closes. `host` is the sheet it opens over - none, the whole
- * screen (as the Trait is gained).
+ * A window of Traits to pick, drawn as the Secondary Racial Traits' is (the sheet's pickRacialTraits): each a button - by its Category where
+ * they have one - as many as `choose`, taken back by choosing it again; one in `had` shut ("you do not possess" - the user's, 2026-12-12),
+ * one picked before it was had marked, to be taken back. Over `host` (the sheet it opens on). Resolves to the picks - or null, unchanged.
+ * The Wild Cards' (wildCardsWindow), a Trait's Other Traits' (otherGrantWindow).
  */
-export function wildCardsWindow(item, host = null) {
-  const plan = wildCardPlan(item);
-  if (!plan?.pool.length) return Promise.resolve(false);
-  const picks = [...plan.picked];
+export function traitPickWindow(host, { title, noun, step, pool, picked = [], had = [], choose = 1 }) {
+  const picks = [...picked];
   const escape = Handlebars.escapeExpression;
-  const own = !host;
-  if (own) {
-    host = document.createElement("div");
-    host.className = "dbu-ttrpg dbu-wild-host";
-    document.body.append(host);
-  }
   const overlay = document.createElement("div");
   overlay.className = "dbu-benefit-overlay";
   overlay.innerHTML = `<div class="dbu-benefit-window" role="dialog" aria-modal="true">
-    <header><h3>${escape(item.name)} - Wild Cards</h3><span class="dbu-benefit-sub"></span></header>
+    <header><h3>${escape(title)}</h3><span class="dbu-benefit-sub"></span></header>
     <div class="dbu-benefit-body"></div>
     <footer><button type="button" class="dbu-benefit-close">Close</button></footer></div>`;
   host.append(overlay);
   const body = overlay.querySelector(".dbu-benefit-body");
   const sub = overlay.querySelector(".dbu-benefit-sub");
-  const category = file => String(file.category ?? "").replace(/^./, letter => letter.toUpperCase()) || "Other";
-  const groups = [...new Set(plan.pool.map(category))].sort((a, b) => ["Body", "Mind"].indexOf(a) - ["Body", "Mind"].indexOf(b));
+  const category = file => String(file.category ?? "").replace(/^./, letter => letter.toUpperCase()) || step;
+  const groups = [...new Set(pool.map(category))].sort((a, b) => ["Body", "Mind"].indexOf(a) - ["Body", "Mind"].indexOf(b));
   const draw = () => {
-    sub.textContent = `${picks.length} of ${plan.choose} Wild Cards`;
+    sub.textContent = `${picks.length} of ${choose} ${noun}`;
     body.innerHTML = groups.map(group => `<div><div class="dbu-benefit-label">${escape(group)}</div><div class="dbu-benefit-row skills">${
-      plan.pool.filter(file => category(file) === group).map(file => {
+      pool.filter(file => category(file) === group).map(file => {
         const on = picks.includes(file.id);
-        // One they have already - "that you do not possess": not to be chosen (the user's, 2026-12-12); one chosen before they had it,
-        // marked, to be taken back.
-        const had = plan.had.includes(file.id);
-        const shut = !on && (had || (picks.length >= plan.choose));
-        const tip = [`${file.name} - ${category(file)} · Secondary`, had ? (on ? "You have it already - choose it again to take it back"
+        const isHad = had.includes(file.id);
+        const shut = !on && (isHad || (picks.length >= choose));
+        const tip = [`${file.name} - ${category(file)} · ${step}`, isHad ? (on ? "You have it already - choose it again to take it back"
           : "You have it already") : "", plainText(file.description ?? "")].filter(Boolean).join(" - ");
-        return `<button type="button" class="dbu-benefit-toggle${on ? " on" : ""}${(on && had) ? " over" : ""}" data-toggle="${escape(file.id)}"
+        return `<button type="button" class="dbu-benefit-toggle${on ? " on" : ""}${(on && isHad) ? " over" : ""}" data-toggle="${escape(file.id)}"
           aria-pressed="${on}" ${shut ? "disabled" : ""} data-tooltip="${escape(tip)}"><span class="name">${escape(file.name)}</span>`
-          + `<span class="step">${had ? "Had" : "Secondary"}</span></button>`;
+          + `<span class="step">${isHad ? "Had" : escape(step)}</span></button>`;
       }).join("")}</div></div>`).join("")
-      + `<div class="dbu-benefit-hint">${(picks.length >= plan.choose) ? `All ${plan.choose} chosen: choose one again to take it back.` : ""}</div>`
+      + `<div class="dbu-benefit-hint">${(picks.length >= choose) ? `All ${choose} chosen: choose one again to take it back.` : ""}</div>`
       + `<div class="dbu-benefit-summary">${picks.length ? `<b>${escape(picks.map(id => getTrait(id)?.name ?? id).join(", "))}</b>` : "Nothing chosen yet."}</div>`;
   };
   body.addEventListener("click", event => {
@@ -2398,7 +2427,7 @@ export function wildCardsWindow(item, host = null) {
     const id = pressed.dataset.toggle;
     const at = picks.indexOf(id);
     if (at >= 0) picks.splice(at, 1);
-    else if ((picks.length < plan.choose) && !plan.had.includes(id)) picks.push(id);
+    else if ((picks.length < choose) && !had.includes(id)) picks.push(id);
     draw();
     body.querySelector(`[data-toggle="${CSS.escape(id)}"]`)?.focus();
   });
@@ -2409,18 +2438,26 @@ export function wildCardsWindow(item, host = null) {
       event.stopPropagation();
       close();
     };
-    const close = async () => {
+    const close = () => {
       overlay.remove();
-      if (own) host.remove();
       document.removeEventListener("keydown", onKey, true);
-      const same = (picks.length === plan.picked.length) && picks.every(id => plan.picked.includes(id));
-      resolve(same ? false : await setWildCards(item, picks));
+      const same = (picks.length === picked.length) && picks.every(id => picked.includes(id));
+      resolve(same ? null : picks);
     };
     overlay.querySelector(".dbu-benefit-close").addEventListener("click", close);
     overlay.addEventListener("click", event => { if (event.target === overlay) close(); });
     document.addEventListener("keydown", onKey, true);
     draw();
   });
+}
+
+/** The Wild Cards' window over `host` (traitPickWindow): what is picked set as it closes (setWildCards). Whether any changed. */
+export async function wildCardsWindow(item, host) {
+  const plan = wildCardPlan(item);
+  if (!plan?.pool.length || !host) return false;
+  const picks = await traitPickWindow(host, { title: `${item.name} - Wild Cards`, noun: "Wild Cards", step: "Secondary", pool: plan.pool,
+    picked: plan.picked, had: plan.had, choose: plan.choose });
+  return picks ? setWildCards(item, picks) : false;
 }
 
 

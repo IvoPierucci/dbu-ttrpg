@@ -175,6 +175,15 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
         if (!changed) this.render();
       });
     }
+    // An Other Trait grant's box (Monstrous Ascension's Monstrous and Bestial Trait): its window over this sheet, set as it closes.
+    for (const button of this.element.querySelectorAll("button[data-grant-pick]")) {
+      button.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const { otherGrantWindow } = await import("../racial.mjs");
+        if (await otherGrantWindow(this.item, button.dataset.grantPick, this.element)) this.render();
+      });
+    }
     // The Wild Cards' box: their window over this sheet, what is picked set as it closes.
     this.element.querySelector("button[data-wild-cards]")?.addEventListener("click", async event => {
       event.preventDefault();

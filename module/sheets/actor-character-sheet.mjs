@@ -7075,8 +7075,10 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
    * call it, what was chosen for it, and - as a Talent's are - its Triggered effects to Arm.
    */
   #racialTraitChoices(triggered = [], items = ownedRacialTraits(this.actor)) {
-    // A Wild Card not had now - switched off, or outside its Transformation - not listed (the user's, 2026-12-12).
-    return items.filter(item => !(item.flags?.["dbu-ttrpg"]?.wildCard && traitAside(item, this.actor.items, this.actor))).map(item => ({
+    // A Wild Card not had now - switched off, or outside its Transformation - not listed (the user's, 2026-12-12); nor one a Transformation's
+    // Trait gives outside it (Monstrous Ascension's Monstrous and Bestial Trait out of Monster Form - the user's, 2026-12-13).
+    return items.filter(item => !(item.flags?.["dbu-ttrpg"]?.wildCard && traitAside(item, this.actor.items, this.actor))
+      && !(!item.system?.transformation && (traitAside(item, this.actor.items, this.actor) === "transformation"))).map(item => ({
       item,
       kind: racialTraitKind(item.system),
       // An Other Trait's group in the place of a race: "Evolution · Arcosian".
@@ -7649,7 +7651,10 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const changeable = item => (trait => Boolean(trait && (optionGroupsOf(trait).length || trait.choose || trait.grantsRacialOf)))(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? ""));
     // Choices remaining (the user's, 2026-12-13): those still waiting on a choice - Monstrous Ascension's Monster Form choices - a sublist of
     // their own first, whether their Transformation is in use or not; not in the others then.
-    const waiting = new Set(traitItems.filter(item => pendingOf(item)).map(item => item.id));
+    // Not one not yet had - a Mastery Trait of one not Mastered so far, one of more Stacks than it has (the user's, 2026-12-13: Unstoppable
+    // Monster listed before Monster Form was Mastered).
+    const waiting = new Set(traitItems.filter(item => pendingOf(item) && !["mastery", "stacks"].includes(traitAside(item, all, this.actor)))
+      .map(item => item.id));
     const remaining = this.#racialTraitChoices(triggered, traitItems.filter(item => waiting.has(item.id)))
       .map(entry => ({ ...entry, from: fromOf(entry.item), changeable: changeable(entry.item) }));
     const traits = this.#racialTraitChoices(triggered, traitItems.filter(item => (standing.get(item.id) === "in") && !waiting.has(item.id)))

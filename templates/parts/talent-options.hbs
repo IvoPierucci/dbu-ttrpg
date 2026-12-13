@@ -3,6 +3,16 @@
   {{#if choices.length}}
   <section class="panel racial-options">
     {{#each choices as |row|}}
+    {{#if row.pick}}
+    {{! An Other Trait grant: one box, their names, its window - as the Wild Cards are picked. }}
+    <div class="racial-option-row{{#unless row.current}} dbu-pending-row{{/unless}}">
+      <span>{{row.label}}{{#unless row.current}} <span class="dbu-pending-chip"><span class="dbu-pending-dot"></span>Pick {{row.choose}}</span>{{/unless}}</span>
+      <div class="racial-skills dbu-wild-cards">
+        <button type="button" class="benefit-pick{{#unless row.current}} empty{{/unless}}" data-grant-pick="{{row.key}}"
+                {{#if row.current}}data-tooltip="{{row.current}}"{{/if}}><span class="benefit-text">{{#if row.current}}{{row.current}}{{else}}Choose&hellip;{{/if}}</span>{{#if row.left}}<span class="benefit-left">({{row.left}} left)</span>{{/if}}</button>
+      </div>
+    </div>
+    {{else}}
     <label class="racial-option-row{{#unless row.current}} dbu-pending-row{{/unless}}">
       <span>{{row.label}}{{#unless row.current}} <span class="dbu-pending-chip"><span class="dbu-pending-dot"></span>Pick one</span>{{/unless}}</span>
       <select data-choice="{{row.which}}">
@@ -12,6 +22,7 @@
         {{/each}}
       </select>
     </label>
+    {{/if}}
     {{/each}}
   </section>
   {{/if}}

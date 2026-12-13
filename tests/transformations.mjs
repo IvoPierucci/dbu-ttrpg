@@ -925,6 +925,20 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
        SH.includes("choices: choicesTraitItem(item, all) ? [] : rowChoicesOf(item, file),"), ITS.includes("const owner = choicesOwnerOf(this.item);"),
        OPT.includes('<select data-row-choice="{{choice.key}}">')],
       [true, true, null, null, 4, "Make 4 choices", 0, true, true, true]);
+    // Its Monstrous and Bestial Trait: a box each, a window as the Wild Cards' (the user's, 2026-12-13); out of Monster Form, not listed;
+    // Unstoppable Monster, a Mastery Trait, not in Choices remaining till Monster Form is Mastered.
+    itsTrait.actor = partlyActor;
+    const rows = (await RACM.choiceRowsOf(itsTrait)).filter(row => row.pick);
+    const { traitAside } = await import(modUrl("aside.mjs"));
+    const unstoppable = traitItem(partly, "monster-form-unstoppable-monster");
+    const SRC = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
+    check("Monstrous Ascension: a box for its Monstrous Trait and one for its Bestial Trait; out of it they are not listed; a Mastery Trait not Mastered is not waiting",
+      [rows.map(row => [row.label, row.choose, row.current]), OPT.includes('data-grant-pick="{{row.key}}"'), ITS.includes("await otherGrantWindow(this.item, button.dataset.grantPick, this.element)"),
+       SRC.includes("export async function otherGrantWindow(item, key, host) {"), SRC.includes("export function traitPickWindow(host, {"),
+       SH.includes('&& !(!item.system?.transformation && (traitAside(item, this.actor.items, this.actor) === "transformation"))).map(item => ({'),
+       traitAside(unstoppable, [partly, itsTrait, unstoppable]),
+       SH.includes('traitItems.filter(item => pendingOf(item) && !["mastery", "stacks"].includes(traitAside(item, all, this.actor)))')],
+      [[["Monstrous Trait", 1, ""], ["Bestial Trait", 1, ""]], true, true, true, true, true, "mastery", true]);
   }
   // Choices remaining (the user's, 2026-12-13: "it was in Transformations - these are Transformation Traits"): the Transformation Traits'
   // first sublist, before Awakenings, Enhancements and Forms - those waiting on a choice, in use or not, and only there; not on the Traits tab.
@@ -934,7 +948,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const TF = fs.readFileSync(path.join(ROOT, "templates", "parts", "actor-transformations.hbs"), "utf8");
     check("Choices remaining: the Transformation Traits' first sublist, those waiting alone, not in the others; none on the Traits tab",
       [SH.includes('traitGroups: [{ label: "Choices remaining", entries: remaining, remaining: true },'),
-       SH.includes("const waiting = new Set(traitItems.filter(item => pendingOf(item)).map(item => item.id));"),
+       SH.includes('const waiting = new Set(traitItems.filter(item => pendingOf(item) && !["mastery", "stacks"].includes(traitAside(item, all, this.actor)))'),
        SH.includes('traitItems.filter(item => (standing.get(item.id) === "in") && !waiting.has(item.id))'),
        TF.includes("dbu-tf-subhead{{#if group.remaining}} dbu-tf-remaining{{/if}}"), TT.includes("choicesRemaining"), SH.includes("choicesRemaining")],
       [true, true, true, true, false, false]);
@@ -2138,7 +2152,7 @@ allow counter.free;`).program.blocks[0].requires;
      TRW.includes('if (foundry.utils.getProperty(changes, "system.active") !== false) return;'),
      SHEETW.includes(': item.flags?.["dbu-ttrpg"]?.wildCard ? "Wild Card"'),
      // One not had is not listed at all (the user's, 2026-12-12: "make them disappear if they are not active").
-     SHEETW.includes('return items.filter(item => !(item.flags?.["dbu-ttrpg"]?.wildCard && traitAside(item, this.actor.items, this.actor))).map(item => ({')],
+     SHEETW.includes('return items.filter(item => !(item.flags?.["dbu-ttrpg"]?.wildCard && traitAside(item, this.actor.items, this.actor))')],
     [true, false, false, [{ _id: "wc3", "flags.dbu-ttrpg.wildOn": false }], [], [], true, true, true]);
   const mastered = transformation("whimsical-majin", { active: true, mastery: 1 });
   const ids = ["wild-and-wondrous", "majin-mishaps", "wild-round", "wild-side-awakened"];
@@ -2189,8 +2203,8 @@ allow counter.free;`).program.blocks[0].requires;
     const swapped = wondrousItem(["", "", ""], [{ id: "F", type: "racial", system: { factor: "x" }, flags: { "dbu-ttrpg": { sourceId: "some-factor-trait", exchangedFor: c } } }]);
     swapped.actor.system = { racialPicks: [c, d] };
     check("had, not to be chosen in the window: an Item of theirs, a Secondary picked on the Progression tab - not one exchanged for a Factor Trait; said and shut",
-      [RAC.wildCardPlan(picking).had, RAC.wildCardPlan(swapped).had, SRCW.includes("const shut = !on && (had || (picks.length >= plan.choose));"),
-       SRCW.includes("else if ((picks.length < plan.choose) && !plan.had.includes(id)) picks.push(id);"), SRCW.includes('`<span class="step">${had ? "Had" : "Secondary"}</span></button>`')],
+      [RAC.wildCardPlan(picking).had, RAC.wildCardPlan(swapped).had, SRCW.includes("const shut = !on && (isHad || (picks.length >= choose));"),
+       SRCW.includes("else if ((picks.length < choose) && !had.includes(id)) picks.push(id);"), SRCW.includes('`<span class="step">${isHad ? "Had" : escape(step)}</span></button>`')],
       [[c], [d], true, true, true]);
     const rowOf = RAC.wildCardsRow(wondrousItem([a, b, ""]));
     check("its row: the names in one box, how many left", [rowOf.names, rowOf.left, RAC.wildCardsRow(wondrousItem(["", "", ""])).names],

@@ -2062,9 +2062,9 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      RAC.includes("await giveGrants(actor, item, made.grants, trait.name, grants ?? {});"), RT.includes("const answers = new Map();"),
      SH.includes("...this.#pendingOf(item, racialTraitLines(item, this.#liveOf(item, triggered))),"), (TR.match(/\{\{#if entry\.pending\}\} trait-pending\{\{\/if\}\}/g) ?? []).length,
      (TR.match(/dbu-pending-line/g) ?? []).length, (TR.match(/to choose<\/span>/g) ?? []).length, (OP.match(/dbu-pending-row/g) ?? []).length],
-    // 5 pending rows on the Options tab: a choice's, an Option's, the Wild Cards' (transformations.mjs), Majin Style's Default Costume's
-    // (apparel.mjs), 2026-12-12, and a Transformation's choices made on its Trait (`choicesOn`, transformations.mjs), 2026-12-13.
-    [true, true, true, true, 4, 4, 4, 5]);
+    // 6 pending rows on the Options tab: a choice's, an Option's, the Wild Cards' (transformations.mjs), Majin Style's Default Costume's
+    // (apparel.mjs), 2026-12-12, a Transformation's choices made on its Trait (`choicesOn`) and an Other Trait grant's box, 2026-12-13.
+    [true, true, true, true, 4, 4, 4, 6]);
 }
 
 // Its choice not made: only the blocks naming it left out - never a `requires` alone, which would make the rest answer anything -

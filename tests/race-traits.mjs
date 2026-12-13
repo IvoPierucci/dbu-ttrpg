@@ -293,11 +293,13 @@ check("Enhanced Organism's Save: Impulsive taken, Cognitive (the Android's own) 
   const arboreal = { id: "i-arb", type: "racial", flags: { "dbu-ttrpg": { sourceId: "arboreal", grantedBy: "i-um", grantedByOption: "two-bestial-traits" } }, system: {} };
   const owner = { type: "character", system: { race: "bio-android" }, items: [uncanny, arboreal] };
   uncanny.actor = owner;
-  const rows = (await RAC.choiceRowsOf(uncanny)).filter(row => String(row.which).startsWith("other|"));
-  check("its pencil: a row each Bestial Trait the Option gives - the one given, then empty; Arboreal offered on its own row only; what is missing found",
-    [rows.map(row => [row.which, row.current]), rows[0].options.some(option => option.value === "arboreal"), rows[1].options.some(option => option.value === "arboreal"),
+  // One box for the two, its window - as the Wild Cards are picked (the user's, 2026-12-13): Arboreal picked in its row, not "had".
+  const rows = (await RAC.choiceRowsOf(uncanny)).filter(row => row.pick);
+  const umPlan = RAC.otherGrantPlan(uncanny, RAC.grantSpecsOf(getTrait("uncanny-monster"), ["two-bestial-traits"])[0]);
+  check("its pencil: one box for the Bestial Traits the Option gives - the one given named, one left; Arboreal picked, not had; what is missing found",
+    [rows.map(row => [row.which, row.current, row.left, row.choose]), umPlan.places, umPlan.had.includes("arboreal"), umPlan.pool.some(trait => trait.id === "arboreal"),
      RAC.unansweredOf(uncanny).filter(gap => gap.kind === "grant").map(gap => [gap.spec.key, gap.missing])],
-    [[["other|bestial|two-bestial-traits|0", "arboreal"], ["other|bestial|two-bestial-traits|1", ""]], true, false,
+    [[["grantpick|other:bestial:two-bestial-traits", getTrait("arboreal").name, 1, 2]], ["arboreal", ""], false, true,
      [["other:bestial:two-bestial-traits", 1]]]);
 }
 
