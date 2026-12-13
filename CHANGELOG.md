@@ -6,6 +6,8 @@ What each version brought, in broad strokes. Every change is described in its co
 ## Unreleased
 
 - The Transformations tab says it where a character has more than 1 **Super Awakening**, beside the Awakening Limit - said, never refused.
+- Three **Awakenings**: **Tempered Fury** and **Grappler** (Lesser), **Energy Poacher** (Greater) with its Unique Ability **Energy Drain**
+  and its four Advancements.
 - Fixed: an effect that makes a Counter Maneuver free (Mind over Monkey (3), Frenzied Assault (4), Accelerated Growth (3), Unpredictable
   Combat (5), Directed Wrath (3)), set Automatic, was spent on any Counter Maneuver and the Counter Action was paid all the same.
 

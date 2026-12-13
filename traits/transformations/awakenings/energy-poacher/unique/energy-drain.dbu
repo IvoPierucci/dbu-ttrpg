@@ -1,0 +1,31 @@
+id: energy-drain
+name: Energy Drain
+uaType: magical
+prerequisite: Energy Poacher Awakening
+tpCost: 0
+type: standard
+actionCost: 1
+kiCostPerTier: 6
+# Your targeted token, not at Long Range - more with Multi-Drain. The Clash, then - won - your Magical Wound Roll on its card: what it takes
+# and gives back (use-maneuver.mjs askEnergyDrain, chat.mjs postEnergyDrain, rollEnergyDrain).
+energyDrain: true
+source: Energy Poacher
+description: >
+  You are capable of stealing the life energy of others, using it to revitalize yourself, or otherwise to restore your own reserves of energy.
+text: >
+  Energy Drain: You are capable of stealing the life energy of others, using it to revitalize yourself, or otherwise to restore your own reserves of energy.
+  –Ability Type: Magical
+  –Prerequisites: Energy Poacher Awakening
+  –TP Cost: N/A
+  –KP Cost: 6(T)
+  –Maneuver Type: Standard
+  –Action Cost: 1 Action
+  –Minions: N/A
+  –Passive Bonus: You gain access to the Power Drain Special Maneuver.
+  –Effect: Target a Character who is not at Long Range. Make a Clash (Cognitive vs Impulsive/Cognitive/Corporeal) against that targeted Character. If you win, make a Magical Wound Roll (which is not applied to the Opponent for Damage Calculation), then reduce your Dice Score by 1/2 of the target’s Might. The target loses Ki Points equal to the Dice Score of this Magical Wound Roll. Then, you may regain Life and Ki Points equal to 1/2 of the total amount of Ki Points lost by the target.
+
+---
+
+# The Passive Bonus.
+[passive]
+allow maneuver.power-drain;

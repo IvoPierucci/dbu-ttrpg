@@ -1799,13 +1799,19 @@ export async function askRiskyBet(actor, declared) {
   return { ...declared, woundExtra: [...(declared.woundExtra ?? []), { label: `Risky Bet (${off} Soak)`, value: 2 * off }] };
 }
 
+/** The L of their Raging Talents: the Raging State's Level held, or higher where an effect says so (`ragingTalentLevel`); none out of it. */
+function ragingLevel(actor) {
+  const held = Number(actor?.system?.states?.raging) || 0;
+  return (held > 0) ? Math.max(held, Number(actor.system.ragingTalentLevel) || 0) : 0;
+}
+
 /**
  * Angry Warrior (2): "When you make an Attacking Maneuver while in the Raging State, you may choose to reduce the Natural Result
  * of your Strike Roll by up to L. If you do, increase your Wound Roll for that Attacking Maneuver by 1(T) for each reduction to
  * your Natural Result." How much, asked as it is declared; carried as `angryNatural` (its Strike) and a row on its Wound.
  */
 export async function askAngryWarrior(actor, declared) {
-  const level = Number(actor?.system?.states?.raging) || 0;
+  const level = ragingLevel(actor);
   if (!declared || (level <= 0) || (actor?.system?.effects?.slots?.["angry.natural"] !== true)) return declared;
   const off = Math.min(level, await declareQuestion(actor, declared, { key: "angryWarrior", slot: "angry.natural", kind: "amount", title: `${actor.name}: Angry Warrior`, max: level,
     text: "off this Strike's Natural Result - 1(T) each on its Wound Roll" }));
@@ -1821,7 +1827,7 @@ export async function askAngryWarrior(actor, declared) {
  * then, a row on its Wound.
  */
 export async function askApoplecticBeast(actor, declared) {
-  const level = Number(actor?.system?.states?.raging) || 0;
+  const level = ragingLevel(actor);
   if (!declared || (level <= 0) || (actor?.system?.effects?.slots?.["apoplectic.lifeWound"] !== true)) return declared;
   const amount = level * Math.max(1, Number(actor.system.tierOfPower) || 1);
   const yes = await declareQuestion(actor, declared, { key: "apoplectic", slot: "apoplectic.lifeWound", title: `${actor.name} - Apoplectic Beast`,

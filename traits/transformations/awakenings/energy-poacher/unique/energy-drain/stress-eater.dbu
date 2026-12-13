@@ -1,0 +1,15 @@
+id: stress-eater
+name: Stress Eater
+advancement: true
+prerequisite: 3+ Skill Ranks in Use Magic
+tpCost: 10
+# The Clash won: a Stress Test of theirs, 1 less for every 2 of your Ranks in Use Magic after the first (chat.mjs forcedStressTest).
+drainStress: true
+source: Energy Poacher
+description: >
+  The Clash won, your target makes a Stress Test.
+text: >
+  Stress Eater: Stealing your target’s energy makes it more difficult for them to hold their transformations.
+  –Prerequisites: 3+ Skill Ranks in Use Magic
+  –TP Cost: 10
+  –Effect: If you win the Clash for the effects of Energy Drain, your target must make a Stress Test. Reduce their Dice Score for this Stress Test by 1 for every 2 Skill Ranks you possess in Use Magic after the first.

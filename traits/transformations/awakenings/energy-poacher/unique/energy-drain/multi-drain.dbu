@@ -1,0 +1,15 @@
+id: multi-drain
+name: Multi-Drain
+advancement: true
+prerequisite: 3+ Skill Ranks in Use Magic
+tpCost: 10
+# One more Character for every 2 Ranks in Use Magic after the first; what you regain, of the one who lost the most.
+drainMore: true
+source: Energy Poacher
+description: >
+  An additional Character for every 2 Skill Ranks in Use Magic after the first.
+text: >
+  Multi-Drain: You can steal energy from multiple people at the same time!
+  –Prerequisites: 3+ Skill Ranks in Use Magic
+  –TP Cost: 10
+  –Effect: When you use the Energy Drain Unique Ability, you may target an additional Character for every 2 Skill Ranks you possess in Use Magic after the first. Calculate the Life and Ki Points you regain based on the largest reduction amongst those targets.

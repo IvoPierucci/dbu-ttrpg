@@ -1212,6 +1212,11 @@ export const VERBS = Object.freeze({
     args: [0, 0],
     doc: "Grippy Grabbers (3): a Grapple Check at the one you hold - won, their Life by your Might or the Launch (chat.mjs grippyGrab)."
   },
+  grappleFollowUp: {
+    args: [0, 0],
+    wantsUse: true,
+    doc: "Answering grappling: the Basic Attack at the one Grappled, the Launch, or a Might Clash for Broken and Impaired - asked (chat.mjs grappleFollowUp)."
+  },
   regenerateSurge: {
     args: [0, 0],
     doc: "Regenerating Beast (2): a Healing Surge, none this Round before or after (chat.mjs regenerateSurge)."

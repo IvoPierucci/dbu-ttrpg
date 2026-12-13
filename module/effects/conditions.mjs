@@ -444,6 +444,9 @@ const PREDICATES = {
   /** Ki Multiplier from somewhere else than an effect that always gives it - the sheet's box, until Forms (Power Battery). */
   kiMultiplied: scope => scope.data?.debug?.kiMultiplier === true,
 
+  /** "While your Ki Points exceed 1/2 of your Maximum Ki Points" - the Maximum of the last preparation (actor-character.mjs `_dbuKiMax`). */
+  kiAboveHalf: scope => (Number(scope.data?.ki?.value) || 0) > ((Number(scope.data?.parent?._dbuKiMax ?? scope.data?.ki?.max) || 0) / 2),
+
   /** No Ki Points regained through a Ki Surge or Combat Recovery (Power Battery's). */
   kiLocked: scope => scope.data?.effects?.slots?.["ki.noRegain"] === true,
   /**
@@ -725,6 +728,14 @@ const PREDICATES = {
     if (!self || !loser || !scope.context?.ownUnique) return false;
     return areOpponents(loser, self);
   },
+  /** The Clash of that Unique Ability of yours won this Combat Round (chat.mjs uniqueClashWon) - by its file's id. */
+  wonUniqueClash: (scope, id) => {
+    const won = scope.data?.parent?.getFlag?.("dbu-ttrpg", "uniqueClashesWon");
+    return (won?.round === `${globalThis.game?.combat?.id ?? "none"}:${globalThis.game?.combat?.round ?? 0}`)
+      && (won.ids ?? []).includes(String(id?.value ?? id ?? ""));
+  },
+  /** The Unique Ability just concluded is that one (moment unique-concluded). */
+  concludedUnique: (scope, id) => String(scope.context?.uniqueId ?? "") === String(id?.value ?? id ?? ""),
   // Desperate Support (3): "forgo regaining Life and Ki Points" - this Round's, chosen as the turn began.
   desperateForgone: scope => scope.data?.parent?.getFlag?.("dbu-ttrpg", "desperateForgone")
     === `${globalThis.game?.combat?.id ?? "none"}:${globalThis.game?.combat?.round ?? 0}`,
@@ -980,6 +991,8 @@ const PREDICATES = {
   madeThrough: (scope, id) => String(scope.context?.madeThrough ?? "") === String(id ?? ""),
   /** And an Attacking Maneuver's Strike Roll (Cerealian Genes'). */
   attackStrikeRolled: scope => (String(scope.context?.rollKind ?? "") === "strike") && Boolean(scope.context?.attackRoll),
+  /** The attack rolled for is an Absolute Attack already (moment botch). */
+  absoluteAlready: scope => Boolean(scope.context?.absolute),
   /** And an Attacking Maneuver's Wound Roll (Arcosian Genes', Konatsian Genes'). */
   attackWoundRolled: scope => (String(scope.context?.rollKind ?? "") === "wound") && Boolean(scope.context?.attackRoll),
   /** And a Dodge Roll (Defensive Design's). */

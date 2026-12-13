@@ -218,7 +218,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
      chat.includes('dice: combatDiceGroups(attacker, null, "strike", effectSignature(attacker, attack)),'),
      (chat.match(/combatDiceGroups\((actor|attacker), woundDice\((actor|attacker), attack\), "wound"(, effectSignature\(attacker, attack\))?\)/g) ?? []).length,
      (chat.match(/combatDiceGroups\(actor, null, key\)/g) ?? []).length],
-    [true, true, true, true, true, 3, 2]);
+    [true, true, true, true, true, 4, 2]);
 }
 
 // --- An attack's own: a Signature Technique's, an Unarmed one's, a Wound by its Foundation, the Damage Attribute -----
@@ -520,7 +520,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
   check("Max Capacity by quarters, taken off: half of it", less.system.capacity.max < plain.system.capacity.max, true);
   const chat = read("module", "chat.mjs");
   check("a Twin-Linked or Dead-Link attack's second roll is told its Foundation, as the first is",
-    chat.includes("      criticalTarget, botchUnlessCritical, naturalAdd, foundation };"), true);
+    chat.includes("      criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute };"), true);
   // No window is left drawing a Combat Roll's dice without saying which roll it is - but a Deflect's, a Might Clash.
   const drawn = [...chat.matchAll(/combatDiceGroups\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map(match => match[1].trim())
     .filter(args => !args.startsWith("actor, groups"));

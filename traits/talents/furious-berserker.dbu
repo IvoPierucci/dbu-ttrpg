@@ -13,13 +13,13 @@ text: >
 ---
 
 [passive]
-# (1) L: the Raging State's Level held (Angry Warrior (1)).
+# (1) L: the Raging State's Level held (Angry Warrior (1)), or higher where an effect says so (actor-character.mjs ragingTalentLevel).
 if (inState("raging")) {
-  damageReduction += ceil(states.raging * 1(T) / 2);
+  damageReduction += ceil(ragingTalentLevel * 1(T) / 2);
 }
 
 # (2) A Health Threshold reached, in the Raging State (L is nothing out of it): 2L(T) Life Points. Its Triggered/Automatic
 # button.
 [triggered/threshold, effect 2]
 requires inState("raging");
-life.value += 2 * states.raging * 1(T);
+life.value += 2 * ragingTalentLevel * 1(T);

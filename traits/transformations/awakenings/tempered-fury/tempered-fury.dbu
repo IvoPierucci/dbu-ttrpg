@@ -1,0 +1,28 @@
+id: tempered-fury
+name: Tempered Fury
+type: awakening
+subtype: lesser
+origin: mind
+racial: Any
+prerequisites: Angry Warrior
+tier: 1+
+maxStacks: 1
+bonuses: FO +1, TE +1
+description: >
+  Your rage pushes you further than most. You may not like it, but you’ve come to understand that it can be necessary; a useful tool when channeled properly, allowing you to take on anyone who threatens you- or even those you care about- with a shocking wellspring of power.
+text: >
+  Your rage pushes you further than most. You may not like it, but you’ve come to understand that it can be necessary; a useful tool when channeled properly, allowing you to take on anyone who threatens you- or even those you care about- with a shocking wellspring of power.
+
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Mind / Prerequisite(s): Angry Warrior / Maximum No of Stacks: 1 / Tier of Power Requirement. 1+
+  AG – · FO +1 · TE +1 · SC – · IN – · MA – · PE –
+
+  Necessary Anger: Your tremendous rage empowers you, but without it, your offensive might seems lackluster by comparison.
+  (1)-[Passive]: While in the Raging State, increase your Wound Rolls and Soak Value by 1(T).
+  (2)-[Passive]: Treat L as if it was 1 higher for the effects of your Raging Talents.
+  (3)-[Triggered, 1/Round]: If you score a Botch Result on the Strike Roll of an Attacking Maneuver, you may turn that Attacking Maneuver into an Absolute Attack.
+  (4)-[1/Encounter]: If you are in the Raging State, you may use the Direct Hit option of the Defend Maneuver without paying the Action Cost.
+  (5)-[Triggered/Raging, 1/Encounter]: Use the Energy Charge Maneuver, Signature Technique Maneuver, or Basic Attack Maneuver as an Out-of-Sequence Maneuver.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

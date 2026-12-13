@@ -284,6 +284,7 @@ function applyRequest(request) {
     case "kiFusion": return runKiFusion(request.op, request.a, request.b);
     case "temporaryAwakening": return giveTemporaryAwakening(request.actorUuid, request.id, request.level);
     case "answerFor": return answerFor(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {});
+    case "forcedStressTest": return forcedStressTest(fromUuidSync(request.actorUuid ?? ""), request.reason, { less: Number(request.less) || 0 });
     case "uniqueClashWon": {
       const message = game.messages.get(request.messageId);
       return message ? uniqueClashWon(message) : null;
@@ -1565,6 +1566,10 @@ async function settleClashEffects(messageId, clash) {
     await settleMindControl(message, clash);
   }
 
+  if (clash.energyDrain && clash.result && !clash.energyDrain.applied) {
+    await settleEnergyDrain(message, clash);
+  }
+
   if (clash.lullaby && clash.result && !clash.lullaby.applied) {
     await settleLullaby(message, clash);
   }
@@ -2211,13 +2216,20 @@ async function uniqueClashWon(message) {
   const winner = fromUuidSync(won === "challenger" ? clash.challengerUuid : clash.defenderUuid);
   const loser = won === "challenger" ? clash.defenderUuid : clash.challengerUuid;
   if (!winner || (winner.uuid === loser)) return;
-  // "against an Opponent" - every effect answering it says so (Psychic (5), Bag of Tricks): an Ally beaten answers nothing.
-  if (!areOpponents(winner, fromUuidSync(loser))) return;
   if (!winner.isOwner || !(message.isAuthor || game.user.isGM)) {
     if (!game.user.isGM && game.users.activeGM) game.socket.emit(CHANNEL, { type: "uniqueClashWon", messageId: message.id });
     return;
   }
   await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, uniqueWon: true });
+  // Your own Unique Ability's, this Combat Round - "if you have won the Clash for the effects of ..." (conditions.mjs wonUniqueClash).
+  const libraryId = (won === "challenger") ? String(uniqueClashOf(clash)?.system?.unique?.libraryId ?? "") : "";
+  if (libraryId) {
+    const before = winner.getFlag?.(SCOPE, "uniqueClashesWon");
+    await winner.setFlag(SCOPE, "uniqueClashesWon", { round: roundKey(),
+      ids: [...new Set([...((before?.round === roundKey()) ? before.ids : []), libraryId])] });
+  }
+  // "against an Opponent" - every effect answering it says so (Psychic (5), Bag of Tricks): an Ally beaten answers nothing.
+  if (!areOpponents(winner, fromUuidSync(loser))) return;
   // Whether the Unique Ability was the winner's own - Bag of Tricks'.
   const context = { opponentUuid: loser, ownUnique: won === "challenger" };
   await offerTriggers(winner, "unique-clash-won", context);
@@ -5165,6 +5177,7 @@ function onRenderChatMessage(message, html) {
   renderFakeDeath(message, html);
   renderMeteor(message, html);
   renderMeteorHit(message, html);
+  renderEnergyDrain(message, html);
   renderMeteorStrike(message, html);
   renderLoss(message, html);
   renderHealing(message, html);
@@ -9708,21 +9721,29 @@ export async function endCounterBoost(actor) {
  * applied to this roll and spent.
  * @returns {Promise<number>} what it adds to the Dice Score
  */
-async function outcomeTurn(actor, kind) {
-  if (!triggersFor(actor, [kind]).length) return { add: 0, toCritical: false };
+async function outcomeTurn(actor, kind, context = { roll: true }) {
+  if (!outcomeTriggers(actor, kind, context).length) return { add: 0, toCritical: false };
   const player = playerOf(actor);
   let ids = [];
-  if (player === game.user) ids = await showOutcomeWindow(actor, kind);
+  if (player === game.user) ids = await showOutcomeWindow(actor, kind, context);
   else if (player) {
-    try { ids = await player.query(OUTCOME_QUERY, { actorUuid: actor.uuid, kind }, { timeout: 120000 }) ?? []; }
+    try { ids = await player.query(OUTCOME_QUERY, { actorUuid: actor.uuid, kind, context }, { timeout: 120000 }) ?? []; }
     catch (error) { console.warn(`DBU TTRPG | ${actor.name}'s ${kind} could not be asked`, error); }
   }
   const chosen = reactiveFor(actor).filter(entry => ids.includes(entry.blockId)).map(entry => ({ ...entry, armed: true }));
   if (!chosen.length) return { add: 0, toCritical: false };
-  const { slots, spent } = collectReactive(chosen, kind, { data: actor.system, errors: [], context: { roll: true }, queue: [] });
+  const { slots, spent } = collectReactive(chosen, kind, { data: actor.system, errors: [], context, queue: [] });
   for (const use of spent) await spendTriggeredEffect(actor, `${use.sourceId}#${use.block}`);
   // Lucky (3): the Botch a Critical Result instead.
-  return { add: applySlot(slots, "roll.total", 0), toCritical: slots?.["roll.luckyCritical"] === true };
+  return { add: applySlot(slots, "roll.total", 0), toCritical: slots?.["roll.luckyCritical"] === true,
+    // The attack whose Strike Roll it was an Absolute Attack (resolveAttackWork).
+    absolute: slots?.["strike.absolute"] === true };
+}
+
+/** What answers that Botch or Critical - only what its own `requires` lets apply to this roll. */
+function outcomeTriggers(actor, kind, context = {}) {
+  return triggersFor(actor, [kind]).filter(entry => !entry.program.blocks?.[0]?.requires
+    || evaluateCondition(entry.program.blocks[0].requires, { data: actor.system, context, errors: [] }));
 }
 
 /**
@@ -9911,7 +9932,7 @@ export const OUTCOME_QUERY = "dbu-ttrpg.outcomeTriggers";
 
 /** The window itself, on the player's client: what answers the Botch or Critical, ticked. The block ids taken. */
 export async function showOutcomeWindow(actor, kind, context = {}) {
-  const triggers = ["botch", "critical"].includes(kind) ? triggersFor(actor, [kind]) : unarmedTriggers(actor, kind, context);
+  const triggers = ["botch", "critical"].includes(kind) ? outcomeTriggers(actor, kind, context) : unarmedTriggers(actor, kind, context);
   if (!actor || !triggers.length) return [];
   const before = new Set(actor.system.armedTalents ?? []);
   const said = { botch: ["Botch", "A Botch on this Combat Roll."], critical: ["Critical", "A Critical on this Combat Roll."] }[kind]
@@ -13867,7 +13888,7 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
                                            minimumNatural = 0, criticalTarget = null,
                                            botchUnlessCritical = false,
                                            naturalAdd = 0, linked = "", fixedTotal = null, urgent = false,
-                                           foundation = "", forceCritical = false, armedRoll = false } = {}) {
+                                           foundation = "", forceCritical = false, armedRoll = false, absolute = false } = {}) {
   // Angelic Technique (3): "The minimum Natural Result of your Strike and Dodge Rolls is 2" - and more beside another.
   if (combatRoll && ["strike", "dodge"].includes(slot)) {
     minimumNatural = Math.max(Number(minimumNatural) || 0, Number(actor?.system?.effects?.slots?.["strikeDodge.minimumNatural"]?.add) || 0);
@@ -13905,13 +13926,14 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
     const again = { extraDice, criticalDice, combatRoll, slot, attackingManeuver, minimumNatural, strikeAdapted, oneCharge, signatureRoll,
       tailRoll, ultimateRoll, strikeToppled,
       // And which Foundation's it is: what is a Wound Roll's by its Foundation is the second roll's too.
-      criticalTarget, botchUnlessCritical, naturalAdd, foundation };
+      criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute };
     const clone = () => ((typeof modifiers === "number") ? modifiers : modifiers.map(part => ({ ...part })));
     const first = await rollSide(actor, clone(), { ...again, collect });
     const second = await rollSide(actor, clone(), { ...again, collect: false });
     const { kept, dropped } = linkedPick(first, second, linked);
     // Asked on the first alone: Combat Blueprint's Energy Charge stands whichever is kept.
     if (first.blueprintCharge) kept.blueprintCharge = true;
+    if (first.madeAbsolute) kept.madeAbsolute = true;
     if (first.adapted) kept.adapted = first.adapted;
     kept.linked = { mode: linked, dropped: dropped?.total ?? null,
       label: (linked === "high") ? "Twin-Linked" : "Dead-Link" };
@@ -14268,7 +14290,8 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
   const lucky = botch && collect && !combatRoll && triggersFor(actor, ["botch"]).some(entry => actor.items?.get(entry.sourceId)
     ?.flags?.[SCOPE]?.sourceId === "lucky");
   const answeredOutcome = (collect && ((combatRoll && (botch || critical)) || lucky))
-    ? await outcomeTurn(actor, botch ? "botch" : "critical") : { add: 0, toCritical: false };
+    ? await outcomeTurn(actor, botch ? "botch" : "critical", { roll: true, rollKind: slot ?? "", attackRoll: attackingManeuver, absolute })
+    : { add: 0, toCritical: false };
   const turned = answeredOutcome.add;
   // Unpredictable Combat (3): "If you score a Botch Result on a Dodge Roll, it becomes a Critical Result instead (this does not change the
   // Natural Result)."
@@ -14358,8 +14381,10 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
   if (floored) lines.push(floored);
   total = Math.max(0, total);
   if (blueprintCharge) lines.push(noteLine("Combat Blueprint: +1 Energy Charge on this attack"));
+  if (answeredOutcome.absolute) lines.push(noteLine("The Botch answered: an Absolute Attack"));
 
   return {
+    ...(answeredOutcome.absolute ? { madeAbsolute: true } : {}),
     // Combat Blueprint's Genetic Aggressor: an Energy Charge for the attack this Strike Roll is made for (resolveAttackWork).
     ...(blueprintCharge ? { blueprintCharge: true } : {}),
     // Adaptation Points spent on it - Offensive Design (4) counts an attack's Strike and Wound together.
@@ -17532,6 +17557,133 @@ async function settleLullaby(message, clash) {
   if (!target) return;
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(target, "sleeping", Math.max(1, Number(target.system.conditions?.sleeping) || 0));
+}
+
+/**
+ * Energy Drain, used: "a Clash (Cognitive vs Impulsive/Cognitive/Corporeal) against that targeted Character" - one each with Multi-Drain, the
+ * lot of them known by one key, for what is regained and for when the Maneuver is concluded.
+ */
+export async function postEnergyDrain(actor, maneuver, plan) {
+  const unique = actor.items?.get(maneuver.itemId)?.system?.unique;
+  const bought = unique ? boughtTraits(unique, getTrait) : [];
+  const key = foundry.utils.randomID();
+  await requestActorUpdate(actor, { [`flags.${SCOPE}.energyDrains`]: { key, of: plan.uuids.length, done: 0, won: 0, best: 0 } });
+  let card = null;
+  for (const uuid of plan.uuids) {
+    const target = fromUuidSync(uuid);
+    if (!target) continue;
+    card = await postSaveClash(actor, target, {
+      maneuverName: maneuver.name,
+      reason: `Win and your Magical Wound Roll comes off ${target.name}'s Ki Points, half of it yours as Life and Ki Points.`,
+      saves: ["cognitive"],
+      defenderSaves: ["impulsive", "cognitive", "corporeal"],
+      energyDrain: { applied: false, key, uniqueId: unique?.libraryId ?? "", quarter: bought.some(trait => Number(trait.drainMightShare) === 4),
+        stress: bought.some(trait => trait.drainStress === true) }
+    }) ?? card;
+  }
+  return card;
+}
+
+/** Energy Drain's Clash: lost, concluded; won, its Magical Wound Roll waits on the card for whoever made it (renderEnergyDrain). */
+async function settleEnergyDrain(message, clash) {
+  const won = whoWonClash(clash.result) === "challenger";
+  await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, energyDrain: { ...clash.energyDrain, applied: true, won } });
+  if (!won) await energyDrainConcluded(message, clash);
+}
+
+function renderEnergyDrain(message, html) {
+  const clash = message.getFlag(SCOPE, CLASH_FLAG);
+  if (!clash?.energyDrain?.won || clash.energyDrain.rolled) return;
+  const actor = fromUuidSync(clash.challengerUuid);
+  if (!actor?.isOwner) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "dbu-clash-button";
+  button.textContent = "Roll Wound (Magic)";
+  button.dataset.tooltip = `Off ${clash.defenderName}'s Ki Points - no Damage`;
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    if (!await rollEnergyDrain(message, actor)) button.disabled = false;
+  });
+  (html.querySelector(".message-content") ?? html).append(button);
+}
+
+/**
+ * "Make a Magical Wound Roll (which is not applied to the Opponent for Damage Calculation), then reduce your Dice Score by 1/2 of the target's
+ * Might. The target loses Ki Points equal to the Dice Score of this Magical Wound Roll. Then, you may regain Life and Ki Points equal to 1/2 of
+ * the total amount of Ki Points lost by the target." Deep Drain: 1/4 of it, rounded up. Multi-Drain: what is regained, of the one who lost the
+ * most - the rest of a larger loss added as it comes. Stress Eater: their Stress Test, less 1 for every 2 Ranks in Use Magic after the first.
+ */
+async function rollEnergyDrain(message, actor) {
+  const clash = message.getFlag(SCOPE, CLASH_FLAG);
+  const drain = clash?.energyDrain;
+  const target = fromUuidSync(clash?.defenderUuid ?? "");
+  if (!drain?.won || drain.rolled || !target) return false;
+  const attack = { ...shockAttack(actor, "magic"), maneuverName: clash.maneuverName };
+  const ready = await prepareRoll(actor, [], clash.maneuverName, `Off ${target.name}'s Ki Points`, { combatRoll: true,
+    formula: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, woundDice(actor, attack), "wound"),
+      parts: windowParts(actor, woundParts(actor, attack)) } });
+  if (!ready) return false;
+  await requestEdit(message, { type: "clash", clash: { ...message.getFlag(SCOPE, CLASH_FLAG), energyDrain: { ...drain, rolled: true } } });
+  const wound = await rollSide(actor, woundParts(actor, attack), {
+    extraDice: woundDice(actor, attack), criticalDice: actor.system.dice.critical.formula, combatRoll: true, slot: "wound", collect: false });
+  const might = Math.max(0, Number(target.system.might) || 0);
+  const less = drain.quarter ? Math.ceil(might / 4) : Math.floor(might / 2);
+  const total = Math.max(0, (Number(wound.total) || 0) - less);
+  // The roll and its workings for whoever may watch them, as Holstein Shock's are.
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p>${Handlebars.escapeExpression(clash.maneuverName)}</p>`,
+    flags: { [SCOPE]: { [SHOCK_FLAG]: { actorUuid: actor.uuid, total,
+      lines: [...(wound.lines ?? []), partLine({ label: `${drain.quarter ? "1/4" : "1/2"} of ${target.name}'s Might`, value: -less })], ki: 0 } } } });
+  const lost = await reduceKiPoints(target, total, { reason: clash.maneuverName });
+  const group = actor.getFlag?.(SCOPE, "energyDrains");
+  const best = (group?.key === drain.key) ? (Number(group.best) || 0) : 0;
+  const regained = Math.floor(Math.max(best, lost) / 2) - Math.floor(best / 2);
+  if (regained > 0) await regainPools(actor, regained, regained);
+  if ((group?.key === drain.key) && (lost > best)) await requestActorUpdate(actor, { [`flags.${SCOPE}.energyDrains.best`]: lost });
+  if (regained > 0) await settledNote(message, `${actor.name} regains up to ${regained} Life and Ki Points.`);
+  if (drain.stress) {
+    const ranks = Number(actor.system.skills?.useMagic?.ranks) || 0;
+    await forcedStressTest(target, clash.maneuverName, { less: Math.max(0, Math.floor((ranks - 1) / 2)) });
+  }
+  await energyDrainConcluded(message, clash, true);
+  return true;
+}
+
+/** One of an Energy Drain's Clashes done with; the last of them, the Maneuver concluded - unique-concluded, where any was won. */
+async function energyDrainConcluded(message, clash, won = false) {
+  const actor = fromUuidSync(clash.challengerUuid);
+  const group = actor?.getFlag?.(SCOPE, "energyDrains");
+  if (!actor || (group?.key !== clash.energyDrain.key)) return;
+  const now = { ...group, done: (Number(group.done) || 0) + 1, won: (Number(group.won) || 0) + (won ? 1 : 0) };
+  await requestActorUpdate(actor, { [`flags.${SCOPE}.energyDrains`]: now });
+  if ((now.done < now.of) || !now.won) return;
+  await answerFor(actor, "unique-concluded", { uniqueId: clash.energyDrain.uniqueId, opponentUuid: clash.defenderUuid, cardId: message.id });
+}
+
+/**
+ * A Grapple begun as the Grappler: "you may either: Use the Basic Attack Maneuver as an Out-of-Sequence Maneuver" at the one Grappled, "Use the
+ * Launch Maneuver", or "Make a Might Clash ... If you win, they gain a stack of the Broken and the Impaired Combat Conditions until the start of
+ * your next turn." Which, asked; unspent where none is made.
+ */
+export async function grappleFollowUp(actor, use = null, context = {}) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const held = fromUuidSync(context.grappledUuid || (actor?.system?.grapple?.partner ?? ""));
+  if (!actor || !held) return UNSPENT;
+  const name = use?.name || "Might Clash";
+  const which = await askPlayerChoice(actor, `${actor.name}: ${use?.name ?? "Grapple"}`, [
+    { value: "basic-attack", label: `Basic Attack at ${held.name}` }, { value: "launch", label: "Launch" },
+    { value: "clash", label: "Might Clash: Broken and Impaired" }]);
+  if (which === "clash") {
+    await postMightClash(actor, held, { maneuverName: name, clashLabel: "Might Clash",
+      reason: `Win and ${held.name} is Broken and Impaired until the start of ${actor.name}'s next turn.`,
+      winEffects: { applied: false, conditions: ["broken", "impaired"], until: "start", source: name } });
+    return;
+  }
+  if (!["basic-attack", "launch"].includes(which)) return UNSPENT;
+  const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
+  const own = Array.from(actor.items ?? []).find(item => (item.type === "maneuver") && (item.flags?.[SCOPE]?.sourceId === which));
+  return (await useManeuver(actor, own ? definitionOf(own) : getManeuver(which),
+    { outOfSequence: true, ...((which === "basic-attack") ? { targetUuid: held.uuid } : {}) })) ? undefined : UNSPENT;
 }
 
 /**
@@ -28960,7 +29112,10 @@ async function brawlerGrapple(actor, target) {
   }
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
   const own = Array.from(actor.items ?? []).find(item => (item.type === "maneuver") && (item.flags?.[SCOPE]?.sourceId === "grapple"));
-  if (!await useManeuver(actor, own ? definitionOf(own) : getManeuver("grapple"), { outOfSequence: true, targetUuid: target.uuid })) return;
+  const grapple = own ? definitionOf(own) : getManeuver("grapple");
+  // "does not count towards and ignores the Maneuver's [1/Round] limitation" (brawler.grappleUnlimited).
+  const unlimited = actor.system.effects?.slots?.["brawler.grappleUnlimited"] === true;
+  if (!await useManeuver(actor, unlimited ? { ...grapple, usageLimit: null } : grapple, { outOfSequence: true, targetUuid: target.uuid })) return;
   await requestActorUpdate(actor, { [`flags.${SCOPE}.brawlerRound`]: roundKey() });
 }
 
@@ -32740,12 +32895,27 @@ async function takeOutOfSequence(message, actor, offer) {
     // you may use the Signature Technique Maneuver to use this Signature Technique."
     const exploiting = actor.items.some(item => (item.type === "maneuver")
       && (item.system.advantages ?? []).includes("exploiting-technique"));
-    if (exploiting) {
+    // "You may use the Grapple Maneuver instead of the Basic Attack Maneuver through the effects of the Exploit Maneuver" (exploit.grapple) -
+    // offered where one may be made at them now.
+    const { maneuverUsesLeft, whyNotAnotherGrapple } = await import("./maneuvers.mjs");
+    const held = actor.items.find(item => (item.type === "maneuver") && (item.flags?.[SCOPE]?.sourceId === "grapple"));
+    const exploited = fromUuidSync(offer.targetUuid ?? "") ?? game.user.targets.first()?.actor ?? null;
+    const grapple = held ? (await import("./use-maneuver.mjs")).definitionOf(held) : getManeuver("grapple");
+    const grappling = (actor.system?.effects?.slots?.["exploit.grapple"] === true) && exploited
+      && !whyNotAnotherGrapple(actor, grapple) && (maneuverUsesLeft(actor, grapple) > 0);
+    if (exploiting || grappling) {
       const which = await foundry.applications.api.DialogV2.wait({
         classes: ["dbu-dialog"], window: { title: "Exploit" }, content: "",
-        buttons: [{ action: "basic", label: "Basic Attack" }, { action: "signature", label: "Signature Technique" }],
+        buttons: [{ action: "basic", label: "Basic Attack" }, ...(exploiting ? [{ action: "signature", label: "Signature Technique" }] : []),
+          ...(grappling ? [{ action: "grapple", label: "Grapple" }] : [])],
         rejectClose: false
       });
+      if (which === "grapple") {
+        const { useManeuver } = await import("./use-maneuver.mjs");
+        if (!await useManeuver(actor, grapple, { outOfSequence: true, targetUuid: exploited.uuid })) return;
+        requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
+        return true;
+      }
       if (which === "signature") {
         return takeTechniqueOffer(message, actor, { ...offer, maneuverName: "Signature Technique (Exploit)",
           technique: { via: "exploit", feature: "exploiting-technique" } });
@@ -33395,7 +33565,7 @@ export async function postAttack(actor, target, maneuver,
                                    charges = 0, damageAttribute = null, autoHit = false,
                                    advantages = [], squaresCharged = 0, thrown = null,
                                    area = null, weapon = null, transformed = false, gigaFlare = 0,
-                                   superCombination = 0, powerbomb = false, areaFrom = "",
+                                   superCombination = 0, powerbomb = false, powerbombDouble = false, areaFrom = "",
                                    extraTargets = [], freeWager = 0, unitedWith = null,
                                    markFrom = "", compressedElement = false, volleyball = null, longShotRanks = 0,
                                    genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null,
@@ -33687,7 +33857,7 @@ export async function postAttack(actor, target, maneuver,
     ? (reflecting.technique ?? null)
     : ((maneuver.signature && !maneuver.signatureTechnique)
       ? techniqueAttack(actor, maneuver, { profile, foundation, advantages, weapon, thrown, charges,
-          squaresCharged, transformed, gigaFlare, superCombination, powerbomb, areaFrom, volleyball,
+          squaresCharged, transformed, gigaFlare, superCombination, powerbomb, powerbombDouble, areaFrom, volleyball,
           // Earthling-Raised's, asked at declaration - it was dropped here, so its Energy Charge never landed - and the choice
           // of an Advantage it added.
           earthlingCharge, featureChoices, angelicAbove },
@@ -35477,7 +35647,9 @@ export async function techniqueAfterCard(actor, attack) {
   if (tech.powerbomb) {
     const partner = fromUuidSync(actor.system.grapple?.partner ?? "");
     if (partner) await endGrapple(actor, partner);
-    await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), "turn:powerbomb"] });
+    await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), "turn:powerbomb"],
+      // Its Might doubled, once an Encounter (powerbomb.doubleMight).
+      ...(tech.powerbombDouble ? { [`flags.${SCOPE}.powerbombDoubled`]: game.combat?.id ?? "none" } : {}) });
     said.push("Powerbomb: the Grapple ends; no Grapple Maneuver until the start of your next turn.");
   }
 
@@ -36481,8 +36653,18 @@ async function resolveAttackWork(message, attack) {
     naturalAdd: (Number(attack.weapon?.strikeNatural) || 0) + sniperNatural(attacker, attack) + negativeNatural(attack, attacker.uuid)
       - (Number(attack.angryNatural) || 0) + weakPoint,
     // Twin-Linked or Dead-Link on the Strike: made twice, one kept.
-    linked: attack.technique?.linked?.strike ?? ""
+    linked: attack.technique?.linked?.strike ?? "",
+    absolute: Boolean(attack.absolute)
   });
+  // Its Botch answered with "turn that Attacking Maneuver into an Absolute Attack" (strike.absolute): one from here on, counted in the Round's.
+  if (strike.madeAbsolute && !attack.absolute) {
+    attack = { ...attack, absolute: true };
+    const made = Number(attacker.system?.absoluteAttacksThisRound) || 0;
+    if (made >= (Number(DBUCharacterData.MAX_ABSOLUTE_ATTACKS_PER_ROUND) || 2)) {
+      ui.notifications.warn(`${attacker.name}: ${made} Absolute Attacks already this Combat Round.`);
+    }
+    await requestActorUpdate(attacker, { "system.absoluteAttacksThisRound": made + 1 });
+  }
   // Critical Point (2): "Double this bonus if you score a Critical Result on the Strike Roll" - 2(T) more on it.
   if (attack.primed) primedCritical(attacker, strike);
   // Critical Specialist (2), (3): an Armed Attack's Critical Strike - asked; settled again, as it was answered.
@@ -44362,13 +44544,18 @@ async function settleStress(message, made, success, total) {
  * those in use together (transformations.mjs stressRequirementInUse); none where all of them are Natural. Rolled and said; failed, Stress
  * Exhaustion and what is left. Whether it was passed (true where there was nothing to roll).
  */
-export async function forcedStressTest(actor, reason = "Stress Test") {
+export async function forcedStressTest(actor, reason = "Stress Test", { less = 0 } = {}) {
   if (!actor) return true;
+  // Another's, forced by an effect of yours: rolled where they may be changed.
+  if (!actor.isOwner) {
+    if (game.users.activeGM && !game.user.isGM) game.socket.emit(CHANNEL, { type: "forcedStressTest", actorUuid: actor.uuid, reason, less });
+    return true;
+  }
   const T = await import("./transformations.mjs");
   const worked = T.stressRequirementInUse(actor);
   if (!Number.isFinite(worked.requirement) || worked.natural) return true;
   const names = T.transformationsInUse(actor).filter(item => T.kindOf(T.fileOf(item)) !== "awakening").map(item => item.name).join(" + ");
-  const bonus = Number(actor.system.stressBonus) || 0;
+  const bonus = (Number(actor.system.stressBonus) || 0) - Math.max(0, Number(less) || 0);
   // Specialized Transformation (2): "while in your Specialized Transformation, roll twice and take the highest result".
   const die = T.stressAdvantage(actor, null) ? "2d10kh" : DBUCharacterData.BASE_DIE;
   const roll = await new Roll(`${die} ${(bonus < 0) ? "-" : "+"} ${Math.abs(bonus)}`).evaluate();

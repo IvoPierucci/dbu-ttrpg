@@ -147,6 +147,7 @@ export function techniqueAttack(actor, maneuver, declared, { targets = [], shake
     splittingTargets: has("splitting") ? (ranks("splitting") >= 2 ? 4 : 2) : 0,
     squaresCharged: Number(declared.squaresCharged) || 0,
     powerbomb: Boolean(declared.powerbomb && ranks("powerbomb")),
+    powerbombDouble: Boolean(declared.powerbomb && declared.powerbombDouble && ranks("powerbomb")),
     thresholdsBelow: thresholdsBelow(actor),
     weather: has("weather-calling") ? weatherCalled(profiles, ultimate, superHolds && superId === "weather-maximizer") : null,
     notes: lead
@@ -261,9 +262,10 @@ export function techniqueWoundParts(attacker, attack) {
   }
   // Powerbomb: "increased by 1/2 of your Might for each Rank" - each half rounded down.
   if (tech.powerbomb) {
-    const half = Math.floor((Number(attacker.system?.might) || 0) / 2);
+    // "Double your Might for the effects of the Powerbomb Advantage" (powerbomb.doubleMight).
+    const half = Math.floor(((tech.powerbombDouble ? 2 : 1) * (Number(attacker.system?.might) || 0)) / 2);
     const count = ranks("powerbomb");
-    if (half) parts.push({ label: `Powerbomb ${count}`, value: half * count });
+    if (half) parts.push({ label: `Powerbomb ${count}${tech.powerbombDouble ? " (Might doubled)" : ""}`, value: half * count });
   }
   // Elemental (Dark): "If this Attacking Maneuver has the Elemental (Light) Profile applied to it,
   // increase the Wound Rolls by 2(T)."

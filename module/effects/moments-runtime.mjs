@@ -648,6 +648,7 @@ async function runVerb(actor, call, context) {
     case "dissipate": return (await import("../chat.mjs")).dissipate(actor);
     case "quillBurst": return (await import("../chat.mjs")).quillBurst(actor);
     case "weatherSurge": return (await import("../chat.mjs")).weatherSurge(actor);
+    case "grappleFollowUp": return (await import("../chat.mjs")).grappleFollowUp(actor, call?.use ?? null, context);
     case "grippyGrab": return (await import("../chat.mjs")).grippyGrab(actor);
     case "regenerateSurge": return (await import("../chat.mjs")).regenerateSurge(actor);
     case "alternateSight": return (await import("../chat.mjs")).alternateSight(actor, context?.targets?.[0] ?? null);

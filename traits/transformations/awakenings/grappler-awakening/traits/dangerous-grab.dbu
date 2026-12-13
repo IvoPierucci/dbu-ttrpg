@@ -1,0 +1,49 @@
+id: grappler-awakening-dangerous-grab
+name: Dangerous Grab
+order: 1
+slot: trait
+description: >
+  Yoink.
+text: >
+  Dangerous Grab: Yoink.
+  (1)-[Passive]: Increase your Grapple Checks by 1(T).
+  (2)-[Passive]: While in a Grapple, increase your Soak Value and Wound Rolls by 1(T).
+  (3)-[Passive]: Your use of the Grapple Maneuver through the 2nd effect of Brawler does not count towards and ignores the Maneuver’s [1/Round] limitation.
+  (4)-[Passive]: You may use the Grapple Maneuver instead of the Basic Attack Maneuver through the effects of the Exploit Maneuver.
+  (5)-[Triggered, 1/Round]: If you successfully enter a Grapple as the Grappler, you may either:
+  * Use the Basic Attack Maneuver as an Out-of-Sequence Maneuver. If you do, you must target a Grappled Character in that Grapple with this Attacking Maneuver.
+  * Use the Launch Maneuver as an Out-of-Sequence Maneuver.
+  * Make a Might Clash against the Grappled Character(s) of this Grapple. If you win, they gain a stack of the Broken and the Impaired Combat Conditions until the start of your next turn.
+  (6)-[Triggered, 1/Encounter]: While the Grappler in a Grapple, if you use the Signature Technique Maneuver to use a Signature Technique with the Powerbomb Advantage, double your Might for the effects of the Powerbomb Advantage.
+
+---
+
+# (1) Grapple Checks 1(T), as the Grappler or the Grappled.
+[passive, effect 1]
+grapple.all += 1(T);
+
+# (2) In a Grapple, either side: Soak Value and Wound Rolls 1(T).
+[passive, effect 2]
+if (inGrapple) {
+    soakValue += 1(T);
+    wound += 1(T);
+}
+
+# (3) Brawler (2)'s Grapple: made though the Round's Grapple is spent, and never spending it (chat.mjs brawlerGrapple). Brawler's own
+# 1/Round stays.
+[passive, effect 3]
+allow brawler.grappleUnlimited;
+
+# (4) The Exploit taken: the Grapple in the Basic Attack's place, asked (chat.mjs takeOutOfSequence).
+[passive, effect 4]
+allow exploit.grapple;
+
+# (5) A Grapple begun as the Grappler, once a Round: the Basic Attack at the one Grappled, the Launch, or a Might Clash - won, Broken and
+# Impaired till the start of your next turn. Which, asked.
+[triggered/grappling, 1/round, outOfSequence, effect 5]
+grappleFollowUp();
+
+# (6) A Signature Technique's Powerbomb, once an Encounter: your Might doubled for it - ticked beside Powerbomb in the attack window, spent
+# as the attack is made (use-maneuver.mjs askTechniqueDeclaration, chat.mjs techniqueAfterCard).
+[passive, effect 6]
+allow powerbomb.doubleMight;

@@ -154,6 +154,9 @@ const TABLE = [
   { key: "unique-clash-won", label: "You win a Clash for the effects of a Unique Ability", provides: [],
     doc: "Fired for whoever won a Clash a Unique Ability called for - theirs or the one they answered - with who lost "
        + "(chat.mjs uniqueClashWon) - Psychic's. What is the player's is asked in a window first." },
+  { key: "unique-concluded", label: "A Unique Ability is concluded, its Clash won", provides: [],
+    doc: "Fired for whoever used it once all it does is done - Energy Drain's last Wound Roll (chat.mjs energyDrainConcluded); which, "
+       + "`concludedUnique(id)`. What is the player's is asked in a window first." },
   { key: "sunlight-gained", label: "You gain a stack of Sunlight", provides: [],
     doc: "Fired as Arboreal's Sunlight is gained (moments-runtime.mjs stacksGained) - its (6)." },
   { key: "life-for-ki", label: "You trade Life Points for Ki through Shadow Dragon Genes", provides: [],

@@ -1,0 +1,15 @@
+id: deep-drain
+name: Deep Drain
+advancement: true
+prerequisite: 3+ Skill Ranks in Use Magic
+tpCost: 10
+# The Magical Wound Roll less 1/4 (rounded up) of their Might, not 1/2.
+drainMightShare: 4
+source: Energy Poacher
+description: >
+  Only 1/4 (rounded up) of the target's Might comes off your Dice Score.
+text: >
+  Deep Drain: Your ability to siphon energy from your targets is significantly stronger.
+  –Prerequisites: 3+ Skill Ranks in Use Magic
+  –TP Cost: 10
+  –Effect: When calculating the amount of Ki Points lost by a target of Energy Drain, only reduce your Dice Score by 1/4 (rounded up) of the target’s MIght instead of 1/2.

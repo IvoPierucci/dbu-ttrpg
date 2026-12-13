@@ -2256,6 +2256,17 @@
     "transformations/awakenings/wings-of-time/maneuvers/wings-of-time-step.dbu",
     "transformations/awakenings/wings-of-time/traits/beyond-the-time.dbu",
     "transformations/awakenings/wings-of-time/wings-of-time.dbu",
-    "transformations/awakenings/divine-authority/maneuvers/divine-authority-standard-maneuver.dbu"
+    "transformations/awakenings/divine-authority/maneuvers/divine-authority-standard-maneuver.dbu",
+    "transformations/awakenings/energy-poacher/energy-poacher.dbu",
+    "transformations/awakenings/energy-poacher/traits/energy-siphon.dbu",
+    "transformations/awakenings/energy-poacher/unique/energy-drain.dbu",
+    "transformations/awakenings/energy-poacher/unique/energy-drain/deep-drain.dbu",
+    "transformations/awakenings/energy-poacher/unique/energy-drain/defensive-drain.dbu",
+    "transformations/awakenings/energy-poacher/unique/energy-drain/multi-drain.dbu",
+    "transformations/awakenings/energy-poacher/unique/energy-drain/stress-eater.dbu",
+    "transformations/awakenings/grappler-awakening/grappler-awakening.dbu",
+    "transformations/awakenings/grappler-awakening/traits/dangerous-grab.dbu",
+    "transformations/awakenings/tempered-fury/tempered-fury.dbu",
+    "transformations/awakenings/tempered-fury/traits/necessary-anger.dbu"
   ]
 }

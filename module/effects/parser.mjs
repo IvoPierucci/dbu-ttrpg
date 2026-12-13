@@ -501,6 +501,8 @@ const PREDICATE_NAMES = new Set([
   "counterActionsAtLeast", "actionsLeftAtMost",
   // The declared attack of that Profile; of the one an Option of yours chose (God of an Element's).
   "ofProfile", "profileChosenBy", "usedTimesThisEncounter",
+  // A Unique Ability's Clash won this Round; the one just concluded (Energy Siphon's).
+  "wonUniqueClash", "concludedUnique",
   // Is the Maneuver being declared that one - Cosmic Efficiency's Combat Recovery.
   "using", "racialBeside", "counterManeuver", "defendingWith", "hasAdvancement", "powerBeforeAtLeast", "flagged", "alliesNear", "usedThisRound", "counterReached",
   // Resources' stacks between them, and a Health Threshold reached - Blood of the Warrior's.
@@ -564,6 +566,8 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   "kiMultiplied", "kiLocked",
   // Ki Points above 1/2 of the Maximum before Ki Multiplier (Refined Control's).
   "kiAboveHalfBase",
+  // And above 1/2 of the Maximum as it stands (Energy Siphon's); the attack rolled for an Absolute one already (Necessary Anger's).
+  "kiAboveHalf", "absoluteAlready",
   // The one Defeated, your Lock On Target; no Counter Action left (Lingering Instincts').
   "defeatedLockOn", "noCounterActions",
   // In a Grapple as the Grappler (Judo Training's); in one at all (Human Shield's).

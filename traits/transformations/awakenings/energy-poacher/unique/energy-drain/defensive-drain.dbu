@@ -1,0 +1,19 @@
+id: defensive-drain
+name: Defensive Drain
+advancement: true
+prerequisite: 3+ Skill Ranks in Use Magic
+tpCost: 10
+# Its script: the Attack Absorption Special Maneuver.
+source: Energy Poacher
+description: >
+  Access to the Attack Absorption Special Maneuver.
+text: >
+  Defensive Drain: You can absorb the energy of incoming attacks.
+  –Prerequisites: 3+ Skill Ranks in Use Magic
+  –TP Cost: 10
+  –Effect: Gain access to the Attack Absorption Special Maneuver.
+
+---
+
+[passive]
+allow maneuver.attack-absorption;

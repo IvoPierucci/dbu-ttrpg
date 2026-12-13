@@ -930,6 +930,14 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
       <span class="dbu-respond-name">Powerbomb: end the Grapple after this attack</span>
       <span class="dbu-respond-source">+1/2 Might Wound per rank; no Grapple until your next turn</span></label>`);
   }
+  // "While the Grappler in a Grapple, if you use ... a Signature Technique with the Powerbomb Advantage, double your Might for the effects of the
+  // Powerbomb Advantage" (powerbomb.doubleMight) - once an Encounter.
+  if (has("powerbomb") && !joining && target && (grapple.role === "grappler") && (grapple.partner === target.uuid)
+    && (actor.system.effects?.slots?.["powerbomb.doubleMight"] === true) && (actor.getFlag?.("dbu-ttrpg", "powerbombDoubled") !== (game.combat?.id ?? "none"))) {
+    fields.push(`<label class="dbu-respond-option"><input type="checkbox" name="powerbombDouble"/>
+      <span class="dbu-respond-name">Powerbomb: double your Might for it</span>
+      <span class="dbu-respond-source">with Powerbomb ticked; once an Encounter</span></label>`);
+  }
   // Majin Malice: "If you would use an Ultimate Signature Technique, you may apply up to 5 ranks of Backlash to that
   // Signature Technique. For each rank of Backlash added, increase the Wound Roll of that Signature Technique by 2(T)."
   // At most 5 between them and its own; once an Encounter.
@@ -1370,6 +1378,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             angelicAbove: angelicOpen && box("angelicAbove"),
             gigaFlare: Math.min(2, num("gigaFlare")),
             superCombination: num("superCombination"), powerbomb: box("powerbomb"),
+            powerbombDouble: box("powerbomb") && box("powerbombDouble"),
             areaFrom: form.querySelector('[name="areaFrom"]')?.value ?? "",
             zoonerCharge: zoonerOffered && box("zoonerCharge"), niceShooting: niceOffered && box("niceShooting"),
             technicianCharge: technicianCharge && box("technicianCharge"), technicianFree: technicianFreeOffered && box("technicianFree"),
@@ -3509,6 +3518,7 @@ function makeDefinition(item) {
     smashes: item.system.unique?.smashes === true,
     debilitates: item.system.unique?.debilitates === true,
     lullaby: item.system.unique?.lullaby === true,
+    energyDrain: item.system.unique?.energyDrain === true,
     enhances: item.system.unique?.enhances === true,
     mindControl: item.system.unique?.mindControl === true,
     mindReading: item.system.unique?.mindReading === true,
@@ -5036,6 +5046,29 @@ async function askLullaby(actor, maneuver) {
   const unseen = targets.map(other => whyHidden(actor, other)).find(Boolean);
   if (unseen) {
     ui.notifications.warn(unseen);
+    return null;
+  }
+  return { uuids: targets.map(other => other.uuid) };
+}
+
+/**
+ * Energy Drain: "Target a Character who is not at Long Range" - your targeted tokens, as many as it may (Multi-Drain: "an additional Character
+ * for every 2 Skill Ranks you possess in Use Magic after the first"). Null where it is refused, before anything is paid.
+ */
+async function askEnergyDrain(actor, maneuver) {
+  const unique = actor.items?.get(maneuver.itemId)?.system?.unique;
+  if (!unique) return null;
+  const { boughtTraits } = await import("./unique.mjs");
+  const ranks = Number(actor.system.skills?.useMagic?.ranks) || 0;
+  const most = 1 + (boughtTraits(unique, getTrait).some(trait => trait.drainMore === true) ? Math.max(0, Math.floor((ranks - 1) / 2)) : 0);
+  const targets = Array.from(game.user.targets ?? []).map(token => token.actor).filter(other => other && (other.uuid !== actor.uuid));
+  const { whyHidden } = await import("./hidden.mjs");
+  const far = targets.find(other => atLongRange(actor, other));
+  const why = !targets.length ? `${maneuver.name}: target who it is aimed at first.`
+    : (targets.length > most) ? `${maneuver.name} targets ${most} Character${(most === 1) ? "" : "s"} at most.`
+    : far ? `${far.name} is at Long Range.` : targets.map(other => whyHidden(actor, other)).find(Boolean);
+  if (why) {
+    ui.notifications.warn(why);
     return null;
   }
   return { uuids: targets.map(other => other.uuid) };
@@ -7087,6 +7120,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   let illusioning = null;
   let smashing = null;
   let lulling = null;
+  let draining = null;
   let enhancing = null;
   let forming = null;
   // Which rank a Soar is taking them to, or `false` for staying put. `null` is the
@@ -7795,6 +7829,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (maneuver.enhances) {
       enhancing = await askEnhance(actor, maneuver);
       if (!enhancing) return false;
+    }
+
+    // Energy Drain: your targeted tokens, none at Long Range - one, or more with Multi-Drain.
+    if (maneuver.energyDrain) {
+      draining = await askEnergyDrain(actor, maneuver);
+      if (!draining) return false;
     }
 
     // Lullaby Fist: your targeted tokens - one, or more with Multi-Sleep - none already lulled this Encounter.
@@ -8855,6 +8895,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     ? await (await import("./chat.mjs")).postMultiForm(actor, maneuver, forming)
     : (maneuver.enhances && enhancing)
     ? await (await import("./chat.mjs")).postEnhance(actor, maneuver, enhancing)
+    : (maneuver.energyDrain && draining)
+    ? await (await import("./chat.mjs")).postEnergyDrain(actor, maneuver, draining)
     : (maneuver.lullaby && lulling)
     ? await (await import("./chat.mjs")).postLullaby(actor, maneuver, lulling)
     : (maneuver.debilitates && targetActor)

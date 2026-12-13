@@ -725,6 +725,8 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
         avatarSize: new fields.StringField({ required: true, blank: true, initial: "" }),
         /** A Clash that puts its targets to sleep, each once an Encounter - Lullaby Fist's (chat.mjs postLullaby). */
         lullaby: new fields.BooleanField({ required: true, initial: false }),
+        /** A Clash, then a Magical Wound Roll off its targets' Ki Points - Energy Drain's (chat.mjs postEnergyDrain). */
+        energyDrain: new fields.BooleanField({ required: true, initial: false }),
         /** An Ally Magically Enhanced until the end of their turn - Magical Enhancement's (chat.mjs postEnhance). */
         enhances: new fields.BooleanField({ required: true, initial: false }),
         /** A Clash that leaves its target Compelled - Mind Control's (chat.mjs postMindControl). */

@@ -124,6 +124,8 @@ const run = (who, t, declared, extra = {}) => A.techniqueAttack(who, t,
   check("Low Penetration 2", A.techniqueWoundParts(actor(), attack(["low-penetration", "low-penetration"]))[0].value, -6);
   check("Powerbomb 2: 1/2 Might each rank",
     A.techniqueWoundParts(actor(), attack(["powerbomb", "powerbomb"], { powerbomb: true })).map(p => p.value), [8]);
+  check("Powerbomb 2 with your Might doubled for it (powerbomb.doubleMight)",
+    A.techniqueWoundParts(actor(), attack(["powerbomb", "powerbomb"], { powerbomb: true, powerbombDouble: true })).map(p => p.value), [18]);
   check("Long Shot 2 against a far target, doubled by Super Advantage",
     [A.techniqueStrikeAgainst(actor(), attack(["long-shot", "long-shot"]), { longRange: true }),
      A.techniqueStrikeAgainst(actor(), attack(["long-shot", "long-shot", "super-advantage"], { choices: { "super-advantage": "long-shot" } }), { longRange: true }),

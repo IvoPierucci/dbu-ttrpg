@@ -2722,6 +2722,10 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       + this.actionModifiers.counter + (this.foresight?.active ? 1 : 0) + (Number(this.actionsSpent?.converted) || 0)
       - (Number(this.actionsSpent?.fromCounter) || 0) - (Number(this.actionsSpent?.counter) || 0));
 
+    // The L of their Raging Talents (Angry Warrior (1)): the Raging State's Level held, and what raises it for them alone - nothing out of it.
+    const raging = Number(this.states?.raging) || 0;
+    this.ragingTalentLevel = (raging > 0) ? withEffects(this, "ragingTalent.level", raging) : 0;
+
     // The bulk of the pass. Everything an amount could read is settled by now, so this
     // is where most effects land.
     runPhase(this, "core");
@@ -2889,6 +2893,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     if (kiLinked && ((Number(this.states?.["fusion-of-ki"]) || 0) > 0) && (Number(kiLinked.max) > 0)) this.ki.max = Number(kiLinked.max);
     // Unlimited Power (4): "Your Ki Points may exceed your Maximum Ki Points" - what is regained held to no Maximum (read where Ki is
     // regained as `ki.ceiling`, the Maximum otherwise).
+    // And as it stands, for "1/2 of your Maximum Ki Points" next preparation (conditions.mjs kiAboveHalf).
+    if (this.parent) this.parent._dbuKiMax = this.ki.max;
     this.ki.ceiling = (this.effects?.slots?.["ki.overMax"] === true) ? Number.MAX_SAFE_INTEGER : this.ki.max;
 
     // Capacity: the ceiling on Ki spent within one Combat Round. Flat bonuses land

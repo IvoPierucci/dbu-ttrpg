@@ -84,6 +84,15 @@ v14 on 0.3.41, each limit and each price.
 - **The table's:** exact Squares (Wings of Time (5), Features), Exploits from a marked Opponent's Maneuver that has no card, and Maneuvers that
   are no attack against God of Many's Minions.
 
+### Tempered Fury, Grappler and Energy Poacher: to confirm (2026-12-13, Giuliano's Claude)
+Read from dbu-rpg.com with the user's authorisation. Every effect tried in a real Foundry v14 combat.
+- **Readings, mine:** Grappler's file is `grappler-awakening` - `grappler` is a Namekian Trait already; Tempered Fury (2) raises L only while
+  in the Raging State, and not where a Talent reads the State's own Level (Apoplectic Beast (1)); Multi-Drain gives back half of the largest
+  loss, not of their sum; Grappler (3) lifts the Grapple Maneuver's 1/Round, not Brawler's own; Energy Drain's "you may regain" is
+  regained without asking; Powerbomb's doubled Might is not offered to one joining another's attack.
+- **Furious Berserker** reads `ragingTalentLevel` in place of `states.raging`, for Tempered Fury (2) - the same numbers without it.
+- **Found, not built:** God of Power's "+1(T) Force in a Form or Enhancement" is in its text and not in its script.
+
 ### Known gaps
 - **Absolute Attacks (2026-12-11):** an Ally's Intervene for one an Absolute missed takes the whole Wound, as an Intervene always does,
   not its half - the owner has not said which. Instant Transmission: Saviour is not offered to one it missed.
@@ -111,6 +120,7 @@ v14 on 0.3.41, each limit and each price.
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
 - **2026-12-13 (Giuliano's Claude):**
+  - Added Tempered Fury, Grappler and Energy Poacher (Energy Drain: chat.mjs postEnergyDrain, rollEnergyDrain, energyDrainConcluded).
   - Fixed `answerCounter`: what answers counter-maneuver with `counter.free` is not held for the Counter's duration any more. Automatic,
     its use was spent there before `counterFree` asked for it, so it never made anything free. It touched Ivo's four Traits with it.
   - More than 1 Super Awakening is said on the Transformations tab (`awakeningCount`'s `supers`).

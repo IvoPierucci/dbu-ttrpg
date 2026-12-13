@@ -1,0 +1,42 @@
+id: tempered-fury-necessary-anger
+name: Necessary Anger
+order: 1
+slot: trait
+description: >
+  Your tremendous rage empowers you, but without it, your offensive might seems lackluster by comparison.
+text: >
+  Necessary Anger: Your tremendous rage empowers you, but without it, your offensive might seems lackluster by comparison.
+  (1)-[Passive]: While in the Raging State, increase your Wound Rolls and Soak Value by 1(T).
+  (2)-[Passive]: Treat L as if it was 1 higher for the effects of your Raging Talents.
+  (3)-[Triggered, 1/Round]: If you score a Botch Result on the Strike Roll of an Attacking Maneuver, you may turn that Attacking Maneuver into an Absolute Attack.
+  (4)-[1/Encounter]: If you are in the Raging State, you may use the Direct Hit option of the Defend Maneuver without paying the Action Cost.
+  (5)-[Triggered/Raging, 1/Encounter]: Use the Energy Charge Maneuver, Signature Technique Maneuver, or Basic Attack Maneuver as an Out-of-Sequence Maneuver.
+
+---
+
+# (1) In the Raging State: Wound Rolls and Soak Value 1(T).
+[passive, effect 1]
+if (inState("raging")) {
+    wound += 1(T);
+    soakValue += 1(T);
+}
+
+# (2) The L of your Raging Talents 1 higher while in the Raging State (actor-character.mjs ragingTalentLevel). Apoplectic Beast (1)'s "2nd or
+# higher Levels" is the State's own Level, not L.
+[passive, effect 2]
+ragingTalent.level += 1;
+
+# (3) A Botch on an attack's Strike Roll, once a Round: an Absolute Attack - asked in the Botch's window as its Natural Result is read
+# (chat.mjs outcomeTurn, resolveAttackWork). Not where it is one already.
+[triggered/botch, 1/round, effect 3]
+requires attackStrikeRolled && !absoluteAlready;
+allow strike.absolute;
+
+# (4) In the Raging State, once an Encounter: the Direct Hit Option of the Defend Maneuver without its Counter Action (chat.mjs payCounter).
+[triggered/counter-maneuver, 1/encounter, effect 4]
+requires inState("raging") && counterManeuver("defend") && defendingWith("directHit");
+allow counter.free;
+
+# (5) Entering the Raging State, once an Encounter: one of the three out of sequence, their buttons on the card at hand.
+[triggered/state/raging, 1/encounter, outOfSequence, effect 5]
+offerOneOf(energy-charge, signature-technique, basic-attack);

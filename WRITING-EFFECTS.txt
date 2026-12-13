@@ -920,6 +920,17 @@ Headers of a Maneuver or a Unique Ability's file:
 A [automatic/counter-maneuver] block holds while the Counter Maneuver lasts, as a passive would:
 ask with `if (...)` inside it, not with `requires`.
 
+What Tempered Fury, Grappler and Energy Poacher added (2026-12-13):
+
+  wonUniqueClash("energy-drain")    a Clash of that Unique Ability won this Combat Round
+  concludedUnique("energy-drain")   answering `unique-concluded`: which one was concluded
+  absoluteAlready                   answering a Botch or a Critical: the attack is an Absolute Attack already
+  kiAboveHalf                       your Ki Points exceed 1/2 of their Maximum
+
+Moment `unique-concluded`: a Unique Ability is concluded, its Clash won. Verb `grappleFollowUp()`, answering
+`grappling`. Slots `strike.absolute`, `ragingTalent.level`, `brawler.grappleUnlimited`, `exploit.grapple`,
+`powerbomb.doubleMight`.
+
 
 13. WHEN SOMETHING IS WRONG
 ---------------------------

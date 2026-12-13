@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11)", files.length, 101);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler and Energy Poacher 2026-12-13)", files.length, 104);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -3052,6 +3052,45 @@ allow counter.free;`).program.blocks[0].requires;
     [sum(wings(["time-power"]), "strike") - sum(wings([]), "strike"), allows(wings([]), "maneuver.wings-of-time-step"), allows(wings([]), "unique.freeNamed.time")], [T4, true, true]);
   check("freeNamedUnique asked of a Unique Ability by its tag - the definition has no `unique` of its own",
     MX.includes('(maneuver?.tags ?? []).includes("uniqueAbility") && await freeNamedUnique('), true);
+  // Tempered Fury, Grappler and Energy Poacher (dbu-rpg.com, the user's authorisation, 2026-12-13).
+  check("the three, each its kind, Origin and Tier", ["tempered-fury", "grappler-awakening", "energy-poacher"]
+    .map(id => { const f = T.transformationFile(id); return [f?.name, f?.subtype, f?.origin, f?.tier].join(" "); }),
+  ["Tempered Fury lesser mind 1+", "Grappler lesser mind 1+", "Energy Poacher greater mind 1+"]);
+  const tempered = raging => held("tempered-fury", { extra: { states: { raging } } });
+  check("Tempered Fury: Wound and Soak in the Raging State alone, and its Raging Talents' L one higher there - nothing out of it",
+    [0, 1, 2].map(level => [sum(tempered(level), "wound") - sum(held("grappler-awakening", { extra: { states: { raging: level } } }), "wound"), sum(tempered(level), "ragingTalent.level"),
+      tempered(level).system.ragingTalentLevel]), [[0, 1, 0], [T4, 1, 2], [T4, 1, 3]]);
+  const grabbing = partner => held("grappler-awakening", { extra: { grapple: { partner, role: partner ? "grappler" : "" } } });
+  check("Grappler: Grapple Checks always, Soak and Wound in a Grapple alone, and its three permissions",
+    [["", "Actor.x"].map(partner => ["grapple.all", "soakValue", "wound"].map(key => sum(grabbing(partner), key))),
+      ["brawler.grappleUnlimited", "exploit.grapple", "powerbomb.doubleMight"].map(key => allows(grabbing(""), key))],
+    [[[T4, 0, 0], [T4, T4, T4]], [true, true, true]]);
+  const CG = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  check("Powerbomb's doubled Might goes from the window to the attack, and the Grapple's follow-up knows what asked",
+    [CG.includes("powerbomb = false, powerbombDouble = false"), CG.includes("powerbomb, powerbombDouble, areaFrom"),
+      fs.readFileSync(path.join(ROOT, "module", "effects", "verbs.mjs"), "utf8").includes("grappleFollowUp: {\n    args: [0, 0],\n    wantsUse: true,".replaceAll("\n", CG.includes("\r\n") ? "\r\n" : "\n"))],
+    [true, true, true]);
+  const poacher = (flag = null, ki = undefined) => {
+    const made = held("energy-poacher", { extra: ki === undefined ? {} : { ki: { value: ki } } });
+    made.getFlag = (scope, key) => (key === "uniqueClashesWon") ? flag : undefined;
+    made.system.prepareBaseData?.();
+    made.system.prepareDerivedData();
+    return made;
+  };
+  check("Energy Poacher: Surgency in the Round an Energy Drain's Clash was won, not another Round's nor another Unique Ability's",
+    [null, { round: "c9:1", ids: ["energy-drain"] }, { round: "c9:0", ids: ["energy-drain"] }, { round: "c9:1", ids: ["mind-reading"] }]
+      .map(flag => sum(poacher(flag), "surgency")), [0, 2 * T4, 0, 0]);
+  const most = poacher().system.ki.max;
+  check("and Combat Rolls with the Ki Points over half their Maximum - at half, not", [Math.floor(most / 2) + 1, Math.floor(most / 2)].map(ki => sum(poacher(null, ki), "strike")), [T4, 0]);
+  check("Energy Drain given by its Trait, its four Advancements its own, the Passive Bonuses in their scripts",
+    [getTrait("energy-poacher-energy-siphon").grantsUnique, traitsOfKind("unique").filter(each => each.owner === "energy-drain").map(each => each.id).sort(),
+      getTrait("energy-drain").script.includes("allow maneuver.power-drain;"), getTrait("defensive-drain").script.includes("allow maneuver.attack-absorption;")],
+    ["energy-drain", ["deep-drain", "defensive-drain", "multi-drain", "stress-eater"], true, true]);
+  check("a Botch's window offers only what its `requires` lets apply to that roll, and an attack made Absolute by it is one from there on",
+    [CX.includes("outcomeTriggers(actor, kind, context).length"), CX.includes("if (strike.madeAbsolute && !attack.absolute) {")], [true, true]);
+  check("Energy Drain: its card's Wound Roll once, its Ki Points the target's, concluded once every Clash is done with",
+    [CX.includes("!clash?.energyDrain?.won || clash.energyDrain.rolled"), CX.includes("await reduceKiPoints(target, total, { reason: clash.maneuverName })"),
+      CX.includes("if ((now.done < now.of) || !now.won) return;")], [true, true, true]);
   const ruler = held("ruler-of-time"), bare = held("vengeful-god");
   check("Ruler of Time (2)(3): a Stress Bonus more, Maximum Ki a fifth more", [sum(ruler, "stressBonus"), ruler.system.ki.max > bare.system.ki.max], [1, true]);
   globalThis.game.combat = kept;

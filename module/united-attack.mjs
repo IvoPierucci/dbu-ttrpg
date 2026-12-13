@@ -458,6 +458,7 @@ export function withJoiner(attack, entry, attacker, { ceiling = Infinity } = {})
   const technique = attack.technique
     ? { ...rebuilt, bonusCharges: [...(attack.technique.bonusCharges ?? []), ...fresh],
         thresholdsBelow: attack.technique.thresholdsBelow, powerbomb: attack.technique.powerbomb || rebuilt.powerbomb,
+        powerbombDouble: Boolean(attack.technique.powerbombDouble),
         notes: [...(attack.technique.notes ?? []), ...rebuilt.notes] }
     : { ...rebuilt, bonusCharges: fresh, chargeCeilingBonus: 0 };
   const charges = Number(attack.energyCharges) || 0;
