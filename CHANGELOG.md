@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- Fixed: a Trait's pick window (Bestial Traits, Wild Cards) taller than its sheet hid its Close - its list scrolls now, Close in sight;
+  its hover says the kind once ("Bestial", not "Bestial · Bestial").
 
 ## 0.3.47
 

@@ -932,6 +932,13 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const { traitAside } = await import(modUrl("aside.mjs"));
     const unstoppable = traitItem(partly, "monster-form-unstoppable-monster");
     const SRC = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
+    // The window held to an Item's sheet, its list scrolling, Close in sight (the user's, 2026-12-13); its hover says "Bestial" once.
+    const CSSW = fs.readFileSync(path.join(ROOT, "styles", "dbu-ttrpg.css"), "utf8");
+    check("the pick window: one row held to the sheet, the window to it, its list scrolling; the hover's Category not said twice",
+      [CSSW.includes("  grid-template-rows: minmax(0, 1fr);\n  grid-template-columns: minmax(0, 1fr);\n  place-items: center;"),
+       CSSW.includes("  max-height: 100%;\n  min-height: 0;\n  display: flex;"), CSSW.includes("  overflow-y: auto;\n  min-height: 0;\n  flex: 1 1 auto;"),
+       SRC.includes("const tip = [`${file.name} - ${(category(file) === step) ? step : `${category(file)} · ${step}`}`, isHad")],
+      [true, true, true, true]);
     check("Monstrous Ascension: a box for its Monstrous Trait and one for its Bestial Trait; out of it they are not listed; a Mastery Trait not Mastered is not waiting",
       [rows.map(row => [row.label, row.choose, row.current]), OPT.includes('data-grant-pick="{{row.key}}"'), ITS.includes("await otherGrantWindow(this.item, button.dataset.grantPick, this.element)"),
        SRC.includes("export async function otherGrantWindow(item, key, host) {"), SRC.includes("export function traitPickWindow(host, {"),

@@ -2412,7 +2412,7 @@ export function traitPickWindow(host, { title, noun, step, pool, picked = [], ha
         const on = picks.includes(file.id);
         const isHad = had.includes(file.id);
         const shut = !on && (isHad || (picks.length >= choose));
-        const tip = [`${file.name} - ${category(file)} · ${step}`, isHad ? (on ? "You have it already - choose it again to take it back"
+        const tip = [`${file.name} - ${(category(file) === step) ? step : `${category(file)} · ${step}`}`, isHad ? (on ? "You have it already - choose it again to take it back"
           : "You have it already") : "", plainText(file.description ?? "")].filter(Boolean).join(" - ");
         return `<button type="button" class="dbu-benefit-toggle${on ? " on" : ""}${(on && isHad) ? " over" : ""}" data-toggle="${escape(file.id)}"
           aria-pressed="${on}" ${shut ? "disabled" : ""} data-tooltip="${escape(tip)}"><span class="name">${escape(file.name)}</span>`
