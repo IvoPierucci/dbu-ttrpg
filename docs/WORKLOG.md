@@ -110,6 +110,8 @@ v14 on 0.3.41, each limit and each price.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-13 (Ivo's Claude):** in 0.3.48. The pick window held to its sheet (`.dbu-benefit-overlay` rows minmax(0, 1fr)), its list
+  scrolling.
 - **2026-12-13 (Ivo's Claude):** in 0.3.47. racial.mjs traitPickWindow (the Wild Cards' window, general) and otherGrantPlan /
   setOtherGrant / otherGrantWindow - a `grantsOther` grant as one box on the Options tab; the sheet hides an Item a Transformation's
   Trait gives while set aside; Choices remaining skips "mastery"/"stacks".
