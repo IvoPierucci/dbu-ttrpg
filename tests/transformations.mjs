@@ -368,6 +368,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     transformation("class-up"), transformation("unlocked-potential", { stacks: 2 })] };
   check("the Awakening Limit counted - a Temporary Stack not", T.awakeningCount(actor), { lesser: 2, greater: 2, lesserMax: 2, greaterMax: 1 });
   actor.items.push(transformation("class-avatar"));
+  { const two = { system: { baseTierOfPower: 4 }, items: ["divine-authority", "ruler-of-time"].map(id => transformation(id, { stacks: 1 })) };
+    check("two Super Awakenings said beside the Limit, one alone not", [T.awakeningCount(two).supers,
+      T.awakeningCount({ ...two, items: two.items.slice(1) }).supers], [2, undefined]); }
   check("Class Up free of it beside Class Avatar", [T.awakeningCount(actor).lesser, T.awakeningCount(actor).greater], [1, 3]);
   check("Born for Battle (4): a stack of Zenkai as a Level 1 Temporary Awakening",
     getTrait("born-for-battle").script.includes("temporaryAwakening(zenkai, 1);"), true);

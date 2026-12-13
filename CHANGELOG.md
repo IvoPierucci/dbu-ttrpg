@@ -5,7 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- The Transformations tab says it where a character has more than 1 **Super Awakening**, beside the Awakening Limit - said, never refused.
 
 ## 0.3.48
 

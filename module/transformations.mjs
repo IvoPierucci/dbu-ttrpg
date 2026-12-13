@@ -1024,7 +1024,9 @@ export function awakeningCount(actor) {
     return { lesser: count.lesser, greater: count.greater, lesserMax: lesser, greaterMax: greater, minion: true, super: count.super };
   }
   const [lesser, greater] = (actor?.type === "fusion") ? FUSION_AWAKENINGS[Math.min(FUSION_MAX_BASE_TIER, base)] : AWAKENING_LIMIT[base];
-  return { lesser: count.lesser, greater: count.greater, lesserMax: lesser, greaterMax: greater };
+  // "You can only have 1 Super Awakening": more of them said, beside the Limit.
+  return { lesser: count.lesser, greater: count.greater, lesserMax: lesser, greaterMax: greater,
+    ...((count.super > 1) ? { supers: count.super } : {}) };
 }
 
 /** A stack of an Awakening as a Temporary Awakening of a level (Born for Battle (4)'s Zenkai), or the Awakening itself so. */
