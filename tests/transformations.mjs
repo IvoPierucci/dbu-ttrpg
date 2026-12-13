@@ -1577,6 +1577,12 @@ allow counter.free;`).program.blocks[0].requires;
   check("the four that were the table's: Accelerated Growth (3), Frenzied Assault (4), Mind over Monkey (3), Unpredictable Combat (5)",
     ["giant-form-accelerated-growth", "enraged-frenzied-assault", "wrathful-mind-over-monkey", "drunken-fist-unpredictable-combat"]
       .map(id => getTrait(id)?.script.includes("allow counter.free;")), [true, true, true, true]);
+  // Automatic, its use was spent on whatever Counter Maneuver came, before counterFree asked for it.
+  const free = P.compile("[triggered/counter-maneuver]\nallow counter.free;").program.blocks[0].statements[0];
+  const CT = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  const held = CT.slice(CT.indexOf("export async function answerCounter("), CT.indexOf("export function counterUsed("));
+  check("what makes a Counter Maneuver free is not held for its duration: answered as it is paid",
+    [free.allow, free.what, held.includes('statement.allow && (statement.what === "counter.free")')], [true, "counter.free", true]);
 }
 
 // --- Time Power: what was the table's -------------------------------------------------------------------------------------------

@@ -111,6 +111,8 @@ v14 on 0.3.41, each limit and each price.
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
 - **2026-12-13 (Giuliano's Claude):**
+  - Fixed `answerCounter`: what answers counter-maneuver with `counter.free` is not held for the Counter's duration any more. Automatic,
+    its use was spent there before `counterFree` asked for it, so it never made anything free. It touched Ivo's four Traits with it.
   - More than 1 Super Awakening is said on the Transformations tab (`awakeningCount`'s `supers`).
 - **2026-12-13 (Ivo's Claude):** in 0.3.48. The pick window held to its sheet (`.dbu-benefit-overlay` rows minmax(0, 1fr)), its list
   scrolling.

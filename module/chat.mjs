@@ -9659,7 +9659,10 @@ async function maliceOutOfSequence(actor, card) {
  */
 export async function answerCounter(actor) {
   if (!actor?.isOwner) return;
-  const all = triggersFor(actor, ["counter-maneuver"]);
+  // Not what makes one free: that is answered as it is paid (counterFree), with the Maneuver and the Option its `requires` names. Held here too,
+  // its use was spent on any Counter Maneuver, before it was paid for, and the Counter Action went all the same.
+  const all = triggersFor(actor, ["counter-maneuver"]).filter(entry => !(entry.program.blocks ?? [])
+    .some(block => (block.statements ?? []).some(statement => statement.allow && (statement.what === "counter.free"))));
   // A [Passive] "for the duration of your Counter Maneuvers", written `[automatic/counter-maneuver]`: held without asking, no use of it spent.
   const passive = reactiveFor(actor).filter(entry => entry.available && (entry.program.blocks ?? []).some(block => (block.mode === "automatic")
     && (String(block.moment ?? "") === "counter-maneuver"))).map(entry => entry.blockId);
