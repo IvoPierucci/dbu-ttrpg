@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.47
+
 - A Trait's Other Traits (Monstrous Ascension's Monstrous and Bestial Trait, Uncanny Monster's) are picked as the Wild Cards are: one box
   on its pencil with their names, a window of buttons; those you have already shown "Had".
 - Fixed: out of Monster Form, its Monstrous and Bestial Trait were still listed - not now, as a Wild Card switched off is not.
