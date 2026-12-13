@@ -110,6 +110,9 @@ v14 on 0.3.41, each limit and each price.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-13 (Ivo's Claude):** in 0.3.46. A Transformation header `choicesOn: <Trait id>` (Monster Form's on Monstrous Ascension's
+  Options tab; transformations.mjs choicesTraitItem/choicesOwnerOf, the `rowChoicesMissing` question); the Transformation Traits'
+  "Choices remaining" sublist; Wild Cards not asked as gained, marked by unansweredOf's "wild" gap.
 - **2026-12-12 (Ivo's Claude):** in 0.3.45. A Prerequisite's hover without "the table's to check".
 - **2026-12-12 (Ivo's Claude):** in 0.3.44. The Transformation window's CSS scoped under `.dbu-tf` (it leaked onto the sheet's
   Transformations; transformation-window.mjs harness guards it); a Prerequisite a yellow "!" (`.dbu-tf-prereq`); racial.mjs

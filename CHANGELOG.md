@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.46
+
 - **Monster Form:** its Attribute, Aspect, Saving Throws, Growth and Rampaging are chosen on Monstrous Ascension's pencil (its Options
   tab), the Trait that asks for them - no longer on the Transformation's row. Marked on the Trait till all are chosen.
 - **Wild and Wondrous:** no window as Whimsical Majin is gained - the Trait is marked yellow, "Choose 3 Wild Cards", till they are
