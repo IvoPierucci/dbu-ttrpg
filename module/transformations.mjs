@@ -2015,6 +2015,26 @@ export function rowChoicesOf(item, file = fileOf(item)) {
     });
 }
 
+/**
+ * Its row's choices made on one of its Traits' pencil instead (`choicesOn: <Trait id>` - Monster Form's on Monstrous Ascension, the Trait
+ * that asks for them; the user's, 2026-12-13): that Trait's Item of it, or null - none had yet, they stay on its row.
+ */
+export function choicesTraitItem(item, items = item?.parent?.items) {
+  const id = String(fileOf(item)?.choicesOn ?? "").trim();
+  if (!id) return null;
+  return Array.from(items ?? []).find(each => (each.system?.transformation === item?.id) && (each.flags?.["dbu-ttrpg"]?.sourceId === id)) ?? null;
+}
+
+/** For a Trait's Item: the Transformation whose row's choices are made on it (choicesTraitItem), or null. */
+export function choicesOwnerOf(trait, items = trait?.parent?.items) {
+  const owner = Array.from(items ?? []).find(each => each.id === trait?.system?.transformation);
+  return (owner && (choicesTraitItem(owner, items)?.id === trait.id)) ? owner : null;
+}
+
+// How many of them are still to choose, for the Trait's mark (racial.mjs unansweredOf asks it - no import there).
+useTransformationQuestion("rowChoicesMissing", (trait, items) => (owner => owner ? rowChoicesOf(owner).filter(choice => !choice.chosen).length : 0)(
+  choicesOwnerOf(trait, items)));
+
 /** One of its row's choices, or "". */
 export function rowChoice(item, key) {
   return String((item?.system?.choices ?? []).find(entry => entry?.key === `choice:${key}`)?.value ?? "");

@@ -13,7 +13,7 @@ import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransfo
   adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
   removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
   lettersOf, awakeningCount, keepTemporary, endTemporary, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet,
-  rowChoicesOf, setRowChoice, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
+  rowChoicesOf, setRowChoice, choicesTraitItem, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
 import { vehicleHolding } from "../vehicle-crew.mjs";
 import { remotePilotedVehicle, vehicleRemoteMode } from "../vehicles.mjs";
@@ -802,7 +802,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   // Anything not named here starts closed - States and Combat Conditions among them,
   // which is what keeps a long checklist from taking over the Combat tab. The Maneuver
   // groups default the other way, in _prepareManeuverGroups.
-  #openSections = { villainousTraits: true, racialTraits: true, otherTraits: true, talents: true, transformationTraits: true };
+  #openSections = { choicesRemaining: true, villainousTraits: true, racialTraits: true, otherTraits: true, talents: true, transformationTraits: true };
 
   /** ApplicationV2 does not wire drag and drop itself; each sheet binds its own. */
   #dragDrop = this.options.dragDrop.map(config => new foundry.applications.ux.DragDrop.implementation({
@@ -1697,6 +1697,14 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // How many in each list still wait on a choice - said on its heading (the user's, 2026-12-03).
     context.pendingCounts = Object.fromEntries(["racialTraits", "otherTraits", "talents", "villainousTraits"]
       .map(key => [key, (context[key] ?? []).filter(entry => entry.pending).length]));
+    // Choices remaining (the user's, 2026-12-13): every Trait and Talent still waiting on a choice, in a list of their own at the top - its
+    // pencil there; each stays in its own list too. A Transformation's Trait's as well (Monstrous Ascension's Monster Form choices).
+    const where = { villainousTraits: "Villainous Trait", racialTraits: "Racial Trait", otherTraits: "Other Trait", talents: "Talent" };
+    context.choicesRemaining = [
+      ...Object.entries(where).flatMap(([key, label]) => (context[key] ?? []).filter(entry => entry.pending)
+        .map(entry => ({ item: entry.item, pending: entry.pending, where: label }))),
+      ...this.actor.items.filter(item => (item.type === "racial") && item.system?.transformation).map(item => ({ item, pending: pendingOf(item),
+        where: `${this.actor.items.get(item.system.transformation)?.name ?? "Transformation"} Trait` })).filter(entry => entry.pending)];
     context.villainousOf.over = context.villainousOf.have > context.villainousOf.allowed;
     context.isGM = game.user.isGM;
     // Debug's Maneuver Access (the user's, 2026-11-16, in place of its God Maneuvers): every Special and God Maneuver - Villainous on
@@ -7599,10 +7607,12 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         groups: file ? groupsOf(item, all).map(group => ({ ...group, open: group.chosen.length < group.picks,
           over: group.chosen.length > group.picks })) : [],
         newLevel: Boolean(item.system.newLevel),
-        // What it asks to be chosen as it is gained (its file's `choice1:`...) - Monster Form's.
-        choices: rowChoicesOf(item, file),
+        // What it asks to be chosen as it is gained (its file's `choice1:`...) - True Form's. Made on one of its Traits' pencil where it says so
+        // (`choicesOn` - Monster Form's, on Monstrous Ascension; the user's, 2026-12-13): not here then.
+        choices: choicesTraitItem(item, all) ? [] : rowChoicesOf(item, file),
         // Its Choices not made yet, said on its row (the user's, 2026-12-03 - nothing asked as it is gained).
-        pending: (count => count ? `Choose ${count} - its Choices` : "")(rowChoicesOf(item, file).filter(choice => !choice.chosen).length),
+        pending: choicesTraitItem(item, all) ? ""
+          : (count => count ? `Choose ${count} - its Choices` : "")(rowChoicesOf(item, file).filter(choice => !choice.chosen).length),
         // Heartbeat: entered for a Maneuver's duration from its row, and left again there.
         heartbeat: aspectsOf(item, all).some(aspect => aspect.id === "heartbeat") ? { on: Boolean(heartbeatOf(item)),
           why: heartbeatRefused(this.actor, item) } : null,

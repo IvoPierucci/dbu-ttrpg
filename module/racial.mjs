@@ -1036,6 +1036,9 @@ export function unansweredOf(item) {
   }
   // And what it gives that is chosen, not given yet - on the character (grantGapsOf).
   gaps.push(...grantGapsOf(item, file));
+  // And its Transformation's choices made on it (`choicesOn` - Monstrous Ascension's for Monster Form), each not made.
+  const rowMissing = Number(transformationQuestion("rowChoicesMissing", item, item?.parent?.items)) || 0;
+  for (let at = 0; at < rowMissing; at++) gaps.push({ kind: "choice", which: `row${at + 1}` });
   return gaps;
 }
 

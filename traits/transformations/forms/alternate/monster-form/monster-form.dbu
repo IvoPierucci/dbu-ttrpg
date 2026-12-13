@@ -8,7 +8,9 @@ tier: 2+
 stress: 12
 aspects: Prelude, Difficult (LV1)
 bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T)
-# Monstrous Ascension (1)'s choices, on its row: "key | Label | value=Label; ..." (transformations.mjs rowChoicesOf).
+# Monstrous Ascension (1)'s choices: "key | Label | value=Label; ..." (transformations.mjs rowChoicesOf) - made on Monstrous Ascension's
+# pencil, its Options tab, not on this row (`choicesOn`, the user's 2026-12-13).
+choicesOn: monster-form-monstrous-ascension
 choice1: attribute | Attribute | ag=Agility; te=Tenacity; fo-ma=Force and Magic
 choice2: aspect | Aspect | high-speed=High Speed; bulky=Bulky; raging=Raging
 choice3: save1 | Saving Throw | impulsive=Impulsive; cognitive=Cognitive; corporeal=Corporeal; morale=Morale

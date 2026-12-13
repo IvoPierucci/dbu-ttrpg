@@ -45,6 +45,23 @@
     {{/if}}
   </section>
   {{/if}}
+  {{! Its Transformation's choices, made here (`choicesOn`) - Monstrous Ascension's: Monster Form's Attribute, Aspect, Saves, Growth,
+      Rampaging. }}
+  {{#if rowChoices.length}}
+  <section class="panel racial-options">
+    {{#each rowChoices as |choice|}}
+    <label class="racial-option-row{{#unless choice.current}} dbu-pending-row{{/unless}}">
+      <span>{{choice.label}}{{#unless choice.current}} <span class="dbu-pending-chip"><span class="dbu-pending-dot"></span>Pick one</span>{{/unless}}</span>
+      <select data-row-choice="{{choice.key}}">
+        <option value="" {{#unless choice.current}}selected{{/unless}}>-</option>
+        {{#each choice.options as |option|}}
+        <option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{option.label}}</option>
+        {{/each}}
+      </select>
+    </label>
+    {{/each}}
+  </section>
+  {{/if}}
   {{! Whimsical Majin's Wild Cards: one box, their names, its window - as the Majins' Secondary Racial Traits are picked. }}
   {{#if wildCards}}
   <section class="panel racial-options">

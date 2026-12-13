@@ -119,6 +119,13 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
     context.wildCards = wildCardsRow(this.item);
     // Majin Style's Default Costume: which Apparel of the character's it is, changeable (the user's, 2026-12-12).
     context.defaultCostume = defaultCostumeRow(this.item);
+    // Its Transformation's choices, made here (`choicesOn` - Monstrous Ascension's for Monster Form; the user's, 2026-12-13).
+    if (this.item.system?.transformation) {
+      const { choicesOwnerOf, rowChoicesOf } = await import("../transformations.mjs");
+      const owner = choicesOwnerOf(this.item);
+      context.rowChoices = owner ? rowChoicesOf(owner).map(choice => ({ key: choice.key, label: choice.label, current: choice.chosen,
+        options: choice.options.map(option => ({ ...option, selected: option.value === choice.chosen })) })) : [];
+    }
     if (this.item.type === "talent") {
       const { chosenOptions, optionGroupsOf, ordinal } = await import("../racial.mjs");
       const { getTrait } = await import("../effects/traits.mjs");
@@ -175,6 +182,16 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
       const { wildCardsWindow } = await import("../racial.mjs");
       if (await wildCardsWindow(this.item, this.element)) this.render();
     });
+    // One of its Transformation's choices made: set on the Transformation (transformations.mjs setRowChoice), what it gives with it.
+    for (const select of this.element.querySelectorAll("select[data-row-choice]")) {
+      select.addEventListener("change", async event => {
+        event.stopPropagation();
+        const { choicesOwnerOf, setRowChoice } = await import("../transformations.mjs");
+        const owner = choicesOwnerOf(this.item);
+        if (owner) await setRowChoice(owner, select.dataset.rowChoice, select.value);
+        this.render();
+      });
+    }
     // The Default Costume picked: that Apparel marked, the one before unmarked - or a new one made.
     this.element.querySelector("select[data-default-costume]")?.addEventListener("change", async event => {
       event.stopPropagation();

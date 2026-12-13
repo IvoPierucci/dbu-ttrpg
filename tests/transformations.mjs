@@ -905,6 +905,37 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      held.some(a => a.id === "rampaging"), held.find(a => a.id === "innate-state")?.params], [true, ["Impulsive", "Morale"], 2, false, ["Raging"]]);
   check("and +1(T) on Force and Magic (FO+MA chosen), not on the others", (b => [T.bonusWritten(b.force), T.bonusWritten(b.magic), T.bonusWritten(b.agility)])(T.bonusesOf(mf)),
     ["2(T)", "2(T)", "1(T)"]);
+  // Made on Monstrous Ascension's pencil, not on its row (the user's, 2026-12-13: `choicesOn`): its Trait holds them, marked till made.
+  {
+    const RACM = await import(modUrl("racial.mjs"));
+    const partly = transformation("monster-form", { active: true, choices: chose({ attribute: "ag", aspect: "bulky" }) });
+    const itsTrait = traitItem(partly, "monster-form-monstrous-ascension");
+    const other = traitItem(partly, "monster-form-violent-monster");
+    const partlyActor = { system: {}, items: [partly, itsTrait, other] };
+    partly.parent = partlyActor; itsTrait.parent = partlyActor; other.parent = partlyActor;
+    const lone = transformation("monster-form");
+    lone.parent = { items: [lone] };
+    const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+    const ITS = fs.readFileSync(path.join(ROOT, "module", "sheets", "item-talent-sheet.mjs"), "utf8");
+    const OPT = fs.readFileSync(path.join(ROOT, "templates", "parts", "talent-options.hbs"), "utf8");
+    check("Monster Form's choices on Monstrous Ascension: its Trait holds them, the others not; 4 of 6 still to make, marked on it; without its Trait yet, on the row",
+      [T.choicesTraitItem(partly)?.id === itsTrait.id, T.choicesOwnerOf(itsTrait)?.id === partly.id, T.choicesOwnerOf(other), T.choicesTraitItem(lone),
+       RACM.unansweredOf(itsTrait).filter(gap => String(gap.which).startsWith("row")).length, RACM.pendingOf(itsTrait)?.label,
+       RACM.unansweredOf(other).filter(gap => String(gap.which).startsWith("row")).length,
+       SH.includes("choices: choicesTraitItem(item, all) ? [] : rowChoicesOf(item, file),"), ITS.includes("const owner = choicesOwnerOf(this.item);"),
+       OPT.includes('<select data-row-choice="{{choice.key}}">')],
+      [true, true, null, null, 4, "Make 4 choices", 0, true, true, true]);
+  }
+  // Choices remaining (the user's, 2026-12-13): a list of their own at the top of the Traits tab, a Transformation's Trait's too.
+  {
+    const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+    const TT = fs.readFileSync(path.join(ROOT, "templates", "parts", "actor-traits.hbs"), "utf8");
+    check("Choices remaining: its list first on the Traits tab, every list's pending and a Transformation's Trait's, each with its pencil",
+      [TT.indexOf('data-section="choicesRemaining"') > 0 && TT.indexOf('data-section="choicesRemaining"') < TT.indexOf('data-section="villainousTraits"'),
+       SH.includes("context.choicesRemaining = ["), SH.includes('...this.actor.items.filter(item => (item.type === "racial") && item.system?.transformation).map(item => ({ item, pending: pendingOf(item),'),
+       /data-section="choicesRemaining"[\s\S]*?data-action="editItem"/.test(TT), SH.includes("#openSections = { choicesRemaining: true,")],
+      [true, true, true, true, true]);
+  }
   const unchosen = transformation("monster-form");
   unchosen.parent = { items: [unchosen] };
   check("nothing chosen: none of it", T.aspectsOf(unchosen, [unchosen]).map(a => a.id).filter(id => ["raging", "enhanced-save", "growth", "rampaging"].includes(id)), []);

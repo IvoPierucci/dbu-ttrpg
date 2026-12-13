@@ -90,6 +90,9 @@ Special Maneuver.
 - **Aspects:** name them in the header; their effects live in `traits/aspects/`. A Trait that changes Aspects uses
   `aspects: -Draining, +Natural 1` or `grantsAspectTo: This = Armored if states.raging >= 3`.
 - **Two Traits' effects that share one limit:** header `sharesUses: 1 = steaming-fury 3`.
+- **Choices it asks as it is gained** (Monster Form's Attribute, Aspect, Saves): `choice1: key | Label | value=Label; ...` in its header,
+  shown on its row. Where one of its Traits is the one that asks them, `choicesOn: <that Trait's id>` moves them to that Trait's pencil
+  (its Options tab), marked there till made.
 - **Burst Limits and other Triggered/Transform effects:**
   - `[triggered/transform, 1/encounter, effect 1]`. The player ticks it with Apply effects on the entering card.
   - If it grants Maneuvers out of sequence, add the `outOfSequence` keyword and use `offerOneOf(power-up, movement, ...)`
