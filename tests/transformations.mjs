@@ -926,15 +926,18 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
        OPT.includes('<select data-row-choice="{{choice.key}}">')],
       [true, true, null, null, 4, "Make 4 choices", 0, true, true, true]);
   }
-  // Choices remaining (the user's, 2026-12-13): a list of their own at the top of the Traits tab, a Transformation's Trait's too.
+  // Choices remaining (the user's, 2026-12-13: "it was in Transformations - these are Transformation Traits"): the Transformation Traits'
+  // first sublist, before Awakenings, Enhancements and Forms - those waiting on a choice, in use or not, and only there; not on the Traits tab.
   {
     const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
     const TT = fs.readFileSync(path.join(ROOT, "templates", "parts", "actor-traits.hbs"), "utf8");
-    check("Choices remaining: its list first on the Traits tab, every list's pending and a Transformation's Trait's, each with its pencil",
-      [TT.indexOf('data-section="choicesRemaining"') > 0 && TT.indexOf('data-section="choicesRemaining"') < TT.indexOf('data-section="villainousTraits"'),
-       SH.includes("context.choicesRemaining = ["), SH.includes('...this.actor.items.filter(item => (item.type === "racial") && item.system?.transformation).map(item => ({ item, pending: pendingOf(item),'),
-       /data-section="choicesRemaining"[\s\S]*?data-action="editItem"/.test(TT), SH.includes("#openSections = { choicesRemaining: true,")],
-      [true, true, true, true, true]);
+    const TF = fs.readFileSync(path.join(ROOT, "templates", "parts", "actor-transformations.hbs"), "utf8");
+    check("Choices remaining: the Transformation Traits' first sublist, those waiting alone, not in the others; none on the Traits tab",
+      [SH.includes('traitGroups: [{ label: "Choices remaining", entries: remaining, remaining: true },'),
+       SH.includes("const waiting = new Set(traitItems.filter(item => pendingOf(item)).map(item => item.id));"),
+       SH.includes('traitItems.filter(item => (standing.get(item.id) === "in") && !waiting.has(item.id))'),
+       TF.includes("dbu-tf-subhead{{#if group.remaining}} dbu-tf-remaining{{/if}}"), TT.includes("choicesRemaining"), SH.includes("choicesRemaining")],
+      [true, true, true, true, false, false]);
   }
   const unchosen = transformation("monster-form");
   unchosen.parent = { items: [unchosen] };

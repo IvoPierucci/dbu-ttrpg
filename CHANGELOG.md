@@ -7,8 +7,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **Monster Form:** its Attribute, Aspect, Saving Throws, Growth and Rampaging are chosen on Monstrous Ascension's pencil (its Options
   tab), the Trait that asks for them - no longer on the Transformation's row. Marked on the Trait till all are chosen.
-- **Choices remaining:** the Traits tab opens with a list of every Trait and Talent still waiting on a choice - a Transformation's Traits
-  too - each with its pencil. They stay in their own lists as well.
+- **Choices remaining:** the Transformation Traits list opens with a sublist of those still waiting on a choice (Monstrous Ascension
+  till Monster Form's are made), before Awakenings, Enhancements and Forms - whether their Transformation is in use or not.
 
 ## 0.3.45
 

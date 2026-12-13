@@ -194,8 +194,9 @@
       <span class="trait-count">{{tf.traitCount}}</span>
     </summary>
     {{! Those of what is in use, by type (the user's): Awakenings, Enhancements, Forms - an Evolved Stage's among the Forms. }}
+    {{! First, Choices remaining (the user's, 2026-12-13): those still waiting on a choice - their pencil chooses it. }}
     {{#each tf.traitGroups as |group|}}
-    <div class="dbu-tf-dim dbu-tf-subhead">{{group.label}}</div>
+    <div class="dbu-tf-dim dbu-tf-subhead{{#if group.remaining}} dbu-tf-remaining{{/if}}">{{group.label}}</div>
     <ul class="trait-list">
       {{#each group.entries as |entry|}}
       <li class="trait{{#if entry.open}} trait-open{{/if}}{{#if entry.pending}} trait-pending{{/if}}" data-item-id="{{entry.item.id}}">

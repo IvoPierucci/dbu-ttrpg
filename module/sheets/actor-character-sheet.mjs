@@ -802,7 +802,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   // Anything not named here starts closed - States and Combat Conditions among them,
   // which is what keeps a long checklist from taking over the Combat tab. The Maneuver
   // groups default the other way, in _prepareManeuverGroups.
-  #openSections = { choicesRemaining: true, villainousTraits: true, racialTraits: true, otherTraits: true, talents: true, transformationTraits: true };
+  #openSections = { villainousTraits: true, racialTraits: true, otherTraits: true, talents: true, transformationTraits: true };
 
   /** ApplicationV2 does not wire drag and drop itself; each sheet binds its own. */
   #dragDrop = this.options.dragDrop.map(config => new foundry.applications.ux.DragDrop.implementation({
@@ -1697,14 +1697,6 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // How many in each list still wait on a choice - said on its heading (the user's, 2026-12-03).
     context.pendingCounts = Object.fromEntries(["racialTraits", "otherTraits", "talents", "villainousTraits"]
       .map(key => [key, (context[key] ?? []).filter(entry => entry.pending).length]));
-    // Choices remaining (the user's, 2026-12-13): every Trait and Talent still waiting on a choice, in a list of their own at the top - its
-    // pencil there; each stays in its own list too. A Transformation's Trait's as well (Monstrous Ascension's Monster Form choices).
-    const where = { villainousTraits: "Villainous Trait", racialTraits: "Racial Trait", otherTraits: "Other Trait", talents: "Talent" };
-    context.choicesRemaining = [
-      ...Object.entries(where).flatMap(([key, label]) => (context[key] ?? []).filter(entry => entry.pending)
-        .map(entry => ({ item: entry.item, pending: entry.pending, where: label }))),
-      ...this.actor.items.filter(item => (item.type === "racial") && item.system?.transformation).map(item => ({ item, pending: pendingOf(item),
-        where: `${this.actor.items.get(item.system.transformation)?.name ?? "Transformation"} Trait` })).filter(entry => entry.pending)];
     context.villainousOf.over = context.villainousOf.have > context.villainousOf.allowed;
     context.isGM = game.user.isGM;
     // Debug's Maneuver Access (the user's, 2026-11-16, in place of its God Maneuvers): every Special and God Maneuver - Villainous on
@@ -7655,9 +7647,14 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // Not one whose Transformation is not in use and holds only by its [Permanent] effects (the user's: not shown).
     // One with an Option or a choice of its own (S-Cells'): its pencil, to change it on its Item's sheet, as a Racial Trait's.
     const changeable = item => (trait => Boolean(trait && (optionGroupsOf(trait).length || trait.choose || trait.grantsRacialOf)))(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? ""));
-    const traits = this.#racialTraitChoices(triggered, traitItems.filter(item => standing.get(item.id) === "in"))
+    // Choices remaining (the user's, 2026-12-13): those still waiting on a choice - Monstrous Ascension's Monster Form choices - a sublist of
+    // their own first, whether their Transformation is in use or not; not in the others then.
+    const waiting = new Set(traitItems.filter(item => pendingOf(item)).map(item => item.id));
+    const remaining = this.#racialTraitChoices(triggered, traitItems.filter(item => waiting.has(item.id)))
       .map(entry => ({ ...entry, from: fromOf(entry.item), changeable: changeable(entry.item) }));
-    const constant = this.#racialTraitChoices(triggered, traitItems.filter(item => standing.get(item.id) === "constant"))
+    const traits = this.#racialTraitChoices(triggered, traitItems.filter(item => (standing.get(item.id) === "in") && !waiting.has(item.id)))
+      .map(entry => ({ ...entry, from: fromOf(entry.item), changeable: changeable(entry.item) }));
+    const constant = this.#racialTraitChoices(triggered, traitItems.filter(item => (standing.get(item.id) === "constant") && !waiting.has(item.id)))
       .map(entry => ({ ...entry, from: fromOf(entry.item), constantLines: constantLines(entry.item), changeable: changeable(entry.item) }));
     return {
       // Not those that are only their Transformation's own (`bar: false` - Peaked, Pinnacle, Graded, Heartbeat...): the user's.
@@ -7672,11 +7669,12 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       sections,
       rows,
       // By type of the Transformation each belongs to (the user's): an Evolved Stage's among the Forms.
-      traitGroups: [["awakening", "Awakenings"], ["enhancement", "Enhancements"], ["form", "Forms"]].map(([key, label]) => ({ label,
-        entries: traits.filter(entry => (kind => ((kind === "evolved") ? "form" : (kind || "form")))(kindOf(fileOf(this.actor.items.get(entry.item.system.transformation)))) === key) }))
+      traitGroups: [{ label: "Choices remaining", entries: remaining, remaining: true },
+        ...[["awakening", "Awakenings"], ["enhancement", "Enhancements"], ["form", "Forms"]].map(([key, label]) => ({ label,
+          entries: traits.filter(entry => (kind => ((kind === "evolved") ? "form" : (kind || "form")))(kindOf(fileOf(this.actor.items.get(entry.item.system.transformation)))) === key) }))]
         .filter(group => group.entries.length),
       constant,
-      traitCount: traits.length + constant.length
+      traitCount: remaining.length + traits.length + constant.length
     };
   }
 

@@ -6514,6 +6514,8 @@
 .dbu-ttrpg .dbu-tf-chip.active { border-color: var(--dbu-accent); }
 .dbu-ttrpg .dbu-tf-chip.ext { border-style: dashed; }
 .dbu-ttrpg .dbu-tf-chip.warn, .dbu-tf-add .dbu-tf-chip.warn { border-color: #e0b04a; color: #e0b04a; }
+/* The Transformation Traits' "Choices remaining" sublist head: in the pending yellow. */
+.dbu-ttrpg .dbu-tf-subhead.dbu-tf-remaining { color: #e0b04a; }
 /* A Transformation's Prerequisite on its row: a yellow "!", what it asks on hover. */
 .dbu-ttrpg .dbu-tf-prereq { color: #e0b04a; font-size: 13px; line-height: 1; cursor: help; }
 .dbu-ttrpg .dbu-tf-push, .dbu-tf-add .dbu-tf-push { margin-left: auto; }
