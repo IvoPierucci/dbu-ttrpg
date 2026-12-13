@@ -1036,6 +1036,11 @@ export function unansweredOf(item) {
   }
   // And what it gives that is chosen, not given yet - on the character (grantGapsOf).
   gaps.push(...grantGapsOf(item, file));
+  // And its Wild Cards not picked yet (Wild and Wondrous's), how many.
+  if (file.wildCardsOf) {
+    const missing = wildCountOf(file) - chosen.filter(entry => String(entry.key).startsWith(`${file.id}#wild`) && entry.value).length;
+    if (missing > 0) gaps.push({ kind: "wild", missing });
+  }
   // And its Transformation's choices made on it (`choicesOn` - Monstrous Ascension's for Monster Form), each not made.
   const rowMissing = Number(transformationQuestion("rowChoicesMissing", item, item?.parent?.items)) || 0;
   for (let at = 0; at < rowMissing; at++) gaps.push({ kind: "choice", which: `row${at + 1}` });
@@ -1055,6 +1060,7 @@ export function pendingOf(item) {
   const choices = gaps.filter(gap => gap.kind === "choice").length;
   for (const gap of gaps) {
     if (gap.kind === "option") said.push((gap.missing > 1) ? `${gap.missing} Options` : "an Option");
+    if (gap.kind === "wild") said.push((gap.missing > 1) ? `${gap.missing} Wild Cards` : "a Wild Card");
     if (gap.kind !== "grant") continue;
     const { spec, missing } = gap;
     said.push((spec.kind === "other") ? `${missing} ${otherGroupName(spec.group)} Trait${(missing === 1) ? "" : "s"}`
@@ -1981,8 +1987,8 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   // Majin Genes (2), Genetic Focus: Majins (2): "Gain access to a Majin Secondary Trait of your choice" - which, asked; changeable on
   // its Options tab; gone with it.
   if (trait.grantsRacialOf) await grantRacialOf(actor, item, trait);
-  // Wild and Wondrous (1): "select 3 Majin Secondary Racial Traits that you do not possess. These become known as your Wild Cards".
-  if (trait.wildCardsOf) await askWildCards(actor, item, trait);
+  // Wild and Wondrous (1): "select 3 Majin Secondary Racial Traits that you do not possess. These become known as your Wild Cards" - not
+  // asked as it is gained (the user's, 2026-12-13): marked till they are picked on its Options tab (unansweredOf's "wild").
   // Were-Beast (2): "the Secondary Racial Trait you exchanged for this Factor Trait becomes known as your 'Normal Trait'" - which, asked.
   if (trait.asksNormalTrait) await askNormalTrait(actor, item);
   // "Gain access to the Evil Saiyan Enhancement" (`grantsTransformation:` - Heart of Evil's, Emperor's every Stage of Metamorphosis): each
@@ -2417,10 +2423,6 @@ export function wildCardsWindow(item, host = null) {
   });
 }
 
-/** As it is gained: its window, over the whole screen - closed with none, left to its Options tab. */
-async function askWildCards(actor, item, file) {
-  return file?.wildCardsOf ? wildCardsWindow(item) : null;
-}
 
 /**
  * The Wild Cards a Trait has chosen (its `#wild<n>` choices) and no Item for: each given now, marked as changeWildCard marks it - a choice

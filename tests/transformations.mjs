@@ -2202,11 +2202,13 @@ allow counter.free;`).program.blocks[0].requires;
     const OPT = fs.readFileSync(path.join(ROOT, "templates", "parts", "talent-options.hbs"), "utf8");
     const ITS = fs.readFileSync(path.join(ROOT, "module", "sheets", "item-talent-sheet.mjs"), "utf8");
     const RSRC = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
-    check("wired: the Options tab's box and its window over the sheet; gained, the same window over the screen; no Wild Card rows of dropdowns",
+    // Gained: no window (the user's, 2026-12-13) - marked yellow till its Wild Cards are picked, "Choose N Wild Cards".
+    check("wired: the Options tab's box and its window over the sheet; none as it is gained, marked instead; no Wild Card rows of dropdowns",
       [OPT.includes("data-wild-cards"), ITS.includes("context.wildCards = wildCardsRow(this.item);"),
        ITS.includes("if (await wildCardsWindow(this.item, this.element)) this.render();"),
-       RSRC.includes("return file?.wildCardsOf ? wildCardsWindow(item) : null;"), (await RAC.choiceRowsOf(wondrousItem([a, b, ""]))).some(row => String(row.which).startsWith("wild"))],
-      [true, true, true, true, false]);
+       /askWildCards|wildCardsWindow\(item\)/.test(RSRC), (await RAC.choiceRowsOf(wondrousItem([a, b, ""]))).some(row => String(row.which).startsWith("wild")),
+       RAC.pendingOf(wondrousItem(["", "", ""]))?.label, RAC.pendingOf(wondrousItem([a, "", ""]))?.label, RAC.pendingOf(wondrousItem([a, b, c]))],
+      [true, true, true, false, false, "Choose 3 Wild Cards", "Choose 2 Wild Cards", null]);
   }
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), MN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
   check("its machinery: Wild Cards on and off; any Standard as an Instant; the Strike or Dodge again; the counter mark kept and cleared; the hit-for-nothing's maker",
