@@ -2586,8 +2586,11 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Or one an effect makes their base - Alternate Scale Structure's Tiny or Enormous.
     // Two named - Gigantic Demon's Gigantic, Colossal Demon's Colossal "from Gigantic" - the larger.
     // Else the one chosen - within a Minion Race's own Sizes: "Saibamen are of the Small Size Category".
+    // The one picked on the Progression tab, before any effect sets a base (the picker shows it - the user's, 2026-12-14: Monster Form's
+    // Growth set the base to Gigantic, the picker showed it, and the next save of the sheet kept Gigantic as the pick).
+    const pickedSize = sizeForRace(this.race, this.size, sizeKeys, creationSizesOf(this.parent, getTrait));
     const chosenSize = Object.keys(DBUCharacterData.SIZES).filter(key => this.effects?.slots?.[`size.base.${key}`] === true).pop()
-      ?? sizeForRace(this.race, this.size, sizeKeys, creationSizesOf(this.parent, getTrait));
+      ?? pickedSize;
     const builtAt = sizeKeys.indexOf(chosenSize);
     // Or a Size named outright by something worn - the Micro Band's "reduce your Size
     // Category to the Tiny or Nano Size Category" - where it is smaller than the one they
@@ -2633,6 +2636,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       key: sizeKey,
       // What they were built as, kept so the sheet can say an effect moved them.
       chosen: chosenSize,
+      // What was picked for them - the Progression tab's Size, no effect's base in it.
+      picked: pickedSize,
       label: size.label,
       meleeRange: size.meleeRange,
       squares: size.squares,

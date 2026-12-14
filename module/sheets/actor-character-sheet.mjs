@@ -1816,7 +1816,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // Read off the derived Size, or the stored one where it was not derived - and Medium where neither says: a picker with
     // nothing selected shows its first option, Small, and the next submit of the sheet saved that (the user's: new
     // characters came out Small).
-    const read = ((typeof size === "string") ? size : (size?.chosen ?? size?.key)) || DBUCharacterData.DEFAULT_SIZE;
+    // What was picked, not an effect's base (size.picked): Growth's Gigantic in Monster Form shown here was saved as the pick.
+    const read = ((typeof size === "string") ? size : (size?.picked ?? size?.chosen ?? size?.key)) || DBUCharacterData.DEFAULT_SIZE;
     // Nor a value that is no Size at all: that too would leave the picker on its first option.
     const built = (read in DBUCharacterData.SIZES) ? read : DBUCharacterData.DEFAULT_SIZE;
     // A Minion Race's own Sizes instead (Minion Size) - "Creatures can have any Size Category".

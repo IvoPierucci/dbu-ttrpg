@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Fixed: in a Transformation that sets your Size (Monster Form's Growth), the Progression tab's Size showed that Size, and the next
+  save of the sheet kept it as yours - Gigantic after leaving it. It shows the Size you picked now. One saved so already: pick yours
+  again there.
 - A Transformation's Prerequisite "!" is red where it is not met - a Talent, Trait or Awakening not had, Skill Ranks short, not an
   Adversary, another Race or Factor. Yellow where it is met or cannot be told ("Can only be obtained through ...").
 - Fixed: the Transformations tab's list was held to a fixed height with a scroll of its own - the Transformation Maneuver window's

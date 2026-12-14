@@ -997,6 +997,12 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       return holding([form, traitItem(form, "monster-form-monstrous-ascension")]).system.size?.key;
     };
     check("Monster Form's Growth LV3: Gigantic in it, back out of it", [grown(true), grown(false)], ["gigantic", "medium"]);
+    // In it, the Progression tab's picker shows what was picked - Medium - not Growth's base, which the next save kept as the pick.
+    const form = transformation("monster-form", { active: true, choices: chose({ attribute: "ag", aspect: "bulky", growth: "3", rampaging: "0" }) });
+    const inForm = holding([form, traitItem(form, "monster-form-monstrous-ascension")]).system.size;
+    check("in Monster Form with Growth LV3: picked Medium, its base Gigantic; the Progression picker reads the pick",
+      [inForm.picked, inForm.chosen, fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8")
+        .includes("(size?.picked ?? size?.chosen ?? size?.key)) || DBUCharacterData.DEFAULT_SIZE;")], ["medium", "gigantic", true]);
   }
   const unchosen = transformation("monster-form");
   unchosen.parent = { items: [unchosen] };
