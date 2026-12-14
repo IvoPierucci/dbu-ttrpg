@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Fixed: the Transformations tab's list was held to a fixed height with a scroll of its own - the Transformation Maneuver window's
+  styles reached it. It grows with what it holds now; the tab's own scroll is the only one.
 - Fixed: an Option with no text of its own showed nothing once chosen - Bestial Build's Thick Hide and Slender, Fangs', Brood Parent's,
   Elemental Assault's, Extension Attack's, Weather Environment's. Its line from its Trait's list is shown under the Option effect.
 - Fixed: a Grapple Check rerolled into a win grappled nobody - it was settled once, as lost. A reroll that turns the winner settles it

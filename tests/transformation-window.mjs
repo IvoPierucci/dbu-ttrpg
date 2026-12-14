@@ -324,7 +324,7 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
     [true, true, true, true, true]);
   const css = read("styles", "dbu-ttrpg.css");
   check("its columns scroll on their own; a row above your Tier greyed",
-    [css.includes(".dbu-tf .dbu-tf-list, .dbu-tf .dbu-tf-detail { overflow-y: auto; min-height: 0; position: relative; }"),
+    [css.includes(".dbu-tf-window .dbu-tf .dbu-tf-list, .dbu-tf-window .dbu-tf .dbu-tf-detail { overflow-y: auto; min-height: 0; position: relative; }"),
      css.includes(".application.dbu-dialog .window-content .dbu-tf button.dbu-tf-row.above { opacity: 0.5; }")], [true, true]);
   // Its rules are its own (the user's, 2026-12-12: a sheet row with a long Prerequisite pushed right - its head's justify-content leaked onto
   // the sheet's Transformations, which share dbu-tf-head, dbu-tf-list, dbu-tf-detail, dbu-tf-row, dbu-tf-chip): none unscoped.
@@ -334,6 +334,11 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
     .flatMap(line => line.split("{")[0].split(",").map(part => part.trim()))
     .filter(selector => sheetClasses.some(name => new RegExp(`^\\.${name}(?![\\w-])`).test(selector)));
   check("its rules scoped to it: none of the sheet's own classes styled unscoped", leaking, []);
+  // Nor under `.dbu-tf` alone - the sheet's Transformations panel is a `.dbu-tf` too (the user's, 2026-12-14: its list held to a fixed
+  // height with a scroll of its own, by the window's `height: 100%`): under the window's own `.dbu-tf-window`.
+  const rootLoose = windowBlock.split("\n").filter(line => /^[^ /}@]/.test(line) && line.includes("{"))
+    .flatMap(line => line.split("{")[0].split(",").map(part => part.trim())).filter(selector => /^\.dbu-tf(?![\w-])/.test(selector));
+  check("none under `.dbu-tf` alone, which the sheet's panel is too", rootLoose, []);
 }
 
 // --- Granted for one thing only (the user's, 2026-12-12: "hacelo generico") -------------------------------------------------------
