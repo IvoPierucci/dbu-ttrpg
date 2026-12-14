@@ -5,6 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Fixed: Petrification Plating (2) lowered the Combat Rolls of an Ally you grapple too - "any Opponent you are grappling" alone now.
 - Fixed: an effect's hover stopped before its list - Dangerous Grab (5)'s "you may either:" said nothing more. Each "*" under it is in it
   now, up to the next effect.
 - The Transformations tab says it where a character has more than 1 **Super Awakening**, beside the Awakening Limit - said, never refused.

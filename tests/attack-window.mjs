@@ -463,6 +463,25 @@ const basic = M.getManeuver("basic-attack");
     [DBUCharacterData.BASE_DIE, true, true, model.combat.wound.physical, true]);
   const energy = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "blast", foundation: "energy", kiWager: 0 });
   check("another Foundation, another Wound", energy.wound.parts.find(part => /^Wound/.test(part.label))?.value, model.combat.wound.energy);
+  // Petrification Plating (2): "reduce the Combat Rolls of any Opponent you are grappling as the Grappler by 1(bT)" for each Plate - an
+  // Opponent's, not an Ally's (the user's, 2026-12-14: an Ally grappled was the case).
+  {
+    const grappler = { documentName: "Actor", id: "rock", uuid: "Actor.rock", name: "Rock", type: "character",
+      system: { allies: [], effects: { slots: { "plating.grip": true } }, resources: { plate: { stacks: 2 } }, baseTierOfPower: 2 } };
+    const was = { uuid: globalThis.fromUuidSync, grapple: model.grapple, id: parent.id, doc: parent.documentName, allies: model.allies };
+    globalThis.fromUuidSync = uuid => (uuid === "Actor.rock") ? grappler : was.uuid?.(uuid) ?? null;
+    Object.assign(parent, { id: "goku", documentName: "Actor" });
+    model.grapple = { role: "grappled", partner: "Actor.rock" };
+    const plated = side => side.parts.find(part => part.label === "Petrification Plating (Rock)")?.value ?? 0;
+    const opposed = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "simple", foundation: "physical", kiWager: 0 });
+    grappler.system.allies = ["goku"];
+    const allied = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "simple", foundation: "physical", kiWager: 0 });
+    check("Petrification Plating: an Opponent it grapples -1(bT) a Plate on their Strike and Wound; an Ally it grapples, nothing",
+      [plated(opposed.strike), plated(opposed.wound), plated(allied.strike), plated(allied.wound)], [-4, -4, 0, 0]);
+    globalThis.fromUuidSync = was.uuid;
+    model.grapple = was.grapple;
+    Object.assign(parent, { id: was.id, documentName: was.doc });
+  }
   opened = [];
   await M.declareAttack({ ...basic, itemId: "b" }, DBUCharacterData.FOUNDATIONS, parent, { window: { ...win, previewRolls: async () => null } });
   const html = String(opened[0]?.content ?? "");

@@ -20749,8 +20749,10 @@ function dragonLikeParts(actor, other) {
 function partyParts(actor) {
   const holders = actor ? alliesWithin(actor, "party.rolls", SPHERE_RADIUS.minor - 1) : [];
   const kind = actor?.getFlag?.(SCOPE, "kindhearted");
-  // Petrification Plating (2): "reduce the Combat Rolls of any Opponent you are grappling as the Grappler by 1(bT)" - for each Plate.
-  const grappler = (actor?.system?.grapple?.role === "grappled") ? fromUuidSync(actor.system.grapple.partner ?? "") : null;
+  // Petrification Plating (2): "reduce the Combat Rolls of any Opponent you are grappling as the Grappler by 1(bT)" - for each Plate; an
+  // Ally grappled, none (the user's, 2026-12-14).
+  const holder = (actor?.system?.grapple?.role === "grappled") ? fromUuidSync(actor.system.grapple.partner ?? "") : null;
+  const grappler = (holder && areOpponents(holder, actor)) ? holder : null;
   const plates = (grappler?.system?.effects?.slots?.["plating.grip"] === true) ? (Number(grappler.system.resources?.plate?.stacks) || 0) : 0;
   const gripped = plates ? -plates * Math.max(1, Number(grappler.system.baseTierOfPower) || 1) : 0;
   // Twinned Spirits (2): "Your Partner has their Combat Rolls increased by 1(T)" - theirs who holds it.
