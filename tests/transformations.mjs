@@ -963,6 +963,41 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
        TF.includes("dbu-tf-subhead{{#if group.remaining}} dbu-tf-remaining{{/if}}"), TT.includes("choicesRemaining"), SH.includes("choicesRemaining")],
       [true, true, true, true, false, false]);
   }
+  // A Transformation's Prerequisite read where it can be (the user's, 2026-12-14: its "!" red where not met - a warning).
+  {
+    const bare = { type: "character", system: { race: "saiyan", subrace: "", skills: {} }, items: [] };
+    const named = (...names) => ({ ...bare, items: names.map(name => ({ name, type: "talent", system: {}, flags: {} })) });
+    const skilled = ranks => ({ ...bare, system: { ...bare.system, skills: { clairvoyance: { label: "Clairvoyance", ranks } } } });
+    check("Prerequisites: an Adversary, a Talent, Skill Ranks, a Race or a Factor Trait, a Unique Ability - met or not; one that cannot be told, neither",
+      [T.prerequisiteMet({ ...bare, type: "adversary" }, "This character is an Adversary"), T.prerequisiteMet(bare, "This character is an Adversary"),
+       T.prerequisiteMet(named("Energy Control"), "Energy Control Talent"), T.prerequisiteMet(bare, "Energy Control Talent"),
+       T.prerequisiteMet(skilled(2), "2+ Skill Ranks in the Clairvoyance Skill"), T.prerequisiteMet(skilled(1), "2+ Skill Ranks in the Clairvoyance Skill"),
+       T.prerequisiteMet({ ...bare, system: { ...bare.system, race: "shinjin" } }, "Shinjin Race or Shinjin-Raised Factor Trait"),
+       T.prerequisiteMet(named("Shinjin-Raised"), "Shinjin Race or Shinjin-Raised Factor Trait"), T.prerequisiteMet(bare, "Shinjin Race or Shinjin-Raised Factor Trait"),
+       T.prerequisiteMet(named("Time Freeze"), "Access to the Time Freeze Unique Ability"),
+       T.prerequisiteMet(bare, "Can only be obtained through the effects of the Unify Maneuver"), T.prerequisiteMet(bare, "You are not a Minion"),
+       T.prerequisiteMet({ ...bare, type: "adversary" }, "This character is an Adversary, Teamwork Talent")],
+      [true, false, true, false, true, false, true, true, false, true, null, true, false]);
+    // Every Transformation's, read with nothing had: none said met but "You are not a Minion" - none throws.
+    const said = T.transformationFiles().filter(file => String(file.prerequisites ?? "").trim() && !/^(n\/a|none)$/i.test(String(file.prerequisites).trim()))
+      .map(file => [file.id, T.prerequisiteMet(bare, file.prerequisites)]);
+    const TFP = fs.readFileSync(path.join(ROOT, "templates", "parts", "actor-transformations.hbs"), "utf8");
+    check("its row's \"!\" red where not met; its hover the Prerequisite alone",
+      [TFP.includes('<span class="dbu-tf-prereq{{#if row.prerequisiteUnmet}} unmet{{/if}}" data-tooltip="Prerequisite: {{row.prerequisite}}"'),
+       fs.readFileSync(path.join(ROOT, "styles", "dbu-ttrpg.css"), "utf8").includes(".dbu-ttrpg .dbu-tf-prereq.unmet { color: #e06c6c; }"),
+       fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8").includes("prerequisiteUnmet: prerequisiteMet(this.actor, prerequisite) === false,")],
+      [true, true, true]);
+    check("every Transformation's Prerequisite read, with nothing had: none met but not being a Minion",
+      said.filter(([, met]) => met === true).map(([id]) => getTrait(id)?.prerequisites), ["You are not a Minion"]);
+  }
+  // Growth LV3 chosen: Gigantic in Monster Form, its base Size out of it (the user's, 2026-12-14: still Gigantic out of it).
+  {
+    const grown = active => {
+      const form = transformation("monster-form", { active, choices: chose({ attribute: "ag", aspect: "bulky", growth: "3", rampaging: "0" }) });
+      return holding([form, traitItem(form, "monster-form-monstrous-ascension")]).system.size?.key;
+    };
+    check("Monster Form's Growth LV3: Gigantic in it, back out of it", [grown(true), grown(false)], ["gigantic", "medium"]);
+  }
   const unchosen = transformation("monster-form");
   unchosen.parent = { items: [unchosen] };
   check("nothing chosen: none of it", T.aspectsOf(unchosen, [unchosen]).map(a => a.id).filter(id => ["raging", "enhanced-save", "growth", "rampaging"].includes(id)), []);

@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- A Transformation's Prerequisite "!" is red where it is not met - a Talent, Trait or Awakening not had, Skill Ranks short, not an
+  Adversary, another Race or Factor. Yellow where it is met or cannot be told ("Can only be obtained through ...").
 - Fixed: the Transformations tab's list was held to a fixed height with a scroll of its own - the Transformation Maneuver window's
   styles reached it. It grows with what it holds now; the tab's own scroll is the only one.
 - Fixed: an Option with no text of its own showed nothing once chosen - Bestial Build's Thick Hide and Slender, Fangs', Brood Parent's,

@@ -13,7 +13,7 @@ import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransfo
   adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
   removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
   lettersOf, awakeningCount, keepTemporary, endTemporary, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet,
-  rowChoicesOf, setRowChoice, choicesTraitItem, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
+  rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
 import { vehicleHolding } from "../vehicle-crew.mjs";
 import { remotePilotedVehicle, vehicleRemoteMode } from "../vehicles.mjs";
@@ -7573,6 +7573,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         variant: original ? `Variant of ${original.name}` : "",
         racialUnmet: file ? racialUnmet(file, races) : "",
         prerequisite: (/^(n\/a|none)?$/i.test(prerequisite)) ? "" : prerequisite,
+        // Not met, where it can be told: its "!" red - a warning (the user's, 2026-12-14).
+        prerequisiteUnmet: prerequisiteMet(this.actor, prerequisite) === false,
         transcendent: file ? aspectsOf(item, all).some(aspect => aspect.id === "transcendent") : false,
         transcended: Boolean(item.system.transcended),
         // Prelude: chosen as it is entered; on its row while in it, to take off when your Tier of Power is raised - or put back.

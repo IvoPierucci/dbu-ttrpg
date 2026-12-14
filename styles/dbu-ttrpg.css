@@ -6519,6 +6519,7 @@
 .dbu-ttrpg .dbu-tf-subhead.dbu-tf-remaining { color: #e0b04a; }
 /* A Transformation's Prerequisite on its row: a yellow "!", what it asks on hover. */
 .dbu-ttrpg .dbu-tf-prereq { color: #e0b04a; font-size: 13px; line-height: 1; cursor: help; }
+.dbu-ttrpg .dbu-tf-prereq.unmet { color: #e06c6c; }
 .dbu-ttrpg .dbu-tf-push, .dbu-tf-add .dbu-tf-push { margin-left: auto; }
 .dbu-ttrpg .dbu-tf-sections, .dbu-tf-add .dbu-tf-sections { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0; }
 .dbu-ttrpg .dbu-tf-section, .dbu-tf-add .dbu-tf-section { flex: 0 0 auto; width: auto; height: 24px; line-height: 22px; padding: 0 10px;

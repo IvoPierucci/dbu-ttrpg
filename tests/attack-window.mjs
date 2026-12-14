@@ -1797,7 +1797,8 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
        (five.match(/\u2022 /g) ?? []).length, five.includes("Launch Maneuver"), five.includes("(6)-")], [true, 3, true, false]);
     const TFT = read("templates", "parts", "actor-transformations.hbs");
     check("a Transformation's Prerequisite a yellow '!' with it on hover, not its text on the row",
-      [TFT.includes('<span class="dbu-tf-prereq" data-tooltip="Prerequisite: {{row.prerequisite}}"'), TFT.includes(">Prerequisite: {{row.prerequisite}}</span>"),
+      // Red where not met (transformations.mjs, 2026-12-14): its class says so.
+      [TFT.includes('<span class="dbu-tf-prereq{{#if row.prerequisiteUnmet}} unmet{{/if}}" data-tooltip="Prerequisite: {{row.prerequisite}}"'), TFT.includes(">Prerequisite: {{row.prerequisite}}</span>"),
        read("styles", "dbu-ttrpg.css").includes(".dbu-ttrpg .dbu-tf-prereq { color: #e0b04a;")], [true, false, true]);
   }
   // The effect changing them says so at its end (the user's, 2026-12-12), only where the change is shown.

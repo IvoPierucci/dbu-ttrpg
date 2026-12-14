@@ -14,7 +14,7 @@
  */
 
 import { unset } from "./deletions.mjs";
-import { getTrait, resourceDefinitions, traitsOfKind } from "./effects/traits.mjs";
+import { allTraits, getTrait, resourceDefinitions, traitsOfKind } from "./effects/traits.mjs";
 import { transformationQuestion, useTransformationGate, useTransformationQuestion } from "./aside.mjs";
 import { FUSION_AWAKENINGS, FUSION_MAX_BASE_TIER } from "./fusion.mjs";
 
@@ -2079,6 +2079,64 @@ export function choicesOwnerOf(trait, items = trait?.parent?.items) {
 // How many of them are still to choose, for the Trait's mark (racial.mjs unansweredOf asks it - no import there).
 useTransformationQuestion("rowChoicesMissing", (trait, items) => (owner => owner ? rowChoicesOf(owner).filter(choice => !choice.chosen).length : 0)(
   choicesOwnerOf(trait, items)));
+
+/**
+ * A Transformation's Prerequisite, read where it can be (the user's, 2026-12-14: its "!" red where it is not met - a warning, nothing
+ * refused): true met, false not, null where it cannot be told ("Can only be obtained through the Unify Maneuver", "Original Form is
+ * Mastered"). Each part - parted by "," and "and" - must hold; one written "A or B", either. What is in brackets is left out.
+ */
+export function prerequisiteMet(actor, text) {
+  const written = String(text ?? "").replace(/\s*\([^)]*\)/g, "").trim();
+  if (!written || /^(n\/a|none)$/i.test(written)) return true;
+  let unknown = false;
+  for (const part of written.split(/\s*,\s*|\s+and its\s+|\s+and\s+/i).filter(Boolean)) {
+    const either = part.split(/\s+or\s+/i).map(each => prerequisiteClause(actor, each.trim()));
+    if (either.some(each => each === true)) continue;
+    if (either.every(each => each === false)) return false;
+    unknown = true;
+  }
+  return unknown ? null : true;
+}
+
+/** One part of a Prerequisite (prerequisiteMet): true, false, or null where it cannot be told. */
+function prerequisiteClause(actor, clause) {
+  const items = Array.from(actor?.items ?? []);
+  const low = value => String(value ?? "").trim().toLowerCase();
+  const slug = value => low(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  // Had by name - an Item's, its file's - or not: false only where something of that name exists to be had.
+  const byName = name => {
+    const wanted = low(name);
+    if (items.some(item => (low(item.name) === wanted) || (low(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.name) === wanted)
+      || ((item.type === TRANSFORMATION_TYPE) && (low(fileOf(item)?.name) === wanted)))) return true;
+    return allTraits().some(trait => low(trait.name) === wanted) ? false : null;
+  };
+  const transformationNamed = name => items.find(item => (item.type === TRANSFORMATION_TYPE)
+    && [item.name, fileOf(item)?.name].some(each => low(each) === low(name)));
+  let match;
+  if (/^this character is an adversary$/i.test(clause)) return actor?.type === "adversary";
+  if (/^you are not a minion$/i.test(clause)) return actor?.type !== "minion";
+  if (/^(can only be obtained|original form|access to the god ki)/i.test(clause) || /advancement$/i.test(clause)) return null;
+  if ((match = /^(\d+)\+ skill ranks in (?:the )?(.+?)(?: skill)?$/i.exec(clause))) {
+    const skill = Object.values(actor?.system?.skills ?? {}).find(each => low(each?.label) === low(match[2]));
+    return skill ? ((Number(skill.ranks) || 0) >= Number(match[1])) : null;
+  }
+  if ((match = /^you possess (\d+)\+ stacks of (?:the )?(.+?)(?: awakening)?$/i.exec(clause))) {
+    const held = transformationNamed(match[2]);
+    return held ? (stacksOf(held) >= Number(match[1])) : false;
+  }
+  if ((match = /^fully mastered (.+)$/i.exec(clause))) {
+    const held = transformationNamed(match[1]);
+    return held ? isFullyMastered(held) : false;
+  }
+  if ((match = /^(.+?) race$/i.exec(clause))) return slug(actor?.system?.race) === slug(match[1]);
+  if ((match = /^(.+?) subrace$/i.exec(clause))) return slug(actor?.system?.subrace) === slug(match[1]);
+  if ((match = /^(.+?) factor$/i.exec(clause))) return items.some(item => slug(item.system?.factor) === slug(match[1]));
+  if ((match = /^access to (?:the )?(.+?)(?: unique ability| enhancement| transformation| form| awakening)?$/i.exec(clause))) return byName(match[1]);
+  if ((match = /^(.+?) (?:talent|racial trait|factor trait|mutation trait|trait|(?:lesser |greater |super )?awakening|unique ability)$/i.exec(clause))) {
+    return byName(match[1]);
+  }
+  return byName(clause);
+}
 
 /** One of its row's choices, or "". */
 export function rowChoice(item, key) {
