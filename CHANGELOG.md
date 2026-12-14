@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- A Triggered effect set Automatic on its button, in a window that always asks (the Power Up's, Declare Defense, Apply effects, Deal
+  Damage): ticked already there - untick it to leave it.
 
 ## 0.3.49
 

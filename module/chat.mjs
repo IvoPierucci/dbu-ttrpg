@@ -9599,6 +9599,15 @@ function triggerText(entry) {
   return entry.program?.blocks?.[0]?.text ?? "";
 }
 
+/**
+ * ` checked` for one set Automatic on its button, asked in a window all the same (a window's moment is always asked): ticked already, as if
+ * it answered by itself (the user's, 2026-12-14: Petrification Plating's Plate on the Power Up). Unticked by hand, it is not taken.
+ */
+export function automaticTicked(entry) {
+  const owner = (entry?.sourceUuid ? fromUuidSync(entry.sourceUuid) : null)?.parent;
+  return (owner && automaticIds(owner).has(entry.blockId)) ? " checked" : "";
+}
+
 /** Its printed effect line, on hover (the user's): `data-tooltip`, or nothing where its text has none. */
 function triggerTip(entry) {
   const line = entryEffectLine(entry);
@@ -10213,9 +10222,10 @@ export async function prepareRoll(actor, effects, title, hint = "",
   const previews = (formula && slot && combatRoll)
     ? Object.fromEntries(effects.map(entry => [entry.blockId, triggerPreview(actor, entry, slot, { attackingManeuver })]))
     : {};
+  // One set Automatic on its button: ticked already (automaticTicked).
   const rows = effects.map(entry => `
     <label class="dbu-respond-option"${triggerTip(entry)}>
-      <input type="checkbox" name="trigger" value="${entry.blockId}"/>
+      <input type="checkbox" name="trigger" value="${entry.blockId}"${automaticTicked(entry)}/>
       <span class="dbu-respond-name">${Handlebars.escapeExpression(entry.sourceName)}</span>
       <span class="dbu-respond-source">${Handlebars.escapeExpression(triggerText(entry))}</span>
     </label>`).join("");
@@ -10792,14 +10802,14 @@ async function respondDialog(message, respondable, { initials = new Map(), check
     const counterRequires = Object.fromEntries(counterTriggers.map(effect => [effect.blockId, effect.program.blocks?.[0]?.requires ?? null]));
     const rowOf = (effect, when = "") => `
           <label class="dbu-respond-option"${triggerTip(effect)}${when ? ` data-dw-when="${when}"` : ""}>
-            <input type="checkbox" name="trigger-${actor.id}" value="${effect.blockId}"/>
+            <input type="checkbox" name="trigger-${actor.id}" value="${effect.blockId}"${automaticTicked(effect)}/>
             <span class="dbu-respond-name">${Handlebars.escapeExpression(effect.sourceName)}</span>
             <span class="dbu-respond-source">${Handlebars.escapeExpression(triggerText(effect))}</span>
           </label>`;
     const triggerRows = triggers.filter(askable).length
       ? triggers.filter(askable).map(effect => `
           <label class="dbu-respond-option"${triggerTip(effect)}${triggerWhen(effect) ? ` data-dw-when="${triggerWhen(effect)}"` : ""}>
-            <input type="checkbox" name="trigger-${actor.id}" value="${effect.blockId}"/>
+            <input type="checkbox" name="trigger-${actor.id}" value="${effect.blockId}"${automaticTicked(effect)}/>
             <span class="dbu-respond-name">${Handlebars.escapeExpression(effect.sourceName)}</span>
             <span class="dbu-respond-source">${Handlebars.escapeExpression(triggerText(effect))}</span>
           </label>`).join("")
@@ -11940,7 +11950,7 @@ export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {
       <input type="number" class="dbu-roll-number" name="hit-wager" min="0" max="${wagerMax}" value="0"/></span>` : "";
   const effectRow = (effect, when = "") => `
     <label class="dbu-respond-option"${triggerTip(effect)}${when ? ` data-hw-when="${when}"` : ""}>
-      <input type="checkbox" name="hit-trigger" value="${effect.blockId}"/>
+      <input type="checkbox" name="hit-trigger" value="${effect.blockId}"${automaticTicked(effect)}/>
       <span class="dbu-respond-name">${esc(effect.sourceName)}</span>
       <span class="dbu-respond-source">${esc(triggerText(effect))}</span>
     </label>`;
@@ -12496,7 +12506,7 @@ async function dealDamageWindow(message, target, attack) {
   const halver = ((Number(own.damage) || 0) > 0) ? await halvingResourceOf(target) : null;
   const taken = halver ? Math.floor((Number(own.damage) || 0) / 2) : (Number(own.damage) || 0);
   const row = (entry, name) => `<label class="dbu-respond-option"${triggerTip(entry)}>
-      <input type="checkbox" name="${name}" value="${entry.blockId}"/>
+      <input type="checkbox" name="${name}" value="${entry.blockId}"${automaticTicked(entry)}/>
       <span class="dbu-respond-name">${esc(entry.sourceName)}</span>
       <span class="dbu-respond-source">${esc(triggerText(entry))}</span></label>`;
   const halfSoak = Math.floor((Number(target.system.soakValue) || 0) / 2);
@@ -12530,7 +12540,7 @@ async function dealDamageWindow(message, target, attack) {
       <input type="checkbox" name="incorporeal"/><span class="dbu-respond-name">Incorporeal</span>
       <span class="dbu-respond-source">Its Wound Roll under a quarter of your Maximum Life Points - take no Damage from it</span></label>` : "";
   const overkillRows = choices.overkill.map(entry => `<label class="dbu-respond-option"${triggerTip(entry)}>
-      <input type="checkbox" name="overkill" value="${entry.blockId}"/><span class="dbu-respond-name">${esc(entry.sourceName)}</span>
+      <input type="checkbox" name="overkill" value="${entry.blockId}"${automaticTicked(entry)}/><span class="dbu-respond-name">${esc(entry.sourceName)}</span>
       <span class="dbu-respond-source">More than your Life Points - halve it (${Math.floor(taken / 2)})</span></label>`).join("");
   const beforeRows = [...choices.before.map(entry => row(entry, "before")), incorporealRow, overkillRows, ...choices.cut.map(entry => row(entry, "cut"))]
     .filter(Boolean).join("");

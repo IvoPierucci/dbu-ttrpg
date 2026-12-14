@@ -463,6 +463,17 @@ const basic = M.getManeuver("basic-attack");
     [DBUCharacterData.BASE_DIE, true, true, model.combat.wound.physical, true]);
   const energy = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "blast", foundation: "energy", kiWager: 0 });
   check("another Foundation, another Wound", energy.wound.parts.find(part => /^Wound/.test(part.label))?.value, model.combat.wound.energy);
+  // A Triggered effect set Automatic, in a window that always asks (the Power Up's): ticked already (the user's, 2026-12-14).
+  {
+    const was = globalThis.fromUuidSync;
+    const owner = { getFlag: (scope, key) => (key === "automatic") ? ["I1#3"] : [] };
+    globalThis.fromUuidSync = uuid => (uuid === "Item.I1") ? { parent: owner } : null;
+    const SRC = read("module", "chat.mjs");
+    check("an effect set Automatic ticked in its window, one not set unticked; every window's trigger box asks it",
+      [CH.automaticTicked({ sourceUuid: "Item.I1", blockId: "I1#3" }), CH.automaticTicked({ sourceUuid: "Item.I1", blockId: "I1#4" }),
+       (SRC.match(/\$\{automaticTicked\((?:entry|effect)\)\}/g) ?? []).length], [" checked", "", 6]);
+    globalThis.fromUuidSync = was;
+  }
   // A Grapple Check rerolled (the user's, 2026-12-14): settled again where the winner turns, with the winner it was settled for.
   {
     const side = total => ({ total, natural: 5 });
