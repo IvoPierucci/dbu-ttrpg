@@ -134,6 +134,7 @@ Foundry v14 combat.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-14 (Ivo's Claude):** in 0.3.50. chat.mjs automaticTicked: an effect set Automatic comes ticked in every trigger window.
 - **2026-12-14 (Ivo's Claude):** in 0.3.49. effectLineOf with its "*" list; Petrification Plating's grip on Opponents alone
   (partyParts areOpponents); a rerolled Grapple Check settled again (grappleTurned, settleGrapple's `undo`); an Option with no text by
   its list line (optionOwnLines); the Transformation window's CSS under `.dbu-tf-window`; prerequisiteMet and the red "!"; `size.picked`
