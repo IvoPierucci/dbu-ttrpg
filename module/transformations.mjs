@@ -1583,6 +1583,19 @@ export function fadedOut(item) {
   return Boolean(faded) && (faded === String(globalThis.game?.combat?.id ?? "none"));
 }
 
+/** A Form's Stage 0: "despite being a Form and a Transformation, this is considered your Normal State" - none of a Form's usual rules. */
+export function isNullStage(file) {
+  return (kindOf(file) === "form") && (String(file?.stage ?? "") === "0");
+}
+
+/**
+ * Whether they have a Transformation with the God Ki Aspect, in use or not: "A Character in the God Ki Special State, or who has access to a
+ * Transformation with the God Ki Aspect, starts each Combat Encounter with their maximum amount of DKP".
+ */
+export function hasGodKiTransformation(actor) {
+  return transformationItems(actor).some(item => aspectsOf(item, actor.items).some(aspect => aspect.id === "god-ki"));
+}
+
 /** In a Form for Ki Multiplier: a Form or an Evolved Stage in use - not a Null Stage, which has none of a Form's rules but its Traits. */
 export function inAForm(actor) {
   return transformationsInUse(actor).some(item => {

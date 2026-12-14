@@ -6850,12 +6850,13 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     const longLevel = Number(into.longLevel) || 0;
     if (longLevel && game.combat?.started) {
       const left = Math.max(0, (Number(actor.system.actions?.standard) || 0) - (Number(actor.system.actionsSpent?.standard) || 0));
-      if (left < (Math.max(1, Number(actionsSpent) || 1) + longLevel)) {
+      if (left < ((outOfSequence ? 0 : Math.max(1, Number(actionsSpent) || 1)) + longLevel)) {
         ui.notifications.warn(`${into.name}: Long Transformation (${longLevel}) - ${longLevel} Action${(longLevel === 1) ? "" : "s"} more to enter it, and ${left} left.`);
         return false;
       }
     }
-    await payActions(actor, maneuver, actionsSpent);
+    // Out of sequence, no Action of its own (as the rest of the Maneuvers) - Long Transformation's, which are more to enter it, still.
+    if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);
     if (longLevel && game.combat?.started) await (await import("./combat.mjs")).spendActions(actor, longLevel);
     await recordManeuverUse(actor, maneuver);
     const transformed = await postTransformation(actor, maneuver, into, actionsSpent);

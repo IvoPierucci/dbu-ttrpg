@@ -1423,6 +1423,7 @@ export const VERBS = Object.freeze({
   transformationOutOfSequence: {
     args: [0, 1],
     names: [0],
+    wantsUse: true,
     doc: "The Transformation Maneuver out of sequence (chat.mjs allOutTransform) - Emperor (5)'s, Second Phase (2)'s. Its argument, where "
        + "it is granted for one thing only: what it may enter (transformations.mjs intoTerms) - \"This\" (the Trait's Transformation), an id "
        + "or \"line:<line>\", \"aspect:<id>\", \"enhancement\"/\"form\", \"noLong\", \"grade:<n>\", \"untranscended\", \"keeps:entered\"; "
@@ -1431,6 +1432,7 @@ export const VERBS = Object.freeze({
   offerTransformationInto: {
     args: [1, 1],
     names: [0],
+    wantsUse: true,
     doc: "The Transformation Maneuver out of sequence for one thing only, a button on the card of the moment (chat.mjs offerTransformationInto) "
        + "- its argument as transformationOutOfSequence's: Specialized Transformation (3)'s \"$choice noLong keeps:entered\"."
   },

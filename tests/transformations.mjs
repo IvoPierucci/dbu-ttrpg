@@ -3113,6 +3113,34 @@ allow counter.free;`).program.blocks[0].requires;
   check("every Maneuver they open is a Core Rule one, so it is on the sheet", [opened.length > 6, opened.filter(id => getTrait(id)?.source !== "Core Rule")], [true, []]);
 }
 
+// --- The Transformation Maneuver and its offers: what Beyond God and Self-Restraint's testing turned up (2026-12-14) ---------------
+{
+  const read = (...parts) => fs.readFileSync(path.join(ROOT, "module", ...parts), "utf8").replace(/\r\n/g, "\n");
+  const holder = id => { const items = [transformation(id)]; items.get = key => items.find(item => item.id === key); return { items, system: {} }; };
+  check("a Null Stage, your Normal State rather than a Form: no Legend Realized; Divine Ki full at the Encounter's start with access to a God Ki Transformation",
+    [["suppressed-divinity", "godly-powers", "kaioken"].map(id => T.isNullStage(T.transformationFile(id))),
+      read("chat.mjs").includes("&& !T.isNullStage(T.fileOf(item)),"), T.hasGodKiTransformation(holder("godly-powers")), T.hasGodKiTransformation(holder("kaioken")),
+      read("combat.mjs").includes("|| (actor.system.divineKi && hasGodKiTransformation(actor))) {")],
+    [[true, false, false], true, true, false, true]);
+
+  const UX = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").replace(/\r\n/g, "\n");
+  const entering = UX.slice(UX.indexOf("if (maneuver.transforms) {"), UX.indexOf("const transformed = await postTransformation("));
+  check("the Transformation Maneuver out of sequence pays no Action of its own, Long Transformation's alone", [
+    entering.includes("if (!outOfSequence) await payActions(actor, maneuver, actionsSpent);"), entering.includes("((outOfSequence ? 0 : Math.max(1, Number(actionsSpent) || 1)) + longLevel)")],
+    [true, true]);
+
+  // A verb that reads which effect called it gets it only where it says so: without it "This" was no Transformation, so Deep Red (6)'s
+  // 6th Grade, Scalding Assault's and That Actually Hurt's offered nothing.
+  const { VERBS } = await import(modUrl("effects/verbs.mjs"));
+  const runtime = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8").replace(/\r\n/g, "\n");
+  const reads = runtime.split(/(?=\n    case ")/).filter(part => part.includes("call?.use")).map(part => /\n    case "(\w+)"/.exec(part)?.[1]).filter(Boolean);
+  check("every verb that reads the effect calling it says it wants to know", [reads.length > 10, reads.filter(name => VERBS[name]?.wantsUse !== true)], [true, []]);
+
+  const MRT = await import(modUrl("effects/moments-runtime.mjs"));
+  const heldNow = await MRT.withOffersHeld(async () => { MRT.holdOffers(["one", "two"]); });
+  check("buttons offered as a turn begins, kept for its card", [heldNow, MRT.holdOffers(["late"])], [["one", "two"], false]);
+}
+
 // --- Nothing in module/ or templates/ names one --------------------------------------------------------------------------------
 
 const code = [];

@@ -1646,6 +1646,31 @@ export async function withAnnouncementsHeld(moments, run) {
   return mine.lines;
 }
 
+/**
+ * The buttons (chat.mjs offerOneOf) of a Moment whose own card is not made yet - the turn's, after its Moment (combat.mjs): kept, for that
+ * card, and not put on an older one. Null the rest of the time.
+ */
+let heldOffers = null;
+
+/** Run `run` with the buttons it offers kept; those, for the card. */
+export async function withOffersHeld(run) {
+  const outer = heldOffers;
+  const mine = heldOffers = [];
+  try {
+    await run();
+  } finally {
+    heldOffers = outer;
+  }
+  return mine;
+}
+
+/** Kept for the card to come (withOffersHeld), where there is one to come. */
+export function holdOffers(offers) {
+  if (!heldOffers) return false;
+  heldOffers.push(...offers);
+  return true;
+}
+
 /** What fired by itself, said - and what it gave back (regainedLines), in the same message: one, not two. */
 async function announce(actor, entries, spent, moment, regained = []) {
   const byId = new Map(entries.map(entry => [entry.blockId, entry]));

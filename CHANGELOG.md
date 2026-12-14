@@ -10,6 +10,12 @@ What each version brought, in broad strokes. Every change is described in its co
   and its four Advancements.
 - Fixed: an effect that makes a Counter Maneuver free (Mind over Monkey (3), Frenzied Assault (4), Accelerated Growth (3), Unpredictable
   Combat (5), Directed Wrath (3)), set Automatic, was spent on any Counter Maneuver and the Counter Action was paid all the same.
+- Divine Ki Points are full as a Combat Encounter starts for whoever has a Transformation with the God Ki Aspect too, as the God Ki
+  State says, not only for one already in that State.
+- Fixed: a Null Stage (Suppressed Divinity among them) gave Legend Realized, which is not for one.
+- Fixed: the Transformation Maneuver out of sequence cost its Action all the same.
+- Fixed: Deep Red's, Scalding Assault's and That Actually Hurt's Transformation Maneuver offered nothing.
+- Fixed: a button offered as your turn begins went to an older card, not the turn's; Desperate Support's Go all out! could lose one of its two.
 
 ## 0.3.48
 

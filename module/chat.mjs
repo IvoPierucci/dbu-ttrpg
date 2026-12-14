@@ -21560,7 +21560,8 @@ async function desperateEffect(actor, ally, key) {
       reason: `Desperate Support - ${actor.name}: Go all out!`, ownOutOfSequence: id }));
     const card = (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor.id);
     if (card) {
-      for (const offer of offers) requestEdit(card, { type: "offer", offer });
+      // One after the other: put on at once, the second took the first off the card.
+      for (const offer of offers) await requestEdit(card, { type: "offer", offer });
       return;
     }
     return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: "",
@@ -44203,7 +44204,8 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1, { cho
   const entering = item ? { itemId: item.id, longLevel, grade: row?.grades ? asked.grade : undefined,
     scales: (row?.scales && !stageItems.length) ? asked.scales : undefined, stageIds: stageItems.map(each => each.id), intoTier: asked.intoTier,
     prelude: row?.prelude ? asked.prelude : undefined, transcended: row?.transcendent ? asked.transcended : undefined,
-    form: ["form", "evolved"].includes(T.kindOf(T.fileOf(item))),
+    // Not a Null Stage: "benefits from none of the usual rules for Forms", Legend Realized among them.
+    form: ["form", "evolved"].includes(T.kindOf(T.fileOf(item))) && !T.isNullStage(T.fileOf(item)),
     // Specialized Transformation (2): its Stress Test rolled twice, the highest taken.
     advantage: T.stressAdvantage(actor, item) } : { form: asked.form };
   // Enhanced Transformation (2): its 2 Actions spent now, once a Combat Encounter; its bonus set once it is entered (postTransformation).
@@ -47212,8 +47214,10 @@ export async function offerOneOf(actor, ids, use, context = {}, charges = 0, { i
     oneOf: { id, ...(extra ? { charges: extra } : {}), ...(into ? { into, intoBy } : {}) },
     ...((id === "signature-technique") ? { technique: { via: "", any: true } } : {}),
     ...((extra && (id === "signature-technique")) ? { grants: { charges: extra } } : {}) }));
-  const card = game.messages?.get(context?.cardId ?? "")
-    ?? (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor.id);
+  const own = game.messages?.get(context?.cardId ?? "");
+  // The start of your turn: its card is yet to come (combat.mjs).
+  if (!own && (await import("./effects/moments-runtime.mjs")).holdOffers(offers)) return;
+  const card = own ?? (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor.id);
   if (card) {
     for (const offer of offers) await requestEdit(card, { type: "offer", offer });
   } else {

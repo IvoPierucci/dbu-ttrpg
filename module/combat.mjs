@@ -18,6 +18,7 @@ import DBUCharacterData from "./data/actor-character.mjs";
 import { EDGES, allTimedEnded, edgeReached, encounterEnded, endedBy } from "./durations.mjs";
 import { fireMoment } from "./effects/moments-runtime.mjs";
 import { replaceObject, setCondition } from "./conditions.mjs";
+import { hasGodKiTransformation } from "./transformations.mjs";
 import { getTrait, keptResources } from "./effects/traits.mjs";
 import { enteredUnbreathable, isUnbreathable, leftUnbreathable, loseBreath }
   from "./breath.mjs";
@@ -401,8 +402,8 @@ async function firstRoundsEnd(actor) {
 /** What entering a Combat Encounter clears, and what it announces. */
 async function startEncounter(combat) {
   for (const actor of combatants(combat)) {
-    // God Ki: "starts each Combat Encounter with their maximum amount of DKP".
-    if (actor.system.divineKi?.active) {
+    // God Ki: "or who has access to a Transformation with the God Ki Aspect, starts each Combat Encounter with their maximum amount of DKP".
+    if (actor.system.divineKi?.active || (actor.system.divineKi && hasGodKiTransformation(actor))) {
       await actor.update({ "system.divineKi.value": actor.system.divineKi.max, "system.divineKi.filled": combat.id });
     }
     // Power Regulation's "When entering a Combat Encounter, you choose if you maintain or lose these
@@ -567,9 +568,13 @@ async function beginTurn(actor) {
   // Fiendish Evolution (2): Demonic Pressure (3) ignored once an Encounter - asked before the Moment loses the stacks, put back after it.
   const fiendishKept = await (await import("./chat.mjs")).demonicPressureKeep(actor);
   // What it says - Untiring's, Majin Mania's Life and Ki back - on the turn's card, not a card each (the user's, 2026-12-11).
-  const { withAnnouncementsHeld } = await import("./effects/moments-runtime.mjs");
+  const { withAnnouncementsHeld, withOffersHeld } = await import("./effects/moments-runtime.mjs");
   let slots = {};
-  const turnLines = await withAnnouncementsHeld(["start-of-turn"], async () => ({ slots } = await fireMoment(actor, "start-of-turn")));
+  let turnLines = [];
+  // And the buttons it offers, on that card too.
+  const turnOffers = await withOffersHeld(async () => {
+    turnLines = await withAnnouncementsHeld(["start-of-turn"], async () => ({ slots } = await fireMoment(actor, "start-of-turn")));
+  });
   if (fiendishKept) await (await import("./chat.mjs")).demonicPressureRestore(actor, fiendishKept);
   // Konatsian Genes (6): asked, once an Encounter.
   await (await import("./chat.mjs")).konatsianSuperior(actor);
@@ -584,6 +589,7 @@ async function beginTurn(actor) {
     || (actor.getFlag?.("dbu-ttrpg", "gadaboutSkip") === `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`);
 
   const turnCard = await announceTurn(actor, { skipped, ran, notes: turnLines });
+  for (const offer of (turnCard ? turnOffers : [])) await (await import("./chat.mjs")).requestEdit(turnCard, { type: "offer", offer });
   // Speedster (3): the Movement, out of sequence, offered on it.
   (await import("./chat.mjs")).speedsterTurnOffers(turnCard);
 
