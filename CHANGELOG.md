@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Fixed: an Option with no text of its own showed nothing once chosen - Bestial Build's Thick Hide and Slender, Fangs', Brood Parent's,
+  Elemental Assault's, Extension Attack's, Weather Environment's. Its line from its Trait's list is shown under the Option effect.
 - Fixed: a Grapple Check rerolled into a win grappled nobody - it was settled once, as lost. A reroll that turns the winner settles it
   again: lost then won, the Grapple begins; won then lost, the Grapple begun is let go (an escape the same, back the other way).
 - Fixed: Petrification Plating (2) lowered the Combat Rolls of an Ally you grapple too - "any Opponent you are grappling" alone now.

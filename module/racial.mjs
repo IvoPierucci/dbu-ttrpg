@@ -126,6 +126,13 @@ function optionOwnLines(option, lines) {
     if (/^\(\d+\)-/.test(lines[at])) inChoice = /^\(\d+\)-\[Choice\]/.test(lines[at]);
     else if (inChoice && /^[*\u2022]/.test(lines[at])) underChoice.add(squash(lines[at]));
   }
+  // An Option with no text of its own (Bestial Build's Thick Hide and Slender - the user's, 2026-12-13: nothing shown once chosen): its
+  // line in its Trait's list, "* Thick Hide [Passive]: ...".
+  if (!String(option?.text ?? "").trim()) {
+    const name = String(option?.name ?? "").trim();
+    const listed = lines.find(each => name && each.replace(/^[*\u2022]\s*/, "").startsWith(`${name} [`));
+    return listed ? [listed.replace(/^[*\u2022]\s*/, "")] : [];
+  }
   // Its file's lines are one paragraph, read as one printed line: what the Choice prints is taken out of it.
   const own = printedLines(option?.text ?? "");
   const kept = own.map(line => {

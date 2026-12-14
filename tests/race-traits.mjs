@@ -303,6 +303,18 @@ check("Enhanced Organism's Save: Impulsive taken, Cognitive (the Android's own) 
      [["other:bestial:two-bestial-traits", 1]]]);
 }
 
+// An Option with no text of its own shows its line from its Trait's list once chosen (the user's, 2026-12-13: Bestial Build's Thick Hide
+// showed nothing).
+{
+  const RAC = await import(modUrl("racial.mjs"));
+  const build = option => RAC.racialTraitLines({ flags: { "dbu-ttrpg": { sourceId: "bestial-build" } },
+    system: { text: getTrait("bestial-build").text, chosen: [{ key: "option", value: option }] } }).map(line => line.html ?? "");
+  const hide = build("thick-hide");
+  check("Bestial Build with Thick Hide: its (2) and Thick Hide's own line under it, Slender's not",
+    [hide.some(html => html.includes("Thick Hide [Passive]: Increase your Soak Value by 2(T)")), hide.some(html => html.includes("Slender [Passive]")),
+     build("slender").some(html => html.includes("Slender [Passive]: Increase your Defense Value"))], [true, false, true]);
+}
+
 // Last check (2026-11-28): a granted Other Trait with questions of its own gets its page; one window's grant pages do not offer twice.
 {
   const RTS = read("module", "race-traits.mjs"), RACSRC = read("module", "racial.mjs");
