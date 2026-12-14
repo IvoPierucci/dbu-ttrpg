@@ -1421,13 +1421,22 @@ export const VERBS = Object.freeze({
        + "the Straining Aspect's \"at the start of each of your turns\"."
   },
   transformationOutOfSequence: {
-    args: [0, 1],
-    names: [0],
+    args: [0, 2],
+    names: [0, 1],
     wantsUse: true,
     doc: "The Transformation Maneuver out of sequence (chat.mjs allOutTransform) - Emperor (5)'s, Second Phase (2)'s. Its argument, where "
        + "it is granted for one thing only: what it may enter (transformations.mjs intoTerms) - \"This\" (the Trait's Transformation), an id "
-       + "or \"line:<line>\", \"aspect:<id>\", \"enhancement\"/\"form\", \"noLong\", \"grade:<n>\", \"untranscended\", \"keeps:entered\"; "
-       + "the window lists only that, and none of theirs, nothing (Deep Red (6)'s \"This grade:6\")."
+       + "or \"line:<line>\", \"aspect:<id>\", \"enhancement\"/\"form\", \"noLong\", \"grade:<n>\", \"untranscended\", \"keeps:entered\", \"tierOfThis\" "
+       + "(the Trait's Transformation's Tier of Power Requirement or higher); "
+       + "the window lists only that, and none of theirs, nothing (Deep Red (6)'s \"This grade:6\"). A second word, divineLegend: Divine Ki "
+       + "Points equal to the Dice Score of the Legend Realized entering it gave (Divine Stepping Stone (2))."
+  },
+  leaveForPower: {
+    args: [1, 1],
+    names: [0],
+    wantsUse: true,
+    doc: "The Trait's own Transformation left, with no Stress Exhaustion, and the Power Up and the Transformation Maneuver offered out of "
+       + "sequence on your latest card (chat.mjs leaveForPower) - Unleash Your Power (1)'s. Its argument: what `enteredThrough` then asks for."
   },
   offerTransformationInto: {
     args: [1, 1],

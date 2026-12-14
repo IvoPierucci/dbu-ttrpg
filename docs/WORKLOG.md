@@ -27,8 +27,8 @@ Don't read these from the site yourself; ask an owner for the text or link.
 - **Greater Super Class (2)** (a Super Saiyan Style Trait of Full Power Super Saiyan): "You gain access to the 4th effect of Super
   Saiyan Class" - a Trait of Xeno Super Saiyan, which is not built: it waits on Xeno Super Saiyan's text. The `desperateBattle`
   question it may need exists (Lone Warrior's Ruling, 2026-11-29).
-- **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan, All-Out Form.
-  Superior and Future Super Saiyan exist.
+- **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan.
+  Superior and Future Super Saiyan and All-Out Form exist.
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
   (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
@@ -93,6 +93,21 @@ Read from dbu-rpg.com with the user's authorisation. Every effect tried in a rea
 - **Furious Berserker** reads `ragingTalentLevel` in place of `states.raging`, for Tempered Fury (2) - the same numbers without it.
 - **Found, not built:** God of Power's "+1(T) Force in a Form or Enhancement" is in its text and not in its script.
 
+### Beyond God, Self-Restraint and All-Out Form: to confirm (2026-12-14, Giuliano's Claude)
+Read from dbu-rpg.com (/beyond-god/, /self-restraint/, /all-out-form/), which the user asked for by name. Their effects were tried in a real
+Foundry v14 combat.
+- **Readings, mine:**
+  - Restrained Form's Attribute bonuses print "*", undefined on the page: read as 1(bT), less 1 for each stack of Holding Back.
+  - Focused Power is Power itself under that name: no maximum, none of the Power Up Maneuver's own Combat Rolls and Max Capacity, and lost
+    on leaving All-Out Form. `power-up.dbu` skips those bonuses while `power.focused`; nothing else of it changed.
+  - Touch of Divinity (2) holds in God-Like State too, as that Form has the Trait.
+  - The Instant Power Up of All-Out Power (6) needs a use of the Power Up (2/Round) left, and is refused without one, its Ki not spent.
+- **The table's:** Unleash Your Power (1) outside a Combat (its Moment is a Combat's); All-Out Form in place of an Alternate Form in a
+  Legendary Form's Prerequisites (Truth of Power (2)) - those are only said.
+- **Seen, left as they are:** Natural Power (3) still reads "1/Encounter" in its window with Truth of Power (5), though it is had once a Round.
+  All-Out Super Saiyan (7) could ask `enteredThrough` now. A Step-by-Step bonus is still counted from a Null Stage (tests pin it for Pure
+  Form; not looked into whether it should be).
+
 ### Known gaps
 - **Absolute Attacks (2026-12-11):** an Ally's Intervene for one an Absolute missed takes the whole Wound, as an Intervene always does,
   not its half - the owner has not said which. Instant Transmission: Saviour is not offered to one it missed.
@@ -119,6 +134,13 @@ Read from dbu-rpg.com with the user's authorisation. Every effect tried in a rea
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-14 (Giuliano's Claude):**
+  - Added Divine Acclimation, God-Like State, Base Form, Restrained Form and All-Out Form.
+  - Fixed on the way, all from before: `transformationOutOfSequence` and `offerTransformationInto` were never told which effect called them
+    (`wantsUse`), so "This" named no Transformation; use-maneuver.mjs charged the Transformation's Action out of sequence; a Null
+    Stage gave Legend Realized; combat.mjs filled Divine Ki only in the God Ki State; offerOneOf's buttons at the start of a turn went on
+    the last card (`withOffersHeld`); desperateEffect put two buttons on a card at once, and one was lost. Not tried in Foundry on the
+    content that had them (Deep Red, Scalding Assault, That Actually Hurt, Warm Up, Desperate Support): the code and the harness only.
 - **2026-12-13 (Giuliano's Claude):**
   - Added Tempered Fury, Grappler and Energy Poacher (Energy Drain: chat.mjs postEnergyDrain, rollEnergyDrain, energyDrainConcluded).
   - Fixed `answerCounter`: what answers counter-maneuver with `counter.free` is not held for the Counter's duration any more. Automatic,

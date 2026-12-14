@@ -166,6 +166,8 @@ export function resourceCeiling(definition, actor = null) {
     if (!definition?.name || !slots?.[`${definition.name}.max`]) return base;
     return Math.max(0, Math.floor(applySlot(slots, `${definition.name}.max`, base)));
   };
+  // Focused Power: no most is given for it (`power.focused`).
+  if ((definition?.name === "power") && (actor?.system?.effects?.slots?.["power.focused"] === true)) return 0;
   // Another Resource's, whatever raises it - Greed of the Hera's "equal to your maximum number of Power stacks".
   if (definition?.maxOf) {
     const other = resourceDefinitions()[definition.maxOf];

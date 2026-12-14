@@ -22213,18 +22213,49 @@ export async function weaponizedPower(actor) {
 }
 
 /** The Power Up and the Transformation out of sequence, offered on the latest card - one made for them where there is none. */
-async function offerPowerOrTransform(actor, reason, which = ["power-up", "transformation"]) {
+async function offerPowerOrTransform(actor, reason, which = ["power-up", "transformation"], enteringThrough = null) {
   if (!actor) return;
   const offers = [["power-up", "Power Up"], ["transformation", "Transformation"]].filter(([id]) => which.includes(id)).map(([id, name]) => ({ actorUuid: actor.uuid,
     actorName: actor.name, maneuverId: id, maneuverName: getManeuver(id)?.name ?? name, reason,
-    ownOutOfSequence: id }));
+    ownOutOfSequence: id, ...((enteringThrough && (id === "transformation")) ? { enteringThrough } : {}) }));
   const card = (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor.id);
   if (card) {
-    for (const offer of offers) requestEdit(card, { type: "offer", offer });
+    // One after the other: put on at once, the second took the first off the card.
+    for (const offer of offers) await requestEdit(card, { type: "offer", offer });
     return;
   }
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: "",
     flags: { [SCOPE]: { [OOS_OFFERS_FLAG]: offers } } });
+}
+
+/**
+ * Unleash Your Power (1): "If you lose all stacks of Holding Back, leave this Transformation. You do not suffer from Stress Exhaustion and may
+ * use the Power Up Maneuver or Transformation Maneuver as an Out-of-Sequence Maneuver." The Trait's own Transformation left, both offered on
+ * your latest card; the Transformation Maneuver carries what granted it (`through`, what enteredThrough asks) and, once an Encounter, (2)'s
+ * doubling of Legend Realized, read before it is left (`legend.double` with `legend.carried`). Unspent where it is not in use.
+ */
+export async function leaveForPower(actor, through, use) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const T = await import("./transformations.mjs");
+  const own = actor?.items?.get(actor.items.get(use?.sourceId ?? "")?.system?.transformation ?? "");
+  if (!own || !T.transformationsInUse(actor).some(each => each.id === own.id)) return UNSPENT;
+  const slots = actor.system.effects?.slots ?? {};
+  const legendDouble = (slots["legend.double"] === true) && (slots["legend.carried"] === true)
+    && (actor.getFlag?.(SCOPE, "legendCarried") !== (game.combat?.id ?? "none"));
+  await T.leaveTransformations(actor, [own.id]);
+  return offerPowerOrTransform(actor, `${use?.name ?? own.name} - ${own.name} left`, undefined, { through, legendDouble });
+}
+
+/** Divine Stepping Stone (2): Divine Ki Points equal to the Dice Score of the Legend Realized this entering gave - none, nothing. */
+export async function divineFromLegend(actor) {
+  const score = Number(actor?.getFlag?.(SCOPE, "legendEntered")?.score) || 0;
+  const divine = actor?.system?.divineKi ?? {};
+  const held = Number(divine.value) || 0;
+  const gain = Math.min(score, Math.max(0, (Number(divine.max) || 0) - held));
+  if (gain <= 0) return;
+  await requestActorUpdate(actor, { "system.divineKi.value": held + gain });
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor), content: `<div class="dbu-settled-note">${
+    Handlebars.escapeExpression(`Divine Stepping Stone: ${actor.name} gains ${gain} Divine Ki Points.`)}</div>` });
 }
 
 /**
@@ -22668,12 +22699,13 @@ export async function maneuverOutOfSequence(actor, id) {
   return (await ownOutOfSequence(actor, id)) ? undefined : UNSPENT;
 }
 
-async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, into = "", intoBy = "" } = {}) {
+async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, into = "", intoBy = "", enteringThrough = null } = {}) {
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
   const own = Array.from(actor?.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === id));
   const found = own ? definitionOf(own) : getManeuver(id);
   // Granted for one thing only (transformations.mjs intoTerms): the window lists only that.
-  const maneuver = (found && into) ? { ...found, into, intoBy } : found;
+  const granted = (found && into) ? { ...found, into, intoBy } : found;
+  const maneuver = (granted && enteringThrough) ? { ...granted, enteringThrough } : granted;
   return maneuver ? useManeuver(actor, through ? { ...maneuver, madeThrough: through } : maneuver,
     { outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;
 }
@@ -32592,7 +32624,9 @@ async function takeOutOfSequence(message, actor, offer) {
   if (offer.dragonBallGift) return takeDragonBall(message, actor, offer);
   if (offer.frequentFlyer) return takeFrequentFlyer(message, actor);
   if (offer.oneOf) return takeOneOf(message, actor, offer.oneOf);
-  if (offer.ownOutOfSequence) return ownOutOfSequence(actor, offer.ownOutOfSequence);
+  if (offer.ownOutOfSequence) {
+    return ownOutOfSequence(actor, offer.ownOutOfSequence, "", { enteringThrough: offer.enteringThrough ?? null });
+  }
   // Wild Counter's, once a Round.
   if (offer.grants?.wildCounter) {
     if (wildCounterSpent(actor)) {
@@ -36134,6 +36168,9 @@ function divineWoundParts(attacker, attack) {
   const slots = attacker?.system?.effects?.slots ?? {};
   const wager = (attack?.wagerFromDivine && !attack?.wagerFromLife) ? (Number(attack?.kiWager) || 0) : 0;
   const parts = [];
+  // Divine Aura (3): "a Ki Wager of 2(T) or more" in Divine Ki Points: 2(T) (`wound.divineWager`).
+  const flat = Number(slots["wound.divineWager"]?.add) || 0;
+  if (flat && (wager >= 2 * Math.max(1, Number(attacker?.system?.tierOfPower) || 1))) parts.push({ label: "Divine Ki wagered, 2(T) or more", value: flat });
   if (wager && (slots["wound.divineWagerDouble"] === true)) parts.push({ label: "Divine Ki wagered, doubled", value: wager });
   if (attack?.divineWound) {
     const spent = Math.max(0, (Number(attack.paid?.divine) || 0) - wager) + (Number(attack.result?.strike?.divineSpent) || 0);
@@ -44262,7 +44299,7 @@ const LEGEND_TIP = "Into a Form: the first time this Combat Encounter, Legend Re
  * Encounter" - by the Transformation's name, kept for the Encounter. "Not ... from a Transformation of the same Form Type
  * and Tier of Power Requirement as another" is the table's: Forms are not built.
  */
-async function legendRealizedByForm(actor, name, item = null, { double = false } = {}) {
+async function legendRealizedByForm(actor, name, item = null, { double = false, carried = false } = {}) {
   const encounter = game.combat?.id ?? "";
   const held = actor.getFlag?.(SCOPE, "legendRealized") ?? {};
   const names = (encounter && (held.encounter === encounter)) ? (held.names ?? []) : [];
@@ -44278,7 +44315,9 @@ async function legendRealizedByForm(actor, name, item = null, { double = false }
   if (kind && kinds.includes(kind)) return;
   if (encounter) await requestActorUpdate(actor, { [`flags.${SCOPE}.legendRealized`]: { encounter, names: [...names, key],
     kinds: kind ? [...kinds, kind] : kinds } });
-  return legendRealized(actor, { double, entering: true });
+  // Unleash Your Power (2): the doubling of the Transformation left, carried to this one - spent now that it gives something.
+  if (carried) await requestActorUpdate(actor, { [`flags.${SCOPE}.legendCarried`]: encounter || "none" });
+  return legendRealized(actor, { double, entering: true, carried });
 }
 
 /**
@@ -44362,7 +44401,7 @@ export async function rollToIgnoreAspect(actor, aspect, needed = 7) {
  * total Dice Score." The Transformation Maneuver's limits are its own - an effect that grants it (a Talent's) is under
  * none of them (the user's). Then what answers having benefited from it - Survivor's Plating.
  */
-export async function legendRealized(actor, { double = false, entering = false } = {}) {
+export async function legendRealized(actor, { double = false, entering = false, carried = false } = {}) {
   if (!actor) return;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   // Suppression of Power (5): "Increase the amount of Life and Ki Points you regain from Legend Realized by 1d6(T)" (`legend.extraD6`).
@@ -44372,7 +44411,10 @@ export async function legendRealized(actor, { double = false, entering = false }
   // New Level of Power's doubling; Narrative Transformation (2)'s - "Double the amount of Life and Ki Points regained through Legend
   // Realized", asked, once an Encounter.
   const narrative = !double && await narrativeDouble(actor);
-  const both = (double || narrative) ? 2 : 1;
+  // Percentage of Power (3): "Double the amount of Life and Ki Points you regain from Legend Realized" (`legend.double`) - or carried from the
+  // Transformation left for this one (Unleash Your Power (2)). On top of either of those above, as Shedding Transformation's is.
+  const held = carried || (actor.system.effects?.slots?.["legend.double"] === true);
+  const both = ((double || narrative) ? 2 : 1) * (held ? 2 : 1);
   // Monstrous Ascension (2): "Increase the amount of Life and Ki Points you regain through Legend Realized by 1/2 of the Attribute Modifier
   // for the Attribute you chose" (`legend.extra`).
   const extra = Math.max(0, Number(actor.system.effects?.slots?.["legend.extra"]?.add) || 0);
@@ -44386,7 +44428,8 @@ export async function legendRealized(actor, { double = false, entering = false }
     // Pressure (2)'s doubling, Inspiring and Overwhelming Transformation (2)'s; legendAgain, legendShared).
     ...(entering ? { [`flags.${SCOPE}.legendEntered`]: { life: Math.max(0, lifeTo - life.value), ki: Math.max(0, kiTo - ki.value),
       score: roll.total } } : {}) });
-  const why = double ? " (New Level of Power: doubled)" : (narrative ? " (Narrative Transformation: doubled)" : "");
+  const raised = double ? " (New Level of Power: doubled)" : (narrative ? " (Narrative Transformation: doubled)" : "");
+  const why = `${raised}${held ? ` (${carried ? "Unleash Your Power" : "Percentage of Power"}: doubled)` : ""}`;
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
     flavor: (lifeGain !== kiGain) ? `Legend Realized${why} - ${lifeGain} Life Points (Shedding Transformation), ${kiGain} Ki Points`
       : `Legend Realized${why} - ${kiGain} Life and Ki Points` });
@@ -44641,7 +44684,8 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     // Enhanced Transformation (2): its Attribute Modifier Bonus (FO/MA) 2(T) higher until it is left - entered, so set.
     if (item && into.enhancedBoost) await T.setRowChoice(actor.items.get(item.id), "boost", JSON.stringify({ force: 2, magic: 2 }));
     // New Level of Power, a Form's: "double the amount of Life and Ki Points regained through Legend Realized upon entering it".
-    if (into.form) await legendRealizedByForm(actor, into.name, item, { double: Boolean(item?.system?.newLevel) });
+    if (into.form) await legendRealizedByForm(actor, into.name, item, { double: Boolean(item?.system?.newLevel),
+      carried: Boolean(maneuver.enteringThrough?.legendDouble) });
     // "Stop Wasting My Time": entered this turn, out of sequence as it offered - Legend Realized for the Adversary who used it.
     const wasting = actor.getFlag?.(SCOPE, "stopWastingBy");
     if (wasting?.uuid && (wasting.turn === `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}:${game.combat?.turn ?? 0}`)) {
@@ -44654,7 +44698,9 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     if (item) {
       // Whether it was an Evolved Stage - Controlled Chaos (4)'s.
       // And which one: a Burst Limit is offered on the card of entering its own Transformation alone (momentTriggers).
-      const transformContext = { evolvedEntered: (T.kindOf(T.fileOf(item)) === "evolved") || Boolean(into.stageIds?.length), enteredId: item.id };
+      const transformContext = { evolvedEntered: (T.kindOf(T.fileOf(item)) === "evolved") || Boolean(into.stageIds?.length), enteredId: item.id,
+        // The effect that granted the Transformation Maneuver, where one says so (leaveForPower) - enteredThrough's.
+        ...(maneuver.enteringThrough?.through ? { through: maneuver.enteringThrough.through } : {}) };
       await card.setFlag(SCOPE, MOMENT_FLAG, { moment: "transform", title: `${actor.name} enters ${into.name}`, quietTitle: true, subjectUuid: actor.uuid, subjectName: actor.name,
         subjects: [actor.uuid], pending: false, detail: "", applied: [], weathered: [], transformContext });
       await (await import("./effects/moments-runtime.mjs")).fireMoment(actor, "transform", { ...transformContext, cardId: card.id });
@@ -45239,6 +45285,12 @@ async function defendAgainst(message, target, attack, then = chooseDefence, pres
     return;
   }
   if (free) spendWriting(target, answered, "defend.free");
+  // Godly Combat (4): Divine Ki Points in the Counter Action's place.
+  const divineCost = free ? Math.max(0, Number(answered.slots?.["defend.divineCost"]?.add) || 0) : 0;
+  if (divineCost) {
+    await requestActorUpdate(target, { "system.divineKi.value": Math.max(0, (Number(target.system.divineKi?.value) || 0) - divineCost) });
+    await divineSpent(target, divineCost);
+  }
   // Jolt Counter (2): asked as Cross Counter is chosen, against an attack it answers - once an Encounter.
   const jolt = ((chosen.defence === "crossCounter") && joltOpen(target, attack)
     && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${target.name} - Jolt Counter` },

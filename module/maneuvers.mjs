@@ -6175,7 +6175,11 @@ export function maneuverUsesLeft(actor, maneuver) {
       .reduce((sum, partner) => sum + partnerSpent(actor, partner, maneuver), 0);
   // And what an effect adds to it - Energizing Training's Surge "an additional time".
   const more = Math.max(0, applySlot(actor.system.effects?.slots, `${maneuver.id}.uses`, 0));
-  const left = Math.max(0, maneuver.usageLimit.amount + more - spent);
+  let left = Math.max(0, maneuver.usageLimit.amount + more - spent);
+  // One that only makes another (header makes) - "use the Power Up Maneuver as an Instant Maneuver": none of that one's uses left, none
+  // of this one's, so nothing is paid for it.
+  const made = maneuver.makes ?? getManeuver(maneuver.id)?.makes;
+  if (made && (made !== maneuver.id) && getManeuver(made)) left = Math.min(left, maneuverUsesLeft(actor, getManeuver(made)));
   // A second limit over the first - Divine Movement's "[1/Round, 3/Encounter]" - counted on its own.
   return maneuver.encounterLimit
     ? Math.min(left, effectUsesLeft(actor, maneuver, "encounter", { amount: maneuver.encounterLimit }))
@@ -6564,6 +6568,7 @@ export async function loadManeuvers() {
     fromEffect: Number(trait.fromEffect) || 0,
     surgeKind: trait.surgeKind ?? "",
     adversaryActionCost: Number(trait.adversaryActionCost) || 0,
+    makes: String(trait.makes ?? "").trim(),
     magicTrick: Boolean(trait.magicTrick),
     exploitOnLoss: Boolean(trait.exploitOnLoss),
     clashDefenderSaves: [].concat(trait.clashDefenderSaves ?? []),

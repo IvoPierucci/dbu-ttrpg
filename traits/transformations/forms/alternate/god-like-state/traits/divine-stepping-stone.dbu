@@ -1,0 +1,26 @@
+id: god-like-state-divine-stepping-stone
+name: Divine Stepping Stone
+order: 3
+slot: mastery
+mastery: 1
+description: >
+  Using this intermediate state, you are able to more easily wield your full divine might.
+text: >
+  Divine Stepping Stone: Using this intermediate state, you are able to more easily wield your full divine might.
+  (1)-[Passive]: While in the Superior State, you cannot gain the Impaired or Impediment Combat Condition.
+  (2)-[Triggered/Superior]: You may use the Transformation Maneuver. If you do, you must use it to transform into a Form with the God Ki Aspect and an equal or higher Tier of Power Requirement to this Transformation. Upon entering that Transformation, gain Divine Ki Points equal to the Dice Score of your Legend Realized roll for entering that Transformation.
+
+---
+
+# (1) In the Superior State: neither Impaired nor Impediment gained.
+[passive, effect 1]
+if (inState("superior")) {
+    forbid condition.impaired;
+    forbid condition.impediment;
+}
+
+# (2) Entering the Superior State: the Transformation Maneuver out of sequence, its window listing only Forms with the God Ki Aspect of this
+# Transformation's Tier of Power Requirement or higher; once entered, Divine Ki Points equal to the Dice Score of the Legend Realized it
+# gave (chat.mjs divineFromLegend) - none where it gave none.
+[triggered/state/superior, outOfSequence, effect 2]
+transformationOutOfSequence("aspect:god-ki form tierOfThis", divineLegend);

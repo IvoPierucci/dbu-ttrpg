@@ -157,6 +157,9 @@ export async function edgeReached(actor, edge) {
   // turn" lasted for ever.
   let moved = false;
 
+  // Focused Power (`power.focused`) is lost as the effect that makes it so says, not by the Power Up's clock.
+  const focused = actor.system.effects?.slots?.["power.focused"] === true;
+
   for (const entry of held) {
     if (entry.edge !== edge) {
       kept.push(entry);
@@ -164,6 +167,7 @@ export async function edgeReached(actor, edge) {
     }
 
     moved = true;
+    if (focused && (entry.kind === KINDS.RESOURCE) && (entry.key === "power") && !entry.on) continue;
     const left = Math.max(0, (entry.edges ?? 1) - 1);
     if (left > 0) kept.push({ ...entry, edges: left });
     else done.push(entry);
@@ -220,6 +224,7 @@ export function registerPowerLossHooks() {
   });
   Hooks.on("updateActor", async (actor, changes, options, userId) => {
     if ((userId !== globalThis.game?.user?.id) || (options.dbuPowerBefore === undefined)) return;
+    if (actor.system?.effects?.slots?.["power.focused"] === true) return;
     if (options.dbuPowerClock || options.dbuPowerKept || options.dbuEncounterStart || !globalThis.game?.combat?.started) return;
     // The Encounter's end clears the Resources with its uses.
     if (foundry.utils.hasProperty(changes, "system.talentUses.encounter")) return;

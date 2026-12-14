@@ -1,0 +1,29 @@
+id: base-form
+name: Base Form
+type: form
+subtype: alternate
+racial: Any
+prerequisites: Access to the Holding Back Special Maneuver
+line: self-restraint
+stage: 0
+tier: 1+
+stress: 8
+aspects: Natural (LV2), Peaked
+bonuses: IN +1(T)
+description: >
+  When someone searches the dictionary for the definition of ‘power’, your face is plastered beside it. You aren’t just powerful- you are the measuring stick by which others measure whether or not they are strong. You’re so strong, in fact, that in order to operate in normal society, you have to suppress your own power. What makes you special isn’t necessarily your superior might, but your Self-Restraint.
+text: >
+  When someone searches the dictionary for the definition of ‘power’, your face is plastered beside it. You aren’t just powerful- you are the measuring stick by which others measure whether or not they are strong. You’re so strong, in fact, that in order to operate in normal society, you have to suppress your own power. What makes you special isn’t necessarily your superior might, but your Self-Restraint.
+
+  **Base Form** — Racial Requirement: Any / Transformation Type: Form / Form Type: Alternate / Prerequisite(s): Access to the Holding Back Special Maneuver / Transformation Line: Self-Restraint / Transformation Stage: 0 (Null Stage) / Stress Test Requirement: 8 / Tier of Power Requirement. 1+
+  Aspects: Natural (LV2), Peaked
+  AG – · FO – · TE – · SC – · IN +1(T) · MA – · PE –
+
+  Natural Power: The sheer power of your natural form is greater than most.
+  (1)-[Passive]: Increase your Saving Throws and Might by 1(T) for the duration of any Clashes initiated by an Opponent.
+  (2)-[Passive]: If you have no stacks of Holding Back, increase your Combat Rolls by 1(T).
+  (3)-[Triggered/Power, 1/Encounter]: If you have no stacks of Holding Back, gain an additional stack of Power.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

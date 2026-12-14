@@ -2267,6 +2267,25 @@
     "transformations/awakenings/grappler-awakening/grappler-awakening.dbu",
     "transformations/awakenings/grappler-awakening/traits/dangerous-grab.dbu",
     "transformations/awakenings/tempered-fury/tempered-fury.dbu",
-    "transformations/awakenings/tempered-fury/traits/necessary-anger.dbu"
+    "transformations/awakenings/tempered-fury/traits/necessary-anger.dbu",
+    "transformations/forms/alternate/all-out-form/all-out-form.dbu",
+    "transformations/forms/alternate/all-out-form/conditions/all-out-superior-mark.dbu",
+    "transformations/forms/alternate/all-out-form/maneuvers/all-out-power-up.dbu",
+    "transformations/forms/alternate/all-out-form/traits/all-out-acclimation.dbu",
+    "transformations/forms/alternate/all-out-form/traits/all-out-power.dbu",
+    "transformations/forms/alternate/all-out-form/traits/truth-of-power.dbu",
+    "transformations/forms/alternate/all-out-form/traits/unleash-it-all.dbu",
+    "transformations/forms/alternate/base-form/base-form.dbu",
+    "transformations/forms/alternate/base-form/traits/natural-power.dbu",
+    "transformations/forms/alternate/divine-acclimation/conditions/divine-acclimation-mark.dbu",
+    "transformations/forms/alternate/divine-acclimation/divine-acclimation.dbu",
+    "transformations/forms/alternate/divine-acclimation/traits/touch-of-divinity.dbu",
+    "transformations/forms/alternate/god-like-state/god-like-state.dbu",
+    "transformations/forms/alternate/god-like-state/traits/divine-aura.dbu",
+    "transformations/forms/alternate/god-like-state/traits/divine-stepping-stone.dbu",
+    "transformations/forms/alternate/god-like-state/traits/godly-combat.dbu",
+    "transformations/forms/alternate/restrained-form/restrained-form.dbu",
+    "transformations/forms/alternate/restrained-form/traits/percentage-of-power.dbu",
+    "transformations/forms/alternate/restrained-form/traits/unleash-your-power.dbu"
   ]
 }

@@ -1,0 +1,39 @@
+id: restrained-form-percentage-of-power
+name: Percentage of Power
+order: 1
+slot: trait
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+description: >
+  You wield only a fraction of your power in combat, assured of your superiority.
+text: >
+  Percentage of Power: You wield only a fraction of your power in combat, assured of your superiority.
+  (1)-[Permanent]: You cannot enter this Transformation unless you have at least 1 stack of Holding Back.
+  (2)-[Passive]: For each stack of Holding Back you possess, reduce the Attribute Modifier Bonuses (AG/FO/TE/MA) of this Transformation by 1.
+  (3)-[Passive]: Double the amount of Life and Ki Points you regain from Legend Realized.
+  (4)-[Passive]: For each stack of Holding Back you possess, reduce the Ki Point Cost of your Attacking Maneuvers by 1(T).
+  (5)-[Triggered/Start of Turn]: Regain 2(bT) Ki Points for each stack of Holding Back you possess.
+
+---
+
+# (1) Its Transformation's header: said as it is entered with no Holding Back, never refused.
+
+# (2) Each stack of Holding Back: the Agility, Force, Tenacity and Magic Attribute Modifier Bonus 1 lower.
+[passive, effect 2]
+agility.mod -= holdingback.stacks;
+force.mod -= holdingback.stacks;
+tenacity.mod -= holdingback.stacks;
+magic.mod -= holdingback.stacks;
+
+# (3) Legend Realized's Life and Ki Points doubled (chat.mjs legendRealized).
+[passive, effect 3]
+allow legend.double;
+
+# (4) Each stack of Holding Back: the Ki Point Cost of your Attacking Maneuvers 1(T) lower.
+[passive, effect 4]
+attack.kiCost -= holdingback.stacks * 1(T);
+
+# (5) The start of your turn: 2(bT) Ki Points a stack of Holding Back.
+[triggered/start-of-turn, effect 5]
+requires hasResource("holdingback");
+ki.value += holdingback.stacks * 2(bT);

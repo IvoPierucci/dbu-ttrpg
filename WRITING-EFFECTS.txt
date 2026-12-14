@@ -883,6 +883,22 @@ And a question any script may ask: `wieldingWeapon` - Parrying Armor's `if (!wie
 12g. A GRAND AWAKENING, COUNTER ACTIONS AND HELD CONDITIONS
 -----------------------------------------------------------
 
+A Transformation that asks for stacks of a Resource, or loses some as it is left, says so in a
+header: `needsResource: holdingback` (said on entering, never refused), and, on a Trait,
+`leavesResources: power`. `stepLineForAspect: god-ki beyond-god` counts the Transformations with
+an Aspect as of a Line, for Step-by-Step.
+
+`leaveForPower("<name>");` leaves the Trait's Transformation with no Stress Exhaustion and offers the
+Power Up and the Transformation Maneuver out of sequence. What is entered through that one can ask for it:
+
+  requires enteredThrough("unleash-your-power");
+
+A Maneuver that only makes another names it, `makes: power-up`: with no uses of that one left, it
+has none itself, and nothing is paid for it.
+
+A verb whose code reads which effect called it must say `wantsUse: true` in verbs.mjs, or it is
+never told (and "This" names nothing).
+
 What the Shinjin and time Awakenings added (2026-12-12). Every Slot, verb and Moment has its own
 `doc` beside it (module/effects/slots.mjs, verbs.mjs, moments.mjs) - this is how they go together.
 

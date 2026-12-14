@@ -1,0 +1,37 @@
+id: god-like-state-godly-combat
+name: Godly Combat
+order: 2
+slot: trait
+description: >
+  You move like a force of nature, your awakened divine status allowing you to easily outmaneuver mere mortals.
+text: >
+  Godly Combat: You move like a force of nature, your awakened divine status allowing you to easily outmaneuver mere mortals.
+  (1)-[Passive]: Increase your Combat Rolls by 1(T) while in the Healthy Health Threshold.
+  (2)-[Passive]: Ignore the second effect of the Superior State.
+  (3)-[Passive]: While in the Superior State, increase your Wound Rolls and Soak Value by 1(bT).
+  (4)-[Triggered, 1/Round]: If you are targeted by an Attacking Maneuver, you may spend 2(bT) Divine Ki Points to use the Defend Maneuver without spending a Counter Action.
+
+---
+
+# (1) Healthy: Combat Rolls 1(T).
+[passive, effect 1]
+if (!belowThreshold("bruised")) {
+    combatRolls += 1(T);
+}
+
+# (2) The Superior State's 2nd effect - 2(T) more Damage from an Opponent's attack - ignored.
+[passive, effect 2]
+allow superior.noExtraDamage;
+
+# (3) In the Superior State: Wound Rolls and Soak Value 1(bT).
+[passive, effect 3]
+if (inState("superior")) {
+    wound += 1(bT);
+    soakValue += 1(bT);
+}
+
+# (4) Ticked in Respond as you Defend, once a Round: 2(bT) Divine Ki Points instead of a Counter Action (chat.mjs, `defend.divineCost`).
+[triggered/defending, 1/round, effect 4]
+requires divineKi.value >= 2(bT);
+defend.free = true;
+defend.divineCost += 2(bT);

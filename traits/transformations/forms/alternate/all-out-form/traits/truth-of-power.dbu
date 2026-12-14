@@ -1,0 +1,38 @@
+id: all-out-form-truth-of-power
+name: Truth of Power
+order: 4
+slot: mastery
+mastery: 2
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 2
+# (1) Exhausting lost.
+aspects: -Exhausting
+description: >
+  You measure how strong your enemies are by how much or how little of your power you need to use in order to defeat them.
+text: >
+  Truth of Power (2): You measure how strong your enemies are by how much or how little of your power you need to use in order to defeat them.
+  (1)-[Permanent]: All-Out Form loses the Exhausting Aspect.
+  (2)-[Permanent]: All-Out Form may replace any Alternate Form in the Prerequisites of a Legendary Form.
+  (3)-[Passive]: Ignore the 2nd effect of the Superior State.
+  (4)-[Passive]: While you possess 2+ stacks of Focused Power, increase your Combat Rolls and Soak Value by 1(T).
+  (5)-[Passive]: The 3rd effect of Natural Power loses the [1/Encounter] Keyword and gains the [1/Round] Keyword.
+
+---
+
+# (1) Its header's aspects. (2) In place of any Alternate Form in a Legendary Form's Prerequisites: those are said, never refused, so the
+# table's to count.
+
+# (3) The Superior State's 2nd effect - 2(T) more Damage from an Opponent's attack - ignored.
+[passive, effect 3]
+allow superior.noExtraDamage;
+
+# (4) 2+ stacks of Focused Power: Combat Rolls and Soak Value 1(T).
+[passive, effect 4]
+if (power.stacks >= 2) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}
+
+# (5) Natural Power (3) once a Round, not once an Encounter.
+[passive, effect 5]
+allow extraPower.everyRound;

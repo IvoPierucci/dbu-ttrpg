@@ -1,0 +1,40 @@
+id: god-like-state
+name: God-Like State
+type: form
+subtype: alternate
+racial: Any
+prerequisites: Transformation with the God Ki Aspect
+line: beyond-god
+stage: 1
+tier: 4+
+stress: 22
+aspects: Enhanced Save (All), God Ki, Natural (LV1)
+bonuses: AG +3(T), FO +3(T), TE +3(T), IN +1(T), MA +3(T)
+description: >
+  After experiencing divine power for an extended period, you’ve found yourself able to call upon some of that divine might in a less taxing manner. In fact, most would say you don’t transform at all as nothing changes about your body but you know better. It’s not about your appearance, your very nature as a warrior has changed as your mortal ki becomes a secondary resource behind the divine. You gain access to this Alternate Form immediately if you master a Legendary Form with the God Ki Aspect. Your ARC may allow you to gain this form independent of that if you train with a divine figure or manage to experience God Ki for a short period.
+text: >
+  After experiencing divine power for an extended period, you’ve found yourself able to call upon some of that divine might in a less taxing manner. In fact, most would say you don’t transform at all as nothing changes about your body but you know better. It’s not about your appearance, your very nature as a warrior has changed as your mortal ki becomes a secondary resource behind the divine. You gain access to this Alternate Form immediately if you master a Legendary Form with the God Ki Aspect. Your ARC may allow you to gain this form independent of that if you train with a divine figure or manage to experience God Ki for a short period.
+
+  **God-Like State** — Racial Requirement: Any / Transformation Type: Form / Form Type: Alternate / Prerequisite(s): Transformation with the God Ki Aspect / Transformation Line: Beyond God / Transformation Stage: 1 / Stress Test Requirement: 22 / Tier of Power Requirement. 4+
+  Aspects: Enhanced Save (All), God Ki, Natural (LV1)
+  AG +3(T) · FO +3(T) · TE +3(T) · SC – · IN +1(T) · MA +3(T) · PE –
+
+  Divine Aura: Your divine powers allow you to surpass your mortal state without fully tapping into your divine power.
+  (1)-[Permanent]: All Forms with the God Ki Aspect are considered to be a part of the Beyond God Transformation Line for the effects of Step-by-Step Transformation (see — Transformation Rules).
+  (2)-[Passive]: If you would use Divine Ki Points to pay the Ki Point Cost of an Attacking Maneuver, reduce the Ki Point Cost by 2(T).
+  (3)-[Passive]: If you would use Divine Ki Points to apply a Ki Wager of 2(T) or more onto an Attacking Maneuver, increase the Wound Roll of that Attacking Maneuver by 2(T).
+  (4)-[Triggered/Start of Turn]: Spend 2(bT) Divine Ki Points to use the Power Up Maneuver as an Out-of-Sequence Maneuver.
+
+  Godly Combat: You move like a force of nature, your awakened divine status allowing you to easily outmaneuver mere mortals.
+  (1)-[Passive]: Increase your Combat Rolls by 1(T) while in the Healthy Health Threshold.
+  (2)-[Passive]: Ignore the second effect of the Superior State.
+  (3)-[Passive]: While in the Superior State, increase your Wound Rolls and Soak Value by 1(bT).
+  (4)-[Triggered, 1/Round]: If you are targeted by an Attacking Maneuver, you may spend 2(bT) Divine Ki Points to use the Defend Maneuver without spending a Counter Action.
+
+  MASTERY TRAIT — Divine Stepping Stone: Using this intermediate state, you are able to more easily wield your full divine might.
+  (1)-[Passive]: While in the Superior State, you cannot gain the Impaired or Impediment Combat Condition.
+  (2)-[Triggered/Superior]: You may use the Transformation Maneuver. If you do, you must use it to transform into a Form with the God Ki Aspect and an equal or higher Tier of Power Requirement to this Transformation. Upon entering that Transformation, gain Divine Ki Points equal to the Dice Score of your Legend Realized roll for entering that Transformation.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

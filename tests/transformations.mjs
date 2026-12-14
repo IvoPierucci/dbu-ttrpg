@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler and Energy Poacher 2026-12-13)", files.length, 104);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13)", files.length, 109);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2534,7 +2534,7 @@ allow counter.free;`).program.blocks[0].requires;
   const CHB = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), UMB = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
   check("a Burst Limit on the card of its own Transformation alone, one ticked at a time; the joiner's window without them",
     // With its Evolved Stages entered with it (the Transformation window's stageIds), an Evolved Stage entered too.
-    [CHB.includes('const transformContext = { evolvedEntered: (T.kindOf(T.fileOf(item)) === "evolved") || Boolean(into.stageIds?.length), enteredId: item.id };'),
+    [CHB.includes('const transformContext = { evolvedEntered: (T.kindOf(T.fileOf(item)) === "evolved") || Boolean(into.stageIds?.length), enteredId: item.id,'),
      CHB.includes("|| (transformationOwnerOf(actor, entry.sourceId) === entered));"),
      CHB.includes('if (ticked.filter(entry => burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0]) === "shared").length > 1) {'),
      UMB.includes("target, { joining: true });"), UMB.includes('const energyHomingOpen = !joining && (actor.system.effects?.slots?.["energyControl.homing"] === true)'),
@@ -2849,7 +2849,7 @@ allow counter.free;`).program.blocks[0].requires;
     + "its boost; Heartbeat's Energy Charge; the Revert leaving all; the Instant once a Round; Bursting's Moment; the roll to ignore an Aspect; the auras; "
     + "the roster's 12",
     [CH.includes("if (await desperateHalving(actor, into, roll.total)) return entered();"), CH.includes('[into.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE,'),
-     CH.includes("return legendRealized(actor, { double, entering: true });"), CH.includes("entering.enhancedBoost = true;"),
+     CH.includes("return legendRealized(actor, { double, entering: true, carried });"), CH.includes("entering.enhancedBoost = true;"),
      CH.includes('if (item && into.enhancedBoost) await T.setRowChoice(actor.items.get(item.id), "boost", JSON.stringify({ force: 2, magic: 2 }));'),
      CH.includes('(attacker.system.effects?.slots?.["heartbeat.charge"] === true)'), UM.includes('answerFor(actor, "revert-all");'),
      SH.includes("roundInstant: DBUCharacterSheet._onRoundInstant,"), TR.includes('answerFor(actor, "apparel-burst", { pieceName: top.name });'),
@@ -3111,6 +3111,125 @@ allow counter.free;`).program.blocks[0].requires;
   const opened = files.filter(file => ["divine-authority", "ruler-of-time", "wings-of-time", "vengeful-god", "ascension", "otherworldly-class-up"].includes(file.id))
     .flatMap(file => T.traitFilesOf(file)).flatMap(trait => [...trait.script.matchAll(/allow maneuver\.([a-z-]+);/g)].map(m => m[1]));
   check("every Maneuver they open is a Core Rule one, so it is on the sheet", [opened.length > 6, opened.filter(id => getTrait(id)?.source !== "Core Rule")], [true, []]);
+}
+
+// --- Beyond God, Self-Restraint and All-Out Form (the user's, 2026-12-13) ---------------------------------------------------------
+{
+  const CX = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");
+  const kept = globalThis.game.combat;
+  globalThis.game.combat = { started: true, id: "f1", round: 1 };
+  // Every Form given, the first of them in use; Power Level 12: base Tier of Power 3.
+  const held = (ids, { mastery = 0, power = 0, holding = 0, states = {}, conditions = {}, life = null } = {}) => {
+    const all = ids.map((id, at) => transformation(id, { active: at === 0, mastery: at === 0 ? mastery : 0 }));
+    const items = [...all, ...all.flatMap(item => T.traitFilesFor(T.transformationFile(item.system.transformationId)).map(t => traitItem(item, t.id))),
+      // Everybody's Power Up and, at 2 Ranks of Concealment, Holding Back: their own effects.
+      ...["power-up", "holding-back"].map(id => ({ id: `m${++ids}`, name: getTrait(id).name, type: "maneuver", uuid: `Actor.me.Item.m${ids}`,
+        flags: { "dbu-ttrpg": { sourceId: id } }, system: { script: getTrait(id).script, tags: [] } }))];
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = items;
+    parent.items.get = id => items.find(item => item.id === id);
+    for (const item of items) item.parent = parent;
+    parent.uuid = "Actor.me";
+    const resources = { ...(power ? { power: { stacks: power, max: 2 } } : {}), ...(holding ? { holdingback: { stacks: holding, max: 3 } } : {}) };
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), resources, states, conditions,
+      ...(life === null ? {} : { life: { value: life } }) }, { parent, strict: false });
+    parent.system = model;
+    model.prepareBaseData?.();
+    model.prepareDerivedData();
+    if (life === null) { model.life.value = model.life.max; parent._dbuLifeMax = model.life.max; model.prepareBaseData?.(); model.prepareDerivedData(); }
+    return parent;
+  };
+  const slotOf = (actor, key) => actor.system.effects.slots[key];
+  const from = (actor, key, name) => (slotOf(actor, key)?.parts ?? []).filter(part => (part.source ?? part.sourceName) === name)
+    .reduce((total, part) => total + part.value, 0);
+  const bonuses = id => Object.fromEntries(Object.entries(T.bonusesOf(transformation(id))).map(([k, b]) => [k, T.bonusWritten(b)]));
+
+  check("the five: their Line, Stage, Tier of Power and Stress Test Requirement",
+    ["divine-acclimation", "god-like-state", "base-form", "restrained-form", "all-out-form"].map(id => { const f = T.transformationFile(id);
+      return [f.subtype, f.line, f.stage, f.tier, f.stress].join(" "); }),
+    ["alternate beyond-god 0 1+ 6", "alternate beyond-god 1 4+ 22", "alternate self-restraint 0 1+ 8", "alternate self-restraint 1 1+ 2",
+      "alternate self-restraint 1 2+ 12"]);
+  check("their Attribute Modifier Bonuses - Restrained Form's '*' read as 1(bT)", [bonuses("divine-acclimation"), bonuses("god-like-state"), bonuses("base-form"),
+    bonuses("restrained-form"), bonuses("all-out-form")],
+    [{}, { agility: "3(T)", force: "3(T)", tenacity: "3(T)", insight: "1(T)", magic: "3(T)" }, { insight: "1(T)" },
+      { agility: "1(bT)", force: "1(bT)", tenacity: "1(bT)", insight: "1(bT)", magic: "1(bT)" },
+      { agility: "1(T)", force: "1(T)", tenacity: "1(T)", insight: "1(T)", magic: "1(T)" }]);
+
+  // Beyond God.
+  const touch = "Touch of Divinity", combat = "Godly Combat";
+  check("Divine Acclimation (2): AG/FO/TE/MA 1(T) at 2 stacks of Power, not at 1, not Insight",
+    [[1, "agility"], [2, "agility"], [2, "force"], [2, "tenacity"], [2, "magic"], [2, "insight"]]
+      .map(([power, key]) => from(held(["divine-acclimation"], { power }), `${key}.mod`, touch)), [0, 3, 3, 3, 3, 0]);
+  const god = (states = {}, extra = {}) => held(["god-like-state", "divine-acclimation"], { states, ...extra });
+  check("God-Like State: Divine Ki's 2(T) less and 2(T) on the Wound; Healthy, Combat Rolls 1(T) - below Bruised, not; its Null Stage's Trait with it",
+    [slotOf(god(), "attack.divineKiCost")?.add, slotOf(god(), "wound.divineWager")?.add, from(god(), "strike", combat), from(god({}, { life: 1 }), "strike", combat),
+      from(god({}, { power: 2 }), "agility.mod", touch), slotOf(god(), "superior.noExtraDamage")], [-6, 6, 3, 0, 3, true]);
+  check("and in the Superior State: Wound Rolls and Soak Value 1(bT)", [from(god({ superior: 1 }), "wound", combat) - from(god(), "wound", combat),
+    from(god({ superior: 1 }), "soakValue", combat), from(god(), "soakValue", combat)], [3, 3, 0]);
+  const stone = (mastery, states) => ["condition.impaired", "condition.impediment"].map(key => slotOf(held(["god-like-state"], { mastery, states }), key) ?? null);
+  check("Divine Stepping Stone (1): neither Impaired nor Impediment, Mastered and Superior alone", [stone(1, { superior: 1 }), stone(1, {}), stone(0, { superior: 1 })],
+    [[false, false], [null, null], [null, null]]);
+  const stepping = held(["god-like-state", "godly-powers"]);
+  const without = held(["super-saiyan-1", "godly-powers"]);
+  // At a Higher Scale, so of a higher Tier of Power Requirement.
+  const step = actor => T.stressRequirementFor(actor, actor.items.find(item => item.system.transformationId === "godly-powers"), { scales: 1 }).rows
+    .find(row => /Step-by-Step/.test(row.label))?.value;
+  check("Divine Aura (1): from God-Like State into another Form with God Ki, Step-by-Step's 2 of one Line - without it, 1", [step(stepping), step(without)], [-2, -1]);
+  const itsOwn = stepping.items.find(item => item.flags["dbu-ttrpg"]?.sourceId === "god-like-state-divine-aura");
+  const into = T.resolveInto(stepping, "aspect:god-ki form tierOfThis", { sourceId: itsOwn.id });
+  const low = held(["god-like-state", "super-saiyan-1"]);
+  check("Divine Stepping Stone (2): only a Form with God Ki of its Tier of Power Requirement or higher", [into, T.intoOpen(stepping, into), T.intoOpen(low, into),
+    T.intoOpen(stepping, "aspect:god-ki form tierAtLeast:9")], ["aspect:god-ki form tierAtLeast:4 not:god-like-state", true, false, false]);
+
+  const { VERBS } = await import(modUrl("effects/verbs.mjs"));
+
+  // All-Out Power (6): with no uses of the Power Up left it has none itself, so its Ki Points are not spent.
+  const M2 = await import(modUrl("maneuvers.mjs"));
+  const usedUp = used => M2.maneuverUsesLeft({ system: { usedManeuvers: used, effects: { slots: {} } }, items: [] }, M2.getManeuver("all-out-power-up"));
+  check("the Instant Power Up needs a use of the Power Up", [usedUp([]), usedUp(["round:power-up", "round:power-up"])], [1, 0]);
+
+  // Self-Restraint.
+  const natural = "Natural Power", share = "Percentage of Power";
+  check("Base Form: a Clash against you 1(T), Combat Rolls 1(T) with no Holding Back alone",
+    [from(held(["base-form"]), "clash.defendingMightOrSave", natural), from(held(["base-form"]), "strike", natural), from(held(["base-form"], { holding: 1 }), "strike", natural)], [3, 3, 0]);
+  const restrained = holding => held(["restrained-form", "base-form"], { holding });
+  check("Restrained Form: each stack of Holding Back 1 off AG/FO/TE/MA, not Insight, and 1(T) - of the Tier left - off an attack's Ki",
+    [1, 2].map(n => [from(restrained(n), "agility.mod", share), from(restrained(n), "insight.mod", share), slotOf(restrained(n), "attack.kiCost")?.add,
+      restrained(n).system.tierOfPower]), [[-1, 0, -2, 2], [-2, 0, -2, 1]]);
+  check("and Legend Realized doubled, carried to the Form entered next; none outside it", [slotOf(restrained(1), "legend.double"), slotOf(restrained(1), "legend.carried"),
+    slotOf(held(["base-form", "restrained-form"]), "legend.double") ?? null], [true, true, null]);
+  const warned = actor => T.aspectWarnings(actor, actor.items.find(item => item.system.transformationId === "restrained-form"));
+  check("entered with no Holding Back: said", [warned(held(["base-form", "restrained-form"])), warned(held(["base-form", "restrained-form"], { holding: 1 }))],
+    ["Restrained Form: only with a stack of Holding Back", ""]);
+  check("leaving it for the Power Up or the Transformation: left before they are offered, its doubling read first and once an Encounter",
+    [CX.indexOf("const legendDouble = (slots[\"legend.double\"] === true)") < CX.indexOf("await T.leaveTransformations(actor, [own.id]);"),
+      CX.includes('&& (actor.getFlag?.(SCOPE, "legendCarried") !== (game.combat?.id ?? "none"));'),
+      CX.includes("const both = ((double || narrative) ? 2 : 1) * (held ? 2 : 1);"),
+      getTrait("restrained-form-unleash-your-power").constant, VERBS.leaveForPower.wantsUse], [true, true, true, 2, true]);
+
+  // All-Out Form.
+  const { resourceCeiling, resourceDefinitions } = await import(pathToFileURL(path.join(ROOT, "module", "effects", "traits.mjs")).href);
+  const out = (extra = {}) => held(["all-out-form", "base-form"], extra);
+  const itAll = "Unleash It All", focused = "All-Out Power", truth = "Truth of Power";
+  const most = actor => resourceCeiling(resourceDefinitions().power, actor);
+  check("All-Out Form: Combat Rolls 1(T), Max Capacity 1/4 more, no Holding Back; Superior, Natural Power once more",
+    [from(out(), "strike", itAll), slotOf(out(), "capacity.maxFraction")?.add, resourceCeiling(resourceDefinitions().holdingback, out()),
+      from(out({ states: { superior: 1 } }), "strike", itAll), from(out({ states: { superior: 1 } }), "clash.defendingMightOrSave", itAll)], [3, 0.25, 0, 6, 3]);
+  check("Focused Power: Wound Rolls 1(T) and a Category of both dice a stack, none of Power Up's own Combat Rolls or Capacity, and no most",
+    [from(out({ power: 3 }), "wound", focused), slotOf(out({ power: 3 }), "dice.extra.category")?.add, slotOf(out({ power: 3 }), "dice.greater.category")?.add,
+      from(out({ power: 3 }), "strike", "Power Up"), slotOf(out({ power: 3 }), "capacity.maxFraction")?.add, most(out()), most(held(["base-form"]))], [9, 3, 3, 0, 0.25, 0, 2]);
+  check("and out of it, Power is Power again", [from(held(["base-form", "all-out-form"], { power: 2 }), "strike", "Power Up"),
+    slotOf(held(["base-form", "all-out-form"], { power: 2 }), "power.focused") ?? null], [6, null]);
+  const aspects = mastery => T.aspectsOf(out({ mastery }).items[0]).map(aspect => `${aspect.id}${aspect.level ? ` ${aspect.level}` : ""}`).filter(each => !/^enhanced/.test(each)).sort();
+  check("its Aspects as it is Mastered", [0, 1, 2].map(aspects), [["difficult 1", "draining 1", "exhausting", "straining"],
+    ["difficult 1", "exhausting", "realization", "scaling 1"], ["difficult 1", "realization", "scaling 2"]]);
+  check("the Masteries: 2M(bT) off its Power Up, no Fatigued; then 1(T) at 2 stacks, Superior's 2nd effect gone, Natural Power (3) every Round",
+    [0, 1, 2].map(mastery => { const a = out({ mastery, power: 2 }); return [slotOf(a, "all-out-power-up.kiCost")?.add ?? 0, slotOf(a, "allOut.tireless") ?? null,
+      from(a, "strike", truth), from(a, "soakValue", truth), slotOf(a, "superior.noExtraDamage") ?? null, slotOf(a, "extraPower.everyRound") ?? null]; }),
+    [[0, null, 0, 0, null, null], [-6, true, 0, 0, null, null], [-12, true, 3, 3, true, true]]);
+  check("Focused Power goes with it, and Fatigued only where its mark was", [getTrait("all-out-form-all-out-power").leavesResources,
+    getTrait("all-out-superior-mark").script.includes("expires(fatigued, round);")], ["power", true]);
+  globalThis.game.combat = kept;
 }
 
 // --- The Transformation Maneuver and its offers: what Beyond God and Self-Restraint's testing turned up (2026-12-14) ---------------

@@ -1,0 +1,53 @@
+id: all-out-form
+name: All-Out Form
+type: form
+subtype: alternate
+racial: Any
+prerequisites: Access to the Restrained Form Transformation
+line: self-restraint
+stage: 1
+tier: 2+
+stress: 12
+aspects: Enhanced Save (All), Draining (LV1), Difficult (LV1), Straining, Exhausting
+bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T)
+description: >
+  Due to your overwhelming might, you often suppress your full power. Maybe that’s to avoid causing a scene, or maybe your full power is too much to handle on a regular basis. But whatever your reason for suppressing your true might, you always reserve the right to unleash your full power in battle. Anyone who dares cross you will face the fury of your All-Out Form.
+text: >
+  Due to your overwhelming might, you often suppress your full power. Maybe that’s to avoid causing a scene, or maybe your full power is too much to handle on a regular basis. But whatever your reason for suppressing your true might, you always reserve the right to unleash your full power in battle. Anyone who dares cross you will face the fury of your All-Out Form.
+
+  **All-Out Form** — Racial Requirement: Any / Transformation Type: Form / Form Type: Alternate / Prerequisite(s): Access to the Restrained Form Transformation / Transformation Line: Self-Restraint / Transformation Stage: 1 / Stress Test Requirement: 12 / Tier of Power Requirement. 2+
+  Aspects: Enhanced Save (All), Draining (LV1), Difficult (LV1), Straining, Exhausting
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN +1(T) · MA +1(T) · PE –
+
+  Unleash It All: By releasing your suppressed power, you are able to surpass all expectations and overcome any obstacle placed in front of you.
+  (1)-[Automatic/Transform]: Lose all stacks of Holding Back.
+  (2)-[Passive]: You cannot gain stacks of Holding Back while in this Transformation.
+  (3)-[Passive]: Increase your Combat Rolls by 1(T) and your Max Capacity by 1/4.
+  (4)-[Passive]: While you are in the Superior State, double the bonus from the 1st and 2nd effects of Natural Power.
+  (5)-[Triggered/Transform, 1/Encounter]: If you entered this Transformation through a Transformation Maneuver used through the 1st effect of Unleash your Power, use the Power Up Maneuver as an Out-of-Sequence Maneuver. If you do, you may enter the Superior State until the start of your next turn.
+
+  All-Out Power: Your natural power is so great that none can stand before you.
+  (1)-[Automatic/Transform, Resource]: Convert any stacks of Power you possess to ‘Focused Power’. Stacks of Focused Power are treated as Power stacks for the effects of your Traits (except those belonging to All-Out Power).
+  (2)-[Automatic]: If you would gain a stack(s) of Power, gain an equal amount of Focused Power stack(s) instead.
+  (3)-[Automatic/Start of Turn]: Lose all stacks of Focused Power you possess. If you lose 2+ stacks of Focused Power through this effect, you may use the Power Up Maneuver as an Out-of-Sequence Maneuver.
+  (4)-[Passive]: For each stack of Focused Power you possess, increase the Dice Category of your Tier of Power Extra Dice and Greater Dice by 1 Category.
+  (5)-[Passive]: Increase your Wound Rolls by 1(T) for each stack of Focused Power you possess.
+  (6)-[1/Round]: You may spend 4(bT) Ki Points to use the Power Up Maneuver as an Instant Maneuver.
+  (7)-[Triggered/Power, 1/Round]: Enter the Superior State until the start of your next turn. Upon leaving the Superior State you entered through this effect, gain a stack of Fatigued until the start of the next Combat Round.
+
+  MASTERY TRAIT — All-Out Acclimation (1): You become fully acclimated to unleashing your full innate strength.
+  (1)-[Permanent]: All-Out Form loses the Draining Aspect and the Straining Aspects.
+  (2)-[Permanent]: All-Out Form gains the Realization Aspect and M levels of the Scaling Aspect.
+  (3)-[Passive]: Reduce the amount of Ki Points you spend through the 6th effect of All-Out Power by 2M(bT).
+  (4)-[Passive]: You do not gain the Fatigued Combat Condition through the 7th effect of All-Out Power.
+
+  MASTERY TRAIT — Truth of Power (2): You measure how strong your enemies are by how much or how little of your power you need to use in order to defeat them.
+  (1)-[Permanent]: All-Out Form loses the Exhausting Aspect.
+  (2)-[Permanent]: All-Out Form may replace any Alternate Form in the Prerequisites of a Legendary Form.
+  (3)-[Passive]: Ignore the 2nd effect of the Superior State.
+  (4)-[Passive]: While you possess 2+ stacks of Focused Power, increase your Combat Rolls and Soak Value by 1(T).
+  (5)-[Passive]: The 3rd effect of Natural Power loses the [1/Encounter] Keyword and gains the [1/Round] Keyword.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

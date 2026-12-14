@@ -1,0 +1,29 @@
+id: all-out-form-all-out-acclimation
+name: All-Out Acclimation
+order: 3
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 2
+# (1) Draining and Straining lost; (2) Realization, and M levels of Scaling.
+aspects: -Draining, -Straining, +Realization, +Scaling (LV M)
+description: >
+  You become fully acclimated to unleashing your full innate strength.
+text: >
+  All-Out Acclimation (1): You become fully acclimated to unleashing your full innate strength.
+  (1)-[Permanent]: All-Out Form loses the Draining Aspect and the Straining Aspects.
+  (2)-[Permanent]: All-Out Form gains the Realization Aspect and M levels of the Scaling Aspect.
+  (3)-[Passive]: Reduce the amount of Ki Points you spend through the 6th effect of All-Out Power by 2M(bT).
+  (4)-[Passive]: You do not gain the Fatigued Combat Condition through the 7th effect of All-Out Power.
+
+---
+
+# (1) (2) Its header's aspects.
+
+# (3) All-Out Power (6)'s Power Up: 2M(bT) Ki Points less.
+[passive, effect 3]
+all-out-power-up.kiCost -= $M * 2(bT);
+
+# (4) No Fatigued from All-Out Power (7).
+[passive, effect 4]
+allow allOut.tireless;

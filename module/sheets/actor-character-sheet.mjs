@@ -201,6 +201,7 @@ function resourceRows(system, owned = null) {
       // Dragon of Light (1): its Negative Energy is Positive Energy.
       const name = ((key === "negativeenergy") && Array.from(system.parent?.items ?? []).some(item => (item.type === "racial")
         && (item.flags?.["dbu-ttrpg"]?.sourceId === "dragon-of-light"))) ? "Positive Energy"
+        : ((key === "power") && (system.effects?.slots?.["power.focused"] === true)) ? "Focused Power"
         : (definition.label || (key.charAt(0).toUpperCase() + key.slice(1)));
       return {
         key,
@@ -218,8 +219,10 @@ function resourceRows(system, owned = null) {
         // And a ceiling the file states as a value about the character - "the maximum you
         // can possess is equal to your base Tier of Power" - is worked out here, from the
         // same data the row is drawn from.
-        max: resourceCeiling(definition, { system }) || (Number(resource.max) || 0),
-        note: clockNotes(timed, key).join(" \u00b7 "),
+        max: resourceCeiling(definition, { system })
+          || (((key === "power") && (system.effects?.slots?.["power.focused"] === true)) ? 0 : (Number(resource.max) || 0)),
+        // Focused Power has no clock of the Power Up's (durations.mjs).
+        note: ((key === "power") && (system.effects?.slots?.["power.focused"] === true)) ? "" : clockNotes(timed, key).join(" \u00b7 "),
         tooltip: definition.source
           ? `From ${definition.source}. ${definition.description ?? ""}`.trim()
           : `${name}, held as a Resource.`

@@ -1,0 +1,35 @@
+id: base-form-natural-power
+name: Natural Power
+order: 1
+slot: trait
+description: >
+  The sheer power of your natural form is greater than most.
+text: >
+  Natural Power: The sheer power of your natural form is greater than most.
+  (1)-[Passive]: Increase your Saving Throws and Might by 1(T) for the duration of any Clashes initiated by an Opponent.
+  (2)-[Passive]: If you have no stacks of Holding Back, increase your Combat Rolls by 1(T).
+  (3)-[Triggered/Power, 1/Encounter]: If you have no stacks of Holding Back, gain an additional stack of Power.
+
+---
+
+# (1) A Might or Saving Throw Clash an Opponent opened against you: 1(T).
+[passive, effect 1]
+clash.defendingMightOrSave += 1(T);
+
+# (2) No stacks of Holding Back: Combat Rolls 1(T).
+[passive, effect 2]
+if (!hasResource("holdingback")) {
+    combatRolls += 1(T);
+}
+
+# (3) The Power Up without Holding Back: a stack of Power more, once an Encounter - once a Round where an effect says so
+# (`extraPower.everyRound`, All-Out Form's Truth of Power (5)).
+[triggered/power, 1/encounter, effect 3]
+requires !hasResource("holdingback") && roomFor("power") && !flagged("extraPower.everyRound");
+power.stacks += 1;
+expires(power, next-turn);
+
+[triggered/power, 1/round, effect 3]
+requires !hasResource("holdingback") && roomFor("power") && flagged("extraPower.everyRound");
+power.stacks += 1;
+expires(power, next-turn);

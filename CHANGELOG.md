@@ -10,6 +10,8 @@ What each version brought, in broad strokes. Every change is described in its co
   and its four Advancements.
 - Fixed: an effect that makes a Counter Maneuver free (Mind over Monkey (3), Frenzied Assault (4), Accelerated Growth (3), Unpredictable
   Combat (5), Directed Wrath (3)), set Automatic, was spent on any Counter Maneuver and the Counter Action was paid all the same.
+- Five **Forms**: **Divine Acclimation** and **God-Like State** (the Beyond God Line), **Base Form**, **Restrained Form** and
+  **All-Out Form** (the Self-Restraint Line), with the All-Out Form's Power Up as an Instant.
 - Divine Ki Points are full as a Combat Encounter starts for whoever has a Transformation with the God Ki Aspect too, as the God Ki
   State says, not only for one already in that State.
 - Fixed: a Null Stage (Suppressed Divinity among them) gave Legend Realized, which is not for one.

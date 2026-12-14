@@ -1,0 +1,28 @@
+id: divine-acclimation
+name: Divine Acclimation
+type: form
+subtype: alternate
+racial: Any
+prerequisites: Transformation with the God Ki Aspect
+line: beyond-god
+stage: 0
+tier: 1+
+stress: 6
+aspects: Natural (LV2), Peaked
+description: >
+  After experiencing divine power for an extended period, you’ve found yourself able to call upon some of that divine might in a less taxing manner. In fact, most would say you don’t transform at all as nothing changes about your body but you know better. It’s not about your appearance, your very nature as a warrior has changed as your mortal ki becomes a secondary resource behind the divine. You gain access to this Alternate Form immediately if you master a Legendary Form with the God Ki Aspect. Your ARC may allow you to gain this form independent of that if you train with a divine figure or manage to experience God Ki for a short period.
+text: >
+  After experiencing divine power for an extended period, you’ve found yourself able to call upon some of that divine might in a less taxing manner. In fact, most would say you don’t transform at all as nothing changes about your body but you know better. It’s not about your appearance, your very nature as a warrior has changed as your mortal ki becomes a secondary resource behind the divine. You gain access to this Alternate Form immediately if you master a Legendary Form with the God Ki Aspect. Your ARC may allow you to gain this form independent of that if you train with a divine figure or manage to experience God Ki for a short period.
+
+  **Divine Acclimation** — Racial Requirement: Any / Transformation Type: Form / Form Type: Alternate / Prerequisite(s): Transformation with the God Ki Aspect / Transformation Line: Beyond God / Transformation Stage: 0 (Null Stage) / Stress Test Requirement: 6 / Tier of Power Requirement. 1+
+  Aspects: Natural (LV2), Peaked
+  AG – · FO – · TE – · SC – · IN – · MA – · PE –
+
+  Touch of Divinity: You have incorporated god-like power into yourself, allowing you to tap into it at will.
+  (1)-[Permanent, Passive]: Upon gaining access to Divine Acclimation, select 2 God Maneuvers. You have access to those God Maneuvers while in any Transformation of the Beyond God Transformation Line.
+  (2)-[Passive]: While you have 2+ stacks of Power, increase the Attribute Modifier Bonus (AG/FO/TE/MA) of this Transformation by 1(T).
+  (3)-[Triggered/Power]: Gain access to your Divine Ki Points until the start of your next turn. If you are already in the God Ki Special State, instead enter the Superior State until the end of your turn.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

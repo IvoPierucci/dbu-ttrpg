@@ -1,0 +1,26 @@
+id: all-out-power-up
+name: All-Out Power
+type: instant
+actionCost: 0
+kiCostPerBaseTier: 4
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# All-Out Power (6)'s, open while it applies.
+special: true
+# The Maneuver it makes: with no uses of it left, none of this one, and its Ki Points not spent.
+makes: power-up
+source: Core Rule
+description: >
+  Spend 4(bT) Ki Points to use the Power Up Maneuver as an Instant Maneuver.
+text: >
+  (6)-[1/Round]: You may spend 4(bT) Ki Points to use the Power Up Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: 4(bT)
+  –Effect: Use the Power Up Maneuver.
+
+---
+
+[on used]
+maneuverOutOfSequence(power-up);

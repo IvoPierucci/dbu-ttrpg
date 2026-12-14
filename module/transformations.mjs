@@ -14,7 +14,7 @@
  */
 
 import { unset } from "./deletions.mjs";
-import { getTrait, traitsOfKind } from "./effects/traits.mjs";
+import { getTrait, resourceDefinitions, traitsOfKind } from "./effects/traits.mjs";
 import { transformationQuestion, useTransformationGate, useTransformationQuestion } from "./aside.mjs";
 import { FUSION_AWAKENINGS, FUSION_MAX_BASE_TIER } from "./fusion.mjs";
 
@@ -1326,8 +1326,8 @@ export function stressRequirementFor(actor, item, options = {}) {
   if (kind === "form") {
     const from = formOf(nowIn);
     if (from && (enteringTier(item, options, items) > tierRequirementOf(from, fileOf(from), items))) {
-      const line = lineOf(file, items);
-      const sameLine = Boolean(line) && (lineOf(fileOf(from), items) === line);
+      const lines = stepLinesOf(item, items);
+      const sameLine = stepLinesOf(from, items).some(line => lines.includes(line));
       requirement -= sameLine ? 2 : 1;
       parts.push(`Step-by-Step -${sameLine ? 2 : 1}`);
       rows.push({ label: `Step-by-Step (${from.name} into ${item.name}${sameLine ? ", same Line" : ""})`, value: -(sameLine ? 2 : 1) });
@@ -1349,6 +1349,21 @@ export function stressRequirementFor(actor, item, options = {}) {
   const natural = [item, ...stages, ...others].every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural"))
     || (!others.length && !stages.length && narrativeFor(item, items));
   return { requirement, parts, rows, natural, leaving: [...leaving] };
+}
+
+/**
+ * The Transformation Lines a Form counts in for Step-by-Step: its own, and those a Transformation's [Permanent] effect puts every Form with an
+ * Aspect in (`stepLineForAspect: <aspect> <line>`) - Divine Aura (1)'s "All Forms with the God Ki Aspect are considered to be a part of the
+ * Beyond God Transformation Line for the effects of Step-by-Step Transformation".
+ */
+export function stepLinesOf(item, items = item?.parent?.items) {
+  const lines = [lineOf(fileOf(item), items)];
+  for (const each of Array.from(items ?? [])) {
+    if (each.type !== "racial") continue;
+    const [aspect, line] = String(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.stepLineForAspect ?? "").trim().split(/\s+/);
+    if (aspect && line && aspectsOf(item, items).some(had => had.id === aspect)) lines.push(line);
+  }
+  return [...new Set(lines.filter(Boolean))];
 }
 
 /**
@@ -1530,6 +1545,16 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
   if (statesLeft.some(key => (Number(actor.system.states?.[key]) || 0) > 0)) {
     const { runVerbNamed } = await import("./effects/moments-runtime.mjs");
     for (const key of new Set(statesLeft)) if ((Number(actor.system.states?.[key]) || 0) > 0) await runVerbNamed(actor, "leaveState", [key]);
+  }
+  // A Resource had only while this one is used (`leavesResources:` on a Trait of it) - Focused Power: gone with it, its clocks too.
+  const resourcesLeft = ownTraits.flatMap(trait => String(trait?.leavesResources ?? "").split(",")).map(each => each.trim().toLowerCase())
+    .filter(key => key && ((Number(actor.system.resources?.[key]?.stacks) || 0) > 0));
+  if (resourcesLeft.length) {
+    const { replaceObject } = await import("./conditions.mjs");
+    await actor.update({ "system.resources": replaceObject(Object.fromEntries(Object.entries(actor.system.resources ?? {})
+      .filter(([key]) => !resourcesLeft.includes(key)))),
+      "system.timed": (actor.system.timed ?? []).filter(entry => !((entry.kind === "resource") && resourcesLeft.includes(entry.key) && !entry.on)) },
+    { dbuPowerKept: true });
   }
   // Had only while this one is in use - Unsealed Instinct's "access to Autonomous Ultra Instinct while in the True Angel Transformation"
   // (`whileIn`, chat.mjs enterLinked): left with it, and taken back.
@@ -1755,10 +1780,10 @@ export function inTransformationOf(actor, wanted) {
  * Saiyan Form Aspect", Fake Moon's Blutz Wave: terms parted by spaces, every one to hold. A Transformation by its id or name, a Line
  * ("line:<line>") or "any" (one of them); "aspect:<id>"; "enhancement" / "form"; "noLong" (none with a level of Long Transformation). And what
  * the window holds it to: "grade:<n>" (that Grade), "gradeBelow:<n>" (a Grade lower than it - Deep Red (5)'s), "untranscended" (not
- * Transcended), "keeps:<item id>" (said where entering it would leave that one - "can be used in conjunction with"). The Transformation window lists only what it may enter (transformation-window.mjs).
+ * Transcended), "tierAtLeast:<n>" (a Tier of Power Requirement that high) and "not:<id>" (not that one) - an effect's "tierOfThis", resolveInto -, "keeps:<item id>" (said where entering it would leave that one - "can be used in conjunction with"). The Transformation window lists only what it may enter (transformation-window.mjs).
  */
 export function intoTerms(spec) {
-  const terms = { names: [], aspects: [], kind: "", noLong: false, grade: 0, gradeBelow: 0, untranscended: false, keeps: "" };
+  const terms = { names: [], aspects: [], kind: "", noLong: false, grade: 0, gradeBelow: 0, untranscended: false, keeps: "", tier: 0, not: "" };
   for (const term of String(spec ?? "").trim().split(/\s+/).filter(Boolean)) {
     const at = term.indexOf(":");
     const key = (at > 0) ? term.slice(0, at) : term;
@@ -1766,6 +1791,8 @@ export function intoTerms(spec) {
     if (key === "aspect") terms.aspects.push(aspectId(value));
     else if (key === "grade") terms.grade = Math.max(1, Number(value) || 1);
     else if (key === "gradeBelow") terms.gradeBelow = Math.max(2, Number(value) || 2);
+    else if (key === "tierAtLeast") terms.tier = Math.max(0, Number(value) || 0);
+    else if (key === "not") terms.not = value;
     else if (key === "keeps") terms.keeps = value;
     else if ((term === "enhancement") || (term === "form")) terms.kind = term;
     else if (term === "noLong") terms.noLong = true;
@@ -1784,6 +1811,8 @@ export function intoMatches(actor, item, spec) {
   if (terms.kind && (kindOf(file) !== terms.kind)) return false;
   if (terms.names.length && !terms.names.some(name => namesTransformation(name, file, items))) return false;
   if (terms.aspects.length && !terms.aspects.every(id => aspectsWithOriginal(item, items).some(aspect => aspect.id === id))) return false;
+  if (terms.not && (item.system?.transformationId === terms.not)) return false;
+  if (terms.tier && (tierRequirementOf(item, file, items) < terms.tier)) return false;
   if (terms.noLong && (longTransformationLevel(actor, item) > 0)) return false;
   return true;
 }
@@ -1801,6 +1830,7 @@ export function resolveInto(actor, spec, use = null, context = {}) {
   const trait = actor?.items?.get(use?.sourceId ?? "");
   const own = actor?.items?.get(trait?.system?.transformation ?? "");
   return String(spec ?? "").trim().split(/\s+/).filter(Boolean).map(term => {
+    if (term === "tierOfThis") return own ? `tierAtLeast:${tierRequirementOf(own, fileOf(own), actor.items)} not:${own.system?.transformationId}` : "";
     if (/^this$/i.test(term)) return own?.system?.transformationId || "no-transformation";
     if (term === "keeps:entered") return context?.enteredId ? `keeps:${context.enteredId}` : "";
     return term;
@@ -2405,6 +2435,11 @@ export function aspectWarnings(actor, item) {
   }
   // `onlyAlongside:` - "You can only enter this Transformation if it would be used in conjunction with another Transformation" (Super Kaioken's).
   if (fileOf(item)?.onlyAlongside && !alongsideOf(actor, item).length) said.push(`${item.name}: only with another Transformation in use`);
+  // `needsResource:` - "You cannot enter this Transformation unless you have at least 1 stack of Holding Back" (Percentage of Power (1)).
+  const needed = String(fileOf(item)?.needsResource ?? "").trim().toLowerCase();
+  if (needed && !((Number(actor?.system?.resources?.[needed]?.stacks) || 0) > 0)) {
+    said.push(`${item.name}: only with a stack of ${resourceDefinitions()[needed]?.label ?? needed}`);
+  }
   said.push(...lineLockWarnings(actor, item));
   return said.join("; ");
 }

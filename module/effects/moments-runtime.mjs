@@ -783,8 +783,15 @@ async function runVerb(actor, call, context) {
       const T = await import("../transformations.mjs");
       const into = T.resolveInto(actor, String(args[0]), call?.use ?? null, context);
       if (!T.intoOpen(actor, into)) return UNSPENT;
-      return allOutTransform(actor, { into, intoBy: call?.use?.name ?? "" });
+      // What an earlier entering's Legend Realized gave, put by: one that fails its Stress Test, or gives none, finds none.
+      const legend = String(args[1] ?? "") === "divineLegend";
+      if (legend && actor.getFlag?.("dbu-ttrpg", "legendEntered")) await actor.unsetFlag("dbu-ttrpg", "legendEntered");
+      const entered = await allOutTransform(actor, { into, intoBy: call?.use?.name ?? "" });
+      // "gain Divine Ki Points equal to the Dice Score of your Legend Realized roll" - Divine Stepping Stone (2).
+      if (legend && (entered !== UNSPENT)) await (await import("../chat.mjs")).divineFromLegend(actor);
+      return entered;
     }
+    case "leaveForPower": return (await import("../chat.mjs")).leaveForPower(actor, String(args[0] ?? ""), call?.use ?? null);
     case "markKnocked": {
       const { markKnocked } = await import("../chat.mjs");
       return markKnocked(actor, context?.knockedUuid, String(args[0] ?? ""), Number(args[1]) || 1, String(args[2] ?? "end"));

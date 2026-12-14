@@ -463,6 +463,8 @@ const TABLE = [
   { key: "defend.noSurcharge", phase: PHASES.REACTIVE, kind: F, ops: ["set"],
     doc: "Legacy of the Scholars (3): the Guard option's Ki not raised by the attack's Energy Charges (maneuvers.mjs "
        + "defendOptionCost)." },
+  { key: "defend.divineCost", phase: PHASES.REACTIVE, kind: N, ops: ["add"],
+    doc: "Divine Ki Points the Defend made free costs instead of its Counter Action (Godly Combat (4); chat.mjs)." },
   { key: "defend.free", phase: PHASES.REACTIVE, kind: F, ops: ["set"],
     doc: "The Defend Maneuver costs no Counter Action for this attack." },
 
@@ -651,6 +653,9 @@ const TABLE = [
     doc: "The Energy Charge Maneuver paid in Divine Ki Points: an additional Energy Charge, asked (God Class Up's Berserker)." },
   { key: "attack.divineKiCost", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "An Attacking Maneuver's Ki Point Cost, where Divine Ki Points pay it (Cosmic Flow (3): -2(T))." },
+  { key: "wound.divineWager", phase: PHASES.LATE, kind: N, ops: ["add"],
+    doc: "Added to the Wound Roll of an Attacking Maneuver with a Ki Wager of 2(T) or more in Divine Ki Points (Divine Aura (3); chat.mjs "
+       + "divineWoundParts)." },
   { key: "wound.halfDivineWager", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Half the Divine Ki Points wagered on an Attacking Maneuver added to its Wound Roll (Cosmic Flow (4))." },
   { key: "combatRecovery.counterActions", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
@@ -797,6 +802,14 @@ const TABLE = [
     doc: "Skill of the Watcher (4)'s Ki Points regained in the God Ki State: as many Divine Ki Points, asked (chat.mjs watcherRegain)." },
   { key: "watcher.surgencyFromBruised", phase: PHASES.TIER, kind: F, ops: ["allow"],
     doc: "A Surgency given below the Injured Health Threshold, given below the Bruised one instead - read by the script that gives it." },
+  { key: "power.focused", phase: PHASES.TIER, kind: F, ops: ["allow"],
+    doc: "Your stacks of Power are stacks of Focused Power: still Power for whatever reads or spends them, but with no most, no clock of their "
+       + "own and none of the Power Up Maneuver's Combat Rolls and Max Capacity (power-up.dbu, durations.mjs edgeReached, effects/traits.mjs "
+       + "resourceCeiling, the sheet's name for them) - All-Out Power's." },
+  { key: "extraPower.everyRound", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "A stack of Power more given once a Combat Encounter, given once a Round instead - read by the script that gives it." },
+  { key: "allOut.tireless", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "No Fatigued from leaving the Superior State an effect entered - read by the script that gives it." },
   { key: "godKi.always", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "Always in the God Ki Special State: entered whenever it is not had, and left with the effect (always-states.mjs)." },
   { key: "godKi.enterSurging", phase: PHASES.CORE, kind: F, ops: ["allow"],
@@ -928,6 +941,11 @@ const TABLE = [
        + "(Overwhelming Mutant (4), the user's)." },
   { key: "legend.extra", phase: PHASES.LATE, kind: N, ops: ["add"],
     doc: "Life and Ki Points more from Legend Realized (Monstrous Ascension (2): half the chosen Attribute's Modifier)." },
+  { key: "legend.double", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "Legend Realized's Life and Ki Points doubled, by itself (Percentage of Power (3))." },
+  { key: "legend.carried", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "`legend.double` had as a Transformation is left by itself, kept for the Form entered through the Transformation Maneuver that leaving it "
+       + "gave, once a Combat Encounter (Unleash Your Power (2); chat.mjs leaveForPower)." },
   { key: "legend.narrativeDouble", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Legend Realized's Life and Ki Points doubled, asked as it is applied, once a Combat Encounter (Narrative Transformation (2))." },
   { key: "stress.lifeForTwo", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],

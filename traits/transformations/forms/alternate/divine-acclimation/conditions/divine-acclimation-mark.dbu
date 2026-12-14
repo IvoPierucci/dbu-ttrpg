@@ -1,0 +1,15 @@
+id: divine-acclimation-mark
+name: Touch of Divinity
+kind: conditions
+maxStacks: 1
+combatCondition: no
+source: Divine Acclimation
+description: >
+  Your Divine Ki Points to spend until the start of your next turn.
+text: >
+  Touch of Divinity (3)-[Triggered/Power]: Gain access to your Divine Ki Points until the start of your next turn.
+
+---
+
+[passive]
+allow divineKi.usable;

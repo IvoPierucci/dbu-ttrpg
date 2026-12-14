@@ -1,0 +1,33 @@
+id: god-like-state-divine-aura
+name: Divine Aura
+order: 1
+slot: trait
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Every Form with the God Ki Aspect counted in this Line for Step-by-Step (transformations.mjs stepLinesOf).
+stepLineForAspect: god-ki beyond-god
+description: >
+  Your divine powers allow you to surpass your mortal state without fully tapping into your divine power.
+text: >
+  Divine Aura: Your divine powers allow you to surpass your mortal state without fully tapping into your divine power.
+  (1)-[Permanent]: All Forms with the God Ki Aspect are considered to be a part of the Beyond God Transformation Line for the effects of Step-by-Step Transformation (see — Transformation Rules).
+  (2)-[Passive]: If you would use Divine Ki Points to pay the Ki Point Cost of an Attacking Maneuver, reduce the Ki Point Cost by 2(T).
+  (3)-[Passive]: If you would use Divine Ki Points to apply a Ki Wager of 2(T) or more onto an Attacking Maneuver, increase the Wound Roll of that Attacking Maneuver by 2(T).
+  (4)-[Triggered/Start of Turn]: Spend 2(bT) Divine Ki Points to use the Power Up Maneuver as an Out-of-Sequence Maneuver.
+
+---
+
+# (1) Its header's stepLineForAspect.
+
+# (2) An Attacking Maneuver's Ki Point Cost paid in Divine Ki Points: 2(T) lower (maneuvers.mjs spendManeuverCost).
+[passive, effect 2]
+attack.divineKiCost -= 2(T);
+
+# (3) A Ki Wager of 2(T) or more in Divine Ki Points: Wound Roll 2(T) (chat.mjs divineWoundParts).
+[passive, effect 3]
+wound.divineWager += 2(T);
+
+# (4) The start of your turn: 2(bT) Divine Ki Points for the Power Up out of sequence - ticked on the turn's card.
+[triggered/start-of-turn, outOfSequence, effect 4]
+requires divineKi.value >= 2(bT);
+outOfSequenceForDivine(2(bT), power-up);

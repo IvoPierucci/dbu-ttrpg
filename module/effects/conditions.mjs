@@ -425,6 +425,8 @@ const PREDICATES = {
   powerBeforeAtLeast: (scope, n) => (Number(scope.context?.powerBefore) || 0) >= (Number(n?.value ?? n) || 0),
   /** The Transformation just entered is an Evolved Stage - the transform Moment's (Controlled Chaos (4)). */
   evolvedEntered: scope => Boolean(scope.context?.evolvedEntered),
+  /** Entered through the Transformation Maneuver the effect so named granted - the transform Moment's `through` (Unleash It All (5)). */
+  enteredThrough: (scope, name) => Boolean(scope.context?.through) && (scope.context.through === String(name?.value ?? name ?? "")),
   kiRegainHalved: scope => (scope.data?.effects?.slots?.["kiRegain.halved"] === true) && (scope.data?.effects?.slots?.["kiRegain.kept"] !== true),
   /** A Magical Unique Ability used this Combat Round (True God of Magic (5)). */
   magicalUniqueThisRound: scope => Boolean(globalThis.game?.combat?.started)

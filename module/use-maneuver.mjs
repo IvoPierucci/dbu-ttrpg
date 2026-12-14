@@ -6840,7 +6840,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (into.maneuverItemId && (into.maneuverItemId !== (maneuver.itemId ?? ""))) {
       const other = actor.items.get(into.maneuverItemId);
       if (!other) return false;
-      maneuver = definitionOf(other);
+      maneuver = { ...definitionOf(other), ...(original.enteringThrough ? { enteringThrough: original.enteringThrough } : {}) };
     }
     if (Number(into.actionsSpent) > 0) actionsSpent = Number(into.actionsSpent);
     const price = maneuverKiCost(maneuver, null, actor)
@@ -7699,8 +7699,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 
     // "You may remove a stack of Power before applying this effect." Asked here, with
     // the rest of what can still be taken back, and only when there is one to drop.
+    // Not of Focused Power, which has neither most nor clock: nothing a dropped stack would buy.
     if (maneuver.powerUp && ((actor.system.resources?.power?.stacks ?? 0) > 0)) {
-      const dropped = await askDropPower(actor);
+      const dropped = (actor.system.effects?.slots?.["power.focused"] === true) ? false : await askDropPower(actor);
       if (dropped === null) return false;
       if (dropped) await dropPowerStack(actor);
     }

@@ -1,0 +1,32 @@
+id: restrained-form-unleash-your-power
+name: Unleash Your Power
+order: 2
+slot: trait
+# (2) is [Constant]: it holds for the Form entered through (1), once this one is left (chat.mjs leaveForPower carries it).
+constant: 2
+description: >
+  When you finally decide to get serious, your power skyrockets dramatically.
+text: >
+  Unleash Your Power: When you finally decide to get serious, your power skyrockets dramatically.
+  (1)-[Automatic]: If you lose all stacks of Holding Back, leave this Transformation. You do not suffer from Stress Exhaustion and may use the Power Up Maneuver or Transformation Maneuver as an Out-of-Sequence Maneuver.
+  (2)-[Constant, 1/Encounter]: If you enter a different Form through the Transformation Maneuver used through 1st effect of Unleash Your Power, apply any [Passive] effects that increase/multiply the Legend Realized from this Transformation’s Traits for any Legend Realized gained due to entering that new Form.
+  (3)-[Triggered/Power, 1/Encounter]: You can remove all stacks of Holding Back you possess. If you do, for each stack of Holding Back you lost, regain 2(bT) Life Points.
+
+---
+
+# (1) The last stack of Holding Back gone in a Combat (the `holding-back-lost` Moment): this Transformation left, with no Stress Exhaustion,
+# and the Power Up or the Transformation out of sequence, a button each on your latest card (chat.mjs leaveForPower). Out of a Combat that
+# Moment is not: leaving it there is the table's.
+[automatic/holding-back-lost, effect 1]
+leaveForPower("unleash-your-power");
+
+# (2) Entered through that Transformation Maneuver, once an Encounter: this Transformation's doubling of Legend Realized for that Form's too
+# (chat.mjs legendRealizedByForm).
+[passive, effect 2]
+allow legend.carried;
+
+# (3) The Power Up, once an Encounter: every stack of Holding Back off, 2(bT) Life Points each - and so (1).
+[triggered/power, 1/encounter, effect 3]
+requires hasResource("holdingback");
+life.value += holdingback.stacks * 2(bT);
+holdingback.stacks = 0;

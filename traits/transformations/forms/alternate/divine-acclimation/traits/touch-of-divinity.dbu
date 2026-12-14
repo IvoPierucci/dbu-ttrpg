@@ -1,0 +1,45 @@
+id: divine-acclimation-touch-of-divinity
+name: Touch of Divinity
+order: 1
+slot: trait
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Two God Maneuvers, asked as it is gained.
+choose: godManeuver
+choose2: godManeuver
+description: >
+  You have incorporated god-like power into yourself, allowing you to tap into it at will.
+text: >
+  Touch of Divinity: You have incorporated god-like power into yourself, allowing you to tap into it at will.
+  (1)-[Permanent, Passive]: Upon gaining access to Divine Acclimation, select 2 God Maneuvers. You have access to those God Maneuvers while in any Transformation of the Beyond God Transformation Line.
+  (2)-[Passive]: While you have 2+ stacks of Power, increase the Attribute Modifier Bonus (AG/FO/TE/MA) of this Transformation by 1(T).
+  (3)-[Triggered/Power]: Gain access to your Divine Ki Points until the start of your next turn. If you are already in the God Ki Special State, instead enter the Superior State until the end of your turn.
+
+---
+
+# (1) The two God Maneuvers chosen - [Permanent]: kept outside it; open only while in a Transformation of its Line.
+[passive, effect 1]
+if (inTransformation("divine-acclimation") || inTransformation("god-like-state")) {
+    allow maneuver.$choice;
+    allow maneuver.$choice2;
+}
+
+# (2) 2+ stacks of Power: the Agility, Force, Tenacity and Magic Attribute Modifier Bonus 1(T).
+[passive, effect 2]
+if (power.stacks >= 2) {
+    agility.mod += 1(T);
+    force.mod += 1(T);
+    tenacity.mod += 1(T);
+    magic.mod += 1(T);
+}
+
+# (3) The Power Up: your Divine Ki Points usable till the start of your next turn (its mark) - in the God Ki State already, the Superior
+# State till the end of your turn instead.
+[triggered/power, effect 3]
+requires !inState("god-ki");
+gain(divine-acclimation-mark);
+expires(divine-acclimation-mark, start-of-next-turn);
+
+[triggered/power, effect 3]
+requires inState("god-ki");
+enterState(superior, 1, turn);

@@ -1,0 +1,18 @@
+id: all-out-superior-mark
+name: All-Out Power
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: the Superior State All-Out Power (7) entered, until it is left.
+combatCondition: no
+source: All-Out Form
+description: >
+  Leaving the Superior State: a stack of Fatigued until the start of the next Combat Round.
+text: >
+  All-Out Power (7)-[Triggered/Power, 1/Round]: Enter the Superior State until the start of your next turn. Upon leaving the Superior State you entered through this effect, gain a stack of Fatigued until the start of the next Combat Round.
+
+---
+
+[automatic/left-state/superior]
+gain(fatigued);
+expires(fatigued, round);
+remove("all-out-superior-mark");

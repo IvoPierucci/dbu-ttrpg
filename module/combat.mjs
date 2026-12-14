@@ -571,7 +571,7 @@ async function beginTurn(actor) {
   const { withAnnouncementsHeld, withOffersHeld } = await import("./effects/moments-runtime.mjs");
   let slots = {};
   let turnLines = [];
-  // And the buttons it offers, on that card too.
+  // And the buttons it offers, on that card too - All-Out Power (3)'s Power Up.
   const turnOffers = await withOffersHeld(async () => {
     turnLines = await withAnnouncementsHeld(["start-of-turn"], async () => ({ slots } = await fireMoment(actor, "start-of-turn")));
   });
