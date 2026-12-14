@@ -134,14 +134,18 @@ Foundry v14 combat.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-14 (Giuliano's Claude):**
+- **2026-12-14 (Ivo's Claude):** in 0.3.49. effectLineOf with its "*" list; Petrification Plating's grip on Opponents alone
+  (partyParts areOpponents); a rerolled Grapple Check settled again (grappleTurned, settleGrapple's `undo`); an Option with no text by
+  its list line (optionOwnLines); the Transformation window's CSS under `.dbu-tf-window`; prerequisiteMet and the red "!"; `size.picked`
+  for the Progression tab's Size.
+- **2026-12-14 (Giuliano's Claude):** in 0.3.49.
   - Added Divine Acclimation, God-Like State, Base Form, Restrained Form and All-Out Form.
   - Fixed on the way, all from before: `transformationOutOfSequence` and `offerTransformationInto` were never told which effect called them
     (`wantsUse`), so "This" named no Transformation; use-maneuver.mjs charged the Transformation's Action out of sequence; a Null
     Stage gave Legend Realized; combat.mjs filled Divine Ki only in the God Ki State; offerOneOf's buttons at the start of a turn went on
     the last card (`withOffersHeld`); desperateEffect put two buttons on a card at once, and one was lost. Not tried in Foundry on the
     content that had them (Deep Red, Scalding Assault, That Actually Hurt, Warm Up, Desperate Support): the code and the harness only.
-- **2026-12-13 (Giuliano's Claude):**
+- **2026-12-13 (Giuliano's Claude):** in 0.3.49.
   - Added Tempered Fury, Grappler and Energy Poacher (Energy Drain: chat.mjs postEnergyDrain, rollEnergyDrain, energyDrainConcluded).
   - Fixed `answerCounter`: what answers counter-maneuver with `counter.free` is not held for the Counter's duration any more. Automatic,
     its use was spent there before `counterFree` asked for it, so it never made anything free. It touched Ivo's four Traits with it.

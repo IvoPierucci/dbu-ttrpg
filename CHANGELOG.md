@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.49
+
 - Fixed: in a Transformation that sets your Size (Monster Form's Growth), the Progression tab's Size showed that Size, and the next
   save of the sheet kept it as yours - Gigantic after leaving it. It shows the Size you picked now. One saved so already: pick yours
   again there.
