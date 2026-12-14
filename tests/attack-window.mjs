@@ -463,6 +463,16 @@ const basic = M.getManeuver("basic-attack");
     [DBUCharacterData.BASE_DIE, true, true, model.combat.wound.physical, true]);
   const energy = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "blast", foundation: "energy", kiWager: 0 });
   check("another Foundation, another Wound", energy.wound.parts.find(part => /^Wound/.test(part.label))?.value, model.combat.wound.energy);
+  // A Grapple Check rerolled (the user's, 2026-12-14): settled again where the winner turns, with the winner it was settled for.
+  {
+    const side = total => ({ total, natural: 5 });
+    const settled = { grapple: { kind: "start", applied: true }, result: { challenger: side(8), defender: side(12) } };
+    check("a Grapple Check rerolled: the other side winning now - settled again, undoing the first; the same side, nothing; not settled yet, nothing",
+      [CH.grappleTurned(settled, { challenger: side(14), defender: side(12) }), CH.grappleTurned(settled, { challenger: side(10), defender: side(12) }),
+       CH.grappleTurned({ ...settled, grapple: { kind: "start", applied: false } }, { challenger: side(14), defender: side(12) }),
+       CH.grappleTurned({ result: settled.result }, { challenger: side(14), defender: side(12) })],
+      [{ grapple: { kind: "start", applied: false, undo: "defender" } }, {}, {}, {}]);
+  }
   // Petrification Plating (2): "reduce the Combat Rolls of any Opponent you are grappling as the Grappler by 1(bT)" for each Plate - an
   // Opponent's, not an Ally's (the user's, 2026-12-14: an Ally grappled was the case).
   {

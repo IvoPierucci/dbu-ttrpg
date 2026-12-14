@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Fixed: a Grapple Check rerolled into a win grappled nobody - it was settled once, as lost. A reroll that turns the winner settles it
+  again: lost then won, the Grapple begins; won then lost, the Grapple begun is let go (an escape the same, back the other way).
 - Fixed: Petrification Plating (2) lowered the Combat Rolls of an Ally you grapple too - "any Opponent you are grappling" alone now.
 - Fixed: an effect's hover stopped before its list - Dangerous Grab (5)'s "you may either:" said nothing more. Each "*" under it is in it
   now, up to the next effect.

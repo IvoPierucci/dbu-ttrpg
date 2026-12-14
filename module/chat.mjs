@@ -4575,8 +4575,18 @@ async function settleGrapple(message, clash) {
   // Marked first. Whatever happens below, this Check has been settled, and a failure
   // halfway through must not leave a card that settles itself again on the next render.
   await message.setFlag(SCOPE, CLASH_FLAG, {
-    ...clash, grapple: { ...clash.grapple, applied: true }
+    ...clash, grapple: { ...clash.grapple, applied: true, undo: null }
   });
+
+  // Rerolled into the other side's win (grappleTurned): what it was settled as first, undone - the Grapple begun by a first Check won
+  // let go, the one escaped held again. What else a win gave (Grippy Grabbers' Life, Suplex's fall, Heel's choke, Human Shield's swap)
+  // stays the table's to put back; the escapes the new loss gives end the Grapple themselves.
+  if (clash.grapple.undo) {
+    const kind = clash.grapple.kind;
+    if ((kind === "start") && (clash.grapple.undo === "challenger")) await endGrapple(grappler, grappled);
+    if ((kind === "escape") && (clash.grapple.undo === "defender")) await beginGrapple(grappler, grappled);
+    await settledNote(message, `Rerolled - ${(whoWonClash(clash.result) === "challenger") ? grappler.name : grappled.name} wins it now.`);
+  }
 
   const winner = whoWonClash(clash.result);
 
@@ -8304,17 +8314,22 @@ async function resettleClash(message, situation, given = null) {
   const settled = await applyAfterTheFact(situation.actor, mineNow, answered);
   spendChosen(situation.actor, answered);
 
-  requestEdit(message, {
-    type: "clash",
-    clash: {
-      ...clash,
-      result: isChallenger
-        ? { ...clash.result, challenger: settled }
-        : { ...clash.result, defender: settled }
-    }
-  });
+  const result = isChallenger ? { ...clash.result, challenger: settled } : { ...clash.result, defender: settled };
+  requestEdit(message, { type: "clash", clash: { ...clash, result, ...grappleTurned(clash, result) } });
 
   return true;
+}
+
+/**
+ * A Grapple Check rerolled into the other side's win (the user's, 2026-12-14: lost, rerolled, won - and nobody was grappled): settled
+ * once already, it is settled again (settleClashEffects), what the first settling did undone first (settleGrapple's `undo`, the winner
+ * it settled for). Nothing where the winner stands.
+ */
+export function grappleTurned(clash, result) {
+  if (!clash.grapple?.applied) return {};
+  const before = whoWonClash(clash.result);
+  if (before === whoWonClash(result)) return {};
+  return { grapple: { ...clash.grapple, applied: false, undo: before } };
 }
 
 /**

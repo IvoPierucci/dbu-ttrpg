@@ -289,8 +289,15 @@ const EN_DASH = "\u2013";
     CHAT.indexOf("/** A line under the card saying what the Clash came to. */"));
   check("settleGrapple is where it is expected", settle.length > 0, true);
   check("marked before anything else, so a failure cannot settle it twice",
-    settle.indexOf("grapple: { ...clash.grapple, applied: true }")
+    settle.indexOf("grapple: { ...clash.grapple, applied: true, undo: null }")
       < settle.indexOf("const winner = whoWonClash(clash.result);"), true);
+  // Rerolled into the other side's win (the user's, 2026-12-14: lost, rerolled, won - nobody grappled): settled again, the first
+  // settling undone before it - a Grapple begun let go, one escaped held again.
+  check("a reroll that turns the winner settles it again, what the first did undone first",
+    [CHAT.includes("requestEdit(message, { type: \"clash\", clash: { ...clash, result, ...grappleTurned(clash, result) } });"),
+     CHAT.includes('if ((kind === "start") && (clash.grapple.undo === "challenger")) await endGrapple(grappler, grappled);'),
+     CHAT.includes('if ((kind === "escape") && (clash.grapple.undo === "defender")) await beginGrapple(grappler, grappled);'),
+     settle.indexOf("if (clash.grapple.undo) {") < settle.indexOf("const winner = whoWonClash(clash.result);")], [true, true, true, true]);
 
   // Starting one: the Initiator has to win, and losing hands the target an Exploit.
   check("losing the initial Check offers the target an Exploit",
