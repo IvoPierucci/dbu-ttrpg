@@ -282,7 +282,15 @@ export function effectLineOf(item, n) {
   const kind = /^(\(\d+\)-\[(?:[^\]]*?,\s*)?(Option|Multi-Option\/\d+|Choice)(?:\s*,[^\]]*)?\]):/.exec(line);
   const picked = (kind?.[2] === "Choice") ? choicePicked(item)
     : (item.system?.chosen ?? []).filter(entry => entry.key === "option").map(entry => getTrait(entry.value)).filter(Boolean);
-  if (!kind || !picked.length) return plainText(line);
+  // Its list too - "you may either:" and each "*" under it, up to the next effect (the user's, 2026-12-13: Dangerous Grab (5)'s hover
+  // stopped at "either:").
+  if (!kind || !picked.length) {
+    const list = [];
+    for (let next = at + 1; (next < lines.length) && !/^\(\d+\)-/.test(lines[next]); next++) {
+      if (/^[*\u2022]/.test(lines[next])) list.push(lines[next].replace(/^[*\u2022]\s*/, "\u2022 "));
+    }
+    return plainText([line, ...list].join(" "));
+  }
   if (kind[2] !== "Choice") {
     return plainText(`${kind[1]}: ${picked.filter(option => optionBelongs(option, item, number))
       .map(option => optionOwnLines(option, lines).join(" ")).join(" ")}`);

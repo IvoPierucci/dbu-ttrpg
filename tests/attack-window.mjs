@@ -1760,6 +1760,12 @@ check("a Modifier Maneuver's Ki carried on its box, and taken off the Ki and Cap
       [shown.startsWith("Majin Mishaps (4)-[Triggered, 1/Round, 3/Encounter]: If you use a Healing Surge"), shown.endsWith("(Wild Side Awakened (2) changes its Keywords)"),
        changedEffectLine(alone, effectLineOf(alone, 2)).startsWith("Majin Mishaps (4)-[Triggered, 1/Round, 3/Encounter]"), changedEffectLine(side, effectLineOf(side, 3))],
       [true, true, true, ""]);
+    // An effect's hover with its list (the user's, 2026-12-13: Dangerous Grab (5) stopped at "you may either:"); the next effect not in it.
+    const grab = getTrait("grappler-awakening-dangerous-grab");
+    const five = effectLineOf({ system: { text: grab?.text ?? "" } }, 5);
+    check("an effect's hover: its line and each '*' under it, up to the next effect",
+      [five.startsWith("(5)-[Triggered, 1/Round]: If you successfully enter a Grapple as the Grappler, you may either:"),
+       (five.match(/\u2022 /g) ?? []).length, five.includes("Launch Maneuver"), five.includes("(6)-")], [true, 3, true, false]);
     const TFT = read("templates", "parts", "actor-transformations.hbs");
     check("a Transformation's Prerequisite a yellow '!' with it on hover, not its text on the row",
       [TFT.includes('<span class="dbu-tf-prereq" data-tooltip="Prerequisite: {{row.prerequisite}}"'), TFT.includes(">Prerequisite: {{row.prerequisite}}</span>"),

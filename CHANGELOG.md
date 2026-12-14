@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Fixed: an effect's hover stopped before its list - Dangerous Grab (5)'s "you may either:" said nothing more. Each "*" under it is in it
+  now, up to the next effect.
 - The Transformations tab says it where a character has more than 1 **Super Awakening**, beside the Awakening Limit - said, never refused.
 - Three **Awakenings**: **Tempered Fury** and **Grappler** (Lesser), **Energy Poacher** (Greater) with its Unique Ability **Energy Drain**
   and its four Advancements.
