@@ -2,8 +2,9 @@ id: electrified
 name: Electrified
 kind: battlefield
 envQuality: true
-# Its zones' colour on the map (zones.mjs).
+# Its zones on the map: their colour, and what is seen over them (zones.mjs, zone-effects.mjs).
 zoneColor: f2d43d
+zoneEffect: sparks
 source: Core Rule
 description: >
   Live ground. 2(bT) Life Points at the start and end of your turn, and ending a turn on

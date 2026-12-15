@@ -9,6 +9,7 @@ and each has to say which files are its own.
     kind: battlefields      (the folder says it - qualities/ loads as battlefields)
     envQuality: true        what the search for Qualities filters on
     zoneColor: 8a8f98       the colour of its zones on the map, six hex digits (module/zones.mjs)
+    zoneEffect: smoke       what is seen over them: smoke, fumes, fire, frost or sparks (module/zone-effects.mjs)
 
 "Qualities are applied on a Square-by-Square basis and ultimately decided by the ARC
 unless an effect directly allows you to apply them." A character has the Qualities of the

@@ -31,7 +31,7 @@ globalThis.fetch = async url => {
   return { ok: true, status: 200, text: async () => fs.readFileSync(file, "utf8") };
 };
 
-const { loadTraits, getTrait } = await import(modUrl("effects/traits.mjs"));
+const { loadTraits, getTrait, traitsOfKind } = await import(modUrl("effects/traits.mjs"));
 await loadTraits();
 const Z = await import(modUrl("zones.mjs"));
 const { qualitiesOf } = await import(modUrl("environments.mjs"));
@@ -129,6 +129,24 @@ check("the Smoke Bomb: a Destructive Sphere, thrown as far; its Square picked be
     read("module", "sheets", "actor-character-sheet.mjs").split("static async _onBurstGear(")[1])], ["destructive", "destructive", true]);
 const colours = ["aflame", "bouncy", "dangerous", "desolated", "electrified", "frozen", "glass", "metallic", "obscured", "poisonous"].map(id => String(getTrait(id)?.zoneColor ?? ""));
 check("every Quality has its colour", colours.every(each => /^[0-9a-f]{6}$/i.test(each)), true);
+
+// --- What is seen over them (zone-effects.mjs) -----------------------------------------------------------------------------------------------
+const FX = await import(modUrl("zone-effects.mjs"));
+const effectOf = id => getTrait(id)?.zoneEffect ?? "";
+check("smoke over the Obscured, and flames, frost, sparks and fumes; every effect a file names is one there is",
+  [["obscured", "aflame", "frozen", "electrified", "poisonous"].map(effectOf), traitsOfKind("battlefield").map(each => each.zoneEffect).filter(Boolean).every(each => FX.EFFECTS[each])],
+  [["smoke", "fire", "frost", "sparks", "fumes"], true]);
+const cloud = magnitude => FX.effectLayers("smoke", Z.sphereSquares([10, 10], magnitude), 100)[0];
+const inside = (layer, box) => (layer.area.x >= box.x * 100) && (layer.area.y >= box.y * 100) && (layer.area.width > 0)
+  && (layer.area.x + layer.area.width <= (box.x + box.width) * 100) && (layer.area.y + layer.area.height <= (box.y + box.height) * 100);
+check("it starts within its own Squares, one Square's too, and is no wider than they are", [inside(cloud("standard"), FX.boxOf(Z.sphereSquares([10, 10], "standard"))),
+  Object.keys(FX.EFFECTS).every(effect => FX.effectLayers(effect, [[4, 7]], 100).every(layer => inside(layer, { x: 7, y: 4, width: 1, height: 1 })
+    && (layer.scale[1] * layer.pixels <= 100)))], [true, true]);
+check("more of it in a larger one, never past the most; then each puff is larger", [cloud("minor").count < cloud("standard").count, cloud("destructive").count,
+  cloud("destructive").scale[1] > cloud("standard").scale[1]], [true, 240, true]);
+check("half as much where Foundry runs on low performance, and no flicker in its photosensitive mode", [FX.effectLayers("smoke", Z.sphereSquares([10, 10], "standard"), 100,
+  { share: 0.5 })[0].count * 2 === cloud("standard").count, FX.effectLayers("sparks", [[1, 1]], 100).length, FX.effectLayers("sparks", [[1, 1]], 100, { calm: true }).length], [true, 2, 1]);
+check("a Quality with none has its colour alone", FX.effectLayers(effectOf("glass"), [[1, 1]], 100), []);
 
 console.log(failures ? `\n${failures} failing` : "\nall passing");
 process.exit(failures ? 1 : 0);

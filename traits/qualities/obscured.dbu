@@ -2,8 +2,9 @@ id: obscured
 name: Obscured
 kind: battlefield
 envQuality: true
-# Its zones' colour on the map (zones.mjs).
+# Its zones on the map: their colour, and what is seen over them (zones.mjs, zone-effects.mjs).
 zoneColor: 8a8f98
+zoneEffect: smoke
 source: Core Rule
 description: >
   You cannot see out of it, and neither can anyone see into it. Strike Rolls, Dodge Rolls

@@ -11,6 +11,8 @@ What each version brought, in broad strokes. Every change is described in its co
   In Foundry v13, on another grid or with no token, it all works as before.
   - Steaming Fury's steam; the Smoke Bomb and Glassification, their Squares picked on the map; Environment Shift.
   - Elemental Profiles with no AoE: the Squares of whoever took the Damage, which stay Aflame, Frozen... as they walk off.
+  - What they are is seen: smoke over the Obscured, flames over the Aflame, frost, sparks and fumes. Each player can turn it off in the
+    system's settings ("Zone effects"); their Squares stay coloured.
 - Fixed: Boiling Rage's steam was always a Standard Sphere. Scalding Assault (2)'s Magnitude and Vigorous Boil's Destructive count.
 - Simmering Temper (5): an Instant Maneuver, once a Round, from an Obscured Square to another picked on the map.
 

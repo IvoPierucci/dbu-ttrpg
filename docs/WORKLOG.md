@@ -138,6 +138,8 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   - Tried in Foundry v14, a Combat: the three Magnitudes, walking in and out, ranks, a 2x2 token, the clocks, taking one off by hand, the
     Encounter's end, the Smoke Bomb, Environment Shift, Glassification, Elemental (Fire) on a Basic Attack (its Profile written on the card by
     hand), and a player with no leave to create Regions, through the GM. Foundry v13 by the harness alone.
+  - Smoke, flames, frost, sparks and fumes over them (zone-effects.mjs), no image or module with it: a Quality's file names its
+    `zoneEffect`. Glass, Metallic, Bouncy, Dangerous and Desolated have their colour alone.
   - **For Ivo:** an Elemental Profile's Squares with no AoE no longer follow whoever took the Damage, as its text reads. The marks of Light
     (Darkened, Brightened) and Flooded are as they were.
   - Next: an attack's Sphere, Cone and Line picking its targets and marking Squares (markArea still marks characters); auras that follow;

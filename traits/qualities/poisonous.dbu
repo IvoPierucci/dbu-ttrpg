@@ -2,8 +2,9 @@ id: poisonous
 name: Poisonous
 kind: battlefield
 envQuality: true
-# Its zones' colour on the map (zones.mjs).
+# Its zones on the map: their colour, and what is seen over them (zones.mjs, zone-effects.mjs).
 zoneColor: 8fb339
+zoneEffect: fumes
 source: Core Rule
 description: >
   Poison in the air or the ground. End your turn in it and you are Poisoned.
