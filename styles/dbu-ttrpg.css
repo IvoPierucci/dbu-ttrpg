@@ -1819,9 +1819,14 @@
 
 /* The description's editor as tall as what is in it - a Talent's, a Trait's, a Maneuver's, a built Item's (the user's, 2026-12-15: no empty
    room under a short text) - a few lines where it is empty, to click into. */
+/* Foundry's own column kept - its menu's row is the column's (flex-basis), and lost with it the menu sat over the first line (the user's,
+   2026-12-15). Its text box sized by its content, not stretched to fill. */
 .dbu-ttrpg [data-tab="description"] prose-mirror {
-  display: block;
   min-height: 4em;
+}
+
+.dbu-ttrpg [data-tab="description"] prose-mirror .editor-container {
+  flex: 0 0 auto;
 }
 
 /* Foundry lays its content over the editor's box (absolute, inset 0) and scrolls it there: in its place instead, so the box grows with it. */

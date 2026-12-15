@@ -5,7 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- Fixed: a Description editor's menu sat over its first line - its own row again, the text under it.
 
 ## 0.3.51
 
