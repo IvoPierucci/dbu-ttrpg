@@ -134,6 +134,7 @@ Foundry v14 combat.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-15 (Ivo's Claude):** in 0.3.52. The description editors keep Foundry's flex column (their menu over the text otherwise).
 - **2026-12-15 (Ivo's Claude):** in 0.3.51. A Trait's and a Talent's Description one editor on its text (racial.mjs traitTextHtml /
   traitRewritten, flag `descriptionRewritten`; item-talent-sheet.mjs _processFormData); description editors as tall as their text.
 - **2026-12-14 (Giuliano's Claude):** zones on the map (zones.mjs, tests/zones.mjs), in 0.3.51.
