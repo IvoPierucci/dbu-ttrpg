@@ -4,6 +4,8 @@ order: 1
 slot: trait
 # Its [Permanent] effects: they hold outside the Transformation too.
 permanent: 1
+# Its group's Traits picked on this Trait's pencil, not on its Transformation's row (the user's, 2026-12-15).
+picksGroup: super-saiyan-style-traits
 description: >
   You've grown comfortable enough with your Super Saiyan power to customize it to meet your needs.
 text: >
@@ -16,7 +18,7 @@ text: >
 
 ---
 
-# (1) A Super Saiyan Style Trait: chosen on this Transformation's row.
+# (1) A Super Saiyan Style Trait: chosen on this Trait's pencil (picksGroup).
 
 # (2) Soak Value 1(T) a stack of Power.
 [passive, effect 2]

@@ -2,6 +2,8 @@ id: warlock-master-of-magic
 name: Master of Magic
 order: 1
 slot: trait
+# Its group's Traits picked on this Trait's pencil, not on its Transformation's row (the user's, 2026-12-15).
+picksGroup: wizarding-traits
 description: >
   A scholar of the arcane, your magical know-how is second to none.
 text: >

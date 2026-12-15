@@ -393,6 +393,33 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const perfection = transformation("perfection", { stacks: 2 });
   const groups = T.groupsOf(perfection, [perfection]);
   check("Perfection: one Perfect Trait a Stack, chosen on its row", [groups.length, groups[0]?.picks, groups[0]?.offered.length], [1, 2, 7]);
+  // Picked on the pencil of the Trait that asks for them (`picksGroup` - the user's, 2026-12-15, as Monster Form's choices): Warlock's
+  // Wizarding Traits on Master of Magic's, one a Stack; marked "Choose 2 Wizarding Traits" till picked; the row shows the group no more.
+  {
+    const RACG = await import(modUrl("racial.mjs"));
+    const warlock = transformation("warlock", { stacks: 2 });
+    const master = traitItem(warlock, "warlock-master-of-magic");
+    const owned = { system: {}, items: [warlock, master] };
+    warlock.parent = owned; master.parent = owned;
+    const plan = T.groupPlanOf(master);
+    const noneLabel = RACG.pendingOf(master)?.label;
+    const pickedOne = traitItem(warlock, plan.pool[0].id);
+    const withOne = { system: {}, items: [warlock, master, pickedOne] };
+    for (const each of withOne.items) each.parent = withOne;
+    const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+    const ITS = fs.readFileSync(path.join(ROOT, "module", "sheets", "item-talent-sheet.mjs"), "utf8");
+    const OPT = fs.readFileSync(path.join(ROOT, "templates", "parts", "talent-options.hbs"), "utf8");
+    check("Warlock's Wizarding Traits on Master of Magic's pencil: 2 a 2 Stacks, marked till picked, one picked counted; not on its row while it is had",
+      [plan.group.label, plan.choose, plan.pool.length > 1, T.groupPickerOf(warlock, "wizarding-traits", [warlock, master])?.id === master.id,
+       noneLabel, T.groupPlanOf(master, withOne.items).picked, RACG.pendingOf(master)?.label,
+       SH.includes("groups: file ? groupsOf(item, all).filter(group => !groupPickerOf(item, group.group, all))"),
+       ITS.includes("if (picks && await setGroupPicks(this.item, picks)) this.render();"), OPT.includes("data-group-pick")],
+      ["Wizarding Traits", 2, true, true, "Choose 2 Wizarding Traits", [plan.pool[0].id], "Choose a Wizarding Trait", true, true, true]);
+    // Each group's asking Trait says so: Fiendish Power, Ascended Divine Magic, A Semi-Perfect Step Forward, Style of Super Saiyan.
+    check("every group picked on its asking Trait", ["super-demon-fiendish-power", "divinity-unleashed-ascended-divine-magic",
+      "perfection-a-semi-perfect-step-forward", "full-power-super-saiyan-style-of-super-saiyan", "warlock-master-of-magic"].map(id => getTrait(id)?.picksGroup),
+      ["demonic-traits", "domain-traits", "perfect-traits", "super-saiyan-style-traits", "wizarding-traits"]);
+  }
   const divine = transformation("divine-candidate");
   const training = traitItem(divine, "divine-candidate-divine-training");
   const aui = transformation("autonomous-ultra-instinct", { active: true });

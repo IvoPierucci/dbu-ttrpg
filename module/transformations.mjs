@@ -1102,6 +1102,54 @@ export async function chooseGroupTrait(actor, itemId, traitId) {
   return addRacialTrait(actor, trait, { transformation: itemId });
 }
 
+/**
+ * A group's Traits picked on the pencil of the Trait that asks for them (`picksGroup: <group>` - Master of Magic's Wizarding Traits, Fiendish
+ * Power's Demonic Trait; the user's, 2026-12-15, as Monster Form's choices on Monstrous Ascension): that Trait's Item of this Transformation,
+ * or null - none had yet, the group stays on its row.
+ */
+export function groupPickerOf(item, group, items = item?.parent?.items) {
+  return Array.from(items ?? []).find(each => (each.system?.transformation === item?.id)
+    && (String(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.picksGroup ?? "").trim() === group)) ?? null;
+}
+
+/**
+ * For a Trait's Item that picks its Transformation's group (groupPickerOf): its Transformation, the group (groupsOf - its label and how many),
+ * the group's Traits' files, and those picked; null for any other.
+ */
+export function groupPlanOf(trait, items = trait?.parent?.items) {
+  const wanted = String(getTrait(trait?.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.picksGroup ?? "").trim();
+  if (!wanted) return null;
+  const list = Array.from(items ?? []);
+  const owner = list.find(each => each.id === trait.system?.transformation);
+  const group = owner ? groupsOf(owner, list).find(each => each.group === wanted) : null;
+  if (!group) return null;
+  const pool = traitFilesFor(fileOf(owner)).filter(each => each.group === wanted).sort((a, b) => a.name.localeCompare(b.name));
+  const picked = list.filter(each => (each.type === "racial") && (each.system?.transformation === owner.id))
+    .map(each => each.flags?.["dbu-ttrpg"]?.sourceId).filter(id => pool.some(file => file.id === id));
+  return { owner, group, pool, picked, choose: group.picks };
+}
+
+/** Its group's Traits set to those picked: one dropped taken off, one new made (chooseGroupTrait). Whether any changed. */
+export async function setGroupPicks(trait, picks) {
+  const plan = groupPlanOf(trait);
+  const actor = trait?.parent ?? trait?.actor;
+  if (!plan || !actor) return false;
+  const { removeRacialTrait } = await import("./racial.mjs");
+  let changed = false;
+  for (const id of plan.picked.filter(each => !picks.includes(each))) {
+    const held = Array.from(actor.items).find(each => (each.system?.transformation === plan.owner.id) && (each.flags?.["dbu-ttrpg"]?.sourceId === id));
+    if (held) { await removeRacialTrait(actor, held.id); changed = true; }
+  }
+  for (const id of picks.filter(each => !plan.picked.includes(each))) {
+    if (await chooseGroupTrait(actor, plan.owner.id, id)) changed = true;
+  }
+  return changed;
+}
+
+// How many of its group are still to pick, and what they are called - for the Trait's mark (racial.mjs unansweredOf; no import there).
+useTransformationQuestion("groupPicksMissing", (trait, items) => (plan => plan ? Math.max(0, plan.choose - plan.picked.length) : 0)(groupPlanOf(trait, items)));
+useTransformationQuestion("groupPickLabel", (trait, items) => groupPlanOf(trait, items)?.group.label ?? "");
+
 // --- Entering and leaving (stage 4) ----------------------------------------------------------------------------------------------
 
 /** The Transformations the Transformation Maneuver can enter: Enhancements, Forms and Evolved Stages had. */

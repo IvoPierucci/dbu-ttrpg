@@ -4,6 +4,8 @@ order: 1
 slot: trait
 # Its [Permanent] effects: they hold outside the Transformation too.
 permanent: 1
+# Its group's Traits picked on this Trait's pencil, not on its Transformation's row (the user's, 2026-12-15).
+picksGroup: demonic-traits
 description: >
   Unleashing the power deep within your demonic blood, you tap into a massive burst of strength.
 text: >

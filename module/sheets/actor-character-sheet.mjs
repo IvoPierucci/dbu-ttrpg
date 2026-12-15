@@ -13,7 +13,7 @@ import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransfo
   adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
   removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
   lettersOf, awakeningCount, keepTemporary, endTemporary, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet,
-  rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
+  rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, groupPickerOf, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
 import { vehicleHolding } from "../vehicle-crew.mjs";
 import { remotePilotedVehicle, vehicleRemoteMode } from "../vehicles.mjs";
@@ -7616,7 +7616,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         ownerChoice: file?.ownerChoice ? { chosen: ownersOf(item, file)[0]?.uuid ?? "", options: game.actors.filter(actor => actor.id !== this.actor.id
           && ["character", "minion", "adversary", "fusion"].includes(actor.type)).map(actor => ({ uuid: actor.uuid, name: actor.name })) } : null,
         // Traits of which some are chosen - Super Saiyan Style, Demonic Traits (transformations.mjs groupsOf).
-        groups: file ? groupsOf(item, all).map(group => ({ ...group, open: group.chosen.length < group.picks,
+        // Not one a Trait of it picks on its pencil (`picksGroup` - Master of Magic's Wizarding Traits; the user's, 2026-12-15).
+        groups: file ? groupsOf(item, all).filter(group => !groupPickerOf(item, group.group, all)).map(group => ({ ...group, open: group.chosen.length < group.picks,
           over: group.chosen.length > group.picks })) : [],
         newLevel: Boolean(item.system.newLevel),
         // What it asks to be chosen as it is gained (its file's `choice1:`...) - True Form's. Made on one of its Traits' pencil where it says so

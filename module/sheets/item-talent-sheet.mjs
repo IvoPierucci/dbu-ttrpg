@@ -147,7 +147,12 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
     context.defaultCostume = defaultCostumeRow(this.item);
     // Its Transformation's choices, made here (`choicesOn` - Monstrous Ascension's for Monster Form; the user's, 2026-12-13).
     if (this.item.system?.transformation) {
-      const { choicesOwnerOf, rowChoicesOf } = await import("../transformations.mjs");
+      const { choicesOwnerOf, rowChoicesOf, groupPlanOf } = await import("../transformations.mjs");
+      // Its Transformation's group's Traits, picked here (`picksGroup` - Master of Magic's Wizarding Traits; the user's, 2026-12-15): one
+      // box, their names, its window - as the Wild Cards are picked.
+      const plan = groupPlanOf(this.item);
+      context.groupPick = plan ? { label: plan.group.label, choose: plan.choose, left: Math.max(0, plan.choose - plan.picked.length),
+        names: plan.picked.map(id => plan.pool.find(file => file.id === id)?.name ?? id).join(", ") } : null;
       const owner = choicesOwnerOf(this.item);
       context.rowChoices = owner ? rowChoicesOf(owner).map(choice => ({ key: choice.key, label: choice.label, current: choice.chosen,
         options: choice.options.map(option => ({ ...option, selected: option.value === choice.chosen })) })) : [];
@@ -210,6 +215,20 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
         if (await otherGrantWindow(this.item, button.dataset.grantPick, this.element)) this.render();
       });
     }
+    // Its Transformation's group's box (Master of Magic's Wizarding Traits): its window over this sheet, set as it closes.
+    this.element.querySelector("button[data-group-pick]")?.addEventListener("click", async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const { groupPlanOf, setGroupPicks } = await import("../transformations.mjs");
+      const { traitPickWindow } = await import("../racial.mjs");
+      const plan = groupPlanOf(this.item);
+      if (!plan?.pool.length) return;
+      const prerequisite = file => (/\(\d+\)-\[Prerequisite\]:\s*([^\n]*)/.exec(String(file.text ?? "")) ?? [])[1] ?? "";
+      const picks = await traitPickWindow(this.element, { title: `${this.item.name} - ${plan.group.label}`, noun: plan.group.label,
+        step: plan.group.label.replace(/s$/, ""), pool: plan.pool, picked: plan.picked, choose: plan.choose,
+        noteOf: file => (prerequisite(file) ? `Prerequisite: ${prerequisite(file)}` : "") });
+      if (picks && await setGroupPicks(this.item, picks)) this.render();
+    });
     // The Wild Cards' box: their window over this sheet, what is picked set as it closes.
     this.element.querySelector("button[data-wild-cards]")?.addEventListener("click", async event => {
       event.preventDefault();

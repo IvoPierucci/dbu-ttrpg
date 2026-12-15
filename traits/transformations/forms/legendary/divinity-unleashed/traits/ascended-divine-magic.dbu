@@ -4,9 +4,11 @@ order: 2
 slot: trait
 # Its [Permanent] effects: they hold outside the Transformation too.
 permanent: 1, 2
-# (1) A Domain Trait: chosen on this Transformation's row. (2) Its Size, asked as it is gained.
+# (1) A Domain Trait: chosen on this Trait's pencil (picksGroup). (2) Its Size, asked as it is gained.
 choose: list
 choices: Small, Medium, Large
+# Its group's Traits picked on this Trait's pencil, not on its Transformation's row (the user's, 2026-12-15).
+picksGroup: domain-traits
 description: >
   Your holy magic grows in strength, empowered by divine energy.
 text: >

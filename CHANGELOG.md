@@ -5,7 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- A Transformation's Traits of which some are chosen are picked on the pencil of the Trait that asks for them, as Monster Form's choices:
+  Warlock's Wizarding Traits on Master of Magic, Perfection's Perfect Traits on A Semi-Perfect Step Forward, Super Demon's Demonic Trait
+  on Fiendish Power, Divinity Unleashed's Domain Trait on Ascended Divine Magic, Full Power Super Saiyan's Style on Style of Super Saiyan -
+  one box and a window of buttons, marked till picked and listed in Choices remaining; no longer on the Transformation's row.
 
 ## 0.3.52
 

@@ -1087,6 +1087,9 @@ export function unansweredOf(item) {
     const missing = wildCountOf(file) - chosen.filter(entry => String(entry.key).startsWith(`${file.id}#wild`) && entry.value).length;
     if (missing > 0) gaps.push({ kind: "wild", missing });
   }
+  // And its Transformation's group's Traits it picks (`picksGroup` - Master of Magic's Wizarding Traits), how many not yet.
+  const groupMissing = Number(transformationQuestion("groupPicksMissing", item, item?.parent?.items)) || 0;
+  if (groupMissing > 0) gaps.push({ kind: "group", missing: groupMissing, label: String(transformationQuestion("groupPickLabel", item, item?.parent?.items) || "Traits") });
   // And its Transformation's choices made on it (`choicesOn` - Monstrous Ascension's for Monster Form), each not made.
   const rowMissing = Number(transformationQuestion("rowChoicesMissing", item, item?.parent?.items)) || 0;
   for (let at = 0; at < rowMissing; at++) gaps.push({ kind: "choice", which: `row${at + 1}` });
@@ -1107,6 +1110,8 @@ export function pendingOf(item) {
   for (const gap of gaps) {
     if (gap.kind === "option") said.push((gap.missing > 1) ? `${gap.missing} Options` : "an Option");
     if (gap.kind === "wild") said.push((gap.missing > 1) ? `${gap.missing} Wild Cards` : "a Wild Card");
+    // "Wizarding Traits": "a Wizarding Trait", "2 Wizarding Traits".
+    if (gap.kind === "group") said.push((gap.missing > 1) ? `${gap.missing} ${gap.label}` : `a ${String(gap.label).replace(/s$/, "")}`);
     if (gap.kind !== "grant") continue;
     const { spec, missing } = gap;
     said.push((spec.kind === "other") ? `${missing} ${otherGroupName(spec.group)} Trait${(missing === 1) ? "" : "s"}`
@@ -2437,7 +2442,7 @@ export async function setWildCards(item, picks) {
  * one picked before it was had marked, to be taken back. Over `host` (the sheet it opens on). Resolves to the picks - or null, unchanged.
  * The Wild Cards' (wildCardsWindow), a Trait's Other Traits' (otherGrantWindow).
  */
-export function traitPickWindow(host, { title, noun, step, pool, picked = [], had = [], choose = 1 }) {
+export function traitPickWindow(host, { title, noun, step, pool, picked = [], had = [], choose = 1, noteOf = null }) {
   const picks = [...picked];
   const escape = Handlebars.escapeExpression;
   const overlay = document.createElement("div");
@@ -2459,7 +2464,7 @@ export function traitPickWindow(host, { title, noun, step, pool, picked = [], ha
         const isHad = had.includes(file.id);
         const shut = !on && (isHad || (picks.length >= choose));
         const tip = [`${file.name} - ${(category(file) === step) ? step : `${category(file)} · ${step}`}`, isHad ? (on ? "You have it already - choose it again to take it back"
-          : "You have it already") : "", plainText(file.description ?? "")].filter(Boolean).join(" - ");
+          : "You have it already") : "", noteOf ? noteOf(file) : "", plainText(file.description ?? "")].filter(Boolean).join(" - ");
         return `<button type="button" class="dbu-benefit-toggle${on ? " on" : ""}${(on && isHad) ? " over" : ""}" data-toggle="${escape(file.id)}"
           aria-pressed="${on}" ${shut ? "disabled" : ""} data-tooltip="${escape(tip)}"><span class="name">${escape(file.name)}</span>`
           + `<span class="step">${isHad ? "Had" : escape(step)}</span></button>`;

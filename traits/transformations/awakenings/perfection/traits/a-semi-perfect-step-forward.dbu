@@ -3,6 +3,8 @@ name: A Semi-Perfect Step Forward
 order: 1
 slot: trait
 stacks: 1
+# Its group's Traits picked on this Trait's pencil, not on its Transformation's row (the user's, 2026-12-15).
+picksGroup: perfect-traits
 description: >
   Your body has evolved, bringing you ever closer to the sublime image of perfection you were created to be.
 text: >

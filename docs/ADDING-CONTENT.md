@@ -93,6 +93,9 @@ Special Maneuver.
 - **Choices it asks as it is gained** (Monster Form's Attribute, Aspect, Saves): `choice1: key | Label | value=Label; ...` in its header,
   shown on its row. Where one of its Traits is the one that asks them, `choicesOn: <that Trait's id>` moves them to that Trait's pencil
   (its Options tab), marked there till made.
+- **Traits of which some are chosen** (`group:` and `groupLabel:` on each, `groupPicks: <group> <count or letter>` on the Transformation -
+  Warlock's Wizarding Traits): chosen on its row; where one of its Traits asks for them, `picksGroup: <group>` on that Trait moves them to
+  its pencil, a box and window as the Wild Cards', marked there till picked.
 - **Burst Limits and other Triggered/Transform effects:**
   - `[triggered/transform, 1/encounter, effect 1]`. The player ticks it with Apply effects on the entering card.
   - If it grants Maneuvers out of sequence, add the `outOfSequence` keyword and use `offerOneOf(power-up, movement, ...)`

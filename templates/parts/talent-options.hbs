@@ -73,6 +73,18 @@
     {{/each}}
   </section>
   {{/if}}
+  {{! Its Transformation's group's Traits it picks (`picksGroup` - Master of Magic's Wizarding Traits): one box, their names, its window. }}
+  {{#if groupPick}}
+  <section class="panel racial-options">
+    <div class="racial-option-row{{#if groupPick.left}} dbu-pending-row{{/if}}">
+      <span>{{groupPick.label}}{{#if groupPick.left}} <span class="dbu-pending-chip"><span class="dbu-pending-dot"></span>Pick {{groupPick.left}}</span>{{/if}}</span>
+      <div class="racial-skills dbu-wild-cards">
+        <button type="button" class="benefit-pick{{#unless groupPick.names}} empty{{/unless}}" data-group-pick
+                {{#if groupPick.names}}data-tooltip="{{groupPick.names}}"{{/if}}><span class="benefit-text">{{#if groupPick.names}}{{groupPick.names}}{{else}}Choose&hellip;{{/if}}</span>{{#if groupPick.left}}<span class="benefit-left">({{groupPick.left}} left)</span>{{/if}}</button>
+      </div>
+    </div>
+  </section>
+  {{/if}}
   {{! Whimsical Majin's Wild Cards: one box, their names, its window - as the Majins' Secondary Racial Traits are picked. }}
   {{#if wildCards}}
   <section class="panel racial-options">
