@@ -167,8 +167,38 @@ function choicePicked(item) {
  * reads it for "(N)-" (the sheet's [Constant] lines, the harnesses) keeps it.
  */
 export function racialTraitLines(item, live = null) {
+  // Rewritten on its Description tab (traitRewritten): that, as written - no uses left or real values drawn into it.
+  const own = traitRewritten(item);
+  if (own) return [{ html: own, bullet: false, gap: false, rewritten: true }];
   const out = exchangedNamed(item, printedTraitLines(item));
   return live ? liveLines(out, live) : out;
+}
+
+/** What a piece of HTML says, tags, entities and spacing aside - a saved editor's copy told from the text it opened on. */
+export function htmlWords(html) {
+  return String(html ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#0?39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * A Trait's or Talent's text as its Description tab's editor opens on it (the user's, 2026-12-15: as a Maneuver's, 2026-12-03): its
+ * printed lines - what its row unfolds to - a paragraph each, what was chosen for it in them. Its Addendum box not in it (shown apart).
+ */
+export function traitTextHtml(item) {
+  return exchangedNamed(item, printedTraitLines(item)).filter(line => line.html && !line.gap && !line.addendum)
+    .map(line => `<p>${line.html}</p>`).join("");
+}
+
+/**
+ * Its text rewritten on its Description tab (marked `descriptionRewritten` as it is saved there changed - item-talent-sheet.mjs): the HTML
+ * saved; "" otherwise - and then its printed text stands, following its file. Emptied, the printed text again. The description an Item was
+ * gained with is never read as a rewrite.
+ */
+export function traitRewritten(item) {
+  if (!item?.flags?.["dbu-ttrpg"]?.descriptionRewritten) return "";
+  const own = String(item?.system?.description ?? "").trim();
+  if (!own || (htmlWords(own) === htmlWords(traitTextHtml(item)))) return "";
+  return own;
 }
 
 /**

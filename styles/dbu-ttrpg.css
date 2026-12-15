@@ -126,10 +126,6 @@
   overflow-y: auto;
 }
 
-/* A built Item's Description has its tab to itself. */
-.dbu-ttrpg.gear [data-tab="description"] prose-mirror {
-  min-height: 250px;
-}
 
 .dbu-gear-pick {
   width: 100%;
@@ -1821,16 +1817,17 @@
 
 /* --- Talent item sheet ------------------------------------------------------ */
 
-/* The description is a rich-text field, so give its editor room to be used. A
-   Maneuver's shares its tab with the published wording, so it asks for less - see
-   further down. */
+/* The description's editor as tall as what is in it - a Talent's, a Trait's, a Maneuver's, a built Item's (the user's, 2026-12-15: no empty
+   room under a short text) - a few lines where it is empty, to click into. */
 .dbu-ttrpg [data-tab="description"] prose-mirror {
   display: block;
-  min-height: 220px;
+  min-height: 4em;
 }
 
+/* Foundry lays its content over the editor's box (absolute, inset 0) and scrolls it there: in its place instead, so the box grows with it. */
 .dbu-ttrpg [data-tab="description"] .editor-content {
-  min-height: 200px;
+  position: static;
+  min-height: 3em;
 }
 
 .dbu-ttrpg .talent-header {
@@ -3831,11 +3828,6 @@
   resize: vertical;
 }
 
-/* A Maneuver's description editor shares its tab with the published wording, so it
-   takes less of the height than a Talent's does on a tab of its own. */
-.dbu-ttrpg.maneuver [data-tab="description"] prose-mirror {
-  min-height: 150px;
-}
 
 /* A Grapple: two characters, one hold, and half of it each. */
 .dbu-ttrpg .dbu-grapple-note {

@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- A Trait's and a Talent's Description tab is one editor on its text, as a Maneuver's: what its row unfolds to, the Option chosen in it.
+  Rewritten there, that is what its row shows; emptied, its text again. Its text box underneath is gone (its Addendum box stays).
+- Every Item's Description editor is as tall as what is in it - no empty room under a short text.
 - **Zones on the map** (Foundry v14, a square grid). An effect that gives Squares an Environmental Quality draws them now: whoever stands in
   them has it, whoever walks in gains it, whoever leaves loses it. A zone stays where it was opened and goes by itself as its time runs
   out or the Combat Encounter ends; the Battlefields tab shows the ones you are in, and whoever opened one, or the GM, takes it off there.

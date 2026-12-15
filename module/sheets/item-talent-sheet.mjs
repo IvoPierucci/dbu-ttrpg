@@ -3,6 +3,7 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 
 import { compile } from "../effects/parser.mjs";
 import { describeFor } from "../effects/debug.mjs";
+import { htmlWords as htmlWordsOf } from "../racial.mjs";
 
 /**
  * Sheet for a Talent Item.
@@ -37,6 +38,27 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
 
   tabGroups = { primary: "description" };
 
+  /** What its Description editor opened on - a submit carrying it unchanged leaves the stored description be. */
+  #shownDescription = "";
+
+  /**
+   * The sheet submits on any change (an Option's dropdown, a choice): its Description editor's copy of the printed text with it, which -
+   * stored - would stand in for that text after the text changes (an Option chosen). Saved only where it was rewritten.
+   */
+  _processFormData(event, form, formData) {
+    const data = super._processFormData(event, form, formData);
+    const written = foundry.utils.getProperty(data, "system.description");
+    if (written === undefined) return data;
+    if (htmlWordsOf(written) === htmlWordsOf(this.#shownDescription)) {
+      if (data.system && typeof data.system === "object") delete data.system.description;
+      delete data["system.description"];
+      return data;
+    }
+    // Rewritten - or emptied, its printed text back (racial.mjs traitRewritten).
+    foundry.utils.setProperty(data, "flags.dbu-ttrpg.descriptionRewritten", Boolean(htmlWordsOf(written)));
+    return data;
+  }
+
   static TABS = {
     description: { id: "description", group: "primary", label: "Description" },
     options: { id: "options", group: "primary", label: "Options" },
@@ -50,14 +72,18 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
     context.system = this.item.system;
     // formInput needs the field itself to know what editor to build.
     context.fields = this.item.system.schema.fields;
+    // One editor, opened on what its row unfolds to (the user's, 2026-12-15: as a Maneuver's): what they rewrote it as, else its printed
+    // text. Saved changed, it is what the row shows; emptied, the printed text again (racial.mjs traitRewritten).
+    const { racialTraitLines, traitRewritten, traitTextHtml } = await import("../racial.mjs");
+    context.descriptionValue = traitRewritten(this.item) || traitTextHtml(this.item) || String(this.item.system.description ?? "");
+    this.#shownDescription = context.descriptionValue;
     context.enrichedDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-      this.item.system.description,
+      context.descriptionValue,
       { relativeTo: this.item }
     );
     context.tabs = this._getTabs();
-    // Its text as printed, under its description - a Talent's and a Racial Trait's (the user's).
-    const { racialTraitLines } = await import("../racial.mjs");
-    context.textLines = racialTraitLines(this.item);
+    // Its Addendum box, folded under the editor - the rest of its text is in it.
+    context.textLines = racialTraitLines(this.item).filter(line => line.addendum);
     // A Talent: its Category - the one it says, or its name's - and a Racial Talent's race.
     if (this.item.type === "talent") {
       const { RACIAL_TALENT_GROUPS, TALENT_CATEGORIES, talentCategoryOf } = await import("../talent-categories.mjs");

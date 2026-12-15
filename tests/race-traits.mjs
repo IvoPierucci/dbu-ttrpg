@@ -315,6 +315,28 @@ check("Enhanced Organism's Save: Impulsive taken, Cognitive (the Android's own) 
      build("slender").some(html => html.includes("Slender [Passive]: Increase your Defense Value"))], [true, false, true]);
 }
 
+// A Trait's Description tab: one editor on what its row unfolds to; rewritten there, that is what the row shows; emptied, its text again
+// (the user's, 2026-12-15: as a Maneuver's).
+{
+  const RAC = await import(modUrl("racial.mjs"));
+  const file = getTrait("bestial-build");
+  const item = (description, rewritten) => ({ flags: { "dbu-ttrpg": { sourceId: "bestial-build", ...(rewritten ? { descriptionRewritten: true } : {}) } },
+    system: { text: file.text, description, chosen: [{ key: "option", value: "thick-hide" }] } });
+  const html = RAC.traitTextHtml(item(file.description));
+  const plain = item(file.description);
+  const mine = item("<p>My own hide.</p>", true);
+  const ITS = read("module", "sheets", "item-talent-sheet.mjs"), TD = read("templates", "parts", "talent-description.hbs");
+  check("its editor opens on its printed text (the Option chosen in it); the description it was gained with is no rewrite; rewritten, the row shows it; the same as its text, or emptied, its text",
+    [html.startsWith("<p>Bestial Build:"), html.includes("Thick Hide [Passive]"), RAC.traitRewritten(plain), RAC.racialTraitLines(plain).length > 1,
+     RAC.traitRewritten(mine), RAC.racialTraitLines(mine).map(line => line.html), RAC.traitRewritten(item(html, true)), RAC.traitRewritten(item("", true))],
+    [true, true, "", true, "<p>My own hide.</p>", ["<p>My own hide.</p>"], "", ""]);
+  check("wired: the tab's one editor on descriptionValue, its text box gone; a submit carrying it unchanged saves nothing, a rewrite marked",
+    [TD.includes("{{formInput fields.description value=descriptionValue enriched=enrichedDescription"), TD.includes("{{#each textLines as |line|}}"),
+     ITS.includes("context.descriptionValue = traitRewritten(this.item) || traitTextHtml(this.item) || String(this.item.system.description ?? \"\");"),
+     ITS.includes('foundry.utils.setProperty(data, "flags.dbu-ttrpg.descriptionRewritten", Boolean(htmlWordsOf(written)));'),
+     ITS.includes("context.textLines = racialTraitLines(this.item).filter(line => line.addendum);")], [true, true, true, true, true]);
+}
+
 // Last check (2026-11-28): a granted Other Trait with questions of its own gets its page; one window's grant pages do not offer twice.
 {
   const RTS = read("module", "race-traits.mjs"), RACSRC = read("module", "racial.mjs");

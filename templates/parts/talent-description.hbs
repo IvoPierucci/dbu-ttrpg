@@ -1,10 +1,10 @@
 <div class="tab {{tabs.description.cssClass}}" data-group="primary" data-tab="description">
-  {{! A rich-text field, so it is edited through Foundry's own editor rather than a
-      plain input - the book's wording carries emphasis and line breaks. }}
-  {{formInput fields.description value=system.description enriched=enrichedDescription
+  {{! One editor, opened on what its row unfolds to (the user's, 2026-12-15: as a Maneuver's) - its printed text, or what it was rewritten
+      as. Saved changed, it is what the row shows; emptied, the printed text again (racial.mjs traitRewritten). }}
+  {{formInput fields.description value=descriptionValue enriched=enrichedDescription
               toggled=false editable=editable}}
   {{#if textLines.length}}
-  {{! Its text as printed - edited on the Effect tab's Wording. }}
+  {{! Its Addendum box, folded. }}
   <section class="panel">
     {{#each textLines as |line|}}
     {{#if line.addendum}}<details class="dbu-addendum"><summary>{{line.addendum.title}}</summary>{{#each line.addendum.lines as |part|}}{{#if part.gap}}<div class="dbu-entry-break"></div>{{else}}<div class="dbu-profile-line{{#if part.bullet}} dbu-profile-bullet{{/if}}">{{{part.html}}}</div>{{/if}}{{/each}}</details>
