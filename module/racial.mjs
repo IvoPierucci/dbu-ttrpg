@@ -185,8 +185,9 @@ export function htmlWords(html) {
  * printed lines - what its row unfolds to - a paragraph each, what was chosen for it in them. Its Addendum box not in it (shown apart).
  */
 export function traitTextHtml(item) {
+  // A list's "*" said "•", as its row draws it.
   return exchangedNamed(item, printedTraitLines(item)).filter(line => line.html && !line.gap && !line.addendum)
-    .map(line => `<p>${line.html}</p>`).join("");
+    .map(line => `<p>${line.bullet ? line.html.replace(/^[*\u2022]\s*/, "\u2022 ") : line.html}</p>`).join("");
 }
 
 /**

@@ -327,7 +327,7 @@ check("Enhanced Organism's Save: Impulsive taken, Cognitive (the Android's own) 
   const mine = item("<p>My own hide.</p>", true);
   const ITS = read("module", "sheets", "item-talent-sheet.mjs"), TD = read("templates", "parts", "talent-description.hbs");
   check("its editor opens on its printed text (the Option chosen in it); the description it was gained with is no rewrite; rewritten, the row shows it; the same as its text, or emptied, its text",
-    [html.startsWith("<p>Bestial Build:"), html.includes("Thick Hide [Passive]"), RAC.traitRewritten(plain), RAC.racialTraitLines(plain).length > 1,
+    [html.startsWith("<p>Bestial Build:"), html.includes("<p>\u2022 Thick Hide [Passive]"), RAC.traitRewritten(plain), RAC.racialTraitLines(plain).length > 1,
      RAC.traitRewritten(mine), RAC.racialTraitLines(mine).map(line => line.html), RAC.traitRewritten(item(html, true)), RAC.traitRewritten(item("", true))],
     [true, true, "", true, "<p>My own hide.</p>", ["<p>My own hide.</p>"], "", ""]);
   check("wired: the tab's one editor on descriptionValue, its text box gone; a submit carrying it unchanged saves nothing, a rewrite marked",
