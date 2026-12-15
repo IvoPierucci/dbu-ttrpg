@@ -2,6 +2,8 @@ id: aflame
 name: Aflame
 kind: battlefield
 envQuality: true
+# Its zones' colour on the map (zones.mjs).
+zoneColor: e2571e
 source: Core Rule
 description: >
   Burning ground. 2(bT) Life Points at the start and end of your turn, and 1(bT) more

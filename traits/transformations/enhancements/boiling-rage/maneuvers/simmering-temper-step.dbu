@@ -1,0 +1,22 @@
+id: simmering-temper-step
+name: Simmering Temper
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# Simmering Temper (5)'s, open while you stand in an Obscured Square.
+special: true
+# Its Square picked on the map among the zones of this Quality before anything is spent (zones.mjs pickSquareOf). One Obscured by the
+# Battlefield itself, or with no map: the token moved by hand, the table's.
+stepsBetween: obscured
+source: Core Rule
+description: >
+  From a Square with the Obscured Environmental Quality to any other that has it.
+text: >
+  (5)-[1/Round]: If you are occupying a Square that has the Obscured Environmental Quality, you may move to any other Square that has the Obscured Environmental Quality as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Move to any other Square that has the Obscured Environmental Quality.

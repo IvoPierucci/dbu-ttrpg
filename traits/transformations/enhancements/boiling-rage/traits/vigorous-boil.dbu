@@ -11,8 +11,8 @@ text: >
 ---
 
 # Burst Limit, ticked with Apply effects on the entering card: Apoplectic till the end of your next turn (Explosive Fury (5) does not
-# take it back: a State entered with a clock of its own), then Steaming Fury (2) - you and whoever your player targets Smoked, their
-# Square Obscured, till the end of your next turn (chat.mjs steamCloud). That its Sphere is Destructive: whom it catches, the table's.
+# take it back: a State entered with a clock of its own), then Steaming Fury (2), its Sphere Destructive: its Squares Obscured till
+# the end of your next turn, in place of the smaller one entering the Raging State may have opened (chat.mjs steamCloud).
 [triggered/transform, 1/encounter, effect 1]
 enterState(raging, 3, next-turn);
-steamCloud();
+steamCloud("destructive");

@@ -1528,10 +1528,11 @@ export const VERBS = Object.freeze({
        + "it automatically\" - asked as it fails (steadfast-failed)."
   },
   steamCloud: {
-    args: [0, 0],
-    names: [],
-    doc: "Steaming Fury's: the Smoked mark - their Square Obscured - on you and whoever your player targets, till the end "
-       + "of your next turn."
+    args: [0, 1],
+    names: [0],
+    doc: "Steaming Fury (2)'s: the Squares of a Sphere around you Obscured till the end of your next turn - a zone on the map (zones.mjs). "
+       + "Standard, larger by `steamCloud.magnitude`; its argument, a Magnitude named instead - Vigorous Boil's \"destructive\". With no map "
+       + "to draw it on, the Smoked mark on you and everyone in it."
   },
   surge: {
     args: [0, 6],

@@ -2,6 +2,8 @@ id: glass
 name: Glass
 kind: battlefield
 envQuality: true
+# Its zones' colour on the map (zones.mjs).
+zoneColor: b8e6ea
 hardnessShift: 1
 source: Core Rule
 # "If this Environmental Quality is applied through an effect, remove all other

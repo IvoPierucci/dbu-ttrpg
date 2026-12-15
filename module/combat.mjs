@@ -19,6 +19,7 @@ import { EDGES, allTimedEnded, edgeReached, encounterEnded, endedBy } from "./du
 import { fireMoment } from "./effects/moments-runtime.mjs";
 import { replaceObject, setCondition } from "./conditions.mjs";
 import { hasGodKiTransformation } from "./transformations.mjs";
+import { encounterZonesEnd } from "./zones.mjs";
 import { getTrait, keptResources } from "./effects/traits.mjs";
 import { enteredUnbreathable, isUnbreathable, leftUnbreathable, loseBreath }
   from "./breath.mjs";
@@ -1000,6 +1001,8 @@ export function registerCombatHooks() {
     await dismissDuplicates([...here.filter(actor => actor.system?.duplicate),
       ...here.filter(actor => !isMinion(actor)).flatMap(duplicatesOf)]);
 
+    // The zones on the map opened in it (zones.mjs).
+    await encounterZonesEnd(combat.id);
     await announceEncounterEnd(rounds);
   });
 }

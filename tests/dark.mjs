@@ -190,8 +190,9 @@ const dark = PROFILES.elementalDark;
     apply.includes("if (attacker && (damage > 0)) {") && apply.includes("const landedHere = Boolean(own.hit) && !isAbsoluteMiss(own);")
       && apply.includes("if (landedHere && riders.squareMark && !attackArea(attack)) {"), true);
   check("the Damage step puts the Profile's mark on them, to the start of the attacker's turn",
-    apply.includes("await markUntilNextTurn(attacker, target, riders.squareMark.condition,")
-      && apply.includes("riders.squareMark.stacks, clock.edge, riders.label, true, clock.extra);")
+    apply.includes("await markSquare(attacker, target, riders, clock);")
+      // One of Light marks them; one of a Quality their Squares, a zone where there is a map (zones.mjs).
+      && CHAT.includes("await markUntilNextTurn(attacker, target, mark.condition, mark.stacks, clock.edge, rider.label, true, clock.extra);")
       // The start of the attacker's next turn unless an effect lengthens an Elemental one (Elemental Expert (2) - squareClock).
       && CHAT.includes('if (!rounds || !/elemental/i.test(rider?.label ?? "")) return { edge: "start", extra: 0, said: "" };'), true);
 
@@ -524,7 +525,7 @@ const dark = PROFILES.elementalDark;
   // Applied where the others are, off the same Damage.
   const apply = source(CHAT, "applyAttackDamage");
   check("the Damage step applies it",
-    apply.includes("if (landedHere && riders.squareQuality && !attackArea(attack)) await applySquareQuality(target, riders.squareQuality);"),
+    apply.includes("if (landedHere && riders.squareQuality && !attackArea(attack)) await applySquareQuality(target, riders.squareQuality, attacker, riders.label);"),
     true);
   check("inside the same guard as every other rider",
     apply.indexOf("if (landedHere && riders.squareQuality && !attackArea(attack))") > apply.indexOf("if (attacker && (damage > 0)) {"),

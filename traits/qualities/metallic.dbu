@@ -2,6 +2,8 @@ id: metallic
 name: Metallic
 kind: battlefield
 envQuality: true
+# Its zones' colour on the map (zones.mjs).
+zoneColor: 9aa3b5
 hardnessMin: 3
 source: Core Rule
 # "If this Environmental Quality is applied through an effect, remove all other

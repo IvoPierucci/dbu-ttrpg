@@ -91,6 +91,7 @@ import { techniqueUseEntries, ultimatesUsed, whyNotTechnique, whyNotTechniqueAga
 // Imported as a bag rather than by name: `soarNote` is not async and cannot wait for a
 // dynamic import, and use-maneuver.mjs already imports enough at the top.
 import * as soarNames from "./environments.mjs";
+import { actorsIn, middleSquare, pickSquareOf, sphereSquares, standOn, zonesOpen } from "./zones.mjs";
 import { featureDef as signatureFeature, requirementHolds, superProfileKiPerTier, GOD_FINISHER_TP, godFinisherProblem }
   from "./technique.mjs";
 import { withGranted } from "./signature.mjs";
@@ -5430,7 +5431,9 @@ async function askShift(actor, maneuver) {
   const pool = game.combat?.started
     ? (game.combat.combatants ?? []).map(combatant => combatant.actor)
     : Array.from(game.user.targets ?? []).map(token => token.actor);
-  const others = [...new Map(pool.filter(other => other && (isCharacter(other)) && (other.uuid !== actor.uuid))
+  // On a map its Sphere says who is in it (zones.mjs): the Quality alone is asked.
+  const token = zonesOpen(actor);
+  const others = token ? [] : [...new Map(pool.filter(other => other && (isCharacter(other)) && (other.uuid !== actor.uuid))
     .map(other => [other.uuid, other])).values()];
   const rows = others.map(other => {
     const near = (squaresAway(actor, other) !== null) && !whyNotWithinMelee(actor, other, "");
@@ -5454,6 +5457,10 @@ async function askShift(actor, maneuver) {
     rejectClose: false
   });
   if (!chosen || (typeof chosen !== "object") || !QUALITIES.includes(chosen.quality)) return null;
+  if (token) {
+    chosen.uuids = actorsIn(token.parent, sphereSquares(middleSquare(token), "standard"), { rank: Number(actor.system.battlefield?.highEnvironment) || 0 })
+      .filter(other => isCharacter(other) && (other.uuid !== actor.uuid)).map(other => other.uuid);
+  }
   return chosen;
 }
 
@@ -7090,6 +7097,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   let hiding = null;
   let bursting = null;
   let shifting = null;
+  let stepping = null;
   let snatching = null;
   // Feint Master (3): the Feint's Clash won outright, where taken.
   let feintWon = false;
@@ -8002,6 +8010,16 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (maneuver.shiftsEnvironment) {
       shifting = await askShift(actor, maneuver);
       if (!shifting) return false;
+    }
+
+    // Simmering Temper (5): to which Square of that Quality (its file's `stepsBetween`) - let go, nothing is spent.
+    const between = getTrait(maneuver.id)?.stepsBetween;
+    if (between) {
+      if (zonesOpen(actor)) {
+        stepping = await pickSquareOf(actor, between, getTrait(between)?.name);
+        if (!stepping) return false;
+      }
+      else ui.notifications.info(`${actor.name}: there is no map to pick a Square on - the token is moved by hand.`);
     }
 
     // Down Burst: which Opponents are within its Minor Sphere.
@@ -9039,6 +9057,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   await recordManeuverType(actor, outOfSequence ? "outOfSequence" : maneuver.type, { messageId: card?.id,
     maneuverId: maneuver.through?.id ?? maneuver.id, profile: declared?.profile ?? "" });
   if (villainPlan) await villainousAfter(actor, maneuver, villainPlan, card);
+  if (stepping && card) await standOn(actor, stepping);
   // Reserved Combatant (3): a Unique Ability that is no attack - its duration over with its card.
   if (!declared && ((Number(actor.system.conditions?.["reserved-mark"]) || 0) > 0)) {
     await (await import("./chat.mjs")).reservedEnds(null, actor);

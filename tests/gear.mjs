@@ -1844,7 +1844,7 @@ text: >
   const SHEET_B = read("module", "sheets", "actor-character-sheet.mjs");
   check("the Smoke Bomb is Consumable, gone once thrown",
     [made.system.consumed, made.system.details,
-     SHEET_B.includes("const done = await burstGear(this.actor, item, caught);\n"
+     SHEET_B.includes("const done = await burstGear(this.actor, item, caught, square);\n"
        + "    // Consumable: \"destroyed once it is used\" - gone once thrown.\n"
        + "    if (isConsumable(item, getTrait)) await item.delete();")], [true, ["consumable"], true]);
 }

@@ -165,6 +165,16 @@
           </button>
         </li>
         {{/each}}
+        {{! The zones on the map this character stands in: whoever opened one may take it off. }}
+        {{#each zones as |zone|}}
+        <li class="condition condition-active">
+          <button type="button" class="condition-toggle" data-action="closeZone" data-uuid="{{zone.uuid}}"
+                  data-tooltip="{{#if zone.mine}}Take it off the map{{else}}{{zone.owner}}'s{{/if}}" {{#unless zone.mine}}disabled{{/unless}}>
+            <span class="condition-mark">&times;</span>
+            <span class="condition-name">{{zone.name}}</span>
+          </button>
+        </li>
+        {{/each}}
       </ul>
     </details>
   </section>

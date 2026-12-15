@@ -27,7 +27,9 @@ text: >
 requires holdsTrait("steaming-fury");
 transformationOutOfSequence("This");
 
-# (2) Steaming Fury's Sphere a Magnitude larger: whom it catches is your player's targets (chat.mjs steamCloud) - the table's.
+# (2) Steaming Fury's Sphere a Magnitude larger (chat.mjs steamCloud).
+[passive, effect 2]
+steamCloud.magnitude += 1;
 
 # (3) Wound Rolls 2(T) against each one hit suffering from the Obscured Environmental Quality's effects (chat.mjs).
 [passive, effect 3]

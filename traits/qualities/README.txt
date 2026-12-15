@@ -8,11 +8,14 @@ and each has to say which files are its own.
 
     kind: battlefields      (the folder says it - qualities/ loads as battlefields)
     envQuality: true        what the search for Qualities filters on
+    zoneColor: 8a8f98       the colour of its zones on the map, six hex digits (module/zones.mjs)
 
 "Qualities are applied on a Square-by-Square basis and ultimately decided by the ARC
-unless an effect directly allows you to apply them." There are no Squares here, so a
-character carries the Qualities of the one they are standing in: whatever their Battle
-Environment's own file declares, plus whatever the player has ticked on the sheet.
+unless an effect directly allows you to apply them." A character has the Qualities of the
+Square they stand in: whatever their Battle Environment's own file declares, whatever the
+player has ticked on the sheet, and, on a map, those of the zones an effect opened there
+(module/zones.mjs). `stepsBetween: obscured` in a Maneuver's file moves its user to another
+Square of a zone of that Quality, picked on the map.
 
 Two headers carry what a script cannot say:
 

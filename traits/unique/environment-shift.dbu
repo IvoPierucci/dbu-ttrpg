@@ -6,6 +6,8 @@ tpCost: 10
 type: standard
 actionCost: 1
 kiCostPerBaseTier: 4
+# On a map the Quality alone is asked: its Sphere is a zone round its user till the start of their next turn (zones.mjs), and whoever is
+# in it is offered the Movement. With no map to draw it on:
 # The Quality and who stands in its Sphere asked when it is used (use-maneuver.mjs askShift); each of them marked with
 # it until the start of your next turn - you only for Dangerous - and every other one offered the Movement Maneuver out
 # of sequence for a Counter Action (chat.mjs postEnvironmentShift).

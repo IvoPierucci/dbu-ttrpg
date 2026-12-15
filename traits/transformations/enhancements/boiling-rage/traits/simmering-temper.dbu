@@ -17,8 +17,12 @@ text: >
 
 ---
 
-# (3) Armored in the Apoplectic Level: its header's grantsAspectTo. (5) From one Obscured Square to another as an Instant: placing a token
-# where the steam is - the table's.
+# (3) Armored in the Apoplectic Level: its header's grantsAspectTo.
+# (5) Standing in an Obscured Square: its own Instant Maneuver to any other, picked on the map (maneuvers/).
+[passive, effect 5]
+if (onSquare("obscured")) {
+    allow maneuver.simmering-temper-step;
+}
 
 # (1) Your Guard Down no Combat Condition for your Opponents' effects.
 [passive, effect 1]

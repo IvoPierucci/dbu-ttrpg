@@ -2,6 +2,8 @@ id: bouncy
 name: Bouncy
 kind: battlefield
 envQuality: true
+# Its zones' colour on the map (zones.mjs).
+zoneColor: e58ac0
 groundCollision: halves
 source: Core Rule
 description: >

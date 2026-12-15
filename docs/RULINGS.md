@@ -206,6 +206,21 @@ the rule and how it is applied in the code.
   (Enhanced Search (5), Find) - the side chooses as it presses its button on the Clash card, not in a window before the card is made
   (chat.mjs postSkillClash `skills` -> `challengerSkills`, the skill Clash's `choose`).
 
+## Areas of Effect and zones (the second contributor's, 2026-12-14)
+
+Read from dbu-rpg.com/attacking/ and /battle-environments/, which the second contributor allowed for this.
+- **Sphere:** a square of Squares round its Target Square: 1 Square out at Minor, 3 Standard, 4 Large, 5 Huge, 6 Destructive
+  (guidance.mjs `SPHERE_RADIUS`). No size said: Standard.
+- **Cone:** 3, 4, 5 or 6 Squares long, Standard to Destructive, 1, 3, 5... wide by distance. **Line:** 1, 3, 5 or 7 wide, to the
+  Battlefield's edge, no partial Squares. Neither is built yet: an attack's AoE still marks whom it targets.
+- **Larger characters** are in one if any of their Squares is.
+- **High Environment:** Minor and Standard reach their own rank alone, Large and Huge 1 away, Destructive 2; Deep Space never from another.
+- **A zone stays where it was opened**: the steam does not follow its user.
+- **Foundry v13 stays as it was**: the marks on whoever was there (zones.mjs `zonesOpen`).
+- **Readings, the assistant's, to confirm:** an AoE centred on a larger character is centred on their middle Square (the page lets them pick
+  any of theirs); a zone's height is its opener's as they opened it; Glass from Glassification, its page giving no duration, lasts till
+  the Combat Encounter ends, and so does a Profile's Metallic.
+
 ## What the system leaves to the table
 
 - **Things the group says out loud are the table's on purpose.** Examples: who a Compelled character's target is, which

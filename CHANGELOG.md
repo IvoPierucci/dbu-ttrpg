@@ -5,7 +5,14 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Zones on the map** (Foundry v14, a square grid). An effect that gives Squares an Environmental Quality draws them now: whoever stands in
+  them has it, whoever walks in gains it, whoever leaves loses it. A zone stays where it was opened and goes by itself as its time runs
+  out or the Combat Encounter ends; the Battlefields tab shows the ones you are in, and whoever opened one, or the GM, takes it off there.
+  In Foundry v13, on another grid or with no token, it all works as before.
+  - Steaming Fury's steam; the Smoke Bomb and Glassification, their Squares picked on the map; Environment Shift.
+  - Elemental Profiles with no AoE: the Squares of whoever took the Damage, which stay Aflame, Frozen... as they walk off.
+- Fixed: Boiling Rage's steam was always a Standard Sphere. Scalding Assault (2)'s Magnitude and Vigorous Boil's Destructive count.
+- Simmering Temper (5): an Instant Maneuver, once a Round, from an Obscured Square to another picked on the map.
 
 ## 0.3.50
 

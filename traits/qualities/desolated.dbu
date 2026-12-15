@@ -2,6 +2,8 @@ id: desolated
 name: Desolated
 kind: battlefield
 envQuality: true
+# Its zones' colour on the map (zones.mjs).
+zoneColor: 6b4f3a
 source: Core Rule
 description: >
   Ending your Turn here drops your Life Points to 1 below your next Health Threshold, and your Steadfast Check's Dice Score 2 lower.

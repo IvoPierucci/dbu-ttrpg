@@ -59,7 +59,9 @@ export const KINDS = Object.freeze({
    */
   DOT: "dot",
   /** Stat Drain: a Signature Disadvantage's lingering penalty, not a Condition. */
-  DRAIN: "drain"
+  DRAIN: "drain",
+  /** A zone on the map (zones.mjs), its Region's uuid the key: gone from it as the clock runs out. */
+  ZONE: "zone"
 });
 
 /**
@@ -424,7 +426,8 @@ export async function encounterEnded(actor) {
   const held = actor.system.timed ?? [];
   if (!held.length) return [];
 
-  const done = held.filter(entry => entry.edge === EDGES.ENCOUNTER);
+  // A zone with them, one opened before the Encounter too: left on the map, nothing would ever take it off.
+  const done = held.filter(entry => (entry.edge === EDGES.ENCOUNTER) || (entry.kind === KINDS.ZONE));
 
   // Every clock stops with the Encounter, not only the ones counting it: a turn edge
   // that never arrives is a duration that never ends, and there are no more turns.
@@ -511,6 +514,8 @@ async function takeOff(owner, entry) {
   }
 
   if (entry.kind === KINDS.DRAIN) return actor.update({ "system.statDrain": 0 });
+
+  if (entry.kind === KINDS.ZONE) return (await import("./zones.mjs")).closeZone(entry.key);
 
   console.warn(`DBU TTRPG | Nothing knows how to take off a "${entry.kind}".`);
   return false;

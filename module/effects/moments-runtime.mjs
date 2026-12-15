@@ -1287,7 +1287,7 @@ async function runVerb(actor, call, context) {
 
     case "steamCloud": {
       const { steamCloud } = await import("../chat.mjs");
-      return steamCloud(actor);
+      return steamCloud(actor, String(args[0] ?? ""));
     }
 
     case "leaveState":

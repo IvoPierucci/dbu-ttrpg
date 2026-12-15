@@ -2,6 +2,8 @@ id: frozen
 name: Frozen
 kind: battlefield
 envQuality: true
+# Its zones' colour on the map (zones.mjs).
+zoneColor: 7fd4f2
 source: Core Rule
 description: >
   Ice underfoot. 4(bT) Ki Points at the start and end of your turn, and moving on it is

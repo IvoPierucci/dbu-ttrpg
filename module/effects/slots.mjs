@@ -806,6 +806,8 @@ const TABLE = [
     doc: "Your stacks of Power are stacks of Focused Power: still Power for whatever reads or spends them, but with no most, no clock of their "
        + "own and none of the Power Up Maneuver's Combat Rolls and Max Capacity (power-up.dbu, durations.mjs edgeReached, effects/traits.mjs "
        + "resourceCeiling, the sheet's name for them) - All-Out Power's." },
+  { key: "steamCloud.magnitude", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "How many Magnitudes larger Steaming Fury (2)'s Sphere is - Scalding Assault (2)'s 1 (chat.mjs steamCloud)." },
   { key: "extraPower.everyRound", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "A stack of Power more given once a Combat Encounter, given once a Round instead - read by the script that gives it." },
   { key: "allOut.tireless", phase: PHASES.CORE, kind: F, ops: ["allow"],

@@ -31,8 +31,9 @@ text: >
 ---
 
 # A Special Maneuver: open where an effect grants it - Body of Glass. Used, each Action's target asked: a Square (A, B,
-# C - the player knows which) or a Character targeted within Melee Range. Each Square: who stands in its Sphere asked, and
-# Glass ticked on their Square in place of what was (Glass's "remove all other Environmental Qualities"); its Features the
+# C - the player knows which) or a Character targeted within Melee Range. Each Square: picked on the
+# map, its Sphere a zone of Glass there till the Combat Encounter ends (zones.mjs) - with no map to draw it on, who stands in its Sphere
+# asked, and Glass ticked on their Square. In place of what was (Glass's "remove all other Environmental Qualities"); its Features the
 # table's. Each Character: a Clash (Corporeal against any Saving Throw) - won, a stack of Slowed for each time (chat.mjs
 # glassification, settleGlassSlowed).
 [on used]

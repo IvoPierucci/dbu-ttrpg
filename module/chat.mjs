@@ -24,6 +24,7 @@ import { actionsLeft, actionsWithin, convertActions, convertibleActions, frozenB
 import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, buddyHeader, craftedReading, damageWeapon, soarElsewhere, weaponAttack,
   recordedLabel, weaponHit, wieldedWeapons } from "./gear.mjs";
 import { EDGES, KINDS, endedBy, lasting } from "./durations.mjs";
+import { actorsIn, applyZone, mayApplyZone, middleSquare, openZone, pickSquare, sphereSquares, squaresFrom, tokenSquares, zonesOpen, magnitudeStep } from "./zones.mjs";
 import { adjacent, areAllies, areOpponents, masterOf, minionsOf, withinSquares } from "./allies.mjs";
 import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANKS, hardnessValue }
   from "./features.mjs";
@@ -283,6 +284,8 @@ function applyRequest(request) {
     // The Fusion of Ki entered or left: both Characters changed, which only the GM may (fusion-of-ki.mjs).
     case "kiFusion": return runKiFusion(request.op, request.a, request.b);
     case "temporaryAwakening": return giveTemporaryAwakening(request.actorUuid, request.id, request.level);
+    // A zone opened or closed on the map by a player who may not make or take off Regions (zones.mjs) - a zone alone.
+    case "zone": return applyZone(request.zone);
     case "answerFor": return answerFor(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {});
     case "forcedStressTest": return forcedStressTest(fromUuidSync(request.actorUuid ?? ""), request.reason, { less: Number(request.less) || 0 });
     case "uniqueClashWon": {
@@ -582,6 +585,17 @@ export function requestTemporaryAwakening(actor, id, level = 1) {
   if (actor.isOwner) return giveTemporaryAwakening(actor.uuid, id, level);
   if (!game.users.activeGM) return void ui.notifications.warn(`${actor.name}'s Awakening needs a GM connected.`);
   game.socket.emit(CHANNEL, { type: "temporaryAwakening", actorUuid: actor.uuid, id, level });
+}
+
+/** A zone opened or closed (zones.mjs): here where this client may, by the GM where not. Whether it was, or was asked for. */
+export async function requestZone(zone) {
+  if (mayApplyZone(zone)) return applyZone(zone);
+  if (!game.users.activeGM) {
+    ui.notifications.warn("A zone on the map needs a GM connected, or leave to create Regions.");
+    return false;
+  }
+  game.socket.emit(CHANNEL, { type: "zone", zone });
+  return true;
 }
 
 export function requestActorUpdate(actor, changes) {
@@ -5322,13 +5336,43 @@ async function settleScan(message, scan, hid) {
 }
 
 /**
+ * What an Item thrown at a Square leaves there (its file's `areaMagnitude`, its mark's Quality) and how far it is thrown (`areaReach`), where
+ * there is a map to pick the Square on - or null.
+ */
+export function gearBurst(thrower, item) {
+  const file = getTrait(item.flags?.[SCOPE]?.sourceId ?? "");
+  const quality = getTrait(item.system.areaMark?.condition ?? "")?.quality;
+  const token = zonesOpen(thrower);
+  if (!token || !quality || !file?.areaMagnitude) return null;
+  return { quality, magnitude: String(file.areaMagnitude), reach: String(file.areaReach ?? ""), token };
+}
+
+/** The Square an Item is thrown at, picked on the map - past its reach said, not refused. Null where it was let go. */
+export async function pickBurst(thrower, item) {
+  const burst = gearBurst(thrower, item);
+  const far = SPHERE_RADIUS[burst.reach];
+  return pickSquare({ label: item.name, quality: burst.quality, magnitude: burst.magnitude,
+    warned: square => (far && (squaresFrom(burst.token, square) > far))
+      ? `${item.name}: ${squaresFrom(burst.token, square)} Squares away - it is thrown up to ${far} (said, not refused).` : "" });
+}
+
+/**
  * An Item bursting over an area: its mark on everyone in it, on the thrower's clock, and a
  * line at the table saying so.
  */
-export async function burstGear(thrower, item, caught) {
+export async function burstGear(thrower, item, caught, square = null) {
   const mark = item.system.areaMark;
   const edge = (mark.until === "start") ? "start" : "end";
-  for (const actor of caught) {
+  // Where it was thrown, picked on the map: its Squares keep the Quality, whoever stands in them.
+  const burst = gearBurst(thrower, item);
+  if (square && burst) {
+    const squares = sphereSquares(square, burst.magnitude);
+    const rank = Number(thrower.system.battlefield?.highEnvironment) || 0;
+    await openZone(thrower, { quality: burst.quality, name: getTrait(burst.quality)?.name, magnitude: burst.magnitude, squares, source: item.name },
+      { edge, next: true }, { several: true });
+    caught = actorsIn(zonesOpen(thrower)?.parent, squares, { rank, magnitude: burst.magnitude });
+  }
+  else for (const actor of caught) {
     await markUntilNextTurn(thrower, actor, mark.condition, 1, edge, item.name);
   }
 
@@ -5345,15 +5389,22 @@ export async function burstGear(thrower, item, caught) {
 
 /**
  * Steaming Fury (2): "All Squares within a Standard Sphere AoE (centered on you) gain the Obscured Environmental Quality
- * until the end of your next turn." The Smoke Bomb's arrangement - the Smoked mark, their Square Obscured - on you and everyone
+ * until the end of your next turn" - a zone of them, where it was opened (the second contributor's, 2026-12-14: it does not follow you).
+ * Its Magnitude: the one named, more by `steamCloud.magnitude` where none is - Scalding Assault (2)'s 1; Vigorous Boil's Destructive.
+ *
+ * With no map to draw it on, the Smoke Bomb's arrangement - the Smoked mark, their Square Obscured - on you and everyone
  * standing in the Sphere, Allies and Opponents alike (the user's, 2026-11-29: the Squares are Obscured, whoever is in them), found
  * by their tokens; and whoever your player targets besides, for one the tokens do not show. Who walks in later, the table's.
  */
-export async function steamCloud(actor) {
+export async function steamCloud(actor, named = "") {
+  const magnitude = named || magnitudeStep("standard", Number(actor.system.effects?.slots?.["steamCloud.magnitude"]?.add) || 0);
+  const token = zonesOpen(actor);
+  if (token && await openZone(actor, { quality: "obscured", name: getTrait("obscured")?.name, magnitude,
+    squares: sphereSquares(middleSquare(token), magnitude), source: "Steaming Fury" }, { edge: EDGES.END, next: true })) return;
   const player = game.users.find(user => user.active && !user.isGM && actor.testUserPermission?.(user, "OWNER"))
     ?? game.users.activeGM ?? game.user;
   const inSphere = (globalThis.canvas?.tokens?.placeables ?? []).map(token => token.actor)
-    .filter(other => other && (other.uuid !== actor.uuid) && withinSquares(actor, other, SPHERE_RADIUS.standard - 1));
+    .filter(other => other && (other.uuid !== actor.uuid) && withinSquares(actor, other, SPHERE_RADIUS[magnitude] - 1));
   const caught = [...new Map([actor, ...inSphere, ...Array.from(player?.targets ?? []).map(token => token.actor)]
     .filter(Boolean).map(each => [each.uuid, each])).values()];
   for (const each of caught) await markUntilNextTurn(actor, each, "smoked", 1, "end", "Steaming Fury");
@@ -24532,7 +24583,10 @@ export async function postEnvironmentShift(actor, maneuver, { quality, uuids }) 
   const file = getTrait(actor.items?.get(maneuver.itemId)?.system?.unique?.libraryId ?? "");
   const reachesYou = [].concat(file?.shiftAffectsSelf ?? []).map(String).includes(quality);
   const marked = [...(reachesYou ? [actor] : []), ...others];
-  for (const who of marked) await markUntilNextTurn(actor, who, `shifted-${quality}`, 1, "start", maneuver.name);
+  const token = zonesOpen(actor);
+  const zone = token && await openZone(actor, { quality, name: label, magnitude: "standard", squares: sphereSquares(middleSquare(token), "standard"),
+    source: maneuver.name, spares: reachesYou ? [] : [actor.uuid] }, { edge: EDGES.START });
+  if (!zone) for (const who of marked) await markUntilNextTurn(actor, who, `shifted-${quality}`, 1, "start", maneuver.name);
   return ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     content: `<p>${Handlebars.escapeExpression(maneuver.name)}: ${Handlebars.escapeExpression(label)}${others.length
@@ -30378,6 +30432,16 @@ export async function glassification(actor, actions) {
   for (const [value, n] of times) {
     if (!value.startsWith("square:")) continue;
     const letter = value.slice(7);
+    const token = zonesOpen(actor);
+    if (token) {
+      const magnitude = magnitudeStep("standard", n - 1);
+      const reach = (Number(actor.system.meleeRange) || 0) + 1;
+      const square = await pickSquare({ label: `Glassification - Square ${letter}`, quality: "glass", magnitude,
+        warned: at => (squaresFrom(token, at) > reach) ? "Glassification: that Square is not within your Melee Range (said, not refused)." : "" });
+      if (square) await openZone(actor, { quality: "glass", name: getTrait("glass")?.name, magnitude, squares: sphereSquares(square, magnitude),
+        source: "Glassification" }, null, { several: true });
+      continue;
+    }
     const standing = [...new Map((canvas?.tokens?.placeables ?? []).map(token => token.actor)
       .filter(other => isCharacter(other)).map(other => [other.uuid, other])).values()];
     if (!standing.length) continue;
@@ -35314,9 +35378,9 @@ async function markArea(message, attack, { others = false } = {}) {
   const clock = squareClock(attacker, rider);
   for (const each of who) {
     if (rider.squareMark) {
-      await markUntilNextTurn(attacker, each, rider.squareMark.condition, rider.squareMark.stacks, clock.edge, rider.label, true, clock.extra);
+      await markSquare(attacker, each, rider, clock);
     }
-    for (const quality of qualities) await applySquareQuality(each, quality);
+    for (const quality of qualities) await applySquareQuality(each, quality, attacker, rider.label);
   }
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const firstTime = !fresh.areaMarked;
@@ -41529,6 +41593,25 @@ function squareClock(attacker, rider) {
   return { edge: "round", extra: rounds - 1, said: `for ${rounds} Combat Rounds` };
 }
 
+/**
+ * The Squares a character stands on given a Quality, as a zone of the owner's - theirs stay so as the character moves off them. Null where
+ * there is no map for it, or the two are not on one scene.
+ */
+async function zoneUnder(owner, target, quality, source, clock) {
+  const token = zonesOpen(target);
+  if (!token || (zonesOpen(owner)?.parent !== token.parent)) return null;
+  return openZone(owner, { quality, name: getTrait(quality)?.name, squares: tokenSquares(token), source,
+    rank: Number(target.system.battlefield?.highEnvironment) || 0 }, clock, { several: true });
+}
+
+/** A Profile's mark on the Square of somebody (`squareMark`): a zone there for one of a Quality, the mark on them for one of Light. */
+async function markSquare(attacker, target, rider, clock) {
+  const mark = rider.squareMark;
+  const quality = getTrait(mark.condition)?.quality;
+  if (quality && await zoneUnder(attacker, target, quality, rider.label, { edge: clock.edge, next: clock.edge !== "round", extra: clock.extra })) return;
+  await markUntilNextTurn(attacker, target, mark.condition, mark.stacks, clock.edge, rider.label, true, clock.extra);
+}
+
 async function markUntilNextTurn(attacker, target, key, stacks, edge, source, next = true, extra = 0) {
   const { gainCondition } = await import("./effects/moments-runtime.mjs");
   const { lasting, EDGES, KINDS } = await import("./durations.mjs");
@@ -41574,9 +41657,10 @@ async function markUntilNextTurn(attacker, target, key, stacks, edge, source, ne
  * (`appliedAlone: true`), so none is named here. What goes is every other Quality ticked,
  * and every mark putting one on the Square for a while.
  */
-async function applySquareQuality(target, id) {
+async function applySquareQuality(target, id, owner = target, source = "") {
   const quality = getTrait(id);
   if (!quality?.envQuality) return;
+  if (await zoneUnder(owner, target, id, source, null)) return;
 
   const held = (target.system.battlefield?.qualities ?? []).map(String);
   const alone = quality.appliedAlone === true;
@@ -43050,10 +43134,9 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     const landedHere = Boolean(own.hit) && !isAbsoluteMiss(own);
     if (landedHere && riders.squareMark && !attackArea(attack)) {
       const clock = squareClock(attacker, riders);
-      await markUntilNextTurn(attacker, target, riders.squareMark.condition,
-        riders.squareMark.stacks, clock.edge, riders.label, true, clock.extra);
+      await markSquare(attacker, target, riders, clock);
     }
-    if (landedHere && riders.squareQuality && !attackArea(attack)) await applySquareQuality(target, riders.squareQuality);
+    if (landedHere && riders.squareQuality && !attackArea(attack)) await applySquareQuality(target, riders.squareQuality, attacker, riders.label);
     // Inflicted by the attacker, as a hit's are - Honorable Demon, Patient Sniper (2) and `inflict-condition` hear them.
     await inflictedBy(message, attacker, async () => { for (const id of [...new Set([attack.profile, ...extraProfilesOf(attack)].filter(Boolean))]) {
       // The Time Profile's: "If you deal Damage to an Opponent with this Attacking Maneuver".

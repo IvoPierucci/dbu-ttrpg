@@ -18,6 +18,8 @@
  * you are underwater or you are not.
  */
 
+import { zoneQualitiesOf } from "./zones.mjs";
+
 /**
  * The High Environments: the sky, and above.
  *
@@ -153,7 +155,10 @@ export function qualitiesOf(system, environmentTrait, getTrait = null) {
   const picked = Array.isArray(system?.battlefield?.qualities)
     ? system.battlefield.qualities.map(String)
     : [];
-  return [...new Set([...own, ...picked, ...qualitiesFromEffects(system, getTrait)])];
+  // And those of the zones it is in (zones.mjs) - one applied alone leaves no other put there.
+  const zones = zoneQualitiesOf(system, getTrait);
+  if (zones.alone) return [...new Set([...own, ...zones.qualities])];
+  return [...new Set([...own, ...picked, ...qualitiesFromEffects(system, getTrait), ...zones.qualities])];
 }
 
 /**

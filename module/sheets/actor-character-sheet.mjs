@@ -51,6 +51,7 @@ import { skillColumns } from "../skill-blocks.mjs";
 import { lightLevelOf } from "../light.mjs";
 import { HIGH_ENVIRONMENTS, STANDARD_ENVIRONMENT, environmentIdOf, highEnvironment,
   qualitiesFromEffects, qualitiesOf } from "../environments.mjs";
+import { closeZone, zoneOf, zoneQualitiesOf, zonesAt } from "../zones.mjs";
 import { canSuffocate, difficultiesMet, heldBreath, isUnbreathable, settleBreath }
   from "../breath.mjs";
 import {
@@ -565,6 +566,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       attackFeature: DBUCharacterSheet._onAttackFeature,
       takeCollision: DBUCharacterSheet._onTakeCollision,
       toggleQuality: DBUCharacterSheet._onToggleQuality,
+      closeZone: DBUCharacterSheet._onCloseZone,
       holdBreath: DBUCharacterSheet._onHoldBreath,
       grantManeuvers: DBUCharacterSheet._onGrantManeuvers,
       toggleFusionAwakening: DBUCharacterSheet._onToggleFusionAwakening,
@@ -1349,8 +1351,14 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const environmentQualities = [
       ...String(environmentTrait?.qualities ?? "").split(",").map(id => id.trim())
         .filter(Boolean),
-      ...qualitiesFromEffects(system, getTrait)
+      ...qualitiesFromEffects(system, getTrait),
+      ...zoneQualitiesOf(system, getTrait).qualities
     ];
+    // The zones on the map it stands in (zones.mjs): what opened each, and whoever opened it may take it off.
+    context.zones = zonesAt(this.actor).map(region => {
+      const owner = fromUuidSync(zoneOf(region).owner ?? "", { strict: false });
+      return { uuid: region.uuid, name: region.name, owner: owner?.name ?? "", mine: game.user.isGM || Boolean(owner?.isOwner) };
+    });
     // Not `held`: `_prepareContext` already has one, for the Combat Conditions this
     // character is carrying. Two `const`s of one name in one function is a SyntaxError,
     // and V8 reported it against a private method four hundred lines away.
@@ -6878,12 +6886,16 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const item = this.actor.items.get(target.dataset.itemId);
     if (!item?.system.areaMark?.condition) return;
 
+    const { burstGear, gearBurst, pickBurst } = await import("../chat.mjs");
+    // Its Square picked on the map first, where there is one: let go, nothing is spent.
+    const square = gearBurst(this.actor, item) ? await pickBurst(this.actor, item) : null;
+    if (gearBurst(this.actor, item) && !square) return;
+
     const { spendActions } = await import("../combat.mjs");
     if (!await spendActions(this.actor, item.system.placeCost ?? 0)) return;
 
     const caught = [...game.user.targets].map(token => token.actor).filter(Boolean);
-    const { burstGear } = await import("../chat.mjs");
-    const done = await burstGear(this.actor, item, caught);
+    const done = await burstGear(this.actor, item, caught, square);
     // Consumable: "destroyed once it is used" - gone once thrown.
     if (isConsumable(item, getTrait)) await item.delete();
     return done;
@@ -9672,6 +9684,11 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       : [...held, id];
 
     return this.actor.update({ "system.battlefield.qualities": next });
+  }
+
+  /** A zone on the map taken off by whoever opened it, or the GM. */
+  static async _onCloseZone(event, target) {
+    return closeZone(target.dataset.uuid);
   }
 
   /**

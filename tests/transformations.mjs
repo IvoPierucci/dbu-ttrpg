@@ -1816,7 +1816,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("and its effects written: Wound vs the Obscured, Surgency by Raging, Life on its rise, Life on the Wound, Steam, Life wagers",
     [scripts[0].includes("wound.vsObscured += 2(T);"), scripts[0].includes("surgency += states.raging * 1(T);"),
      scripts[0].includes("[triggered/state-level/raging, 1/round, effect 5]"), scripts[0].includes("allow lifeOnWound.upToSurgency;"),
-     scripts[1].includes("steamCloud();"), scripts[2].includes("allow wager.anyFromLife;"),
+     scripts[1].includes("steamCloud(\"destructive\");"), scripts[2].includes("allow wager.anyFromLife;"),
      MN.includes('const anyLife = actor?.system?.effects?.slots?.["wager.anyFromLife"] === true;'),
      CH.includes('qualitiesSuffered(target).includes("obscured")'), CH.includes('"lifeOnWound.upToSurgency"] === true')],
     Array(9).fill(true));
@@ -2451,22 +2451,37 @@ allow counter.free;`).program.blocks[0].requires;
 // --- Steaming Fury (2) (the user's, 2026-11-29): the Sphere's Squares Obscured - everyone standing in it, Allies too ----------------------
 {
   const CHS = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");
-  const from = CHS.indexOf("export async function steamCloud(actor) {");
+  const from = CHS.indexOf("export async function steamCloud(");
   const body = CHS.slice(from, CHS.indexOf("\n}\n", from) + 2).replace("export async function", "async function");
   const { withinSquares } = await import(modUrl("allies.mjs"));
   const token = (name, x, y) => { const actor = { uuid: `Actor.${name}`, name }; const t = { actor, document: { x, y, width: 1, height: 1, parent: { id: "s" } } };
     actor.getActiveTokens = () => [t]; actor.documentName = "Actor"; return t; };
+  const Z = await import(modUrl("zones.mjs"));
   const majin = token("majin", 500, 500), ally = token("ally", 600, 500), foe = token("foe", 700, 600), far = token("far", 1000, 500);
   const marked = [];
-  const run = new Function("game", "canvas", "withinSquares", "SPHERE_RADIUS", "markUntilNextTurn",
-    `${body}; return steamCloud;`)({ users: { find: () => null, activeGM: null }, user: { targets: [] } },
-    { tokens: { placeables: [majin, ally, foe, far] } }, withinSquares, { standard: 3 },
-    async (by, who) => { marked.push(who.name); });
+  for (const each of [majin, ally, foe, far]) each.actor.system = { effects: { slots: {} } };
+  const opened = [];
+  let map = null;
+  const run = new Function("game", "canvas", "withinSquares", "SPHERE_RADIUS", "markUntilNextTurn", "zonesOpen", "openZone", "magnitudeStep",
+    "sphereSquares", "middleSquare", "getTrait", "EDGES", `${body}; return steamCloud;`)({ users: { find: () => null, activeGM: null }, user: { targets: [] } },
+    { tokens: { placeables: [majin, ally, foe, far] } }, withinSquares, { standard: 3, large: 4, destructive: 6 },
+    async (by, who) => { marked.push(who.name); }, () => map, async (by, zone, clock) => { opened.push([zone.quality, zone.magnitude, zone.squares.length, clock]); return "z"; },
+    Z.magnitudeStep, Z.sphereSquares, Z.middleSquare, getTrait, { END: "end" });
   globalThis.canvas = { grid: { size: 100 }, tokens: { placeables: [majin, ally, foe, far] } };
   await run(majin.actor);
   delete globalThis.canvas;
   check("Steaming Fury (2): the Majin and everyone in the Standard Sphere Smoked - the Ally and the Opponent; not one beyond it",
     marked.sort(), ["ally", "foe", "majin"]);
+  // On a map it can be drawn on, a zone and no mark: Standard, a Magnitude more with Scalding Assault (2), Destructive where named.
+  map = { x: 500, y: 500, width: 1, height: 1, parent: { grid: { size: 100 } } };
+  marked.length = 0;
+  await run(majin.actor);
+  majin.actor.system.effects.slots["steamCloud.magnitude"] = { add: 1 };
+  await run(majin.actor);
+  await run(majin.actor, "destructive");
+  check("and on the map, its Squares: Standard, Large with Scalding Assault (2), Destructive with Vigorous Boil, till the end of your next turn; nobody marked",
+    [opened, marked], [[["obscured", "standard", 49, { edge: "end", next: true }], ["obscured", "large", 81, { edge: "end", next: true }],
+      ["obscured", "destructive", 169, { edge: "end", next: true }]], []]);
 }
 
 // --- Master of Ki (the user's link, 2026-11-28): a Greater Mind Awakening -------------------------------------------------------------

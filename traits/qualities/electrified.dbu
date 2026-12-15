@@ -2,6 +2,8 @@ id: electrified
 name: Electrified
 kind: battlefield
 envQuality: true
+# Its zones' colour on the map (zones.mjs).
+zoneColor: f2d43d
 source: Core Rule
 description: >
   Live ground. 2(bT) Life Points at the start and end of your turn, and ending a turn on

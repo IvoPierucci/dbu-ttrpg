@@ -7,6 +7,9 @@ placeCost: 1
 # "In this AoE, all Squares gain the Obscured Environmental Quality until the end of your
 # next turn." The Smoked mark, on everyone in it, to the end of the thrower's next turn.
 areaMark: smoked
+# "Create a Destructive Sphere AoE centered on your chosen Square", one within a Destructive Sphere of you: picked on the map.
+areaMagnitude: destructive
+areaReach: destructive
 areaUntil: end
 # Its Details.
 details: consumable
@@ -28,13 +31,14 @@ text: >
 
 # --- What the system does ---------------------------------------------------------------------
 #
-# Throw: 1 Action, and everyone targeted - the ones the Sphere covers - gains the Smoked mark
+# Throw: 1 Action, and its Square picked on the map - a zone of Obscured Squares there (zones.mjs), until the end of the
+# thrower's next turn: whoever stands in it has the Quality, whoever leaves it does not.
+#
+# With no map to draw on (Foundry v13, no token, no square grid): 1 Action, and everyone targeted - the ones the Sphere covers - gains the Smoked mark
 # until the end of the thrower's next turn. While they hold it their Square is Obscured, the
 # way Elemental (Fire)'s Ignited makes one Aflame. The thrower too, if they are in it and
 # target themselves.
 #
 # --- What the table keeps ----------------------------------------------------------------------
 #
-# Which Square, and who the Sphere covers. There are no Squares here, so a Square with nobody
-# in it has nothing to carry the smoke - it is Obscured at the table, and nothing here needs
-# to know. Consumable: it comes off the character once thrown.
+# Without the map, which Square, and who the Sphere covers. Consumable: it comes off the character once thrown.

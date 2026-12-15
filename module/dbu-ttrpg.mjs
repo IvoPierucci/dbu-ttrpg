@@ -36,6 +36,7 @@ import { registerCombatHooks, registerBreathHooks, registerDefeatHooks, register
   from "./combat.mjs";
 import { registerConditionHooks } from "./conditions.mjs";
 import { registerPowerLossHooks } from "./durations.mjs";
+import { registerZoneHooks } from "./zones.mjs";
 
 // A sheet that cannot be worked out is left half-made - no Wound, no dice - and everything after fails on it (the user's: a Respond
 // that broke on a target's Defense). Said once, by name, with the error that stopped it, so it can be found.
@@ -184,6 +185,7 @@ Hooks.once("init", () => {
   registerRaceTraitHooks();
   registerTransformationHooks();
   registerPowerLossHooks();
+  registerZoneHooks(getTrait);
   registerAspectHooks();
   registerIntegratedHooks();
   registerNaturalArmorHooks();

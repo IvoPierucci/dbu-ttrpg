@@ -2,6 +2,8 @@ id: dangerous
 name: Dangerous
 kind: battlefield
 envQuality: true
+# Its zones' colour on the map (zones.mjs).
+zoneColor: c0392b
 groundCollision: doubles
 source: Core Rule
 description: >

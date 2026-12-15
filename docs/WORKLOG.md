@@ -134,6 +134,14 @@ Foundry v14 combat.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-14 (Giuliano's Claude):** zones on the map (zones.mjs, tests/zones.mjs), not in a version yet.
+  - Tried in Foundry v14, a Combat: the three Magnitudes, walking in and out, ranks, a 2x2 token, the clocks, taking one off by hand, the
+    Encounter's end, the Smoke Bomb, Environment Shift, Glassification, Elemental (Fire) on a Basic Attack (its Profile written on the card by
+    hand), and a player with no leave to create Regions, through the GM. Foundry v13 by the harness alone.
+  - **For Ivo:** an Elemental Profile's Squares with no AoE no longer follow whoever took the Damage, as its text reads. The marks of Light
+    (Darkened, Brightened) and Flooded are as they were.
+  - Next: an attack's Sphere, Cone and Line picking its targets and marking Squares (markArea still marks characters); auras that follow;
+    Bound Battlefield; Features turned to Glass.
 - **2026-12-14 (Ivo's Claude):** in 0.3.50. chat.mjs automaticTicked: an effect set Automatic comes ticked in every trigger window.
 - **2026-12-14 (Ivo's Claude):** in 0.3.49. effectLineOf with its "*" list; Petrification Plating's grip on Opponents alone
   (partyParts areOpponents); a rerolled Grapple Check settled again (grappleTurned, settleGrapple's `undo`); an Option with no text by

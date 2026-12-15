@@ -15,9 +15,9 @@ text: >
 
 ---
 
-# (2) Entering the Raging State - asked in its window: you and everyone standing in the Standard Sphere, Allies too (the
-# user's, 2026-11-29), get the Smoked mark, their Square Obscured, till the end of your next turn - the Smoke Bomb's arrangement
-# (chat.mjs steamCloud); whoever your player targets as well. Who walks in later, the table's.
+# (2) Entering the Raging State - asked in its window: the Squares of the Sphere around you Obscured till the end of your next turn,
+# a zone on the map that stays where it was opened (chat.mjs steamCloud) - Allies in it too (the user's, 2026-11-29). With no map to
+# draw it on: you, everyone standing in it and whoever your player targets get the Smoked mark.
 [triggered/state/raging, chosen, effect 2]
 steamCloud();
 
