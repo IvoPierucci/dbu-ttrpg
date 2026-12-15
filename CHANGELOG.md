@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.51
+
 - A Trait's and a Talent's Description tab is one editor on its text, as a Maneuver's: what its row unfolds to, the Option chosen in it.
   Rewritten there, that is what its row shows; emptied, its text again. Its text box underneath is gone (its Addendum box stays).
 - Every Item's Description editor is as tall as what is in it - no empty room under a short text.

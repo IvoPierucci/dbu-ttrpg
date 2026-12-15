@@ -134,7 +134,9 @@ Foundry v14 combat.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-14 (Giuliano's Claude):** zones on the map (zones.mjs, tests/zones.mjs), not in a version yet.
+- **2026-12-15 (Ivo's Claude):** in 0.3.51. A Trait's and a Talent's Description one editor on its text (racial.mjs traitTextHtml /
+  traitRewritten, flag `descriptionRewritten`; item-talent-sheet.mjs _processFormData); description editors as tall as their text.
+- **2026-12-14 (Giuliano's Claude):** zones on the map (zones.mjs, tests/zones.mjs), in 0.3.51.
   - Tried in Foundry v14, a Combat: the three Magnitudes, walking in and out, ranks, a 2x2 token, the clocks, taking one off by hand, the
     Encounter's end, the Smoke Bomb, Environment Shift, Glassification, Elemental (Fire) on a Basic Attack (its Profile written on the card by
     hand), and a player with no leave to create Regions, through the GM. Foundry v13 by the harness alone.
