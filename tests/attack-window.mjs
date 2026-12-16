@@ -463,6 +463,28 @@ const basic = M.getManeuver("basic-attack");
     [DBUCharacterData.BASE_DIE, true, true, model.combat.wound.physical, true]);
   const energy = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "blast", foundation: "energy", kiWager: 0 });
   check("another Foundation, another Wound", energy.wound.parts.find(part => /^Wound/.test(part.label))?.value, model.combat.wound.energy);
+  // Divine Healing "is considered a use of Combat Recovery for all of your effects": 1/2 of your Surgency more where Combat Recovery is raised
+  // so (the user's, 2026-12-15: Surgency twice), doubled by Cosmic Flow (6)'s mark, spent. Dice fixed at 7.
+  {
+    const was = { roll: globalThis.Roll, chat: globalThis.ChatMessage, users: globalThis.game.users };
+    globalThis.game.users = Object.assign([], { activeGM: null });
+    globalThis.Roll = class { constructor(formula) { this.formula = formula; } async evaluate() { this.total = 7 + Number(/\+ (\d+)/.exec(this.formula)?.[1] ?? 0); return this; }
+      async toMessage(data) { this.said = data; } };
+    globalThis.ChatMessage = { getSpeaker: () => ({}) };
+    const healer = (slots, conditions = {}) => {
+      const writes = [];
+      const actor = { name: "Kai", uuid: "Actor.kai", isOwner: true, items: [], getFlag: () => undefined,
+        system: { baseTierOfPower: 2, surgency: 6, life: { value: 10, max: 200 }, divineKi: { value: 0, max: 50 }, threshold: { key: "healthy" },
+          effects: { slots }, conditions }, update: async changes => { writes.push(changes); } };
+      return { actor, writes };
+    };
+    const lifeOf = async (slots, conditions) => { const { actor, writes } = healer(slots, conditions); await CH.divineHealing(actor);
+      return writes.map(each => each["system.life.value"]).filter(value => value !== undefined)[0]; };
+    check("Divine Healing: 2d10(bT) + Surgency; with Combat Recovery's 1/2 Surgency, 3 more; doubled with Cosmic Flow (6)'s mark",
+      [await lifeOf({}), await lifeOf({ "combatRecovery.halfSurgency": true }), await lifeOf({ "combatRecovery.halfSurgency": true }, { "recovery-doubled": 1 })],
+      [10 + 13, 10 + 16, 10 + 32]);
+    globalThis.Roll = was.roll; globalThis.ChatMessage = was.chat; globalThis.game.users = was.users;
+  }
   // A Triggered effect set Automatic, in a window that always asks (the Power Up's): ticked already (the user's, 2026-12-14).
   {
     const was = globalThis.fromUuidSync;

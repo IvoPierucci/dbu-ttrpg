@@ -46586,17 +46586,28 @@ export async function divineHealing(actor, maneuver = null) {
     await refundManeuverCost(actor, maneuver);
     await requestActorUpdate(actor, { [`flags.${SCOPE}.divineHealingFree`]: encounter });
   }
+  // "This effect is considered a use of Combat Recovery for all of your effects": what answers Combat Recovery's use first, as it does
+  // Combat Recovery's own (declared, then its Life) - Cosmic Flow (6)'s doubling mark in place before the Life is worked out.
+  await answerFor(actor, "declare-maneuver", { maneuver: { id: "combat-recovery", name: "Combat Recovery" } });
   const base = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
-  const roll = await new Roll(`${2 * base}d10 + ${Math.max(0, Number(actor.system.surgency) || 0)}`).evaluate();
-  const gain = roll.total * (survival ? 2 : 1);
-  const life = actor.system.life ?? {};
   const surgency = Math.max(0, Number(actor.system.surgency) || 0);
-  const divine = (slots["cosmicFlow.recovery"] === true) ? ((slots["cosmicFlow.whole"] === true) ? surgency : Math.floor(surgency / 2)) : 0;
+  const roll = await new Roll(`${2 * base}d10 + ${surgency}`).evaluate();
+  // And what raises Combat Recovery's Life (the user's, 2026-12-15: its Surgency twice): `combatRecovery.halfSurgency` - Dramatic Antagonist
+  // (2), Actions of the Watcher (3), Incessant Monologue (2) - 1/2 of your Surgency more. Its Ki not: this gives back no Ki (my reading).
+  const half = (slots["combatRecovery.halfSurgency"] === true) ? Math.floor(surgency / 2) : 0;
+  // Cosmic Flow (6): "double the amount of Life and Ki Points you regain from that use", its mark spent here as Combat Recovery spends it.
+  const doubled = (Number(actor.system.conditions?.["recovery-doubled"]) || 0) > 0;
+  const gain = (roll.total + half) * (survival ? 2 : 1) * (doubled ? 2 : 1);
+  const life = actor.system.life ?? {};
+  const divine = ((slots["cosmicFlow.recovery"] === true) ? ((slots["cosmicFlow.whole"] === true) ? surgency : Math.floor(surgency / 2)) : 0)
+    * (doubled ? 2 : 1);
   await requestActorUpdate(actor, { "system.life.value": Math.min(Number(life.ceiling ?? life.max) || 0, (Number(life.value) || 0) + gain),
     ...(divine ? { "system.divineKi.value": Math.min(Number(actor.system.divineKi?.max) || 0, (Number(actor.system.divineKi?.value) || 0) + divine) } : {}) });
+  if (doubled) await (await import("./conditions.mjs")).setCondition(actor, "recovery-doubled", 0);
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
-    flavor: `Divine Healing - ${gain} Life Points${survival ? " (True God of Survival: doubled, no Divine Ki)" : ""}${divine ? `, ${divine} Divine Ki Points (Cosmic Flow)` : ""}` });
-  await answerFor(actor, "declare-maneuver", { maneuver: { id: "combat-recovery", name: "Combat Recovery" } });
+    flavor: `Divine Healing - ${gain} Life Points${half ? ` (+${half}, 1/2 of your Surgency: Combat Recovery's)` : ""}`
+      + `${survival ? " (True God of Survival: doubled, no Divine Ki)" : ""}${doubled ? " (Cosmic Flow: doubled)" : ""}`
+      + `${divine ? `, ${divine} Divine Ki Points (Cosmic Flow)` : ""}` });
 }
 
 /**

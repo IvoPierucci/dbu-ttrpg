@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Fixed: Divine Healing, "considered a use of Combat Recovery for all of your effects", did not take what raises Combat Recovery - 1/2 of
+  your Surgency more where Combat Recovery's Life is raised so (Dramatic Antagonist, Actions of the Watcher, Incessant Monologue), and
+  Cosmic Flow (6)'s doubling, now answered before the Life is worked out.
 - A Transformation's Traits of which some are chosen are picked on the pencil of the Trait that asks for them, as Monster Form's choices:
   Warlock's Wizarding Traits on Master of Magic, Perfection's Perfect Traits on A Semi-Perfect Step Forward, Super Demon's Demonic Trait
   on Fiendish Power, Divinity Unleashed's Domain Trait on Ascended Divine Magic, Full Power Super Saiyan's Style on Style of Super Saiyan -
