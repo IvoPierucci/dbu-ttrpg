@@ -78,6 +78,7 @@ globalThis.Hooks = { on: () => {}, once: () => {} };
     .filter(name => name.startsWith("module/sheets/"));
   check("and the sheets are among them", sheets, [
     "module/sheets/actor-character-sheet.mjs",
+    "module/sheets/actor-feature-sheet.mjs",
     "module/sheets/actor-vehicle-sheet.mjs",
     "module/sheets/item-gear-sheet.mjs",
     "module/sheets/item-maneuver-sheet.mjs",

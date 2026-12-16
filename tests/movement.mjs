@@ -325,6 +325,7 @@ function draconicParts() { return []; }\nfunction telepathicDodge() { return [];
 function weakParts() { return []; }
 function balancedParts() { return []; }
 function mysticCover() { return false; }
+function coverIgnoredBy() { return ""; }
 function speedsterDodge() { return []; }
 function tacticianParts() { return []; }\nfunction inferiorDodge() { return []; }\nfunction zenCounterParts() { return []; }\nfunction analyticParts() { return []; }\nfunction markedParts() { return []; }\nfunction supportParts() { return []; }\nfunction hiddenRollParts() { return []; }
 function respondingParts() { return []; }\nfunction vehicleDodgeOf() { return null; }\nreturn dodgeBonus;`

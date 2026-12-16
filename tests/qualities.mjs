@@ -431,7 +431,7 @@ const check = (label, actual, expected) => {
 // --- The dialog offers them, and a cancel is a cancel -------------------------------------------
 {
   check("the window asks which Hardness Rank they hit rather than for a number",
-    CHAT.includes('<select name="hardness">${ranks}</select>')
+    CHAT.includes('<select name="hardness">${featureRows}${ranks}</select>')
       && !CHAT.includes('<input type="number" name="collision"'), true);
   check("with every Rank in it, its Damage worked out, and what it is made of",
     CHAT.includes("const ranks = HARDNESS_RANKS.map(hardness =>")

@@ -193,10 +193,11 @@ function behind({ active = false, rank = 0, powerLevel = 10 } = {}) {
   check("and it is one a base Tier", at(0, 10)[1], at(0, 10)[0]);
 
   // Nothing is stored for it. A `hardness` in the schema would be a second answer to a
-  // question that already has one, and the two would drift.
+  // question that already has one, and the two would drift. `featureUuid` is no number:
+  // which Feature on the map "Behind" set it from, for an AoE that catches it (features.mjs).
   check("only the Rank is a field",
     Object.keys(DBUCharacterData.defineSchema().battlefield.fields.cover.fields).sort(),
-    ["active", "rank"]);
+    ["active", "featureUuid", "rank"]);
   check("and the Rank cannot be one that does not exist",
     [behind({ active: true, rank: 9 }).battlefield.cover.rank,
      behind({ active: true, rank: -2 }).battlefield.cover.rank], [5, 0]);
@@ -258,7 +259,7 @@ function behind({ active = false, rank = 0, powerLevel = 10 } = {}) {
   // "You always automatically hit a Feature and only inflict Damage equal to your Tier of
   // Power." So the card is one number and neither roll is made.
   const postFeatureAttack = new Function(
-    "ChatMessage", "Handlebars", "PROFILES", "SCOPE", "RESPONDABLE_FLAG", "isRespondable",
+    "ChatMessage", "Handlebars", "PROFILES", "SCOPE", "RESPONDABLE_FLAG", "isRespondable", "targetedFeatures",
     `${source(CHAT, "postFeatureAttack")}\nreturn postFeatureAttack;`);
 
   let card = null;
@@ -267,7 +268,8 @@ function behind({ active = false, rank = 0, powerLevel = 10 } = {}) {
       getSpeaker: () => ({}) },
     { escapeExpression: String },
     { simple: { label: "Simple" } },
-    "dbu-ttrpg", "respondable", () => true)(
+    // No Feature on a map targeted here (feature-tokens.mjs).
+    "dbu-ttrpg", "respondable", () => true, () => [])(
       { name: "Tizi", system: { tierOfPower: tier } },
       { name: "Basic Attack", kiCost: 0, type: "standard" },
       { profile }, charges);
@@ -297,11 +299,11 @@ function behind({ active = false, rank = 0, powerLevel = 10 } = {}) {
   await post(0, 0);
   check("the Tier is never less than one", totalOf(), 1);
 
-  // Nothing is written to anybody: a Feature's Life Points are the table's.
+  // Nothing is written to anybody from here: the Features targeted on the map take it off from the card's button (feature-tokens.mjs).
   check("no Damage is applied to a character",
     source(CHAT, "postFeatureAttack").includes("requestActorUpdate"), false);
-  check("which the card says outright",
-    card.content.includes("nothing here holds a Feature"), true);
+  check("and with no Feature token targeted, the card says how to have it taken off",
+    card.content.includes("target its token to take them off from here"), true);
 }
 
 // --- The door it goes through ---------------------------------------------------------------------
@@ -355,8 +357,11 @@ function behind({ active = false, rank = 0, powerLevel = 10 } = {}) {
   check("the collision window works the damage out from the Character's own base Tier",
     WINDOW.includes("const baseTier = Math.max(1, target.system.baseTierOfPower ?? 1);"),
     true);
-  check("with no Tier of Power of anybody else's in it",
-    /[^e]tierOfPower/.test(WINDOW), false);
+  // A Feature on the map is there now (feature-tokens.mjs, the user's, 2026-12-15): the one other Tier of Power in it is the thrower's,
+  // for what the Feature they hit takes back - "1/2 (rounded up) of the Tier of Power of the Character whose Maneuver or Effect caused
+  // the Collision" - and nowhere in the Character's own number.
+  check("with no Tier of Power of anybody else's in it but the thrower's, for the Feature",
+    [...WINDOW.matchAll(/[\w?.]*[^e]tierOfPower/g)].map(m => m[0]), ["causer.system?.tierOfPower"]);
   check("and nothing it writes goes anywhere but the Character",
     WINDOW.includes("await reduceLifePoints(target, ignored ? 0 : received,")
       && !WINDOW.includes("feature.update"), true);

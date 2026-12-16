@@ -15,6 +15,14 @@ function listsMinions(actor) {
   return ["character", "adversary", "fusion"].includes(actor?.type) && !((actor.type === "fusion") && actor.system?.fusion?.minion);
 }
 
+/**
+ * A Feature on the map (feature-tokens.mjs): terrain, not a Character - nobody's Ally and nobody's Opponent, so no Sphere "at every
+ * Opponent within" takes a wall in, and no Ally's effect reaches a rock.
+ */
+function isTerrain(who) {
+  return actorOf(who)?.type === "feature";
+}
+
 /** What a list holds of a Character: the world Actor's id - a token's own copy of it carries the same one. */
 export function allyKey(who) {
   return actorOf(who)?.id ?? "";
@@ -32,6 +40,7 @@ export function listedAllies(who) {
  * their Master's listed Allies and other Minions, and those Allies' Minions - never, for a Duplicate, that Master.
  */
 export function areAllies(one, other) {
+  if (isTerrain(one) || isTerrain(other)) return false;
   if (directAllies(one, other)) return true;
   const a = allyKey(one);
   const b = allyKey(other);
@@ -77,6 +86,7 @@ function directAllies(one, other) {
  * Anybody with themselves, or with nobody, is read as before: not an Ally.
  */
 export function areOpponents(one, other) {
+  if (isTerrain(one) || isTerrain(other)) return false;
   if (areAllies(one, other)) return false;
   const a = allyKey(one);
   const b = allyKey(other);

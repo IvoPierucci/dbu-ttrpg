@@ -17,5 +17,5 @@ text: >
 
 # (1), (3) Maneuvers of their own, in the list while this Trait is had (traits/maneuvers/warriors-of-glass-first-effect.dbu,
 # warriors-of-glass-third-effect.dbu): the Ki paid and how many Glass Soldiers, how far they may move - each said on its
-# card. Glass Soldiers are Features, and Features are the table's: where they stand, their Squares' Glass, (2), (4) and
-# (5) are the table's (the user's).
+# card. Glass Soldiers are Features on the map (feature-tokens.mjs): each put where its maker clicks - Resilient, Glass, Reflective,
+# Hardness Rank 2 - a Square without Glass warned. The Square's Glass taken off, moving them, (2), (4) and (5) are the table's.

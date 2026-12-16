@@ -113,7 +113,7 @@ const ADV = await import(modUrl("adversary.mjs"));
   check("the type is the manifest's, named, given the Character's model and its sheet",
     [Object.keys(JSON.parse(read("system.json")).documentTypes.Actor), JSON.parse(read("lang", "en.json"))["TYPES.Actor.adversary"],
      MAIN.includes("CONFIG.Actor.dataModels.adversary = DBUCharacterData;"), MAIN.includes('types: ["character", "minion", "adversary", "fusion"],')],
-    [["character", "minion", "adversary", "fusion", "vehicle"], "Adversary", true, true]);
+    [["character", "minion", "adversary", "fusion", "vehicle", "feature"], "Adversary", true, true]);
 
   const row = (category, pcc) => { const g = ADV.adversaryGains({ adversary: { category, pcc } });
     return [g.lifePerLevel, g.kiPerLevel, g.pointsPerTier, g.staminaPerTier, g.traits, g.narrative]; };

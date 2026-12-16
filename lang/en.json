@@ -11,6 +11,7 @@
   "TYPES.Actor.adversary": "Adversary",
   "TYPES.Actor.fusion": "Fusion",
   "TYPES.Actor.vehicle": "Vehicle",
+  "TYPES.Actor.feature": "Feature",
   "TYPES.Item.talent": "Talent",
   "TYPES.Item.racial": "Racial Trait",
   "TYPES.Item.maneuver": "Maneuver",

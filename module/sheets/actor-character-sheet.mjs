@@ -565,6 +565,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       importManeuvers: DBUCharacterSheet._onImportManeuvers,
       attackFeature: DBUCharacterSheet._onAttackFeature,
       takeCollision: DBUCharacterSheet._onTakeCollision,
+      coverFeature: DBUCharacterSheet._onCoverFeature,
       toggleQuality: DBUCharacterSheet._onToggleQuality,
       closeZone: DBUCharacterSheet._onCloseZone,
       holdBreath: DBUCharacterSheet._onHoldBreath,
@@ -1254,6 +1255,10 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
           + `- twice a Hardness Value of ${Math.max(0, cover.hardness ?? 0)}.`
         : ""
     };
+    // The Features on the map beside them (feature-tokens.mjs): one click puts them behind it, its Hardness Rank taken.
+    const { featuresBeside } = await import("../feature-tokens.mjs");
+    context.coverFeatures = featuresBeside(this.actor).map(token => ({ uuid: token.uuid, name: token.name,
+      rank: Number(token.actor.system.hardnessRank) || 0, resilient: (token.actor.system.qualities ?? []).includes("resilient") }));
 
     // Every Attacking Maneuver they own, which is what can be thrown at a Feature -
     // "Features can be targets for any Attacking Maneuver, just like Characters can."
@@ -9628,6 +9633,14 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   static async _onTakeCollision() {
     const { takeCollisionDamage } = await import("../chat.mjs");
     return takeCollisionDamage(this.actor);
+  }
+
+  /** Behind a Feature on the map: Cover on, its Hardness Rank the one it is made of. Whether it is between them and the attacker is theirs. */
+  static async _onCoverFeature(event, target) {
+    const feature = fromUuidSync(target.dataset.uuid ?? "", { strict: false });
+    if (!feature?.actor) return;
+    return this.actor.update({ "system.battlefield.cover.active": true,
+      "system.battlefield.cover.rank": Number(feature.actor.system.hardnessRank) || 0, "system.battlefield.cover.featureUuid": feature.uuid });
   }
 
   /**

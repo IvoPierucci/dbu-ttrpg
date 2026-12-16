@@ -521,7 +521,8 @@ function standingOn(environment) {
   check("the answer is kept apart from a Rank that matches it", [
     CHAT.includes("picked: dialog.element.querySelector('select[name=\"hardness\"]').value,"),
     CHAT.includes('const hitGround = chosen.picked === "ground";'),
-    CHAT.includes("const rank = hitGround ? groundRank : Number(chosen.picked);")
+    // A Feature on the map picked (feature-tokens.mjs) is an answer of its own too.
+    CHAT.includes("const rank = hitGround ? groundRank : hitFeature ? Number(hitFeature.actor.system.hardnessRank) || 0 : Number(chosen.picked);")
   ], [true, true, true]);
   check("and no longer read as a number in the dialog",
     CHAT.includes("rank: Number(dialog.element.querySelector"), false);
@@ -1198,6 +1199,8 @@ function standingOn(environment) {
       "hardnessValue", "environmentOf", "isAirborne", "qualitiesOf", "getTrait",
       "Handlebars", "foundry", "reduceLifePoints", "applyFeatureQualities", "ChatMessage",
       "listed", "groundIgnored", "setCondition",
+      // The Features on the map (feature-tokens.mjs): none here.
+      "collisionDamageToFeature", "damageFeature", "featureOutcome", "featuresBeside",
       `${cut}\nreturn askCollisionDamage;`)(
         COLLISION_DAMAGE, COLLISION_QUALITIES, HARDNESS_RANKS, hardnessValue,
         actor => getTrait(actor.system.battlefield.environment),
@@ -1205,7 +1208,8 @@ function standingOn(environment) {
         { escapeExpression: String }, { applications: { api: { DialogV2 } } },
         async () => {}, async () => [],
         { create: async () => {}, getSpeaker: () => ({}) }, n => n.join(" and "),
-        groundIgnored, async () => true);
+        groundIgnored, async () => true,
+        () => 0, async () => null, () => "", () => []);
 
     const hitting = async rank => {
       await ask({ name: "Kale", system: {

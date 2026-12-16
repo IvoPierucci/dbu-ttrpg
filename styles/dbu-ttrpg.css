@@ -2923,7 +2923,8 @@
 .dbu-clash-button,
 .dbu-respond-button,
 .dbu-crit-button,
-.dbu-oos-button {
+.dbu-oos-button,
+.dbu-use-button {
   --dbu-accent: #f5a623;
   --dbu-ready: #2f9e55;
   --dbu-pending: #d1544a;
@@ -3026,7 +3027,8 @@
 .dbu-clash-button,
 .dbu-respond-button,
 .dbu-crit-button,
-.dbu-oos-button {
+.dbu-oos-button,
+.dbu-use-button {
   width: 100%;
   margin-top: 4px;
   border: 1px solid rgba(var(--dbu-action), 0.7);
@@ -3040,7 +3042,8 @@
 .dbu-clash-button:hover,
 .dbu-respond-button:hover,
 .dbu-crit-button:hover,
-.dbu-oos-button:hover {
+.dbu-oos-button:hover,
+.dbu-use-button:hover {
   background: rgba(var(--dbu-action), 0.4);
   border-color: rgba(var(--dbu-action), 1);
 }
@@ -6371,6 +6374,17 @@
    Its header is a Character's (.dbu-header); below it Main, Qualities and Creation, each a few panels under a side title. */
 .dbu-ttrpg.vehicle .dbu-vehicle-panel { margin-bottom: 10px; }
 .dbu-ttrpg.vehicle .dbu-side-title { justify-content: space-between; margin-bottom: 6px; }
+/* A Feature's sheet (feature-tokens.mjs). */
+.dbu-ttrpg.feature .dbu-feature-sheet { display: flex; flex-direction: column; gap: 10px; padding: 8px; }
+.dbu-ttrpg.feature .dbu-feature-grid { display: grid; grid-template-columns: 9em 1fr; gap: 6px 10px; align-items: center; }
+.dbu-ttrpg.feature .dbu-feature-grid input[type=checkbox] { justify-self: start; }
+.dbu-ttrpg.feature .dbu-feature-qualities { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+.dbu-ttrpg.feature .dbu-feature-quality { text-align: left; opacity: .7; }
+.dbu-ttrpg.feature .dbu-feature-quality.on { opacity: 1; font-weight: bold; }
+.dbu-ttrpg.feature .dbu-feature-rules p { margin: 0 0 6px; font-size: .92em; color: var(--dbu-text-dim); }
+.dbu-ttrpg.feature .dbu-warning { color: #c0392b; margin: 0; }
+.dbu-feature-dialog .dbu-feature-qualities { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 10px; }
+.dbu-feature-dialog .form-group input[type=number] { width: 4em; flex: none; }
 .dbu-ttrpg.vehicle .dbu-side-title .panel-note { color: var(--dbu-text-dim); display: flex; align-items: center; gap: 8px; }
 .dbu-ttrpg .dbu-vehicle-destroyed {
   margin-left: 6px;

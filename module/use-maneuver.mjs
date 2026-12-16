@@ -5840,6 +5840,9 @@ async function postTechniqueClashes(actor, maneuver, features, targets, { attack
 }
 
 export async function useManeuver(actor, maneuver, options = {}) {
+  // Only Features targeted: "Features can be targets for any Attacking Maneuver, just like Characters can" - the Maneuver at a Feature,
+  // as the sheet's button makes it (feature-tokens.mjs).
+  if (!options.atFeature && !options.targetUuid && maneuver?.attacking && onlyFeaturesTargeted()) options = { ...options, atFeature: true };
   // Planet Burst (a Villainous Maneuver): a Mega Flare at every Player Character in the Combat, with PCC Energy Charges.
   if ((maneuver?.id === "planet-burst") && !options.targetUuid) {
     const { planetBurstRefused, planetBurstTargets } = await import("./villainous.mjs");
@@ -9622,6 +9625,12 @@ export async function collectCharges(actor) {
   return charges;
 }
 
+/** Whether what this user targets is Features and nothing else - one at least. */
+function onlyFeaturesTargeted() {
+  const targets = Array.from(game.user?.targets ?? []);
+  return Boolean(targets.length) && targets.every(token => token.actor?.type === "feature");
+}
+
 /**
  * Use a Maneuver the character owns, by the Item's id.
  *
@@ -9738,6 +9747,8 @@ export async function useTechnique(actor, itemId, { atFeature = false, via = "",
       + "Add the core Maneuvers on the Maneuvers tab.");
     return false;
   }
+  // A Technique at Features only, targeted: at a Feature (feature-tokens.mjs).
+  if (!atFeature && !targetUuid && onlyFeaturesTargeted()) atFeature = true;
   return useManeuver(actor, definitionOf(door), { atFeature, techniqueId: itemId, via, outOfSequence,
     targetUuid, presetThrown, volleyball, meteor, spiritSword, extraTargets, armedAs, extraCharges, techniqueExtras: extras });
 }

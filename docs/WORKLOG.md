@@ -134,6 +134,31 @@ Foundry v14 combat.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-15 (Giuliano's Claude):** Features on the map (feature-tokens.mjs, tests/features.mjs), not in a version yet.
+  - Tried in Foundry v14: the GM's New Feature, its sheet, an attack at one (applied from its card), a Fragile one hit in the Collision
+    window, Splintering, Cover's list, Initiative leaving them out, the Encounter's end button, Glass on one; a player making, hitting
+    and destroying theirs through the GM. **Not tried live:** World Forging's Place button, Terrain Lift's Placing, Warriors of Glass.
+  - Knockback into Features, tried in a Combat: the hero sending the Villain into a steel wall (Launching doubling what the Villain takes,
+    not what the wall takes) and into a Fragile, Splintering glass crate; the Villain sending the hero into a Resilient column; an unlinked
+    Minion's token sent into the wall (its own Life Points, the Actor's untouched). The Might Clash was posted won, not rolled.
+    Found and fixed: Splintering's Collision Damage was said and never taken (now `collisionTaken`, as any Collision's), and the window
+    showed a Fragile Feature's Fragile unticked though it counted.
+  - Cover and AoEs (the user's, 2026-12-16: the attacker picks whether Cover counts; AoEs hit Features): chat.mjs coverIgnoredBy is
+    the one answer for the Dodge's 2(T) and the Damage's skip (Burrowed Strike and Mystic Attack folded in), `attack.coverIgnored` from
+    the card's buttons, `attack.featuresCaught` from Add targets (catchFeatures, the card's featureHit). "Behind" a Feature stores its
+    `cover.featureUuid`. **For Ivo:** tests/movement.mjs's dodgeBonus slice stubs coverIgnoredBy now, and tests/terrain.mjs's "only the
+    Rank is a field" lists `featureUuid` (no number - which Feature, not a second Hardness).
+  - Found trying it: allies.mjs areOpponents/areAllies counted a Feature token as an Opponent, so the Villain's start-of-turn areaClash
+    opened a Might Clash against the wall beside it. A Feature is now neither (isTerrain). Tried live: Sweeping (a Minor Sphere) with
+    the Villain behind a steel wall and the Boss behind a Resilient boulder, both caught - the Dodge breakdowns showed the Cover taken
+    back off (AoE, and by the button), the Features' damage applied. Not seen live: the Cover's Damage reduction skipped (the same skip
+    Burrowed Strike already used), and a player clicking the buttons.
+  - **For Ivo:** the Collision window now offers the Features on the map and takes 1/2 the thrower's Tier off the one hit
+    (tests/terrain.mjs's pin on "no other Tier of Power in it" changed for that). The attack card at a Feature applies its damage.
+  - Still the table's: Rubbery's push, Reflective's Strike, Feature on Feature collisions (`featureOnFeature` is there, nothing calls it),
+    the Square's Glass Warriors of Glass takes off.
+  - `.dbu-use-button` had no CSS at all, so its buttons were dark text on a dark card (World Forging's, from before, and the new
+    ones): it is in the chat buttons' rule now, with their palette.
 - **2026-12-15 (Ivo's Claude):** in 0.3.52. The description editors keep Foundry's flex column (their menu over the text otherwise).
 - **2026-12-15 (Ivo's Claude):** in 0.3.51. A Trait's and a Talent's Description one editor on its text (racial.mjs traitTextHtml /
   traitRewritten, flag `descriptionRewritten`; item-talent-sheet.mjs _processFormData); description editors as tall as their text.

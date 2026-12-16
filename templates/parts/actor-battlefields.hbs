@@ -201,6 +201,16 @@
       </div>
     </div>
 
+    {{#if coverFeatures.length}}
+    <div class="dbu-cover-features">
+      {{#each coverFeatures as |feature|}}
+      <button type="button" class="dbu-use-button" data-action="coverFeature" data-uuid="{{feature.uuid}}"
+              data-tooltip="A Feature beside you on the map. Whether it is between you and whoever attacks you is yours to say.{{#if feature.resilient}} Resilient: anyone benefiting from Cover due to this Feature may reduce the Damage they suffer by the Hardness Value of this Feature, even if hit by an Attacking Maneuver that possesses an AoE.{{/if}}">
+        Behind {{feature.name}} &middot; Rank {{feature.rank}}</button>
+      {{/each}}
+    </div>
+    {{/if}}
+
     {{#if cover.note}}
     <p class="tab-placeholder">{{cover.note}}</p>
     {{/if}}
@@ -209,7 +219,9 @@
         where somebody deciding whether to leave it on is looking. }}
     <p class="tab-placeholder">
       Cover does not apply if the Attacking Maneuver has an Area of Effect that includes
-      the Feature as a target. Areas are the table's here: turn this off for that attack.
+      the Feature as a target, unless it is Resilient. Leave it on: each attack's card says
+      whether it counts - off by itself when its AoE catches the Feature you are behind, and
+      the attacker or the GM may turn it off there for that attack alone.
     </p>
   </section>
 

@@ -221,6 +221,24 @@ Read from dbu-rpg.com/attacking/ and /battle-environments/, which the second con
   any of theirs); a zone's height is its opener's as they opened it; Glass from Glassification, its page giving no duration, lasts till
   the Combat Encounter ends, and so does a Profile's Metallic.
 
+## Features on the map (the second contributor's, 2026-12-15)
+
+Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contributor allowed for this.
+- **One Actor, "Feature", every Feature an unlinked token of it** - so a Combat adds nothing to the Actors list. Its Squares are its
+  token's rectangle; another shape is several Features.
+- **Made in a Combat, they stay** on the map: the end of the Encounter's card offers the GM to remove them. Never in Initiative.
+- **Readings, the assistant's, to confirm:**
+  - "Features cannot have a Hardness value of 0" against World Forging's "default Hardness Rank of 0": Rank 0 is warned, not refused,
+    and World Forging's window offers 1 first.
+  - Glass's +1 Hardness Rank raises its Life Points with it, held at Rank 5. Resilient doubles them after that.
+  - Splintering's Minor Sphere "centered on this Feature": one Square out from any of its Squares.
+    Its Collision Damage is taken as it is destroyed, not offered: a Feature Quality, not a [Triggered] effect anybody chooses.
+  - Feature on Feature of the same Rank: neither is destroyed.
+  - Cover from a Feature is gone when an AoE catches that Feature only if "Behind" it set the Cover and its Rank has not been changed by
+    hand since. Any other Cover the attacker or the GM turns off on the card (the user's, 2026-12-16: whether an AoE's Target Square
+    gets past Cover is theirs to say). Features caught do not count as targets for what counts targets (Concentrated Strike's).
+  - Given Glass or Metallic by an effect, a Feature keeps the Life Points it had lost.
+
 ## What the system leaves to the table
 
 - **Things the group says out loud are the table's on purpose.** Examples: who a Compelled character's target is, which

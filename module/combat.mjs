@@ -1003,7 +1003,7 @@ export function registerCombatHooks() {
 
     // The zones on the map opened in it (zones.mjs).
     await encounterZonesEnd(combat.id);
-    await announceEncounterEnd(rounds);
+    await announceEncounterEnd(rounds, combat.id);
   });
 }
 
@@ -1244,8 +1244,10 @@ async function regenerateWeapons(actor) {
  * each Encounter as well as a beginning. The day something does happen there, it becomes
  * a Moment like the rest and this grows the subjects to go with it.
  */
-async function announceEncounterEnd(rounds) {
+async function announceEncounterEnd(rounds, combatId = "") {
   return announce("end-of-encounter", {
+    // Which: the GM is offered to take off the Features made in it (feature-tokens.mjs).
+    combatId,
     title: "End of the Combat Encounter",
     detail: rounds ? `${rounds} round${(rounds === 1) ? "" : "s"}` : "",
     subjects: []

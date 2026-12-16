@@ -4,6 +4,9 @@ import { initiativeOrder, masterOf, minionsOf } from "./allies.mjs";
 import DBUCharacterSheet from "./sheets/actor-character-sheet.mjs";
 import DBUVehicleData from "./data/actor-vehicle.mjs";
 import DBUVehicleSheet from "./sheets/actor-vehicle-sheet.mjs";
+import DBUFeatureData from "./data/actor-feature.mjs";
+import DBUFeatureSheet from "./sheets/actor-feature-sheet.mjs";
+import { registerFeatureHooks } from "./feature-tokens.mjs";
 import { registerVehicleHooks } from "./vehicles.mjs";
 import { registerTokenSizeHooks } from "./token-size.mjs";
 import { registerAlwaysStateHooks } from "./always-states.mjs";
@@ -87,6 +90,8 @@ Hooks.once("init", () => {
   CONFIG.Actor.dataModels.fusion = DBUCharacterData;
   // A Vehicle (the Vehicles page; vehicles.mjs): a model and a sheet of its own, nothing of a Character's in it (the user's).
   CONFIG.Actor.dataModels.vehicle = DBUVehicleData;
+  // A Feature (Battlefields, Battle Terrain; feature-tokens.mjs): one Actor, every Feature on a map an unlinked token of it (the user's).
+  CONFIG.Actor.dataModels.feature = DBUFeatureData;
 
   // "Their place in Initiative is directly after their Master, in the order among Initiative, of their Initiative Value."
   CONFIG.Combat.documentClass = class DBUCombat extends CONFIG.Combat.documentClass {
@@ -153,6 +158,11 @@ Hooks.once("init", () => {
     makeDefault: true,
     label: "DBU Vehicle Sheet"
   });
+  DocumentSheetConfig.registerSheet(foundry.documents.Actor, "dbu-ttrpg", DBUFeatureSheet, {
+    types: ["feature"],
+    makeDefault: true,
+    label: "DBU Feature Sheet"
+  });
 
   DocumentSheetConfig.unregisterSheet(foundry.documents.Item, "core", foundry.appv1.sheets.ItemSheet);
   DocumentSheetConfig.registerSheet(foundry.documents.Item, "dbu-ttrpg", DBUTalentSheet, {
@@ -178,6 +188,7 @@ Hooks.once("init", () => {
   registerHotbarDrop();
   registerCombatHooks();
   registerVehicleHooks();
+  registerFeatureHooks();
   registerTokenSizeHooks();
   registerAlwaysStateHooks();
   registerDefeatHooks();

@@ -73,7 +73,7 @@ check("an Actor type of its own, named, the same model and sheet as a Character'
   [Object.keys(SYSTEM.documentTypes.Actor), JSON.parse(read("lang", "en.json"))["TYPES.Actor.minion"],
    read("module", "dbu-ttrpg.mjs").includes("CONFIG.Actor.dataModels.minion = DBUCharacterData;"),
    read("module", "dbu-ttrpg.mjs").includes('types: ["character", "minion", "adversary", "fusion"],')],
-  [["character", "minion", "adversary", "fusion", "vehicle"], "Minion", true, true]);
+  [["character", "minion", "adversary", "fusion", "vehicle", "feature"], "Minion", true, true]);
 check("a Minion a Character to every rule that asks, and told apart where its own rules do",
   [TYPES.isCharacter({ type: "minion" }), TYPES.isCharacter({ type: "character" }), TYPES.isCharacter({ type: "vehicle" }),
    TYPES.isMinion({ type: "minion" }), TYPES.isMinion({ type: "character" })], [true, true, false, true, false]);

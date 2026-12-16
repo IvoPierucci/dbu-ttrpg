@@ -12,6 +12,23 @@ What each version brought, in broad strokes. Every change is described in its co
   Warlock's Wizarding Traits on Master of Magic, Perfection's Perfect Traits on A Semi-Perfect Step Forward, Super Demon's Demonic Trait
   on Fiendish Power, Divinity Unleashed's Domain Trait on Ascended Divine Magic, Full Power Super Saiyan's Style on Style of Super Saiyan -
   one box and a window of buttons, marked till picked and listed in Choices remaining; no longer on the Transformation's row.
+- **Features on the map.** A wall, a boulder, a truck is a token with a sheet of its own: material, Hardness Rank, Life Points, Feature
+  Qualities. One Actor, "Feature", in a Features folder - every Feature is a token of it, so a Combat adds nothing to the Actors list.
+  - The GM makes one with "New Feature" among the token tools; World Forging (its card's "Place on the map"), Glass Decorations, Warriors
+    of Glass and Terrain Lift's Placing put theirs where their maker clicks. A player's go through the GM, and the player owns them.
+  - Target only Features and an Attacking Maneuver is at a Feature: its card takes the damage off them. At 0 a Feature is gone, and who
+    its Splintering catches takes its Collision Damage.
+  - The Collision Damage window (Knockback's, a Throw's, the Battlefields tab's) offers the Features beside the character (and those
+    targeted): their Rank, their Qualities shown ticked, and the
+    Feature takes 1/2 the thrower's Tier of Power back - a Fragile one is destroyed. "Behind" a Feature beside you on the Battlefields tab
+    sets Cover to it. Glassification gives the Features in its Sphere Glass and Reflective.
+  - Never in Initiative. The end of an Encounter's card offers the GM to remove the Features made during it.
+  - Cover on the attack's card: a line for each target behind it, "counts" or "ignore it", for the attacker or the GM until they commit
+    (an AoE whose Target Square goes past someone's Cover). An AoE's "Add targets" lists the Features on the map too: those caught are
+    hit from the card, and the Cover of whoever is "Behind" one of them is gone for that attack, unless it is Resilient.
+  - A Feature is nobody's Opponent nor Ally: a Sphere "at every Opponent within" (Darkness Mixer's, Focused Evil's...) opened a Clash
+    against a wall beside its user.
+- Fixed: World Forging's buttons on its card (+Life Points, Telekinesis) had no style - dark text on a dark card.
 
 ## 0.3.52
 

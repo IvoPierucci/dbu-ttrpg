@@ -176,7 +176,8 @@ export function zonesAt(actor) {
 /** Everyone whose token stands in these Squares. */
 export function actorsIn(scene, squares, { rank = 0, magnitude = "standard" } = {}) {
   const has = new Set(squares.map(String));
-  const caught = Array.from(scene?.tokens ?? []).filter(token => token.actor && tokenSquares(token).some(square => has.has(String(square)))
+  // A Feature's token is no one (feature-tokens.mjs).
+  const caught = Array.from(scene?.tokens ?? []).filter(token => token.actor && (token.actor.type !== "feature") && tokenSquares(token).some(square => has.has(String(square)))
     && zoneReachesRank({ rank, magnitude }, Number(token.actor.system?.battlefield?.highEnvironment) || 0)).map(token => token.actor);
   return [...new Map(caught.map(actor => [actor.uuid, actor])).values()];
 }
@@ -311,7 +312,7 @@ const lastRead = new WeakMap();
 /** Everyone on a scene whose zones are not what they were: worked out again, their sheet with them. */
 export function zonesRefresh(scene, getTrait) {
   if (!scene) return;
-  for (const actor of new Set(Array.from(scene.tokens ?? []).map(token => token.actor).filter(Boolean))) {
+  for (const actor of new Set(Array.from(scene.tokens ?? []).map(token => token.actor).filter(actor => actor && (actor.type !== "feature")))) {
     const { qualities, alone } = zoneQualitiesOf(actor.system, getTrait);
     const now = `${[...qualities].sort().join()}${alone ? "!" : ""}`;
     if ((lastRead.get(actor) ?? "") === now) continue;

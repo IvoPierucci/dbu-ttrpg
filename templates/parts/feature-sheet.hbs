@@ -1,0 +1,77 @@
+{{! A Feature's sheet (the user's, 2026-12-15): one page - its picture and name, material and Hardness Rank, Life Points, Feature
+    Qualities with their text on hover, Floating, who made it; then the rules for a Feature, to look up. }}
+<section class="dbu-feature-sheet">
+  <header class="sheet-header dbu-header">
+    <div class="dbu-portrait">
+      <img class="profile-img" src="{{actor.img}}" data-action="editImage" data-edit="img" title="{{actor.name}}"/>
+    </div>
+    <div class="dbu-header-fields">
+      <div class="dbu-header-name">
+        <input class="character-name" name="name" type="text" value="{{actor.name}}" placeholder="Feature"/>
+        <div class="dbu-header-traits">
+          <span class="header-field" data-tooltip="{{reading.workings}}"><em>Hardness Rank</em> <span class="computed-value">{{reading.rank}}</span></span>
+          {{#if system.source}}<span class="header-field"><em>Made by</em> <span class="computed-value">{{system.source}}</span></span>{{/if}}
+          {{#if creator}}<span class="header-field"><em>Of</em> <span class="computed-value">{{creator}}</span></span>{{/if}}
+        </div>
+      </div>
+      <div class="dbu-header-pools">
+        <div class="dbu-pool dbu-pool-life">
+          <div class="dbu-pool-top">
+            <em class="dbu-pool-name" data-tooltip="Each Feature's Life Points are equal to their Hardness Rank. {{reading.workings}}">Life Points</em>
+            <span class="dbu-pool-values">
+              <input type="number" name="system.life.value" value="{{system.life.value}}" min="0"/>
+              <span class="resource-sep">/</span>
+              <span class="computed-value">{{system.life.max}}</span>
+            </span>
+          </div>
+          <div class="dbu-pool-bars"><div class="dbu-pool-bar"><i style="width: {{lifePercent}}%"></i></div></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  {{#if isBase}}
+    <p class="panel-note dbu-feature-note">This is the one Actor every Feature on a map is a token of. Each token keeps its own Hardness,
+      Life Points and Qualities - open a Feature from its token. What is set here is what a token dragged from the Actors list starts with.</p>
+  {{/if}}
+  {{#if reading.warning}}<p class="dbu-warning">{{reading.warning}}</p>{{/if}}
+
+  <div class="dbu-feature-grid">
+    <label>Material</label>
+    <input type="text" name="system.material" value="{{system.material}}" placeholder="{{reading.material}}"/>
+    <label>Hardness Rank</label>
+    <select name="system.rank" data-dtype="Number">
+      {{#each ranks}}<option value="{{value}}" {{#if selected}}selected{{/if}} data-tooltip="{{tip}}">{{label}}</option>{{/each}}
+    </select>
+    <label data-tooltip="Life Points over its Hardness Rank - World Forging's reinforcement">More Life Points</label>
+    <input type="number" name="system.extraLife" value="{{system.extraLife}}" min="0" step="1"/>
+    <label data-tooltip="This Feature can exist in a High Environment even if it has no Feature on the rank of High Environment below it.">Floating</label>
+    <input type="checkbox" name="system.floating" {{checked system.floating}}/>
+  </div>
+
+  <h3 class="dbu-side-title">Feature Qualities</h3>
+  <div class="dbu-feature-qualities">
+    {{#each qualities}}
+      <button type="button" class="dbu-feature-quality {{#if on}}on{{/if}}" data-action="toggleQuality" data-key="{{key}}"
+              data-tooltip="{{text}}" {{#unless @root.editable}}disabled{{/unless}}>
+        <i class="fa-solid {{#if on}}fa-square-check{{else}}fa-square{{/if}}"></i> {{name}}
+      </button>
+    {{/each}}
+  </div>
+
+  <h3 class="dbu-side-title">A Feature</h3>
+  <div class="dbu-feature-rules">
+    <p><strong>Destroying a Feature.</strong> Features can be targets for any Attacking Maneuver, just like Characters can. However, you
+      always automatically hit a Feature and only inflict Damage equal to your Tier of Power. Each Feature's Life Points are equal to their
+      Hardness Rank. For every 2 Energy Charges applied to an Attacking Maneuver, treat your Tier of Power as if it was 1 higher when
+      calculating Damage to a Feature.</p>
+    <p>When anything collides with a Feature, it takes Collision Damage. However, the Damage inflicted is equal to 1/2 (rounded up) of the
+      Tier of Power of the Character whose Maneuver or Effect caused the Collision.</p>
+    <p><strong>Cover.</strong> If a Feature on an Adjacent Square to you is between you and an Opponent that is targeting you with an
+      Attacking Maneuver, increase your Dodge Roll by 2(T) for the duration of that Attacking Maneuver and reduce the Damage you would suffer
+      by twice the Hardness Value of that Feature. This effect does not apply if the Attacking Maneuver possesses an AoE that also includes
+      the Feature as a target.</p>
+    <p><strong>Hardness Rank {{reading.rank}}.</strong> {{reading.rankText}}</p>
+    <p>{{collision}}</p>
+  </div>
+</section>

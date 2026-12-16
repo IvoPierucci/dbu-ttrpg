@@ -1,4 +1,6 @@
 import { deletionsAsKeys, deletionsAsOperators, unset } from "./deletions.mjs";
+import { applyFeature, collisionDamageToFeature, coverCaughtBy, damageFeature, featureOutcome, featuresBeside, isFeatureToken, targetedFeatures }
+  from "./feature-tokens.mjs";
 import { unitedPending, unitedStrikeParts, unitedWoundParts, withJoiner } from "./united-attack.mjs";
 import { commandedNow, isCharacter, isMinion, isVehicle, typicalMinion } from "./actor-types.mjs";
 import { calledShotShelter, vehicleDodgeOf, vehicleTargets } from "./vehicle-crew.mjs";
@@ -286,6 +288,8 @@ function applyRequest(request) {
     case "temporaryAwakening": return giveTemporaryAwakening(request.actorUuid, request.id, request.level);
     // A zone opened or closed on the map by a player who may not make or take off Regions (zones.mjs) - a zone alone.
     case "zone": return applyZone(request.zone);
+    // A Feature made, changed or taken off by a player who may not (feature-tokens.mjs).
+    case "feature": return applyFeature(request.request ?? {});
     case "answerFor": return answerFor(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {});
     case "forcedStressTest": return forcedStressTest(fromUuidSync(request.actorUuid ?? ""), request.reason, { less: Number(request.less) || 0 });
     case "uniqueClashWon": {
@@ -3217,6 +3221,8 @@ export async function postFeatureAttack(actor, maneuver, declared, charges = 0) 
   const damage = tier + fromCharges;
 
   const profile = PROFILES[declared?.profile];
+  // The Features targeted on the map: the damage taken off them from this card (feature-tokens.mjs).
+  const features = targetedFeatures().map(token => ({ uuid: token.uuid, name: token.name }));
 
   return ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
@@ -3233,10 +3239,12 @@ export async function postFeatureAttack(actor, maneuver, declared, charges = 0) 
           <div class="dbu-check-total">${damage}</div>
         </div>
         <div class="dbu-maneuver-note">Damage to the Feature. Its Life Points are its
-          Hardness Rank, which is the table's to keep - nothing here holds a Feature.</div>
+          Hardness Rank${features.length ? "" : " - target its token to take them off from here"}.</div>
       </div>`,
     flags: {
       [SCOPE]: {
+        // Which Features, and how much: applied from the card (feature-tokens.mjs renderFeatureHit).
+        ...(features.length ? { featureHit: { features, damage, applied: false, said: "" } } : {}),
         // An Attacking Maneuver at a Feature is still a Maneuver being used, so an Instant
         // can answer it - the rule is about what kind of Maneuver it is, not about what it
         // was aimed at.
@@ -23864,6 +23872,8 @@ async function settleForge(message, forge, made, total) {
   if (!made || !actor) return;
   const ranks = Number(actor.system.skills?.useMagic?.ranks) || 0;
   const squares = forge.many ? Math.floor((Number(actor.system.might) || 0) / 2) : 2 * ranks;
+  done.squares = squares;
+  done.most = forgedHardness(done.total, forge.advanced, forge);
   done.said = `${forge.count} Feature${(forge.count === 1) ? "" : "s"} within a Sphere around you - up to ${squares} `
     + `Square${(squares === 1) ? "" : "s"}${(forge.count > 1) ? " each" : ""}, in any shape; Hardness Rank 0 to `
     + `${forgedHardness(done.total, forge.advanced, forge)}.`;
@@ -23871,6 +23881,28 @@ async function settleForge(message, forge, made, total) {
 }
 
 async function unsettleForge() {}
+
+/**
+ * What a forged Feature is: its Hardness Rank, up to what the Check reached - "a default Hardness Rank of 0", but "Features cannot have a
+ * Hardness value of 0", so 1 offered first where it can be (my reading) - and its Squares as a rectangle, more than it may cover warned.
+ */
+async function askForgedShape(actor, forge) {
+  const { HARDNESS_RANKS } = await import("./features.mjs");
+  const most = Number(forge.done?.most) || 0;
+  const first = Math.min(1, most);
+  const asked = await foundry.applications.api.DialogV2.input({ window: { title: `${actor.name} - ${forge.name || "World Forging"}` },
+    classes: ["dbu-dialog", "dbu-feature-dialog"],
+    content: `<div class="form-group"><label>Hardness Rank</label><select name="rank">${HARDNESS_RANKS.filter(entry => entry.rank <= most)
+      .map(entry => `<option value="${entry.rank}" ${(entry.rank === first) ? "selected" : ""}>${entry.rank} - ${Handlebars.escapeExpression(entry.material)}</option>`).join("")}</select></div>
+      <div class="form-group"><label>Squares (each)</label><input type="number" name="width" value="1" min="1" step="1"/>
+        <span>×</span><input type="number" name="height" value="1" min="1" step="1"/></div>
+      <p class="dbu-respond-hint">Up to ${forge.done?.squares ?? 0} Squares${(forge.count > 1) ? " each" : ""}; a shape that is no rectangle is several Features.</p>` });
+  if (!asked) return null;
+  const width = Math.max(1, Number(asked.width) || 1);
+  const height = Math.max(1, Number(asked.height) || 1);
+  if ((width * height) > (Number(forge.done?.squares) || 0)) ui.notifications.warn(`${width * height} Squares: more than the ${forge.done?.squares ?? 0} it may cover.`);
+  return { rank: Math.min(most, Math.max(0, Number(asked.rank) || 0)), width, height };
+}
 
 /** Its card: what was made, or nothing. */
 function renderForge(message, html) {
@@ -23920,9 +23952,20 @@ function forgeButtons(message, forge, note) {
     const more = Math.floor(Math.max(1, Number(actor.system.baseTierOfPower) || 1) / 2);
     if (more > 0) add(`+${more} Life Points (1 Counter Action)`, "The Feature's Life Points, 1/2 of your base Tier of Power more", async () => {
       if (!await spendActions(actor, 1, "counter")) return;
+      // The Features this card put on the map, theirs too (feature-tokens.mjs).
+      await (await import("./feature-tokens.mjs")).reinforceCard(message.id, more);
       await message.setFlag(SCOPE, FORGE_FLAG, { ...message.getFlag(SCOPE, FORGE_FLAG), reinforced: more });
     });
   }
+  // Put on the map (feature-tokens.mjs): its Hardness Rank and Squares asked, each where its maker clicks - once a card.
+  if (!forge.placed && forge.done?.most !== undefined) add(`Place on the map`, "Each Feature where you click, within a Sphere around you", async () => {
+    const plan = await askForgedShape(actor, forge);
+    if (!plan) return;
+    const { placeFeature } = await import("./feature-tokens.mjs");
+    const put = await placeFeature(actor, { ...plan, count: forge.count, source: forge.name || "World Forging", card: message.id,
+      extraLife: Number(forge.reinforced) || 0 });
+    if (put) await message.setFlag(SCOPE, FORGE_FLAG, { ...message.getFlag(SCOPE, FORGE_FLAG), placed: put });
+  });
 }
 
 /**
@@ -23971,7 +24014,10 @@ export async function askTerrainLift(actor, maneuver) {
   const telekinetic = Array.from(actor.items ?? []).some(item => (item.type === "maneuver") && item.system.unique?.telekinesis);
   const { HARDNESS_RANKS, hardnessValue } = await import("./features.mjs");
   const escape = Handlebars.escapeExpression;
-  const chosen = await foundry.applications.api.DialogV2.wait({
+  // A Feature on the map targeted: its own Hardness Rank and Squares, nothing asked (feature-tokens.mjs).
+  const aimed = targetedFeatures()[0] ?? null;
+  const chosen = aimed ? { rank: Number(aimed.actor?.system?.hardnessRank) || 0, squares: Math.max(1, Math.round(aimed.width * aimed.height)) }
+    : await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${actor.name} - ${maneuver.name}` },
     content: `<label>Hardness Rank <select name="rank" class="dbu-gear-pick">${HARDNESS_RANKS.map(entry =>
@@ -23997,7 +24043,7 @@ export async function askTerrainLift(actor, maneuver) {
     ui.notifications.warn(`Too large to lift: ${chosen.squares} Squares against ${own} of yours.`);
     return null;
   }
-  return { rank: chosen.rank, squares: chosen.squares, telekinetic };
+  return { rank: chosen.rank, squares: chosen.squares, telekinetic, tokenUuid: aimed?.uuid ?? "" };
 }
 
 /**
@@ -24007,7 +24053,11 @@ export async function askTerrainLift(actor, maneuver) {
  */
 export async function postTerrainLift(actor, maneuver, plan) {
   const cover = actor.system.battlefield?.cover ?? {};
-  await actor.update({ [`flags.${SCOPE}.carrying`]: { rank: plan.rank, squares: plan.squares,
+  // The Feature on the map held: whose hands it is in, on it (feature-tokens.mjs).
+  const lifted = plan.tokenUuid ? fromUuidSync(plan.tokenUuid, { strict: false }) : null;
+  if (lifted) await (await import("./feature-tokens.mjs")).requestFeature({ op: "update", sceneId: lifted.parent.id, id: lifted.id,
+    changes: { "system.carriedBy": actor.uuid } });
+  await actor.update({ [`flags.${SCOPE}.carrying`]: { rank: plan.rank, squares: plan.squares, tokenUuid: plan.tokenUuid ?? "",
       coverBefore: { active: Boolean(cover.active), rank: Number(cover.rank) || 0 } },
     "system.battlefield.cover.active": true, "system.battlefield.cover.rank": plan.rank });
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
@@ -24040,6 +24090,11 @@ function renderTerrainLift(message, html) {
     const blocked = whyNotAnotherInstant(actor) || (timeFrozen(actor) ? "time is frozen" : "");
     if (blocked) return ui.notifications.warn(`${actor.name}: ${blocked}`);
     button.disabled = true;
+    // Where, on the map (feature-tokens.mjs): let go of, it is still held.
+    if (canvas?.ready && !await (await import("./feature-tokens.mjs")).placeCarried(actor, carriedFeature(actor))) {
+      button.disabled = false;
+      return;
+    }
     await dropCarried(actor);
     await recordManeuverType(actor, "instant");
     await settledNote(message, `${actor.name} puts the Feature down.`);
@@ -28741,6 +28796,21 @@ function mysticCover(attack, target) {
   return !(target.system?.hiddenFrom ?? []).some(entry => entry?.uuid === attacker.uuid);
 }
 
+/**
+ * Whether a target's Cover counts against this attack - its Dodge's 2(T) and its Damage reduction alike - and, where it does not, why:
+ * Burrowed Strike's "ignoring Cover"; Mystic Attack's; the attacker's or the GM's word on the card, for Cover the table says is not
+ * between them (`attack.coverIgnored`); and an AoE that catches the Feature they are behind, unless it is Resilient - "Cover does not apply
+ * if the Attacking Maneuver has an Area of Effect that includes the Feature as a target" (Battle Terrain; feature-tokens.mjs coverCaughtBy).
+ */
+function coverIgnoredBy(attack, target) {
+  if (!attack || !target) return "";
+  if (attack.burrowed) return "Burrowed Strike";
+  if (mysticCover(attack, target)) return "Mystic Attack";
+  if ((attack.coverIgnored ?? []).includes(target.uuid)) return "ignored for this attack";
+  const caught = coverCaughtBy(attack, target);
+  return caught ? `the AoE catches ${caught}` : "";
+}
+
 /** Mystic Attack (4): "increase the Wound Rolls of your Physical Attacking Maneuvers against Opponents not on an adjacent Square to you by 2(T)". */
 function mysticReach(attacker, attack, target) {
   if ((attacker?.system?.effects?.slots?.["extension.mystic"] !== true) || (attack?.foundation !== "physical") || !target) return 0;
@@ -30440,6 +30510,9 @@ export async function glassification(actor, actions) {
         warned: at => (squaresFrom(token, at) > reach) ? "Glassification: that Square is not within your Melee Range (said, not refused)." : "" });
       if (square) await openZone(actor, { quality: "glass", name: getTrait("glass")?.name, magnitude, squares: sphereSquares(square, magnitude),
         source: "Glassification" }, null, { several: true });
+      // "All Squares and Features within a Sphere AoE ... gain the Glass Environmental Quality or Glass and Reflective Feature Qualities
+      // respectively" - its Features on the map too (feature-tokens.mjs).
+      if (square) await (await import("./feature-tokens.mjs")).qualitiesInSquares(token.parent, sphereSquares(square, magnitude), ["glass", "reflective"]);
       continue;
     }
     const standing = [...new Map((canvas?.tokens?.placeables ?? []).map(token => token.actor)
@@ -30490,6 +30563,17 @@ export async function glassSoldiers(actor) {
   if (!(many > 0)) return;
   const { spendManeuverCost } = await import("./maneuvers.mjs");
   if (!await spendManeuverCost(actor, { name: "Warriors of Glass" }, many * step)) return;
+  // Put on the map where they click (feature-tokens.mjs) - "a Square with the Glass Environmental Quality" warned where it is not; the
+  // Square's Glass taken off is the table's.
+  const { placeFeature } = await import("./feature-tokens.mjs");
+  const glassy = new Set();
+  for (const region of Array.from(canvas?.scene?.regions ?? [])) {
+    const zone = region.flags?.[SCOPE]?.zone;
+    if (zone?.quality === "glass") for (const square of zone.squares ?? []) glassy.add(String(square));
+  }
+  await placeFeature(actor, { count: many, rank: 2, material: "glass", name: "Glass Soldier", source: "Warriors of Glass",
+    qualities: ["resilient", "glass", "reflective"],
+    warned: square => glassy.has(String(square)) ? "" : "A Glass Soldier is made on a Square with the Glass Environmental Quality." });
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note"
     data-tooltip="Each on a Square with Glass, which loses it: a Feature - Resilient, Glass and Reflective, Hardness Rank 2.">
     ${many} Glass Soldier${(many === 1) ? "" : "s"} - ${many * step} Ki.</div>` });
@@ -31141,6 +31225,9 @@ export async function glassDecorations(actor) {
       await actor.setFlag(SCOPE, "decorationRound", roundKey());
     }
   }
+  // Put on the map where they click (feature-tokens.mjs): Glass, given by an effect, then what (3) adds.
+  await (await import("./feature-tokens.mjs")).placeFeature(actor, { count: many, rank: 2, material: "glass", source: "Glass Decorations",
+    qualities: ["glass", quality.toLowerCase()].filter(Boolean) });
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note"
     data-tooltip="Each on a Square not at Long Range: a Feature of Hardness Rank 2 with the Glass Feature Quality.">
     ${many} Glass Feature${(many === 1) ? "" : "s"}${quality ? ` - ${quality} too` : ""} - ${many * step} Ki.</div>` });
@@ -37899,11 +37986,64 @@ function awaitingWhom(attack) {
  * repeated is the price: the Ki was paid once when the Maneuver was declared, and the
  * Action and the attack itself are counted once for the same reason.
  */
+/**
+ * Cover on the attack's card, a line for each target behind it: "Cover counts" or not, one click to change it - Cover the table says is not
+ * between them (an AoE's Target Square put past it, a Feature that is not in the way). What the card already knows is said, not asked:
+ * Burrowed Strike's, Mystic Attack's, an AoE that caught the Feature they are behind.
+ */
+function coverButtons(message, attack, container) {
+  for (const entry of attackTargets(attack)) {
+    const target = fromUuidSync(entry.uuid);
+    const cover = target?.system?.battlefield?.cover;
+    if (!cover?.active) continue;
+    const ignored = (attack.coverIgnored ?? []).includes(entry.uuid);
+    const known = coverIgnoredBy({ ...attack, coverIgnored: [] }, target);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dbu-clash-button";
+    const what = `${target.name}'s Cover (Rank ${Number(cover.rank) || 0})`;
+    if (known) {
+      button.textContent = `${what}: not counted - ${known}`;
+      button.disabled = true;
+      container.append(button);
+      continue;
+    }
+    button.textContent = ignored ? `${what}: not counted - count it` : `${what}: counts - ignore it`;
+    button.dataset.tooltip = "Whether what they are behind is between them and this attack - an AoE whose Target Square puts it past "
+      + "their Cover, say. Not counted: no +2(T) on their Dodge and no Damage taken off.";
+    button.addEventListener("click", () => {
+      const now = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+      const list = new Set(now.coverIgnored ?? []);
+      if (list.has(entry.uuid)) list.delete(entry.uuid); else list.add(entry.uuid);
+      return requestEdit(message, { type: "attack", attack: { ...now, coverIgnored: [...list] } });
+    });
+    container.append(button);
+  }
+}
+
 /** Elemental Expert (1): "You may choose not to target Allies caught in the AoEs for your Attacking Maneuvers of the Profiles with 'Elemental'
  * in the name" - said where who is caught is named. */
 function elementalSpares(attacker, attack) {
   return (attacker?.system?.effects?.slots?.["warlock.elementalSpare"] === true)
     && [attack?.profile, ...extraProfilesOf(attack)].some(id => /elemental/i.test(PROFILES[id]?.label ?? ""));
+}
+
+/**
+ * Features an AoE caught: on the attack (`featuresCaught` - each one's Rank and whether it is Resilient, as it was when caught, for whoever
+ * is behind it) and on its card as an attack at Features is (feature-tokens.mjs renderFeatureHit): Tier of Power, +1 per 2 Energy Charges,
+ * applied from its button.
+ */
+async function catchFeatures(message, attack, attacker, uuids) {
+  const tokens = uuids.map(uuid => fromUuidSync(uuid, { strict: false })).filter(token => isFeatureToken(token) && token.actor);
+  if (!tokens.length) return;
+  const caught = tokens.map(token => ({ uuid: token.uuid, name: token.name, rank: Number(token.actor.system.hardnessRank) || 0,
+    resilient: (token.actor.system.qualities ?? []).includes("resilient") }));
+  const featuresCaught = [...(attack.featuresCaught ?? []), ...caught];
+  await requestEdit(message, { type: "attack", attack: { ...(message.getFlag(SCOPE, ATTACK_FLAG) ?? attack), featuresCaught } });
+  const damage = Math.max(1, attacker?.system?.tierOfPower ?? 1) + Math.floor(Math.max(0, Number(attack.energyCharges) || 0) / 2);
+  const hit = message.getFlag(SCOPE, "featureHit");
+  const features = [...(hit && !hit.applied ? hit.features : []), ...caught.map(({ uuid, name }) => ({ uuid, name }))];
+  if (message.isOwner) await message.setFlag(SCOPE, "featureHit", { features, damage, applied: false, said: hit?.applied ? hit.said : "" });
 }
 
 async function addAreaTargets(message, attack, attacker) {
@@ -37925,7 +38065,13 @@ async function addAreaTargets(message, attack, attacker) {
   // places as far as the sheet is concerned, and hitting them twice is not a rule.
   const unique = [...new Map(candidates.map(actor => [actor.uuid, actor])).values()];
 
-  if (!unique.length) {
+  // The Features on the map it may catch as well (feature-tokens.mjs): "Features can be targets for any Attacking Maneuver" - hit, and the
+  // Cover of whoever is behind one it catches gone (coverIgnoredBy). Those already caught not offered again.
+  const caughtBefore = new Set((attack.featuresCaught ?? []).map(entry => entry.uuid));
+  const features = (canvas?.tokens?.placeables ?? []).map(token => token.document)
+    .filter(token => isFeatureToken(token) && token.actor && !caughtBefore.has(token.uuid));
+
+  if (!unique.length && !features.length) {
     ui.notifications.info("There is nobody else on this scene to catch.");
     return;
   }
@@ -37937,6 +38083,13 @@ async function addAreaTargets(message, attack, attacker) {
         ? `Yourself (${actor.name})` : actor.name)}</span>
       <span class="dbu-respond-source">${actor.system.life.value}/${actor.system.life.max} LP</span>
     </label>`).join("");
+  const featureRows = features.map(token => `
+    <label class="dbu-respond-option">
+      <input type="checkbox" name="feature" value="${token.uuid}"/>
+      <span class="dbu-respond-name">${Handlebars.escapeExpression(token.name)}</span>
+      <span class="dbu-respond-source">Rank ${Number(token.actor.system.hardnessRank) || 0} &middot; ${
+        Number(token.actor.system.life?.value) || 0}/${Number(token.actor.system.life?.max) || 0} LP</span>
+    </label>`).join("");
 
   const area = attackArea(attack);
   const chosen = await foundry.applications.api.DialogV2.wait({
@@ -37945,27 +38098,34 @@ async function addAreaTargets(message, attack, attacker) {
     content: `<p class="dbu-respond-hint">Who else does the
       ${Handlebars.escapeExpression(areaLabel(area))} catch? They join this attack and
       answer the same Strike Roll, each defending it their own way.</p>${elementalSpares(attacker, attack)
-        ? `<p class="dbu-respond-hint">Elemental Expert: your Allies caught in it need not be targeted.</p>` : ""}${rows}`,
+        ? `<p class="dbu-respond-hint">Elemental Expert: your Allies caught in it need not be targeted.</p>` : ""}${rows}${featureRows ? `
+      <p class="dbu-respond-hint dbu-list-label">Features - hit automatically; Cover behind one caught is gone, unless it is Resilient</p>
+      ${featureRows}` : ""}`,
     buttons: [
       {
         action: "confirm",
         label: "Add",
-        callback: (event, button, dialog) =>
-          [...dialog.element.querySelectorAll('input[name="caught"]:checked')]
-            .map(input => input.value)
+        callback: (event, button, dialog) => ({
+          caught: [...dialog.element.querySelectorAll('input[name="caught"]:checked')].map(input => input.value),
+          features: [...dialog.element.querySelectorAll('input[name="feature"]:checked')].map(input => input.value)
+        })
       },
       { action: "cancel", label: "Cancel" }
     ],
     rejectClose: false
   });
 
-  if (!Array.isArray(chosen) || !chosen.length) return;
+  if (!chosen) return;
+  if (chosen.features.length) await catchFeatures(message, attack, attacker, chosen.features);
+  if (!chosen.caught.length) return;
+  // Read again: catching Features above wrote to it.
+  attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
 
   // Added to this attack rather than posted as attacks of their own. One Attacking
   // Maneuver reaching four people is one Strike Roll and one Wound Roll that all four
   // answer - and it is counted once, paid for once, and charged once, which separate
   // cards could only imitate.
-  const added = chosen
+  const added = chosen.caught
     .map(uuid => fromUuidSync(uuid))
     .filter(Boolean)
     .map(actor => ({ uuid: actor.uuid, name: actor.name }));
@@ -39758,8 +39918,8 @@ async function rollAttackWoundWork(message, attack) {
     // Asked anyway, a one-shot effect armed for this would be spent raising nothing.
     const beforeWound = (raw > 0)
       ? atMoment(target, "before-wound", { attack: 1, damageCategory: 1 },
-        // Burrowed Strike: the Cover's Damage reduction not counted either. Mystic Attack's, the same.
-        (attack.burrowed || mysticCover(attack, target)) ? { skip: ["battlefield:cover"] } : {})
+        // Burrowed Strike: the Cover's Damage reduction not counted either. Mystic Attack's, the same; and Cover the card says does not count.
+        coverIgnoredBy(attack, target) ? { skip: ["battlefield:cover"] } : {})
       : null;
     if (beforeWound) spendChosen(target, beforeWound);
 
@@ -39915,9 +40075,10 @@ function dodgeBonus(actor, { halved = false, attack = null } = {}) {
       value: -actor.system.diminishing.defense.perAttack });
   }
   parts.push(...thresholdPenalty(actor));
-  // Burrowed Strike: "ignoring Cover" - its 2(T) on the Dodge taken back off.
-  if ((attack?.burrowed || mysticCover(attack, actor)) && actor.system.battlefield?.cover?.active) {
-    parts.push({ label: "Cover (Burrowed Strike)", written: "-2(T)", value: -2 * Math.max(1, actor.system.tierOfPower ?? 1) });
+  // Burrowed Strike: "ignoring Cover" - its 2(T) on the Dodge taken back off. Any other reason Cover does not count here, the same.
+  const coverIgnored = actor.system.battlefield?.cover?.active ? coverIgnoredBy(attack, actor) : "";
+  if (coverIgnored) {
+    parts.push({ label: `Cover (${coverIgnored})`, written: "-2(T)", value: -2 * Math.max(1, actor.system.tierOfPower ?? 1) });
   }
   parts.push(...rapidMovementDodge(actor, attack));
   // The Afterimage Technique's Defense Value, for the attack it answered.
@@ -41315,8 +41476,11 @@ async function applyFeatureQualities(target, qualities, source) {
 async function askCollisionDamage(target, { title = "Collision Damage", doubled = false,
                                             doubledBy = "", halved = false,
                                             halvedBy = "", extra = 0, extraLabel = "",
-                                            groundFirst = false } = {}) {
+                                            groundFirst = false, causer = null } = {}) {
   const baseTier = Math.max(1, target.system.baseTierOfPower ?? 1);
+  // The Features on the map they may have hit: beside them, or targeted (feature-tokens.mjs) - each its own answer, its Hardness Rank and
+  // its Qualities its own, and the Collision Damage it takes back asked as it is applied.
+  const nearby = featuresBeside(target);
 
   // Each Rank with its Value already worked out for this character. "6(bT)" is not an
   // answer to "what does this cost me", and the point of a dropdown is that nobody should
@@ -41376,6 +41540,12 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
     `<option value="${hardness.rank}">Rank ${hardness.rank} &middot; ${
       hardnessValue(hardness.rank, baseTier)} Damage &middot; ${
       Handlebars.escapeExpression(hardness.material)}</option>`).join("") + groundRow;
+  const featureRows = nearby.map((token, at) => `<option value="feature:${at}" data-qualities="${
+    Handlebars.escapeExpression((token.actor.system.qualities ?? []).join(" "))}">${
+    Handlebars.escapeExpression(token.name)} &middot; ${hardnessValue(token.actor.system.hardnessRank, baseTier)} Damage &middot; Hardness Rank ${
+    token.actor.system.hardnessRank}</option>`).join("");
+  // "The Damage inflicted is equal to 1/2 (rounded up) of the Tier of Power of the Character whose Maneuver or Effect caused the Collision."
+  const backDamage = causer ? collisionDamageToFeature(causer.system?.tierOfPower) : 0;
 
   // The rule, and the arithmetic behind the numbers in that list, for whoever wants it.
   // Built here rather than inline so the character's name goes through the escape like
@@ -41405,7 +41575,7 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
       <label class="dbu-wager dbu-hardness"
              data-tooltip="${Handlebars.escapeExpression(howItWorks)}">
         <span>Hardness Rank</span>
-        <select name="hardness">${ranks}</select>${(doubled || halved) ? `
+        <select name="hardness">${featureRows}${ranks}</select>${(doubled || halved) ? `
         <em>${[
           doubled ? `${Handlebars.escapeExpression(doubledBy)} doubles it.` : "",
           halved ? `${Handlebars.escapeExpression(halvedBy)} halves it.` : ""
@@ -41415,6 +41585,10 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
         ? `<p class="dbu-respond-hint">Nothing to hit but Features up here - a Square in a
             High Environment is air. You would sink a rank instead.</p>`
         : ""}
+      ${nearby.length ? `<label class="dbu-wager" data-tooltip="When anything collides with a Feature, it takes Collision Damage: 1/2 (rounded up) of the Tier of Power of the Character whose Maneuver or Effect caused the Collision.">
+        <span>Damage to the Feature</span>
+        <input type="number" name="featureDamage" value="${backDamage}" min="0" step="1"/></label>
+      <p class="dbu-respond-hint">A Feature on the map picked above: its own Feature Qualities count, ticked or not.</p>` : ""}
       <p class="dbu-respond-hint dbu-list-label">Feature Qualities</p>
       ${qualities}`,
     buttons: [
@@ -41427,11 +41601,32 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
           // a Rank that happens to equal the ground's is still a Feature.
           picked: dialog.element.querySelector('select[name="hardness"]').value,
           keys: [...dialog.element.querySelectorAll('input[name="quality"]:checked')]
-            .map(box => box.value)
+            .map(box => box.value),
+          featureDamage: Number(dialog.element.querySelector('input[name="featureDamage"]')?.value) || 0
         })
       },
       { action: "cancel", label: "Cancel" }
     ],
+    // A Feature on the map picked: its own Qualities shown ticked, and held so - they count whatever is ticked (below); what the
+    // player ticked by hand is theirs again on another answer.
+    render: (event, dialog) => {
+      const select = dialog.element.querySelector('select[name="hardness"]');
+      const boxes = [...dialog.element.querySelectorAll('input[name="quality"]')];
+      const own = () => {
+        const held = String(select?.selectedOptions?.[0]?.dataset.qualities ?? "").split(" ").filter(Boolean);
+        for (const box of boxes) {
+          if (box.dataset.held) { box.checked = box.dataset.wasChecked === "true"; delete box.dataset.held; }
+          box.disabled = false;
+          if (!held.includes(box.value)) continue;
+          box.dataset.held = "true";
+          box.dataset.wasChecked = String(box.checked);
+          box.checked = true;
+          box.disabled = true;
+        }
+      };
+      select?.addEventListener("change", own);
+      own();
+    },
     rejectClose: false
   });
 
@@ -41440,10 +41635,13 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
   // stops here.
   if (!chosen) return null;
 
-  const applied = COLLISION_QUALITIES.filter(quality => chosen.keys.includes(quality.key));
+  // A Feature on the map: its Rank, and its Qualities with whatever was ticked.
+  const hitFeature = String(chosen.picked).startsWith("feature:") ? nearby[Number(String(chosen.picked).slice(8))] ?? null : null;
+  const featureKeys = hitFeature ? (hitFeature.actor.system.qualities ?? []) : [];
+  const applied = COLLISION_QUALITIES.filter(quality => chosen.keys.includes(quality.key) || featureKeys.includes(quality.key));
 
   const hitGround = chosen.picked === "ground";
-  const rank = hitGround ? groundRank : Number(chosen.picked);
+  const rank = hitGround ? groundRank : hitFeature ? Number(hitFeature.actor.system.hardnessRank) || 0 : Number(chosen.picked);
   const value = hardnessValue(rank, baseTier);
 
   // Only on a Ground Collision. Both of these say "this Square", and a Feature is not one.
@@ -41477,7 +41675,7 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
       `${quality.groundCollision === "doubles" ? "doubled" : "halved"} by ${quality.name}`)
   ].filter(Boolean).join(", ");
   const reason = `Collision Damage, ${
-    hitGround ? `the ground - Hardness Rank ${rank}` : `Hardness Rank ${rank}`}`
+    hitGround ? `the ground - Hardness Rank ${rank}` : hitFeature ? `${hitFeature.name} - Hardness Rank ${rank}` : `Hardness Rank ${rank}`}`
     + (changed ? `, ${changed}` : "")
     + (extra ? `, +${extra} ${extraLabel}` : "");
 
@@ -41504,16 +41702,19 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
   }
 
   const said = await applyFeatureQualities(target, applied, "the collision");
-  if (said.length) {
+  // The Feature hit takes its own: Fragile, "it is destroyed regardless of its Hardness Rank"; else the damage asked.
+  const fragile = applied.some(quality => quality.key === "fragile");
+  const struck = hitFeature ? featureOutcome(await damageFeature(hitFeature, fragile ? Infinity : chosen.featureDamage)) : "";
+  if (said.length || struck) {
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: target }),
-      content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
-        `What ${target.name} hit was ${listed(applied.map(quality => quality.name))}. `
-        + said.join(" "))}</div>`
+      content: `<div class="dbu-settled-note">${Handlebars.escapeExpression([
+        said.length ? `What ${target.name} hit was ${listed(applied.map(quality => quality.name))}. ${said.join(" ")}` : "", struck]
+        .filter(Boolean).join(" "))}</div>`
     });
   }
 
-  return { rank, value, amount, applied, hitGround };
+  return { rank, value, amount, applied, hitGround, feature: hitFeature?.uuid ?? "" };
 }
 
 /**
@@ -41550,6 +41751,8 @@ async function applyCollisionDamage(message, clash) {
 
   const settled = await askCollisionDamage(target, {
     title: `${clash.maneuverName} - Collision Damage`,
+    // Whose Maneuver threw them: what the Feature they hit takes back is theirs.
+    causer: fromUuidSync(clash.challengerUuid ?? "") ?? null,
     doubled: Boolean(clash.collision?.doubles),
     doubledBy: clash.collision?.doubledBy ?? "",
     halved: Boolean(clash.collision?.halves),
@@ -43303,7 +43506,7 @@ async function applyInterventionDamage(message, attack, entry) {
  * appears once rather than once per connected player.
  */
 export async function postMoment(moment, {
-  title, subjectUuid = "", subjectName = "", subjects = [], pending = false, detail = "", threshold = "", knockedBy = "", lines = []
+  title, subjectUuid = "", subjectName = "", subjects = [], pending = false, detail = "", threshold = "", knockedBy = "", lines = [], combatId = ""
 } = {}) {
   return ChatMessage.create({
     speaker: subjectUuid
@@ -43322,6 +43525,8 @@ export async function postMoment(moment, {
           ...(threshold ? { threshold } : {}),
           // A Defeated card's: who did it - whose the Death or KO intent is to declare.
           ...(knockedBy ? { knockedBy } : {}),
+          // The end of an Encounter's: which, for the Features made in it (feature-tokens.mjs).
+          ...(combatId ? { combatId } : {}),
           // Who has answered it. The card keeps offering until they have, so a player
           // who was away when it was posted still finds it waiting.
           applied: [],
@@ -45982,6 +46187,8 @@ function renderAttack(message, html) {
     add.addEventListener("click", () => addAreaTargets(message, attack, thrower));
     container.append(add);
   }
+  // Each target behind Cover: whether it counts against this attack - the attacker's or the GM's word, till the attacker commits.
+  if (!result && !committed && (thrower?.isOwner || game.user.isGM)) coverButtons(message, attack, container);
 
   // United Attack: an Instant, played while the attack is still open - before the attacker commits.
   if (!result && !committed && !attack.reflectedFrom && !duelUnderway(attack.duel)) {

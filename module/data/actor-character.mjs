@@ -1646,7 +1646,9 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
         rank: new fields.NumberField({
           required: true, integer: true, initial: 0,
           min: 0, max: DBUCharacterData.MAX_HARDNESS_RANK
-        })
+        }),
+        /** The Feature on the map they are behind, when "Behind" one set it (feature-tokens.mjs): an AoE that catches it takes it away. */
+        featureUuid: new fields.StringField({ required: true, blank: true, initial: "" })
       }, { required: true })
     }, { required: true });
 

@@ -17,6 +17,6 @@ text: >
 [passive]
 # (1) Beside a Glass Feature is the table's, as Body of Glass's is - its 1(T) on the Strike and Wound said there.
 # (2) Its own Maneuver, on the Maneuvers tab (maneuvers/glass-decorations-second-effect.dbu): how many asked, 2(bT) Ki each, paid
-# and said - the Squares and the Features the table's. (3) Asked there, once a Round: Sharp or Reflective on them (chat.mjs
-# glassDecorations).
+# and said, each Feature then put on the map where its maker clicks (feature-tokens.mjs). (3) Asked there, once a Round: Sharp or
+# Reflective on them (chat.mjs glassDecorations).
 allow glass.decorationQuality;
