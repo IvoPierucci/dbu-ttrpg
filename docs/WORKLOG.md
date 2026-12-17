@@ -18,6 +18,48 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## Open items
 
+### dbu-rpg.com rules update: checklist (2026-12-17, Ivo's Claude)
+
+The site's latest changes, as the owner listed them. Done one at a time, in order: for each the owner gives the changed effects' lines,
+and the Trait's `text:` and every part of the code tied to it change with them. Tick each as it is done (with its commit).
+
+- [ ] Neko Majin's Majin-Dama can no longer be destroyed while Integrated
+- [ ] A Transformation with the Linked Aspect: you have to be able to enter it first
+- [ ] Spiritual Cloning: you lose a Tier of Power only while you have a Duplicate made through its effects
+- [ ] Way of the Fury passively boosts your Wound Rolls and Soak Value while angry
+- [ ] Way of the Serene made Passive
+- [ ] Nuffles who use Scholarship or Personality for Surgency: it is boosted a little in a Form or Transcended Enhancement
+- [ ] Cybernetic Enhancement, Cybernetic Reconfiguration, Big Gete Star Integration, Meta Form and Evolved Metal updated for the
+  Cybernetic Trait changes
+- [ ] Sturdy Shell and Treacherous Spikes changed
+- [ ] Super Saiyan 1: Super Sturdy and Super Speed buffed
+- [ ] Bio Super Saiyan buffed
+- [ ] The Duel Maneuver clarified on whether it counts as hitting
+- [ ] The Tertian Oculus and the Universe Seed cannot be Destroyed while Integrated
+- [ ] Animals cannot be Wild Children
+- [ ] The Obscured Environmental Quality works both ways
+- [ ] Super Saiyan Rose and Divine Saiyan as a whole changed
+- [ ] Unflinching Resilience changed
+- [ ] A new Talent in Enhancement Swap
+- [ ] 3D Scan Mode's Integrated Scouter repaired after combat if it was Destroyed
+- [ ] Insightful Warrior and Combat Wisdom give Insightful Might, in place of a constant effect
+- [ ] Balanced in Yin and Yang boosts your Strike Rolls if its effect goes off, in place of the Insight Modifier
+- [ ] Mutualism no longer a Racial Talent: a Miscellaneous Talent
+- [ ] Minion Species changed
+- [ ] Possessing someone already Possessed: you fight them first
+- [ ] Internal Assault forces you to make the Cognitive Clash
+- [ ] Cage of Light's Might Clash: you initiate the Clash
+- [ ] The Pinned Condition: you initiate the Might Clash
+- [ ] Golden Oozaru: its Super Saiyan 1 prerequisite cannot be replaced (but by Variants)
+- [ ] Wrathful, Mastered, can go Feral
+- [ ] Spiritual Elites (Spirit Control): Allies can empower an Ally even more
+- [ ] Emperors Master Super Evolution only 3 times when gaining it
+- [ ] Ultra Fusion removed
+- [ ] Fake Out made harder to cheese
+- [ ] Greater Enhancement cannot be applied to Beyond-Aspected Enhancements
+- [ ] Minion No More reworked
+- [ ] Winged Beast (4) nerfed to 1/Encounter
+
 ### Waiting on a rules text from the owners
 Don't read these from the site yourself; ask an owner for the text or link.
 - **Minion Traits:** 15 names known (Specialized Minion, Sentry, Steed, Summonable Minion, Master and Friends, Disposable,
