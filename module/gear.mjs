@@ -84,16 +84,27 @@ export function atCraftDC(system, key, labels) {
 }
 
 /**
+ * "While this Item is Integrated, it cannot be destroyed" (`indestructibleIntegrated:` in its file - the Majin-Dama; the site's update,
+ * 2026-12-17): Integrated - Active or Inactive - nothing destroys it. Out of the body, as any other Item.
+ */
+export function destroyProof(item, getTrait) {
+  if (!item?.system?.integrated) return false;
+  const id = item.flags?.["dbu-ttrpg"]?.sourceId ?? item.system?.gearId ?? "";
+  return Boolean(getTrait?.(id)?.indestructibleIntegrated);
+}
+
+/**
  * The Items a Power Up at this Tier destroys, among these characters': "it can be destroyed
  * when a Character of Tier of Power 2+ (Qualified) or 3+ (Expert) uses the Power Up Maneuver
  * within 15 Squares of you." Who is within 15 Squares is the table's.
  */
-export function brokenByPowerUp(actors, tier) {
+export function brokenByPowerUp(actors, tier, getTrait = null) {
   const broken = [];
   for (const actor of actors ?? []) {
     for (const item of Array.from(actor.items ?? [])) {
       const at = Number(item.system?.scan?.breaksAt) || 0;
-      if ((item.type === "gear") && at && (tier >= at)) broken.push({ actor, item });
+      // Not one that cannot be destroyed while Integrated (destroyProof).
+      if ((item.type === "gear") && at && (tier >= at) && !destroyProof(item, getTrait)) broken.push({ actor, item });
     }
   }
   return broken;

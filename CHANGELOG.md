@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- The **Majin-Dama** cannot be destroyed while Integrated (the site's update): its text as the site has it, and nothing destroys it while it
+  is - a Power Up's destroying passes it by.
 - Fixed: Divine Healing, "considered a use of Combat Recovery for all of your effects", did not take what raises Combat Recovery - 1/2 of
   your Surgency more where Combat Recovery's Life is raised so (Dramatic Antagonist, Actions of the Watcher, Incessant Monologue), and
   Cosmic Flow (6)'s doubling, now answered before the Life is worked out.

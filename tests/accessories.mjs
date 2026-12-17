@@ -1450,5 +1450,19 @@ function given(id, { equipped = true, storedIn = "" } = {}) {
     ["Champion Belt", "Mask"]);
 }
 
+// The Majin-Dama "cannot be destroyed" while Integrated (the site's update, 2026-12-17) - `indestructibleIntegrated`, read by gear.mjs
+// destroyProof; a Power Up's destroying passes it by. Its text as the site has it.
+{
+  const G = await import(modUrl("gear.mjs"));
+  const dama = (integrated, extra = {}) => ({ type: "gear", flags: { "dbu-ttrpg": { sourceId: "majin-dama" } },
+    system: { integrated, ...extra } });
+  const scouter = { type: "gear", flags: { "dbu-ttrpg": { sourceId: "scouter" } }, system: { integrated: true, scan: { breaksAt: 2 } } };
+  check("the Majin-Dama: Integrated, never destroyed; out of the body, as any; another Integrated Item, as before; a Power Up passes it by",
+    [G.destroyProof(dama(true), getTrait), G.destroyProof(dama(false), getTrait), G.destroyProof(scouter, getTrait),
+     G.brokenByPowerUp([{ items: [dama(true, { scan: { breaksAt: 2 } }), scouter] }], 3, getTrait).map(entry => entry.item.flags["dbu-ttrpg"].sourceId),
+     getTrait("majin-dama").text.includes("While this Item is Integrated, it cannot be destroyed.")],
+    [true, false, false, ["scouter"], true]);
+}
+
 console.log(`${failed} failing`);
 process.exit(failed ? 1 : 0);

@@ -2896,7 +2896,7 @@ function stateNote(maneuver, toggled) {
  */
 function powerUpBreaks(actor, maneuver) {
   if (!maneuver.powerUp) return "";
-  const broken = brokenByPowerUp(game.actors?.contents ?? [], actor.system.tierOfPower ?? 1);
+  const broken = brokenByPowerUp(game.actors?.contents ?? [], actor.system.tierOfPower ?? 1, getTrait);
   if (!broken.length) return "";
   const named = broken.map(entry => `${entry.item.name} (${entry.actor.name})`);
   return `Destroyed if within 15 Squares: ${named.join(", ")}.`;

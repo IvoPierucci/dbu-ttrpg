@@ -23,7 +23,8 @@ need to know: a half-finished feature, a decision taken, something you found bro
 The site's latest changes, as the owner listed them. Done one at a time, in order: for each the owner gives the changed effects' lines,
 and the Trait's `text:` and every part of the code tied to it change with them. Tick each as it is done (with its commit).
 
-- [ ] Neko Majin's Majin-Dama can no longer be destroyed while Integrated
+- [x] Neko Majin's Majin-Dama can no longer be destroyed while Integrated - the Item's `indestructibleIntegrated:` (gear.mjs
+  destroyProof); Neko Majin-Dama's own text unchanged on the site
 - [ ] A Transformation with the Linked Aspect: you have to be able to enter it first
 - [ ] Spiritual Cloning: you lose a Tier of Power only while you have a Duplicate made through its effects
 - [ ] Way of the Fury passively boosts your Wound Rolls and Soak Value while angry
