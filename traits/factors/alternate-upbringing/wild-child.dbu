@@ -11,7 +11,7 @@ description: >
   Fending for yourself in the wilds with only the most savage of beasts to guide you, you have attuned yourself to nature.
 text: >
   Wild Child (Mind): Fending for yourself in the wilds with only the most savage of beasts to guide you, you have attuned yourself to nature.
-  (1)-[Prerequisite]: You cannot take this Factor Trait if you possess the Beast-Man Factor. If you gain the Beast-Man Factor, you lose this Factor Trait and regain the Secondary Trait you exchanged for it.
+  (1)-[Prerequisite]: You cannot take this Factor Trait if you possess the Beast-Man Factor or are of the Animal Race. If you gain the Beast-Man Factor, you lose this Factor Trait and regain the Secondary Trait you exchanged for it.
   (2)-[Passive]: You may use Signature Techniques while in the Feral State.
   (3)-[Passive, Ruling]: Upon gaining this Factor Trait, select 2 ‘Pseudo-Bestial Traits’.
   (4)-[Triggered/Power, 2/Round, Adventurous]: Gain access to 1 of your selected Pseudo-Bestial Traits until the start of your next turn.
@@ -19,7 +19,7 @@ text: >
 
 ---
 
-# (1) Said, never enforced: the Beast-Man Factor is the table's to keep away.
+# (1) Said, never enforced: the Beast-Man Factor and the Animal Race (the site's update, checklist 2026-12-18) are the table's to keep away.
 # (2) The Feral State's own script, holdsTrait. (3) Its header's `grantsOther`: the two chosen as it is gained, in the Other Traits list -
 # applying only while you have access to them (aside.mjs).
 

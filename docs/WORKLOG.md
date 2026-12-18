@@ -45,7 +45,7 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] The Duel Maneuver clarified on whether it counts as hitting - Hitting in Duels: the winner strikes nobody (rollAttackWoundWork),
   the loser's button (chat.mjs duelHitButtons), never Absolute
 - [ ] The Tertian Oculus and the Universe Seed cannot be Destroyed while Integrated
-- [ ] Animals cannot be Wild Children
+- [x] Animals cannot be Wild Children - Wild Child (1)'s text; a Prerequisite, said and never enforced
 - [ ] The Obscured Environmental Quality works both ways
 - [ ] Super Saiyan Rose and Divine Saiyan as a whole changed
 - [ ] Unflinching Resilience changed
