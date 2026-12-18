@@ -5,7 +5,9 @@ subtype: legendary
 # Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
 evolvedType: Unique (Oozaru)
 racial: 
-prerequisites: Access to Super Saiyan 1
+# "Cannot be replaced, except by Variants" (the site's update, checklist 2026-12-18): Prerequisites are warned about, never refused -
+# the table's to hold.
+prerequisites: Access to Super Saiyan 1 (cannot be replaced, except by Variants)
 tier: 3+
 stress: +12
 aspects: Armored, Super Saiyan Form, Peaked
@@ -18,7 +20,7 @@ description: >
 text: >
   The raging beast within, now with the golden power of a Super Saiyan. The two most terrifying aspects of your being have merged into one, creating the ultimate, unstoppable, rampaging beast.
 
-  Evolved Stage Type: Unique (Oozaru) / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): Access to Super Saiyan 1 / Stress Test Requirement: +12 / Tier of Power Requirement: 3+
+  Evolved Stage Type: Unique (Oozaru) / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): Access to Super Saiyan 1 (cannot be replaced, except by Variants) / Stress Test Requirement: +12 / Tier of Power Requirement: 3+
   Aspects: Armored, Super Saiyan Form, Peaked
   AG – · FO +3(T) · TE +3(T) · SC – · IN +1(T) · MA – · PE –
 

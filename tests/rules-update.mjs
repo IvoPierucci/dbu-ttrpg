@@ -73,5 +73,13 @@ check("Possess: the Possessing Character met first; lost, the next Clash failed;
     [true, false, true, true, true]);
 }
 
+// Wrathful, Mastered: Mind over Monkey (5) - the Feral State until the turn's end, as it is entered and at a turn's start.
+check("Mind over Monkey (5): Feral until the end of the turn, Triggered on Transform and at the start of the turn", [
+  read("traits", "transformations", "enhancements", "wrathful", "traits", "mind-over-monkey.dbu").split("enterState(feral, 1, turn);").length - 1,
+  read("traits", "transformations", "enhancements", "wrathful", "wrathful.dbu").includes("(5)-[Triggered/Transform, Triggered/Start of Turn]")], [2, true]);
+// Golden Oozaru: its Prerequisite's words.
+check("Golden Oozaru: SSJ1 cannot be replaced, except by Variants", read("traits", "transformations", "evolved", "golden-oozaru", "golden-oozaru.dbu")
+  .includes("prerequisites: Access to Super Saiyan 1 (cannot be replaced, except by Variants)"), true);
+
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

@@ -15,6 +15,7 @@ text: >
   (2)-[Permanent]: Wrathful loses the Innate State (Feral) Aspect.
   (3)-[1/Round]: You may use the Direct Hit option of the Defend Maneuver without spending a Counter Action.
   (4)-[Triggered, 1/Encounter]: If you would use the Direct Hit option of the Defend Maneuver, instead of increasing your Soak Value by 1/2 – double it.
+  (5)-[Triggered/Transform, Triggered/Start of Turn]: Enter the Feral State until the end of your turn.
 
 ---
 
@@ -24,3 +25,11 @@ text: >
 [triggered/counter-maneuver, 1/round, effect 3]
 requires counterManeuver("defend") && defendingWith("directHit");
 allow counter.free;
+
+# (5) The site's update (checklist, 2026-12-18): Mastered, Wrathful may go Feral - the player's, as it is entered and at each of their
+# turns' starts, until that turn's end.
+[triggered/transform, effect 5]
+enterState(feral, 1, turn);
+
+[triggered/start-of-turn, effect 5]
+enterState(feral, 1, turn);

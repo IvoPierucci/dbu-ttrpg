@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Wrathful**, Mind over Monkey (5): Mastered, enter the Feral State until the end of your turn, on Transform and at the start of
+  your turns (Triggered). **Golden Oozaru**: its Super Saiyan 1 Prerequisite "cannot be replaced, except by Variants" (text).
 - **Pinned**: the Pinned Character's Action now has the one who pinned them initiate the Might Clash, as the site has it now; the Pinned
   breaks free (Binding, God Bind) when they win it as the defender.
 - **Possess** at someone already possessed, as the site has it now: after the first Clash, a Clash (Cognitive/Corporeal) against
