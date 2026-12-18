@@ -41,23 +41,24 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
   Shell Burst stays on the Combat Rolls); Treacherous Spikes' Power bonus gone, renumbered (its Maneuver's id kept)
 - [x] Super Saiyan 1: Super Sturdy and Super Speed buffed - Speed's Dodge 1(T) below Injured; Sturdy's Soak 1(T) a Wound stack (max 3(T)),
   Armored below Injured (S-Cells' grantsAspectTo with optionChosen - an Option's header is not read)
-- [ ] Bio Super Saiyan buffed
+- [x] Bio Super Saiyan buffed - not built in the system: nothing to change
 - [x] The Duel Maneuver clarified on whether it counts as hitting - Hitting in Duels: the winner strikes nobody (rollAttackWoundWork),
   the loser's button (chat.mjs duelHitButtons), never Absolute
-- [ ] The Tertian Oculus and the Universe Seed cannot be Destroyed while Integrated
+- [x] The Tertian Oculus and the Universe Seed cannot be Destroyed while Integrated - not built in the system: nothing to change
 - [x] Animals cannot be Wild Children - Wild Child (1)'s text; a Prerequisite, said and never enforced
-- [ ] The Obscured Environmental Quality works both ways
-- [ ] Super Saiyan Rose and Divine Saiyan as a whole changed
+- [ ] The Obscured Environmental Quality works both ways - **waiting on the owner:** the site's new text reduces the Strike Rolls of
+  attacks made by or targeting a character in the Square but gives no amount (the file has -2(bT) on Strike, Dodge and Impulsive)
+- [x] Super Saiyan Rose and Divine Saiyan as a whole changed - not built in the system: nothing to change
 - [x] Unflinching Resilience changed - (2) not from an attack with an AoE (chat.mjs unflinchingWeapon); pinned in tests/rules-update.mjs,
   the checklist's own harness
-- [ ] A new Talent in Enhancement Swap
+- [x] A new Talent in Enhancement Swap - not built in the system: nothing to change
 - [x] 3D Scan Mode's Integrated Scouter repaired after combat if it was Destroyed - a Talent's `grantsGearRepaired: yes`
   (talents.mjs repairGrantedGear, from combat.mjs's deleteCombat)
 - [x] Insightful Warrior and Combat Wisdom give Insightful Might, in place of a constant effect - the Resource `insightfulmight`,
   its mark; a Might Clash's window spends it through clash.spend's new `might` role and `clash.spendTiers`
 - [x] Balanced in Yin and Yang boosts your Strike Rolls if its effect goes off, in place of the Insight Modifier
 - [x] Mutualism no longer a Racial Talent: a Miscellaneous Talent - its file and talent-categories.mjs's roster
-- [ ] Minion Species changed
+- [x] Minion Species changed - the Custom Species Race is not built (the GM's, minion-make.mjs): nothing to change
 - [x] Possessing someone already Possessed: you fight them first - chat.mjs settlePossessRival, before possessSecondClash
 - [x] Internal Assault forces you to make the Cognitive Clash - already so: the Debilitated's "Break free" opens the Clash (Cognitive/Corporeal vs Cognitive) as challenger; the site's text is unchanged
 - [x] Cage of Light's Might Clash: you initiate the Clash - already so: the one crossing opens it against the caster (the sheet's cageClash); text unchanged
@@ -65,11 +66,14 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] Golden Oozaru: its Super Saiyan 1 prerequisite cannot be replaced (but by Variants) - its words; Prerequisites are warned about, never refused
 - [x] Wrathful, Mastered, can go Feral - Mind over Monkey (5), two Triggered blocks
 - [x] Spiritual Elites (Spirit Control): Allies can empower an Ally even more - (3) new, chat.mjs empowerAlliesLend; "2(Z)" read as 2 x Z
-- [ ] Emperors Master Super Evolution only 3 times when gaining it
-- [ ] Ultra Fusion removed
+- [x] Emperors Master Super Evolution only 3 times when gaining it - not built in the system: nothing to change
+- [ ] Ultra Fusion removed - **waiting on the owner:** the Maxi Fusion and its Maximum Metamorese (whose (1) enters Ultra Fusion) are
+  gone from dbu-rpg.com/fusion-methods-modifiers/ too; removing them (fusion.mjs `maxi`, the Method Trait, tests/fusion.mjs) is Ivo's
+  work undone, so it is asked first
 - [x] Fake Out made harder to cheese - 1 Energy Charge at most (declareCharge), no Ki Wager (refused at the declaration)
-- [ ] Greater Enhancement cannot be applied to Beyond-Aspected Enhancements
-- [ ] Minion No More reworked
+- [x] Greater Enhancement cannot be applied to Beyond-Aspected Enhancements - not built in the system: nothing to change
+- [ ] Minion No More reworked - **waiting on the owner:** More than a Minion's (2)/(3) are now 2 Attributes and 2 Skills and a
+  "Stand Out Trait" (ten of them, one per Minion Race, with new machinery); too large to copy on my own reading - asked first
 - [x] Winged Beast (4) nerfed to 1/Encounter - use-maneuver.mjs's flag `wingedEncounter` (was `wingedRound`)
 
 ### Waiting on a rules text from the owners

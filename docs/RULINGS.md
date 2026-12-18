@@ -243,6 +243,20 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
     the height asked; they go only on Squares with no token, inside the scene. Walls and the map's picture are not read - the GM moves
     or deletes one that landed somewhere odd.
 
+## The dbu-rpg.com rules update checklist (the user's authorisation, 2026-12-18)
+
+- **The site read for the checklist's items.** The user authorised reading the changed pages on dbu-rpg.com for Ivo's checklist
+  (WORKLOG, 2026-12-17) instead of pasting each text: bestial-traits, super-saiyan, actions-maneuvers, alternate-upbringing, talents,
+  special-maneuvers, unique-abilities, thresholds-conditions, golden-oozaru, wrathful, spirit-control, signature,
+  fusion-methods-modifiers. Only the changed rule lines were copied.
+- **Readings of mine** (to be confirmed by Ivo):
+  - "2(Z)" (Spiritual Elite (3)) is 2 x Z, as "(T)" is x Tier.
+  - Pinned's "If they win" is the Pinned's win as the defender, now that the inflicter initiates the Might Clash.
+  - Possess at someone already possessed: winning the Clash against their Possessing Character takes off the Overtaken Awakening
+    that names them, which ends that possession as losing the Awakening always does.
+  - Hitting in Duels: the Duel's loser is struck by no one at the strike; being hit is the loser's button on the card.
+  - Fake Out's limits are refused at the declaration and at the second Energy Charge, as a Frozen Turn's Ki Wager is.
+
 ## What the system leaves to the table
 
 - **Things the group says out loud are the table's on purpose.** Examples: who a Compelled character's target is, which
