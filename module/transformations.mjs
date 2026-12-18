@@ -1502,6 +1502,23 @@ function combinedRequirement(list, items, entered, options) {
 }
 
 /**
+ * Linked: "You cannot enter this Transformation if you cannot enter the listed Enhancement or do not have access to it" (the site's update,
+ * 2026-12-17) - said, never refused: for each Enhancement in its brackets, why it cannot be entered - not had, its Tier of Power Requirement
+ * above yours, its Prerequisite not met. [] where nothing stands in the way.
+ */
+export function linkedBlocked(actor, item) {
+  const items = Array.from(actor?.items ?? []);
+  const tier = Number(actor?.system?.tierOfPower) || 1;
+  return aspectsOf(item, items).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(name => {
+    const held = transformationItems(actor).find(each => (each.system?.transformationId === aspectId(name)) || (aspectId(each.name) === aspectId(name)));
+    if (!held) return `${name}, which you do not have`;
+    if (tierRequirementOf(held, fileOf(held), items) > tier) return `${held.name}, its Tier of Power Requirement above yours`;
+    if (prerequisiteMet(actor, fileOf(held)?.prerequisites) === false) return `${held.name}, its Prerequisite not met`;
+    return "";
+  }).filter(Boolean);
+}
+
+/**
  * Entered: in use with what was chosen - Grade, Higher Scales, Prelude, Transcended - and what that puts by (inUseChanges). Null where
  * it may not be (an Evolved Stage in no Form).
  */

@@ -25,7 +25,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 
 - [x] Neko Majin's Majin-Dama can no longer be destroyed while Integrated - the Item's `indestructibleIntegrated:` (gear.mjs
   destroyProof); Neko Majin-Dama's own text unchanged on the site
-- [ ] A Transformation with the Linked Aspect: you have to be able to enter it first
+- [x] A Transformation with the Linked Aspect: you have to be able to enter it first - Linked's text; transformations.mjs linkedBlocked,
+  said in the Transformation window (never refused)
 - [ ] Spiritual Cloning: you lose a Tier of Power only while you have a Duplicate made through its effects
 - [ ] Way of the Fury passively boosts your Wound Rolls and Soak Value while angry
 - [ ] Way of the Serene made Passive

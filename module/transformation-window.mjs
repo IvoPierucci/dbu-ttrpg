@@ -218,6 +218,10 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     if (wantedAspect() && enteredAll.length && enteredAll.every(each => lacksWanted(each, onInForm ? inForm : form)))
       warns.push(`${esc(current().name)} enters a Transformation with the ${esc(wantedName())} Aspect - ${esc(enteredAll.map(each => each.name).join(" + "))} has none.`);
     if (tierIn > tier) warns.push(`Tier of Power Requirement ${tierIn}, above yours (${tier}) - you may enter it anyway.`);
+    // Linked: not entered where its Enhancement cannot be, or is not had (the site's update, 2026-12-17) - said, never refused.
+    for (const each of enteredAll) {
+      for (const why of T.linkedBlocked(actor, each)) warns.push(`Linked: ${esc(each.name)} cannot be entered without ${esc(why)}.`);
+    }
     // Granted for one thing only: a Form alone, where only a Stage of it is that one; one it would leave that must stay ("in conjunction with").
     if (into && enteredAll.length && !enteredAll.some(each => fitsInto(each, onInForm ? inForm : form)))
       warns.push(`${esc(intoBy)} enters ${esc(enteredAll.map(each => each.name).join(" + "))}? Only what it names - choose one of its Evolved Stages.`);

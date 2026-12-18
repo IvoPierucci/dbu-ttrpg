@@ -9,12 +9,14 @@ param: transformation
 group: moment
 # The rule in short, for its hovers; its own words below (the page the user gave, 2026-11-20).
 summary: >
-  On entering you also enter the Enhancement in brackets (leaving the one you had); leaving the Linked one, you leave this one too.
+  On entering you also enter the Enhancement in brackets (leaving the one you had); leaving the Linked one, you leave this one too. Not
+  entered where that Enhancement cannot be - or is not had.
 text: >
   Linked: This Transformation requires the use of a specific technique.
-  –Effect: Upon entering this Form, you also enter the listed Enhancement in brackets after this Aspect. If you were already using an Enhancement, you leave that Enhancement to enter the listed Enhancement. If you have to leave the Linked Enhancement due to any effects, also leave this Transformation.
+  –Effect: Upon entering this Form, you also enter the listed Enhancement in brackets after this Aspect. If you were already using an Enhancement, you leave that Enhancement to enter the listed Enhancement. If you have to leave the Linked Enhancement due to any effects, also leave this Transformation. You cannot enter this Transformation if you cannot enter the listed Enhancement or do not have access to it.
 
 ---
 
 # Entering one with it enters the Enhancement in brackets, leaving another; leaving that Enhancement leaves this one too
-# (transformations.mjs enterTransformation, leaveTransformations).
+# (transformations.mjs enterTransformation, leaveTransformations). Not entered where that Enhancement is not had or cannot be entered (the
+# site's update, 2026-12-17): said in the Transformation window, never refused (transformations.mjs linkedBlocked).

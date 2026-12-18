@@ -393,6 +393,21 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const perfection = transformation("perfection", { stacks: 2 });
   const groups = T.groupsOf(perfection, [perfection]);
   check("Perfection: one Perfect Trait a Stack, chosen on its row", [groups.length, groups[0]?.picks, groups[0]?.offered.length], [1, 2, 7]);
+  // Linked: "You cannot enter this Transformation if you cannot enter the listed Enhancement or do not have access to it" (the site's
+  // update, 2026-12-17) - said in the Transformation window, never refused. Divinity Unleashed with True God of Time: Linked (Time Power).
+  {
+    const unleashed = transformation("divinity-unleashed");
+    const godOfTime = traitItem(unleashed, "divinity-unleashed-true-god-of-time");
+    const timeFreeze = { id: "tf", name: "Time Freeze", type: "maneuver", system: {}, flags: {} };
+    const at = (...more) => ({ type: "character", system: { tierOfPower: 3, race: "", skills: {} }, items: [unleashed, godOfTime, ...more] });
+    const timePower = transformation("time-power");
+    const WIN = fs.readFileSync(path.join(ROOT, "module", "transformation-window.mjs"), "utf8");
+    check("Linked (Time Power): not had, said; had with its Prerequisite (Time Freeze) not met, said; had and met, nothing; in the window",
+      [T.linkedBlocked(at(), unleashed), T.linkedBlocked(at(timePower), unleashed), T.linkedBlocked(at(timePower, timeFreeze), unleashed),
+       WIN.includes("for (const why of T.linkedBlocked(actor, each)) warns.push(`Linked: ${esc(each.name)} cannot be entered without ${esc(why)}.`);"),
+       getTrait("aspect-linked").text.includes("You cannot enter this Transformation if you cannot enter the listed Enhancement or do not have access to it.")],
+      [["Time Power, which you do not have"], ["Time Power, its Prerequisite not met"], [], true, true]);
+  }
   // Picked on the pencil of the Trait that asks for them (`picksGroup` - the user's, 2026-12-15, as Monster Form's choices): Warlock's
   // Wizarding Traits on Master of Magic's, one a Stack; marked "Choose 2 Wizarding Traits" till picked; the row shows the group no more.
   {

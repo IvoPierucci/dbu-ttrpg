@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Linked:** "You cannot enter this Transformation if you cannot enter the listed Enhancement or do not have access to it" (the site's
+  update) - its text so, and the Transformation Maneuver's window says it where that Enhancement is not had, its Tier of Power Requirement is
+  above yours, or its Prerequisite is not met. A warning; nothing refused.
 - The **Majin-Dama** cannot be destroyed while Integrated (the site's update): its text as the site has it, and nothing destroys it while it
   is - a Power Up's destroying passes it by.
 - Fixed: Divine Healing, "considered a use of Combat Recovery for all of your effects", did not take what raises Combat Recovery - 1/2 of
