@@ -36978,7 +36978,10 @@ async function resolveAttackWork(message, attack) {
     // What this defender's own effects do about being hit - Superior taking more
     // Damage, Prone taking it a category harder. Collected once, used at the Wound Roll.
     // An Absolute miss too (the owner's ruling B, 2026-12-10): for the one it reached, a hit.
-    const incoming = (hit || attack.absolute) ? atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" }) : null;
+    // Hitting in Duels: "the loser may choose if they consider the Attacking Maneuver to have hit them or not" - asked on the card
+    // (duelHitButtons), not here.
+    const duelChoice = (attack.duelLosers ?? []).includes(target.uuid);
+    const incoming = (!duelChoice && (hit || attack.absolute)) ? atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" }) : null;
     // Damage Inhibitor: "If you use the Direct Hit option of the Defend Maneuver, reduce the Damage Category of that
     // Attacking Maneuver by 1 Category for the sake of your Damage calculation."
     const inhibited = (hit && (defense === "directHit")) ? heldAt(target, "direct-hit") : null;
@@ -37995,6 +37998,40 @@ function coverButtons(message, attack, container) {
       const list = new Set(now.coverIgnored ?? []);
       if (list.has(entry.uuid)) list.delete(entry.uuid); else list.add(entry.uuid);
       return requestEdit(message, { type: "attack", attack: { ...now, coverIgnored: [...list] } });
+    });
+    container.append(button);
+  }
+}
+
+/**
+ * Hitting in Duels (the site's update, checklist 2026-12-18): "the loser may choose if they consider the Attacking Maneuver to have hit
+ * them or not". A button for each loser, for whoever plays them: counted, their own answers to being hit (the being-hit Moment - Armored,
+ * a Shell's...) are asked then, as a Strike that landed asks them. Not counted, none. Before the Wound is rolled.
+ */
+function duelHitButtons(message, attack, container) {
+  for (const own of attack.result?.targets ?? []) {
+    if (!(attack.duelLosers ?? []).includes(own.uuid)) continue;
+    const target = fromUuidSync(own.uuid);
+    if (!target?.isOwner) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dbu-clash-button";
+    if (own.duelHit) {
+      button.textContent = `${target.name}: counted as hit`;
+      button.disabled = true;
+      container.append(button);
+      continue;
+    }
+    button.textContent = `${target.name}: count it as hitting you`;
+    button.dataset.tooltip = "Hitting in Duels: the loser chooses whether this attack hit them. Counted, your effects for being hit apply "
+      + "to it; not counted, none do.";
+    button.addEventListener("click", () => {
+      const now = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+      if (now.result?.wound || targetResult(now, own.uuid)?.duelHit) return;
+      const incoming = atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: now?.attackerUuid ?? "" });
+      spendChosen(target, incoming);
+      return requestEdit(message, { type: "attack", attack: { ...now, result: { ...now.result,
+        targets: replaceTarget(now, own.uuid, { duelHit: true, incomingDamage: incoming.slots?.["incoming.damage"] ?? null }) } } });
     });
     container.append(button);
   }
@@ -39500,7 +39537,10 @@ async function rollAttackWoundWork(message, attack) {
   // "If you hit any number of Opponents with an Attacking Maneuver" - once for the Maneuver, before its Wound Roll so what
   // it gives counts on it (Overwhelming Fighter's Overwhelm). Asked first where it is the player's. What it says about the
   // Wound against each one hit - Overwhelming Pressure's - kept for the loop below.
-  const struck = targets.filter(({ uuid, own }) => own.hit && (uuid !== attacker.uuid));
+  // Hitting in Duels: "the winner of a Duel does not count this Attacking Maneuver as having hit an Opponent" - none struck, for
+  // what answers hitting (the Wound itself is rolled and dealt as any).
+  const duelWon = Boolean(attack.fromDuel || attack.duelLosers?.length);
+  const struck = duelWon ? [] : targets.filter(({ uuid, own }) => own.hit && (uuid !== attacker.uuid));
   // Of them, the Opponents - what answers hitting "an Opponent" leaves an Ally hit out (allies.mjs).
   const struckOpponents = struck.filter(({ actor: hit }) => areOpponents(hit, attacker));
   let pressing = null;
@@ -39525,7 +39565,7 @@ async function rollAttackWoundWork(message, attack) {
 
   // Elastic Tentacle: "double the amount of Diminishing Defense they suffer from that Attacking Maneuver" - ticked On
   // hitting; "does not stack with any other effect that would increase" it, so not where another already did.
-  const onHit = atMoment(attacker, "hit", { maneuver: { id: attack.maneuverId } });
+  const onHit = duelWon ? { slots: {} } : atMoment(attacker, "hit", { maneuver: { id: attack.maneuverId } });
   // Tai Chi Expert (2): "If you hit an Opponent with an Attacking Maneuver that did not possess an AoE, increase the Wound Roll
   // of that Attacking Maneuver by 1/4 (rounded up) of that Opponent's Might" - against each, once a Round.
   const taiChiWound = (onHit.slots?.["taiChi.wound"] === true) && !attackArea(attack);
@@ -42492,7 +42532,8 @@ async function finishDuel(message, attack) {
     const targets = [...attackTargets(attack)];
     for (const entry of losers) if (!targets.some(target => target.uuid === entry.uuid)) targets.push({ uuid: entry.uuid, name: entry.name });
     const others = (attack.defences ?? []).filter(entry => !losers.some(loser => loser.uuid === entry.uuid));
-    return settleAttack(message, { ...attack, targets, kiWager: duelTotal(duel),
+    // "Attacking Maneuvers of a Duel Clash cannot be Absolute Attacks."
+    return settleAttack(message, { ...attack, targets, kiWager: duelTotal(duel), absolute: false,
       duelLosers: losers.map(entry => entry.uuid),
       defences: [...others, ...losers.map(entry => ({ uuid: entry.uuid, defence: "duel", wager: 0, foundation: attack.foundation, parryWith: [] }))],
       ready: [...new Set([...(attack.ready ?? []), ...losers.map(entry => entry.uuid)])] });
@@ -42543,6 +42584,9 @@ async function postDuelWinner(message, attack) {
   return requestEdit(card, { type: "attack", attack: {
     ...made,
     fromDuel: true,
+    // Not Absolute, and the losers choose whether it hit them (Hitting in Duels).
+    absolute: false,
+    duelLosers: losers.map(who => who.uuid),
     maneuverName: `${made.maneuverName} (won the Duel)`,
     united: duel.united ?? [],
     ...(power ? { fixedWound: powerDuelWound(initiator, duel),
@@ -46155,6 +46199,8 @@ function renderAttack(message, html) {
   }
   // Each target behind Cover: whether it counts against this attack - the attacker's or the GM's word, till the attacker commits.
   if (!result && !committed && (thrower?.isOwner || game.user.isGM)) coverButtons(message, attack, container);
+  // A Duel's loser: whether this attack hit them, theirs to say, before its Wound is rolled.
+  if (result && !result.wound && attack.duelLosers?.length) duelHitButtons(message, attack, container);
 
   // United Attack: an Instant, played while the attack is still open - before the attacker commits.
   if (!result && !committed && !attack.reflectedFrom && !duelUnderway(attack.duel)) {

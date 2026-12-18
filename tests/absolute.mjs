@@ -220,7 +220,8 @@ check("a third Absolute Attack in a Round is warned about, not refused",
 // (Hyper Resilience, Undying Determination, Elemental Adaptation, Incorporeal (1), Light Consumption, Goblin) on its half.
 check("an Absolute miss taken off (absolute: false) applies nothing; its half takes their being-hit answers and a hit's Damage steps",
   [CHAT.includes("if (!attack.absolute || (own.absolute === false)) {"),
-   CHAT.includes("const incoming = (hit || attack.absolute) ? atMoment(target, \"being-hit\""),
+   // A Duel's loser is skipped here and asked on the card (Hitting in Duels, checklist 2026-12-18) - the Absolute's half unchanged.
+   CHAT.includes("const incoming = (!duelChoice && (hit || attack.absolute)) ? atMoment(target, \"being-hit\""),
    CHAT.includes("damageTaken(Math.max(0, half - soak - reduction - small), { \"incoming.damage\": own?.incomingDamage ?? null })"),
    CHAT.includes("settledTargets.push({ ...own, ...outcome, absoluteExtras, ...await damageAnswers(target, attack, wound, outcome.damage, previousLine) });")],
   [true, true, true, true]);

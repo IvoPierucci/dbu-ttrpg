@@ -42,7 +42,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] Super Saiyan 1: Super Sturdy and Super Speed buffed - Speed's Dodge 1(T) below Injured; Sturdy's Soak 1(T) a Wound stack (max 3(T)),
   Armored below Injured (S-Cells' grantsAspectTo with optionChosen - an Option's header is not read)
 - [ ] Bio Super Saiyan buffed
-- [ ] The Duel Maneuver clarified on whether it counts as hitting
+- [x] The Duel Maneuver clarified on whether it counts as hitting - Hitting in Duels: the winner strikes nobody (rollAttackWoundWork),
+  the loser's button (chat.mjs duelHitButtons), never Absolute
 - [ ] The Tertian Oculus and the Universe Seed cannot be Destroyed while Integrated
 - [ ] Animals cannot be Wild Children
 - [ ] The Obscured Environmental Quality works both ways

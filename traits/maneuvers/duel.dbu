@@ -29,6 +29,7 @@ text: >
   * Ki Wagering on a Duel Clash. To keep things fair, the opposing Characters should not know of the amount the other Character is Ki Wagering until each Duel Clash begins. Before each Duel Clash, both Characters will inform the ARC of the amount they wish to Ki Wager – which the ARC will record. After they roll, the ARC will declare the amount both Characters Ki Wagered and the result. If a Character controlled by the ARC is participating in their Duel Clash, they should record their own Ki Wager before being told the Ki Wager of any other Character involved for the sake of keeping things fair.
   * Duel Clash Tie. If a Duel Clash results in a tie, refund any Ki Wagers and redo the Duel Clash if it is not the third Duel Clash. If it was the third Duel Clash, instead of redoing the Duel Clash or refunding any Ki Wagers, the Duel Maneuver ends in a tie and all participating Characters have their Life Points reduced by 1/2 of the total Ki Wagered by all participating Characters.
   * United Duels. If an Initiating Attack had the United Attack Maneuver applied to it or multiple Characters are targets of the Attacking Maneuver and wish to enter a Duel Maneuver at the same time, they must select a primary Character to play through the Duel Maneuver while all other Characters participate at the start of Duel Clash by Ki Wagering up to 1/10th of their Max Capacity, which increases their primary Character’s Dice Score by an equal amount.
+  * Hitting in Duels. For effects that trigger when a character is hit by an Opponent, the winner of a Duel does not count this Attacking Maneuver as having hit an Opponent, but the loser may choose if they consider the Attacking Maneuver to have hit them or not. Attacking Maneuvers of a Duel Clash cannot be Absolute Attacks.
 
 ---
 
@@ -49,6 +50,11 @@ text: >
 # side is hit with no Dodge; if the initiator wins or it ties, the attack is over; joiners spend a
 # Counter and meet the requirement; it counts for the initiator's Diminishing Offense and Defense;
 # Power Duel is the initiator's, at Standard Damage Category.
+#
+# Hitting in Duels (the site's update, checklist 2026-12-18): the winner's Wound card strikes nobody for what answers hitting
+# (rollAttackWoundWork: no hit Moment, none struck); each loser has a button on it to count it as hitting them - their being-hit
+# Moment then (duelHitButtons); neither attack is Absolute. Hitting effects asked as the Strike lands, before the Wound card, are not
+# re-checked: the Duel replaces the Strike.
 #
 # Not built: triggered effects during a Duel Clash (it is not a Combat Roll here). The secrecy of the
 # wagers is the card's: the numbers sit in its data.

@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Duel**: Hitting in Duels, as the site has it now - the winner's Wound card counts as hitting nobody for effects that answer a hit;
+  each loser has a button on it to count it as hitting them (their own being-hit effects then); neither attack is ever Absolute.
 - **Winged Beast** (4): the Standard Maneuver out of sequence after the Soar is once an Encounter, as the site has it now (was once a Round).
 - **Super Saiyan 1**'s S-Cells as the site has them now: **Super Speed** also gives Dodge Rolls 1(T) below the Injured Health Threshold;
   **Super Sturdy** gives Soak 1(T) for each Battle Born stack on the Wound Rolls (3(T) at most), and below the Injured Health Threshold

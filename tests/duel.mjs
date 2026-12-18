@@ -209,4 +209,19 @@ const U = await import(modUrl("united-attack.mjs"));
 }
 
 console.log(`\n${failed} failing`);
+// Hitting in Duels (the site's update, checklist 2026-12-18): the winner strikes nobody for what answers hitting; each loser chooses on the
+// card; neither attack Absolute.
+{
+  const CHAT = read("module", "chat.mjs").replace(/\r\n/g, "\n");
+  check("Hitting in Duels: no hit for the winner, the loser's choice, never Absolute", [
+    CHAT.includes("const struck = duelWon ? [] : targets.filter(({ uuid, own }) => own.hit && (uuid !== attacker.uuid));"),
+    CHAT.includes('const onHit = duelWon ? { slots: {} } : atMoment(attacker, "hit", { maneuver: { id: attack.maneuverId } });'),
+    CHAT.includes("const incoming = (!duelChoice && (hit || attack.absolute)) ? atMoment(target, \"being-hit\""),
+    CHAT.includes("if (result && !result.wound && attack.duelLosers?.length) duelHitButtons(message, attack, container);"),
+    CHAT.includes("return settleAttack(message, { ...attack, targets, kiWager: duelTotal(duel), absolute: false,"),
+    CHAT.includes("    absolute: false,\n    duelLosers: losers.map(who => who.uuid),"),
+    read("traits", "maneuvers", "duel.dbu").includes("Hitting in Duels. For effects that trigger when a character is hit")],
+    [true, true, true, true, true, true, true]);
+}
+
 process.exit(failed ? 1 : 0);
