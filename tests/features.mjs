@@ -97,6 +97,27 @@ check("nor another Feature, nor Cover whose Rank was changed by hand since", [F.
   name: "Rock", rank: 4 }] }, behind), F.coverCaughtBy(caughtWall, { system: { battlefield: { cover: { ...behind.system.battlefield.cover, rank: 2 } } } }),
   F.coverCaughtBy(caughtWall, { system: { battlefield: { cover: { ...behind.system.battlefield.cover, active: false } } } })], ["", "", ""]);
 
+// --- Scattered at random (the user's, 2026-12-17) ----------------------------------------------------------------------------------------
+const first = () => 0;
+check("scattered: the first free place a size fits, past what is taken", F.scatterSquares({ row: 0, column: 0, rows: 3, columns: 3 },
+  [{ width: 2, height: 2 }], [[0, 0]], first), [{ index: 0, row: 0, column: 1, width: 2, height: 2 }]);
+check("scattered: no more than the scene holds, none on another", F.scatterSquares({ row: 0, column: 0, rows: 2, columns: 2 },
+  Array.from({ length: 5 }, () => ({ width: 1, height: 1 })), [], first).map(spot => [spot.row, spot.column]), [[0, 0], [0, 1], [1, 0], [1, 1]]);
+check("scattered: one too large is skipped, the rest keep which they are", F.scatterSquares({ row: 0, column: 0, rows: 2, columns: 2 },
+  [{ width: 3, height: 1 }, { width: 1, height: 1 }], [], first).map(spot => spot.index), [1]);
+{
+  let seed = 7;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const sizes = Array.from({ length: 30 }, (each, i) => ({ width: 1 + (i % 3), height: 1 + (i % 2) }));
+  const spots = F.scatterSquares({ row: 2, column: 3, rows: 12, columns: 14 }, sizes, [[5, 5], [6, 6]], random);
+  const covered = spots.flatMap(spot => Array.from({ length: spot.height }, (a, i) => Array.from({ length: spot.width }, (b, j) =>
+    String([spot.row + i, spot.column + j]))).flat());
+  check("scattered at random: inside the scene, never overlapping, never on a token", [spots.length, new Set(covered).size === covered.length,
+    covered.every(key => { const [r, c] = key.split(",").map(Number); return r >= 2 && r < 14 && c >= 3 && c < 17; }),
+    covered.includes("5,5") || covered.includes("6,6")], [30, true, true, false]);
+}
+check("a random Hardness Rank is wood to reinforced metals", [...F.RANDOM_RANKS], [1, 2, 3, 4]);
+
 // --- Wired in ---------------------------------------------------------------------------------------------------------------------------
 const MAIN = read("module", "dbu-ttrpg.mjs");
 const CHAT = read("module", "chat.mjs");
@@ -125,6 +146,15 @@ check("whether Cover counts: one reason read by the Dodge and the Damage alike, 
 check("an AoE's Add targets offers the Features, hit from the card", [CHAT.includes("if (chosen.features.length) await catchFeatures(message, attack, attacker, chosen.features);"),
   CHAT.includes('await message.setFlag(SCOPE, "featureHit", { features, damage, applied: false'),
   read("module", "sheets", "actor-character-sheet.mjs").includes('"system.battlefield.cover.featureUuid": feature.uuid')], [true, true, true]);
+const SHEET = read("module", "sheets", "actor-feature-sheet.mjs");
+const CSS = read("styles", "dbu-ttrpg.css");
+check("a Feature's Squares on its sheet write its token, or the prototype's (the user's, 2026-12-17)", [
+  SHEET.includes("const token = this.actor.isToken ? this.actor.token : this.actor.prototypeToken;"),
+  SHEET.includes("if (this.actor.isToken) return this.actor.token.update(change);"), SHEET.includes("return this.actor.update({ prototypeToken: change });"),
+  read("templates", "parts", "feature-sheet.hbs").includes('data-size="width" value="{{size.width}}"')], [true, true, true, true]);
+check("a Feature's sheet scrolls, and its Qualities read in the page's font", [
+  /\.dbu-feature-sheet \{[^}]*min-height: 0; overflow-y: auto;/.test(CSS), /\.dbu-feature-quality \{[^}]*font: inherit; text-transform: none;/.test(CSS),
+  CSS.includes(".dbu-ttrpg.feature { --dbu-text: var(--color-light-3, #e7d1b1);")], [true, true, true]);
 check("a Feature's token is nobody in a zone", read("module", "zones.mjs").includes('(token.actor.type !== "feature") && tokenSquares(token)'), true);
 
 if (failures) {

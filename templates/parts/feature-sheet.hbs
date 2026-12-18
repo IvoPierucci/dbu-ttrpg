@@ -45,6 +45,12 @@
     </select>
     <label data-tooltip="Life Points over its Hardness Rank - World Forging's reinforcement">More Life Points</label>
     <input type="number" name="system.extraLife" value="{{system.extraLife}}" min="0" step="1"/>
+    <label data-tooltip="A Feature occupies however many Squares the ARC decides, in whatever shape - the token's width × height. An odd shape is several Features.">Squares</label>
+    <span class="dbu-feature-size">
+      <input type="number" data-size="width" value="{{size.width}}" min="1" step="1" {{#unless editable}}disabled{{/unless}}/>
+      <span>×</span>
+      <input type="number" data-size="height" value="{{size.height}}" min="1" step="1" {{#unless editable}}disabled{{/unless}}/>
+    </span>
     <label data-tooltip="This Feature can exist in a High Environment even if it has no Feature on the rank of High Environment below it.">Floating</label>
     <input type="checkbox" name="system.floating" {{checked system.floating}}/>
   </div>

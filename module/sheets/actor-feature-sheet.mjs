@@ -44,7 +44,33 @@ export default class DBUFeatureSheet extends HandlebarsApplicationMixin(ActorShe
     const creator = system.creator ? fromUuidSync(system.creator, { strict: false }) : null;
     context.creator = creator?.name ?? (system.creator ? "(not found)" : "");
     context.collision = COLLISION_DAMAGE;
+    context.size = this.#sizeOf();
     return context;
+  }
+
+  /**
+   * How many Squares this Feature takes (the user's, 2026-12-17): its token's width x height - the token's own on the map, the prototype
+   * token's on the base Actor, so a token dragged from the Actors list starts that size.
+   */
+  #sizeOf() {
+    const token = this.actor.isToken ? this.actor.token : this.actor.prototypeToken;
+    return { width: Math.max(1, Math.round(Number(token?.width) || 1)), height: Math.max(1, Math.round(Number(token?.height) || 1)) };
+  }
+
+  /** The Squares boxes are not the Actor's data, so they stay out of the form and write the token themselves. */
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    for (const input of this.element.querySelectorAll("input[data-size]")) {
+      input.addEventListener("change", event => this.#resize(event.currentTarget));
+    }
+  }
+
+  async #resize(input) {
+    const squares = Math.max(1, Math.min(50, Math.floor(Number(input.value) || 1)));
+    input.value = squares;
+    const change = { [input.dataset.size]: squares };
+    if (this.actor.isToken) return this.actor.token.update(change);
+    return this.actor.update({ prototypeToken: change });
   }
 
   /**

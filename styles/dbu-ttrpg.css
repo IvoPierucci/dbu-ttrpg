@@ -6375,16 +6375,29 @@
 .dbu-ttrpg.vehicle .dbu-vehicle-panel { margin-bottom: 10px; }
 .dbu-ttrpg.vehicle .dbu-side-title { justify-content: space-between; margin-bottom: 6px; }
 /* A Feature's sheet (feature-tokens.mjs). */
-.dbu-ttrpg.feature .dbu-feature-sheet { display: flex; flex-direction: column; gap: 10px; padding: 8px; }
+/* The window content does not scroll (the character sheet's tabs scroll inside themselves), so the Feature's one page does. */
+/* The Feature's text in the page's own yellow (the user's, 2026-12-17): Foundry's light-3, as the sheet tabs' names - not its
+   secondary text, which a dialog's own theme makes grey. Dimmer where the character sheet is dim. */
+.dbu-ttrpg.feature { --dbu-text: var(--color-light-3, #e7d1b1); --dbu-text-dim: color-mix(in srgb, var(--color-light-3, #e7d1b1) 80%, transparent); }
+.application.dbu-feature-dialog .window-content label, .application.dbu-feature-dialog .window-content span,
+  .application.dbu-feature-dialog .window-content legend { color: var(--color-light-3, #e7d1b1); }
+.dbu-ttrpg.feature .dbu-feature-sheet { display: flex; flex-direction: column; gap: 10px; padding: 8px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.dbu-ttrpg.feature .dbu-feature-size { display: flex; align-items: center; gap: 6px; }
+.dbu-ttrpg.feature .dbu-feature-size input { width: 4em; flex: none; }
 .dbu-ttrpg.feature .dbu-feature-grid { display: grid; grid-template-columns: 9em 1fr; gap: 6px 10px; align-items: center; }
 .dbu-ttrpg.feature .dbu-feature-grid input[type=checkbox] { justify-self: start; }
 .dbu-ttrpg.feature .dbu-feature-qualities { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
-.dbu-ttrpg.feature .dbu-feature-quality { text-align: left; opacity: .7; }
+/* A Quality reads as the page's text with a tick, not as a button's caption. */
+.dbu-ttrpg.feature .dbu-feature-quality { text-align: left; opacity: .7; font: inherit; text-transform: none; letter-spacing: normal;
+  color: var(--dbu-text); background: none; border: 1px solid transparent; box-shadow: none; justify-content: flex-start; }
+.dbu-ttrpg.feature .dbu-feature-quality:hover:not(:disabled) { border-color: var(--dbu-border); background: var(--dbu-panel-raised); }
 .dbu-ttrpg.feature .dbu-feature-quality.on { opacity: 1; font-weight: bold; }
 .dbu-ttrpg.feature .dbu-feature-rules p { margin: 0 0 6px; font-size: .92em; color: var(--dbu-text-dim); }
 .dbu-ttrpg.feature .dbu-warning { color: #c0392b; margin: 0; }
 .dbu-feature-dialog .dbu-feature-qualities { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 10px; }
 .dbu-feature-dialog .form-group input[type=number] { width: 4em; flex: none; }
+/* Width x height side by side, as on the sheet - not spread across the row. */
+.dbu-feature-dialog .dbu-feature-size { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; }
 .dbu-ttrpg.vehicle .dbu-side-title .panel-note { color: var(--dbu-text-dim); display: flex; align-items: center; gap: 8px; }
 .dbu-ttrpg .dbu-vehicle-destroyed {
   margin-left: 6px;

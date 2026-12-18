@@ -280,10 +280,17 @@ export async function placeCarried(actor, held) {
   return true;
 }
 
-/** The GM's: a Feature of their own making - its Rank, Qualities and Squares asked. */
+/** The Hardness Ranks a random one is drawn from: wood to reinforced metals - Katchin is no stray boulder, and sand is no Feature. */
+export const RANDOM_RANKS = Object.freeze([1, 2, 3, 4]);
+
+/**
+ * The GM's: Features of their own making - Rank, Qualities, Squares and how many asked; put each where the GM clicks, or scattered at
+ * random over the scene (the user's, 2026-12-17). At random, the Rank may be drawn for each, and the Squares be each one's largest.
+ */
 export async function askNewFeature() {
   const ranks = HARDNESS_RANKS.map(entry => `<option value="${entry.rank}" ${(entry.rank === 2) ? "selected" : ""}>${entry.rank} - `
-    + `${foundry.utils.escapeHTML(entry.material)}</option>`).join("");
+    + `${foundry.utils.escapeHTML(entry.material)}</option>`).join("")
+    + `<option value="random">Random (${RANDOM_RANKS[0]}-${RANDOM_RANKS.at(-1)}), each its own</option>`;
   const { FEATURE_QUALITIES } = await import("./features.mjs");
   const qualities = FEATURE_QUALITIES.map(quality => `<label class="dbu-feature-pick" data-tooltip="${foundry.utils.escapeHTML(quality.text)}">`
     + `<input type="checkbox" name="q-${quality.key}"/> ${quality.name}</label>`).join("");
@@ -292,16 +299,103 @@ export async function askNewFeature() {
     classes: ["dbu-dialog", "dbu-feature-dialog"],
     content: `<div class="form-group"><label>Material</label><input type="text" name="material" placeholder="Wall, boulder, truck..."/></div>
       <div class="form-group"><label>Hardness Rank</label><select name="rank">${ranks}</select></div>
-      <div class="form-group"><label>Squares</label><input type="number" name="width" value="1" min="1" step="1"/>
-        <span>×</span><input type="number" name="height" value="1" min="1" step="1"/></div>
+      <div class="form-group"><label>Squares</label><span class="dbu-feature-size"><input type="number" name="width" value="1" min="1" step="1"/>
+        <span>×</span><input type="number" name="height" value="1" min="1" step="1"/></span></div>
       <div class="form-group"><label>How many</label><input type="number" name="count" value="1" min="1" step="1"/></div>
+      <div class="form-group"><label>Where</label><select name="where"><option value="click">Where I click, one by one</option>
+        <option value="random">At random on the map</option></select></div>
+      <div class="form-group"><label data-tooltip="At random: each one from 1×1 up to the Squares above">Random size</label><input type="checkbox" name="randomSize"/></div>
       <div class="form-group"><label>Floating</label><input type="checkbox" name="floating"/></div>
       <fieldset class="dbu-feature-qualities"><legend>Feature Qualities</legend>${qualities}</fieldset>`
   });
   if (!asked) return 0;
-  return placeFeature(null, { rank: Number(asked.rank) || 0, material: String(asked.material ?? "").trim(),
-    width: Number(asked.width) || 1, height: Number(asked.height) || 1, count: Math.min(20, Number(asked.count) || 1),
-    floating: Boolean(asked.floating), qualities: FEATURE_QUALITIES.filter(quality => asked[`q-${quality.key}`]).map(quality => quality.key) });
+  const made = { material: String(asked.material ?? "").trim(), floating: Boolean(asked.floating),
+    qualities: FEATURE_QUALITIES.filter(quality => asked[`q-${quality.key}`]).map(quality => quality.key) };
+  const width = Math.max(1, Math.floor(Number(asked.width) || 1));
+  const height = Math.max(1, Math.floor(Number(asked.height) || 1));
+  const randomRank = asked.rank === "random";
+  if ((asked.where === "random") || randomRank || asked.randomSize) {
+    return scatterFeatures({ ...made, randomRank, rank: Number(asked.rank) || 0, width, height, randomSize: Boolean(asked.randomSize),
+      count: Math.min(SCATTER_MOST, Number(asked.count) || 1), atRandom: asked.where === "random" });
+  }
+  return placeFeature(null, { ...made, rank: Number(asked.rank) || 0, width, height, count: Math.min(20, Number(asked.count) || 1) });
+}
+
+/** The most Features scattered at once. */
+export const SCATTER_MOST = 50;
+
+/**
+ * Where Features scattered at random go: for each size asked, a Square inside the scene where all it covers is free - no token on it,
+ * no Feature scattered before it. Rows and columns counted as zones.mjs counts them. Fewer than asked when the scene is too full: each
+ * found carries `index`, which of `sizes` it is.
+ *
+ * @param {object} area      `{ row, column, rows, columns }` - the scene's first Square and how many
+ * @param {object[]} sizes   `{ width, height }` of each Feature
+ * @param {Array} taken      `[row, column]` of the Squares already occupied
+ * @param {Function} random  0 to 1, as Math.random
+ */
+export function scatterSquares(area, sizes, taken = [], random = Math.random) {
+  const occupied = new Set(taken.map(String));
+  const placed = [];
+  for (const [index, { width = 1, height = 1 }] of sizes.entries()) {
+    const free = [];
+    for (let row = area.row; row <= area.row + area.rows - height; row++) {
+      for (let column = area.column; column <= area.column + area.columns - width; column++) {
+        let clear = true;
+        for (let i = 0; clear && (i < height); i++) for (let j = 0; clear && (j < width); j++) if (occupied.has(String([row + i, column + j]))) clear = false;
+        if (clear) free.push([row, column]);
+      }
+    }
+    if (!free.length) continue;
+    const [row, column] = free[Math.min(free.length - 1, Math.floor(random() * free.length))];
+    for (let i = 0; i < height; i++) for (let j = 0; j < width; j++) occupied.add(String([row + i, column + j]));
+    placed.push({ index, row, column, width, height });
+  }
+  return placed;
+}
+
+/** A whole number from 1 to `most`. */
+const upTo = (most, random) => 1 + Math.min(most - 1, Math.floor(random() * most));
+
+/**
+ * The GM's New Feature with something left to chance: each Feature's Rank drawn when asked, its size drawn up to the Squares asked,
+ * and - `atRandom` - its place too; otherwise each is put where the GM clicks, as any other. How many were put.
+ */
+export async function scatterFeatures({ count = 1, rank = 2, randomRank = false, width = 1, height = 1, randomSize = false, atRandom = true,
+  random = Math.random, ...made } = {}) {
+  const canvas = globalThis.canvas;
+  if (!canvas?.ready || !canvas.scene) {
+    ui.notifications.warn("Features are put on a scene: open one first.");
+    return 0;
+  }
+  const encounter = game.combat?.started ? game.combat.id : "";
+  const each = Array.from({ length: Math.max(1, count) }, () => ({
+    width: randomSize ? upTo(width, random) : width, height: randomSize ? upTo(height, random) : height,
+    rank: randomRank ? RANDOM_RANKS[upTo(RANDOM_RANKS.length, random) - 1] : rank }));
+  if (!atRandom) {
+    let put = 0;
+    for (const one of each) {
+      const done = await placeFeature(null, { ...made, ...one, count: 1 });
+      if (!done) break;
+      put += done;
+    }
+    return put;
+  }
+  const size = canvas.grid.size;
+  const rect = canvas.dimensions.sceneRect;
+  const area = { row: Math.ceil((rect.y - 0.5) / size), column: Math.ceil((rect.x - 0.5) / size) };
+  area.rows = Math.floor((rect.y + rect.height + 0.5) / size) - area.row;
+  area.columns = Math.floor((rect.x + rect.width + 0.5) / size) - area.column;
+  const { tokenSquares } = await import("./zones.mjs");
+  const taken = Array.from(canvas.scene.tokens).flatMap(token => tokenSquares(token));
+  const spots = scatterSquares(area, each, taken, random);
+  const tokens = spots.map(spot => ({ x: spot.column * size, y: spot.row * size, width: spot.width, height: spot.height, name: "",
+    system: featureSystem({ ...made, rank: each[spot.index].rank, source: "", creator: "", encounter }) }));
+  if (tokens.length < each.length) ui.notifications.warn(`Room on the scene for ${tokens.length} of the ${each.length} Features.`);
+  if (!tokens.length) return 0;
+  await requestFeature({ op: "create", sceneId: canvas.scene.id, tokens });
+  ui.notifications.info(`${tokens.length} Feature${(tokens.length === 1) ? "" : "s"} scattered on the map.`);
+  return tokens.length;
 }
 
 /**

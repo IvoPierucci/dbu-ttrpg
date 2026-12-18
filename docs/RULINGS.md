@@ -238,6 +238,10 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
     hand since. Any other Cover the attacker or the GM turns off on the card (the user's, 2026-12-16: whether an AoE's Target Square
     gets past Cover is theirs to say). Features caught do not count as targets for what counts targets (Concentrated Strike's).
   - Given Glass or Metallic by an effect, a Feature keeps the Life Points it had lost.
+  - Features scattered at random by the GM's New Feature (the user's, 2026-12-17; my reading of what "random" draws from): a random
+    Hardness Rank is 1 to 4 - not 0 (no Feature has it) nor 5 (Katchin is no stray boulder); a random size is 1 to the width and 1 to
+    the height asked; they go only on Squares with no token, inside the scene. Walls and the map's picture are not read - the GM moves
+    or deletes one that landed somewhere odd.
 
 ## What the system leaves to the table
 

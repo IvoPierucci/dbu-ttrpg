@@ -52,6 +52,12 @@ What each version brought, in broad strokes. Every change is described in its co
     hit from the card, and the Cover of whoever is "Behind" one of them is gone for that attack, unless it is Resilient.
   - A Feature is nobody's Opponent nor Ally: a Sphere "at every Opponent within" (Darkness Mixer's, Focused Evil's...) opened a Clash
     against a wall beside its user.
+  - A Feature's sheet sets how many Squares it takes (width x height of its token; on the base Actor, what a dragged token starts with),
+    scrolls when it does not fit, and its Feature Qualities read in the sheet's own font rather than as buttons. Its text, and the New
+    Feature window's, is in the yellow of the sheet tabs' names.
+  - New Feature scatters them at random: "Where" - at random on the map, as many as asked (up to 50), each on free Squares inside the
+    scene, none on a token or another. A Hardness Rank "Random" (1-4, each its own) and "Random size" (each from 1x1 up to the Squares
+    asked) work clicking them in one by one too.
 - Fixed: World Forging's buttons on its card (+Life Points, Telekinesis) had no style - dark text on a dark card.
 
 ## 0.3.52
