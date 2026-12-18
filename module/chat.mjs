@@ -1723,10 +1723,12 @@ async function clashWon(message) {
 
 /**
  * Unflinching Resilience (2): "If you get hit by an Armed Attack with a Physical Weapon and take no Damage from that Attacking
- * Maneuver, reduce its Life Points by your Soak Value." The Weapon it was made with; its button Automatic, done; Triggered, asked.
+ * Maneuver, reduce its Life Points by your Soak Value. This effect does not trigger if the Attacking Maneuver possessed an AoE" (the site's
+ * update, checklist 2026-12-18). The Weapon it was made with; its button Automatic, done; Triggered, asked.
  */
 async function unflinchingWeapon(message, attack, attacker, target) {
   if ((target?.system?.effects?.slots?.["unflinching.weapon"] !== true) || !attacker || (attacker.uuid === target.uuid)) return;
+  if (attackArea(attack)) return;
   const weapon = attack?.weapon;
   if (!weapon || weapon.unarmed || (weapon.weaponType !== "physical") || !weapon.itemId) return;
   const item = attacker.items?.get(weapon.itemId);

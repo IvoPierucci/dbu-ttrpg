@@ -5,6 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Unflinching Resilience** (2) is not set off by an attack with an AoE, as the site has it now.
 - **Wild Child**'s Prerequisite names the Animal Race too, as the site has it now (said on the Trait, never enforced).
 - **Duel**: Hitting in Duels, as the site has it now - the winner's Wound card counts as hitting nobody for effects that answer a hit;
   each loser has a button on it to count it as hitting them (their own being-hit effects then); neither attack is ever Absolute.
