@@ -7636,6 +7636,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (declared && maneuver.forcedHit) declared = { ...declared, autoHit: true };
     // Villainous Form (1): an Evil Technique's Force or Magic.
     declared = (await import("./maneuvers.mjs")).givenTechniqueAttribute(actor, declared, maneuver);
+    // Fake Out, the site's update (checklist, 2026-12-18): "you cannot ... Ki Wager on this Attacking Maneuver".
+    if ((declared?.advantages ?? []).includes("fake-out") && ((Number(declared?.kiWager) || 0) > 0)) {
+      ui.notifications.warn(`${maneuver.name}: no Ki Wager on a Fake Out Technique.`);
+      return false;
+    }
     // A Frozen Turn: "cannot Ki Wager".
     if (frozenTurnOf(actor) && ((Number(declared?.kiWager) || 0) > 0)) {
       ui.notifications.warn(`${actor.name}'s Frozen Turn: no Ki Wager.`);
@@ -9494,6 +9499,12 @@ export async function declareCharge(actor, { foundation = "" } = {}) {
         `That Attacking Maneuver already carries ${ceiling} `
         + "Energy Charges, which is as many as one can hold."
       );
+      return false;
+    }
+    // Fake Out, the site's update (checklist, 2026-12-18): "you cannot: apply more than 1 Energy Charge to this Attacking Maneuver".
+    const fakeOut = (actor.items.get(charging.maneuverId)?.system?.signature?.features ?? []).some(entry => entry?.id === "fake-out");
+    if (fakeOut && (charging.charges >= 1)) {
+      ui.notifications.warn("A Fake Out Technique carries no more than 1 Energy Charge.");
       return false;
     }
     await actor.update({ "system.charging.charges": charging.charges + 1 });

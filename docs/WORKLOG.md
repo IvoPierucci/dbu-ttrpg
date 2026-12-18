@@ -67,7 +67,7 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] Spiritual Elites (Spirit Control): Allies can empower an Ally even more - (3) new, chat.mjs empowerAlliesLend; "2(Z)" read as 2 x Z
 - [ ] Emperors Master Super Evolution only 3 times when gaining it
 - [ ] Ultra Fusion removed
-- [ ] Fake Out made harder to cheese
+- [x] Fake Out made harder to cheese - 1 Energy Charge at most (declareCharge), no Ki Wager (refused at the declaration)
 - [ ] Greater Enhancement cannot be applied to Beyond-Aspected Enhancements
 - [ ] Minion No More reworked
 - [x] Winged Beast (4) nerfed to 1/Encounter - use-maneuver.mjs's flag `wingedEncounter` (was `wingedRound`)

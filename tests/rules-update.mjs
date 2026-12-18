@@ -88,5 +88,15 @@ check("Spiritual Elite (3): empower.allies = 2(Z); the Empower adds what they le
   CHAT.includes("export async function empowerAlliesLend(actor, target) {"),
   read("module", "use-maneuver.mjs").includes("ally.system.ki.value + sent + lent.total)")], [true, true, true, true]);
 
+// Fake Out: 1 Energy Charge at most, no Ki Wager.
+{
+  const use = read("module", "use-maneuver.mjs");
+  check("Fake Out: no Ki Wager, 1 Energy Charge at most", [
+    use.includes("if ((declared?.advantages ?? []).includes(\"fake-out\") && ((Number(declared?.kiWager) || 0) > 0)) {"),
+    use.includes("if (fakeOut && (charging.charges >= 1)) {"),
+    read("traits", "signature", "advantages", "fake-out.dbu").includes("apply more than 1 Energy Charge to this Attacking Maneuver, Ki Wager on")],
+    [true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

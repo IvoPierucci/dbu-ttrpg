@@ -5,6 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Fake Out**: no more than 1 Energy Charge and no Ki Wager on its Attacking Maneuver, as the site has it now.
 - **Spiritual Elite** (Spirit Control) (3), new: once a Round, an Empower may call on up to 2(Z) Allies, each asked to give its target
   Ki Points equal to their Surgency - added to the Empower's Ki and said on its note. The old (3) is (4).
 - **Wrathful**, Mind over Monkey (5): Mastered, enter the Feral State until the end of your turn, on Transform and at the start of
