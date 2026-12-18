@@ -1229,7 +1229,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   }
 
   // The Energy Charges and States offered as a Signature Technique is used, each a field here (the attack window's Effects, the user's
-  // 2026-12-03) - not a window each after it: Zooner-Raised (4), Nice Shooting (1), Technician (4)(5), Signature Amplifier (3), Combat Cat
+  // 2026-12-03) - not a window each after it: Zooner-Raised (4), Nice Shooting (1), Technician (4)(5), Signature Amplifier (2), Combat Cat
   // (5)(6). Each read below, as its own window was.
   const charge = (name, label, source, tipText) => fields.push(`<label class="dbu-respond-option" data-tooltip="${Handlebars.escapeExpression(tipText)}">
       <input type="checkbox" name="${name}"/><span class="dbu-respond-name">${Handlebars.escapeExpression(label)}</span>

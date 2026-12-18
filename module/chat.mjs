@@ -38786,7 +38786,6 @@ function woundParts(attacker, attack) {
     ...(attack.woundAttribute ? [{ label: attack.woundAttribute.label,
       value: Number(attacker.system.attributes?.[attack.woundAttribute.attribute]?.mod) || 0 }] : []),
     ...(attack.weapon?.wound ?? []),
-    // Integrated Weapon (2).
     { label: "Ki Wager", value: attack.kiWager ?? 0 },
     // Full Force Super Saiyan 2's: a Ki Wager of 1/4 of the Max Capacity or more (`wound.heavyWager`).
     ...slotPart(attacker, "wound.heavyWager", heavyWager(attacker, attack), "Ki Wager 1/4+"),
