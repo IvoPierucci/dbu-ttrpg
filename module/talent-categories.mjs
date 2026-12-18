@@ -93,7 +93,7 @@ const ROSTER = {
   "weapon": ["Weapon Specialist", "Category Specialist", "Dueling Specialist", "Light Weapons Specialist",
     "Heavy Weapons Specialist", "Iaijutsu Specialist", "Dual Wielding Specialist", "Twin Weapon Specialist", "Critical Specialist",
     "Variety Specialist", "Weapon Fixer", "Weapon Master", "Variable Fighter", "Variable Champion"],
-  "miscellaneous": ["Concentrated Energy", "Experienced Drunk", "Ferocious Fighter", "Furious Flex", "Lucky", "Naturist",
+  "miscellaneous": ["Concentrated Energy", "Experienced Drunk", "Ferocious Fighter", "Furious Flex", "Lucky", "Mutualism", "Naturist",
     "Au Naturel", "Superhuman Physique", "God-like Physique", "Snack Fiend", "Swaggering Wager", "Willpower", "Practiced Charger",
     "Arrogance"]
 };
@@ -115,7 +115,7 @@ export const RACIAL_TALENT_GROUPS = Object.freeze([
     "Roomy Biology"] },
   { race: "namekian", label: "Namekians", talents: ["Namekian Progenitor", "Telepathic Teamwork", "Namekian Finger"] },
   { race: "neko-majin", label: "Neko Majins", talents: ["Cat's Paw", "Feline Rally", "Will of Nine Lives", "Cat Burglar"] },
-  { race: "neo-tuffle", label: "Neo-Tuffles", talents: ["Tuffle Fusion", "Mutualism", "Tuffle Parasite", "Scholar's Intellect"] },
+  { race: "neo-tuffle", label: "Neo-Tuffles", talents: ["Tuffle Fusion", "Tuffle Parasite", "Scholar's Intellect"] },
   { race: "saiyan", label: "Saiyans", talents: ["Saiyan Tail Resistance", "Tail Proficiency", "Kindhearted Saiyan", "Primal Rage",
     "Saiyan Soul"] },
   { race: "shinjin", label: "Shinjin", talents: ["Combat Observation", "Dedicated Watcher"] },

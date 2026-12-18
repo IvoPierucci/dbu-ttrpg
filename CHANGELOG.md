@@ -5,6 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Mutualism** is a Miscellaneous Talent now, its Prerequisite access to the Possess Maneuver (was a Neo-Tuffle Racial Talent).
 - **Balanced in Yin and Yang** (1) raises the Strike Rolls by 1(T), in place of the Insight Modifier, as the site has it now.
 - **Insightful Warrior** and **Combat Wisdom** as the site has them now: **Insightful Might**, a Resource - 2 stacks at the start of each
   Round (4 with Combat Wisdom) where your Force and Magic are 4+ below your Insight, all lost at its end; a stack spent as you declare an

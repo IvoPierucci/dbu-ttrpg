@@ -1,13 +1,13 @@
 id: mutualism
 name: Mutualism
-talentCategory: racial
-race: neo-tuffle
-prerequisites: Neo-Tuffle, Parasite Subrace
+# A Miscellaneous Talent since the site's update (checklist, 2026-12-18) - a Neo-Tuffle Racial Talent before.
+talentCategory: miscellaneous
+prerequisites: Access to the Possess Special Maneuver
 description: >
   While you may use your host’s body for safety and strength, you are willing to give, not just take, ensuring that your host benefits too.
 text: >
   Mutualism: While you may use your host’s body for safety and strength, you are willing to give, not just take, ensuring that your host benefits too.
-  –Prerequisites: Neo-Tuffle, Parasite Subrace
+  –Prerequisites: Access to the Possess Special Maneuver
   (1)-[Ruling]: While you are a Possessing Character of a Character that is not being controlled by you, you are in ‘Symbiosis’ and the Character that has you as a Possessing Character is your ‘Host Ally’.
   (2)-[Passive]: While in Symbiosis, your Host Ally has their Combat Rolls and Surgency increased by 1(T).
   (3)-[Passive]: While in Symbiosis, the 9th effect of Overtaken loses the [Automatic/Start of Turn] Keyword and gains the [Triggered/Start of Turn] Keyword.
