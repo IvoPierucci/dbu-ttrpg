@@ -14655,7 +14655,8 @@ function powerClashOpen(actor, clash) {
 /**
  * Stacks of a Resource offered on a Clash's window (`clash.spend.<resource>.<role>`, so many at most) - Rebellious Spirit (8): a Clash an
  * Opponent opened at you (`defending`); (9): one your Special Maneuver opened at an Opponent (`special`, the Clash marked `bySpecial`).
- * Once a Round each, by its own mark; never more than are held. Each: [{ resource, role, most, label }].
+ * Once a Round each, by its own mark; never more than are held. `might`: any Might Clash, each time (Insightful Might's "or must make a
+ * Might Clash"). Each stack 1(T), or `clash.spendTiers.<resource>` (T). Each: [{ resource, role, most, label, tiers }].
  */
 function resourceClashOpen(actor, clash) {
   const slots = actor?.system?.effects?.slots ?? {};
@@ -14666,11 +14667,12 @@ function resourceClashOpen(actor, clash) {
   const marks = actor.getFlag?.(SCOPE, "clashSpendRound") ?? {};
   return Object.entries(slots).map(([key, slot]) => [key.match(/^clash\.spend\.([a-z0-9]+)\.(defending|special)$/), slot])
     .filter(([found, slot]) => found && ((Number(slot?.add) || 0) > 0))
-    .filter(([[, , role]]) => (role === "defending") ? defending : (!defending && Boolean(clash.bySpecial)))
-    .filter(([[, resource, role]]) => marks?.[resource]?.[role] !== round)
+    .filter(([[, , role]]) => (role === "might") ? (clash.category === "might")
+      : (role === "defending") ? defending : (!defending && Boolean(clash.bySpecial)))
+    .filter(([[, resource, role]]) => (role === "might") || (marks?.[resource]?.[role] !== round))
     .map(([[, resource, role], slot]) => ({ resource, role,
       most: Math.min(Number(slot.add) || 0, Number(actor.system.resources?.[resource]?.stacks) || 0),
-      label: resourceLabelOf(actor, resource) }))
+      label: resourceLabelOf(actor, resource), tiers: Number(slots[`clash.spendTiers.${resource}`]?.add) || 1 }))
     .filter(entry => entry.most > 0);
 }
 
@@ -14688,8 +14690,8 @@ function resourceClashBonus(actor, clash, uuid) {
   const skill = (clash?.category ?? "skill") === "skill";
   const tier = Math.max(1, Number(actor?.system?.tierOfPower) || 1);
   return (clash?.resourceSpent ?? []).filter(entry => entry.uuid === uuid).map(entry => ({
-    label: `${entry.label} (${entry.stacks})`, written: skill ? `+${2 * entry.stacks}` : `+${entry.stacks}(T)`,
-    value: entry.stacks * (skill ? 2 : tier) }));
+    label: `${entry.label} (${entry.stacks})`, written: skill ? `+${2 * entry.stacks}` : `+${entry.stacks * (Number(entry.tiers) || 1)}(T)`,
+    value: entry.stacks * (skill ? 2 : tier * (Number(entry.tiers) || 1)) }));
 }
 
 /** Overflowing Power (2)'s, on the side that spent them. */
@@ -15927,8 +15929,8 @@ async function clashStage(message, actor) {
         ...Array.from({ length: powered }, (_, index) => ({ name: `power${index + 1}`,
           label: `Overflowing Power: ${index ? "a 2nd" : "a"} stack of Power, +1(T)`, tip: "Up to 2 stacks of Power, spent." })),
         ...spendable.flatMap(entry => Array.from({ length: entry.most }, (_, index) => ({ name: `spend:${entry.resource}:${entry.role}:${index}`,
-          label: `${entry.label}: ${index ? `stack ${index + 1}` : "a stack"}, +${((opened.category ?? "skill") === "skill") ? "2" : "1(T)"}`,
-          tip: `Up to ${entry.most}, spent. Once a Round.` })))],
+          label: `${entry.label}: ${index ? `stack ${index + 1}` : "a stack"}, +${((opened.category ?? "skill") === "skill") ? "2" : `${entry.tiers}(T)`}`,
+          tip: `Up to ${entry.most}, spent.${(entry.role === "might") ? "" : " Once a Round."}` })))],
       formula: { base: DBUCharacterData.BASE_DIE,
       // The roll its kind makes - a Strike Roll, a Dodge Roll for the one defending with it: that roll's own dice with them.
       dice: [...(made => (made?.combatRoll ? combatDiceGroups(actor, null, made.slot ?? null) : []))(
@@ -15984,8 +15986,8 @@ async function clashStage(message, actor) {
     const stacks = Math.min(ticked, held);
     if (!stacks) continue;
     await setResource(actor, entry.resource, held - stacks);
-    await requestActorUpdate(actor, { [`flags.${SCOPE}.clashSpendRound.${entry.resource}.${entry.role}`]: roundKey() });
-    resourceSpent.push({ uuid: actor.uuid, resource: entry.resource, stacks, label: entry.label });
+    if (entry.role !== "might") await requestActorUpdate(actor, { [`flags.${SCOPE}.clashSpendRound.${entry.resource}.${entry.role}`]: roundKey() });
+    resourceSpent.push({ uuid: actor.uuid, resource: entry.resource, stacks, label: entry.label, tiers: entry.tiers });
   }
   const fairyTaken = Boolean(fairy) && (ready.boxes ?? []).includes("fairy");
   if (fairyTaken) {
@@ -20170,12 +20172,17 @@ async function fleetSpent(attack) {
   await requestActorUpdate(attacker, { [`flags.${SCOPE}.fleetOfFoot`]: null });
 }
 
-/** Combat Wisdom (2): "for the duration of that Maneuver" - its mark off its maker once the attack is concluded. */
+/**
+ * Insightful Warrior's Insightful Might and Combat Wisdom (2): "for the duration of that Maneuver" - their marks off their maker once the
+ * attack is concluded.
+ */
 async function combatWisdomEnds(attack) {
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
-  if (!attacker?.isOwner || !((Number(attacker.system.conditions?.["combat-wisdom-mark"]) || 0) > 0)) return;
+  if (!attacker?.isOwner) return;
   const { setCondition } = await import("./conditions.mjs");
-  await setCondition(attacker, "combat-wisdom-mark", 0);
+  for (const mark of ["combat-wisdom-mark", "insightful-might-mark"]) {
+    if ((Number(attacker.system.conditions?.[mark]) || 0) > 0) await setCondition(attacker, mark, 0);
+  }
 }
 
 /** Heart of Glass (3): the attack Surging was entered for, concluded - Surging left. */

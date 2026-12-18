@@ -2,13 +2,13 @@ id: combat-wisdom-mark
 name: Combat Wisdom
 kind: conditions
 maxStacks: 1
-# Not a Combat Condition: what Combat Wisdom's (2) gives, for the Signature Technique it was declared with.
+# Not a Combat Condition: what Combat Wisdom's (2) gives, a stack of Insightful Might spent on a Signature Technique.
 combatCondition: no
 source: Core Rule
 description: >
-  Combat Wisdom: Wound Rolls and Might 1(T) higher for this Signature Technique.
+  Combat Wisdom: Wound Rolls and Might 1(T) more for this Signature Technique's Insightful Might.
 text: >
-  Combat Wisdom (2): If you use the Signature Technique Maneuver while benefiting from the effect of Insightful Warrior, increase your Wound Rolls and Might by 1(T) for the duration of that Maneuver.
+  Combat Wisdom (2): Increase the bonuses from spending a stack of Insightful Might on a Signature Technique by 1(T).
 
 ---
 

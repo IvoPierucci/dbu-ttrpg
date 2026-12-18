@@ -2,20 +2,49 @@ id: insightful-warrior
 name: Insightful Warrior
 talentCategory: insightful
 prerequisites: Insight Score of 8+
+resource: insightfulmight
+resourceLabel: Insightful Might
 description: >
   You realize that reading your opponent and reacting accordingly is more effective than brute strength.
 text: >
   Insightful Warrior: You realize that reading your opponent and reacting accordingly is more effective than brute strength.
   –Prerequisites: Insight Score of 8+
-  (1)-[Passive]: While your Force and Magic Attribute Scores are at least 4 lower than your Insight Attribute Score and you are not benefiting from the effect of Balanced Warrior, increase your Wound Rolls and Might by 2(T).
+  (1)-[Triggered/Start of Combat Round, Resource]: If your Force and Magic Attribute Scores are at least 4 lower than your Insight Attribute Score and you are not benefiting from the effect of Balanced Warrior, gain 2 stacks of Insightful Might.
+  (2)-[Automatic]: You lose all stacks of Insightful Might at the end of each Combat Round.
+  (2)-[Triggered]: When you use an Attacking Maneuver or must make a Might Clash, you may spend a stack of Insightful Might to increase your Wound Rolls and Might by 2(T) for the duration of that Maneuver.
 
 ---
 
-[passive]
-# (1)
-if (force.score <= insight.score - 4 &&
-    magic.score <= insight.score - 4 &&
-    !benefiting("Balanced Warrior")) {
-    might += 2(T);
-    wound += 2(T);
+# The site's update (checklist, 2026-12-18): a Resource, Insightful Might, in place of the constant 2(T). The page numbers its last two
+# effects both (2) - the last read as (3).
+
+# (1) Automatic by default, its Triggered/Automatic button. Combat Wisdom (1): "Double the amount of Insightful Might stacks you gain".
+[triggered/start-of-round, effect 1]
+requires force.score <= insight.score - 4 && magic.score <= insight.score - 4 && !benefiting("Balanced Warrior");
+insightfulmight.stacks += 2;
+if (hasTalent("combat-wisdom")) {
+    insightfulmight.stacks += 2;
 }
+
+# (2) The Round over: all of them gone.
+[automatic/end-of-round, effect 2]
+requires hasResource("insightfulmight");
+insightfulmight.stacks = 0;
+
+# (3) An Attacking Maneuver declared: asked in its window - a stack for Insightful Might (a mark), Wound Rolls and Might 2(T), off once
+# that attack is concluded (chat.mjs combatWisdomEnds) or at the end of the turn at the latest. Combat Wisdom (2): on a Signature
+# Technique, 1(T) more (its own mark).
+[triggered/declare-maneuver, effect 3]
+requires attackingManeuver && insightfulmight.stacks >= 1;
+insightfulmight.stacks -= 1;
+gain(insightful-might-mark);
+expires(insightful-might-mark, turn);
+if (signatureTechnique && hasTalent("combat-wisdom")) {
+    gain(combat-wisdom-mark);
+    expires(combat-wisdom-mark, turn);
+}
+
+# (3) A Might Clash: a box in its window, a stack for 2(T) on it (chat.mjs resourceClashOpen, the `might` role).
+[passive, effect 3]
+clash.spend.insightfulmight.might += 1;
+clash.spendTiers.insightfulmight += 2;

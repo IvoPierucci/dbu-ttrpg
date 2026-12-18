@@ -1675,10 +1675,14 @@ const PATTERNS = [
   { match: /^steadfast\.spend\.([a-z0-9]+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "So many stacks of the Resource named offered on your Steadfast Check's window, 1 to its Dice Score each - once a Round "
        + "(chat.mjs) - Rebellious Spirit (7)'s `steadfast.spend.rebellion += 1`." },
-  { match: /^clash\.spend\.([a-z0-9]+)\.(defending|special)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+  { match: /^clash\.spend\.([a-z0-9]+)\.(defending|special|might)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "So many stacks of the Resource named offered on a Clash's window, each 1(T) on its Dice Score (2 on a Skill Clash) - once a "
        + "Round each: `defending`, a Clash an Opponent opened at you; `special`, one your Special Maneuver opened at an Opponent (chat.mjs "
-       + "resourceClashOpen) - Rebellious Spirit (8), (9)." },
+       + "resourceClashOpen) - Rebellious Spirit (8), (9). `might`: any Might Clash against an Opponent, every time - Insightful Warrior's "
+       + "Insightful Might." },
+  { match: /^clash\.spendTiers\.([a-z0-9]+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "How many (T) each stack of that Resource spent on a Clash gives, where not 1 (chat.mjs resourceClashOpen) - Insightful Might's "
+       + "2(T) on a Might Clash." },
   { match: /^(\w[\w-]*)\.uses$/, phase: PHASES.CORE, kind: N, ops: NUMERIC,
     valid: () => true,
     doc: "Uses of one named Maneuver's limit, beyond its own - Energizing Training's \"use the Surge "

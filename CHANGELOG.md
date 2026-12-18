@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Insightful Warrior** and **Combat Wisdom** as the site has them now: **Insightful Might**, a Resource - 2 stacks at the start of each
+  Round (4 with Combat Wisdom) where your Force and Magic are 4+ below your Insight, all lost at its end; a stack spent as you declare an
+  Attacking Maneuver (Wound Rolls and Might 2(T), 1(T) more on a Signature Technique with Combat Wisdom) or in a Might Clash's window
+  (2(T)); Combat Wisdom's Defend spends one for Damage Reduction 2(T). No more constant 2(T).
 - **3D Scan Mode**'s Integrated Scouter, destroyed, is repaired as the Combat Encounter ends, as the site has it now.
 - **Unflinching Resilience** (2) is not set off by an attack with an AoE, as the site has it now.
 - **Wild Child**'s Prerequisite names the Animal Race too, as the site has it now (said on the Trait, never enforced).

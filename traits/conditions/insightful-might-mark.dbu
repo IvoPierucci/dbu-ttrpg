@@ -1,0 +1,17 @@
+id: insightful-might-mark
+name: Insightful Might
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: a stack of Insightful Might spent (Insightful Warrior's (3)), for the Attacking Maneuver it was declared with.
+combatCondition: no
+source: Core Rule
+description: >
+  Insightful Might: Wound Rolls and Might 2(T) higher for this Attacking Maneuver.
+text: >
+  Insightful Warrior: When you use an Attacking Maneuver or must make a Might Clash, you may spend a stack of Insightful Might to increase your Wound Rolls and Might by 2(T) for the duration of that Maneuver.
+
+---
+
+[passive]
+wound += 2(T);
+might += 2(T);

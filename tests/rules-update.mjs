@@ -27,5 +27,21 @@ check("3D Scan Mode (3): its Scouter repaired upon leaving a Combat Encounter", 
   read("module", "talents.mjs").includes('"system.crafted.destroyed": false,\n    "system.crafted.breakLost": 0 })));'),
   read("module", "combat.mjs").includes("const repaired = await repairGrantedGear(actor);")], [true, true, true]);
 
+// Insightful Warrior and Combat Wisdom: Insightful Might, a Resource - gained at the start of a Round (doubled by Combat Wisdom), lost at
+// its end, a stack spent on an attack (a mark) or a Might Clash (the `might` role of clash.spend, 2(T) a stack); Combat Wisdom's Defend.
+{
+  const warrior = read("traits", "talents", "insightful-warrior.dbu");
+  const wisdom = read("traits", "talents", "combat-wisdom.dbu");
+  check("Insightful Might: gained, doubled, lost, spent on an attack or a Might Clash; Combat Wisdom's Defend a stack", [
+    warrior.includes("resource: insightfulmight"), warrior.includes("[triggered/start-of-round, effect 1]"),
+    warrior.includes('if (hasTalent("combat-wisdom")) {\n    insightfulmight.stacks += 2;'),
+    warrior.includes("[automatic/end-of-round, effect 2]"), warrior.includes("gain(insightful-might-mark);"),
+    warrior.includes("clash.spend.insightfulmight.might += 1;\nclash.spendTiers.insightfulmight += 2;"),
+    wisdom.includes("[triggered/defending, effect 3]\nrequires insightfulmight.stacks >= 1;"),
+    CHAT.includes('.filter(([[, resource, role]]) => (role === "might") || (marks?.[resource]?.[role] !== round))'),
+    CHAT.includes('for (const mark of ["combat-wisdom-mark", "insightful-might-mark"]) {')],
+    [true, true, true, true, true, true, true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

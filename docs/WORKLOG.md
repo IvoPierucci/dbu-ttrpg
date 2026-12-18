@@ -53,7 +53,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [ ] A new Talent in Enhancement Swap
 - [x] 3D Scan Mode's Integrated Scouter repaired after combat if it was Destroyed - a Talent's `grantsGearRepaired: yes`
   (talents.mjs repairGrantedGear, from combat.mjs's deleteCombat)
-- [ ] Insightful Warrior and Combat Wisdom give Insightful Might, in place of a constant effect
+- [x] Insightful Warrior and Combat Wisdom give Insightful Might, in place of a constant effect - the Resource `insightfulmight`,
+  its mark; a Might Clash's window spends it through clash.spend's new `might` role and `clash.spendTiers`
 - [ ] Balanced in Yin and Yang boosts your Strike Rolls if its effect goes off, in place of the Insight Modifier
 - [ ] Mutualism no longer a Racial Talent: a Miscellaneous Talent
 - [ ] Minion Species changed
