@@ -6,6 +6,9 @@ prerequisites: Android Race, Lock On Racial Trait
 grantsGear: scouter
 grantsGearDC: grandmaster
 grantsGearIntegrated: yes
+# (3) "If it is destroyed, it is repaired upon leaving a Combat Encounter" (the site's update, checklist 2026-12-18): combat.mjs, as a
+# Combat Encounter is deleted (talents.mjs repairGrantedGear).
+grantsGearRepaired: yes
 description: >
   Your integrated cybernetics track potential threats in all directions.
 text: >
@@ -13,7 +16,7 @@ text: >
   –Prerequisites: Android Race, Lock On Racial Trait
   (1)-[Passive]: Increase your Clairvoyance Skill Checks by 2.
   (2)-[Passive]: You cannot suffer from the Long Range Penalty.
-  (3)-[Passive]: Gain an Integrated Scouter of the Grandmaster Craft DC.
+  (3)-[Passive]: Gain an Integrated Scouter of the Grandmaster Craft DC. If it is destroyed, it is repaired upon leaving a Combat Encounter.
   (4)-[Passive]: Increase the Strike Rolls of your Signature Techniques by 1(T).
 
 ---

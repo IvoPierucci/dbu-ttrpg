@@ -5,6 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **3D Scan Mode**'s Integrated Scouter, destroyed, is repaired as the Combat Encounter ends, as the site has it now.
 - **Unflinching Resilience** (2) is not set off by an attack with an AoE, as the site has it now.
 - **Wild Child**'s Prerequisite names the Animal Race too, as the site has it now (said on the Trait, never enforced).
 - **Duel**: Hitting in Duels, as the site has it now - the winner's Wound card counts as hitting nobody for effects that answer a hit;

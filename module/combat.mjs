@@ -985,6 +985,12 @@ export function registerCombatHooks() {
 
     // Leaving an Encounter clears what only lasted for it.
     for (const actor of combatants(combat)) await endEncounterFor(actor);
+    // What a Talent gave that is repaired upon leaving one, if it was destroyed (3D Scan Mode's Scouter).
+    const { repairGrantedGear } = await import("./talents.mjs");
+    for (const actor of combatants(combat)) {
+      const repaired = await repairGrantedGear(actor);
+      if (repaired.length) ui.notifications?.info(`${actor.name}: ${repaired.join(", ")} repaired, the Combat Encounter left.`);
+    }
     // And every Duplicate in it, or of a Master in it, ceases to exist - From Goop (8) first: "All of your Goops die at the end
     // of the Combat Encounter. Regain Life Points equal to 1/2 of the total Life Points amongst those Goops before they died."
     const here = combatants(combat);

@@ -189,6 +189,24 @@ export async function grantTalentGear(actor, item, file) {
 }
 
 /**
+ * A Talent's `grantsGearRepaired: yes`: what it gave, destroyed, is repaired upon leaving a Combat Encounter - 3D Scan Mode (3)'s "If it
+ * is destroyed, it is repaired upon leaving a Combat Encounter" (the site's update, checklist 2026-12-18). Its Break Value whole as well.
+ * The pieces repaired, by name.
+ */
+export async function repairGrantedGear(actor) {
+  const items = Array.from(actor?.items ?? []);
+  const givers = new Set(items.filter(item => (item.type === "talent")
+    && ["yes", "true"].includes(String(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.grantsGearRepaired ?? "").trim().toLowerCase())).map(item => item.id));
+  if (!givers.size) return [];
+  const broken = items.filter(item => (item.type === "gear") && givers.has(item.flags?.["dbu-ttrpg"]?.grantedBy ?? "")
+    && item.system?.crafted?.destroyed);
+  if (!broken.length) return [];
+  await actor.updateEmbeddedDocuments("Item", broken.map(item => ({ _id: item.id, "system.crafted.destroyed": false,
+    "system.crafted.breakLost": 0 })));
+  return broken.map(item => item.name);
+}
+
+/**
  * What a Talent Addition row offers: every Talent written, by Category in the published order - but those another row took
  * and those a Racial Trait gave ("You can take each Talent only once").
  */

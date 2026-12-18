@@ -51,7 +51,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] Unflinching Resilience changed - (2) not from an attack with an AoE (chat.mjs unflinchingWeapon); pinned in tests/rules-update.mjs,
   the checklist's own harness
 - [ ] A new Talent in Enhancement Swap
-- [ ] 3D Scan Mode's Integrated Scouter repaired after combat if it was Destroyed
+- [x] 3D Scan Mode's Integrated Scouter repaired after combat if it was Destroyed - a Talent's `grantsGearRepaired: yes`
+  (talents.mjs repairGrantedGear, from combat.mjs's deleteCombat)
 - [ ] Insightful Warrior and Combat Wisdom give Insightful Might, in place of a constant effect
 - [ ] Balanced in Yin and Yang boosts your Strike Rolls if its effect goes off, in place of the Insight Modifier
 - [ ] Mutualism no longer a Racial Talent: a Miscellaneous Talent
