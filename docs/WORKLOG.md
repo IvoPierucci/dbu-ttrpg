@@ -32,7 +32,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
   slip) read "Spiritual Cloning", the owner's correction
 - [x] Way of the Fury passively boosts your Wound Rolls and Soak Value while angry - a Passive under inState("raging"), Wound and Soak 1(T)
 - [x] Way of the Serene made Passive - under inState("mindful"); the Fury and Serene marks gone
-- [ ] Nuffles who use Scholarship or Personality for Surgency: it is boosted a little in a Form or Transcended Enhancement
+- [x] Nuffles who use Scholarship or Personality for Surgency: it is boosted a little in a Form or Transcended Enhancement - Violent
+  Rebuke (1), `surgency.rebukeForm` read by actor-character.mjs. Refresh Racial Traits now refreshes a Trait's text too
 - [ ] Cybernetic Enhancement, Cybernetic Reconfiguration, Big Gete Star Integration, Meta Form and Evolved Metal updated for the
   Cybernetic Trait changes
 - [ ] Sturdy Shell and Treacherous Spikes changed

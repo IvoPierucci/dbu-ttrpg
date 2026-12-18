@@ -337,6 +337,19 @@ check("Enhanced Organism's Save: Impulsive taken, Cognitive (the Android's own) 
      ITS.includes("context.textLines = racialTraitLines(this.item).filter(line => line.addendum);")], [true, true, true, true, true]);
 }
 
+// Refresh Racial Traits brings a Trait's text up to date too, as its script (the site's update, 2026-12-17): Violent Rebuke's old (1).
+{
+  const file = getTrait("violent-rebuke");
+  const oldText = file.text.replace(" If you do, while in a Form or Transcendent Enhancement, increase your Surgency by 1(T). If your base Tier of Power is 4+, double this bonus.", "");
+  const written = [];
+  const item = { id: "vr", type: "racial", flags: { "dbu-ttrpg": { sourceId: "violent-rebuke" } }, system: { text: oldText, script: file.script, chosen: [] } };
+  const actor = { type: "character", system: { race: "neo-tuffle" }, items: [item], updateEmbeddedDocuments: async (type, changes) => { written.push(...changes); } };
+  item.actor = actor; item.parent = actor;
+  await RT.refreshTraitScripts(actor);
+  check("Refresh Racial Traits: an old text made its file's again",
+    [written.length, written[0]?._id, String(written[0]?.["system.text"] ?? "").includes("If your base Tier of Power is 4+, double this bonus.")], [1, "vr", true]);
+}
+
 // Last check (2026-11-28): a granted Other Trait with questions of its own gets its page; one window's grant pages do not offer twice.
 {
   const RTS = read("module", "race-traits.mjs"), RACSRC = read("module", "racial.mjs");

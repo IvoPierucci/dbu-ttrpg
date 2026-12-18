@@ -173,6 +173,29 @@ function holding(items, { powerLevel = 12 } = {}) {
      ["fury-mark", "serene-mark"].map(id => Boolean(getTrait(id)))],
     [true, true, 0, 0, -1, 1, 0, [false, false]]);
 }
+// Violent Rebuke (1): with Scholarship or Personality the Surgency's Modifier, in a Form or a Transcended Enhancement, Surgency 1(T) - 2(T)
+// at base Tier 4+ (the site's update, 2026-12-17). Not with Force the higher; not out of a Form.
+{
+  const rebukeOf = ({ scholarly = true, form = true, powerLevel = 12 } = {}) => {
+    const rebuke = { id: "vr", name: "Violent Rebuke", type: "racial", flags: { "dbu-ttrpg": { sourceId: "violent-rebuke" } },
+      system: { script: getTrait("violent-rebuke").script, chosen: [] } };
+    const items = [rebuke, ...(form ? [transformation("monster-form", { active: true })] : [])];
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = items; for (const item of items) item.parent = parent; parent.uuid = "Actor.vr";
+    const rows = [{ lvl: 1, choice: "Skill Improvement", locked: true, attributes: {}, skillRanks: ["perception", "perception"] }];
+    for (let lvl = 2; lvl <= powerLevel; lvl++) rows.push({ lvl, choice: "Attribute Addition", locked: false,
+      attributes: scholarly ? { scholarship: 2 } : { force: 2 }, skillRanks: [] });
+    const model = new DBUCharacterData({ powerLevel, progression: rows }, { parent, strict: false });
+    parent.system = model; model.prepareBaseData?.(); model.prepareDerivedData();
+    const part = (model.effects.workings?.surgency?.parts ?? []).find(each => each.label === "Violent Rebuke (in a Form)");
+    return { bonus: Number(part?.value) || 0, tier: Number(model.tierOfPower) || 1, base: Number(model.baseTierOfPower) || 1 };
+  };
+  const low = rebukeOf({ powerLevel: 6 }), high = rebukeOf({ powerLevel: 40 });
+  check("Violent Rebuke (1): Scholarship the Modifier, in a Form, 1(T) - 2(T) at base Tier 4+; out of a Form, or Force the higher, nothing; its text",
+    [low.base < 4, low.bonus === low.tier, high.base >= 4, high.bonus === 2 * high.tier, rebukeOf({ form: false }).bonus, rebukeOf({ scholarly: false }).bonus,
+     getTrait("violent-rebuke").text.includes("If you do, while in a Form or Transcendent Enhancement, increase your Surgency by 1(T). If your base Tier of Power is 4+, double this bonus.")],
+    [true, true, true, true, 0, 0, true]);
+}
 const partsOf = (actor, key) => (actor.system.effects.slots[key]?.parts ?? []).map(part => [part.source ?? part.label ?? part.sourceName, part.value]);
 
 // Bonuses.

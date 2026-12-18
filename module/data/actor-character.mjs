@@ -3192,9 +3192,15 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Feline Rally (1): "Increase the Surgency of all your Allies by 1(T)" - anywhere on the scene.
     const rallying = this.parent ? alliesHolding(this.parent, "feline.surgency") : [];
     const attendant = (attending.length ? 2 * Math.max(1, bestTier(attending)) : 0) + (rallying.length ? Math.max(1, bestTier(rallying)) : 0);
-    this.surgency = withEffects(this, "surgency", (atts[surgencyFrom[0]]?.mod ?? 0) + surgencyBelow.value + attendant, {
+    // Violent Rebuke (1): "If you do [use your Scholarship or Personality Modifier], while in a Form or Transcendent Enhancement, increase your
+    // Surgency by 1(T). If your base Tier of Power is 4+, double this bonus." (the site's update, 2026-12-17) - only where one of the two is the
+    // Modifier used; the Form its script's question (`surgency.rebukeForm`).
+    const rebuke = ((this.effects?.slots?.["surgency.rebukeForm"] === true) && ["scholarship", "personality"].includes(surgencyFrom[0]))
+      ? Math.max(1, Number(this.tierOfPower) || 1) * (((Number(this.baseTierOfPower) || 1) >= 4) ? 2 : 1) : 0;
+    this.surgency = withEffects(this, "surgency", (atts[surgencyFrom[0]]?.mod ?? 0) + surgencyBelow.value + attendant + rebuke, {
       parts: [{ label: surgencyFrom[1], value: atts[surgencyFrom[0]]?.mod ?? 0 }, ...surgencyBelow.parts,
-        ...(attendant ? [{ label: attending.length ? (rallying.length ? "Attendant's Focus, Feline Rally" : "Attendant's Focus") : "Feline Rally", value: attendant }] : [])]
+        ...(attendant ? [{ label: attending.length ? (rallying.length ? "Attendant's Focus, Feline Rally" : "Attendant's Focus") : "Feline Rally", value: attendant }] : []),
+        ...(rebuke ? [{ label: "Violent Rebuke (in a Form)", value: rebuke }] : [])]
     });
 
     // Awareness: Insight Modifier, added to Strike Rolls.

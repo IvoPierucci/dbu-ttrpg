@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Violent Rebuke (1):** with your Scholarship or Personality Modifier the one your Surgency uses, in a Form or a Transcended Enhancement,
+  Surgency 1(T) higher - 2(T) at base Tier 4+ (the site's update). Its line in the Surgency's workings.
+- Settings' **Refresh Racial Traits** brings each Racial Trait's text up to date with its file too, not only its script - a character made
+  before a Trait's text changed takes the new one there.
 - **Quick to Master (3):** Way of the Fury is a Passive - while in the Raging State, Wound Rolls and Soak Value 1(T) higher (it was 2(T) to
   the Wound, from entering it); Way of the Serene is a Passive - while in the Mindful State, the Dodge's Critical Target 1 lower and its
   Natural Result 1 higher. A character made before: Settings' Refresh Racial Traits brings its script up to date.

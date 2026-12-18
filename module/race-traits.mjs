@@ -539,8 +539,12 @@ export async function refreshTraitScripts(actor) {
   for (const item of Array.from(actor?.items ?? [])) {
     if ((item.type !== "racial") || item.system?.transformation) continue;
     const script = await refreshedTraitScript(actor, item);
-    if ((script === null) || (script.trim() === String(item.system?.script ?? "").trim())) continue;
-    changes.push({ _id: item.id, "system.script": script });
+    // And its text, copied to the Item as it was gained: its file's again (the site's update, 2026-12-17 - a Trait's text changed).
+    const text = getTrait(item.flags?.[SCOPE]?.sourceId ?? "")?.text;
+    const change = { _id: item.id,
+      ...(((script !== null) && (script.trim() !== String(item.system?.script ?? "").trim())) ? { "system.script": script } : {}),
+      ...(((text !== undefined) && (String(text) !== String(item.system?.text ?? ""))) ? { "system.text": String(text) } : {}) };
+    if (Object.keys(change).length > 1) changes.push(change);
   }
   if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
   return changes.length;
