@@ -30,8 +30,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] Spiritual Cloning: you lose a Tier of Power only while you have a Duplicate made through its effects - text only (its own and
   Spirit Control's copy), the Steadfast line gone; the Tier stays the table's. The site's "the Multi-Form Technique" (a copy-paste
   slip) read "Spiritual Cloning", the owner's correction
-- [ ] Way of the Fury passively boosts your Wound Rolls and Soak Value while angry
-- [ ] Way of the Serene made Passive
+- [x] Way of the Fury passively boosts your Wound Rolls and Soak Value while angry - a Passive under inState("raging"), Wound and Soak 1(T)
+- [x] Way of the Serene made Passive - under inState("mindful"); the Fury and Serene marks gone
 - [ ] Nuffles who use Scholarship or Personality for Surgency: it is boosted a little in a Form or Transcended Enhancement
 - [ ] Cybernetic Enhancement, Cybernetic Reconfiguration, Big Gete Star Integration, Meta Form and Evolved Metal updated for the
   Cybernetic Trait changes

@@ -16,8 +16,8 @@ text: >
   (3)-[Option]: At Character Creation, choose one of the following effects:
 
   * Way of the Warrior [Triggered]: When you use the Signature Technique Maneuver, you may reduce your Life Points by up to 10(bT) to gain a free Ki Wager on this Attacking Maneuver equal to the reduction.
-  * Way of the Serene [Triggered/Mindful]: Your Dodge Rolls have their Critical Target reduced by 1 and you increase the Natural Result by 1 on all Dodge Rolls until you leave the Mindful State.
-  * Way of the Fury [Triggered/Raging]: Increase your Wound Rolls by 2(T) until you leave the Raging State.
+  * Way of the Serene [Passive]: While in the Mindful State, your Dodge Rolls have their Critical Target reduced by 1 and their Natural Result increased by 1.
+  * Way of the Fury [Passive]: While in the Raging State, increase your Wound Rolls and Soak Value by 1(T).
   * Way of the Elements [Passive]: Upon gaining this effect, select a Profile with ‘Elemental’ in the name – it becomes a Favored Element (see — Favored Element).
   * Way of the Mystic [Passive]: Reduce the TP Cost of all Unique Abilities by 5 TP.
   * Way of the Weaponmaster [Passive]: You gain the Weapon Specialist Talent, and when creating any type of Signature Technique, you may add the Weapon Assisted Advantage to that Signature Technique without spending Technique Points (this does not count towards your maximum TP Cost of that Signature Technique).

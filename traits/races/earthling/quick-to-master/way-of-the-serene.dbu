@@ -4,13 +4,15 @@ order: 2
 optionOf: quick-to-master
 optionEffect: 3
 description: >
-  Your Dodge Rolls have their Critical Target reduced by 1 and you increase the Natural Result by 1 on all Dodge Rolls until you leave the Mindful State.
+  While in the Mindful State, your Dodge Rolls have their Critical Target reduced by 1 and their Natural Result increased by 1.
 text: >
-  Way of the Serene [Triggered/Mindful]: Your Dodge Rolls have their Critical Target reduced by 1 and you increase the Natural Result by 1 on all Dodge Rolls until you leave the Mindful State.
+  Way of the Serene [Passive]: While in the Mindful State, your Dodge Rolls have their Critical Target reduced by 1 and their Natural Result increased by 1.
 
 ---
 
-# Entering the Mindful State: Serene (a mark) - the Dodge's Critical Target 1 lower, its Natural Result 1 higher - till the
-# State is left. Automatic by default, its Triggered/Automatic button.
-[triggered/state/mindful, effect 3]
-gain("serene-mark");
+# While in the Mindful State - a Passive now (the site's update, 2026-12-17; it was Triggered on entering it, a mark held till it was left).
+[passive, effect 3]
+if (inState("mindful")) {
+    criticalTarget.dodge -= 1;
+    dodge.natural += 1;
+}

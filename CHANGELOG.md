@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Quick to Master (3):** Way of the Fury is a Passive - while in the Raging State, Wound Rolls and Soak Value 1(T) higher (it was 2(T) to
+  the Wound, from entering it); Way of the Serene is a Passive - while in the Mindful State, the Dodge's Critical Target 1 lower and its
+  Natural Result 1 higher. A character made before: Settings' Refresh Racial Traits brings its script up to date.
 - **Spiritual Cloning** as the site has it now: you and the Duplicates lose the Tier of Power only while you have one; failing a Steadfast
   Check no longer Defeats them. Its text, and Spirit Control's copy of it (the Tier itself is the table's, as before).
 - **Linked:** "You cannot enter this Transformation if you cannot enter the listed Enhancement or do not have access to it" (the site's

@@ -4,13 +4,16 @@ order: 3
 optionOf: quick-to-master
 optionEffect: 3
 description: >
-  Increase your Wound Rolls by 2(T) until you leave the Raging State.
+  While in the Raging State, increase your Wound Rolls and Soak Value by 1(T).
 text: >
-  Way of the Fury [Triggered/Raging]: Increase your Wound Rolls by 2(T) until you leave the Raging State.
+  Way of the Fury [Passive]: While in the Raging State, increase your Wound Rolls and Soak Value by 1(T).
 
 ---
 
-# Entering the Raging State: Fury (a mark) - Wound Rolls 2(T) higher - till the State is left. Automatic by default, its
-# Triggered/Automatic button.
-[triggered/state/raging, effect 3]
-gain("fury-mark");
+# While in the Raging State - a Passive now, Wound and Soak 1(T) (the site's update, 2026-12-17; it was Triggered on entering it, Wound 2(T)
+# held by a mark till it was left).
+[passive, effect 3]
+if (inState("raging")) {
+    wound += 1(T);
+    soakValue += 1(T);
+}

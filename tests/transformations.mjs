@@ -152,6 +152,27 @@ function holding(items, { powerLevel = 12 } = {}) {
   model.prepareDerivedData();
   return parent;
 }
+// Quick to Master (3)'s Way of the Fury and Way of the Serene, Passives now (the site's update, 2026-12-17): while in the State.
+{
+  const wayOf = (id, states) => {
+    const option = getTrait(id);
+    const item = { id: `q-${id}`, name: "Quick to Master", type: "racial", flags: { "dbu-ttrpg": { sourceId: "quick-to-master" } },
+      system: { script: `#@ option ${id} | ${option.name}\n${option.script}\n#@ end`, chosen: [{ key: "option", value: id }] } };
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = [item]; item.parent = parent; parent.uuid = "Actor.way";
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), states }, { parent, strict: false });
+    parent.system = model; model.prepareBaseData?.(); model.prepareDerivedData();
+    return model.effects.slots;
+  };
+  const add = (slots, key) => Number(slots[key]?.add) || 0;
+  const raging = wayOf("way-of-the-fury", { raging: 1 }), calm = wayOf("way-of-the-fury", {});
+  const mindful = wayOf("way-of-the-serene", { mindful: 1 }), plain = wayOf("way-of-the-serene", {});
+  check("Way of the Fury: Raging, Wound and Soak 1(T); not, nothing. Way of the Serene: Mindful, the Dodge's Critical Target -1 and Natural +1",
+    [add(raging, "wound") > 0, add(raging, "soakValue") > 0, add(calm, "wound"), add(calm, "soakValue"),
+     add(mindful, "criticalTarget.dodge"), add(mindful, "dodge.natural"), add(plain, "criticalTarget.dodge"),
+     ["fury-mark", "serene-mark"].map(id => Boolean(getTrait(id)))],
+    [true, true, 0, 0, -1, 1, 0, [false, false]]);
+}
 const partsOf = (actor, key) => (actor.system.effects.slots[key]?.parts ?? []).map(part => [part.source ?? part.label ?? part.sourceName, part.value]);
 
 // Bonuses.
