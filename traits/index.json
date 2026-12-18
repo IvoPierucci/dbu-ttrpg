@@ -2286,6 +2286,7 @@
     "other/cybernetic/robotic-limb/offensive-limb.dbu",
     "other/cybernetic/rocket-sleeves.dbu",
     "other/cybernetic/signature-amplifier.dbu",
-    "other/cybernetic/synthetic-muscle.dbu"
+    "other/cybernetic/synthetic-muscle.dbu",
+    "conditions/shell-dodge.dbu"
   ]
 }

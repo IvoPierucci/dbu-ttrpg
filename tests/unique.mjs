@@ -273,7 +273,9 @@ const check = (label, actual, expected) => {
   const spiky = power => ({ items: [{ type: "racial", flags: { "dbu-ttrpg": { sourceId: "treacherous-spikes" } } }],
     system: { resources: power ? { power: { stacks: 1 } } : {} } });
   const CH = read("module", "chat.mjs");
-  check("Bestial Traits, the last six: compiling; the Shell and Quillset Natural Armor with their Quality; the Quillset 1(T) with Power; Sky, Weather and Underwater asked; the Shell's Collision, Steadfast box and Burst; Spikes' Clashes; Winged Beast's button",
+  // The site's update (checklist, 2026-12-18): the Quillset's 1(T) with Power and the Shell's Steadfast box are gone - so none either way,
+  // and the Shell's Burst is on the Dodge (Shell Dodge) where the Pawn's stays on the Combat Rolls.
+  check("Bestial Traits, the last six: compiling; the Shell and Quillset Natural Armor with their Quality; no Quillset bonus with Power; Sky, Weather and Underwater asked; the Shell's Collision, no Steadfast box, its Burst on the Dodge; Spikes' Clashes; Winged Beast's button",
     [ids.map(id => [getTrait(id)?.owner, compile(getTrait(id).script.replaceAll("$choice", "hot-weather")).errors.length]),
      [getTrait("sturdy-shell").naturalArmor, getTrait("sturdy-shell").naturalArmorQuality, getTrait("treacherous-spikes").naturalArmor,
       getTrait("treacherous-spikes").naturalArmorQuality], [platingBonusPerTier(spiky(true), getTrait), platingBonusPerTier(spiky(false), getTrait)],
@@ -281,9 +283,10 @@ const check = (label, actual, expected) => {
       ask("inWeather", ["hot-weather"], { battlefield: { weather: { id: "hot-weather" } } })],
      compile(getTrait("underwater-environment").script).errors.length,
      CH.includes('return (slots["collision.halved"] === true) || ((slots["shell.collision"] === true) && Boolean(target.system.naturalArmor?.active));'),
-     CH.includes('shellSpent ? "1[Sturdy Shell]" : "",'), CH.includes("if (clash.quills && clash.result && !clash.quills.applied) await settleQuills(message, clash);"),
+     !CH.includes('shellSpent') && read("module", "dbu-ttrpg.mjs").includes('const mark = dodge ? "shell-dodge" : "shell-burst";')
+       && compile(getTrait("shell-dodge").script).errors.length === 0, CH.includes("if (clash.quills && clash.result && !clash.quills.applied) await settleQuills(message, clash);"),
      read("module", "dbu-ttrpg.mjs").includes('return shellBroken(item);'), read("module", "use-maneuver.mjs").includes('await actor.update({ ...outOfSequenceGranted(1), "flags.dbu-ttrpg.wingedRound": round });')],
-    [ids.map(() => ["bestial", 0]), ["Shell", "dense-armor", "Quillset", "spiked"], [1, 0], [true, false, true], 0, true, true, true, true, true]);
+    [ids.map(() => ["bestial", 0]), ["Shell", "dense-armor", "Quillset", "spiked"], [0, 0], [true, false, true], 0, true, true, true, true, true]);
 }
 
 // --- Monstrous Traits, the last five: Super Elastic Body, Terrifying Visage, Unique Monstrosity, Unrelenting, Weather Environment -

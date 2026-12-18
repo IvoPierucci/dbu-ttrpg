@@ -37,7 +37,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] Cybernetic Enhancement, Cybernetic Reconfiguration, Big Gete Star Integration, Meta Form and Evolved Metal updated for the
   Cybernetic Trait changes - Cybernetic Enhancement (Cyborg) and the 13 Cybernetic Traits (traits/other/cybernetic/, GROUP_LIMITS).
   Cybernetic Reconfiguration, Big Gete Star Integration, Meta Form and Evolved Metal are not built in the system: nothing to change
-- [ ] Sturdy Shell and Treacherous Spikes changed
+- [x] Sturdy Shell and Treacherous Spikes changed - Sturdy Shell's Steadfast box gone, its (4) on the Dodge Rolls (shell-dodge; the Pawn's
+  Shell Burst stays on the Combat Rolls); Treacherous Spikes' Power bonus gone, renumbered (its Maneuver's id kept)
 - [ ] Super Saiyan 1: Super Sturdy and Super Speed buffed
 - [ ] Bio Super Saiyan buffed
 - [ ] The Duel Maneuver clarified on whether it counts as hitting

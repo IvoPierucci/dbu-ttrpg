@@ -44183,11 +44183,6 @@ export async function rollSteadfastCheck(actor) {
   // Flexible Muscle (2): "While you only possess 1 Super Stack ... you may choose to automatically succeed" - once an Encounter.
   const flexible = (actor.system.effects?.slots?.["flexibleMuscle.autoPass"] === true) && (actor.system.superStack?.stacks === 1)
     && (actor.getFlag?.(SCOPE, "flexibleMuscleEncounter") !== (game.combat?.id ?? "none"));
-  // Sturdy Shell (4): "You may reduce your Shell's Break Value by 1 to increase your Dice Score for this Health Threshold's Steadfast
-  // Check by 1" - while it has Break Value.
-  const shell = (actor.system.effects?.slots?.["shell.steadfast"] === true) ? grantedArmor(actor, "sturdy-shell") : null;
-  const shellLeft = shell ? (Number((await import("./gear.mjs")).craftedReading(shell.system.crafted, { getTrait, difficulties: {},
-    baseTier: actor.system.baseTierOfPower })?.breakLeft) || 0) : 0;
   const ready = await prepareRoll(actor, [], `Steadfast Check - ${THRESHOLDS[rolled].label}`, `Needing ${target}`,
     { offerWilling: false,
       // Heart of Glass (4): failed without rolling, for a Ki Surge out of sequence and Surging after.
@@ -44198,8 +44193,7 @@ export async function rollSteadfastCheck(actor) {
         // Karmic Reflection (4): a Negative Energy for 1 on the Dice Score - up to 2; passed, 2(T) of Ki each.
         ...karmicBoxes,
         ...focusBoxes,
-        ...spendBoxes,
-        ...((shellLeft > 0) ? [{ name: "shell", label: `Sturdy Shell: 1 of ${shell.name}'s Break Value, +1`, tip: "Its Break Value goes down by 1." }] : [])],
+        ...spendBoxes],
       pick: lifeSteps.length ? { label: "Earthling Resolve",
         tip: "Spend Life Points: 1 to the Dice Score for every 2(bT). Once an Encounter.",
         options: [{ value: "0", label: "None" },
@@ -44253,9 +44247,6 @@ export async function rollSteadfastCheck(actor) {
   // Wrath of the Dragon (4): 2 off it for each spent on them - used up by this Check.
   const wrath = Number(actor.getFlag?.(SCOPE, "wrathSteadfast")) || 0;
   if (wrath) await actor.unsetFlag(SCOPE, "wrathSteadfast");
-  // Sturdy Shell (4): its Break Value 1 lower for 1 on it.
-  const shellSpent = (shellLeft > 0) && (ready?.boxes ?? []).includes("shell");
-  if (shellSpent) await shell.update({ "system.crafted.breakLost": (Number(shell.system.crafted?.breakLost) || 0) + 1 });
   // Blood in the Water (2): the same, its own.
   const blood = Number(actor.getFlag?.(SCOPE, "bloodSteadfast")) || 0;
   if (blood) await actor.unsetFlag(SCOPE, "bloodSteadfast");
@@ -44279,7 +44270,7 @@ export async function rollSteadfastCheck(actor) {
     thresholdDice ? String(thresholdDice) : "", lifeSpent ? `${lifeSpent}[Earthling Resolve]` : "",
     karmicSpent ? `${karmicSpent}[Karmic Reflection]` : "", focusSpent ? `${focusSpent}[Genetic Focus: Earthling]` : "",
     wrath ? `-${wrath}[Wrath of the Dragon]` : "",
-    blood ? `-${blood}[Blood in the Water]` : "", shellSpent ? "1[Sturdy Shell]" : "",
+    blood ? `-${blood}[Blood in the Water]` : "",
     evil ? `-${evil}[Heart of Evil]` : "", ...resourceTerms].filter(Boolean);
   const roll = new Roll(terms.join(" + "));
   await roll.evaluate();

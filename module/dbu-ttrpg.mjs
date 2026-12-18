@@ -391,8 +391,9 @@ Hooks.on("createItem", async (item, options, userId) => {
 });
 Hooks.on("updateItem", (item, changes, options, userId) => taillessTalents(item, userId));
 
-// Sturdy Shell (5): "If your Shell is broken, increase your Combat rolls by 1/2 of its Apparel Bonus (rounded up) until the end of
-// your next turn" - asked, once an Encounter; Shell Burst, its mark, its stacks that half.
+// Sturdy Shell (4): "If your Shell is broken, increase your Dodge Rolls by 1/2 of its Apparel Bonus (rounded up) until the end of
+// your next turn" - asked, once an Encounter; Shell Dodge, its mark, its stacks that half. Difference in Shell's Pawn: the same on the
+// Combat Rolls (Shell Burst).
 async function shellBroken(item) {
   const actor = item.parent;
   if (!actor || (actor.system.effects?.slots?.["shell.burst"] !== true)) return;
@@ -405,14 +406,17 @@ async function shellBroken(item) {
   if (actor.getFlag("dbu-ttrpg", "shellBurstEncounter") === game.combat.id) return;
   const half = Math.ceil((Number(reading?.bonus) || 0) / 2);
   if (!half) return;
+  const dodge = giver.flags["dbu-ttrpg"].sourceId === "sturdy-shell";
+  const mark = dodge ? "shell-dodge" : "shell-burst";
   const { askPlayerChoice } = await import("./chat.mjs");
   if ((await askPlayerChoice(actor, `${actor.name}: ${item.name} broken`,
-    [{ value: "yes", label: `Combat Rolls +${half} till the end of your next turn (once an Encounter)` }, { value: "no", label: "No" }])) !== "yes") return;
+    [{ value: "yes", label: `${dodge ? "Dodge" : "Combat"} Rolls +${half} till the end of your next turn (once an Encounter)` },
+      { value: "no", label: "No" }])) !== "yes") return;
   await actor.setFlag("dbu-ttrpg", "shellBurstEncounter", game.combat.id);
   const { setCondition } = await import("./conditions.mjs");
-  await setCondition(actor, "shell-burst", half);
+  await setCondition(actor, mark, half);
   const { expiresAt } = await import("./effects/moments-runtime.mjs");
-  await expiresAt(actor, "shell-burst", "next-turn", half);
+  await expiresAt(actor, mark, "next-turn", half);
 }
 
 // Talents come from the Progression tab: the Talent Addition rows reached, or the Power Level moved - made to match, by

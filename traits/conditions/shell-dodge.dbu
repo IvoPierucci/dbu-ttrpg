@@ -1,0 +1,15 @@
+id: shell-dodge
+name: Shell Dodge
+kind: conditions
+# Not a Combat Condition: Sturdy Shell (4)'s - its stacks the Dodge Rolls given, till the end of the next turn.
+combatCondition: no
+source: Core Rule
+description: >
+  Sturdy Shell: the Shell broken - Dodge Rolls raised by half its Apparel Bonus (rounded up) until the end of your next turn.
+text: >
+  Sturdy Shell (4): If your Shell is broken, increase your Dodge Rolls by ½ of its Apparel Bonus (rounded up) until the end of your next turn.
+
+---
+
+[passive]
+dodge += stacks;

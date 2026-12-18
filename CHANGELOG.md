@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Sturdy Shell** and **Treacherous Spikes** as the site has them now: the Shell's Steadfast Check box is gone and, broken, it raises
+  the Dodge Rolls (Shell Dodge) rather than every Combat Roll - Difference in Shell's Pawn keeps the Combat Rolls; the Quillset no longer
+  gains 1(T) while you hold Power, its Maneuver and Healing Surge mending one number lower.
 - **Cybernetic Enhancement** as the site has it now: Maximum Factor 1, its one Factor Trait **Cyborg** - between 1 and 3 **Cybernetic
   Traits** chosen on its pencil, Racial Life Modifier +2 and Surgency +1(bT), each Cybernetic Trait after the 1st -2 and -1(bT). Its 13
   Factor Traits of before are those Cybernetic Traits now - Other Traits, held to 4 at once by the **Cybernetic Limit** (as the Bestial
