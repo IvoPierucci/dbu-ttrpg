@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Spiritual Cloning** as the site has it now: you and the Duplicates lose the Tier of Power only while you have one; failing a Steadfast
+  Check no longer Defeats them. Its text, and Spirit Control's copy of it (the Tier itself is the table's, as before).
 - **Linked:** "You cannot enter this Transformation if you cannot enter the listed Enhancement or do not have access to it" (the site's
   update) - its text so, and the Transformation Maneuver's window says it where that Enhancement is not had, its Tier of Power Requirement is
   above yours, or its Prerequisite is not met. A warning; nothing refused.
