@@ -2,7 +2,7 @@ id: free-flowing
 name: Free Flowing
 kind: crafting
 # The Metamoran Clothing's own (the Fusion Methods & Modifiers page): never crafted, it comes with that piece of Apparel, made as a
-# Fusion is fused by Metamorese or Maxi Fusion (fusion-make.mjs).
+# Fusion is fused by Metamorese Fusion (fusion-make.mjs).
 special: true
 slots: 1
 source: Fusion Methods & Modifiers

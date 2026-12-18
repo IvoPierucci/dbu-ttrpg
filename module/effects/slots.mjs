@@ -612,9 +612,6 @@ const TABLE = [
     doc: "Large for the Defense Value from the Size Category and for Punching Up, at Enormous or larger (Giant Gene (2), (3))." },
   { key: "tremendous.size", phase: PHASES.TIER, kind: F, ops: ["allow", "set"],
     doc: "Large for the Defense Value from the Size Category, greater than Large; for an Opponent's Punching Up (Tremendous Lord (1))." },
-  // Fusion Methods & Modifiers (traits/other/fusion-method/, fusion-modifier/).
-  { key: "stress.autoSucceed", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
-    doc: "Every Stress Test passed, whatever it rolls (Maximum Metamorese (3); chat.mjs postTransformation)." },
   // This is a Super Saiyan (4)'s button carries this, nothing reads it: what it says is its Moment's (chat.mjs ragingOrSuperior).
   { key: "raging.superiorInstead", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "The Superior State offered in place of the Raging State an effect gives (This is a Super Saiyan (4)). Its block is a button." },

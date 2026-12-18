@@ -619,8 +619,8 @@ export async function chooseModifiers(fusion) {
 
 // --- The Methods' Apparel -------------------------------------------------------------------------------------------------------
 //
-// Metamoran Style (1) and Maximum Metamorese (2): "Instead of gaining the Apparel of the Fused Characters, this Fusion gains and equips
-// the Metamoran Clothing" - Divine Apparel with it for Maxi. Divine Fusion Method (1) and Fusion of Fusion Methods (1): "a combined
+// Metamoran Style (1): "Instead of gaining the Apparel of the Fused Characters, this Fusion gains and equips the Metamoran Clothing".
+// Divine Fusion Method (1) and Fusion of Fusion Methods (1): "a combined
 // version of their Apparel. For each layer ... select one of those Apparel pieces and apply any qualifying Apparel Qualities from the
 // other Fused Character's Apparel of the same Layer" - a window, a Layer at a time (the user's). Made as it is fused, by the system (the
 // user's); Merged Tuffle's, forgone or not as the Encounter begins (fusion-traits.mjs).
@@ -632,8 +632,8 @@ export const METHOD_APPAREL = "methodApparel";
 const isApparel = data => (data?.type === "gear") && (data.system?.itemType === "apparel");
 
 /** "Metamoran Clothing - Category: Combat Clothing, Grade: High, Accessories: Sash" - Durable, Free Flowing, Stretching; worn. */
-export function metamoranClothing(getTrait, { divine = false } = {}) {
-  const qualities = ["durable", "free-flowing", "stretching", ...(divine ? ["divine-apparel"] : [])]
+export function metamoranClothing(getTrait) {
+  const qualities = ["durable", "free-flowing", "stretching"]
     .map(id => ({ id, slots: 0, choice: "", on: false, name: "", free: true, granted: false }));
   // Grade 5: the High Apparel Bonus.
   const crafted = { kind: "apparel", category: "combat-clothing", grade: 5, size: "", qualities };
@@ -725,8 +725,8 @@ export function onePerLayer(items, leadUuid = "") {
 /** What the Fusion is given in place of the Fused Characters' Apparel, by its Method - asked where it asks. Null where backed out of. */
 async function methodItems(actors, method, items) {
   const { getTrait } = await import("./effects/traits.mjs");
-  if ((method === "metamorese") || (method === "maxi")) {
-    return [...items.filter(data => !isApparel(data)), ...metamoranClothing(getTrait, { divine: method === "maxi" })];
+  if (method === "metamorese") {
+    return [...items.filter(data => !isApparel(data)), ...metamoranClothing(getTrait)];
   }
   if ((method === "potara") || (method === "ex")) {
     const picks = await askCombinedApparel(actors);
@@ -1016,8 +1016,8 @@ async function fuse(actors, method, name, fusion = null, { dance } = {}) {
 }
 
 /**
- * Fused by an effect that names with whom and how - Tuffle Fusion (2)'s Parasitic Fusion, the Metamoran Fusion Dance's Metamorese (its
- * `dance`: Plump or Frail) and Five-Way Fusion's Maxi: asked first, then as any Fuse.
+ * Fused by an effect that names with whom and how - Tuffle Fusion (2)'s Parasitic Fusion and the Metamoran Fusion Dance's Metamorese (its
+ * `dance`: Plump or Frail): asked first, then as any Fuse.
  */
 export async function fuseTogether(actors, method, { dance } = {}) {
   const all = actors.filter(Boolean);

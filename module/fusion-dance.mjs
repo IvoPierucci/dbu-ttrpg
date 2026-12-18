@@ -9,8 +9,7 @@
  * next turn begins (combat.mjs beginTurn). Answered - they target you with it while you are on theirs - a card with both Checks, each
  * rolled by whoever plays that Character, self-correcting as any card's (chat.mjs CARD_SETTLERS). At least one made: a Fuse button -
  * the Metamorese Fusion Method; one failed, its 1d4 rolled on the card, Plump (2~4) or Frail (1): a Trait of the Fusion's
- * (traits/other/fusion-dance/), no Fusion Modifiers asked. Five-Way Fusion: four Allies ticked, the Maxi Fusion Method at once.
- * Skill in Fusion: any Character, whatever their Size Category and Power Level.
+ * (traits/other/fusion-dance/), no Fusion Modifiers asked. Skill in Fusion: any Character, whatever their Size Category and Power Level.
  */
 
 import DBUCharacterData from "./data/actor-character.mjs";
@@ -88,73 +87,28 @@ export function danceMishap(d4) {
   return (Number(d4) === 1) ? "frail" : "plump";
 }
 
-/**
- * Whom, before anything is paid: your one targeted token - or, with Five-Way Fusion, "4 Allies instead ... within a Large Sphere AoE
- * (centered on you)", ticked (who is within it the table's). Null where it was dropped or may not be.
- */
+/** Whom, before anything is paid: your one targeted token. Null where it was dropped or may not be. */
 export async function askDance(actor, maneuver) {
   const unique = actor.items?.get(maneuver.itemId)?.system?.unique;
   if (!unique) return null;
   if (isFusion(actor)) return void ui.notifications.warn("A Fusion cannot be a Fused Character for another Fusion.") ?? null;
   const { boughtTraits } = await import("./unique.mjs");
   const bought = boughtTraits(unique, getTrait);
-  const five = bought.find(trait => trait.danceFive) ?? null;
   const anyone = bought.some(trait => trait.danceAnyone);
   const { whyNotWithinMelee } = await import("./maneuvers.mjs");
   const targeted = [...new Map(Array.from(game.user.targets ?? []).map(token => token.actor)
     .filter(other => other && (other.uuid !== actor.uuid)).map(other => [other.uuid, other])).values()];
   const one = (targeted.length === 1) ? targeted[0] : null;
-  const single = () => {
-    const why = (targeted.length > 1) ? `${maneuver.name}: target one ${anyone ? "Character" : "Ally"}.`
-      : whyNotDance(actor, one, { anyone, melee: whyNotWithinMelee, name: maneuver.name });
-    if (why) return void ui.notifications.warn(why) ?? null;
-    return { mode: "one", targetUuid: one.uuid };
-  };
-  if (!five) return single();
-
-  const pool = [...new Map((globalThis.canvas?.tokens?.placeables ?? []).map(token => token.actor)
-    .filter(other => other && isCharacter(other) && !isFusion(other) && (other.uuid !== actor.uuid) && areAllies(actor, other))
-    .map(other => [other.uuid, other])).values()].sort((x, y) => x.name.localeCompare(y.name));
-  const escape = foundry.utils.escapeHTML;
-  const ticked = new Set(targeted.map(other => other.uuid));
-  const chosen = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"],
-    window: { title: `${actor.name} - ${maneuver.name}` },
-    content: `<label class="dbu-wager"><span>Dance with</span><select name="mode">
-        ${one ? `<option value="one">${escape(one.name)}</option>` : ""}
-        <option value="five" ${one ? "" : "selected"}>${escape(five.name)}: 4 Allies in a Large Sphere</option></select></label>
-      <p class="dbu-respond-hint">${escape(five.name)}: 4 Allies within a Large Sphere around you - the Maxi Fusion Method at once</p>
-      ${pool.map(other => `<label class="dbu-respond-option"><input type="checkbox" name="${escape(other.uuid)}" ${ticked.has(other.uuid) ? "checked" : ""}/>
-        <span class="dbu-respond-name">${escape(other.name)}</span></label>`).join("") || "<p>No Ally on the scene.</p>"}`,
-    buttons: [
-      { action: "dance", label: "Dance", default: true, callback: (event, button, dialog) => ({
-        mode: dialog.element.querySelector('select[name="mode"]')?.value ?? "five",
-        uuids: pool.filter(other => dialog.element.querySelector(`input[name="${CSS.escape(other.uuid)}"]`)?.checked).map(other => other.uuid) }) },
-      { action: "cancel", label: "Cancel" }
-    ],
-    rejectClose: false
-  }).catch(() => null);
-  if (!chosen || (typeof chosen !== "object")) return null;
-  if (chosen.mode === "one") return single();
-  if (chosen.uuids.length !== 4) return void ui.notifications.warn(`${five.name}: 4 Allies - ${chosen.uuids.length} ticked.`) ?? null;
-  return { mode: "five", uuids: chosen.uuids };
+  const why = (targeted.length > 1) ? `${maneuver.name}: target one ${anyone ? "Character" : "Ally"}.`
+    : whyNotDance(actor, one, { anyone, melee: whyNotWithinMelee, name: maneuver.name });
+  if (why) return void ui.notifications.warn(why) ?? null;
+  return { mode: "one", targetUuid: one.uuid };
 }
 
-/**
- * Used. Five-Way Fusion: the five fused at once. Otherwise, the one targeted kept on you - and, where they target you with it already,
- * the card both Checks are made on, yours rolled now.
- */
+/** Used: the one targeted kept on you - and, where they target you with it already, the card both Checks are made on, yours rolled now. */
 export async function postDance(actor, maneuver, plan) {
   const escape = foundry.utils.escapeHTML;
   const speaker = ChatMessage.getSpeaker({ actor });
-  if (plan.mode === "five") {
-    const others = plan.uuids.map(uuid => fromUuidSync(uuid)).filter(Boolean);
-    const message = await ChatMessage.create({ speaker, content: `<p>${escape(maneuver.name)}</p><div class="dbu-settled-note">Five-Way Fusion: ${
-      escape([actor, ...others].map(each => each.name).join(", "))} combine - the Maxi Fusion Method.</div>` });
-    const { fuseTogether } = await import("./fusion-make.mjs");
-    await fuseTogether([actor, ...others], "maxi");
-    return message;
-  }
   const target = fromUuidSync(plan.targetUuid);
   if (!target) return null;
   const theirs = target.getFlag?.(SCOPE, DANCE_TARGET);

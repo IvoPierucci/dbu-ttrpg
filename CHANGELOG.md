@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Ultra Fusion is gone from the rules, and with it the Maxi Fusion** (its Method Trait Maximum Metamorese entered Ultra Fusion) and
+  **Five-Way Fusion** (the Metamoran Fusion Dance's Advancement that fused five by the Maxi Fusion): none of them is on the site any
+  more. Removed, with what only they used - the Maxi Method, its Divine Metamoran Clothing, the Stress Test passed by a Slot, Five-Way
+  Fusion's window. A Fusion already made by the Maxi Fusion keeps its Items; its Method is no longer known.
 - **Fake Out**: no more than 1 Energy Charge and no Ki Wager on its Attacking Maneuver, as the site has it now.
 - **Spiritual Elite** (Spirit Control) (3), new: once a Round, an Empower may call on up to 2(Z) Allies, each asked to give its target
   Ki Points equal to their Surgency - added to the Empower's Ki and said on its note. The old (3) is (4).

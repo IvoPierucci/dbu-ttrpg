@@ -67,9 +67,9 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] Wrathful, Mastered, can go Feral - Mind over Monkey (5), two Triggered blocks
 - [x] Spiritual Elites (Spirit Control): Allies can empower an Ally even more - (3) new, chat.mjs empowerAlliesLend; "2(Z)" read as 2 x Z
 - [x] Emperors Master Super Evolution only 3 times when gaining it - not built in the system: nothing to change
-- [ ] Ultra Fusion removed - **waiting on the owner:** the Maxi Fusion and its Maximum Metamorese (whose (1) enters Ultra Fusion) are
-  gone from dbu-rpg.com/fusion-methods-modifiers/ too; removing them (fusion.mjs `maxi`, the Method Trait, tests/fusion.mjs) is Ivo's
-  work undone, so it is asked first
+- [x] Ultra Fusion removed - Ultra Fusion was never built; the Maxi Fusion, its Maximum Metamorese and Five-Way Fusion (gone from the
+  site too, the owner's link and word, 2026-12-18) removed with what only they used (fusion.mjs `maxi`, `stress.autoSucceed`,
+  metamoranClothing's `divine`, fusion-dance.mjs's five-way window)
 - [x] Fake Out made harder to cheese - 1 Energy Charge at most (declareCharge), no Ki Wager (refused at the declaration)
 - [x] Greater Enhancement cannot be applied to Beyond-Aspected Enhancements - not built in the system: nothing to change
 - [ ] Minion No More reworked - **waiting on the owner:** More than a Minion's (2)/(3) are now 2 Attributes and 2 Skills and a

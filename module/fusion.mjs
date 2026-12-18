@@ -21,7 +21,6 @@ export function isFusion(actor) {
 export const FUSION_METHODS = Object.freeze({
   metamorese: { label: "Metamorese Fusion", type: "temporary", rounds: 10, fused: [2, 2], trait: "metamoran-style" },
   potara: { label: "Potara Fusion", type: "temporary", rounds: 20, fused: [2, 2], trait: "divine-fusion-method" },
-  maxi: { label: "Maxi Fusion", type: "temporary", rounds: 1, fused: [5, 5], trait: "maximum-metamorese" },
   merge: { label: "Merge Fusion", type: "lasting", rounds: 0, fused: [2, 4], trait: "bio-fusion" },
   ex: { label: "EX Fusion", type: "lasting", rounds: 0, fused: [2, 2], trait: "fusion-of-fusion-methods" },
   parasitic: { label: "Parasitic Fusion", type: "lasting", rounds: 0, fused: [2, 2], trait: "merged-tuffle" }

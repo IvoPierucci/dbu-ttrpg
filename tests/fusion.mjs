@@ -97,8 +97,9 @@ check("every Race's Saving Throw; the highest Racial Life Modifier",
   [F.fusionRacialSaves([{ race: "saiyan" }, { race: "earthling" }]), F.fusionRacialLife([{ race: "saiyan" }, { race: "earthling" }])],
   [["corporeal", "morale"], 4]);
 check("the Fusion Methods: their type, Round Limit and Fused; Modifiers 2 for a Temporary one, 1 for a Lasting one",
-  [F.FUSION_METHODS.potara.rounds, F.FUSION_METHODS.maxi.fused, F.FUSION_METHODS.merge.type, F.modifiersAllowed("metamorese"), F.modifiersAllowed("ex")],
-  [20, [5, 5], "lasting", 2, 1]);
+  [F.FUSION_METHODS.potara.rounds, F.FUSION_METHODS.merge.fused, F.FUSION_METHODS.merge.type, F.modifiersAllowed("metamorese"), F.modifiersAllowed("ex"),
+   Object.keys(F.FUSION_METHODS)],
+  [20, [2, 4], "lasting", 2, 1, ["metamorese", "potara", "merge", "ex", "parasitic"]]);
 check("the Fusion Awakening Table", [F.FUSION_AWAKENINGS[1], F.FUSION_AWAKENINGS[7]], [[3, 1], [10, 6]]);
 
 // --- What it reads in place of a Progression ------------------------------------------------------------------------------------
@@ -354,14 +355,14 @@ check("wired: Settings' Fuse; a Fusion's tab Fuse / Fuse again; the GM makes it 
   const RAC = await import(modUrl("racial.mjs"));
   const GEAR = await import(modUrl("gear.mjs"));
   const FT = await import(modUrl("fusion-traits.mjs"));
-  const files = ["metamoran-style", "divine-fusion-method", "maximum-metamorese", "bio-fusion", "fusion-of-fusion-methods", "merged-tuffle",
+  const files = ["metamoran-style", "divine-fusion-method", "bio-fusion", "fusion-of-fusion-methods", "merged-tuffle",
     ...MAKE.FUSION_MODIFIERS];
   check("every Method Trait (each its Method's) and Fusion Modifier is a file, of its group, in the page's words",
     [files.every(id => TR.getTrait(id)?.kind === "other"), Object.values(F.FUSION_METHODS).map(each => TR.getTrait(each.trait)?.owner),
      MAKE.FUSION_MODIFIERS.every(id => TR.getTrait(id)?.owner === "fusion-modifier"),
      TR.getTrait("metamoran-style").text.includes("(5)-[Triggered/Start of Combat Encounter]: Gain 2 Karma Points. You lose these Karma Points if they are not spent before the Fusion splits back into its Fused Characters."),
      TR.getTrait("fused-transformation").text.includes("Legendary Form: 2(T)")],
-    [true, Array(6).fill("fusion-method"), true, true, true]);
+    [true, Array(5).fill("fusion-method"), true, true, true]);
   check("given by fusing, never in the Other Traits' picker", RAC.otherTraitsInOrder().some(trait => RAC.FUSION_TRAIT_GROUPS.includes(trait.owner)), false);
   const pupil = (uuid, name, scores, { pl = 10, race = "saiyan", talents = [], minion = false } = {}) => ({ uuid, name, type: minion ? "minion" : "character",
     system: { powerLevel: pl, race, attributes: Object.fromEntries(Object.entries(scores).map(([key, score]) => [key, { score }])) },
@@ -402,9 +403,10 @@ check("wired: Settings' Fuse; a Fusion's tab Fuse / Fuse again; the GM makes it 
 }
 {
   const CH4 = read("module", "chat.mjs"), CO4 = read("module", "effects", "conditions.mjs");
-  check("wired: Stress Tests passed (Maximum Metamorese) or rescued (Divine Fusion Method); the Fused Technique's Wound for each Fused; its own Partner and Rival; "
+  // Maximum Metamorese and the Maxi Fusion are gone from the site (2026-12-18): no Stress Test passed by a Slot any more.
+  check("wired: Stress Tests rescued (Divine Fusion Method), none passed by a Slot; the Fused Technique's Wound for each Fused; its own Partner and Rival; "
     + "the Fusion tab's Choose; Merged Tuffle's mark gone with the Encounter; fusing asks the Modifiers",
-    [CH4.includes('actor.system.effects?.slots?.["stress.autoSucceed"] === true'), CH4.includes("await stressRescue(actor, into.name)"),
+    [!CH4.includes("stress.autoSucceed"), CH4.includes("await stressRescue(actor, into.name)"),
      CH4.includes("value: fusedWound * fusedCount"), CO4.includes('slots?.["fusion.ownPartner"] === true) return actor;'), CO4.includes('slots?.["fusion.ownRival"] === true) return actor;'),
      read("templates", "parts", "actor-fusion.hbs").includes('data-action="fusionModifiers"'), read("module", "combat.mjs").includes('setCondition(actor, "merged-tuffle-mark", 0)'),
      read("module", "fusion-make.mjs").includes("const modifiers = dance ? { modifiers: [], balanced: [] } : await askModifiers(actors, method,")],
@@ -423,8 +425,6 @@ check("wired: Settings' Fuse; a Fusion's tab Fuse / Fuse again; the GM makes it 
      sash.name, sash.system.itemType, sash.system.equipped, clothing.flags["dbu-ttrpg"], sash.flags["dbu-ttrpg"].fusedCopy],
     ["Metamoran Clothing", "combat-clothing", 5, true, "top", [["durable", true], ["free-flowing", true], ["stretching", true]], true,
      "Sash", "accessory", true, { fusedCopy: true, methodApparel: true }, true]);
-  check("Maxi Fusion's: \"The Metamoran Clothing gains the Divine Apparel Special Apparel Quality\"",
-    MAKE.metamoranClothing(TR.getTrait, { divine: true })[0].system.crafted.qualities.map(each => each.id).includes("divine-apparel"), true);
   const piece = (uuid, name, layer, category, qualities, equipped = true) => ({ uuid, name, type: "gear",
     system: { itemType: "apparel", equipped, layer, crafted: { kind: "apparel", category, grade: 3, qualities: qualities.map(id => ({ id, slots: 0 })), effects: "" } },
     toObject() { return JSON.parse(JSON.stringify({ _id: "x", name, type: "gear", flags: {}, system: this.system })); } });
@@ -596,13 +596,14 @@ check("review: Merged Tuffle's Apparel worn again as the Encounter ends; copies 
   const D = await import(modUrl("fusion-dance.mjs"));
   const ua = getTrait("metamoran-fusion-dance");
   const children = traitsOfKind("unique", "metamoran-fusion-dance").map(each => each.id).sort();
-  check("the Unique Ability and its two Advancements, read from their files; Plump and Frail Traits of their own, compiling",
+  // Five-Way Fusion is gone from the site (2026-12-18): Skill in Fusion its one Advancement.
+  check("the Unique Ability and its one Advancement, read from their files; Plump and Frail Traits of their own, compiling",
     [ua?.type, ua?.actionCost, ua?.tpCost, ua?.uaType, ua?.fusionDance, compile(ua?.script ?? "").errors.length,
      ua?.script?.includes("skill.performance.bonus += 1;"), children,
-     getTrait("five-way-fusion")?.danceFive, getTrait("skill-in-fusion")?.danceAnyone,
+     Boolean(getTrait("five-way-fusion")), getTrait("skill-in-fusion")?.danceAnyone,
      ["plump-fusion", "frail-fusion"].map(id => compile(getTrait(id)?.script ?? "x").errors.length),
      getTrait("frail-fusion")?.script?.includes("magic.mod *= 0.5;"), getTrait("plump-fusion")?.script?.includes("forbid uniqueAbilities;")],
-    ["standard", 3, 15, "technical", true, 0, true, ["five-way-fusion", "skill-in-fusion"], true, true, [0, 0], true, true]);
+    ["standard", 3, 15, "technical", true, 0, true, ["skill-in-fusion"], false, true, [0, 0], true, true]);
 
   const dancer = (id, extra = {}) => ({ documentName: "Actor", id, uuid: `Actor.${id}`, name: id, type: "character",
     system: { powerLevel: 10, size: { key: "medium" }, allies: [], minions: [], resources: {}, effects: { slots: {} }, ...extra } });

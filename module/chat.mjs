@@ -45023,10 +45023,8 @@ export async function forcedStressTest(actor, reason = "Stress Test", { less = 0
   // Specialized Transformation (2): "while in your Specialized Transformation, roll twice and take the highest result".
   const die = T.stressAdvantage(actor, null) ? "2d10kh" : DBUCharacterData.BASE_DIE;
   const roll = await new Roll(`${die} ${(bonus < 0) ? "-" : "+"} ${Math.abs(bonus)}`).evaluate();
-  const automatic = actor.system.effects?.slots?.["stress.autoSucceed"] === true;
   const rollMessage = await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
-    flavor: `${reason}: Stress Test to remain in ${names} - ${roll.total} against ${worked.requirement}${automatic ? " - passed automatically" : ""}` });
-  if (automatic) return true;
+    flavor: `${reason}: Stress Test to remain in ${names} - ${roll.total} against ${worked.requirement}` });
   // Its outcome said on a card of its own, and recorded there for a Reroll on the roll's card to turn round (markStressCheck).
   const said = async (success, text, extra = {}) => markStressCheck(rollMessage, await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
     content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(text)}</div>` }), actor, roll, worked.requirement,
@@ -45131,8 +45129,8 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   const formula = [into.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE, ...into.parts.map(part => `${part.value < 0 ? "-" : "+"} ${Math.abs(part.value)}`)]
     .join(" ");
   const roll = await new Roll(formula).evaluate();
-  // Maximum Metamorese (3): "You automatically succeed on any and all Stress Tests." New Level of Power: on its own.
-  const automatic = (actor.system.effects?.slots?.["stress.autoSucceed"] === true) || into.automatic;
+  // New Level of Power: on its own.
+  const automatic = into.automatic;
   const rollMessage = await roll.toMessage({ speaker, whisper: whisperTo(actor),
     flavor: `${into.name}: Stress Test - ${roll.total} against ${into.requirement}${automatic ? " - passed automatically" : ""}` });
   // What it settled, recorded on the card that says so, for a Reroll on the roll's card to turn round (markStressCheck) - not a test passed

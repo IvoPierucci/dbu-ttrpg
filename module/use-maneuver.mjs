@@ -7898,7 +7898,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       if (!healing) return false;
     }
 
-    // Metamoran Fusion Dance: whom - your targeted Ally, or with Five-Way Fusion four Allies - refused where it may not be.
+    // Metamoran Fusion Dance: whom - your targeted Ally - refused where it may not be.
     if (maneuver.fusionDance) {
       dancing = await (await import("./fusion-dance.mjs")).askDance(actor, maneuver);
       if (!dancing) return false;
