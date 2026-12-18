@@ -5,6 +5,9 @@ slot: trait
 # (3) [Permanent, Option]: the Option chosen is kept - its effects, [Passive], only in it (the user's, 2026-11-21); Back to Basics (2)
 # keeps them outside it (`keepsEffect`).
 optionEffect: 3
+# Super Sturdy, the Option chosen: "While you are below the Injured Health Threshold, this Transformation gains the Armored Aspect"
+# (the site's update, checklist 2026-12-18) - the Aspect's own file does what it does.
+grantsAspectTo: This = Armored if optionChosen("s-cells-super-sturdy") && belowThreshold("injured")
 description: >
   The latent power in your blood awakens, granting you increased might.
 text: >

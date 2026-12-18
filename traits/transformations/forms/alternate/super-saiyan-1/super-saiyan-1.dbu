@@ -24,8 +24,8 @@ text: >
   (2)-[1/Round]: While you have 6+ stacks of Battle Born, you may use the Power Up Maneuver as an Instant Maneuver.
   (3)-[Permanent, Option]: Upon gaining access to this Transformation, select one of the following effects:
   Super Surger [Passive]: While you have 2+ stacks of Power, increase your Combat Rolls and Surgency by 1(T) and 2(T) respectively.
-  Super Speed [Passive]: While you have 2+ stacks of Battle Born applied to your Dodge Rolls, increase your Speeds and Defense Value by 1(T).
-  Super Sturdy [Passive]: While you have 2+ stacks of Battle Born applied to your Wound Rolls, increase your Soak Value by 2(T).
+  Super Speed [Passive]: While you have 2+ stacks of Battle Born applied to your Dodge Rolls, increase your Defense Value and Speeds by 1(T). While you are below the Injured Health Threshold, increase your Dodge Rolls by 1(T).
+  Super Sturdy [Passive]: Each stack of Battle Born applied to your Wound Rolls also increases your Soak Value by 1(T) (max. 3(T)). While you are below the Injured Health Threshold, this Transformation gains the Armored Aspect.
   Super Specialist [Permanent, Passive]: Upon gaining this effect, select a Foundation. Increase your Strike Rolls and Wound Rolls for that Foundation by 1(T) and 2(T) respectively while you have a Battle Born stack in their respective Combat Rolls.
 
   Golden Power: Your energy spikes and flows off of you in waves, shining gold with power.

@@ -3,14 +3,15 @@ name: Super Sturdy
 order: 3
 optionOf: super-saiyan-1-s-cells
 optionEffect: 3
+# Below the Injured Health Threshold, the Armored Aspect: S-Cells' header (an Option's own header is not read; s-cells.dbu).
 description: >
-  While you have 2+ stacks of Battle Born applied to your Wound Rolls, increase your Soak Value by 2(T).
+  Each stack of Battle Born applied to your Wound Rolls also raises your Soak Value by 1(T), 3(T) at most; below the Injured Health
+  Threshold, this Transformation is Armored.
 text: >
-  Super Sturdy [Passive]: While you have 2+ stacks of Battle Born applied to your Wound Rolls, increase your Soak Value by 2(T).
+  Super Sturdy [Passive]: Each stack of Battle Born applied to your Wound Rolls also increases your Soak Value by 1(T) (max. 3(T)). While you are below the Injured Health Threshold, this Transformation gains the Armored Aspect.
 
 ---
 
+# The site's update (checklist, 2026-12-18): 1(T) for each stack, 3(T) at most - was 2(T) from 2 stacks; the Armored Aspect added.
 [passive, effect 3]
-if (battlebornwound.stacks >= 2) {
-    soakValue += 2(T);
-}
+soakValue += min(battlebornwound.stacks, 3) * 1(T);

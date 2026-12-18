@@ -608,6 +608,18 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       const trait = traitItem(mastered, "super-saiyan-1-this-is-a-super-saiyan");
       return T.aspectsOf(mastered, [mastered, trait]).map(a => a.id).filter(id => ["draining", "power-high", "natural", "heartbeat"].includes(id)).sort();
     })(), ["heartbeat", "natural"]);
+  // The site's update (checklist, 2026-12-18): Super Sturdy, the Option chosen, makes Super Saiyan 1 Armored below the Injured Health
+  // Threshold - S-Cells' header (an Option's own header is not read). Its "if" is answered by the effects language (conditions.mjs).
+  await import(modUrl("effects/conditions.mjs"));
+  check("S-Cells' Super Sturdy: Armored below the Injured Health Threshold, not above it, not with another Option", ["injured", "healthy", "speed"]
+    .map(state => {
+      const ssj1 = transformation("super-saiyan-1", { active: true });
+      const cells = traitItem(ssj1, "super-saiyan-1-s-cells");
+      cells.system.chosen = [{ key: "option", value: (state === "speed") ? "s-cells-super-speed" : "s-cells-super-sturdy" }];
+      const actor = { system: { threshold: { key: (state === "healthy") ? "healthy" : "injured" }, effects: { slots: {} } }, items: [ssj1, cells] };
+      ssj1.parent = actor; cells.parent = actor; actor.system.parent = actor;
+      return T.aspectsOf(ssj1, [ssj1, cells]).some(a => a.id === "armored");
+    }), [true, false, false]);
 }
 
 // --- Stage 6: Evolved Stages --------------------------------------------------------------------------------------------------------

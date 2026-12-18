@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Super Saiyan 1**'s S-Cells as the site has them now: **Super Speed** also gives Dodge Rolls 1(T) below the Injured Health Threshold;
+  **Super Sturdy** gives Soak 1(T) for each Battle Born stack on the Wound Rolls (3(T) at most), and below the Injured Health Threshold
+  Super Saiyan 1 is Armored.
 - **Sturdy Shell** and **Treacherous Spikes** as the site has them now: the Shell's Steadfast Check box is gone and, broken, it raises
   the Dodge Rolls (Shell Dodge) rather than every Combat Roll - Difference in Shell's Pawn keeps the Combat Rolls; the Quillset no longer
   gains 1(T) while you hold Power, its Maneuver and Healing Surge mending one number lower.

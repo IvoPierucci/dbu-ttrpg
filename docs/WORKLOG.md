@@ -39,7 +39,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
   Cybernetic Reconfiguration, Big Gete Star Integration, Meta Form and Evolved Metal are not built in the system: nothing to change
 - [x] Sturdy Shell and Treacherous Spikes changed - Sturdy Shell's Steadfast box gone, its (4) on the Dodge Rolls (shell-dodge; the Pawn's
   Shell Burst stays on the Combat Rolls); Treacherous Spikes' Power bonus gone, renumbered (its Maneuver's id kept)
-- [ ] Super Saiyan 1: Super Sturdy and Super Speed buffed
+- [x] Super Saiyan 1: Super Sturdy and Super Speed buffed - Speed's Dodge 1(T) below Injured; Sturdy's Soak 1(T) a Wound stack (max 3(T)),
+  Armored below Injured (S-Cells' grantsAspectTo with optionChosen - an Option's header is not read)
 - [ ] Bio Super Saiyan buffed
 - [ ] The Duel Maneuver clarified on whether it counts as hitting
 - [ ] The Tertian Oculus and the Universe Seed cannot be Destroyed while Integrated

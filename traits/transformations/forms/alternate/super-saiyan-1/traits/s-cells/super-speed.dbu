@@ -4,14 +4,19 @@ order: 2
 optionOf: super-saiyan-1-s-cells
 optionEffect: 3
 description: >
-  While you have 2+ stacks of Battle Born applied to your Dodge Rolls, increase your Speeds and Defense Value by 1(T).
+  While you have 2+ stacks of Battle Born applied to your Dodge Rolls, increase your Defense Value and Speeds by 1(T); below the Injured
+  Health Threshold, Dodge Rolls 1(T).
 text: >
-  Super Speed [Passive]: While you have 2+ stacks of Battle Born applied to your Dodge Rolls, increase your Speeds and Defense Value by 1(T).
+  Super Speed [Passive]: While you have 2+ stacks of Battle Born applied to your Dodge Rolls, increase your Defense Value and Speeds by 1(T). While you are below the Injured Health Threshold, increase your Dodge Rolls by 1(T).
 
 ---
 
+# The site's update (checklist, 2026-12-18): the Dodge Rolls below the Injured Health Threshold added.
 [passive, effect 3]
 if (battleborndodge.stacks >= 2) {
     speed.all += 1(T);
     defenseValue += 1(T);
+}
+if (belowThreshold("injured")) {
+    dodge += 1(T);
 }
