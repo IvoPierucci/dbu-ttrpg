@@ -396,7 +396,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   // Spiritual Cloning as the site has it now (2026-12-17): the Tier of Power lower only while a Duplicate of it stands; no Steadfast line -
   // in its own file and in Spirit Control's copy.
   check("Spiritual Cloning's text updated in both places, the Steadfast Check line gone",
-    ["spiritual-cloning", "spirit-control"].map(id => [getTrait(id).text.includes("While you have a Duplicate Minion created through the Multi-Form Technique, reduce the Tier of Power"),
+    ["spiritual-cloning", "spirit-control"].map(id => [getTrait(id).text.includes("While you have a Duplicate Minion created through Spiritual Cloning, reduce the Tier of Power of you and any Duplicate Minions created through Spiritual Cloning by 1"),
       getTrait(id).text.includes("If you fail a Steadfast Check while you have Duplicate Minion(s)")]), [[true, false], [true, false]]);
   // Linked: "You cannot enter this Transformation if you cannot enter the listed Enhancement or do not have access to it" (the site's
   // update, 2026-12-17) - said in the Transformation window, never refused. Divinity Unleashed with True God of Time: Linked (Time Power).

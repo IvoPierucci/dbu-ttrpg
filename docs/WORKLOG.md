@@ -28,7 +28,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] A Transformation with the Linked Aspect: you have to be able to enter it first - Linked's text; transformations.mjs linkedBlocked,
   said in the Transformation window (never refused)
 - [x] Spiritual Cloning: you lose a Tier of Power only while you have a Duplicate made through its effects - text only (its own and
-  Spirit Control's copy), the Steadfast line gone; the Tier stays the table's. The site's Effect names "the Multi-Form Technique" - kept
+  Spirit Control's copy), the Steadfast line gone; the Tier stays the table's. The site's "the Multi-Form Technique" (a copy-paste
+  slip) read "Spiritual Cloning", the owner's correction
 - [ ] Way of the Fury passively boosts your Wound Rolls and Soak Value while angry
 - [ ] Way of the Serene made Passive
 - [ ] Nuffles who use Scholarship or Personality for Surgency: it is boosted a little in a Form or Transcended Enhancement
