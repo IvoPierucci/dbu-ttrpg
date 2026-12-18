@@ -1337,10 +1337,13 @@ async function runVerb(actor, call, context) {
       const godBound = actor.getFlag?.("dbu-ttrpg", "godBoundBy");
       const godBinding = godBound && (godBound.by === against.uuid) && ((Number(actor.system?.conditions?.pinned) || 0) > 0);
 
+      // The site's update (checklist, 2026-12-18): the Pinned Character "can spend 1 Action ... to force the character who inflicted this
+      // Combat Condition to initiate a Might Clash against them" - the one who pinned them its challenger, the Pinned the defender; "If
+      // they win" is the defender's win (chat.mjs settleBindEscape, godBindEscape).
       const { postMightClash } = await import("../chat.mjs");
-      return postMightClash(actor, against, {
-        maneuverName: "Might Clash",
-        reason: `${actor.name} against ${against.name}`,
+      return postMightClash(against, actor, {
+        maneuverName: "Might Clash (Pinned)",
+        reason: `${against.name} against ${actor.name}, who breaks free if they win`,
         ...(binding ? { bindEscape: { applied: false, itemId: bound.itemId } } : {}),
         ...(godBinding ? { godBindEscape: { applied: false } } : {}),
         ...(turns ? { rowsFor: { [actor.uuid]: [{ label: `${bound.itemName}, ${turns} turn${(turns === 1) ? "" : "s"} held`,

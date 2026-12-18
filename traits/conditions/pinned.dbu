@@ -9,13 +9,16 @@ text: >
   Combat Round to 1 if you had more Actions. You only gain 1 Action each Combat
   Round and cannot use any Attacking Maneuvers or any effects that allow
   Movement.
-  A Pinned Character can spend 1 Action during their turns to make a Might
-  Clash against the Character who inflicted the Combat Condition. If they win,
+  A Pinned Character can spend 1 Action during their turns to force the character
+  who inflicted this Combat Condition to initiate a Might Clash against them. If they win,
   they stop being Pinned and regain their lost Actions. This effect can be
   repeated as much as the Pinned Character desires.
 
 ---
 
+# Since the site's update (checklist, 2026-12-18) the one who inflicted it initiates the Might Clash, at the Pinned
+# (moments-runtime.mjs mightClash) - what reads who opened a Might Clash (Tai Chi Master's) sees it so.
+#
 # The Might Clash is offered as a button rather than taken automatically:
 # the rule says the Pinned Character may repeat it as often as they like, so
 # it is their choice, and it costs the one Action they have.

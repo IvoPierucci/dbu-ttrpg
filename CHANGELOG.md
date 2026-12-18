@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Pinned**: the Pinned Character's Action now has the one who pinned them initiate the Might Clash, as the site has it now; the Pinned
+  breaks free (Binding, God Bind) when they win it as the defender.
 - **Possess** at someone already possessed, as the site has it now: after the first Clash, a Clash (Cognitive/Corporeal) against
   their Possessing Character - lost, the second Clash is failed; won, the target loses the Overtaken Awakening and the Maneuver goes on.
 - **Mutualism** is a Miscellaneous Talent now, its Prerequisite access to the Possess Maneuver (was a Neo-Tuffle Racial Talent).

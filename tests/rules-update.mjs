@@ -62,5 +62,16 @@ check("Possess: the Possessing Character met first; lost, the next Clash failed;
   read("traits", "maneuvers", "possess.dbu").includes("make a Clash (Cognitive/Corporeal) against the Possessing Character.")],
   [true, true, true, true, true]);
 
+// Pinned: the one who inflicted it initiates the Might Clash; the Pinned, defending, breaks free on a win.
+{
+  const runtime = read("module", "effects", "moments-runtime.mjs");
+  check("Pinned: the inflicter initiates the Might Clash, the Pinned's win frees them (Binding, God Bind)", [
+    runtime.includes("return postMightClash(against, actor, {"), runtime.includes("return postMightClash(actor, against, {"),
+    CHAT.includes("  if (whoWonClash(clash.result) !== \"defender\") return;\n  const binder = fromUuidSync(clash.challengerUuid);"),
+    CHAT.includes("    if (whoWonClash(clash.result) === \"defender\") {\n      await godBindRelease(fromUuidSync(clash.challengerUuid), { said: false });"),
+    read("traits", "conditions", "pinned.dbu").includes("to force the character\n  who inflicted this Combat Condition to initiate a Might Clash against them.")],
+    [true, false, true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

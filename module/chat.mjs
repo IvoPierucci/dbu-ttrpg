@@ -1546,9 +1546,10 @@ async function settleClashEffects(messageId, clash) {
 
   if (clash.godBindEscape && clash.result && !clash.godBindEscape.applied) {
     await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, godBindEscape: { ...clash.godBindEscape, applied: true } });
-    if (whoWonClash(clash.result) === "challenger") {
-      await godBindRelease(fromUuidSync(clash.defenderUuid), { said: false });
-      await settledNote(message, `${clash.challengerName} breaks free.`);
+    // Pinned's Might Clash: the one who pinned them initiates it, the Pinned defends - their win frees them.
+    if (whoWonClash(clash.result) === "defender") {
+      await godBindRelease(fromUuidSync(clash.challengerUuid), { said: false });
+      await settledNote(message, `${clash.defenderName} breaks free.`);
     }
   }
 
@@ -6628,15 +6629,16 @@ export async function releaseBinding(binder, item, { said = true } = {}) {
 }
 
 /**
- * The Pinned's Might Clash against the one whose Binding holds them, won: "If they win, they stop being Pinned."
+ * The Pinned's Might Clash with the one whose Binding holds them - who initiates it (Pinned, the site's update) - won by the Pinned, the
+ * defender: "If they win, they stop being Pinned."
  */
 async function settleBindEscape(message, clash) {
   await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, bindEscape: { ...clash.bindEscape, applied: true } });
-  if (whoWonClash(clash.result) !== "challenger") return;
-  const binder = fromUuidSync(clash.defenderUuid);
+  if (whoWonClash(clash.result) !== "defender") return;
+  const binder = fromUuidSync(clash.challengerUuid);
   const item = binder?.items?.get(clash.bindEscape.itemId);
   if (binder && item) await releaseBinding(binder, item, { said: false });
-  await settledNote(message, `${clash.challengerName} breaks free.`);
+  await settledNote(message, `${clash.defenderName} breaks free.`);
 }
 
 /**
