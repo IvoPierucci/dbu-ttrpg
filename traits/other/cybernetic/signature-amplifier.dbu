@@ -1,0 +1,20 @@
+id: signature-amplifier
+name: Signature Amplifier
+order: 12
+category: body
+# A Cybernetic Trait (the site's Cybernetic Traits page, 2026-12-17) - an Other Trait, given by the Cyborg Factor Trait; once a Factor Trait
+# of Cybernetic Enhancement. The Cybernetic Limit: 4 at most apply (racial.mjs, as the Bestial Limit).
+description: >
+  Your attacks are imbued with extra force thanks to your machine upgrades.
+text: >
+  Signature Amplifier (Body): Your attacks are imbued with extra force thanks to your machine upgrades.
+  (1)-[Passive]: All of your Signature Techniques of the Physical or Energy Foundation gain a rank of Power Shot.
+  (2)-[Triggered, 1/Encounter]: If you use the Signature Technique Maneuver to use an Attacking Maneuver of the Physical or Energy Foundation, you may apply an Energy Charge to that Attacking Maneuver.
+
+---
+
+[passive]
+# (1) A rank of Power Shot on the attack, as a Signature Technique of the Physical or Energy Foundation is declared (use-maneuver.mjs).
+allow amplifier.powerShot;
+# (2) Asked as one of the Physical or Energy Foundation is declared, once an Encounter - an Energy Charge on it (use-maneuver.mjs).
+allow amplifier.charge;

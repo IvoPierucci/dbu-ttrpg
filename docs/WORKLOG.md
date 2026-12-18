@@ -34,8 +34,9 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] Way of the Serene made Passive - under inState("mindful"); the Fury and Serene marks gone
 - [x] Nuffles who use Scholarship or Personality for Surgency: it is boosted a little in a Form or Transcended Enhancement - Violent
   Rebuke (1), `surgency.rebukeForm` read by actor-character.mjs. Refresh Racial Traits now refreshes a Trait's text too
-- [ ] Cybernetic Enhancement, Cybernetic Reconfiguration, Big Gete Star Integration, Meta Form and Evolved Metal updated for the
-  Cybernetic Trait changes
+- [x] Cybernetic Enhancement, Cybernetic Reconfiguration, Big Gete Star Integration, Meta Form and Evolved Metal updated for the
+  Cybernetic Trait changes - Cybernetic Enhancement (Cyborg) and the 13 Cybernetic Traits (traits/other/cybernetic/, GROUP_LIMITS).
+  Cybernetic Reconfiguration, Big Gete Star Integration, Meta Form and Evolved Metal are not built in the system: nothing to change
 - [ ] Sturdy Shell and Treacherous Spikes changed
 - [ ] Super Saiyan 1: Super Sturdy and Super Speed buffed
 - [ ] Bio Super Saiyan buffed

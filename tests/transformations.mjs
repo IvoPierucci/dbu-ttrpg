@@ -173,6 +173,21 @@ function holding(items, { powerLevel = 12 } = {}) {
      ["fury-mark", "serene-mark"].map(id => Boolean(getTrait(id)))],
     [true, true, 0, 0, -1, 1, 0, [false, false]]);
 }
+// Cyborg (the site's update, 2026-12-17): (2) Racial Life Modifier +2, Surgency +1(bT); (1) for each Cybernetic Trait it gave after the 1st,
+// -2 and -1(bT) - with a real character.
+{
+  const cyborgWith = given => {
+    const cy = { id: "CY", name: "Cyborg", type: "racial", flags: { "dbu-ttrpg": { sourceId: "cyborg" } }, system: { script: getTrait("cyborg").script, chosen: [] } };
+    const cards = ["armor-plating", "life-support", "rocket-sleeves"].slice(0, given).map((id, at) => ({ id: `CB${at}`, name: id, type: "racial",
+      flags: { "dbu-ttrpg": { sourceId: id, grantedBy: "CY" } }, system: { script: "", chosen: [], other: "cybernetic" } }));
+    const actor = holding([cy, ...cards]);
+    return { life: Number(actor.system.effects.slots.racialLifeModifier?.add) || 0, surgency: Number(actor.system.effects.slots.surgency?.add) || 0,
+      bT: Math.max(1, Number(actor.system.baseTierOfPower) || 1) };
+  };
+  const one = cyborgWith(1), two = cyborgWith(2), three = cyborgWith(3);
+  check("Cyborg: 1 Cybernetic Trait, +2 and +1(bT); 2, nothing net; 3, -2 and -1(bT)",
+    [[one.life, one.surgency === one.bT], [two.life, two.surgency], [three.life, three.surgency === -three.bT]], [[2, true], [0, 0], [-2, true]]);
+}
 // Violent Rebuke (1): with Scholarship or Personality the Surgency's Modifier, in a Form or a Transcended Enhancement, Surgency 1(T) - 2(T)
 // at base Tier 4+ (the site's update, 2026-12-17). Not with Force the higher; not out of a Form.
 {

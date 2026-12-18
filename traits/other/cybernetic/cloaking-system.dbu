@@ -1,0 +1,27 @@
+id: cloaking-system
+name: Cloaking System
+order: 2
+category: body
+# A Cybernetic Trait (the site's Cybernetic Traits page, 2026-12-17) - an Other Trait, given by the Cyborg Factor Trait; once a Factor Trait
+# of Cybernetic Enhancement. The Cybernetic Limit: 4 at most apply (racial.mjs, as the Bestial Limit).
+description: >
+  You have the ability to slip past your enemies’ notice.
+text: >
+  Cloaking System (Body): You have the ability to slip past your enemies’ notice.
+  (1)-[1/Round]: Spend 1 Action and 8(bT) Ki Points to enter the Invisible Special State. You can exit the Invisible State at any time as an Instant Maneuver.
+  (2)-[Automatic/Start of Turn]: If you are in the Invisible State due to the first effect of the Cloaking System Trait, reduce your Ki Points by 6(bT).
+
+---
+
+# (1) Its own Maneuvers, on the Maneuvers tab (maneuvers/cloaking-system-*.dbu): in, 1 Action and 8(bT) Ki, once a Round; out, as an
+# Instant, at any time - its mark (Cloaked) saying the Invisible State is Cloaking System's.
+
+# (2) Your turn begins Invisible by Cloaking System: 6(bT) Ki Points.
+[automatic/start-of-turn, effect 2]
+requires inState("invisible") && hasCondition("cloaked");
+ki.value -= 6(bT);
+
+# The Invisible State gone some other way: its mark with it.
+[automatic/start-of-turn]
+requires hasCondition("cloaked") && !inState("invisible");
+remove(cloaked);

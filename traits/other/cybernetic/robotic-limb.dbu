@@ -1,0 +1,24 @@
+id: robotic-limb
+name: Robotic Limb
+order: 10
+category: body
+# A Cybernetic Trait (the site's Cybernetic Traits page, 2026-12-17) - an Other Trait, given by the Cyborg Factor Trait; once a Factor Trait
+# of Cybernetic Enhancement. The Cybernetic Limit: 4 at most apply (racial.mjs, as the Bestial Limit).
+# (1) One of its Options, chosen as it is gained (robotic-limb/*.dbu). The site numbers the next effect (3); kept so.
+options: 1
+optionEffect: 1
+description: >
+  An extra limb has been added to your body beyond that of your original anatomy, and you have the ability to use it in battle.
+text: >
+  Robotic Limb (Body): An extra limb has been added to your body beyond that of your original anatomy, and you have the ability to use it in battle.
+  (1)-[Option]: Upon gaining this Cybernetic Trait, select and gain access to one of the following effects:
+
+  * Offensive Limb [Passive]: Increase your Wound Rolls for Attacking Maneuvers of the Physical Foundation by 1(T).
+  * Defensive Limb [Passive]: Increase your Strike Rolls when using the Parry effect of the Defend Maneuver by 1(T)
+
+  (3)-[Passive]: Gain access to the Tail Attack Maneuver.
+
+---
+
+[passive, effect 3]
+allow maneuver.tail-attack;

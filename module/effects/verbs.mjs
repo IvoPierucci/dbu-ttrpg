@@ -574,17 +574,17 @@ export const VERBS = Object.freeze({
     args: [0, 0],
     doc: "Demonic God: a Counter Action for the Basic Attack, the Signature Technique or a 1-Action Unique Ability, out of sequence (chat.mjs demonicGod)."
   },
-  supercomputerPowerUp: {
+  supercomputerAlly: {
     args: [0, 0],
-    doc: "Mental Supercomputer (4): the Power Up out of sequence, and a Power stack more for it (chat.mjs supercomputerPowerUp)."
+    doc: "Mental Supercomputer (2): an Ally, asked - its Combat Rolls 1(T) till the start of your next turn (chat.mjs supercomputerAlly)."
   },
   nanomachineDefeat: {
     args: [0, 0],
-    doc: "Nanomachine Repair (2): Ki halved now; at your next turn, as much Life and up again (chat.mjs nanomachineDefeat)."
+    doc: "Nanomachine Repair (2): Ki lost now, how many asked up to your Surgency; at your next turn, as much Life and up again (chat.mjs nanomachineDefeat)."
   },
   onboardFocus: {
     args: [0, 0],
-    doc: "Onboard Computer (3): an Opponent, and the Strike or the Dodge against them 2(T) this Round (chat.mjs onboardFocus)."
+    doc: "Onboard Computer (3): an Opponent, and the Strike or the Dodge against them 1(T) this Round (chat.mjs onboardFocus)."
   },
   recoloredSurge: {
     args: [0, 1],

@@ -1,0 +1,22 @@
+id: armor-plating
+name: Armor Plating
+order: 1
+category: body
+# A Cybernetic Trait (the site's Cybernetic Traits page, 2026-12-17) - an Other Trait, given by the Cyborg Factor Trait; once a Factor Trait
+# of Cybernetic Enhancement. The Cybernetic Limit: 4 at most apply (racial.mjs, as the Bestial Limit).
+description: >
+  Your skin has been reinforced against damage, allowing you to withstand stronger hits.
+text: >
+  Armor Plating (Body): Your skin has been reinforced against damage, allowing you to withstand stronger hits.
+  (1)-[Passive]: Increase your Damage Reduction and Corporeal Saves by 1(T).
+  (2)-[Triggered, 1/Round]: If you are hit by an Attacking Maneuver, reduce the Damage Category of that Attacking Maneuver by 1 Category.
+
+---
+
+[passive]
+# (1)
+damageReduction += 1(T);
+save.corporeal += 1(T);
+# (2) Hit: a button on the attack's card before its Wound Roll, once a Round - its Damage Category a step down for you (chat.mjs
+# platedButtons).
+allow armorPlating.category;

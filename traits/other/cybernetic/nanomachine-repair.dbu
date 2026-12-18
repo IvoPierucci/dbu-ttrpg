@@ -1,0 +1,23 @@
+id: nanomachine-repair
+name: Nanomachine Repair
+order: 8
+category: body
+# A Cybernetic Trait (the site's Cybernetic Traits page, 2026-12-17) - an Other Trait, given by the Cyborg Factor Trait; once a Factor Trait
+# of Cybernetic Enhancement. The Cybernetic Limit: 4 at most apply (racial.mjs, as the Bestial Limit).
+description: >
+  With nanites in your bloodstream constantly working to heal your wounds, you regenerate at an astonishing rate.
+text: >
+  Nanomachine Repair (Body): With nanites in your bloodstream constantly working to heal your wounds, you regenerate at an astonishing rate.
+  (1)-[Triggered/Start of Combat Round]: Regain 2(bT) Life Points. Increase this amount by 1(bT) for every Health Threshold you are below.
+  (2)-[Triggered/Defeated]: Lose any amount of Ki Points up to your Surgency. When the Initiative Order comes to your next turn, regain Life Points equal to the amount of Ki Points lost and stop being Defeated.
+
+---
+
+# (1) Automatic by default, its Triggered/Automatic button.
+[triggered/start-of-round, effect 1]
+life.value += 2(bT) + threshold.depth * 1(bT);
+
+# (2) Chosen on the Defeated card: how many Ki Points, up to your Surgency, asked and lost now - and, as your next turn comes, as many Life
+# Points, up again (chat.mjs nanomachineDefeat, combat.mjs).
+[triggered/defeated, effect 2]
+nanomachineDefeat();

@@ -467,9 +467,9 @@ check("Follower: a Minion not Commanded skips its Act Phase - its turn's start h
     scripted.map(id => [id, true, 0]));
   const CHAT = read("module", "chat.mjs");
   const COND = read("module", "effects", "conditions.mjs");
-  check("Mental Supercomputer (3) on the Command's window, once a Round; Yaki Master (2), Consumable Minions as theirs; Yaki Swarm (2)'s Bond",
-    [CHAT.includes('await markUntilNextTurn(minion, minion, "supercomputer-command-mark", tier, "end", "Mental Supercomputer");'),
-     CHAT.includes('(actor.getFlag?.(SCOPE, "supercomputerCommandRound") !== roundKey())'),
+  // Mental Supercomputer's Command effect is gone (the site's update, 2026-12-17): its (2) gives an Ally's Combat Rolls now (unique.mjs).
+  check("Mental Supercomputer no longer on the Command's window; Yaki Master (2), Consumable Minions as theirs; Yaki Swarm (2)'s Bond",
+    [!CHAT.includes('"supercomputer-command-mark", tier, "end"'), !CHAT.includes("supercomputerCommandRound"),
      /export async function yakiMaster\(actor\) \{[\s\S]{0,900}?\[`flags\.\$\{SCOPE\}\.commanded`\]: roundKey\(\)/.test(CHAT),
      /export async function consumeBrood\(actor\) \{[\s\S]{0,2400}?Math\.ceil\([\s\S]{0,200}?\/ 4\)/.test(CHAT),
      COND.includes('&& (self.system?.effects?.slots?.["yaki.bond"] === true);')], [true, true, true, true, true]);

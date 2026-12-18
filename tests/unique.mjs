@@ -494,47 +494,53 @@ const check = (label, actual, expected) => {
     ["Any", 1, ["reincarnated", "mind", true], 0, 2, 0, true, true, true]);
 }
 
-// --- Racial Factor: Cybernetic Enhancement - Armor Plating, Cloaking System, Emergency Energy Supplies, Integrated Weapon, Life Support
+// --- Racial Factor: Cybernetic Enhancement - its one Factor Trait, Cyborg; the 13 Cybernetic Traits it gives (the site's update, 2026-12-17) ---
 {
   const { getTrait } = await import(modUrl("effects/traits.mjs"));
   const { compile } = await import(modUrl("effects/parser.mjs"));
-  const CH = read("module", "chat.mjs"), R = read("module", "racial.mjs");
-  const ids = ["armor-plating", "cloaking-system", "emergency-energy-supplies", "integrated-weapon", "life-support"];
-  const iw = getTrait("integrated-weapon");
-  check("Cybernetic Enhancement: Any, 3; its first five Factor Traits - Body, in order, compiling; Cloaking System's two Maneuvers and its mark; Integrated Weapon's chosen Category, Grade 4, Regenerating in no Slot; the Damage Category step, the Wound, the Power Up after a Surge",
+  const CH = read("module", "chat.mjs"), R = read("module", "racial.mjs"), US = read("module", "use-maneuver.mjs");
+  const ids = ["armor-plating", "cloaking-system", "emergency-energy-supplies", "integrated-weapon", "life-support", "mental-supercomputer",
+    "metallic-exoskeleton", "nanomachine-repair", "onboard-computer", "robotic-limb", "rocket-sleeves", "signature-amplifier", "synthetic-muscle"];
+  const iw = getTrait("integrated-weapon"), oc = getTrait("onboard-computer"), cy = getTrait("cyborg");
+  check("Cybernetic Enhancement: Any, 1, Cyborg its one Factor Trait (Body, 3 Cybernetic Traits); the 13 Cybernetic Traits - Other Traits, Body, in order, compiling",
     [[getTrait("cybernetic-enhancement")?.requirement, Number(getTrait("cybernetic-enhancement")?.maximumFactor)],
-     ids.map(id => [getTrait(id)?.owner, getTrait(id)?.category, Number(getTrait(id)?.order), compile(getTrait(id).script).errors.length]),
-     ["cloaking-system-third-effect", "cloaking-system-fourth-effect"].map(id => [getTrait(id)?.fromTrait, compile(getTrait(id).script).errors.length]),
+     [cy.owner, cy.category, cy.grantsOther, Number(cy.grantsOtherCount), compile(cy.script).errors.length],
+     ids.map((id, i) => [getTrait(id)?.kind, getTrait(id)?.owner, getTrait(id)?.category, Number(getTrait(id)?.order), compile(getTrait(id).script).errors.length])],
+    [["Any", 1], ["cybernetic-enhancement", "body", "cybernetic", 3, 0], ids.map((id, i) => ["other", "cybernetic", "body", i + 1, 0])]);
+  check("the Cybernetic Traits as the site has them: Cloaking System's Maneuvers (8(bT) in, out any time); Integrated Weapon Grade 5; the Exoskeleton's Durable; the Scouter; Robotic Limb's two Options",
+    [["cloaking-system-third-effect", "cloaking-system-fourth-effect"].map(id => [getTrait(id)?.fromTrait, Number(getTrait(id)?.fromEffect), compile(getTrait(id).script).errors.length]),
+     [Number(getTrait("cloaking-system-third-effect").kiCostPerBaseTier), getTrait("cloaking-system-fourth-effect").usageLimit ?? ""],
      [iw.choose, iw.grantsWeapon, Number(iw.grantsWeaponGrade), iw.grantsWeaponQualities],
-     R.includes('qualities: listOf(trait.grantsWeaponQualities).map(id => ({ id, slots: 0, choice: "", on: false, name: "", free: true, granted: true })) });'),
-     CH.includes("const steps = raised + vulnerable(entry) - ((attack.armorPlated ?? []).includes(entry.uuid) ? 1 : 0)"),
-     CH.includes("    ...integratedWeaponWound(attacker, attack),"), (CH.match(/await emergencyPowerUp\(actor\);/g) ?? []).length],
-    [["Any", 3], ids.map((id, i) => ["cybernetic-enhancement", "body", i + 1, 0]),
-     [["cloaking-system", 0], ["cloaking-system", 0]], ["weaponCategory", "chosen", 4, "regenerating"], true, true, true, 2]);
+     [getTrait("metallic-exoskeleton").naturalArmor, getTrait("metallic-exoskeleton").naturalArmorQualities], [oc.grantsGear, oc.grantsGearDC, oc.grantsGearIntegrated],
+     ["offensive-limb", "defensive-limb"].map(id => [getTrait(id)?.optionOf, compile(getTrait(id).script).errors.length]),
+     compile(getTrait("rocket-dodge-mark").script).errors.length, compile(getTrait("supercomputer-command-mark").script).errors.length],
+    [[["cloaking-system", 1, 0], ["cloaking-system", 1, 0]], [8, ""], ["weaponCategory", "chosen", 5, "regenerating"], ["Metal Exoskeleton", "durable"],
+     ["scouter", "master", true], [["robotic-limb", 0], ["robotic-limb", 0]], 0, 0]);
+  check("their machinery: the Damage Category step; Onboard 1(T); Synthetic once an Encounter, no Ki; Rocket Sleeves on Rapid Movement; the Amplifier on every Signature, once an Encounter; Mental Supercomputer an Ally; the gone ones gone",
+    [CH.includes("const steps = raised + vulnerable(entry) - ((attack.armorPlated ?? []).includes(entry.uuid) ? 1 : 0)"),
+     CH.includes('return [{ label: `Onboard Computer (${focus.name})`, written: "+1(T)", value: Math.max(1, Number(actor.system.tierOfPower) || 1) }];'),
+     CH.includes('if (attacker.getFlag?.(SCOPE, "syntheticEncounter") === encounter) return;'), US.includes("if (crossing.rapid && (actor.system.effects?.slots?.[\"rocket.boost\"] === true)"),
+     US.includes('if (amplified && (actor.system.effects?.slots?.["amplifier.powerShot"] === true)) {'),
+     US.includes('&& (actor.getFlag?.("dbu-ttrpg", "amplifierEncounter") !== amplifierEncounter);'),
+     CH.includes("export async function supercomputerAlly(actor) {"), read("module", "combat.mjs").includes('const nano = actor.getFlag?.("dbu-ttrpg", "nanoRevive");'),
+     /integratedWeaponWound|emergencyPowerUp|supercomputerPowerUp|supercomputer\.command/.test(CH), Boolean(getTrait("rocket-wound-mark")), Boolean(getTrait("supercomputer-mark"))],
+    [true, true, true, true, true, true, true, true, false, false, false]);
+  // Cyborg (1): for each Cybernetic Trait after the 1st it gave, Racial Life Modifier -2 and Surgency -1(bT); (2) +2 and +1(bT).
+  const { programsFor } = await import(modUrl("effects/registry.mjs"));
+  const cyborgSlots = given => {
+    const item = { type: "racial", id: "CY", uuid: "A.CY", name: "Cyborg", flags: { "dbu-ttrpg": { sourceId: "cyborg" } }, system: { script: cy.script } };
+    const cards = Array.from({ length: given }, (unused, at) => ({ type: "racial", id: `C${at}`, name: ids[at], flags: { "dbu-ttrpg": { sourceId: ids[at], grantedBy: "CY" } },
+      system: { script: "" } }));
+    return { items: [item, ...cards] };
+  };
+  check("Cyborg: its scripts read how many it gave (grantedOthersAtLeast 2 and 3); the Cybernetic Limit at 4 as the Bestial's",
+    [cy.script.includes('if (grantedOthersAtLeast(2, "cyborg")) {'), cy.script.includes('if (grantedOthersAtLeast(3, "cyborg")) {'),
+     R.includes("export const GROUP_LIMITS = Object.freeze({ bestial: BESTIAL_LIMIT, cybernetic: 4 });"),
+     R.includes("const applying = Array.from(actor.items ?? []).filter(item => (otherGroupOf(item) === group) && !traitAside(item, actor.items, actor));"),
+     typeof cyborgSlots(2).items.length], [true, true, true, true, "number"]);
 }
 
-// --- Cybernetic Enhancement: the last eight - Mental Supercomputer to Synthetic Muscle -------------------------------------
-{
-  const { getTrait } = await import(modUrl("effects/traits.mjs"));
-  const { compile } = await import(modUrl("effects/parser.mjs"));
-  const CH = read("module", "chat.mjs"), US = read("module", "use-maneuver.mjs");
-  const ids = ["mental-supercomputer", "metallic-exoskeleton", "nanomachine-repair", "onboard-computer", "robotic-limb", "rocket-sleeves",
-    "signature-amplifier", "synthetic-muscle"];
-  const oc = getTrait("onboard-computer");
-  check("Cybernetic Enhancement, the last eight: Body, in order, compiling, their marks too; the Metal Exoskeleton Natural Armor; the Scouter at Master, Integrated; Nanomachine Repair's turn; the Onboard focus, the Exoskeleton's Soak, the Greater Dice, Rocket Sleeves and the Amplifier's asks",
-    [ids.map((id, i) => [getTrait(id)?.owner, getTrait(id)?.category, Number(getTrait(id)?.order), compile(getTrait(id).script).errors.length]),
-     ["supercomputer-mark", "rocket-wound-mark", "rocket-dodge-mark"].map(id => compile(getTrait(id).script).errors.length),
-     getTrait("metallic-exoskeleton").naturalArmor, [oc.grantsGear, oc.grantsGearDC, oc.grantsGearIntegrated],
-     read("module", "combat.mjs").includes('const nano = actor.getFlag?.("dbu-ttrpg", "nanoRevive");'),
-     CH.includes('...onboardParts(actor, attack?.attackerUuid, "dodge")];'), CH.includes('{ label: "Natural Armor (Direct Hit / Guard)", value: Number(own?.exoSoak) || 0 },'),
-     CH.includes("    ...syntheticDice(attacker, attack),"), US.includes('await expiresAt(actor, "rocket-dodge-mark", "start-of-next-turn");'),
-     US.includes('answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Signature Amplifier");'),
-     read("module", "racial.mjs").includes('await (await import("./talents.mjs")).grantTalentGear(actor, item, { ...trait, grantsGear: otherGear.join(",") });')],
-    [ids.map((id, i) => ["cybernetic-enhancement", "body", i + 6, 0]), [0, 0, 0], "Metal Exoskeleton", ["scouter", "master", true],
-     true, true, true, true, true, true, true]);
-}
-
-// --- Mental Supercomputer (2): once a Round between the Analysis and the Hype - one limit for its printed effect --------------
+// --- Mental Supercomputer (2): once a Round between the Analysis and the Hype - one limit for its printed effect (an Ally's now) -----
 {
   const { getTrait } = await import(modUrl("effects/traits.mjs"));
   const { reactiveFor } = await import(modUrl("effects/registry.mjs"));

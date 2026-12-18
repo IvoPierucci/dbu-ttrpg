@@ -5,6 +5,16 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Cybernetic Enhancement** as the site has it now: Maximum Factor 1, its one Factor Trait **Cyborg** - between 1 and 3 **Cybernetic
+  Traits** chosen on its pencil, Racial Life Modifier +2 and Surgency +1(bT), each Cybernetic Trait after the 1st -2 and -1(bT). Its 13
+  Factor Traits of before are those Cybernetic Traits now - Other Traits, held to 4 at once by the **Cybernetic Limit** (as the Bestial
+  Limit) - each with its new text and effects: Armor Plating (Damage Reduction and Corporeal Saves 1(T)), Cloaking System (8(bT) in, out
+  any time, 6(bT) a turn), Emergency Energy Supplies (Surgency 2(T), no Power Up), Integrated Weapon (Grade 5), Life Support (Racial Life
+  +2, Soak 1(T)), Mental Supercomputer (Scholarship and Personality 1(T); the Hype or Analysis gives an Ally's Combat Rolls 1(T)),
+  Metallic Exoskeleton (its Durable Quality), Nanomachine Repair (2(bT); Ki up to your Surgency, asked), Onboard Computer (1(T)), Robotic
+  Limb (Offensive or Defensive Limb, an Option), Rocket Sleeves (Boosted 1(T); Dodge on Rapid Movement), Signature Amplifier (Power Shot on
+  every Physical or Energy Signature; its Charge once an Encounter), Synthetic Muscle (its Greater Dice again once an Encounter, no Ki).
+  A character made before keeps its old Factor Traits as Cybernetic Traits; for Cyborg, exchange it in from the race's row.
 - **Violent Rebuke (1):** with your Scholarship or Personality Modifier the one your Surgency uses, in a Form or a Transcended Enhancement,
   Surgency 1(T) higher - 2(T) at base Tier 4+ (the site's update). Its line in the Surgency's workings.
 - Settings' **Refresh Racial Traits** brings each Racial Trait's text up to date with its file too, not only its script - a character made

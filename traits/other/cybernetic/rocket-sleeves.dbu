@@ -1,0 +1,23 @@
+id: rocket-sleeves
+name: Rocket Sleeves
+order: 11
+category: body
+# A Cybernetic Trait (the site's Cybernetic Traits page, 2026-12-17) - an Other Trait, given by the Cyborg Factor Trait; once a Factor Trait
+# of Cybernetic Enhancement. The Cybernetic Limit: 4 at most apply (racial.mjs, as the Bestial Limit).
+description: >
+  You have the ability to move faster, farther, and more nimbly while expending less energy.
+text: >
+  Rocket Sleeves (Body): You have the ability to move faster, farther, and more nimbly while expending less energy.
+  (1)-[Passive]: When using the Movement Maneuver, you may move up to your Boosted Speed without increasing the KP Cost of the Maneuver.
+  (2)-[Passive]: Increase your Boosted Speed by 1(T).
+  (3)-[Triggered, 1/Round]: If you use the Rapid Movement option of the Movement Maneuver, increase your Dodge Rolls by 1(T) until the start of your next turn.
+
+---
+
+[passive]
+# (1) The Boosted Speed at the Normal Speed's price.
+movement.boostedKiCost = 0;
+# (2)
+speed.boosted += 1(T);
+# (3) The Movement's Rapid Movement: asked, once a Round - Dodge 1(T) till your next turn begins (use-maneuver.mjs; rocket-dodge-mark).
+allow rocket.boost;

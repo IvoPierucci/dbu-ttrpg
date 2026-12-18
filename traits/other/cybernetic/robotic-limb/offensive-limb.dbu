@@ -1,0 +1,13 @@
+id: offensive-limb
+name: Offensive Limb
+order: 1
+optionOf: robotic-limb
+optionEffect: 1
+description: >
+  Increase your Wound Rolls for Attacking Maneuvers of the Physical Foundation by 1(T).
+text: >
+
+---
+
+[passive]
+wound.physical += 1(T);

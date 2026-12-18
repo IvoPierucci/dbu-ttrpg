@@ -5,17 +5,17 @@ actionCost: 0
 kiCost: 0
 attacking: false
 requiresTarget: false
-usageLimit: 1/round
 fromTrait: cloaking-system
-fromEffect: 4
+fromEffect: 1
 source: Core Rule
 description: >
-  Cloaking System's fourth effect, as a Maneuver: the Invisible State left, as an Instant.
+  Cloaking System's first effect, its second half: the Invisible State left, as an Instant, at any time.
 text: >
-  (4)-[1/Round]: As an Instant Maneuver during your turn, or in response to the end of your turn, leave the Invisible State.
+  (1)-[1/Round]: Spend 1 Action and 8(bT) Ki Points to enter the Invisible Special State. You can exit the Invisible State at any time as an Instant Maneuver.
 
 ---
 
+# Out "at any time": no limit of its own (the site's update, 2026-12-17). Its id keeps its old name.
 [on used]
 leaveState(invisible);
 remove(cloaked);

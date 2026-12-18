@@ -1,0 +1,33 @@
+id: cyborg
+name: Cyborg
+order: 1
+category: body
+# A Factor Trait replaces a Secondary Racial Trait - Secondary, then, unless it names a Primary one to replace.
+importance: secondary
+# (1) Between 1 and 3 Cybernetic Traits, chosen on its pencil (one box, a window) - in the Other Traits list, gone with it.
+grantsOther: cybernetic
+grantsOtherCount: 3
+description: >
+  From the moment you understood the weakness of your flesh, you’ve sought to improve it; and improve it you have.
+text: >
+  Cyborg (Body): From the moment you understood the weakness of your flesh, you’ve sought to improve it; and improve it you have.
+  (1)-[Passive]: Upon gaining this Factor Trait, select and gain between 1 and 3 Cybernetic Traits. For every Cybernetic Trait after the 1st, reduce your Racial Life Modifier and Surgency by 2 and 1(bT) respectively.
+  (2)-[Passive]: Increase your Racial Life Modifier by 2 and Surgency by 1(bT).
+
+---
+
+# (1) For each Cybernetic Trait it gave after the 1st, still held (grantedOthersAtLeast).
+[passive, effect 1]
+if (grantedOthersAtLeast(2, "cyborg")) {
+    racialLifeModifier -= 2;
+    surgency -= 1(bT);
+}
+if (grantedOthersAtLeast(3, "cyborg")) {
+    racialLifeModifier -= 2;
+    surgency -= 1(bT);
+}
+
+# (2)
+[passive, effect 2]
+racialLifeModifier += 2;
+surgency += 1(bT);

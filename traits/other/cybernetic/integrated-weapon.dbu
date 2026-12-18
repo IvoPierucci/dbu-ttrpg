@@ -1,0 +1,21 @@
+id: integrated-weapon
+name: Integrated Weapon
+order: 4
+category: body
+# A Cybernetic Trait (the site's Cybernetic Traits page, 2026-12-17) - an Other Trait, given by the Cyborg Factor Trait; once a Factor Trait
+# of Cybernetic Enhancement. The Cybernetic Limit: 4 at most apply (racial.mjs, as the Bestial Limit).
+# (1) "create a Weapon" - of the Weapon Category chosen.
+choose: weaponCategory
+grantsWeapon: chosen
+grantsWeaponGrade: 5
+grantsWeaponQualities: regenerating
+description: >
+  A powerful weapon has been included in your cybernetic augmentations.
+text: >
+  Integrated Weapon (Body): A powerful weapon has been included in your cybernetic augmentations.
+  (1)-[Passive]: When you gain this Cybernetic Trait, create a Weapon of Craftsmanship Grade 5 and Integrate it. This Weapon additionally has the Regenerating Quality. This Quality does not occupy any Quality Slots.
+
+---
+
+# (1) Its headers: the Weapon Category chosen as it is gained, its Weapon made on the Gear tab - Grade 5, Integrated, Active where
+# there is room, the Regenerating Quality in no Slot - and gone with it (racial.mjs grantWeapon). Its other Qualities the player's.

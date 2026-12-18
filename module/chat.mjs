@@ -21744,22 +21744,13 @@ export async function commandMinions(actor) {
     return UNSPENT;
   }
   const escape = Handlebars.escapeExpression;
-  // Mental Supercomputer (3): "[Triggered, 1/Round]: When you use the Command Maneuver, each targeted Minion has their Combat Rolls
-  // increased by 1(T) for the duration of their turn" - the player's, ticked on the same window.
-  const boostOpen = (actor.system.effects?.slots?.["supercomputer.command"] === true)
-    && (actor.getFlag?.(SCOPE, "supercomputerCommandRound") !== roundKey());
-  const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
-  let boosted = false;
   const picked = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"], window: { title: `${actor.name} - Command` },
     content: `<p class="dbu-respond-hint">Up to ${most}: a Standard Action of yours each.</p>
       <div class="dbu-ally-pick">${free.map(minion => `<div class="dbu-ally-pick-row">
         <label class="dbu-respond-option"><input type="checkbox" name="${escape(minion.id)}"/><img src="${escape(minion.img ?? "")}" alt=""/>
-          <span class="dbu-respond-name">${escape(minion.name)}</span></label></div>`).join("")}</div>
-      ${boostOpen ? `<label class="dbu-respond-option" data-tooltip="Once a Round: each Minion Commanded, its Combat Rolls ${tier} higher for its turn">
-        <input type="checkbox" name="dbu-supercomputer" checked/> Mental Supercomputer: +${tier} Combat Rolls</label>` : ""}`,
+          <span class="dbu-respond-name">${escape(minion.name)}</span></label></div>`).join("")}</div>`,
     buttons: [{ action: "command", label: "Command", default: true, callback: (event, button, dialog) => {
-      boosted = boostOpen && Boolean(dialog.element.querySelector('input[name="dbu-supercomputer"]')?.checked);
       return free.filter(minion => dialog.element.querySelector(`input[name="${CSS.escape(minion.id)}"]`)?.checked);
     } },
     { action: "cancel", label: "Cancel" }],
@@ -21785,12 +21776,6 @@ export async function commandMinions(actor) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${
       adversaryMinions.map(minion => escape(minion.name)).join(", ")}: Adversary Minion${(adversaryMinions.length === 1) ? "" : "s"} - the Power Up
       Maneuver or a Surge as an Out-of-Sequence Maneuver instead.</div>` });
-  }
-  if (boosted) {
-    await actor.setFlag(SCOPE, "supercomputerCommandRound", roundKey());
-    for (const minion of picked) {
-      await markUntilNextTurn(minion, minion, "supercomputer-command-mark", tier, "end", "Mental Supercomputer");
-    }
   }
   // Master of Minions (3): "After using the Command Maneuver in which you targeted at least 1 Minion, regain 1 Action."
   await answerFor(actor, "command-used", { minions: picked.length });
@@ -28549,33 +28534,34 @@ function combatCatDice(attacker, attack) {
   return formula ? [{ label: "Combat Cat", formula }] : [];
 }
 
-/** Synthetic Muscle (3): "If you hit an Opponent ... you may spend 2(bT) Ki Points to apply your Greater Dice ... an additional time" - once a Round. */
+/**
+ * Synthetic Muscle (3): "If you hit an Opponent ... you may apply your Greater Dice ... an additional time" - once an Encounter, for nothing
+ * (the site's update, 2026-12-17: it was once a Round, for 2(bT) Ki Points).
+ */
 function syntheticButtons(message, attack, container) {
   if (!attack.result || attack.result.wound || attack.syntheticAgain || !["physical", "energy"].includes(attack.foundation)) return;
   const attacker = fromUuidSync(attack.attackerUuid ?? "");
   if (!attacker?.isOwner || (attacker.system?.effects?.slots?.["synthetic.again"] !== true) || !attacker.system.dice?.greater?.formula) return;
-  if (attacker.getFlag?.(SCOPE, "syntheticRound") === roundKey()) return;
+  const encounter = game.combat?.id ?? "none";
+  if (attacker.getFlag?.(SCOPE, "syntheticEncounter") === encounter) return;
   const allies = alliesOnScene(attacker).map(ally => ally.uuid);
   if (!targetResults(attack).some(entry => entry.own?.hit && (entry.uuid !== attacker.uuid) && !allies.includes(entry.uuid))) return;
-  const cost = 2 * Math.max(1, Number(attacker.system.baseTierOfPower) || 1);
-  cardButton(container, `Synthetic Muscle - ${cost} Ki`, "Once a Round: your Greater Dice on this Wound Roll again.", async () => {
-    if (attacker.getFlag?.(SCOPE, "syntheticRound") === roundKey()) return;
-    const { spendManeuverCost } = await import("./maneuvers.mjs");
-    if (!await spendManeuverCost(attacker, { name: "Synthetic Muscle" }, cost)) return;
-    await attacker.setFlag(SCOPE, "syntheticRound", roundKey());
+  cardButton(container, "Synthetic Muscle", "Once an Encounter: your Greater Dice on this Wound Roll again.", async () => {
+    if (attacker.getFlag?.(SCOPE, "syntheticEncounter") === encounter) return;
+    await attacker.setFlag(SCOPE, "syntheticEncounter", encounter);
     const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
     requestEdit(message, { type: "attack", attack: { ...fresh, syntheticAgain: true } });
   });
 }
 
-/** Onboard Computer (3): this Round's Opponent - the Strike at them, or the Dodge against them, 2(T). */
+/** Onboard Computer (3): this Round's Opponent - the Strike at them, or the Dodge against them, 1(T) (the site's update, 2026-12-17: was 2(T)). */
 function onboardParts(actor, otherUuid, roll) {
   const focus = actor?.getFlag?.(SCOPE, "onboardFocus");
   if (!focus || !roll || !otherUuid || (focus.uuid !== otherUuid) || (focus.round !== roundKey()) || (focus.kind !== roll)) return [];
-  return [{ label: `Onboard Computer (${focus.name})`, written: "+2(T)", value: 2 * Math.max(1, Number(actor.system.tierOfPower) || 1) }];
+  return [{ label: `Onboard Computer (${focus.name})`, written: "+1(T)", value: Math.max(1, Number(actor.system.tierOfPower) || 1) }];
 }
 
-/** Onboard Computer (3): "Target an Opponent. Increase either your Strike or Dodge Rolls against them by 2(T) for the duration of this Combat Round." */
+/** Onboard Computer (3): "Target an Opponent. Increase either your Strike or Dodge Rolls against them by 1(T) until the end of the Combat Round." */
 export async function onboardFocus(actor) {
   const allies = new Set(alliesOnScene(actor).map(ally => ally.uuid));
   const opponents = [...new Map((canvas?.tokens?.placeables ?? []).filter(token => token.actor && (token.actor.uuid !== actor.uuid)
@@ -28586,30 +28572,41 @@ export async function onboardFocus(actor) {
   const who = opponents.find(each => each.uuid === picked);
   if (!who) return;
   const kind = await askPlayerChoice(actor, `${actor.name}: Onboard Computer - ${who.name}`,
-    [{ value: "strike", label: "Your Strike Rolls at them 2(T)" }, { value: "dodge", label: "Your Dodge Rolls against them 2(T)" }]);
+    [{ value: "strike", label: "Your Strike Rolls at them 1(T)" }, { value: "dodge", label: "Your Dodge Rolls against them 1(T)" }]);
   if (!["strike", "dodge"].includes(kind)) return;
   return requestActorUpdate(actor, { [`flags.${SCOPE}.onboardFocus`]: { uuid: who.uuid, name: who.name, round: roundKey(), kind } });
 }
 
-/** Nanomachine Repair (2): "Halve your Ki Points" - what is lost kept, for the Life Points your next turn brings back (combat.mjs). */
+/**
+ * Nanomachine Repair (2): "Lose any amount of Ki Points up to your Surgency" (the site's update, 2026-12-17: it halved them) - how many,
+ * asked; what is lost kept, for the Life Points your next turn brings back (combat.mjs).
+ */
 export async function nanomachineDefeat(actor) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   const ki = Number(actor.system.ki?.value) || 0;
-  const lost = ki - Math.floor(ki / 2);
-  await actor.update({ "system.ki.value": Math.floor(ki / 2) });
+  const most = Math.max(0, Math.min(ki, Number(actor.system.surgency) || 0));
+  if (!most) return UNSPENT;
+  const lost = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Nanomachine Repair`, most,
+    `Ki Points lost now, up to your Surgency (${most}) - as many Life Points as your next turn comes`)) || 0));
+  if (!lost) return UNSPENT;
+  await actor.update({ "system.ki.value": ki - lost });
   await actor.setFlag(SCOPE, "nanoRevive", { amount: lost, combat: game.combat?.id ?? "" });
   ui.notifications.info(`${actor.name}: Nanomachine Repair - ${lost} Ki Points lost; up again with ${lost} Life Points as the next turn comes.`);
 }
 
-/** Mental Supercomputer (4): "Use the Power Up Maneuver as an Out-of-Sequence Maneuver. If you do, gain an additional Power stack." */
-export async function supercomputerPowerUp(actor) {
+/**
+ * Mental Supercomputer (2): "When you use the Hype Maneuver or Analysis Maneuver, you may target an Ally. Increase that Ally's Combat Rolls by
+ * 1(T) until the start of your next turn" (the site's update, 2026-12-17) - which Ally, asked; none, nothing spent.
+ */
+export async function supercomputerAlly(actor) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
-  const own = Array.from(actor.items ?? []).find(item => (item.type === "maneuver") && (item.flags?.[SCOPE]?.sourceId === "power-up"));
-  const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
-  if (!await useManeuver(actor, own ? definitionOf(own) : getManeuver("power-up"), { outOfSequence: true })) return UNSPENT;
-  const { resourceCeiling, resourceDefinitions } = await import("./effects/traits.mjs");
-  const most = Number(resourceCeiling(resourceDefinitions().power, actor)) || Infinity;
-  const held = Number(actor.system.resources?.power?.stacks) || 0;
-  if (held < most) await setResource(actor, "power", held + 1);
+  const allies = alliesOnScene(actor).filter(ally => !ally.system?.defeated);
+  if (!allies.length) return UNSPENT;
+  const picked = await askPlayerChoice(actor, `${actor.name}: Mental Supercomputer - an Ally's Combat Rolls`,
+    [...allies.map(ally => ({ value: ally.uuid, label: ally.name })), { value: "none", label: "None" }]);
+  const ally = allies.find(each => each.uuid === picked);
+  if (!ally) return UNSPENT;
+  await markUntilNextTurn(actor, ally, "supercomputer-command-mark", Math.max(1, Number(actor.system.tierOfPower) || 1), "start", "Mental Supercomputer");
 }
 
 /** Armor Plating (3): "If you are hit by an Attacking Maneuver, reduce the Damage Category of that Attacking Maneuver by 1 Category" - once a Round. */
@@ -28629,24 +28626,6 @@ function platedButtons(message, attack, container) {
   }
 }
 
-/** Integrated Weapon (2): "Increase the Wound Rolls of any Attacking Maneuvers made with an Integrated Weapon by 2(T)." */
-function integratedWeaponWound(attacker, attack) {
-  if ((attacker?.system?.effects?.slots?.["integratedWeapon.wound"] !== true) || !attack?.weapon?.itemId) return [];
-  if (!attacker.items?.get(attack.weapon.itemId)?.system?.integrated) return [];
-  return [{ label: "Integrated Weapon", written: "+2(T)", value: 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1) }];
-}
-
-/** Emergency Energy Supplies (3): "If you use a Surge, you may use the Power Up Maneuver as an Out-of-Sequence Maneuver" - once an Encounter. */
-async function emergencyPowerUp(actor) {
-  if ((actor?.system?.effects?.slots?.["emergency.powerUp"] !== true) || (actor.getFlag?.(SCOPE, "emergencyEncounter") === (game.combat?.id ?? "none"))) return;
-  if ((await askPlayerChoice(actor, `${actor.name}: Emergency Energy Supplies`,
-    [{ value: "yes", label: "The Power Up, out of sequence (once an Encounter)" }, { value: "no", label: "Not now" }])) !== "yes") return;
-  const own = Array.from(actor.items ?? []).find(item => (item.type === "maneuver") && (item.flags?.[SCOPE]?.sourceId === "power-up"));
-  const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
-  if (await useManeuver(actor, own ? definitionOf(own) : getManeuver("power-up"), { outOfSequence: true })) {
-    await actor.setFlag(SCOPE, "emergencyEncounter", game.combat?.id ?? "none");
-  }
-}
 
 /** Giant Gene (5): "If you are hit by a Called Shot, increase your Damage Reduction by 2(bT) for the duration of that Attacking Maneuver." */
 function giantButtons(message, attack, container) {
@@ -38808,7 +38787,6 @@ function woundParts(attacker, attack) {
       value: Number(attacker.system.attributes?.[attack.woundAttribute.attribute]?.mod) || 0 }] : []),
     ...(attack.weapon?.wound ?? []),
     // Integrated Weapon (2).
-    ...integratedWeaponWound(attacker, attack),
     { label: "Ki Wager", value: attack.kiWager ?? 0 },
     // Full Force Super Saiyan 2's: a Ki Wager of 1/4 of the Max Capacity or more (`wound.heavyWager`).
     ...slotPart(attacker, "wound.heavyWager", heavyWager(attacker, attack), "Ki Wager 1/4+"),
@@ -45329,7 +45307,6 @@ export async function takeSurge(actor, { source = "Surge", kind: forced = null, 
     await focusMajinSurge(actor);
     // Feline Rally (3).
     await felineRallySurge(actor);
-    await emergencyPowerUp(actor);
     return true;
   }
 
@@ -45388,7 +45365,6 @@ export async function takeSurge(actor, { source = "Surge", kind: forced = null, 
   if (kiRestored > 0) await answerFor(actor, "ki-regained", { regained: kiRestored });
   // Feline Rally (3).
   await felineRallySurge(actor);
-  await emergencyPowerUp(actor);
   return true;
 }
 

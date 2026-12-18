@@ -680,6 +680,8 @@ export const OTHER_GROUPS = Object.freeze({
   vocation: "Vocation",
   bestial: "Bestial",
   monstrous: "Monstrous",
+  // Given by the Cyborg Factor Trait (Cybernetic Enhancement) - the site's update, 2026-12-17.
+  cybernetic: "Cybernetic",
   "pseudo-bestial": "Pseudo-Bestial · Wild Child",
   // A Fusion's: given as it is fused (fusion-make.mjs), never picked.
   "fusion-method": "Fusion Method",
@@ -698,10 +700,21 @@ export const FUSION_TRAIT_GROUPS = Object.freeze(["fusion-method", "fusion-modif
  */
 export const BESTIAL_LIMIT = 4;
 
+/**
+ * The Other Traits' groups held to a number at once: the Bestial Limit, and the Cybernetic Limit (the site's update, 2026-12-17) - "You
+ * cannot benefit from more than 4 Cybernetic Traits at any one time", in the same words. Set aside the same way (`bestialOff`).
+ */
+export const GROUP_LIMITS = Object.freeze({ bestial: BESTIAL_LIMIT, cybernetic: 4 });
+
+/** An Other Trait Item's group, by its own or its file's. */
+function otherGroupOf(item) {
+  if (item?.type !== RACIAL_TYPE) return "";
+  return item.system?.other || getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.owner || "";
+}
+
 /** A Bestial Trait's Item. */
 export function isBestial(item) {
-  if (item?.type !== RACIAL_TYPE) return false;
-  return (item.system?.other || getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.owner || "") === "bestial";
+  return otherGroupOf(item) === "bestial";
 }
 
 /**
@@ -718,12 +731,15 @@ export function bestialOff(item, items) {
  * out of, the new one. Again while more than 4 apply.
  */
 export async function bestialLimit(actor, added) {
-  if (!actor || !isBestial(added)) return;
+  // And the Cybernetic Limit, the same (GROUP_LIMITS).
+  const group = otherGroupOf(added);
+  const most = GROUP_LIMITS[group];
+  if (!actor || !most) return;
   const { askPlayerChoice } = await import("./chat.mjs");
   for (;;) {
-    const applying = Array.from(actor.items ?? []).filter(item => isBestial(item) && !traitAside(item, actor.items, actor));
-    if (applying.length <= BESTIAL_LIMIT) return;
-    const picked = await askPlayerChoice(actor, `${actor.name}: Bestial Limit - ${BESTIAL_LIMIT} at most; which stops applying?`,
+    const applying = Array.from(actor.items ?? []).filter(item => (otherGroupOf(item) === group) && !traitAside(item, actor.items, actor));
+    if (applying.length <= most) return;
+    const picked = await askPlayerChoice(actor, `${actor.name}: ${otherGroupName(group)} Limit - ${most} at most; which stops applying?`,
       applying.map(item => ({ value: item.id, label: (item.id === added.id) ? `${item.name} (just gained)` : item.name })));
     const off = applying.find(item => item.id === picked) ?? applying.find(item => item.id === added.id);
     if (!off) return;
@@ -2042,7 +2058,8 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   // Character Perks it gives - More than a Minion (2)'s "an Attribute Addition, a Skill Improvement, and a Talent".
   if (trait.grantsPerk) await grantPerks(actor, item.name, listOf(trait.grantsPerk));
   // Natural Armor it gives - Survivor's Plating - made before its Options, which may put a Quality on it.
-  if (trait.naturalArmor) await (await import("./natural-armor.mjs")).grantNaturalArmor(actor, item, String(trait.naturalArmor));
+  if (trait.naturalArmor) await (await import("./natural-armor.mjs")).grantNaturalArmor(actor, item, String(trait.naturalArmor),
+    listOf(trait.naturalArmorQualities));
   // And a Quality on it in no Slot - Sturdy Shell's Dense Armor, Treacherous Spikes' Spiked; Reinforced Suit's two.
   if (trait.naturalArmor) for (const quality of listOf(trait.naturalArmorQuality)) await platingQuality(actor, item, quality, true);
   for (const option of chosenOptions(item)) await madeByOption(actor, item, option, grants);

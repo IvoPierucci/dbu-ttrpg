@@ -1,0 +1,13 @@
+id: defensive-limb
+name: Defensive Limb
+order: 2
+optionOf: robotic-limb
+optionEffect: 1
+description: >
+  Increase your Strike Rolls when using the Parry effect of the Defend Maneuver by 1(T).
+text: >
+
+---
+
+[passive]
+parry += 1(T);

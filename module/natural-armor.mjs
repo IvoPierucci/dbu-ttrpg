@@ -40,7 +40,7 @@ export function naturalArmorGrade(actor) {
  * Natural Armor gained - named, and given by `granter` (an Item, so it goes with it): the worn Apparel past the lowest
  * layer destroyed, and the piece made, Active where there is room for an Integrated Apparel.
  */
-export async function grantNaturalArmor(actor, granter, name) {
+export async function grantNaturalArmor(actor, granter, name, qualities = []) {
   if (!actor) return null;
   const { APPAREL_LAYERS, brokenChanges, composeEffects, craftedItemFrom } = await import("./gear.mjs");
   const { activeIntegrated, INTEGRATED_ACTIVE } = await import("./integrated.mjs");
@@ -58,7 +58,9 @@ export async function grantNaturalArmor(actor, granter, name) {
   const data = craftedItemFrom("apparel", actor, getTrait);
   if (!data) return null;
   data.name = name;
-  Object.assign(data.system.crafted, { category: "armor", grade: naturalArmorGrade(actor), qualities: [] });
+  // And the Qualities its Trait puts on it in no Slot (`naturalArmorQualities:` - Metallic Exoskeleton (2)'s Durable).
+  Object.assign(data.system.crafted, { category: "armor", grade: naturalArmorGrade(actor),
+    qualities: qualities.map(id => ({ id, slots: 0, choice: "", on: false, name: "", free: true, granted: true })) });
   data.system.crafted.effects = composeEffects(data.system.crafted, "", { getTrait });
   data.system.integrated = true;
   data.system.equipped = activeIntegrated(items, "apparel").length < INTEGRATED_ACTIVE.apparel;

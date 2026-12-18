@@ -1079,7 +1079,7 @@ async function runVerb(actor, call, context) {
     case "undeadRise": return (await import("../chat.mjs")).undeadRise(actor);
     case "sadisticKi": return (await import("../chat.mjs")).sadisticKi(actor);
     case "demonicGod": return (await import("../chat.mjs")).demonicGod(actor);
-    case "supercomputerPowerUp": return (await import("../chat.mjs")).supercomputerPowerUp(actor);
+    case "supercomputerAlly": return (await import("../chat.mjs")).supercomputerAlly(actor);
     case "nanomachineDefeat": return (await import("../chat.mjs")).nanomachineDefeat(actor);
     case "onboardFocus": return (await import("../chat.mjs")).onboardFocus(actor);
     case "lingeringPower": return (await import("../chat.mjs")).lingeringPower(actor);

@@ -1,0 +1,22 @@
+id: life-support
+name: Life Support
+order: 5
+category: body
+# A Cybernetic Trait (the site's Cybernetic Traits page, 2026-12-17) - an Other Trait, given by the Cyborg Factor Trait; once a Factor Trait
+# of Cybernetic Enhancement. The Cybernetic Limit: 4 at most apply (racial.mjs, as the Bestial Limit).
+# The site numbers its second effect (1) again; read as (2).
+description: >
+  Your body is kept alive by machinery, rendering you far more durable than before.
+text: >
+  Life Support (Body): Your body is kept alive by machinery, rendering you far more durable than before.
+  (1)-[Passive]: You are Unnatural.
+  (2)-[Passive]: Increase your Racial Life Modifier by 2.
+  (3)-[Passive]: Increase your Soak Value by 1(T).
+
+---
+
+[passive]
+# (1), (2), (3)
+allow unnatural;
+racialLifeModifier += 2;
+soakValue += 1(T);

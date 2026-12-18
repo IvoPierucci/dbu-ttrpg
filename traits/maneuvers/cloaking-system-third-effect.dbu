@@ -2,21 +2,21 @@ id: cloaking-system-third-effect
 name: Cloaking System
 type: standard
 actionCost: 1
-kiCostPerBaseTier: 10
+kiCostPerBaseTier: 8
 attacking: false
 requiresTarget: false
 usageLimit: 1/round
 fromTrait: cloaking-system
-fromEffect: 3
+fromEffect: 1
 source: Core Rule
 description: >
-  Cloaking System's third effect, as a Maneuver: 1 Action and 10(bT) Ki Points, the Invisible State.
+  Cloaking System's first effect, as a Maneuver: 1 Action and 8(bT) Ki Points, the Invisible State.
 text: >
-  (3)-[1/Round]: As a Standard Maneuver with an Action Cost of 1 and a Ki Point Cost of 10(bT), enter the Invisible State.
+  (1)-[1/Round]: Spend 1 Action and 8(bT) Ki Points to enter the Invisible Special State. You can exit the Invisible State at any time as an Instant Maneuver.
 
 ---
 
-# The Invisible State, its mark beside it for (5).
+# The Invisible State, its mark beside it for (2). Its id keeps its old name (it was the third effect before the site's update, 2026-12-17).
 [on used]
 enterState(invisible, 1);
 gain(cloaked);

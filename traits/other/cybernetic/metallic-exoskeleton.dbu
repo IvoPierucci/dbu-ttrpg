@@ -1,0 +1,24 @@
+id: metallic-exoskeleton
+name: Metallic Exoskeleton
+order: 7
+category: body
+# A Cybernetic Trait (the site's Cybernetic Traits page, 2026-12-17) - an Other Trait, given by the Cyborg Factor Trait; once a Factor Trait
+# of Cybernetic Enhancement. The Cybernetic Limit: 4 at most apply (racial.mjs, as the Bestial Limit).
+# (1) Natural Armor, named so; (2) the Durable Apparel Quality on it, in no Slot.
+naturalArmor: Metal Exoskeleton
+naturalArmorQualities: durable
+description: >
+  You have covered your body in a protective metal skin, ensuring your internal organs are safe from external damage.
+text: >
+  Metallic Exoskeleton (Body): You have covered your body in a protective metal skin, ensuring your internal organs are safe from external damage.
+  (1)-[Passive, Ruling]: Upon gaining this Trait, gain a ‘Metal Exoskeleton’ while you possess this Trait. Your Metal Exoskeleton is Natural Armor (see — Natural Armor).
+  (2)-[Passive]: Your Metal Exoskeleton gains the Durable Apparel Quality. This Quality does not occupy any Quality Slots.
+  (3)-[Triggered, 1/Round]: If you use the Direct Hit or Guard options of the Defend Maneuver, you may increase your Soak Value (before any calculations) by your Metal Exoskeleton’s Apparel Bonus for the duration of that Maneuver.
+
+---
+
+# (1), (2) Its headers: the Metal Exoskeleton made as it is gained, the Durable Quality on it in no Slot, gone with it (natural-armor.mjs).
+[passive]
+# (3) The Direct Hit or the Guard: asked as its Damage is worked out, once a Round - the Natural Armor's Apparel Bonus on your Soak Value
+# before anything else (chat.mjs exoskeletonSoak).
+allow exoskeleton.soak;

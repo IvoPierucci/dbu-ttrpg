@@ -2,13 +2,14 @@ id: supercomputer-command-mark
 name: Mental Supercomputer
 kind: conditions
 maxStacks: 99
-# Not a Combat Condition: Mental Supercomputer (3)'s - its 1(T), the Commander's Tier, as stacks.
+# Not a Combat Condition: Mental Supercomputer (2)'s - its 1(T), the giver's Tier, as stacks, on the Ally it picked (chat.mjs
+# supercomputerAlly). Its id keeps the name of what gave it before the site's update (2026-12-17).
 combatCondition: no
 source: Core Rule
 description: >
-  Mental Supercomputer: Combat Rolls higher by a point a stack, for the duration of your turn.
+  Mental Supercomputer: Combat Rolls higher by a point a stack, until the start of its giver's next turn.
 text: >
-  (3)-[Triggered, 1/Round]: When you use the Command Maneuver, each targeted Minion has their Combat Rolls increased by 1(T) for the duration of their turn.
+  (2)-[Triggered, 1/Round]: When you use the Hype Maneuver or Analysis Maneuver, you may target an Ally. Increase that Ally’s Combat Rolls by 1(T) until the start of your next turn.
 
 ---
 
