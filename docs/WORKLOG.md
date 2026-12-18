@@ -66,7 +66,7 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [ ] Fake Out made harder to cheese
 - [ ] Greater Enhancement cannot be applied to Beyond-Aspected Enhancements
 - [ ] Minion No More reworked
-- [ ] Winged Beast (4) nerfed to 1/Encounter
+- [x] Winged Beast (4) nerfed to 1/Encounter - use-maneuver.mjs's flag `wingedEncounter` (was `wingedRound`)
 
 ### Waiting on a rules text from the owners
 Don't read these from the site yourself; ask an owner for the text or link.

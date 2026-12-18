@@ -55,7 +55,7 @@ check("used from the sheet or the hotbar: out of sequence where it fits - a Sign
    owned.includes("if (used && outOfSequence) await actor.setFlag(\"dbu-ttrpg\", OOS_MODE, { on: false, actions: mode.actions });")],
   [true, true, true, true]);
 check("Genetic Focus: Majins (6) and Winged Beast (4) turn it on at 1; their buttons and Demonic Creativity's gone",
-  [CH.includes("...outOfSequenceGranted(1) });"), UM.includes('await actor.update({ ...outOfSequenceGranted(1), "flags.dbu-ttrpg.wingedRound": round });'),
+  [CH.includes("...outOfSequenceGranted(1) });"), UM.includes('await actor.update({ ...outOfSequenceGranted(1), "flags.dbu-ttrpg.wingedEncounter": encounter });'),
    ["majinOutOfSequence", "wingedOutOfSequence", "creativeOutOfSequence", "focusMajinOOS", "wingedSoared"].map(word => SH.includes(word) || TP.includes(word) || UM.includes(word) || CH.includes(word)),
    read("traits", "races", "demon", "demonic-creativity.dbu").includes("allow demonicPower.outOfSequence;")],
   [true, true, [false, false, false, false, false], false]);

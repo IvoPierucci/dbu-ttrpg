@@ -285,7 +285,7 @@ const check = (label, actual, expected) => {
      CH.includes('return (slots["collision.halved"] === true) || ((slots["shell.collision"] === true) && Boolean(target.system.naturalArmor?.active));'),
      !CH.includes('shellSpent') && read("module", "dbu-ttrpg.mjs").includes('const mark = dodge ? "shell-dodge" : "shell-burst";')
        && compile(getTrait("shell-dodge").script).errors.length === 0, CH.includes("if (clash.quills && clash.result && !clash.quills.applied) await settleQuills(message, clash);"),
-     read("module", "dbu-ttrpg.mjs").includes('return shellBroken(item);'), read("module", "use-maneuver.mjs").includes('await actor.update({ ...outOfSequenceGranted(1), "flags.dbu-ttrpg.wingedRound": round });')],
+     read("module", "dbu-ttrpg.mjs").includes('return shellBroken(item);'), read("module", "use-maneuver.mjs").includes('await actor.update({ ...outOfSequenceGranted(1), "flags.dbu-ttrpg.wingedEncounter": encounter });')],
     [ids.map(() => ["bestial", 0]), ["Shell", "dense-armor", "Quillset", "spiked"], [0, 0], [true, false, true], 0, true, true, true, true, true]);
 }
 

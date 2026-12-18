@@ -8649,11 +8649,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     await actor.update({ "system.battlefield.highEnvironment": soarTo });
   }
   // Winged Beast (4): "If you use the Soar Maneuver, you may use any Standard Maneuver with an Action Cost of 1 Action immediately
-  // afterwards as an Out-of-Sequence Maneuver" - the Maneuvers tab's Out of Sequence turned on at 1 Action; once a Round.
+  // afterwards as an Out-of-Sequence Maneuver" - the Maneuvers tab's Out of Sequence turned on at 1 Action; once an Encounter.
   if (maneuver.soars && (actor.system.effects?.slots?.["winged.afterSoar"] === true)) {
-    const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
-    if (actor.getFlag?.("dbu-ttrpg", "wingedRound") !== round) {
-      await actor.update({ ...outOfSequenceGranted(1), "flags.dbu-ttrpg.wingedRound": round });
+    const encounter = game.combat?.id ?? "none";
+    if (actor.getFlag?.("dbu-ttrpg", "wingedEncounter") !== encounter) {
+      await actor.update({ ...outOfSequenceGranted(1), "flags.dbu-ttrpg.wingedEncounter": encounter });
     }
   }
 
