@@ -81,5 +81,12 @@ check("Mind over Monkey (5): Feral until the end of the turn, Triggered on Trans
 check("Golden Oozaru: SSJ1 cannot be replaced, except by Variants", read("traits", "transformations", "evolved", "golden-oozaru", "golden-oozaru.dbu")
   .includes("prerequisites: Access to Super Saiyan 1 (cannot be replaced, except by Variants)"), true);
 
+// Spiritual Elite (3): up to 2(Z) Allies give the Empower's target their Surgency in Ki, once a Round.
+check("Spiritual Elite (3): empower.allies = 2(Z); the Empower adds what they lend", [
+  read("traits", "transformations", "awakenings", "spirit-control", "traits", "spiritual-elite.dbu").includes("empower.allies = $Z * 2;"),
+  read("module", "effects", "slots.mjs").includes('{ key: "empower.allies", phase: PHASES.CORE, kind: N, ops: NUMERIC,'),
+  CHAT.includes("export async function empowerAlliesLend(actor, target) {"),
+  read("module", "use-maneuver.mjs").includes("ally.system.ki.value + sent + lent.total)")], [true, true, true, true]);
+
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

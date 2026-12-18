@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Spiritual Elite** (Spirit Control) (3), new: once a Round, an Empower may call on up to 2(Z) Allies, each asked to give its target
+  Ki Points equal to their Surgency - added to the Empower's Ki and said on its note. The old (3) is (4).
 - **Wrathful**, Mind over Monkey (5): Mastered, enter the Feral State until the end of your turn, on Transform and at the start of
   your turns (Triggered). **Golden Oozaru**: its Super Saiyan 1 Prerequisite "cannot be replaced, except by Variants" (text).
 - **Pinned**: the Pinned Character's Action now has the one who pinned them initiate the Might Clash, as the site has it now; the Pinned

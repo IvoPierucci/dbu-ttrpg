@@ -559,8 +559,10 @@ async function transferKi(actor, ally, actionsSpent, { spiritSurge = false } = {
         + `+${bonus} Ki Wager on ${Handlebars.escapeExpression(charged.name)} instead.${bonded}</div>` });
     return true;
   }
+  // Spiritual Elite (3): up to 2(Z) more Allies, each their Surgency in Ki Points to this one - theirs to give (chat.mjs).
+  const lent = await (await import("./chat.mjs")).empowerAlliesLend(actor, ally);
   await requestActorUpdate(ally, {
-    "system.ki.value": Math.min(ally.system.ki.max, ally.system.ki.value + sent)
+    "system.ki.value": Math.min(ally.system.ki.max, ally.system.ki.value + sent + lent.total)
   });
   // Yardrat-Raised (5): "If an Ally gains Ki Points through your use of the Empower Maneuver, they may regain Life Points equal to 1/2 of
   // the Ki Points regained" - theirs to take, once an Encounter of yours.
@@ -588,7 +590,8 @@ async function transferKi(actor, ally, actionsSpent, { spiritSurge = false } = {
     content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(actor.name)}
       sends <strong>${sent}</strong> Ki Points to
       ${Handlebars.escapeExpression(ally.name)}
-      <em>${full ? "Full Empowerment" : "Capacity untouched"}${bonded}</em></div>`,
+      <em>${full ? "Full Empowerment" : "Capacity untouched"}${bonded}</em>${lent.said
+        ? ` &middot; ${Handlebars.escapeExpression(lent.said)}` : ""}</div>`,
     ...(offers.length ? { flags: { "dbu-ttrpg": { oosOffers: offers } } } : {})
   });
 

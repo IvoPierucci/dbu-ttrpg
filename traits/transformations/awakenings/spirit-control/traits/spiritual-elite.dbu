@@ -9,7 +9,8 @@ text: >
   Spiritual Elite (2): With your newfound expertise, you've grown more efficient at manipulating your energy.
   (1)-[Passive]: Reduce the Ki Point Cost of your Spiritual Unique Abilities by 2(T).
   (2)-[Passive]: Increase the Wound Rolls of your Attacking Maneuvers by 1/4 of their Ki Point Cost (before any reductions are applied).
-  (3)-[Triggered/Start of Turn]: Regain Z(bT) Ki Points.
+  (3)-[Triggered, 1/Round]: If you use the Empower Maneuver, you may target up to 2(Z) Allies. They may transfer a number of Ki Points to your target of the Empower Maneuver equal to their Surgency.
+  (4)-[Triggered/Start of Turn]: Regain Z(bT) Ki Points.
 
 ---
 
@@ -27,6 +28,11 @@ forced-spirit-fission.kiCost -= 2(T);
 [passive, effect 2]
 allow wound.quarterKiCost;
 
-# (3) At the start of your turn, Z(bT) Ki Points.
-[triggered/start-of-turn, effect 3]
+# (3) The site's update (checklist, 2026-12-18): up to 2(Z) Allies, once a Round, give the Empower's target their Surgency in Ki -
+# picked as the Empower is used, each asked (chat.mjs empowerAlliesLend). "2(Z)" read as 2 x Z (my reading, as "(T)" is x Tier).
+[passive, effect 3]
+empower.allies = $Z * 2;
+
+# (4) At the start of your turn, Z(bT) Ki Points.
+[triggered/start-of-turn, effect 4]
 ki.value += $Z * 1(bT);

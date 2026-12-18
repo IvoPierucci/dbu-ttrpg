@@ -98,6 +98,9 @@ const TABLE = [
 
   // --- Your Minions -------------------------------------------------------------
   // The Master's, given to each of their Minions as it is prepared (allies.mjs minionGifts) - at the Master's Tiers.
+  // Spiritual Elite (3): how many more Allies an Empower may have give its target their Surgency in Ki (chat.mjs empowerAlliesLend).
+  { key: "empower.allies", phase: PHASES.CORE, kind: N, ops: NUMERIC,
+    doc: "Allies an Empower may call on, once a Round, each to give its target Ki Points equal to their Surgency." },
   { key: "minions.combatRolls", phase: PHASES.CORE, kind: N, ops: NUMERIC,
     doc: "Your Minions' Combat Rolls (Leader, Leader's Insignia, God of Many)." },
   { key: "minions.recoveryDice", phase: PHASES.CORE, kind: N, ops: NUMERIC,

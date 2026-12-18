@@ -64,7 +64,7 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] The Pinned Condition: you initiate the Might Clash - the inflicter now opens it at the Pinned (moments-runtime.mjs mightClash); the Binding and God Bind escapes read the defender's win
 - [x] Golden Oozaru: its Super Saiyan 1 prerequisite cannot be replaced (but by Variants) - its words; Prerequisites are warned about, never refused
 - [x] Wrathful, Mastered, can go Feral - Mind over Monkey (5), two Triggered blocks
-- [ ] Spiritual Elites (Spirit Control): Allies can empower an Ally even more
+- [x] Spiritual Elites (Spirit Control): Allies can empower an Ally even more - (3) new, chat.mjs empowerAlliesLend; "2(Z)" read as 2 x Z
 - [ ] Emperors Master Super Evolution only 3 times when gaining it
 - [ ] Ultra Fusion removed
 - [ ] Fake Out made harder to cheese

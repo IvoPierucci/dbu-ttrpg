@@ -38902,6 +38902,46 @@ function thresholdsBelow(actor) {
   return keys.filter((key, index) => (index <= at) && DBUCharacterData.THRESHOLDS[key].counts).length;
 }
 
+/**
+ * Spiritual Elite (3), the site's update (checklist, 2026-12-18): "If you use the Empower Maneuver, you may target up to 2(Z) Allies. They
+ * may transfer a number of Ki Points to your target of the Empower Maneuver equal to their Surgency." Once a Round: the Empowering player
+ * picks them one at a time (`empower.allies`, how many), each then asked whether to give - their Surgency, held to the Ki they have, off
+ * their pool. What they give, for the Empower to add to its own and say on its note: `{ total, said }`.
+ */
+export async function empowerAlliesLend(actor, target) {
+  const most = Math.max(0, Math.floor(Number(actor?.system?.effects?.slots?.["empower.allies"]) || 0));
+  if (!most || !target) return { total: 0, said: "" };
+  const round = `${game.combat?.id ?? "none"}-${game.combat?.round ?? 0}`;
+  if (actor.getFlag?.(SCOPE, "empowerAlliesRound") === round) return { total: 0, said: "" };
+  let left = alliesOnScene(actor).filter(each => (each.uuid !== target.uuid) && ((Number(each.system?.ki?.value) || 0) > 0)
+    && ((Number(each.system?.surgency) || 0) > 0));
+  const picked = [];
+  while (left.length && (picked.length < most)) {
+    const which = await askPlayerChoice(actor, `${actor.name}: Spiritual Elite - ${picked.length + 1} of up to ${most}`,
+      [...left.map(each => ({ value: each.uuid, label: `${each.name} (Surgency ${Number(each.system.surgency) || 0})` })),
+        { value: "", label: picked.length ? "No more" : "None" }],
+      { text: `Allies who may give ${target.name} Ki Points equal to their Surgency.` });
+    if (!which) break;
+    picked.push(left.find(each => each.uuid === which));
+    left = left.filter(each => each.uuid !== which);
+  }
+  if (!picked.length) return { total: 0, said: "" };
+  await actor.setFlag(SCOPE, "empowerAlliesRound", round);
+  let total = 0;
+  const given = [];
+  for (const each of picked) {
+    const amount = Math.min(Number(each.system.surgency) || 0, Number(each.system.ki.value) || 0);
+    if (amount <= 0) continue;
+    const answer = await askPlayerChoice(each, `${each.name}: Spiritual Elite (${actor.name})`,
+      [{ value: "yes", label: `Give ${target.name} ${amount} Ki Points` }, { value: "no", label: "No" }]);
+    if (answer !== "yes") continue;
+    await requestActorUpdate(each, { "system.ki.value": Math.max(0, (Number(each.system.ki.value) || 0) - amount) });
+    total += amount;
+    given.push(`${each.name} ${amount}`);
+  }
+  return { total, said: given.length ? `Spiritual Elite: ${given.join(", ")}` : "" };
+}
+
 /** Their Allies on the scene: the Characters there their Allies list - or theirs - names (allies.mjs), never themselves. */
 export function alliesOnScene(actor) {
   if (!actor) return [];
