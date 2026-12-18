@@ -43,5 +43,9 @@ check("3D Scan Mode (3): its Scouter repaired upon leaving a Combat Encounter", 
     [true, true, true, true, true, true, true, true, true]);
 }
 
+// Balanced in Yin and Yang (1): the Strike Rolls, in place of the Insight Modifier.
+check("Balanced in Yin and Yang (1): Strike Rolls 1(T)", [read("traits", "talents", "balanced-in-yin-and-yang.dbu").includes("    strike += 1(T);"),
+  read("traits", "talents", "balanced-in-yin-and-yang.dbu").includes("insight.mod")], [true, false]);
+
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

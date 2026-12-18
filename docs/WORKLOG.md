@@ -55,7 +55,7 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
   (talents.mjs repairGrantedGear, from combat.mjs's deleteCombat)
 - [x] Insightful Warrior and Combat Wisdom give Insightful Might, in place of a constant effect - the Resource `insightfulmight`,
   its mark; a Might Clash's window spends it through clash.spend's new `might` role and `clash.spendTiers`
-- [ ] Balanced in Yin and Yang boosts your Strike Rolls if its effect goes off, in place of the Insight Modifier
+- [x] Balanced in Yin and Yang boosts your Strike Rolls if its effect goes off, in place of the Insight Modifier
 - [ ] Mutualism no longer a Racial Talent: a Miscellaneous Talent
 - [ ] Minion Species changed
 - [ ] Possessing someone already Possessed: you fight them first
