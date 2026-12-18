@@ -1663,6 +1663,7 @@ async function settleClashEffects(messageId, clash) {
   if (clash.absorbHold && clash.result && !clash.absorbHold.applied) await settleAbsorbHold(message, clash);
   if (clash.possessing && clash.result && !clash.possessing.applied) await settlePossessing(message, clash);
   if (clash.possessHold && clash.result && !clash.possessHold.applied) await settlePossessHold(message, clash);
+  if (clash.possessRival && clash.result && !clash.possessRival.applied) await settlePossessRival(message, clash);
 
   if (clash.handcuff && clash.result && !clash.handcuff.applied) {
     await settleHandcuff(message, clash);
@@ -2568,15 +2569,55 @@ async function settlePossessing(message, clash) {
     offerExploitTo(message, target, actor, `${clash.maneuverName} - the Clash was lost`, "possess");
     return settledNote(message, `${target.name} keeps ${actor.name} out.`);
   }
+  // The site's update (checklist, 2026-12-18): "If your targeted Character already has the Overtaken Awakening, then before attempting the
+  // second Clash for the effects of this Maneuver, make a Clash (Cognitive/Corporeal) against the Possessing Character."
+  const held = target.getFlag?.(SCOPE, "possessedBy");
+  const holder = held?.uuid ? fromUuidSync(held.uuid) : null;
+  if (holder && (holder.uuid !== actor.uuid)) {
+    await settledNote(message, `${actor.name} invades ${target.name} - and first meets ${holder.name}, who possesses them: a Clash `
+      + "(Cognitive/Corporeal).");
+    return postSaveClash(actor, holder, { maneuverName: clash.maneuverName, saves: ["cognitive", "corporeal"],
+      reason: `Win and ${target.name} loses the Overtaken Awakening, then the Clash (Impulsive) at them; lose and that Clash is failed.`,
+      possessRival: { applied: false, targetUuid: target.uuid, awakening: clash.possessing?.awakening ?? "" } });
+  }
+  return possessSecondClash(message, actor, target, clash.maneuverName, clash.possessing?.awakening ?? "");
+}
+
+/**
+ * The Possess Maneuver against someone already possessed: the Clash (Cognitive/Corporeal) against their Possessing Character settled. "If
+ * you lose, you automatically fail the next Clash" - the second Clash failed, as lost. "If you win, the target of this Maneuver loses the
+ * Overtaken Awakening, and then you continue the Maneuver" - the Awakening taken off (its possession over: transformations.mjs, endPossession),
+ * then the second Clash.
+ */
+async function settlePossessRival(message, clash) {
+  const actor = fromUuidSync(clash.challengerUuid);
+  const holder = fromUuidSync(clash.defenderUuid);
+  const target = fromUuidSync(clash.possessRival?.targetUuid ?? "");
+  if (!actor || !target) return;
+  await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, possessRival: { ...clash.possessRival, applied: true } });
+  if (whoWonClash(clash.result) !== "challenger") {
+    await settledNote(message, `${holder?.name ?? "Their Possessing Character"} holds on: ${actor.name} fails the Clash (Impulsive).`);
+    return possessLost(actor, target, clash.maneuverName, message);
+  }
+  const overtaken = (await import("./transformations.mjs")).transformationItems(target)
+    .find(each => (each.system?.choices ?? []).some(entry => (entry?.key === "owner") && (entry.value === holder?.uuid)));
+  if (overtaken) await requestDeleteItem(target, overtaken.id);
+  await settledNote(message, `${actor.name} drives ${holder?.name ?? "their Possessing Character"} out: ${target.name} loses the Overtaken `
+    + "Awakening.");
+  return possessSecondClash(message, actor, target, clash.maneuverName, clash.possessRival?.awakening ?? "");
+}
+
+/** The Possess Maneuver's second Clash (Impulsive) at its target - Roomy Biology's, never lost by them, said. */
+async function possessSecondClash(message, actor, target, maneuverName, awakening) {
   // Roomy Biology (2): "You cannot lose the second Clash for the Possess Maneuver if it is initiated by another Character" - not rolled.
   if (target.system?.effects?.slots?.["roomy.possessHold"] === true) {
     await settledNote(message, `${actor.name} invades ${target.name} - who cannot lose the Clash (Impulsive): Roomy Biology.`);
-    return possessLost(actor, target, clash.maneuverName);
+    return possessLost(actor, target, maneuverName);
   }
   await settledNote(message, `${actor.name} invades ${target.name} - a Clash (Impulsive).`);
-  return postSaveClash(actor, target, { maneuverName: clash.maneuverName, saves: ["impulsive"],
+  return postSaveClash(actor, target, { maneuverName, saves: ["impulsive"],
     reason: `Win and ${actor.name} possesses ${target.name}; lose and ${target.name} is Guard Down this turn.`,
-    possessHold: { applied: false, awakening: clash.possessing?.awakening ?? "" } });
+    possessHold: { applied: false, awakening } });
 }
 
 /**

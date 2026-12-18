@@ -53,5 +53,14 @@ check("Mutualism: Miscellaneous, its Prerequisite the Possess Maneuver", [
   read("module", "talent-categories.mjs").includes('"Lucky", "Mutualism", "Naturist",'),
   read("module", "talent-categories.mjs").includes('talents: ["Tuffle Fusion", "Tuffle Parasite", "Scholar\'s Intellect"] },')], [true, true, true]);
 
+// Possess: someone already possessed - a Clash (Cognitive/Corporeal) against their Possessing Character before the second Clash.
+check("Possess: the Possessing Character met first; lost, the next Clash failed; won, the Overtaken Awakening off, then the second Clash", [
+  CHAT.includes("if (clash.possessRival && clash.result && !clash.possessRival.applied) await settlePossessRival(message, clash);"),
+  CHAT.includes("return postSaveClash(actor, holder, { maneuverName: clash.maneuverName, saves: [\"cognitive\", \"corporeal\"],"),
+  CHAT.includes("    return possessLost(actor, target, clash.maneuverName, message);\n  }\n  const overtaken ="),
+  CHAT.includes("  if (overtaken) await requestDeleteItem(target, overtaken.id);"),
+  read("traits", "maneuvers", "possess.dbu").includes("make a Clash (Cognitive/Corporeal) against the Possessing Character.")],
+  [true, true, true, true, true]);
+
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

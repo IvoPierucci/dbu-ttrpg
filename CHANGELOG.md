@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Possess** at someone already possessed, as the site has it now: after the first Clash, a Clash (Cognitive/Corporeal) against
+  their Possessing Character - lost, the second Clash is failed; won, the target loses the Overtaken Awakening and the Maneuver goes on.
 - **Mutualism** is a Miscellaneous Talent now, its Prerequisite access to the Possess Maneuver (was a Neo-Tuffle Racial Talent).
 - **Balanced in Yin and Yang** (1) raises the Strike Rolls by 1(T), in place of the Insight Modifier, as the site has it now.
 - **Insightful Warrior** and **Combat Wisdom** as the site has them now: **Insightful Might**, a Resource - 2 stacks at the start of each

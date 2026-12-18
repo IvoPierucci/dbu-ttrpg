@@ -58,7 +58,7 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] Balanced in Yin and Yang boosts your Strike Rolls if its effect goes off, in place of the Insight Modifier
 - [x] Mutualism no longer a Racial Talent: a Miscellaneous Talent - its file and talent-categories.mjs's roster
 - [ ] Minion Species changed
-- [ ] Possessing someone already Possessed: you fight them first
+- [x] Possessing someone already Possessed: you fight them first - chat.mjs settlePossessRival, before possessSecondClash
 - [ ] Internal Assault forces you to make the Cognitive Clash
 - [ ] Cage of Light's Might Clash: you initiate the Clash
 - [ ] The Pinned Condition: you initiate the Might Clash

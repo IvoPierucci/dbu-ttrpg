@@ -25,6 +25,7 @@ text: >
   –KP Cost: N/A
   –Exploitable: If you fail the initial Clash, this triggers the Exploit Maneuver from the target.
   –Effect: Target a Character within your Melee Range. Make a Clash (Strike vs Strike/Dodge) against them. If you win, make a second Clash (Impulsive) against that Character. If you lose this Clash, your Opponent suffers from the Guard Down Combat Condition until the end of the current turn. If you win, your Character is removed from the Combat Encounter. Give the target of this Maneuver the Overtaken Awakening as a Level 2 Temporary Awakening and then gain control of that Character as long as they still possess the Overtaken Awakening with your Character as the Possessing Character.
+  If your targeted Character already has the Overtaken Awakening, then before attempting the second Clash for the effects of this Maneuver, make a Clash (Cognitive/Corporeal) against the Possessing Character. If you lose, you automatically fail the next Clash. If you win, the target of this Maneuver loses the Overtaken Awakening, and then you continue the Maneuver.
 
 ---
 
@@ -37,3 +38,7 @@ text: >
 # (Combatant gone, token hidden), the target the Overtaken Awakening as a Level 2 Temporary Awakening naming you its Possessing
 # Character, and your players their owners while they hold it - given back as it is lost (releasePossession), you back in the
 # Combat Encounter, your token shown (its Square the table's).
+#
+# Someone already possessed (the site's update, checklist 2026-12-18): won the first Clash, a Clash (Cognitive/Corporeal) against their
+# Possessing Character first (settlePossessRival) - lost, the second Clash failed as lost; won, the Overtaken Awakening they hold taken
+# off the target (its possession over), then the second Clash.
