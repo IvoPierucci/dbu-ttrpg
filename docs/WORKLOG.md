@@ -192,6 +192,16 @@ Foundry v14 combat.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-18 (Giuliano's Claude):** Ivo's rules update checklist (above), 15 commits, not in a version yet. New machinery, all generic:
+  - Harness `tests/rules-update.mjs` (in check.sh after `features`): pins each checklist item.
+  - Header `grantsGearRepaired:` on a Talent (talents.mjs repairGrantedGear, called from combat.mjs deleteCombat).
+  - Slots `clash.spend.<resource>.might` (a role: any Might Clash) and `clash.spendTiers.<resource>` (Tiers a stack is worth);
+    `empower.allies` (numeric: chat.mjs empowerAlliesLend, from the Empower in use-maneuver.mjs). `shell.steadfast` removed.
+  - chat.mjs: duelHitButtons (a Duel loser's "being hit" button), settlePossessRival / possessSecondClash (Possess at someone
+    already possessed); the Pinned Might Clash's challenger is now the inflicter (moments-runtime.mjs mightClash, settleBindEscape,
+    godBindEscape read the defender's win).
+  - Conditions `shell-dodge` and `insightful-might-mark`; the Resource `insightfulmight`.
+  - My readings are in RULINGS ("The dbu-rpg.com rules update checklist"). Not tried in Foundry yet: all of it.
 - **2026-12-15 (Giuliano's Claude):** Features on the map (feature-tokens.mjs, tests/features.mjs), not in a version yet.
   - Tried in Foundry v14: the GM's New Feature, its sheet, an attack at one (applied from its card), a Fragile one hit in the Collision
     window, Splintering, Cover's list, Initiative leaving them out, the Encounter's end button, Glass on one; a player making, hitting

@@ -61,6 +61,7 @@ surge.life.dice += 1d10(T);
 | `levels` | For a State or Aspect that has them. |
 | `resource` / `resourceMax` | If it grants a Resource. Leave the max out for no ceiling. |
 | `aspects` | For a Transformation: which Aspects it has. |
+| `grantsGearRepaired` | On a Talent (`yes`): the Gear it grants, Destroyed, repaired as a Combat Encounter ends (talents.mjs repairGrantedGear) - 3D Scan Mode. |
 
 ## index.json
 
