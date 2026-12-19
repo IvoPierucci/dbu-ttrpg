@@ -47478,17 +47478,32 @@ async function loseBattleBorn(actor, count) {
  * Healing Surge (Limit of the Super Saiyan (3)), Ki Points and Capacity 1/4 of the Max Capacity (Limit of the Super Saiyan (2)), or nothing more
  * (Superior Pain, Superior Power (4)). Unspent where none is held.
  */
-export async function spendBattleBorn(actor, then = "") {
+export async function spendBattleBorn(actor, then = "", count = 1) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
-  const held = Object.keys(BATTLE_BORN_KEYS).filter(key => (Number(actor?.system?.resources?.[key]?.stacks) || 0) > 0);
-  if (!held.length) {
-    ui.notifications.warn(`${actor?.name}: no Battle Born to spend.`);
-    return UNSPENT;
+  // `count` stacks, each asked where it comes from; one not answered - or none left - gives back those already spent, and nothing is had
+  // for it (Ignited Crimson Flame (4)'s two for a Divine Battle Born).
+  const spent = [];
+  const giveBack = async () => {
+    for (const key of spent) await setResource(actor, key, (Number(actor.system.resources?.[key]?.stacks) || 0) + 1);
+  };
+  for (let n = 0; n < Math.max(1, Math.round(Number(count) || 1)); n++) {
+    const held = Object.keys(BATTLE_BORN_KEYS).filter(key => (Number(actor?.system?.resources?.[key]?.stacks) || 0) > 0);
+    if (!held.length) {
+      ui.notifications.warn(`${actor?.name}: no Battle Born to spend.`);
+      await giveBack();
+      return UNSPENT;
+    }
+    const key = (held.length === 1) ? held[0]
+      : await askPlayerChoice(actor, `${actor.name}: a stack of Battle Born spent`, held.map(each => ({ value: each, label: BATTLE_BORN_KEYS[each] })));
+    if (!key) {
+      await giveBack();
+      return UNSPENT;
+    }
+    await setResource(actor, key, (Number(actor.system.resources?.[key]?.stacks) || 0) - 1);
+    spent.push(key);
   }
-  const key = (held.length === 1) ? held[0]
-    : await askPlayerChoice(actor, `${actor.name}: a stack of Battle Born spent`, held.map(each => ({ value: each, label: BATTLE_BORN_KEYS[each] })));
-  if (!key) return UNSPENT;
-  await setResource(actor, key, (Number(actor.system.resources?.[key]?.stacks) || 0) - 1);
+  // Ignited Crimson Flame (4), Ignited Divine Embers (4): "spend 2 stacks of Battle Born to gain a stack of Divine Battle Born" - its most kept.
+  if (then === "divine-battle-born") return setResource(actor, "divinebattleborn", (Number(actor.system.resources?.divinebattleborn?.stacks) || 0) + 1);
   if (then === "power-up") return (await ownOutOfSequence(actor, "power-up")) ? undefined : UNSPENT;
   // Dark Saiya Power (3): "regain 5(bT) Evil Points".
   if (then === "evil-points") {

@@ -120,6 +120,8 @@ Special Maneuver.
 - **Innate State** enters `$paramId` - the State's id as written (radiant-god); `$param` is camel-cased, for Slot names.
 - **"This Maneuver is considered the Power Up Maneuver for any effects"**: `asPowerUp: true` - what answers a Power Up answers it, and a
   stack of Power may be dropped first. An `on used` reads what the Maneuver cost as paid as `paid` (Divine Flame's Ki back).
+- **"Spend X to gain Y"** where X is asked (a verb) and Y a stack: a slot in the same block is written *before* its verbs run, so Y would
+  be had even if X is cancelled. Give Y from the verb instead - `spendBattleBorn(divine-battle-born, 2)`.
 - **"Enter the second level of the X State"** is `enterStateLevel(x, 2, <duration>)`: up to that level, none raised past it.
   `enterState(x, 1, ...)` is "enter the X State", which raises a level when already in it.
   - **"Instead of entering the X State, use the Transformation Maneuver to enter this Transformation":** the header

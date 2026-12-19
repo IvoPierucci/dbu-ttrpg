@@ -226,6 +226,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** spendBattleBorn spends a number of stacks all-or-nothing and may give a stack of Divine Battle Born
+  (`spendBattleBorn(divine-battle-born, 2)`): Ignited Crimson Flame (4) and Ignited Divine Embers (4) gave the stack before the two were
+  paid, kept if the spend was cancelled. A slot written in a block is had before its verbs run (moments-runtime.mjs).
 - **2026-12-19 (Ivo's Claude):** Born for Battle back to six blocks (Divine Battle Born offered inside effect 1's): a block's index is
   the id of each player's Automatic / Triggered setting - CLAUDE.md, Gotchas.
 - **2026-12-19 (Ivo's Claude):** A Trait had through two Transformations counts once (transformationTraitAside's "double",

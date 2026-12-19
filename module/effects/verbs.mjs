@@ -899,10 +899,11 @@ export const VERBS = Object.freeze({
     doc: "Injury Transfer: your Life Points and the targeted Ally's swapped, yours higher; your Thresholds fallen under failed (chat.mjs)."
   },
   spendBattleBorn: {
-    args: [0, 1],
+    args: [0, 2],
     names: [0],
-    doc: "A stack of Battle Born spent, which asked - then `power-up` out of sequence, a `healing-surge`, or `ki-capacity` (1/4 of the Max "
-       + "Capacity back as Ki and Capacity); nothing more with none named (chat.mjs spendBattleBorn)."
+    doc: "A stack of Battle Born spent, which asked - then `power-up` out of sequence, a `healing-surge`, `ki-capacity` (1/4 of the Max "
+       + "Capacity back as Ki and Capacity) or `divine-battle-born` (a stack of it); nothing more with none named. A number after it: that "
+       + "many stacks, each asked, all given back if one is not (chat.mjs spendBattleBorn)."
   },
   oweBattleBorn: {
     args: [1, 1],

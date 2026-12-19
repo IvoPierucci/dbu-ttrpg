@@ -2068,6 +2068,115 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [blueOver(), blueOver({ god: true, trueGod: false }), blueOver({ god: true }), blueOver({ god: true, chosen: "true" })],
     [[3 * t, t, 0, false, t], [3 * t, 0, t, false, t], [3 * t, 0, t, false, t], [3 * t, t, 0, false, t]]);
 
+  // Born for Battle (1) run at an even Round's start: Divine Battle Born offered with Song of Hope's flag, not without - and its 2nd effect's
+  // block still its 3rd (players' settings kept by block place). Ignited Crimson Flame (4): only the spend, the gain inside it.
+  {
+    const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+    const { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+    const runBorn = flag => {
+      // An even Round of a started Combat (evenRound asks the game's).
+      const hadGame = globalThis.game;
+      globalThis.game = { ...(hadGame ?? {}), combat: { started: true, round: 2 } };
+      try { return runBornIn(flag); } finally { globalThis.game = hadGame; }
+    };
+    const runBornIn = flag => {
+      const { program } = compileEffects(getTrait("born-for-battle").script, godOnly.system);
+      const data = { ...godOnly.system, effects: { ...godOnly.system.effects, slots: flag ? { "battleBorn.divineInstead": true } : {} },
+        combatRound: 2 };
+      const q = { data, errors: [], context: { round: 2 }, queue: [] };
+      collect([{ program, priority: 4, sourceId: "born-for-battle", sourceName: "Born for Battle", level: 0, stacks: 1, armed: true,
+        available: true }], "start-of-round", q, { mode: "triggered" });
+      return [q.queue.map(call => [call.verb, call.args.length]), program.blocks.map(b => b.moment ?? "")];
+    };
+    const ignited = (() => {
+      const { program } = compileEffects(getTrait("super-saiyan-god-ignited-crimson-flame").script.replaceAll("$choice2", "god-bind").replaceAll("$choice", "god-strike"), godOnly.system);
+      const data = { ...godOnly.system, resources: { battlebornstrike: { stacks: 2 } } };
+      const q = { data, errors: [], context: {}, queue: [] };
+      const { slots } = collect([{ program, priority: 4, sourceId: "ic", sourceName: "Ignited Crimson Flame", level: 0, stacks: 1, armed: true,
+        available: true }], "power", q, { mode: "triggered" });
+      return [q.queue.map(call => [call.verb, call.args]), Object.keys(slots).filter(key => key.startsWith("divinebattleborn"))];
+    })();
+    check("Born for Battle (1): 3 Combat Rolls offered, 4 with Song of Hope's flag; its blocks where they stood; Ignited Crimson Flame (4) "
+      + "spends two for a Divine Battle Born in one verb, no stack written ahead of it",
+      [runBorn(false)[0], runBorn(true)[0], runBorn(false)[1], ignited],
+      [[["gainOneOf", 3]], [["gainOneOf", 4]], ["", "start-of-round", "threshold", "heritage", "threshold", "defeated"],
+       [[["spendBattleBorn", ["divine-battle-born", 2]]], []]]);
+  }
+
+  // Their Triggered effects run: what each writes and queues.
+  {
+    const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+    const { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+    const run = (traitId, moment, { data = {}, context = {}, level = 0 } = {}) => {
+      const { program } = compileEffects(getTrait(traitId).script, godOnly.system);
+      const scope = { data: { ...godOnly.system, ...data }, errors: [], context, queue: [] };
+      const { slots } = collect([{ program, priority: 4, sourceId: traitId, sourceName: traitId, level, stacks: 1, armed: true, available: true }],
+        moment, scope, { mode: "triggered" });
+      const added = key => Number(slots[key]?.add) || 0;
+      return { slots, added, queue: scope.queue.map(call => [call.verb, call.args]), errors: scope.errors };
+    };
+    const injured = { threshold: { key: "injured", penalty: 2 }, resources: { divinebattleborn: { stacks: 3 } } };
+    const doubled = run("radiant-god", "power", { data: injured, level: 1 });
+    const healthyPower = run("radiant-god", "power", { data: { resources: { divinebattleborn: { stacks: 3 } } }, level: 1 });
+    const signature = run("radiant-god", "declare-maneuver", { data: { resources: { divinebattleborn: { stacks: 2 } } }, level: 1,
+      context: { maneuver: { signature: true, signatureTechnique: false } } });
+    const hitNow = run("radiant-god", "being-hit", { data: { resources: { divinebattleborn: { stacks: 2 } } }, level: 1 });
+    const blue3 = run("super-saiyan-blue-blue-saiyan", "power", { data: { divineKi: { value: 100, max: 100 } } });
+    const blue3poor = run("super-saiyan-blue-blue-saiyan", "power", { data: { divineKi: { value: 1, max: 100 } } });
+    const surgency = Number(godOnly.system.surgency) || 0;
+    const red5 = run("super-saiyan-god-red-flame-of-life", "healing-surge");
+    const song3 = run("super-saiyan-god-song-of-hope", "healing-surge");
+    const bT = Math.max(1, Number(godOnly.system.baseTierOfPower) || 1);
+    check("Radiant God (4) below Injured with the Power Up: 3 doubled stacks on a clock and the lock - none Healthy; (2) a Signature's Wound "
+      + "2(T); (3) Damage Reduction 2(T) while hit; Blue Saiyan (3): 5(bT) Divine Ki for Radiant God - not without it; Red Flame (5), Song of "
+      + "Hope (3): half the Surgency in Divine Ki, in Ki",
+      [doubled.added("divinebattlebornextra.stacks"), doubled.added("radiantlock.stacks"), doubled.queue, healthyPower.queue,
+       signature.added("attack.woundAdd"), hitNow.added("damageReduction.whileHit"),
+       [blue3.added("divineKi.value"), blue3.queue], blue3poor.queue,
+       red5.added("divineKi.value"), song3.added("ki.value")],
+      [3, 1, [["expires", ["divinebattlebornextra", "start-of-next-turn", 3]], ["expires", ["radiantlock", "start-of-next-turn"]]], [],
+       2 * t, 2 * t, [-5 * bT, [["enterState", ["radiant-god", 1, "start-of-next-turn"]]]], [],
+       Math.floor(surgency / 2), Math.floor(surgency / 2)]);
+  }
+
+  // And Blue Flame of Power, Breakthrough the Limit, Fully Perfected, Battle of Gods (5), Divine Flame's use.
+  {
+    const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+    const { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+    const run = (traitId, moment, { data = {}, context = {}, mode = "triggered", script = null } = {}) => {
+      const { program, errors } = compileEffects(script ?? getTrait(traitId).script, godOnly.system);
+      const scope = { data: { ...godOnly.system, ...data }, errors: [], context, queue: [] };
+      const { slots } = collect([{ program, priority: 4, sourceId: traitId, sourceName: traitId, level: 0, stacks: 1, armed: true, available: true }],
+        moment, scope, { mode });
+      return { slots, added: key => Number(slots[key]?.add) || 0, queue: scope.queue.map(call => [call.verb, call.args]), errors: [...errors, ...scope.errors] };
+    };
+    const three = { resources: { divinebattleborn: { stacks: 3 } } };
+    const ultimate = { maneuver: { signature: true, signatureTechnique: false, ultimate: true } };
+    const blue3 = run("super-saiyan-blue-blue-flame-of-power", "hit-opponent", { data: three, context: { charges: 3 }, mode: "automatic" });
+    const blue3few = run("super-saiyan-blue-blue-flame-of-power", "hit-opponent", { data: three, context: { charges: 2 }, mode: "automatic" });
+    const blue4 = run("super-saiyan-blue-blue-flame-of-power", "declare-maneuver", { context: ultimate });
+    const blue5 = run("super-saiyan-blue-blue-flame-of-power", "power", { data: three });
+    const blue5not = run("super-saiyan-blue-blue-flame-of-power", "power", { data: { resources: { divinebattleborn: { stacks: 2 } } } });
+    const breakthrough = run("super-saiyan-blue-breakthrough-the-limit", "declare-maneuver", { context: ultimate,
+      data: { resources: { divinebattleborn: { stacks: 3 }, battlebornstrike: { stacks: 2 } } } });
+    const heavy = run("super-saiyan-blue-fully-perfected-super-saiyan-blue", "declare-maneuver", { mode: "automatic",
+      data: { capacity: { max: 40 } }, context: { attackingManeuver: true, kiWager: 10 }, script: getTrait("super-saiyan-blue-fully-perfected-super-saiyan-blue").script.replaceAll("$choice", "divine-pulse") });
+    const light = run("super-saiyan-blue-fully-perfected-super-saiyan-blue", "declare-maneuver", { mode: "automatic",
+      data: { capacity: { max: 40 } }, context: { attackingManeuver: true, kiWager: 9 }, script: getTrait("super-saiyan-blue-fully-perfected-super-saiyan-blue").script.replaceAll("$choice", "divine-pulse") });
+    const gods5 = run("super-saiyan-god-battle-of-gods", "threshold");
+    const flame = run("divine-flame", "on-used", { context: { paid: 6 }, mode: null });
+    const surgency = Number(godOnly.system.surgency) || 0;
+    check("Blue Flame of Power (3) the Damage Attribute again on 3+ Charges (not 2); (4) half the Divine Ki wagered on an Ultimate; (5) a Ki "
+      + "Surge and Divine Ki at 3 stacks (not 2); Breakthrough (3) 2 Charges for 5 Battle Born; Fully Perfected (3) a Charge on a wager of 1/4 "
+      + "Capacity (10 of 40, not 9); Battle of Gods (5) a Healing Surge and a stack; Divine Flame 2 Power on clocks and the Ki paid",
+      [blue3.slots["wound.damageAttributeAgain"] === true, blue3few.slots["wound.damageAttributeAgain"] === true, blue4.slots["attack.halfDivineWager"] === true,
+       [blue5.queue, blue5.added("divineKi.value")], blue5not.queue, breakthrough.added("attack.energyCharges"),
+       [heavy.added("attack.energyCharges"), light.added("attack.energyCharges")], [gods5.queue, gods5.added("divinebattleborn.stacks")],
+       [flame.added("power.stacks"), flame.queue, flame.added("ki.value")], [blue3, blue4, blue5, breakthrough, heavy, gods5, flame].flatMap(r => r.errors)],
+      [true, false, true, [[["surge", ["ki"]]], surgency], [], 2, [1, 0], [[["surge", ["healing"]]], 1],
+       [2, [["expires", ["power", "next-turn", 2]]], 6], []]);
+  }
+
   // Blue Saiyan (4)'s Options: another Transformation's effect kept while Super Saiyan Blue is in use (an Option's `keepsEffect`).
   const ss1 = transformation("super-saiyan-1");
   const sCells = traitItem(ss1, "super-saiyan-1-s-cells");
@@ -2092,6 +2201,12 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      UM.includes('if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };'),
      CH.includes("charges: Number(attack.energyCharges) || 0 });"),
      getTrait("born-for-battle").script.includes("gainOneOf(battlebornstrike, battleborndodge, battlebornwound, divinebattleborn);"),
+     // Ignited (4)'s two Battle Born paid before the Divine Battle Born is had - all given back if one is not (chat.mjs spendBattleBorn).
+     getTrait("super-saiyan-god-ignited-crimson-flame").script.includes("spendBattleBorn(divine-battle-born, 2);")
+       && getTrait("true-super-saiyan-god-ignited-divine-embers").script.includes("spendBattleBorn(divine-battle-born, 2);")
+       && !getTrait("super-saiyan-god-ignited-crimson-flame").script.includes("divinebattleborn.stacks += 1"),
+     CH.includes('if (then === "divine-battle-born") return setResource(actor, "divinebattleborn",')
+       && CH.includes("      await giveBack();\n      return UNSPENT;"),
      // Its blocks as many as before (a block's place is its id, which the player's settings are kept under).
      (getTrait("born-for-battle").script.match(/^\[/gm) ?? []).length === 6,
      UM.includes("paid: fromStore ? 0 : Math.max(0, Number(price) || 0),"),
@@ -2102,7 +2217,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      // An Option's Transformation had through a Variant of it too (item-talent-sheet.mjs).
      fs.readFileSync(path.join(ROOT, "module", "sheets", "item-talent-sheet.mjs"), "utf8")
        .includes('|| (String(transformationFile(each.system?.transformationId)?.variantOf ?? "") === id)));')],
-    Array(13).fill(true));
+    Array(15).fill(true));
 }
 
 // --- Kaioken, Lightspeed Mode, Doping, Giant Form: what was the table's ---------------------------------------------------------
