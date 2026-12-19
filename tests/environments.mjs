@@ -1314,12 +1314,13 @@ function standingOn(environment) {
     const smokeAbove = standingOnHigh(2, ["obscured"]);
     const plain = standingOn("standard-environment");
 
+    // Its Strike now (the site's update, 2026-12-18), not the Dodge.
     check("Obscured reaches somebody on the ground",
-      smokeBelow.combat.dodge < plain.combat.dodge, true);
+      smokeBelow.combat.strike < plain.combat.strike, true);
     check("and somebody in the High Sky too",
-      smokeAbove.combat.dodge < plain.combat.dodge, true);
+      smokeAbove.combat.strike < plain.combat.strike, true);
     check("by the same amount",
-      plain.combat.dodge - smokeAbove.combat.dodge,
+      plain.combat.strike - smokeAbove.combat.strike,
       2 * plain.baseTierOfPower);
 
     // What does not come up with them is the Environment's own Qualities: the Environment

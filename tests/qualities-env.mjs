@@ -155,9 +155,10 @@ const atMoment = (model, moment) => {
     says("metallic", "remove all other Environmental Qualities on this Feature")
   ], [true, true]);
 
+  // The site's update, 2026-12-18 - its amount the owner's (2(bT), as before).
   check("Obscured, whole", [
-    says("obscured", "While you occupy this Square, reduce your Strike Rolls, Dodge Rolls, "
-      + "and Impulsive Saves by 2(bT)"),
+    says("obscured", "Reduce the Strike Roll(s) of any Attacking Maneuver made by a character within this Square or for any Attacking "
+      + "Maneuver that targets a character within this Square (for that character’s Clash calculations only)."),
     says("obscured", "This Environmental Quality can be applied to Squares within High "
       + "Environments")
   ], [true, true]);
@@ -278,34 +279,37 @@ const atMoment = (model, moment) => {
       atMoment(fumes, "end-of-turn").queue.some(call => call.verb === "expires"), false);
   }
 
-  // Obscured: three named rolls, and not every Combat Roll.
+  // Obscured (the site's update, 2026-12-18): the Strike alone - made from it here; at one in it, per target on the attack (chat.mjs).
   {
     const smoke = inSquare({ qualities: ["obscured"] });
     const bT = smoke.baseTierOfPower;
 
-    check("Obscured takes 2(bT) off the Strike and the Dodge", [
+    check("Obscured takes 2(bT) off the Strike, nothing off the Dodge", [
       plain.combat.strike - smoke.combat.strike,
       plain.combat.dodge - smoke.combat.dodge
-    ], [2 * bT, 2 * bT]);
+    ], [2 * bT, 0]);
     // The Wound Roll is a Combat Roll and is deliberately not among them: smoke makes you
     // harder to aim and harder to dodge with, and does not make your fist softer.
     check("and nothing off the Wound Rolls",
       Object.values(smoke.combat.wound),
       Object.values(plain.combat.wound));
-    check("the Impulsive Save alone among the Saving Throws", [
+    check("and no Saving Throw", [
       plain.savingThrows.impulsive.value - smoke.savingThrows.impulsive.value,
       plain.savingThrows.corporeal.value - smoke.savingThrows.corporeal.value,
       plain.savingThrows.cognitive.value - smoke.savingThrows.cognitive.value,
       plain.savingThrows.morale.value - smoke.savingThrows.morale.value
-    ], [2 * bT, 0, 0, 0]);
+    ], [0, 0, 0, 0]);
     // Asked of the statements, not of the file: the comment above them says the word,
     // because saying why it is not `combatRolls` is the point of the comment.
     const lines = getTrait("obscured").script
       .split("\n").filter(line => !line.trim().startsWith("#")).join(" ");
-    check("which is three lines rather than combatRolls",
+    check("which is the Strike alone rather than combatRolls",
       lines.includes("combatRolls"), false);
-    check("and those three", lines.replace(/\s+/g, " ").trim(),
-      "[passive] strike -= 2(bT); dodge -= 2(bT); save.impulsive -= 2(bT);");
+    check("and that one line", lines.replace(/\s+/g, " ").trim(), "[passive] strike -= 2(bT);");
+    const CH = CHAT;
+    check("at one in it: the attacker's Strike 2(bT) lower against that target alone, once where the attacker is in it too",
+      [CH.includes("...inferiorParts(attacker, target, \"strike\"), ...obscuredTargetParts(attacker, target),"),
+       CH.includes("|| qualitiesSuffered(attacker).includes(\"obscured\")) return [];")], [true, true]);
   }
 }
 

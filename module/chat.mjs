@@ -32128,6 +32128,17 @@ export async function askInferior(actor) {
   await enterState(actor, "surging", 1, "turn", "Tuffle Superiority");
 }
 
+/**
+ * Obscured (the site's update, 2026-12-18): "Reduce the Strike Roll(s) ... for any Attacking Maneuver that targets a character within this
+ * Square (for that character's Clash calculations only)" - 2(bT), the attacker's, against that target alone; not where the attacker suffers
+ * it too, their own Strike already lower ("or": once).
+ */
+function obscuredTargetParts(attacker, target) {
+  if (!attacker || !target || (attacker.uuid === target.uuid) || !qualitiesSuffered(target).includes("obscured")
+    || qualitiesSuffered(attacker).includes("obscured")) return [];
+  return [{ label: `Obscured (${target.name})`, written: "-2(bT)", value: -2 * Math.max(1, Number(attacker.system?.baseTierOfPower) || 1) }];
+}
+
 /** Tuffle Superiority (2), (3): Strike and Wound 1(T) against your Inferior this Round - the Wound 1(T) more without Energy of Revenge. */
 function inferiorParts(attacker, target, roll) {
   // And Namekian-Raised (4)'s - one Opponent chosen this Round, 1(T) at them. Onboard Computer (3)'s Strike.
@@ -37140,7 +37151,7 @@ async function resolveAttackWork(message, attack) {
     // and what it is worth against each of them is not the same number.
     const analysisParts = [...analysisBonus(attacker, target), ...foresightBonus(attacker, target),
       ...mindReadBonus(attacker, target), ...secondSightBonus(attacker, target), ...lockOnParts(attacker, target),
-      ...brigandParts(attacker, target, "strike"), ...flankerParts(attacker, target, "strike"), ...surpriseParts(attack, target, "strike"), ...studiedParts(attacker, target), ...inferiorParts(attacker, target, "strike"),
+      ...brigandParts(attacker, target, "strike"), ...flankerParts(attacker, target, "strike"), ...surpriseParts(attack, target, "strike"), ...studiedParts(attacker, target), ...inferiorParts(attacker, target, "strike"), ...obscuredTargetParts(attacker, target),
       ...tacticianParts(attacker, target), ...rangeParts(attacker, attack, target, "strike"), ...fleetParts(attacker, target),
       ...smallerParts(attacker, target), ...analyticParts(attacker, target, "strike"), ...obliviousParts(attacker, target),
       ...hiddenRollParts(attacker, target),

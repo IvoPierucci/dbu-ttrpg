@@ -46,8 +46,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
   the loser's button (chat.mjs duelHitButtons), never Absolute
 - [x] The Tertian Oculus and the Universe Seed cannot be Destroyed while Integrated - not built in the system: nothing to change
 - [x] Animals cannot be Wild Children - Wild Child (1)'s text; a Prerequisite, said and never enforced
-- [ ] The Obscured Environmental Quality works both ways - **waiting on the owner:** the site's new text reduces the Strike Rolls of
-  attacks made by or targeting a character in the Square but gives no amount (the file has -2(bT) on Strike, Dodge and Impulsive)
+- [x] The Obscured Environmental Quality works both ways - the site's text, 2(bT) (the owner's word, the site giving no amount): the
+  occupant's Strike, and an attack's Strike at one in it (chat.mjs obscuredTargetParts); its Dodge and Impulsive gone
 - [x] Super Saiyan Rose and Divine Saiyan as a whole changed - not built in the system: nothing to change
 - [x] Unflinching Resilience changed - (2) not from an attack with an AoE (chat.mjs unflinchingWeapon); pinned in tests/rules-update.mjs,
   the checklist's own harness

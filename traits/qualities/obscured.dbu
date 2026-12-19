@@ -7,33 +7,23 @@ zoneColor: 8a8f98
 zoneEffect: smoke
 source: Core Rule
 description: >
-  You cannot see out of it, and neither can anyone see into it. Strike Rolls, Dodge Rolls
-  and Impulsive Saves 2(bT) lower.
+  Attacks made from it, and attacks at someone in it, are harder to land: their Strike Roll 2(bT) lower.
 text: >
-  Obscured: While you occupy this Square, reduce your Strike Rolls, Dodge Rolls, and
-  Impulsive Saves by 2(bT). This Environmental Quality can be applied to Squares within
-  High Environments.
+  Obscured: Reduce the Strike Roll(s) of any Attacking Maneuver made by a character within this Square or for any Attacking Maneuver that targets a character within this Square (for that character’s Clash calculations only). This Environmental Quality can be applied to Squares within High Environments.
 
 ---
 
-# "While you occupy this Square", which is the whole of the condition and is not written
-# below: being gathered is what occupying it means.
+# The site's update (2026-12-18) gives no amount: 2(bT), the one it had before (the owner's word). Its Dodge and Impulsive Save are gone.
 #
-# Three named rolls and not "all of your Combat Rolls", so this is three lines rather than
-# `combatRolls` - the Wound Roll is a Combat Roll and is deliberately not among them. Smoke
-# makes you harder to aim and harder to dodge with; it does not make your fist softer.
+# Made by a character within this Square: their own Strike Rolls, gathered while they occupy it - below. Not their Wound Rolls, nor
+# any other Combat Roll.
 #
-# The Impulsive Save is the Agility one, and the only Saving Throw named - so `save.impulsive`
-# rather than `save.all`. A character choking in the smoke resists a mind-affecting effect
-# exactly as well as they did.
+# Targeting a character within this Square: the attacker's Strike against that one alone - "for that character's Clash calculations
+# only" - read per target on the attack (chat.mjs obscuredTargetParts), at the attacker's base Tier; not again where the attacker
+# is in it too ("or": once).
 #
-# --- The last sentence ------------------------------------------------------------------------------
-#
-# "This Environmental Quality can be applied to Squares within High Environments." A
-# permission about where the ARC may put it, and there are no High Environments yet. Carried
-# in the text and built into nothing.
+# "This Environmental Quality can be applied to Squares within High Environments": a Quality belongs to a Square, a High
+# Environment's too (registry.mjs qualitiesSuffered).
 
 [passive]
 strike -= 2(bT);
-dodge -= 2(bT);
-save.impulsive -= 2(bT);

@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Obscured** as the site has it now: the Strike Roll of an Attacking Maneuver made from an Obscured Square, or at someone in one (that
+  target alone), is 2(bT) lower - the amount it had before, the site giving none. Its Dodge and Impulsive Save penalties are gone.
 - **Minion No More** as the site has it now: **More than a Minion** - Racial Life Modifier +2, **2 Attributes a Score higher and 2 Skills
   a Rank** (chosen together as it is gained, changeable on its pencil; a Trait may now ask four choices), and **a Stand Out Trait** - in
   place of its Perks and its Option by race. The **10 Stand Out Traits** are a new group of Other Traits, each with its Race's Prerequisite

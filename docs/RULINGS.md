@@ -256,6 +256,8 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
     that names them, which ends that possession as losing the Awakening always does.
   - Hitting in Duels: the Duel's loser is struck by no one at the strike; being hit is the loser's button on the card.
   - Fake Out's limits are refused at the declaration and at the second Energy Charge, as a Frozen Turn's Ki Wager is.
+- **Obscured** (the owner, 2026-12-18): the site's new text gives no amount - **2(bT)**, as before. My readings: at one in it, the
+  attacker's own base Tier; once only where the attacker is in it too ("or").
 - **Minion No More's Stand Out Traits** (Ivo's Claude, the owner's link, 2026-12-18) - readings to confirm:
   - Stand Out Tuffle (4)'s undefined "x" is the Spite stacks, as Need for Revenge (1) defines "x" for the Tuffle Racial Traits.
   - "If you hit ... apply an Energy Charge" (Assault Robot) is offered as the attack is declared, as Limitless (5)'s is.
