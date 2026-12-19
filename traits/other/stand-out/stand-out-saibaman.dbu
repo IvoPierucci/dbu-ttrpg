@@ -1,0 +1,32 @@
+id: stand-out-saibaman
+name: Stand Out Saibaman
+order: 8
+category: body
+# A Stand Out Trait (the site's Minion No More page, 2026-12-18) - an Other Trait, given by More than a Minion (3).
+requiresRace: saibaman
+description: >
+  You stand head and shoulders above the rest of your Saiba brethren.
+text: >
+  Stand Out Saibaman (Body): You stand head and shoulders above the rest of your Saiba brethren.
+  (1)-[Prerequisite]: Saibaman Race
+  (2)-[Passive]: While wearing Apparel, you still gain the bonuses from the 1st effect of Savagery.
+  (3)-[Passive]: You may use a Signature Technique instead of a Basic Attack Maneuver through the 2nd effect of Savagery.
+  (4)-[Passive]: Increase your Surgency by x(bT), where x is equal to 1/2 of your Racial Life Modifier.
+  (5)-[Triggered, 1/Encounter]: Before using an Attacking Maneuver or calculating Damage from an Opponent’s Attacking Maneuver, regain a number of Life Points up to your Surgency.
+
+---
+
+[passive]
+# (2) Read in Savagery (1)'s own script; (3) in Savagery (2)'s Basic Attack (chat.mjs nearestStrike, `standOut.savageSignature`).
+allow standOut.savageSignature;
+# (4) Half, rounded down.
+surgency += floor(max(racialLifeModifier, 0) / 2) * 1(bT);
+
+# (5) Before an Attacking Maneuver of yours, or the Damage of an Opponent's (as it hits you, before its Wound Roll): Life Points up to your Surgency, how many asked (chat.mjs
+# saibaRegain) - once an Encounter between the two (`effect 5` on both). Ticked in its window.
+[triggered/declare-maneuver, 1/encounter, effect 5]
+requires attackingManeuver;
+saibaRegain();
+
+[triggered/being-hit, 1/encounter, effect 5]
+saibaRegain();

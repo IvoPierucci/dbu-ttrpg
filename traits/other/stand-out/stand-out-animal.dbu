@@ -1,0 +1,32 @@
+id: stand-out-animal
+name: Stand Out Animal
+order: 3
+category: body
+# A Stand Out Trait (the site's Minion No More page, 2026-12-18) - an Other Trait, given by More than a Minion (3).
+requiresRace: animal
+# (4) The Option Beast of a Kind (2) chose, given - not asked (each Option's `follows:`); asked where it has none.
+options: 1
+optionEffect: 4
+optionsFollow: beast-of-a-kind
+description: >
+  You’re not the average beast, you’re more than that.
+text: >
+  Stand Out Animal (Body): You’re not the average beast, you’re more than that.
+  (1)-[Prerequisite]: Animal Race
+  (2)-[Passive]: Increase the Dice Score of your Steadfast Checks by 1.
+  (3)-[Passive]: The effects of your Animal Racial Traits that apply while you are below the Injured Health Threshold instead apply when you are below the Bruised Health Threshold.
+  (4)-[Choice]: Depending on the effect you choose for the 2nd effect of Beast of a Kind, apply one of the following effects:
+
+  * Savage [Passive]: You are always in the Unhinged level of the Feral State.
+  * Pack Animal [Passive]: Upon gaining this Trait, select and gain access to a Teamwork Talent that you meet the Prerequisites.
+  * Clever [Triggered, 1/Round]: When you use the Signature Technique Maneuver, add a single Advantage with a TP cost of up to 10 TP to your chosen Signature Technique.
+  * Mystical [Triggered, 1/Round]: When you use an Attacking Maneuver that has your Favored Element for a Profile, you may apply an AoE of your choice to that Attacking Maneuver. If that Attacking Maneuver already has an AoE, instead apply an Energy Charge to that Attacking Maneuver.
+
+---
+
+[passive, effect 2]
+steadfast.dice += 1;
+# (3) Read in the Animal Racial Traits themselves: Ferocious Assault (1) and Fight or Flight (1) ask `holdsTrait("stand-out-animal")`,
+# Ferocious Assault (3)'s question this flag (maneuvers.mjs askFerociousAssault).
+[passive, effect 3]
+allow standOut.animalBruised;

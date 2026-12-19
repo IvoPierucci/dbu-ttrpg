@@ -2255,19 +2255,10 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
         // And an Adversary's: the Attribute Points written on its own tab, over these.
         + (this.adversaryMade ? adversaryExtra(this, key) : 0);
     }
-    // More than a Minion's Tuffle: "Each time you gain a Skill Improvement by converting a Character Perk gained from your Power Levels, you gain 1
-    // Attribute Point to spend on one of the following Attributes: Insight, Personality, or Scholarship" - written in that row's own cells
-    // (actor-character-sheet.mjs), counted while it is had; any other Skill Improvement row's points count for nothing.
-    const tufflePoint = Array.from(this.parent?.items ?? []).some(item => (item.type === "racial")
-      && (item.flags?.["dbu-ttrpg"]?.sourceId === "more-than-a-minion")
-      && (item.system?.chosen ?? []).some(entry => (entry?.key === "option") && (entry.value === "mtm-tuffle")));
+    // A Skill Improvement row's Attribute points count for nothing (the cells were More than a Minion's old Tuffle point - gone from the rules,
+    // 2026-12-18 - and a row written then is not counted).
     for (const entry of (this.progression ?? []).filter(row => (row.lvl <= this.powerLevel) && (row.choice === "Skill Improvement"))) {
-      const open = tufflePoint && (entry.stepType === "Character Perk");
-      for (const key of Object.keys(atts)) {
-        const points = Number(entry.attributes?.[key]) || 0;
-        const kept = (open && ["insight", "personality", "scholarship"].includes(key)) ? Math.min(1, points) : 0;
-        atts[key].score -= points - kept;
-      }
+      for (const key of Object.keys(atts)) atts[key].score -= Number(entry.attributes?.[key]) || 0;
     }
     // A Score a Trait or its Option holds at 0 - Savage's "your Scholarship Score is 0. You cannot spend any Attribute Points to
     // increase your Scholarship Score" (`zeroScore`): whatever was spent on it counts for nothing.
@@ -2301,13 +2292,15 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       const items = Array.from(this.parent?.items ?? []);
       const aside = item => Boolean(traitAside(item, items, this.parent));
       for (const item of items.filter(each => ["racial", "talent"].includes(each.type) && !aside(each))) {
-        const held = String(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.holdsState ?? "");
-        if (held) this.states = { ...(this.states ?? {}), [held]: Math.max(1, Number(this.states?.[held]) || 0) };
+        const file = getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+        const held = String(file?.holdsState ?? "");
+        if (held) this.states = { ...(this.states ?? {}), [held]: Math.max(Math.max(1, Number(file.holdsStateLevel) || 1), Number(this.states?.[held]) || 0) };
       }
-      // Or an Option chosen on one - Savage's "you are always in the Feral State".
+      // Or an Option chosen on one - Savage's "you are always in the Feral State"; at a Level (`holdsStateLevel`) - Stand Out Animal's Savage,
+      // "always in the Unhinged level of the Feral State".
       for (const def of heldDefinitions(this.parent).filter(each => each.optionOf && each.holdsState)) {
         const held = String(def.holdsState);
-        this.states = { ...(this.states ?? {}), [held]: Math.max(1, Number(this.states?.[held]) || 0) };
+        this.states = { ...(this.states ?? {}), [held]: Math.max(Math.max(1, Number(def.holdsStateLevel) || 1), Number(this.states?.[held]) || 0) };
       }
     }
 
@@ -2387,8 +2380,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
         return (friends.length ? Math.max(1, bestTier(friends)) : 0) + (pinks.length ? Math.max(1, bestTier(pinks)) : 0) + reliance
           + (divine.length ? Math.max(1, bestTier(divine)) : 0);
       })(),
-      // More than a Minion's Oni: "While you have a stack of Power, increase the Strike and Dodge Rolls of all Allies within your Area of Rule
-      // by 1(T)" - an Ally ruling them with Power; the best Tier of those.
+      // Stand Out Oni (3): "While you have an Ally in your Area of Rule, increase the Wound Rolls and Soak Value of yourself and all Allies within
+      // your Area of Rule by 1(T)" - an Ally ruling them (so with an Ally in their Area); the best Tier of those.
       // Inspiring Transformation (1): "adjacent Allies have their Wound Rolls increased by 1(T)" - an adjacent Ally's, the best Tier of those.
       allyWound: (() => {
         const inspiring = this.parent ? alliesWithin(this.parent, "inspiring.aura", 0) : [];
@@ -2399,9 +2392,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
         const dread = this.parent ? opponentsHolding(this.parent, "overwhelming.aura", 0) : [];
         return dread.length ? Math.max(1, bestTier(dread)) : 0;
       })(),
-      allyStrikeDodge: (() => {
-        const rulers = (this.parent ? alliesRuling(this.parent, "moreThanMinion.oniRule") : [])
-          .filter(holder => (Number(holder.system?.resources?.power?.stacks) || 0) > 0);
+      allyWoundSoak: (() => {
+        const rulers = this.parent ? alliesRuling(this.parent, "standOut.oniRule") : [];
         return rulers.length ? Math.max(1, bestTier(rulers)) : 0;
       })(),
       skills: this.skillTable

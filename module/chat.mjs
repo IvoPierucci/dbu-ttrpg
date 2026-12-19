@@ -27,7 +27,7 @@ import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, b
   recordedLabel, weaponHit, wieldedWeapons } from "./gear.mjs";
 import { EDGES, KINDS, endedBy, lasting } from "./durations.mjs";
 import { actorsIn, applyZone, mayApplyZone, middleSquare, openZone, pickSquare, sphereSquares, squaresFrom, tokenSquares, zonesOpen, magnitudeStep } from "./zones.mjs";
-import { adjacent, areAllies, areOpponents, masterOf, minionsOf, withinSquares } from "./allies.mjs";
+import { adjacent, areAllies, areOpponents, masterOf, minionsOf, opponentsOnScene, withinSquares } from "./allies.mjs";
 import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANKS, hardnessValue }
   from "./features.mjs";
 // `environmentOf` lives beside the breath: "what are they standing in" had to be
@@ -13588,8 +13588,10 @@ async function playInstant(message, actor, maneuverId) {
     if (maneuverUsesLeft(actor, maneuver) <= 0) return ui.notifications.warn(`${maneuver.name} has no uses left.`);
     const cost = maneuverKiCost(maneuver, null, actor);
     if ((cost > 0) && !await spendManeuverCost(actor, maneuver, cost)) return;
+    // Stand Out Zooner (4)'s "you do not apply your Surgency to this Healing Surge" (`surgencyShare` 0).
     if (!await takeSurge(actor, { source: maneuver.name, kind: maneuver.surgeKind || null,
-      dicePerBaseTier: Number(maneuver.surgeDicePerBaseTier) || 0, viaManeuver: maneuver.id ?? "" })) {
+      dicePerBaseTier: Number(maneuver.surgeDicePerBaseTier) || 0, viaManeuver: maneuver.id ?? "",
+      ...(Number.isFinite(maneuver.surgencyShare) ? { surgencyShare: maneuver.surgencyShare } : {}) })) {
       if (cost > 0) await refundManeuverCost(actor, maneuver);
       return;
     }
@@ -22578,8 +22580,17 @@ export async function nearestStrike(actor) {
   const target = nearest.find(each => each.uuid === picked);
   if (!target) return UNSPENT;
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
-  const own = Array.from(actor.items ?? []).find(item => (item.type === "maneuver") && (item.flags?.[SCOPE]?.sourceId === "basic-attack"));
-  const basic = own ? definitionOf(own) : getManeuver("basic-attack");
+  // Stand Out Saibaman (3): "You may use a Signature Technique instead of a Basic Attack Maneuver through the 2nd effect of Savagery" - which,
+  // asked.
+  let id = "basic-attack";
+  if (actor.system?.effects?.slots?.["standOut.savageSignature"] === true) {
+    const which = await askPlayerChoice(actor, `${actor.name}: Savagery - at ${target.name}`,
+      [{ value: "basic-attack", label: "The Basic Attack" }, { value: "signature-technique", label: "A Signature Technique" }]);
+    if (!["basic-attack", "signature-technique"].includes(which)) return UNSPENT;
+    id = which;
+  }
+  const own = Array.from(actor.items ?? []).find(item => (item.type === "maneuver") && (item.flags?.[SCOPE]?.sourceId === id));
+  const basic = own ? definitionOf(own) : getManeuver(id);
   return (basic && await useManeuver(actor, basic, { outOfSequence: true, targetUuid: target.uuid })) ? undefined : UNSPENT;
 }
 
@@ -22621,7 +22632,7 @@ export async function gravityMove(actor) {
 }
 
 /**
- * More than a Minion's Zooners: "If you knock an Opponent through a Health Threshold with one of your Attacking Maneuvers, you may remove a stack of
+ * Stand Out Zooner (5): "If you knock an Opponent through a Health Threshold with one of your Attacking Maneuvers, you may remove a stack of
  * Focus Fatigue and then use a Ki Surge as an Out-of-Sequence Maneuver." Unspent where it has none, or the Surge is not made.
  */
 export async function zoonerKiSurge(actor) {
@@ -22634,6 +22645,85 @@ export async function zoonerKiSurge(actor) {
   if (!surge) return UNSPENT;
   await setResource(actor, "focusfatigue", stacks - 1);
   return (await useManeuver(actor, { ...surge, surgeKind: "ki" }, { outOfSequence: true })) ? undefined : UNSPENT;
+}
+
+/** The Surge Maneuver as the character has it - their own Item's, else the core one. */
+function ownSurgeManeuver(actor, definitionOf) {
+  const own = Array.from(actor.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === "surge"));
+  return own ? definitionOf(own) : getManeuver("surge");
+}
+
+/**
+ * Stand Out Zooner (4): "You may spend 3(bT) Ki Points and gain a stack of Focus Fatigue to use a Healing Surge as an Out-of-Sequence Maneuver.
+ * If you do, you do not apply your Surgency to this Healing Surge." The Ki paid and the stack gained once the Surge is made; unspent where
+ * it is not.
+ */
+export async function zoonerHealingSurge(actor) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const cost = 3 * Math.max(1, Number(actor?.system?.baseTierOfPower) || 1);
+  if ((Number(actor?.system?.ki?.value) || 0) < cost) {
+    ui.notifications.info(`${actor.name}: Stand Out Zooner - not ${cost} Ki Points to spend.`);
+    return UNSPENT;
+  }
+  const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
+  const surge = ownSurgeManeuver(actor, definitionOf);
+  if (!surge || !await payEffectKi(actor, cost, { reason: "Stand Out Zooner" })) return UNSPENT;
+  if (!await useManeuver(actor, { ...surge, surgeKind: "healing", surgencyShare: 0 }, { outOfSequence: true })) {
+    await requestActorUpdate(actor, { "system.ki.value": (Number(actor.system.ki?.value) || 0) + cost });
+    return UNSPENT;
+  }
+  await setResource(actor, "focusfatigue", (Number(actor.system.resources?.focusfatigue?.stacks) || 0) + 1);
+}
+
+/**
+ * Stand Out Oni (6): "Use a Ki Surge as an Out-of-Sequence Maneuver. If you do, all Allies within your Area of Rule regain Ki Points equal to
+ * your Surgency." Unspent where the Surge is not made.
+ */
+export async function standOutOniSurge(actor) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
+  const surge = ownSurgeManeuver(actor, definitionOf);
+  if (!surge || !await useManeuver(actor, { ...surge, surgeKind: "ki" }, { outOfSequence: true })) return UNSPENT;
+  const { withinAreaOfRule } = await import("./guidance.mjs");
+  const ki = Math.max(0, Number(actor.system.surgency) || 0);
+  if (ki) for (const ally of withinAreaOfRule(actor, other => areAllies(other, actor))) await regainPools(ally, 0, ki);
+}
+
+/**
+ * Stand Out Robot (3): "Regain Life Points or Ki Points equal to 1/2 of your Surgency" - which, asked. Aid Robot: "instead of regaining any
+ * Life or Ki Points, all Allies within a Large Sphere AoE (centered on you) regain Life and Ki Points equal to 1/2 of your Surgency" - offered
+ * beside them, once a Round.
+ */
+export async function standOutRobotRegain(actor) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const half = Math.floor(Math.max(0, Number(actor.system.surgency) || 0) / 2);
+  if (!half) return UNSPENT;
+  const aid = Array.from(actor.items ?? []).some(item => (item.type === "racial") && (item.system?.chosen ?? [])
+    .some(entry => (entry?.key === "option") && (entry.value === "stand-out-aid-robot"))) && (actor.getFlag?.(SCOPE, "aidRobotRound") !== roundKey());
+  const picked = await askPlayerChoice(actor, `${actor.name}: Stand Out Robot - ${half}`, [
+    { value: "life", label: `${half} Life Points` }, { value: "ki", label: `${half} Ki Points` },
+    ...(aid ? [{ value: "aid", label: `Aid Robot: your Allies within a Large Sphere, ${half} Life and Ki each` }] : [])]);
+  if (picked === "life") return regainPools(actor, half, 0);
+  if (picked === "ki") return regainPools(actor, 0, half);
+  if (picked !== "aid") return UNSPENT;
+  await actor.setFlag(SCOPE, "aidRobotRound", roundKey());
+  const { alliesNear } = await import("./guidance.mjs");
+  for (const ally of alliesNear(actor, SPHERE_RADIUS.large - 1)) await regainPools(ally, half, half);
+}
+
+/**
+ * Stand Out Saibaman (5): "Before using an Attacking Maneuver or calculating Damage from an Opponent's Attacking Maneuver, regain a number of
+ * Life Points up to your Surgency" - how many, asked. Unspent where none are taken.
+ */
+export async function saibaRegain(actor) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const pool = actor.system.life ?? {};
+  const most = Math.max(0, Math.min(Number(actor.system.surgency) || 0, (Number(pool.ceiling ?? pool.max) || 0) - (Number(pool.value) || 0)));
+  if (!most) return UNSPENT;
+  const amount = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Stand Out Saibaman`, most,
+    `Life Points regained, up to your Surgency (${most})`)) || 0));
+  if (!amount) return UNSPENT;
+  await regainPools(actor, amount, 0);
 }
 
 /** Raised Gravity (3)'s claim: an Opponent on a Square adjacent to you - your next attack this Round, Strike 1(T). */
@@ -28661,6 +28751,29 @@ export async function supercomputerAlly(actor) {
   await markUntilNextTurn(actor, ally, "supercomputer-command-mark", Math.max(1, Number(actor.system.tierOfPower) || 1), "start", "Mental Supercomputer");
 }
 
+/**
+ * Guard Robot (Stand Out Robot (4)): "If you are hit by an Opponent's Attacking Maneuver, spend 4(bT) Ki Points to reduce the Damage Category
+ * of that Attacking Maneuver by 1 Category" - once a Round, a button before its Wound Roll; a step of its own beside Armor Plating's.
+ */
+function guardRobotButtons(message, attack, container) {
+  if (!attack.result || attack.result.wound) return;
+  const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  for (const { uuid } of attackTargets(attack)) {
+    const target = fromUuidSync(uuid);
+    if (!target?.isOwner || (uuid === attack.attackerUuid) || (target.system?.effects?.slots?.["standOut.guardCategory"] !== true)) continue;
+    if (attacker && !areOpponents(attacker, target)) continue;
+    if (!targetResult(attack, uuid)?.hit || (target.getFlag?.(SCOPE, "guardRobotRound") === roundKey())) continue;
+    if ((attack.guardPlated ?? []).includes(uuid)) continue;
+    const cost = 4 * Math.max(1, Number(target.system.baseTierOfPower) || 1);
+    cardButton(container, `Guard Robot - ${target.name}, ${cost} Ki`, "Once a Round: this attack's Damage Category a step down for you.", async () => {
+      if (target.getFlag?.(SCOPE, "guardRobotRound") === roundKey()) return;
+      if (!await payEffectKi(target, cost, { reason: "Guard Robot", extra: { [`flags.${SCOPE}.guardRobotRound`]: roundKey() } })) return;
+      const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+      requestEdit(message, { type: "attack", attack: { ...fresh, guardPlated: [...(fresh.guardPlated ?? []), uuid] } });
+    });
+  }
+}
+
 /** Armor Plating (3): "If you are hit by an Attacking Maneuver, reduce the Damage Category of that Attacking Maneuver by 1 Category" - once a Round. */
 function platedButtons(message, attack, container) {
   if (!attack.result || attack.result.wound) return;
@@ -29248,8 +29361,11 @@ function petiteSwapButtons(message, container, attack) {
     const actor = fromUuidSync(entry.uuid);
     if (!actor?.isOwner || (actor.system?.effects?.slots?.["petite.swap"] !== true) || defenceFor(attack, actor.uuid)
       || (attack.ready ?? []).includes(actor.uuid)) continue;
-    const near = () => alliesOnScene(actor).filter(ally => !ally.system?.defeated && (ally.uuid !== attack.attackerUuid)
-      && !attackTargets(attack).some(other => other.uuid === ally.uuid) && adjacent(actor, ally));
+    // Stand Out Tuffle (2): "Your Opponents are considered your Allies for the effects of Petite Genius" - an adjacent Opponent too, not the one
+    // targeting you with it.
+    const opponentsToo = actor.system?.effects?.slots?.["standOut.petiteOpponents"] === true;
+    const near = () => [...alliesOnScene(actor), ...(opponentsToo ? opponentsOnScene(actor) : [])].filter(ally => !ally.system?.defeated
+      && (ally.uuid !== attack.attackerUuid) && !attackTargets(attack).some(other => other.uuid === ally.uuid) && adjacent(actor, ally));
     if (!near().length) continue;
     const used = actor.getFlag?.(SCOPE, "petiteSwapRound") === roundKey();
     const button = document.createElement("button");
@@ -29265,6 +29381,21 @@ function petiteSwapButtons(message, container, attack) {
         : await pick("Petite Genius", "Swap places with whom?", allies.map(ally => ({ action: ally.uuid, label: ally.name })));
       const ally = chosen ? fromUuidSync(chosen) : null;
       if (!ally) return void (button.disabled = false);
+      // Stand Out Tuffle (5): an Opponent picked - "make a Clash (Cognitive/Impulsive/Corporeal) against that Opponent. If you win, they do not
+      // need to be willing": the Clash offered before asking them; posted, the swap on a win is this button's again (the table's to press).
+      if (opponentsToo && areOpponents(actor, ally)) {
+        const how = await askPlayerChoice(actor, `${actor.name}: Petite Genius - ${ally.name}, an Opponent`,
+          [{ value: "clash", label: "Stand Out Tuffle: a Clash (Cognitive/Impulsive/Corporeal) - won, they need not be willing" },
+            { value: "ask", label: "Ask whether they are willing" }]);
+        if (how === "clash") {
+          button.disabled = false;
+          await postSaveClash(actor, ally, { maneuverName: "Petite Genius", clashLabel: "Stand Out Tuffle",
+            reason: `${actor.name} tries to swap places with ${ally.name}. Win and ${ally.name} need not be willing - swap with the Petite Genius button.`,
+            saves: ["cognitive", "impulsive", "corporeal"] });
+          return;
+        }
+        if (how !== "ask") return void (button.disabled = false);
+      }
       const willing = await askPlayerChoice(ally, `${ally.name}: swap places with ${actor.name} and take ${attack.maneuverName}?`,
         [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]);
       if (willing !== "yes") {
@@ -39776,10 +39907,11 @@ async function rollAttackWoundWork(message, attack) {
   // that Attacking Maneuver by 1 Category for the sake of your Damage Calculation" - theirs alone.
   const vulnerable = entry => [attack.profile, ...extraProfilesOf(attack)].some(id => id
     && ((entry.actor ?? fromUuidSync(entry.uuid))?.system?.effects?.slots?.[`vulnerable.${id}`] === true)) ? 1 : 0;
-  // Armor Plating (3): "reduce the Damage Category of that Attacking Maneuver by 1 Category" - its button taken. Traces of Majin (4): as
-  // many steps as were paid for.
+  // Armor Plating (3): "reduce the Damage Category of that Attacking Maneuver by 1 Category" - its button taken; Guard Robot's the same, a
+  // step of its own. Traces of Majin (4): as many steps as were paid for.
   const raisedFor = targets.map(entry => {
     const steps = raised + vulnerable(entry) - ((attack.armorPlated ?? []).includes(entry.uuid) ? 1 : 0)
+      - ((attack.guardPlated ?? []).includes(entry.uuid) ? 1 : 0)
       - (attack.diluted ?? []).filter(each => each.uuid === entry.uuid).reduce((sum, each) => sum + (Number(each.steps) || 0), 0);
     return ghostCategory((steps && entry.own?.hit)
       ? { ...entry, own: { ...entry.own, damageCategory: resolveDamageCategory(entry.own.damageCategory, steps) } } : entry, attack);
@@ -46319,6 +46451,7 @@ function renderAttack(message, html) {
   if (!result?.wound) giantButtons(message, attack, container);
   if (!result?.wound) tremendousLordButtons(message, attack, container);
   if (!result?.wound) platedButtons(message, attack, container);
+  if (!result?.wound) guardRobotButtons(message, attack, container);
   if (!result?.wound) dilutedButtons(message, attack, container);
   if (!result?.wound) syntheticButtons(message, attack, container);
   if (!result) speedsterButtons(message, attack, container);

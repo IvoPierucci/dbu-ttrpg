@@ -112,7 +112,7 @@ function activeOptionsOnly(item, program) {
  * them - which is also what the folder a Trait lives in will say once Traits are files.
  */
 export function programsFor(actor, { report = () => {}, baseTier = 1, skills = {}, minion = false, gifts = null, miniMinions = 0,
-  allyRolls = 0, allyStrikeDodge = 0, allyWound = 0, opponentSoak = 0 } = {}) {
+  allyRolls = 0, allyWoundSoak = 0, allyWound = 0, opponentSoak = 0 } = {}) {
   const entries = [];
 
   // What an Ally's effect gives this one's Combat Rolls, read off them (actor-character.mjs) - Friend Robot's 1(T) within a Large Sphere.
@@ -122,12 +122,12 @@ export function programsFor(actor, { report = () => {}, baseTier = 1, skills = {
       entries.push({ program, priority: PRIORITY.base, sourceId: "ally-rolls", sourceUuid: null, sourceName: "An Ally's effects", level: 0, stacks: 1 });
     }
   }
-  // And their Strike and Dodge alone - More than a Minion's Oni, an Ally ruling them.
-  if (allyStrikeDodge) {
-    const value = Number(allyStrikeDodge) || 0;
-    const { program, errors } = compile("ally-strike-dodge", { script: `[passive]\nstrike += ${value};\ndodge += ${value};` }, report);
+  // And their Wound and Soak - Stand Out Oni (3), an Ally ruling them.
+  if (allyWoundSoak) {
+    const value = Number(allyWoundSoak) || 0;
+    const { program, errors } = compile("ally-wound-soak", { script: `[passive]\nwound += ${value};\nsoakValue += ${value};` }, report);
     if (!errors.length) {
-      entries.push({ program, priority: PRIORITY.base, sourceId: "ally-strike-dodge", sourceUuid: null, sourceName: "An Ally's effects", level: 0,
+      entries.push({ program, priority: PRIORITY.base, sourceId: "ally-wound-soak", sourceUuid: null, sourceName: "An Ally's effects", level: 0,
         stacks: 1 });
     }
   }

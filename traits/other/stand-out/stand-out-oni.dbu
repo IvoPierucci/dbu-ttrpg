@@ -1,0 +1,41 @@
+id: stand-out-oni
+name: Stand Out Oni
+order: 6
+category: body
+# A Stand Out Trait (the site's Minion No More page, 2026-12-18) - an Other Trait, given by More than a Minion (3).
+requiresRace: oni
+description: >
+  Even within the bureaucracy of Otherworld, you’re much more than the average Oni.
+text: >
+  Stand Out Oni (Body): Even within the bureaucracy of Otherworld, you’re much more than the average Oni.
+  (1)-[Prequisite]: Oni Race
+  (2)-[Passive]: Increase the Magnitude of your Area of Rule to Huge (before any modifications).
+  (3)-[Passive]: While you have an Ally in your Area of Rule, increase the Wound Rolls and Soak Value of yourself and all Allies within your Area of Rule by 1(T).
+  (4)-[Passive]: While you are in the Undying State, increase your Combat Rolls by 1(T).
+  (5)-[Triggered/Power, 1/Round]: Enter the Undying State until the start of your next turn.
+  (6)-[Triggered/Undying, 1/Encounter]: Use a Ki Surge as an Out-of-Sequence Maneuver. If you do, all Allies within your Area of Rule regain Ki Points equal to your Surgency.
+
+---
+
+[passive]
+# (2) Standard to Huge - two Magnitudes; Employed for Size's one more on top.
+areaOfRule.magnitude += 2;
+# (3) Yours; and each Ally within your Area of Rule reads it off you (actor-character.mjs allyWoundSoak, the best Tier giving it).
+if (allyInAreaOfRule) {
+    wound += 1(T);
+    soakValue += 1(T);
+}
+allow standOut.oniRule;
+# (4)
+if (inState("undying")) {
+    combatRolls += 1(T);
+}
+
+# (5) The Power Up used: Undying till the start of your next turn. Ticked in its window.
+[triggered/power, 1/round, effect 5]
+enterState(undying, 1, start-of-next-turn);
+
+# (6) Entering the Undying State: a Ki Surge out of sequence - made, each Ally within your Area of Rule regains your Surgency in Ki (chat.mjs
+# standOutOniSurge). Never Automatic.
+[triggered/state/undying, 1/encounter, outOfSequence, effect 6]
+standOutOniSurge();

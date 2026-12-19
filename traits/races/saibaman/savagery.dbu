@@ -21,8 +21,8 @@ text: >
 ---
 
 [passive]
-# (1)
-if (wearingNoApparel) {
+# (1) Worn Apparel or not, with Stand Out Saibaman (2).
+if (wearingNoApparel || holdsTrait("stand-out-saibaman")) {
     defenseValue += 1(bT);
     soakValue += 1(bT);
 }

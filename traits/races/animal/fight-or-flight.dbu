@@ -13,8 +13,8 @@ text: >
 ---
 
 [passive]
-# (1)
-if (belowThreshold("injured")) {
+# (1) Below Bruised instead with Stand Out Animal (3).
+if (belowThreshold("injured") || (belowThreshold("bruised") && holdsTrait("stand-out-animal"))) {
     speed.all += 1(T);
     soakValue += 1(T);
     defenseValue += 1(T);

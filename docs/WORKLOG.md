@@ -72,8 +72,8 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
   metamoranClothing's `divine`, fusion-dance.mjs's five-way window)
 - [x] Fake Out made harder to cheese - 1 Energy Charge at most (declareCharge), no Ki Wager (refused at the declaration)
 - [x] Greater Enhancement cannot be applied to Beyond-Aspected Enhancements - not built in the system: nothing to change
-- [ ] Minion No More reworked - **waiting on the owner:** More than a Minion's (2)/(3) are now 2 Attributes and 2 Skills and a
-  "Stand Out Trait" (ten of them, one per Minion Race, with new machinery); too large to copy on my own reading - asked first
+- [x] Minion No More reworked - More than a Minion (2) four choices (`choose4`, `choose: attribute`), (3) a Stand Out Trait; the ten
+  in traits/other/stand-out/ (the owner's link, 2026-12-18), readings in RULINGS; tests/minion-no-more.mjs rewritten
 - [x] Winged Beast (4) nerfed to 1/Encounter - use-maneuver.mjs's flag `wingedEncounter` (was `wingedRound`)
 
 ### Waiting on a rules text from the owners

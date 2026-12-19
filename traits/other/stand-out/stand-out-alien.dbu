@@ -1,0 +1,29 @@
+id: stand-out-alien
+name: Stand Out Alien
+order: 2
+category: body
+# A Stand Out Trait (the site's Minion No More page, 2026-12-18) - an Other Trait, given by More than a Minion (3).
+# (1) Its Prerequisite: warned about in the picker for any other Race, never refused.
+requiresRace: alien
+description: >
+  You stand above beyond the rest of your kin.
+text: >
+  Stand Out Alien (Body): You stand above beyond the rest of your kin.
+  (1)-[Prerequisite]: Alien Race
+  (2)-[Passive]: Increase the amount of Technique Points you gain from Skill Improvement by 3.
+  (3)-[Triggered, 1/Round]: When you use a Full Power Signature, you may add a single Advantage with a TP cost of up to 10 TP to your chosen Signature Technique.
+  (4)-[Triggered/Start of Turn, 1/Encounter]: If all of your Allies are Defeated, enter the Surging State until the end of your next turn.
+
+---
+
+[passive]
+# (2) On every Skill Improvement row.
+techniquePoints.perSkillImprovement += 3;
+# (3) Among the Technique's questions, a Full Power Signature (Nameless Horde (4)'s) alone: one Advantage of 10 TP or less, this use - once
+# a Round (use-maneuver.mjs askTechniqueDeclaration, `standOutAdvantageRound`).
+allow standOut.fullPowerAdvantage;
+
+# (4) Your turn begins, every Ally on the scene Defeated (at least one there): Surging till the end of your next turn. Ticked on your turn's card.
+[triggered/start-of-turn, 1/encounter, effect 4]
+requires alliesAllDefeated;
+enterState(surging, 1, next-turn);

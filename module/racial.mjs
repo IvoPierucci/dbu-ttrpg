@@ -35,9 +35,9 @@
  *   grantsTalentChoiceFrom: <ids>   a Talent of those Talent Categories, chosen as it is added - or none (Protector of the Dragon Ball's);
  *                                   `any` for a Talent of any of them (From the Stars')
  *   grantsPerk: Skill Improvement   (a Trait's or an Option's) a Character Perk of each Choice named at Power Level 1 on the Progression
- *                                   tab, named for it and gone with it - More than a Minion's three; Clever's "Gain an additional Skill Improvement at Character Creation"
- *   optionsByRace: true             its Options chosen by the character's race: the one whose `forRace:` names it, not asked (More than a
- *                                   Minion's) - asked where none does
+ *                                   tab, named for it and gone with it - Clever's "Gain an additional Skill Improvement at Character Creation"
+ *   choose4: <kind>                 (after choose, choose2, choose3) a fourth, `$choice4` - More than a Minion (2)'s; `choose: attribute`
+ *                                   an Attribute
  *   optionsFollow: <trait id>       its Options chosen by another Trait's: the one whose `follows:` names the Option that Trait had
  *                                   chosen, not asked (Difference in Shell's Choice, by Pieces of the Hive's) - asked where it has none
  *   platingBonusPerBaseTier: 1      (an Option's) its Natural Armor's Apparel Bonus that many (bT) higher - `platingBonusWhile:
@@ -48,6 +48,8 @@
  *                                   alone - changeable on its Options tab, gone with it (Majin Genes' Majin Secondary Trait)
  *   grantedLifeCost: 1              the Racial Life Modifier that much lower for each Trait it gave still had (Bestial Presence's)
  *   holdsState / zeroScore          (a Trait's or an Option's) a State it keeps you in; an Attribute Score it holds at 0 (Savage's)
+ *   holdsStateLevel: 2              that State at that Level at least (Stand Out Animal's Savage: Unhinged)
+ *   requiresRace: <race>            (an Other Trait's) its Race Prerequisite, said in the picker and never enforced (the Stand Out Traits)
  *   grantsTechniques: full-power    Nameless Horde (4)'s 'Full Power' Signature Techniques, made as it is added (full-power.mjs) -
  *                                   gone with it
  *   grantsGear: majin-dama          a Special Item it makes as it is added - Neko Majin-Dama's Integrated Majin-Dama - gone
@@ -596,7 +598,13 @@ export function minionRacialUnfit(trait, actor, held = []) {
 /** The same for an Other Trait: Evolution Traits are the Arcosians' alone (the user's). */
 export function otherTraitUnfit(trait, race) {
   // A race, or a Fusion's Races (fusion.mjs racesOf) - fit where any is.
-  return ((trait?.owner === "evolution") && ![race].flat().includes("arcosian")) ? "Arcosians' alone" : "";
+  if ((trait?.owner === "evolution") && ![race].flat().includes("arcosian")) return "Arcosians' alone";
+  // A Stand Out Trait's "[Prerequisite]: Alien Race" (`requiresRace:`) - said, never enforced.
+  const wanted = listOf(trait?.requiresRace);
+  if (wanted.length && !wanted.some(each => [race].flat().includes(each))) {
+    return `Prerequisite: ${wanted.map(each => each.charAt(0).toUpperCase() + each.slice(1)).join(" or ")} Race`;
+  }
+  return "";
 }
 
 /** Ordered for the picker: the character's own race's first - a Fusion's, any of its Races' (an array) - then by race name. */
@@ -682,6 +690,8 @@ export const OTHER_GROUPS = Object.freeze({
   monstrous: "Monstrous",
   // Given by the Cyborg Factor Trait (Cybernetic Enhancement) - the site's update, 2026-12-17.
   cybernetic: "Cybernetic",
+  // Given by More than a Minion (Minion No More) - the site's update, 2026-12-18.
+  "stand-out": "Stand Out",
   "pseudo-bestial": "Pseudo-Bestial · Wild Child",
   // A Fusion's: given as it is fused (fusion-make.mjs), never picked.
   "fusion-method": "Fusion Method",
@@ -850,6 +860,12 @@ export async function choicesFor(kind, source = null, { actor = null, earlier = 
     // 2026-11-27). Its lines with that choice left out of the script (fillChoice).
     return (kind === "skillRanked") ? [["", "None"], ...skills] : skills;
   }
+  // An Attribute - More than a Minion (2)'s "choose 2 Attributes": a second one another one.
+  if (kind === "attribute") {
+    const { default: DBUCharacterData } = await import("./data/actor-character.mjs");
+    return Object.keys(DBUCharacterData.ATTRIBUTE_ABBREVIATIONS).filter(key => !earlier.includes(key))
+      .map(key => [key, key.charAt(0).toUpperCase() + key.slice(1)]);
+  }
   // Its own list, written beside it - `choices: Tiny, Enormous` (Alternate Scale Structure's).
   if (kind === "list") return listOf(source?.choices).map(label => [slug(label), label]);
   // "Select an additional Saving Throw to apply your Racial Saving Throw Bonus to" (Enhanced Organism's).
@@ -986,7 +1002,8 @@ export async function askChoice(source, kind = source.choose, context = {}) {
  * so: not Favored Technique's Advantage, which asks a choice of its own after it.
  */
 export function togetherChoices(source) {
-  const kinds = [source?.choose, source?.choose && source.choose2, source?.choose && source.choose2 && source.choose3].filter(Boolean);
+  const kinds = [source?.choose, source?.choose && source.choose2, source?.choose && source.choose2 && source.choose3,
+    source?.choose && source.choose2 && source.choose3 && source.choose4].filter(Boolean);
   return ((kinds.length > 1) && !kinds.includes("advantageUpTo10")) ? kinds.length : 0;
 }
 
@@ -994,7 +1011,7 @@ export function togetherChoices(source) {
 export async function askTogether(source, actor) {
   const page = await traitPage(source, actor, []);
   if (!page) return null;
-  const kinds = [source.choose, source.choose2, source.choose3].slice(0, togetherChoices(source));
+  const kinds = [source.choose, source.choose2, source.choose3, source.choose4].slice(0, togetherChoices(source));
   const answers = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"], window: { title: source.name }, content: page.html,
     render: (event, dialog) => page.wire(dialog.element),
@@ -1089,8 +1106,10 @@ export function unansweredOf(item) {
   if (file.choose && !has(file.id)) gaps.push({ kind: "choice", which: 1 });
   if (file.choose2 && !has(`${file.id}#2`)) gaps.push({ kind: "choice", which: 2 });
   if (file.choose3 && !has(`${file.id}#3`)) gaps.push({ kind: "choice", which: 3 });
-  // Options a race or another Trait names (optionsByRace, optionsFollow) are given, not asked: not counted.
-  if (!file.optionsByRace && !file.optionsFollow) {
+  // A fourth - More than a Minion (2)'s 2 Attributes and 2 Skills.
+  if (file.choose3 && file.choose4 && !has(`${file.id}#4`)) gaps.push({ kind: "choice", which: 4 });
+  // Options another Trait names (optionsFollow) are given, not asked: not counted.
+  if (!file.optionsFollow) {
     for (const group of optionGroupsOf(file)) {
       const had = group.options.filter(option => chosen.some(entry => (entry.key === "option") && (entry.value === option.id))).length;
       if (had < group.count) gaps.push({ kind: "option", group, missing: group.count - had });
@@ -1155,21 +1174,24 @@ export async function choiceRowsOf(item) {
   const first = chosen.find(entry => entry.key === file.id)?.value ?? "";
   const second = chosen.find(entry => entry.key === `${file.id}#2`)?.value ?? "";
   const third = file.choose3 ? (chosen.find(entry => entry.key === `${file.id}#3`)?.value ?? "") : "";
+  const fourth = (file.choose3 && file.choose4) ? (chosen.find(entry => entry.key === `${file.id}#4`)?.value ?? "") : "";
   // Its own part on the character already (every choice made - fillChoice), the Rank its 1st choice gives is in the Skills' Ranks: the
   // 2+ Ranks list counts it once (the user's, 2026-11-28: Functional Purpose offered its 1st Skill at 1 Rank).
   const complete = Boolean(first) && (!file.choose2 || chosen.some(entry => entry.key === `${file.id}#2`))
-    && (!file.choose3 || chosen.some(entry => entry.key === `${file.id}#3`));
+    && (!file.choose3 || chosen.some(entry => entry.key === `${file.id}#3`))
+    && (!(file.choose3 && file.choose4) || chosen.some(entry => entry.key === `${file.id}#4`));
   const counted = (complete && item.actor) ? [first] : [];
   const row = async (which, kind, current, earlier) => ({ which, current,
-    label: (which === 3) ? "3rd choice" : (which === 2) ? "2nd choice" : (file.choose2 ? "1st choice" : "Choice"),
+    label: (which === 4) ? "4th choice" : (which === 3) ? "3rd choice" : (which === 2) ? "2nd choice" : (file.choose2 ? "1st choice" : "Choice"),
     options: (await choicesFor(kind, file, { actor, earlier, counted: (which === 1) ? [] : counted }))
       // What it has now stays offered, whatever the list says of it today.
       .concat((current && !(await choicesFor(kind, file, { actor, earlier, counted: (which === 1) ? [] : counted })).some(([value]) => value === current))
         ? [[current, chosen.find(entry => entry.value === current)?.label?.split(": ").pop() ?? current]] : [])
       .map(([value, label]) => ({ value, label, selected: value === current })) });
-  return [await row(1, file.choose, first, [second, third].filter(Boolean)),
-    ...(file.choose2 ? [await row(2, file.choose2, second, [first, third].filter(Boolean))] : []),
-    ...(file.choose3 ? [await row(3, file.choose3, third, [first, second].filter(Boolean))] : []),
+  return [await row(1, file.choose, first, [second, third, fourth].filter(Boolean)),
+    ...(file.choose2 ? [await row(2, file.choose2, second, [first, third, fourth].filter(Boolean))] : []),
+    ...(file.choose3 ? [await row(3, file.choose3, third, [first, second, fourth].filter(Boolean))] : []),
+    ...((file.choose3 && file.choose4) ? [await row(4, file.choose4, fourth, [first, second, third].filter(Boolean))] : []),
     ...(talentRow ? [talentRow] : []), ...grantRows];
 }
 
@@ -1207,8 +1229,8 @@ export async function changeChoice(item, which, value) {
   // What it gives that is chosen (grantRowsOf).
   if ((which === "unique") || (which === "factor") || String(which).startsWith("other|")) return changeGrant(item, file, which, value);
   if (!file?.choose) return false;
-  const key = (which === 3) ? `${file.id}#3` : (which === 2) ? `${file.id}#2` : file.id;
-  const kind = (which === 3) ? file.choose3 : (which === 2) ? file.choose2 : file.choose;
+  const key = (which === 4) ? `${file.id}#4` : (which === 3) ? `${file.id}#3` : (which === 2) ? `${file.id}#2` : file.id;
+  const kind = (which === 4) ? file.choose4 : (which === 3) ? file.choose3 : (which === 2) ? file.choose2 : file.choose;
   if (!kind) return false;
   const offered = await choicesFor(kind, file, { actor: item.actor ?? null });
   // None ("") only where it is offered - a Skill with 2+ Ranks.
@@ -1218,6 +1240,7 @@ export async function changeChoice(item, which, value) {
   const first = chosen.find(entry => entry.key === file.id)?.value ?? "";
   const second = chosen.find(entry => entry.key === `${file.id}#2`)?.value ?? "";
   const third = file.choose3 ? (chosen.find(entry => entry.key === `${file.id}#3`)?.value ?? "") : "";
+  const fourth = (file.choose3 && file.choose4) ? (chosen.find(entry => entry.key === `${file.id}#4`)?.value ?? "") : "";
   // Favored Technique's Advantage's own choice, asked again - of the Advantage, or of the Technique a `feature` choice reads.
   if (file.choose2 === "advantageUpTo10") {
     const third = await favoredFeatureChoice(file, item.actor ?? null, first, second);
@@ -1227,9 +1250,11 @@ export async function changeChoice(item, which, value) {
   // Its own part: the file's script with both answers written in - a list's flags too; none while one is still unanswered (a race's
   // Trait whose window was closed, answered a choice at a time).
   const has = each => chosen.some(entry => entry.key === each);
-  const whole = has(file.id) && (!file.choose2 || has(`${file.id}#2`)) && (!file.choose3 || has(`${file.id}#3`));
+  const whole = has(file.id) && (!file.choose2 || has(`${file.id}#2`)) && (!file.choose3 || has(`${file.id}#3`))
+    && (!(file.choose3 && file.choose4) || has(`${file.id}#4`));
   // One still to make: the lines naming a choice left out, the rest working meanwhile (unansweredOwn).
   let own = whole ? String(file.script ?? "").trim() : await unansweredOwn(file);
+  if (file.choose3 && file.choose4) own = fillChoice(own, "$choice4", fourth);
   if (file.choose3) own = fillChoice(own, "$choice3", third);
   if (file.choose2) own = fillChoice(own, "$choice2", second);
   const flags = (file.choose === "list") ? (await choicesFor("list", file)).map(([each]) => each).sort((a, b) => b.length - a.length) : [];
@@ -1337,6 +1362,15 @@ export async function answered(source, chosen, actor = null, preset = "", preset
       const last = (preset3 !== undefined) ? preset3 : await asked(3, source.choose3, { actor, earlier: [choice.value, second.value] });
       if (!last) return null;
       chosen.push({ key: `${source.id}#3`, value: last.value, label: `${source.name}: ${last.label}` });
+      // And a fourth - `choose4:`, `$choice4` - More than a Minion (2)'s 2 Attributes and 2 Skills. Filled before `$choice3`'s shorter token
+      // could reach it.
+      if (source.choose4) {
+        const preset4 = await given(4, source.choose4, [choice.value, second.value, last.value]);
+        const fourth = (preset4 !== undefined) ? preset4 : await asked(4, source.choose4, { actor, earlier: [choice.value, second.value, last.value] });
+        if (!fourth) return null;
+        chosen.push({ key: `${source.id}#4`, value: fourth.value, label: `${source.name}: ${fourth.label}` });
+        script = fillChoice(script, "$choice4", fourth.value);
+      }
       script = fillChoice(script, "$choice3", last.value);
     }
   }
@@ -1394,15 +1428,17 @@ export const NOT_YET = Symbol.for("dbu-ttrpg.notYet");
 
 /** Whether a Trait's questions can be drawn on its page (traitPage) - and so whether its race's window asks them. */
 export function traitPageable(trait, groups = optionGroupsOf(trait)) {
-  if (!trait || trait.optionsByRace || trait.optionsFollow) return false;
-  const kinds = [trait.choose, trait.choose && trait.choose2, trait.choose && trait.choose2 && trait.choose3].filter(Boolean);
+  if (!trait || trait.optionsFollow) return false;
+  const kinds = [trait.choose, trait.choose && trait.choose2, trait.choose && trait.choose2 && trait.choose3,
+    trait.choose && trait.choose2 && trait.choose3 && trait.choose4].filter(Boolean);
   if (kinds.includes("advantageUpTo10")) return false;
   if (groups.some(group => group.options.some(option => option.choose2 || (option.choose === "advantageUpTo10")))) return false;
   return Boolean(kinds.length || groups.length);
 }
 
-export async function traitPage(trait, actor, groups, { which = [1, 2, 3], known = {} } = {}) {
-  const kindOf = n => (n === 1) ? trait.choose : (n === 2) ? (trait.choose && trait.choose2) : (trait.choose && trait.choose2 && trait.choose3);
+export async function traitPage(trait, actor, groups, { which = [1, 2, 3, 4], known = {} } = {}) {
+  const kindOf = n => (n === 1) ? trait.choose : (n === 2) ? (trait.choose && trait.choose2) : (n === 3) ? (trait.choose && trait.choose2 && trait.choose3)
+    : (trait.choose && trait.choose2 && trait.choose3 && trait.choose4);
   const asked = which.filter(n => kindOf(n));
   if (asked.some(n => kindOf(n) === "advantageUpTo10")) return null;
   if (groups.some(group => group.options.some(option => option.choose2 || (option.choose === "advantageUpTo10")))) return null;
@@ -1413,7 +1449,7 @@ export async function traitPage(trait, actor, groups, { which = [1, 2, 3], known
   const build = async (at, picked) => {
     if (at >= asked.length) return;
     const n = asked[at];
-    const earlier = [1, 2, 3].filter(m => m < n).map(m => picked[m] ?? known[m]).filter(Boolean);
+    const earlier = [1, 2, 3, 4].filter(m => m < n).map(m => picked[m] ?? known[m]).filter(Boolean);
     const key = asked.slice(0, at).map(m => picked[m]).join("|");
     const pairs = await choicesFor(kindOf(n), trait, { actor, earlier });
     (lists[n] ??= {})[key] = pairs;
@@ -1424,7 +1460,7 @@ export async function traitPage(trait, actor, groups, { which = [1, 2, 3], known
   for (const group of groups) for (const option of group.options) if (option.choose) optionPairs[option.id] = await choicesFor(option.choose, option, { actor });
   const select = (name, pairs) => `<select name="${name}">${pairs.map(([value, label]) =>
     `<option value="${escape(value)}">${escape(label)}</option>`).join("")}</select>`;
-  const label = n => (n === 3) ? "3rd choice" : (n === 2) ? "2nd choice" : (trait.choose2 ? "1st choice" : "Choice");
+  const label = n => (n === 4) ? "4th choice" : (n === 3) ? "3rd choice" : (n === 2) ? "2nd choice" : (trait.choose2 ? "1st choice" : "Choice");
   const parts = asked.map(n => `<label class="dbu-respond-option dbu-together-choice"><span class="dbu-respond-name">${label(n)}</span>${
     select(`choice${n}`, (n === asked[0]) ? (lists[n]?.[""] ?? []) : [])}</label>`);
   for (const group of groups) {
@@ -1856,12 +1892,6 @@ export async function racialItemFrom(trait, actor = null, { presetOption = "", p
   // Each Option effect in turn - Technological Being's (2) one, then (3) two.
   // Difference in Shell's Choice: "Depending on your choice for the Option effect of Pieces of the Hive" - that one's, not asked.
   // More than a Minion (3): "Depending on your Race" - the race's, not asked.
-  if (!presetOption && trait.optionsByRace) {
-    // A Fusion's any of its Races (fusion.mjs racesOf): the one Option that fits, or asked where more than one does.
-    const races = racesOf(actor);
-    const fitting = racialOptionsOf(trait.id).filter(option => races.includes(String(option.forRace ?? "")));
-    presetOption = (fitting.length === 1) ? fitting[0].id : "";
-  }
   if (!presetOption && trait.optionsFollow) {
     const followed = Array.from(actor?.items ?? []).find(each => each.flags?.["dbu-ttrpg"]?.sourceId === String(trait.optionsFollow));
     const held = (followed?.system?.chosen ?? []).find(entry => entry?.key === "option")?.value ?? "";
@@ -1941,7 +1971,7 @@ export async function refreshedTraitScript(actor, item) {
   const chosen = item.system?.chosen ?? [];
   const valueOf = key => chosen.find(entry => entry.key === key)?.value;
   const choices = {};
-  for (const [which, key] of [[1, trait.id], [2, `${trait.id}#2`], [3, `${trait.id}#3`]]) {
+  for (const [which, key] of [[1, trait.id], [2, `${trait.id}#2`], [3, `${trait.id}#3`], [4, `${trait.id}#4`]]) {
     const value = valueOf(key);
     if (value !== undefined) choices[which] = value;
   }

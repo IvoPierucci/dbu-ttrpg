@@ -1,0 +1,36 @@
+id: stand-out-robot
+name: Stand Out Robot
+order: 7
+category: body
+# A Stand Out Trait (the site's Minion No More page, 2026-12-18) - an Other Trait, given by More than a Minion (3).
+requiresRace: robot
+# (4) The Option Purpose (2) chose, given - not asked (each Option's `follows:`); asked where it has none.
+options: 1
+optionEffect: 4
+optionsFollow: purpose
+description: >
+  You’re constructed unlike other Robots, you’re better, faster, and stronger than they are.
+text: >
+  Stand Out Robot (Body): You’re constructed unlike other Robots, you’re better, faster, and stronger than they are.
+  (1)-[Prerequisite]: Robot Race
+  (2)-[Passive]: Increase your Surgency by 1(T). For each stack of Power you possess, increase this bonus by an additional 1(T).
+  (3)-[Triggered/Power, 1/Round]: Regain Life Points or Ki Points equal to 1/2 of your Surgency.
+  (4)-[Choice]: Depending on your choice for the 2nd effect of Purpose, apply one of the following effects:
+
+  * Assault Robot [Triggered, 1/Round]: If you hit an Opponent with an Attacking Maneuver, you may spend 3(bT) Life Points to apply an Energy Charge to that Attacking Maneuver.
+  * Guard Robot [Triggered, 1/Round]: If you are hit by an Opponent’s Attacking Maneuver, spend 4(bT) Ki Points to reduce the Damage Category of that Attacking Maneuver by 1 Category.
+  * Friend Robot [Triggered, 1/Round]: If an Ally uses an Attacking Maneuver while within a Large Sphere AoE (centered on you), you may spend the Ki Points for the Ki Point Cost of that Attacking Maneuver instead. If you do, you may spend 3(bT) Life Points to apply an Energy Charge to that Attacking Maneuver.
+  * Aid Robot [Triggered, 1/Round]: If you trigger the 3rd effect of Stand Out Robot, instead of regaining any Life or Ki Points, all Allies within a Large Sphere AoE (centered on you) regain Life and Ki Points equal to 1/2 of your Surgency.
+
+---
+
+[passive, effect 2]
+surgency += 1(T);
+if (hasResource("power")) {
+    surgency += power.stacks * 1(T);
+}
+
+# (3) The Power Up used: Life or Ki Points, which asked - half your Surgency, rounded down; with Aid Robot, your Allies within a Large
+# Sphere instead, asked too (chat.mjs standOutRobotRegain). Ticked in its window.
+[triggered/power, 1/round, effect 3]
+standOutRobotRegain();

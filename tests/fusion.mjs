@@ -525,12 +525,13 @@ check("review: Merged Tuffle's Apparel worn again as the Encounter ends; copies 
   check("Angels cannot be Minions: a Fusion with an Angel among its Races, though its lead is not one",
     [Boolean(M2.whyNoAngelDuplicate(angelFusion, { name: "Multi-Form", itemId: "x" }, null, race => race === "angel")),
      M2.whyNoAngelDuplicate(noAngel, { name: "Multi-Form", itemId: "x" }, null, race => race === "angel")], [true, null]);
-  check("wired: Unify reads every Race; the Angel checks and More than a Minion (3) any of them; the pickers a Fusion's Races",
+  // More than a Minion (3)'s Option by race is gone (the site's update, 2026-12-18): its Stand Out Trait's Race Prerequisite reads them all.
+  check("wired: Unify reads every Race; the Angel checks and a Stand Out Trait's Race Prerequisite any of them; the pickers a Fusion's Races",
     [read("module", "chat.mjs").includes("if (!racesFor(other).some(race => racesFor(actor).includes(race)))"),
      read("module", "chat.mjs").includes("if (racesOf(attacker).some(race => getRace(race)?.noMinion === true))"),
      read("module", "minion-make.mjs").includes("racesOf(copy ?? master).some(race => cannotBeMinion(race))"),
      read("module", "maneuvers.mjs").includes("racesOf(of).some(race => cannot(race))"),
-     read("module", "racial.mjs").includes("presetOption = (fitting.length === 1) ? fitting[0].id : \"\";"),
+     read("module", "racial.mjs").includes("if (wanted.length && !wanted.some(each => [race].flat().includes(each))) {"),
      read("module", "sheets", "actor-character-sheet.mjs").includes("racialTraitsInOrder(racesOf(this.actor), undefined")],
     [true, true, true, true, true, true]);
 }

@@ -28,7 +28,8 @@ text: >
 
 [passive from 1]
 # Ferocious Fighter (4): its mark held, the Signature Technique Maneuver not forbidden for that one. Wild Child (2): never.
-if (!hasCondition("ferocious-mark") && !holdsTrait("wild-child")) {
+# Stand Out Creature (3): "While in the Feral State, you may use your Signature Techniques."
+if (!hasCondition("ferocious-mark") && !holdsTrait("wild-child") && !holdsTrait("stand-out-creature")) {
     forbid signatureTechniques;
 }
 forbid uniqueAbilities;

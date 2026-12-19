@@ -1,0 +1,17 @@
+id: stand-out-clever
+name: Clever
+order: 3
+optionOf: stand-out-animal
+optionEffect: 4
+follows: clever
+description: >
+  When you use the Signature Technique Maneuver, add a single Advantage with a TP cost of up to 10 TP to your chosen Signature Technique.
+text: >
+  Clever [Triggered, 1/Round]: When you use the Signature Technique Maneuver, add a single Advantage with a TP cost of up to 10 TP to your chosen Signature Technique.
+
+---
+
+[passive]
+# Among the Technique's questions, any Signature Technique: one Advantage of 10 TP or less, this use - once a Round (use-maneuver.mjs
+# askTechniqueDeclaration, `standOutAdvantageRound`).
+allow standOut.advantage;

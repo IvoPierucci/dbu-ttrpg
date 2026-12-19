@@ -202,6 +202,9 @@ const TABLE = [
   { key: "adaptation-gained", label: "You gain an Adaptation Point", provides: [],
     doc: "Fired as Artificial Warrior's Adaptation Points are gained, by an effect or by Combat Blueprint (1) (moments-runtime.mjs "
        + "stacksGained) - Offensive Design's. What is the player's is asked in a window first." },
+  { key: "spite-gained", label: "You gain a stack of Spite", provides: [],
+    doc: "Fired as Need for Revenge's Spite is gained (moments-runtime.mjs stacksGained) - Stand Out Tuffle (6)'s. What is the player's is "
+       + "asked in a window first." },
   { key: "comfort-gained", label: "You gain a stack of Comfort", provides: [],
     doc: "Fired as Comfortable Count's Comfort is gained (moments-runtime.mjs stacksGained). What is the player's is asked "
        + "in a window first." },

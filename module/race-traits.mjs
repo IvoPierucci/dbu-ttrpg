@@ -436,7 +436,7 @@ export async function answerRaceTraitQuestions(actor) {
     const open = group => group.options.filter(option => !chosen.some(entry => (entry.key === "option") && (entry.value === option.id)));
     return { file, groups: gaps.filter(gap => gap.kind === "option").map(gap => ({ ...gap.group, options: open(gap.group), count: gap.missing })),
       which: gaps.filter(gap => gap.kind === "choice").map(gap => gap.which),
-      known: { 1: value(file?.id), 2: value(`${file?.id}#2`), 3: value(`${file?.id}#3`) } };
+      known: { 1: value(file?.id), 2: value(`${file?.id}#2`), 3: value(`${file?.id}#3`), 4: value(`${file?.id}#4`) } };
   };
   // One an Option chose to exchange away (Functional Purpose with Enhanced Organism): which Factor Trait, in place of its own questions.
   const swaps = items.filter(item => owedExchange(actor, item)).map(item => ({ key: `swap:${item.id}`, title: `${item.name} - exchanged`, item,

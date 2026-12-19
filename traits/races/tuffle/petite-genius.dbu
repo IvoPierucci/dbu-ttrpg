@@ -13,8 +13,8 @@ text: >
 ---
 
 [passive]
-# (1) An Ally adjacent - only an Ally, Caste Combat's Rook being for Arlian Racial Traits.
-if (allyAdjacent) {
+# (1) An Ally adjacent - only an Ally, Caste Combat's Rook being for Arlian Racial Traits; an Opponent too with Stand Out Tuffle (2).
+if (allyAdjacent || (opponentInMelee && holdsTrait("stand-out-tuffle"))) {
     defenseValue += 1(bT);
     grapple.defending += 2(bT);
 }

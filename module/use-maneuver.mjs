@@ -1043,6 +1043,29 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
         <span class="dbu-respond-source">a Copied Technique's Advantage, this use</span></label>`);
     }
   }
+  // Stand Out Animal's Clever: "When you use the Signature Technique Maneuver, add a single Advantage with a TP cost of up to 10 TP to your chosen
+  // Signature Technique"; Stand Out Alien (3): the same "When you use a Full Power Signature" - once a Round between them, its next rank where it
+  // has it.
+  let standOutOffered = [];
+  const standOutOpen = !joining && (actor.getFlag?.("dbu-ttrpg", "standOutAdvantageRound") !== round)
+    && ((actor.system.effects?.slots?.["standOut.advantage"] === true)
+      || ((actor.system.effects?.slots?.["standOut.fullPowerAdvantage"] === true) && Boolean(technique.fullPower)));
+  if (standOutOpen) {
+    const { featureCatalogue, featureTP, maxRanks } = await import("./technique.mjs");
+    standOutOffered = featureCatalogue().advantages.filter(def => (def.choose !== "text") && (ranks(def.id) < maxRanks(def)))
+      .map(def => ({ def, rank: ranks(def.id) + 1,
+        tp: ranks(def.id) ? featureTP(def, ranks(def.id) + 1) - featureTP(def, ranks(def.id)) : featureTP(def, 1) }))
+      .filter(entry => (entry.tp > 0) && (entry.tp <= 10));
+    if (standOutOffered.length) {
+      const escape = Handlebars.escapeExpression;
+      fields.push(`<label class="dbu-respond-option" data-tooltip="An Advantage of up to 10 TP, this use - once a Round">
+        <span class="dbu-respond-name">Stand Out</span>
+        <select name="standOutAdvantage"><option value="">None</option>${standOutOffered.map(({ def, rank, tp }) =>
+          `<option value="${escape(def.id)}">${escape(def.name)}${(rank > 1) ? ` (rank ${rank})` : ""} - ${tp} TP</option>`).join("")}</select>
+        ${choiceSelect("standOutAdvantage", standOutOffered.map(entry => entry.def))}
+        <span class="dbu-respond-source">up to 10 TP, this use</span></label>`);
+    }
+  }
   // "If you use a Signature Technique with the Efficiency Advantage or 2+ ranks of the Homing Advantage, add a single Advantage with a TP
   // cost of up to 10 TP to that Signature Technique" - once a Round (`signature.efficientAdvantage`, Refined Control (6)); its next rank
   // where it has it.
@@ -1375,6 +1398,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             eyeBoth: Boolean(eyeBoth) && box("eyeBoth"),
             earthling: earthlingPicked(form),
             quickThinking: field("quickThinking")?.value ?? "",
+            standOutAdvantage: field("standOutAdvantage")?.value ?? "",
             efficientAdvantage: field("efficientAdvantage")?.value ?? "",
             energyHoming: energyHomingOpen && homingPay.ok && box("energyHoming"),
             energyHomingPool: form.querySelector('input[name="energyHomingPool"]')?.value ?? "ki",
@@ -1451,6 +1475,18 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
     answers.advantages = [...(answers.advantages ?? declared.advantages ?? []), thought.id];
   }
   delete answers.quickThinking;
+  // Clever's or Stand Out Alien (3)'s, for this use alone - its choice asked as Quick Thinking's is; the Round's use spent.
+  const standOut = standOutOffered.find(entry => entry.def.id === answers.standOutAdvantage)?.def;
+  if (standOut) {
+    if (standOut.choose && !(technique.featureChoices ?? {})[standOut.id] && !(answers.featureChoices ?? {})[standOut.id]) {
+      const picked = await choiceAnswered("standOutAdvantage", standOut, `Stand Out - ${standOut.name}`);
+      if (picked === null) return null;
+      answers.featureChoices = { ...(declared.featureChoices ?? {}), ...(answers.featureChoices ?? {}), [standOut.id]: picked };
+    }
+    answers.advantages = [...(answers.advantages ?? declared.advantages ?? []), standOut.id];
+    await actor.setFlag("dbu-ttrpg", "standOutAdvantageRound", round);
+  }
+  delete answers.standOutAdvantage;
   // The Advantage of up to 10 TP a Technique with Efficiency or 2+ Homing takes, once a Round - its choice asked as Quick Thinking's is.
   const qualifies = ((ranks("efficiency") + addedHere.filter(id => id === "efficiency").length) >= 1)
     || ((ranks("homing") + addedHere.filter(id => id === "homing").length) >= 2);

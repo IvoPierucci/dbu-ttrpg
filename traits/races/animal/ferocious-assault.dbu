@@ -14,12 +14,13 @@ text: >
 ---
 
 [passive]
-# (1)
-if (belowThreshold("injured")) {
+# (1) Below Bruised instead with Stand Out Animal (3).
+if (belowThreshold("injured") || (belowThreshold("bruised") && holdsTrait("stand-out-animal"))) {
     wound += 2(T);
 }
 # (3) Asked as an Attacking Maneuver is declared, once an Encounter: your Life Points to 1, as much on its Wound Roll, the Critical
-# Health Threshold's Steadfast Check passed (maneuvers.mjs askFerociousAssault).
+# Health Threshold's Steadfast Check passed (maneuvers.mjs askFerociousAssault) - below Bruised with Stand Out Animal (3)'s
+# `standOut.animalBruised`.
 allow ferociousAssault.lifeToOne;
 
 # (2) A Basic Attack hit an Opponent, Bruised or worse: every Opponent it hit Broken till the start of your next turn (chat.mjs

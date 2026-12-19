@@ -1,0 +1,36 @@
+id: stand-out-tuffle
+name: Stand Out Tuffle
+order: 9
+category: body
+# A Stand Out Trait (the site's Minion No More page, 2026-12-18) - an Other Trait, given by More than a Minion (3).
+requiresRace: tuffle
+description: >
+  Whether it be in brains or brawn, you’re beyond the rest of your cerebral comrades.
+text: >
+  Stand Out Tuffle (Body): Whether it be in brains or brawn, you’re beyond the rest of your cerebral comrades.
+  (1)-[Prerequisite]: Tuffle Race
+  (2)-[Passive]: Your Opponents are considered your Allies for the effects of Petite Genius.
+  (3)-[Passive]: The 1st effect of Petite Genius also increases your Awareness by 1(bT).
+  (4)-[Passive]: Increase your Wound Rolls by ½ (rounded up) of x(T).
+  (5)-[Triggered]: If you trigger the 2nd effect of Petite Genius and have an adjacent Opponent (that is not targeting you with this Attacking Maneuver), make a Clash (Cognitive/Impulsive/Corporeal) against that Opponent. If you win, they do not need to be willing for the 2nd effect of Petite Genius.
+  (6)-[Triggered, 1/Encounter]: If you gain a stack of Spite, enter the Superior State until the end of your next turn.
+
+---
+
+[passive]
+# (2) In Petite Genius's own script - (1) an adjacent Opponent too - and its swap (chat.mjs petiteSwapButtons, `standOut.petiteOpponents`).
+allow standOut.petiteOpponents;
+# (3) While Petite Genius (1) applies: an Ally - an Opponent too, by (2) - adjacent.
+if (allyAdjacent || opponentInMelee) {
+    awareness += 1(bT);
+}
+# (4) "x" as Need for Revenge (1) gives it for the Tuffle Racial Traits: your Spite stacks. Half, rounded up, (T).
+if (hasResource("spite")) {
+    wound += ceil(spite.stacks * 1(T) / 2);
+}
+# (5) With an Opponent picked for Petite Genius's swap: the Clash offered beside asking them, its swap on a win the player's to make on
+# the card (chat.mjs petiteSwapButtons).
+
+# (6) A stack of Spite gained: Superior till the end of your next turn. Ticked in its window.
+[triggered/spite-gained, 1/encounter, effect 6]
+enterState(superior, 1, next-turn);

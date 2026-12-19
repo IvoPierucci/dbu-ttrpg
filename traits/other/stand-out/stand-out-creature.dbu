@@ -1,0 +1,32 @@
+id: stand-out-creature
+name: Stand Out Creature
+order: 5
+category: body
+# A Stand Out Trait (the site's Minion No More page, 2026-12-18) - an Other Trait, given by More than a Minion (3).
+requiresRace: creature
+description: >
+  Much more than the average Creature, you’re much more powerful.
+text: >
+  Stand Out Creature (Body): Much more than the average Creature, you’re much more powerful.
+  (1)-[Prerequisite]: Creature Race
+  (2)-[Passive]: Increase your Surgency by 1(bT).
+  (3)-[Passive]: While in the Feral State, you may use your Signature Techniques.
+  (4)-[Passive]: While in the Raging State, ignore the penalty from scoring a Botch Result.
+  (5)-[Passive]: Ignore the 2nd effect of the Surging State.
+  (6)-[Triggered/Power, 1/Encounter]: If you are below the Injured Health Threshold, enter the Raging State until the end of the Combat Encounter.
+
+---
+
+[passive]
+# (2)
+surgency += 1(bT);
+# (3) Read in the Feral State's own script (`holdsTrait("stand-out-creature")`); (5) in the Surging State's.
+# (4) A Botch's penalty to the roll, none.
+if (inState("raging")) {
+    botch.penalty = 0;
+}
+
+# (6) The Power Up used, below the Injured Health Threshold: Raging for the Encounter. Ticked in its window.
+[triggered/power, 1/encounter, effect 6]
+requires belowThreshold("injured");
+enterState(raging, 1, encounter);

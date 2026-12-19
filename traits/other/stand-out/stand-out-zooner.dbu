@@ -1,0 +1,38 @@
+id: stand-out-zooner
+name: Stand Out Zooner
+order: 10
+category: body
+# A Stand Out Trait (the site's Minion No More page, 2026-12-18) - an Other Trait, given by More than a Minion (3).
+requiresRace: zooner
+# (2) Its Natural Armor's Apparel Bonus 1(bT) higher (gear.mjs platingBonusPerBaseTier).
+platingBonusPerBaseTier: 1
+description: >
+  You’re better than the average Zooner, you stand out even.
+text: >
+  Stand Out Zooner (Body): You’re better than the average Zooner, you stand out even.
+  (1)-[Prerequisite]: Zooner Race
+  (2)-[Passive]: Increase the Apparel Bonus of your Suit by 1(bT).
+  (3)-[Passive]: Ignore the penalties of 1 stack of Focus Fatigue.
+  (4)-[Triggered/Start of Turn]: You may spend 3(bT) Ki Points and gain a stack of Focus Fatigue to use a Healing Surge as an Out-of-Sequence Maneuver. If you do, you do not apply your Surgency to this Healing Surge.
+  (5)-[Triggered, 1/Round]: If you knock an Opponent through a Health Threshold with one of your Attacking Maneuvers, you may remove a stack of Focus Fatigue and then use a Ki Surge as an Out-of-Sequence Maneuver.
+
+---
+
+[passive]
+# (3) One stack's worth of Nice Shooting (3)'s penalties given back.
+if (hasResource("focusfatigue")) {
+    awareness += 1(bT);
+    defenseValue += 1(bT);
+    soakValue += 1(bT);
+}
+
+# (4) Your turn begins: 3(bT) Ki and a stack of Focus Fatigue for a Healing Surge out of sequence, no Surgency in it (chat.mjs
+# zoonerHealingSurge). Never Automatic.
+[triggered/start-of-turn, outOfSequence, effect 4]
+zoonerHealingSurge();
+
+# (5) An Opponent knocked through by your attack, with Focus Fatigue: a stack off, then a Ki Surge out of sequence - chosen on the attack's
+# card, never Automatic (chat.mjs zoonerKiSurge).
+[triggered/knock-through, 1/round, outOfSequence, effect 5]
+requires hasResource("focusfatigue");
+zoonerKiSurge();

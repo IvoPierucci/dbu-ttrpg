@@ -1,0 +1,24 @@
+id: stand-out-guy
+name: Stand Out Guy
+order: 1
+category: body
+# A Stand Out Trait (the site's Minion No More page, 2026-12-18) - an Other Trait, given by More than a Minion (3).
+# (1) A Talent, any, chosen as it is gained - changeable on its pencil, gone with it.
+grantsTalentChoiceFrom: any
+description: >
+  You’re more than just an average warrior.
+text: >
+  Stand Out Guy (Body): You’re more than just an average warrior.
+  (1)-[Passive]: Upon gaining access to this Trait, gain a Talent.
+  (2)-[Passive]: Increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Passive]: Increase your Maximum Life Points and Maximum Ki Points by 1 for each Power Level reached.
+
+---
+
+[passive]
+# (2)
+wound += 1(T);
+soakValue += 1(T);
+# (3) By 1 for each Power Level reached - the Life and Ki Points gained per Power Level, 1 more each.
+life.perLevel += 1;
+ki.perLevel += 1;

@@ -5,6 +5,19 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Minion No More** as the site has it now: **More than a Minion** - Racial Life Modifier +2, **2 Attributes a Score higher and 2 Skills
+  a Rank** (chosen together as it is gained, changeable on its pencil; a Trait may now ask four choices), and **a Stand Out Trait** - in
+  place of its Perks and its Option by race. The **10 Stand Out Traits** are a new group of Other Traits, each with its Race's Prerequisite
+  said in the picker (Stand Out Guy any): Guy (a Talent, Wound and Soak 1(T), Life and Ki per Power Level), Alien (Full Power Signature's
+  Advantage, Surging with every Ally Defeated), Animal (Steadfast, the Animal Traits from Bruised, an Option by Beast of a Kind: Savage held
+  Unhinged, Pack Animal, Clever's Advantage, Mystical's AoE or Charge), Arlian (the Shell's Apparel Bonus, a Bestial Trait, Allies within a
+  Large Sphere adjacent, the Healing Surge Instant), Creature (Surgency, Signatures while Feral, no Botch penalty while Raging, no Fatigued
+  after Surging, Raging below Injured), Oni (a Huge Area of Rule, Wound and Soak there, Undying), Robot (Surgency by Power, half of it back,
+  an Option by Purpose: Assault's Charge, Guard's Category step, Aid's Allies), Saibaman (Savagery in Apparel and with a Signature,
+  Surgency, Life up to the Surgency), Tuffle (Petite Genius with Opponents and its Clash, Awareness, Wound by Spite, Superior on Spite),
+  Zooner (the Suit's Apparel Bonus, a Focus Fatigue stack ignored, a Healing Surge out of sequence, the Ki Surge on a knock). A character
+  made before: its old Option is gone - pick its Stand Out Trait and its choices on More than a Minion's pencil, and take back the old
+  three Perks' rows by hand.
 - **Ultra Fusion is gone from the rules, and with it the Maxi Fusion** (its Method Trait Maximum Metamorese entered Ultra Fusion) and
   **Five-Way Fusion** (the Metamoran Fusion Dance's Advancement that fused five by the Maxi Fusion): none of them is on the site any
   more. Removed, with what only they used - the Maxi Method, its Divine Metamoran Clothing, the Stress Test passed by a Slot, Five-Way

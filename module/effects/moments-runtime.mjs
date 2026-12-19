@@ -382,6 +382,8 @@ export async function stacksGained(actor, names, counts = {}) {
   // And Power's - Greed of the Hera's "Each time you gain a stack(s) of Power".
   for (const [name, moment] of [["overwhelm", "overwhelm-gained"], ["demonicpower", "demonic-power-gained"],
     ["power", "power-gained"], ["negativeenergy", "negative-energy-gained"], ["sunlight", "sunlight-gained"],
+    // Spite - Stand Out Tuffle (6)'s "If you gain a stack of Spite".
+    ["spite", "spite-gained"],
     // Adaptation Points - Offensive Design's "If you gain an Adaptation Point".
     ["adaptation", "adaptation-gained"]]) {
     if (!names.includes(name)) continue;
@@ -1088,6 +1090,10 @@ async function runVerb(actor, call, context) {
     case "gripBomb": return (await import("../chat.mjs")).gripBomb(actor);
     case "gravityMove": return (await import("../chat.mjs")).gravityMove(actor);
     case "zoonerKiSurge": return (await import("../chat.mjs")).zoonerKiSurge(actor);
+    case "zoonerHealingSurge": return (await import("../chat.mjs")).zoonerHealingSurge(actor);
+    case "standOutOniSurge": return (await import("../chat.mjs")).standOutOniSurge(actor);
+    case "standOutRobotRegain": return (await import("../chat.mjs")).standOutRobotRegain(actor);
+    case "saibaRegain": return (await import("../chat.mjs")).saibaRegain(actor);
     case "broodClearing": return (await import("../chat.mjs")).broodClearing(actor);
     case "coordinateMinion": return (await import("../chat.mjs")).coordinateMinion(actor);
     case "markMinion": return (await import("../chat.mjs")).markMinion(actor);

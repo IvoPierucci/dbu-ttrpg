@@ -1961,7 +1961,9 @@ export async function askLifelessWeapon(actor, declared) {
  */
 export async function askFerociousAssault(actor, declared) {
   if (!declared || (actor?.system?.effects?.slots?.["ferociousAssault.lifeToOne"] !== true)) return declared;
-  if (!["injured", "critical"].includes(actor.system.threshold?.key ?? "healthy")) return declared;
+  // Stand Out Animal (3): "instead apply when you are below the Bruised Health Threshold".
+  const below = (actor.system.effects?.slots?.["standOut.animalBruised"] === true) ? ["bruised", "injured", "critical"] : ["injured", "critical"];
+  if (!below.includes(actor.system.threshold?.key ?? "healthy")) return declared;
   const encounter = game.combat?.id ?? "none";
   if (actor.getFlag?.("dbu-ttrpg", "ferociousAssaultEncounter") === encounter) return declared;
   const reduction = (Number(actor.system.life?.value) || 0) - 1;
@@ -2329,6 +2331,21 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   // (area.destructiveAdded): the shape asked, on one with no AoE.
   if (!noArea && !area() && ((slots["area.anyAdded"] === true) || (slots["area.destructiveAdded"] === true))) {
     declared = await askAnyAddedArea(actor, declared, slots);
+  }
+  // Stand Out Animal's Mystical: "When you use an Attacking Maneuver that has your Favored Element for a Profile, you may apply an AoE of your
+  // choice to that Attacking Maneuver. If that Attacking Maneuver already has an AoE, instead apply an Energy Charge" - once a Round: a
+  // Standard AoE of the shape chosen, or the Charge, asked.
+  if ((slots["standOut.mystical"] === true) && favoredElement(actor, declared.profile)) {
+    const when = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+    if (!area() && !noArea) {
+      declared = await askShapedArea(actor, declared, { title: "Mystical", flag: "standOutMysticalRound", slot: "standOut.mystical" });
+    } else if (area() && (actor.getFlag?.("dbu-ttrpg", "standOutMysticalRound") !== when)
+      && await declareConfirm(actor, declared, "standOutMystical", { classes: ["dbu-dialog"], window: { title: "Mystical" },
+        content: "<p data-tooltip=\"Once a Round\">Your Favored Element with an AoE already: an Energy Charge?</p>", rejectClose: false },
+      { slot: "standOut.mystical" })) {
+      await actor.setFlag("dbu-ttrpg", "standOutMysticalRound", when);
+      declared = { ...declared, charges: (Number(declared.charges) || 0) + 1 };
+    }
   }
   // Magic Blaster (2): "If you use an Attacking Maneuver of the Magic Foundation, you may apply an AoE of your choice to that Attacking
   // Maneuver. If that Attacking Maneuver already possesses an AoE, you may instead increase the Magnitude of that AoE by 1 Category."

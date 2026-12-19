@@ -181,7 +181,7 @@ const foe = { documentName: "Actor", uuid: "A.foe", id: "foe", type: "character"
   const RC = read("module", "racial.mjs"), CH = read("module", "chat.mjs");
   check("wired: choose3 asked after the other two and kept apart from them, its row on the sheet; an Attribute list; the Ki on the Wound, not the Capacity",
     [RC.includes("const last = (preset3 !== undefined) ? preset3 : await asked(3, source.choose3, { actor, earlier: [choice.value, second.value] });"),
-     RC.includes("...(file.choose3 ? [await row(3, file.choose3, third, [first, second].filter(Boolean))] : []),"),
+     RC.includes("...(file.choose3 ? [await row(3, file.choose3, third, [first, second, fourth].filter(Boolean))] : []),"),
      RC.includes("if (file.choose3) own = fillChoice(own, \"$choice3\", third);"),
      RC.includes(".filter(([, skill]) => !attributes.length || attributes.includes(skill.attribute))"),
      CH.includes("const genius = await geniusWoundKi(attacker, struck);"),
@@ -218,7 +218,8 @@ const foe = { documentName: "Actor", uuid: "A.foe", id: "foe", type: "character"
      CH.includes("if (struck) offerTeamReliance(message, attack, target);"),
      CH.includes("maneuverName: \"Basic Attack\", targetUuid: attacker.uuid, reason: `Team Reliance - ${target.name} hit, once a Round`,"),
      CH.includes("...(x ? { woundExtra: [{ label: \"Team Reliance\", written: `+${x}(T)`, value: x * tier }] } : {}) } } });"),
-     MAIN.includes("\"skilled-ogre\", \"petite-genius\"]);"), MAIN.includes("\"recolored-saibaman\", \"team-reliance\", \"more-than-a-minion\"]);")],
+     MAIN.includes("\"skilled-ogre\", \"petite-genius\", \"stand-out-tuffle\", \"stand-out-oni\"]);"),
+     MAIN.includes("\"recolored-saibaman\", \"team-reliance\", \"stand-out-oni\"]);")],
     Array(8).fill(true));
 }
 

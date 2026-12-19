@@ -1,0 +1,17 @@
+id: stand-out-mystical
+name: Mystical
+order: 4
+optionOf: stand-out-animal
+optionEffect: 4
+follows: mystical-animal
+description: >
+  When you use an Attacking Maneuver that has your Favored Element for a Profile, you may apply an AoE of your choice to that Attacking Maneuver. If that Attacking Maneuver already has an AoE, instead apply an Energy Charge to that Attacking Maneuver.
+text: >
+  Mystical [Triggered, 1/Round]: When you use an Attacking Maneuver that has your Favored Element for a Profile, you may apply an AoE of your choice to that Attacking Maneuver. If that Attacking Maneuver already has an AoE, instead apply an Energy Charge to that Attacking Maneuver.
+
+---
+
+[passive]
+# Asked as an Attacking Maneuver of your Favored Element is declared, once a Round: a Standard AoE of the shape chosen where it has none;
+# an Energy Charge where it has one (maneuvers.mjs askDeclaredArea, `standOutMysticalRound`).
+allow standOut.mystical;

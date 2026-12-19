@@ -141,6 +141,8 @@ for (const file of files) {
     // And a Buddy's: whether it is Active, its Buddy Attribute, its choices.
     .replace(/\$(active|flyin|dodgin|shiftedRide|buddyAttribute|applied)\b/g, "1")
     .replaceAll("skill.$choice2", "skill.craft")
+    // More than a Minion (2)'s: its 2nd Attribute, and its 2 Skills (`choose3`, `choose4`).
+    .replaceAll("$choice2.score", "force.score").replaceAll("skill.$choice3", "skill.perception").replaceAll("skill.$choice4", "skill.stealth")
     .replaceAll("skill.$insightSkill", "skill.perception")
     .replaceAll("skill.$skill", "skill.perception")
     // Lingering Power's Past Life, as answered.
@@ -168,6 +170,8 @@ for (const file of files) {
     : (String(trait.choose ?? "").trim() === "savingThrow") ? ["cognitive", "corporeal"]
     // A Foundation - Super Specialist's.
     : (String(trait.choose ?? "").trim() === "foundation") ? ["physical", "energy", "magic"]
+    // An Attribute - More than a Minion (2)'s.
+    : (String(trait.choose ?? "").trim() === "attribute") ? ["agility", "insight"]
     : SKILLS;
   const flagged = key => (listed ? own.reduce((text, value) => text.replaceAll(`$${value}`, (value === key) ? "1" : "0"),
     written.replaceAll("$choice", key)) : written.replaceAll("$choice", key));

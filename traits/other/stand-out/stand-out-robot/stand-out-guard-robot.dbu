@@ -1,0 +1,17 @@
+id: stand-out-guard-robot
+name: Guard Robot
+order: 2
+optionOf: stand-out-robot
+optionEffect: 4
+follows: guard-robot
+description: >
+  If you are hit by an Opponent’s Attacking Maneuver, spend 4(bT) Ki Points to reduce the Damage Category of that Attacking Maneuver by 1 Category.
+text: >
+  Guard Robot [Triggered, 1/Round]: If you are hit by an Opponent’s Attacking Maneuver, spend 4(bT) Ki Points to reduce the Damage Category of that Attacking Maneuver by 1 Category.
+
+---
+
+[passive]
+# Hit by an Opponent: a button on the attack's card before its Wound Roll, once a Round - 4(bT) Ki, its Damage Category a step down for you
+# (chat.mjs guardRobotButtons).
+allow standOut.guardCategory;

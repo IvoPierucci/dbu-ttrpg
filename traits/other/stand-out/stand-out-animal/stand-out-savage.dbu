@@ -1,0 +1,15 @@
+id: stand-out-savage
+name: Savage
+order: 1
+optionOf: stand-out-animal
+optionEffect: 4
+follows: savage-animal
+# "always in the Unhinged level of the Feral State" - held at Level 2 while this is chosen (actor-character.mjs).
+holdsState: feral
+holdsStateLevel: 2
+description: >
+  You are always in the Unhinged level of the Feral State.
+text: >
+  Savage [Passive]: You are always in the Unhinged level of the Feral State.
+
+---

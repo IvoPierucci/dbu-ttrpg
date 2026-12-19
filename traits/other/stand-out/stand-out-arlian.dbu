@@ -1,0 +1,27 @@
+id: stand-out-arlian
+name: Stand Out Arlian
+order: 4
+category: body
+# A Stand Out Trait (the site's Minion No More page, 2026-12-18) - an Other Trait, given by More than a Minion (3).
+requiresRace: arlian
+# (2) Its Natural Armor's Apparel Bonus 1(bT) higher (gear.mjs platingBonusPerBaseTier).
+platingBonusPerBaseTier: 1
+# (3) A Bestial Trait chosen as it is gained - gone with it.
+grantsOther: bestial
+# (4) For the Arlian Racial Traits, an Ally within 3 Squares (a Large Sphere centred on you) counts as adjacent (allies.mjs besideAnAlly).
+adjacentWithin: 3
+description: >
+  Even within the hierarchy of your race, you’re above the average.
+text: >
+  Stand Out Arlian (Body): Even within the hierarchy of your race, you’re above the average.
+  (1)-[Prerequisite]: Arlian Race
+  (2)-[Passive]: Increase the Apparel Bonus of your Insect Shell by 1(bT).
+  (3)-[Passive]: Upon gaining this effect, select and gain access to a Bestial Trait of your choice.
+  (4)-[Passive]: All allies within a Large Sphere AoE (centered on you) are considered to be adjacent to you for the effects of your Arlian Racial Traits.
+  (5)-[1/Encounter]: You may use a Healing Surge as an Instant Maneuver.
+
+---
+
+[passive]
+# (5) Once an Encounter: a Healing Surge as an Instant Maneuver (the core Healing Surge (Instant)).
+allow maneuver.healing-surge-instant;

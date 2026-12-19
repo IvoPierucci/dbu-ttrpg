@@ -107,10 +107,13 @@ export function besideAnAlly(who, rook = true) {
   // Caste Combat's Rook: "You can treat your Opponents as if they were your Allies for the effects of any Arlian Racial Traits" - every
   // Arlian reader of this is one; the others (Petite Genius's) pass `rook` false.
   const anyone = rook && opponentsCountAsAllies(actor);
+  // Stand Out Arlian (4): "All allies within a Large Sphere AoE (centered on you) are considered to be adjacent to you for the effects of
+  // your Arlian Racial Traits" - within 3 Squares, for the same readers the Rook is for.
+  const reach = rook ? arlianReach(actor) : 0;
   return (globalThis.canvas?.tokens?.placeables ?? []).some(token => {
     const other = token.actor;
     if (!other || (other.uuid === actor.uuid) || other.system?.defeated || (!anyone && !areAllies(other, actor))) return false;
-    return adjacent(actor, token);
+    return reach ? withinSquares(actor, token, reach) : adjacent(actor, token);
   });
 }
 
@@ -160,6 +163,12 @@ export function opponentsOnScene(who) {
  * Caste Combat's Rook chosen: "You can treat your Opponents as if they were your Allies for the effects of any Arlian Racial Traits" - read
  * off the Item, so a character's own preparation may ask it.
  */
+/** Stand Out Arlian held: the Squares within which an Ally counts as adjacent for the Arlian Racial Traits (its `adjacentWithin:`, 3). */
+export function arlianReach(who) {
+  return Array.from(actorOf(who)?.items ?? []).some(item => (item.type === "racial")
+    && (item.flags?.["dbu-ttrpg"]?.sourceId === "stand-out-arlian")) ? 3 : 0;
+}
+
 export function opponentsCountAsAllies(who) {
   return Array.from(actorOf(who)?.items ?? []).some(item => (item.type === "racial")
     && (item.flags?.["dbu-ttrpg"]?.sourceId === "caste-combat")

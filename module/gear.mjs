@@ -594,8 +594,10 @@ export function pieceTokens(item, wearer, reading, getTrait) {
  * Queen: "increase your Apparel Bonus by 1(bT) while you have an adjacent Ally" (`platingBonusPerBaseTier:`, `platingBonusWhile: allyBeside`).
  */
 export function platingBonusPerBaseTier(actor, getTrait) {
-  return Array.from(actor?.items ?? []).filter(item => item.type === "racial").flatMap(item => (item.system?.chosen ?? [])
-    .filter(entry => entry?.key === "option").map(entry => getTrait?.(entry.value)).filter(Boolean))
+  // And a Trait's own header - Stand Out Arlian (2)'s Insect Shell, Stand Out Zooner (2)'s Suit: "Increase the Apparel Bonus of your ... by 1(bT)".
+  return Array.from(actor?.items ?? []).filter(item => item.type === "racial").flatMap(item => [
+    ...(item.system?.chosen ?? []).filter(entry => entry?.key === "option").map(entry => getTrait?.(entry.value)),
+    getTrait?.(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")].filter(Boolean))
     .reduce((sum, option) => {
       if ((String(option.platingBonusWhile ?? "") === "allyBeside") && !besideAnAlly(actor)) return sum;
       return sum + (Number(option.platingBonusPerBaseTier) || 0);

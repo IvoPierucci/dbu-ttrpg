@@ -1,5 +1,5 @@
 /**
- * Minion No More: More than a Minion and its Option for each Minion Race.
+ * Minion No More: More than a Minion and the Stand Out Traits it gives (the site's update, 2026-12-18).
  */
 
 import fs from "node:fs";
@@ -61,21 +61,22 @@ const RACES = await import(modUrl("races.mjs"));
   foundry.utils.fetchJsonWithTimeout = keep;
 }
 
-/** More than a Minion's Item as adding it makes one: its script, the race's Option added between markers, the Option kept as chosen. */
-function mtmItem(option) {
-  const trait = getTrait("more-than-a-minion"), chosen = option ? getTrait(option) : null;
-  return { id: "m", uuid: "A.m", type: "racial", name: trait.name, flags: { "dbu-ttrpg": { sourceId: trait.id } },
-    system: { script: [trait.script, chosen ? `#@ option ${chosen.id} | ${chosen.name}\n${chosen.script}\n#@ end` : ""].filter(Boolean).join("\n\n"),
+/** A racial Item with that file's script - `$choice`s written in as given - and that Option chosen, as adding it makes one. */
+function itemOf(id, { fill = {}, option = null, n = 0 } = {}) {
+  const trait = getTrait(id), chosen = option ? getTrait(option) : null;
+  let script = String(trait.script ?? "");
+  for (const token of ["$choice4", "$choice3", "$choice2", "$choice"]) if (token in fill) script = script.replaceAll(token, fill[token]);
+  return { id: `i${n}`, uuid: `A.i${n}`, type: "racial", name: trait.name, flags: { "dbu-ttrpg": { sourceId: trait.id } },
+    system: { script: [script, chosen ? `#@ option ${chosen.id} | ${chosen.name}\n${chosen.script}\n#@ end` : ""].filter(Boolean).join("\n\n"),
       chosen: chosen ? [{ key: "option", value: chosen.id, label: chosen.name }] : [] } };
 }
 
-/** A character of that race with these Items, prepared - at that share of its Life Points, with that progression. */
-function build(race, items, { lifeShare = 1, progression = null } = {}) {
+/** A character of that race with these Items, prepared - at that share of its Life Points. */
+function build(race, items, { lifeShare = 1 } = {}) {
   const parent = new ActorStub({}, { strict: false });
   Object.assign(parent, { type: "character", items, getFlag: () => undefined, uuid: "A.c", id: "c", documentName: "Actor" });
   const make = life => {
-    const model = new DBUCharacterData({ powerLevel: 10, race, ...(progression ? { progression } : {}),
-      ...(life === null ? {} : { life: { value: life } }) }, { strict: false, parent });
+    const model = new DBUCharacterData({ powerLevel: 10, race, ...(life === null ? {} : { life: { value: life } }) }, { strict: false, parent });
     parent.system = model;
     model.prepareBaseData?.();
     model.prepareDerivedData();
@@ -85,74 +86,98 @@ function build(race, items, { lifeShare = 1, progression = null } = {}) {
   return make(Math.floor(first.life.max * lifeShare));
 }
 const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
-const RACE_OPTION = { alien: "mtm-alien", arlian: "mtm-arlians", animal: "mtm-animal", creature: "mtm-creature", oni: "mtm-oni", robot: "mtm-robot",
-  saibaman: "mtm-saibaman", tuffle: "mtm-tuffle", zooner: "mtm-zooners" };
+const STAND_OUT = ["stand-out-guy", "stand-out-alien", "stand-out-animal", "stand-out-arlian", "stand-out-creature", "stand-out-oni",
+  "stand-out-robot", "stand-out-saibaman", "stand-out-tuffle", "stand-out-zooner"];
 
-// --- The Factor, its Factor Trait, its Options -----------------------------------------------------------------------------------
+// --- The Factor, its Factor Trait, the Stand Out Traits --------------------------------------------------------------------------
 {
   const factor = getTrait("minion-no-more"), trait = getTrait("more-than-a-minion");
-  check("Minion No More (Any Minion Race, 1, You are not a Minion.): More than a Minion - Body, compiling; three Perks; its Option by race",
+  check("Minion No More (Any Minion Race, 1, You are not a Minion.): More than a Minion - Body, compiling; 2 Attributes and 2 Skills chosen; a Stand Out Trait",
     [[String(factor.requirement).trim(), Number(factor.maximumFactor), factor.prerequisites, Boolean(String(factor.note ?? "").trim())],
-     [trait.owner, trait.category, compile(trait.script).errors.length, trait.grantsPerk, trait.optionsByRace, Number(trait.optionEffect)]],
+     [trait.owner, trait.category, trait.choose, trait.choose2, trait.choose3, trait.choose4, trait.grantsOther, Number(trait.grantsOtherCount),
+      trait.grantsPerk ?? "", trait.optionsByRace ?? ""]],
     [["Any Minion Race", 1, "You are not a Minion.", true],
-     ["minion-no-more", "body", 0, ["Attribute Addition", "Skill Improvement", "Talent Addition"], true, 3]]);
-  const races = Object.keys(RACE_OPTION);
-  check("each Minion Race has its Option, named for it - compiling; the Arlians' a Bestial Trait; the Zooners' a Triggered out of sequence",
-    [races.map(race => [getTrait(RACE_OPTION[race])?.optionOf, getTrait(RACE_OPTION[race])?.forRace, RACES.isMinionRace(race),
-      compile(getTrait(RACE_OPTION[race])?.script ?? "x").errors.length]),
-     getTrait("mtm-arlians").grantsOther,
-     compile(getTrait("mtm-zooners").script).program.blocks.map(b => `${b.mode}/${b.moment}${b.modifiers?.outOfSequence ? "+oos" : ""}`)],
-    [races.map(race => ["more-than-a-minion", race, true, 0]), "bestial", ["triggered/knock-through+oos"]]);
+     ["minion-no-more", "body", "attribute", "attribute", "skill", "skill", "stand-out", 1, "", ""]]);
+  const RACIAL = await import(modUrl("racial.mjs"));
+  check("the 10 Stand Out Traits: Other Traits of their group, Body, in the page's order, compiling; a Race's Prerequisite said, never refused",
+    [STAND_OUT.map((id, at) => [getTrait(id)?.kind, getTrait(id)?.owner, getTrait(id)?.category, Number(getTrait(id)?.order), compile(getTrait(id).script).errors.length]),
+     RACIAL.OTHER_GROUPS["stand-out"], RACIAL.otherTraitUnfit(getTrait("stand-out-alien"), "alien"), RACIAL.otherTraitUnfit(getTrait("stand-out-alien"), "robot"),
+     RACIAL.otherTraitUnfit(getTrait("stand-out-guy"), "robot")],
+    [STAND_OUT.map((id, at) => ["other", "stand-out", "body", at + 1, 0]), "Stand Out", "", "Prerequisite: Alien Race", ""]);
+  const animal = ["stand-out-savage", "stand-out-pack-animal", "stand-out-clever", "stand-out-mystical"];
+  const robot = ["stand-out-assault-robot", "stand-out-guard-robot", "stand-out-friend-robot", "stand-out-aid-robot"];
+  check("Stand Out Animal's and Robot's (4): the Option Beast of a Kind (2) or Purpose (2) chose, followed - compiling",
+    [getTrait("stand-out-animal").optionsFollow, animal.map(id => [getTrait(id)?.optionOf, getTrait(id)?.follows, compile(getTrait(id)?.script ?? "x").errors.length]),
+     getTrait("stand-out-robot").optionsFollow, robot.map(id => [getTrait(id)?.optionOf, getTrait(id)?.follows, compile(getTrait(id)?.script ?? "x").errors.length]),
+     [getTrait("stand-out-savage").holdsState, Number(getTrait("stand-out-savage").holdsStateLevel)]],
+    ["beast-of-a-kind", animal.map((id, at) => ["stand-out-animal", ["savage-animal", "pack-animal", "clever", "mystical-animal"][at], 0]),
+     "purpose", robot.map((id, at) => ["stand-out-robot", ["assault-robot", "guard-robot", "friend-robot", "aid-robot"][at], 0]), ["feral", 2]]);
+  check("the old Options by race gone, and what only they used",
+    [Boolean(getTrait("mtm-alien")), Boolean(getTrait("mtm-zooners")), /optionsByRace/.test(read("module", "racial.mjs")),
+     /moreThanMinion|tufflePoint|data-tuffle-point/.test(read("module", "data", "actor-character.mjs") + read("module", "sheets", "actor-character-sheet.mjs")
+       + read("templates", "parts", "actor-progression.hbs"))],
+    [false, false, false, false]);
 }
 
 // --- On a character -------------------------------------------------------------------------------------------------------------
 {
-  const plain = build("robot", []), more = build("robot", [mtmItem("mtm-robot")]);
-  const T = more.tierOfPower;
-  check("(1) the Racial Life Modifier 2 higher; Robot: Healthy, Wound Rolls and Damage Reduction 1(T)",
-    [more.racialLifeModifier - plain.racialLifeModifier, add(more, "wound"), add(more, "damageReduction")], [2, T, T]);
-  const robotHurt = build("robot", [mtmItem("mtm-robot")], { lifeShare: 0.45 });
-  const alien = build("alien", [mtmItem("mtm-alien")]);
-  const animal = build("animal", [mtmItem("mtm-animal")]), animalHurt = build("animal", [mtmItem("mtm-animal")], { lifeShare: 0.2 });
-  const creature = build("creature", [mtmItem("mtm-creature")]);
-  const saiba = build("saibaman", [mtmItem("mtm-saibaman")]);
-  check("Alien: Skill Improvement TP 3 more, Signature Strike 1(T); Animal: below Bruised, Damage Reduction, Initiative, Awareness 1(T); Robot not "
-    + "below Healthy; Creature: half the higher of Agility and Tenacity Modifiers; Saibaman: half the Racial Life Modifier rounded up (T)",
-    [add(robotHurt, "wound"), add(alien, "techniquePoints.perSkillImprovement"), add(alien, "strike.signature"),
-     [add(animal, "damageReduction"), add(animalHurt, "damageReduction"), add(animalHurt, "initiative"), add(animalHurt, "awareness")],
-     add(creature, "surgency"), add(saiba, "surgency")],
-    [0, 3, alien.tierOfPower, [0, animalHurt.tierOfPower, animalHurt.tierOfPower, animalHurt.tierOfPower],
-     Math.floor(Math.max(creature.attributes.agility.mod, creature.attributes.tenacity.mod) / 2),
-     Math.ceil(Math.max(saiba.racialLifeModifier, 0) / 2) * saiba.tierOfPower]);
-  // The Tuffle's point: a Character Perk row taken as a Skill Improvement, 1 Insight written on it - and 1 Agility, which no row of that kind gives.
-  const rows = DBUCharacterData.buildDefaultProgression();
-  const at = rows.findIndex(row => (row.stepType === "Character Perk") && (row.lvl > 1) && (row.lvl <= 10));
-  const progression = rows.map((row, n) => (n === at) ? { ...row, choice: "Skill Improvement", attributes: { ...row.attributes, insight: 1, agility: 1 } } : row);
-  const bare = build("tuffle", [], { progression: rows });
-  const without = build("tuffle", [], { progression });
-  const tuffle = build("tuffle", [mtmItem("mtm-tuffle")], { progression });
-  check("Tuffle: a Character Perk turned Skill Improvement - its Insight, Personality or Scholarship point counted while it is had, nothing else",
-    [at >= 0, tuffle.attributes.insight.score - bare.attributes.insight.score, without.attributes.insight.score - bare.attributes.insight.score,
-     tuffle.attributes.agility.score - bare.attributes.agility.score, tuffle.effects.slots["moreThanMinion.tufflePoint"]],
-    [true, 1, 0, 0, true]);
+  const plain = build("robot", []);
+  const more = build("robot", [itemOf("more-than-a-minion", { fill: { $choice: "agility", $choice2: "insight", $choice3: "perception", $choice4: "stealth" } })]);
+  check("More than a Minion: (1) the Racial Life Modifier 2 higher; (2) the two Attributes a Score higher, the two Skills a Rank",
+    [more.racialLifeModifier - plain.racialLifeModifier, more.attributes.agility.score - plain.attributes.agility.score,
+     more.attributes.insight.score - plain.attributes.insight.score, more.attributes.force.score - plain.attributes.force.score,
+     add(more, "skill.perception.ranks"), add(more, "skill.stealth.ranks")],
+    [2, 1, 1, 0, 1, 1]);
+  const guy = build("robot", [itemOf("stand-out-guy")]);
+  const T = guy.tierOfPower, bT = guy.baseTierOfPower;
+  check("Stand Out Guy: Wound and Soak 1(T); Life and Ki Points 1 more each Power Level",
+    [add(guy, "wound"), add(guy, "soakValue"), add(guy, "life.perLevel"), add(guy, "ki.perLevel"), guy.life.max - plain.life.max > 0], [T, T, 1, 1, true]);
+  const robot = build("robot", [itemOf("stand-out-robot")]), creature = build("creature", [itemOf("stand-out-creature")]);
+  const saiba = build("saibaman", [itemOf("stand-out-saibaman")]), oni = build("oni", [itemOf("stand-out-oni")]);
+  const animal = build("animal", [itemOf("stand-out-animal")]), alien = build("alien", [itemOf("stand-out-alien")]);
+  check("Robot: Surgency 1(T) with no Power; Creature: Surgency 1(bT); Saibaman: half its Racial Life Modifier (down) (bT); Oni: the Area of Rule 2 "
+    + "Magnitudes larger; Animal: Steadfast Dice 1; Alien: Skill Improvement TP 3",
+    [add(robot, "surgency"), add(creature, "surgency"), add(saiba, "surgency"), add(oni, "areaOfRule.magnitude"), add(animal, "steadfast.dice"),
+     add(alien, "techniquePoints.perSkillImprovement")],
+    [robot.tierOfPower, creature.baseTierOfPower, Math.floor(Math.max(saiba.racialLifeModifier, 0) / 2) * saiba.baseTierOfPower, 2, 1, 3]);
+  // Stand Out Animal (3): Fight or Flight (1) from below Bruised.
+  const bruised = (items, share) => build("animal", items, { lifeShare: share });
+  const fof = itemOf("fight-or-flight", { n: 1 });
+  const [without, withIt] = [bruised([fof], 0.4), bruised([fof, itemOf("stand-out-animal", { n: 2 })], 0.4)];
+  check("Stand Out Animal (3): at Bruised, Fight or Flight (1)'s Soak - with it, not without",
+    [without.threshold?.key, add(without, "soakValue"), add(withIt, "soakValue") > 0], ["bruised", 0, true]);
 }
 
 // --- Wired --------------------------------------------------------------------------------------------------------------------
 {
   const RC = read("module", "racial.mjs"), AC = read("module", "data", "actor-character.mjs"), RG = read("module", "effects", "registry.mjs");
-  const CH = read("module", "chat.mjs"), SH = read("module", "sheets", "actor-character-sheet.mjs"), TP = read("templates", "parts", "actor-progression.hbs");
-  check("wired: the race's Option not asked; the Trait's own Perks made and taken back; the Oni's Strike and Dodge to those it rules; the Zooners' "
-    + "Ki Surge; the Tuffle's pick in the row; read again by others",
-    [RC.includes("presetOption = (fitting.length === 1) ? fitting[0].id : \"\";"),
-     RC.includes("if (trait.grantsPerk) await grantPerks(actor, item.name, listOf(trait.grantsPerk));"),
-     RC.includes("if (getTrait(item?.flags?.[\"dbu-ttrpg\"]?.sourceId ?? \"\")?.grantsPerk) named.add(item.name);"),
-     AC.includes("const rulers = (this.parent ? alliesRuling(this.parent, \"moreThanMinion.oniRule\") : [])"),
-     RG.includes("script: `[passive]\\nstrike += ${value};\\ndodge += ${value};`"),
-     CH.includes("return (await useManeuver(actor, { ...surge, surgeKind: \"ki\" }, { outOfSequence: true })) ? undefined : UNSPENT;"),
-     SH.includes("for (const select of this.element.querySelectorAll(\"[data-tuffle-point]\")) {"),
-     TP.includes("<select class=\"tuffle-point\" data-tuffle-point"),
-     read("module", "dbu-ttrpg.mjs").includes("\"team-reliance\", \"more-than-a-minion\"]);")],
-    Array(9).fill(true));
+  const CH = read("module", "chat.mjs"), US = read("module", "use-maneuver.mjs"), MN = read("module", "maneuvers.mjs"), AL = read("module", "allies.mjs");
+  const GE = read("module", "gear.mjs"), MO = read("module", "effects", "moments-runtime.mjs");
+  check("wired: a fourth choice; the Stand Out Advantage box; Mystical's AoE or Charge; the Guard Robot's step; the Oni's Wound and Soak to those it "
+    + "rules; the Arlian's reach; a Trait's own Apparel Bonus; Savagery's Signature; Petite Genius with Opponents; Spite gained; the Healing Surge "
+    + "without Surgency; a State held at a Level",
+    [RC.includes("if (file.choose3 && file.choose4 && !has(`${file.id}#4`)) gaps.push({ kind: \"choice\", which: 4 });"),
+     RC.includes("script = fillChoice(script, \"$choice4\", fourth.value);"),
+     US.includes("const standOut = standOutOffered.find(entry => entry.def.id === answers.standOutAdvantage)?.def;"),
+     MN.includes("if ((slots[\"standOut.mystical\"] === true) && favoredElement(actor, declared.profile)) {"),
+     CH.includes("- ((attack.guardPlated ?? []).includes(entry.uuid) ? 1 : 0)"), CH.includes("if (!result?.wound) guardRobotButtons(message, attack, container);"),
+     AC.includes("const rulers = this.parent ? alliesRuling(this.parent, \"standOut.oniRule\") : [];"),
+     RG.includes("script: `[passive]\\nwound += ${value};\\nsoakValue += ${value};`"),
+     AL.includes("return reach ? withinSquares(actor, token, reach) : adjacent(actor, token);"),
+     GE.includes("getTrait?.(item.flags?.[\"dbu-ttrpg\"]?.sourceId ?? \"\")].filter(Boolean))"),
+     CH.includes("if (actor.system?.effects?.slots?.[\"standOut.savageSignature\"] === true) {"),
+     CH.includes("const opponentsToo = actor.system?.effects?.slots?.[\"standOut.petiteOpponents\"] === true;"),
+     MO.includes("[\"spite\", \"spite-gained\"],"),
+     CH.includes("...(Number.isFinite(maneuver.surgencyShare) ? { surgencyShare: maneuver.surgencyShare } : {}) })) {"),
+     AC.includes("[held]: Math.max(Math.max(1, Number(def.holdsStateLevel) || 1), Number(this.states?.[held]) || 0)")],
+    Array(15).fill(true));
+  check("the Racial Traits and States it reaches into: Feral's Signatures, Surging's Fatigued, Savagery (1) in Apparel, the Animal Traits from below "
+    + "Bruised, Petite Genius with an Opponent",
+    [getTrait("feral").script.includes("!holdsTrait(\"stand-out-creature\")"), getTrait("surging").script.includes("!holdsTrait(\"stand-out-creature\")"),
+     getTrait("savagery").script.includes("holdsTrait(\"stand-out-saibaman\")"), getTrait("ferocious-assault").script.includes("holdsTrait(\"stand-out-animal\")"),
+     getTrait("fight-or-flight").script.includes("holdsTrait(\"stand-out-animal\")"), getTrait("petite-genius").script.includes("holdsTrait(\"stand-out-tuffle\")"),
+     MN.includes("const below = (actor.system.effects?.slots?.[\"standOut.animalBruised\"] === true)")],
+    Array(7).fill(true));
 }
 
 // --- What waited on Minions: Ruler (2), Exploiting Minions -------------------------------------------------------------------

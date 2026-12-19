@@ -622,7 +622,23 @@ export const VERBS = Object.freeze({
   },
   zoonerKiSurge: {
     args: [0, 0],
-    doc: "More than a Minion's Zooners: a stack of Focus Fatigue off, then a Ki Surge out of sequence (chat.mjs zoonerKiSurge)."
+    doc: "Stand Out Zooner (5): a stack of Focus Fatigue off, then a Ki Surge out of sequence (chat.mjs zoonerKiSurge)."
+  },
+  zoonerHealingSurge: {
+    args: [0, 0],
+    doc: "Stand Out Zooner (4): 3(bT) Ki and a stack of Focus Fatigue, a Healing Surge out of sequence without your Surgency (chat.mjs zoonerHealingSurge)."
+  },
+  standOutOniSurge: {
+    args: [0, 0],
+    doc: "Stand Out Oni (6): a Ki Surge out of sequence; made, each Ally in your Area of Rule regains your Surgency in Ki (chat.mjs standOutOniSurge)."
+  },
+  standOutRobotRegain: {
+    args: [0, 0],
+    doc: "Stand Out Robot (3): half your Surgency in Life or Ki, asked - Aid Robot's Allies within a Large Sphere instead (chat.mjs standOutRobotRegain)."
+  },
+  saibaRegain: {
+    args: [0, 0],
+    doc: "Stand Out Saibaman (5): Life Points up to your Surgency, how many asked (chat.mjs saibaRegain)."
   },
   gravityMove: {
     args: [0, 0],

@@ -256,6 +256,16 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
     that names them, which ends that possession as losing the Awakening always does.
   - Hitting in Duels: the Duel's loser is struck by no one at the strike; being hit is the loser's button on the card.
   - Fake Out's limits are refused at the declaration and at the second Energy Charge, as a Frozen Turn's Ki Wager is.
+- **Minion No More's Stand Out Traits** (Ivo's Claude, the owner's link, 2026-12-18) - readings to confirm:
+  - Stand Out Tuffle (4)'s undefined "x" is the Spite stacks, as Need for Revenge (1) defines "x" for the Tuffle Racial Traits.
+  - "If you hit ... apply an Energy Charge" (Assault Robot) is offered as the attack is declared, as Limitless (5)'s is.
+  - Stand Out Saibaman (5)'s "before calculating Damage from an Opponent's Attacking Maneuver" is when the attack connects on you
+    (`being-hit`), once an Encounter shared with its "before using an Attacking Maneuver".
+  - Stand Out Tuffle (2)'s adjacent Opponent is one in your Melee Range (`opponentInMelee`); its (5) Clash is posted, the swap on a win
+    pressed on the card by the player.
+  - Stand Out Arlian (4)'s Large Sphere is 3 Squares between, as every Large Sphere around you is.
+  - More than a Minion (2)'s two Attributes are different ones, and its two Skills too.
+  - Left to the table: Friend Robot (paying an Ally's Ki Point Cost) and Pack Animal's Teamwork Talent (taken by hand).
 
 ## What the system leaves to the table
 
