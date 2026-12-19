@@ -87,7 +87,12 @@ Don't read these from the site yourself; ask an owner for the text or link.
   question it may need exists (Lone Warrior's Ruling, 2026-11-29).
 - **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan.
   Superior and Future Super Saiyan and All-Out Form exist.
-- **Divine Saiyan:** Ancestral and Xeno Super Saiyan (Blue Saiyan (4)'s Blue Legacy and Blue Class keep an effect of theirs).
+- **Divine Saiyan:** Ancestral and Xeno Super Saiyan (Blue Saiyan (4)'s Blue Legacy and Blue Class keep an effect of theirs). **When
+  they are built** (the owner, 2026-12-19: "anotalo para cuando te dé esas trafos"): give
+  `traits/transformations/forms/legendary/super-saiyan-blue/traits/blue-saiyan/blue-legacy.dbu` the header
+  `keepsEffect: <Origin of the Warrior Race's id> 5` and `blue-class.dbu` `keepsEffect: <Super Saiyan Class's id> 4` (as Blue Classic's
+  `keepsEffect: super-saiyan-1-s-cells 3`), check their `needsTransformation` ids match the new files, drop their "not built" comments, and
+  add them to the Blue Classic check in tests/transformations.mjs. Greater Super Class (2) waits on Super Saiyan Class (4) as well (above).
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
   (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
