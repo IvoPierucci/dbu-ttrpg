@@ -179,12 +179,11 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   - Completion of Ultra Instinct (2): "not to their minimum value" read as never below 1.
   - Understanding of Ultra Instinct (2) also doubles nothing else; Reaching (4)'s "no stacks while Weakening" also stops Completion (9).
 - **The table's:** Weakening entered through Heartbeat; Weakening's own halving is still not built (its Aspect says so).
-- **True Ultra Instinct** (dbu-rpg.com/true-ultra-instinct/, the owner's link, 2026-12-19), readings mine:
-  - My Ultra Instinct (2): Autonomous Ultra Instinct (itself Beyond) is the one Enhancement used anyway; the additional one may not be Beyond.
-  - My Ultra Instinct (5) as written: leaving it leaves every Enhancement, Autonomous Ultra Instinct too - and so Ultra Instinct "Sign",
-    by Linked. Left because another Transformation is entered, the one entered and its Linked Enhancement stay.
-  - My Ultra Instinct (1): Instinctual Combat's effects written in the Trait, applied only where Complete's Instinctual Combat is not had.
-  - The table's: gaining True Ultra Instinct at The Truth of Ultra Instinct (2) - added by hand (no grant as a Mastery rises).
+- **True Ultra Instinct** (dbu-rpg.com/true-ultra-instinct/, the owner's link, 2026-12-19). (2) and the hand-added access confirmed
+  by the owner (docs/RULINGS.md, Transformations). **Waiting on the owner:** My Ultra Instinct (5) - built as written for now: leaving it
+  leaves every Enhancement, Autonomous Ultra Instinct too - and so Ultra Instinct "Sign", by Linked; left because another Transformation
+  is entered, the one entered and its Linked Enhancement stay. The owner will say how its wordings meet.
+  - Mine: My Ultra Instinct (1) - Instinctual Combat's effects written in the Trait, applied only where Complete's is not had.
 
 ### Known gaps
 - **Absolute Attacks (2026-12-11):** an Ally's Intervene for one an Absolute missed takes the whole Wound, as an Intervene always does,

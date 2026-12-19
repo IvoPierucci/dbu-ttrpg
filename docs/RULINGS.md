@@ -389,6 +389,11 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   - Specialized Transformation (2) is also for keeping it: the Stress Tests to remain in what you are in (Straining, a Health
     Threshold's) are rolled twice too. Desperate Transformation (2) is offered there as well (confirmed by the owner,
     2026-12-03).
+- **True Ultra Instinct (the owner's, 2026-12-19):**
+  - My Ultra Instinct (2): Autonomous Ultra Instinct is the base Enhancement - an Evolved Stage inherits its Original Form's Aspects, so
+    True Ultra Instinct has Linked (Autonomous Ultra Instinct) too - and the additional one may not have the Beyond Aspect.
+  - Gaining True Ultra Instinct at The Truth of Ultra Instinct (2) is added to the sheet by hand.
+  - My Ultra Instinct (5), what leaving it leaves: the owner is working it out (several rules meet there); built as written for now.
 
 ## The attack window (the owner's, 2026-12-03)
 
