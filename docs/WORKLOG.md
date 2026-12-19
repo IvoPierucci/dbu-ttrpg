@@ -178,14 +178,13 @@ Foundry v14 combat.
 ### Divine Saiyan: to confirm (2026-12-19, Ivo's Claude)
 Built from dbu-rpg.com/divine-saiyan/, the owner's link. Untested in Foundry.
 - **The owner's answers (2026-12-19, docs/RULINGS.md):** Divine Battle Born's Wound counted once; it counts toward "stacks of Battle Born";
-  Ignited Crimson Flame (3) in a Mastered Super Saiyan Blue.
+  Ignited Crimson Flame (3) in a Mastered Super Saiyan Blue (Mastery and Stages); Blue Flame of Power (4) a box in the attack window.
 - **Readings, mine:**
   - Song of Hope (1) [Triggered]: Born for Battle (1)'s stack offers Divine Battle Born beside Strike, Dodge and Wound (max 3).
-  - Blue Flame of Power (3) is applied as the attack hits (3+ Energy Charges, 3 stacks); (4) is ticked as an Ultimate Signature Technique
-    is declared and counts only where the Ki Wager came from Divine Ki Points.
+  - Blue Flame of Power (3) is applied as the attack hits (3+ Energy Charges, 3 stacks); (4), ticked on an Ultimate Signature Technique,
+    counts only where the Ki Wager came from Divine Ki Points.
   - Tamed Blue Flame (2)'s second God Maneuver is asked on Fully Perfected Super Saiyan Blue (the Trait of the second Mastery); (3) is
     halved with the rest while Weakening is suffered.
-  - Ignited Crimson Flame (3) applies in Super Saiyan Blue once it is Mastered too (Mastery and Stages - the owner's correction).
   - Radiant God (4)'s doubled stacks are a Resource of their own, read as Divine Battle Born, gone at the start of your next turn.
 - **The table's:** Song of Hope (4) (no Moment says a Transformation was left through a failed Stress Test or Limited); the Super Saiyan God
   Ritual Maneuver's effect (opened by a Custom Buff; the five uses, the lent Form, Ki to 0, the Divine Ki Points); Perfected Constraint
