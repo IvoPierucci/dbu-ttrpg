@@ -484,6 +484,8 @@ const TABLE = [
        + "defendOptionCost)." },
   { key: "defend.divineCost", phase: PHASES.REACTIVE, kind: N, ops: ["add"],
     doc: "Divine Ki Points the Defend made free costs instead of its Counter Action (Godly Combat (4); chat.mjs)." },
+  { key: "damageReduction.whileHit", phase: PHASES.REACTIVE, kind: N, ops: NUMERIC,
+    doc: "Hit: Damage Reduction for the duration of that Attacking Maneuver, ticked as it hits (chat.mjs whileHitReductionFor) - Radiant God (3)'s." },
   { key: "defend.free", phase: PHASES.REACTIVE, kind: F, ops: ["set"],
     doc: "The Defend Maneuver costs no Counter Action for this attack." },
 
@@ -916,11 +918,20 @@ const TABLE = [
   { key: "surge.healingReroll", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "A Healing Surge rerolled after seeing it, once a Round, asked (Chaotic Entity (2))." },
   // Oozaru's Traits.
+  { key: "battleBorn.divineInstead", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "Song of Hope (1): Born for Battle (1)'s stack may be a stack of Divine Battle Born instead - offered beside Strike, Dodge and Wound "
+       + "(born-for-battle.dbu reads it with flagged)." },
+  { key: "regain.none", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "No Life, Ki or Divine Ki Points regained - no write raises them (combat.mjs registerDefeatHooks) - Radiant God (4)'s." },
+  { key: "surge.kiAsHealing", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "Red Flame of Life (4): a Ki Surge an effect names may be a Healing Surge instead - asked (chat.mjs takeSurge)." },
   { key: "battleBorn.woundOnly", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Every stack of Battle Born gained put on the Wound Rolls, not asked (Furious Beast (4)) - not with battleBorn.free." },
   { key: "battleBorn.free", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Furious Beast (4) ignored (Monkey Mayhem (2))." },
   // Super Saiyan's Traits.
+  { key: "attack.halfDivineWager", phase: PHASES.REACTIVE, kind: F, ops: ["set"],
+    doc: "This attack: half the Divine Ki Points wagered on it added to its Wound Roll (chat.mjs halfWagerParts) - Blue Flame of Power (4)'s." },
   { key: "attack.fullWager", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Every Attacking Maneuver of yours with the Full Wager Advantage - its Ki Wager limited by your remaining Capacity alone (Limitless (1))." },
   { key: "kiRegain.halved", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],

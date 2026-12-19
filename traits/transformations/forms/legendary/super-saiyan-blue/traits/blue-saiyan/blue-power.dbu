@@ -1,0 +1,15 @@
+id: blue-saiyan-blue-power
+name: Blue Power
+order: 6
+optionOf: super-saiyan-blue-blue-saiyan
+optionEffect: 4
+needsTransformation: all-out-form
+keepsEffect: all-out-form-unleash-it-all 5
+description: >
+  You gain access to the 5th effect of Unleash it All.
+text: >
+  Blue Power (All-Out Form) [Passive]: You gain access to the 5th effect of Unleash it All.
+
+---
+
+# Unleash It All (5), kept while this applies (its header's `keepsEffect`).

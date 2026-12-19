@@ -87,6 +87,8 @@ Don't read these from the site yourself; ask an owner for the text or link.
   question it may need exists (Lone Warrior's Ruling, 2026-11-29).
 - **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan.
   Superior and Future Super Saiyan and All-Out Form exist.
+- **Divine Saiyan:** the Divine Flame God Maneuver (Battle of Gods (2) gives it); Ancestral and Xeno Super Saiyan (Blue Saiyan (4)'s Blue
+  Legacy and Blue Class keep an effect of theirs).
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
   (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
@@ -166,6 +168,27 @@ Foundry v14 combat.
   All-Out Super Saiyan (7) could ask `enteredThrough` now. A Step-by-Step bonus is still counted from a Null Stage (tests pin it for Pure
   Form; not looked into whether it should be).
 
+### Divine Saiyan: to confirm (2026-12-19, Ivo's Claude)
+Built from dbu-rpg.com/divine-saiyan/, the owner's link. Untested in Foundry.
+- **Readings, mine:**
+  - Divine Battle Born's Wound: Song of Hope (1) says each stack is 1(T) on the Wound *and* a stack of Battle Born on the Wound for your
+    effects - Born for Battle's own 1(T) a stack among them. Counted once: by Born for Battle where you hold Battle Born on the Wound, by
+    Song of Hope where you do not. True Power of the Saiyan Race (Full Power Super Saiyan) is written the other way - its (2) adds 1(T) a
+    Power stack and Born for Battle counts them again - so it may count twice; not changed, to be asked.
+  - Song of Hope (1) [Triggered]: Born for Battle (1)'s stack offers Divine Battle Born beside Strike, Dodge and Wound (max 3).
+  - "6+ stacks of Battle Born", "every 3 stacks of Battle Born", "every 2 Battle Born Stacks" count Divine Battle Born too (it is Battle
+    Born on the Wound "for all of your effects").
+  - Blue Flame of Power (3) is applied as the attack hits (3+ Energy Charges, 3 stacks); (4) is ticked as an Ultimate Signature Technique
+    is declared and counts only where the Ki Wager came from Divine Ki Points.
+  - Tamed Blue Flame (2)'s second God Maneuver is asked on Fully Perfected Super Saiyan Blue (the Trait of the second Mastery); (3) is
+    halved with the rest while Weakening is suffered.
+  - Ignited Crimson Flame (3) works only in Super Saiyan God: Mastery Traits are not inherited up a Line, so in Super Saiyan Blue it does not
+    apply (the same as every Mastery Trait of a lower Stage).
+  - Radiant God (4)'s doubled stacks are a Resource of their own, read as Divine Battle Born, gone at the start of your next turn.
+- **The table's:** Song of Hope (4) (no Moment says a Transformation was left through a failed Stress Test or Limited); the Super Saiyan God
+  Ritual Maneuver's effect (opened by a Custom Buff; the five uses, the lent Form, Ki to 0, the Divine Ki Points); Perfected Constraint
+  for Super Saiyan Blue added by hand (Tamed Blue Flame (1)).
+
 ### Ultra Instinct: to confirm (2026-12-19, Ivo's Claude)
 Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 - **The owner's answers (2026-12-19, docs/RULINGS.md):** no Exhausting into a higher Stage; Instinctual entered at the level named;
@@ -201,6 +224,11 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-19 (Ivo's Claude):** Divine Saiyan (forms/legendary/super-saiyan-god, super-saiyan-blue): Divine Battle Born, the Radiant God
+  State, the Ritual Maneuver (text only). General pieces: `replaces:` up a Line (replacedByHigherStage), an Option's `keepsEffect` and
+  `needsTransformation`, Innate State's `$paramId`, Slots `surge.kiAsHealing`, `battleBorn.divineInstead`, `regain.none`,
+  `damageReduction.whileHit`, `attack.halfDivineWager`; hit-opponent's `charges`. Untested in Foundry.
 
 - **2026-12-19 (Ivo's Claude):** in 0.3.54. Weakening finished (bonusesOf `halved`, `weakened`, `bonusShown`; predicate `suffersWeakening`):
   whole values halved after all calculations, an Evolved Stage's through its Original Form. Untested in Foundry.

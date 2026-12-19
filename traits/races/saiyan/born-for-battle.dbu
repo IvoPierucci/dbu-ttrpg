@@ -31,10 +31,15 @@ if (hasResource("battlebornwound")) {
     wound += battlebornwound.stacks * 1(T);
 }
 
-# (1) At the start of every even-numbered Combat Round, a stack - put on whichever Combat Roll you say (gainOneOf asks you).
+# (1) At the start of every even-numbered Combat Round, a stack - put on whichever Combat Roll you say (gainOneOf asks you). Song of Hope (1)
+# had ("gain a stack of 'Divine Battle Born' (max. 3) instead", [Triggered]): Divine Battle Born offered beside them (`battleBorn.divineInstead`).
 [triggered/start-of-round, effect 1]
-requires evenRound;
+requires evenRound && !flagged("battleBorn.divineInstead");
 gainOneOf(battlebornstrike, battleborndodge, battlebornwound);
+
+[triggered/start-of-round, effect 1]
+requires evenRound && flagged("battleBorn.divineInstead");
+gainOneOf(battlebornstrike, battleborndodge, battlebornwound, divinebattleborn);
 
 # (2) Knocked through a Health Threshold: a Ki Surge, and a stack - chosen on the Threshold's card, never Automatic: at full
 # Ki and full Battle Born it would spend the Threshold on nothing, and it takes the one Out-of-Sequence Maneuver that

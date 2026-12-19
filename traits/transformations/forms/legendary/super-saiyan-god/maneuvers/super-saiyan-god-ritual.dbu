@@ -1,0 +1,29 @@
+id: super-saiyan-god-ritual
+name: Super Saiyan God Ritual
+type: standard
+actionCost: 3
+kiCost: 0
+attacking: false
+requiresTarget: true
+usageLimit: 1/encounter
+# "Characters can only use the Super Saiyan God Ritual Maneuver if they have gained information on the ritual" - opened for one who has by
+# the table (a Custom Buff: `allow maneuver.super-saiyan-god-ritual;`).
+special: true
+source: Super Saiyan God
+# Its page prints no Maneuver Type line (tests/entries.mjs asks for none).
+printedWithout: Maneuver Type
+description: >
+  Target a Saiyan Ally without Super Saiyan God; after the 5th use on them this Round by different Saiyans with a Good or Pure Good Z-Soul,
+  they may enter Super Saiyan God out of sequence, its Stress Tests passed - every user's Ki to 0, a quarter of it their Divine Ki Points.
+text: >
+  Super Saiyan God Ritual [1/Encounter]: Gather the might of 5 Saiyans to ascend to godhood!
+  –Action Cost: 3 Actions
+  –KP Cost: N/A
+  –Effect: Target one of your Saiyan Allies who does not have access to the Super Saiyan God Transformation. Move to a Square adjacent to that targeted Ally or another Character that has targeted that Character with the Super Saiyan God Ritual Maneuver. Immediately after the 5th use of this Maneuver by different Saiyans with a Good or Pure Good Z-Soul that targeted the same Character during the same Combat Round, that target may use the Transformation Maneuver to enter the Super Saiyan God Transformation as an Out-of-Sequence Maneuver, even if they do not meet the Tier of Power Requirement. They automatically succeed all Stress Tests while in the Super Saiyan God Transformation if they entered it through this effect.
+
+  If a Character enters the Super Saiyan God Transformation through this effect, all Characters who used this Maneuver have their Ki Points reduced to 0. Increase the Divine Ki Points (this may exceed their maximum) of the Character who entered the Super Saiyan God Transformation through this effect by 1/4 of the total Ki Points lost by the Characters who used this Maneuver.
+
+---
+
+# Its effect is the table's for now: the move to an adjacent Square, the five uses counted, the target's way into Super Saiyan God (lent,
+# out of sequence, every Stress Test in it passed), the users' Ki to 0 and the Divine Ki Points it gives (docs/WORKLOG.md).

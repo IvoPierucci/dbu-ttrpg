@@ -1,0 +1,31 @@
+id: super-saiyan-god
+name: Super Saiyan God
+type: form
+subtype: legendary
+racial: Saiyan
+prerequisites: N/A
+line: divine-saiyan
+stage: 1
+tier: 4+
+stress: 25
+aspects: Enhanced Save (Impulsive/Corporeal/Cognitive), God Ki, Innate State (Radiant God), Glowing, Natural (LV1), Fading (LV1), Limited (LV5)
+bonuses: AG +4(T), FO +4(T), TE +4(T), IN +2(T), MA +4(T)
+# The page's words for the whole Line, and its Super Saiyan God Ritual's (dbu-rpg.com/divine-saiyan/, the user's link, 2026-12-19).
+description: >
+  While the legend of the Super Saiyan is passed freely through saiyan culture, there is a second legend that is spoken of in more hushed tones and believed with less certainty. That legend is the Super Saiyan God, a saiyan that has obtained the power of the gods and stands at the apex of saiyan evolution. In truth, it is more than a legend. By entering this state, your body becomes slim and carries an aura of the divine. Your eyes and hair turn into a brilliant scarlet, while your movements seem more purposeful and direct only to contrast with the startling flames that engulf your body in their glorious inferno.
+text: >
+  While the legend of the Super Saiyan is passed freely through saiyan culture, there is a second legend that is spoken of in more hushed tones and believed with less certainty. That legend is the Super Saiyan God, a saiyan that has obtained the power of the gods and stands at the apex of saiyan evolution. In truth, it is more than a legend. By entering this state, your body becomes slim and carries an aura of the divine. Your eyes and hair turn into a brilliant scarlet, while your movements seem more purposeful and direct only to contrast with the startling flames that engulf your body in their glorious inferno.
+
+  By combining the power of Super Saiyan God with the Super Saiyan transformation, a saiyan can enter an even higher stage. Wrapped in a wreathe of blue light that breaks away like a solid shell, the red form of Super Saiyan God is replaced with a transformation akin to the traditional Super Saiyan transformation with the exception of its divine blue coloration and azure, flaming aura. Super Saiyan God Super Saiyan can also be referred to as Super Saiyan Blue for all intents and purposes.
+
+  Super Saiyan God Ritual
+  There are two ways to become a Super Saiyan God. You may become a Super Saiyan God through divine training or you may enter the state by gathering six Saiyans with a Good Z-Soul (including yourself) and have five of them target you with the Super Saiyan God Ritual Maneuver detailed below. Characters can only use the Super Saiyan God Ritual Maneuver if they have gained information on the ritual.
+
+  Racial Requirement: Saiyan / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): N/A / Transformation Line: Divine Saiyan / Transformation Stage: 1 / Stress Test Requirement: 25 / Tier of Power Requirement. 4+
+  Aspects: Enhanced Save (Impulsive/Corporeal/Cognitive), God Ki, Innate State (Radiant God), Glowing, Natural (LV1), Fading (LV1), Limited (LV5)
+  AG +4(T) · FO +4(T) · TE +4(T) · SC – · IN +2(T) · MA +4(T) · PE –
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs). Its Innate State, Radiant God,
+# is states/radiant-god.dbu; the Super Saiyan God Ritual Maneuver, maneuvers/super-saiyan-god-ritual.dbu.

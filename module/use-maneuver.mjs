@@ -8764,6 +8764,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (strikeDice.length || woundDice.length) declared = { ...declared, momentDice: { strike: strikeDice, wound: woundDice } };
     if (woundAdd) declared = { ...declared, momentWound: { value: woundAdd, source: (declaring.slots["attack.woundAdd"].parts ?? [])
       .map(part => part.source).find(Boolean) ?? "" } };
+    // Blue Flame of Power (4): half the Divine Ki Points wagered on its Wound Roll (chat.mjs halfWagerParts).
+    if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };
   }
 
   // A Magical Unique Ability used: this Combat Round's, for True God of Magic (5).

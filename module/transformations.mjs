@@ -323,8 +323,11 @@ export function hasAspect(actor, id) {
 export function aspectScript(aspect) {
   let script = String(aspect?.file?.script ?? "");
   if (!/^\s*\[/m.test(script)) return "";
-  const params = (aspect.params ?? []).map(each => aspectId(each).replace(/-([a-z])/g, (all, letter) => letter.toUpperCase()));
-  script = script.split("\n").flatMap(line => line.includes("$param") ? params.map(param => line.replaceAll("$param", param)) : [line])
+  // `$param` camel-cased for a Slot's name (save.$param - corporeal), `$paramId` as an id (a State's - Innate State (Radiant God): radiant-god).
+  const params = (aspect.params ?? []).map(each => ({ camel: aspectId(each).replace(/-([a-z])/g, (all, letter) => letter.toUpperCase()),
+    id: aspectId(each) }));
+  script = script.split("\n").flatMap(line => line.includes("$param")
+    ? params.map(param => line.replaceAll("$paramId", param.id).replaceAll("$param", param.camel)) : [line])
     .join("\n");
   const agility = (aspect.items ?? []).map(item => bonusesOf(item).agility).filter(Boolean)
     .sort((a, b) => (b.coefficient / (b.halved ? 2 : 1)) - (a.coefficient / (a.halved ? 2 : 1)))[0];
@@ -772,11 +775,28 @@ export function transformationTraitAside(item, items = item?.parent?.items) {
   if (trait?.slot === "legendary") return (formTypeFor(owner, list) === "legendary") ? "" : "legendary";
   const using = traitsInUse(owner, list);
   if ((using === "inherited") && trait?.mastery) return "mastery";
+  // Inherited, but a higher Stage in use has one in its place ("Blue Flame of Power (Red Flame of Life)" - `replaces:`).
+  if ((using === "inherited") && replacedByHigherStage(owner, trait, list)) return effectsOutside(trait, item, list).length ? "" : "replaced";
   // Prelude: "you do not benefit from the last Transformation Trait of this Transformation while in this Transformation (any Permanent
   // effects are still in effect)".
   if (using && preludeDrops(owner, ownerFile, trait)) return effectsOutside(trait, item, list).length ? "" : "prelude";
   if (using && ((trait?.slot !== "transcendent") || owner.system?.transcended)) return "";
   return effectsOutside(trait, item, list).length ? "" : "outside";
+}
+
+/**
+ * Whether a Trait a lower Stage passes up its Line is taken the place of by a higher Stage in use - one of its Traits `replaces:` it by name
+ * ("Blue Flame of Power (Red Flame of Life)", Super Saiyan Blue's over Super Saiyan God's).
+ */
+function replacedByHigherStage(owner, trait, items) {
+  if (!trait?.name) return false;
+  const list = Array.from(items ?? []);
+  const line = lineOf(fileOf(owner), list);
+  if (!line) return false;
+  const stage = stageOf(fileOf(owner), list);
+  const name = String(trait.name).toLowerCase();
+  return list.some(each => (each.type === TRANSFORMATION_TYPE) && inUse(each) && (lineOf(fileOf(each), list) === line)
+    && (stageOf(fileOf(each), list) > stage) && traitFilesFor(fileOf(each)).some(own => String(own.replaces ?? "").toLowerCase() === name));
 }
 
 /**
@@ -816,12 +836,17 @@ export function effectsOutside(trait, item = null, items = item?.parent?.items) 
   const kept = [];
   for (const each of Array.from(items)) {
     if ((each.type !== "racial") || (item && (each.id === item.id))) continue;
-    const giver = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
-    if (!giver?.keepsEffect || (giver.id === trait.id)) continue;
-    const [id, ...numbers] = String(giver.keepsEffect).trim().split(/\s+/);
-    if (id !== trait.id) continue;
-    if (each.system?.transformation && transformationTraitAside(each, items)) continue;
-    kept.push(...numbers.map(Number).filter(Boolean));
+    // Its own file's, and an Option chosen on it's (Blue Saiyan (4)'s Blue Classic: "You gain access to the Option effect you chose for the
+    // 3rd effect of S-Cells").
+    const givers = [getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? ""),
+      ...(each.system?.chosen ?? []).filter(entry => entry?.key === "option").map(entry => getTrait(entry.value))];
+    for (const giver of givers) {
+      if (!giver?.keepsEffect || (giver.id === trait.id)) continue;
+      const [id, ...numbers] = String(giver.keepsEffect).trim().split(/\s+/);
+      if (id !== trait.id) continue;
+      if (each.system?.transformation && transformationTraitAside(each, items)) continue;
+      kept.push(...numbers.map(Number).filter(Boolean));
+    }
   }
   return [...own, ...kept];
 }
@@ -845,7 +870,8 @@ export function transformationTraitProgram(item, program, items = item?.parent?.
   if (owner && (kindOf(fileOf(owner)) === "awakening")) return program;
   if (trait?.slot === "legendary") return (formTypeFor(owner, items) === "legendary") ? program : { ...program, blocks: [] };
   const using = owner ? traitsInUse(owner, items) : false;
-  if (using && !preludeDrops(owner, fileOf(owner), trait) && ((trait?.slot !== "transcendent") || owner.system?.transcended)) return program;
+  if (using && !preludeDrops(owner, fileOf(owner), trait) && ((trait?.slot !== "transcendent") || owner.system?.transcended)
+    && !((using === "inherited") && replacedByHigherStage(owner, trait, items))) return program;
   const kept = new Set(effectsOutside(trait, item, items));
   return { ...program, blocks: (program.blocks ?? []).filter(block => kept.has(Number(block.modifiers?.effect) || 0)) };
 }
@@ -974,7 +1000,8 @@ export function traitStanding(item, items = item?.parent?.items) {
   const trait = getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "");
   const file = fileOf(owner);
   if ((kindOf(file) === "awakening") || ((trait?.slot === "legendary") && (formTypeFor(owner, list) === "legendary"))) return "in";
-  if (traitsInUse(owner, list) && !preludeDrops(owner, file, trait)) return "in";
+  const using = traitsInUse(owner, list);
+  if (using && !preludeDrops(owner, file, trait) && !((using === "inherited") && replacedByHigherStage(owner, trait, list))) return "in";
   return numbersOf(trait?.constant).length ? "constant" : "permanent";
 }
 

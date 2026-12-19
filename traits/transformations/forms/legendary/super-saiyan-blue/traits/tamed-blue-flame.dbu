@@ -1,0 +1,42 @@
+id: super-saiyan-blue-tamed-blue-flame
+name: Tamed Blue Flame
+order: 3
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 2
+# (2) A God Maneuver for its first Mastery, asked as it is gained - its second Mastery's, Fully Perfected Super Saiyan Blue's (the Trait of
+# that Mastery).
+choose: godManeuver
+description: >
+  You’ve taken full control over the sapphire cloud of divine power you now wield, truly becoming a god in your own right.
+text: >
+  Tamed Blue Flame (1): You’ve taken full control over the sapphire cloud of divine power you now wield, truly becoming a god in your own right.
+  (1)-[Permanent]: You gain access to the Perfected Constraint Evolved Stage for Super Saiyan Blue.
+  (2)-[Permanent, Passive]: Each time you gain a Mastery for this Transformation, select and gain access to a God Maneuver while you are in the Super Saiyan Blue Transformation.
+  (3)-[Passive]: While in the Radiant God State, increase the Attribute Modifier Bonus (FO/TE/MA) of this Transformation by 1(T).
+
+---
+
+# (1) Perfected Constraint (Generic, "Original Form has the Glowing Aspect" - Super Saiyan Blue has it): added to the sheet by hand, as
+# True Ultra Instinct is (the owner's, 2026-12-19).
+
+# (2) The God Maneuver chosen for its first Mastery: open while in Super Saiyan Blue. The choice is [Permanent]: kept as it is left.
+[passive, effect 2]
+if (inTransformation("super-saiyan-blue")) {
+    allow maneuver.$choice;
+}
+
+# (3) In the Radiant God State, in Super Saiyan Blue: its Force, Tenacity and Magic Modifier Bonuses 1(T) more - written on the Attributes'
+# Modifiers, which is where its bonuses go; halved with them while Weakening is suffered (each half rounded down on its own - our reading).
+[passive, effect 3]
+if (inState("radiant-god") && inTransformation("super-saiyan-blue") && !suffersWeakening) {
+    force.mod += 1(T);
+    tenacity.mod += 1(T);
+    magic.mod += 1(T);
+}
+if (inState("radiant-god") && inTransformation("super-saiyan-blue") && suffersWeakening) {
+    force.mod += floor(1(T) / 2);
+    tenacity.mod += floor(1(T) / 2);
+    magic.mod += floor(1(T) / 2);
+}

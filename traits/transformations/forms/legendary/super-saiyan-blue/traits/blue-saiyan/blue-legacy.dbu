@@ -1,0 +1,14 @@
+id: blue-saiyan-blue-legacy
+name: Blue Legacy
+order: 2
+optionOf: super-saiyan-blue-blue-saiyan
+optionEffect: 4
+needsTransformation: ancestral-super-saiyan
+description: >
+  You gain access to the 5th effect of Origin of the Warrior Race.
+text: >
+  Blue Legacy (Ancestral Super Saiyan) [Passive]: You gain access to the 5th effect of Origin of the Warrior Race.
+
+---
+
+# Ancestral Super Saiyan is not built (its text has not been given): Origin of the Warrior Race (5), the table's till then.

@@ -1,0 +1,46 @@
+id: super-saiyan-god-ignited-crimson-flame
+name: Ignited Crimson Flame
+order: 3
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 2
+# (1) Fading and Limited lost, Perfect Ki Control gained.
+aspects: -Fading, -Limited, +Perfect Ki Control
+# (2) Two God Maneuvers, asked as it is gained.
+choose: godManeuver
+choose2: godManeuver
+# (3) In the Superior State, every Transformation of the Divine Saiyan Line Armored - the Aspect's own file does what it does.
+grantsAspectTo: line:divine-saiyan = Armored if inState("superior")
+description: >
+  The scarlet blaze of divine power that you wield now heeds your command.
+text: >
+  Ignited Crimson Flame: The scarlet blaze of divine power that you wield now heeds your command.
+  (1)-[Permanent]: Super Saiyan God loses the Fading and Limited Aspects, and gains the Perfect Ki Control Aspect.
+  (2)-[Permanent, Passive]: Upon gaining this Mastery Trait, select 2 God Maneuvers. Gain access to those God Maneuvers while you are in the Super Saiyan God Transformation.
+  (3)-[Passive]: While in the Superior State, all Transformations in the Divine Saiyan Transformation Line gain the Armored Aspect.
+  (4)-[Triggered/Power, 1/Round]: You may spend 2 stacks of Battle Born to gain a stack of Divine Battle Born.
+
+---
+
+# (1) Its header's `aspects`.
+
+# (2) The two God Maneuvers chosen as it is gained: open while in Super Saiyan God. The choice is [Permanent]: kept as it is left.
+[passive, effect 2]
+if (inTransformation("super-saiyan-god")) {
+    allow maneuver.$choice;
+}
+
+[passive, effect 2]
+if (inTransformation("super-saiyan-god")) {
+    allow maneuver.$choice2;
+}
+
+# (3) Its header's `grantsAspectTo`.
+
+# (4) With the Power Up, once a Round: 2 stacks of Battle Born spent - which, asked - for a stack of Divine Battle Born.
+[triggered/power, 1/round, effect 4]
+requires stacksAtLeast(2, "battlebornstrike", "battleborndodge", "battlebornwound") && (!hasResource("divinebattleborn") || (divinebattleborn.stacks < 3));
+spendBattleBorn();
+spendBattleBorn();
+divinebattleborn.stacks += 1;

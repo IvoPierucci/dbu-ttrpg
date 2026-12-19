@@ -1,0 +1,47 @@
+id: radiant-god
+name: Radiant God
+kind: states
+# A Special State of Super Saiyan God's - its Innate State - and Super Saiyan Blue's, Blue Saiyan (3). Never offered on the sheet.
+specialState: true
+# Its Triggered effects Automatic until set back on the Settings tab, as every State's but Surging's (the user's).
+automaticByDefault: true
+source: Super Saiyan God
+description: >
+  Surgency 1(T) a stack of Divine Battle Born; a Signature Technique's Wound and, hit, Damage Reduction 1(T) a stack, once a Round each;
+  below Injured with the Power Up, once an Encounter, the stacks doubled - and nothing regained - till the start of your next turn.
+text: >
+  RADIANT GOD
+  (1)-[Passive]: Increase your Surgency by 1(T) for every stack of Divine Battle Born you possess.
+  (2)-[Triggered, 1/Round]: If you use a Signature Technique, increase the Wound Roll of that Attacking Maneuver by 1(T) for each stack of Divine Battle Born you possess.
+  (3)-[Triggered, 1/Round]: If you are hit by an Attacking Maneuver, for the duration of that Attacking Maneuver, increase your Damage Reduction by 1(T) for each stack of Divine Battle Born you possess.
+  (4)-[Triggered/Power, 1/Encounter]: If you are below the Injured Health Threshold, double your amount of Divine Battle Born stacks until the start of your next turn. If you do, you cannot regain Life Points, Ki Points, or Divine Ki Points until the start of your next turn.
+
+---
+
+# Divine Battle Born is Song of Hope's Resource (Super Saiyan God's Legendary Trait): every read waits on hasResource.
+
+# (1) Surgency 1(T) a stack.
+[passive]
+if (hasResource("divinebattleborn")) {
+    surgency += divinebattleborn.stacks * 1(T);
+}
+
+# (2) A Signature Technique, once a Round: its Wound Roll 1(T) a stack - ticked as it is declared.
+[triggered/declare-maneuver, 1/round, effect 2]
+requires usingSignature && hasResource("divinebattleborn");
+attack.woundAdd += divinebattleborn.stacks * 1(T);
+
+# (3) Hit by an Attacking Maneuver, once a Round: Damage Reduction 1(T) a stack for it - ticked as you are hit (chat.mjs whileHitReductionFor).
+[triggered/being-hit, 1/round, effect 3]
+requires hasResource("divinebattleborn");
+damageReduction.whileHit += divinebattleborn.stacks * 1(T);
+
+# (4) With the Power Up below the Injured Health Threshold, once an Encounter: as many stacks again till the start of your next turn - their
+# own Resource on their own clock, read as Divine Battle Born (Song of Hope's `stacksCountAs`) - and no Life, Ki or Divine Ki Points regained
+# till then (Song of Hope reads the lock).
+[triggered/power, 1/encounter, effect 4]
+requires belowThreshold("injured") && hasResource("divinebattleborn");
+divinebattlebornextra.stacks += divinebattleborn.stacks;
+expires(divinebattlebornextra, start-of-next-turn, 3);
+radiantlock.stacks += 1;
+expires(radiantlock, start-of-next-turn);

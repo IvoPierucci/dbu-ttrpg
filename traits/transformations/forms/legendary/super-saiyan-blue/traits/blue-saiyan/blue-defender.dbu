@@ -1,0 +1,15 @@
+id: blue-saiyan-blue-defender
+name: Blue Defender
+order: 3
+optionOf: super-saiyan-blue-blue-saiyan
+optionEffect: 4
+needsTransformation: future-super-saiyan
+keepsEffect: future-super-saiyan-stand-against-evil 3
+description: >
+  You gain access to the 3rd effect of Stand Against Evil.
+text: >
+  Blue Defender (Future Super Saiyan) [Passive]: You gain access to the 3rd effect of Stand Against Evil.
+
+---
+
+# Stand Against Evil (3), kept while this applies (its header's `keepsEffect`).

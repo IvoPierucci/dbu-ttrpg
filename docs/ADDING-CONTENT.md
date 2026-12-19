@@ -113,6 +113,11 @@ Special Maneuver.
 - **More Enhancements at once:** `extraEnhancements: <N> except <Aspect>` on a Transformation: while it is in use, N Enhancements more
   stay as another is entered, beside the one Linked (or the one entered), none with an excepted Aspect. **Leaving it leaves every
   Enhancement:** `leavesEnhancements: true` (a Form Linked to one leaves too). Both True Ultra Instinct's.
+- **A Stage's Trait in place of a lower Stage's** ("Blue Flame of Power (Red Flame of Life)"): `replaces: <name>` - for a Variant, and up a
+  Line too (the inherited one set aside while the higher Stage is in use).
+- **An Option that keeps another Trait's effect** ("You gain access to the 3rd effect of S-Cells"): `keepsEffect: <trait id> <N>` on the
+  Option's file; `needsTransformation: <id>` says beside it, as it is chosen, a Transformation it asks for and is not had.
+- **Innate State** enters `$paramId` - the State's id as written (radiant-god); `$param` is camel-cased, for Slot names.
 - **"Enter the second level of the X State"** is `enterStateLevel(x, 2, <duration>)`: up to that level, none raised past it.
   `enterState(x, 1, ...)` is "enter the X State", which raises a level when already in it.
   - **"Instead of entering the X State, use the Transformation Maneuver to enter this Transformation":** the header

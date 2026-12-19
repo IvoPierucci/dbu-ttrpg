@@ -1,0 +1,15 @@
+id: blue-saiyan-blue-classic
+name: Blue Classic
+order: 1
+optionOf: super-saiyan-blue-blue-saiyan
+optionEffect: 4
+needsTransformation: super-saiyan-1
+keepsEffect: super-saiyan-1-s-cells 3
+description: >
+  You gain access to the Option effect you chose for the 3rd effect of S-Cells.
+text: >
+  Blue Classic (Super Saiyan 1) [Passive]: You gain access to the Option effect you chose for the 3rd effect of S-Cells.
+
+---
+
+# S-Cells (3)'s Option chosen, kept while this applies (its header's `keepsEffect`; transformations.mjs effectsOutside).

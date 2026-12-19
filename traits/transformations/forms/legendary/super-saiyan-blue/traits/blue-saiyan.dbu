@@ -1,0 +1,46 @@
+id: super-saiyan-blue-blue-saiyan
+name: Blue Saiyan
+order: 1
+slot: trait
+# (4) [Permanent, Option]: the Option chosen is kept - its effects, [Passive], only in it (the user's, 2026-11-21); its own files
+# (blue-saiyan/), each keeping the effect of another Transformation's Trait (`keepsEffect`) and naming the one it needs
+# (`needsTransformation` - said beside it as it is chosen, never refused).
+optionEffect: 4
+description: >
+  The azure haze of aura that clings to you combines the familiar spark of the Super Saiyan you have long wielded with the nascent divine embers you have recently cultivated to become something greater.
+text: >
+  Blue Saiyan: The azure haze of aura that clings to you combines the familiar spark of the Super Saiyan you have long wielded with the nascent divine embers you have recently cultivated to become something greater.
+  (1)-[Passive]: While you have 2+ stacks of Divine Battle Born, increase the Tier of Power Extra Dice for your Combat Rolls by 1 Category and increase your Damage Reduction by 1(T).
+  (2)-[1/Round]: While you have 6+ stacks of Battle Born, you may use the Power Up Maneuver as an Instant Maneuver.
+  (3)-[Triggered/Power, 1/Round]: Spend 5(bT) Divine Ki Points to enter the Radiant God State until the start of your next turn.
+  (4)-[Permanent, Option]: Upon gaining access to this Transformation, select one of the following effects to gain access to. You can only pick an effect if you have access to the Transformation listed in brackets after its name:
+  • Blue Classic (Super Saiyan 1) [Passive]: You gain access to the Option effect you chose for the 3rd effect of S-Cells.
+  • Blue Legacy (Ancestral Super Saiyan) [Passive]: You gain access to the 5th effect of Origin of the Warrior Race.
+  • Blue Defender (Future Super Saiyan) [Passive]: You gain access to the 3rd effect of Stand Against Evil.
+  • Blue Dominance (Superior Super Saiyan) [Passive]: You gain access to the 4th effect of Crazed Battle Lust.
+  • Blue Class (Xeno Super Saiyan) [Passive]: You gain access to the 4th effect of Super Saiyan Class.
+  • Blue Power (All-Out Form) [Passive]: You gain access to the 5th effect of Unleash it All.
+
+---
+
+# (1) 2+ stacks of Divine Battle Born: the Tier of Power Extra Dice a Category higher and Damage Reduction 1(T).
+[passive, effect 1]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 2)) {
+    dice.extra.category += 1;
+    damageReduction += 1(T);
+}
+
+# (2) With 6+ stacks of Battle Born - Divine Battle Born among them, Battle Born on the Wound for your effects: the Power Up as an Instant,
+# once a Round - its own Maneuver (maneuvers/).
+[passive, effect 2]
+if (stacksAtLeast(6, "battlebornstrike", "battleborndodge", "battlebornwound", "divinebattleborn", "divinebattlebornextra")) {
+    allow maneuver.blue-saiyan-power-up;
+}
+
+# (3) With the Power Up, once a Round: 5(bT) Divine Ki Points for the Radiant God State till the start of your next turn.
+[triggered/power, 1/round, effect 3]
+requires divineKi.value >= 5(bT);
+divineKi.value -= 5(bT);
+enterState(radiant-god, 1, start-of-next-turn);
+
+# (4) Its Option, chosen as it is gained (its own files).

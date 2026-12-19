@@ -1,0 +1,43 @@
+id: super-saiyan-god-battle-of-gods
+name: Battle of Gods
+order: 1
+slot: trait
+description: >
+  Your lust for battle, now enhanced by the might of your divine transformation, rises rapidly, adapting you for combat with other divine beings.
+text: >
+  Battle of Gods: Your lust for battle, now enhanced by the might of your divine transformation, rises rapidly, adapting you for combat with other divine beings.
+  (1)-[Passive]: While you possess 1+ stacks of Divine Battle Born, increase the Dice Score of your Duel Clashes by 1(T).
+  (2)-[Passive]: While you possess 1+ stacks of Divine Battle Born, you have access to the Divine Flame God Maneuver.
+  (3)-[Passive]: While you possess 2+ stacks of Divine Battle Born, increase your Soak Value by 1(T).
+  (4)-[Passive]: While you possess 2+ stacks of Divine Battle Born, you have access to the Divine Attack God Maneuver.
+  (5)-[Triggered/Threshold, 1/Encounter]: Use a Healing Surge as an Out-of-Sequence Maneuver. If you do, gain a stack of Divine Battle Born.
+
+---
+
+# Divine Battle Born is Song of Hope's Resource (its Legendary Trait): every read waits on hasResource.
+
+# (1) 1+ stacks: Duel Clashes 1(T).
+[passive, effect 1]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 1)) {
+    clash.duel += 1(T);
+}
+
+# (2) The Divine Flame God Maneuver: not built - its text has not been given (docs/WORKLOG.md). The table's till then.
+
+# (3) 2+ stacks: Soak Value 1(T).
+[passive, effect 3]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 2)) {
+    soakValue += 1(T);
+}
+
+# (4) 2+ stacks: the Divine Attack God Maneuver.
+[passive, effect 4]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 2)) {
+    allow maneuver.divine-attack;
+}
+
+# (5) Knocked through a Health Threshold, once an Encounter: a Healing Surge out of sequence, and a stack of Divine Battle Born - chosen on the
+# Threshold's card.
+[triggered/threshold, 1/encounter, outOfSequence, effect 5]
+surge(healing);
+divinebattleborn.stacks += 1;

@@ -1,0 +1,51 @@
+id: super-saiyan-god-song-of-hope
+name: Song of Hope
+order: 4
+slot: legendary
+# (1) Divine Battle Born, at most 3 - and what Radiant God (4) doubles of it till the start of your next turn, its own Resource so that it goes
+# on its own clock; and the lock on regaining that Radiant God (4) puts on you.
+resource: divinebattleborn, divinebattlebornextra, radiantlock
+resourceLabel: Divine Battle Born, Divine Battle Born (doubled), No regaining (Radiant God)
+resourceMax: 3
+# (1) "after being gained, is considered a stack of Battle Born applied to your Wound Roll for all of your effects (they do not count towards
+# your limit on Battle Born)" - read as Battle Born on the Wound (amounts.mjs stacksAlso); the doubled ones as Divine Battle Born too.
+stacksCountAs: divinebattleborn = battlebornwound; divinebattlebornextra = battlebornwound; divinebattlebornextra = divinebattleborn
+description: >
+  Thanks to the divine energy that now flows through you, you can empower your body with godly strength for a short time.
+text: >
+  Song of Hope: Thanks to the divine energy that now flows through you, you can empower your body with godly strength for a short time.
+  (1)-[Triggered/Start of Combat Round, Resource]: If you would gain a stack of Battle Born through the first effect of Born for Battle, gain a stack of ‘Divine Battle Born’ (max. 3) instead. Each stack of Divine Battle Born increases your Wound Rolls by 1(T) and, after being gained, is considered a stack of Battle Born applied to your Wound Roll for all of your effects (they do not count towards your limit on Battle Born).
+  (2)-[Passive]: While you are in a Transformation of the Divine Saiyan Transformation Line and/or in the Radiant God State, increase your Strike and Dodge Rolls by 1(T) for each stack of Divine Battle Born you possess.
+  (3)-[Triggered, 1/Round]: If you use a Healing Surge, regain Ki Points equal to 1/2 of your Surgency.
+  (4)-[Triggered, 1/Encounter]: If you leave a Transformation in the Divine Saiyan Transformation Line due to failing a Stress Test or the effects of the Limited Aspect, you may enter an Alternate Form with at least 1 level of the Natural Aspect (ignoring the effects of Stress Exhaustion). If you do, remain in/enter the Radiant God State until you leave that Transformation.
+
+---
+
+# (1) Born for Battle (1)'s stack: Divine Battle Born offered beside Strike, Dodge and Wound as it is placed (born-for-battle.dbu reads the
+# flag). Its Wound Rolls 1(T) a stack are Born for Battle's own 1(T) a stack of Battle Born on the Wound - counted there, since it reads them
+# as such; written here only where you hold no Battle Born on the Wound, so that it is never counted twice (our reading).
+[passive, effect 1]
+allow battleBorn.divineInstead;
+if (hasResource("divinebattleborn") && !hasResource("battlebornwound")) {
+    wound += divinebattleborn.stacks * 1(T);
+}
+
+# (2) In a Transformation of the Divine Saiyan Line, or in the Radiant God State: Strike and Dodge Rolls 1(T) a stack.
+[passive, effect 2]
+if (hasResource("divinebattleborn") && (inTransformation("line:divine-saiyan") || inState("radiant-god"))) {
+    strike += divinebattleborn.stacks * 1(T);
+    dodge += divinebattleborn.stacks * 1(T);
+}
+
+# (3) A Healing Surge taken, once a Round: Ki Points 1/2 of your Surgency.
+[triggered/healing-surge, 1/round, effect 3]
+ki.value += floor(surgency / 2);
+
+# (4) Left through a failed Stress Test or Limited, once an Encounter - an Alternate Form with Natural entered, the Radiant God State kept
+# while in it: the table's. No Moment says why a Transformation was left yet.
+
+# Radiant God (4)'s lock, till the start of your next turn: no Life, Ki or Divine Ki Points regained (combat.mjs, `regain.none`).
+[passive]
+if (hasResource("radiantlock")) {
+    allow regain.none;
+}

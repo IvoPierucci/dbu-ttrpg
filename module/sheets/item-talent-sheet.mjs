@@ -100,9 +100,18 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
       const { getTrait, printedLines } = await import("../effects/traits.mjs");
       const file = getTrait(this.item.flags?.["dbu-ttrpg"]?.sourceId ?? "");
       const current = racialOptionOf(this.item);
+      // An Option that asks for a Transformation had (`needsTransformation:` - Blue Saiyan (4)'s "You can only pick an effect if you have
+      // access to the Transformation listed in brackets after its name"): said beside its name where it is not, never refused.
+      const { transformationFile } = await import("../transformations.mjs");
+      const lacking = option => {
+        const id = String(option?.needsTransformation ?? "").trim();
+        if (!id || !this.item.actor) return "";
+        const held = Array.from(this.item.actor.items ?? []).some(each => (each.type === "transformation") && (each.system?.transformationId === id));
+        return held ? "" : ` - no ${transformationFile(id)?.name ?? id}`;
+      };
       // Its Options, where it has an Option effect - the one chosen picked, and the rest there to change to.
       const options = racialOptionsOf(this.item.flags?.["dbu-ttrpg"]?.sourceId ?? "")
-        .map(option => ({ value: option.id, label: option.name, selected: option.id === current }));
+        .map(option => ({ value: option.id, label: `${option.name}${lacking(option)}`, selected: option.id === current }));
       context.racial = {
         race: racialTraitRace(this.item.system.race, this.item.system.subrace, this.item.system.factor),
         // A Factor Trait's: what its Racial Factor asks for, shown and never enforced.
@@ -118,7 +127,7 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
           // As many as were chosen - Dynamic Hype's three.
         return { label: `${ordinal(group.effect)} effect`, selects: Array.from({ length: Math.max(group.count, mine.length) }, (each, index) => ({
             replacing: mine[index] ?? "",
-            options: group.options.map(option => ({ value: option.id, label: option.name, selected: option.id === mine[index] }))
+            options: group.options.map(option => ({ value: option.id, label: `${option.name}${lacking(option)}`, selected: option.id === mine[index] }))
           })) };
         }) : [],
         // Which printed effect asks for it - "3rd effect" (the user's).

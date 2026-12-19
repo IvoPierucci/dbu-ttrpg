@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19)", files.length, 112);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two 2026-12-19)", files.length, 114);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -1870,6 +1870,131 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes("...defendingClashBonus(actor, clash, uuid), ...otherOpenedClashBonus(actor, clash, uuid),"),
      TR.includes('"system.ki.value": lower(ki, Number(actor.system.ki?.max) || 0, 0) });')],
     Array(15).fill(true));
+}
+
+// --- Divine Saiyan: Super Saiyan God and Super Saiyan Blue (dbu-rpg.com/divine-saiyan/, the user's link, 2026-12-19) -------------------
+
+{
+  const god = T.transformationFile("super-saiyan-god");
+  const blue = T.transformationFile("super-saiyan-blue");
+  check("Divine Saiyan: a Legendary Line of two Stages, their Traits in order; Radiant God a Special State; Divine Battle Born, Song of Hope's",
+    [T.formTypeOf(god), T.lineOf(god), T.stageOf(god), T.formTypeOf(blue), T.lineOf(blue), T.stageOf(blue),
+     T.traitFilesOf(god).map(t => [t.name, t.slot, t.mastery ?? 0]), T.traitFilesOf(blue).map(t => [t.name, t.slot, t.mastery ?? 0]),
+     getTrait("radiant-god")?.specialState, getTrait("super-saiyan-god-song-of-hope").resource,
+     getTrait("super-saiyan-blue-blue-flame-of-power").replaces],
+    ["legendary", "divine-saiyan", 1, "legendary", "divine-saiyan", 2,
+     [["Battle of Gods", "trait", 0], ["Red Flame of Life", "trait", 0], ["Ignited Crimson Flame", "mastery", 1], ["Song of Hope", "legendary", 0]],
+     [["Blue Saiyan", "trait", 0], ["Blue Flame of Power", "trait", 0], ["Tamed Blue Flame", "mastery", 1],
+      ["Fully Perfected Super Saiyan Blue", "mastery", 2], ["Breakthrough the Limit", "legendary", 0]],
+     true, ["divinebattleborn", "divinebattlebornextra", "radiantlock"], "Red Flame of Life"]);
+
+  const GOD_TRAITS = ["battle-of-gods", "red-flame-of-life", "ignited-crimson-flame", "song-of-hope"];
+  const BLUE_TRAITS = ["blue-saiyan", "blue-flame-of-power", "tamed-blue-flame", "fully-perfected-super-saiyan-blue", "breakthrough-the-limit"];
+  const picked = (item, values) => {
+    const id = item.flags["dbu-ttrpg"].sourceId;
+    item.system.chosen = values.map((value, n) => ({ key: n ? `${id}#${n + 1}` : id, value }));
+    return item;
+  };
+  const dsActor = ({ godOn = true, blueOn = false, godMastery = 0, blueMastery = 0, resources = {}, states = {}, data = {}, extra = [],
+    bornForBattle = false, blueOption = "" } = {}) => {
+    const g = transformation("super-saiyan-god", { active: godOn && !blueOn, mastery: godMastery });
+    const b = transformation("super-saiyan-blue", { active: blueOn, mastery: blueMastery });
+    const godItems = GOD_TRAITS.map(id => traitItem(g, `super-saiyan-god-${id}`));
+    picked(godItems[2], ["god-strike", "god-bind"]);
+    const blueItems = BLUE_TRAITS.map(id => traitItem(b, `super-saiyan-blue-${id}`));
+    picked(blueItems[2], ["divine-roar"]);
+    picked(blueItems[3], ["divine-pulse"]);
+    if (blueOption) blueItems[0].system.chosen = [{ key: "option", value: blueOption, label: blueOption }];
+    const born = bornForBattle ? [{ id: `r${++ids}`, name: "Born for Battle", type: "racial", uuid: `Actor.me.Item.r${ids}`,
+      flags: { "dbu-ttrpg": { sourceId: "born-for-battle" } }, system: { script: getTrait("born-for-battle").script, chosen: [] } }] : [];
+    const items = [g, ...godItems, b, ...blueItems, ...born, ...extra];
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = items;
+    for (const item of items) item.parent = parent;
+    parent.uuid = "Actor.ds";
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 },
+      resources, states, ...data }, { parent, strict: false });
+    parent.system = model;
+    for (let pass = 0; pass < 2; pass++) {
+      model.prepareBaseData?.();
+      model.prepareDerivedData();
+    }
+    return parent;
+  };
+  const from = (slots, key, name) => (slots[key]?.parts ?? []).filter(part => String(part.source ?? "").includes(name))
+    .reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+  const add = (slots, key) => Number(slots[key]?.add) || 0;
+  const three = { divinebattleborn: { stacks: 3, max: 3 } };
+
+  const godOnly = dsActor({ resources: three });
+  const G = godOnly.system.effects.slots;
+  const t = Math.max(1, Number(godOnly.system.tierOfPower) || 1);
+  check("Super Saiyan God, 3 Divine Battle Born: Duel Clashes, Soak 1(T); Divine Attack, Breathing, Counter; a Ki Surge may be a Healing one; "
+    + "Born for Battle's stack may be Divine; Strike and Dodge 3(T), and its Wound 3(T) with no Battle Born on the Wound",
+    [from(G, "clash.duel", "Battle of Gods"), from(G, "soakValue", "Battle of Gods"),
+     ["divine-attack", "divine-breathing", "divine-counter", "divine-roar"].map(id => G[`maneuver.${id}`] === true),
+     G["surge.kiAsHealing"], G["battleBorn.divineInstead"], from(G, "strike", "Song of Hope"), from(G, "dodge", "Song of Hope"),
+     from(G, "wound", "Song of Hope"), godOnly.system.stacksAlso.battlebornwound],
+    [t, t, [true, true, true, false], true, true, 3 * t, 3 * t, 3 * t, ["divinebattleborn", "divinebattlebornextra"]]);
+  const withBorn = dsActor({ resources: { ...three, battlebornwound: { stacks: 1, max: 2 } }, bornForBattle: true });
+  check("... with Battle Born on the Wound, Born for Battle counts the Divine ones there - Song of Hope's not twice (our reading)",
+    [from(withBorn.system.effects.slots, "wound", "Born for Battle"), from(withBorn.system.effects.slots, "wound", "Song of Hope")], [4 * t, 0]);
+  check("no script error from Divine Saiyan's with no Divine Battle Born",
+    (dsActor({ blueOn: true, blueMastery: 2, godMastery: 1 }).system.effects.errors ?? []).filter(each => /divine|battleborn|radiant/i.test(String(each))), []);
+  check("Innate State (Radiant God): its State entered by id - multi-word State ids as written (aspectScript's $paramId)",
+    T.aspectScript(T.combineAspects({ items: [transformation("super-saiyan-god", { active: true })] }).find(a => a.id === "innate-state"))
+      .split("\n").filter(line => line.startsWith("enterState")), ["enterState(radiant-god, 1, encounter);"]);
+
+  const blueNow = dsActor({ blueOn: true, blueMastery: 1, resources: { ...three, battlebornstrike: { stacks: 2, max: 2 }, battleborndodge: { stacks: 1, max: 2 } },
+    states: { "radiant-god": 1 } });
+  const B = blueNow.system.effects.slots;
+  check("Super Saiyan Blue, 3 Divine and 3 Battle Born, in Radiant God: Super Saiyan God's Traits inherited but Red Flame of Life (Blue Flame "
+    + "of Power in its place); Duel Clashes twice; Energy Charges 2 more; Extra Dice 2 Categories; Damage Reduction 1(T); the Power Up as an "
+    + "Instant; Surgency 3(T); Tamed Blue Flame's FO/TE/MA 1(T); its God Maneuver chosen",
+    [B["maneuver.divine-breathing"] === true, from(B, "clash.duel", "Battle of Gods"), from(B, "clash.duel", "Blue Flame of Power"),
+     add(B, "energyCharges.max"), from(B, "dice.extra.category", "Blue Saiyan") + from(B, "dice.extra.category", "Breakthrough the Limit"),
+     from(B, "damageReduction", "Blue Saiyan"), B["maneuver.blue-saiyan-power-up"], B["maneuver.breakthrough-the-limit-charge"],
+     from(B, "surgency", "Radiant God"), from(B, "force.mod", "Tamed Blue Flame"), B["maneuver.divine-roar"], B["maneuver.divine-pulse"] === true],
+    [false, t, t, 2, 2, t, true, true, 3 * t, t, true, false]);
+  check("Red Flame of Life's standing in Super Saiyan Blue: set aside, not in",
+    T.traitStanding(blueNow.items.find(item => item.flags?.["dbu-ttrpg"]?.sourceId === "super-saiyan-god-red-flame-of-life"), blueNow.items), "aside");
+  const superior = dsActor({ godMastery: 1, states: { superior: 1 } });
+  const godItem = superior.items.find(item => item.system?.transformationId === "super-saiyan-god");
+  check("Ignited Crimson Flame: Fading and Limited lost, Perfect Ki Control gained; its two God Maneuvers; Armored in the Superior State",
+    [T.aspectsOf(godItem, superior.items).map(a => a.id).filter(id => ["fading", "limited", "perfect-ki-control", "armored"].includes(id)).sort(),
+     ["god-strike", "god-bind"].map(id => superior.system.effects.slots[`maneuver.${id}`] === true),
+     T.aspectsOf(dsActor({ godMastery: 1 }).items.find(item => item.system?.transformationId === "super-saiyan-god")).some(a => a.id === "armored")],
+    [["armored", "perfect-ki-control"], [true, true], false]);
+  check("Weakening on Super Saiyan Blue below 1/4 Ki (Fully Perfected (1) takes it away)",
+    [T.weakened(dsActor({ blueOn: true, data: { ki: { value: 1 } } }).items.find(item => item.system?.transformationId === "super-saiyan-blue")),
+     T.weakened(dsActor({ blueOn: true, blueMastery: 2, data: { ki: { value: 1 } } }).items.find(item => item.system?.transformationId === "super-saiyan-blue"))],
+    [true, false]);
+
+  // Blue Saiyan (4)'s Options: another Transformation's effect kept while Super Saiyan Blue is in use (an Option's `keepsEffect`).
+  const ss1 = transformation("super-saiyan-1");
+  const sCells = traitItem(ss1, "super-saiyan-1-s-cells");
+  sCells.system.chosen = [{ key: "option", value: "s-cells-super-speed", label: "Super Speed" }];
+  const classic = dsActor({ blueOn: true, blueOption: "blue-saiyan-blue-classic", extra: [ss1, sCells] });
+  const classicOff = dsActor({ blueOption: "blue-saiyan-blue-classic", extra: [ss1, sCells] });
+  check("Blue Classic: S-Cells (3)'s Option kept in Super Saiyan Blue, not out of it; every Option names the Transformation it needs",
+    [T.effectsOutside(getTrait("super-saiyan-1-s-cells"), classic.items.find(i => i.flags?.["dbu-ttrpg"]?.sourceId === "super-saiyan-1-s-cells"), classic.items),
+     T.effectsOutside(getTrait("super-saiyan-1-s-cells"), classicOff.items.find(i => i.flags?.["dbu-ttrpg"]?.sourceId === "super-saiyan-1-s-cells"), classicOff.items),
+     ["classic", "legacy", "defender", "dominance", "class", "power"].map(id => getTrait(`blue-saiyan-blue-${id}`)?.needsTransformation)],
+    [[3], [], ["super-saiyan-1", "ancestral-super-saiyan", "future-super-saiyan", "superior-super-saiyan", "xeno-super-saiyan", "all-out-form"]]);
+
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  const CB = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
+  const UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+  check("wired: Healing for an effect's Ki Surge, Damage Reduction while hit, nothing regained, half the Divine Ki wagered once, the hit's "
+    + "Energy Charges; Born for Battle's Divine Battle Born",
+    [CH.includes('if ((forced === "ki") && !viaManeuver && (actor.system.effects?.slots?.["surge.kiAsHealing"] === true)) {'),
+     CH.includes("const whileHit = (hit || attack.absolute) ? whileHitReductionFor(target, incoming, attack, uuid) : { value: 0, label: \"\" };"),
+     CB.includes('const none = slots["regain.none"] === true;'),
+     CH.includes("const once = attack?.wagerFromDivine && attack?.halfDivineWager && !divine;"),
+     UM.includes('if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };'),
+     CH.includes("charges: Number(attack.energyCharges) || 0 });"),
+     getTrait("born-for-battle").script.includes("gainOneOf(battlebornstrike, battleborndodge, battlebornwound, divinebattleborn);")],
+    Array(7).fill(true));
 }
 
 // --- Kaioken, Lightspeed Mode, Doping, Giant Form: what was the table's ---------------------------------------------------------

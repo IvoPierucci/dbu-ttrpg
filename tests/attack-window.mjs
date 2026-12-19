@@ -1575,7 +1575,8 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      (CHAT.match(/if \(reachedBefore\(attack, before\)\)/g) ?? []).length + (CHAT.match(/return \(?reachedBefore\(attack, before\)/g) ?? []).length,
      CHAT.includes("for (const entry of raisedFor) reached.push(await ironGuarded(entry, attack));"),
      // Battle Born's and Evil Points' Damage Reduction spent in Apply effects since 2026-12-12 (hitSpends), in beingHitParts.
-     CHAT.includes("+ (isVehicle(target) ? await (await import(\"./vehicles.mjs\")).energyShield(target) : 0);")], [true, true, 5, true, true]);
+     CHAT.includes("+ (isVehicle(target) ? await (await import(\"./vehicles.mjs\")).energyShield(target) : 0);")], [true, true, 6, true, true]);
+  // 6 since 2026-12-19: Radiant God (3)'s Damage Reduction while hit (whileHitReductionFor) kept as it is settled again, the same way.
   // Iron Guard readied: the previews count it as the Wound will (it is spent only there) - its Soak and its Category step, named.
   const ironHolder = mkActor("IG");
   ironHolder.system.soakValue = 10; ironHolder.system.tierOfPower = 2; ironHolder.system.damageReduction = 0;

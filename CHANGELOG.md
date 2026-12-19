@@ -5,7 +5,15 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Divine Saiyan** (the owner's link, 2026-12-19): the Legendary Line of **Super Saiyan God** and **Super Saiyan Blue**, with **Divine
+  Battle Born** (offered beside Strike, Dodge and Wound as Born for Battle gives a stack, counted as Battle Born on the Wound) and the
+  **Radiant God** Special State. Blue Flame of Power takes Red Flame of Life's place in Super Saiyan Blue; Blue Saiyan's Options keep
+  another Super Saiyan's effect, each naming the Transformation it needs. The Super Saiyan God Ritual Maneuver is there to read and open
+  by hand; its effect is the table's. The Divine Flame God Maneuver waits on its text.
+- **Innate State** with a State of more than one word (Radiant God) now enters it - it entered none.
+- **A Trait in place of another up a Line** ("Blue Flame of Power (Red Flame of Life)"): the higher Stage's sets the inherited one aside.
+- New pieces any effect can use: a Healing Surge in place of an effect's Ki Surge, asked; Damage Reduction for the attack that hits you,
+  ticked as it hits; no Life, Ki or Divine Ki Points regained for a while.
 
 ## 0.3.54
 

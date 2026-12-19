@@ -1,0 +1,24 @@
+id: breakthrough-the-limit-charge
+name: Breakthrough the Limit
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# Breakthrough the Limit (2)'s, open in the Radiant God State.
+special: true
+source: Core Rule
+description: >
+  If you are in the Radiant God State, you may use the Energy Charge Maneuver as an Instant Maneuver.
+text: >
+  (2)-[1/Round]: If you are in the Radiant God State, you may use the Energy Charge Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Use the Energy Charge Maneuver.
+
+---
+
+[on used]
+maneuverOutOfSequence(energy-charge);

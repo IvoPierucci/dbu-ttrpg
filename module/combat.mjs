@@ -1406,11 +1406,17 @@ export function registerDefeatHooks() {
   // (dbuForceUp) and what ignores it (dbuRegainAnyway - Scarlet Multiplier's) aside.
   Hooks.on("preUpdateActor", (actor, changes, options) => {
     if (!isCharacter(actor) || options.dbuForceUp || options.dbuRegainAnyway) return;
-    if (actor.system.effects?.slots?.["life.noRegain"] !== true) return;
-    const written = foundry.utils.getProperty(changes, "system.life.value");
-    if (written === undefined) return;
-    const before = Number(actor.system.life?.value) || 0;
-    if (Number(written) > before) foundry.utils.setProperty(changes, "system.life.value", before);
+    const slots = actor.system.effects?.slots ?? {};
+    // `regain.none` - Radiant God (4): "you cannot regain Life Points, Ki Points, or Divine Ki Points until the start of your next turn".
+    const none = slots["regain.none"] === true;
+    const held = [["system.life.value", none || (slots["life.noRegain"] === true), Number(actor.system.life?.value) || 0],
+      ["system.ki.value", none, Number(actor.system.ki?.value) || 0],
+      ["system.divineKi.value", none, Number(actor.system.divineKi?.value) || 0]];
+    for (const [path, locked, before] of held) {
+      if (!locked) continue;
+      const written = foundry.utils.getProperty(changes, path);
+      if ((written !== undefined) && (Number(written) > before)) foundry.utils.setProperty(changes, path, before);
+    }
   });
   // Protector of the Dragon Ball (6): "While you have an Integrated Dragon Ball, increase the amount of Ki Points you regain from all sources
   // by 1/2" - half of what is regained more, rounded down, in the same write.

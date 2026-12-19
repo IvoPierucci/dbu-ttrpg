@@ -216,8 +216,10 @@ const EN_DASH = "\u2013";
       ? ["Action Cost:", "Base Maneuver:", "KP Cost:", ["Effect:", "Effects:"]]
       : ["Maneuver Type:", "Action Cost:", ["KP Cost:", "DKP Cost:"], ["Effect:", "Effects:"]];
 
+    // A line its page prints without, said in its file (`printedWithout:` - the Super Saiyan God Ritual's Maneuver Type): not asked for.
+    const without = String(getManeuver(id).printedWithout ?? "").split(",").map(each => each.trim()).filter(Boolean);
     check(`${id} carries its stat lines`,
-      wanted.every(head => [].concat(head).some(
+      wanted.filter(head => ![].concat(head).some(wording => without.includes(wording.replace(/:$/, "")))).every(head => [].concat(head).some(
         wording => lines.some(line => line.startsWith(`${EN_DASH}${wording}`)))), true);
   }
 

@@ -1,0 +1,44 @@
+id: super-saiyan-god-red-flame-of-life
+name: Red Flame of Life
+order: 2
+slot: trait
+description: >
+  The burning aura surrounding you keeps you fired up to stay in the fight.
+text: >
+  Red Flame of Life: The burning aura surrounding you keeps you fired up to stay in the fight.
+  (1)-[Passive]: You have access to the Divine Breathing God Maneuver.
+  (2)-[Passive]: While you possess 3+ stacks of Divine Battle Born, you have access to the Divine Counter God Maneuver.
+  (3)-[1/Round]: While you possess 3+ stacks of Divine Battle Born, you may use the Defend Maneuver without spending a Counter Action.
+  (4)-[Triggered]: If you would use a Ki Surge through an effect, you may use a Healing Surge instead.
+  (5)-[Triggered, 1/Round]: If you use a Healing Surge, regain Divine Ki Points equal to 1/2 of your Surgency.
+  (6)-[Triggered/Power, 1/Encounter]: Use a Healing Surge. Then, enter the Superior State until the start of your next turn.
+
+---
+
+# (1) The Divine Breathing God Maneuver.
+[passive, effect 1]
+allow maneuver.divine-breathing;
+
+# (2) 3+ stacks of Divine Battle Born: the Divine Counter God Maneuver.
+[passive, effect 2]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 3)) {
+    allow maneuver.divine-counter;
+}
+
+# (3) 3+ stacks, once a Round: the Defend Maneuver with no Counter Action - ticked as you Defend.
+[triggered/defending, 1/round, effect 3]
+requires hasResource("divinebattleborn") && (divinebattleborn.stacks >= 3);
+defend.free = true;
+
+# (4) A Ki Surge an effect names: a Healing Surge instead, asked (chat.mjs takeSurge).
+[passive, effect 4]
+allow surge.kiAsHealing;
+
+# (5) A Healing Surge taken, once a Round: Divine Ki Points 1/2 of your Surgency.
+[triggered/healing-surge, 1/round, effect 5]
+divineKi.value += floor(surgency / 2);
+
+# (6) With the Power Up, once an Encounter: a Healing Surge, then the Superior State till the start of your next turn.
+[triggered/power, 1/encounter, effect 6]
+surge(healing);
+enterState(superior, 1, start-of-next-turn);

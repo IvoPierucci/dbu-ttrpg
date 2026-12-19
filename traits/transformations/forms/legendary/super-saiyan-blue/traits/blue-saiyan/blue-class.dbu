@@ -1,0 +1,14 @@
+id: blue-saiyan-blue-class
+name: Blue Class
+order: 5
+optionOf: super-saiyan-blue-blue-saiyan
+optionEffect: 4
+needsTransformation: xeno-super-saiyan
+description: >
+  You gain access to the 4th effect of Super Saiyan Class.
+text: >
+  Blue Class (Xeno Super Saiyan) [Passive]: You gain access to the 4th effect of Super Saiyan Class.
+
+---
+
+# Xeno Super Saiyan is not built (its text has not been given): Super Saiyan Class (4), the table's till then.

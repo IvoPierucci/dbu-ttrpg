@@ -1771,6 +1771,20 @@ function taiChiReductionFor(target, attacker, incoming, attack, uuid) {
 }
 
 /**
+ * Hit: Damage Reduction "for the duration of that Attacking Maneuver" a Triggered effect gave as it hit (`damageReduction.whileHit` -
+ * Radiant God (3)'s) - its use spent only where it gives something. { value, label }.
+ */
+function whileHitReductionFor(target, incoming, attack, uuid) {
+  const before = (attack?.result?.targets ?? []).find(entry => entry.uuid === uuid);
+  if (reachedBefore(attack, before)) return { value: Number(before.whileHitReduction) || 0, label: String(before.whileHitLabel ?? "") };
+  const slot = incoming?.slots?.["damageReduction.whileHit"];
+  const value = Math.max(0, Number(slot?.add) || 0);
+  if (!value) return { value: 0, label: "" };
+  spendWriting(target, incoming, "damageReduction.whileHit");
+  return { value, label: (slot?.parts ?? []).map(part => part.source).find(Boolean) ?? "" };
+}
+
+/**
  * King's Stature (2): hit by an Opponent smaller than you, 1(T) on the Soak Value for every Size Category between - where
  * it was ticked, or is Automatic - and its once a Round spent only where it gives something.
  */
@@ -34032,7 +34046,7 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
 
 export async function postAttack(actor, target, maneuver,
                                  { profile, foundation, kiWager = 0, wagerFromLife = false, wagerFromDivine = false, damageAttributeAgain = 0,
-                                   momentDice = null, momentWound = null, momentCategory = null,
+                                   momentDice = null, momentWound = null, momentCategory = null, halfDivineWager = false,
                                    charges = 0, damageAttribute = null, autoHit = false,
                                    advantages = [], squaresCharged = 0, thrown = null,
                                    area = null, weapon = null, transformed = false, gigaFlare = 0,
@@ -34631,6 +34645,8 @@ export async function postAttack(actor, target, maneuver,
           ...((momentDice && !reflecting) ? { momentDice } : {}),
           ...((momentWound && !reflecting) ? { momentWound } : {}),
           ...((momentCategory && !reflecting) ? { momentCategory } : {}),
+          // Blue Flame of Power (4): half the Divine Ki wagered on its Wound (halfWagerParts).
+          ...((halfDivineWager && !reflecting) ? { halfDivineWager: true } : {}),
           // Its Ki Point Cost before any reductions - Spiritual Elite (2).
           ...(reflecting ? {} : { baseKiCost: Math.max(0, maneuverKiCost(maneuver, { profile }, null)) }),
           // In Divine Ki Points - Cosmic Flow (4) reads it.
@@ -35421,6 +35437,7 @@ export function beingHitParts(target, attacker, attack, own) {
     { label: "Greed of the Hera", value: Number(own?.greedReduction) || 0 },
     { label: "Artificial Warrior", value: Number(own?.adaptationReduction) || 0 },
     { label: "Tough Warrior", value: Number(own?.toughReduction) || 0 },
+    { label: String(own?.whileHitLabel || "Being hit"), value: Number(own?.whileHitReduction) || 0 },
     // Full Power of the Super Saiyan (3)'s Battle Born, Power of Evil (3)'s Evil Points - spent in Apply effects (hitSpends).
     { label: "Full Power of the Super Saiyan", value: Number(own?.battleBornReduction) || 0 },
     { label: "Power of Evil", value: Number(own?.evilReduction) || 0 },
@@ -36624,8 +36641,11 @@ function halfWagerParts(attacker, attack) {
   const signature = (slots["wound.halfWagerSignature"] === true) && effectSignature(attacker, attack);
   // Cosmic Flow (4): "If you would use Divine Ki Points for a Ki Wager, increase the Wound Roll ... by 1/2 of the amount of Divine Ki Points".
   const divine = attack?.wagerFromDivine && (slots["wound.halfDivineWager"] === true);
+  // Blue Flame of Power (4): the same, ticked for this attack as it was declared (`attack.halfDivineWager`) - not where Cosmic Flow gives it.
+  const once = attack?.wagerFromDivine && attack?.halfDivineWager && !divine;
   return [...((own || signature) ? [{ label: "Half the Ki Wager", value: half }] : []),
-    ...(divine ? [{ label: "Half the Divine Ki wagered (Cosmic Flow)", value: half }] : [])];
+    ...(divine ? [{ label: "Half the Divine Ki wagered (Cosmic Flow)", value: half }] : []),
+    ...(once ? [{ label: "Half the Divine Ki wagered", value: half }] : [])];
 }
 
 /**
@@ -36674,6 +36694,8 @@ export function declarationMomentPreview(actor, context, { answers = {}, glassFo
   out.charges = Math.max(0, Number(slots["attack.energyCharges"]?.add) || 0) + bio + born + counters + (glassForced ? 1 : 0);
   if (slots["attack.determined"] === true) Object.assign(out, { autoHit: true, determinedNow: true });
   if (slots["attack.divineWound"] === true) out.divineWound = true;
+  // Blue Flame of Power (4): half the Divine Ki Points wagered on its Wound Roll, this attack alone (halfWagerParts).
+  if (slots["attack.halfDivineWager"] === true) out.halfDivineWager = true;
   const dice = key => (slots[key] ?? []).map(die => ({ formula: die.formula, source: die.source ?? "" })).filter(die => die.formula);
   const strikeDice = dice("attack.strikeDice");
   const woundDice = dice("attack.woundDice");
@@ -37391,6 +37413,8 @@ async function resolveAttackWork(message, attack) {
 
     // Tough Warrior (2): Ki spent as the hit is, as much Damage Reduction - and Superior Durability (3)'s Category down.
     const tough = (hit || attack.absolute) ? await toughReductionFor(target, attack, uuid) : { value: 0, step: 0 };
+    // Radiant God (3)'s and its like: Damage Reduction for this attack, ticked as it hit (`damageReduction.whileHit`).
+    const whileHit = (hit || attack.absolute) ? whileHitReductionFor(target, incoming, attack, uuid) : { value: 0, label: "" };
     // Artificial Warrior (3): Adaptation Points spent as the hit is, 1(T) of Damage Reduction each for this attack - and with 2+, Combat
     // Blueprint's Genetic Survivor, its Category one down.
     const adapt = (hit || attack.absolute) ? await adaptationReductionFor(target, attack, uuid) : { value: 0, step: 0, soak: 0 };
@@ -37449,6 +37473,8 @@ async function resolveAttackWork(message, attack) {
       adaptationSoak: adapt.soak,
       toughReduction: tough.value,
       toughStep: tough.step,
+      whileHitReduction: whileHit.value,
+      whileHitLabel: whileHit.label,
       // Spent in Apply effects already (hitSpends): settled again, not offered twice.
       ...((attack.result?.targets ?? []).find(entry => (entry.uuid === uuid) && reachedBefore(attack, entry) && entry.spendsAnswered)
         ? { spendsAnswered: true } : {}),
@@ -38636,7 +38662,9 @@ async function answerHit(message, attack, attacker, struck, script = null) {
     // Baneful Black Magic (2): one hit in the Healthy Health Threshold, and its Foundation.
     healthy: struck.some(({ actor: hit }) => (hit?.system?.threshold?.key ?? "healthy") === "healthy"), foundation: attack.foundation,
     // Parasitic Biology (3): the Revenge Points spent on it.
-    revengeSpent: Number(attack.revengeSpentDone) || 0 });
+    revengeSpent: Number(attack.revengeSpentDone) || 0,
+    // Blue Flame of Power (3): its Energy Charges (chargesAtLeast).
+    charges: Number(attack.energyCharges) || 0 });
   // Variable Champion (2): the other kind of attack, out of sequence - on this card.
   offerVariableChampion(message, attacker, armedHit);
   answer.pressure = answered?.slots?.["wound.pressure"] === true;
@@ -45534,7 +45562,22 @@ export async function takeSurge(actor, { source = "Surge", kind: forced = null, 
     rejectClose: false
   });
   if (!kind || (kind === "cancel")) return false;
+  // A Ki Surge an effect names, a Healing Surge instead where an effect lets you (`surge.kiAsHealing` - Red Flame of Life (4): "If you would
+  // use a Ki Surge through an effect, you may use a Healing Surge instead") - [Triggered], asked.
+  let surgeKind = kind;
+  if ((forced === "ki") && !viaManeuver && (actor.system.effects?.slots?.["surge.kiAsHealing"] === true)) {
+    const named = (actor.system.effects.slots["surge.kiAsHealing"]?.parts ?? []).map(part => part.source).find(Boolean);
+    const answer = await askPlayerChoice(actor, `${actor.name}: a Ki Surge (${source})`,
+      [{ value: "ki", label: "Ki Surge" }, { value: "healing", label: `Healing Surge instead${named ? ` (${named})` : ""}` }]);
+    if (answer === "healing") surgeKind = "healing";
+  }
+  return surgeTaken(actor, surgeKind, { source, dicePerBaseTier, lifeMultiplier, extraDie, viaManeuver, surgencyShare, lifePerThresholdBT,
+    forceUp, surgencyAdd });
+}
 
+/** The Surge taken, its kind settled (takeSurge). */
+async function surgeTaken(actor, kind, { source, dicePerBaseTier, lifeMultiplier, extraDie, viaManeuver, surgencyShare, lifePerThresholdBT,
+                                         forceUp, surgencyAdd }) {
   // The Surge Maneuver's Surge, chosen: what answers it - Evolutionary Peak (4)'s "If you use the Surge Maneuver, double the amount of Life
   // or Ki Points you regain through your selected Surge", asked in a window first - each `surge.regainedTimes` one time more of what it gives.
   let regainedTimes = 1;

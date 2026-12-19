@@ -1,0 +1,37 @@
+id: super-saiyan-blue-fully-perfected-super-saiyan-blue
+name: Fully Perfected Super Saiyan Blue
+order: 4
+slot: mastery
+mastery: 2
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Weakening and Draining lost.
+aspects: -Weakening, -Draining
+# Tamed Blue Flame (2)'s God Maneuver for this, the second Mastery - asked as it is gained.
+choose: godManeuver
+description: >
+  Your mastery of the godly power infused into this Transformation has given you the ability to reduce the energy leaking out of your body.
+text: >
+  Fully Perfected Super Saiyan Blue (2): Your mastery of the godly power infused into this Transformation has given you the ability to reduce the energy leaking out of your body.
+  (1)-[Permanent]: Super Saiyan Blue loses the Weakening Aspect and the Draining Aspect.
+  (2)-[Triggered/Radiant God, 1/Encounter]: Enter the Superior State until the end of the turn.
+  (3)-[Passive]: Your Attacking Maneuvers that possess a Ki Wager equal to or exceeding 1/4 of your Max Capacity gain an Energy Charge.
+
+---
+
+# (1) Its header's `aspects`.
+
+# Tamed Blue Flame (2), its second Mastery: the God Maneuver chosen, open while in Super Saiyan Blue - kept as it is left, as that effect's.
+[passive]
+if (inTransformation("super-saiyan-blue")) {
+    allow maneuver.$choice;
+}
+
+# (2) Entering the Radiant God State, once an Encounter: the Superior State till the end of the turn.
+[triggered/state/radiant-god, 1/encounter, effect 2]
+enterState(superior, 1, turn);
+
+# (3) An Attacking Maneuver whose Ki Wager is 1/4 of your Max Capacity or more: an Energy Charge.
+[automatic/declare-maneuver, effect 3]
+requires attackingManeuver && heavyWager;
+attack.energyCharges += 1;

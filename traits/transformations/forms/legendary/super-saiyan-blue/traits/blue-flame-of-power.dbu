@@ -1,0 +1,49 @@
+id: super-saiyan-blue-blue-flame-of-power
+name: Blue Flame of Power
+order: 2
+slot: trait
+# "Blue Flame of Power (Red Flame of Life)": it takes the place of Super Saiyan God's Red Flame of Life, inherited from Stage 1.
+replaces: Red Flame of Life
+description: >
+  The sparkling aura surrounding you in this form gives you great strength and restores your energy.
+text: >
+  Blue Flame of Power (Red Flame of Life): The sparkling aura surrounding you in this form gives you great strength and restores your energy.
+  (1)-[Passive]: Increase the Dice Score for your Duel Clashes by 1(T).
+  (2)-[Passive]: Increase your maximum number of Energy Charges by 1 for every 3 stacks of Battle Born you possess (max. 2).
+  (3)-[Passive]: While you possess 3 stacks of Divine Battle Born, apply your Damage Attribute an additional time to your Attacking Maneuvers that have 3+ Energy Charges.
+  (4)-[Triggered, 1/Encounter]: If you spend Divine Ki Points to apply a Ki Wager to an Ultimate Signature Technique, increase the Wound Roll of that Attacking Maneuver by 1/2 of the amount of Divine Ki Points spent on the Ki Wager.
+  (5)-[Triggered/Power, 1/Encounter]: If you have 3 stacks of Divine Battle Born or are below the Injured Health Threshold, use a Ki Surge as an Out-of-Sequence Maneuver. If you do, regain Divine Ki Points equal to your Surgency.
+
+---
+
+# (1) Duel Clashes 1(T).
+[passive, effect 1]
+clash.duel += 1(T);
+
+# (2) The most Energy Charges 1 more for every 3 stacks of Battle Born - Divine Battle Born among them, Battle Born on the Wound for your
+# effects - 2 at the most.
+[passive, effect 2]
+if (stacksAtLeast(3, "battlebornstrike", "battleborndodge", "battlebornwound", "divinebattleborn", "divinebattlebornextra")) {
+    energyCharges.max += 1;
+}
+if (stacksAtLeast(6, "battlebornstrike", "battleborndodge", "battlebornwound", "divinebattleborn", "divinebattlebornextra")) {
+    energyCharges.max += 1;
+}
+
+# (3) With 3 stacks of Divine Battle Born, an Attacking Maneuver of 3+ Energy Charges that hits: the Damage Attribute an additional time.
+[automatic/hit-opponent, effect 3]
+requires hasResource("divinebattleborn") && (divinebattleborn.stacks >= 3) && chargesAtLeast(3);
+wound.damageAttributeAgain = true;
+
+# (4) An Ultimate Signature Technique, once an Encounter: half the Divine Ki Points wagered on it on its Wound Roll - ticked as it is
+# declared (chat.mjs halfWagerParts reads it where the Ki Wager came from Divine Ki Points).
+[triggered/declare-maneuver, 1/encounter, effect 4]
+requires usingUltimate;
+attack.halfDivineWager = true;
+
+# (5) With the Power Up, with 3 stacks of Divine Battle Born or below the Injured Health Threshold, once an Encounter: a Ki Surge out of
+# sequence, and Divine Ki Points equal to your Surgency.
+[triggered/power, 1/encounter, outOfSequence, effect 5]
+requires (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 3)) || belowThreshold("injured");
+surge(ki);
+divineKi.value += surgency;

@@ -1,0 +1,15 @@
+id: blue-saiyan-blue-dominance
+name: Blue Dominance
+order: 4
+optionOf: super-saiyan-blue-blue-saiyan
+optionEffect: 4
+needsTransformation: superior-super-saiyan
+keepsEffect: superior-super-saiyan-crazed-battle-lust 4
+description: >
+  You gain access to the 4th effect of Crazed Battle Lust.
+text: >
+  Blue Dominance (Superior Super Saiyan) [Passive]: You gain access to the 4th effect of Crazed Battle Lust.
+
+---
+
+# Crazed Battle Lust (4), kept while this applies (its header's `keepsEffect`).
