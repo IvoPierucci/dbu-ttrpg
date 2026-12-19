@@ -239,7 +239,7 @@ console.log(`\n${failed} failing`);
     CHAT.includes("duelHitButtons")],
     [true, true, true, true, true, true, true, false]);
   check("Hitting in Duels: once chosen it stands; Not hit carries nothing out; the card's being-hit buttons wait for Hit", [
-    CHAT.includes('if (typeof targetResult(attack, uuid)?.duelHit === "boolean") return;'),
+    CHAT.includes('  const own = targetResult(attack, uuid);\n  if (typeof own?.duelHit === "boolean") return;'),
     CHAT.includes("    if (choice.duelHit === false) continue;\n    await requestEdit(message, { type: \"hitPending\""),
     CHAT.includes("return reachedBy(attack, own) && (!(attack?.duelLosers ?? []).includes(own?.uuid) || (own?.duelHit === true));"),
     (CHAT.match(/filter\(each => hitCounts\(attack, each\.own\)\)/g) ?? []).length,
@@ -269,8 +269,14 @@ console.log(`\n${failed} failing`);
     read("traits", "aspects", "armored.dbu").replace(/\r\n/g, "\n").includes("[automatic/being-hit]\nrequires !hitUncounted;\nincoming.damage.category.shift -= 1;"),
     read("module", "effects", "parser.mjs").includes('"hitUncounted",'),
     read("module", "effects", "conditions.mjs").includes("hitUncounted: scope => Boolean(scope.context?.hitUncounted),"),
-    CHAT.includes('const counted = atMoment(target, "being-hit", { ...context, hitUncounted: 1 }, { mode: "automatic" });')],
+    CHAT.includes('const counted = atMoment(target, "being-hit", own.duelAutoCounted ? context : { ...context, hitUncounted: 1 }, { mode: "automatic" });')],
     [true, true, true, true]);
+  // Hit chosen: Armored's on their line at once, as a hit's is once the Strike lands - the Wound window's preview with it (the owner's,
+  // 2026-12-19); not counted twice as the Wound is rolled.
+  check("Hit chosen: what asks nothing counted on their line then, the Wound's settling not counting it again", [
+    CHAT.includes("changes = { ...changes, duelAutoCounted: true, categoryShift, incomingDamage: hitNow.slots?.[\"incoming.damage\"] ?? null,"),
+    CHAT.includes('const counted = atMoment(target, "being-hit", { ...context, hitUncounted: 1 }, { mode: "automatic" });\n    const hitNow = atMoment(target, "being-hit", context, { mode: "automatic" });')],
+    [true, true]);
   // Headless: its block from its file - its -1 as anyone's hit, none while the hit is not counted.
   const { compile } = await import(modUrl("effects/parser.mjs"));
   const { program, errors } = compile(read("traits", "aspects", "armored.dbu").split(/^---$/m)[1], {});

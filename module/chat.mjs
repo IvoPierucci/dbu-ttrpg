@@ -11845,14 +11845,31 @@ async function applyHitPending(messageId, uuid, answer) {
     hitPending: [...(attack.hitPending ?? []).filter(entry => entry.uuid !== uuid), { id: foundry.utils.randomID(), uuid, answer }] });
 }
 
-/** Hitting in Duels: a Duel's loser's Hit or Not hit, on their line - once chosen, it stands; refused once the Wound Roll is made. */
+/**
+ * Hitting in Duels: a Duel's loser's Hit or Not hit, on their line - once chosen, it stands; refused once the Wound Roll is made. Hit:
+ * what is for "an attack that hits you" and asks nothing (Armored's Category) on their line now, as a hit's is once the Strike lands - the
+ * Wound window's preview with it (the owner's, 2026-12-19); what is ticked waits for the Wound (settleDuelHits, `duelAutoCounted`).
+ */
 async function applyDuelHit(messageId, uuid, hit) {
   const message = game.messages.get(messageId);
   const attack = message?.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack?.result?.targets || attack.result.wound || !(attack.duelLosers ?? []).includes(uuid)) return;
-  if (typeof targetResult(attack, uuid)?.duelHit === "boolean") return;
+  const own = targetResult(attack, uuid);
+  if (typeof own?.duelHit === "boolean") return;
+  let changes = { duelHit: Boolean(hit) };
+  const target = hit ? fromUuidSync(uuid) : null;
+  if (target) {
+    const context = { attack: 1, attacker: 1, attackerUuid: attack.attackerUuid ?? "" };
+    const counted = atMoment(target, "being-hit", { ...context, hitUncounted: 1 }, { mode: "automatic" });
+    const hitNow = atMoment(target, "being-hit", context, { mode: "automatic" });
+    const step = (Number(hitNow.slots?.["incoming.damage.category.shift"]?.add) || 0)
+      - (Number(counted.slots?.["incoming.damage.category.shift"]?.add) || 0);
+    const categoryShift = (Number(own.categoryShift ?? attack.damageCategoryShift) || 0) + step;
+    changes = { ...changes, duelAutoCounted: true, categoryShift, incomingDamage: hitNow.slots?.["incoming.damage"] ?? null,
+      damageCategory: defenceFor(attack, uuid)?.divineMuscle?.standard ? own.damageCategory : resolveDamageCategory(attack.damageCategory, categoryShift) };
+  }
   return message.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result,
-    targets: attack.result.targets.map(entry => ((entry.uuid === uuid) ? { ...entry, duelHit: Boolean(hit) } : entry)) } });
+    targets: attack.result.targets.map(entry => ((entry.uuid === uuid) ? { ...entry, ...changes } : entry)) } });
 }
 
 /** Change: taken back - and with it, the Reroll it closed open again (the user's). */
@@ -39764,7 +39781,7 @@ function combinationFollowUps(attacker, attack) {
  * Hitting in Duels (the site's update, checklist 2026-12-18): "the loser may choose if they consider the Attacking Maneuver to have hit
  * them or not" - in their Apply effects, Hit by default (the owner's, 2026-12-19). As the Wound is rolled, for each loser who counts it as
  * hitting them: their being-hit answers (King's Stature, Tai Chi, Miniature Warrior, Golden Power's Category, what was ticked there), Armored's
- * Category ("that hit you") and what lasts "until they are hit". What changes the Damage they receive (Prone, Superior) was counted as it was
+ * Category ("that hit you" - counted as Hit was chosen, where it was: applyDuelHit) and what lasts "until they are hit". What changes the Damage they receive (Prone, Superior) was counted as it was
  * settled, either way. Not hit, none of it: one or the other.
  */
 async function settleDuelHits(message, attack) {
@@ -39780,7 +39797,8 @@ async function settleDuelHits(message, attack) {
     const target = fromUuidSync(own.uuid);
     if (!target) continue;
     const incoming = atMoment(target, "being-hit", context);
-    const counted = atMoment(target, "being-hit", { ...context, hitUncounted: 1 }, { mode: "automatic" });
+    // What is on their line already: the Automatic ones - with Armored's where Hit was chosen in Apply effects (applyDuelHit).
+    const counted = atMoment(target, "being-hit", own.duelAutoCounted ? context : { ...context, hitUncounted: 1 }, { mode: "automatic" });
     spendChosen(target, incoming);
     if (game.users.activeGM === game.user) {
       const ran = await endedBy(target, "being-hit");

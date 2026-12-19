@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Hitting in Duels**: a Duel's loser who chooses **Hit** has Armored's Category counted at once, so the Wound window's preview shows it,
+  as on any hit; what they ticked in Apply effects still comes in as the Wound is rolled.
 - **A Maneuver's Options**: the Maneuvers that ask a choice once and keep it - the **Tail Attack**'s tail, **God Strike**'s Profile,
   **God Finisher**'s Signature Technique - have an **Options** tab on their sheet, as the Traits do (the tail and the Profile moved there
   from Rules). One not chosen yet waits in amber, and is listed in a **Waiting on a choice** box at the top of the Maneuvers tab,
