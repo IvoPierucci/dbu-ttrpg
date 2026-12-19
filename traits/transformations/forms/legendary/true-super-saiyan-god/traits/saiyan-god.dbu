@@ -1,0 +1,47 @@
+id: true-super-saiyan-god-saiyan-god
+name: Saiyan God
+order: 1
+slot: trait
+# "Saiyan God (Battle of Gods)": it takes the place of Super Saiyan God's Battle of Gods.
+replaces: Battle of Gods
+description: >
+  Awakening to true divine power buried deep within you, you are not a mere imitation of a deity, but something more.
+text: >
+  Saiyan God (Battle of Gods): Awakening to true divine power buried deep within you, you are not a mere imitation of a deity, but something more.
+  (1)-[Passive]: While you possess 1+ stacks of Divine Battle Born, increase the Dice Score of your Duel Clashes by 1(T).
+  (2)-[Passive]: While you possess 1+ stacks of Divine Battle Born, you have access to the Divine Flame God Maneuver.
+  (3)-[Passive]: While you possess 2+ stacks of Divine Battle Born, increase your Surgency by 1(T).
+  (4)-[Passive]: While you possess 2+ stacks of Divine Battle Born, you have access to the Divine Attack God Maneuver.
+  (5)-[Passive]: While you are in the Blazing God State, double the amount of Divine Ki Points regained by the 4th effect of Awoken Embers.
+  (6)-[Triggered/Start of Turn, 1/Encounter]: If you have 3+ stacks of Divine Battle Born, enter the Blazing God State until you leave the Divine Saiyan Transformation Line.
+
+---
+
+# Divine Battle Born is Song of Hope's Resource (Super Saiyan God's Legendary Trait, inherited): every read waits on hasResource.
+
+# (1) 1+ stacks: Duel Clashes 1(T).
+[passive, effect 1]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 1)) {
+    clash.duel += 1(T);
+}
+
+# (2) 1+ stacks: the Divine Flame God Maneuver.
+[passive, effect 2]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 1)) {
+    allow maneuver.divine-flame;
+}
+
+# (3) 2+ stacks: Surgency 1(T).
+[passive, effect 3]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 2)) {
+    surgency += 1(T);
+}
+
+# (4) 2+ stacks: the Divine Attack God Maneuver.
+[passive, effect 4]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 2)) {
+    allow maneuver.divine-attack;
+}
+
+# (5), (6) The Blazing God State and Awoken Embers are not built - the Spark of Divinity Awakening's, whose text has not been given
+# (docs/WORKLOG.md). The table's till then.

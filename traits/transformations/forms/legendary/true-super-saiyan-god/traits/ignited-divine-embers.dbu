@@ -1,0 +1,47 @@
+id: true-super-saiyan-god-ignited-divine-embers
+name: Ignited Divine Embers
+order: 2
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 2
+# (1) Perfect Ki Control gained.
+aspects: +Perfect Ki Control
+# (2) Two God Maneuvers, asked as it is gained.
+choose: godManeuver
+choose2: godManeuver
+# (3) In the Blazing God State, every Transformation of the Divine Saiyan Line Armored - the Aspect's own file does what it does. The State is
+# not built yet (the Spark of Divinity Awakening's): this waits on it, asking for a State none is in.
+grantsAspectTo: line:divine-saiyan = Armored if inState("blazing-god")
+description: >
+  The scarlet blaze of your divine power seeps into your very soul, forever changing you.
+text: >
+  Ignited Divine Embers: The scarlet blaze of your divine power seeps into your very soul, forever changing you.
+  (1)-[Permanent]: True Super Saiyan God gains the Perfect Ki Control Aspect.
+  (2)-[Permanent, Passive]: Upon gaining this Mastery Trait, select 2 God Maneuvers. Gain access to those God Maneuvers while you are in the True Super Saiyan God Transformation.
+  (3)-[Passive]: While in the Blazing God State, all Transformations in the Divine Saiyan Transformation Line gain the Armored Aspect.
+  (4)-[Triggered/Power, 1/Round]: You may spend 2 stacks of Battle Born to gain a stack of Divine Battle Born.
+
+---
+
+# (1) Its header's `aspects`. A Variant's own Mastery Trait: Super Saiyan God's (Ignited Crimson Flame) is not inherited.
+
+# (2) The two God Maneuvers chosen as it is gained: open while in True Super Saiyan God. The choice is [Permanent]: kept as it is left.
+[passive, effect 2]
+if (inTransformation("true-super-saiyan-god")) {
+    allow maneuver.$choice;
+}
+
+[passive, effect 2]
+if (inTransformation("true-super-saiyan-god")) {
+    allow maneuver.$choice2;
+}
+
+# (3) Its header's `grantsAspectTo`.
+
+# (4) With the Power Up, once a Round: 2 stacks of Battle Born spent - which, asked - for a stack of Divine Battle Born.
+[triggered/power, 1/round, effect 4]
+requires stacksAtLeast(2, "battlebornstrike", "battleborndodge", "battlebornwound") && (!hasResource("divinebattleborn") || (divinebattleborn.stacks < 3));
+spendBattleBorn();
+spendBattleBorn();
+divinebattleborn.stacks += 1;

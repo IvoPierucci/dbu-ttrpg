@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two 2026-12-19)", files.length, 114);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19)", files.length, 115);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2015,6 +2015,32 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [T.weakened(dsActor({ blueOn: true, data: { ki: { value: 1 } } }).items.find(item => item.system?.transformationId === "super-saiyan-blue")),
      T.weakened(dsActor({ blueOn: true, blueMastery: 2, data: { ki: { value: 1 } } }).items.find(item => item.system?.transformationId === "super-saiyan-blue"))],
     [true, false]);
+
+  // True Super Saiyan God (dbu-rpg.com/true-super-saiyan-god/, the user's link, 2026-12-19): a Variant of Super Saiyan God.
+  const trueGodFile = T.transformationFile("true-super-saiyan-god");
+  const trueGod = transformation("true-super-saiyan-god", { active: true });
+  const trueGodItems = T.traitFilesFor(trueGodFile).map(file => traitItem(trueGod, file.id));
+  picked(trueGodItems.find(item => item.flags["dbu-ttrpg"].sourceId === "true-super-saiyan-god-ignited-divine-embers"), ["god-strike", "god-bind"]);
+  const trueActor = (() => {
+    const items = [trueGod, ...trueGodItems];
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = items;
+    for (const item of items) item.parent = parent;
+    parent.uuid = "Actor.tsg";
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 },
+      resources: { divinebattleborn: { stacks: 2, max: 3 } } }, { parent, strict: false });
+    parent.system = model;
+    for (let pass = 0; pass < 2; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+    return parent;
+  })();
+  const TG = trueActor.system.effects.slots;
+  check("True Super Saiyan God: a Variant in the Divine Saiyan Line - Saiyan God for Battle of Gods, its own Mastery Trait; 2 Divine Battle "
+    + "Born: Surgency 1(T), Divine Flame and Divine Attack, Song of Hope's Strike inherited; no Fading or Limited; Super Saiyan God's name",
+    [trueGodFile.variantOf, T.lineOf(trueGodFile), T.stageOf(trueGodFile), T.traitFilesFor(trueGodFile).map(t => t.name),
+     from(TG, "surgency", "Saiyan God"), ["divine-flame", "divine-attack"].map(id => TG[`maneuver.${id}`] === true), from(TG, "strike", "Song of Hope"),
+     T.parseAspects(trueGodFile.aspects).some(a => ["fading", "limited"].includes(a.id)), T.inTransformationOf(trueActor, "super-saiyan-god")],
+    ["super-saiyan-god", "divine-saiyan", 1, ["Saiyan God", "Red Flame of Life", "Song of Hope", "Ignited Divine Embers"],
+     t, [true, true], 2 * t, false, true]);
 
   // Blue Saiyan (4)'s Options: another Transformation's effect kept while Super Saiyan Blue is in use (an Option's `keepsEffect`).
   const ss1 = transformation("super-saiyan-1");

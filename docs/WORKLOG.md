@@ -87,6 +87,9 @@ Don't read these from the site yourself; ask an owner for the text or link.
   question it may need exists (Lone Warrior's Ruling, 2026-11-29).
 - **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan.
   Superior and Future Super Saiyan and All-Out Form exist.
+- **Spark of Divinity** (an Awakening - True Super Saiyan God's Prerequisite): not built, its text not given. True Super Saiyan God's Saiyan
+  God (5)(6) and Ignited Divine Embers (3) wait on what it holds - the Blazing God State and Awoken Embers (4th effect) - and are the
+  table's till then (Ignited Divine Embers (3) already asks for a `blazing-god` State).
 - **Divine Saiyan:** Ancestral and Xeno Super Saiyan (Blue Saiyan (4)'s Blue Legacy and Blue Class keep an effect of theirs). **When
   they are built** (the owner, 2026-12-19: "anotalo para cuando te dé esas trafos"): give
   `traits/transformations/forms/legendary/super-saiyan-blue/traits/blue-saiyan/blue-legacy.dbu` the header
@@ -224,6 +227,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** True Super Saiyan God (forms/legendary/true-super-saiyan-god), a Variant of Super Saiyan God: Saiyan God
+  for Battle of Gods, Ignited Divine Embers its own Mastery Trait. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** Divine Flame (maneuvers/divine-flame.dbu, the God Ki page): header `asPowerUp`, `paid` in an `on used`;
   Completion of Ultra Instinct (4)'s twelve God Maneuvers (Divine Flame in, Golden Fruit out); the God Maneuver chooser leaves out a Trait's
   own effect. Untested in Foundry.

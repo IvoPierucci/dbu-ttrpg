@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **True Super Saiyan God** (the owner's link, 2026-12-19): a Variant of Super Saiyan God - Saiyan God in place of Battle of Gods (Surgency
+  in place of Soak), its own Mastery Trait (Ignited Divine Embers), no Fading or Limited. What it says of the Blazing God State and Awoken
+  Embers waits on the Spark of Divinity Awakening's text.
 - **Divine Flame** (the owner's link, the God Ki page): the God Maneuver Battle of Gods (2) gives - 2 stacks of Power and Ki Points back as
   many as the Divine Ki it cost; it is the Power Up for any effects, a stack of Power dropped first as the Power Up's (the owner's). Ultra Instinct "Complete" opens it with the rest (Golden Fruit was
   among them by mistake: it is a Factor Trait's effect), and "select a God Maneuver" no longer offers Golden Fruit.

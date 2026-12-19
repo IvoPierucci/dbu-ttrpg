@@ -1,0 +1,27 @@
+id: true-super-saiyan-god
+name: True Super Saiyan God
+type: form
+subtype: legendary
+racial: Saiyan
+prerequisites: Spark of Divinity
+line: divine-saiyan
+stage: 1
+tier: 4+
+stress: 25
+variantOf: super-saiyan-god
+aspects: Variant (Super Saiyan God), Enhanced Save (Impulsive/Corporeal/Cognitive), God Ki, Innate State (Radiant God), Glowing, Natural (LV1)
+bonuses: AG +4(T), FO +4(T), TE +4(T), IN +2(T), MA +4(T)
+description: >
+  Guided by the spark of heavenly flames deep inside your soul, you follow the twisting, winding path of life on the road to your destiny. In your darkest hour, you use that spark of divine power to light a blazing flame, driving back the cold, dark night and unleashing a divine wrath upon your enemies, the likes of which none have ever lived to speak of.
+text: >
+  Guided by the spark of heavenly flames deep inside your soul, you follow the twisting, winding path of life on the road to your destiny. In your darkest hour, you use that spark of divine power to light a blazing flame, driving back the cold, dark night and unleashing a divine wrath upon your enemies, the likes of which none have ever lived to speak of.
+
+  Racial Requirement: Saiyan / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): Spark of Divinity / Transformation Line: Divine Saiyan / Transformation Stage: 1 / Stress Test Requirement: 25 / Tier of Power Requirement. 4+
+  Aspects: Variant (Super Saiyan God), Enhanced Save (Impulsive/Corporeal/Cognitive), God Ki, Innate State (Radiant God), Glowing, Natural (LV1)
+  AG +4(T) · FO +4(T) · TE +4(T) · SC – · IN +2(T) · MA +4(T) · PE –
+
+---
+
+# A Variant of Super Saiyan God (dbu-rpg.com/true-super-saiyan-god/, the user's link, 2026-12-19): it inherits its Traits - Red Flame of Life
+# and Song of Hope - but Battle of Gods, which Saiyan God takes the place of, and its Mastery Trait, which Ignited Divine Embers does.
+# Its Prerequisite, the Spark of Divinity Awakening, is not built (its text has not been given): said, never refused.
