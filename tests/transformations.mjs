@@ -1737,6 +1737,18 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const beat = transformation("ultra-instinct-sign", { active: true,
       choices: [{ key: "choice:heartbeat", value: JSON.stringify({ by: "x", grade: 1, wasIn: false }) }] });
     beat.parent = { system: { ki: { value: 1, max: 100 } }, items: [beat] };
+    // Exactly 1/4 is not below it (Weakening's "below 1/4 of your Maximum").
+    const quarterSign = (() => { const it = transformation("ultra-instinct-sign", { active: true }); it.parent = { system: { ki: { value: 25, max: 100 } }, items: [it] }; return it; })();
+    const justBelow = (() => { const it = transformation("ultra-instinct-sign", { active: true }); it.parent = { system: { ki: { value: 24, max: 100 } }, items: [it] }; return it; })();
+    const { evaluate: evaluateCondition } = await import(modUrl("effects/conditions.mjs"));
+    const { compile: compileQ } = await import(modUrl("effects/parser.mjs"));
+    const quarterQ = value => {
+      const { program } = compileQ("[passive]\nif (kiBelowQuarter) {\n    strike += 1;\n}", null);
+      const cond = program.blocks[0].statements[0].condition ?? program.blocks[0].statements[0].test;
+      return evaluateCondition(cond, { data: { ki: { value, max: 100 } }, context: {}, errors: [] });
+    };
+    check("Weakening and kiBelowQuarter: 24 of 100 below 1/4, 25 not",
+      [T.weakened(justBelow), T.weakened(quarterSign), quarterQ(24), quarterQ(25)], [true, false, true, false]);
     check("Weakening: Ki below 1/4, Sign's bonuses halved whole - floor(7(T) / 2), FO and IN alike - not with full Ki, not through Heartbeat, "
       + "and True Ultra Instinct's on it too; not Sign's out of use",
       [T.weakened(sign), T.bonusWritten(T.bonusesOf(sign).force), T.bonusShown(T.bonusesOf(sign).force), fromSign(low, "force"), fromSign(low, "insight"),
@@ -2156,6 +2168,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const injured = { threshold: { key: "injured", penalty: 2 }, resources: { divinebattleborn: { stacks: 3 } } };
     const doubled = run("radiant-god", "power", { data: injured, level: 1 });
     const healthyPower = run("radiant-god", "power", { data: { resources: { divinebattleborn: { stacks: 3 } } }, level: 1 });
+    const bruisedPower = run("radiant-god", "power", { data: { threshold: { key: "bruised", penalty: 1 }, resources: { divinebattleborn: { stacks: 3 } } }, level: 1 });
     const signature = run("radiant-god", "declare-maneuver", { data: { resources: { divinebattleborn: { stacks: 2 } } }, level: 1,
       context: { maneuver: { signature: true, signatureTechnique: false } } });
     const hitNow = run("radiant-god", "being-hit", { data: { resources: { divinebattleborn: { stacks: 2 } } }, level: 1 });
@@ -2168,11 +2181,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     check("Radiant God (4) below Injured with the Power Up: 3 doubled stacks on a clock and the lock - none Healthy; (2) a Signature's Wound "
       + "2(T); (3) Damage Reduction 2(T) while hit; Blue Saiyan (3): 5(bT) Divine Ki for Radiant God - not without it; Red Flame (5), Song of "
       + "Hope (3): half the Surgency in Divine Ki, in Ki",
-      [doubled.added("divinebattlebornextra.stacks"), doubled.added("radiantlock.stacks"), doubled.queue, healthyPower.queue,
+      [doubled.added("divinebattlebornextra.stacks"), doubled.added("radiantlock.stacks"), doubled.queue, [healthyPower.queue, bruisedPower.queue],
        signature.added("attack.woundAdd"), hitNow.added("damageReduction.whileHit"),
        [blue3.added("divineKi.value"), blue3.queue], blue3poor.queue,
        red5.added("divineKi.value"), song3.added("ki.value")],
-      [3, 1, [["expires", ["divinebattlebornextra", "start-of-next-turn", 3]], ["expires", ["radiantlock", "start-of-next-turn"]]], [],
+      [3, 1, [["expires", ["divinebattlebornextra", "start-of-next-turn", 3]], ["expires", ["radiantlock", "start-of-next-turn"]]], [[], []],
        2 * t, 2 * t, [-5 * bT, [["enterState", ["radiant-god", 1, "start-of-next-turn"]]]], [],
        Math.floor(surgency / 2), Math.floor(surgency / 2)]);
   }
@@ -2336,8 +2349,12 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     await CHM.regainLifeOrKi(toLife, 4, async () => "life");
     const toKi = regainer();
     await CHM.regainLifeOrKi(toKi, 4, async () => "ki");
-    check("regainLifeOrKi(4): 1/4 of the Surgency (10) in the one chosen", [[toLife.system.life.value, toLife.system.ki.value], [toKi.system.life.value, toKi.system.ki.value]],
-      [[20, 10], [10, 20]]);
+    const odd = regainer();
+    odd.system.surgency = 42;
+    await CHM.regainLifeOrKi(odd, 4, async () => "life");
+    check("regainLifeOrKi(4): 1/4 of the Surgency (10) in the one chosen - rounded down (42: 10)",
+      [[toLife.system.life.value, toLife.system.ki.value], [toKi.system.life.value, toKi.system.ki.value], odd.system.life.value],
+      [[20, 10], [10, 20], 20]);
     const { UNSPENT } = await import(modUrl("effects/moments-runtime.mjs"));
     check("regainLifeOrKi: nothing to regain, or nothing chosen - unspent",
       [await CHM.regainLifeOrKi({ name: "R", system: { surgency: 0 } }, 4, async () => "life") === UNSPENT,
@@ -2473,17 +2490,23 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const cancelled = spender();
     let answers = ["battlebornstrike", null];
     await CHM.spendBattleBorn(cancelled, "divine-battle-born", 2, { ask: async () => answers.shift() });
+    // One stack held, two asked: the first spent, none left for the second - given back, nothing gained.
+    globalThis.ui ??= { notifications: { info() {}, warn() {} } };
+    const short = spender();
+    short.system.resources = { battlebornstrike: { stacks: 1, max: 2 } };
+    await CHM.spendBattleBorn(short, "divine-battle-born", 2, { ask: asked("battlebornstrike") });
     const hit = CHM.whileHitReductionFor({ name: "T", system: {} }, { slots: { "damageReduction.whileHit": { add: 6, parts: [{ source: "Radiant God" }] } } },
       { result: { targets: [] } }, "T");
     const wager = { wagerFromDivine: true, kiWager: 10, halfDivineWager: true };
+    const oddHalf = CHM.halfWagerParts({ system: { effects: { slots: {} } } }, { ...wager, kiWager: 11 }).map(part => part.value);
     const halves = [CHM.halfWagerParts({ system: { effects: { slots: {} } } }, wager),
       CHM.halfWagerParts({ system: { effects: { slots: { "wound.halfDivineWager": true } } } }, wager),
       CHM.halfWagerParts({ system: { effects: { slots: {} } } }, { ...wager, wagerFromDivine: false })].map(parts => parts.map(part => [part.label, part.value]));
     check("run: Healing for an effect's Ki Surge only where asked and answered so; two Battle Born for a Divine one, all given back if one is "
       + "not answered; Damage Reduction while hit, named; half the Divine Ki wagered, once (Cosmic Flow's in its place), none from Ki",
-      [healing, stacks(paid), stacks(cancelled), hit, halves],
-      [[true, false, false, false, false], [0, 1, 1], [2, 1, 0], { value: 6, label: "Radiant God" },
-       [[["Half the Divine Ki wagered", 5]], [["Half the Divine Ki wagered (Cosmic Flow)", 5]], []]]);
+      [healing, stacks(paid), stacks(cancelled), stacks(short), hit, halves, oddHalf],
+      [[true, false, false, false, false], [0, 1, 1], [2, 1, 0], [1, 0, 0], { value: 6, label: "Radiant God" },
+       [[["Half the Divine Ki wagered", 5]], [["Half the Divine Ki wagered (Cosmic Flow)", 5]], []], [5]]);
   }
 
   // Radiant God (4)'s lock (`regain.none`): no Life, Ki or Divine Ki Points raised by an update - lowered, yes; Crimson Sacrifice's Life alone.
@@ -2491,11 +2514,12 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const { holdRegains } = await import(modUrl("combat.mjs"));
     const pools = slots => ({ system: { effects: { slots }, life: { value: 10 }, ki: { value: 10 }, divineKi: { value: 10 } } });
     const write = () => ({ system: { life: { value: 15 }, ki: { value: 15 }, divineKi: { value: 5 } } });
+    const raiseDivine = () => ({ system: { divineKi: { value: 20 } } });
     const view = changes => [changes.system.life.value, changes.system.ki.value, changes.system.divineKi.value];
-    check("Radiant God (4)'s lock: nothing regained (lowering allowed); Crimson Sacrifice's: Life alone; none: all of it",
-      [view(holdRegains(pools({ "regain.none": true }), write())), view(holdRegains(pools({ "life.noRegain": true }), write())),
-       view(holdRegains(pools({}), write()))],
-      [[10, 10, 5], [10, 15, 5], [15, 15, 5]]);
+    check("Radiant God (4)'s lock: nothing regained (lowering allowed), Divine Ki not raised either; Crimson Sacrifice's: Life alone; none: all of it",
+      [view(holdRegains(pools({ "regain.none": true }), write())), holdRegains(pools({ "regain.none": true }), raiseDivine()).system.divineKi.value,
+       view(holdRegains(pools({ "life.noRegain": true }), write())), view(holdRegains(pools({}), write()))],
+      [[10, 10, 5], 10, [10, 15, 5], [15, 15, 5]]);
   }
 
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
