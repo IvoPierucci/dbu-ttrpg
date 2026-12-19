@@ -1,0 +1,28 @@
+id: super-saiyan-rose
+name: Super Saiyan Rosé
+type: form
+subtype: legendary
+racial: Saiyan
+prerequisites: >
+  Divine Candidate (or a Divine Role) and access to Super Saiyan 1. Unlike most other Transformations – Super Saiyan Rosé does not require access to the lower stage Transformation in its Transformation Line.
+line: divine-saiyan
+stage: 2
+tier: 5+
+stress: 30
+variantOf: super-saiyan-blue
+aspects: Variant (Super Saiyan Blue), Enhanced Save (Cognitive/Impulsive/Corporeal), God Ki, Perfect Ki Control, Super Saiyan Form, Raging, Glowing, Light Dependent, Power High (LV3)
+bonuses: AG +6(T), FO +6(T), TE +6(T), IN +2(T), MA +6(T)
+description: >
+  This color? Is not beautiful? That’s because that pathetic imitation you call “Super Saiyan God” is nothing more than that: an imitation. THIS is true divinity! Gaze upon it! The ethereal glow! Does it not remind you of the beauty of a flower? Though this flower, while beautiful, is more than capable of brandishing thorns. Let’s just call it… Rosé.
+text: >
+  This color? Is not beautiful? That’s because that pathetic imitation you call “Super Saiyan God” is nothing more than that: an imitation. THIS is true divinity! Gaze upon it! The ethereal glow! Does it not remind you of the beauty of a flower? Though this flower, while beautiful, is more than capable of brandishing thorns. Let’s just call it… Rosé.
+
+  Racial Requirement: Saiyan / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): Divine Candidate (or a Divine Role) and access to Super Saiyan 1. Unlike most other Transformations – Super Saiyan Rosé does not require access to the lower stage Transformation in its Transformation Line. / Transformation Line: Divine Saiyan / Transformation Stage: 2 / Stress Test Requirement: 30 / Tier of Power Requirement. 5+
+  Aspects: Variant (Super Saiyan Blue), Enhanced Save (Cognitive/Impulsive/Corporeal), God Ki, Perfect Ki Control, Super Saiyan Form, Raging, Glowing, Light Dependent, Power High (LV3)
+  AG +6(T) · FO +6(T) · TE +6(T) · SC – · IN +2(T) · MA +6(T) · PE –
+
+---
+
+# A Variant of Super Saiyan Blue (dbu-rpg.com/super-saiyan-rose/, the user's link, 2026-12-19): it inherits Blue Saiyan; Pink Flame of Divinity
+# takes Blue Flame of Power's place, its own Mastery and Legendary Traits Super Saiyan Blue's. Stage 2 of the Divine Saiyan Line, held without
+# a Stage 1 Form (its Prerequisite says so); with one, it inherits that Stage's Traits as Super Saiyan Blue does.

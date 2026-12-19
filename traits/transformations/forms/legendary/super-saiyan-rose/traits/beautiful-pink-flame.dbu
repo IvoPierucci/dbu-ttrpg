@@ -1,0 +1,40 @@
+id: super-saiyan-rose-beautiful-pink-flame
+name: Beautiful Pink Flame
+order: 2
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 2
+# (1) Power High lost.
+aspects: -Power High
+# (2) A God Maneuver, asked as it is gained.
+choose: godManeuver
+description: >
+  You have forsaken mortal power to fully embrace your divine nature.
+text: >
+  Beautiful Pink Flame: You have forsaken mortal power to fully embrace your divine nature.
+  (1)-[Permanent]: Super Saiyan Rosé loses the Power High Aspect.
+  (2)-[Permanent, Passive]: Upon gaining this Mastery Trait, select a God Maneuver. Gain access to that God Maneuver while you are in the Super Saiyan Rosé Transformation.
+  (3)-[Passive]: While in the Radiant God State, increase the Attribute Modifier Bonus (FO/TE/MA) of this Transformation by 1(T).
+  (4)-[Triggered]: When you trigger the 4th effect of Pink Flame of Divinity, regain Life or Ki Points (you decide) equal to 1/4 of your Surgency.
+
+---
+
+# (1) Its header's `aspects`. A Variant's own Mastery Trait: Super Saiyan Blue's (Tamed Blue Flame, Fully Perfected) are not inherited.
+
+# (2) The God Maneuver chosen as it is gained: open while in Super Saiyan Rosé. The choice is [Permanent]: kept as it is left.
+[passive, effect 2]
+if (inTransformation("super-saiyan-rose")) {
+    allow maneuver.$choice;
+}
+
+# (3) In the Radiant God State, in Super Saiyan Rosé: its Force, Tenacity and Magic Modifier Bonuses 1(T) more - written on the Attributes'
+# Modifiers, which is where its bonuses go.
+[passive, effect 3]
+if (inState("radiant-god") && inTransformation("super-saiyan-rose")) {
+    force.mod += 1(T);
+    tenacity.mod += 1(T);
+    magic.mod += 1(T);
+}
+
+# (4) Written in Pink Flame of Divinity (4)'s own block: taken with it, Life or Ki asked.

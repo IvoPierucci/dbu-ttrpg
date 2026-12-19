@@ -632,6 +632,10 @@ export const VERBS = Object.freeze({
     args: [0, 0],
     doc: "Stand Out Oni (6): a Ki Surge out of sequence; made, each Ally in your Area of Rule regains your Surgency in Ki (chat.mjs standOutOniSurge)."
   },
+  regainLifeOrKi: {
+    args: [0, 1],
+    doc: "Life or Ki Points, which asked, equal to your Surgency - 1/N of it with a number (Beautiful Pink Flame (4)'s 4) (chat.mjs regainLifeOrKi)."
+  },
   standOutRobotRegain: {
     args: [0, 0],
     doc: "Stand Out Robot (3): half your Surgency in Life or Ki, asked - Aid Robot's Allies within a Large Sphere instead (chat.mjs standOutRobotRegain)."

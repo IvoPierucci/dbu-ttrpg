@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19)", files.length, 115);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19)", files.length, 116);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2196,6 +2196,85 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       [offered, costOf("divine-flame") < full("divine-flame"), costOf("divine-healing") === full("divine-healing")],
       [["divine-attack", "divine-breathing", "divine-counter", "divine-flame", "divine-flex", "divine-movement", "divine-pulse", "divine-roar",
         "god-bind", "god-finisher", "god-strike", "holy-transformation"], true, true]);
+  }
+
+  // Super Saiyan Rosé (dbu-rpg.com/super-saiyan-rose/, the user's link, 2026-12-19): a Variant of Super Saiyan Blue, Song of Hope brought along.
+  {
+    const roseFile = T.transformationFile("super-saiyan-rose");
+    const roseActor = ({ god = false, rose = true, mastery = 0, resources = { divinebattleborn: { stacks: 3, max: 3 } }, states = {} } = {}) => {
+      const r = transformation("super-saiyan-rose", { active: rose, mastery });
+      const g = god ? transformation("super-saiyan-god") : null;
+      const items = [r, ...T.traitFilesFor(roseFile).map(file => traitItem(r, file.id)),
+        ...(g ? [g, ...GOD_TRAITS.map(id => traitItem(g, `super-saiyan-god-${id}`))] : [])];
+      for (const item of items.filter(each => each.type === "racial")) {
+        const id = item.flags["dbu-ttrpg"].sourceId;
+        if (["super-saiyan-rose-pink-flame-of-divinity", "super-saiyan-rose-beautiful-pink-flame"].includes(id)) picked(item, ["divine-roar"]);
+      }
+      const parent = new ActorStub({}, { strict: false });
+      parent.items = items;
+      for (const item of items) item.parent = parent;
+      parent.uuid = "Actor.rose";
+      const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 },
+        resources, states }, { parent, strict: false });
+      parent.system = model;
+      for (let pass = 0; pass < 2; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+      return parent;
+    };
+    const R = roseActor();
+    const RS = R.system.effects.slots;
+    const surgencyR = Number(R.system.surgency) || 0;
+    const roseItem = R.items.find(item => item.system?.transformationId === "super-saiyan-rose");
+    check("Super Saiyan Rosé: a Variant of Super Saiyan Blue in the Divine Saiyan Line - Blue Saiyan inherited, Pink Flame of Divinity for Blue "
+      + "Flame of Power, its own Mastery and Legendary Traits, Song of Hope brought along; Duel 1(T), Wound 1/4 Surgency at 3 stacks, Song of "
+      + "Hope's Strike, Surgency 2(T) for 3 stacks; its God Maneuver chosen; Power High (LV3), no Weakening",
+      [roseFile.variantOf, T.lineOf(roseFile), T.stageOf(roseFile), T.traitFilesFor(roseFile).map(t => t.name),
+       from(RS, "clash.duel", "Pink Flame of Divinity"), from(RS, "wound", "Pink Flame of Divinity"), from(RS, "strike", "Song of Hope"),
+       from(RS, "surgency", "Empowered by Pain"), RS["maneuver.divine-roar"] === true,
+       T.aspectsOf(roseItem, R.items).filter(a => ["power-high", "weakening"].includes(a.id)).map(a => [a.id, a.level])],
+      ["super-saiyan-blue", "divine-saiyan", 2, ["Blue Saiyan", "Pink Flame of Divinity", "Beautiful Pink Flame", "Empowered by Pain", "Song of Hope"],
+       t, Math.floor(surgencyR / 4), 3 * t, 2 * t, true, [["power-high", 3]]]);
+    const both = roseActor({ god: true });
+    const RM = roseActor({ mastery: 1, states: { "radiant-god": 1 } });
+    check("... Song of Hope once with Super Saiyan God held too (Double Dip); Mastered: Power High lost, FO/TE/MA 1(T) in Radiant God",
+      [from(both.system.effects.slots, "strike", "Song of Hope"),
+       T.aspectsOf(RM.items.find(item => item.system?.transformationId === "super-saiyan-rose"), RM.items).some(a => a.id === "power-high"),
+       from(RM.system.effects.slots, "force.mod", "Beautiful Pink Flame")], [3 * t, false, t]);
+    const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+    const { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+    const run = (traitId, moment, { data = {}, context = {} } = {}) => {
+      const { program } = compileEffects(getTrait(traitId).script.replaceAll("$choice", "divine-roar"), R.system);
+      const scope = { data: { ...R.system, ...data }, errors: [], context, queue: [] };
+      const { slots } = collect([{ program, priority: 4, sourceId: traitId, sourceName: traitId, level: 0, stacks: 1, armed: true, available: true }],
+        moment, scope, { mode: "triggered" });
+      return { added: key => Number(slots[key]?.add) || 0, queue: scope.queue.map(call => [call.verb, call.args]) };
+    };
+    const turn = run("super-saiyan-rose-pink-flame-of-divinity", "start-of-turn");
+    const turnMastered = run("super-saiyan-rose-pink-flame-of-divinity", "start-of-turn", { data: { parent: RM } });
+    const sig = run("super-saiyan-rose-pink-flame-of-divinity", "declare-maneuver", { context: { maneuver: { signature: true, signatureTechnique: false }, divinePaid: true } });
+    const sigKi = run("super-saiyan-rose-pink-flame-of-divinity", "declare-maneuver", { context: { maneuver: { signature: true, signatureTechnique: false }, divinePaid: false } });
+    const power = run("super-saiyan-rose-pink-flame-of-divinity", "power");
+    const threshold = run("super-saiyan-rose-empowered-by-pain", "threshold", { data: { states: { "god-ki": 1 } } });
+    const thresholdOut = run("super-saiyan-rose-empowered-by-pain", "threshold", { data: { states: {} } });
+    check("Pink Flame of Divinity (4) Divine Ki 1/4 Surgency as the turn begins (Life or Ki too once Beautiful Pink Flame is had); (5) a "
+      + "Signature paid in Divine Ki 1/4 Surgency on its Wound, not in Ki; (6) a Ki Surge and Superior; Empowered by Pain (3) in God Ki only",
+      [turn.added("divineKi.value"), turn.queue, turnMastered.queue, sig.added("attack.woundAdd"), sigKi.added("attack.woundAdd"), power.queue,
+       threshold.added("divineKi.value"), thresholdOut.added("divineKi.value")],
+      [Math.floor(surgencyR / 4), [], [["regainLifeOrKi", [4]]], Math.floor(surgencyR / 4), 0,
+       [["surge", ["ki"]], ["enterState", ["superior", 1, "start-of-next-turn"]]], Math.floor(surgencyR / 4), 0]);
+    const CHM = await import(modUrl("chat.mjs"));
+    const candidate = data => {
+      const { program } = compileEffects(getTrait("divine-candidate-divine-training").script.replaceAll("$choice", "divine-roar"), R.system);
+      const scope = { data, errors: [], context: {}, queue: [] };
+      const { slots } = collect([{ program, priority: 4, sourceId: "dc", sourceName: "Divine Training", level: 0, stacks: 1, armed: true, available: true }],
+        "state", scope, { mode: "triggered" });
+      return Number(slots["divinebattleborn.stacks"]?.add) || 0;
+    };
+    check("Divine Candidate (6) taken: a stack of Divine Battle Born with Empowered by Pain (4) - not without it; its blocks still five",
+      [candidate(R.system), candidate(godOnly.system), (getTrait("divine-candidate-divine-training").script.match(/^\[/gm) ?? []).length], [1, 0, 5]);
+    const { UNSPENT } = await import(modUrl("effects/moments-runtime.mjs"));
+    check("regainLifeOrKi: nothing to regain, or nothing chosen - unspent",
+      [await CHM.regainLifeOrKi({ name: "R", system: { surgency: 0 } }, 4, async () => "life") === UNSPENT,
+       await CHM.regainLifeOrKi({ name: "R", system: { surgency: 40 } }, 4, async () => null) === UNSPENT], [true, true]);
   }
 
   // Blue Saiyan (4)'s Options: another Transformation's effect kept while Super Saiyan Blue is in use (an Option's `keepsEffect`).

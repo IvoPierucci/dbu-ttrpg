@@ -175,6 +175,15 @@ Foundry v14 combat.
   All-Out Super Saiyan (7) could ask `enteredThrough` now. A Step-by-Step bonus is still counted from a Null Stage (tests pin it for Pure
   Form; not looked into whether it should be).
 
+### Super Saiyan Rosé: to confirm (2026-12-19, Ivo's Claude)
+Built from dbu-rpg.com/super-saiyan-rose/, the owner's link. Untested in Foundry.
+- Beautiful Pink Flame (4) ("When you trigger the 4th effect of Pink Flame of Divinity") is written inside Pink Flame of Divinity (4)'s block,
+  and Empowered by Pain (4) ("If you trigger the 6th effect of Divine Candidate") inside Divine Candidate (6)'s: had only where that effect
+  is taken. Beautiful Pink Flame's Life or Ki is asked.
+- Pink Flame of Divinity (5) "spend Divine Ki Points to pay the Ki Point Cost of a Signature Technique": its cost paid from Divine Ki
+  (`paidWithDivine`), ticked as it is declared.
+- Held without Super Saiyan God or True Super Saiyan God it inherits no Stage 1 Traits - Song of Hope comes from Empowered by Pain (1).
+
 ### Divine Saiyan: to confirm (2026-12-19, Ivo's Claude)
 Built from dbu-rpg.com/divine-saiyan/, the owner's link. Untested in Foundry.
 - **The owner's answers (2026-12-19, docs/RULINGS.md):** Divine Battle Born's Wound counted once; it counts toward "stacks of Battle Born";
@@ -226,6 +235,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** Super Saiyan Rosé (forms/legendary/super-saiyan-rose), a Variant of Super Saiyan Blue. New: header
+  `bringsTrait` (traitFilesFor's withBroughtTraits), verb `regainLifeOrKi(N)`. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** in 0.3.55. Review by mutation (each change of the day broken on purpose in a copy, the harness made to fail): what
   was only pinned is now run - holdRegains (combat.mjs, out of the preUpdateActor hook), transformationHeld (the Option warning),
   healingInstead (takeSurge) and spendBattleBorn take the asking function, whileHitReductionFor and halfWagerParts exported; leftTransformation

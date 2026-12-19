@@ -1100,6 +1100,7 @@ async function runVerb(actor, call, context) {
     case "zoonerHealingSurge": return (await import("../chat.mjs")).zoonerHealingSurge(actor);
     case "standOutOniSurge": return (await import("../chat.mjs")).standOutOniSurge(actor);
     case "standOutRobotRegain": return (await import("../chat.mjs")).standOutRobotRegain(actor);
+    case "regainLifeOrKi": return (await import("../chat.mjs")).regainLifeOrKi(actor, Number(args[0]) || 1);
     case "saibaRegain": return (await import("../chat.mjs")).saibaRegain(actor);
     case "broodClearing": return (await import("../chat.mjs")).broodClearing(actor);
     case "coordinateMinion": return (await import("../chat.mjs")).coordinateMinion(actor);

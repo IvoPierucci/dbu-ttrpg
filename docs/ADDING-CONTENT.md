@@ -120,6 +120,9 @@ Special Maneuver.
 - **Innate State** enters `$paramId` - the State's id as written (radiant-god); `$param` is camel-cased, for Slot names.
 - **"This Maneuver is considered the Power Up Maneuver for any effects"**: `asPowerUp: true` - what answers a Power Up answers it, and a
   stack of Power may be dropped first. An `on used` reads what the Maneuver cost as paid as `paid` (Divine Flame's Ki back).
+- **"Gain the X Trait if you do not already possess it"** (Empowered by Pain's Song of Hope): `bringsTrait: <trait id>` on the Trait that
+  says so - the other Trait is had with its Transformation, counted once where another Transformation gives it too.
+- **"Regain Life or Ki Points (you decide) equal to 1/N of your Surgency"**: the verb `regainLifeOrKi(N)`, which asks.
 - **A Maneuver that exists only within its own Transformation** (Divinity Unleashed's Domain Maneuvers): `ownTransformationOnly: true` -
   "select a God Maneuver" never offers it, and effects on every God Maneuver do not reach it.
 - **"Spend X to gain Y"** where X is asked (a verb) and Y a stack: a slot in the same block is written *before* its verbs run, so Y would

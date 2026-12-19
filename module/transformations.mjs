@@ -94,6 +94,22 @@ export function traitFilesOf(file) {
  * it has none of its own; one with Peaked inherits no Mastery Trait. In the original's order, each replaced one where it stood.
  */
 export function traitFilesFor(file, depth = 0) {
+  return withBroughtTraits(traitFilesForVariant(file, depth));
+}
+
+/**
+ * A Trait of it that brings another Trait along (`bringsTrait: <trait id>` - Empowered by Pain (1): "Gain the Song of Hope Legendary Trait
+ * if you do not already possess it"): that one had with it, after the rest. One held through another Transformation too counts once
+ * (transformationTraitAside's Double Dip).
+ */
+function withBroughtTraits(list) {
+  const ids = new Set(list.map(trait => trait.id));
+  const brought = list.flatMap(trait => String(trait.bringsTrait ?? "").split(",").map(id => id.trim()).filter(Boolean))
+    .filter(id => !ids.has(id)).map(id => getTrait(id)).filter(Boolean);
+  return [...list, ...brought.filter((trait, index) => brought.findIndex(other => other.id === trait.id) === index)];
+}
+
+function traitFilesForVariant(file, depth = 0) {
   const own = traitFilesOf(file);
   const original = (depth < 4) && file?.variantOf ? transformationFile(file.variantOf) : null;
   if (!original) return own;
@@ -101,7 +117,7 @@ export function traitFilesFor(file, depth = 0) {
   const ownSlots = new Set(own.map(trait => trait.slot).filter(slot => slot && (slot !== "trait")));
   const peaked = parseAspects(file.aspects).some(aspect => aspect.id === "peaked");
   const merged = [];
-  for (const trait of traitFilesFor(original, depth + 1)) {
+  for (const trait of traitFilesForVariant(original, depth + 1)) {
     const instead = replacing.get(String(trait.name).toLowerCase());
     if (instead) merged.push(instead);
     else if ((trait.slot && (trait.slot !== "trait") && ownSlots.has(trait.slot)) || (peaked && (trait.slot === "mastery"))) continue;

@@ -1,0 +1,61 @@
+id: super-saiyan-rose-pink-flame-of-divinity
+name: Pink Flame of Divinity
+order: 1
+slot: trait
+# "Pink Flame of Divinity (Blue Flame of Power)": it takes the place of Super Saiyan Blue's Blue Flame of Power.
+replaces: Blue Flame of Power
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) A God Maneuver, asked as it is gained.
+choose: godManeuver
+description: >
+  The godly aura of divinity surrounding you grants you far greater mastery over the godly energy you wield.
+text: >
+  Pink Flame of Divinity (Blue Flame of Power): The godly aura of divinity surrounding you grants you far greater mastery over the godly energy you wield.
+  (1)-[Permanent, Passive]: Upon gaining access to this Transformation, select a God Maneuver. While in this Transformation, you have access to that God Maneuver.
+  (2)-[Passive]: Increase the Dice Score for your Duel Clashes by 1(T).
+  (3)-[Passive]: While you possess 3 stacks of Divine Battle Born, increase your Wound Rolls by 1/4 of your Surgency.
+  (4)-[Triggered/Start of Turn]: Regain Divine Ki Points equal to 1/4 of your Surgency.
+  (5)-[Triggered, 1/Round]: If you spend Divine Ki Points to pay the Ki Point Cost of a Signature Technique, increase the Wound Roll of that Attacking Maneuver by 1/4 of your Surgency.
+  (6)-[Triggered/Power, 1/Encounter]: If you have 3 stacks of Divine Battle Born, use a Ki Surge as an Out-of-Sequence Maneuver. If you do, enter the Superior State until the start of your next turn.
+
+---
+
+# Divine Battle Born is Song of Hope's Resource (Empowered by Pain (1) brings it): every read waits on hasResource.
+
+# (1) The God Maneuver chosen as it is gained: open while in Super Saiyan Rosé. The choice is [Permanent]: kept as it is left.
+[passive, effect 1]
+if (inTransformation("super-saiyan-rose")) {
+    allow maneuver.$choice;
+}
+
+# (2) Duel Clashes 1(T).
+[passive, effect 2]
+clash.duel += 1(T);
+
+# (3) 3 stacks of Divine Battle Born: Wound Rolls 1/4 of your Surgency.
+[passive, effect 3]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 3)) {
+    wound += floor(surgency / 4);
+}
+
+# (4) As your turn begins: Divine Ki Points 1/4 of your Surgency - and Beautiful Pink Flame (4)'s "When you trigger the 4th effect of Pink
+# Flame of Divinity, regain Life or Ki Points (you decide) equal to 1/4 of your Surgency", where it is had (asked).
+[triggered/start-of-turn, effect 4]
+divineKi.value += floor(surgency / 4);
+if (holdsTrait("super-saiyan-rose-beautiful-pink-flame")) {
+    regainLifeOrKi(4);
+}
+
+# (5) A Signature Technique whose Ki Point Cost Divine Ki Points pay, once a Round: its Wound Roll 1/4 of your Surgency - ticked as it is
+# declared.
+[triggered/declare-maneuver, 1/round, effect 5]
+requires usingSignature && paidWithDivine;
+attack.woundAdd += floor(surgency / 4);
+
+# (6) With the Power Up, at 3 stacks of Divine Battle Born, once an Encounter: a Ki Surge out of sequence, then the Superior State till the
+# start of your next turn.
+[triggered/power, 1/encounter, outOfSequence, effect 6]
+requires hasResource("divinebattleborn") && (divinebattleborn.stacks >= 3);
+surge(ki);
+enterState(superior, 1, start-of-next-turn);

@@ -22811,6 +22811,21 @@ export async function standOutRobotRegain(actor) {
 }
 
 /**
+ * "Regain Life or Ki Points (you decide) equal to 1/N of your Surgency" - which, asked (Beautiful Pink Flame (4)'s 1/4). Unspent where
+ * none is chosen, or there is nothing to regain. `ask` is askPlayerChoice (the harness's own, to answer it).
+ */
+export async function regainLifeOrKi(actor, divisor = 1, ask = askPlayerChoice) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const amount = Math.floor(Math.max(0, Number(actor?.system?.surgency) || 0) / Math.max(1, Number(divisor) || 1));
+  if (!amount) return UNSPENT;
+  const picked = await ask(actor, `${actor.name}: ${amount} Life or Ki Points`, [
+    { value: "life", label: `${amount} Life Points` }, { value: "ki", label: `${amount} Ki Points` }]);
+  if (picked === "life") return regainPools(actor, amount, 0);
+  if (picked === "ki") return regainPools(actor, 0, amount);
+  return UNSPENT;
+}
+
+/**
  * Stand Out Saibaman (5): "Before using an Attacking Maneuver or calculating Damage from an Opponent's Attacking Maneuver, regain a number of
  * Life Points up to your Surgency" - how many, asked. Unspent where none are taken.
  */

@@ -1,0 +1,35 @@
+id: super-saiyan-rose-empowered-by-pain
+name: Empowered by Pain
+order: 3
+slot: legendary
+# "Empowered by Pain (Breakthrough the Limit)": a Variant's own Legendary Trait takes the original's place without being named (traitFilesFor) -
+# listed after its Mastery Trait, as the page has it.
+# (1) "Gain the Song of Hope Legendary Trait if you do not already possess it" - had with Super Saiyan Rosé (`bringsTrait`); held through
+# Super Saiyan God too, it counts once (Double Dip).
+bringsTrait: super-saiyan-god-song-of-hope
+description: >
+  You are able to quickly turn your pain into combat power.
+text: >
+  Empowered by Pain (Breakthrough the Limit): You are able to quickly turn your pain into combat power.
+  (1)-[Passive]: Gain the Song of Hope Legendary Trait if you do not already possess it.
+  (2)-[Passive]: Increase your Surgency by 1(T) for every stack of Divine Battle Born you possess after the first.
+  (3)-[Triggered/Threshold]: If you are in the God Ki Special State, regain Divine Ki Points equal to 1/4 of your Surgency.
+  (4)-[Triggered, 1/Encounter]: If you trigger the 6th effect of Divine Candidate, gain a stack of Divine Battle Born.
+
+---
+
+# (1) Its header's `bringsTrait`.
+
+# (2) Surgency 1(T) for every stack of Divine Battle Born after the first.
+[passive, effect 2]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 2)) {
+    surgency += (divinebattleborn.stacks - 1) * 1(T);
+}
+
+# (3) Knocked through a Health Threshold in the God Ki State: Divine Ki Points 1/4 of your Surgency.
+[triggered/threshold, effect 3]
+requires inState("god-ki");
+divineKi.value += floor(surgency / 4);
+
+# (4) Divine Candidate (6) used: a stack of Divine Battle Born - written in its own block (divine-training.dbu), so that it is had only
+# where that effect was taken; once an Encounter, as that effect is.

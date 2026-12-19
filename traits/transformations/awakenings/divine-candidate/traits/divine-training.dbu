@@ -39,7 +39,12 @@ if (inState("god-ki")) {
 [triggered/power, 1/round, effect 5]
 enterState(god-ki, 1, turn);
 
-# (6) Entering the God Ki State, once an Encounter: a Ki Surge, and Divine Ki Points equal to your Surgency.
+# (6) Entering the God Ki State, once an Encounter: a Ki Surge, and Divine Ki Points equal to your Surgency. Empowered by Pain (4) had (Super
+# Saiyan Rosé's Legendary Trait): "If you trigger the 6th effect of Divine Candidate, gain a stack of Divine Battle Born" - with it, inside
+# this block (a block more would move the players' settings of the ones after it).
 [triggered/state/god-ki, 1/encounter, effect 6]
 surge(ki);
 divineKi.value += surgency;
+if (holdsTrait("super-saiyan-rose-empowered-by-pain")) {
+    divinebattleborn.stacks += 1;
+}
