@@ -226,30 +226,30 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-19 (Ivo's Claude):** Review by mutation (each change of the day broken on purpose in a copy, the harness made to fail): what
+- **2026-12-19 (Ivo's Claude):** in 0.3.55. Review by mutation (each change of the day broken on purpose in a copy, the harness made to fail): what
   was only pinned is now run - holdRegains (combat.mjs, out of the preUpdateActor hook), transformationHeld (the Option warning),
   healingInstead (takeSurge) and spendBattleBorn take the asking function, whileHitReductionFor and halfWagerParts exported; leftTransformation
   run on a writing stub. 44 mutations, all caught.
-- **2026-12-19 (Ivo's Claude):** Domain Maneuvers marked `ownTransformationOnly` (the owner's): out of "select a God Maneuver" and of
+- **2026-12-19 (Ivo's Claude):** in 0.3.55. Domain Maneuvers marked `ownTransformationOnly` (the owner's): out of "select a God Maneuver" and of
   godManeuvers.kiCost. A character who already picked one keeps it till the pick is changed by hand. Untested in Foundry.
-- **2026-12-19 (Ivo's Claude):** spendBattleBorn spends a number of stacks all-or-nothing and may give a stack of Divine Battle Born
+- **2026-12-19 (Ivo's Claude):** in 0.3.55. spendBattleBorn spends a number of stacks all-or-nothing and may give a stack of Divine Battle Born
   (`spendBattleBorn(divine-battle-born, 2)`): Ignited Crimson Flame (4) and Ignited Divine Embers (4) gave the stack before the two were
   paid, kept if the spend was cancelled. A slot written in a block is had before its verbs run (moments-runtime.mjs).
-- **2026-12-19 (Ivo's Claude):** Born for Battle back to six blocks (Divine Battle Born offered inside effect 1's): a block's index is
+- **2026-12-19 (Ivo's Claude):** in 0.3.55. Born for Battle back to six blocks (Divine Battle Born offered inside effect 1's): a block's index is
   the id of each player's Automatic / Triggered setting - CLAUDE.md, Gotchas.
-- **2026-12-19 (Ivo's Claude):** A Trait had through two Transformations counts once (transformationTraitAside's "double",
+- **2026-12-19 (Ivo's Claude):** in 0.3.55. A Trait had through two Transformations counts once (transformationTraitAside's "double",
   traitAsideAlone) - Song of Hope through Super Saiyan God and True Super Saiyan God. Untested in Foundry.
-- **2026-12-19 (Ivo's Claude):** True Super Saiyan God (forms/legendary/true-super-saiyan-god), a Variant of Super Saiyan God: Saiyan God
+- **2026-12-19 (Ivo's Claude):** in 0.3.55. True Super Saiyan God (forms/legendary/true-super-saiyan-god), a Variant of Super Saiyan God: Saiyan God
   for Battle of Gods, Ignited Divine Embers its own Mastery Trait. Untested in Foundry.
-- **2026-12-19 (Ivo's Claude):** Divine Flame (maneuvers/divine-flame.dbu, the God Ki page): header `asPowerUp`, `paid` in an `on used`;
+- **2026-12-19 (Ivo's Claude):** in 0.3.55. Divine Flame (maneuvers/divine-flame.dbu, the God Ki page): header `asPowerUp`, `paid` in an `on used`;
   Completion of Ultra Instinct (4)'s twelve God Maneuvers (Divine Flame in, Golden Fruit out); the God Maneuver chooser leaves out a Trait's
   own effect. Untested in Foundry.
-- **2026-12-19 (Ivo's Claude):** "Counts as" gives no second 1(T): True Power (2) as Song of Hope (1); stacksAlso read through one another
+- **2026-12-19 (Ivo's Claude):** in 0.3.55. "Counts as" gives no second 1(T): True Power (2) as Song of Hope (1); stacksAlso read through one another
   (amounts.mjs). Untested in Foundry.
-- **2026-12-19 (Ivo's Claude):** Mastery Traits inherited up a Line once the higher Stage in use is Mastered (higherStageInUseMastered) -
+- **2026-12-19 (Ivo's Claude):** in 0.3.55. Mastery Traits inherited up a Line once the higher Stage in use is Mastered (higherStageInUseMastered) -
   they were never inherited. Untested in Foundry.
 
-- **2026-12-19 (Ivo's Claude):** Divine Saiyan (forms/legendary/super-saiyan-god, super-saiyan-blue): Divine Battle Born, the Radiant God
+- **2026-12-19 (Ivo's Claude):** in 0.3.55. Divine Saiyan (forms/legendary/super-saiyan-god, super-saiyan-blue): Divine Battle Born, the Radiant God
   State, the Ritual Maneuver (text only). General pieces: `replaces:` up a Line (replacedByHigherStage), an Option's `keepsEffect` and
   `needsTransformation`, Innate State's `$paramId`, Slots `surge.kiAsHealing`, `battleBorn.divineInstead`, `regain.none`,
   `damageReduction.whileHit`, `attack.halfDivineWager`; hit-opponent's `charges`. Untested in Foundry.

@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.55
+
 - **"Select a God Maneuver"** offers the twelve God Maneuvers of the God Ki page only: no Domain Maneuver (they exist only within Divinity
   Unleashed - the owner's), no Golden Fruit. Diving into Instinct's cheaper God Maneuvers no longer lowers a Domain Maneuver's cost.
 - **The same Trait through two Transformations counts once**: holding Super Saiyan God and True Super Saiyan God, Song of Hope applied
