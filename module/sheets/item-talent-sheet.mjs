@@ -102,14 +102,12 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
       const current = racialOptionOf(this.item);
       // An Option that asks for a Transformation had (`needsTransformation:` - Blue Saiyan (4)'s "You can only pick an effect if you have
       // access to the Transformation listed in brackets after its name"): said beside its name where it is not, never refused.
-      const { transformationFile } = await import("../transformations.mjs");
+      const { transformationFile, transformationHeld } = await import("../transformations.mjs");
+      // A Variant of it too (transformationHeld): "their name counts as that Transformation's name for any effects and prerequisites".
       const lacking = option => {
         const id = String(option?.needsTransformation ?? "").trim();
-        if (!id || !this.item.actor) return "";
-        // A Variant of it too: "their name counts as that Transformation's name for any effects and prerequisites".
-        const held = Array.from(this.item.actor.items ?? []).some(each => (each.type === "transformation")
-          && ((each.system?.transformationId === id) || (String(transformationFile(each.system?.transformationId)?.variantOf ?? "") === id)));
-        return held ? "" : ` - no ${transformationFile(id)?.name ?? id}`;
+        if (!id || !this.item.actor || transformationHeld(this.item.actor.items, id)) return "";
+        return ` - no ${transformationFile(id)?.name ?? id}`;
       };
       // Its Options, where it has an Option effect - the one chosen picked, and the rest there to change to.
       const options = racialOptionsOf(this.item.flags?.["dbu-ttrpg"]?.sourceId ?? "")

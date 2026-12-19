@@ -226,6 +226,10 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** Review by mutation (each change of the day broken on purpose in a copy, the harness made to fail): what
+  was only pinned is now run - holdRegains (combat.mjs, out of the preUpdateActor hook), transformationHeld (the Option warning),
+  healingInstead (takeSurge) and spendBattleBorn take the asking function, whileHitReductionFor and halfWagerParts exported; leftTransformation
+  run on a writing stub. 44 mutations, all caught.
 - **2026-12-19 (Ivo's Claude):** Domain Maneuvers marked `ownTransformationOnly` (the owner's): out of "select a God Maneuver" and of
   godManeuvers.kiCost. A character who already picked one keeps it till the pick is changed by hand. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** spendBattleBorn spends a number of stacks all-or-nothing and may give a stack of Divine Battle Born

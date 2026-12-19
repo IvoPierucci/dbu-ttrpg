@@ -1774,7 +1774,7 @@ function taiChiReductionFor(target, attacker, incoming, attack, uuid) {
  * Hit: Damage Reduction "for the duration of that Attacking Maneuver" a Triggered effect gave as it hit (`damageReduction.whileHit` -
  * Radiant God (3)'s) - its use spent only where it gives something. { value, label }.
  */
-function whileHitReductionFor(target, incoming, attack, uuid) {
+export function whileHitReductionFor(target, incoming, attack, uuid) {
   const before = (attack?.result?.targets ?? []).find(entry => entry.uuid === uuid);
   if (reachedBefore(attack, before)) return { value: Number(before.whileHitReduction) || 0, label: String(before.whileHitLabel ?? "") };
   const slot = incoming?.slots?.["damageReduction.whileHit"];
@@ -8270,6 +8270,8 @@ function whyNot(effect, situation) {
  */
 /** Only the chosen effects that wrote this Slot spent - one Respond's window answering several things. */
 function spendWriting(actor, answered, key) {
+  // Nothing ticked, nothing to spend - and nothing of theirs to read.
+  if (!(answered?.spent ?? []).length) return;
   const blocks = new Map(reactiveFor(actor).map(entry => [entry.blockId, entry.program.blocks?.[0]]));
   return spendChosen(actor, { spent: (answered?.spent ?? []).filter(use =>
     JSON.stringify(blocks.get(`${use.sourceId}#${use.block}`) ?? {}).includes(`"${key}"`)) });
@@ -36634,7 +36636,7 @@ function divineWoundParts(attacker, attack) {
   return parts;
 }
 
-function halfWagerParts(attacker, attack) {
+export function halfWagerParts(attacker, attack) {
   const slots = attacker?.system?.effects?.slots ?? {};
   const wager = attack?.wagerFromLife ? 0 : (Number(attack?.kiWager) || 0);
   const half = Math.floor(wager / 2);
@@ -45566,15 +45568,21 @@ export async function takeSurge(actor, { source = "Surge", kind: forced = null, 
   if (!kind || (kind === "cancel")) return false;
   // A Ki Surge an effect names, a Healing Surge instead where an effect lets you (`surge.kiAsHealing` - Red Flame of Life (4): "If you would
   // use a Ki Surge through an effect, you may use a Healing Surge instead") - [Triggered], asked.
-  let surgeKind = kind;
-  if ((forced === "ki") && !viaManeuver && (actor.system.effects?.slots?.["surge.kiAsHealing"] === true)) {
-    const named = (actor.system.effects.slots["surge.kiAsHealing"]?.parts ?? []).map(part => part.source).find(Boolean);
-    const answer = await askPlayerChoice(actor, `${actor.name}: a Ki Surge (${source})`,
-      [{ value: "ki", label: "Ki Surge" }, { value: "healing", label: `Healing Surge instead${named ? ` (${named})` : ""}` }]);
-    if (answer === "healing") surgeKind = "healing";
-  }
+  const surgeKind = (await healingInstead(actor, forced, viaManeuver, source)) ? "healing" : kind;
   return surgeTaken(actor, surgeKind, { source, dicePerBaseTier, lifeMultiplier, extraDie, viaManeuver, surgencyShare, lifePerThresholdBT,
     forceUp, surgencyAdd });
+}
+
+/**
+ * Red Flame of Life (4): a Ki Surge an effect names - not one chosen, nor the Surge Maneuver's - a Healing Surge instead, where
+ * `surge.kiAsHealing` is set and the player says so. `ask` is askPlayerChoice (the harness's own, to answer it).
+ */
+export async function healingInstead(actor, forced, viaManeuver, source, ask = askPlayerChoice) {
+  if ((forced !== "ki") || viaManeuver || (actor?.system?.effects?.slots?.["surge.kiAsHealing"] !== true)) return false;
+  const named = (actor.system.effects.slots["surge.kiAsHealing"]?.parts ?? []).map(part => part.source).find(Boolean);
+  const answer = await ask(actor, `${actor.name}: a Ki Surge (${source})`,
+    [{ value: "ki", label: "Ki Surge" }, { value: "healing", label: `Healing Surge instead${named ? ` (${named})` : ""}` }]);
+  return answer === "healing";
 }
 
 /** The Surge taken, its kind settled (takeSurge). */
@@ -47478,7 +47486,7 @@ async function loseBattleBorn(actor, count) {
  * Healing Surge (Limit of the Super Saiyan (3)), Ki Points and Capacity 1/4 of the Max Capacity (Limit of the Super Saiyan (2)), or nothing more
  * (Superior Pain, Superior Power (4)). Unspent where none is held.
  */
-export async function spendBattleBorn(actor, then = "", count = 1) {
+export async function spendBattleBorn(actor, then = "", count = 1, { ask = askPlayerChoice } = {}) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   // `count` stacks, each asked where it comes from; one not answered - or none left - gives back those already spent, and nothing is had
   // for it (Ignited Crimson Flame (4)'s two for a Divine Battle Born).
@@ -47494,7 +47502,7 @@ export async function spendBattleBorn(actor, then = "", count = 1) {
       return UNSPENT;
     }
     const key = (held.length === 1) ? held[0]
-      : await askPlayerChoice(actor, `${actor.name}: a stack of Battle Born spent`, held.map(each => ({ value: each, label: BATTLE_BORN_KEYS[each] })));
+      : await ask(actor, `${actor.name}: a stack of Battle Born spent`, held.map(each => ({ value: each, label: BATTLE_BORN_KEYS[each] })));
     if (!key) {
       await giveBack();
       return UNSPENT;

@@ -1838,8 +1838,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     + "reverted, every Enhancement; a Unique Stage fits its Form only",
     [off(T.inUseChanges([sOn, tOn, auiOn, kOn], completeIn, true)), T.enhancementsLeftWith([sOn, tOn, auiOn, kOn], [sOn.id, tOn.id], completeIn),
      sorted(T.enhancementsLeftWith([sOn, tOn, auiOn, kOn], [tOn.id])), T.enhancementsLeftWith([sOn, tOn, auiOn, kOn], [sOn.id], completeIn),
-     [T.uniqueFits(trueFile, sign), T.uniqueFits(trueFile, complete), T.uniqueFits(T.transformationFile("full-power-evolved"), complete)]],
-    [sorted([sOn.id, tOn.id]), [kOn.id], sorted([auiOn.id, kOn.id]), [], [true, false, true]]);
+     [T.uniqueFits(trueFile, sign), T.uniqueFits(trueFile, complete), T.uniqueFits(T.transformationFile("full-power-evolved"), complete),
+      // "only on the Form listed in brackets, and its Variants": a Variant of it fits too.
+      T.uniqueFits(T.transformationFile("full-force-super-saiyan-2"), { id: "a-variant", name: "A Variant", variantOf: "super-saiyan-2" }),
+      T.uniqueFits(T.transformationFile("full-force-super-saiyan-2"), T.transformationFile("super-saiyan-3"))]],
+    [sorted([sOn.id, tOn.id]), [kOn.id], sorted([auiOn.id, kOn.id]), [], [true, false, true, true, false]]);
   check("back down to Sign (a lower Stage, the Transformation Maneuver - the owner's): True left, Kaioken with it, Sign and Autonomous Ultra "
     + "Instinct stay; a Form in use with no Stage on it re-entered (its Higher Scales) leaves nothing",
     [off(T.inUseChanges([sOn, tOn, auiOn, kOn], sOn, true)), T.enhancementsLeftWith([sOn, tOn, auiOn, kOn], [tOn.id], sOn),
@@ -2207,14 +2210,107 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      ["classic", "legacy", "defender", "dominance", "class", "power"].map(id => getTrait(`blue-saiyan-blue-${id}`)?.needsTransformation)],
     [[3], [], ["super-saiyan-1", "ancestral-super-saiyan", "future-super-saiyan", "superior-super-saiyan", "xeno-super-saiyan", "all-out-form"]]);
 
+  // An Option's needed Transformation: itself, or a Variant of it (Future Super Saiyan for Super Saiyan 1); none, not.
+  check("an Option's Transformation had: itself or a Variant of it",
+    [T.transformationHeld([transformation("super-saiyan-1")], "super-saiyan-1"), T.transformationHeld([transformation("future-super-saiyan")], "super-saiyan-1"),
+     T.transformationHeld([transformation("super-saiyan-2")], "super-saiyan-1")], [true, true, false]);
+
+  // Left for real (leftTransformation, on a character that writes): True Ultra Instinct left as Ultra Instinct "Complete" is entered -
+  // Kaioken leaves, Autonomous Ultra Instinct (Complete's Linked) stays; Completion of Ultra Instinct (2)'s loss stops above the minimum.
+  {
+    globalThis.ui ??= { notifications: { info() {}, warn() {} } };
+    const plainItem = (id, active) => ({ id: `p${++ids}`, name: T.transformationFile(id).name, type: "transformation", sort: ids, flags: {},
+      system: { transformationId: id, active } });
+    const writing = (items, system) => {
+      const list = [...items];
+      list.get = id => list.find(each => each.id === id);
+      const flags = {};
+      const actor = { name: "Goku", uuid: "Actor.w", items: list, system, getFlag: (scope, key) => flags[key],
+        setFlag: async (scope, key, value) => { flags[key] = value; }, unsetFlag: async (scope, key) => { delete flags[key]; },
+        update: async changes => { for (const [key, value] of Object.entries(changes)) foundry.utils.setProperty(actor, key, value); },
+        updateEmbeddedDocuments: async (type, updates) => {
+          for (const update of updates) {
+            const item = list.get(update._id);
+            for (const [key, value] of Object.entries(update)) if (key !== "_id") foundry.utils.setProperty(item, key, value);
+          }
+        } };
+      for (const item of list) item.parent = actor;
+      return actor;
+    };
+    const pool = () => ({ life: { value: 50, max: 100, min: 0 }, ki: { value: 50, max: 100 }, effects: { slots: {} }, states: {}, conditions: {},
+      resources: {}, timed: [] });
+    const trueLeft = plainItem("true-ultra-instinct", false);
+    const complete = plainItem("ultra-instinct-complete", true);
+    const auiIn = plainItem("autonomous-ultra-instinct", true);
+    const kkIn = plainItem("kaioken", true);
+    const actor = writing([plainItem("ultra-instinct-sign", false), trueLeft, complete, auiIn, kkIn], pool());
+    await T.leftTransformation(actor, trueLeft, { into: complete });
+    const below = pool();
+    below.life = { value: -20, max: 100, min: -25 };
+    below.ki = { value: 10, max: 100 };
+    const completeLeft = plainItem("ultra-instinct-complete", false);
+    const losing = writing([completeLeft], below);
+    await losing.setFlag("dbu-ttrpg", "lossOnLeave", [{ id: "ultra-instinct-complete", part: 4 }]);
+    await T.leftTransformation(losing, completeLeft);
+    check("True Ultra Instinct left into Complete: Kaioken left, Autonomous Ultra Instinct kept; Completion (2)'s loss: Life 1 above its "
+      + "minimum (-25), Ki 1 above 0",
+      [kkIn.system.active, auiIn.system.active, losing.system.life.value, losing.system.ki.value], [false, true, -24, 1]);
+  }
+
+  // Run, not read: Red Flame of Life (4)'s Healing for an effect's Ki Surge, Ignited (4)'s two Battle Born (all given back if one is not
+  // answered), Radiant God (3)'s Damage Reduction as it hits, Blue Flame of Power (4)'s half the Divine Ki wagered.
+  {
+    const CHM = await import(modUrl("chat.mjs"));
+    const asked = answer => async () => answer;
+    const healer = { name: "Goku", system: { effects: { slots: { "surge.kiAsHealing": true } } } };
+    const healing = [await CHM.healingInstead(healer, "ki", "", "x", asked("healing")), await CHM.healingInstead(healer, "ki", "", "x", asked("ki")),
+      await CHM.healingInstead(healer, "healing", "", "x", asked("healing")), await CHM.healingInstead(healer, "ki", "surge", "x", asked("healing")),
+      await CHM.healingInstead({ name: "Goku", system: { effects: { slots: {} } } }, "ki", "", "x", asked("healing"))];
+    const spender = () => {
+      const actor = { name: "Goku", items: [], system: { resources: { battlebornstrike: { stacks: 2, max: 2 }, battleborndodge: { stacks: 1, max: 2 } },
+        effects: { slots: {} } } };
+      actor.update = async changes => { if (changes["system.resources"]) actor.system.resources = JSON.parse(JSON.stringify(changes["system.resources"])); };
+      return actor;
+    };
+    const stacks = actor => ["battlebornstrike", "battleborndodge", "divinebattleborn"].map(key => Number(actor.system.resources[key]?.stacks) || 0);
+    const paid = spender();
+    await CHM.spendBattleBorn(paid, "divine-battle-born", 2, { ask: asked("battlebornstrike") });
+    const cancelled = spender();
+    let answers = ["battlebornstrike", null];
+    await CHM.spendBattleBorn(cancelled, "divine-battle-born", 2, { ask: async () => answers.shift() });
+    const hit = CHM.whileHitReductionFor({ name: "T", system: {} }, { slots: { "damageReduction.whileHit": { add: 6, parts: [{ source: "Radiant God" }] } } },
+      { result: { targets: [] } }, "T");
+    const wager = { wagerFromDivine: true, kiWager: 10, halfDivineWager: true };
+    const halves = [CHM.halfWagerParts({ system: { effects: { slots: {} } } }, wager),
+      CHM.halfWagerParts({ system: { effects: { slots: { "wound.halfDivineWager": true } } } }, wager),
+      CHM.halfWagerParts({ system: { effects: { slots: {} } } }, { ...wager, wagerFromDivine: false })].map(parts => parts.map(part => [part.label, part.value]));
+    check("run: Healing for an effect's Ki Surge only where asked and answered so; two Battle Born for a Divine one, all given back if one is "
+      + "not answered; Damage Reduction while hit, named; half the Divine Ki wagered, once (Cosmic Flow's in its place), none from Ki",
+      [healing, stacks(paid), stacks(cancelled), hit, halves],
+      [[true, false, false, false, false], [0, 1, 1], [2, 1, 0], { value: 6, label: "Radiant God" },
+       [[["Half the Divine Ki wagered", 5]], [["Half the Divine Ki wagered (Cosmic Flow)", 5]], []]]);
+  }
+
+  // Radiant God (4)'s lock (`regain.none`): no Life, Ki or Divine Ki Points raised by an update - lowered, yes; Crimson Sacrifice's Life alone.
+  {
+    const { holdRegains } = await import(modUrl("combat.mjs"));
+    const pools = slots => ({ system: { effects: { slots }, life: { value: 10 }, ki: { value: 10 }, divineKi: { value: 10 } } });
+    const write = () => ({ system: { life: { value: 15 }, ki: { value: 15 }, divineKi: { value: 5 } } });
+    const view = changes => [changes.system.life.value, changes.system.ki.value, changes.system.divineKi.value];
+    check("Radiant God (4)'s lock: nothing regained (lowering allowed); Crimson Sacrifice's: Life alone; none: all of it",
+      [view(holdRegains(pools({ "regain.none": true }), write())), view(holdRegains(pools({ "life.noRegain": true }), write())),
+       view(holdRegains(pools({}), write()))],
+      [[10, 10, 5], [10, 15, 5], [15, 15, 5]]);
+  }
+
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const CB = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
   const UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
   check("wired: Healing for an effect's Ki Surge, Damage Reduction while hit, nothing regained, half the Divine Ki wagered once, the hit's "
     + "Energy Charges; Born for Battle's Divine Battle Born",
-    [CH.includes('if ((forced === "ki") && !viaManeuver && (actor.system.effects?.slots?.["surge.kiAsHealing"] === true)) {'),
+    [CH.includes('const surgeKind = (await healingInstead(actor, forced, viaManeuver, source)) ? "healing" : kind;'),
      CH.includes("const whileHit = (hit || attack.absolute) ? whileHitReductionFor(target, incoming, attack, uuid) : { value: 0, label: \"\" };"),
-     CB.includes('const none = slots["regain.none"] === true;'),
+     CB.includes("    holdRegains(actor, changes);"),
      CH.includes("const once = attack?.wagerFromDivine && attack?.halfDivineWager && !divine;"),
      UM.includes('if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };'),
      CH.includes("charges: Number(attack.energyCharges) || 0 });"),
@@ -2232,9 +2328,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      !getTrait("ultra-instinct-complete-completion-of-ultra-instinct").script.includes("golden-fruit"),
      // Out of sequence too (chat.mjs takeOutOfSequence).
      (CH.match(/paid: fromStore \? 0 : Math\.max\(0, Number\(price\) \|\| 0\),/g) ?? []).length === 1,
-     // An Option's Transformation had through a Variant of it too (item-talent-sheet.mjs).
+     // An Option's Transformation had through a Variant of it too (item-talent-sheet.mjs, transformationHeld).
      fs.readFileSync(path.join(ROOT, "module", "sheets", "item-talent-sheet.mjs"), "utf8")
-       .includes('|| (String(transformationFile(each.system?.transformationId)?.variantOf ?? "") === id)));')],
+       .includes("if (!id || !this.item.actor || transformationHeld(this.item.actor.items, id)) return \"\";")],
     Array(15).fill(true));
 }
 

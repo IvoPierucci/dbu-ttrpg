@@ -615,6 +615,17 @@ export function higherStageOf(into, left, items = []) {
   return Boolean(line) && (line === lineOf(fileOf(left), items)) && (stageOf(fileOf(into), items) > stageOf(fileOf(left), items));
 }
 
+/**
+ * Whether a Transformation is had - itself, or a Variant of it ("their name counts as that Transformation's name for any effects and
+ * prerequisites"): what an Option's `needsTransformation` asks (Blue Saiyan (4)).
+ */
+export function transformationHeld(items, id) {
+  const wanted = String(id ?? "").trim();
+  if (!wanted) return true;
+  return Array.from(items ?? []).some(each => (each.type === TRANSFORMATION_TYPE)
+    && ((each.system?.transformationId === wanted) || (String(fileOf(each)?.variantOf ?? "") === wanted)));
+}
+
 /** The Form a Unique Evolved Stage goes on alone (`evolvedType: Unique (<Form>)`) - "" for a Generic one. */
 function uniqueFormOf(file) {
   const unique = /unique\s*\(([^)]+)\)/i.exec(String(file?.evolvedType ?? ""));
