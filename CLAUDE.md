@@ -89,3 +89,6 @@ Traits, Talents, Maneuvers, Transformations, Gear...) is data in `traits/**/*.db
 - **Foundry combat hooks run on the clicking client.** `combatRound`/`combatStart` run before the write. GM-only work
   belongs in `combatTurnChange` on the GM's client.
 - **Line endings.** Git's `autocrlf` is on here. A stash pop can turn the working tree to CRLF; compare with `git show`.
+- **A block's place is its id.** A Triggered effect's Automatic / Triggered setting is kept per character under `<trait id>#<block index>`
+  (registry.mjs). Adding or removing a block in a Trait already released moves every later block's setting onto another effect. Change
+  what a block does inside it (an `if`), not how many blocks there are - or say so in the commit.

@@ -2092,6 +2092,8 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      UM.includes('if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };'),
      CH.includes("charges: Number(attack.energyCharges) || 0 });"),
      getTrait("born-for-battle").script.includes("gainOneOf(battlebornstrike, battleborndodge, battlebornwound, divinebattleborn);"),
+     // Its blocks as many as before (a block's place is its id, which the player's settings are kept under).
+     (getTrait("born-for-battle").script.match(/^\[/gm) ?? []).length === 6,
      UM.includes("paid: fromStore ? 0 : Math.max(0, Number(price) || 0),"),
      UM.includes("if (maneuver.powerUp && ((actor.system.resources?.power?.stacks ?? 0) > 0)) {"),
      !getTrait("ultra-instinct-complete-completion-of-ultra-instinct").script.includes("golden-fruit"),
@@ -2100,7 +2102,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      // An Option's Transformation had through a Variant of it too (item-talent-sheet.mjs).
      fs.readFileSync(path.join(ROOT, "module", "sheets", "item-talent-sheet.mjs"), "utf8")
        .includes('|| (String(transformationFile(each.system?.transformationId)?.variantOf ?? "") === id)));')],
-    Array(12).fill(true));
+    Array(13).fill(true));
 }
 
 // --- Kaioken, Lightspeed Mode, Doping, Giant Form: what was the table's ---------------------------------------------------------
