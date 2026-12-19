@@ -411,6 +411,8 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
     All-Out Power as Power as Battle Born on the Wound, each stack once.
   - Divine Battle Born counts toward "N stacks of Battle Born" (Blue Saiyan (2), Blue Flame of Power (2), Breakthrough the Limit (3)).
   - Blue Flame of Power (4) is a box in the attack window, as every Triggered effect of a declared attack is - no window of its own.
+  - Divine Flame, "considered the Power Up Maneuver for any effects", lets a stack of Power be dropped first as the Power Up does
+    ("everyone plays it so").
 - **True Ultra Instinct (the owner's, 2026-12-19):**
   - My Ultra Instinct (2): Autonomous Ultra Instinct is the base Enhancement - an Evolved Stage inherits its Original Form's Aspects, so
     True Ultra Instinct has Linked (Autonomous Ultra Instinct) too - and the additional one may not have the Beyond Aspect.

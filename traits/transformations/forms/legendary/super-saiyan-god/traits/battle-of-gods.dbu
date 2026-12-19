@@ -22,7 +22,11 @@ if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 1)) {
     clash.duel += 1(T);
 }
 
-# (2) The Divine Flame God Maneuver: not built - its text has not been given (docs/WORKLOG.md). The table's till then.
+# (2) 1+ stacks: the Divine Flame God Maneuver (maneuvers/divine-flame.dbu, the user's link dbu-rpg.com/god-ki/, 2026-12-19).
+[passive, effect 2]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 1)) {
+    allow maneuver.divine-flame;
+}
 
 # (3) 2+ stacks: Soak Value 1(T).
 [passive, effect 3]

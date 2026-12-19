@@ -896,7 +896,9 @@ export async function choicesFor(kind, source = null, { actor = null, earlier = 
   // Divine Candidate's "select and gain access to a God Maneuver of your choice".
   if (kind === "godManeuver") {
     const { traitsOfKind } = await import("./effects/traits.mjs");
-    return traitsOfKind("maneuvers").filter(each => each.godManeuver).sort((a, b) => a.name.localeCompare(b.name)).map(each => [each.id, each.name]);
+    // Not a Trait's own effect paid as one (Golden Fruit's `fromTrait`): a God Maneuver of its own.
+    return traitsOfKind("maneuvers").filter(each => each.godManeuver && !each.fromTrait).sort((a, b) => a.name.localeCompare(b.name))
+      .map(each => [each.id, each.name]);
   }
   // "A Fully Mastered Form or Enhancement with the Transcendent Aspect" of yours - Refined Control (8)'s - or None, for later.
   if (kind === "transcendentMastered") {

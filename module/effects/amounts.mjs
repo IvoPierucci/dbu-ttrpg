@@ -210,6 +210,8 @@ export function resolvePath(p, scope) {
   if (p === "gained") return scope.context?.gained ?? 1;
   // And how many were just spent - Genetic Focus: Angel's "If you spend an Adaptation Point" (adaptation-spent).
   if (p === "spent") return scope.context?.spent ?? 1;
+  // What a Maneuver cost as it was paid, in its own `on used` - Divine Flame's Divine Ki Points spent.
+  if (p === "paid") return Number(scope.context?.paid) || 0;
   // And how many Ki or Life Points were just regained, where a Moment says - God Class Up's Elite: "regain an amount of Divine Ki Points
   // equal to 1/2 of the Ki Points you regained" (ki-surge, ki-regained).
   if (p === "regained") return scope.context?.regained ?? 0;

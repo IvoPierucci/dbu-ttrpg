@@ -34,12 +34,14 @@ lossOnLeave(ultra-instinct-complete, 4);
 
 # (3) Its Transformation's header `masteryNeeds`: said as its Mastery is raised, never refused.
 
-# (4) Every God Maneuver open while in it. What each asks is chosen as it is first used, on its sheet's Options (God Strike's Profile, God
+# (4) Every God Maneuver open while in it - the twelve of the God Ki page (dbu-rpg.com/god-ki/): Divine Flame among them, not Golden Fruit
+# (a Factor Trait's effect paid as one). What each asks is chosen as it is first used, on its sheet's Options (God Strike's Profile, God
 # Finisher's Technique).
 [passive, effect 4]
 allow maneuver.divine-attack;
 allow maneuver.divine-breathing;
 allow maneuver.divine-counter;
+allow maneuver.divine-flame;
 allow maneuver.divine-flex;
 allow maneuver.divine-movement;
 allow maneuver.divine-pulse;
@@ -47,7 +49,6 @@ allow maneuver.divine-roar;
 allow maneuver.god-bind;
 allow maneuver.god-finisher;
 allow maneuver.god-strike;
-allow maneuver.golden-fruit-first-effect;
 allow maneuver.holy-transformation;
 
 # (5) Instinctual Movement (2) and Instinctual Combat (1) each count twice - written in them.

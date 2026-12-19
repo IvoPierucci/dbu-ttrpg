@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Divine Flame** (the owner's link, the God Ki page): the God Maneuver Battle of Gods (2) gives - 2 stacks of Power and Ki Points back as
+  many as the Divine Ki it cost; it is the Power Up for any effects, a stack of Power dropped first as the Power Up's (the owner's). Ultra Instinct "Complete" opens it with the rest (Golden Fruit was
+  among them by mistake: it is a Factor Trait's effect), and "select a God Maneuver" no longer offers Golden Fruit.
 - **True Power of the Saiyan Race** (2) no longer counts Power's 1(T) on the Wound twice where Battle Born is held on the Wound (Born for
   Battle counted it too): a stack that counts as Battle Born gives one 1(T) (the owner's). All-Out Power counts as Battle Born there too.
 - **Mastery Traits up a Line**: a lower Stage's Mastery Traits now apply in a higher Stage once that Stage is Mastered too, as the

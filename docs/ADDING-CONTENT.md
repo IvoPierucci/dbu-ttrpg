@@ -118,6 +118,8 @@ Special Maneuver.
 - **An Option that keeps another Trait's effect** ("You gain access to the 3rd effect of S-Cells"): `keepsEffect: <trait id> <N>` on the
   Option's file; `needsTransformation: <id>` says beside it, as it is chosen, a Transformation it asks for and is not had.
 - **Innate State** enters `$paramId` - the State's id as written (radiant-god); `$param` is camel-cased, for Slot names.
+- **"This Maneuver is considered the Power Up Maneuver for any effects"**: `asPowerUp: true` - what answers a Power Up answers it, and a
+  stack of Power may be dropped first. An `on used` reads what the Maneuver cost as paid as `paid` (Divine Flame's Ki back).
 - **"Enter the second level of the X State"** is `enterStateLevel(x, 2, <duration>)`: up to that level, none raised past it.
   `enterState(x, 1, ...)` is "enter the X State", which raises a level when already in it.
   - **"Instead of entering the X State, use the Transformation Maneuver to enter this Transformation":** the header

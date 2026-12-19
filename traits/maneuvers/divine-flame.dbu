@@ -1,0 +1,34 @@
+id: divine-flame
+name: Divine Flame
+type: standard
+actionCost: 1
+kiCostPerBaseTier: 2
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# A God Maneuver: open where an effect grants it (Battle of Gods (2)), only in God Ki, its 2(bT) paid in Divine Ki Points (maneuvers.mjs
+# whyNotGod, spendManeuverCost).
+godManeuver: true
+# "This Maneuver is considered the Power Up Maneuver for any effects": what answers a Power Up answers it, and a stack of Power may be
+# dropped first as the Power Up's is (the owner's, 2026-12-19: "everyone plays it so").
+asPowerUp: true
+# Its page prints no Maneuver Type line (dbu-rpg.com/god-ki/, the user's link, 2026-12-19) - a Standard Maneuver of 1 Action.
+printedWithout: Maneuver Type
+source: Core Rule
+description: >
+  A God Maneuver: 2 stacks of Power till the end of your next turn, and Ki Points back as many as the Divine Ki Points it cost; it is the
+  Power Up for any effects.
+text: >
+  Divine Flame [1/Round]: Imbue yourself with divine strength.
+  –Action Cost: 1 Action
+  –DKP Cost: 2(bT)
+  –Effect: Gain 2 stacks of Power until the end of your next turn and regain Ki Points equal to the Divine Ki Points spent on this Maneuver. This Maneuver is considered the Power Up Maneuver for any effects.
+
+---
+
+# 2 stacks of Power, each on its own clock till the end of your next turn (as the Power Up's are); Ki Points back, as many as the Divine Ki
+# Points it cost as paid - after what lowers a God Maneuver's cost (`paid`).
+[on used]
+power.stacks += 2;
+expires(power, next-turn, 2);
+ki.value += paid;

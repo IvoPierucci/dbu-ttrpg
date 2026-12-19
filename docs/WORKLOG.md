@@ -87,8 +87,7 @@ Don't read these from the site yourself; ask an owner for the text or link.
   question it may need exists (Lone Warrior's Ruling, 2026-11-29).
 - **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan.
   Superior and Future Super Saiyan and All-Out Form exist.
-- **Divine Saiyan:** the Divine Flame God Maneuver (Battle of Gods (2) gives it); Ancestral and Xeno Super Saiyan (Blue Saiyan (4)'s Blue
-  Legacy and Blue Class keep an effect of theirs).
+- **Divine Saiyan:** Ancestral and Xeno Super Saiyan (Blue Saiyan (4)'s Blue Legacy and Blue Class keep an effect of theirs).
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
   (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
@@ -220,6 +219,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** Divine Flame (maneuvers/divine-flame.dbu, the God Ki page): header `asPowerUp`, `paid` in an `on used`;
+  Completion of Ultra Instinct (4)'s twelve God Maneuvers (Divine Flame in, Golden Fruit out); the God Maneuver chooser leaves out a Trait's
+  own effect. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** "Counts as" gives no second 1(T): True Power (2) as Song of Hope (1); stacksAlso read through one another
   (amounts.mjs). Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** Mastery Traits inherited up a Line once the higher Stage in use is Mastered (higherStageInUseMastered) -

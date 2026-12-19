@@ -6550,7 +6550,10 @@ export async function loadManeuvers() {
     suplex: Boolean(trait.suplex),
     movement: Boolean(trait.movement),
     pin: Boolean(trait.pin),
-    powerUp: Boolean(trait.powerUp),
+    // `asPowerUp`: "considered the Power Up Maneuver for any effects" (Divine Flame) - what answers a Power Up answers it, its stack of
+    // Power dropped first too (the owner's, 2026-12-19: "everyone plays it so").
+    powerUp: Boolean(trait.powerUp || trait.asPowerUp),
+    asPowerUp: Boolean(trait.asPowerUp),
     signatureTechnique: Boolean(trait.signatureTechnique),
     thrust: Boolean(trait.thrust),
     blockade: Boolean(trait.blockade),

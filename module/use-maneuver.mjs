@@ -8801,6 +8801,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // What the player gave it, for a Maneuver that asked. Readable in its own script as
     // `actionsSpent`, and one everywhere else.
     actionsSpent,
+    // What it cost, as paid - its own script's `paid` (Divine Flame's "regain Ki Points equal to the Divine Ki Points spent on this
+    // Maneuver"); nothing where it was held and paid before.
+    paid: fromStore ? 0 : Math.max(0, Number(price) || 0),
     targets: targetActor ? [targetActor] : []
   }, { only: maneuver.itemId, quiet: true });
   // What it was to hand over not taken - its window closed: its Counter Actions and its use back, nothing posted.
@@ -9912,7 +9915,8 @@ export function maneuverItemFrom(definition) {
       toss: Boolean(definition.toss),
       movement: Boolean(definition.movement),
       pin: Boolean(definition.pin),
-      powerUp: Boolean(definition.powerUp),
+      powerUp: Boolean(definition.powerUp || definition.asPowerUp),
+      asPowerUp: Boolean(definition.asPowerUp),
       signatureTechnique: Boolean(definition.signatureTechnique),
       thrust: Boolean(definition.thrust),
       blockade: Boolean(definition.blockade),

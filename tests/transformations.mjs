@@ -1775,11 +1775,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const CS = comp.system.effects.slots;
   check("Ultra Instinct “Complete”: Sign's Traits inherited, every God Maneuver, 6 stacks at most, Diminishing Offense nothing, "
     + "Instinctual Movement (2) and Instinctual Combat (1) twice, a Critical 1(T), Natural",
-    [from(CS, "strike", "Secret of the Self-Centered"), ["god-strike", "holy-transformation", "divine-counter"].map(id => CS[`maneuver.${id}`] === true),
+    [from(CS, "strike", "Secret of the Self-Centered"), ["god-strike", "holy-transformation", "divine-counter", "divine-flame"].map(id => CS[`maneuver.${id}`] === true),
      add(CS, "instinct.max"), comp.system.diminishing.offense.penalty, from(CS, "defenseValue", "Instinctual Movement"),
      from(CS, "strike", "Instinctual Combat"), add(CS, "critical.rollBonus"),
      T.aspectsOf(comp.items.find(item => item.system?.transformationId === "ultra-instinct-complete"), comp.items).some(aspect => aspect.id === "natural")],
-    [3 * t, [true, true, true], 2, 0, 2 * t, 2 * t, t, true]);
+    [3 * t, [true, true, true, true], 2, 0, 2 * t, 2 * t, t, true]);
 
   // Secret of the Self-Centered (2)(3), Completion (3): said, never refused.
   const signItem = transformation("ultra-instinct-sign", { active: true });
@@ -1963,10 +1963,19 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("Super Saiyan God, 3 Divine Battle Born: Duel Clashes, Soak 1(T); Divine Attack, Breathing, Counter; a Ki Surge may be a Healing one; "
     + "Born for Battle's stack may be Divine; Strike and Dodge 3(T), and its Wound 3(T) with no Battle Born on the Wound",
     [from(G, "clash.duel", "Battle of Gods"), from(G, "soakValue", "Battle of Gods"),
-     ["divine-attack", "divine-breathing", "divine-counter", "divine-roar"].map(id => G[`maneuver.${id}`] === true),
+     ["divine-attack", "divine-breathing", "divine-counter", "divine-roar", "divine-flame"].map(id => G[`maneuver.${id}`] === true),
      G["surge.kiAsHealing"], G["battleBorn.divineInstead"], from(G, "strike", "Song of Hope"), from(G, "dodge", "Song of Hope"),
      from(G, "wound", "Song of Hope"), godOnly.system.stacksAlso.battlebornwound],
-    [t, t, [true, true, true, false], true, true, 3 * t, 3 * t, 3 * t, ["divinebattleborn", "divinebattlebornextra"]]);
+    [t, t, [true, true, true, false, true], true, true, 3 * t, 3 * t, 3 * t, ["divinebattleborn", "divinebattlebornextra"]]);
+  // Divine Flame (dbu-rpg.com/god-ki/, the user's link, 2026-12-19): a God Maneuver, the Power Up for any effects - not its own.
+  const MN = await import(modUrl("maneuvers.mjs"));
+  const flame = MN.allManeuvers ? MN.allManeuvers().find(m => m.id === "divine-flame") : null;
+  check("Divine Flame: a God Maneuver of 1 Action, 2(bT) in Divine Ki, once a Round; the Power Up for any effects (a stack dropped first too - "
+    + "the owner's); 2 stacks of Power and Ki back as much as it cost as paid",
+    [getTrait("divine-flame").godManeuver, Number(getTrait("divine-flame").actionCost), Number(getTrait("divine-flame").kiCostPerBaseTier),
+     getTrait("divine-flame").usageLimit, getTrait("divine-flame").asPowerUp, flame ? [flame.powerUp, flame.asPowerUp] : "no allManeuvers",
+     getTrait("divine-flame").script.includes("power.stacks += 2;\nexpires(power, next-turn, 2);\nki.value += paid;")],
+    [true, 1, 2, "1/round", true, flame ? [true, true] : "no allManeuvers", true]);
   const withBorn = dsActor({ resources: { ...three, battlebornwound: { stacks: 1, max: 2 } }, bornForBattle: true });
   check("... with Battle Born on the Wound, Born for Battle counts the Divine ones there - Song of Hope's not twice (the owner's)",
     [from(withBorn.system.effects.slots, "wound", "Born for Battle"), from(withBorn.system.effects.slots, "wound", "Song of Hope")], [4 * t, 0]);
@@ -2030,8 +2039,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes("const once = attack?.wagerFromDivine && attack?.halfDivineWager && !divine;"),
      UM.includes('if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };'),
      CH.includes("charges: Number(attack.energyCharges) || 0 });"),
-     getTrait("born-for-battle").script.includes("gainOneOf(battlebornstrike, battleborndodge, battlebornwound, divinebattleborn);")],
-    Array(7).fill(true));
+     getTrait("born-for-battle").script.includes("gainOneOf(battlebornstrike, battleborndodge, battlebornwound, divinebattleborn);"),
+     UM.includes("paid: fromStore ? 0 : Math.max(0, Number(price) || 0),"),
+     UM.includes("if (maneuver.powerUp && ((actor.system.resources?.power?.stacks ?? 0) > 0)) {"),
+     !getTrait("ultra-instinct-complete-completion-of-ultra-instinct").script.includes("golden-fruit")],
+    Array(10).fill(true));
 }
 
 // --- Kaioken, Lightspeed Mode, Doping, Giant Form: what was the table's ---------------------------------------------------------
