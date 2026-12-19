@@ -43,7 +43,7 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
   Armored below Injured (S-Cells' grantsAspectTo with optionChosen - an Option's header is not read)
 - [x] Bio Super Saiyan buffed - not built in the system: nothing to change
 - [x] The Duel Maneuver clarified on whether it counts as hitting - Hitting in Duels: the winner strikes nobody (rollAttackWoundWork),
-  the loser's button (chat.mjs duelHitButtons), never Absolute
+  the loser's Hit / Not hit in Apply effects (chat.mjs hitEntries, settleDuelHits - reworked 2026-12-19 by the owner's design), never Absolute
 - [x] The Tertian Oculus and the Universe Seed cannot be Destroyed while Integrated - not built in the system: nothing to change
 - [x] Animals cannot be Wild Children - Wild Child (1)'s text; a Prerequisite, said and never enforced
 - [x] The Obscured Environmental Quality works both ways - the site's text, 2(bT) (the owner's word, the site giving no amount): the
@@ -191,6 +191,10 @@ Foundry v14 combat.
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-19 (Ivo's Claude):** Hitting in Duels reworked to Ivo's design (RULINGS, the checklist section): the loser's Hit / Not hit at
+  the top of Apply effects, no card button (duelHitButtons gone). New: atMoment's `mode` ("automatic"/"triggered"), chat.mjs
+  settleDuelHits (at the Wound Roll), applyDuelHit (relay `duelHit`), hitCounts (the card's being-hit buttons). Untested in Foundry.
 
 - **2026-12-18 (Giuliano's Claude):** Ivo's rules update checklist (above), 15 commits, not in a version yet. New machinery, all generic:
   - Harness `tests/rules-update.mjs` (in check.sh after `features`): pins each checklist item.

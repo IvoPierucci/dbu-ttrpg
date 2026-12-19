@@ -52,9 +52,13 @@ text: >
 # Power Duel is the initiator's, at Standard Damage Category.
 #
 # Hitting in Duels (the site's update, checklist 2026-12-18): the winner's Wound card strikes nobody for what answers hitting
-# (rollAttackWoundWork: no hit Moment, none struck); each loser has a button on it to count it as hitting them - their being-hit
-# Moment then (duelHitButtons); neither attack is Absolute. Hitting effects asked as the Strike lands, before the Wound card, are not
-# re-checked: the Duel replaces the Strike.
+# (rollAttackWoundWork: no hit Moment, none struck; no Technique on-hit); neither attack is Absolute. Each loser chooses in their Apply
+# effects, before the Wound Roll (the owner's, 2026-12-19): Hit (the default) or Not hit, once, one or the other. Hit: their Triggered
+# being-hit answers, what lasts "until they are hit", the window's being-hit rows and spends, the card's being-hit buttons
+# (settleDuelHits, as the Wound is rolled). Not hit: none of them. No Counter Maneuver there - the Duel is theirs for this attack.
+# Their Automatic being-hit effects are their Damage calculation (Armored, Prone, Superior: "damage you receive from an Attacking
+# Maneuver") and count either way. Hitting effects asked as the Strike lands, before the Wound card, are not re-checked: the Duel
+# replaces the Strike.
 #
 # Not built: triggered effects during a Duel Clash (it is not a Combat Roll here). The secrecy of the
 # wagers is the card's: the numbers sit in its data.

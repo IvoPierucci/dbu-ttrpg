@@ -1667,7 +1667,8 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [true, true]);
   check("what using a Counter answers in its Effects, as Declare Defense's: shown with a Counter picked, hidden ones unticked, nothing asked as "
     + "it is paid; the Intervene's written cost; Angelic Defense held without a Counter Action",
-    [CHAT.includes('entry.counterTriggers = triggersFor(actor, ["counter-maneuver"]).filter(effect => !automatic.has(effect.blockId));'),
+    // None for a Duel's loser: the Duel is their Counter Maneuver for this attack (Hitting in Duels, 2026-12-19).
+    [CHAT.includes('entry.counterTriggers = loser ? [] : triggersFor(actor, ["counter-maneuver"]).filter(effect => !automatic.has(effect.blockId));'),
      CHAT.includes("if (choice.counterAnswered) offersAnswered.moments = new Set([...answeredBefore, \"counter-maneuver\"]);"),
      CHAT.includes("if (row.hidden) for (const input of row.querySelectorAll(\"input:checked\")) input.checked = false;\n    }\n"),
      CHAT.includes('(game.combat?.started && (actionsWithin(actor, "counter") < 1)) ? "no Counter Action - turn an Action into one" : "");')],

@@ -209,19 +209,57 @@ const U = await import(modUrl("united-attack.mjs"));
 }
 
 console.log(`\n${failed} failing`);
-// Hitting in Duels (the site's update, checklist 2026-12-18): the winner strikes nobody for what answers hitting; each loser chooses on the
-// card; neither attack Absolute.
+// Hitting in Duels (the site's update, checklist 2026-12-18): the winner strikes nobody for what answers hitting; neither attack Absolute.
+// Each loser chooses Hit or Not hit in their Apply effects, Hit by default, once - one or the other; no Counter Maneuver there, the Duel being
+// theirs; their Automatic being-hit effects (Armored, Prone, Superior: their Damage calculation) either way (the owner's, 2026-12-19).
 {
   const CHAT = read("module", "chat.mjs").replace(/\r\n/g, "\n");
-  check("Hitting in Duels: no hit for the winner, the loser's choice, never Absolute", [
+  check("Hitting in Duels: no hit for the winner, never Absolute", [
     CHAT.includes("const struck = duelWon ? [] : targets.filter(({ uuid, own }) => own.hit && (uuid !== attacker.uuid));"),
     CHAT.includes('const onHit = duelWon ? { slots: {} } : atMoment(attacker, "hit", { maneuver: { id: attack.maneuverId } });'),
-    CHAT.includes("const incoming = (!duelChoice && (hit || attack.absolute)) ? atMoment(target, \"being-hit\""),
-    CHAT.includes("if (result && !result.wound && attack.duelLosers?.length) duelHitButtons(message, attack, container);"),
+    CHAT.includes("    if (hit && !duelChoice) {\n      const onHit = await techniqueOnHit(attacker, attack, target);"),
     CHAT.includes("return settleAttack(message, { ...attack, targets, kiWager: duelTotal(duel), absolute: false,"),
     CHAT.includes("    absolute: false,\n    duelLosers: losers.map(who => who.uuid),"),
     read("traits", "maneuvers", "duel.dbu").includes("Hitting in Duels. For effects that trigger when a character is hit")],
-    [true, true, true, true, true, true, true]);
+    [true, true, true, true, true, true]);
+  check("Hitting in Duels: the loser's Automatic being-hit effects as it is settled, either way - both ways a Duel is won", [
+    CHAT.includes("duelChoice ? { mode: \"automatic\" } : {}) : null;"),
+    CHAT.includes("const counted = loser ? atMoment(loser, \"being-hit\", { attack: 1, attacker: 1, attackerUuid: made.attackerUuid ?? \"\" }, { mode: \"automatic\" }) : null;"),
+    CHAT.includes("if ((hit || attack.absolute) && !duelChoice && (game.users.activeGM === game.user)) {"),
+    CHAT.includes("const collected = collectReactive(reactiveFor(actor).filter(entry => !skip.includes(entry.sourceId)), moment, scope, { mode });")],
+    [true, true, true, true]);
+  check("Hitting in Duels: chosen in Apply effects - Hit by default, Not hit turns off what answers being hit, no Counter Maneuver", [
+    CHAT.includes('<input type="radio" name="hit-duel" value="hit" checked/>'),
+    CHAT.includes('<input type="radio" name="hit-duel" value="miss"/>'),
+    CHAT.includes("const triggersPicked = (duelHit === false) ? []"),
+    CHAT.includes("entry.counters = loser ? [] : hitCounters(attack, entry);"),
+    CHAT.includes("entry.counterTriggers = loser ? [] : triggersFor(actor, [\"counter-maneuver\"])"),
+    CHAT.includes("entry.spends = (own && !notHit) ? hitSpends(actor, attack, own) : [];"),
+    CHAT.includes('<div class="dbu-aw-box dbu-aw-maneuver"${entry.duelLoser ? " hidden" : ""}>'),
+    CHAT.includes("duelHitButtons")],
+    [true, true, true, true, true, true, true, false]);
+  check("Hitting in Duels: once chosen it stands; Not hit carries nothing out; the card's being-hit buttons wait for Hit", [
+    CHAT.includes('if (typeof targetResult(attack, uuid)?.duelHit === "boolean") return;'),
+    CHAT.includes("    if (choice.duelHit === false) continue;\n    await requestEdit(message, { type: \"hitPending\""),
+    CHAT.includes("return reachedBy(attack, own) && (!(attack?.duelLosers ?? []).includes(own?.uuid) || (own?.duelHit === true));"),
+    (CHAT.match(/filter\(each => hitCounts\(attack, each\.own\)\)/g) ?? []).length,
+    (CHAT.match(/!hitCounts\(attack, targetResult\(attack, uuid\)\)/g) ?? []).length],
+    [true, true, true, 2, 3]);
+  check("Hitting in Duels: Hit settled as the Wound is rolled - the Triggered being-hit answers, the Category they add", [
+    CHAT.includes("  await settlePendingUse(message, attack);\n  // Hitting in Duels: what being hit brings each loser who counts it as hitting them - Hit, by default.\n  attack = await settleDuelHits(message, attack);"),
+    CHAT.includes("const due = (attack?.result?.targets ?? []).filter(own => losers.includes(own.uuid) && own.hit && (own.duelHit !== false) && !own.duelSettled);"),
+    CHAT.includes("taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid),")],
+    [true, true, true]);
+
+  // Headless: Prone's Category step is Automatic - counted with the Automatic ones, not with the Triggered.
+  const { programsFor, reactiveFor } = await import(modUrl("effects/registry.mjs"));
+  const { collectReactive } = await import(modUrl("effects/interpreter.mjs"));
+  const actor = { name: "Probe", items: [], system: { conditions: { prone: 1 } } };
+  const programs = programsFor(actor, { report: () => {} });
+  actor.system = { conditions: { prone: 1 }, states: {}, effects: { slots: {}, programs }, baseTierOfPower: 2, tierOfPower: 2 };
+  const shift = mode => collectReactive(reactiveFor(actor), "being-hit", { data: actor.system, errors: [], context: { attack: 1 }, queue: [] },
+    { mode }).slots?.["incoming.damage.category.shift"]?.add ?? 0;
+  check("Prone's being-hit Category: Automatic (counted for a Duel's loser either way), none among the Triggered", [shift("automatic"), shift("triggered")], [1, 0]);
 }
 
 process.exit(failed ? 1 : 0);

@@ -199,7 +199,8 @@ check("and the card carries it, settled at declaration",
   // The owner's ruling B (2026-12-10): for the one it reached an Absolute miss is a hit - Apply effects offers them their own.
   check("and what the one it reached answers being hit with is offered them (ruling B)",
     [CHAT.includes("const hits = new Map(targetResults(attack).filter(({ own }) => reachedBy(attack, own)).map(entry => [entry.uuid, entry]));"),
-     /const triggers = own \? relevantTriggers\(actor, message, "hit"\)/.test(CHAT)], [true, true]);
+     // A Duel's loser who said Not hit aside (Hitting in Duels, 2026-12-19).
+     /const triggers = \(own && !notHit\) \? relevantTriggers\(actor, message, "hit"\)/.test(CHAT)], [true, true]);
 
   // The rule as the owner gave it (2026-12-10): "for any of the attacking Character's effects" - and their ruling: for everyone else an
 // Absolute miss is a hit and Damage from an Attacking Maneuver (applyAttackDamage `struck`); its maker's effects read `landed`.
@@ -220,14 +221,14 @@ check("a third Absolute Attack in a Round is warned about, not refused",
 // (Hyper Resilience, Undying Determination, Elemental Adaptation, Incorporeal (1), Light Consumption, Goblin) on its half.
 check("an Absolute miss taken off (absolute: false) applies nothing; its half takes their being-hit answers and a hit's Damage steps",
   [CHAT.includes("if (!attack.absolute || (own.absolute === false)) {"),
-   // A Duel's loser is skipped here and asked on the card (Hitting in Duels, checklist 2026-12-18) - the Absolute's half unchanged.
-   CHAT.includes("const incoming = (!duelChoice && (hit || attack.absolute)) ? atMoment(target, \"being-hit\""),
+   // A Duel's loser: only the Automatic ones here, the rest as the Wound is rolled (Hitting in Duels, 2026-12-19) - the Absolute's half unchanged.
+   CHAT.includes("const incoming = (hit || attack.absolute) ? atMoment(target, \"being-hit\", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? \"\" },"),
    CHAT.includes("damageTaken(Math.max(0, half - soak - reduction - small), { \"incoming.damage\": own?.incomingDamage ?? null })"),
    CHAT.includes("settledTargets.push({ ...own, ...outcome, absoluteExtras, ...await damageAnswers(target, attack, wound, outcome.damage, previousLine) });")],
   [true, true, true, true]);
 
 // What lasts "until they are hit" (Guard Down's) ends with an Absolute miss too.
-check("an Absolute miss ends what lasts until they are hit", CHAT.includes("if ((hit || attack.absolute) && (game.users.activeGM === game.user)) {"), true);
+check("an Absolute miss ends what lasts until they are hit", CHAT.includes("if ((hit || attack.absolute) && !duelChoice && (game.users.activeGM === game.user)) {"), true);
 
 // A Re-do Wound (resettleWound, 2026-12-11): an Absolute's half again against what it met; a hit's extras, before-wound's and its answers
 // kept - one list each with the Wound (woundExtraParts, damageAnswers) rather than a copy that dropped them.
@@ -257,7 +258,7 @@ check("hit for no Damage offered to one an Absolute miss reached as well, and ag
 // the Weak (6)) offered to one an Absolute miss reached; Power of the Weak (5) its maker's Ally's, a hit that landed. Full Metal Body's
 // cut off the Wound before the half.
 check("being-hit buttons for one an Absolute miss reached; Power of the Weak (5) for a landed hit alone; Full Metal Body before the half",
-  [(CHAT.match(/filter\(each => reachedBy\(attack, each\.own\)\)/g) ?? []).length, (CHAT.match(/!reachedBy\(attack, targetResult\(attack, uuid\)\)/g) ?? []).length,
+  [(CHAT.match(/filter\(each => hitCounts\(attack, each\.own\)\)/g) ?? []).length, (CHAT.match(/!hitCounts\(attack, targetResult\(attack, uuid\)\)/g) ?? []).length,
    CHAT.includes("const struck = reached.find(each => (each.uuid === bond.uuid) && opposed(attacker, each));"),
    CHAT.includes("if ((slots[\"bond.wound\"] === true) && (bond.uuid === attacker.uuid) && hits.some(each => opposed(attacker, each))) {"),
    CHAT.includes("const half = absoluteHalf(wound, attack, target);")], [2, 3, true, true, true]);

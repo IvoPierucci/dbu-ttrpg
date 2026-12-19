@@ -254,7 +254,13 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   - Pinned's "If they win" is the Pinned's win as the defender, now that the inflicter initiates the Might Clash.
   - Possess at someone already possessed: winning the Clash against their Possessing Character takes off the Overtaken Awakening
     that names them, which ends that possession as losing the Awakening always does.
-  - Hitting in Duels: the Duel's loser is struck by no one at the strike; being hit is the loser's button on the card.
+  - Hitting in Duels - **ruled by the owner (2026-12-19)**: the loser chooses Hit or Not hit in their Apply effects window, before the
+    Wound Roll (not a button on the card: some on-hit effects penalize). Hit is the default; once chosen it stands; one or the other,
+    never both - Not hit turns off every being-hit effect (the Triggered ones, the window's rows and spends, the card's being-hit
+    buttons). No Counter Maneuver in that window: the Duel is the loser's Counter Maneuver for this attack. Effects on "damage you
+    receive from an Attacking Maneuver" (Armored, Prone, Superior - the Automatic being-hit blocks) are the Damage calculation, not
+    on-hit, and apply either way. My reading: every Automatic being-hit block is such a Damage calculation (all of them are today);
+    a new one that is really "if you are hit" should be Triggered, or it will count on Not hit too.
   - Fake Out's limits are refused at the declaration and at the second Energy Charge, as a Frozen Turn's Ki Wager is.
 - **Obscured** (the owner, 2026-12-18): the site's new text gives no amount - **2(bT)**, as before. My readings: at one in it, the
   attacker's own base Tier; once only where the attacker is in it too ("or").
