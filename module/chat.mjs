@@ -39768,6 +39768,8 @@ function combinationFollowUps(attacker, attack) {
  * settled, either way. Not hit, none of it: one or the other.
  */
 async function settleDuelHits(message, attack) {
+  // As the card stands: the Maneuver's use settled just before (settlePendingUse) not written back.
+  attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const losers = attack?.duelLosers ?? [];
   const due = (attack?.result?.targets ?? []).filter(own => losers.includes(own.uuid) && own.hit && (own.duelHit !== false) && !own.duelSettled);
   if (!due.length) return attack;
@@ -39796,8 +39798,9 @@ async function settleDuelHits(message, attack) {
       ...((incoming.slots?.["miniature.noPunchingDown"] === true) ? { noPunchingDown: true } : {}) });
   }
   if (!settled.size) return attack;
-  const next = { ...attack, result: { ...attack.result, targets: attack.result.targets.map(entry =>
-    (settled.has(entry.uuid) ? { ...entry, ...settled.get(entry.uuid) } : entry)) } };
+  const next = { ...attack, ...((attack.pendingUse && SETTLED_USES.has(message.id)) ? { pendingUse: null } : {}),
+    result: { ...attack.result, targets: attack.result.targets.map(entry =>
+      (settled.has(entry.uuid) ? { ...entry, ...settled.get(entry.uuid) } : entry)) } };
   await requestEdit(message, { type: "attack", attack: next });
   await attackSettles(message, now => [...settled.keys()].every(uuid => targetResult(now ?? {}, uuid)?.duelSettled));
   return message.getFlag(SCOPE, ATTACK_FLAG) ?? next;
@@ -42909,7 +42912,7 @@ async function postDuelWinner(message, attack) {
         const categoryShift = (Number(made.damageCategoryShift) || 0) + (Number(counted?.slots?.["incoming.damage.category.shift"]?.add) || 0);
         return { uuid: target.uuid, defense: "duel", defenseLabel: "Lost the Duel",
           answer: null, hit: true, automatic: true, forced: "Lost the Duel", longRange: 0, analysis: 0, against: 0,
-          damageCategory: categoryShift ? resolveDamageCategory(made.damageCategory, categoryShift) : category, categoryShift,
+          damageCategory: resolveDamageCategory(made.damageCategory, categoryShift), categoryShift,
           incomingDamage: counted?.slots?.["incoming.damage"] ?? null, counterWound: null, applied: false };
       }),
       wound: null

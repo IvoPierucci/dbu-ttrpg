@@ -405,7 +405,7 @@ const who = (tier) => ({
   check("the sheet offers it, on its Options tab", [
     fs.readFileSync(path.join(ROOT, "templates", "parts", "maneuver-options.hbs"), "utf8").includes('<select data-maneuver-option="{{row.key}}"'),
     SHEET.includes("    context.maneuverOptions = maneuverOptionRows(this.item);"),
-    SHEET.includes("if (this.isEditable) setManeuverOption(this.item, select.dataset.maneuverOption, select.value);"),
+    SHEET.includes("if (this.isEditable) setManeuverOption(this.item, select.dataset.maneuverOption, select.value).then(() => this.render());"),
     fs.readFileSync(path.join(ROOT, "templates", "parts", "maneuver-rules.hbs"), "utf8").includes("system.tailVariant")], [true, true, true, false]);
   check("declining is a choice too, and can be taken back", OPT.includes('{ value: "none", label: "None - the Simple Profile only" }'), true);
 }

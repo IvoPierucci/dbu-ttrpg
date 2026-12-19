@@ -402,7 +402,8 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
     for (const select of this.element.querySelectorAll("[data-maneuver-option]")) {
       select.addEventListener("change", event => {
         event.stopPropagation();
-        if (this.isEditable) setManeuverOption(this.item, select.dataset.maneuverOption, select.value);
+        // Drawn again after: God Finisher's changes another Item (its Technique), which redraws nothing here.
+        if (this.isEditable) setManeuverOption(this.item, select.dataset.maneuverOption, select.value).then(() => this.render());
       });
     }
     // A feature's TP Cost written over, in its box: kept on the entry, not submitted with the form - blank, what it lists again.

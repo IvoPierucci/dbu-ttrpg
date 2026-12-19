@@ -248,8 +248,11 @@ console.log(`\n${failed} failing`);
   check("Hitting in Duels: Hit settled as the Wound is rolled - the Triggered being-hit answers, the Category they add", [
     CHAT.includes("  await settlePendingUse(message, attack);\n  // Hitting in Duels: what being hit brings each loser who counts it as hitting them - Hit, by default.\n  attack = await settleDuelHits(message, attack);"),
     CHAT.includes("const due = (attack?.result?.targets ?? []).filter(own => losers.includes(own.uuid) && own.hit && (own.duelHit !== false) && !own.duelSettled);"),
-    CHAT.includes("taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid),")],
-    [true, true, true]);
+    CHAT.includes("taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid),"),
+    // Off the card as it stands, its use settled just before not written back; the Category from every step, none left at 0.
+    CHAT.includes("  attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;\n  const losers = attack?.duelLosers ?? [];"),
+    CHAT.includes("damageCategory: resolveDamageCategory(made.damageCategory, categoryShift), categoryShift,")],
+    [true, true, true, true, true]);
 
   // Headless: Prone's Category step is Automatic - counted with the Automatic ones, not with the Triggered.
   const { programsFor, reactiveFor } = await import(modUrl("effects/registry.mjs"));
@@ -268,6 +271,15 @@ console.log(`\n${failed} failing`);
     read("module", "effects", "conditions.mjs").includes("hitUncounted: scope => Boolean(scope.context?.hitUncounted),"),
     CHAT.includes('const counted = atMoment(target, "being-hit", { ...context, hitUncounted: 1 }, { mode: "automatic" });')],
     [true, true, true, true]);
+  // Headless: its block from its file - its -1 as anyone's hit, none while the hit is not counted.
+  const { compile } = await import(modUrl("effects/parser.mjs"));
+  const { program, errors } = compile(read("traits", "aspects", "armored.dbu").split(/^---$/m)[1], {});
+  const armored = program.blocks.filter(block => block.mode !== "passive").map(block => ({ sourceId: "aspect-armored", sourceName: "Armored",
+    program: { ...program, blocks: [block] }, armed: true, available: true, level: 0, stacks: 1 }));
+  const step = context => collectReactive(armored, "being-hit", { data: {}, errors: [], context, queue: [] }, { mode: "automatic" })
+    .slots?.["incoming.damage.category.shift"]?.add ?? 0;
+  check("Armored's block: compiled, its -1 on a hit, none while the hit is not counted", [errors, step({ attack: 1 }), step({ attack: 1, hitUncounted: 1 })],
+    [[], -1, 0]);
 }
 
 process.exit(failed ? 1 : 0);
