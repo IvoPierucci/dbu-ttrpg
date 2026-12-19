@@ -247,4 +247,15 @@ const STAND_OUT = ["stand-out-guy", "stand-out-alien", "stand-out-animal", "stan
     ["Minion No More", true, true, true, true]);
 }
 
+// The Stand Out Trait chosen as More than a Minion is gained: the ten, never an Option of one (Aid Robot, Savage) - tried in Foundry
+// 2026-12-19, the list held the eight Options too; a Race it asks for and the character lacks said beside its name.
+{
+  const racial = read("module", "racial.mjs");
+  check("the granted Other Trait's list leaves the Options out and says a missing Race", [
+    racial.includes("return traitsOfKind(\"other\", spec.group).filter(trait => !trait.optionOf && (keep.includes(trait.id) || !had.has(trait.id))"),
+    racial.includes("return [each.id, why ? `${each.name} (${why})` : each.name];"),
+    racial.includes("const offered = traitsOfKind(\"other\", group).filter(trait => !trait.optionOf && !had.has(trait.id)"),
+    racial.includes("<option value=\"${escape(trait.id)}\">${escape(labelOf(trait))}</option>")], [true, true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\n0 failing");

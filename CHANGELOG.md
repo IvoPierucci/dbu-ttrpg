@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **More than a Minion**'s Stand Out Trait picker offers the ten Stand Out Traits only (it listed their Options too - Aid Robot,
+  Savage...), each with the Race it asks for said beside it when the character lacks it (never refused).
 - **Hitting in Duels**: a Duel's loser who chooses **Hit** has Armored's Category counted at once, so the Wound window's preview shows it,
   as on any hit; what they ticked in Apply effects still comes in as the Wound is rolled.
 - **A Maneuver's Options**: the Maneuvers that ask a choice once and keep it - the **Tail Attack**'s tail, **God Strike**'s Profile,

@@ -1580,7 +1580,8 @@ function traitAnswerOf(grants, id) {
 /** The Other Traits a spec offers: of its group (and its list), not had - but `keep`. */
 export function otherGrantOffered(actor, spec, keep = [], exclude = []) {
   const had = new Set([...Array.from(actor?.items ?? []).map(each => each.flags?.["dbu-ttrpg"]?.sourceId), ...exclude]);
-  return traitsOfKind("other", spec.group).filter(trait => (keep.includes(trait.id) || !had.has(trait.id))
+  // Not an Option of one of them (Stand Out Robot's Aid Robot, Stand Out Animal's Savage): chosen with that one, as otherTraitsInOrder.
+  return traitsOfKind("other", spec.group).filter(trait => !trait.optionOf && (keep.includes(trait.id) || !had.has(trait.id))
     && (!spec.from.length || spec.from.includes(trait.id))).sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -1631,7 +1632,13 @@ export async function grantPage(spec, trait, actor, { count = spec.count ?? 1, e
   const one = name => ({ wire: () => {}, read: root => root.querySelector(`[name="${name}"]`)?.value ?? "" });
   if (spec.kind === "other") {
     // Not one chosen on another page of the same window (`exclude` - the Animals' two Traits giving Bestial Traits).
-    const pairs = otherGrantOffered(actor, spec, [], exclude).map(each => [each.id, each.name]);
+    // What it asks for and the character lacks - a Stand Out Trait's Race - said beside its name, never refused.
+    const races = (actor?.type === "fusion") && (actor.system?.fusion?.races ?? []).length ? actor.system.fusion.races.map(each => each.race)
+      : [actor?.system?.race ?? ""];
+    const pairs = otherGrantOffered(actor, spec, [], exclude).map(each => {
+      const why = otherTraitUnfit(each, races);
+      return [each.id, why ? `${each.name} (${why})` : each.name];
+    });
     const name = otherGroupName(spec.group);
     return { html: `<p class="dbu-respond-hint">${escape((count > 1) ? `Choose ${count} ${name} Traits, different.` : `Choose a ${name} Trait.`)}</p>
       ${Array.from({ length: count }, (each, at) => row((count > 1) ? `${name} Trait ${at + 1}` : `${name} Trait`, select(`grant${at}`, pairs))).join("")}`,
@@ -2298,9 +2305,14 @@ async function askDragonBall(trait) {
  */
 async function grantOtherTrait(actor, item, group, from = [], presets = {}) {
   const had = new Set(actor.system?.racialTraits ?? []);
-  const offered = traitsOfKind("other", group).filter(trait => !had.has(trait.id) && (!from.length || from.includes(trait.id)))
+  // Never an Option of one (Stand Out Robot's Aid Robot): chosen with that one (otherGrantOffered, otherTraitsInOrder).
+  const offered = traitsOfKind("other", group).filter(trait => !trait.optionOf && !had.has(trait.id) && (!from.length || from.includes(trait.id)))
     .sort((a, b) => a.name.localeCompare(b.name));
   const name = otherGroupName(group);
+  // What it asks for and the character lacks - a Stand Out Trait's Race - said beside its name, never refused.
+  const races = (actor?.type === "fusion") && (actor.system?.fusion?.races ?? []).length ? actor.system.fusion.races.map(each => each.race)
+    : [actor?.system?.race ?? ""];
+  const labelOf = trait => { const why = otherTraitUnfit(trait, races); return why ? `${trait.name} (${why})` : trait.name; };
   // The one it names, and only it ("You gain access to the Winged Beast Bestial Trait"): nothing to ask - had already, nothing to give.
   if (from.length === 1) return offered.length ? giveOtherTrait(actor, item, offered[0].id, presets) : null;
   if (!offered.length) {
@@ -2311,7 +2323,7 @@ async function grantOtherTrait(actor, item, group, from = [], presets = {}) {
   const picked = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"], window: { title: `${item.name} - a ${name} Trait` },
     content: `<label class="dbu-respond-option"><span class="dbu-respond-name">${escape(name)} Trait</span>
-      <select name="other">${offered.map(trait => `<option value="${escape(trait.id)}">${escape(trait.name)}</option>`)
+      <select name="other">${offered.map(trait => `<option value="${escape(trait.id)}">${escape(labelOf(trait))}</option>`)
         .join("")}</select></label>`,
     buttons: [
       { action: "take", label: "Gain", default: true,
