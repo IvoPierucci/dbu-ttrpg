@@ -774,7 +774,10 @@ export function transformationTraitAside(item, items = item?.parent?.items) {
   // "A Legendary Trait applies only while the Form is Legendary" (the user's, 2026-11-16) - Pure Form's once Pure Chaos makes it one.
   if (trait?.slot === "legendary") return (formTypeFor(owner, list) === "legendary") ? "" : "legendary";
   const using = traitsInUse(owner, list);
-  if ((using === "inherited") && trait?.mastery) return "mastery";
+  // A lower Stage's Mastery Trait, inherited: "If a Form has higher Stages, those higher Stages will not be able to benefit from the effects
+  // of that Transformation's Mastery Trait until they are also Mastered" (Transformation Rules, Mastery and Stages) - once the higher Stage
+  // in use is Mastered too (Peaked counts as Mastered), it applies.
+  if ((using === "inherited") && trait?.mastery && !higherStageInUseMastered(owner, list)) return "mastery";
   // Inherited, but a higher Stage in use has one in its place ("Blue Flame of Power (Red Flame of Life)" - `replaces:`).
   if ((using === "inherited") && replacedByHigherStage(owner, trait, list)) return effectsOutside(trait, item, list).length ? "" : "replaced";
   // Prelude: "you do not benefit from the last Transformation Trait of this Transformation while in this Transformation (any Permanent
@@ -782,6 +785,16 @@ export function transformationTraitAside(item, items = item?.parent?.items) {
   if (using && preludeDrops(owner, ownerFile, trait)) return effectsOutside(trait, item, list).length ? "" : "prelude";
   if (using && ((trait?.slot !== "transcendent") || owner.system?.transcended)) return "";
   return effectsOutside(trait, item, list).length ? "" : "outside";
+}
+
+/** Whether a higher Stage of its Line in use - the one inheriting its Traits - is Mastered (Mastery and Stages). */
+function higherStageInUseMastered(owner, items) {
+  const list = Array.from(items ?? []);
+  const line = lineOf(fileOf(owner), list);
+  if (!line) return false;
+  const stage = stageOf(fileOf(owner), list);
+  return list.some(each => (each.type === TRANSFORMATION_TYPE) && inUse(each) && (lineOf(fileOf(each), list) === line)
+    && (stageOf(fileOf(each), list) > stage) && isMastered(each));
 }
 
 /**

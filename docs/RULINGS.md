@@ -307,6 +307,10 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   unticks those it does not have, over the Fusion Awakening Limit said and never refused.
 
 - **Lines:** a Stage inherits the Traits of the Stages before it, but not their Attribute bonuses or Aspects.
+  - **Their Mastery Traits too, once the higher Stage is Mastered** (Transformation Rules, "Mastery and Stages", the owner's link,
+    2026-12-19): "If a Form has higher Stages, those higher Stages will not be able to benefit from the effects of that Transformation's
+    Mastery Trait until they are also Mastered" - each still wanting its own Mastery on the lower Stage. (Till 2026-12-19 they were never
+    inherited: my own reading, wrong.)
   - **"S" is the Stage in use** (the user's, 2026-11-29): an inherited Trait's S is the highest Stage of its Line in use, not the
     Stage it was written for - Future Super Saiyan's Stand Against Evil gives S(T) = 2(T) in Super Saiyan 2. An Evolved Stage in use
     raises it by 1, however many there are (Evolved Stages, the user's link: a Pinnacle "is still only treated as 1 Stage higher ... for

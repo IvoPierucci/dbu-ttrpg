@@ -182,8 +182,7 @@ Built from dbu-rpg.com/divine-saiyan/, the owner's link. Untested in Foundry.
     is declared and counts only where the Ki Wager came from Divine Ki Points.
   - Tamed Blue Flame (2)'s second God Maneuver is asked on Fully Perfected Super Saiyan Blue (the Trait of the second Mastery); (3) is
     halved with the rest while Weakening is suffered.
-  - Ignited Crimson Flame (3) works only in Super Saiyan God: Mastery Traits are not inherited up a Line, so in Super Saiyan Blue it does not
-    apply (the same as every Mastery Trait of a lower Stage).
+  - Ignited Crimson Flame (3) applies in Super Saiyan Blue once it is Mastered too (Mastery and Stages - the owner's correction).
   - Radiant God (4)'s doubled stacks are a Resource of their own, read as Divine Battle Born, gone at the start of your next turn.
 - **The table's:** Song of Hope (4) (no Moment says a Transformation was left through a failed Stress Test or Limited); the Super Saiyan God
   Ritual Maneuver's effect (opened by a Custom Buff; the five uses, the lent Form, Ki to 0, the Divine Ki Points); Perfected Constraint
@@ -224,6 +223,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-19 (Ivo's Claude):** Mastery Traits inherited up a Line once the higher Stage in use is Mastered (higherStageInUseMastered) -
+  they were never inherited. Untested in Foundry.
 
 - **2026-12-19 (Ivo's Claude):** Divine Saiyan (forms/legendary/super-saiyan-god, super-saiyan-blue): Divine Battle Born, the Radiant God
   State, the Ritual Maneuver (text only). General pieces: `replaces:` up a Line (replacedByHigherStage), an Option's `keepsEffect` and

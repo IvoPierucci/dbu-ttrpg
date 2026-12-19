@@ -304,8 +304,15 @@ const upper = transformation("super-saiyan-2", { active: true });
 const inherited = traitItem(lower, "super-saiyan-1-golden-power");
 const lowerMastery = traitItem(Object.assign(lower, { system: new DBUTransformationData({ transformationId: "super-saiyan-1", mastery: 1 }, { strict: false }) }),
   "super-saiyan-1-this-is-a-super-saiyan");
-check("a higher Stage in use: the lower Stage's Traits apply, not its Mastery Traits",
-  [traitAside(inherited, [lower, upper, inherited]), traitAside(lowerMastery, [lower, upper, lowerMastery])], ["", "mastery"]);
+// Mastery and Stages (Transformation Rules, the owner's link, 2026-12-19): "those higher Stages will not be able to benefit from the effects
+// of that Transformation's Mastery Trait until they are also Mastered".
+const upperMastered = transformation("super-saiyan-2", { active: true, mastery: 1 });
+const lowerUnmastered = transformation("super-saiyan-1");
+const lowerUnmasteredTrait = traitItem(lowerUnmastered, "super-saiyan-1-this-is-a-super-saiyan");
+check("a higher Stage in use: the lower Stage's Traits apply; its Mastery Traits once the higher Stage is Mastered too - and the lower its Mastery",
+  [traitAside(inherited, [lower, upper, inherited]), traitAside(lowerMastery, [lower, upper, lowerMastery]),
+   traitAside(lowerMastery, [lower, upperMastered, lowerMastery]),
+   traitAside(lowerUnmasteredTrait, [lowerUnmastered, upperMastered, lowerUnmasteredTrait])], ["", "mastery", "", "mastery"]);
 const zenkai = transformation("zenkai", { stacks: 1 });
 check("an Awakening's: always, but those of more Stacks than it has",
   [traitAside(traitItem(zenkai, "zenkai-saiyan-spirit"), [zenkai]), traitAside(traitItem(zenkai, "zenkai-warriors-determination"), [zenkai])], ["", "stacks"]);
@@ -1965,6 +1972,12 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      ["god-strike", "god-bind"].map(id => superior.system.effects.slots[`maneuver.${id}`] === true),
      T.aspectsOf(dsActor({ godMastery: 1 }).items.find(item => item.system?.transformationId === "super-saiyan-god")).some(a => a.id === "armored")],
     [["armored", "perfect-ki-control"], [true, true], false]);
+  // Mastery and Stages: Super Saiyan God's Mastery Trait in Super Saiyan Blue once Super Saiyan Blue is Mastered too.
+  const armoredIn = actor => T.aspectsOf(actor.items.find(item => item.system?.transformationId === "super-saiyan-blue"), actor.items)
+    .some(a => a.id === "armored");
+  check("Ignited Crimson Flame (3) in Super Saiyan Blue, Superior: Armored once Super Saiyan Blue is Mastered too (Mastery and Stages)",
+    [armoredIn(dsActor({ blueOn: true, godMastery: 1, states: { superior: 1 } })),
+     armoredIn(dsActor({ blueOn: true, godMastery: 1, blueMastery: 1, states: { superior: 1 } }))], [false, true]);
   check("Weakening on Super Saiyan Blue below 1/4 Ki (Fully Perfected (1) takes it away)",
     [T.weakened(dsActor({ blueOn: true, data: { ki: { value: 1 } } }).items.find(item => item.system?.transformationId === "super-saiyan-blue")),
      T.weakened(dsActor({ blueOn: true, blueMastery: 2, data: { ki: { value: 1 } } }).items.find(item => item.system?.transformationId === "super-saiyan-blue"))],

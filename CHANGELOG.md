@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Mastery Traits up a Line**: a lower Stage's Mastery Traits now apply in a higher Stage once that Stage is Mastered too, as the
+  Transformation Rules say ("Mastery and Stages") - they never did. In Super Saiyan 2, Mastered, Super Saiyan 1's Mastery Trait applies.
 - **Divine Saiyan** (the owner's link, 2026-12-19): the Legendary Line of **Super Saiyan God** and **Super Saiyan Blue**, with **Divine
   Battle Born** (offered beside Strike, Dodge and Wound as Born for Battle gives a stack, counted as Battle Born on the Wound) and the
   **Radiant God** Special State. Blue Flame of Power takes Red Flame of Life's place in Super Saiyan Blue; Blue Saiyan's Options keep
