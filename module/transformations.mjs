@@ -327,7 +327,7 @@ export function aspectScript(aspect) {
   script = script.split("\n").flatMap(line => line.includes("$param") ? params.map(param => line.replaceAll("$param", param)) : [line])
     .join("\n");
   const agility = (aspect.items ?? []).map(item => bonusesOf(item).agility).filter(Boolean)
-    .sort((a, b) => b.coefficient - a.coefficient)[0];
+    .sort((a, b) => (b.coefficient / (b.halved ? 2 : 1)) - (a.coefficient / (a.halved ? 2 : 1)))[0];
   script = script.replaceAll("$agBonus", agility ? bonusWritten(agility) : "0");
   // Draining's T: "the highest Tier of Power Requirement for any Transformation(s) you are currently in".
   const owner = aspect.items?.[0]?.parent;
@@ -351,9 +351,16 @@ export function readBonus(written, letters) {
   return { coefficient, unit: (match[2] ?? "").replace(/[()]/g, "") };
 }
 
-/** A bonus as the effects language writes it: 2(T), 3(bT), 1. */
+/** A bonus as the effects language writes it: 2(T), 3(bT), 1 - halved by Weakening, floor(7(T) / 2). */
 export function bonusWritten(bonus) {
-  return bonus.unit ? `${bonus.coefficient}(${bonus.unit})` : String(bonus.coefficient);
+  const whole = bonus.unit ? `${bonus.coefficient}(${bonus.unit})` : String(bonus.coefficient);
+  return bonus.halved ? `floor(${whole} / 2)` : whole;
+}
+
+/** A bonus as the sheet shows it: 7(T), or 7(T) ÷ 2 where Weakening halves it. */
+export function bonusShown(bonus) {
+  const whole = bonus.unit ? `${bonus.coefficient}(${bonus.unit})` : String(bonus.coefficient);
+  return bonus.halved ? `${whole} ÷ 2` : whole;
 }
 
 /**
@@ -408,14 +415,6 @@ export function bonusesOf(item, file = fileOf(item)) {
     const had = bonuses[attribute] ?? { coefficient: 0, unit: "T" };
     bonuses[attribute] = { coefficient: had.coefficient + Number(amount), unit: had.unit || "T" };
   }
-  // Weakening: "If your current Ki Point Pool is below 1/4 of your Maximum ... reduce this Transformation's Attribute Modifier Bonuses
-  // (after all calculations) by 1/2" (rounded down).
-  const ki = item?.parent?.system?.ki;
-  // "This does not apply if you entered this Transformation through the Heartbeat Aspect."
-  if (ki && !heartbeatOf(item) && (Number(ki.value) < (Number(ki.max) || 0) / 4)
-    && aspectsOf(item, item.parent?.items).some(aspect => aspect.id === "weakening")) {
-    for (const bonus of Object.values(bonuses)) bonus.coefficient = Math.floor(bonus.coefficient / 2);
-  }
   // Fused Transformation (4): "Increase the Attribute Modifier Bonus (AG/FO/TE/MA) of your Fused Form ... Alternate Form: 1(T), Legendary
   // Form: 2(T)" (`fusedFormBonus: alternate 1; legendary 2` on the Fusion Modifier).
   if ((kindOf(file) === "form") && item?.parent) {
@@ -441,7 +440,22 @@ export function bonusesOf(item, file = fileOf(item)) {
       }
     }
   }
+  // Weakening, last: "If your current Ki Point Pool is below 1/4 of your Maximum Ki Point Pool while in this Transformation, reduce this
+  // Transformation's Attribute Modifier Bonuses (after all calculations) by 1/2" - each bonus's whole value halved, rounded down (`halved`:
+  // floor(7(T) / 2), not 3(T)). An Evolved Stage's with its Original Form's Aspects (the owner's: it inherits them). "You do not suffer this
+  // effect if you have entered this Transformation through the effects of the Heartbeat Aspect."
+  if (weakened(item)) for (const bonus of Object.values(bonuses)) bonus.halved = true;
   return bonuses;
+}
+
+/** Whether Weakening halves a Transformation's Attribute Modifier Bonuses now: its Aspect (its Original's too), Ki below 1/4, not by Heartbeat. */
+export function weakened(item) {
+  const ki = item?.parent?.system?.ki;
+  // The Maximum of the last preparation where there is one (actor-character.mjs `_dbuKiMax`), as kiBelowQuarter reads it.
+  const max = Number(item?.parent?._dbuKiMax ?? ki?.max) || 0;
+  // "While in this Transformation": not one out of use (its row shows it whole).
+  if (!ki || !inUse(item) || heartbeatOf(item) || !(Number(ki.value) < max / 4)) return false;
+  return aspectsWithOriginal(item, item.parent?.items).some(aspect => aspect.id === "weakening");
 }
 
 /**
@@ -1932,6 +1946,8 @@ export function evolvedUnmet(item, items = item?.parent?.items, form = undefined
 //   Aspect").
 useTransformationQuestion("originalMastered", actor => isMastered(originalFormOf(actor?.items)));
 useTransformationQuestion("originalFullyMastered", actor => isFullyMastered(originalFormOf(actor?.items)));
+// - suffersWeakening: "suffering from the effects of the Weakening Aspect" - one in use it halves now (weakened: not by Heartbeat).
+useTransformationQuestion("suffersWeakening", actor => transformationsInUse(actor).some(item => weakened(item)));
 useTransformationQuestion("aspectInUse", (actor, name) => transformationsInUse(actor)
   .some(item => aspectsWithOriginal(item, actor.items).some(aspect => aspect.id === aspectId(name))));
 

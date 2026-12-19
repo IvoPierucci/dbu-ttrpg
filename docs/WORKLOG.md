@@ -172,7 +172,6 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   Instinctual Combat (2) offered once the Basic Attack hits; Diving into Instinct (4) for an Ally's Clash too.
 - **Readings, mine:** (Completion of Ultra Instinct (2)'s minimum is the owner's now.)
   - Understanding of Ultra Instinct (2) also doubles nothing else; Reaching (4)'s "no stacks while Weakening" also stops Completion (9).
-- **The table's:** Weakening entered through Heartbeat; Weakening's own halving is still not built (its Aspect says so).
 - **True Ultra Instinct** (dbu-rpg.com/true-ultra-instinct/, the owner's link, 2026-12-19). (2), (5) into Complete and the hand-added
   access are the owner's (docs/RULINGS.md, Transformations), and down to Sign by the Transformation Maneuver. Mine: (1) - Instinctual
   Combat's effects written in the Trait, applied only where Complete's is not had.
@@ -203,6 +202,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** Weakening finished (bonusesOf `halved`, `weakened`, `bonusShown`; predicate `suffersWeakening`):
+  whole values halved after all calculations, an Evolved Stage's through its Original Form. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** The owner's Ultra Instinct answers: `higherStageOf` (no Exhausting into a higher Stage of the Line),
   verb `enterStateLevel` (raiseState `upTo`), Slot `clash.otherOpenedMightOrSave`. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** A Unique Evolved Stage is left with its Form when another Form is entered (inUseChanges, uniqueFits);

@@ -451,7 +451,7 @@ const PREDICATES = {
 
   /**
    * Ki Points below 1/4 of the Maximum - the Weakening Aspect's "If your current Ki Point Pool is below 1/4 of your Maximum Ki Point Pool".
-   * With aspectInUse("weakening"), "suffering from the effects of the Weakening Aspect" (Ultra Instinct "Sign"'s).
+   * "Suffering from the effects of the Weakening Aspect" is suffersWeakening (the Heartbeat exception with it).
    */
   kiBelowQuarter: scope => (Number(scope.data?.ki?.value) || 0) < ((Number(scope.data?.parent?._dbuKiMax ?? scope.data?.ki?.max) || 0) / 4),
 
@@ -527,6 +527,8 @@ const PREDICATES = {
   originalFullyMastered: scope => transformationQuestion("originalFullyMastered", scope.data?.parent) === true,
   /** "While in a Transformation with the Super Saiyan Form Aspect" - one in use with it, an Evolved Stage with its Original's. */
   aspectInUse: (scope, name) => transformationQuestion("aspectInUse", scope.data?.parent, String(name?.value ?? name ?? "")) === true,
+  /** "Suffering from the effects of the Weakening Aspect": a Transformation in use whose bonuses it halves now (transformations.mjs weakened). */
+  suffersWeakening: scope => transformationQuestion("suffersWeakening", scope.data?.parent) === true,
   /**
    * The Attacking Maneuver declared has "a Ki Wager equal to or exceeding 1/4 of your Max Capacity" (rounded down) - the declaration's
    * `kiWager` (Limitless's, Full Power's Energy Charge).

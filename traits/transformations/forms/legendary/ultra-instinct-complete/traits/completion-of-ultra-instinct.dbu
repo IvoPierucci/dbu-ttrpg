@@ -68,7 +68,7 @@ attack.energyCharges += floor(instinct.stacks / 2);
 # (9) Entering it: 2 stacks of Instinct where you have fewer - 4 with Surpassing the Gods (1). None while suffering from Weakening (Reaching a
 # Deeper Instinct (4): no stacks gained).
 [triggered/transform, effect 9]
-requires !(aspectInUse("weakening") && kiBelowQuarter);
+requires !suffersWeakening;
 if (holdsTrait("ultra-instinct-complete-surpassing-the-gods")) {
     if (hasResource("instinct")) {
         instinct.stacks += max(0, 4 - instinct.stacks);

@@ -1649,9 +1649,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       .map(([key, value]) => ({ key, value }));
     return item;
   };
-  const uiActor = ({ signOn = true, completeOn = false, completeHeld = false, trueOn = false, mastery = 0, completeMastery = 0, data = {} } = {}) => {
+  const uiActor = ({ signOn = true, completeOn = false, completeHeld = false, trueOn = false, mastery = 0, completeMastery = 0, data = {},
+    heartbeat = false } = {}) => {
     const aui = transformation("autonomous-ultra-instinct", { active: signOn || completeOn });
-    const s = transformation("ultra-instinct-sign", { active: signOn && !completeOn, mastery });
+    const s = transformation("ultra-instinct-sign", { active: signOn && !completeOn, mastery,
+      ...(heartbeat ? { choices: [{ key: "choice:heartbeat", value: JSON.stringify({ by: "x", grade: 1, wasIn: false }) }] } : {}) });
     const c = (completeOn || completeHeld) ? transformation("ultra-instinct-complete", { active: completeOn, mastery: completeMastery }) : null;
     const tu = trueOn ? transformation("true-ultra-instinct", { active: true }) : null;
     const items = [aui, s, ...SIGN_TRAITS.map(id => answered(traitItem(s, `ultra-instinct-sign-${id}`))),
@@ -1692,9 +1694,30 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const pressed = uiActor({ data: { diminishingDefense: 3 } });
   check("... and 3 stacks of Diminishing Defense cost its Dodge nothing", pressed.system.diminishing.defense.penalty, 0);
   const low = uiActor({ data: { ki: { value: 1 } } });
-  check("... its penalties not ignored while Weakening is suffered (Ki below 1/4), ignored again once Weakening is lost (Understanding (1))",
+  // Weakening (its Aspect, the page the user gave): Ki below 1/4 - the Attribute Modifier Bonuses halved after all calculations, each
+  // whole value rounded down; not where entered through Heartbeat; an Evolved Stage on the Form with it too (it inherits its Aspects).
+  {
+    const sign = low.items.find(item => item.system?.transformationId === "ultra-instinct-sign");
+    const fromSign = (actor, attribute) => (actor.system.effects.slots[`${attribute}.mod`]?.parts ?? [])
+      .filter(part => String(part.source ?? "").includes("Ultra Instinct “Sign”")).reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+    const signHigh = healthy.items.find(item => item.system?.transformationId === "ultra-instinct-sign");
+    // Sign at Mastery 0: Understanding of Ultra Instinct (1) would take its Weakening away.
+    const trueLow = uiActor({ trueOn: true, data: { ki: { value: 1 } } }).items.find(item => item.system?.transformationId === "true-ultra-instinct");
+    const beat = transformation("ultra-instinct-sign", { active: true,
+      choices: [{ key: "choice:heartbeat", value: JSON.stringify({ by: "x", grade: 1, wasIn: false }) }] });
+    beat.parent = { system: { ki: { value: 1, max: 100 } }, items: [beat] };
+    check("Weakening: Ki below 1/4, Sign's bonuses halved whole - floor(7(T) / 2), FO and IN alike - not with full Ki, not through Heartbeat, "
+      + "and True Ultra Instinct's on it too; not Sign's out of use",
+      [T.weakened(sign), T.bonusWritten(T.bonusesOf(sign).force), T.bonusShown(T.bonusesOf(sign).force), fromSign(low, "force"), fromSign(low, "insight"),
+       fromSign(healthy, "force"), T.weakened(signHigh), T.weakened(beat), T.weakened(trueLow), T.bonusWritten(T.bonusesOf(trueLow).force),
+       T.weakened(uiActor({ completeOn: true, data: { ki: { value: 1 } } }).items.find(item => item.system?.transformationId === "ultra-instinct-sign"))],
+      [true, "floor(7(T) / 2)", "7(T) ÷ 2", Math.floor(7 * t / 2), Math.floor(3 * t / 2), 7 * t, false, false, true, "floor(1(T) / 2)", false]);
+  }
+  check("... its penalties not ignored while Weakening is suffered (Ki below 1/4), ignored again once Weakening is lost (Understanding (1)) "
+    + "or Sign was entered through Heartbeat (suffersWeakening)",
     [low.system.effects.slots["strike.ignorePenalties"] === true,
-     uiActor({ mastery: 1, data: { ki: { value: 1 } } }).system.effects.slots["strike.ignorePenalties"] === true], [false, true]);
+     uiActor({ mastery: 1, data: { ki: { value: 1 } } }).system.effects.slots["strike.ignorePenalties"] === true,
+     uiActor({ heartbeat: true, data: { ki: { value: 1 } } }).system.effects.slots["strike.ignorePenalties"] === true], [false, true, true]);
   const injured = uiActor({ data: { life: { value: 1 } } });
   const deeper = uiActor({ data: { life: { value: 1 }, states: { instinctual: 1 } } });
   check("Secret of the Self-Centered (7): Critical, nothing; one level of Instinctual, as one Threshold higher - 1(T)",

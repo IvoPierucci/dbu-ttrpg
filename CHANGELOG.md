@@ -19,6 +19,9 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Ultra Instinct, the owner's answers**: Reaching a Deeper Instinct (6) enters the level it names of Instinctual (no level raised past it,
   so Complete stays at level 1 with 2-3 stacks); Diving into Instinct (4) counts a Clash an Ally opens too; Completion's loss on leaving
   stops 1 above the minimum of Life, which may be below 0.
+- **Weakening**: with Ki below 1/4, a Transformation's Attribute Modifier Bonuses are halved after all calculations - each whole value,
+  rounded down (7(T) at Tier 6 gives 21, not 18) - an Evolved Stage's too when its Form has Weakening; never when entered through
+  Heartbeat. The Transformations tab shows "7(T) ÷ 2". Ultra Instinct's "suffering from Weakening" follows the same rule.
 - **Down to a lower Stage**: in the Transformation window, the Form in use picked alone while Evolved Stages are on it goes back to it,
   leaving them, with its Stress Test as usual (the owner's: an Evolved Stage is a Stage above its Form; the Revert Maneuver is for leaving).
 - **S-Cells** (Super Saiyan 1): its text's list of Options shows Super Speed and Super Sturdy as the site has them now (it kept the old lines).

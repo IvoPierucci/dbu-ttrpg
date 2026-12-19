@@ -571,7 +571,7 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   // And above 1/2 of the Maximum as it stands (Energy Siphon's); the attack rolled for an Absolute one already (Necessary Anger's).
   "kiAboveHalf", "absoluteAlready",
   // Ki Points below 1/4 of the Maximum, Weakening's line; no Health Threshold Penalty suffered (Ultra Instinct's).
-  "kiBelowQuarter", "thresholdUnpenalized",
+  "kiBelowQuarter", "thresholdUnpenalized", "suffersWeakening",
   // The one Defeated, your Lock On Target; no Counter Action left (Lingering Instincts').
   "defeatedLockOn", "noCounterActions",
   // In a Grapple as the Grappler (Judo Training's); in one at all (Human Shield's).

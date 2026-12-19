@@ -19,9 +19,9 @@ text: >
 ---
 
 # (1) The Combat Round over: a stack of Instinct - two with Understanding of Ultra Instinct (2) - 4 at the most (6 in Ultra Instinct
-# “Complete”). (4) None while suffering from Weakening: its Aspect in use, your Ki Points below 1/4 of the Maximum.
+# “Complete”). (4) None while suffering from Weakening (`suffersWeakening`: its halving in effect - not entered through Heartbeat).
 [triggered/end-of-round, effect 1]
-requires !(aspectInUse("weakening") && kiBelowQuarter);
+requires !suffersWeakening;
 instinct.stacks += 1;
 if (holdsTrait("ultra-instinct-sign-understanding-of-ultra-instinct")) {
     instinct.stacks += 1;
