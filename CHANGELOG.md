@@ -45,8 +45,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Duel**: Hitting in Duels, as the site has it now - the winner's Wound card counts as hitting nobody for effects that answer a hit;
   neither attack is ever Absolute. Each loser chooses **Hit** or **Not hit** at the top of their **Apply effects** window, before the
   Wound Roll: Hit by default, once, one or the other - Not hit turns off everything that answers being hit (its rows, its spends, the
-  card's being-hit buttons). No Counter Maneuver is offered there: the Duel was theirs. Armored, Prone and Superior change the Damage either
-  way, being its calculation (no longer a button on the card).
+  card's being-hit buttons). No Counter Maneuver is offered there: the Duel was theirs. Prone and Superior change the Damage either way,
+  being its calculation; Armored ("that hit you") only with Hit (no longer a button on the card).
 - **Winged Beast** (4): the Standard Maneuver out of sequence after the Soar is once an Encounter, as the site has it now (was once a Round).
 - **Super Saiyan 1**'s S-Cells as the site has them now: **Super Speed** also gives Dodge Rolls 1(T) below the Injured Health Threshold;
   **Super Sturdy** gives Soak 1(T) for each Battle Born stack on the Wound Rolls (3(T) at most), and below the Injured Health Threshold

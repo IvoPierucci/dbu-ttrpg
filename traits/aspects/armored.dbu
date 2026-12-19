@@ -14,5 +14,8 @@ text: >
 
 ---
 
+# "That hit you": not on a Duel's loser who says Not hit (Hitting in Duels - the owner's, 2026-12-19: "ahi dice explicitamente on hit"),
+# counted with Hit as the Wound is rolled (chat.mjs settleDuelHits). Prone, Superior: the Damage received - either way.
 [automatic/being-hit]
+requires !hitUncounted;
 incoming.damage.category.shift -= 1;

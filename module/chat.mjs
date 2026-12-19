@@ -37220,12 +37220,12 @@ async function resolveAttackWork(message, attack) {
     // Damage, Prone taking it a category harder. Collected once, used at the Wound Roll.
     // An Absolute miss too (the owner's ruling B, 2026-12-10): for the one it reached, a hit.
     // Hitting in Duels: "the loser may choose if they consider the Attacking Maneuver to have hit them or not" - in their Apply effects, Hit
-    // by default (the owner's, 2026-12-19); what being hit brings is settled as the Wound is rolled (settleDuelHits). Their Automatic
-    // being-hit effects are their Damage calculation - Armored, Prone, Superior (the owner's: "es al momento de calcular daño") - and count
-    // either way, here as for anyone.
+    // by default (the owner's, 2026-12-19); what being hit brings is settled as the Wound is rolled (settleDuelHits). What changes the Damage
+    // they receive - Prone, Superior (the owner's: "es al momento de calcular daño") - counts either way, here as for anyone: their
+    // Automatic being-hit effects, but what is for "an attack that hits you" (Armored's `!hitUncounted`).
     const duelChoice = (attack.duelLosers ?? []).includes(target.uuid);
-    const incoming = (hit || attack.absolute) ? atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" },
-      duelChoice ? { mode: "automatic" } : {}) : null;
+    const incoming = (hit || attack.absolute) ? atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "",
+      ...(duelChoice ? { hitUncounted: 1 } : {}) }, duelChoice ? { mode: "automatic" } : {}) : null;
     // Damage Inhibitor: "If you use the Direct Hit option of the Defend Maneuver, reduce the Damage Category of that
     // Attacking Maneuver by 1 Category for the sake of your Damage calculation."
     const inhibited = (hit && (defense === "directHit")) ? heldAt(target, "direct-hit") : null;
@@ -39763,9 +39763,9 @@ function combinationFollowUps(attacker, attack) {
 /**
  * Hitting in Duels (the site's update, checklist 2026-12-18): "the loser may choose if they consider the Attacking Maneuver to have hit
  * them or not" - in their Apply effects, Hit by default (the owner's, 2026-12-19). As the Wound is rolled, for each loser who counts it as
- * hitting them: their being-hit answers (King's Stature, Tai Chi, Miniature Warrior, Golden Power's Category, what was ticked there) and what
- * lasts "until they are hit". Their Automatic ones (Armored, Prone, Superior - their Damage calculation) were counted as it was settled,
- * either way. Not hit, none of it: one or the other.
+ * hitting them: their being-hit answers (King's Stature, Tai Chi, Miniature Warrior, Golden Power's Category, what was ticked there), Armored's
+ * Category ("that hit you") and what lasts "until they are hit". What changes the Damage they receive (Prone, Superior) was counted as it was
+ * settled, either way. Not hit, none of it: one or the other.
  */
 async function settleDuelHits(message, attack) {
   const losers = attack?.duelLosers ?? [];
@@ -39778,7 +39778,7 @@ async function settleDuelHits(message, attack) {
     const target = fromUuidSync(own.uuid);
     if (!target) continue;
     const incoming = atMoment(target, "being-hit", context);
-    const counted = atMoment(target, "being-hit", context, { mode: "automatic" });
+    const counted = atMoment(target, "being-hit", { ...context, hitUncounted: 1 }, { mode: "automatic" });
     spendChosen(target, incoming);
     if (game.users.activeGM === game.user) {
       const ran = await endedBy(target, "being-hit");
@@ -42900,11 +42900,12 @@ async function postDuelWinner(message, attack) {
     ready: [made.attackerUuid, ...attackTargets(made).map(target => target.uuid)],
     result: {
       strike: null,
-      // Their Automatic being-hit effects - their Damage calculation (Armored, Prone, Superior) - as for anyone; the rest as the Wound is
-      // rolled, where they count it as hitting them (settleDuelHits).
+      // What changes the Damage they receive (Prone, Superior) - their Automatic being-hit effects, but what is for "an attack that hits you"
+      // (Armored's) - as for anyone; the rest as the Wound is rolled, where they count it as hitting them (settleDuelHits).
       targets: attackTargets(made).map(target => {
         const loser = fromUuidSync(target.uuid);
-        const counted = loser ? atMoment(loser, "being-hit", { attack: 1, attacker: 1, attackerUuid: made.attackerUuid ?? "" }, { mode: "automatic" }) : null;
+        const counted = loser ? atMoment(loser, "being-hit", { attack: 1, attacker: 1, attackerUuid: made.attackerUuid ?? "", hitUncounted: 1 },
+          { mode: "automatic" }) : null;
         const categoryShift = (Number(made.damageCategoryShift) || 0) + (Number(counted?.slots?.["incoming.damage.category.shift"]?.add) || 0);
         return { uuid: target.uuid, defense: "duel", defenseLabel: "Lost the Duel",
           answer: null, hit: true, automatic: true, forced: "Lost the Duel", longRange: 0, analysis: 0, against: 0,

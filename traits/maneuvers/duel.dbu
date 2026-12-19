@@ -56,8 +56,8 @@ text: >
 # effects, before the Wound Roll (the owner's, 2026-12-19): Hit (the default) or Not hit, once, one or the other. Hit: their Triggered
 # being-hit answers, what lasts "until they are hit", the window's being-hit rows and spends, the card's being-hit buttons
 # (settleDuelHits, as the Wound is rolled). Not hit: none of them. No Counter Maneuver there - the Duel is theirs for this attack.
-# Their Automatic being-hit effects are their Damage calculation (Armored, Prone, Superior: "damage you receive from an Attacking
-# Maneuver") and count either way. Hitting effects asked as the Strike lands, before the Wound card, are not re-checked: the Duel
+# What changes the Damage they receive (Prone, Superior: "damage you receive from an Attacking Maneuver") counts either way; Armored
+# ("that hit you") only with Hit (`!hitUncounted`). Hitting effects asked as the Strike lands, before the Wound card, are not re-checked: the Duel
 # replaces the Strike.
 #
 # Not built: triggered effects during a Duel Clash (it is not a Combat Roll here). The secrecy of the

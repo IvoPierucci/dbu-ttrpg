@@ -679,6 +679,8 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   "defeatedFocus", "surgingSpared",
   // Hit by an Opponent's attack, not an Ally's (Superior's).
   "byOpponent",
+  // The hit not counted yet - a Duel's loser before they say Hit (Hitting in Duels): what answers "an attack that hits you" waits (Armored's).
+  "hitUncounted",
   // Knocked through - you, or an Ally Defeated - by an Opponent's Attacking Maneuver (Tuffle-Raised's).
   "knockedByOpponent",
   "knockedByAttack",

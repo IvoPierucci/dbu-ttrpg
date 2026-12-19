@@ -258,9 +258,10 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
     Wound Roll (not a button on the card: some on-hit effects penalize). Hit is the default; once chosen it stands; one or the other,
     never both - Not hit turns off every being-hit effect (the Triggered ones, the window's rows and spends, the card's being-hit
     buttons). No Counter Maneuver in that window: the Duel is the loser's Counter Maneuver for this attack. Effects on "damage you
-    receive from an Attacking Maneuver" (Armored, Prone, Superior - the Automatic being-hit blocks) are the Damage calculation, not
-    on-hit, and apply either way. My reading: every Automatic being-hit block is such a Damage calculation (all of them are today);
-    a new one that is really "if you are hit" should be Triggered, or it will count on Not hit too.
+    receive from an Attacking Maneuver" (Prone, Superior; Power of the Homeworld (3)'s "that target you", Gear Shift's Grades) are the
+    Damage calculation, not on-hit, and apply either way. **Armored** says "Attacking Maneuvers that hit you": with Not hit it does
+    not apply (the owner: "ahi dice explicitamente on hit"). An Automatic being-hit block worded "that hit you" takes
+    `requires !hitUncounted;` as Armored's does; a Triggered one waits on Hit by itself.
   - Fake Out's limits are refused at the declaration and at the second Energy Charge, as a Frozen Turn's Ki Wager is.
 - **Obscured** (the owner, 2026-12-18): the site's new text gives no amount - **2(bT)**, as before. My readings: at one in it, the
   attacker's own base Tier; once only where the attacker is in it too ("or").

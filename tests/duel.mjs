@@ -223,8 +223,8 @@ console.log(`\n${failed} failing`);
     read("traits", "maneuvers", "duel.dbu").includes("Hitting in Duels. For effects that trigger when a character is hit")],
     [true, true, true, true, true, true]);
   check("Hitting in Duels: the loser's Automatic being-hit effects as it is settled, either way - both ways a Duel is won", [
-    CHAT.includes("duelChoice ? { mode: \"automatic\" } : {}) : null;"),
-    CHAT.includes("const counted = loser ? atMoment(loser, \"being-hit\", { attack: 1, attacker: 1, attackerUuid: made.attackerUuid ?? \"\" }, { mode: \"automatic\" }) : null;"),
+    CHAT.includes("...(duelChoice ? { hitUncounted: 1 } : {}) }, duelChoice ? { mode: \"automatic\" } : {}) : null;"),
+    CHAT.includes("const counted = loser ? atMoment(loser, \"being-hit\", { attack: 1, attacker: 1, attackerUuid: made.attackerUuid ?? \"\", hitUncounted: 1 },"),
     CHAT.includes("if ((hit || attack.absolute) && !duelChoice && (game.users.activeGM === game.user)) {"),
     CHAT.includes("const collected = collectReactive(reactiveFor(actor).filter(entry => !skip.includes(entry.sourceId)), moment, scope, { mode });")],
     [true, true, true, true]);
@@ -260,6 +260,14 @@ console.log(`\n${failed} failing`);
   const shift = mode => collectReactive(reactiveFor(actor), "being-hit", { data: actor.system, errors: [], context: { attack: 1 }, queue: [] },
     { mode }).slots?.["incoming.damage.category.shift"]?.add ?? 0;
   check("Prone's being-hit Category: Automatic (counted for a Duel's loser either way), none among the Triggered", [shift("automatic"), shift("triggered")], [1, 0]);
+
+  // Armored: "Attacking Maneuvers that hit you" - waits on Hit (the owner's, 2026-12-19); the predicate registered both places.
+  check("Armored waits on Hit: `!hitUncounted`, registered as a bare predicate and answered from the context", [
+    read("traits", "aspects", "armored.dbu").replace(/\r\n/g, "\n").includes("[automatic/being-hit]\nrequires !hitUncounted;\nincoming.damage.category.shift -= 1;"),
+    read("module", "effects", "parser.mjs").includes('"hitUncounted",'),
+    read("module", "effects", "conditions.mjs").includes("hitUncounted: scope => Boolean(scope.context?.hitUncounted),"),
+    CHAT.includes('const counted = atMoment(target, "being-hit", { ...context, hitUncounted: 1 }, { mode: "automatic" });')],
+    [true, true, true, true]);
 }
 
 process.exit(failed ? 1 : 0);

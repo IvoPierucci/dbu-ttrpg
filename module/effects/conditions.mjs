@@ -1032,6 +1032,13 @@ const PREDICATES = {
    * The attack that hit came from an Opponent - one not on their side of the scene (`attackerUuid`, being-hit's context).
    * Where it is not said whose, an Opponent's: Superior's 2(T) is what it was written for.
    */
+  /**
+   * The attack connects but its hit is not counted yet (`hitUncounted`, being-hit's context): a Duel's loser before they say Hit or Not hit
+   * (chat.mjs, Hitting in Duels). What is for "an attack that hits you" waits on it - Armored's (the owner's, 2026-12-19: "ahi dice
+   * explicitamente on hit"); what is for the Damage you receive does not.
+   */
+  hitUncounted: scope => Boolean(scope.context?.hitUncounted),
+
   byOpponent: scope => {
     const uuid = scope.context?.attackerUuid ?? "";
     const self = scope.data?.parent;
