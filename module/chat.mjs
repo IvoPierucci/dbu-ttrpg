@@ -33781,6 +33781,8 @@ async function takeOutOfSequence(message, actor, offer) {
       // they held, where it is what they paid to hold it. Or what the offer says it was used for - Flow of Combat's
       // Combat Recovery "as if you spent 1 Action".
       actionsSpent: Number(granted?.actionsSpent) || heldActions,
+      // What it cost as paid here, as in sequence (use-maneuver.mjs) - Divine Flame's Ki back; nothing where it was free or held.
+      paid: fromStore ? 0 : Math.max(0, Number(price) || 0),
       targets: target ? [target] : []
     }, { only: own.id, quiet: true }))?.slots;
     gainedSlots = [usedSlots, declaredSlots];
