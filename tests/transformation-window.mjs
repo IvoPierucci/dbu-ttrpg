@@ -178,6 +178,11 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
     [strip(seen[1].detail).includes("A lower Stage: down to Super Saiyan 1 alone, its Evolved Stages left"), strip(seen[1].detail).includes("Full Power leaves"),
      strip(seen[1].detail).includes("Kaioken stays"), seen[1].blocked, answer.itemId, answer.stageIds, answer.name],
     [true, true, true, false, ss1b.id, [], "Super Saiyan 1"]);
+  const pc2 = transformation("perfected-constraint");
+  const back = await open(character([ss1b, fpOn, kk2, pc2]), [{ click: ss1b.id }, { click: pc2.id }, { click: pc2.id }]);
+  check("a Stage picked on it and unpicked: back down to Super Saiyan 1 alone",
+    [strip(seen[2].detail).includes("Super Saiyan 1 + Perfected Constraint"), strip(seen[3].detail).includes("A lower Stage: down to Super Saiyan 1 alone"),
+     back.itemId, back.stageIds], [true, true, ss1b.id, []]);
   const sign = transformation("ultra-instinct-sign", { active: true, mastery: 2 });
   const trueUI = transformation("true-ultra-instinct", { active: true });
   const aui = transformation("autonomous-ultra-instinct", { active: true, mastery: 1 });

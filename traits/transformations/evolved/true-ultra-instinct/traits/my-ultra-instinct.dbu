@@ -36,5 +36,7 @@ diminishing.offense.perStack *= 0;
 [passive, effect 4]
 instinct.max += 2;
 
-# (5) Its Transformation's header `leavesEnhancements`: leaving it, every Enhancement left too - and Ultra Instinct “Sign” with Autonomous
-# Ultra Instinct, its Linked Enhancement ("If you have to leave the Linked Enhancement due to any effects, also leave this Transformation").
+# (5) Its Transformation's header `leavesEnhancements`: leaving it, every Enhancement left too. Into Ultra Instinct “Complete”, or down to
+# Ultra Instinct “Sign” (a lower Stage, the Transformation Maneuver), the Form entered then enters Autonomous Ultra Instinct again by its
+# Linked (the owner's, 2026-12-19). Left by the Revert Maneuver, Sign leaves with Autonomous Ultra Instinct ("If you have to leave the
+# Linked Enhancement due to any effects, also leave this Transformation").

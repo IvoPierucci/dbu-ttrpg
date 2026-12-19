@@ -398,7 +398,9 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
             // A Stage: picked again, unpicked; else beside those it goes with (Pinnacle), in place of those it does not.
             if (state.stages.includes(id)) state.stages = state.stages.filter(each => each !== id);
             else state.stages = [...state.stages.filter(each => T.evolvedTogether(byId(each), byId(id))), id];
-            state.pick = state.stages.length ? state.stages.at(-1) : ((inForm && (state.form === inForm.id)) ? null : state.form);
+            // None left on the Form in use: back to what clicking it picks - down to it (lowering), or its Higher Scales.
+            state.pick = state.stages.length ? state.stages.at(-1) : ((inForm && (state.form === inForm.id))
+              ? ((stagesInUse.length || (T.mostScales(inForm, items) > 0)) ? inForm.id : null) : state.form);
             state.enhanced = false;
           } else {
             state.pick = id;

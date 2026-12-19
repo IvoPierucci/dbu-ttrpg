@@ -170,9 +170,7 @@ Foundry v14 combat.
 Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 - **The owner's answers (2026-12-19, docs/RULINGS.md):** no Exhausting into a higher Stage; Instinctual entered at the level named;
   Instinctual Combat (2) offered once the Basic Attack hits; Diving into Instinct (4) for an Ally's Clash too.
-- **Readings, mine:**
-  - Completion of Ultra Instinct (2): "This cannot reduce your Life or Ki Points to their minimum value" - 1 above the minimum at the least
-    (Ki's 0; Life's 0, or below it where Life may go under 0). Asked by the owner where it came from; not yet confirmed.
+- **Readings, mine:** (Completion of Ultra Instinct (2)'s minimum is the owner's now.)
   - Understanding of Ultra Instinct (2) also doubles nothing else; Reaching (4)'s "no stacks while Weakening" also stops Completion (9).
 - **The table's:** Weakening entered through Heartbeat; Weakening's own halving is still not built (its Aspect says so).
 - **True Ultra Instinct** (dbu-rpg.com/true-ultra-instinct/, the owner's link, 2026-12-19). (2), (5) into Complete and the hand-added

@@ -398,6 +398,8 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
     Instinct (6) does nothing with 2-3 stacks and brings level 2 with 4+. The verb is `enterStateLevel`.
   - Instinctual Combat (2) is offered once the Basic Attack hits, not as it targets you.
   - Diving into Instinct (4): a Clash opened by any other Character, an Opponent or an Ally.
+  - Completion of Ultra Instinct (2), "This cannot reduce your Life or Ki Points to their minimum value": they stop 1 above their minimum at
+    the least (Ki's 0; Life's 0, or below it where Life may go under 0).
 - **True Ultra Instinct (the owner's, 2026-12-19):**
   - My Ultra Instinct (2): Autonomous Ultra Instinct is the base Enhancement - an Evolved Stage inherits its Original Form's Aspects, so
     True Ultra Instinct has Linked (Autonomous Ultra Instinct) too - and the additional one may not have the Beyond Aspect.
