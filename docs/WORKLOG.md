@@ -235,6 +235,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** Review by mutation, thresholds: every Divine Saiyan, Rosé and Ultra Instinct threshold (stacks of
+  Divine Battle Born, Battle Born, Instinct; Instinctual and Mindful levels; in/out of Radiant God and the Line) now checked at its edges -
+  the tests had checked them at 3 stacks only. 40 more mutations, all caught.
 - **2026-12-19 (Ivo's Claude):** Rosé carries Super Saiyan God's Traits without a Stage 1 Form (header `carriesStage`); replacements
   chained through Variants (replacedNamesOf) - Red Flame of Life no longer inherited in Rosé. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** Super Saiyan Rosé (forms/legendary/super-saiyan-rose), a Variant of Super Saiyan Blue. New: header

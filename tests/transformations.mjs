@@ -1799,6 +1799,40 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     T.intoTerms("ultra-instinct-complete lend autoStress"), { names: ["ultra-instinct-complete"], aspects: [], kind: "", noLong: false, grade: 0,
       gradeBelow: 0, untranscended: false, keeps: "", tier: 0, not: "", autoStress: true, lend: true });
 
+  // Each threshold at its edges (review, 2026-12-19): Instinct 1/2/3/4/5/6, Instinctual 1 and 2, Mindful below Tranquil.
+  {
+    const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+    const { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+    const instinctOf = n => ({ resources: n ? { instinct: { stacks: n } } : {} });
+    const runUI = (traitId, moment, n, context = {}) => {
+      const { program } = compileEffects(getTrait(traitId).script, healthy.system);
+      const scope = { data: { ...healthy.system, ...instinctOf(n) }, errors: [], context, queue: [] };
+      const { slots, spent } = collect([{ program, priority: 4, sourceId: traitId, sourceName: traitId, level: 0, stacks: 1, armed: true, available: true }],
+        moment, scope, { mode: "triggered" });
+      return [scope.queue.map(call => [call.verb, call.args]), Number(slots["attack.energyCharges"]?.add) || 0, Number(slots["angelictrumpets.stacks"]?.add) || 0,
+        (spent ?? []).length];
+    };
+    const at = n => { const s = uiActor({ data: instinctOf(n) }).system.effects.slots;
+      return [s["absolute.missIgnore"] === true, from(s, "steadfast.dice", "Reaching a Deeper Instinct")]; };
+    const reach = "ultra-instinct-sign-reaching-a-deeper-instinct";
+    const completion = "ultra-instinct-complete-completion-of-ultra-instinct";
+    const surpass = "ultra-instinct-complete-surpassing-the-gods";
+    const atk = { attackingManeuver: true };
+    const stateAt = level => uiActor({ data: { states: { instinctual: level } } }).system.effects.slots["conditions.immune"] === true;
+    const tranquil = level => uiActor({ data: { states: { mindful: level } }, completeHeld: true }).system.effects.slots["basicAttack.autoDodge"] === true;
+    check("Reaching (5) at 4 stacks, not 3; (3) Steadfast 1 for 3 stacks (rounded down); (6) nothing at 1, the first level at 2, the second at "
+      + "4; Completion (8) a Charge at 2, not 1; (10) at 6, not 5; Surpassing (3) at 6, not 5; Instinctual's immunity at its second level only; "
+      + "Instinctual Combat (2) at Tranquil, not below",
+      [at(3), at(4), runUI(reach, "start-of-turn", 1)[0], runUI(reach, "start-of-turn", 2)[0], runUI(reach, "start-of-turn", 4)[0],
+       // At 1 stack Completion (8) is not even offered (its once a Round not spent on nothing).
+       [runUI(completion, "declare-maneuver", 1, atk)[1], runUI(completion, "declare-maneuver", 1, atk)[3]], runUI(completion, "declare-maneuver", 2, atk)[1],
+       runUI(completion, "declare-maneuver", 5, atk)[1],
+       runUI(completion, "start-of-turn", 5)[2], runUI(completion, "start-of-turn", 6)[2],
+       runUI(surpass, "start-of-turn", 5)[0], runUI(surpass, "start-of-turn", 6)[0], [stateAt(1), stateAt(2)], [tranquil(2), tranquil(3)]],
+      [[false, 1], [true, 2], [], [["enterStateLevel", ["instinctual", 1, "start-of-next-turn"]]], [["enterStateLevel", ["instinctual", 2, "start-of-next-turn"]]],
+       [0, 0], 1, 2, 0, 1, [], [["enterState", ["determined", 1, "turn"]]], [false, true], [false, true]]);
+  }
+
   // True Ultra Instinct (dbu-rpg.com/true-ultra-instinct/, the user's link, 2026-12-19): Unique to Sign, there once Sign is Fully Mastered.
   const trueFile = T.transformationFile("true-ultra-instinct");
   const trueItem = transformation("true-ultra-instinct");
@@ -2283,10 +2317,80 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     };
     check("Divine Candidate (6) taken: a stack of Divine Battle Born with Empowered by Pain (4) - not without it; its blocks still five",
       [candidate(R.system), candidate(godOnly.system), (getTrait("divine-candidate-divine-training").script.match(/^\[/gm) ?? []).length], [1, 0, 5]);
+    // Negative cases: below 3 stacks, out of Radiant God; Empowered by Pain's `bringsTrait` on its own (no Stage carried).
+    const two = roseActor({ resources: { divinebattleborn: { stacks: 2, max: 3 } } });
+    const masteredOut = roseActor({ mastery: 1 });
+    const powerTwo = run("super-saiyan-rose-pink-flame-of-divinity", "power", { data: { resources: { divinebattleborn: { stacks: 2 } } } });
+    check("Pink Flame of Divinity (3) not below 3 stacks, (6) not below 3; Beautiful Pink Flame (3) not out of Radiant God; Song of Hope brought "
+      + "by Empowered by Pain alone where no Stage is carried",
+      [from(two.system.effects.slots, "wound", "Pink Flame of Divinity"), powerTwo.queue, from(masteredOut.system.effects.slots, "force.mod", "Beautiful Pink Flame"),
+       T.traitFilesFor({ ...roseFile, carriesStage: undefined }).map(each => each.name).includes("Song of Hope"),
+       T.traitFilesFor({ ...roseFile, carriesStage: undefined }).map(each => each.name).includes("Battle of Gods")],
+      [0, [], 0, true, false]);
+    const regainer = () => {
+      const actor = { name: "R", isOwner: true, system: { surgency: 40, life: { value: 10, max: 100 }, ki: { value: 10, max: 100 } } };
+      actor.update = async changes => { for (const [key, value] of Object.entries(changes)) foundry.utils.setProperty(actor, key, value); };
+      return actor;
+    };
+    const toLife = regainer();
+    await CHM.regainLifeOrKi(toLife, 4, async () => "life");
+    const toKi = regainer();
+    await CHM.regainLifeOrKi(toKi, 4, async () => "ki");
+    check("regainLifeOrKi(4): 1/4 of the Surgency (10) in the one chosen", [[toLife.system.life.value, toLife.system.ki.value], [toKi.system.life.value, toKi.system.ki.value]],
+      [[20, 10], [10, 20]]);
     const { UNSPENT } = await import(modUrl("effects/moments-runtime.mjs"));
     check("regainLifeOrKi: nothing to regain, or nothing chosen - unspent",
       [await CHM.regainLifeOrKi({ name: "R", system: { surgency: 0 } }, 4, async () => "life") === UNSPENT,
        await CHM.regainLifeOrKi({ name: "R", system: { surgency: 40 } }, 4, async () => null) === UNSPENT], [true, true]);
+  }
+
+  // Each threshold at its edges: 1, 2 and 3 stacks of Divine Battle Born, in and out of Radiant God and of the Line.
+  {
+    const dbb = n => (n ? { divinebattleborn: { stacks: n, max: 3 } } : {});
+    const godAt = (n, extra = {}) => { const s = dsActor({ resources: dbb(n), ...extra }).system.effects.slots;
+      return [from(s, "clash.duel", "Battle of Gods"), from(s, "soakValue", "Battle of Gods"), s["maneuver.divine-attack"] === true,
+        s["maneuver.divine-counter"] === true, from(s, "strike", "Song of Hope")]; };
+    check("Super Saiyan God at 1, 2, 3 stacks: Duel from 1; Soak and Divine Attack from 2; Divine Counter at 3; Song of Hope's Strike a stack each",
+      [godAt(1), godAt(2), godAt(3)],
+      [[t, 0, false, false, t], [t, t, true, false, 2 * t], [t, t, true, true, 3 * t]]);
+    const outside = dsActor({ godOn: false, resources: dbb(3) }).system.effects.slots;
+    const outsideRadiant = dsActor({ godOn: false, resources: dbb(3), states: { "radiant-god": 1 } }).system.effects.slots;
+    check("Song of Hope (2) out of the Line and of Radiant God: nothing; in Radiant God, out of the Line: 3(T); Radiant God (1)'s Surgency a stack each",
+      [from(outside, "strike", "Song of Hope"), from(outsideRadiant, "strike", "Song of Hope"), from(outsideRadiant, "surgency", "Radiant God"),
+       from(dsActor({ godOn: false, resources: dbb(1), states: { "radiant-god": 1 } }).system.effects.slots, "surgency", "Radiant God")],
+      [0, 3 * t, 3 * t, t]);
+    const blueAt = (n, bb = {}, states = {}) => { const s = dsActor({ blueOn: true, blueMastery: 1, resources: { ...dbb(n), ...bb }, states }).system.effects.slots;
+      return [from(s, "dice.extra.category", "Blue Saiyan"), from(s, "dice.extra.category", "Breakthrough the Limit"), s["maneuver.blue-saiyan-power-up"] === true,
+        add(s, "energyCharges.max"), s["maneuver.breakthrough-the-limit-charge"] === true, from(s, "force.mod", "Tamed Blue Flame")]; };
+    check("Super Saiyan Blue: Extra Dice from 2 stacks (Blue Saiyan, Breakthrough); the Power Up Instant at 6 Battle Born (5 not); Energy "
+      + "Charges +1 at 3 Battle Born, +2 at 6; Energy Charge Instant and Tamed Blue Flame's FO only in Radiant God",
+      [blueAt(1), blueAt(2), blueAt(2, { battlebornstrike: { stacks: 2 }, battleborndodge: { stacks: 1 } }), blueAt(3, { battlebornstrike: { stacks: 2 } }),
+       blueAt(3, { battlebornstrike: { stacks: 2 }, battleborndodge: { stacks: 1 } }, { "radiant-god": 1 })],
+      [[0, 0, false, 0, false, 0], [1, 1, false, 0, false, 0], [1, 1, false, 1, false, 0], [1, 1, false, 1, false, 0], [1, 1, true, 2, true, t]]);
+    const trueAt = n => {
+      const tg2 = transformation("true-super-saiyan-god", { active: true });
+      const items = [tg2, ...T.traitFilesFor(trueGodFile).map(file => traitItem(tg2, file.id))];
+      const parent = new ActorStub({}, { strict: false });
+      parent.items = items;
+      for (const item of items) item.parent = parent;
+      parent.uuid = "Actor.tg2";
+      const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 }, resources: dbb(n) },
+        { parent, strict: false });
+      parent.system = model;
+      for (let pass = 0; pass < 2; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+      return from(model.effects.slots, "surgency", "Saiyan God");
+    };
+    const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+    const { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+    const defendAt = n => {
+      const { program } = compileEffects(getTrait("super-saiyan-god-red-flame-of-life").script, godOnly.system);
+      const scope = { data: { ...godOnly.system, resources: dbb(n) }, errors: [], context: {}, queue: [] };
+      const { slots } = collect([{ program, priority: 4, sourceId: "rf", sourceName: "Red Flame of Life", level: 0, stacks: 1, armed: true, available: true }],
+        "defending", scope, { mode: "triggered" });
+      return slots["defend.free"] === true;
+    };
+    check("Saiyan God (3)'s Surgency from 2 stacks; Red Flame of Life (3)'s Defend free at 3, not 2",
+      [trueAt(1), trueAt(2), defendAt(2), defendAt(3)], [0, t, false, true]);
   }
 
   // Blue Saiyan (4)'s Options: another Transformation's effect kept while Super Saiyan Blue is in use (an Option's `keepsEffect`).
