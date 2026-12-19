@@ -1,0 +1,19 @@
+<div class="tab {{tabs.options.cssClass}}" data-group="primary" data-tab="options">
+  {{! Its own choices, made once and kept - the Tail Attack's tail, God Strike's Profile, God Finisher's Signature Technique - as a
+      Trait's Options tab (maneuver-options.mjs; the user's, 2026-12-19). Kept as chosen, not submitted with the form. }}
+  {{#if maneuverOptions.length}}
+  <section class="panel racial-options">
+    {{#each maneuverOptions as |row|}}
+    <label class="racial-option-row{{#unless row.current}} dbu-pending-row{{/unless}}" data-tooltip="{{row.tip}}">
+      <span>{{row.label}}{{#unless row.current}} <span class="dbu-pending-chip"><span class="dbu-pending-dot"></span>Pick one</span>{{/unless}}</span>
+      <select data-maneuver-option="{{row.key}}" {{#unless ../editable}}disabled{{/unless}}>
+        {{#unless row.current}}<option value="" selected>-</option>{{/unless}}
+        {{#each row.options as |option|}}
+        <option value="{{option.value}}" {{#if option.selected}}selected{{/if}}>{{option.label}}</option>
+        {{/each}}
+      </select>
+    </label>
+    {{/each}}
+  </section>
+  {{/if}}
+</div>

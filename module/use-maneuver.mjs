@@ -2155,7 +2155,7 @@ async function pickSignatureTechnique(actor, maneuver) {
  * Points) and the Required State (God Ki) Disadvantage." Made on the character with that Disadvantage on it, marked as
  * God Finisher's, and its builder opened.
  */
-async function createGodFinisherTechnique(actor, maneuver) {
+export async function createGodFinisherTechnique(actor, maneuver) {
   const [item] = await actor.createEmbeddedDocuments("Item", [{
     name: `${maneuver.name} Technique`,
     type: "maneuver",

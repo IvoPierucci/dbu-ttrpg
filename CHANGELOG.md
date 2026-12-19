@@ -5,7 +5,11 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **A Maneuver's Options**: the Maneuvers that ask a choice once and keep it - the **Tail Attack**'s tail, **God Strike**'s Profile,
+  **God Finisher**'s Signature Technique - have an **Options** tab on their sheet, as the Traits do (the tail and the Profile moved there
+  from Rules). One not chosen yet waits in amber, and is listed in a **Waiting on a choice** box at the top of the Maneuvers tab,
+  whichever type is open and even if hidden by Manage; its pencil opens its Options. God Finisher may now take one of your Signature
+  Techniques that fits (50 TP or less, Required State (God Ki)) or a new one; the one it stops using costs its TP again.
 
 ## 0.3.53
 

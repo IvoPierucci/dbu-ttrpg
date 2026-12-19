@@ -192,6 +192,9 @@ Foundry v14 combat.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** A Maneuver's Options tab (module/maneuver-options.mjs: maneuverOptionRows, maneuverPending,
+  setManeuverOption; templates/parts/maneuver-options.hbs) and the Maneuvers tab's "Waiting on a choice" box. Untested in Foundry.
+
 - **2026-12-19 (Ivo's Claude):** in 0.3.53. The rules update checklist complete, 35/35 (mine: items 1-7, Cybernetic Enhancement, Ultra
   Fusion gone, Minion No More, Obscured; the rest Giuliano's below); an Option may give a Talent to choose (`grantsTalentChoiceFrom`).
 - **2026-12-19 (Ivo's Claude):** in 0.3.53. Hitting in Duels reworked to Ivo's design (RULINGS, the checklist section): the loser's Hit / Not hit at

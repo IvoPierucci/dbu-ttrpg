@@ -277,6 +277,13 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   - Left to the table: Friend Robot (paying an Ally's Ki Point Cost). Pack Animal's Teamwork Talent is chosen on Stand Out Animal's
     pencil - an Option may now carry `grantsTalentChoiceFrom` (the owner, 2026-12-18).
 
+## A Maneuver's Options (the owner's, 2026-12-19)
+
+- A Maneuver that asks a choice once and keeps it (Tail Attack, God Strike, God Finisher) has an Options tab, as a Trait's; one not made
+  waits in amber, on its row and over the Maneuvers tab whatever the filter (maneuver-options.mjs). The first use still asks it.
+- **God Finisher**: "Elegir entre las que ya tengo o crear una nueva" - one of your Signature Techniques that fits (50 TP or less,
+  Required State (God Ki)), or a new one. *My reading:* the one it stops using is a Signature Technique as any again, its TP charged.
+
 ## What the system leaves to the table
 
 - **Things the group says out loud are the table's on purpose.** Examples: who a Compelled character's target is, which

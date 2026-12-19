@@ -52,6 +52,7 @@ import { lightLevelOf } from "../light.mjs";
 import { HIGH_ENVIRONMENTS, STANDARD_ENVIRONMENT, environmentIdOf, highEnvironment,
   qualitiesFromEffects, qualitiesOf } from "../environments.mjs";
 import { closeZone, zoneOf, zoneQualitiesOf, zonesAt } from "../zones.mjs";
+import { maneuverPending } from "../maneuver-options.mjs";
 import { canSuffocate, difficultiesMet, heldBreath, isUnbreathable, settleBreath }
   from "../breath.mjs";
 import {
@@ -1765,15 +1766,24 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     {
       const hidden = new Set(this.actor.getFlag?.("dbu-ttrpg", "hiddenManeuvers") ?? []);
       const groups = this._prepareManeuverGroups();
+      // A choice of its own not made yet (maneuver-options.mjs): marked on its row, and over the tabs (the user's, 2026-12-19).
+      const pendingOf = itemId => {
+        const waiting = maneuverPending(this.actor.items.get(itemId));
+        return waiting.length ? { label: (waiting.length === 1) ? "Pick one" : `Pick ${waiting.length}`,
+          tip: `Not chosen yet: ${waiting.map(row => row.label).join(", ")} - the pencil opens its Options` } : null;
+      };
       const active = groups.some(group => group.key === this.#maneuverTab) ? this.#maneuverTab : (groups[0]?.key ?? "standard");
       context.maneuverGroups = groups.map(group => {
         const maneuvers = group.maneuvers.map(maneuver => ({ ...maneuver, img: this.actor.items.get(maneuver.itemId)?.img ?? "",
-          noUsesLeft: Boolean(maneuver.usageLabel) && (Number(maneuver.usesLeft) <= 0) }));
+          noUsesLeft: Boolean(maneuver.usageLabel) && (Number(maneuver.usesLeft) <= 0), pending: pendingOf(maneuver.itemId) }));
         const shown = maneuvers.filter(maneuver => !hidden.has(maneuver.itemId));
         // Every one drawn - those hidden by Hide Maneuvers marked, and shown only to a search, which reaches all of yours (the user's).
         return { ...group, active: group.key === active, all: maneuvers, count: shown.length, hidden: maneuvers.length - shown.length,
           maneuvers: maneuvers.map(maneuver => ({ ...maneuver, manageHidden: hidden.has(maneuver.itemId) })) };
       });
+      // Waiting on a choice: over the tabs, whichever type is open and hidden by Manage or not (the user's, 2026-12-19) - each once.
+      context.pendingManeuvers = [...new Map(context.maneuverGroups.flatMap(group => group.all).filter(maneuver => maneuver.pending)
+        .map(maneuver => [maneuver.itemId, maneuver])).values()];
       const current = context.maneuverGroups.find(group => group.active);
       context.maneuverManage = { label: current?.label ?? "", picks: (current?.all ?? []).map(maneuver => ({ itemId: maneuver.itemId,
         name: maneuver.name, img: maneuver.img, shown: !hidden.has(maneuver.itemId) })), outOfSequence: outOfSequenceMode(this.actor),
@@ -7022,7 +7032,11 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
 
   /** Open an owned Item's own sheet. */
   static _onEditItem(event, target) {
-    this.actor.items.get(target.dataset.itemId)?.sheet.render(true);
+    const sheet = this.actor.items.get(target.dataset.itemId)?.sheet;
+    if (!sheet) return;
+    // Opened on the tab it names - a Maneuver's choice waiting, its Options.
+    if (target.dataset.tab) sheet.tabGroups.primary = target.dataset.tab;
+    sheet.render(true);
   }
 
   /** Remove an owned Item from this character. */

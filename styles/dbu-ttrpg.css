@@ -6844,6 +6844,14 @@ button.dbu-ki-chip:hover { filter: brightness(1.08); }
 .dbu-ttrpg .racial-option-row.dbu-pending-row {
   border: 1px dashed rgba(239, 159, 39, 0.6); border-radius: 6px; padding: 3px 6px; background: rgba(239, 159, 39, 0.06);
 }
+/* The Maneuvers tab's own (the user's, 2026-12-19): those waiting on a choice of their own, over the type tabs. */
+.dbu-ttrpg .dbu-maneuver-pending {
+  display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; padding: 6px 8px;
+  border: 1px dashed rgba(239, 159, 39, 0.6); border-radius: 6px; background: rgba(239, 159, 39, 0.06);
+}
+.dbu-ttrpg .dbu-maneuver-pending-title { display: flex; align-items: center; font-weight: bold; color: #c97f14; }
+.dbu-ttrpg .dbu-maneuver-pending-row { display: flex; align-items: center; gap: 6px; }
+.dbu-ttrpg .dbu-maneuver-pending-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The attack window (the user's sketch and mockup v6, 2026-12-03): one window of fixed size - never stretched; made larger or not once
    seen in Foundry. Left, its own stack: the Attacking Maneuver (short), its Profile or Signature (growing), the Modifier Maneuvers.

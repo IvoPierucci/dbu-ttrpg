@@ -5,6 +5,7 @@ import { compile } from "../effects/parser.mjs";
 import { getTrait, printedLines, traitsOfKind } from "../effects/traits.mjs";
 import { MANEUVER_TYPES, PROFILES, SUPER_PROFILES, TAIL_VARIANTS, entryHtml, getManeuver, maneuverEntry, profileOpen } from "../maneuvers.mjs";
 import { pickedName, wireNameSearch } from "../search.mjs";
+import { maneuverOptionRows, setManeuverOption } from "../maneuver-options.mjs";
 import DBUCharacterData from "../data/actor-character.mjs";
 import {
   LEVELS, choiceLabel, composeTechniqueEffects, featureCatalogue, featureChoiceOptions, featureDef, featureEntryTP, featureProblem,
@@ -52,6 +53,7 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
       scrollable: [""]
     },
     effect: { template: "systems/dbu-ttrpg/templates/parts/maneuver-effect.hbs", scrollable: [""] },
+    options: { template: "systems/dbu-ttrpg/templates/parts/maneuver-options.hbs", scrollable: [""] },
     creation: { template: "systems/dbu-ttrpg/templates/parts/technique-creation.hbs", scrollable: [""] },
     features: { template: "systems/dbu-ttrpg/templates/parts/technique-features.hbs", scrollable: [""] },
     techniqueEffects: {
@@ -68,6 +70,9 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
     description: { id: "description", group: "primary", label: "Description" },
     effect: { id: "effect", group: "primary", label: "Effect" }
   };
+
+  /** A Maneuver's own choices, made once and kept (maneuver-options.mjs): a tab of its own where it has any, after the Rules. */
+  static OPTIONS_TAB = { id: "options", group: "primary", label: "Options" };
 
   /** A Signature Technique's four, in the user's order. */
   static TECHNIQUE_TABS = {
@@ -94,7 +99,9 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
   get #tabSet() {
     if (this.#technique) return this.constructor.TECHNIQUE_TABS;
     if (this.#unique) return this.constructor.UNIQUE_TABS;
-    return this.constructor.TABS;
+    if (!maneuverOptionRows(this.item).length) return this.constructor.TABS;
+    const { rules, ...rest } = this.constructor.TABS;
+    return { rules, options: this.constructor.OPTIONS_TAB, ...rest };
   }
 
   /** Whether this Maneuver is a Signature Technique of its owner's: read off the tag. */
@@ -136,29 +143,9 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
     // Read off the tag, which is where it lives: three rules match on it, and none of
     // them would see a separate field.
 
-    // The Tail Attack's one-time choice, editable here for as long as the Item exists.
-    // Asked at the first use, because "when you first gain access" is a moment nothing
-    // here fires on - but a choice kept for a campaign belongs somewhere a player can see
-    // it and change it, and this is where the rest of their copy of a Maneuver lives.
-    //
-    // Drawn only on the Maneuver it is about. Every other field on this tab is one every
-    // Maneuver has.
-    context.tailVariants = this.item.system.tailAttack
-      ? [
-          { value: "", label: "Not chosen yet" },
-          ...Object.entries(TAIL_VARIANTS).map(([value, variant]) => ({
-            value, label: `${variant.label} - ${variant.tip}`
-          })),
-          { value: "none", label: "None - the Simple Profile only" }
-        ]
-      : null;
-
-    // God Strike's Profile, selected "upon gaining access" - shown and changeable as the tail is.
-    context.godStrikeProfiles = this.item.system.godStrike
-      ? [{ value: "", label: "Not selected yet" },
-         ...Object.entries(PROFILES).filter(([value]) => (value === this.item.system.godStrikeProfile) || profileOpen(this.item.actor, value))
-           .map(([value, profile]) => ({ value, label: profile.label ?? value }))]
-      : null;
+    // Its own choices, made once and kept - the Tail Attack's tail, God Strike's Profile, God Finisher's Signature Technique - on its
+    // Options tab, as a Trait's (the user's, 2026-12-19); one not made in amber (maneuver-options.mjs). The first use still asks it.
+    context.maneuverOptions = maneuverOptionRows(this.item);
 
     // One editor, opened on what the row reads (the user's, 2026-12-03): their own text where they rewrote it, else the entry -
     // the file's where it has one. Saved, it is what the row shows; emptied, the entry again (maneuvers.mjs maneuverEntry).
@@ -411,6 +398,13 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
   async _onRender(context, options) {
     await super._onRender(context, options);
     this.#wireFeatureSearch();
+    // Its Options tab: kept on the Item as chosen, not submitted with the form (God Finisher's moves a Technique's mark, or makes one).
+    for (const select of this.element.querySelectorAll("[data-maneuver-option]")) {
+      select.addEventListener("change", event => {
+        event.stopPropagation();
+        if (this.isEditable) setManeuverOption(this.item, select.dataset.maneuverOption, select.value);
+      });
+    }
     // A feature's TP Cost written over, in its box: kept on the entry, not submitted with the form - blank, what it lists again.
     for (const input of this.element.querySelectorAll("[data-feature-tp]")) {
       input.addEventListener("change", event => {

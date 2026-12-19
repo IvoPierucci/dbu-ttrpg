@@ -10,6 +10,22 @@
     <h3 class="panel-title">Maneuvers
       {{! Divine Ki pays as any Ki now: chosen on each price's chip (ki-pools.mjs; the user's, 2026-11-28) - no toggle here. }}
     </h3>
+    {{! A Maneuver of yours waiting on a choice of its own (maneuver-options.mjs): here, over the tabs - whichever is open, hidden by
+        Manage or not (the user's, 2026-12-19). Its pencil opens its Options. }}
+    {{#if pendingManeuvers.length}}
+    <div class="dbu-maneuver-pending">
+      <div class="dbu-maneuver-pending-title">Waiting on a choice <span class="dbu-pending-chip" data-tooltip="Each chosen on its Options tab"><span class="dbu-pending-dot"></span>{{pendingManeuvers.length}} to choose</span></div>
+      {{#each pendingManeuvers as |maneuver|}}
+      <div class="dbu-maneuver-pending-row">
+        {{#if maneuver.img}}<img class="dbu-maneuver-img" src="{{maneuver.img}}" alt=""/>{{/if}}
+        <span class="dbu-maneuver-pending-name">{{maneuver.name}}</span>
+        <span class="dbu-pending-chip" data-tooltip="{{maneuver.pending.tip}}"><span class="dbu-pending-dot"></span>{{maneuver.pending.label}}</span>
+        <button type="button" class="maneuver-control dbu-pending-pencil" data-action="editItem" data-item-id="{{maneuver.itemId}}" data-tab="options"
+                data-tooltip="{{maneuver.pending.tip}}">&#9998;</button>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
     {{! The type tabs, Manage at their far right; the search under them (the user's). Add core maneuvers is on the Settings tab's Debug. }}
     <div class="dbu-maneuver-tabs">
       {{#each maneuverGroups as |group|}}
@@ -55,6 +71,7 @@
                 nothing at all. }}
             <button type="button" class="maneuver-name rollable" data-action="useManeuver"
                     data-item-id="{{maneuver.itemId}}">{{maneuver.name}}</button>
+            {{#if maneuver.pending}}<span class="dbu-pending-chip" data-tooltip="{{maneuver.pending.tip}}"><span class="dbu-pending-dot"></span>{{maneuver.pending.label}}</span>{{/if}}
             {{#if maneuver.asInstant}}
             <button type="button" class="maneuver-control" data-action="basicAttackInstant"
                     data-item-id="{{maneuver.itemId}}"
@@ -132,6 +149,7 @@
             {{else}}
             {{! Reactive: it is played from the message of the attack it answers. }}
             <span class="maneuver-name maneuver-triggered">{{maneuver.name}}</span>
+            {{#if maneuver.pending}}<span class="dbu-pending-chip" data-tooltip="{{maneuver.pending.tip}}"><span class="dbu-pending-dot"></span>{{maneuver.pending.label}}</span>{{/if}}
             {{/if}}
 
             {{! Drawn on every row, empty where there is no limit: it is the column the
@@ -144,9 +162,9 @@
 
             {{! A Maneuver is an Item, so its name, its description and what it costs are
                 all the player's to change - the same pencil a Talent has. }}
-            <button type="button" class="maneuver-control" data-action="editItem"
-                    data-item-id="{{maneuver.itemId}}"
-                    data-tooltip="Edit this Maneuver: its name, its description, what it costs">&#9998;</button>
+            <button type="button" class="maneuver-control{{#if maneuver.pending}} dbu-pending-pencil{{/if}}" data-action="editItem"
+                    data-item-id="{{maneuver.itemId}}"{{#if maneuver.pending}} data-tab="options"{{/if}}
+                    data-tooltip="{{#if maneuver.pending}}{{maneuver.pending.tip}}{{else}}Edit this Maneuver: its name, its description, what it costs{{/if}}">&#9998;</button>
           </div>
 
           <div class="maneuver-body">

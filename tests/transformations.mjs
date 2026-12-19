@@ -1778,7 +1778,8 @@ allow counter.free;`).program.blocks[0].requires;
        UM.includes("profile.foundations.includes(declared.foundation) && profileOpen(actor, id))"),
        UM.includes("const profile = await askGodStrikeProfile(maneuver, actor);"),
        IS.includes(".filter(([value]) => (value === sig.secondProfile) || profileOpen(actor, value))"),
-       IS.includes("(value === this.item.system.godStrikeProfile) || profileOpen(this.item.actor, value)"),
+       // God Strike's on its Options tab now (maneuver-options.mjs, 2026-12-19).
+       read("module", "maneuver-options.mjs").includes(".filter(([key]) => (key === value) || profileOpen(item.actor, key))"),
        (CS.match(/Object\.entries\(PROFILES\)\.filter\(\(\[id\]\) => profileOpen\(actor, id\)\)/g) ?? []).length],
       [2, true, true, true, true, true, 2]);
   }

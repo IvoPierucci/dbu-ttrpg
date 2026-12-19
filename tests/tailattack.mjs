@@ -399,17 +399,49 @@ const who = (tier) => ({
     USE.includes("    maneuver = { ...maneuver, tailVariant: variant, ...tailProfiles(variant) };"),
     true);
 
-  // And it stays the player's afterwards, on the Item's own sheet.
-  check("the sheet offers it",
-    fs.readFileSync(path.join(ROOT, "templates", "parts", "maneuver-rules.hbs"), "utf8")
-      .includes('<select name="system.tailVariant">'), true);
-  check("only on the Maneuver it is about",
-    fs.readFileSync(path.join(ROOT, "module", "sheets", "item-maneuver-sheet.mjs"), "utf8")
-      .includes("    context.tailVariants = this.item.system.tailAttack"), true);
-  check("with both states on the list, so declining can be taken back",
-    ["", "none"].every(value =>
-      fs.readFileSync(path.join(ROOT, "module", "sheets", "item-maneuver-sheet.mjs"), "utf8")
-        .includes(`{ value: "${value}", label:`)), true);
+  // And it stays the player's afterwards, on the Item's own sheet - its Options tab (the user's, 2026-12-19).
+  const OPT = fs.readFileSync(path.join(ROOT, "module", "maneuver-options.mjs"), "utf8");
+  const SHEET = fs.readFileSync(path.join(ROOT, "module", "sheets", "item-maneuver-sheet.mjs"), "utf8");
+  check("the sheet offers it, on its Options tab", [
+    fs.readFileSync(path.join(ROOT, "templates", "parts", "maneuver-options.hbs"), "utf8").includes('<select data-maneuver-option="{{row.key}}"'),
+    SHEET.includes("    context.maneuverOptions = maneuverOptionRows(this.item);"),
+    SHEET.includes("if (this.isEditable) setManeuverOption(this.item, select.dataset.maneuverOption, select.value);"),
+    fs.readFileSync(path.join(ROOT, "templates", "parts", "maneuver-rules.hbs"), "utf8").includes("system.tailVariant")], [true, true, true, false]);
+  check("declining is a choice too, and can be taken back", OPT.includes('{ value: "none", label: "None - the Simple Profile only" }'), true);
+}
+
+// --- A Maneuver's Options (the user's, 2026-12-19): its own choices, made once and kept, as a Trait's; one not made waits in amber ----
+{
+  const { maneuverOptionRows, maneuverPending } = await import(modUrl("maneuver-options.mjs"));
+  const OPT = fs.readFileSync(path.join(ROOT, "module", "maneuver-options.mjs"), "utf8");
+  const tail = value => ({ system: { tailAttack: true, tailVariant: value } });
+  check("the Tail Attack's tail: waiting till chosen, None a choice", [maneuverPending(tail("")).length, maneuverPending(tail("none")).length,
+    maneuverPending(tail("spiked")).length, maneuverOptionRows(tail("spiked"))[0].current.startsWith("Spiked")], [1, 0, 0, true]);
+  const strike = value => ({ system: { godStrike: true, godStrikeProfile: value } });
+  check("God Strike's Profile: waiting till selected", [maneuverPending(strike("")).length, maneuverPending(strike("powered")).length], [1, 0]);
+  // God Finisher's: one of theirs that fits - 50 TP or less, Required State (God Ki) - or a new one; the one it uses, whatever it is now.
+  const technique = (id, name, sig) => ({ id, name, type: "maneuver", system: { tags: ["signature"], signatureTechnique: false, signature: sig } });
+  const unbuilt = technique("t1", "Unbuilt", { features: [{ id: "restricted-state", ranks: 1, choice: "god-ki" }] });
+  const actor = { items: [unbuilt] };
+  const finisher = { actor, system: { godFinisher: true } };
+  check("God Finisher's Signature Technique: waiting till one is its; Create a new one offered; one not built not offered", [
+    maneuverPending(finisher).length, maneuverOptionRows(finisher)[0].options.map(option => option.value)], [1, ["create"]]);
+  unbuilt.system.signature.godFinisher = true;
+  check("the one it uses is offered and chosen, whatever it has become", [maneuverPending(finisher).length,
+    maneuverOptionRows(finisher)[0].current], [0, "Unbuilt"]);
+  check("nothing for a Maneuver that asks nothing", maneuverOptionRows({ system: {} }), []);
+
+  const SHEET = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+  const TAB = fs.readFileSync(path.join(ROOT, "templates", "parts", "actor-maneuvers.hbs"), "utf8");
+  check("over the Maneuvers tab's type tabs, whichever is open and hidden by Manage or not; its pencil opens its Options", [
+    SHEET.includes("context.pendingManeuvers = [...new Map(context.maneuverGroups.flatMap(group => group.all).filter(maneuver => maneuver.pending)"),
+    TAB.indexOf("{{#if pendingManeuvers.length}}") < TAB.indexOf('<div class="dbu-maneuver-tabs">'),
+    TAB.includes('data-item-id="{{maneuver.itemId}}" data-tab="options"'),
+    SHEET.includes("if (target.dataset.tab) sheet.tabGroups.primary = target.dataset.tab;")], [true, true, true, true]);
+  check("God Finisher's chosen: that one its alone, or a new one made", [
+    OPT.includes('"system.signature.godFinisher": false'), OPT.includes("return createGodFinisherTechnique(actor, { name: item.name });"),
+    fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes("export async function createGodFinisherTechnique(actor, maneuver) {")],
+    [true, true, true]);
 }
 
 console.log(`${failed} failing`);

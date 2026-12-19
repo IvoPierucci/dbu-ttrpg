@@ -377,8 +377,9 @@ const EN_DASH = "\u2013";
     /<div class="maneuver-head" data-action="toggleManeuver"[ >]/.test(MANEUVER_TAB), true);
   check("the name keeps its own click",
     /class="maneuver-name rollable" data-action="useManeuver"/.test(MANEUVER_TAB), true);
+  // Amber where a choice of its own waits, and opening its Options (a Maneuver's Options, 2026-12-19).
   check("and the pencil keeps its own",
-    /class="maneuver-control" data-action="editItem"/.test(MANEUVER_TAB), true);
+    /class="maneuver-control\{\{#if maneuver\.pending\}\} dbu-pending-pencil\{\{\/if\}\}" data-action="editItem"/.test(MANEUVER_TAB), true);
   check("both sit inside the strip",
     MANEUVER_TAB.indexOf('data-action="toggleManeuver"') < MANEUVER_TAB.indexOf('data-action="useManeuver"'),
     true);
@@ -425,8 +426,8 @@ const EN_DASH = "\u2013";
 
   // A Maneuver is an Item, and until now the only Item this sheet could open was a
   // Talent.
-  check("the pencil opens the Item's own sheet",
-    SHEET.includes("this.actor.items.get(target.dataset.itemId)?.sheet.render(true);"), true);
+  check("the pencil opens the Item's own sheet - on the tab it names, where it names one",
+    [SHEET.includes("const sheet = this.actor.items.get(target.dataset.itemId)?.sheet;"), SHEET.includes("    sheet.render(true);\n  }")], [true, true]);
 }
 
 // --- The names line up on the left -----------------------------------------------------------
