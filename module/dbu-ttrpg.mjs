@@ -78,6 +78,8 @@ Hooks.once("init", () => {
   game.settings.register("dbu-ttrpg", "charactersLinked", { scope: "world", config: false, type: Boolean, default: false });
   // The race gives its Racial Traits now (race-traits.mjs): the characters made before had theirs taken off once (resetRaceTraits).
   game.settings.register("dbu-ttrpg", "raceTraitsReset", { scope: "world", config: false, type: Boolean, default: false });
+  // The system version the world's characters' Talents and Racial Traits were last brought up to their files for (contentRefresh below).
+  game.settings.register("dbu-ttrpg", "contentRefreshedFor", { scope: "world", config: false, type: String, default: "" });
   console.log("DBU TTRPG | Initializing system");
 
   // Register the character data model for the "character" Actor type
@@ -321,6 +323,33 @@ Hooks.once("ready", async () => {
   const reset = await resetRaceTraits([...(game.actors ?? [])]).catch(error => { console.error("DBU TTRPG | Racial Traits reset", error); return 0; });
   await game.settings.set("dbu-ttrpg", "raceTraitsReset", true);
   if (reset) ui.notifications.info(`DBU TTRPG: the race now gives its Racial Traits - ${reset} character(s) get their race's as their sheet is next opened; Factor Traits and picks are made again.`);
+});
+
+// A Talent's and a Racial or Other Trait's text and script are copied to its Item as it is gained, so a file changed since - the site's
+// update - stayed old on the characters who had it (the user's, 2026-12-19: "los textos de los efectos siguen usando la version vieja,
+// actualiza los textos"). Once a system version, by the active GM after the content is loaded: every character's made again from their
+// files, their choices and Options kept (race-traits.mjs refreshTraitScripts, talents.mjs refreshTalentScripts) - as Settings' Refresh
+// Racial Traits and the Traits tab's Refresh talents do for one. A Transformation's Traits and the Maneuvers read their files already.
+Hooks.once("ready", async () => {
+  if (!game.user.isGM || (game.user !== game.users.activeGM)) return;
+  const version = String(game.system?.version ?? "");
+  if (game.settings.get("dbu-ttrpg", "contentRefreshedFor") === version) return;
+  await contentLoaded;
+  const { refreshTraitScripts } = await import("./race-traits.mjs");
+  const { refreshTalentScripts } = await import("./talents.mjs");
+  let items = 0;
+  let characters = 0;
+  for (const actor of game.actors ?? []) {
+    if (!isCharacter(actor)) continue;
+    try {
+      const changed = (await refreshTraitScripts(actor)) + (await refreshTalentScripts(actor));
+      if (changed) { items += changed; characters++; }
+    } catch (error) {
+      console.error("DBU TTRPG | Bringing up to their files the Traits and Talents of", actor.name, error);
+    }
+  }
+  await game.settings.set("dbu-ttrpg", "contentRefreshedFor", version);
+  if (items) ui.notifications.info(`DBU TTRPG ${version}: ${items} Talent(s) and Racial Trait(s) on ${characters} character(s) brought up to their files.`);
 });
 
 // Compiled effects are cached by the content they came from, so a stale entry cannot

@@ -98,5 +98,18 @@ check("Spiritual Elite (3): empower.allies = 2(Z); the Empower adds what they le
     [true, true, true]);
 }
 
+// The characters' Talents and Racial Traits brought up to their files - their text and script copied as gained stayed old (the user's,
+// 2026-12-19): once a system version by the active GM, and from the Traits tab's Refresh talents.
+{
+  const talents = read("module", "talents.mjs");
+  const main = read("module", "dbu-ttrpg.mjs");
+  check("Talents refreshed from their files; once a version for every character", [
+    talents.includes("export async function refreshedTalent(actor, item) {"),
+    talents.includes("const made = await answeredTalent(fresh, trait, actor, unanswered ? null : { choices, options, optionChoices });"),
+    talents.includes("const rewritten = await refreshTalentScripts(actor);"),
+    main.includes('game.settings.register("dbu-ttrpg", "contentRefreshedFor", { scope: "world", config: false, type: String, default: "" });'),
+    main.includes("const changed = (await refreshTraitScripts(actor)) + (await refreshTalentScripts(actor));")], [true, true, true, true, true]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

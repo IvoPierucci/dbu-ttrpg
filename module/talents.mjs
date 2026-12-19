@@ -125,6 +125,61 @@ export function orphanTalents(items) {
 }
 
 /**
+ * A held Talent made again from its file (the user's, 2026-12-19: "los textos de los efectos siguen usando la version vieja"): a Talent's
+ * text and script are copied to its Item as it is gained, so a file changed since - the site's update - left the character's old. Its
+ * text, Addendum, Prerequisites and Category its file's again; its script rebuilt with what was chosen for it kept (`chosen`: its own
+ * choices and Options, answered from there - nothing asked), as a Racial Trait's is (racial.mjs refreshedTraitScript). An older Item whose
+ * choice was never recorded keeps its script. Its Description, where rewritten on its tab, kept. The Item's changes, or null for none.
+ */
+export async function refreshedTalent(actor, item) {
+  const trait = getTrait(item?.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+  if (!trait || (trait.kind !== "talents") || trait.optionOf) return null;
+  const fresh = itemFrom(trait);
+  const chosen = item.system?.chosen ?? [];
+  const valueOf = key => chosen.find(entry => entry.key === key)?.value;
+  const choices = {};
+  for (const [which, key] of [[1, trait.id], [2, `${trait.id}#2`], [3, `${trait.id}#3`], [4, `${trait.id}#4`]]) {
+    const value = valueOf(key);
+    if (value !== undefined) choices[which] = value;
+  }
+  const { answeredTalent, optionGroupsOf } = await import("./racial.mjs");
+  const picked = new Set(chosen.filter(entry => entry.key === "option").map(entry => entry.value));
+  const options = {};
+  const optionChoices = {};
+  for (const group of optionGroupsOf(trait)) {
+    options[group.effect] = group.options.filter(option => picked.has(option.id)).map(option => option.id);
+    for (const option of group.options) if (picked.has(option.id) && (valueOf(option.id) !== undefined)) optionChoices[option.id] = valueOf(option.id);
+  }
+  // Its own choice never made: left unanswered as a new one is (only the lines naming it out) - unless Options were, which that path drops.
+  const unanswered = trait.choose && !(1 in choices);
+  let script = null;
+  if (!(unanswered && picked.size)) {
+    const made = await answeredTalent(fresh, trait, actor, unanswered ? null : { choices, options, optionChoices });
+    if (made) script = String(made.system.script ?? "");
+  }
+  const change = {};
+  for (const key of ["text", "addendum", "prerequisites", "category", "race"]) {
+    if (String(fresh.system[key] ?? "") !== String(item.system?.[key] ?? "")) change[`system.${key}`] = fresh.system[key];
+  }
+  if ((script !== null) && (script.trim() !== String(item.system?.script ?? "").trim())) change["system.script"] = script;
+  if (!item.flags?.["dbu-ttrpg"]?.descriptionRewritten && (String(fresh.system.description ?? "") !== String(item.system?.description ?? ""))) {
+    change["system.description"] = fresh.system.description;
+  }
+  return Object.keys(change).length ? change : null;
+}
+
+/** Every Talent a character holds made again from its file (refreshedTalent). How many changed. */
+export async function refreshTalentScripts(actor) {
+  const changes = [];
+  for (const item of Array.from(actor?.items ?? []).filter(each => each.type === "talent")) {
+    const change = await refreshedTalent(actor, item);
+    if (change) changes.push({ _id: item.id, ...change });
+  }
+  if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
+  return changes.length;
+}
+
+/**
  * The Traits tab's "Refresh talents": the Progression tab synced - what its rows name made, what they no longer name taken off -
  * then each Talent left with nowhere to come from named, and taken off once that is confirmed. What was done, said.
  */
@@ -152,8 +207,10 @@ export async function refreshTalents(actor) {
   const after = new Set(Array.from(actor.items ?? []).filter(item => item.type === "talent").map(item => item.id));
   const added = [...after].filter(id => !before.has(id)).length;
   const removed = [...before].filter(id => !after.has(id)).length;
+  // And each one held made again from its file - its text and script as the file now says, its choices kept (refreshedTalent).
+  const rewritten = await refreshTalentScripts(actor);
   ui.notifications.info(`${actor.name}: Talents refreshed - ${added} added, ${removed} removed`
-    + `${(orphans.length && !confirmed) ? `, ${orphans.length} with no source kept` : ""}.`);
+    + `${(orphans.length && !confirmed) ? `, ${orphans.length} with no source kept` : ""}${rewritten ? `, ${rewritten} brought up to their files` : ""}.`);
 }
 
 /**
