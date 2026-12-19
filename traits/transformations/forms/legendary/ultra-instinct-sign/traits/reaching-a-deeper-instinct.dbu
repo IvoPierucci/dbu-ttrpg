@@ -49,11 +49,12 @@ if (hasResource("instinct") && (instinct.stacks >= 4)) {
 }
 
 # (6) As your turn begins: the Instinctual Special State till the start of your next turn - its first level with 2-3 stacks, its second with
-# 4+.
+# 4+. That level named, none raised past it (the owner's, 2026-12-19): in Ultra Instinct “Complete”, already at the first by its Innate
+# State, 2-3 stacks do nothing and 4+ bring the second.
 [triggered/start-of-turn, effect 6]
 requires hasResource("instinct") && (instinct.stacks >= 2) && (instinct.stacks < 4);
-enterState(instinctual, 1, start-of-next-turn);
+enterStateLevel(instinctual, 1, start-of-next-turn);
 
 [triggered/start-of-turn, effect 6]
 requires hasResource("instinct") && (instinct.stacks >= 4);
-enterState(instinctual, 2, start-of-next-turn);
+enterStateLevel(instinctual, 2, start-of-next-turn);

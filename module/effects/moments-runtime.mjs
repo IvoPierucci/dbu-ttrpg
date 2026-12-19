@@ -1343,6 +1343,10 @@ async function runVerb(actor, call, context) {
       // which is the thing a reader wants anyway.
       return enterState(actor, args[0], args[1], args[2]);
 
+    case "enterStateLevel":
+      // "Enter the second level of the X State": up to that level, none raised past it.
+      return enterState(actor, args[0], args[1], args[2], "", { upTo: true });
+
     case "mightClash": {
       // Opened for real now that the system has Might Clashes. It used to print a line
       // saying one could be made and do nothing, so Pinned spent an Action on a
@@ -1511,7 +1515,7 @@ export async function expiresAt(actor, name, duration, stacks = 1) {
  * duration is named in the rulebook's own words and turned into edges where that rule
  * lives, rather than being counted here.
  */
-export async function enterState(actor, name, level, duration, source = "", { fromGear = "" } = {}) {
+export async function enterState(actor, name, level, duration, source = "", { fromGear = "", upTo = false } = {}) {
   if (!name) return false;
   // A declaration rehearsed (use-maneuver.mjs rehearsalActor): no State entered.
   if (actor?.dbuRehearsal) return false;
@@ -1526,7 +1530,7 @@ export async function enterState(actor, name, level, duration, source = "", { fr
   // Out of it, its first level unless the effect says; in it already, a level higher for as long as this would have entered you
   // - and down again as that ends (the user's ruling; conditions.mjs raiseState).
   const wanted = Number.isFinite(Number(level)) && (Number(level) > 0) ? Number(level) : 1;
-  const added = await raiseState(actor, key, wanted);
+  const added = await raiseState(actor, key, wanted, { upTo });
   if (!added) return false;
 
   if (!duration) return true;

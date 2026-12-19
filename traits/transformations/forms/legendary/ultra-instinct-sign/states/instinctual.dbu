@@ -43,10 +43,10 @@ if (inTransformation("autonomous-ultra-instinct")) {
 [passive from 1]
 godManeuvers.kiCost -= L(bT);
 
-# Diving into Instinct (4): a Might or Saving Throw Clash another opened - your side L(bT) higher (chat.mjs defendingClashBonus; an Ally's
-# Clash at you, the table's).
+# Diving into Instinct (4): a Might or Saving Throw Clash another opened - an Opponent or an Ally (the owner's, 2026-12-19) - your side L(bT)
+# higher (chat.mjs otherOpenedClashBonus).
 [passive from 1]
-clash.defendingMightOrSave += L(bT);
+clash.otherOpenedMightOrSave += L(bT);
 
 # Deeper than Instinct (1): no Combat Condition gained but Suffocating, Stress Exhaustion and Pinned (conditions.mjs setCondition).
 [passive from 2]

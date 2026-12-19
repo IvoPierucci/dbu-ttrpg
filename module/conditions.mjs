@@ -210,7 +210,7 @@ function stateSumOf(actor, key) {
  * Entered by an effect: out of it, at `level` (the first, unless the effect says); in it, a level higher. What it added, for its
  * clock to take back as it ends (lowerState) - or 0, where it is no State this system knows.
  */
-export async function raiseState(actor, key, level = 1) {
+export async function raiseState(actor, key, level = 1, { upTo = false } = {}) {
   const definition = statesFor(actor).find(s => s.key === key);
   if (!definition) {
     ui.notifications?.warn(`"${key}" is not a State this system knows.`);
@@ -218,7 +218,11 @@ export async function raiseState(actor, key, level = 1) {
   }
   if (neverEnters(actor, key)) return 0;
   const inIt = (Number(actor.system.states?.[key]) || 0) > 0;
-  const added = inIt ? 1 : Math.max(1, Math.round(Number(level) || 1));
+  // `upTo`: "enter the second level of" it - up to that level where lower, nothing where at it or above (the owner's, 2026-12-19: Reaching a
+  // Deeper Instinct (6) names a level, so it raises none).
+  const added = upTo ? Math.max(0, Math.round(Number(level) || 1) - (inIt ? stateSumOf(actor, key) : 0))
+    : (inIt ? 1 : Math.max(1, Math.round(Number(level) || 1)));
+  if (!added) return 0;
   const sum = (inIt ? stateSumOf(actor, key) : 0) + added;
   const states = { ...actor.system.states, [key]: Math.min(definition.levels, sum) };
   await actor.update({ "system.states": replaceObject(states), ...stateSumChange(key, sum) });

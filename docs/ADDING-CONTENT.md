@@ -113,6 +113,8 @@ Special Maneuver.
 - **More Enhancements at once:** `extraEnhancements: <N> except <Aspect>` on a Transformation: while it is in use, N Enhancements more
   stay as another is entered, beside the one Linked (or the one entered), none with an excepted Aspect. **Leaving it leaves every
   Enhancement:** `leavesEnhancements: true` (a Form Linked to one leaves too). Both True Ultra Instinct's.
+- **"Enter the second level of the X State"** is `enterStateLevel(x, 2, <duration>)`: up to that level, none raised past it.
+  `enterState(x, 1, ...)` is "enter the X State", which raises a level when already in it.
   - **"Instead of entering the X State, use the Transformation Maneuver to enter this Transformation":** the header
     `insteadOfState: <state>` (with `from:<gear id>` where only that Gear's use counts - Power of the Bottle's Sake Bottle). Any effect
     entering that State asks first (chat.mjs `stateTakenInstead`).

@@ -462,6 +462,9 @@ const TABLE = [
   { key: "clash.defendingMightOrSave", phase: PHASES.CORE, kind: N, ops: NUMERIC,
     doc: "Added to your Dice Score in a Might or Saving Throw Clash an Opponent opened against you (chat.mjs "
        + "defendingClashBonus) - Battle Tension's." },
+  { key: "clash.otherOpenedMightOrSave", phase: PHASES.CORE, kind: N, ops: NUMERIC,
+    doc: "Added to your Dice Score in a Might or Saving Throw Clash another Character opened against you, an Ally too (chat.mjs "
+       + "otherOpenedClashBonus) - Diving into Instinct (4)'s." },
   { key: "skills.allBonus", phase: PHASES.CORE, kind: N, ops: NUMERIC,
     doc: "Added to the Skill Bonus of every Skill - Thief's." },
   { key: "skills.allNatural", phase: PHASES.CORE, kind: N, ops: NUMERIC,

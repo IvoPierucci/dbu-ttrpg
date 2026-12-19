@@ -168,15 +168,11 @@ Foundry v14 combat.
 
 ### Ultra Instinct: to confirm (2026-12-19, Ivo's Claude)
 Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
+- **The owner's answers (2026-12-19, docs/RULINGS.md):** no Exhausting into a higher Stage; Instinctual entered at the level named;
+  Instinctual Combat (2) offered once the Basic Attack hits; Diving into Instinct (4) for an Ally's Clash too.
 - **Readings, mine:**
-  - Exhausting on Sign: entering Complete from Sign (both 6+) is not "a higher Tier of Power Requirement", so Sign's Exhausting applies as
-    written (Stress Exhaustion and Impediment). Said here in case the owners read it otherwise.
-  - Instinctual entered while in it raises its level (the house ruling on State levels): in Complete, whose Innate State keeps you at
-    level 1, Reaching a Deeper Instinct (6) with 2-3 stacks makes level 2.
-  - Instinctual Combat (2) is offered on the attack card once the Basic Attack hits, not as it targets you - a Dodge that succeeds anyway
-    needs nothing.
-  - Diving into Instinct (4) uses the existing "Clash an Opponent opened against you" bonus; an Ally's Clash at you is the table's.
-  - Completion of Ultra Instinct (2): "not to their minimum value" read as never below 1.
+  - Completion of Ultra Instinct (2): "This cannot reduce your Life or Ki Points to their minimum value" - 1 above the minimum at the least
+    (Ki's 0; Life's 0, or below it where Life may go under 0). Asked by the owner where it came from; not yet confirmed.
   - Understanding of Ultra Instinct (2) also doubles nothing else; Reaching (4)'s "no stacks while Weakening" also stops Completion (9).
 - **The table's:** Weakening entered through Heartbeat; Weakening's own halving is still not built (its Aspect says so).
 - **True Ultra Instinct** (dbu-rpg.com/true-ultra-instinct/, the owner's link, 2026-12-19). (2), (5) into Complete and the hand-added
@@ -209,6 +205,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** The owner's Ultra Instinct answers: `higherStageOf` (no Exhausting into a higher Stage of the Line),
+  verb `enterStateLevel` (raiseState `upTo`), Slot `clash.otherOpenedMightOrSave`. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** A Unique Evolved Stage is left with its Form when another Form is entered (inUseChanges, uniqueFits);
   `enhancementsLeftWith` - True Ultra Instinct into Complete, the owner's order. Down to the Form in use from its Evolved Stages, a lower
   Stage (the Transformation window's `lowering`). Untested in Foundry.

@@ -589,6 +589,15 @@ export function inUseChanges(items, item, on, { transcended } = {}) {
   return [];
 }
 
+/**
+ * Whether one entered is a higher Stage of the Line of one left - no Exhausting for it (the owner's, 2026-12-19: "everyone plays it so",
+ * though Exhausting's exception names only a higher Tier of Power Requirement).
+ */
+export function higherStageOf(into, left, items = []) {
+  const line = into ? lineOf(fileOf(into), items) : "";
+  return Boolean(line) && (line === lineOf(fileOf(left), items)) && (stageOf(fileOf(into), items) > stageOf(fileOf(left), items));
+}
+
 /** The Form a Unique Evolved Stage goes on alone (`evolvedType: Unique (<Form>)`) - "" for a Generic one. */
 function uniqueFormOf(file) {
   const unique = /unique\s*\(([^)]+)\)/i.exec(String(file?.evolvedType ?? ""));
@@ -1643,7 +1652,7 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
   if ((actor.system.effects?.slots?.["ki.overMax"] !== true) && ((Number(actor.system.ki?.value) || 0) > (Number(actor.system.ki?.max) || 0))) {
     await actor.update({ "system.ki.value": Number(actor.system.ki?.max) || 0 });
   }
-  if (level("exhausting") && !higher) {
+  if (level("exhausting") && !higher && !higherStageOf(into, item, items)) {
     const { setCondition } = await import("./conditions.mjs");
     await setCondition(actor, "stress-exhaustion", 1);
     await setCondition(actor, "impediment", 1);
@@ -1665,11 +1674,13 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
   if (loss) {
     await actor.setFlag("dbu-ttrpg", "lossOnLeave", losses.filter(entry => entry !== loss));
     const part = Math.max(1, Number(loss.part) || 1);
-    const lower = (value, max) => Math.max(Math.min(value, 1), value - Math.floor(max / part));
+    // "This cannot reduce your Life or Ki Points to their minimum value": 1 above it at the least - Ki's 0, Life's its minimum (0, or below
+    // it where Life may go under 0); never raised by it.
+    const lower = (value, max, least) => Math.max(Math.min(value, least + 1), value - Math.floor(max / part));
     const life = Number(actor.system.life?.value) || 0;
     const ki = Number(actor.system.ki?.value) || 0;
-    await actor.update({ "system.life.value": lower(life, Number(actor.system.life?.max) || 0),
-      "system.ki.value": lower(ki, Number(actor.system.ki?.max) || 0) });
+    await actor.update({ "system.life.value": lower(life, Number(actor.system.life?.max) || 0, Number(actor.system.life?.min) || 0),
+      "system.ki.value": lower(ki, Number(actor.system.ki?.max) || 0, 0) });
     ui.notifications?.info(`${actor.name}: ${item.name} left - Life and Ki Points down by 1/${part} of their Maximums.`);
   }
   // Conditions owed on leaving it (`conditionOnLeave`): gained, on their clock.

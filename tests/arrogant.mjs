@@ -79,7 +79,7 @@ check("`next-turn` is a duration the verb knows", /"next-turn":/.test(RUNTIME), 
 {
   const body = /export async function enterState[\s\S]*?\n\}/.exec(RUNTIME)?.[0] ?? "";
   check("entering a State you are in raises it a level, for what this one would have lasted",
-    body.includes("const added = await raiseState(actor, key, wanted);"), true);
+    body.includes("const added = await raiseState(actor, key, wanted, { upTo });"), true);
   check("and nothing known, nothing set on a clock",
     body.indexOf("if (!added) return false;") < body.indexOf("lasting(actor,"), true);
   check("and the boast is marked as it is used, so only its own Superior owes the penalty",

@@ -15,6 +15,10 @@ What each version brought, in broad strokes. Every change is described in its co
   Diminishing Offense; leaving it leaves every Enhancement. From it into Ultra Instinct "Complete", True is left with Sign and every
   Enhancement goes but Autonomous Ultra Instinct, which Complete enters again (the owner's order) - the Transformation window says so.
 - **A Unique Evolved Stage** in use is left when another Form is entered: it goes only on the Form in its brackets.
+- **Exhausting** is not suffered when a Transformation is left for a higher Stage of its Line (the owner's); the Transformation window says so.
+- **Ultra Instinct, the owner's answers**: Reaching a Deeper Instinct (6) enters the level it names of Instinctual (no level raised past it,
+  so Complete stays at level 1 with 2-3 stacks); Diving into Instinct (4) counts a Clash an Ally opens too; Completion's loss on leaving
+  stops 1 above the minimum of Life, which may be below 0.
 - **Down to a lower Stage**: in the Transformation window, the Form in use picked alone while Evolved Stages are on it goes back to it,
   leaving them, with its Stress Test as usual (the owner's: an Evolved Stage is a Stage above its Form; the Revert Maneuver is for leaving).
 - **S-Cells** (Super Saiyan 1): its text's list of Options shows Super Speed and Super Sturdy as the site has them now (it kept the old lines).

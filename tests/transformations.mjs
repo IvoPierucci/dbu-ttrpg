@@ -1714,7 +1714,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const bT = Math.max(1, Number(state.system.baseTierOfPower) || 1);
   check("Instinctual 2: God Maneuvers 2(bT) cheaper, Clashes another opened 2(bT), the least Natural Result 2 higher in AUI; no Combat Condition "
     + "but Suffocating, Stress Exhaustion, Pinned",
-    [add(ST, "godManeuvers.kiCost"), add(ST, "clash.defendingMightOrSave"), from(ST, "strikeDodge.minimumNatural", "Instinctual"),
+    [add(ST, "godManeuvers.kiCost"), add(ST, "clash.otherOpenedMightOrSave"), from(ST, "strikeDodge.minimumNatural", "Instinctual"),
      [ST["conditions.immune"], ST["condition.suffocating"], ST["condition.stress-exhaustion"], ST["condition.pinned"], ST["condition.impediment"]]],
     [-2 * bT, 2 * bT, 2, [true, true, true, true, undefined]]);
   const comp = uiActor({ completeOn: true, completeMastery: 2, data: { resources: { instinct: { stacks: 6 } } } });
@@ -1791,6 +1791,39 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [off(T.inUseChanges([sOn, tOn, auiOn, kOn], sOn, true)), T.enhancementsLeftWith([sOn, tOn, auiOn, kOn], [tOn.id], sOn),
      off(T.inUseChanges([sOn, auiOn], sOn, true))], [[tOn.id], [kOn.id], []]);
 
+  // The owner's, 2026-12-19: no Exhausting into a higher Stage of the Line; Reaching a Deeper Instinct (6) enters a named level, none raised
+  // past it; Diving into Instinct (4) for a Clash an Ally opened too.
+  check("a higher Stage of its Line: Complete over Sign, Super Saiyan 2 over 1 - not back down, not another Line",
+    [T.higherStageOf(transformation("ultra-instinct-complete"), sOn, []), T.higherStageOf(transformation("super-saiyan-2"), transformation("super-saiyan-1"), []),
+     T.higherStageOf(sOn, transformation("ultra-instinct-complete"), []), T.higherStageOf(transformation("super-saiyan-2"), sOn, [])],
+    [true, true, false, false]);
+  {
+    const { raiseState } = await import(modUrl("conditions.mjs"));
+    const stateActor = level => {
+      const actor = { name: "Goku", uuid: "Actor.lv", items: [], system: { states: level ? { instinctual: level } : {} }, flags: {},
+        getFlag: (scope, key) => actor.flags[key] };
+      actor.update = async changes => {
+        if (changes["system.states"]) actor.system.states = { ...changes["system.states"] };
+        const sums = Object.entries(changes).find(([key]) => key.startsWith("flags.dbu-ttrpg.stateSums."));
+        if (sums) actor.flags.stateSums = { ...(actor.flags.stateSums ?? {}), [sums[0].split(".").pop()]: sums[1] };
+      };
+      return actor;
+    };
+    const at = async (level, wanted, upTo) => {
+      const actor = stateActor(level);
+      const added = await raiseState(actor, "instinctual", wanted, { upTo });
+      return [added, Number(actor.system.states.instinctual) || 0];
+    };
+    check("entering a named level (enterStateLevel): up to it where lower, nothing at it; entering again (enterState) a level higher",
+      [await at(1, 1, true), await at(1, 2, true), await at(0, 1, true), await at(2, 1, true), await at(1, 1, false)],
+      [[0, 1], [1, 2], [1, 1], [0, 2], [1, 2]]);
+  }
+  const reaching = getTrait("ultra-instinct-sign-reaching-a-deeper-instinct").script;
+  check("Reaching a Deeper Instinct (6) names its levels; Diving into Instinct (4) writes the Clash any other opened",
+    [reaching.includes("enterStateLevel(instinctual, 1, start-of-next-turn);"), reaching.includes("enterStateLevel(instinctual, 2, start-of-next-turn);"),
+     reaching.includes("enterState(instinctual"), getTrait("instinctual").script.includes("clash.otherOpenedMightOrSave += L(bT);")],
+    [true, true, false, true]);
+
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const MA = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
   const CO = fs.readFileSync(path.join(ROOT, "module", "conditions.mjs"), "utf8");
@@ -1809,8 +1842,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes("|| Boolean(item && maneuver.into && T.intoTerms(maneuver.into).autoStress && T.intoMatches(actor, item, maneuver.into));"),
      TR.includes("if ([...going, ...withThem].some(each => fileOf(each)?.leavesEnhancements)) {"),
      TR.includes("const ids = enhancementsLeftWith(actor.items, [item.id], into);"),
-     TR.includes("for (const id of enhancementsLeftWith(items, [...leaving], item)) leaving.add(id);")],
-    Array(12).fill(true));
+     TR.includes("for (const id of enhancementsLeftWith(items, [...leaving], item)) leaving.add(id);"),
+     TR.includes('if (level("exhausting") && !higher && !higherStageOf(into, item, items)) {'),
+     CH.includes("...defendingClashBonus(actor, clash, uuid), ...otherOpenedClashBonus(actor, clash, uuid),"),
+     TR.includes('"system.ki.value": lower(ki, Number(actor.system.ki?.max) || 0, 0) });')],
+    Array(15).fill(true));
 }
 
 // --- Kaioken, Lightspeed Mode, Doping, Giant Form: what was the table's ---------------------------------------------------------

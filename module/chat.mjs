@@ -14650,7 +14650,7 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
 function clashParts(kind, actor, clash, uuid) {
   return [kind.of(actor, clash, uuid), ...(kind.parts ? kind.parts(actor, clash, uuid) : []),
     ...((uuid === clash.defenderUuid) ? openedAgainst(actor) : []),
-    ...uniqueClashBonus(actor, clash, uuid), ...shardClashBonus(actor, clash, uuid), ...defendingClashBonus(actor, clash, uuid),
+    ...uniqueClashBonus(actor, clash, uuid), ...shardClashBonus(actor, clash, uuid), ...defendingClashBonus(actor, clash, uuid), ...otherOpenedClashBonus(actor, clash, uuid),
     ...combatCatClash(actor, clash, uuid), ...disguisedClash(actor, clash, uuid),
     ...thiefClashBonus(actor, clash, uuid), ...beatdownClashBonus(actor, clash, uuid), ...mightClashBonus(actor, clash),
     ...bagClashBonus(actor, clash, uuid),
@@ -14862,6 +14862,19 @@ function defendingClashBonus(actor, clash, uuid) {
   const challenger = clash.challengerUuid ?? "";
   if (!challenger || (challenger === actor.uuid) || alliesOnScene(actor).some(ally => ally.uuid === challenger)) return [];
   const named = (actor.system.effects.slots["clash.defendingMightOrSave"]?.parts ?? []).map(part => part.source).find(Boolean);
+  return [{ label: named || "Effects", value }];
+}
+
+/**
+ * Diving into Instinct (4): "Increase your Saving Throws and Might by L(bT) for the duration of Clashes initiated by another Character" -
+ * `clash.otherOpenedMightOrSave`, on the side that did not open it, whoever opened it - an Ally too (the owner's, 2026-12-19).
+ */
+function otherOpenedClashBonus(actor, clash, uuid) {
+  if (!["might", "save"].includes(clash?.category ?? "") || (uuid !== clash.defenderUuid)) return [];
+  const value = applySlot(actor?.system?.effects?.slots, "clash.otherOpenedMightOrSave", 0);
+  const challenger = clash.challengerUuid ?? "";
+  if (!value || !challenger || (challenger === actor.uuid)) return [];
+  const named = (actor.system.effects.slots["clash.otherOpenedMightOrSave"]?.parts ?? []).map(part => part.source).find(Boolean);
   return [{ label: named || "Effects", value }];
 }
 

@@ -234,6 +234,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     for (const left of [...leaving].map(byId).filter(each => each && has(each, "exhausting"))) {
       const theirs = T.tierRequirementOf(left, T.fileOf(left), items);
       if (tierIn > theirs) hints.push(`Exhausting: none - ${esc(left.name)} is left for a higher Tier of Power Requirement (${tierIn} over ${theirs}).`);
+      else if (T.higherStageOf(form ?? item, left, items)) hints.push(`Exhausting: none - ${esc(left.name)} is left for a higher Stage of its Line.`);
       else warns.push(`Exhausting: leaving ${esc(left.name)} - Stress Exhaustion and Impediment till the end of your next turn (into Tier ${tierIn}, not higher than ${theirs}).`);
     }
     // Aspects & Effects: what may be chosen for it, each hovering its line.

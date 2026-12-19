@@ -389,6 +389,15 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   - Specialized Transformation (2) is also for keeping it: the Stress Tests to remain in what you are in (Straining, a Health
     Threshold's) are rolled twice too. Desperate Transformation (2) is offered there as well (confirmed by the owner,
     2026-12-03).
+- **Ultra Instinct "Sign" and "Complete" (the owner's, 2026-12-19):**
+  - **Exhausting into a higher Stage:** leaving a Transformation for a higher Stage of its Line gives no Exhausting (Sign into Complete),
+    though the Aspect's exception names only a higher Tier of Power Requirement - "everyone plays it so"; it may be fixed in the rules later.
+    The Transformation window says so.
+  - **A named level of a State:** "enter the first level of the Instinctual Special State" brings you up to that level and raises none past
+    it - unlike "enter the X State", which raises a level when you are in it. In Complete (level 1 by its Innate State) Reaching a Deeper
+    Instinct (6) does nothing with 2-3 stacks and brings level 2 with 4+. The verb is `enterStateLevel`.
+  - Instinctual Combat (2) is offered once the Basic Attack hits, not as it targets you.
+  - Diving into Instinct (4): a Clash opened by any other Character, an Opponent or an Ally.
 - **True Ultra Instinct (the owner's, 2026-12-19):**
   - My Ultra Instinct (2): Autonomous Ultra Instinct is the base Enhancement - an Evolved Stage inherits its Original Form's Aspects, so
     True Ultra Instinct has Linked (Autonomous Ultra Instinct) too - and the additional one may not have the Beyond Aspect.

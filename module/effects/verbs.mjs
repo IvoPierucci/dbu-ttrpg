@@ -1599,6 +1599,12 @@ export const VERBS = Object.freeze({
        + "\"next-turn\", \"start-of-turn\", \"start-of-next-turn\" or \"encounter\". "
        + "With no duration it stays until something takes it off."
   },
+  enterStateLevel: {
+    args: [2, 3],
+    names: [0, 2],
+    doc: "Enter a named level of a State - \"enter the first level of the Instinctual Special State\": up to that level where "
+       + "you are lower, nothing where you are at it or above (enterState raises a level each time). A duration after it, as enterState's."
+  },
   grantOutOfSequence: {
     args: [0, 1],
     names: [0],
