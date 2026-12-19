@@ -1776,6 +1776,20 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      off(T.inUseChanges([sOn, tOn, kOn], transformation("autonomous-ultra-instinct"), true)), off(T.inUseChanges([sOn, auiOn], fist, true)),
      T.extraEnhancementsOf([tOn]), T.transformationFile("true-ultra-instinct").leavesEnhancements],
     [[], [kOn.id], [], [auiOn.id], { count: 1, except: ["beyond"] }, true]);
+  // From True Ultra Instinct into Complete (the owner's, 2026-12-19): True left with Sign - Unique to it - and with it every Enhancement but
+  // Autonomous Ultra Instinct, which Complete's Linked enters again. A Generic Evolved Stage still goes on to the new Form.
+  const completeIn = transformation("ultra-instinct-complete");
+  const sorted = list => [...list].sort();
+  check("into Complete from True Ultra Instinct: Sign and True left, the extra Enhancement too, Autonomous Ultra Instinct entered again; "
+    + "reverted, every Enhancement; a Unique Stage fits its Form only",
+    [off(T.inUseChanges([sOn, tOn, auiOn, kOn], completeIn, true)), T.enhancementsLeftWith([sOn, tOn, auiOn, kOn], [sOn.id, tOn.id], completeIn),
+     sorted(T.enhancementsLeftWith([sOn, tOn, auiOn, kOn], [tOn.id])), T.enhancementsLeftWith([sOn, tOn, auiOn, kOn], [sOn.id], completeIn),
+     [T.uniqueFits(trueFile, sign), T.uniqueFits(trueFile, complete), T.uniqueFits(T.transformationFile("full-power-evolved"), complete)]],
+    [sorted([sOn.id, tOn.id]), [kOn.id], sorted([auiOn.id, kOn.id]), [], [true, false, true]]);
+  check("back down to Sign (a lower Stage, the Transformation Maneuver - the owner's): True left, Kaioken with it, Sign and Autonomous Ultra "
+    + "Instinct stay; a Form in use with no Stage on it re-entered (its Higher Scales) leaves nothing",
+    [off(T.inUseChanges([sOn, tOn, auiOn, kOn], sOn, true)), T.enhancementsLeftWith([sOn, tOn, auiOn, kOn], [tOn.id], sOn),
+     off(T.inUseChanges([sOn, auiOn], sOn, true))], [[tOn.id], [kOn.id], []]);
 
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const MA = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
@@ -1794,8 +1808,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      RT.includes("const lent = await T.lendInto(actor, into);"),
      CH.includes("|| Boolean(item && maneuver.into && T.intoTerms(maneuver.into).autoStress && T.intoMatches(actor, item, maneuver.into));"),
      TR.includes("if ([...going, ...withThem].some(each => fileOf(each)?.leavesEnhancements)) {"),
-     TR.includes("if (into && fileOf(item)?.leavesEnhancements) {")],
-    Array(11).fill(true));
+     TR.includes("const ids = enhancementsLeftWith(actor.items, [item.id], into);"),
+     TR.includes("for (const id of enhancementsLeftWith(items, [...leaving], item)) leaving.add(id);")],
+    Array(12).fill(true));
 }
 
 // --- Kaioken, Lightspeed Mode, Doping, Giant Form: what was the table's ---------------------------------------------------------

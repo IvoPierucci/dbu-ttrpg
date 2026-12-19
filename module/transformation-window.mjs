@@ -104,10 +104,12 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     const onInForm = stages.length && inForm && (state.form === inForm.id);
     const item = stages.length ? (onInForm ? stages[0] : byId(state.form)) : pick;
     const extra = stages.length ? (onInForm ? stages.slice(1) : stages) : [];
-    const rescaling = !stages.length && inForm && (pick.id === inForm.id);
+    // The Form in use picked alone with Evolved Stages on it: down to it, a lower Stage (the owner's, 2026-12-19) - those Stages left.
+    const lowering = Boolean(!stages.length && inForm && (pick.id === inForm.id) && stagesInUse.length);
+    const rescaling = Boolean(!stages.length && inForm && (pick.id === inForm.id)) && !lowering;
     const options = { grade: state.grade, prelude: state.prelude, transcended: state.transcended, stages: extra,
-      scales: (!stages.length && scalesShown(pick)) ? state.scales : undefined };
-    return { item, extra, stages, onInForm, rescaling, options };
+      scales: (!stages.length && scalesShown(pick) && !lowering) ? state.scales : undefined };
+    return { item, extra, stages, onInForm, rescaling, lowering, options };
   };
   const scalesShown = item => (kindOf(item) !== "evolved") && (T.mostScales(item, items) > 0);
 
@@ -178,16 +180,17 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
         : "Choose a Transformation - a Form opens its Evolved Stages under it.";
       return `<div class="dbu-tf-box"><div class="dbu-tf-hint">${hint}</div></div>`;
     }
-    const { item, stages, onInForm, rescaling, options } = now;
+    const { item, stages, onInForm, rescaling, lowering, options } = now;
     const pick = byId(state.pick);
     const worked = T.stressRequirementFor(actor, item, options);
     const leaving = new Set(worked.leaving ?? []);
     const form = stages.length ? byId(state.form) : null;
     // The path: from what you are in, to what you will be in; what stays and what leaves beside it.
-    const from = inForm ? chip(inForm.name, "form", (leaving.has(inForm.id) ? " leaves" : (rescaling || onInForm) ? " stays" : "")) : chip("Base", "base");
+    const from = inForm ? chip(inForm.name, "form", (leaving.has(inForm.id) ? " leaves" : (rescaling || onInForm || lowering) ? " stays" : "")) : chip("Base", "base");
     const path = [];
     if (rescaling) path.push(`${chip(`${inForm.name} · Higher Scale ${T.scalesOf(inForm, items)}`, "form")}<span class="arrow">→</span>${chip(`${inForm.name} · Higher Scale ${state.scales}`, "form")}`);
     else if (onInForm) path.push(`${chip(inForm.name, "form", " stays")}${stages.map(stage => `<span class="arrow">+</span>${chip(stage.name, "evolved")}`).join("")}`);
+    else if (lowering) path.push(from);
     else if (form) path.push(`${from}<span class="arrow">→</span>${chip(form.name, "form")}${stages.map(stage => `<span class="arrow">+</span>${chip(stage.name, "evolved")}`).join("")}`);
     else if (item.system?.active) path.push(`${chip(`${item.name}${gradesOf(T.fileOf(item)) ? ` G${Number(item.system.grade) || 1}` : ""}`, kindOf(item))}<span class="arrow">→</span>${chip(`${item.name}${gradesOf(T.fileOf(item)) ? ` G${state.grade}` : ""}`, kindOf(item))}`);
     else path.push(`${from}<span class="arrow">${(inForm && (kindOf(item) === "enhancement") && !leaving.has(inForm.id)) ? "+" : "→"}</span>${chip(item.name, kindOf(item))}`);
@@ -204,6 +207,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
       const most = T.mostScales(onInForm ? inForm : form, items);
       if (most) hints.push(`No Higher Scales to choose: ${esc((onInForm ? inForm : form).name)} counts at its highest (${most}) beneath an Evolved Stage - its bonuses, Stress and Tier.`);
     }
+    if (lowering) hints.push(`A lower Stage: down to ${esc(inForm.name)} alone, its Evolved Stages left - its Stress Test as usual.`);
     if (rescaling) {
       hints.push((state.scales === T.scalesOf(inForm, items))
         ? `At ${(state.scales === T.mostScales(inForm, items)) ? "its highest" : "the same"} Higher Scale - choose another number, or one of its Evolved Stages below it.`
@@ -244,7 +248,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
       (gradeMost(file) < gradesOf(file)) ? ` · ${esc(intoBy)}: lower than ${into.gradeBelow}` : ""}`}${
       gradeValues.label ? ` · ${esc(gradeValues.label)}` : ""}${gradeValues.needs ? ` · needs ${esc(gradeValues.needs)} (said, not refused)` : ""}</small></span>
       ${held ? `<span class="step"><b>${state.grade}</b></span>` : `<span class="step"><button type="button" data-step="grade:-1">−</button><b>${state.grade}</b><button type="button" data-step="grade:1">+</button></span>`}</div>`);
-    if (!stages.length && scalesShown(pick)) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("scaling"))}"><span>Higher Scales<small>0~${T.mostScales(pick, items)} · +2 Stress and +1 Tier each</small></span>
+    if (!stages.length && scalesShown(pick) && !lowering) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("scaling"))}"><span>Higher Scales<small>0~${T.mostScales(pick, items)} · +2 Stress and +1 Tier each</small></span>
       <span class="step"><button type="button" data-step="scales:-1">−</button><b>${state.scales}</b><button type="button" data-step="scales:1">+</button></span></div>`);
     if (!rescaling && !onInForm && has(target, "prelude") && !target.system?.active) opts.push(`<label class="dbu-tf-opt" data-tooltip="${esc(aspectText("prelude"))}"><span>Prelude<small>Tier −1, Stress −3</small></span>
       <input type="checkbox" data-flag="prelude" ${state.prelude ? "checked" : ""}/></label>`);
@@ -382,7 +386,8 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
             const open = state.form === id;
             state.form = open ? null : id;
             state.stages = [];
-            state.pick = (!open && (T.mostScales(inForm, items) > 0) && !stagesInUse.length) ? id : null;
+            // With Evolved Stages on it, picked too: down to it alone (lowering).
+            state.pick = (!open && (stagesInUse.length || (T.mostScales(inForm, items) > 0))) ? id : null;
             reset(id);
           } else if ((kind === "form") && (state.form === id) && ((state.pick === id) || state.stages.length)) {
             // The Form picked again: with Stages picked, back to the Form alone; else nothing picked, folded.

@@ -393,7 +393,15 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   - My Ultra Instinct (2): Autonomous Ultra Instinct is the base Enhancement - an Evolved Stage inherits its Original Form's Aspects, so
     True Ultra Instinct has Linked (Autonomous Ultra Instinct) too - and the additional one may not have the Beyond Aspect.
   - Gaining True Ultra Instinct at The Truth of Ultra Instinct (2) is added to the sheet by hand.
-  - My Ultra Instinct (5), what leaving it leaves: the owner is working it out (several rules meet there); built as written for now.
+  - My Ultra Instinct (5) with Linked and the Transformation Maneuver ("before you apply any effects or properly enter this Transformation,
+    leave the Form you were in previously"): from True Ultra Instinct into Ultra Instinct "Complete", you leave True (a Unique Evolved Stage
+    goes only on its own Form, so it is left with Sign), so every Enhancement, Autonomous Ultra Instinct too; then Complete is entered and
+    its Linked enters Autonomous Ultra Instinct again. On the sheet: Autonomous Ultra Instinct stays, any other Enhancement leaves.
+  - An Evolved Stage is a Form in itself, a Stage above the Form it goes on (that it counts as its Original Form besides). Down from it to
+    that Form is "a lower Stage": the Transformation Maneuver as usual ("Leaving a Transformation can be done through the Revert Maneuver,
+    while if you want to enter a lower Stage or Grade of a Transformation, use the Transformation Maneuver as usual"). From True Ultra
+    Instinct back to Sign: True left, so every Enhancement, then Sign entered and its Linked enters Autonomous Ultra Instinct again. The
+    Transformation window offers the Form in use, picked alone, for it.
 
 ## The attack window (the owner's, 2026-12-03)
 

@@ -168,6 +168,27 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
      answer.itemId, answer.stageIds, answer.name], [true, true, fp.id, [], "Full Power"]);
 }
 
+// --- Down to the Form in use: a lower Stage (the owner's, 2026-12-19) -----------------------------------------------------------------
+{
+  const fpOn = transformation("full-power-evolved", { active: true });
+  const kk2 = transformation("kaioken", { active: true, grade: 2 });
+  const ss1b = transformation("super-saiyan-1", { active: true, mastery: 1 });
+  const answer = await open(character([ss1b, fpOn, kk2]), [{ click: ss1b.id }]);
+  check("Super Saiyan 1 clicked with Full Power on it: picked - down to it alone, Full Power leaves, Kaioken stays, its Stress Test as usual",
+    [strip(seen[1].detail).includes("A lower Stage: down to Super Saiyan 1 alone, its Evolved Stages left"), strip(seen[1].detail).includes("Full Power leaves"),
+     strip(seen[1].detail).includes("Kaioken stays"), seen[1].blocked, answer.itemId, answer.stageIds, answer.name],
+    [true, true, true, false, ss1b.id, [], "Super Saiyan 1"]);
+  const sign = transformation("ultra-instinct-sign", { active: true, mastery: 2 });
+  const trueUI = transformation("true-ultra-instinct", { active: true });
+  const aui = transformation("autonomous-ultra-instinct", { active: true, mastery: 1 });
+  const kk3 = transformation("kaioken", { active: true, grade: 1 });
+  await open(character([sign, trueUI, aui, kk3], { tier: 6 }), [{ click: sign.id }]);
+  const detail = strip(seen[1].detail);
+  check("from True Ultra Instinct down to Sign: True leaves, so every Enhancement (My Ultra Instinct (5)) but Autonomous Ultra Instinct, "
+    + "which Sign's Linked enters again",
+    [detail.includes("True Ultra Instinct leaves"), detail.includes("Kaioken leaves"), detail.includes("Autonomous Ultra Instinct stays")], [true, true, true]);
+}
+
 // --- Enhancements: they don't stack, but a Transcended one counts as a Form ------------------------------------------------------
 {
   await open(goku, [{ click: light.id }, { flag: "transcended" }]);

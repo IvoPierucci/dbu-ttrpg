@@ -549,7 +549,16 @@ export function inUseChanges(items, item, on, { transcended } = {}) {
     // The Form left with no other taking its place: its Evolved Stages with it.
     const stagesLeft = enteredTranscended && formsLeft.some(each => kindOfEach(each) === "form")
       ? all.filter(each => each.system?.active && (kindOfEach(each) === "evolved")) : [];
-    return putBy([...formsLeft, ...stagesLeft]);
+    // One Unique to another Form ("only on the Form listed in brackets, and its Variants") cannot go on the one entered: left with the Form
+    // it was on (the owner's, 2026-12-19 - from True Ultra Instinct into Ultra Instinct “Complete”, True Ultra Instinct is left).
+    const misfits = (kind === "form") ? all.filter(each => each.system?.active && (kindOfEach(each) === "evolved") && !stagesLeft.includes(each)
+      && !uniqueFits(fileOf(each), fileOf(item))) : [];
+    // The Form in use entered again, its Evolved Stages in use: "if you want to enter a lower Stage ... use the Transformation Maneuver as
+    // usual" - an Evolved Stage is a Stage above its Form (the owner's, 2026-12-19: from True Ultra Instinct back to Ultra Instinct “Sign”).
+    // Those Stages left. (Its Higher Scales changed is offered only with no Stage on it.)
+    const lowered = ((kind === "form") && item.system?.active) ? all.filter(each => each.system?.active && (kindOfEach(each) === "evolved")
+      && !stagesLeft.includes(each) && !misfits.includes(each)) : [];
+    return putBy([...formsLeft, ...stagesLeft, ...misfits, ...lowered]);
   }
   if (on && (kind === "enhancement")) {
     const others = all.filter(each => each.system?.active && (kindOfEach(each) === "enhancement") && !transcendedOf(each));
@@ -578,6 +587,34 @@ export function inUseChanges(items, item, on, { transcended } = {}) {
     return putBy(all.filter(each => each.system?.active && (kindOfEach(each) === "evolved")));
   }
   return [];
+}
+
+/** The Form a Unique Evolved Stage goes on alone (`evolvedType: Unique (<Form>)`) - "" for a Generic one. */
+function uniqueFormOf(file) {
+  const unique = /unique\s*\(([^)]+)\)/i.exec(String(file?.evolvedType ?? ""));
+  return unique ? unique[1].trim() : "";
+}
+
+/** Whether an Evolved Stage may go on a Form: a Generic one, any; a Unique one, the Form in its brackets and its Variants. */
+export function uniqueFits(stageFile, formFile) {
+  const wanted = uniqueFormOf(stageFile);
+  if (!wanted) return true;
+  return [formFile?.id, formFile?.name, formFile?.variantOf].map(each => aspectId(String(each ?? ""))).includes(aspectId(wanted));
+}
+
+/**
+ * The Enhancements left with those leaving as another is entered, where one of them says so (`leavesEnhancements:` - My Ultra Instinct
+ * (5)): every one in use but the one entered and those it is Linked to - "before you ... properly enter this Transformation, leave the Form
+ * you were in", then its Linked Enhancement entered again (the owner's, 2026-12-19). [] where none of those leaving says so.
+ */
+export function enhancementsLeftWith(items, leavingIds, into = null) {
+  const list = Array.from(items ?? []);
+  const leaving = Array.from(leavingIds ?? []);
+  if (!leaving.some(id => fileOf(list.find(each => each.id === id))?.leavesEnhancements)) return [];
+  const links = into ? aspectsOf(into, list).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(aspectId) : [];
+  return list.filter(each => (each.type === TRANSFORMATION_TYPE) && inUse(each) && (kindOf(fileOf(each)) === "enhancement")
+    && (each.id !== into?.id) && !leaving.includes(each.id)
+    && !links.some(link => (each.system?.transformationId === link) || (aspectId(each.name) === link))).map(each => each.id);
 }
 
 /** The Enhancements more than one that those in use allow beside another (`extraEnhancements: N except <Aspect>, <Aspect>`), and those excepted. */
@@ -1391,6 +1428,7 @@ export function stressRequirementFor(actor, item, options = {}) {
   const stageIds = new Set(stages.map(each => each.id));
   const leaving = new Set((inUseChanges(items, item, true, { transcended: options.transcended }) ?? [])
     .filter(change => change["system.active"] === false).map(change => change._id));
+  for (const id of enhancementsLeftWith(items, [...leaving], item)) leaving.add(id);
   const others = transformationItems(actor).filter(each => (each.id !== item.id) && inUse(each) && !leaving.has(each.id) && !stageIds.has(each.id)
     && (kindOf(fileOf(each)) !== "awakening")
     && !(stages.length && (kindOf(fileOf(each)) === "evolved") && !stages.every(stage => evolvedTogether(stage, each))));
@@ -1667,12 +1705,10 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     { dbuPowerKept: true });
   }
   // Left as another is entered: every Enhancement left with it (`leavesEnhancements:` - My Ultra Instinct (5): "If you leave this
-  // Transformation, leave all Enhancements you are currently in") - a Form Linked to one left too (leaveTransformations). Not the one entered
-  // nor one it is Linked to: left and entered again as it is (our reading). Left otherwise, leaveTransformations has said so.
-  if (into && fileOf(item)?.leavesEnhancements) {
-    const links = aspectsOf(into, actor.items).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(aspectId);
-    const ids = transformationsInUse(actor).filter(each => (kindOf(fileOf(each)) === "enhancement") && (each.id !== into.id)
-      && !links.some(link => (each.system?.transformationId === link) || (aspectId(each.name) === link))).map(each => each.id);
+  // Transformation, leave all Enhancements you are currently in") - a Form Linked to one left too (leaveTransformations) - but the one
+  // entered and its Linked Enhancement, left and entered again (enhancementsLeftWith). Left otherwise, leaveTransformations has done it.
+  if (into) {
+    const ids = enhancementsLeftWith(actor.items, [item.id], into);
     if (ids.length) await leaveTransformations(actor, ids);
   }
   // Had only while this one is in use - Unsealed Instinct's "access to Autonomous Ultra Instinct while in the True Angel Transformation"
@@ -1862,12 +1898,7 @@ export function evolvedUnmet(item, items = item?.parent?.items, form = undefined
   if (!on) return "it goes on the Form you are in, and you are in none";
   const onFile = fileOf(on);
   const said = [];
-  const unique = /unique\s*\(([^)]+)\)/i.exec(String(file.evolvedType ?? ""));
-  if (unique) {
-    const wanted = aspectId(unique[1]);
-    const names = [onFile?.id, aspectId(onFile?.name), String(onFile?.variantOf ?? "")].map(each => aspectId(each));
-    if (!names.includes(wanted)) said.push(`Unique to ${unique[1].trim()}`);
-  }
+  if (!uniqueFits(file, onFile)) said.push(`Unique to ${uniqueFormOf(file)}`);
   // A Form no Evolved Stage goes on (`noEvolved` - Secret of the Self-Centered (3): "You cannot gain access to or enter an Evolved Stage with
   // this Transformation as the Original Form"), unless a Trait of it it has now lifts that (`liftsNoEvolved`: `noPinnacle`, one without the
   // Pinnacle Aspect - Understanding of Ultra Instinct (3); or that Evolved Stage's id).

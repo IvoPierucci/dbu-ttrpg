@@ -179,11 +179,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   - Completion of Ultra Instinct (2): "not to their minimum value" read as never below 1.
   - Understanding of Ultra Instinct (2) also doubles nothing else; Reaching (4)'s "no stacks while Weakening" also stops Completion (9).
 - **The table's:** Weakening entered through Heartbeat; Weakening's own halving is still not built (its Aspect says so).
-- **True Ultra Instinct** (dbu-rpg.com/true-ultra-instinct/, the owner's link, 2026-12-19). (2) and the hand-added access confirmed
-  by the owner (docs/RULINGS.md, Transformations). **Waiting on the owner:** My Ultra Instinct (5) - built as written for now: leaving it
-  leaves every Enhancement, Autonomous Ultra Instinct too - and so Ultra Instinct "Sign", by Linked; left because another Transformation
-  is entered, the one entered and its Linked Enhancement stay. The owner will say how its wordings meet.
-  - Mine: My Ultra Instinct (1) - Instinctual Combat's effects written in the Trait, applied only where Complete's is not had.
+- **True Ultra Instinct** (dbu-rpg.com/true-ultra-instinct/, the owner's link, 2026-12-19). (2), (5) into Complete and the hand-added
+  access are the owner's (docs/RULINGS.md, Transformations), and down to Sign by the Transformation Maneuver. Mine: (1) - Instinctual
+  Combat's effects written in the Trait, applied only where Complete's is not had.
 
 ### Known gaps
 - **Absolute Attacks (2026-12-11):** an Ally's Intervene for one an Absolute missed takes the whole Wound, as an Intervene always does,
@@ -211,6 +209,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** A Unique Evolved Stage is left with its Form when another Form is entered (inUseChanges, uniqueFits);
+  `enhancementsLeftWith` - True Ultra Instinct into Complete, the owner's order. Down to the Form in use from its Evolved Stages, a lower
+  Stage (the Transformation window's `lowering`). Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** True Ultra Instinct (evolved/true-ultra-instinct), with headers `extraEnhancements` and
   `leavesEnhancements` (transformations.mjs inUseChanges, leaveTransformations, leftTransformation). Untested in Foundry.
 
