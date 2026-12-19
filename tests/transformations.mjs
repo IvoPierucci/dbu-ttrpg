@@ -2042,6 +2042,32 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     ["super-saiyan-god", "divine-saiyan", 1, ["Saiyan God", "Red Flame of Life", "Song of Hope", "Ignited Divine Embers"],
      t, [true, true], 2 * t, false, true]);
 
+  // Super Saiyan Blue over True Super Saiyan God (Stage 1 either way): what it inherits, from which.
+  const blueOver = ({ god = false, trueGod = true, chosen = "" } = {}) => {
+    const b = transformation("super-saiyan-blue", { active: true });
+    const g = god ? transformation("super-saiyan-god") : null;
+    const tg = trueGod ? transformation("true-super-saiyan-god") : null;
+    const items = [b, ...BLUE_TRAITS.map(id => traitItem(b, `super-saiyan-blue-${id}`)),
+      ...(g ? [g, ...GOD_TRAITS.map(id => traitItem(g, `super-saiyan-god-${id}`))] : []),
+      ...(tg ? [tg, ...T.traitFilesFor(trueGodFile).map(file => traitItem(tg, file.id))] : [])];
+    if (chosen) b.system.choices = [{ key: "choice:inherit1", value: (chosen === "true") ? tg.id : g.id }];
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = items;
+    for (const item of items) item.parent = parent;
+    parent.uuid = "Actor.bo";
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 },
+      resources: { divinebattleborn: { stacks: 3, max: 3 } } }, { parent, strict: false });
+    parent.system = model;
+    for (let pass = 0; pass < 2; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+    const slots = model.effects.slots;
+    return [from(slots, "strike", "Song of Hope"), from(slots, "surgency", "Saiyan God"), from(slots, "soakValue", "Battle of Gods"),
+      slots["maneuver.divine-breathing"] === true, from(slots, "clash.duel", "Blue Flame of Power")];
+  };
+  check("Super Saiyan Blue over True Super Saiyan God: its Traits inherited (Saiyan God's Surgency, Song of Hope's Strike), Red Flame of "
+    + "Life replaced by Blue Flame of Power; with Super Saiyan God too, the one chosen inherited - Song of Hope counted once (Double Dip)",
+    [blueOver(), blueOver({ god: true, trueGod: false }), blueOver({ god: true }), blueOver({ god: true, chosen: "true" })],
+    [[3 * t, t, 0, false, t], [3 * t, 0, t, false, t], [3 * t, 0, t, false, t], [3 * t, t, 0, false, t]]);
+
   // Blue Saiyan (4)'s Options: another Transformation's effect kept while Super Saiyan Blue is in use (an Option's `keepsEffect`).
   const ss1 = transformation("super-saiyan-1");
   const sCells = traitItem(ss1, "super-saiyan-1-s-cells");

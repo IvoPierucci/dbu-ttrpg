@@ -318,6 +318,8 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
     Form's S so counted.
 - **Variants:**
   - A Variant inherits the original's Traits except the ones it replaces (named in brackets).
+  - **The same Trait had through two Transformations counts once** (Double Dip): Super Saiyan God and True Super Saiyan God both give Song
+    of Hope, a Legendary Trait that applies whenever its Form is Legendary - one copy applies, not both.
   - Its own Burst Limit, Mastery, Transcendent or Legendary Trait replaces the original's. If it has none, it inherits
     the original's.
   - A Peaked Variant inherits no Mastery Trait.

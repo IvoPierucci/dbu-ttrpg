@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **The same Trait through two Transformations counts once**: holding Super Saiyan God and True Super Saiyan God, Song of Hope applied
+  twice (both Legendary); now one copy applies. Super Saiyan Blue inherits from whichever Stage 1 Form you chose.
 - **True Super Saiyan God** (the owner's link, 2026-12-19): a Variant of Super Saiyan God - Saiyan God in place of Battle of Gods (Surgency
   in place of Soak), its own Mastery Trait (Ignited Divine Embers), no Fading or Limited. What it says of the Blazing God State and Awoken
   Embers waits on the Spark of Divinity Awakening's text.

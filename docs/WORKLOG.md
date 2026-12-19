@@ -227,6 +227,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** A Trait had through two Transformations counts once (transformationTraitAside's "double",
+  traitAsideAlone) - Song of Hope through Super Saiyan God and True Super Saiyan God. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** True Super Saiyan God (forms/legendary/true-super-saiyan-god), a Variant of Super Saiyan God: Saiyan God
   for Battle of Gods, Ignited Divine Embers its own Mastery Trait. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** Divine Flame (maneuvers/divine-flame.dbu, the God Ki page): header `asPowerUp`, `paid` in an `on used`;

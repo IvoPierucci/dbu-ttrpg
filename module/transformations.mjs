@@ -751,12 +751,29 @@ async function askInheritance(actor, item) {
 /**
  * A Transformation Trait set aside, and why - or "" where it applies (aside.mjs asks this). "Outside of the Transformation you
  * don't have its Traits" (the user's), save the Legendary Trait while the Form is Legendary, and an Awakening's, which are always
- * had; the Stacks and the Mastery its number in brackets asks for; a Stage's Mastery Traits are not inherited.
+ * had; the Stacks and the Mastery its number in brackets asks for; a Stage's Mastery Traits once the higher Stage is Mastered too.
  *
  * One with [Permanent] or [Constant] effects is not set aside outside it: its other effects are left out instead
  * (effectsOutside).
+ *
+ * The same Trait had through two Transformations - Song of Hope through Super Saiyan God and its Variant, True Super Saiyan God, both
+ * Legendary - counts once (Double Dip: "the same Trait counts once per character"): the first of them that applies, the others "double".
  */
 export function transformationTraitAside(item, items = item?.parent?.items) {
+  const own = traitAsideAlone(item, items);
+  if (own) return own;
+  const list = Array.from(items ?? []);
+  const sourceId = item?.flags?.["dbu-ttrpg"]?.sourceId ?? "";
+  if (!sourceId) return "";
+  const at = list.indexOf(item);
+  const twin = list.some((other, index) => (other !== item) && (other.type === "racial") && other.system?.transformation
+    && (other.system.transformation !== item.system?.transformation) && ((other.flags?.["dbu-ttrpg"]?.sourceId ?? "") === sourceId)
+    && ((at < 0) || (index < at)) && !traitAsideAlone(other, list));
+  return twin ? "double" : "";
+}
+
+/** transformationTraitAside, a Trait held once. */
+function traitAsideAlone(item, items = item?.parent?.items) {
   const list = Array.from(items ?? []);
   const owner = list.find(each => each.id === item?.system?.transformation);
   if (!owner) return "transformation";
