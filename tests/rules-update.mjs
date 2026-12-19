@@ -111,5 +111,15 @@ check("Spiritual Elite (3): empower.allies = 2(Z); the Empower adds what they le
     main.includes("const changed = (await refreshTraitScripts(actor)) + (await refreshTalentScripts(actor));")], [true, true, true, true, true]);
 }
 
+// S-Cells' own text lists its Options: Super Speed's and Super Sturdy's lines there as their files' (the user's, 2026-12-19 - the list
+// kept the old ones after item 9).
+{
+  const cells = read("traits", "transformations", "forms", "alternate", "super-saiyan-1", "traits", "s-cells.dbu");
+  check("S-Cells' Option list: Super Speed and Super Sturdy as the site has them now", [
+    cells.includes("increase your Defense Value and Speeds by 1(T). While you are below the Injured Health Threshold, increase your Dodge Rolls by 1(T)."),
+    cells.includes("Each stack of Battle Born applied to your Wound Rolls also increases your Soak Value by 1(T) (max. 3(T))."),
+    cells.includes("increase your Soak Value by 2(T).")], [true, true, false]);
+}
+
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

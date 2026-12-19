@@ -5,6 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **S-Cells** (Super Saiyan 1): its text's list of Options shows Super Speed and Super Sturdy as the site has them now (it kept the old lines).
 - **Talents and Racial Traits follow their files**: their text and script were copied to a character as gained, so a rules update
   left the old ones. Once each system version the GM's world brings every character's up to their files (choices and Options kept),
   and the Traits tab's **Refresh talents** does it for one character too (as Refresh Racial Traits already did for Racial Traits).
