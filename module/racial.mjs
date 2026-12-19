@@ -33,6 +33,7 @@
  *   grantsOtherOptions: a=b         the Other Trait a granted with its Option b, not asked (Troll's Thick Hide); and
  *   grantsOtherChoices: a=b         with its `choose:` answered b (Plant Monster's Elemental (Plantlife))
  *   grantsTalentChoiceFrom: <ids>   a Talent of those Talent Categories, chosen as it is added - or none (Protector of the Dragon Ball's);
+ *                                   an Option's too, kept under its Trait (Pack Animal's Teamwork Talent);
  *                                   `any` for a Talent of any of them (From the Stars')
  *   grantsPerk: Skill Improvement   (a Trait's or an Option's) a Character Perk of each Choice named at Power Level 1 on the Progression
  *                                   tab, named for it and gone with it - Clever's "Gain an additional Skill Improvement at Character Creation"
@@ -1195,6 +1196,16 @@ export async function choiceRowsOf(item) {
     ...(talentRow ? [talentRow] : []), ...grantRows];
 }
 
+/**
+ * What a Trait's Talent choice reads its Categories from: its own `grantsTalentChoiceFrom`, or a chosen Option's (Stand Out Animal's Pack
+ * Animal: "a Teamwork Talent") - kept under the Trait's own key (`<id>#talent`) and marked the Trait's either way.
+ */
+export function talentChoiceSource(file, optionIds = []) {
+  if (!file || listOf(file.grantsTalentChoiceFrom).length) return file;
+  const option = optionIds.map(id => getTrait(id)).find(each => listOf(each?.grantsTalentChoiceFrom).length);
+  return option ? { ...file, grantsTalentChoiceFrom: option.grantsTalentChoiceFrom } : file;
+}
+
 /** The Talents a `grantsTalentChoiceFrom` offers this character - those not had, but the one it gave - by name. */
 async function talentChoices(file, actor, keep = "") {
   const fromCategories = listOf(file?.grantsTalentChoiceFrom);
@@ -1207,9 +1218,10 @@ async function talentChoices(file, actor, keep = "") {
 
 /** From Goop (2)'s and every `grantsTalentChoiceFrom`'s: the Talent it gave, as a row of its Options tab - changeable. */
 async function talentChoiceRow(item, file) {
-  if (!listOf(file?.grantsTalentChoiceFrom).length) return null;
+  const source = talentChoiceSource(file, chosenOptions(item).map(option => option.id));
+  if (!listOf(source?.grantsTalentChoiceFrom).length) return null;
   const current = (item.system.chosen ?? []).find(entry => entry.key === `${file.id}#talent`)?.value ?? "";
-  const offered = await talentChoices(file, item.actor ?? null, current);
+  const offered = await talentChoices(source, item.actor ?? null, current);
   return { which: "talent", current, label: "Talent",
     options: offered.map(talent => ({ value: talent.id, label: talent.name, selected: talent.id === current })) };
 }
@@ -1275,7 +1287,8 @@ async function changeTalentChoice(item, file, value) {
   const key = `${file.id}#talent`;
   const old = (item.system.chosen ?? []).find(entry => entry.key === key)?.value ?? "";
   if (old === value) return false;
-  const talent = (await talentChoices(file, actor, old)).find(each => each.id === value);
+  const talent = (await talentChoices(talentChoiceSource(file, chosenOptions(item).map(option => option.id)), actor, old))
+    .find(each => each.id === value);
   if (!talent) return false;
   const gone = Array.from(actor.items).filter(each => (each.type === "talent") && old && (each.flags?.["dbu-ttrpg"]?.sourceId === old)
     && (each.flags?.["dbu-ttrpg"]?.fromTrait === file.id)).map(each => each.id);
@@ -1548,7 +1561,8 @@ export function grantSpecsOf(trait, optionIds = []) {
   for (const id of new Set([...listOf(trait.grantsTalent), ...options.flatMap(option => listOf(option.grantsTalent))])) {
     if (traitPageable(getTrait(id))) specs.push({ kind: "talentQuestions", key: `talent:${id}`, talent: id });
   }
-  if (listOf(trait.grantsTalentChoiceFrom).length) specs.push({ kind: "talent", key: "talent" });
+  // Or a chosen Option's (talentChoiceSource).
+  if (listOf(talentChoiceSource(trait, optionIds)?.grantsTalentChoiceFrom).length) specs.push({ kind: "talent", key: "talent", options: optionIds });
   if (trait.grantsFactorTraitOf) specs.push({ kind: "factor", key: "factor", factor: String(trait.grantsFactorTraitOf) });
   if (trait.dragonBall) specs.push({ kind: "dragonBall", key: "dragonBall" });
   return specs;
@@ -1638,7 +1652,8 @@ export async function grantPage(spec, trait, actor, { count = spec.count ?? 1, e
   }
   if (spec.kind === "talent") {
     const { talentCategoryOf } = await import("./talent-categories.mjs");
-    const pairs = (await talentChoices(trait, actor)).map(each => [each.id, `${each.name} (${talentCategoryOf(each)?.label ?? ""})`]);
+    const pairs = (await talentChoices(talentChoiceSource(trait, spec.options ?? []), actor))
+      .map(each => [each.id, `${each.name} (${talentCategoryOf(each)?.label ?? ""})`]);
     return { html: row("Talent", select("grant", pairs)), ...one("grant") };
   }
   if (spec.kind === "factor") {
@@ -2031,7 +2046,9 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
     if (past.talent) made.grants.talents = [...(made.grants.talents ?? []), past.talent];
   }
   // Protector of the Dragon Ball (8): "you may gain a Talent from the Weapon, Magic, Physical, or Energy Talent Categories" - which, asked.
-  const fromCategories = listOf(trait.grantsTalentChoiceFrom);
+  // Or a chosen Option's - Pack Animal's Teamwork Talent (talentChoiceSource).
+  const fromCategories = listOf(talentChoiceSource(trait, (made.data.system.chosen ?? []).filter(entry => entry.key === "option")
+    .map(entry => entry.value))?.grantsTalentChoiceFrom);
   if (fromCategories.length) {
     const { talentCategoryOf } = await import("./talent-categories.mjs");
     const had = new Set(Array.from(actor.items ?? []).filter(each => each.type === "talent").map(each => each.flags?.["dbu-ttrpg"]?.sourceId));

@@ -265,7 +265,8 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
     pressed on the card by the player.
   - Stand Out Arlian (4)'s Large Sphere is 3 Squares between, as every Large Sphere around you is.
   - More than a Minion (2)'s two Attributes are different ones, and its two Skills too.
-  - Left to the table: Friend Robot (paying an Ally's Ki Point Cost) and Pack Animal's Teamwork Talent (taken by hand).
+  - Left to the table: Friend Robot (paying an Ally's Ki Point Cost). Pack Animal's Teamwork Talent is chosen on Stand Out Animal's
+    pencil - an Option may now carry `grantsTalentChoiceFrom` (the owner, 2026-12-18).
 
 ## What the system leaves to the table
 

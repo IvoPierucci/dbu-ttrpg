@@ -4,12 +4,12 @@ order: 2
 optionOf: stand-out-animal
 optionEffect: 4
 follows: pack-animal
+# "a Teamwork Talent that you meet the Prerequisites" - chosen on Stand Out Animal's pencil (its Talent row), changeable, gone with it; its
+# Prerequisites warned about, never refused.
+grantsTalentChoiceFrom: teamwork
 description: >
   Upon gaining this Trait, select and gain access to a Teamwork Talent that you meet the Prerequisites.
 text: >
   Pack Animal [Passive]: Upon gaining this Trait, select and gain access to a Teamwork Talent that you meet the Prerequisites.
 
 ---
-
-# The Teamwork Talent: the table's - an Option's own Talent choice is not asked as it is given (a Trait's `grantsTalentChoiceFrom` is);
-# add it from the Talents by hand.

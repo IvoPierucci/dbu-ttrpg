@@ -112,6 +112,13 @@ const STAND_OUT = ["stand-out-guy", "stand-out-alien", "stand-out-animal", "stan
      [getTrait("stand-out-savage").holdsState, Number(getTrait("stand-out-savage").holdsStateLevel)]],
     ["beast-of-a-kind", animal.map((id, at) => ["stand-out-animal", ["savage-animal", "pack-animal", "clever", "mystical-animal"][at], 0]),
      "purpose", robot.map((id, at) => ["stand-out-robot", ["assault-robot", "guard-robot", "friend-robot", "aid-robot"][at], 0]), ["feral", 2]]);
+  // Pack Animal: an Option's own Talent choice, kept under its Trait (racial.mjs talentChoiceSource) - asked as a Trait's is.
+  check("Pack Animal: a Teamwork Talent chosen as its Trait's own would be - the spec with the Option, none without; Stand Out Guy any",
+    [RACIAL.talentChoiceSource(getTrait("stand-out-animal"), ["stand-out-pack-animal"]).grantsTalentChoiceFrom,
+     RACIAL.grantSpecsOf(getTrait("stand-out-animal"), ["stand-out-pack-animal"]).some(spec => spec.kind === "talent"),
+     RACIAL.grantSpecsOf(getTrait("stand-out-animal"), ["stand-out-clever"]).some(spec => spec.kind === "talent"),
+     RACIAL.grantSpecsOf(getTrait("stand-out-guy"), []).some(spec => spec.kind === "talent")],
+    ["teamwork", true, false, true]);
   check("the old Options by race gone, and what only they used",
     [Boolean(getTrait("mtm-alien")), Boolean(getTrait("mtm-zooners")), /optionsByRace/.test(read("module", "racial.mjs")),
      /moreThanMinion|tufflePoint|data-tuffle-point/.test(read("module", "data", "actor-character.mjs") + read("module", "sheets", "actor-character-sheet.mjs")

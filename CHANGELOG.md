@@ -10,7 +10,7 @@ What each version brought, in broad strokes. Every change is described in its co
   place of its Perks and its Option by race. The **10 Stand Out Traits** are a new group of Other Traits, each with its Race's Prerequisite
   said in the picker (Stand Out Guy any): Guy (a Talent, Wound and Soak 1(T), Life and Ki per Power Level), Alien (Full Power Signature's
   Advantage, Surging with every Ally Defeated), Animal (Steadfast, the Animal Traits from Bruised, an Option by Beast of a Kind: Savage held
-  Unhinged, Pack Animal, Clever's Advantage, Mystical's AoE or Charge), Arlian (the Shell's Apparel Bonus, a Bestial Trait, Allies within a
+  Unhinged, Pack Animal's Teamwork Talent (an Option may now give a Talent to choose, as a Trait does), Clever's Advantage, Mystical's AoE or Charge), Arlian (the Shell's Apparel Bonus, a Bestial Trait, Allies within a
   Large Sphere adjacent, the Healing Surge Instant), Creature (Surgency, Signatures while Feral, no Botch penalty while Raging, no Fatigued
   after Surging, Raging below Injured), Oni (a Huge Area of Rule, Wound and Soak there, Undying), Robot (Surgency by Power, half of it back,
   an Option by Purpose: Assault's Charge, Guard's Category step, Aid's Allies), Saibaman (Savagery in Apparel and with a Signature,
