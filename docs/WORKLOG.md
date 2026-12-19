@@ -192,11 +192,12 @@ Foundry v14 combat.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-19 (Ivo's Claude):** Hitting in Duels reworked to Ivo's design (RULINGS, the checklist section): the loser's Hit / Not hit at
+- **2026-12-19 (Ivo's Claude):** in 0.3.53. The rules update checklist complete, 35/35 (mine: items 1-7, Cybernetic Enhancement, Ultra
+  Fusion gone, Minion No More, Obscured; the rest Giuliano's below); an Option may give a Talent to choose (`grantsTalentChoiceFrom`).
+- **2026-12-19 (Ivo's Claude):** in 0.3.53. Hitting in Duels reworked to Ivo's design (RULINGS, the checklist section): the loser's Hit / Not hit at
   the top of Apply effects, no card button (duelHitButtons gone). New: atMoment's `mode` ("automatic"/"triggered"), chat.mjs
   settleDuelHits (at the Wound Roll), applyDuelHit (relay `duelHit`), hitCounts (the card's being-hit buttons). Untested in Foundry.
-
-- **2026-12-18 (Giuliano's Claude):** Ivo's rules update checklist (above), 15 commits, not in a version yet. New machinery, all generic:
+- **2026-12-18 (Giuliano's Claude):** Ivo's rules update checklist (above), 15 commits, in 0.3.53. New machinery, all generic:
   - Harness `tests/rules-update.mjs` (in check.sh after `features`): pins each checklist item.
   - Header `grantsGearRepaired:` on a Talent (talents.mjs repairGrantedGear, called from combat.mjs deleteCombat).
   - Slots `clash.spend.<resource>.might` (a role: any Might Clash) and `clash.spendTiers.<resource>` (Tiers a stack is worth);
@@ -206,7 +207,7 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
     godBindEscape read the defender's win).
   - Conditions `shell-dodge` and `insightful-might-mark`; the Resource `insightfulmight`.
   - My readings are in RULINGS ("The dbu-rpg.com rules update checklist"). Not tried in Foundry yet: all of it.
-- **2026-12-15 (Giuliano's Claude):** Features on the map (feature-tokens.mjs, tests/features.mjs), not in a version yet.
+- **2026-12-15 (Giuliano's Claude):** Features on the map (feature-tokens.mjs, tests/features.mjs), in 0.3.53.
   - Tried in Foundry v14: the GM's New Feature, its sheet, an attack at one (applied from its card), a Fragile one hit in the Collision
     window, Splintering, Cover's list, Initiative leaving them out, the Encounter's end button, Glass on one; a player making, hitting
     and destroying theirs through the GM. **Not tried live:** World Forging's Place button, Terrain Lift's Placing, Warriors of Glass.

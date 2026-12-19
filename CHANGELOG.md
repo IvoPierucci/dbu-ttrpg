@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.53
+
 - **Obscured** as the site has it now: the Strike Roll of an Attacking Maneuver made from an Obscured Square, or at someone in one (that
   target alone), is 2(bT) lower - the amount it had before, the site giving none. Its Dodge and Impulsive Save penalties are gone.
 - **Minion No More** as the site has it now: **More than a Minion** - Racial Life Modifier +2, **2 Attributes a Score higher and 2 Skills
