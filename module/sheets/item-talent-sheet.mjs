@@ -106,7 +106,9 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
       const lacking = option => {
         const id = String(option?.needsTransformation ?? "").trim();
         if (!id || !this.item.actor) return "";
-        const held = Array.from(this.item.actor.items ?? []).some(each => (each.type === "transformation") && (each.system?.transformationId === id));
+        // A Variant of it too: "their name counts as that Transformation's name for any effects and prerequisites".
+        const held = Array.from(this.item.actor.items ?? []).some(each => (each.type === "transformation")
+          && ((each.system?.transformationId === id) || (String(transformationFile(each.system?.transformationId)?.variantOf ?? "") === id)));
         return held ? "" : ` - no ${transformationFile(id)?.name ?? id}`;
       };
       // Its Options, where it has an Option effect - the one chosen picked, and the rest there to change to.

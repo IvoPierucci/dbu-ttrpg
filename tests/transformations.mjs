@@ -2096,8 +2096,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      UM.includes("if (maneuver.powerUp && ((actor.system.resources?.power?.stacks ?? 0) > 0)) {"),
      !getTrait("ultra-instinct-complete-completion-of-ultra-instinct").script.includes("golden-fruit"),
      // Out of sequence too (chat.mjs takeOutOfSequence).
-     (CH.match(/paid: fromStore \? 0 : Math\.max\(0, Number\(price\) \|\| 0\),/g) ?? []).length === 1],
-    Array(11).fill(true));
+     (CH.match(/paid: fromStore \? 0 : Math\.max\(0, Number\(price\) \|\| 0\),/g) ?? []).length === 1,
+     // An Option's Transformation had through a Variant of it too (item-talent-sheet.mjs).
+     fs.readFileSync(path.join(ROOT, "module", "sheets", "item-talent-sheet.mjs"), "utf8")
+       .includes('|| (String(transformationFile(each.system?.transformationId)?.variantOf ?? "") === id)));')],
+    Array(12).fill(true));
 }
 
 // --- Kaioken, Lightspeed Mode, Doping, Giant Form: what was the table's ---------------------------------------------------------

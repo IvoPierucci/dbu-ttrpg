@@ -11,8 +11,9 @@ What each version brought, in broad strokes. Every change is described in its co
   in place of Soak), its own Mastery Trait (Ignited Divine Embers), no Fading or Limited. What it says of the Blazing God State and Awoken
   Embers waits on the Spark of Divinity Awakening's text.
 - **Divine Flame** (the owner's link, the God Ki page): the God Maneuver Battle of Gods (2) gives - 2 stacks of Power and Ki Points back as
-  many as the Divine Ki it cost; it is the Power Up for any effects, a stack of Power dropped first as the Power Up's (the owner's). Ultra Instinct "Complete" opens it with the rest (Golden Fruit was
-  among them by mistake: it is a Factor Trait's effect), and "select a God Maneuver" no longer offers Golden Fruit.
+  many as the Divine Ki it cost; it is the Power Up for any effects, a stack of Power dropped first as the Power Up's (the owner's).
+  Ultra Instinct "Complete" opens it with the rest (Golden Fruit was among them by mistake: it is a Factor Trait's effect), and "select a
+  God Maneuver" no longer offers Golden Fruit.
 - **True Power of the Saiyan Race** (2) no longer counts Power's 1(T) on the Wound twice where Battle Born is held on the Wound (Born for
   Battle counted it too): a stack that counts as Battle Born gives one 1(T) (the owner's). All-Out Power counts as Battle Born there too.
 - **Mastery Traits up a Line**: a lower Stage's Mastery Traits now apply in a higher Stage once that Stage is Mastered too, as the
@@ -20,7 +21,7 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Divine Saiyan** (the owner's link, 2026-12-19): the Legendary Line of **Super Saiyan God** and **Super Saiyan Blue**, with **Divine
   Battle Born** (offered beside Strike, Dodge and Wound as Born for Battle gives a stack, counted as Battle Born on the Wound) and the
   **Radiant God** Special State. Blue Flame of Power takes Red Flame of Life's place in Super Saiyan Blue; Blue Saiyan's Options keep
-  another Super Saiyan's effect, each naming the Transformation it needs. The Super Saiyan God Ritual Maneuver is there to read and open
+  another Super Saiyan's effect, each naming the Transformation it needs (a Variant of it counts). The Super Saiyan God Ritual Maneuver is there to read and open
   by hand; its effect is the table's.
 - **Innate State** with a State of more than one word (Radiant God) now enters it - it entered none.
 - **A Trait in place of another up a Line** ("Blue Flame of Power (Red Flame of Life)"): the higher Stage's sets the inherited one aside.
