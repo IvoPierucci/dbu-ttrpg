@@ -2201,11 +2201,13 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   // Super Saiyan Rosé (dbu-rpg.com/super-saiyan-rose/, the user's link, 2026-12-19): a Variant of Super Saiyan Blue, Song of Hope brought along.
   {
     const roseFile = T.transformationFile("super-saiyan-rose");
-    const roseActor = ({ god = false, rose = true, mastery = 0, resources = { divinebattleborn: { stacks: 3, max: 3 } }, states = {} } = {}) => {
+    const roseActor = ({ god = false, trueGod = false, rose = true, mastery = 0, resources = { divinebattleborn: { stacks: 3, max: 3 } }, states = {} } = {}) => {
       const r = transformation("super-saiyan-rose", { active: rose, mastery });
       const g = god ? transformation("super-saiyan-god") : null;
+      const tg = trueGod ? transformation("true-super-saiyan-god") : null;
       const items = [r, ...T.traitFilesFor(roseFile).map(file => traitItem(r, file.id)),
-        ...(g ? [g, ...GOD_TRAITS.map(id => traitItem(g, `super-saiyan-god-${id}`))] : [])];
+        ...(g ? [g, ...GOD_TRAITS.map(id => traitItem(g, `super-saiyan-god-${id}`))] : []),
+        ...(tg ? [tg, ...T.traitFilesFor(T.transformationFile("true-super-saiyan-god")).map(file => traitItem(tg, file.id))] : [])];
       for (const item of items.filter(each => each.type === "racial")) {
         const id = item.flags["dbu-ttrpg"].sourceId;
         if (["super-saiyan-rose-pink-flame-of-divinity", "super-saiyan-rose-beautiful-pink-flame"].includes(id)) picked(item, ["divine-roar"]);
@@ -2225,15 +2227,25 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const surgencyR = Number(R.system.surgency) || 0;
     const roseItem = R.items.find(item => item.system?.transformationId === "super-saiyan-rose");
     check("Super Saiyan Rosé: a Variant of Super Saiyan Blue in the Divine Saiyan Line - Blue Saiyan inherited, Pink Flame of Divinity for Blue "
-      + "Flame of Power, its own Mastery and Legendary Traits, Song of Hope brought along; Duel 1(T), Wound 1/4 Surgency at 3 stacks, Song of "
-      + "Hope's Strike, Surgency 2(T) for 3 stacks; its God Maneuver chosen; Power High (LV3), no Weakening",
+      + "Flame of Power, its own Mastery and Legendary Traits; Super Saiyan God's carried (Battle of Gods, Song of Hope - not Red Flame of Life, "
+      + "replaced through Blue Flame of Power, nor its Mastery Trait); Duel 1(T), Wound 1/4 Surgency at 3 stacks, Song of Hope's Strike, "
+      + "Surgency 2(T) for 3 stacks; its God Maneuver chosen; Power High (LV3), no Weakening",
       [roseFile.variantOf, T.lineOf(roseFile), T.stageOf(roseFile), T.traitFilesFor(roseFile).map(t => t.name),
        from(RS, "clash.duel", "Pink Flame of Divinity"), from(RS, "wound", "Pink Flame of Divinity"), from(RS, "strike", "Song of Hope"),
        from(RS, "surgency", "Empowered by Pain"), RS["maneuver.divine-roar"] === true,
        T.aspectsOf(roseItem, R.items).filter(a => ["power-high", "weakening"].includes(a.id)).map(a => [a.id, a.level])],
-      ["super-saiyan-blue", "divine-saiyan", 2, ["Blue Saiyan", "Pink Flame of Divinity", "Beautiful Pink Flame", "Empowered by Pain", "Song of Hope"],
+      ["super-saiyan-blue", "divine-saiyan", 2, ["Blue Saiyan", "Pink Flame of Divinity", "Beautiful Pink Flame", "Empowered by Pain", "Battle of Gods", "Song of Hope"],
        t, Math.floor(surgencyR / 4), 3 * t, 2 * t, true, [["power-high", 3]]]);
     const both = roseActor({ god: true });
+    const overTrue = roseActor({ trueGod: true });
+    const lowerOf = actor => { const s = actor.system.effects.slots;
+      return [from(s, "clash.duel", "Battle of Gods"), from(s, "soakValue", "Battle of Gods"), from(s, "surgency", "Saiyan God"),
+        s["maneuver.divine-breathing"] === true, from(s, "strike", "Song of Hope")]; };
+    check("Rosé's Stage 1 (the owner's: not requiring it is not not inheriting): alone, Battle of Gods carried; with Super Saiyan God, its own "
+      + "inherited once; with True Super Saiyan God, Saiyan God and no Battle of Gods; never Red Flame of Life (Pink Flame of Divinity through "
+      + "Blue Flame of Power); Song of Hope once each way",
+      [lowerOf(R), lowerOf(both), lowerOf(overTrue), [...T.replacedNamesOf(roseFile)].sort()],
+      [[t, t, 0, false, 3 * t], [t, t, 0, false, 3 * t], [0, 0, t, false, 3 * t], ["blue flame of power", "red flame of life"]]);
     const RM = roseActor({ mastery: 1, states: { "radiant-god": 1 } });
     check("... Song of Hope once with Super Saiyan God held too (Double Dip); Mastered: Power High lost, FO/TE/MA 1(T) in Radiant God",
       [from(both.system.effects.slots, "strike", "Song of Hope"),

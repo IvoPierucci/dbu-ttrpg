@@ -10,6 +10,10 @@ stage: 2
 tier: 5+
 stress: 30
 variantOf: super-saiyan-blue
+# Held without a Stage 1 Form, it carries Super Saiyan God's Traits all the same (the owner's, 2026-12-19: "Que no requiera la lower stage no
+# significa que no herede los traits") - not its Mastery Trait, nor Red Flame of Life, which Pink Flame of Divinity takes the place of through
+# Blue Flame of Power. Set aside while a Stage 1 Form is held: that one is inherited from (transformations.mjs carriesStage).
+carriesStage: super-saiyan-god
 aspects: Variant (Super Saiyan Blue), Enhanced Save (Cognitive/Impulsive/Corporeal), God Ki, Perfect Ki Control, Super Saiyan Form, Raging, Glowing, Light Dependent, Power High (LV3)
 bonuses: AG +6(T), FO +6(T), TE +6(T), IN +2(T), MA +6(T)
 description: >

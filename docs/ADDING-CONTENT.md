@@ -120,6 +120,9 @@ Special Maneuver.
 - **Innate State** enters `$paramId` - the State's id as written (radiant-god); `$param` is camel-cased, for Slot names.
 - **"This Maneuver is considered the Power Up Maneuver for any effects"**: `asPowerUp: true` - what answers a Power Up answers it, and a
   stack of Power may be dropped first. An `on used` reads what the Maneuver cost as paid as `paid` (Divine Flame's Ki back).
+- **A higher Stage held without the lower one** (Super Saiyan Rosé): `carriesStage: <form id>` - it carries that Form's Traits (not its
+  Mastery Traits), set aside while a Form of that Stage is held. A Variant's `replaces:` chains: what the original's Trait replaced is
+  replaced too.
 - **"Gain the X Trait if you do not already possess it"** (Empowered by Pain's Song of Hope): `bringsTrait: <trait id>` on the Trait that
   says so - the other Trait is had with its Transformation, counted once where another Transformation gives it too.
 - **"Regain Life or Ki Points (you decide) equal to 1/N of your Surgency"**: the verb `regainLifeOrKi(N)`, which asks.

@@ -415,6 +415,11 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   - Blue Flame of Power (4) is a box in the attack window, as every Triggered effect of a declared attack is - no window of its own.
   - Divine Flame, "considered the Power Up Maneuver for any effects", lets a stack of Power be dropped first as the Power Up does
     ("everyone plays it so").
+  - **Not requiring the lower Stage is not not inheriting** (Super Saiyan Rosé, "does not require access to the lower stage"): held
+    without a Stage 1 Form it carries Super Saiyan God's Traits all the same - Battle of Gods, Song of Hope - not its Mastery Trait (it
+    wants that Form Mastered); with a Stage 1 Form held, it inherits from that one as any higher Stage. Header `carriesStage`.
+  - **Replacements chain through Variants:** "Pink Flame of Divinity (Blue Flame of Power)" on a Variant of Super Saiyan Blue, whose Blue
+    Flame of Power was "(Red Flame of Life)" - so in Rosé Red Flame of Life is replaced too.
   - **Domain Maneuvers exist only within Divinity Unleashed:** no effect from outside it reaches them - "select a God Maneuver" (Sign,
     Ignited Crimson/Divine Embers, Tamed Blue Flame, Divine Candidate, God Class Up, Godly Powers) never offers one, and what lowers every
     God Maneuver's cost (Diving into Instinct (3)) does not lower theirs. Header `ownTransformationOnly: true`.

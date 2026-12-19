@@ -94,7 +94,46 @@ export function traitFilesOf(file) {
  * it has none of its own; one with Peaked inherits no Mastery Trait. In the original's order, each replaced one where it stood.
  */
 export function traitFilesFor(file, depth = 0) {
-  return withBroughtTraits(traitFilesForVariant(file, depth));
+  return withBroughtTraits(withCarriedTraits(file, traitFilesForVariant(file, depth)));
+}
+
+/**
+ * The names of the Traits a Transformation's own take the place of - "Pink Flame of Divinity (Blue Flame of Power)" - and, through the
+ * Variants it is of, what those took the place of in turn: Super Saiyan Blue's Blue Flame of Power was "(Red Flame of Life)", so Super
+ * Saiyan Rosé's Pink Flame of Divinity takes Red Flame of Life's place too.
+ */
+export function replacedNamesOf(file) {
+  const names = new Set(traitFilesForVariant(file).map(trait => String(trait.replaces ?? "").toLowerCase()).filter(Boolean));
+  for (let original = file?.variantOf ? transformationFile(file.variantOf) : null, depth = 0; original && (depth < 4);
+    original = original.variantOf ? transformationFile(original.variantOf) : null, depth++) {
+    for (const trait of traitFilesOf(original)) {
+      if (names.has(String(trait.name).toLowerCase()) && trait.replaces) names.add(String(trait.replaces).toLowerCase());
+    }
+  }
+  return names;
+}
+
+/**
+ * A Form of a higher Stage that may be held without the lower one (`carriesStage: <form>` - Super Saiyan Rosé: "does not require access to
+ * the lower stage Transformation in its Transformation Line"): it carries that Form's Traits all the same (the owner's, 2026-12-19: not
+ * requiring it is not not inheriting) - not its Mastery Traits, which want that Form Mastered, nor those its own take the place of. Set
+ * aside while a Form of that Stage is held (traitAsideAlone), which it then inherits from as any higher Stage does.
+ */
+function withCarriedTraits(file, list) {
+  const carried = file?.carriesStage ? transformationFile(String(file.carriesStage).trim()) : null;
+  if (!carried) return list;
+  const ids = new Set(list.map(trait => trait.id));
+  const replaced = replacedNamesOf(file);
+  const more = traitFilesFor(carried).filter(trait => (trait.slot !== "mastery") && !ids.has(trait.id)
+    && !replaced.has(String(trait.name).toLowerCase()));
+  return [...list, ...more];
+}
+
+/** Whether a Trait of a Transformation is one it carries from a lower Stage (`carriesStage`), not one of its own. */
+function carriedTrait(ownerFile, trait) {
+  if (!ownerFile?.carriesStage || !trait) return false;
+  return !withBroughtTraits(traitFilesForVariant(ownerFile)).some(each => each.id === trait.id)
+    || traitFilesFor(transformationFile(String(ownerFile.carriesStage).trim())).some(each => each.id === trait.id);
 }
 
 /**
@@ -807,6 +846,13 @@ function traitAsideAlone(item, items = item?.parent?.items) {
   const ownerFile = fileOf(owner);
   if (!ownerFile) return "transformation";
   const trait = getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+  // Carried from a lower Stage (`carriesStage`) while a Form of that Stage is held: that Form's are inherited instead.
+  if (carriedTrait(ownerFile, trait)) {
+    const line = lineOf(ownerFile, list);
+    const stage = stageOf(transformationFile(String(ownerFile.carriesStage).trim()), list);
+    if (list.some(each => (each.type === TRANSFORMATION_TYPE) && (each.id !== owner.id) && (kindOf(fileOf(each)) === "form")
+      && (lineOf(fileOf(each), list) === line) && (stageOf(fileOf(each), list) === stage))) return "carried";
+  }
   const kind = kindOf(ownerFile);
   if (trait?.stacks && (stacksOf(owner, ownerFile) < Number(trait.stacks))) return "stacks";
   if (trait?.mastery && ((Number(owner.system?.mastery) || 0) < Number(trait.mastery))) return "mastery";
@@ -853,7 +899,7 @@ function replacedByHigherStage(owner, trait, items) {
   const stage = stageOf(fileOf(owner), list);
   const name = String(trait.name).toLowerCase();
   return list.some(each => (each.type === TRANSFORMATION_TYPE) && inUse(each) && (lineOf(fileOf(each), list) === line)
-    && (stageOf(fileOf(each), list) > stage) && traitFilesFor(fileOf(each)).some(own => String(own.replaces ?? "").toLowerCase() === name));
+    && (stageOf(fileOf(each), list) > stage) && replacedNamesOf(fileOf(each)).has(name));
 }
 
 /**

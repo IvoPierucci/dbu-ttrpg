@@ -6,7 +6,7 @@ What each version brought, in broad strokes. Every change is described in its co
 ## Unreleased
 
 - **Super Saiyan Rosé** (the owner's link, 2026-12-19): a Variant of Super Saiyan Blue in the Divine Saiyan Line, held without a Stage 1
-  Form. It keeps Blue Saiyan; Pink Flame of Divinity in place of Blue Flame of Power; Beautiful Pink Flame and Empowered by Pain its own
+  Form - and still inheriting Super Saiyan God's Traits (Battle of Gods, Song of Hope) where none is held. It keeps Blue Saiyan; Pink Flame of Divinity in place of Blue Flame of Power; Beautiful Pink Flame and Empowered by Pain its own
   Mastery and Legendary Traits - Empowered by Pain brings Song of Hope along (once, where Super Saiyan God gives it too). Divine Candidate
   (6) taken gives a stack of Divine Battle Born with Empowered by Pain.
 
