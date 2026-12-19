@@ -449,6 +449,18 @@ const PREDICATES = {
   /** "While your Ki Points exceed 1/2 of your Maximum Ki Points" - the Maximum of the last preparation (actor-character.mjs `_dbuKiMax`). */
   kiAboveHalf: scope => (Number(scope.data?.ki?.value) || 0) > ((Number(scope.data?.parent?._dbuKiMax ?? scope.data?.ki?.max) || 0) / 2),
 
+  /**
+   * Ki Points below 1/4 of the Maximum - the Weakening Aspect's "If your current Ki Point Pool is below 1/4 of your Maximum Ki Point Pool".
+   * With aspectInUse("weakening"), "suffering from the effects of the Weakening Aspect" (Ultra Instinct "Sign"'s).
+   */
+  kiBelowQuarter: scope => (Number(scope.data?.ki?.value) || 0) < ((Number(scope.data?.parent?._dbuKiMax ?? scope.data?.ki?.max) || 0) / 4),
+
+  /**
+   * "While you are not suffering from any Health Threshold Penalties" (Instinctual Movement's): no penalty from a Health Threshold - the
+   * last preparation's, after what effects did to it (Tranquil's), as penalizedBy reads it.
+   */
+  thresholdUnpenalized: scope => !((Number(scope.data?.threshold?.penalty) || 0) > 0),
+
   /** No Ki Points regained through a Ki Surge or Combat Recovery (Power Battery's). */
   kiLocked: scope => scope.data?.effects?.slots?.["ki.noRegain"] === true,
   /**

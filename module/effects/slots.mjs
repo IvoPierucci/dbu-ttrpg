@@ -313,6 +313,21 @@ const TABLE = [
     doc: "Added to the Ingenuity a Device you make records (Instant Craft's; gear.mjs recordedFrom)." },
   { key: "maneuvers.kiCost", phase: PHASES.CORE, kind: N, ops: NUMERIC,
     doc: "Added to the Ki Point Cost of every Maneuver (Slow Starter's; maneuvers.mjs maneuverKiCost)." },
+  { key: "godManeuvers.kiCost", phase: PHASES.CORE, kind: N, ops: NUMERIC,
+    doc: "Added to the Divine Ki Point Cost of every God Maneuver, never below nothing (Diving into Instinct (3)'s -L(bT); maneuvers.mjs "
+       + "maneuverKiCost)." },
+  { key: "conditions.immune", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "No Combat Condition gained (marks aside) but those an effect allows by name - `allow condition.<name>` (Deeper than Instinct (1)'s "
+       + "\"except Suffocating, Stress Exhaustion, or Pinned\"; conditions.mjs setCondition)." },
+  { key: "physical.anyRange", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "Physical Attacks that do not possess an AoE made at Opponents outside your Melee Range (Secret of the Self-Centered (9)'s; "
+       + "maneuvers.mjs whyNotInReach)." },
+  { key: "absolute.missIgnore", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "An Absolute Attack that targeted and missed you: none of its Damage taken, offered on its card once a Combat Round (Reaching a "
+       + "Deeper Instinct (5)'s; chat.mjs absoluteIgnoreOpen)." },
+  { key: "basicAttack.autoDodge", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "Hit by an Attacking Maneuver made through the Basic Attack Maneuver: your Dodge Roll succeeded instead, offered on its card once a "
+       + "Combat Encounter (Instinctual Combat (2)'s; chat.mjs autoDodgeOpen)." },
   { key: "flip.extraRanks", phase: PHASES.CORE, kind: N, ops: NUMERIC,
     doc: "Acrobatics Ranks more counted for the Flip's effects, past the maximum (Acrobat Star's; use-maneuver.mjs moveRanks)." },
   { key: "stealthStrike.extraUses", phase: PHASES.CORE, kind: N, ops: NUMERIC,

@@ -105,6 +105,11 @@ Special Maneuver.
     to open it at once. Terms parted by spaces, all of them to hold: `This` (the Trait's own Transformation), an id or `line:<line>`,
     `aspect:<id>`, `enhancement`/`form`, `noLong`, `grade:<n>`, `untranscended`, `keeps:entered`. The window then lists only that,
     and nothing is offered when they have none (transformations.mjs `intoTerms`). `gradeBelow:<n>` keeps its Grades lower than n.
+  - `lend` among those terms gives the one named for as long as it is in use, where it is not had ("even if you do not have access to
+    it"); `autoStress` passes its Stress Test (Deeper than Instinct (2)).
+- **Mastery that waits on another's** ("To gain mastery of X, you must have mastered Y"): `masteryNeeds: <id>` (or `<id> fully`) on the
+  Transformation, said as its Mastery is raised. **No Evolved Stage on this Form:** `noEvolved: true`; a Trait of it that lifts that once
+  had says `liftsNoEvolved: noPinnacle` (any without Pinnacle) or the Evolved Stage's id - Ultra Instinct "Sign".
   - **"Instead of entering the X State, use the Transformation Maneuver to enter this Transformation":** the header
     `insteadOfState: <state>` (with `from:<gear id>` where only that Gear's use counts - Power of the Bottle's Sake Bottle). Any effect
     entering that State asks first (chat.mjs `stateTakenInstead`).

@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13)", files.length, 109);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two 2026-12-19)", files.length, 111);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -1622,6 +1622,144 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes('if (branch.notHit === "offered") add("notHit", "Law-Defying Battle", "Not hit by it instead (once a Round)", () => notHitTaken(message, actor));'),
      UM.includes('declared = { ...declared, autoHit: true, determinedNow: true };'), UM.includes("const annihilating = await grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted);")],
     Array(6).fill(true));
+}
+
+// --- Ultra Instinct "Sign" and "Complete" (dbu-rpg.com/ultra-instinct/, the user's link, 2026-12-19) ----------------------------------
+
+{
+  const sign = T.transformationFile("ultra-instinct-sign");
+  const complete = T.transformationFile("ultra-instinct-complete");
+  check("Ultra Instinct: a Legendary Line of two Stages, its Traits in order, Instinct and the Instinctual State",
+    [T.formTypeOf(sign), T.lineOf(sign), T.stageOf(sign), T.formTypeOf(complete), T.lineOf(complete), T.stageOf(complete),
+     T.traitFilesOf(sign).map(t => [t.name, t.slot, t.mastery ?? 0]), T.traitFilesOf(complete).map(t => [t.name, t.slot, t.mastery ?? 0]),
+     getTrait("ultra-instinct-sign-reaching-a-deeper-instinct").resource, getTrait("instinctual")?.levels, getTrait("instinctual")?.specialState],
+    ["legendary", "ultra-instinct", 1, "legendary", "ultra-instinct", 2,
+     [["Secret of the Self-Centered", "trait", 0], ["Reaching a Deeper Instinct", "trait", 0], ["Understanding of Ultra Instinct", "mastery", 1],
+      ["The Truth of Ultra Instinct", "mastery", 2], ["Instinctual Movement", "legendary", 0]],
+     [["Completion of Ultra Instinct", "trait", 0], ["Surpassing the Gods", "mastery", 1], ["Reaching the Angels", "mastery", 2],
+      ["Instinctual Combat", "legendary", 0]], "instinct", 2, true]);
+
+  const SIGN_TRAITS = ["secret-of-the-self-centered", "reaching-a-deeper-instinct", "understanding-of-ultra-instinct", "the-truth-of-ultra-instinct",
+    "instinctual-movement"];
+  const COMPLETE_TRAITS = ["completion-of-ultra-instinct", "surpassing-the-gods", "reaching-the-angels", "instinctual-combat"];
+  // What was chosen as it was gained, as the Item records it (transformations.mjs transformationTraitScript).
+  const answered = item => {
+    const id = item.flags["dbu-ttrpg"].sourceId;
+    item.system.chosen = [[id, "divine-attack"], [`${id}#2`, "divine-roar"], [`${id}#3`, "divine-flex"], [`${id}#4`, "god-bind"]]
+      .map(([key, value]) => ({ key, value }));
+    return item;
+  };
+  const uiActor = ({ signOn = true, completeOn = false, mastery = 0, completeMastery = 0, data = {} } = {}) => {
+    const aui = transformation("autonomous-ultra-instinct", { active: signOn || completeOn });
+    const s = transformation("ultra-instinct-sign", { active: signOn && !completeOn, mastery });
+    const c = completeOn ? transformation("ultra-instinct-complete", { active: true, mastery: completeMastery }) : null;
+    const items = [aui, s, ...SIGN_TRAITS.map(id => answered(traitItem(s, `ultra-instinct-sign-${id}`))),
+      ...(c ? [c, ...COMPLETE_TRAITS.map(id => traitItem(c, `ultra-instinct-complete-${id}`))] : [])];
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = items;
+    for (const item of items) item.parent = parent;
+    parent.uuid = "Actor.ui";
+    // Full Life and Ki unless said: Healthy, and no Weakening.
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 }, ...data },
+      { parent, strict: false });
+    parent.system = model;
+    // Twice, as Foundry does: what the first preparation settles (the Health Threshold) is read by the second.
+    for (let pass = 0; pass < 2; pass++) {
+      model.prepareBaseData?.();
+      model.prepareDerivedData();
+    }
+    return parent;
+  };
+  const add = (slots, key) => Number(slots[key]?.add) || 0;
+  const from = (slots, key, name) => (slots[key]?.parts ?? []).filter(part => String(part.source ?? "").includes(name))
+    .reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+
+  const healthy = uiActor();
+  const H = healthy.system.effects.slots;
+  const t = Math.max(1, Number(healthy.system.tierOfPower) || 1);
+  check("Secret of the Self-Centered: its four God Maneuvers; Extra Dice once more; Diminishing Defense nothing; penalties ignored; Healthy, "
+    + "3(T) on Combat Rolls and Soak; Legend Realized by Surgency; Physical Attacks past Melee Range",
+    [["divine-attack", "divine-roar", "divine-flex", "god-bind", "god-strike"].map(id => H[`maneuver.${id}`] === true), add(H, "dice.extra.times"),
+     [H["strike.ignorePenalties"], H["dodge.ignorePenalties"], H["wound.ignorePenalties"]], from(H, "strike", "Secret of the Self-Centered"),
+     from(H, "soakValue", "Secret of the Self-Centered"), from(H, "legend.extra", "Secret of the Self-Centered") > 0, H["physical.anyRange"]],
+    [[true, true, true, true, false], 1, [true, true, true], 3 * t, 3 * t, true, true]);
+  // No Instinct, no Instinctual, no Mindful: nothing of theirs read into thin air (each read waits on hasResource / inState).
+  const quiet = uiActor({ completeOn: true, completeMastery: 2 });
+  check("with no Instinct and no State, no script error from Ultra Instinct's",
+    (quiet.system.effects.errors ?? []).filter(each => /instinct|mindful/i.test(String(each))), []);
+  const pressed = uiActor({ data: { diminishingDefense: 3 } });
+  check("... and 3 stacks of Diminishing Defense cost its Dodge nothing", pressed.system.diminishing.defense.penalty, 0);
+  const low = uiActor({ data: { ki: { value: 1 } } });
+  check("... its penalties not ignored while Weakening is suffered (Ki below 1/4), ignored again once Weakening is lost (Understanding (1))",
+    [low.system.effects.slots["strike.ignorePenalties"] === true,
+     uiActor({ mastery: 1, data: { ki: { value: 1 } } }).system.effects.slots["strike.ignorePenalties"] === true], [false, true]);
+  const injured = uiActor({ data: { life: { value: 1 } } });
+  const deeper = uiActor({ data: { life: { value: 1 }, states: { instinctual: 1 } } });
+  check("Secret of the Self-Centered (7): Critical, nothing; one level of Instinctual, as one Threshold higher - 1(T)",
+    [from(injured.system.effects.slots, "strike", "Secret of the Self-Centered"), from(deeper.system.effects.slots, "strike", "Secret of the Self-Centered")],
+    [0, t]);
+  const stacked = uiActor({ data: { resources: { instinct: { stacks: 4 } } } });
+  const K = stacked.system.effects.slots;
+  check("Reaching a Deeper Instinct: 4 stacks - 4 Categories of Extra Dice, Steadfast 2, an Absolute's miss ignored; Instinct at most 4",
+    [from(K, "dice.extra.category", "Reaching a Deeper Instinct"), from(K, "steadfast.dice", "Reaching a Deeper Instinct"), K["absolute.missIgnore"],
+     add(H, "dice.extra.category") === add(uiActor({ signOn: false }).system.effects.slots, "dice.extra.category"),
+     getTrait("ultra-instinct-sign-reaching-a-deeper-instinct").resourceMax], [4, 2, true, true, 4]);
+  check("Instinctual Movement: Autonomous Ultra Instinct given; no Threshold Penalty, Defense and Soak 1(T), Stress Bonus 1",
+    [getTrait("ultra-instinct-sign-instinctual-movement").grantsTransformation, from(H, "defenseValue", "Instinctual Movement"),
+     from(H, "soakValue", "Instinctual Movement"), from(H, "stressBonus", "Instinctual Movement")], ["autonomous-ultra-instinct", t, t, 1]);
+  const state = uiActor({ data: { states: { instinctual: 2 } } });
+  const ST = state.system.effects.slots;
+  const bT = Math.max(1, Number(state.system.baseTierOfPower) || 1);
+  check("Instinctual 2: God Maneuvers 2(bT) cheaper, Clashes another opened 2(bT), the least Natural Result 2 higher in AUI; no Combat Condition "
+    + "but Suffocating, Stress Exhaustion, Pinned",
+    [add(ST, "godManeuvers.kiCost"), add(ST, "clash.defendingMightOrSave"), from(ST, "strikeDodge.minimumNatural", "Instinctual"),
+     [ST["conditions.immune"], ST["condition.suffocating"], ST["condition.stress-exhaustion"], ST["condition.pinned"], ST["condition.impediment"]]],
+    [-2 * bT, 2 * bT, 2, [true, true, true, true, undefined]]);
+  const comp = uiActor({ completeOn: true, completeMastery: 2, data: { resources: { instinct: { stacks: 6 } } } });
+  const CS = comp.system.effects.slots;
+  check("Ultra Instinct “Complete”: Sign's Traits inherited, every God Maneuver, 6 stacks at most, Diminishing Offense nothing, "
+    + "Instinctual Movement (2) and Instinctual Combat (1) twice, a Critical 1(T), Natural",
+    [from(CS, "strike", "Secret of the Self-Centered"), ["god-strike", "holy-transformation", "divine-counter"].map(id => CS[`maneuver.${id}`] === true),
+     add(CS, "instinct.max"), comp.system.diminishing.offense.penalty, from(CS, "defenseValue", "Instinctual Movement"),
+     from(CS, "strike", "Instinctual Combat"), add(CS, "critical.rollBonus"),
+     T.aspectsOf(comp.items.find(item => item.system?.transformationId === "ultra-instinct-complete"), comp.items).some(aspect => aspect.id === "natural")],
+    [3 * t, [true, true, true], 2, 0, 2 * t, 2 * t, t, true]);
+
+  // Secret of the Self-Centered (2)(3), Completion (3): said, never refused.
+  const signItem = transformation("ultra-instinct-sign", { active: true });
+  const auiFresh = transformation("autonomous-ultra-instinct");
+  const auiMastered = transformation("autonomous-ultra-instinct", { mastery: 1 });
+  const constraint = transformation("perfected-constraint");
+  const pinnacle = transformation("full-power-evolved");
+  const signMastered = transformation("ultra-instinct-sign", { active: true, mastery: 1 });
+  check("Mastery waits on Autonomous Ultra Instinct's (Fully, for Complete); no Evolved Stage on Sign till Understanding (1), never a Pinnacle one",
+    [T.masteryUnmet(signItem, [signItem, auiFresh]), T.masteryUnmet(signItem, [signItem, auiMastered]),
+     T.masteryUnmet(transformation("ultra-instinct-complete"), [auiMastered]),
+     T.evolvedUnmet(constraint, [signItem, constraint]), T.evolvedUnmet(constraint, [signMastered, constraint]),
+     T.evolvedUnmet(pinnacle, [signMastered, pinnacle]).includes("no Evolved Stage")],
+    ["Master Autonomous Ultra Instinct first", "", "Fully Master Autonomous Ultra Instinct first",
+     "no Evolved Stage on Ultra Instinct “Sign”", "", true]);
+  check("Deeper than Instinct (2): its Transformation Maneuver's terms - the one named, lent, its Stress Test passed",
+    T.intoTerms("ultra-instinct-complete lend autoStress"), { names: ["ultra-instinct-complete"], aspects: [], kind: "", noLong: false, grade: 0,
+      gradeBelow: 0, untranscended: false, keeps: "", tier: 0, not: "", autoStress: true, lend: true });
+
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  const MA = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
+  const CO = fs.readFileSync(path.join(ROOT, "module", "conditions.mjs"), "utf8");
+  const RT = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
+  const TR = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8");
+  check("wired: the Basic Attack dodged and the Absolute's miss ignored on the card, God Maneuvers' cost, Physical reach, Combat Conditions, "
+    + "the loss on leaving, the lent Transformation, its Stress Test passed",
+    [CH.includes('autoDodge: (hit && !automatic && autoDodgeOpen(target, attacker, attack)) ? "offered" : null,'),
+     CH.includes('absoluteIgnore: (!hit && attack.absolute && absoluteIgnoreOpen(target, attacker)) ? "offered" : null,'),
+     CH.includes('|| (own.autoDodge === "done");'),
+     MA.includes('if (actor && maneuver.godManeuver && (Number(slots?.["godManeuvers.kiCost"]?.add) || 0)) {'),
+     MA.includes('if ((actor?.system?.effects?.slots?.["physical.anyRange"] === true) && !(area ?? technique?.area ?? PROFILES[profile]?.area)) return null;'),
+     CO.includes('if ((wanted > current) && (actor.system.effects?.slots?.["conditions.immune"] === true) && combatConditionKey(key)'),
+     TR.includes('const loss = losses.find(entry => entry.id === item.system?.transformationId);'),
+     RT.includes("const lent = await T.lendInto(actor, into);"),
+     CH.includes("|| Boolean(item && maneuver.into && T.intoTerms(maneuver.into).autoStress && T.intoMatches(actor, item, maneuver.into));")],
+    Array(9).fill(true));
 }
 
 // --- Kaioken, Lightspeed Mode, Doping, Giant Form: what was the table's ---------------------------------------------------------

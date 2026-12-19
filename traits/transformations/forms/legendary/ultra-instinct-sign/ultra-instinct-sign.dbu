@@ -1,0 +1,76 @@
+id: ultra-instinct-sign
+name: Ultra Instinct “Sign”
+type: form
+subtype: legendary
+racial: Any
+prerequisites: Fully Mastered a Transformation with the God Ki Aspect, or have access to the God Class Up Awakening
+line: ultra-instinct
+stage: 1
+tier: 6+
+stress: 35
+aspects: Linked (Autonomous Ultra Instinct), Perfect Ki Control, High Speed, Glowing, Light Dependent, Exhausting, Weakening, Difficult (LV1), Draining (LV2), Limited (LV5)
+bonuses: AG +7(T), FO +7(T), TE +7(T), IN +3(T), MA +7(T)
+# Secret of the Self-Centered (2): "To gain mastery of Ultra Instinct “Sign”, you must have mastered Autonomous Ultra Instinct" - said as its
+# Mastery is raised on the sheet, never refused (transformations.mjs masteryUnmet).
+masteryNeeds: autonomous-ultra-instinct
+# Secret of the Self-Centered (3): "You cannot gain access to or enter an Evolved Stage with this Transformation as the Original Form" - said,
+# never refused (transformations.mjs evolvedUnmet); lifted by its Mastery Traits' `liftsNoEvolved`.
+noEvolved: true
+# The page's words for the whole Line (dbu-rpg.com/ultra-instinct/, the user's link, 2026-12-19).
+description: >
+  The most powerful transformation in the known universes, Ultra Instinct. This is an extremely rare and hard-to-achieve transformation state. It is notorious among the Shinjin Hierarchy and even among the Gods themselves. No mortal being has learned to master this transformation or control its complete power. Ultra Instinct is considered the absolute peak of power.
+text: >
+  The most powerful transformation in the known universes, Ultra Instinct. This is an extremely rare and hard-to-achieve transformation state. It is notorious among the Shinjin Hierarchy and even among the Gods themselves. No mortal being has learned to master this transformation or control its complete power. Ultra Instinct is considered the absolute peak of power.
+
+  Racial Requirement: Any / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): Fully Mastered a Transformation with the God Ki Aspect, or have access to the God Class Up Awakening / Transformation Line: Ultra Instinct / Transformation Stage: 1 / Stress Test Requirement: 35 / Tier of Power Requirement. 6+
+  Aspects: Linked (Autonomous Ultra Instinct), Perfect Ki Control, High Speed, Glowing, Light Dependent, Exhausting, Weakening, Difficult (LV1), Draining (LV2), Limited (LV5)
+  AG +7(T) · FO +7(T) · TE +7(T) · SC – · IN +3(T) · MA +7(T) · PE –
+
+  Secret of the Self-Centered: Your sense of peace has progressed into true enlightenment, allowing you to accomplish what none before you could: awaken your body’s true instincts.
+  (1)-[Permanent, Passive]: Upon gaining access to Ultra Instinct “Sign”, select 4 God Maneuvers. You have access to those God Maneuvers while in Ultra Instinct “Sign”.
+  (2)-[Permanent]: To gain mastery of Ultra Instinct “Sign”, you must have mastered Autonomous Ultra Instinct.
+  (3)-[Permanent]: You cannot gain access to or enter an Evolved Stage with this Transformation as the Original Form.
+  (4)-[Passive]: Apply your Tier of Power Extra Dice an additional time.
+  (5)-[Passive]: You do not suffer from Diminishing Defense.
+  (6)-[Passive]: Ignore all penalties to your Combat Rolls while you are not suffering from the effects of the Weakening Aspect.
+  (7)-[Passive]: For each Health Threshold you are above, increase your Combat Rolls and Soak Value by 1(T).
+  (8)-[Passive]: Increase the Dice Score of your Legend Realized by your Surgency.
+  (9)-[Passive]: Your Physical Attacks that do not possess an AoE can target Opponents outside of your Melee Range.
+  (10)-[Triggered/Transform, Triggered/Start of Turn]: Gain 2 Counter Actions.
+
+  Reaching a Deeper Instinct: You have broken past your inherent skill to grasp at something beyond, incorporating it into your movements.
+  (1)-[Triggered, Resource]: At the end of the Combat Round, gain a stack of Instinct (max. 4).
+  (2)-[Passive]: For every stack of Instinct you possess, increase your Tier of Power Extra Dice by 1 Category.
+  (3)-[Passive]: For every 2 stacks of Instinct you possess, increase the Dice Score of your Steadfast Checks by 1.
+  (4)-[Passive]: You cannot gain stacks of Instinct while you are suffering from the effects of the Weakening Aspect.
+  (5)-[Triggered, 1/Round]: If you have 4+ stacks of Instinct and would take Damage from an Absolute Attack that targeted and missed you, you do not take that Damage.
+  (6)-[Triggered/Start of Turn]: If you have 2+ stacks of Instinct, enter the first level of the Instinctual Special State until the start of your next turn. If you have 4+ stacks of Instinct, instead enter the second level of the Instinctual State.
+
+  Instinctual Special State
+  Instinctual (2 Levels)
+
+  Diving into Instinct (Level 1)
+  (1)-[Passive]: Treat your Health Threshold as if it was L higher for the 7th effect of Secrets of the Self-Centered.
+  (2)-[Passive]: Increase the minimum Natural Result for the 3rd effect of Angelic Techniques by L.
+  (3)-[Passive]: Reduce the Divine Ki Point Cost of all God Maneuvers by L(bT).
+  (4)-[Passive]: Increase your Saving Throws and Might by L(bT) for the duration of Clashes initiated by another Character.
+
+  Deeper than Instinct (Level 2)
+  (1)-[Passive]: You cannot gain Combat Conditions (except Suffocating, Stress Exhaustion, or Pinned).
+  (2)-[Triggered/Start of Turn, 1/Encounter]: Use the Transformation Maneuver as an Out-of-Sequence Maneuver to enter Ultra Instinct “Complete”, even if you do not have access to it and ignore all Prerequisites. You automatically succeed at the Stress Test for this Transformation Maneuver.
+
+  MASTERY TRAIT
+  Understanding of Ultra Instinct (1): You’ve learned how your body moves when it acts on its own, allowing you to accommodate for the changes in your fighting style.
+  (1)-[Permanent]: This Transformation loses the Limited, Exhausting, Weakening, and the Draining Aspect.
+  (2)-[Passive]: Double the amount of Instinct you gain through the 1st effect of Reaching a Deeper Instinct.
+  (3)-[Passive]: You may use an Evolved Stage that does not have the Pinnacle Aspect with Ultra Instinct “Sign” as the Original Form, ignoring the 3rd effect of Secrets of the Self-Centered.
+  (4)-[Triggered/Threshold]: If you succeed at the Steadfast Check for this Health Threshold, set your Life Points to the highest value for that Health Threshold.
+
+  The Truth of Ultra Instinct (2): You have learned to tap into your preferred fighting style while using Ultra Instinct.
+  (1)-[Permanent]: Gain access to the True Ultra Instinct Evolved Stage and you may use it, ignoring the 3rd effect of Secrets of the Self-Centered.
+
+  LEGENDARY TRAIT
+  Instinctual Movement: Your body moves without instructions, allowing you to react faster to threats.
+  (1)-[Passive]: Gain access to the Autonomous Ultra Instinct Enhancement.
+  (2)-[Passive]: While you are not suffering from any Health Threshold Penalties, increase your Defense Value and Soak Value by 1(T).
+  (3)-[Passive]: While you are not suffering from any Health Threshold Penalties, increase your Stress Bonus by 1.

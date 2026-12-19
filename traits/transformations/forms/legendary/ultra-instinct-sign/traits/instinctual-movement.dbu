@@ -1,0 +1,35 @@
+id: ultra-instinct-sign-instinctual-movement
+name: Instinctual Movement
+order: 5
+slot: legendary
+# (1) The Autonomous Ultra Instinct Enhancement, given where it is not had - gone with this Trait.
+grantsTransformation: autonomous-ultra-instinct
+description: >
+  Your body moves without instructions, allowing you to react faster to threats.
+text: >
+  Instinctual Movement: Your body moves without instructions, allowing you to react faster to threats.
+  (1)-[Passive]: Gain access to the Autonomous Ultra Instinct Enhancement.
+  (2)-[Passive]: While you are not suffering from any Health Threshold Penalties, increase your Defense Value and Soak Value by 1(T).
+  (3)-[Passive]: While you are not suffering from any Health Threshold Penalties, increase your Stress Bonus by 1.
+
+---
+
+# (1) Its header's `grantsTransformation`.
+
+# (2) No Health Threshold Penalty suffered: Defense Value and Soak Value 1(T) - twice in Ultra Instinct “Complete” (Completion of Ultra
+# Instinct (5)).
+[passive, effect 2]
+if (thresholdUnpenalized) {
+    defenseValue += 1(T);
+    soakValue += 1(T);
+}
+if (thresholdUnpenalized && inTransformation("ultra-instinct-complete")) {
+    defenseValue += 1(T);
+    soakValue += 1(T);
+}
+
+# (3) No Health Threshold Penalty suffered: Stress Bonus 1.
+[passive, effect 3]
+if (thresholdUnpenalized) {
+    stressBonus += 1;
+}

@@ -8514,7 +8514,8 @@ async function resettleAttack(message, situation, given = null) {
     // answer than the first settling did.
     const against = Math.max(0, strike.total - (own.longRange ?? 0));
     // Not hit by an effect's say-so - Perfect Defense (2), Law-Defying Battle (4), a Saviour won: not the Strike's to undo.
-    const keptOff = (own.perfectDefense === "done") || (own.notHit === "done") || Boolean(own.saviour?.won);
+    // Instinctual Combat (2)'s Dodge succeeded the same way.
+    const keptOff = (own.perfectDefense === "done") || (own.notHit === "done") || Boolean(own.saviour?.won) || (own.autoDodge === "done");
     const hit = keptOff ? false : (own.automatic || (answer ? (against > answer.total) : true));
 
     // The defender's own answer to being hit was collected when the Clash first
@@ -11565,6 +11566,10 @@ export function redoOffers(message, attack, actor) {
       offers.push({ key: "notHit", name: "Law-Defying Battle", text: "Not hit by it instead - the Absolute Attack's effects not applied (once a Round)",
         act: () => notHitTaken(message, actor), blocked: "" });
     }
+    if (branch.absoluteIgnore === "offered") {
+      offers.push({ key: "absoluteIgnore", name: "Reaching a Deeper Instinct", text: "Missed you: none of its Damage taken (once a Round)",
+        act: () => absoluteIgnoreTaken(message, actor), blocked: "" });
+    }
     return offers;
   }
   const against = Number(branch.against) || 0;
@@ -11596,6 +11601,9 @@ export function redoOffers(message, attack, actor) {
       + "Basic Attack instead (1/Encounter)", () => adaptationDodge(message, actor));
   }
   if (branch.notHit === "offered") add("notHit", "Law-Defying Battle", "Not hit by it instead (once a Round)", () => notHitTaken(message, actor));
+  if (branch.autoDodge === "offered") {
+    add("autoDodge", "Instinctual Combat", "Your Dodge Roll against this Basic Attack succeeded (once an Encounter)", () => autoDodgeTaken(message, actor));
+  }
   if (DODGE_DEFENCES.includes(branch.defense) && branch.answer && (branch.answer.total !== 0) && (slots["dodge.cunningCritical"] === true)
     && oneBelowCritical(actor, branch.answer)) {
     add("cunning", "Cunning Dodge", "Its Natural Result is 1 below the Critical Target: a Critical Result (1/Round)", () => cunningDodge(message, actor),
@@ -37448,6 +37456,10 @@ async function resolveAttackWork(message, attack) {
       perfectDefense: ((hit || attack.absolute) && !automatic && adaptationDodgeOpen(target, attacker, attack)) ? "offered" : null,
       // Law-Defying Battle (4): hit, and not being hit instead is theirs to take - the Wound Roll waits on it.
       notHit: ((hit || attack.absolute) && notHitOpen(target, attacker)) ? "offered" : null,
+      // Instinctual Combat (2): hit by a Basic Attack - its Dodge Roll succeeded instead, theirs to take (once an Encounter).
+      autoDodge: (hit && !automatic && autoDodgeOpen(target, attacker, attack)) ? "offered" : null,
+      // Reaching a Deeper Instinct (5): an Absolute Attack that targeted and missed them - none of its Damage, theirs to take (once a Round).
+      absoluteIgnore: (!hit && attack.absolute && absoluteIgnoreOpen(target, attacker)) ? "offered" : null,
       // Tides of Time: hit, no Counter Maneuver used in answer - its Damage from the Ki Points instead, theirs to take.
       tides: ((hit || attack.absolute) && !automatic && (defense === "dodge") && tidesOpen(target)) ? "offered" : null,
       applied: false
@@ -44919,8 +44931,10 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1, { cho
     transcended: asked.transcended, stages: stageItems }).natural : false;
   // New Level of Power: an Enhancement's or a Form's - "automatically succeed on Stress Tests for this Transformation (unless it is
   // being used in conjunction with another Transformation)": none other in use but Awakenings.
-  const automatic = Boolean(item?.system?.newLevel) && !T.transformationsInUse(actor)
-    .some(each => (each.id !== item.id) && (T.kindOf(T.fileOf(each)) !== "awakening"));
+  // Deeper than Instinct (2): the Transformation Maneuver granted with its Stress Test passed (`autoStress`, transformations.mjs intoTerms).
+  const automatic = (Boolean(item?.system?.newLevel) && !T.transformationsInUse(actor)
+    .some(each => (each.id !== item.id) && (T.kindOf(T.fileOf(each)) !== "awakening")))
+    || Boolean(item && maneuver.into && T.intoTerms(maneuver.into).autoStress && T.intoMatches(actor, item, maneuver.into));
   // Holy Transformation: "Enter a Transformation with the God Ki Aspect" - one without it said, not refused.
   const entersAspect = String(getTrait(String(maneuver.maneuverId ?? maneuver.id ?? ""))?.entersAspect ?? "");
   // A Form entered with its Stages: any of them with it (an Evolved Stage gains its Original's Aspects).
@@ -47878,6 +47892,47 @@ async function notHitTaken(message, target) {
   if (!branch || (branch.notHit !== "offered")) return;
   await requestActorUpdate(target, { [`flags.${SCOPE}.notHitRound`]: roundKey() });
   await rewriteBranch(message, target.uuid, () => ({ hit: false, absolute: false, notHit: "done" }));
+}
+
+/**
+ * Instinctual Combat (2) open to the one hit: "If you are targeted by an Attacking Maneuver made through the Basic Attack Maneuver while you are
+ * in the Autonomous Ultra Instinct Transformation and in the Tranquil level of the Mindful State, you may automatically succeed on your Dodge
+ * Roll" - once a Combat Encounter. Where and when, the script's (`basicAttack.autoDodge`); offered as it hits, as Perfect Defense is.
+ */
+function autoDodgeOpen(target, attacker, attack) {
+  if (!target || !attacker || (target.uuid === attacker.uuid) || target.system?.defeated) return false;
+  if (target.system?.effects?.slots?.["basicAttack.autoDodge"] !== true) return false;
+  if (attack?.maneuverId !== "basic-attack") return false;
+  return target.getFlag?.(SCOPE, "autoDodgeEncounter") !== (game.combat?.id ?? "none");
+}
+
+/** Taken: the Dodge Roll succeeded - not hit. An Absolute Attack's half still comes, as on any dodged one. */
+async function autoDodgeTaken(message, target) {
+  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  const branch = attack?.result?.targets?.find(entry => entry.uuid === target.uuid);
+  if (!branch || (branch.autoDodge !== "offered")) return;
+  await requestActorUpdate(target, { [`flags.${SCOPE}.autoDodgeEncounter`]: game.combat?.id ?? "none" });
+  await rewriteBranch(message, target.uuid, () => ({ hit: false, autoDodge: "done" }));
+  await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
+}
+
+/**
+ * Reaching a Deeper Instinct (5) open to the one an Absolute Attack missed: "If you have 4+ stacks of Instinct and would take Damage from an
+ * Absolute Attack that targeted and missed you, you do not take that Damage" - once a Combat Round (`absolute.missIgnore`, its stacks the
+ * script's).
+ */
+function absoluteIgnoreOpen(target, attacker) {
+  return Boolean(target && attacker && (target.uuid !== attacker.uuid) && !target.system?.defeated
+    && (target.system?.effects?.slots?.["absolute.missIgnore"] === true) && (target.getFlag?.(SCOPE, "absoluteIgnoreRound") !== roundKey()));
+}
+
+/** Taken: the Absolute Attack off them - no Wound Roll applied. */
+async function absoluteIgnoreTaken(message, target) {
+  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  const branch = attack?.result?.targets?.find(entry => entry.uuid === target.uuid);
+  if (!branch || (branch.absoluteIgnore !== "offered")) return;
+  await requestActorUpdate(target, { [`flags.${SCOPE}.absoluteIgnoreRound`]: roundKey() });
+  await rewriteBranch(message, target.uuid, () => ({ hit: false, absolute: false, absoluteIgnore: "done" }));
 }
 
 /**

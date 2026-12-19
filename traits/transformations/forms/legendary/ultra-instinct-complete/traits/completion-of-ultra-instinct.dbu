@@ -1,0 +1,94 @@
+id: ultra-instinct-complete-completion-of-ultra-instinct
+name: Completion of Ultra Instinct
+order: 1
+slot: trait
+description: >
+  Your mastery of combat is reflected in your movements, allowing you to evade without fatigue and attack without holding anything back.
+text: >
+  Completion of Ultra Instinct: Your mastery of combat is reflected in your movements, allowing you to evade without fatigue and attack without holding anything back.
+  (1)-[Automatic/Start of Turn]: If you are in the Raging State, leave this Transformation and suffer from Stress Exhaustion until the end of your next turn.
+  (2)-[Automatic]: Upon leaving this Transformation, reduce your Life Points and Ki Points by 1/4 of their respective maximums. This cannot reduce your Life or Ki Points to their minimum value.
+  (3)-[Permanent]: To gain mastery for Ultra Instinct “Complete”, you must have fully mastered Autonomous Ultra Instinct.
+  (4)-[Permanent]: You have access to all God Maneuvers while in the Ultra Instinct “Complete” Transformation. Any decisions made for the effects of those God Maneuvers are made upon gaining access to Ultra Instinct “Complete” for while you are in this Transformation.
+  (5)-[Passive]: Double the bonuses from the 2nd effect of Instinctual Movement and the 1st effect of Instinctual Combat.
+  (6)-[Passive]: Increase your maximum number of Instinct stacks by 2.
+  (7)-[Passive]: You do not suffer from Diminishing Offense.
+  (8)-[Triggered, 1/Round]: If you use an Attacking Maneuver, apply a number of Energy Charges equal to 1/2 of your Instinct stacks.
+  (9)-[Triggered/Transform]: Set your number of Instinct stacks to 2 (this cannot reduce your number of Instinct stacks).
+  (10)-[Triggered/Start of Turn, 1/Encounter]: If you have 6 stacks of Instinct, trigger the Burst Limit of Autonomous Ultra Instinct (even if you have triggered a Burst Limit previously this Combat Encounter).
+
+---
+
+# (1) As your turn begins in the Raging State: this Transformation left, and Stress Exhaustion till the end of your next turn.
+[automatic/start-of-turn, effect 1]
+requires inState("raging");
+leaveTransformation(ultra-instinct-complete);
+gain(stress-exhaustion);
+expires(stress-exhaustion, next-turn);
+
+# (2) Entering it, what leaving it will cost is owed (transformations.mjs leftTransformation): Life and Ki Points 1/4 of their Maximums lower,
+# never to their minimum - none with Surpassing the Gods (2), had as it is entered.
+[automatic/transform, effect 2]
+requires !holdsTrait("ultra-instinct-complete-surpassing-the-gods");
+lossOnLeave(ultra-instinct-complete, 4);
+
+# (3) Its Transformation's header `masteryNeeds`: said as its Mastery is raised, never refused.
+
+# (4) Every God Maneuver open while in it. What each asks is chosen as it is first used, on its sheet's Options (God Strike's Profile, God
+# Finisher's Technique).
+[passive, effect 4]
+allow maneuver.divine-attack;
+allow maneuver.divine-breathing;
+allow maneuver.divine-counter;
+allow maneuver.divine-flex;
+allow maneuver.divine-movement;
+allow maneuver.divine-pulse;
+allow maneuver.divine-roar;
+allow maneuver.god-bind;
+allow maneuver.god-finisher;
+allow maneuver.god-strike;
+allow maneuver.golden-fruit-first-effect;
+allow maneuver.holy-transformation;
+
+# (5) Instinctual Movement (2) and Instinctual Combat (1) each count twice - written in them.
+
+# (6) 6 stacks of Instinct at the most.
+[passive, effect 6]
+instinct.max += 2;
+
+# (7) Diminishing Offense ignored: its stacks cost your Strike Rolls nothing.
+[passive, effect 7]
+diminishing.offense.perStack *= 0;
+
+# (8) An Attacking Maneuver, once a Round: Energy Charges, 1/2 of your Instinct stacks (rounded down) - ticked as it is declared.
+[triggered/declare-maneuver, 1/round, effect 8]
+requires attackingManeuver && hasResource("instinct") && (instinct.stacks >= 2);
+attack.energyCharges += floor(instinct.stacks / 2);
+
+# (9) Entering it: 2 stacks of Instinct where you have fewer - 4 with Surpassing the Gods (1). None while suffering from Weakening (Reaching a
+# Deeper Instinct (4): no stacks gained).
+[triggered/transform, effect 9]
+requires !(aspectInUse("weakening") && kiBelowQuarter);
+if (holdsTrait("ultra-instinct-complete-surpassing-the-gods")) {
+    if (hasResource("instinct")) {
+        instinct.stacks += max(0, 4 - instinct.stacks);
+    }
+    if (!hasResource("instinct")) {
+        instinct.stacks += 4;
+    }
+}
+if (!holdsTrait("ultra-instinct-complete-surpassing-the-gods")) {
+    if (hasResource("instinct")) {
+        instinct.stacks += max(0, 2 - instinct.stacks);
+    }
+    if (!hasResource("instinct")) {
+        instinct.stacks += 2;
+    }
+}
+
+# (10) As your turn begins with 6 stacks, once an Encounter: Autonomous Ultra Instinct's Burst Limit - Angelic Trumpets, every Attacking
+# Maneuver at you dodged till the start of your next turn - whatever Burst Limit was used before.
+[triggered/start-of-turn, 1/encounter, effect 10]
+requires hasResource("instinct") && (instinct.stacks >= 6);
+angelictrumpets.stacks += 1;
+expires(angelictrumpets, start-of-next-turn);

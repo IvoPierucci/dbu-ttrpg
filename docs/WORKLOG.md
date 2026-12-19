@@ -87,6 +87,8 @@ Don't read these from the site yourself; ask an owner for the text or link.
   question it may need exists (Lone Warrior's Ruling, 2026-11-29).
 - **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan.
   Superior and Future Super Saiyan and All-Out Form exist.
+- **True Ultra Instinct** (an Evolved Stage): The Truth of Ultra Instinct (2) gives access to it and lets it go on Ultra Instinct "Sign"
+  (`liftsNoEvolved: true-ultra-instinct` is already written); its page's text has not been given.
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
   (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
@@ -166,6 +168,20 @@ Foundry v14 combat.
   All-Out Super Saiyan (7) could ask `enteredThrough` now. A Step-by-Step bonus is still counted from a Null Stage (tests pin it for Pure
   Form; not looked into whether it should be).
 
+### Ultra Instinct: to confirm (2026-12-19, Ivo's Claude)
+Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
+- **Readings, mine:**
+  - Exhausting on Sign: entering Complete from Sign (both 6+) is not "a higher Tier of Power Requirement", so Sign's Exhausting applies as
+    written (Stress Exhaustion and Impediment). Said here in case the owners read it otherwise.
+  - Instinctual entered while in it raises its level (the house ruling on State levels): in Complete, whose Innate State keeps you at
+    level 1, Reaching a Deeper Instinct (6) with 2-3 stacks makes level 2.
+  - Instinctual Combat (2) is offered on the attack card once the Basic Attack hits, not as it targets you - a Dodge that succeeds anyway
+    needs nothing.
+  - Diving into Instinct (4) uses the existing "Clash an Opponent opened against you" bonus; an Ally's Clash at you is the table's.
+  - Completion of Ultra Instinct (2): "not to their minimum value" read as never below 1.
+  - Understanding of Ultra Instinct (2) also doubles nothing else; Reaching (4)'s "no stacks while Weakening" also stops Completion (9).
+- **The table's:** Weakening entered through Heartbeat; Weakening's own halving is still not built (its Aspect says so).
+
 ### Known gaps
 - **Absolute Attacks (2026-12-11):** an Ally's Intervene for one an Absolute missed takes the whole Wound, as an Intervene always does,
   not its half - the owner has not said which. Instant Transmission: Saviour is not offered to one it missed.
@@ -191,6 +207,11 @@ Foundry v14 combat.
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-19 (Ivo's Claude):** Ultra Instinct "Sign" and "Complete" (forms/legendary/ultra-instinct-*), with new general pieces:
+  `kiBelowQuarter`, `thresholdUnpenalized`; Slots `godManeuvers.kiCost`, `conditions.immune`, `physical.anyRange`, `absolute.missIgnore`,
+  `basicAttack.autoDodge`; verbs `leaveTransformation`, `lossOnLeave`, `lifeToThresholdTop`; `lend`/`autoStress` into-terms; headers
+  `masteryNeeds`, `noEvolved`, `liftsNoEvolved`. Untested in Foundry.
 
 - **2026-12-19 (Ivo's Claude):** A Maneuver's Options tab (module/maneuver-options.mjs: maneuverOptionRows, maneuverPending,
   setManeuverOption; templates/parts/maneuver-options.hbs) and the Maneuvers tab's "Waiting on a choice" box. Untested in Foundry.

@@ -1589,6 +1589,19 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     await actor.update({ "system.life.value": (Number(actor.system.life?.value) || 0) - lost });
     ui.notifications?.info(`${actor.name}: ${item.name} left - Drained, and ${lost} Life Points lost.`);
   }
+  // Life and Ki Points owed on leaving it (`lossOnLeave` - Completion of Ultra Instinct (2)): 1/N of each Maximum, never to the minimum.
+  const losses = Array.from(actor.getFlag?.("dbu-ttrpg", "lossOnLeave") ?? []);
+  const loss = losses.find(entry => entry.id === item.system?.transformationId);
+  if (loss) {
+    await actor.setFlag("dbu-ttrpg", "lossOnLeave", losses.filter(entry => entry !== loss));
+    const part = Math.max(1, Number(loss.part) || 1);
+    const lower = (value, max) => Math.max(Math.min(value, 1), value - Math.floor(max / part));
+    const life = Number(actor.system.life?.value) || 0;
+    const ki = Number(actor.system.ki?.value) || 0;
+    await actor.update({ "system.life.value": lower(life, Number(actor.system.life?.max) || 0),
+      "system.ki.value": lower(ki, Number(actor.system.ki?.max) || 0) });
+    ui.notifications?.info(`${actor.name}: ${item.name} left - Life and Ki Points down by 1/${part} of their Maximums.`);
+  }
   // Conditions owed on leaving it (`conditionOnLeave`): gained, on their clock.
   const onLeave = Array.from(actor.getFlag?.("dbu-ttrpg", "conditionsOnLeave") ?? []);
   const due = onLeave.filter(entry => entry.id === item.system?.transformationId);
@@ -1736,6 +1749,19 @@ export function isMastered(item) {
   return parseAspects(file.aspects).some(aspect => aspect.id === "peaked") || ((Number(item.system?.mastery) || 0) >= 1);
 }
 
+/**
+ * What Mastering it waits on, or "" (`masteryNeeds: <id>`, `masteryNeeds: <id> fully` - Secret of the Self-Centered (2)'s "To gain mastery of
+ * Ultra Instinct "Sign", you must have mastered Autonomous Ultra Instinct"): said as its Mastery is raised, never refused.
+ */
+export function masteryUnmet(item, items = item?.parent?.items) {
+  const [id, how] = String(fileOf(item)?.masteryNeeds ?? "").trim().split(/\s+/);
+  if (!id) return "";
+  const other = Array.from(items ?? []).find(each => (each.type === TRANSFORMATION_TYPE) && (each.system?.transformationId === id));
+  const fully = how === "fully";
+  if (other && (fully ? isFullyMastered(other) : isMastered(other))) return "";
+  return `${fully ? "Fully Master" : "Master"} ${transformationFile(id)?.name ?? id} first`;
+}
+
 /** Fully Mastered: "each level of Difficult is an extra Mastery ... all of them is Fully Mastered" - or Peaked. Not the Transcendent Trait's. */
 export function isFullyMastered(item) {
   const file = fileOf(item);
@@ -1791,6 +1817,15 @@ export function evolvedUnmet(item, items = item?.parent?.items, form = undefined
     const wanted = aspectId(unique[1]);
     const names = [onFile?.id, aspectId(onFile?.name), String(onFile?.variantOf ?? "")].map(each => aspectId(each));
     if (!names.includes(wanted)) said.push(`Unique to ${unique[1].trim()}`);
+  }
+  // A Form no Evolved Stage goes on (`noEvolved` - Secret of the Self-Centered (3): "You cannot gain access to or enter an Evolved Stage with
+  // this Transformation as the Original Form"), unless a Trait of it it has now lifts that (`liftsNoEvolved`: `noPinnacle`, one without the
+  // Pinnacle Aspect - Understanding of Ultra Instinct (3); or that Evolved Stage's id).
+  if (onFile?.noEvolved) {
+    const lifts = traitFilesFor(onFile).filter(trait => trait.liftsNoEvolved && ((Number(on.system?.mastery) || 0) >= (Number(trait.mastery) || 0)))
+      .map(trait => String(trait.liftsNoEvolved).trim());
+    const pinnacle = parseAspects(file.aspects).some(aspect => aspect.id === "pinnacle");
+    if (!lifts.some(lift => (lift === file.id) || ((lift === "noPinnacle") && !pinnacle))) said.push(`no Evolved Stage on ${on.name}`);
   }
   const prerequisites = String(file.prerequisites ?? "");
   if (/original form is mastered/i.test(prerequisites) && !isMastered(on)) said.push(`${on.name} is not Mastered`);
@@ -1848,7 +1883,8 @@ export function inTransformationOf(actor, wanted) {
  * Transcended), "tierAtLeast:<n>" (a Tier of Power Requirement that high) and "not:<id>" (not that one) - an effect's "tierOfThis", resolveInto -, "keeps:<item id>" (said where entering it would leave that one - "can be used in conjunction with"). The Transformation window lists only what it may enter (transformation-window.mjs).
  */
 export function intoTerms(spec) {
-  const terms = { names: [], aspects: [], kind: "", noLong: false, grade: 0, gradeBelow: 0, untranscended: false, keeps: "", tier: 0, not: "" };
+  const terms = { names: [], aspects: [], kind: "", noLong: false, grade: 0, gradeBelow: 0, untranscended: false, keeps: "", tier: 0, not: "",
+    autoStress: false, lend: false };
   for (const term of String(spec ?? "").trim().split(/\s+/).filter(Boolean)) {
     const at = term.indexOf(":");
     const key = (at > 0) ? term.slice(0, at) : term;
@@ -1862,6 +1898,10 @@ export function intoTerms(spec) {
     else if ((term === "enhancement") || (term === "form")) terms.kind = term;
     else if (term === "noLong") terms.noLong = true;
     else if (term === "untranscended") terms.untranscended = true;
+    // Deeper than Instinct (2): "You automatically succeed at the Stress Test for this Transformation Maneuver" (chat.mjs askTransformation);
+    // "even if you do not have access to it" - the one named lent while it is in use (moments-runtime.mjs transformationOutOfSequence).
+    else if (term === "autoStress") terms.autoStress = true;
+    else if (term === "lend") terms.lend = true;
     else terms.names.push(term);
   }
   return terms;
@@ -1880,6 +1920,24 @@ export function intoMatches(actor, item, spec) {
   if (terms.tier && (tierRequirementOf(item, file, items) < terms.tier)) return false;
   if (terms.noLong && (longTransformationLevel(actor, item) > 0)) return false;
   return true;
+}
+
+/**
+ * `lend` among the terms (Deeper than Instinct (2)): each Transformation named that they do not have, added - held only while it is in use
+ * (`whileIn` its own id). The first so added, or null.
+ */
+export async function lendInto(actor, spec) {
+  const terms = (typeof spec === "string") ? intoTerms(spec) : spec;
+  if (!terms?.lend) return null;
+  let first = null;
+  for (const name of terms.names) {
+    if (!transformationFile(name) || transformationItems(actor).some(each => each.system?.transformationId === name)) continue;
+    const item = await addTransformation(actor, name);
+    if (!item) continue;
+    await item.update({ "flags.dbu-ttrpg.whileIn": item.id, "flags.dbu-ttrpg.lent": true });
+    first ??= item;
+  }
+  return first;
 }
 
 /** Whether they have any it may enter - none, nothing offered. */

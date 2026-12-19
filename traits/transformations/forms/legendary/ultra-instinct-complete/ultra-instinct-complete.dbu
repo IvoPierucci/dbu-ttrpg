@@ -1,0 +1,52 @@
+id: ultra-instinct-complete
+name: Ultra Instinct “Complete”
+type: form
+subtype: legendary
+racial: Any
+prerequisites: Mastered Ultra Instinct “Sign”
+line: ultra-instinct
+stage: 2
+tier: 6+
+stress: 40
+aspects: Linked (Autonomous Ultra Instinct), Innate State (Instinctual), Perfect Ki Control, High Speed, Glowing, Light Dependent, Exhausting, Weakening, Difficult (LV1), Draining (LV2), Limited (LV5)
+bonuses: AG +8(T), FO +8(T), TE +8(T), IN +3(T), MA +8(T)
+# Completion of Ultra Instinct (3): "To gain mastery for Ultra Instinct “Complete”, you must have fully mastered Autonomous Ultra Instinct" -
+# said as its Mastery is raised on the sheet, never refused (transformations.mjs masteryUnmet).
+masteryNeeds: autonomous-ultra-instinct fully
+# The page's words for the whole Line (dbu-rpg.com/ultra-instinct/, the user's link, 2026-12-19).
+description: >
+  The most powerful transformation in the known universes, Ultra Instinct. This is an extremely rare and hard-to-achieve transformation state. It is notorious among the Shinjin Hierarchy and even among the Gods themselves. No mortal being has learned to master this transformation or control its complete power. Ultra Instinct is considered the absolute peak of power.
+text: >
+  The most powerful transformation in the known universes, Ultra Instinct. This is an extremely rare and hard-to-achieve transformation state. It is notorious among the Shinjin Hierarchy and even among the Gods themselves. No mortal being has learned to master this transformation or control its complete power. Ultra Instinct is considered the absolute peak of power.
+
+  Racial Requirement: Any / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): Mastered Ultra Instinct “Sign” / Transformation Line: Ultra Instinct / Transformation Stage: 2 / Stress Test Requirement: 40 / Tier of Power Requirement. 6+
+  Aspects: Linked (Autonomous Ultra Instinct), Innate State (Instinctual), Perfect Ki Control, High Speed, Glowing, Light Dependent, Exhausting, Weakening, Difficult (LV1), Draining (LV2), Limited (LV5)
+  AG +8(T) · FO +8(T) · TE +8(T) · SC – · IN +3(T) · MA +8(T) · PE –
+
+  Completion of Ultra Instinct: Your mastery of combat is reflected in your movements, allowing you to evade without fatigue and attack without holding anything back.
+  (1)-[Automatic/Start of Turn]: If you are in the Raging State, leave this Transformation and suffer from Stress Exhaustion until the end of your next turn.
+  (2)-[Automatic]: Upon leaving this Transformation, reduce your Life Points and Ki Points by 1/4 of their respective maximums. This cannot reduce your Life or Ki Points to their minimum value.
+  (3)-[Permanent]: To gain mastery for Ultra Instinct “Complete”, you must have fully mastered Autonomous Ultra Instinct.
+  (4)-[Permanent]: You have access to all God Maneuvers while in the Ultra Instinct “Complete” Transformation. Any decisions made for the effects of those God Maneuvers are made upon gaining access to Ultra Instinct “Complete” for while you are in this Transformation.
+  (5)-[Passive]: Double the bonuses from the 2nd effect of Instinctual Movement and the 1st effect of Instinctual Combat.
+  (6)-[Passive]: Increase your maximum number of Instinct stacks by 2.
+  (7)-[Passive]: You do not suffer from Diminishing Offense.
+  (8)-[Triggered, 1/Round]: If you use an Attacking Maneuver, apply a number of Energy Charges equal to 1/2 of your Instinct stacks.
+  (9)-[Triggered/Transform]: Set your number of Instinct stacks to 2 (this cannot reduce your number of Instinct stacks).
+  (10)-[Triggered/Start of Turn, 1/Encounter]: If you have 6 stacks of Instinct, trigger the Burst Limit of Autonomous Ultra Instinct (even if you have triggered a Burst Limit previously this Combat Encounter).
+
+  MASTERY TRAIT
+  Surpassing the Gods (1): You have rid yourself of all thought and emotion, moving purely on instinct alone.
+  (1)-[Passive]: Double the amount of Instinct stacks for the 9th effect of Completion of Ultra Instinct.
+  (2)-[Passive]: Ignore the 2nd effect of Completion of Ultra Instinct.
+  (3)-[Triggered/Start of Turn, 1/Encounter]: If you have 6 stacks of Instinct, enter the Determined State until the end of your turn.
+
+  Reaching the Angels (2): You’ve become just as powerful as the divine beings who first utilized Ultra Instinct.
+  (1)-[Permanent]: Ultra Instinct “Complete” gains the Natural (LV1) Aspect.
+  (2)-[Passive]: Increase the Dice Score of your Combat Rolls that score a Critical Result by 1(T).
+  (3)-[Passive]: Double the reduction to Ki Point Costs from the Perfect Ki Control Aspect.
+
+  LEGENDARY TRAIT
+  Instinctual Combat: Your body attacks without instructions, eliminating threats even while you remain unaware of them.
+  (1)-[Passive]: While you are not suffering from any Health Threshold Penalties, increase your Strike and Wound Rolls by 1(T).
+  (2)-[1/Encounter]: If you are targeted by an Attacking Maneuver made through the Basic Attack Maneuver while you are in the Autonomous Ultra Instinct Transformation and in the Tranquil level of the Mindful State, you may automatically succeed on your Dodge Roll for that Attacking Maneuver.

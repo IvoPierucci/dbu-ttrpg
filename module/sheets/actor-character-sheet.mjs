@@ -12,7 +12,7 @@ import { fusionContext, racesOf } from "../fusion.mjs";
 import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransformation, aspectFile, aspectsOf, bonusesOf, bonusWritten,
   adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
   removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
-  lettersOf, awakeningCount, keepTemporary, endTemporary, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet,
+  lettersOf, awakeningCount, keepTemporary, endTemporary, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
   rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, groupPickerOf, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
 import { vehicleHolding } from "../vehicle-crew.mjs";
@@ -7741,6 +7741,10 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     }
     const number = Math.max(0, Math.floor(Number(input.value) || 0));
     if (field === "grade") return item.update({ "system.grade": Math.max(1, number) });
+    // Its Mastery raised where it waits on another's (`masteryNeeds`): said, never refused.
+    if ((field === "mastery") && (number > (Number(item.system.mastery) || 0)) && masteryUnmet(item)) {
+      ui.notifications.warn(`${item.name}: ${masteryUnmet(item)} (said, not refused).`);
+    }
     if (["stacks", "mastery"].includes(field)) return item.update({ [`system.${field}`]: number });
   }
 

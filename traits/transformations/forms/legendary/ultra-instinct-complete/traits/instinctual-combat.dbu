@@ -1,0 +1,31 @@
+id: ultra-instinct-complete-instinctual-combat
+name: Instinctual Combat
+order: 4
+slot: legendary
+description: >
+  Your body attacks without instructions, eliminating threats even while you remain unaware of them.
+text: >
+  Instinctual Combat: Your body attacks without instructions, eliminating threats even while you remain unaware of them.
+  (1)-[Passive]: While you are not suffering from any Health Threshold Penalties, increase your Strike and Wound Rolls by 1(T).
+  (2)-[1/Encounter]: If you are targeted by an Attacking Maneuver made through the Basic Attack Maneuver while you are in the Autonomous Ultra Instinct Transformation and in the Tranquil level of the Mindful State, you may automatically succeed on your Dodge Roll for that Attacking Maneuver.
+
+---
+
+# (1) No Health Threshold Penalty suffered: Strike and Wound Rolls 1(T) - twice in Ultra Instinct “Complete” (Completion of Ultra Instinct (5)).
+[passive, effect 1]
+if (thresholdUnpenalized) {
+    strike += 1(T);
+    wound += 1(T);
+}
+if (thresholdUnpenalized && inTransformation("ultra-instinct-complete")) {
+    strike += 1(T);
+    wound += 1(T);
+}
+
+# (2) In Autonomous Ultra Instinct at the Mindful State's Tranquil level: hit by a Basic Attack, its Dodge Roll succeeded instead - offered on
+# its card once an Encounter (chat.mjs autoDodgeOpen). Offered as it hits rather than as it is declared: a Dodge that succeeds anyway needs
+# nothing (our reading).
+[passive, effect 2]
+if (inState("mindful") && (states.mindful >= 3) && inTransformation("autonomous-ultra-instinct")) {
+    allow basicAttack.autoDodge;
+}

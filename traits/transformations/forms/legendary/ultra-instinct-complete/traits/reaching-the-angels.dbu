@@ -1,0 +1,31 @@
+id: ultra-instinct-complete-reaching-the-angels
+name: Reaching the Angels
+order: 3
+slot: mastery
+mastery: 2
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Natural 1.
+aspects: +Natural (LV1)
+description: >
+  You’ve become just as powerful as the divine beings who first utilized Ultra Instinct.
+text: >
+  Reaching the Angels (2): You’ve become just as powerful as the divine beings who first utilized Ultra Instinct.
+  (1)-[Permanent]: Ultra Instinct “Complete” gains the Natural (LV1) Aspect.
+  (2)-[Passive]: Increase the Dice Score of your Combat Rolls that score a Critical Result by 1(T).
+  (3)-[Passive]: Double the reduction to Ki Point Costs from the Perfect Ki Control Aspect.
+
+---
+
+# (1) Its header's aspects.
+
+# (2) A Combat Roll that scores a Critical Result: 1(T) more (chat.mjs rollSide).
+[passive, effect 2]
+critical.rollBonus += 1(T);
+
+# (3) Perfect Ki Control's reduction doubled: 1(T) more off Attacking Maneuvers while that Aspect is in use - its minimum of 2(T) kept
+# (traits/aspects/perfect-ki-control.dbu), as Refined Control (2)'s.
+[passive, effect 3]
+if (aspectInUse("perfect-ki-control")) {
+    attack.kiCost -= 1(T);
+}

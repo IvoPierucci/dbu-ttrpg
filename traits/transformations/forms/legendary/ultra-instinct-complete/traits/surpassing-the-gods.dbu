@@ -1,0 +1,21 @@
+id: ultra-instinct-complete-surpassing-the-gods
+name: Surpassing the Gods
+order: 2
+slot: mastery
+mastery: 1
+description: >
+  You have rid yourself of all thought and emotion, moving purely on instinct alone.
+text: >
+  Surpassing the Gods (1): You have rid yourself of all thought and emotion, moving purely on instinct alone.
+  (1)-[Passive]: Double the amount of Instinct stacks for the 9th effect of Completion of Ultra Instinct.
+  (2)-[Passive]: Ignore the 2nd effect of Completion of Ultra Instinct.
+  (3)-[Triggered/Start of Turn, 1/Encounter]: If you have 6 stacks of Instinct, enter the Determined State until the end of your turn.
+
+---
+
+# (1) and (2): read by Completion of Ultra Instinct (9) and (2).
+
+# (3) As your turn begins with 6 stacks, once an Encounter: the Determined State till the end of your turn.
+[triggered/start-of-turn, 1/encounter, effect 3]
+requires hasResource("instinct") && (instinct.stacks >= 6);
+enterState(determined, 1, turn);

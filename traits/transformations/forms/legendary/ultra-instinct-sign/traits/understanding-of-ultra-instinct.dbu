@@ -1,0 +1,29 @@
+id: ultra-instinct-sign-understanding-of-ultra-instinct
+name: Understanding of Ultra Instinct
+order: 3
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Limited, Exhausting, Weakening and Draining lost.
+aspects: -Limited, -Exhausting, -Weakening, -Draining
+# (3) An Evolved Stage without the Pinnacle Aspect on Ultra Instinct “Sign” after all (transformations.mjs evolvedUnmet).
+liftsNoEvolved: noPinnacle
+description: >
+  You’ve learned how your body moves when it acts on its own, allowing you to accommodate for the changes in your fighting style.
+text: >
+  Understanding of Ultra Instinct (1): You’ve learned how your body moves when it acts on its own, allowing you to accommodate for the changes in your fighting style.
+  (1)-[Permanent]: This Transformation loses the Limited, Exhausting, Weakening, and the Draining Aspect.
+  (2)-[Passive]: Double the amount of Instinct you gain through the 1st effect of Reaching a Deeper Instinct.
+  (3)-[Passive]: You may use an Evolved Stage that does not have the Pinnacle Aspect with Ultra Instinct “Sign” as the Original Form, ignoring the 3rd effect of Secrets of the Self-Centered.
+  (4)-[Triggered/Threshold]: If you succeed at the Steadfast Check for this Health Threshold, set your Life Points to the highest value for that Health Threshold.
+
+---
+
+# (1) Its header's aspects.
+# (2) Read by Reaching a Deeper Instinct (1): two stacks instead of one.
+# (3) Its header's `liftsNoEvolved`.
+
+# (4) The Steadfast Check for a Health Threshold passed: your Life Points the highest that Threshold has.
+[triggered/steadfast-passed, effect 4]
+lifeToThresholdTop();

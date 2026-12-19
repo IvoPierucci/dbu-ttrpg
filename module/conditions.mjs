@@ -15,7 +15,7 @@
 import { unset } from "./deletions.mjs";
 import { traitAside } from "./aside.mjs";
 import { isCharacter } from "./actor-types.mjs";
-import { getTrait, traitsOfKind } from "./effects/traits.mjs";
+import { combatConditionKey, getTrait, traitsOfKind } from "./effects/traits.mjs";
 import { fireMoment } from "./effects/moments-runtime.mjs";
 
 /**
@@ -364,6 +364,13 @@ export async function setCondition(actor, key, stacks) {
 
   if ((wanted > current) && (actor.system.effects?.slots?.[`condition.${key}`] === false)) {
     ui.notifications?.info(`${actor.name} cannot gain ${definition.name} right now.`);
+    return false;
+  }
+  // "You cannot gain Combat Conditions (except Suffocating, Stress Exhaustion, or Pinned)" - Deeper than Instinct (1): every published one
+  // but those allowed by name; a mark is no Combat Condition.
+  if ((wanted > current) && (actor.system.effects?.slots?.["conditions.immune"] === true) && combatConditionKey(key)
+    && (actor.system.effects?.slots?.[`condition.${key}`] !== true)) {
+    ui.notifications?.info(`${actor.name} cannot gain Combat Conditions right now (${definition.name}).`);
     return false;
   }
   const conditions = { ...actor.system.conditions };

@@ -1380,12 +1380,14 @@ export function longRangePenalty(actor, target) {
  *
  * @returns {null|string} null if it may be made, otherwise why it may not
  */
-export function whyNotInReach(actor, target, { foundation, profile, advantages = [] } = {}, extra = 0) {
+export function whyNotInReach(actor, target, { foundation, profile, advantages = [], area = null, technique = null } = {}, extra = 0) {
   // Illusion Smash: "treat them as if they were on a Square adjacent to you" - for the use it is part of. Portal
   // Creation's Portals, gone through.
   if (actor?._portalTo?.has?.(target?.uuid) || actor?._throughPortal) return null;
   if (!FOUNDATION_RULES[foundation]?.meleeOnly) return null;
   if (PROFILES[profile]?.ignoresMeleeRule) return null;
+  // Secret of the Self-Centered (9): "Your Physical Attacks that do not possess an AoE can target Opponents outside of your Melee Range".
+  if ((actor?.system?.effects?.slots?.["physical.anyRange"] === true) && !(area ?? technique?.area ?? PROFILES[profile]?.area)) return null;
   // Charging Assault: "you may move up to your Boosted Speed in a straight line towards your Opponent
   // before any rolls, as long as your Movement would end with them in your Melee Range." The move is
   // the player's, on the map, so where the target stands now is no reason to refuse (the user's
@@ -5982,6 +5984,12 @@ export function maneuverKiCost(maneuver, declared, actor, trace = null) {
   // Every Maneuver's - Slow Starter (2)'s 1(T) off while Holding Back - never below nothing.
   if (actor && (Number(slots?.["maneuvers.kiCost"]?.add) || 0)) cost = Math.max(0, applySlot(slots, "maneuvers.kiCost", cost));
   markSlot("maneuvers.kiCost", before, "Every Maneuver's");
+  before = cost;
+  // A God Maneuver's Divine Ki Point Cost - Diving into Instinct (3)'s L(bT) off - never below nothing.
+  if (actor && maneuver.godManeuver && (Number(slots?.["godManeuvers.kiCost"]?.add) || 0)) {
+    cost = Math.max(0, applySlot(slots, "godManeuvers.kiCost", cost));
+  }
+  markSlot("godManeuvers.kiCost", before, "God Maneuvers'");
   before = cost;
   // A Unique Ability's, by its type - God of Magic's 2(T) off every Magical one.
   if (actor && maneuver.uniqueType) cost = applySlot(slots, `unique.${maneuver.uniqueType}.kiCost`, cost);

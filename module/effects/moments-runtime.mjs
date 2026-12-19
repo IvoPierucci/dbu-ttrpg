@@ -784,11 +784,18 @@ async function runVerb(actor, call, context) {
       if (!args[0]) return allOutTransform(actor);
       const T = await import("../transformations.mjs");
       const into = T.resolveInto(actor, String(args[0]), call?.use ?? null, context);
-      if (!T.intoOpen(actor, into)) return UNSPENT;
+      // `lend` (Deeper than Instinct (2)'s "even if you do not have access to it"): the one named, not had, given for now - had while it is in
+      // use (`whileIn` itself: taken back as it is left, transformations.mjs leftTransformation), and taken back at once if not entered.
+      const lent = await T.lendInto(actor, into);
+      if (!T.intoOpen(actor, into)) {
+        if (lent) await T.removeTransformation(actor, lent.id);
+        return UNSPENT;
+      }
       // What an earlier entering's Legend Realized gave, put by: one that fails its Stress Test, or gives none, finds none.
       const legend = String(args[1] ?? "") === "divineLegend";
       if (legend && actor.getFlag?.("dbu-ttrpg", "legendEntered")) await actor.unsetFlag("dbu-ttrpg", "legendEntered");
       const entered = await allOutTransform(actor, { into, intoBy: call?.use?.name ?? "" });
+      if (lent && actor.items.has(lent.id) && !actor.items.get(lent.id)?.system?.active) await T.removeTransformation(actor, lent.id);
       // "gain Divine Ki Points equal to the Dice Score of your Legend Realized roll" - Divine Stepping Stone (2).
       if (legend && (entered !== UNSPENT)) await (await import("../chat.mjs")).divineFromLegend(actor);
       return entered;
@@ -1136,6 +1143,34 @@ async function runVerb(actor, call, context) {
     case "regainAnyway": return (await import("../chat.mjs")).regainAnyway(actor, Number(args[0]) || 0, Number(args[1]) || 0);
     case "paymentOnLeave": return actor.setFlag("dbu-ttrpg", "paymentOnLeave", [...new Set([...(actor.getFlag?.("dbu-ttrpg", "paymentOnLeave") ?? []),
       String(args[0] ?? "")])]);
+    case "leaveTransformation": {
+      const T = await import("../transformations.mjs");
+      const held = T.transformationsInUse(actor).filter(each => each.system?.transformationId === String(args[0] ?? ""));
+      if (!held.length) return UNSPENT;
+      return T.leaveTransformations(actor, held.map(each => each.id));
+    }
+    case "lossOnLeave": {
+      const entry = { id: String(args[0] ?? ""), part: Math.max(1, Number(args[1]) || 1) };
+      const owed = (actor.getFlag?.("dbu-ttrpg", "lossOnLeave") ?? []).filter(each => each.id !== entry.id);
+      return actor.setFlag("dbu-ttrpg", "lossOnLeave", [...owed, entry]);
+    }
+    case "lifeToThresholdTop": {
+      // "set your Life Points to the highest value for that Health Threshold": the Life at which it still is that one - its line, the one
+      // above's `above` (1/2 for Bruised), as thresholdKey reads it.
+      const life = actor.system?.life;
+      if (!life) return UNSPENT;
+      const { default: DBUCharacterData } = await import("../data/actor-character.mjs");
+      const keys = Object.keys(DBUCharacterData.THRESHOLDS);
+      const max = Number(life.max) || 0;
+      const own = DBUCharacterData.thresholdKey(Number(life.value) || 0, max, Boolean(actor.system?.typicalMinion));
+      const key = keys.includes(String(context?.threshold ?? "")) ? String(context.threshold) : own;
+      const at = keys.indexOf(key);
+      if (at < 1) return UNSPENT;
+      let set = Math.floor(max * DBUCharacterData.THRESHOLDS[keys[at - 1]].above);
+      while ((set > 0) && (DBUCharacterData.thresholdKey(set, max, Boolean(actor.system?.typicalMinion)) !== key)) set -= 1;
+      if (set <= (Number(life.value) || 0)) return;
+      return actor.update({ "system.life.value": set }, { dbuForceUp: true });
+    }
     case "conditionOnLeave": {
       const entry = { id: String(args[0] ?? ""), key: String(args[1] ?? ""), stacks: Math.max(1, Number(args[2]) || 1),
         duration: String(args[3] ?? "") };

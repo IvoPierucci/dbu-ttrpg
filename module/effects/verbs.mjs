@@ -829,6 +829,23 @@ export const VERBS = Object.freeze({
     doc: "Your Life Points set to 1 lower than the line of the next Health Threshold down - or, already below the Health Threshold "
        + "named (Injured unless one is), to their lowest, Defeated (moments-runtime.mjs) - Desolated's at the end of your turn."
   },
+  leaveTransformation: {
+    args: [1, 1],
+    names: [0],
+    doc: "That Transformation of yours left, if it is in use, as any is left (its Aspects' leaving with it) - Completion of Ultra Instinct (1)'s "
+       + "\"leave this Transformation\" (transformations.mjs leaveTransformations)."
+  },
+  lossOnLeave: {
+    args: [2, 2],
+    names: [0],
+    doc: "As that Transformation of yours is left: Life and Ki Points reduced by 1/N of their Maximums, never to their minimum (1 left) - "
+       + "`lossOnLeave(<transformation>, 4)`, Completion of Ultra Instinct (2)'s (transformations.mjs leftTransformation)."
+  },
+  lifeToThresholdTop: {
+    args: [0, 0],
+    doc: "Your Life Points set to the highest value of the Health Threshold the Moment's Steadfast Check was for - your own one otherwise "
+       + "(Understanding of Ultra Instinct (4)'s; moments-runtime.mjs)."
+  },
   conditionOnLeave: {
     args: [3, 4],
     names: [0, 1, 3],

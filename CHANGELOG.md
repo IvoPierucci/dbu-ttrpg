@@ -5,6 +5,12 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Ultra Instinct** (the owner's link, 2026-12-19): the Legendary Line of two Stages, **Ultra Instinct "Sign"** and **"Complete"**, with
+  the **Instinct** Resource and the **Instinctual** Special State. Sign's four God Maneuvers are chosen as it is gained; Complete opens every
+  God Maneuver. Being hit by a Basic Attack in Autonomous Ultra Instinct at Tranquil can be dodged on the attack card (Instinctual Combat),
+  and an Absolute Attack's miss ignored with 4+ Instinct. Deeper than Instinct enters Complete even without it, its Stress Test passed.
+  Mastering Sign or Complete before Autonomous Ultra Instinct, and an Evolved Stage on Sign, are said, never refused. The True Ultra
+  Instinct Evolved Stage waits on its text.
 - **S-Cells** (Super Saiyan 1): its text's list of Options shows Super Speed and Super Sturdy as the site has them now (it kept the old lines).
 - **Talents and Racial Traits follow their files**: their text and script were copied to a character as gained, so a rules update
   left the old ones. Once each system version the GM's world brings every character's up to their files (choices and Options kept),

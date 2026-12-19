@@ -1,0 +1,61 @@
+id: instinctual
+name: Instinctual
+kind: states
+levels: 2
+# A Special State of Ultra Instinct “Sign”'s, entered through Reaching a Deeper Instinct (6) - and Ultra Instinct “Complete”'s Innate State.
+# Never offered on the sheet.
+specialState: true
+# Its Triggered effects Automatic until set back on the Settings tab, as every State's but Surging's (the user's).
+automaticByDefault: true
+source: Ultra Instinct “Sign”
+description: >
+  Diving into Instinct: Health Threshold L higher for Secret of the Self-Centered (7), Angelic Technique's minimum Natural Result L higher, God
+  Maneuvers L(bT) cheaper, Saving Throws and Might L(bT) in Clashes another opened. Deeper than Instinct: no Combat Conditions but Suffocating,
+  Stress Exhaustion and Pinned; once an Encounter, into Ultra Instinct “Complete”.
+text: >
+  Instinctual Special State
+  Instinctual (2 Levels)
+
+  Diving into Instinct (Level 1)
+  (1)-[Passive]: Treat your Health Threshold as if it was L higher for the 7th effect of Secrets of the Self-Centered.
+  (2)-[Passive]: Increase the minimum Natural Result for the 3rd effect of Angelic Techniques by L.
+  (3)-[Passive]: Reduce the Divine Ki Point Cost of all God Maneuvers by L(bT).
+  (4)-[Passive]: Increase your Saving Throws and Might by L(bT) for the duration of Clashes initiated by another Character.
+
+  Deeper than Instinct (Level 2)
+  (1)-[Passive]: You cannot gain Combat Conditions (except Suffocating, Stress Exhaustion, or Pinned).
+  (2)-[Triggered/Start of Turn, 1/Encounter]: Use the Transformation Maneuver as an Out-of-Sequence Maneuver to enter Ultra Instinct “Complete”, even if you do not have access to it and ignore all Prerequisites. You automatically succeed at the Stress Test for this Transformation Maneuver.
+
+---
+
+# Everything accumulates upwards, and L is the level reached.
+
+# Diving into Instinct (1): read by Secret of the Self-Centered (7) itself (`states.instinctual`).
+
+# Diving into Instinct (2): Angelic Technique (3)'s minimum Natural Result of Strike and Dodge Rolls L higher - while it applies, in Autonomous
+# Ultra Instinct.
+[passive from 1]
+if (inTransformation("autonomous-ultra-instinct")) {
+    strikeDodge.minimumNatural += L;
+}
+
+# Diving into Instinct (3): every God Maneuver's Divine Ki Point Cost L(bT) lower (maneuvers.mjs maneuverKiCost).
+[passive from 1]
+godManeuvers.kiCost -= L(bT);
+
+# Diving into Instinct (4): a Might or Saving Throw Clash another opened - your side L(bT) higher (chat.mjs defendingClashBonus; an Ally's
+# Clash at you, the table's).
+[passive from 1]
+clash.defendingMightOrSave += L(bT);
+
+# Deeper than Instinct (1): no Combat Condition gained but Suffocating, Stress Exhaustion and Pinned (conditions.mjs setCondition).
+[passive from 2]
+allow conditions.immune;
+allow condition.suffocating;
+allow condition.stress-exhaustion;
+allow condition.pinned;
+
+# Deeper than Instinct (2): as your turn begins, once an Encounter - the Transformation Maneuver out of sequence into Ultra Instinct “Complete”:
+# lent where it is not had (held while in it), its Stress Test passed. Its Prerequisites are never refused anywhere.
+[triggered/start-of-turn from 2, 1/encounter, outOfSequence, effect 2]
+transformationOutOfSequence("ultra-instinct-complete lend autoStress");

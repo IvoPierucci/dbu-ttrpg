@@ -1,0 +1,59 @@
+id: ultra-instinct-sign-reaching-a-deeper-instinct
+name: Reaching a Deeper Instinct
+order: 2
+slot: trait
+resource: instinct
+resourceMax: 4
+resourceLabel: Instinct
+description: >
+  You have broken past your inherent skill to grasp at something beyond, incorporating it into your movements.
+text: >
+  Reaching a Deeper Instinct: You have broken past your inherent skill to grasp at something beyond, incorporating it into your movements.
+  (1)-[Triggered, Resource]: At the end of the Combat Round, gain a stack of Instinct (max. 4).
+  (2)-[Passive]: For every stack of Instinct you possess, increase your Tier of Power Extra Dice by 1 Category.
+  (3)-[Passive]: For every 2 stacks of Instinct you possess, increase the Dice Score of your Steadfast Checks by 1.
+  (4)-[Passive]: You cannot gain stacks of Instinct while you are suffering from the effects of the Weakening Aspect.
+  (5)-[Triggered, 1/Round]: If you have 4+ stacks of Instinct and would take Damage from an Absolute Attack that targeted and missed you, you do not take that Damage.
+  (6)-[Triggered/Start of Turn]: If you have 2+ stacks of Instinct, enter the first level of the Instinctual Special State until the start of your next turn. If you have 4+ stacks of Instinct, instead enter the second level of the Instinctual State.
+
+---
+
+# (1) The Combat Round over: a stack of Instinct - two with Understanding of Ultra Instinct (2) - 4 at the most (6 in Ultra Instinct
+# “Complete”). (4) None while suffering from Weakening: its Aspect in use, your Ki Points below 1/4 of the Maximum.
+[triggered/end-of-round, effect 1]
+requires !(aspectInUse("weakening") && kiBelowQuarter);
+instinct.stacks += 1;
+if (holdsTrait("ultra-instinct-sign-understanding-of-ultra-instinct")) {
+    instinct.stacks += 1;
+}
+
+# (2) A Category of Tier of Power Extra Dice a stack.
+[passive, effect 2]
+if (hasResource("instinct")) {
+    dice.extra.category += instinct.stacks;
+}
+
+# (3) Steadfast Checks' Dice Score 1 for every 2 stacks.
+[passive, effect 3]
+if (hasResource("instinct")) {
+    steadfast.dice += floor(instinct.stacks / 2);
+}
+
+# (4) Read by (1) - and by Completion of Ultra Instinct (9).
+
+# (5) 4+ stacks: an Absolute Attack that targeted and missed you - none of its Damage, offered on its card once a Round (chat.mjs
+# absoluteIgnoreOpen).
+[passive, effect 5]
+if (hasResource("instinct") && (instinct.stacks >= 4)) {
+    allow absolute.missIgnore;
+}
+
+# (6) As your turn begins: the Instinctual Special State till the start of your next turn - its first level with 2-3 stacks, its second with
+# 4+.
+[triggered/start-of-turn, effect 6]
+requires hasResource("instinct") && (instinct.stacks >= 2) && (instinct.stacks < 4);
+enterState(instinctual, 1, start-of-next-turn);
+
+[triggered/start-of-turn, effect 6]
+requires hasResource("instinct") && (instinct.stacks >= 4);
+enterState(instinctual, 2, start-of-next-turn);
