@@ -17,9 +17,13 @@ text: >
 
 # (1) Your Power stacks read as Battle Born on the Wound for your effects (its header's `stacksCountAs`; amounts.mjs) - not toward its most.
 
-# (2) Wound Rolls 1(T) a stack of Power.
+# (2) Wound Rolls 1(T) a stack of Power - once (the owner's, 2026-12-19: a stack that counts as Battle Born gives no second 1(T)): Born for
+# Battle's own 1(T) a stack of Battle Born on the Wound counts them where you hold Battle Born on the Wound (1); written here only where you
+# hold none.
 [passive, effect 2]
-wound += power.stacks * 1(T);
+if ((hasResource("power") || hasResource("allout")) && !hasResource("battlebornwound")) {
+    wound += power.stacks * 1(T);
+}
 
 # (3) In a Transformation with the Super Saiyan Form Aspect: its Max Capacity increase doubled - 1/4 more.
 [passive, effect 3]

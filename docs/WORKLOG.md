@@ -170,14 +170,10 @@ Foundry v14 combat.
 
 ### Divine Saiyan: to confirm (2026-12-19, Ivo's Claude)
 Built from dbu-rpg.com/divine-saiyan/, the owner's link. Untested in Foundry.
+- **The owner's answers (2026-12-19, docs/RULINGS.md):** Divine Battle Born's Wound counted once; it counts toward "stacks of Battle Born";
+  Ignited Crimson Flame (3) in a Mastered Super Saiyan Blue.
 - **Readings, mine:**
-  - Divine Battle Born's Wound: Song of Hope (1) says each stack is 1(T) on the Wound *and* a stack of Battle Born on the Wound for your
-    effects - Born for Battle's own 1(T) a stack among them. Counted once: by Born for Battle where you hold Battle Born on the Wound, by
-    Song of Hope where you do not. True Power of the Saiyan Race (Full Power Super Saiyan) is written the other way - its (2) adds 1(T) a
-    Power stack and Born for Battle counts them again - so it may count twice; not changed, to be asked.
   - Song of Hope (1) [Triggered]: Born for Battle (1)'s stack offers Divine Battle Born beside Strike, Dodge and Wound (max 3).
-  - "6+ stacks of Battle Born", "every 3 stacks of Battle Born", "every 2 Battle Born Stacks" count Divine Battle Born too (it is Battle
-    Born on the Wound "for all of your effects").
   - Blue Flame of Power (3) is applied as the attack hits (3+ Energy Charges, 3 stacks); (4) is ticked as an Ultimate Signature Technique
     is declared and counts only where the Ki Wager came from Divine Ki Points.
   - Tamed Blue Flame (2)'s second God Maneuver is asked on Fully Perfected Super Saiyan Blue (the Trait of the second Mastery); (3) is
@@ -224,6 +220,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** "Counts as" gives no second 1(T): True Power (2) as Song of Hope (1); stacksAlso read through one another
+  (amounts.mjs). Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** Mastery Traits inherited up a Line once the higher Stage in use is Mastered (higherStageInUseMastered) -
   they were never inherited. Untested in Foundry.
 

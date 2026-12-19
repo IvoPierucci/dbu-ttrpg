@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **True Power of the Saiyan Race** (2) no longer counts Power's 1(T) on the Wound twice where Battle Born is held on the Wound (Born for
+  Battle counted it too): a stack that counts as Battle Born gives one 1(T) (the owner's). All-Out Power counts as Battle Born there too.
 - **Mastery Traits up a Line**: a lower Stage's Mastery Traits now apply in a higher Stage once that Stage is Mastered too, as the
   Transformation Rules say ("Mastery and Stages") - they never did. In Super Saiyan 2, Mastered, Super Saiyan 1's Mastery Trait applies.
 - **Divine Saiyan** (the owner's link, 2026-12-19): the Legendary Line of **Super Saiyan God** and **Super Saiyan Blue**, with **Divine

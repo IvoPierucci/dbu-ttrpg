@@ -404,6 +404,13 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   - Diving into Instinct (4): a Clash opened by any other Character, an Opponent or an Ally.
   - Completion of Ultra Instinct (2), "This cannot reduce your Life or Ki Points to their minimum value": they stop 1 above their minimum at
     the least (Ki's 0; Life's 0, or below it where Life may go under 0).
+- **Divine Saiyan (the owner's, 2026-12-19):**
+  - **A stack that counts as another gives no second 1(T):** Divine Battle Born "increases your Wound Rolls by 1(T) and ... is considered a
+    stack of Battle Born applied to your Wound Roll" - 1(T) a stack, not 2. So True Power of the Saiyan Race's Power as Battle Born. Counted
+    by Born for Battle's 1(T) a stack where Battle Born is held on the Wound, by the Trait's own line where none is. "Counts as" chains:
+    All-Out Power as Power as Battle Born on the Wound, each stack once.
+  - Divine Battle Born counts toward "N stacks of Battle Born" (Blue Saiyan (2), Blue Flame of Power (2), Breakthrough the Limit (3)).
+  - Blue Flame of Power (4) is a box in the attack window, as every Triggered effect of a declared attack is - no window of its own.
 - **True Ultra Instinct (the owner's, 2026-12-19):**
   - My Ultra Instinct (2): Autonomous Ultra Instinct is the base Enhancement - an Evolved Stage inherits its Original Form's Aspects, so
     True Ultra Instinct has Linked (Autonomous Ultra Instinct) too - and the additional one may not have the Beyond Aspect.

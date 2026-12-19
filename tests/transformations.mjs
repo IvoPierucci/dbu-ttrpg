@@ -1506,8 +1506,32 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     actor.system.stacksAlso, { battlebornwound: ["power"], power: ["allout"] });
   const A = await import(modUrl("effects/amounts.mjs"));
   const read = (path, resources) => A.resolveAmount({ type: "path", path }, { data: { ...actor.system, resources }, errors: [] });
-  check("and read so: Battle Born (Wound) 1 + Power 2; Power 1 + All-Out Power 1",
-    [read("battlebornwound.stacks", { battlebornwound: { stacks: 1 }, power: { stacks: 2 } }), read("power.stacks", { power: { stacks: 1 }, allout: { stacks: 1 } })], [3, 2]);
+  check("and read so: Battle Born (Wound) 1 + Power 2; Power 1 + All-Out Power 1; through one another, each once - Battle Born (Wound) 1 + "
+    + "Power 2 + All-Out 1",
+    [read("battlebornwound.stacks", { battlebornwound: { stacks: 1 }, power: { stacks: 2 } }), read("power.stacks", { power: { stacks: 1 }, allout: { stacks: 1 } }),
+     read("battlebornwound.stacks", { battlebornwound: { stacks: 1 }, power: { stacks: 2 }, allout: { stacks: 1 } })], [3, 2, 4]);
+  // A stack that counts as Battle Born gives no second 1(T) (the owner's, 2026-12-19): True Power (2)'s 1(T) a Power stack is Born for
+  // Battle's where Battle Born is held on the Wound, its own where none is.
+  const truePowerWound = resources => {
+    const fp2 = transformation("full-power-super-saiyan", { active: true });
+    const items = [fp2, traitItem(fp2, "full-power-super-saiyan-true-power-of-the-saiyan-race"), { id: `r${++ids}`, name: "Born for Battle", type: "racial",
+      uuid: `Actor.me.Item.r${ids}`, flags: { "dbu-ttrpg": { sourceId: "born-for-battle" } }, system: { script: getTrait("born-for-battle").script, chosen: [] } }];
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = items;
+    for (const item of items) item.parent = parent;
+    parent.uuid = "Actor.tp";
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), resources }, { parent, strict: false });
+    parent.system = model;
+    model.prepareBaseData?.();
+    model.prepareDerivedData();
+    const slots = model.effects.slots;
+    const from = name => (slots.wound?.parts ?? []).filter(part => String(part.source ?? "").includes(name)).reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+    return [from("True Power"), from("Born for Battle"), Math.max(1, Number(model.tierOfPower) || 1)];
+  };
+  const [tpNone, bfbNone, tierTP] = truePowerWound({ power: { stacks: 2 } });
+  const [tpHeld, bfbHeld] = truePowerWound({ power: { stacks: 2 }, battlebornwound: { stacks: 1 } });
+  check("True Power (2): Power's 1(T) a stack once - its own with no Battle Born on the Wound, Born for Battle's with one",
+    [tpNone, bfbNone, tpHeld, bfbHeld], [2 * tierTP, 0, 0, 3 * tierTP]);
   check("All-Out Super Saiyan (4): a level of Draining a stack of All-Out Power",
     [String(getTrait("full-power-super-saiyan-all-out-super-saiyan").grantsAspectTo).split(";").length, getTrait("full-power-super-saiyan-all-out-super-saiyan").resource],
     [3, "allout"]);
@@ -1944,7 +1968,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      from(G, "wound", "Song of Hope"), godOnly.system.stacksAlso.battlebornwound],
     [t, t, [true, true, true, false], true, true, 3 * t, 3 * t, 3 * t, ["divinebattleborn", "divinebattlebornextra"]]);
   const withBorn = dsActor({ resources: { ...three, battlebornwound: { stacks: 1, max: 2 } }, bornForBattle: true });
-  check("... with Battle Born on the Wound, Born for Battle counts the Divine ones there - Song of Hope's not twice (our reading)",
+  check("... with Battle Born on the Wound, Born for Battle counts the Divine ones there - Song of Hope's not twice (the owner's)",
     [from(withBorn.system.effects.slots, "wound", "Born for Battle"), from(withBorn.system.effects.slots, "wound", "Song of Hope")], [4 * t, 0]);
   check("no script error from Divine Saiyan's with no Divine Battle Born",
     (dsActor({ blueOn: true, blueMastery: 2, godMastery: 1 }).system.effects.errors ?? []).filter(each => /divine|battleborn|radiant/i.test(String(each))), []);

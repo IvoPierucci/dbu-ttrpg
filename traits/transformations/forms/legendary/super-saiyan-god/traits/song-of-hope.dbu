@@ -23,7 +23,7 @@ text: >
 
 # (1) Born for Battle (1)'s stack: Divine Battle Born offered beside Strike, Dodge and Wound as it is placed (born-for-battle.dbu reads the
 # flag). Its Wound Rolls 1(T) a stack are Born for Battle's own 1(T) a stack of Battle Born on the Wound - counted there, since it reads them
-# as such; written here only where you hold no Battle Born on the Wound, so that it is never counted twice (our reading).
+# as such; written here only where you hold no Battle Born on the Wound, so that it is never counted twice (the owner's, 2026-12-19: 1(T), not 2).
 [passive, effect 1]
 allow battleBorn.divineInstead;
 if (hasResource("divinebattleborn") && !hasResource("battlebornwound")) {

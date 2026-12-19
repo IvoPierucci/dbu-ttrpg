@@ -235,9 +235,18 @@ export function resolvePath(p, scope) {
 
   // Stacks of another Resource counted as this one's "for your effects" (actor-character.mjs stacksAlso) - True Power of the Saiyan Race's
   // Power as Battle Born on the Wound, All-Out Super Saiyan's All-Out Power as Power.
+  // Through one another too, each once (All-Out Power as Power, and so as Battle Born on the Wound - the owner's, 2026-12-19: "counts as"
+  // gives no second 1(T)).
   if ((parts[1] === "stacks") && (parts.length === 2) && data.stacksAlso?.[root]?.length) {
-    return (Number(data.resources?.[root]?.stacks) || 0)
-      + data.stacksAlso[root].reduce((sum, other) => sum + (Number(data.resources?.[other]?.stacks) || 0), 0);
+    const counted = new Set([root]);
+    const waiting = [...data.stacksAlso[root]];
+    while (waiting.length) {
+      const next = waiting.shift();
+      if (counted.has(next)) continue;
+      counted.add(next);
+      waiting.push(...(data.stacksAlso[next] ?? []));
+    }
+    return [...counted].reduce((sum, name) => sum + (Number(data.resources?.[name]?.stacks) || 0), 0);
   }
   // A Resource is read as `<name>.stacks` or `<name>.max`.
   if (data.resources?.[root]) {
