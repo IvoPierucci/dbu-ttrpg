@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **"Select a God Maneuver"** offers the twelve God Maneuvers of the God Ki page only: no Domain Maneuver (they exist only within Divinity
+  Unleashed - the owner's), no Golden Fruit. Diving into Instinct's cheaper God Maneuvers no longer lowers a Domain Maneuver's cost.
 - **The same Trait through two Transformations counts once**: holding Super Saiyan God and True Super Saiyan God, Song of Hope applied
   twice (both Legendary); now one copy applies. Super Saiyan Blue inherits from whichever Stage 1 Form you chose.
 - **True Super Saiyan God** (the owner's link, 2026-12-19): a Variant of Super Saiyan God - Saiyan God in place of Battle of Gods (Surgency

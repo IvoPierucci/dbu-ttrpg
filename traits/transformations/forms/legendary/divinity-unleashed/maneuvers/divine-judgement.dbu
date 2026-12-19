@@ -8,6 +8,9 @@ requiresTarget: false
 usageLimit: 1/round
 # A Domain Maneuver (God of a Domain (3)), a God Maneuver: open while the Domain in brackets is yours, only in God Ki, paid in Divine Ki Points.
 godManeuver: true
+# A Domain Maneuver exists only within Divinity Unleashed (the owner's, 2026-12-19): no effect from outside it reaches it - not "select a
+# God Maneuver", not what lowers every God Maneuver's cost (racial.mjs, maneuvers.mjs maneuverKiCost).
+ownTransformationOnly: true
 # Offered on an attack's card once its Damage is taken (chat.mjs offerDomainAfterDamage): its Basic Attack, its Divine Ki paid as it is taken.
 outOfSequenceOnly: true
 source: Core Rule

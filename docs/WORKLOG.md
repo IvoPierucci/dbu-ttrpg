@@ -226,6 +226,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** Domain Maneuvers marked `ownTransformationOnly` (the owner's): out of "select a God Maneuver" and of
+  godManeuvers.kiCost. A character who already picked one keeps it till the pick is changed by hand. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** spendBattleBorn spends a number of stacks all-or-nothing and may give a stack of Divine Battle Born
   (`spendBattleBorn(divine-battle-born, 2)`): Ignited Crimson Flame (4) and Ignited Divine Embers (4) gave the stack before the two were
   paid, kept if the spend was cancelled. A slot written in a block is had before its verbs run (moments-runtime.mjs).

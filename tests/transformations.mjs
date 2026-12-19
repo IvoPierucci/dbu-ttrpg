@@ -1888,7 +1888,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [CH.includes('autoDodge: (hit && !automatic && autoDodgeOpen(target, attacker, attack)) ? "offered" : null,'),
      CH.includes('absoluteIgnore: (!hit && attack.absolute && absoluteIgnoreOpen(target, attacker)) ? "offered" : null,'),
      CH.includes('|| (own.autoDodge === "done");'),
-     MA.includes('if (actor && maneuver.godManeuver && (Number(slots?.["godManeuvers.kiCost"]?.add) || 0)) {'),
+     MA.includes('if (actor && maneuver.godManeuver && !getTrait(maneuver.id)?.ownTransformationOnly && (Number(slots?.["godManeuvers.kiCost"]?.add) || 0)) {'),
      MA.includes('if ((actor?.system?.effects?.slots?.["physical.anyRange"] === true) && !(area ?? technique?.area ?? PROFILES[profile]?.area)) return null;'),
      CO.includes('if ((wanted > current) && (actor.system.effects?.slots?.["conditions.immune"] === true) && combatConditionKey(key)'),
      TR.includes('const loss = losses.find(entry => entry.id === item.system?.transformationId);'),
@@ -1969,13 +1969,14 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [t, t, [true, true, true, false, true], true, true, 3 * t, 3 * t, 3 * t, ["divinebattleborn", "divinebattlebornextra"]]);
   // Divine Flame (dbu-rpg.com/god-ki/, the user's link, 2026-12-19): a God Maneuver, the Power Up for any effects - not its own.
   const MN = await import(modUrl("maneuvers.mjs"));
-  const flame = MN.allManeuvers ? MN.allManeuvers().find(m => m.id === "divine-flame") : null;
+  if (!MN.allManeuvers().length) await MN.loadManeuvers();
+  const flame = MN.allManeuvers().find(m => m.id === "divine-flame");
   check("Divine Flame: a God Maneuver of 1 Action, 2(bT) in Divine Ki, once a Round; the Power Up for any effects (a stack dropped first too - "
     + "the owner's); 2 stacks of Power and Ki back as much as it cost as paid",
     [getTrait("divine-flame").godManeuver, Number(getTrait("divine-flame").actionCost), Number(getTrait("divine-flame").kiCostPerBaseTier),
-     getTrait("divine-flame").usageLimit, getTrait("divine-flame").asPowerUp, flame ? [flame.powerUp, flame.asPowerUp] : "no allManeuvers",
+     getTrait("divine-flame").usageLimit, getTrait("divine-flame").asPowerUp, [flame?.powerUp, flame?.asPowerUp],
      getTrait("divine-flame").script.includes("power.stacks += 2;\nexpires(power, next-turn, 2);\nki.value += paid;")],
-    [true, 1, 2, "1/round", true, flame ? [true, true] : "no allManeuvers", true]);
+    [true, 1, 2, "1/round", true, [true, true], true]);
   const withBorn = dsActor({ resources: { ...three, battlebornwound: { stacks: 1, max: 2 } }, bornForBattle: true });
   check("... with Battle Born on the Wound, Born for Battle counts the Divine ones there - Song of Hope's not twice (the owner's)",
     [from(withBorn.system.effects.slots, "wound", "Born for Battle"), from(withBorn.system.effects.slots, "wound", "Song of Hope")], [4 * t, 0]);
@@ -2175,6 +2176,23 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
        [flame.added("power.stacks"), flame.queue, flame.added("ki.value")], [blue3, blue4, blue5, breakthrough, heavy, gods5, flame].flatMap(r => r.errors)],
       [true, false, true, [[["surge", ["ki"]]], surgency], [], 2, [1, 0], [[["surge", ["healing"]]], 1],
        [2, [["expires", ["power", "next-turn", 2]]], 6], []]);
+  }
+
+  // "Select a God Maneuver" (the owner's, 2026-12-19): the God Ki page's twelve - no Domain Maneuver (they exist only within Divinity
+  // Unleashed), no Trait's own effect (Golden Fruit); and Diving into Instinct (3)'s cheaper God Maneuvers do not reach a Domain Maneuver.
+  {
+    const R = await import(modUrl("racial.mjs"));
+    const offered = (await R.choicesFor("godManeuver")).map(([id]) => id);
+    const MNK = await import(modUrl("maneuvers.mjs"));
+    if (!MNK.allManeuvers().length) await MNK.loadManeuvers();
+    const cheap = { items: [], system: { effects: { slots: { "godManeuvers.kiCost": { add: -4, parts: [{ value: -4 }] } } }, tierOfPower: 2, baseTierOfPower: 2 } };
+    const costOf = id => MNK.maneuverKiCost(MNK.allManeuvers().find(m => m.id === id), null, cheap);
+    const plain = { items: [], system: { effects: { slots: {} }, tierOfPower: 2, baseTierOfPower: 2 } };
+    const full = id => MNK.maneuverKiCost(MNK.allManeuvers().find(m => m.id === id), null, plain);
+    check("Select a God Maneuver: the twelve of the God Ki page, no Domain Maneuver, no Golden Fruit; a cheaper God Maneuver - not a Domain one",
+      [offered, costOf("divine-flame") < full("divine-flame"), costOf("divine-healing") === full("divine-healing")],
+      [["divine-attack", "divine-breathing", "divine-counter", "divine-flame", "divine-flex", "divine-movement", "divine-pulse", "divine-roar",
+        "god-bind", "god-finisher", "god-strike", "holy-transformation"], true, true]);
   }
 
   // Blue Saiyan (4)'s Options: another Transformation's effect kept while Super Saiyan Blue is in use (an Option's `keepsEffect`).

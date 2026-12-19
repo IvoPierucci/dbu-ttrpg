@@ -5985,8 +5985,9 @@ export function maneuverKiCost(maneuver, declared, actor, trace = null) {
   if (actor && (Number(slots?.["maneuvers.kiCost"]?.add) || 0)) cost = Math.max(0, applySlot(slots, "maneuvers.kiCost", cost));
   markSlot("maneuvers.kiCost", before, "Every Maneuver's");
   before = cost;
-  // A God Maneuver's Divine Ki Point Cost - Diving into Instinct (3)'s L(bT) off - never below nothing.
-  if (actor && maneuver.godManeuver && (Number(slots?.["godManeuvers.kiCost"]?.add) || 0)) {
+  // A God Maneuver's Divine Ki Point Cost - Diving into Instinct (3)'s L(bT) off - never below nothing. Not one only its own Transformation
+  // reaches (a Domain Maneuver's `ownTransformationOnly` - the owner's, 2026-12-19).
+  if (actor && maneuver.godManeuver && !getTrait(maneuver.id)?.ownTransformationOnly && (Number(slots?.["godManeuvers.kiCost"]?.add) || 0)) {
     cost = Math.max(0, applySlot(slots, "godManeuvers.kiCost", cost));
   }
   markSlot("godManeuvers.kiCost", before, "God Maneuvers'");
