@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.54
+
 - **Ultra Instinct** (the owner's link, 2026-12-19): the Legendary Line of two Stages, **Ultra Instinct "Sign"** and **"Complete"**, with
   the **Instinct** Resource and the **Instinctual** Special State. Sign's four God Maneuvers are chosen as it is gained; Complete opens every
   God Maneuver. Being hit by a Basic Attack in Autonomous Ultra Instinct at Tranquil can be dodged on the attack card (Instinctual Combat),

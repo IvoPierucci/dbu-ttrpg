@@ -202,22 +202,22 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-19 (Ivo's Claude):** Weakening finished (bonusesOf `halved`, `weakened`, `bonusShown`; predicate `suffersWeakening`):
+- **2026-12-19 (Ivo's Claude):** in 0.3.54. Weakening finished (bonusesOf `halved`, `weakened`, `bonusShown`; predicate `suffersWeakening`):
   whole values halved after all calculations, an Evolved Stage's through its Original Form. Untested in Foundry.
-- **2026-12-19 (Ivo's Claude):** The owner's Ultra Instinct answers: `higherStageOf` (no Exhausting into a higher Stage of the Line),
+- **2026-12-19 (Ivo's Claude):** in 0.3.54. The owner's Ultra Instinct answers: `higherStageOf` (no Exhausting into a higher Stage of the Line),
   verb `enterStateLevel` (raiseState `upTo`), Slot `clash.otherOpenedMightOrSave`. Untested in Foundry.
-- **2026-12-19 (Ivo's Claude):** A Unique Evolved Stage is left with its Form when another Form is entered (inUseChanges, uniqueFits);
+- **2026-12-19 (Ivo's Claude):** in 0.3.54. A Unique Evolved Stage is left with its Form when another Form is entered (inUseChanges, uniqueFits);
   `enhancementsLeftWith` - True Ultra Instinct into Complete, the owner's order. Down to the Form in use from its Evolved Stages, a lower
   Stage (the Transformation window's `lowering`). Untested in Foundry.
-- **2026-12-19 (Ivo's Claude):** True Ultra Instinct (evolved/true-ultra-instinct), with headers `extraEnhancements` and
+- **2026-12-19 (Ivo's Claude):** in 0.3.54. True Ultra Instinct (evolved/true-ultra-instinct), with headers `extraEnhancements` and
   `leavesEnhancements` (transformations.mjs inUseChanges, leaveTransformations, leftTransformation). Untested in Foundry.
 
-- **2026-12-19 (Ivo's Claude):** Ultra Instinct "Sign" and "Complete" (forms/legendary/ultra-instinct-*), with new general pieces:
+- **2026-12-19 (Ivo's Claude):** in 0.3.54. Ultra Instinct "Sign" and "Complete" (forms/legendary/ultra-instinct-*), with new general pieces:
   `kiBelowQuarter`, `thresholdUnpenalized`; Slots `godManeuvers.kiCost`, `conditions.immune`, `physical.anyRange`, `absolute.missIgnore`,
   `basicAttack.autoDodge`; verbs `leaveTransformation`, `lossOnLeave`, `lifeToThresholdTop`; `lend`/`autoStress` into-terms; headers
   `masteryNeeds`, `noEvolved`, `liftsNoEvolved`. Untested in Foundry.
 
-- **2026-12-19 (Ivo's Claude):** A Maneuver's Options tab (module/maneuver-options.mjs: maneuverOptionRows, maneuverPending,
+- **2026-12-19 (Ivo's Claude):** in 0.3.54. A Maneuver's Options tab (module/maneuver-options.mjs: maneuverOptionRows, maneuverPending,
   setManeuverOption; templates/parts/maneuver-options.hbs) and the Maneuvers tab's "Waiting on a choice" box. Untested in Foundry.
 
 - **2026-12-19 (Ivo's Claude):** in 0.3.53. The rules update checklist complete, 35/35 (mine: items 1-7, Cybernetic Enhancement, Ultra
