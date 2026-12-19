@@ -87,8 +87,6 @@ Don't read these from the site yourself; ask an owner for the text or link.
   question it may need exists (Lone Warrior's Ruling, 2026-11-29).
 - **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan.
   Superior and Future Super Saiyan and All-Out Form exist.
-- **True Ultra Instinct** (an Evolved Stage): The Truth of Ultra Instinct (2) gives access to it and lets it go on Ultra Instinct "Sign"
-  (`liftsNoEvolved: true-ultra-instinct` is already written); its page's text has not been given.
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
   (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
@@ -181,6 +179,12 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   - Completion of Ultra Instinct (2): "not to their minimum value" read as never below 1.
   - Understanding of Ultra Instinct (2) also doubles nothing else; Reaching (4)'s "no stacks while Weakening" also stops Completion (9).
 - **The table's:** Weakening entered through Heartbeat; Weakening's own halving is still not built (its Aspect says so).
+- **True Ultra Instinct** (dbu-rpg.com/true-ultra-instinct/, the owner's link, 2026-12-19), readings mine:
+  - My Ultra Instinct (2): Autonomous Ultra Instinct (itself Beyond) is the one Enhancement used anyway; the additional one may not be Beyond.
+  - My Ultra Instinct (5) as written: leaving it leaves every Enhancement, Autonomous Ultra Instinct too - and so Ultra Instinct "Sign",
+    by Linked. Left because another Transformation is entered, the one entered and its Linked Enhancement stay.
+  - My Ultra Instinct (1): Instinctual Combat's effects written in the Trait, applied only where Complete's Instinctual Combat is not had.
+  - The table's: gaining True Ultra Instinct at The Truth of Ultra Instinct (2) - added by hand (no grant as a Mastery rises).
 
 ### Known gaps
 - **Absolute Attacks (2026-12-11):** an Ally's Intervene for one an Absolute missed takes the whole Wound, as an Intervene always does,
@@ -207,6 +211,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-19 (Ivo's Claude):** True Ultra Instinct (evolved/true-ultra-instinct), with headers `extraEnhancements` and
+  `leavesEnhancements` (transformations.mjs inUseChanges, leaveTransformations, leftTransformation). Untested in Foundry.
 
 - **2026-12-19 (Ivo's Claude):** Ultra Instinct "Sign" and "Complete" (forms/legendary/ultra-instinct-*), with new general pieces:
   `kiBelowQuarter`, `thresholdUnpenalized`; Slots `godManeuvers.kiCost`, `conditions.immune`, `physical.anyRange`, `absolute.missIgnore`,

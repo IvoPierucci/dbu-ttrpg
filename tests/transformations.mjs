@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two 2026-12-19)", files.length, 111);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19)", files.length, 112);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -1649,12 +1649,14 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       .map(([key, value]) => ({ key, value }));
     return item;
   };
-  const uiActor = ({ signOn = true, completeOn = false, mastery = 0, completeMastery = 0, data = {} } = {}) => {
+  const uiActor = ({ signOn = true, completeOn = false, completeHeld = false, trueOn = false, mastery = 0, completeMastery = 0, data = {} } = {}) => {
     const aui = transformation("autonomous-ultra-instinct", { active: signOn || completeOn });
     const s = transformation("ultra-instinct-sign", { active: signOn && !completeOn, mastery });
-    const c = completeOn ? transformation("ultra-instinct-complete", { active: true, mastery: completeMastery }) : null;
+    const c = (completeOn || completeHeld) ? transformation("ultra-instinct-complete", { active: completeOn, mastery: completeMastery }) : null;
+    const tu = trueOn ? transformation("true-ultra-instinct", { active: true }) : null;
     const items = [aui, s, ...SIGN_TRAITS.map(id => answered(traitItem(s, `ultra-instinct-sign-${id}`))),
-      ...(c ? [c, ...COMPLETE_TRAITS.map(id => traitItem(c, `ultra-instinct-complete-${id}`))] : [])];
+      ...(c ? [c, ...COMPLETE_TRAITS.map(id => traitItem(c, `ultra-instinct-complete-${id}`))] : []),
+      ...(tu ? [tu, traitItem(tu, "true-ultra-instinct-my-ultra-instinct")] : [])];
     const parent = new ActorStub({}, { strict: false });
     parent.items = items;
     for (const item of items) item.parent = parent;
@@ -1743,6 +1745,38 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     T.intoTerms("ultra-instinct-complete lend autoStress"), { names: ["ultra-instinct-complete"], aspects: [], kind: "", noLong: false, grade: 0,
       gradeBelow: 0, untranscended: false, keeps: "", tier: 0, not: "", autoStress: true, lend: true });
 
+  // True Ultra Instinct (dbu-rpg.com/true-ultra-instinct/, the user's link, 2026-12-19): Unique to Sign, there once Sign is Fully Mastered.
+  const trueFile = T.transformationFile("true-ultra-instinct");
+  const trueItem = transformation("true-ultra-instinct");
+  const signFull = transformation("ultra-instinct-sign", { active: true, mastery: 2 });
+  check("True Ultra Instinct: a Legendary Evolved Stage, Pinnacle, its one Trait; on Sign Fully Mastered (The Truth of Ultra Instinct (2) had), "
+    + "said elsewhere",
+    [T.kindOf(trueFile), trueFile.subtype, T.parseAspects(trueFile.aspects).map(aspect => aspect.id), T.traitFilesOf(trueFile).map(t => [t.name, t.slot]),
+     T.evolvedUnmet(trueItem, [signFull, trueItem]), T.evolvedUnmet(trueItem, [signItem, trueItem]),
+     T.evolvedUnmet(trueItem, [transformation("ultra-instinct-complete", { active: true, mastery: 2 }), trueItem]).includes("Unique to Ultra Instinct “Sign”")],
+    ["evolved", "legendary", ["pinnacle", "peaked"], [["My Ultra Instinct", "trait"]], "",
+     "no Evolved Stage on Ultra Instinct “Sign”; Ultra Instinct “Sign” is not Fully Mastered", true]);
+  const trueOn = uiActor({ trueOn: true, data: { attacksThisRound: 5 } });
+  const TU = trueOn.system.effects.slots;
+  const plain = uiActor({ data: { attacksThisRound: 5 } });
+  check("My Ultra Instinct: Instinctual Combat's where it is not had (none where Complete gives it), 2 stacks of Instinct more, Diminishing Offense nothing",
+    [from(TU, "strike", "My Ultra Instinct"), from(TU, "wound", "My Ultra Instinct"), add(TU, "instinct.max"), trueOn.system.diminishing.offense.penalty,
+     plain.system.diminishing.offense.penalty !== 0,
+     from(uiActor({ trueOn: true, completeHeld: true }).system.effects.slots, "strike", "My Ultra Instinct"),
+     (trueOn.system.effects.errors ?? []).filter(each => /instinct|mindful/i.test(String(each)))],
+    [t, t, 2, 0, true, 0, []]);
+  const off = changes => (changes ?? []).filter(c => c["system.active"] === false).map(c => c._id).sort();
+  const sOn = transformation("ultra-instinct-sign", { active: true, mastery: 2 });
+  const tOn = transformation("true-ultra-instinct", { active: true });
+  const auiOn = transformation("autonomous-ultra-instinct", { active: true });
+  const kOn = transformation("kaioken", { active: true });
+  const fist = transformation("drunken-fist");
+  check("My Ultra Instinct (2): one Enhancement more beside Autonomous Ultra Instinct (itself Beyond), never a third; without it, one",
+    [off(T.inUseChanges([sOn, tOn, auiOn], fist, true)), off(T.inUseChanges([sOn, tOn, auiOn, kOn], fist, true)),
+     off(T.inUseChanges([sOn, tOn, kOn], transformation("autonomous-ultra-instinct"), true)), off(T.inUseChanges([sOn, auiOn], fist, true)),
+     T.extraEnhancementsOf([tOn]), T.transformationFile("true-ultra-instinct").leavesEnhancements],
+    [[], [kOn.id], [], [auiOn.id], { count: 1, except: ["beyond"] }, true]);
+
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const MA = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8");
   const CO = fs.readFileSync(path.join(ROOT, "module", "conditions.mjs"), "utf8");
@@ -1758,8 +1792,10 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CO.includes('if ((wanted > current) && (actor.system.effects?.slots?.["conditions.immune"] === true) && combatConditionKey(key)'),
      TR.includes('const loss = losses.find(entry => entry.id === item.system?.transformationId);'),
      RT.includes("const lent = await T.lendInto(actor, into);"),
-     CH.includes("|| Boolean(item && maneuver.into && T.intoTerms(maneuver.into).autoStress && T.intoMatches(actor, item, maneuver.into));")],
-    Array(9).fill(true));
+     CH.includes("|| Boolean(item && maneuver.into && T.intoTerms(maneuver.into).autoStress && T.intoMatches(actor, item, maneuver.into));"),
+     TR.includes("if ([...going, ...withThem].some(each => fileOf(each)?.leavesEnhancements)) {"),
+     TR.includes("if (into && fileOf(item)?.leavesEnhancements) {")],
+    Array(11).fill(true));
 }
 
 // --- Kaioken, Lightspeed Mode, Doping, Giant Form: what was the table's ---------------------------------------------------------

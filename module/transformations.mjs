@@ -552,12 +552,44 @@ export function inUseChanges(items, item, on, { transcended } = {}) {
     return putBy([...formsLeft, ...stagesLeft]);
   }
   if (on && (kind === "enhancement")) {
-    return putBy(all.filter(each => each.system?.active && (kindOfEach(each) === "enhancement") && !transcendedOf(each)));
+    const others = all.filter(each => each.system?.active && (kindOfEach(each) === "enhancement") && !transcendedOf(each));
+    // More Enhancements beside it while one in use says so (`extraEnhancements: N except <Aspect>` - My Ultra Instinct (2): "an additional
+    // Enhancement (except if that Enhancement has the Beyond Aspect) in conjunction to this Transformation in addition to Autonomous Ultra
+    // Instinct"): the one Enhancement used anyway - one a Form in use is Linked to first (Autonomous Ultra Instinct, itself Beyond), else the
+    // one entered - and N more beside it, none with an Aspect excepted.
+    const { count, except } = extraEnhancementsOf(all.filter(each => each.system?.active));
+    if (!count) return putBy(others);
+    const excepted = each => aspectsOf(each, items).some(aspect => except.includes(aspect.id));
+    const links = all.filter(each => each.system?.active).flatMap(each => aspectsOf(each, items).filter(aspect => aspect.id === "linked"))
+      .flatMap(aspect => aspect.params).map(aspectId);
+    const linked = each => links.some(link => (each.system?.transformationId === link) || (aspectId(each.name) === link));
+    const base = linked(item) ? item : (others.find(linked) ?? item);
+    if ((base !== item) && excepted(item)) return putBy(others);
+    const kept = new Set((base !== item) ? [base] : []);
+    let room = count - ((base !== item) ? 1 : 0);
+    for (const each of others) {
+      if ((room <= 0) || kept.has(each) || excepted(each)) continue;
+      kept.add(each);
+      room -= 1;
+    }
+    return putBy(others.filter(each => !kept.has(each)));
   }
   if (!on && (kind === "form") && !originalFormOf(all)) {
     return putBy(all.filter(each => each.system?.active && (kindOfEach(each) === "evolved")));
   }
   return [];
+}
+
+/** The Enhancements more than one that those in use allow beside another (`extraEnhancements: N except <Aspect>, <Aspect>`), and those excepted. */
+export function extraEnhancementsOf(list) {
+  let count = 0;
+  const except = [];
+  for (const each of Array.from(list ?? [])) {
+    const [, number, rest] = /^(\d+)\s*(?:except\s+(.+))?$/i.exec(String(fileOf(each)?.extraEnhancements ?? "").trim()) ?? [];
+    count += Number(number) || 0;
+    if (rest) except.push(...rest.split(",").map(aspectId).filter(Boolean));
+  }
+  return { count, except };
 }
 
 /**
@@ -1634,6 +1666,15 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
       "system.timed": (actor.system.timed ?? []).filter(entry => !((entry.kind === "resource") && resourcesLeft.includes(entry.key) && !entry.on)) },
     { dbuPowerKept: true });
   }
+  // Left as another is entered: every Enhancement left with it (`leavesEnhancements:` - My Ultra Instinct (5): "If you leave this
+  // Transformation, leave all Enhancements you are currently in") - a Form Linked to one left too (leaveTransformations). Not the one entered
+  // nor one it is Linked to: left and entered again as it is (our reading). Left otherwise, leaveTransformations has said so.
+  if (into && fileOf(item)?.leavesEnhancements) {
+    const links = aspectsOf(into, actor.items).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(aspectId);
+    const ids = transformationsInUse(actor).filter(each => (kindOf(fileOf(each)) === "enhancement") && (each.id !== into.id)
+      && !links.some(link => (each.system?.transformationId === link) || (aspectId(each.name) === link))).map(each => each.id);
+    if (ids.length) await leaveTransformations(actor, ids);
+  }
   // Had only while this one is in use - Unsealed Instinct's "access to Autonomous Ultra Instinct while in the True Angel Transformation"
   // (`whileIn`, chat.mjs enterLinked): left with it, and taken back.
   for (const held of transformationItems(actor).filter(each => each.flags?.["dbu-ttrpg"]?.whileIn === item.id)) {
@@ -1663,12 +1704,21 @@ function alongsideLeaving(actor, leavingIds, enteringId = null) {
 
 /** Leave Transformations - the Revert Maneuver's, a failed Stress Test's: put by, and what leaving each does. */
 export async function leaveTransformations(actor, ids) {
-  // Linked: "If you have to leave the Linked Enhancement due to any effects, also leave this Transformation."
   const leavingIds = new Set(ids);
-  for (const each of transformationsInUse(actor).filter(one => !leavingIds.has(one.id))) {
-    const links = aspectsOf(each, actor.items).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(aspectId);
-    if (links.some(link => ids.some(id => { const left = actor.items.get(id); return left && ((left.system?.transformationId === link)
-      || (aspectId(left.name) === link)); }))) leavingIds.add(each.id);
+  for (let size = -1; size !== leavingIds.size;) {
+    size = leavingIds.size;
+    // Linked: "If you have to leave the Linked Enhancement due to any effects, also leave this Transformation."
+    for (const each of transformationsInUse(actor).filter(one => !leavingIds.has(one.id))) {
+      const links = aspectsOf(each, actor.items).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(aspectId);
+      if (links.some(link => [...leavingIds].some(id => { const left = actor.items.get(id); return left && ((left.system?.transformationId === link)
+        || (aspectId(left.name) === link)); }))) leavingIds.add(each.id);
+    }
+    // One left that says so (`leavesEnhancements:` - My Ultra Instinct (5)), or an Evolved Stage put by with its Form: every Enhancement too.
+    const going = [...leavingIds].map(id => actor.items.get(id)).filter(Boolean);
+    const withThem = going.flatMap(left => (inUseChanges(Array.from(actor.items), left, false) ?? []).map(change => actor.items.get(change._id)));
+    if ([...going, ...withThem].some(each => fileOf(each)?.leavesEnhancements)) {
+      for (const each of transformationsInUse(actor)) if (kindOf(fileOf(each)) === "enhancement") leavingIds.add(each.id);
+    }
   }
   for (const id of alongsideLeaving(actor, [...leavingIds])) leavingIds.add(id);
   ids = [...leavingIds];

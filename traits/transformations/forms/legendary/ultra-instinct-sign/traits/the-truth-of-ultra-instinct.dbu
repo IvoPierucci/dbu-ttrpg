@@ -5,7 +5,7 @@ slot: mastery
 mastery: 2
 # Its [Permanent] effects: they hold outside the Transformation too.
 permanent: 1
-# (1) The True Ultra Instinct Evolved Stage on Ultra Instinct “Sign” after all (transformations.mjs evolvedUnmet) - once it is built.
+# (1) The True Ultra Instinct Evolved Stage on Ultra Instinct “Sign” after all (transformations.mjs evolvedUnmet).
 liftsNoEvolved: true-ultra-instinct
 description: >
   You have learned to tap into your preferred fighting style while using Ultra Instinct.
@@ -15,5 +15,5 @@ text: >
 
 ---
 
-# (1) The True Ultra Instinct Evolved Stage is not built: its page's text has not been given (docs/WORKLOG.md). Its access, the table's till
-# then; that it goes on Ultra Instinct “Sign”, the header's `liftsNoEvolved`.
+# (1) That True Ultra Instinct goes on Ultra Instinct “Sign”, the header's `liftsNoEvolved`. Its access, the table's: added to the sheet by
+# hand as this Mastery is reached - no Transformation is given by a Mastery Trait as its Mastery rises (a grant comes as a Trait is gained).

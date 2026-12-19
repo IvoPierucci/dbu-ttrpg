@@ -1,0 +1,40 @@
+id: true-ultra-instinct-my-ultra-instinct
+name: My Ultra Instinct
+order: 1
+slot: trait
+description: >
+  You have learned to apply your own unique spin to your Ultra Instinct.
+text: >
+  My Ultra Instinct: You have learned to apply your own unique spin to your Ultra Instinct.
+  (1)-[Passive]: If you do not have access to the Instinctual Combat Legendary Trait, gain access to it while you are in this Transformation.
+  (2)-[Passive]: You may use an additional Enhancement (except if that Enhancement has the Beyond Aspect) in conjunction to this Transformation in addition to Autonomous Ultra Instinct.
+  (3)-[Passive]: You do not suffer from Diminishing Offense.
+  (4)-[Passive]: Increase your maximum number of Instinct stacks by 2.
+  (5)-[Automatic]: If you leave this Transformation, leave all Enhancements you are currently in.
+
+---
+
+# (1) Instinctual Combat (Ultra Instinct “Complete”'s Legendary Trait) where it is not had: its effects written here, as they are there
+# (forms/legendary/ultra-instinct-complete/traits/instinctual-combat.dbu) - but its doubling in Ultra Instinct “Complete”, which this
+# Evolved Stage is not on.
+[passive, effect 1]
+if (!holdsTrait("ultra-instinct-complete-instinctual-combat") && thresholdUnpenalized) {
+    strike += 1(T);
+    wound += 1(T);
+}
+if (!holdsTrait("ultra-instinct-complete-instinctual-combat") && inState("mindful") && (states.mindful >= 3) && inTransformation("autonomous-ultra-instinct")) {
+    allow basicAttack.autoDodge;
+}
+
+# (2) Its Transformation's header `extraEnhancements`: one Enhancement more kept as another is entered, Autonomous Ultra Instinct first.
+
+# (3) Diminishing Offense ignored: its stacks cost your Strike Rolls nothing.
+[passive, effect 3]
+diminishing.offense.perStack *= 0;
+
+# (4) 2 stacks of Instinct more at the most.
+[passive, effect 4]
+instinct.max += 2;
+
+# (5) Its Transformation's header `leavesEnhancements`: leaving it, every Enhancement left too - and Ultra Instinct “Sign” with Autonomous
+# Ultra Instinct, its Linked Enhancement ("If you have to leave the Linked Enhancement due to any effects, also leave this Transformation").

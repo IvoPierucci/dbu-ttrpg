@@ -110,6 +110,9 @@ Special Maneuver.
 - **Mastery that waits on another's** ("To gain mastery of X, you must have mastered Y"): `masteryNeeds: <id>` (or `<id> fully`) on the
   Transformation, said as its Mastery is raised. **No Evolved Stage on this Form:** `noEvolved: true`; a Trait of it that lifts that once
   had says `liftsNoEvolved: noPinnacle` (any without Pinnacle) or the Evolved Stage's id - Ultra Instinct "Sign".
+- **More Enhancements at once:** `extraEnhancements: <N> except <Aspect>` on a Transformation: while it is in use, N Enhancements more
+  stay as another is entered, beside the one Linked (or the one entered), none with an excepted Aspect. **Leaving it leaves every
+  Enhancement:** `leavesEnhancements: true` (a Form Linked to one leaves too). Both True Ultra Instinct's.
   - **"Instead of entering the X State, use the Transformation Maneuver to enter this Transformation":** the header
     `insteadOfState: <state>` (with `from:<gear id>` where only that Gear's use counts - Power of the Bottle's Sake Bottle). Any effect
     entering that State asks first (chat.mjs `stateTakenInstead`).

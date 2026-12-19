@@ -1,0 +1,37 @@
+id: true-ultra-instinct
+name: True Ultra Instinct
+type: evolved
+subtype: legendary
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Unique (Ultra Instinct “Sign”)
+racial: 
+prerequisites: Fully Mastered Ultra Instinct “Sign”
+tier: 6+
+stress: +2
+aspects: Pinnacle (LV1), Peaked
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+# My Ultra Instinct (2): one Enhancement more beside the one in use - not one with the Beyond Aspect (transformations.mjs inUseChanges).
+extraEnhancements: 1 except Beyond
+# My Ultra Instinct (5): leaving it, every Enhancement left too (transformations.mjs leaveTransformations, leftTransformation).
+leavesEnhancements: true
+# Ultra Instinct “Sign” takes no Evolved Stage (Secret of the Self-Centered (3)) but this one, once The Truth of Ultra Instinct (2) is had
+# (its `liftsNoEvolved`).
+description: >
+  You’ve taken the ability for your body to move on its own without your input, and made it your own. By applying your own unique spin to the power of angels, you have taken the first step towards becoming a god in your own right, instead of just mimicking the gods.
+text: >
+  You’ve taken the ability for your body to move on its own without your input, and made it your own. By applying your own unique spin to the power of angels, you have taken the first step towards becoming a god in your own right, instead of just mimicking the gods.
+
+  Evolved Stage Type: Unique (Ultra Instinct “Sign”) / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): Fully Mastered Ultra Instinct “Sign” / Stress Test Requirement: +2 / Tier of Power Requirement: 6+
+  Aspects: Pinnacle (LV1), Peaked
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  My Ultra Instinct: You have learned to apply your own unique spin to your Ultra Instinct.
+  (1)-[Passive]: If you do not have access to the Instinctual Combat Legendary Trait, gain access to it while you are in this Transformation.
+  (2)-[Passive]: You may use an additional Enhancement (except if that Enhancement has the Beyond Aspect) in conjunction to this Transformation in addition to Autonomous Ultra Instinct.
+  (3)-[Passive]: You do not suffer from Diminishing Offense.
+  (4)-[Passive]: Increase your maximum number of Instinct stacks by 2.
+  (5)-[Automatic]: If you leave this Transformation, leave all Enhancements you are currently in.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).
