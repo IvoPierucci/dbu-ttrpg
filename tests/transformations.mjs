@@ -2777,6 +2777,12 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
         moment, scope, { mode: "triggered" });
       return { added: key => Number(slots[key]?.add) || 0, slots, queue: scope.queue.map(call => [call.verb, call.args]) };
     };
+    const prideHolder = { type: "character", system: { race: "saiyan", tierOfPower: 1 },
+      items: [{ type: "racial", name: "Warrior’s Pride", flags: { "dbu-ttrpg": { sourceId: "warriors-pride" } }, system: {} }] };
+    check("Saiyan Pride's Prerequisite: met with Warrior's Pride, said unmet without it - and not a Saiyan, said",
+      [T.prerequisiteMet(prideHolder, prideFile.prerequisites), T.prerequisiteMet({ items: [], system: {} }, prideFile.prerequisites),
+       T.requirementsUnmet(prideHolder, prideFile, ["saiyan"]), T.requirementsUnmet({ items: [], system: { tierOfPower: 1 } }, prideFile, ["earthling"])],
+      [true, false, "", "not a Saiyan, its Prerequisite not met"]);
     const sup = "saiyan-pride-saiyan-superiority";
     const will = "saiyan-pride-will-of-the-warrior";
     const heritage = "saiyan-pride-proud-heritage";
@@ -2839,6 +2845,47 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       return [aspects.filter(a => a.id === "enhanced-save").flatMap(a => a.params ?? []).join("/"), aspects.some(a => a.id === "draining")];
     };
     const [at3, at4, mastered] = [prideAt(3), prideAt(4), prideAt(0, 1)];
+    const partFrom = (slots, key, name) => (slots[key]?.parts ?? []).filter(part => String(part.source ?? "").includes(name)).reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+    // Proud Heritage (5): in Superior, the Raging Aspect's Wound - Mastered only; (2) the Superior State's extra Damage off then.
+    const prideModel = (mastery, states) => {
+      const on = transformation("saiyan-pride", { active: true, mastery });
+      const items = [on, ...T.traitFilesFor(prideFile).map(file => traitItem(on, file.id))];
+      const parent = new ActorStub({}, { strict: false });
+      parent.items = items;
+      for (const item of items) item.parent = parent;
+      parent.uuid = "Actor.sph";
+      const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 }, states },
+        { parent, strict: false });
+      parent.system = model;
+      for (let pass = 0; pass < 2; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+      return model;
+    };
+    const ragingWound = model => (model.effects.slots.wound?.parts ?? []).filter(part => String(part.sourceId ?? "") === "aspect:raging").reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+    const tP = Math.max(1, Number(prideModel(0, {}).tierOfPower) || 1);
+    check("Proud Heritage (5): Superior counts as Raging for the Raging Aspect (2(T) Wound) once Mastered, not before; Raging itself either way; "
+      + "(2) Superior's extra Damage off once Mastered",
+      [ragingWound(prideModel(1, { superior: 1 })), ragingWound(prideModel(0, { superior: 1 })), ragingWound(prideModel(0, { raging: 1 })),
+       prideModel(1, {}).effects.slots["superior.noExtraDamage"] === true, prideModel(0, {}).effects.slots["superior.noExtraDamage"] === true],
+      [2 * tP, 0, 2 * tP, true, false]);
+    // Out of it (held, not in use): only Will of the Warrior (5) holds - [Constant]; no passive of its Traits, in Superior with 6 Battle Born.
+    const prideOut = (() => {
+      const off = transformation("saiyan-pride", { active: false, mastery: 1 });
+      const items = [off, ...T.traitFilesFor(prideFile).map(file => traitItem(off, file.id))];
+      const parent = new ActorStub({}, { strict: false });
+      parent.items = items;
+      for (const item of items) item.parent = parent;
+      parent.uuid = "Actor.spo";
+      const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 }, ...bb(6),
+        states: { superior: 1 } }, { parent, strict: false });
+      parent.system = model;
+      for (let pass = 0; pass < 2; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+      const s = model.effects.slots;
+      return [s["clash.cognitiveTwice"] === true, s["raging.superiorForKi"] === true, s["superior.noExtraDamage"] === true,
+        partFrom(s, "steadfast.dice", "Will of the Warrior"), partFrom(s, "dice.extra.category", "Saiyan Superiority"),
+        items.filter(each => each.type === "racial").map(each => T.traitStanding(each, items)), T.effectsOutside(getTrait(will))];
+    })();
+    check("Saiyan Pride held, not in use: none of its passives (in Superior, 6 Battle Born); Will of the Warrior stands Constant, its 5th outside; Proud Heritage [Permanent]; the rest set aside",
+      prideOut, [false, false, false, 0, 0, ["aside", "constant", "aside", "permanent"], [5]]);
     check("Will of the Warrior (2): Enhanced Save takes in Cognitive at 4 Battle Born, not 3; Proud Heritage (1) Mastered: no Draining",
       [/cognitive/i.test(String(at3[0])), /cognitive/i.test(String(at4[0])), /morale/i.test(String(at4[0])), at3[1], mastered[1]],
       [false, true, true, true, false]);
@@ -2885,17 +2932,27 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       const unsettled = { getFlag: () => ({ winEffects: { group: g, applied: false }, result: { challenger: { total: 9 }, defender: { total: 1 } } }) };
       globalThis.game = { ...hadGame, messages: { contents: [msg(g, 9, 5), unsettled] } };
       allWon.push(CHP.areaGroupAllWon(won));
+      // The last two settled at once: answered once (its challenger looked up once - a stand-in, nobody to answer).
+      globalThis.game = { ...hadGame, messages: { contents: [msg(g, 9, 5), msg(g, 8, 3)] } };
+      const hadLookup = globalThis.fromUuidSync;
+      let looked = 0;
+      globalThis.fromUuidSync = uuid => { if (uuid === "Actor.once") looked += 1; return null; };
+      const twin = { challengerUuid: "Actor.once", winEffects: { group: g } };
+      try { await Promise.all([CHP.areaGroupSettled(twin), CHP.areaGroupSettled(twin)]); await CHP.areaGroupSettled(twin); }
+      finally { globalThis.fromUuidSync = hadLookup; }
+      allWon.push(looked);
       globalThis.game = { ...hadGame, messages: { contents: [msg(g, 9, 5), msg(g, 3, 8)] } };
       allWon.push(CHP.areaGroupAllWon(won), CHP.areaGroupAllWon({ winEffects: {} }));
     } finally { globalThis.game = hadGame; vegeta.system.allies = []; }
     check("Saiyan Superiority (4): the Sphere takes in every Opponent not Defeated (an Ally and the Defeated not counted) - one left out, no; "
       + "out of a Combat, no; all of its group won: yes - one still to settle, or one lost, or no group: no",
-      [every, allWon], [[true, false, false], [true, false, false, false, false]]);
+      [every, allWon], [[true, false, false], [true, false, false, 1, false, false]]);
     const CHS = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
     check("wired: the save Clash's side rolled twice (linked high); the group kept on each Clash of the area; settled, the group checked",
       [CHS.includes('...(cognitiveTwice(actor, clash, uuid) ? { linked: "high", linkedLabel: "Rolled twice, the higher kept" } : {})'),
        CHS.includes("winEffects: { applied: false, conditions, until, lifeLoss, ...(exploitOnLoss ? { exploitOnLoss } : {}), ...(group ? { group } : {}) },"),
-       CHS.includes("  await areaGroupSettled({ ...clash, winEffects: { ...clash.winEffects, applied: true } });"),
+       CHS.includes("  await areaGroupSettled({ ...clash, winEffects: { ...clash.winEffects, applied: true } });")
+         && CHS.includes("  if (AREA_GROUPS_ANSWERED.has(clash.winEffects.group.id)) return;\n  AREA_GROUPS_ANSWERED.add(clash.winEffects.group.id);\n  const challenger"),
        CHS.includes('if (at() < before) await offerPowerOrTransform(actor, `${use?.name ?? "Healing Surge"} - above a Health Threshold again`, ["power-up"]);'),
        // Only where asked for (`allWon`), and never taken for a Condition; no Surge taken, nothing offered; the card says the roll set aside.
        CHS.includes('const group = (outcomes.includes("allWon") && everyOpponentOfEncounter(actor, others))'),

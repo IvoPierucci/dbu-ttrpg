@@ -47944,6 +47944,9 @@ export async function areaClash(actor, kind, size, outcomes = [], { bySpecial = 
 // Will of the Warrior (1)'s question, for the harness (kept among the save pair's helpers above, which tests/thrust.mjs reads as a slice).
 export { cognitiveTwice };
 
+/** The area Clash groups whose `area-clash-all-won` has been answered on this client (areaGroupSettled). */
+const AREA_GROUPS_ANSWERED = new Set();
+
 /** Whether every Clash of `clash`'s group (areaClash's `allWon`) is settled, and won by the one who opened them. */
 export function areaGroupAllWon(clash) {
   const group = clash?.winEffects?.group;
@@ -47967,8 +47970,12 @@ export function everyOpponentOfEncounter(actor, others) {
  * An area Clash kept as one group (areaClash's `allWon`), one of them settled: once every one of them is, and every one was won by the one who
  * opened them, their `area-clash-all-won` Moment - Saiyan Superiority (4)'s.
  */
-async function areaGroupSettled(clash) {
+export async function areaGroupSettled(clash) {
   if (!areaGroupAllWon(clash)) return;
+  // Once a group: each Clash has a card of its own, and two cards' edits run side by side (queuedEdit is per card) - the last two settled
+  // at once would each find every one won. Taken here, before anything is awaited.
+  if (AREA_GROUPS_ANSWERED.has(clash.winEffects.group.id)) return;
+  AREA_GROUPS_ANSWERED.add(clash.winEffects.group.id);
   const challenger = fromUuidSync(clash.challengerUuid ?? "");
   if (challenger) await answerFor(challenger, "area-clash-all-won");
 }
