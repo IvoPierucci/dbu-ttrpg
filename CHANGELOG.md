@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.56
+
 - **Spark of Divinity** (the owner's link, 2026-12-20): a Greater Awakening. Awoken Embers offers a Transformation with the God Ki Aspect as
   it is gained (unmet requirements said beside each, none left out) and gives it; Stress Bonus and Combat Rolls in God Ki; Divine Ki as your
   turn begins and the Blazing God Special State with the Power Up, in a God Ki Transformation. Blazing God doubles God Ki's Wound and Soak
