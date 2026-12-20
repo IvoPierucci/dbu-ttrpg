@@ -17,6 +17,8 @@ What each version brought, in broad strokes. Every change is described in its co
   Superiority...), Time Lag, Time Prison, Dark Saiya Power's Berserk. And every other Clash outcome (Thrust, Feint, Terrify, Snare,
   Disarm, Pickpocket... all of them): what the first settling changed on either side - their Actors and Items - is journaled and put back
   where it still stands as it was left, and the Clash settled again for the new winner (the winner's and loser's Moments answered again).
+- Fixed: two Combat Conditions put one after the other on a character you do not own (an area Clash's Shaken and Broken, settled on a
+  player's card) - the second no longer takes the first away. Each is sent to the GM by its own key.
 
 ## 0.3.56
 

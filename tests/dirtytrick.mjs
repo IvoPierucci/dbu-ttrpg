@@ -450,5 +450,23 @@ function source(name) {
     true);
 }
 
+// A Condition put on somebody not yours (the review of 2026-12-20): relayed one key at a time, so a second written before the first comes
+// back does not take the first away - Shaken and then Broken from one area Clash on a player's card.
+{
+  const { setCondition } = await import(modUrl("conditions.mjs"));
+  const sent = [];
+  const hadGame = globalThis.game;
+  globalThis.game = { ...hadGame, users: { activeGM: { id: "gm" } }, user: { id: "pl", isGM: false },
+    socket: { emit: (channel, payload) => sent.push(payload) } };
+  const nappa = { name: "Nappa", uuid: "Actor.nappa", isOwner: false, system: { conditions: { prone: 1 }, effects: { slots: {} } } };
+  try {
+    await setCondition(nappa, "shaken", 1);
+    await setCondition(nappa, "broken", 1);
+    await setCondition(nappa, "prone", 0);
+  } finally { globalThis.game = hadGame; }
+  check("a Condition on one not yours: relayed one key at a time - Shaken, then Broken (Shaken not undone), Prone taken off by its key",
+    sent.map(each => each.changes), [{ "system.conditions.shaken": 1 }, { "system.conditions.broken": 1 }, { "system.conditions.-=prone": null }]);
+}
+
 console.log(`${failed} failing`);
 process.exit(failed ? 1 : 0);

@@ -387,7 +387,11 @@ export async function setCondition(actor, key, stacks) {
   // client that works out there was no Damage - and writing to an Actor you do not own
   // throws, taking whatever was mid-resolution down with it.
   const { requestActorUpdate, conditionGained } = await import("./chat.mjs");
-  await requestActorUpdate(actor, { "system.conditions": replaceObject(conditions) });
+  // Not yours: relayed to the GM, written there and come back a moment later - so only this one key is sent. The whole list, worked out
+  // from this client's copy, would undo a Condition relayed a moment before and not yet back (Shaken and then Broken from one area Clash
+  // on a player's card: Shaken lost).
+  await requestActorUpdate(actor, actor.isOwner ? { "system.conditions": replaceObject(conditions) }
+    : ((wanted > 0) ? { [`system.conditions.${key}`]: wanted } : unset(`system.conditions.${key}`)));
   // Patient Sniper (2): a Combat Condition put on them - by whom, where that is being settled.
   if ((wanted > current) && definition.combatCondition) conditionGained(actor, key);
   return true;
