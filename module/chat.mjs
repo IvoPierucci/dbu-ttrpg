@@ -831,12 +831,17 @@ async function applyClash(messageId, clash) {
     const back = await revertJournal(clash.journal ?? kept, uuid => fromUuidSync(uuid), {
       update: (doc, changes) => ((doc.documentName === "Item") ? requestItemUpdate(doc, changes) : requestActorUpdate(doc, changes)),
       create: (parent, data) => requestCreateItem(parent, data, { keepId: true }),
-      remove: doc => requestDeleteItem(doc.parent, doc.id)
+      remove: doc => requestDeleteItem(doc.parent, doc.id),
+      // What went through the GM, waited for (3 seconds at most) before the Clash is settled again.
+      wait: 3000
     });
     if (message && back.mixed) {
       await settledNote(message, "Rerolled - the other side wins it now. It was settled beside another Clash: what the first result left is the table's to take back.");
     } else if (message && back.left) {
       await settledNote(message, `Rerolled - the other side wins it now: what the first result left is taken back, but for ${back.left} thing(s) changed since (the table's).`);
+    }
+    if (message && back.late) {
+      await settledNote(message, "Rerolled - what was put back through the GM had not come back yet as it was settled again: check both sides (the table's).");
     }
     clash = { ...clash, turned: null, journal: null };
   } else if (clash && kept && !clash.journal) clash = { ...clash, journal: kept };

@@ -231,6 +231,29 @@ function makeDoc(uuid, source, parent = null) {
      70, { shaken: 1 }, true, 0]);
 }
 
+// --- Through the GM: waited for before the Clash is settled again ----------------------------------------------------------------------
+{
+  const buu = makeDoc("Actor.buu", { system: { life: { value: 80 } } });
+  const sword = makeDoc("Actor.buu.Item.sw", { name: "Sword", system: {} }, buu);
+  buu.items.set("sw", sword);
+  const journal = J.startJournal(["Actor.buu"]);
+  await buu.update({ "system.life.value": 20 });
+  await sword.delete();
+  const kept = J.stopJournal(journal, find);
+  // Written 150 ms later, as the GM's write comes back.
+  const later = io => ({ ...io, wait: 1000 });
+  const slow = later({ update: (doc, changes) => { setTimeout(() => doc.update(changes), 150); },
+    create: (parent, data) => { setTimeout(() => parent.createEmbeddedDocuments("Item", [data]), 150); }, remove: doc => doc.delete() });
+  const back = await J.revertJournal(kept, find, slow);
+  const right = [buu._source.system.life.value, Boolean(buu.items.get("sw"))];
+  // Never coming back: said late.
+  await buu.update({ "system.life.value": 20 });
+  const kept2 = { entries: [{ kind: "update", uuid: "Actor.buu", key: "system.life", before: { value: 80 }, after: { value: 20 } }], mixed: false };
+  const lost = await J.revertJournal(kept2, find, { update: () => {}, create: () => {}, remove: () => {}, wait: 200 });
+  check("through the GM: the Item back and the Life Points back before it returns (150 ms later); never come back: said late",
+    [back, right, lost], [{ reverted: 2, left: 0, mixed: false }, [80, true], { reverted: 1, left: 0, mixed: false, late: true }]);
+}
+
 // --- Wired where a Clash is settled ---------------------------------------------------------------------------------------------------
 {
   const CHAT = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
@@ -251,6 +274,9 @@ function makeDoc(uuid, source, parent = null) {
      CHAT.includes('case "updateItem": return fromUuidSync(request.itemUuid ?? "")?.update(deletionsAsOperators(request.changes ?? {}));'),
      CHAT.includes("?.createEmbeddedDocuments(\"Item\", [request.data], request.options ?? {});")],
     [true, true, true, true, true, true, true, true, true, true, true, true, true, true]);
+  check("wired: what goes through the GM waited for (3 seconds), and said where it had not come back",
+    [CHAT.includes("      remove: doc => requestDeleteItem(doc.parent, doc.id),\n      // What went through the GM, waited for (3 seconds at most) before the Clash is settled again.\n      wait: 3000"),
+     CHAT.includes("    if (message && back.late) {")], [true, true]);
 }
 
 console.log(failures ? `${failures} failing` : "all passing");

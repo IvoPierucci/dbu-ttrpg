@@ -231,34 +231,56 @@ export async function revertJournal(kept, find = uuid => fromUuidSync(uuid), io 
   return withoutJournal(() => playBack(kept, find, io));
 }
 
+/** Until `test` holds, looked at every 50 ms, `ms` at most: whether it came to hold. */
+async function until(test, ms) {
+  const end = Date.now() + Math.max(0, Number(ms) || 0);
+  while (!test()) {
+    if (Date.now() >= end) return false;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  return true;
+}
+
 async function playBack(kept, find, io) {
   const entries = kept?.entries ?? [];
   if (kept?.mixed) return { reverted: 0, left: entries.length + (Number(kept.unknown) || 0), mixed: true };
   let reverted = 0;
   // Items made through the GM, which this client could not name: the table's.
   let left = Number(kept?.unknown) || 0;
+  // Relayed to the GM (io.wait): written there and come back here a moment later - waited for, step by step, so the Clash settled again
+  // after this reads what was put back, not what the first settling left (a Life Point loss written over the Life Points given back).
+  let late = false;
+  const landed = async test => { if (!(await until(test, io.wait ?? 0))) late = true; };
   // Deleted by the settling: made again first, as it was when deleted - so what was changed on it before is put back on it below.
+  const made = [];
   for (const entry of [...entries].reverse().filter(each => each.kind === "delete")) {
     const parent = find(entry.parentUuid);
     if (parent && !parent.items?.get?.(entry.data?._id)) {
       await io.create(parent, entry.data);
+      made.push([parent, entry.data?._id]);
       reverted += 1;
     } else left += 1;
   }
+  if (made.length) await landed(() => made.every(([parent, id]) => parent.items?.get?.(id)));
   const changes = new Map();
+  const back = [];
   for (const entry of entries.filter(each => each.kind === "update")) {
     const doc = find(entry.uuid);
     if (!doc) { left += 1; continue; }
     const now = foundry.utils.getProperty(doc._source ?? doc, entry.key);
     if (!same(now, entry.after)) { left += 1; continue; }
     changes.set(doc, { ...(changes.get(doc) ?? {}), ...backTo(entry.key, entry.before, clone(now)) });
+    back.push([entry.uuid, entry.key, entry.before]);
     reverted += 1;
   }
   for (const [doc, update] of changes) await io.update(doc, update);
+  if (back.length) await landed(() => back.every(([uuid, key, before]) => same(foundry.utils.getProperty(find(uuid)?._source ?? find(uuid) ?? {}, key), before)));
   // Made by the settling: deleted, where still there.
+  const gone = [];
   for (const entry of entries.filter(each => each.kind === "create")) {
     const doc = find(entry.uuid);
-    if (doc) { await io.remove(doc); reverted += 1; } else left += 1;
+    if (doc) { await io.remove(doc); gone.push(entry.uuid); reverted += 1; } else left += 1;
   }
-  return { reverted, left, mixed: false };
+  if (gone.length) await landed(() => gone.every(uuid => !find(uuid)));
+  return { reverted, left, mixed: false, ...(late ? { late: true } : {}) };
 }
