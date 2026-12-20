@@ -232,6 +232,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-20 (Ivo's Claude):** Saiyan Pride (enhancements/saiyan-pride, the owner's link): Saiyan Superiority, Will of the Warrior, Pride on
+  the Line, Proud Heritage - all built. New: `clash.cognitiveTwice`, `raging.superiorForKi`, `enterStateForKi`, `healingSurgeThenPowerUp`,
+  `areaClash(..., allWon)` with the `area-clash-all-won` Moment. Untested in Foundry.
 - **2026-12-20 (Ivo's Claude):** in 0.3.56. Spark of Divinity (awakenings/spark-of-divinity, the owner's link): Awoken Embers and the Blazing God
   Special State; True Super Saiyan God's Saiyan God (5)(6), Ignited Divine Embers (3) and Prerequisite wired to it. New: `choose:
   godKiTransformation`, `grantsTransformation: chosen`, `enterStateWhileLine`, `attack.freeWager`. Untested in Foundry.

@@ -1,0 +1,38 @@
+id: saiyan-pride-proud-heritage
+name: Proud Heritage
+order: 4
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Draining lost.
+aspects: -Draining
+# (5) The Superior State as the Raging State for the Raging Aspect (its file reads superiorAsRaging).
+superiorAsRaging: true
+description: >
+  As a proud representative of your race, you make it your mission to teach the whole universe what a true Saiyan warrior is capable of.
+text: >
+  Proud Heritage: As a proud representative of your race, you make it your mission to teach the whole universe what a true Saiyan warrior is capable of.
+  (1)-[Permanent]: Saiyan Pride loses the Draining Aspect.
+  (2)-[Passive]: Ignore the 2nd effect of the Superior State.
+  (3)-[Passive]: Double the bonus from the 1st effect of Saiyan Superiority.
+  (4)-[Passive]: You may spend 2(bT) additional Ki Points to enter the Superior State instead of the Raging State for the 4th effect of Will of the Warrior.
+  (5)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+
+---
+
+# (2) The Superior State's 2nd effect ignored: no more Damage from an Opponent's Attacking Maneuver.
+[passive, effect 2]
+allow superior.noExtraDamage;
+
+# (3) Saiyan Superiority (1) doubled: in the Superior State, the Tier of Power Extra Dice a second Category up.
+[passive, effect 3]
+if (inState("superior")) {
+    dice.extra.category += 1;
+}
+
+# (4) Will of the Warrior (4): 2(bT) more Ki Points for the Superior State instead of the Raging State - asked there.
+[passive, effect 4]
+allow raging.superiorForKi;
+
+# (5) Superior as Raging for the Raging Aspect: its header.

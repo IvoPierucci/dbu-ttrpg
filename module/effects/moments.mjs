@@ -151,6 +151,10 @@ const TABLE = [
   { key: "light-damage", label: "You would take less Damage than 1/2 your Soak Value from an Attacking Maneuver", provides: [],
     doc: "Read where an attack's Damage on you is settled (chat.mjs): what answers it - Hyper Resilience's - takes it all "
        + "away. Automatic, or ticked in the On being hit window." },
+  { key: "area-clash-all-won", label: "You win every Clash of an area Clash that took in every Opponent of the Combat Encounter", provides: [],
+    doc: "Fired once the last Clash of an area Clash kept as one group (`areaClash(..., allWon)`: its Sphere took in every Opponent of the "
+       + "Combat Encounter not Defeated) is settled, every one won (chat.mjs areaGroupSettled) - Saiyan Superiority (4)'s. What is the "
+       + "player's is asked in a window first." },
   { key: "unique-clash-won", label: "You win a Clash for the effects of a Unique Ability", provides: [],
     doc: "Fired for whoever won a Clash a Unique Ability called for - theirs or the one they answered - with who lost "
        + "(chat.mjs uniqueClashWon) - Psychic's. What is the player's is asked in a window first." },

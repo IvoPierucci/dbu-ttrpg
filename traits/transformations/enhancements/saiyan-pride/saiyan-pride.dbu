@@ -1,0 +1,45 @@
+id: saiyan-pride
+name: Saiyan Pride
+type: enhancement
+subtype: standard
+racial: Saiyan
+prerequisites: Warrior’s Pride Racial Trait
+tier: 1+
+stress: 10
+aspects: Enhanced Save (Morale), Raging, Draining (LV1)
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+description: >
+  As a warrior race, Saiyans are particularly prideful, but this takes it even further. Becoming the embodiment of the Saiyan race, you are a paragon of what it means to be a warrior. Taking your pride to the next level, you let the true strengths of the Saiyan race shine through in everything you do.
+text: >
+  As a warrior race, Saiyans are particularly prideful, but this takes it even further. Becoming the embodiment of the Saiyan race, you are a paragon of what it means to be a warrior. Taking your pride to the next level, you let the true strengths of the Saiyan race shine through in everything you do.
+
+  Racial Requirement: Saiyan / Transformation Type: Enhancement / Enhancement Type: Standard / Prerequisite(s): Warrior’s Pride Racial Trait / Stress Test Requirement: 10 / Tier of Power Requirement. 1+
+  Aspects: Enhanced Save (Morale), Raging, Draining (Level 1)
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Saiyan Superiority: Your warrior blood blazes in your veins, calling you to battle and demanding nothing but your best.
+  (1)-[Passive]: While in the Superior State, increase your Tier of Power Extra Dice by 1 Dice Category.
+  (2)-[Passive]: While in the Superior State, increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Triggered/Power, 1/Round]: Target all Opponents within a Large Sphere AoE (centered on you). Make a Clash (Cognitive vs Cognitive/Morale) against all of those targets. If you win against an Opponent, that Opponent gains the Shaken and Broken Combat Conditions until the end of your turn.
+  (4)-[Triggered, 1/Encounter]: If you target all the Opponents in your Combat Encounter with the 3rd effect of Saiyan Superiority and win the Clash against all of those Opponents, enter the Superior State until the end of your next turn.
+
+  Will of the Warrior: Your pride overpowers logic and reason, allowing you to perform nearly impossible feats in defiance against all odds.
+  (1)-[Passive]: Roll all Clashes that use your Cognitive Save and are initiated by an Opponent twice and apply the higher result.
+  (2)-[Passive]: While you possess 4+ stacks of Battle Born, this Transformation gains the Enhanced Save (Cognitive) Aspect.
+  (3)-[Passive]: While you possess 6+ stacks of Battle Born, increase the Dice Score of your Steadfast Checks by 1.
+  (4)-[Triggered/Power, 1/Round]: Spend 4(bT) Ki Points to enter the Raging State until the end of your turn.
+  (5)-[Constant, Triggered/Injured]: Use the Transformation Maneuver as an Out-of-Sequence Maneuver. If you do, you must attempt to enter the Saiyan Pride Enhancement.
+
+  BURST LIMIT — Pride on the Line: You refuse to be seen as weak, and when the chips are down, you show just how powerful a Saiyan can really be.
+  (1)-[Triggered/Transform]: Use a Healing Surge as an Out-of-Sequence Maneuver. If you do, and this brings your Life Points above a Health Threshold you were previously below, you may use the Power Up Maneuver as an Out-of-Sequence Maneuver.
+
+  MASTERY TRAIT — Proud Heritage: As a proud representative of your race, you make it your mission to teach the whole universe what a true Saiyan warrior is capable of.
+  (1)-[Permanent]: Saiyan Pride loses the Draining Aspect.
+  (2)-[Passive]: Ignore the 2nd effect of the Superior State.
+  (3)-[Passive]: Double the bonus from the 1st effect of Saiyan Superiority.
+  (4)-[Passive]: You may spend 2(bT) additional Ki Points to enter the Superior State instead of the Raging State for the 4th effect of Will of the Warrior.
+  (5)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

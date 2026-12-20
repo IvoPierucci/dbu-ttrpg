@@ -5,7 +5,13 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Saiyan Pride** (the owner's link, 2026-12-20): a Standard Enhancement for Saiyans with Warrior's Pride. Saiyan Superiority's Extra Dice,
+  Wound and Soak in the Superior State; with the Power Up, a Clash at every Opponent in a Large Sphere (Shaken and Broken) - and, every
+  Opponent of the Encounter in it and every Clash won, the Superior State. Will of the Warrior rolls an Opponent's Cognitive Clash twice,
+  gains Enhanced Save (Cognitive) at 4 Battle Born, Steadfast at 6, Raging for Ki with the Power Up, and offers the Transformation Maneuver
+  out of sequence when knocked through Injured (even outside it). Pride on the Line: a Healing Surge, then the Power Up if it lifted you
+  above a Health Threshold. Proud Heritage: Draining lost, Superior's extra Damage ignored, the Extra Dice doubled, Superior for more Ki,
+  Superior as Raging for the Raging Aspect.
 
 ## 0.3.56
 

@@ -521,6 +521,7 @@ async function runVerb(actor, call, context) {
     case "juryRig": return (await import("../chat.mjs")).juryRig(actor);
     case "lightningPower": return (await import("../chat.mjs")).lightningPower(actor);
     case "lionsHeart": return (await import("../chat.mjs")).lionsHeart(actor);
+    case "healingSurgeThenPowerUp": return (await import("../chat.mjs")).healingSurgeThenPowerUp(actor, call?.use ?? null);
     case "adamantineStrike": return (await import("../chat.mjs")).adamantineStrike(actor);
     case "allOutTransform": return (await import("../chat.mjs")).allOutTransform(actor);
     case "gainKarma": return (await import("../karma.mjs")).gainKarma(actor, Number(args[0]) || 0);
@@ -1036,6 +1037,23 @@ async function runVerb(actor, call, context) {
       await actor.update({ "system.resources": replaceObject(held) });
       await expiresAt(actor, name, args[1], most - had);
       return stacksGained(actor, [name]);
+    }
+    case "enterStateForKi": {
+      // Will of the Warrior (4) with Proud Heritage (4): "Spend 4(bT) Ki Points to enter the Raging State" - or "2(bT) additional Ki Points to
+      // enter the Superior State instead". Which, asked; the second only where there is Ki for it.
+      const { askPlayerChoice, requestActorUpdate } = await import("../chat.mjs");
+      const { getTrait } = await import("./traits.mjs");
+      const held = Number(actor.system?.ki?.value) || 0;
+      const options = [[String(args[0] ?? ""), Math.max(0, Number(args[1]) || 0)], [String(args[3] ?? ""), Math.max(0, Number(args[4]) || 0)]]
+        .filter(([state, cost]) => state && (cost <= held));
+      if (!options.length) return UNSPENT;
+      const picked = (options.length === 1) ? options[0][0] : await askPlayerChoice(actor, `${actor.name}: which State`, [
+        ...options.map(([state, cost]) => ({ value: state, label: `${getTrait(state)?.name ?? state} (${cost} Ki Points)` })),
+        { value: "none", label: "Neither" }]);
+      const chosen = options.find(([state]) => state === picked);
+      if (!chosen) return UNSPENT;
+      await requestActorUpdate(actor, { "system.ki.value": held - chosen[1] });
+      return enterState(actor, chosen[0], 1, args[2]);
     }
     case "enterStateOneOf": {
       const { askPlayerChoice } = await import("../chat.mjs");

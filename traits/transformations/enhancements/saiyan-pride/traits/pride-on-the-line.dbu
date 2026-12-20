@@ -1,0 +1,16 @@
+id: saiyan-pride-pride-on-the-line
+name: Pride on the Line
+order: 3
+slot: burst
+description: >
+  You refuse to be seen as weak, and when the chips are down, you show just how powerful a Saiyan can really be.
+text: >
+  Pride on the Line: You refuse to be seen as weak, and when the chips are down, you show just how powerful a Saiyan can really be.
+  (1)-[Triggered/Transform]: Use a Healing Surge as an Out-of-Sequence Maneuver. If you do, and this brings your Life Points above a Health Threshold you were previously below, you may use the Power Up Maneuver as an Out-of-Sequence Maneuver.
+
+---
+
+# Burst Limit: the Surge Maneuver out of sequence, a Healing Surge - and where that Surge takes you above a Health Threshold you were under,
+# the Power Up Maneuver out of sequence offered on your latest card (chat.mjs healingSurgeThenPowerUp).
+[triggered/transform, 1/encounter, outOfSequence, effect 1]
+healingSurgeThenPowerUp();

@@ -2341,6 +2341,11 @@
     "transformations/forms/legendary/super-saiyan-rose/traits/pink-flame-of-divinity.dbu",
     "transformations/awakenings/spark-of-divinity/spark-of-divinity.dbu",
     "transformations/awakenings/spark-of-divinity/states/blazing-god.dbu",
-    "transformations/awakenings/spark-of-divinity/traits/awoken-embers.dbu"
+    "transformations/awakenings/spark-of-divinity/traits/awoken-embers.dbu",
+    "transformations/enhancements/saiyan-pride/saiyan-pride.dbu",
+    "transformations/enhancements/saiyan-pride/traits/pride-on-the-line.dbu",
+    "transformations/enhancements/saiyan-pride/traits/proud-heritage.dbu",
+    "transformations/enhancements/saiyan-pride/traits/saiyan-superiority.dbu",
+    "transformations/enhancements/saiyan-pride/traits/will-of-the-warrior.dbu"
   ]
 }

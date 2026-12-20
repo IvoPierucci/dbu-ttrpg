@@ -14104,7 +14104,7 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
                                            attackingManeuver = false,
                                            minimumNatural = 0, criticalTarget = null,
                                            botchUnlessCritical = false,
-                                           naturalAdd = 0, linked = "", fixedTotal = null, urgent = false,
+                                           naturalAdd = 0, linked = "", linkedLabel = "", fixedTotal = null, urgent = false,
                                            foundation = "", forceCritical = false, armedRoll = false, absolute = false } = {}) {
   // Angelic Technique (3): "The minimum Natural Result of your Strike and Dodge Rolls is 2" - and more beside another.
   if (combatRoll && ["strike", "dodge"].includes(slot)) {
@@ -14153,7 +14153,9 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
     if (first.madeAbsolute) kept.madeAbsolute = true;
     if (first.adapted) kept.adapted = first.adapted;
     kept.linked = { mode: linked, dropped: dropped?.total ?? null,
-      label: (linked === "high") ? "Twin-Linked" : "Dead-Link" };
+      label: linkedLabel || ((linked === "high") ? "Twin-Linked" : "Dead-Link") };
+    // Said on the card where an effect names it (Will of the Warrior (1)'s): the other roll's total.
+    if (linkedLabel) kept.lines = [...(kept.lines ?? []), noteLine(`${linkedLabel} (the other: ${dropped?.total ?? "-"})`)];
     return kept;
   }
   // A single netted number cannot be taken apart again, so what went into it is kept
@@ -15239,7 +15241,10 @@ const CLASH_ROLLS = ({
       naturalAdd: (Number(actor.system.saveNatural) || 0) + uniqueNatural(actor, clash, uuid),
       // Which Slot an effect that raises this roll writes to, so "increase your Corporeal
       // Saving Throws by 1(T)" reaches the side that answered with Corporeal.
-      slot: `save.${savePicked(clash, uuid)}`
+      slot: `save.${savePicked(clash, uuid)}`,
+      // Will of the Warrior (1): "Roll all Clashes that use your Cognitive Save and are initiated by an Opponent twice and apply the higher
+      // result."
+      ...(cognitiveTwice(actor, clash, uuid) ? { linked: "high", linkedLabel: "Rolled twice, the higher kept" } : {})
     }),
 
     prompt: (actor, clash, uuid) => (savesOffered(clash, uuid).length > 1)
@@ -15390,6 +15395,14 @@ function savePicked(clash, uuid) {
   const offered = savesOffered(clash, uuid);
   const chosen = (uuid === clash.defenderUuid) ? clash.defenderSave : clash.challengerSave;
   return chosen || offered[0] || "impulsive";
+}
+
+/** Will of the Warrior (1)'s: the side that answered an Opponent's Clash with its Cognitive Save, with `clash.cognitiveTwice`. */
+function cognitiveTwice(actor, clash, uuid) {
+  if ((uuid !== clash?.defenderUuid) || (actor?.system?.effects?.slots?.["clash.cognitiveTwice"] !== true)) return false;
+  if (savePicked(clash, uuid) !== "cognitive") return false;
+  const challenger = fromUuidSync(clash.challengerUuid ?? "");
+  return Boolean(challenger) && areOpponents(challenger, actor);
 }
 
 /** A Saving Throw's name, as the character's own sheet gives it. */
@@ -23242,6 +23255,23 @@ export async function lionsHeart(actor) {
   const surge = own ? definitionOf(own) : getManeuver("surge");
   const used = surge ? await useManeuver(actor, { ...surge, surgeKind: "healing" }, { outOfSequence: true }) : null;
   return used ? used : (await import("./effects/moments-runtime.mjs")).UNSPENT;
+}
+
+/**
+ * Pride on the Line (1): "Use a Healing Surge as an Out-of-Sequence Maneuver. If you do, and this brings your Life Points above a Health
+ * Threshold you were previously below, you may use the Power Up Maneuver as an Out-of-Sequence Maneuver." The Health Threshold before and
+ * after that Surge alone; above one again, the Power Up offered on your latest card.
+ */
+export async function healingSurgeThenPowerUp(actor, use = null) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  if (!actor) return UNSPENT;
+  const keys = Object.keys(DBUCharacterData.THRESHOLDS);
+  const at = () => keys.indexOf(String(actor.system?.threshold?.key ?? "healthy"));
+  const before = at();
+  const used = await lionsHeart(actor);
+  if (used === UNSPENT) return UNSPENT;
+  if (at() < before) await offerPowerOrTransform(actor, `${use?.name ?? "Healing Surge"} - above a Health Threshold again`, ["power-up"]);
+  return used;
 }
 
 /** Jump Start (1): "Use the Power Up Maneuver as an Out-of-Sequence Maneuver." */
@@ -47885,7 +47915,12 @@ export async function areaClash(actor, kind, size, outcomes = [], { bySpecial = 
   const until = outcomes.includes("turn") ? "end-now" : outcomes.includes("theirTurn") ? "their-end" : "start";
   // `exploit`: "Exploitable: If you fail the Clash" - that Opponent's Exploit offered on its card (settleWinEffects).
   const exploitOnLoss = outcomes.includes("exploit") ? (maneuverId || "magic-trick") : "";
-  const conditions = outcomes.filter(each => !["halfMight", "fullMight", "turn", "theirTurn", "exploit"].includes(each));
+  const conditions = outcomes.filter(each => !["halfMight", "fullMight", "turn", "theirTurn", "exploit", "allWon"].includes(each));
+  // `allWon`: Saiyan Superiority (4)'s "If you target all the Opponents in your Combat Encounter with the 3rd effect ... and win the Clash
+  // against all of those Opponents" - where the Sphere took in every Opponent of the Combat Encounter not Defeated, its Clashes kept as one
+  // group, and the `area-clash-all-won` Moment answered once every one of them is won (areaGroupSettled).
+  const group = (outcomes.includes("allWon") && everyOpponentOfEncounter(actor, others))
+    ? { id: foundry.utils.randomID(), size: others.length } : null;
   const lifeLoss = outcomes.includes("fullMight") ? fullMight : (outcomes.includes("halfMight") ? halfMight : 0);
   const said = [...(lifeLoss ? [`loses ${lifeLoss} Life Points`] : []),
     ...(conditions.length ? [`is ${conditions.map(key => getTrait(key)?.name ?? key).join(" and ")} ${(until === "end-now") ? "until the end of this turn"
@@ -47893,7 +47928,7 @@ export async function areaClash(actor, kind, size, outcomes = [], { bySpecial = 
   for (const other of others) {
     const leaves = { maneuverName: "Clash", reason: said.length ? `Win and ${other.name} ${said.join(", and ")}.`
       : `Win and ${other.name} may be moved away from ${actor.name} (on the map).`,
-      winEffects: { applied: false, conditions, until, lifeLoss, ...(exploitOnLoss ? { exploitOnLoss } : {}) },
+      winEffects: { applied: false, conditions, until, lifeLoss, ...(exploitOnLoss ? { exploitOnLoss } : {}), ...(group ? { group } : {}) },
       ...(bySpecial ? { bySpecial: true } : {}) };
     if (kind === "might") await postMightClash(actor, other, { ...leaves, clashLabel: "Might Clash" });
     // `strike`: "a Clash (Strike vs Strike/Dodge)" - the Strike Clash, the other side answering with their Strike or their Dodge.
@@ -47906,9 +47941,42 @@ export async function areaClash(actor, kind, size, outcomes = [], { bySpecial = 
   }
 }
 
+// Will of the Warrior (1)'s question, for the harness (kept among the save pair's helpers above, which tests/thrust.mjs reads as a slice).
+export { cognitiveTwice };
+
+/** Whether every Clash of `clash`'s group (areaClash's `allWon`) is settled, and won by the one who opened them. */
+export function areaGroupAllWon(clash) {
+  const group = clash?.winEffects?.group;
+  if (!group?.id) return false;
+  const settled = (game.messages?.contents ?? []).map(each => each.getFlag?.(SCOPE, CLASH_FLAG))
+    .filter(each => (each?.winEffects?.group?.id === group.id) && each.winEffects.applied && each.result);
+  return (settled.length >= group.size) && settled.every(each => whoWonClash(each.result) === "challenger");
+}
+
+/** Whether `others` takes in every Opponent of `actor`'s in the Combat Encounter not Defeated - none outside a Combat. */
+export function everyOpponentOfEncounter(actor, others) {
+  if (!game.combat || !others?.length) return false;
+  const taken = new Set(others.map(other => other.uuid));
+  const theirs = [...new Map((game.combat.combatants?.contents ?? Array.from(game.combat.combatants ?? []))
+    .map(combatant => combatant.actor).filter(other => other && (other.uuid !== actor.uuid) && !other.system?.defeated && areOpponents(other, actor))
+    .map(other => [other.uuid, other])).values()];
+  return theirs.length > 0 && theirs.every(other => taken.has(other.uuid));
+}
+
+/**
+ * An area Clash kept as one group (areaClash's `allWon`), one of them settled: once every one of them is, and every one was won by the one who
+ * opened them, their `area-clash-all-won` Moment - Saiyan Superiority (4)'s.
+ */
+async function areaGroupSettled(clash) {
+  if (!areaGroupAllWon(clash)) return;
+  const challenger = fromUuidSync(clash.challengerUuid ?? "");
+  if (challenger) await answerFor(challenger, "area-clash-all-won");
+}
+
 /** What a Clash won leaves (`winEffects`): Life Points lost, Conditions on the challenger's clock, a State entered. Said. */
 async function settleWinEffects(message, clash) {
   await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, winEffects: { ...clash.winEffects, applied: true } });
+  await areaGroupSettled({ ...clash, winEffects: { ...clash.winEffects, applied: true } });
   const challenger = fromUuidSync(clash.challengerUuid);
   const target = fromUuidSync(clash.defenderUuid);
   if (!challenger || !target) return;

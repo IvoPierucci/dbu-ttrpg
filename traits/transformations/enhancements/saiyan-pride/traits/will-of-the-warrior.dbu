@@ -1,0 +1,49 @@
+id: saiyan-pride-will-of-the-warrior
+name: Will of the Warrior
+order: 2
+slot: trait
+# Its [Constant] effects: a [Triggered] one that may be used outside the Transformation (the user's).
+constant: 5
+# (2) "While you possess 4+ stacks of Battle Born, this Transformation gains the Enhanced Save (Cognitive) Aspect."
+grantsAspectTo: This = Enhanced Save (Cognitive) if stacksAtLeast(4, "battlebornstrike", "battleborndodge", "battlebornwound")
+description: >
+  Your pride overpowers logic and reason, allowing you to perform nearly impossible feats in defiance against all odds.
+text: >
+  Will of the Warrior: Your pride overpowers logic and reason, allowing you to perform nearly impossible feats in defiance against all odds.
+  (1)-[Passive]: Roll all Clashes that use your Cognitive Save and are initiated by an Opponent twice and apply the higher result.
+  (2)-[Passive]: While you possess 4+ stacks of Battle Born, this Transformation gains the Enhanced Save (Cognitive) Aspect.
+  (3)-[Passive]: While you possess 6+ stacks of Battle Born, increase the Dice Score of your Steadfast Checks by 1.
+  (4)-[Triggered/Power, 1/Round]: Spend 4(bT) Ki Points to enter the Raging State until the end of your turn.
+  (5)-[Constant, Triggered/Injured]: Use the Transformation Maneuver as an Out-of-Sequence Maneuver. If you do, you must attempt to enter the Saiyan Pride Enhancement.
+
+---
+
+# (1) A Clash an Opponent opened, answered with your Cognitive Save: that side rolled twice, the higher kept (chat.mjs CLASH_ROLLS.save).
+[passive, effect 1]
+allow clash.cognitiveTwice;
+
+# (2) 4+ stacks of Battle Born: the Enhanced Save (Cognitive) Aspect - its header (put together with its own Enhanced Save (Morale)).
+
+# (3) 6+ stacks of Battle Born: Steadfast Checks 1 higher.
+[passive, effect 3]
+if (stacksAtLeast(6, "battlebornstrike", "battleborndodge", "battlebornwound")) {
+    steadfast.dice += 1;
+}
+
+# (4) Using the Power Up, once a Round: 4(bT) Ki Points for the Raging State till the end of your turn - or, with Proud Heritage (4)
+# (`raging.superiorForKi`), 2(bT) more for the Superior State instead, asked which (moments-runtime.mjs enterStateForKi).
+[triggered/power, 1/round, effect 4]
+requires ki.value >= 4(bT);
+if (flagged("raging.superiorForKi")) {
+    enterStateForKi(raging, 4(bT), turn, superior, 6(bT));
+}
+if (!flagged("raging.superiorForKi")) {
+    ki.value -= 4(bT);
+    enterState(raging, 1, turn);
+}
+
+# (5) Constant: knocked through the Injured Health Threshold - the Transformation Maneuver out of sequence, its window listing only this
+# Transformation.
+[triggered/threshold, outOfSequence, effect 5]
+requires knockedThrough("injured");
+transformationOutOfSequence("This");

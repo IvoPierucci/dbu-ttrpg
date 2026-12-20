@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20)", files.length, 117);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20)", files.length, 118);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2747,6 +2747,165 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     };
     check("Ignited Divine Embers (3): True Super Saiyan God Armored in the Blazing God State, not in the Superior one",
       [inStates({ "blazing-god": 1 }), inStates({ superior: 1 })], [true, false]);
+  }
+
+  // Saiyan Pride (dbu-rpg.com/saiyan-pride/, the user's link, 2026-12-20): a Standard Enhancement - Saiyan Superiority, Will of the Warrior,
+  // Pride on the Line, Proud Heritage.
+  {
+    const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+    const { collectReactive: collect, applyPassives } = await import(modUrl("effects/interpreter.mjs"));
+    const prideFile = T.transformationFile("saiyan-pride");
+    check("Saiyan Pride: a Standard Enhancement, Saiyan, Warrior's Pride its Prerequisite, Tier 1+, Stress 10, Enhanced Save (Morale), Raging, "
+      + "Draining (LV1); AG FO TE MA +1(T); its four Traits in order",
+      [T.kindOf(prideFile), prideFile.subtype, prideFile.racial, prideFile.prerequisites, prideFile.tier, Number(prideFile.stress),
+       T.parseAspects(prideFile.aspects).map(a => [a.id, a.level ?? null]), prideFile.bonuses, T.traitFilesOf(prideFile).map(t => [t.name, t.slot])],
+      ["enhancement", "standard", "Saiyan", "Warrior’s Pride Racial Trait", "1+", 10,
+       [["enhanced-save", null], ["raging", null], ["draining", "1"]], ["AG +1(T)", "FO +1(T)", "TE +1(T)", "MA +1(T)"],
+       [["Saiyan Superiority", "trait"], ["Will of the Warrior", "trait"], ["Pride on the Line", "burst"], ["Proud Heritage", "mastery"]]]);
+    const none = holding([]);
+    const bT = Math.max(1, Number(none.system.baseTierOfPower) || 1);
+    const tN = Math.max(1, Number(none.system.tierOfPower) || 1);
+    const passive = (actor, id, data = {}) => {
+      const { program } = compileEffects(getTrait(id).script, actor.system);
+      return Object.assign({}, ...["tier", "mods", "core", "late"].map(phase => applyPassives([{ program, priority: 4, sourceId: id, sourceName: id,
+        level: 1, stacks: 1 }], phase, { data: { ...actor.system, parent: actor, ...data }, errors: [], context: {} }).slots));
+    };
+    const fire = (actor, id, moment, { data = {}, context = {} } = {}) => {
+      const { program } = compileEffects(getTrait(id).script, actor.system);
+      const scope = { data: { ...actor.system, parent: actor, ...data }, errors: [], context, queue: [] };
+      const { slots } = collect([{ program, priority: 4, sourceId: id, sourceName: id, level: 1, stacks: 1, armed: true, available: true }],
+        moment, scope, { mode: "triggered" });
+      return { added: key => Number(slots[key]?.add) || 0, slots, queue: scope.queue.map(call => [call.verb, call.args]) };
+    };
+    const sup = "saiyan-pride-saiyan-superiority";
+    const will = "saiyan-pride-will-of-the-warrior";
+    const heritage = "saiyan-pride-proud-heritage";
+    const three = (s) => [Number(s["dice.extra.category"]?.add) || 0, Number(s.wound?.add) || 0, Number(s.soakValue?.add) || 0];
+    check("Saiyan Superiority (1)(2) in the Superior State: Extra Dice a Category up, Wound and Soak 1(T) - nothing out of it; Proud Heritage (3) "
+      + "a second Category in it only",
+      [three(passive(none, sup, { states: { superior: 1 } })), three(passive(none, sup, { states: {} })),
+       three(passive(none, heritage, { states: { superior: 1 } })), three(passive(none, heritage, { states: {} }))],
+      [[1, tN, tN], [0, 0, 0], [1, 0, 0], [0, 0, 0]]);
+    check("Saiyan Superiority (3) with the Power Up: a Large Sphere Clash (Cognitive vs Cognitive/Morale), Shaken and Broken till the end of the "
+      + "turn, kept together (allWon); (4) all won: Superior till the end of your next turn",
+      [fire(none, sup, "power").queue, fire(none, sup, "area-clash-all-won").queue],
+      [[["areaClash", ["cognitiveVsMorale", "large", "shaken", "broken", "turn", "allWon"]]], [["enterState", ["superior", 1, "next-turn"]]]]);
+    const bb = (n) => ({ resources: { battlebornstrike: { stacks: Math.min(n, 3) }, battleborndodge: { stacks: Math.max(0, n - 3) } } });
+    check("Will of the Warrior (1) the Cognitive Clash rolled twice; (3) Steadfast 1 at 6 Battle Born, not 5",
+      [passive(none, will, bb(0))["clash.cognitiveTwice"] === true, Number(passive(none, will, bb(6))["steadfast.dice"]?.add) || 0,
+       Number(passive(none, will, bb(5))["steadfast.dice"]?.add) || 0], [true, 1, 0]);
+    const ki = (n, extra = {}) => ({ ki: { ...none.system.ki, value: n }, ...extra });
+    const flaggedKi = n => ki(n, { effects: { slots: { "raging.superiorForKi": true } } });
+    check("Will of the Warrior (4) with the Power Up: 4(bT) Ki Points for Raging till the end of your turn; too few, nothing; with Proud "
+      + "Heritage (4) the choice, Superior for 6(bT)",
+      [[fire(none, will, "power", { data: ki(4 * bT) }).added("ki.value"), fire(none, will, "power", { data: ki(4 * bT) }).queue],
+       fire(none, will, "power", { data: ki(4 * bT - 1) }).queue, fire(none, will, "power", { data: flaggedKi(4 * bT) }).queue,
+       fire(none, will, "power", { data: flaggedKi(4 * bT) }).added("ki.value")],
+      [[-4 * bT, [["enterState", ["raging", 1, "turn"]]]], [], [["enterStateForKi", ["raging", 4 * bT, "turn", "superior", 6 * bT]]], 0]);
+    check("Will of the Warrior (5) Constant: knocked through Injured - the Transformation Maneuver for this one; not through Bruised or Critical",
+      [fire(none, will, "threshold", { context: { threshold: "injured", from: "bruised" } }).queue,
+       fire(none, will, "threshold", { context: { threshold: "bruised", from: "healthy" } }).queue,
+       fire(none, will, "threshold", { context: { threshold: "critical", from: "injured" } }).queue, getTrait(will).constant],
+      [[["transformationOutOfSequence", ["This"]]], [], [], 5]);
+    check("Pride on the Line: the Healing Surge then the Power Up, once an Encounter; Proud Heritage (2)(4) Superior's 2nd ignored and Raging's Ki "
+      + "for Superior; (1) Draining lost, [Permanent]; (5) Superior as Raging",
+      [fire(none, "saiyan-pride-pride-on-the-line", "transform").queue, passive(none, heritage)["superior.noExtraDamage"] === true,
+       passive(none, heritage)["raging.superiorForKi"] === true, getTrait(heritage).aspects, String(getTrait(heritage).permanent),
+       getTrait(heritage).superiorAsRaging === true],
+      [[["healingSurgeThenPowerUp", []]], true, true, "-Draining", "1", true]);
+    // Will of the Warrior (2): Enhanced Save (Cognitive) at 4+ stacks of Battle Born, put together with its own Enhanced Save (Morale); Proud
+    // Heritage (1) takes Draining off.
+    const prideAt = (n, mastery = 0) => {
+      const on = transformation("saiyan-pride", { active: true, mastery });
+      const items = [on, ...T.traitFilesFor(prideFile).map(file => traitItem(on, file.id))];
+      const parent = new ActorStub({}, { strict: false });
+      parent.items = items;
+      for (const item of items) item.parent = parent;
+      parent.uuid = "Actor.sp";
+      const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 }, ...bb(n) },
+        { parent, strict: false });
+      parent.system = model;
+      for (let pass = 0; pass < 2; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+      const aspects = T.aspectsOf(on, parent.items);
+      return [aspects.filter(a => a.id === "enhanced-save").flatMap(a => a.params ?? []).join("/"), aspects.some(a => a.id === "draining")];
+    };
+    const [at3, at4, mastered] = [prideAt(3), prideAt(4), prideAt(0, 1)];
+    check("Will of the Warrior (2): Enhanced Save takes in Cognitive at 4 Battle Born, not 3; Proud Heritage (1) Mastered: no Draining",
+      [/cognitive/i.test(String(at3[0])), /cognitive/i.test(String(at4[0])), /morale/i.test(String(at4[0])), at3[1], mastered[1]],
+      [false, true, true, true, false]);
+    // The Cognitive Save rolled twice: the defending side, answering with Cognitive, against an Opponent - not an Ally, not the one who opened it.
+    const CHP = await import(modUrl("chat.mjs"));
+    const hadFrom = globalThis.fromUuidSync;
+    const person = (id, allies = [], slots = {}) => ({ documentName: "Actor", id, uuid: `Actor.${id}`, type: "character",
+      system: { allies, effects: { slots } } });
+    const vegeta = person("veg", [], { "clash.cognitiveTwice": true });
+    const foe = person("foe");
+    const friend = person("fri", ["veg"]);
+    const friendlyVeg = person("veg", ["fri"], { "clash.cognitiveTwice": true });
+    const people = { "Actor.veg": vegeta, "Actor.foe": foe, "Actor.fri": friend };
+    globalThis.fromUuidSync = uuid => people[uuid] ?? null;
+    const clashOf = (challenger, save = "cognitive") => ({ challengerUuid: challenger, defenderUuid: "Actor.veg", saves: [save], defenderSave: save });
+    let twice;
+    try {
+      twice = [CHP.cognitiveTwice(vegeta, clashOf("Actor.foe"), "Actor.veg"), CHP.cognitiveTwice(vegeta, clashOf("Actor.foe", "morale"), "Actor.veg"),
+        CHP.cognitiveTwice(friendlyVeg, clashOf("Actor.fri"), "Actor.veg"), CHP.cognitiveTwice(vegeta, { ...clashOf("Actor.foe"), defenderUuid: "Actor.foe" }, "Actor.veg"),
+        CHP.cognitiveTwice(person("veg"), clashOf("Actor.foe"), "Actor.veg")];
+    } finally { globalThis.fromUuidSync = hadFrom; }
+    check("Will of the Warrior (1): rolled twice defending an Opponent's Clash with Cognitive - not Morale, not an Ally's, not opening it, not without it",
+      twice, [true, false, false, false, false]);
+    // Saiyan Superiority (4): every Opponent of the Combat Encounter in the Sphere; every Clash of the group won.
+    const hadGame = globalThis.game;
+    const combatOf = list => ({ combatants: { contents: list.map(actor => ({ actor })) } });
+    const downed = { ...person("dn"), system: { allies: [], defeated: true, effects: { slots: {} } } };
+    const foe2 = person("foe2");
+    const msg = (group, challenger, defender, extra = {}) => ({ getFlag: () => ({ winEffects: { group, applied: true }, ...extra,
+      result: { challenger: { total: challenger }, defender: { total: defender } } }) });
+    const g = { id: "g1", size: 2 };
+    let every, allWon;
+    try {
+      globalThis.game = { ...hadGame, combat: combatOf([vegeta, foe, foe2, downed, friend]) };
+      friend.system.allies = ["veg"];
+      vegeta.system.allies = ["fri"];
+      every = [CHP.everyOpponentOfEncounter(vegeta, [foe, foe2]), CHP.everyOpponentOfEncounter(vegeta, [foe]),
+        (() => { globalThis.game = { ...hadGame, combat: null }; return CHP.everyOpponentOfEncounter(vegeta, [foe, foe2]); })()];
+      const won = { winEffects: { group: g } };
+      globalThis.game = { ...hadGame, messages: { contents: [msg(g, 9, 5), msg(g, 8, 3), msg({ id: "other", size: 1 }, 1, 9)] } };
+      allWon = [CHP.areaGroupAllWon(won)];
+      globalThis.game = { ...hadGame, messages: { contents: [msg(g, 9, 5)] } };
+      allWon.push(CHP.areaGroupAllWon(won));
+      globalThis.game = { ...hadGame, messages: { contents: [msg(g, 9, 5), msg(g, 3, 8)] } };
+      allWon.push(CHP.areaGroupAllWon(won), CHP.areaGroupAllWon({ winEffects: {} }));
+    } finally { globalThis.game = hadGame; vegeta.system.allies = []; }
+    check("Saiyan Superiority (4): the Sphere takes in every Opponent not Defeated (an Ally and the Defeated not counted) - one left out, no; "
+      + "out of a Combat, no; all of its group won: yes - one still to settle, or one lost, or no group: no",
+      [every, allWon], [[true, false, false], [true, false, false, false]]);
+    const CHS = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+    check("wired: the save Clash's side rolled twice (linked high); the group kept on each Clash of the area; settled, the group checked",
+      [CHS.includes('...(cognitiveTwice(actor, clash, uuid) ? { linked: "high", linkedLabel: "Rolled twice, the higher kept" } : {})'),
+       CHS.includes("winEffects: { applied: false, conditions, until, lifeLoss, ...(exploitOnLoss ? { exploitOnLoss } : {}), ...(group ? { group } : {}) },"),
+       CHS.includes("  await areaGroupSettled({ ...clash, winEffects: { ...clash.winEffects, applied: true } });"),
+       CHS.includes('if (at() < before) await offerPowerOrTransform(actor, `${use?.name ?? "Healing Surge"} - above a Health Threshold again`, ["power-up"]);')],
+      [true, true, true, true]);
+    // enterStateForKi: one choice only where the Ki covers it, paid; too little for either, nothing.
+    const MRP = await import(modUrl("effects/moments-runtime.mjs"));
+    const kiStater = (value) => {
+      const a = { name: "Vegeta", uuid: "Actor.kv", isOwner: true, items: [], system: { states: {}, ki: { value } }, flags: {} };
+      a.getFlag = (scope, key) => a.flags[key];
+      a.setFlag = async (scope, key, v) => { a.flags[key] = v; };
+      a.update = async changes => {
+        if ("system.ki.value" in changes) a.system.ki.value = changes["system.ki.value"];
+        if (changes["system.states"]) a.system.states = { ...changes["system.states"] };
+      };
+      return a;
+    };
+    const poor = kiStater(5);
+    const unspent = await MRP.runVerbNamed(poor, "enterStateForKi", ["raging", 4, "turn", "superior", 6]);
+    const broke = kiStater(3);
+    const none2 = await MRP.runVerbNamed(broke, "enterStateForKi", ["raging", 4, "turn", "superior", 6]);
+    check("enterStateForKi: Ki for the first only - it, paid (5 to 1), Raging entered; Ki for neither - nothing paid, unspent",
+      [poor.system.ki.value, Number(poor.system.states.raging) || 0, unspent === MRP.UNSPENT, broke.system.ki.value, none2 === MRP.UNSPENT,
+       Number(broke.system.states.raging) || 0],
+      [1, 1, false, 3, true, 0]);
   }
 
   // Each threshold at its edges: 1, 2 and 3 stacks of Divine Battle Born, in and out of Radiant God and of the Line.

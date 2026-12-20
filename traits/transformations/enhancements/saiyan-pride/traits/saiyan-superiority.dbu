@@ -1,0 +1,38 @@
+id: saiyan-pride-saiyan-superiority
+name: Saiyan Superiority
+order: 1
+slot: trait
+description: >
+  Your warrior blood blazes in your veins, calling you to battle and demanding nothing but your best.
+text: >
+  Saiyan Superiority: Your warrior blood blazes in your veins, calling you to battle and demanding nothing but your best.
+  (1)-[Passive]: While in the Superior State, increase your Tier of Power Extra Dice by 1 Dice Category.
+  (2)-[Passive]: While in the Superior State, increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Triggered/Power, 1/Round]: Target all Opponents within a Large Sphere AoE (centered on you). Make a Clash (Cognitive vs Cognitive/Morale) against all of those targets. If you win against an Opponent, that Opponent gains the Shaken and Broken Combat Conditions until the end of your turn.
+  (4)-[Triggered, 1/Encounter]: If you target all the Opponents in your Combat Encounter with the 3rd effect of Saiyan Superiority and win the Clash against all of those Opponents, enter the Superior State until the end of your next turn.
+
+---
+
+# (1) In the Superior State: Tier of Power Extra Dice a Category up (Proud Heritage (3) doubles it - its own block).
+[passive, effect 1]
+if (inState("superior")) {
+    dice.extra.category += 1;
+}
+
+# (2) In the Superior State: Wound Rolls and Soak Value 1(T).
+[passive, effect 2]
+if (inState("superior")) {
+    wound += 1(T);
+    soakValue += 1(T);
+}
+
+# (3) Using the Power Up, once a Round: a Clash (Cognitive vs Cognitive/Morale) at every Opponent within a Large Sphere AoE - won, Shaken
+# and Broken till the end of your turn (chat.mjs areaClash). `allWon`: where the Sphere took in every Opponent of the Combat Encounter, the
+# Clashes are kept together, and (4) is answered once every one of them is won.
+[triggered/power, 1/round, effect 3]
+areaClash(cognitiveVsMorale, large, shaken, broken, turn, allWon);
+
+# (4) Every Opponent of the Combat Encounter in (3)'s Sphere, and every one of those Clashes won (the `area-clash-all-won` Moment), once an
+# Encounter: the Superior State till the end of your next turn.
+[triggered/area-clash-all-won, 1/encounter, effect 4]
+enterState(superior, 1, next-turn);

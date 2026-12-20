@@ -841,6 +841,19 @@ export const VERBS = Object.freeze({
        + "clock; left (a level down) as the last Transformation of that Line in use is, not into another Stage of it "
        + "(transformations.mjs leftTransformation)."
   },
+  enterStateForKi: {
+    args: [5, 5],
+    names: [0, 2, 3],
+    doc: "Ki Points for a State, or more of them for another instead, asked which - `enterStateForKi(raging, 4(bT), turn, superior, 6(bT))`, "
+       + "Will of the Warrior (4) with Proud Heritage (4): the second offered only where its price can be paid; none paid, nothing done "
+       + "(moments-runtime.mjs)."
+  },
+  healingSurgeThenPowerUp: {
+    args: [0, 0],
+    wantsUse: true,
+    doc: "The Surge Maneuver out of sequence, a Healing Surge - and where it takes you above a Health Threshold you were under, the Power Up "
+       + "Maneuver out of sequence offered on your latest card (chat.mjs healingSurgeThenPowerUp) - Pride on the Line's."
+  },
   leaveTransformation: {
     args: [1, 1],
     names: [0],
@@ -878,7 +891,8 @@ export const VERBS = Object.freeze({
        + "Strike/Dodge), `cognitive`, or "
        + "`cognitiveVsMorale` (theirs Cognitive or Morale); won, each outcome - a Condition till the start of your next turn, or "
        + "`halfMight` (their Life Points 1/2 of your Might lower), `fullMight` (by all of it), or none where winning only moves them (the table's) (chat.mjs areaClash; `impulsiveVsCorporeal` too) - Darkness Mixer's, Focused Evil (5)'s. `turn` among them: "
-       + "what is won lasts till the end of this turn instead; `exploit`: lost, that Opponent's Exploit offered."
+       + "what is won lasts till the end of this turn instead; `exploit`: lost, that Opponent's Exploit offered; `allWon`: where the Sphere "
+       + "takes in every Opponent of the Combat Encounter, the `area-clash-all-won` Moment once every one is won (Saiyan Superiority (3)(4))."
   },
   stopTranscended: {
     args: [1, 1],

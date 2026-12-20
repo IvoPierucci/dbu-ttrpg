@@ -65,6 +65,11 @@ Progression rows or by Racial Traits; the sheet lists them by category (`module/
 - A Trait can grant things through headers: `grantsTransformation:`, `grantsRacialOf:`, `grantsUnique:`...
   `grantsTransformation: chosen` gives the one its `choose:` was answered with (`choose: godKiTransformation` - Awoken Embers (1)).
 - A State "until you leave the <Line> Transformation Line": `enterStateWhileLine(<state>, <line>)` - no clock, left with the Line.
+- "Spend X Ki Points to enter A ... you may spend Y more to enter B instead": `enterStateForKi(<a>, X, <duration>, <b>, X+Y)` - asked which,
+  each offered only where its Ki can be paid (Will of the Warrior (4) with Proud Heritage (4)).
+- "If you target all the Opponents in your Combat Encounter with it and win the Clash against all of them": `areaClash(..., allWon)`, and a
+  `[triggered/area-clash-all-won]` block for what follows (Saiyan Superiority (3)(4)).
+- "Use a Healing Surge ... if this brings your Life Points above a Health Threshold ..., the Power Up out of sequence": `healingSurgeThenPowerUp()`.
 
 ### A Unique Ability
 `traits/unique/<id>.dbu`. Its Advancements and Restrictions go in `traits/unique/<id>/<child>.dbu`

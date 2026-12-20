@@ -923,6 +923,12 @@ const TABLE = [
        + "(born-for-battle.dbu reads it with flagged)." },
   { key: "regain.none", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "No Life, Ki or Divine Ki Points regained - no write raises them (combat.mjs registerDefeatHooks) - Radiant God (4)'s." },
+  { key: "clash.cognitiveTwice", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "A Clash an Opponent opened, answered with your Cognitive Save: that side rolled twice, the higher kept (chat.mjs CLASH_ROLLS.save) - "
+       + "Will of the Warrior (1)'s." },
+  { key: "raging.superiorForKi", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "An effect's Ki Points for the Raging State may buy the Superior State instead, for more (the script's enterStateForKi) - read by the "
+       + "script as `flagged` - Proud Heritage (4)'s." },
   { key: "embers.double", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Awoken Embers (4)'s Divine Ki Points as your turn begins twice as many - Saiyan God (5)'s, in the Blazing God State (read there)." },
   { key: "surge.kiAsHealing", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
