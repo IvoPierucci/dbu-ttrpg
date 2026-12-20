@@ -2786,6 +2786,15 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       [three(passive(none, sup, { states: { superior: 1 } })), three(passive(none, sup, { states: {} })),
        three(passive(none, heritage, { states: { superior: 1 } })), three(passive(none, heritage, { states: {} }))],
       [[1, tN, tN], [0, 0, 0], [1, 0, 0], [0, 0, 0]]);
+    check("Saiyan Superiority (2) at Tier of Power 3 over a base Tier 1: Wound and Soak 3 - the (T), not the (bT)",
+      three(passive(none, sup, { states: { superior: 1 }, tierOfPower: 3, baseTierOfPower: 1 })), [1, 3, 3]);
+    // Every Triggered block's Moment, its limits, and whether it hands over an Out-of-Sequence Maneuver.
+    const blocksOf = id => compileEffects(getTrait(id).script, none.system).program.blocks.filter(b => b.mode !== "passive")
+      .map(b => `${b.moment}/${b.budget?.round ?? ""}/${b.budget?.encounter ?? ""}${b.modifiers?.outOfSequence ? "+oos" : ""}`);
+    check("the Triggered blocks: Saiyan Superiority (3) 1/Round, (4) 1/Encounter; Will of the Warrior (4) 1/Round, (5) Out-of-Sequence, no "
+      + "limit; Pride on the Line once an Encounter, Out-of-Sequence",
+      [blocksOf(sup), blocksOf(will), blocksOf("saiyan-pride-pride-on-the-line")],
+      [["power/1/", "area-clash-all-won//1"], ["power/1/", "threshold//+oos"], ["transform//1+oos"]]);
     check("Saiyan Superiority (3) with the Power Up: a Large Sphere Clash (Cognitive vs Cognitive/Morale), Shaken and Broken till the end of the "
       + "turn, kept together (allWon); (4) all won: Superior till the end of your next turn",
       [fire(none, sup, "power").queue, fire(none, sup, "area-clash-all-won").queue],
@@ -2873,39 +2882,66 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       allWon = [CHP.areaGroupAllWon(won)];
       globalThis.game = { ...hadGame, messages: { contents: [msg(g, 9, 5)] } };
       allWon.push(CHP.areaGroupAllWon(won));
+      const unsettled = { getFlag: () => ({ winEffects: { group: g, applied: false }, result: { challenger: { total: 9 }, defender: { total: 1 } } }) };
+      globalThis.game = { ...hadGame, messages: { contents: [msg(g, 9, 5), unsettled] } };
+      allWon.push(CHP.areaGroupAllWon(won));
       globalThis.game = { ...hadGame, messages: { contents: [msg(g, 9, 5), msg(g, 3, 8)] } };
       allWon.push(CHP.areaGroupAllWon(won), CHP.areaGroupAllWon({ winEffects: {} }));
     } finally { globalThis.game = hadGame; vegeta.system.allies = []; }
     check("Saiyan Superiority (4): the Sphere takes in every Opponent not Defeated (an Ally and the Defeated not counted) - one left out, no; "
       + "out of a Combat, no; all of its group won: yes - one still to settle, or one lost, or no group: no",
-      [every, allWon], [[true, false, false], [true, false, false, false]]);
+      [every, allWon], [[true, false, false], [true, false, false, false, false]]);
     const CHS = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
     check("wired: the save Clash's side rolled twice (linked high); the group kept on each Clash of the area; settled, the group checked",
       [CHS.includes('...(cognitiveTwice(actor, clash, uuid) ? { linked: "high", linkedLabel: "Rolled twice, the higher kept" } : {})'),
        CHS.includes("winEffects: { applied: false, conditions, until, lifeLoss, ...(exploitOnLoss ? { exploitOnLoss } : {}), ...(group ? { group } : {}) },"),
        CHS.includes("  await areaGroupSettled({ ...clash, winEffects: { ...clash.winEffects, applied: true } });"),
-       CHS.includes('if (at() < before) await offerPowerOrTransform(actor, `${use?.name ?? "Healing Surge"} - above a Health Threshold again`, ["power-up"]);')],
-      [true, true, true, true]);
+       CHS.includes('if (at() < before) await offerPowerOrTransform(actor, `${use?.name ?? "Healing Surge"} - above a Health Threshold again`, ["power-up"]);'),
+       // Only where asked for (`allWon`), and never taken for a Condition; no Surge taken, nothing offered; the card says the roll set aside.
+       CHS.includes('const group = (outcomes.includes("allWon") && everyOpponentOfEncounter(actor, others))'),
+       CHS.includes('const conditions = outcomes.filter(each => !["halfMight", "fullMight", "turn", "theirTurn", "exploit", "allWon"].includes(each));'),
+       CHS.includes("  const used = await lionsHeart(actor);\n  if (used === UNSPENT) return UNSPENT;\n  if (at() < before)"),
+       CHS.includes('    if (linkedLabel) kept.lines = [...(kept.lines ?? []), noteLine(`${linkedLabel} (the other: ${dropped?.total ?? "-"})`)];')],
+      [true, true, true, true, true, true, true, true]);
     // enterStateForKi: one choice only where the Ki covers it, paid; too little for either, nothing.
     const MRP = await import(modUrl("effects/moments-runtime.mjs"));
     const kiStater = (value) => {
-      const a = { name: "Vegeta", uuid: "Actor.kv", isOwner: true, items: [], system: { states: {}, ki: { value } }, flags: {} };
+      const a = { name: "Vegeta", uuid: "Actor.kv", isOwner: true, items: [], system: { states: {}, ki: { value } }, flags: {}, written: [] };
       a.getFlag = (scope, key) => a.flags[key];
       a.setFlag = async (scope, key, v) => { a.flags[key] = v; };
       a.update = async changes => {
+        a.written.push(changes);
+        if ("system.capacity.spent" in changes) a.capacitySpent = changes["system.capacity.spent"];
         if ("system.ki.value" in changes) a.system.ki.value = changes["system.ki.value"];
         if (changes["system.states"]) a.system.states = { ...changes["system.states"] };
       };
       return a;
     };
     const poor = kiStater(5);
+    // On its own turn, where "the end of your turn" and "the end of your next turn" count differently.
+    const hadCombat = globalThis.game.combat;
+    globalThis.game.combat = { started: true, combatant: { actor: { uuid: "Actor.kv" } } };
     const unspent = await MRP.runVerbNamed(poor, "enterStateForKi", ["raging", 4, "turn", "superior", 6]);
+    // Its clock as named: till the end of this turn - the same as enterState(raging, 1, turn) writes.
+    const plain = kiStater(5);
+    await MRP.runVerbNamed(plain, "enterState", ["raging", 1, "turn"]);
+    const later = kiStater(5);
+    await MRP.runVerbNamed(later, "enterState", ["raging", 1, "next-turn"]);
+    globalThis.game.combat = hadCombat;
+    const clockOf = a => JSON.stringify(a.written.flatMap(changes => Object.entries(changes)).filter(([key]) => !/ki\.value|capacity|system\.states/.test(key)));
+    check("enterStateForKi: the State on the clock named (\"turn\"), as enterState puts it - on its own turn, not the next turn's",
+      [clockOf(poor) === clockOf(plain), clockOf(plain).length > 2, clockOf(plain) === clockOf(later)], [true, true, false]);
     const broke = kiStater(3);
     const none2 = await MRP.runVerbNamed(broke, "enterStateForKi", ["raging", 4, "turn", "superior", 6]);
-    check("enterStateForKi: Ki for the first only - it, paid (5 to 1), Raging entered; Ki for neither - nothing paid, unspent",
-      [poor.system.ki.value, Number(poor.system.states.raging) || 0, unspent === MRP.UNSPENT, broke.system.ki.value, none2 === MRP.UNSPENT,
-       Number(broke.system.states.raging) || 0],
-      [1, 1, false, 3, true, 0]);
+    check("enterStateForKi: Ki for the first only - it, paid (5 to 1) as a script's price (nothing on the Capacity), Raging entered; Ki for "
+      + "neither - nothing paid, unspent",
+      [poor.system.ki.value, Number(poor.capacitySpent) || 0, Number(poor.system.states.raging) || 0, unspent === MRP.UNSPENT, broke.system.ki.value,
+       none2 === MRP.UNSPENT, Number(broke.system.states.raging) || 0],
+      [1, 0, 1, false, 3, true, 0]);
+    const MRT = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
+    check("enterStateForKi pays from the pool picked (payKi), as a script's Ki price - not the Ki alone",
+      [MRT.includes("if (chosen[1] && !(await payKi(actor, chosen[1], { capacity: 0, reason: getTrait(chosen[0])?.name ?? chosen[0] }))) return UNSPENT;"),
+       MRT.includes(".filter(([state, cost]) => state && (!cost || canPayKi(actor, cost, 0)));")], [true, true]);
   }
 
   // Each threshold at its edges: 1, 2 and 3 stacks of Divine Battle Born, in and out of Radiant God and of the Line.

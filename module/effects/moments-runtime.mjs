@@ -1040,19 +1040,20 @@ async function runVerb(actor, call, context) {
     }
     case "enterStateForKi": {
       // Will of the Warrior (4) with Proud Heritage (4): "Spend 4(bT) Ki Points to enter the Raging State" - or "2(bT) additional Ki Points to
-      // enter the Superior State instead". Which, asked; the second only where there is Ki for it.
-      const { askPlayerChoice, requestActorUpdate } = await import("../chat.mjs");
+      // enter the Superior State instead". Which, asked; each only where something can pay it. Paid as a script's Ki price is (writeStateful):
+      // from the pool the player picks - Ki, Divine Ki, the Narrative Stamina - with nothing counted on the Capacity.
+      const { askPlayerChoice } = await import("../chat.mjs");
       const { getTrait } = await import("./traits.mjs");
-      const held = Number(actor.system?.ki?.value) || 0;
+      const { canPayKi, payKi } = await import("../ki-pools.mjs");
       const options = [[String(args[0] ?? ""), Math.max(0, Number(args[1]) || 0)], [String(args[3] ?? ""), Math.max(0, Number(args[4]) || 0)]]
-        .filter(([state, cost]) => state && (cost <= held));
+        .filter(([state, cost]) => state && (!cost || canPayKi(actor, cost, 0)));
       if (!options.length) return UNSPENT;
       const picked = (options.length === 1) ? options[0][0] : await askPlayerChoice(actor, `${actor.name}: which State`, [
         ...options.map(([state, cost]) => ({ value: state, label: `${getTrait(state)?.name ?? state} (${cost} Ki Points)` })),
         { value: "none", label: "Neither" }]);
       const chosen = options.find(([state]) => state === picked);
       if (!chosen) return UNSPENT;
-      await requestActorUpdate(actor, { "system.ki.value": held - chosen[1] });
+      if (chosen[1] && !(await payKi(actor, chosen[1], { capacity: 0, reason: getTrait(chosen[0])?.name ?? chosen[0] }))) return UNSPENT;
       return enterState(actor, chosen[0], 1, args[2]);
     }
     case "enterStateOneOf": {
