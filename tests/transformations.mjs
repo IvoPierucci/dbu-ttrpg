@@ -2586,6 +2586,33 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
        fire(R, training, "power").queue, [fire(R, training, "state/god-ki").queue,
        fire(R, training, "state/god-ki").added("divineKi.value")]],
       [[-tR, 0], [2 * tR, 0], [["enterState", ["god-ki", 1, "turn"]]], [[["surge", ["ki"]]], surgencyR]]);
+    // Song of Hope on Rosé, carried: set aside while Super Saiyan God itself is held (its own Song of Hope applies); a lower Stage's Mastery
+    // Trait inherited only from a higher Stage in use and Mastered - not one Mastered and held aside.
+    const withGod = roseActor({ god: true });
+    const roseHeld = withGod.items.find(item => item.system?.transformationId === "super-saiyan-rose");
+    const roseSong = withGod.items.find(item => (item.flags?.["dbu-ttrpg"]?.sourceId === "super-saiyan-god-song-of-hope") && (item.system?.transformation === roseHeld.id));
+    const gLow = transformation("super-saiyan-god", { mastery: 1 });
+    const bUp = transformation("super-saiyan-blue", { active: true });
+    const rAside = transformation("super-saiyan-rose", { mastery: 1 });
+    const crimsonItem = traitItem(gLow, "super-saiyan-god-ignited-crimson-flame");
+    check("Rosé's Song of Hope set aside (carried) with Super Saiyan God held; Ignited Crimson Flame not inherited in Super Saiyan Blue unmastered, "
+      + "though a Mastered Rosé is held aside",
+      [T.transformationTraitAside(roseSong, withGod.items), T.transformationTraitAside(crimsonItem, [gLow, bUp, rAside, crimsonItem])], ["carried", "mastery"]);
+    const signDraining = mastery => { const s = transformation("ultra-instinct-sign", { active: true, mastery });
+      const items = [s, traitItem(s, "ultra-instinct-sign-understanding-of-ultra-instinct")];
+      return T.aspectsOf(s, items).some(a => a.id === "draining"); };
+    const drainingIn = (actor, id) => T.aspectsOf(actor.items.find(item => item.system?.transformationId === id), actor.items).some(a => a.id === "draining");
+    const textOf = id => String(getTrait(id)?.text ?? "");
+    check("Understanding of Ultra Instinct and Fully Perfected Super Saiyan Blue take Draining away (not had before them); the limits and the "
+      + "Divine Battle Born cap as their texts say them",
+      [signDraining(0), signDraining(1),
+       drainingIn(dsActor({ blueOn: true }), "super-saiyan-blue"), drainingIn(dsActor({ blueOn: true, blueMastery: 2 }), "super-saiyan-blue"),
+       ["super-saiyan-god-ritual", "blue-saiyan-power-up", "breakthrough-the-limit-charge"]
+         .map(id => textOf(id).toLowerCase().includes(`[${String(getTrait(id)?.usageLimit ?? "none").toLowerCase()}]`)),
+       Number(/\(max\. (\d+)\)/.exec(textOf("super-saiyan-god-song-of-hope"))?.[1]) === Number(getTrait("super-saiyan-god-song-of-hope").resourceMax)],
+      [true, false, true, false, [true, true, true], true]);
+    // Equivalent mutations, said: the [Permanent] numbers of these Traits (their standing asks only whether there are any; their blocks
+    // are guarded "while in"), and withCarriedTraits' own-id filter (withBroughtTraits takes a repeated one out after it).
     const crimson = (bb, dbb) => fire(R, "super-saiyan-god-ignited-crimson-flame", "power",
       { data: { resources: { battlebornstrike: { stacks: bb }, ...(dbb ? { divinebattleborn: { stacks: dbb } } : {}) } } }).queue;
     check("Ignited Crimson Flame (4): 2 Battle Born for a Divine one - not with 1, not at 3 Divine",
