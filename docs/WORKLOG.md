@@ -222,7 +222,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   table, said on the card: a journal kept while another Clash was settling at the same moment (mixed - nothing put back); a value changed
   again since the settling; token moves (left out on purpose); chat offers and notes; what a player's own client did (a Triggered effect
   answered there, Express Ticket's and Judo's buttons); within winEffects, a tally, a reversion, a "back at", a Saviour; Saiyan Superiority
-  (4)'s Moment once answered. Cards settled before 2026-12-20 hold no journal: only their Grapple and winEffects are turned.
+  (4)'s Moment once answered. Cards settled before 2026-12-20 hold no journal: only their Grapple and winEffects are turned. And the
+  journal is a window in time: any other change made to those two characters on the settling client while it runs (the GM's own hand, or a
+  player's change relayed to the GM then) is taken for the Clash's, and taken back with it if still unchanged.
 - **Two increments relayed one after the other (2026-12-20, to decide with the owner):** a change to a character this client does not own
   goes through the GM and comes back a moment later. Whole lists now send only what changes (relayedChanges, setCondition), so a second
   write no longer undoes a first - but two increments of the same value (two stacks of one Resource gained at once on an NPC, settled on a

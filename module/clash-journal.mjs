@@ -60,6 +60,15 @@ function isForced(value) {
 }
 
 /**
+ * A forced replacement's own value - Foundry's `ForcedReplacement.get` (its JSON is the operator's, `{__$OPERATOR$__, value}`, not the
+ * value), copied.
+ */
+function forcedValue(value) {
+  const Op = globalThis.foundry?.data?.operators?.ForcedReplacement;
+  return clone((typeof Op?.get === "function") ? Op.get(value) : value);
+}
+
+/**
  * What `key` will hold once `changes` lands on a document holding `before` there - worked out here, for a change relayed to the GM
  * (requestActorUpdate): it is written on another client, after this settling has ended. Deletions ("-=key" or the operator), a forced
  * replacement whole, an object key by key.
@@ -76,7 +85,7 @@ export function afterChanges(key, before, changes) {
       if (parent && (typeof parent === "object")) delete parent[parts[parts.length - 1]];
       return;
     }
-    if (isForced(value)) return foundry.utils.setProperty(holder, path, JSON.parse(JSON.stringify(value)));
+    if (isForced(value)) return foundry.utils.setProperty(holder, path, forcedValue(value));
     if (value && (typeof value === "object") && !Array.isArray(value)) {
       for (const [inner, each] of Object.entries(value)) put(`${path}.${inner}`, each);
       return;
@@ -222,7 +231,7 @@ export function relayedChanges(doc, changes) {
   const out = {};
   for (const [key, value] of Object.entries(changes ?? {})) {
     if (!isForced(value)) { out[key] = value; continue; }
-    const wanted = JSON.parse(JSON.stringify(value));
+    const wanted = forcedValue(value);
     const now = foundry.utils.getProperty(doc?._source ?? doc ?? {}, key);
     if (plainObject(wanted) && plainObject(now)) Object.assign(out, backTo(key, wanted, now));
     else out[key] = value;

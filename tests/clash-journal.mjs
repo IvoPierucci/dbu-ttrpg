@@ -18,8 +18,12 @@ globalThis.foundry = {};
 await import(appUrl("common/primitives/_module.mjs"));
 globalThis.foundry.utils = { ...await import(appUrl("common/utils/_module.mjs")) };
 // A forced replacement stands for the value itself here: the stub's update replaces whatever it is given whole.
+// As Foundry 14's: its JSON is the operator's, not its value - read through the static `get`.
+const INNER = Symbol("value");
 class ForcedReplacement {
-  static create(value) { return Object.setPrototypeOf(foundry.utils.deepClone(value), ForcedReplacement.prototype); }
+  static create(value) { const made = new ForcedReplacement(); made[INNER] = foundry.utils.deepClone(value); return made; }
+  static get(value) { return (value instanceof ForcedReplacement) ? value[INNER] : value; }
+  toJSON() { return { "__$OPERATOR$__": "ForcedReplacement", value: this[INNER] }; }
 }
 globalThis.foundry.data = { operators: { ForcedReplacement } };
 const hooks = {};
@@ -70,7 +74,7 @@ function makeDoc(uuid, source, parent = null) {
     const forced = Object.entries(changes).filter(([, value]) => value instanceof ForcedReplacement);
     if (!forced.length) return plain(changes);
     hooks.preUpdateActor?.(doc, changes);
-    for (const [key, value] of forced) foundry.utils.setProperty(doc._source, key, JSON.parse(JSON.stringify(value)));
+    for (const [key, value] of forced) foundry.utils.setProperty(doc._source, key, foundry.utils.deepClone(ForcedReplacement.get(value)));
     apply(Object.fromEntries(Object.entries(changes).filter(([key]) => !forced.some(([k]) => k === key))));
   };
   doc.delete = async () => { hooks.preDeleteItem?.(doc); doc.deleted = true; docs.delete(uuid); parent?.items.delete(uuid.split(".").pop()); };
