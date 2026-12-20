@@ -217,11 +217,12 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 - **A Power Flare's own Wound Roll (2026-12-12):** made as the attacker's Wound is, so what any Combat Roll offers its roller - Artificial
   Warrior (2)'s Adaptation Points, Battle Born stacks, a Critical's or Botch's triggers - is asked of the one who flared in a window of its
   own; not yet in their Apply effects beside the Ki Wager.
-- **A Clash rerolled after it settled (2026-12-20):** where the winner turns, a Grapple Check (grappleTurned) and the `winEffects` Clashes
-  (winEffectsTurned: every area Clash, Time Lag, Time Prison, Dark Saiya Power's Berserk...) are settled again, the first undone. The other
-  per-Clash settlers (thrust, blockade, feint, insult, terrify, stagger, snare, gearClash, psychic and the rest in settleClashEffects) are
-  still settled once: a reroll that turns them leaves the first outcome, the table's. Within winEffects, a tally, a reversion, a "back at" and
-  a Saviour keep no record and are said the table's to take back; Saiyan Superiority (4)'s Moment, once answered, stands.
+- **A Clash rerolled after it settled (2026-12-20):** where the winner turns, every outcome is settled again, the first undone - a Grapple
+  Check's and `winEffects`' by their own way back, every other one from the card's journal (clash-journal.mjs; ARCHITECTURE.md). Left to the
+  table, said on the card: a journal kept while another Clash was settling at the same moment (mixed - nothing put back); a value changed
+  again since the settling; token moves (left out on purpose); chat offers and notes; what a player's own client did (a Triggered effect
+  answered there, Express Ticket's and Judo's buttons); within winEffects, a tally, a reversion, a "back at", a Saviour; Saiyan Superiority
+  (4)'s Moment once answered. Cards settled before 2026-12-20 hold no journal: only their Grapple and winEffects are turned.
 - **`README.md` screenshots and install manifest:** not set up.
 - **Transformation window (2026-12-11):** an Evolved Stage whose prerequisites evolvedUnmet does not read (Perfected Constraint's
   "Glowing Aspect") is shown under every Form; one entered with its Form gives one Legend Realized for the Maneuver, the Form's
@@ -237,6 +238,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-20 (Ivo's Claude):** Every Clash outcome rerolled into the other side's win is settled again (the owner's "arreglalo"): the first
+  settling journaled (clash-journal.mjs - the two sides' Actors and Items, what each held before) and played back where it still stands; new
+  harness tests/clash-journal.mjs. What stays the table's is in Known gaps.
 - **2026-12-20 (Ivo's Claude):** A Clash's win effects (`winEffects`) rerolled into the other side's win are settled again, the first undone -
   Life Points given back, the Conditions it gave and their clocks off, a hold let go, a State a Level down (the owner's "arreglalo"). What
   the other settlers still do is in Known gaps.

@@ -583,6 +583,16 @@ const basic = M.getManeuver("basic-attack");
     check("an area Clash won: 5 Life Points off 3 (to 0 - 3 kept as lost), Shaken and Broken with their two clocks, kept as done; rerolled into "
       + "a loss and settled again: all of it back (3, not 5), nothing kept",
       [afterWin, afterTurn], [[0, { shaken: 1, broken: 1 }, 2, 3, { shaken: 1, broken: 1 }], [3, {}, 0, true, null]]);
+    // Every other outcome: marked turned, each settled one settled again, the winner's and loser's Moments answered again - not a Grapple's
+    // or winEffects' (their own), nor Express Ticket's or Judo's (the winner's own buttons); none where the card holds no journal.
+    const settledAll = { journal: { entries: [], mixed: false }, result: { challenger: side(14), defender: side(8) }, winAnswered: true, uniqueWon: true,
+      thrust: { applied: true, push: 2 }, terrify: { applied: true }, snare: { applied: false }, grapple: { applied: true },
+      winEffects: { applied: true }, express: { applied: true }, judo: { applied: true }, ready: ["a", "b"] };
+    check("a Clash rerolled into the other side's win: its settled outcomes to settle again, turned for the side it was settled for; the "
+      + "same winner, nothing; no journal, nothing",
+      [CH.clashTurned(settledAll, { challenger: side(14), defender: side(18) }), CH.clashTurned(settledAll, { challenger: side(9), defender: side(8) }),
+       CH.clashTurned({ ...settledAll, journal: null }, { challenger: side(14), defender: side(18) })],
+      [{ thrust: { applied: false, push: 2 }, terrify: { applied: false }, turned: "challenger", winAnswered: false, uniqueWon: false }, {}, {}]);
     const SRCW = read("module", "chat.mjs");
     check("wired: the settling takes back what was left first, and keeps what it leaves (`done`)",
       [SRCW.includes("  if (undo) await undoWinEffects(message, clash, undo, done, challenger, target);\n  if (whoWonClash(clash.result) !== \"challenger\") {"),

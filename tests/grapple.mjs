@@ -280,7 +280,8 @@ const EN_DASH = "\u2013";
   const clashWriter = CHAT.indexOf("async function settleClashEffects(");
   const applyClash = CHAT.slice(clashWriter, CHAT.indexOf("/**", clashWriter));
   check("settled where the Clash is written",
-    applyClash.includes("await settleGrapple(message, clash);"), true);
+    // (2026-12-20: kept out of the Clash's journal - its own way back is grappleTurned.)
+    applyClash.includes("await withoutJournal(() => settleGrapple(message, clash));"), true);
   check("and only once", CHAT.includes("!clash.grapple.applied"), true);
   // Inside settleGrapple's own body. Three functions are built to this shape now - the
   // Thrust and the Blockade settle the same way - so asking the whole file for either
@@ -294,8 +295,8 @@ const EN_DASH = "\u2013";
   // Rerolled into the other side's win (the user's, 2026-12-14: lost, rerolled, won - nobody grappled): settled again, the first
   // settling undone before it - a Grapple begun let go, one escaped held again.
   check("a reroll that turns the winner settles it again, what the first did undone first",
-    // (2026-12-20: a Clash's win effects turned the same way beside it - winEffectsTurned.)
-    [CHAT.includes("requestEdit(message, { type: \"clash\", clash: { ...clash, result, ...grappleTurned(clash, result), ...winEffectsTurned(clash, result) } });"),
+    // (2026-12-20: a Clash's win effects turned the same way beside it - winEffectsTurned - and every other outcome, from its journal - clashTurned.)
+    [CHAT.includes("requestEdit(message, { type: \"clash\", clash: { ...clash, result, ...grappleTurned(clash, result), ...winEffectsTurned(clash, result),\n    ...clashTurned(clash, result) } });"),
      CHAT.includes('if ((kind === "start") && (clash.grapple.undo === "challenger")) await endGrapple(grappler, grappled);'),
      CHAT.includes('if ((kind === "escape") && (clash.grapple.undo === "defender")) await beginGrapple(grappler, grappled);'),
      settle.indexOf("if (clash.grapple.undo) {") < settle.indexOf("const winner = whoWonClash(clash.result);")], [true, true, true, true]);

@@ -14,7 +14,9 @@ What each version brought, in broad strokes. Every change is described in its co
   Superior as Raging for the Raging Aspect.
 - Fixed: a Clash rerolled into the other side's win after it was settled now takes back what the first result left (Life Points, the
   Conditions and their clocks, a hold, a State) and settles it again - every area Clash (Focused Evil, Darkness Mixer, Saiyan
-  Superiority...), Time Lag, Time Prison, Dark Saiya Power's Berserk. Other Clash outcomes still stand as first settled.
+  Superiority...), Time Lag, Time Prison, Dark Saiya Power's Berserk. And every other Clash outcome (Thrust, Feint, Terrify, Snare,
+  Disarm, Pickpocket... all of them): what the first settling changed on either side - their Actors and Items - is journaled and put back
+  where it still stands as it was left, and the Clash settled again for the new winner (the winner's and loser's Moments answered again).
 
 ## 0.3.56
 

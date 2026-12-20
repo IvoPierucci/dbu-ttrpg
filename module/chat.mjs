@@ -38,6 +38,7 @@ import { getTrait, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
 import { heartbeatOptions, takeHeartbeat } from "./transformations.mjs";
 import { traitAside, useTransformationQuestion } from "./aside.mjs";
 import { allKarmicEffects, karmicOptionsFor, spendKarma } from "./karma.mjs";
+import { revertJournal, startJournal, stopJournal, withoutJournal } from "./clash-journal.mjs";
 import { customBuffBasicIsSignature, customBuffMarked, customBuffOn } from "./custom-buffs.mjs";
 import { armorPiercing, damageAttributeOf, namedDamageAttribute, karmicSteps, linkedPick, skyAssaultWaives,
   techniqueAttack, techniqueDamageParts, techniqueStrikePartsAgainst, techniqueStrikeParts,
@@ -808,12 +809,27 @@ async function inflictedBy(message, by, work) {
 async function applyClash(messageId, clash) {
   const message = game.messages.get(messageId);
   const parties = [clash?.challengerUuid, clash?.defenderUuid].map(uuid => fromUuidSync(uuid ?? "")).filter(Boolean);
+  // Rerolled into the other side's win (clashTurned): what the first settling changed on either side put back first (clash-journal.mjs), then
+  // settled again below. Otherwise the journal the card holds is kept - an edit made from a copy read before it was written carries none.
+  const kept = message?.getFlag(SCOPE, CLASH_FLAG)?.journal ?? null;
+  if (clash?.turned) {
+    const back = await revertJournal(clash.journal ?? kept);
+    if (message && back.mixed) {
+      await settledNote(message, "Rerolled - the other side wins it now. It was settled beside another Clash: what the first result left is the table's to take back.");
+    } else if (message && back.left) {
+      await settledNote(message, `Rerolled - the other side wins it now: what the first result left is taken back, but for ${back.left} thing(s) changed since (the table's).`);
+    }
+    clash = { ...clash, turned: null, journal: null };
+  } else if (clash && kept && !clash.journal) clash = { ...clash, journal: kept };
+  // Settled now for the first time (a result, no journal yet): journaled, so a reroll that turns it can take it back.
+  const journal = (message && clash?.result && !clash.journal) ? startJournal(parties.map(party => party.uuid)) : null;
   const before = afflicting;
   afflicting = message ? { message, parties } : null;
   try {
     await settleClashEffects(messageId, clash);
   } finally {
     afflicting = before;
+    if (journal) await message.setFlag(SCOPE, CLASH_FLAG, { ...message.getFlag(SCOPE, CLASH_FLAG), journal: stopJournal(journal) });
   }
   // Mystic Power (2): a Unique Ability's Clash settled - its mark off either side.
   if (clash?.result) await mysticPowerEnds(...parties);
@@ -1305,7 +1321,8 @@ async function settleClashEffects(messageId, clash) {
   // written: exactly one client gets here - the message's author, or the GM acting for
   // them - so the Grapple is applied once rather than once per person watching.
   if (clash.grapple && clash.result && !clash.grapple.applied) {
-    await settleGrapple(message, clash);
+    // Its own way back where a reroll turns it (grappleTurned): kept out of the Clash's journal.
+    await withoutJournal(() => settleGrapple(message, clash));
   }
 
   // The same arrangement for the Thrust, and for the same reason: exactly one client
@@ -1404,7 +1421,8 @@ async function settleClashEffects(messageId, clash) {
   }
 
   if (clash.winEffects && clash.result && !clash.winEffects.applied) {
-    await settleWinEffects(message, clash);
+    // Its own way back where a reroll turns it (winEffectsTurned): kept out of the Clash's journal.
+    await withoutJournal(() => settleWinEffects(message, clash));
   }
 
   if (clash.snare && clash.result && !clash.snare.applied) {
@@ -8436,9 +8454,28 @@ async function resettleClash(message, situation, given = null) {
   spendChosen(situation.actor, answered);
 
   const result = isChallenger ? { ...clash.result, challenger: settled } : { ...clash.result, defender: settled };
-  requestEdit(message, { type: "clash", clash: { ...clash, result, ...grappleTurned(clash, result), ...winEffectsTurned(clash, result) } });
+  requestEdit(message, { type: "clash", clash: { ...clash, result, ...grappleTurned(clash, result), ...winEffectsTurned(clash, result),
+    ...clashTurned(clash, result) } });
 
   return true;
+}
+
+/**
+ * Every other outcome of a Clash, rerolled into the other side's win once it was settled (the owner's, 2026-12-20): marked `turned`, each
+ * settled one (`applied`) to be settled again and the winner's and loser's Moments answered again - what the first settling changed put back
+ * first from the card's journal (applyClash, clash-journal.mjs). A Grapple Check's and `winEffects` have their own (grappleTurned,
+ * winEffectsTurned). Nothing where the winner stands, or where the card holds no journal (settled before there was one).
+ */
+export function clashTurned(clash, result) {
+  if (!clash?.result || !clash.journal) return {};
+  const before = whoWonClash(clash.result);
+  if (before === whoWonClash(result)) return {};
+  // Not a Grapple's or winEffects' (their own way back); not Express Ticket's or Judo's - buttons the winner plays on their own client after
+  // the result, what they did the table's.
+  const settled = Object.entries(clash).filter(([key, value]) => !["grapple", "winEffects", "result", "journal", "express", "judo"].includes(key) && value
+    && (typeof value === "object") && !Array.isArray(value) && (value.applied === true));
+  return { ...Object.fromEntries(settled.map(([key, value]) => [key, { ...value, applied: false }])), turned: before, winAnswered: false,
+    uniqueWon: false };
 }
 
 /**
