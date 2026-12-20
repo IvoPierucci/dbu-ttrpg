@@ -38,7 +38,7 @@ import { getTrait, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
 import { heartbeatOptions, takeHeartbeat } from "./transformations.mjs";
 import { traitAside, useTransformationQuestion } from "./aside.mjs";
 import { allKarmicEffects, karmicOptionsFor, spendKarma } from "./karma.mjs";
-import { noteRelayed, noteRelayedCreate, noteRelayedDelete, revertJournal, startJournal, stopJournal, withoutJournal } from "./clash-journal.mjs";
+import { noteRelayed, noteRelayedCreate, noteRelayedDelete, relayedChanges, revertJournal, startJournal, stopJournal, withoutJournal } from "./clash-journal.mjs";
 import { customBuffBasicIsSignature, customBuffMarked, customBuffOn } from "./custom-buffs.mjs";
 import { armorPiercing, damageAttributeOf, namedDamageAttribute, karmicSteps, linkedPick, skyAssaultWaives,
   techniqueAttack, techniqueDamageParts, techniqueStrikePartsAgainst, techniqueStrikeParts,
@@ -610,7 +610,9 @@ export function requestActorUpdate(actor, changes) {
   if (!game.users.activeGM) return;
   // A Clash being settled here: noted in its journal, as this client's own change would be (clash-journal.mjs).
   noteRelayed(actor, changes);
-  game.socket.emit(CHANNEL, { type: "actor", actorUuid: actor.uuid, changes: deletionsAsKeys(changes) });
+  // A whole object (a forced replacement) sent as what changes in it: written from this client's copy, it would undo what was relayed a
+  // moment before and is not back yet (relayedChanges).
+  game.socket.emit(CHANNEL, { type: "actor", actorUuid: actor.uuid, changes: deletionsAsKeys(relayedChanges(actor, changes)) });
 }
 
 /** Change an Item, whoever owns it - a Clash's journal played back on a client that does not (applyClash). */

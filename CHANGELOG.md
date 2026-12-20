@@ -18,7 +18,8 @@ What each version brought, in broad strokes. Every change is described in its co
   Disarm, Pickpocket... all of them): what the first settling changed on either side - their Actors and Items - is journaled and put back
   where it still stands as it was left, and the Clash settled again for the new winner (the winner's and loser's Moments answered again).
 - Fixed: two Combat Conditions put one after the other on a character you do not own (an area Clash's Shaken and Broken, settled on a
-  player's card) - the second no longer takes the first away. Each is sent to the GM by its own key.
+  player's card) - the second no longer takes the first away. Each is sent to the GM by its own key. The same for every whole list sent
+  through the GM (Resources and their stacks, Conditions written elsewhere): only what changes in it is sent.
 
 ## 0.3.56
 

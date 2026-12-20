@@ -213,6 +213,23 @@ export function backTo(key, before, now) {
   return update;
 }
 
+/**
+ * An update to be relayed to the GM (chat.mjs requestActorUpdate), its forced replacements of a whole object turned into what changes in it
+ * against `doc` as this client holds it - each key set or taken off. Worked out from this client's copy, a whole object would undo a change
+ * relayed a moment before and not yet back (two stacks of a Resource gained one after the other: the first lost). The rest as it was.
+ */
+export function relayedChanges(doc, changes) {
+  const out = {};
+  for (const [key, value] of Object.entries(changes ?? {})) {
+    if (!isForced(value)) { out[key] = value; continue; }
+    const wanted = JSON.parse(JSON.stringify(value));
+    const now = foundry.utils.getProperty(doc?._source ?? doc ?? {}, key);
+    if (plainObject(wanted) && plainObject(now)) Object.assign(out, backTo(key, wanted, now));
+    else out[key] = value;
+  }
+  return out;
+}
+
 /** How a journal is played back by default: on the documents themselves (the client owning them). chat.mjs passes its relays. */
 const DIRECT = {
   update: (doc, changes) => doc.update(changes),

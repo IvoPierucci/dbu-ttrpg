@@ -231,6 +231,17 @@ function makeDoc(uuid, source, parent = null) {
      70, { shaken: 1 }, true, 0]);
 }
 
+// --- A whole object relayed: sent as what changes in it ---------------------------------------------------------------------------------
+{
+  // Two stacks gained one after the other on one not yours: the second worked out from a copy without the first - sent as its own key only.
+  const piccolo = makeDoc("Actor.pic", { system: { resources: { power: { stacks: 1 } }, conditions: { prone: 1 }, life: { value: 5 } } });
+  check("relayed: a forced whole object sent key by key against this client's copy (a key it lost taken off), the rest as it was",
+    [J.relayedChanges(piccolo, { "system.resources": ForcedReplacement.create({ power: { stacks: 1 }, tension: { stacks: 2 } }), "system.life.value": 4 }),
+     J.relayedChanges(piccolo, { "system.conditions": ForcedReplacement.create({ shaken: 1 }) }),
+     J.relayedChanges(piccolo, { "system.resources": ForcedReplacement.create({ power: { stacks: 1 } }) })],
+    [{ "system.resources.tension": { stacks: 2 }, "system.life.value": 4 }, { "system.conditions.-=prone": null, "system.conditions.shaken": 1 }, {}]);
+}
+
 // --- Through the GM: waited for before the Clash is settled again ----------------------------------------------------------------------
 {
   const buu = makeDoc("Actor.buu", { system: { life: { value: 80 } } });
@@ -267,7 +278,7 @@ function makeDoc(uuid, source, parent = null) {
      CHAT.includes("await withoutJournal(() => settleWinEffects(message, clash));"),
      CHAT.includes("...grappleTurned(clash, result), ...winEffectsTurned(clash, result),\n    ...clashTurned(clash, result) } });"),
      // The relays note what they send while a Clash settles here; the play-back goes through them.
-     CHAT.includes("  noteRelayed(actor, changes);\n  game.socket.emit(CHANNEL, { type: \"actor\""),
+     CHAT.includes("  noteRelayed(actor, changes);\n") && CHAT.includes("changes: deletionsAsKeys(relayedChanges(actor, changes)) });"),
      CHAT.includes("  noteRelayedDelete(actor.items?.get?.(itemId));"), CHAT.includes("  noteRelayedCreate(actor);"),
      CHAT.includes("update: (doc, changes) => ((doc.documentName === \"Item\") ? requestItemUpdate(doc, changes) : requestActorUpdate(doc, changes)),"),
      CHAT.includes("create: (parent, data) => requestCreateItem(parent, data, { keepId: true }),"),
