@@ -63,6 +63,8 @@ Progression rows or by Racial Traits; the sheet lists them by category (`module/
 - `traits/factors/<factor>/` for Factor Traits. `traits/other/<group>/` for Evolution, Bestial, Monstrous, Vocation...
 - Options are their own files beside the Trait.
 - A Trait can grant things through headers: `grantsTransformation:`, `grantsRacialOf:`, `grantsUnique:`...
+  `grantsTransformation: chosen` gives the one its `choose:` was answered with (`choose: godKiTransformation` - Awoken Embers (1)).
+- A State "until you leave the <Line> Transformation Line": `enterStateWhileLine(<state>, <line>)` - no clock, left with the Line.
 
 ### A Unique Ability
 `traits/unique/<id>.dbu`. Its Advancements and Restrictions go in `traits/unique/<id>/<child>.dbu`

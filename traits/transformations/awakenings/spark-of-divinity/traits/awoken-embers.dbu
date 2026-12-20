@@ -1,0 +1,49 @@
+id: spark-of-divinity-awoken-embers
+name: Awoken Embers
+order: 1
+slot: trait
+# (1) A Transformation with the God Ki Aspect, asked as it is gained, and given (`grantsTransformation: chosen`). Every one not had is
+# offered; those whose Racial Requirement, Prerequisites or Tier of Power Requirement are not met say so beside their names - warned about,
+# never left out (the owner's rule for requirements). Gone with the Awakening, as every Transformation a Trait gives.
+choose: godKiTransformation
+grantsTransformation: chosen
+description: >
+  The smoldering coals of divine power slumbering within you have blazed to life, igniting a godly blaze inside you.
+text: >
+  Awoken Embers: The smoldering coals of divine power slumbering within you have blazed to life, igniting a godly blaze inside you.
+  (1)-[Passive]: Upon gaining access to this Awakening, gain access to a Transformation with the God Ki Aspect that you meet the Racial Requirement, Prerequisites, and Tier of Power Requirements for.
+  (2)-[Passive]: While in the God Ki State, increase your Stress Bonus by 1.
+  (3)-[Passive]: While in the God Ki State, increase your Combat Rolls by 1(T).
+  (4)-[Triggered/Start of Turn]: If you are in a Transformation with the God Ki Aspect, regain 2(bT) Divine Ki Points.
+  (5)-[Triggered/Power, 1/Encounter]: If you are in a Transformation with the God Ki Aspect, enter the Blazing God Special State until the start of your next turn.
+
+---
+
+# (1) Its header's `choose` and `grantsTransformation`. Picked again later on its Options tab, the Transformation first given stays and the new
+# one is not added: the table's.
+
+# (2)(3) In the God Ki State: Stress Bonus 1, Combat Rolls 1(T).
+[passive, effect 2]
+if (inState("god-ki")) {
+    stressBonus += 1;
+}
+
+[passive, effect 3]
+if (inState("god-ki")) {
+    combatRolls += 1(T);
+}
+
+# (4) As your turn begins, in a Transformation with the God Ki Aspect: 2(bT) Divine Ki Points - twice as many in the Blazing God State with
+# Saiyan God (5) (`embers.double`). Held by Radiant God (4)'s lock like any regaining (combat.mjs holdRegains).
+[triggered/start-of-turn, effect 4]
+requires aspectInUse("god-ki");
+divineKi.value += 2(bT);
+if (flagged("embers.double")) {
+    divineKi.value += 2(bT);
+}
+
+# (5) With the Power Up, once an Encounter, in a Transformation with the God Ki Aspect: the Blazing God Special State till the start of your
+# next turn.
+[triggered/power, 1/encounter, effect 5]
+requires aspectInUse("god-ki");
+enterState(blazing-god, 1, start-of-next-turn);

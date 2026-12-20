@@ -8766,6 +8766,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       .map(part => part.source).find(Boolean) ?? "" } };
     // Blue Flame of Power (4): half the Divine Ki Points wagered on its Wound Roll (chat.mjs halfWagerParts).
     if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };
+    // Blazing God (2): a Ki Wager as large as its Ki Point Cost, not paid for - the unpaid Ki Wager postAttack adds to it (`freeWager`, as
+    // Genki's), and apart (`wagerUnpaid`) for what reads Ki spent on it or Divine Ki wagered (chat.mjs halfWagerParts, divineWoundParts).
+    if (declaring?.slots?.["attack.freeWager"] === true) {
+      const free = Math.max(0, maneuverKiCost(maneuver, { ...declared, kiWager: 0 }, actor));
+      if (free) declared = { ...declared, freeWager: (Number(declared.freeWager) || 0) + free, wagerUnpaid: (Number(declared.wagerUnpaid) || 0) + free };
+    }
   }
 
   // A Magical Unique Ability used: this Combat Round's, for True God of Magic (5).

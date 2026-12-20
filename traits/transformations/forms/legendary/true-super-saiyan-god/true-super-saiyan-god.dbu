@@ -24,4 +24,4 @@ text: >
 
 # A Variant of Super Saiyan God (dbu-rpg.com/true-super-saiyan-god/, the user's link, 2026-12-19): it inherits its Traits - Red Flame of Life
 # and Song of Hope - but Battle of Gods, which Saiyan God takes the place of, and its Mastery Trait, which Ignited Divine Embers does.
-# Its Prerequisite, the Spark of Divinity Awakening, is not built (its text has not been given): said, never refused.
+# Its Prerequisite, the Spark of Divinity Awakening: read by name (transformations.mjs prerequisiteMet) - said, never refused.

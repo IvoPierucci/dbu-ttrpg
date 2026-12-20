@@ -10,8 +10,8 @@ aspects: +Perfect Ki Control
 # (2) Two God Maneuvers, asked as it is gained.
 choose: godManeuver
 choose2: godManeuver
-# (3) In the Blazing God State, every Transformation of the Divine Saiyan Line Armored - the Aspect's own file does what it does. The State is
-# not built yet (the Spark of Divinity Awakening's): this waits on it, asking for a State none is in.
+# (3) In the Blazing God State (the Spark of Divinity Awakening's), every Transformation of the Divine Saiyan Line Armored - the Aspect's own
+# file does what it does.
 grantsAspectTo: line:divine-saiyan = Armored if inState("blazing-god")
 description: >
   The scarlet blaze of your divine power seeps into your very soul, forever changing you.

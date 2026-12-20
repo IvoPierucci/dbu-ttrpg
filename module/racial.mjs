@@ -893,6 +893,18 @@ export async function choicesFor(kind, source = null, { actor = null, earlier = 
     return Object.entries(PROFILES).filter(([key, profile]) => profile.label && Array.isArray(profile.foundations)
       && (!foundation || profile.foundations.includes(foundation)) && profileOpen(actor, key)).map(([key, profile]) => [key, profile.label]);
   }
+  // Awoken Embers (1)'s "a Transformation with the God Ki Aspect that you meet the Racial Requirement, Prerequisites, and Tier of Power
+  // Requirements for": every one not had - those whose requirements are not met said beside the name, never left out (requirements are
+  // warned about), nor an Adversary's own.
+  if (kind === "godKiTransformation") {
+    const T = await import("./transformations.mjs");
+    const had = new Set(T.transformationItems(actor).map(item => item.system?.transformationId));
+    const races = racesOf(actor).length ? racesOf(actor) : [actor?.system?.race ?? ""];
+    return T.transformationFiles().filter(file => !had.has(file.id) && !T.adversaryOnly(file)
+      && T.parseAspects(file.aspects).some(aspect => aspect.id === "god-ki"))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+      .map(file => { const why = actor ? T.requirementsUnmet(actor, file, races) : ""; return [file.id, why ? `${file.name} (${why})` : file.name]; });
+  }
   // Divine Candidate's "select and gain access to a God Maneuver of your choice".
   if (kind === "godManeuver") {
     const { traitsOfKind } = await import("./effects/traits.mjs");
@@ -2158,7 +2170,10 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   // "Gain access to the Evil Saiyan Enhancement" (`grantsTransformation:` - Heart of Evil's, Emperor's every Stage of Metamorphosis): each
   // added where it is not had, gone with the Trait (`grantedBy`).
   // An Option's too - Saiyan Heritage's Tailed: "you have access to the Oozaru Alternate Form".
-  const transformationsGiven = [...listOf(trait.grantsTransformation), ...chosenOptions(item).flatMap(option => listOf(option.grantsTransformation))];
+  // `grantsTransformation: chosen` - the one its `choose:` was answered with (Awoken Embers (1)'s).
+  const chosenTransformation = (item.system?.chosen ?? []).find(entry => entry.key === trait.id)?.value ?? "";
+  const transformationsGiven = [...listOf(trait.grantsTransformation).map(id => ((id === "chosen") ? chosenTransformation : id)).filter(Boolean),
+    ...chosenOptions(item).flatMap(option => listOf(option.grantsTransformation))];
   if (transformationsGiven.length) {
     const T = await import("./transformations.mjs");
     for (const id of transformationsGiven) {

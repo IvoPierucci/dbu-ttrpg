@@ -1,0 +1,30 @@
+id: spark-of-divinity
+name: Spark of Divinity
+type: awakening
+subtype: greater
+origin: body
+racial: Any
+prerequisites: N/A
+tier: 4+
+maxStacks: 1
+aspects:
+bonuses: AG +1, FO +2, TE +1, MA +2
+description: >
+  Some people have blood connecting them to divine figures, or those who have granted others the power of a god. Regardless of their connection, those with this power show a greater inclination towards such godlike states. Now, you’ve managed to awaken that power, unleashing it against your foes like a wildfire blaze.
+text: >
+  Some people have blood connecting them to divine figures, or those who have granted others the power of a god. Regardless of their connection, those with this power show a greater inclination towards such godlike states. Now, you’ve managed to awaken that power, unleashing it against your foes like a wildfire blaze.
+
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Greater / Awakening Origin: Body / Prerequisite(s): N/A / Maximum No of Stacks: 1 / Tier of Power Requirement. 4+
+  AG +1 · FO +2 · TE +1 · SC – · IN – · MA +2 · PE –
+
+  Awoken Embers: The smoldering coals of divine power slumbering within you have blazed to life, igniting a godly blaze inside you.
+  (1)-[Passive]: Upon gaining access to this Awakening, gain access to a Transformation with the God Ki Aspect that you meet the Racial Requirement, Prerequisites, and Tier of Power Requirements for.
+  (2)-[Passive]: While in the God Ki State, increase your Stress Bonus by 1.
+  (3)-[Passive]: While in the God Ki State, increase your Combat Rolls by 1(T).
+  (4)-[Triggered/Start of Turn]: If you are in a Transformation with the God Ki Aspect, regain 2(bT) Divine Ki Points.
+  (5)-[Triggered/Power, 1/Encounter]: If you are in a Transformation with the God Ki Aspect, enter the Blazing God Special State until the start of your next turn.
+
+---
+
+# The user's link, dbu-rpg.com/spark-of-divinity/, 2026-12-20. Its own effects are its Trait's (traits/awoken-embers.dbu); the Blazing God
+# Special State is states/blazing-god.dbu. True Super Saiyan God's Prerequisite.

@@ -1150,6 +1150,14 @@ async function runVerb(actor, call, context) {
       if (!held.length) return UNSPENT;
       return T.leaveTransformations(actor, held.map(each => each.id));
     }
+    case "enterStateWhileLine": {
+      const state = String(args[0] ?? "").toLowerCase();
+      const line = String(args[1] ?? "").replace(/^line:/i, "").toLowerCase();
+      if (!state || !line) return UNSPENT;
+      if (!await enterState(actor, state, 1, "", call?.use?.name ?? "")) return UNSPENT;
+      const held = Array.from(actor.getFlag?.("dbu-ttrpg", "statesWhileLine") ?? []);
+      return actor.setFlag("dbu-ttrpg", "statesWhileLine", [...held, { state, line }]);
+    }
     case "lossOnLeave": {
       const entry = { id: String(args[0] ?? ""), part: Math.max(1, Number(args[1]) || 1) };
       const owed = (actor.getFlag?.("dbu-ttrpg", "lossOnLeave") ?? []).filter(each => each.id !== entry.id);

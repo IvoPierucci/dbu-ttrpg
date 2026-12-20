@@ -1126,6 +1126,20 @@ export function adversaryOnly(file) {
   return String(file?.prerequisites ?? "").toLowerCase().includes("this character is an adversary");
 }
 
+/**
+ * What of a Transformation's requirements a character does not meet - its Racial Requirement, its Prerequisites where they can be told, its
+ * Tier of Power Requirement - said, never refused (Awoken Embers (1)'s offer), or "".
+ */
+export function requirementsUnmet(actor, file, races = [actor?.system?.race ?? ""]) {
+  const said = [];
+  const racial = racialUnmet(file, races.filter(Boolean));
+  if (racial) said.push(racial);
+  if (prerequisiteMet(actor, file?.prerequisites) === false) said.push("its Prerequisite not met");
+  const tier = parseInt(String(file?.tier ?? ""), 10);
+  if (Number.isFinite(tier) && ((Number(actor?.system?.tierOfPower) || 0) < tier)) said.push(`Tier of Power ${tier}+`);
+  return said.join(", ");
+}
+
 /** Why a character's Races do not meet its Racial Requirement - said, never refused (the user's) - or "". */
 export function racialUnmet(file, races = []) {
   const need = racialRequirementOf(file);
@@ -1811,6 +1825,19 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     const lost = Math.ceil((Number(actor.system.life?.max) || 0) / 4);
     await actor.update({ "system.life.value": (Number(actor.system.life?.value) || 0) - lost });
     ui.notifications?.info(`${actor.name}: ${item.name} left - Drained, and ${lost} Life Points lost.`);
+  }
+  // A State entered "until you leave the <Line> Transformation Line" (`enterStateWhileLine` - Saiyan God (6)'s Blazing God): a level down as
+  // the last Transformation of that Line in use is left - not into another Stage of it, nor while another of it is in use.
+  const whileLine = Array.from(actor.getFlag?.("dbu-ttrpg", "statesWhileLine") ?? []);
+  const lineLeft = lineOf(fileOf(item), items);
+  if (lineLeft && whileLine.some(entry => entry.line === lineLeft)) {
+    const stays = (into && (lineOf(fileOf(into), items) === lineLeft))
+      || items.some(each => (each.type === TRANSFORMATION_TYPE) && (each.id !== item.id) && inUse(each) && (lineOf(fileOf(each), items) === lineLeft));
+    if (!stays) {
+      await actor.setFlag("dbu-ttrpg", "statesWhileLine", whileLine.filter(entry => entry.line !== lineLeft));
+      const { lowerState } = await import("./conditions.mjs");
+      for (const entry of whileLine.filter(each => each.line === lineLeft)) await lowerState(actor, entry.state, 1);
+    }
   }
   // Life and Ki Points owed on leaving it (`lossOnLeave` - Completion of Ultra Instinct (2)): 1/N of each Maximum, never to the minimum.
   const losses = Array.from(actor.getFlag?.("dbu-ttrpg", "lossOnLeave") ?? []);

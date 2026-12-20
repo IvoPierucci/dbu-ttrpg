@@ -2338,6 +2338,9 @@
     "transformations/forms/legendary/super-saiyan-rose/super-saiyan-rose.dbu",
     "transformations/forms/legendary/super-saiyan-rose/traits/beautiful-pink-flame.dbu",
     "transformations/forms/legendary/super-saiyan-rose/traits/empowered-by-pain.dbu",
-    "transformations/forms/legendary/super-saiyan-rose/traits/pink-flame-of-divinity.dbu"
+    "transformations/forms/legendary/super-saiyan-rose/traits/pink-flame-of-divinity.dbu",
+    "transformations/awakenings/spark-of-divinity/spark-of-divinity.dbu",
+    "transformations/awakenings/spark-of-divinity/states/blazing-god.dbu",
+    "transformations/awakenings/spark-of-divinity/traits/awoken-embers.dbu"
   ]
 }

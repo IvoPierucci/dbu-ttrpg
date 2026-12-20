@@ -87,9 +87,6 @@ Don't read these from the site yourself; ask an owner for the text or link.
   question it may need exists (Lone Warrior's Ruling, 2026-11-29).
 - **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan.
   Superior and Future Super Saiyan and All-Out Form exist.
-- **Spark of Divinity** (an Awakening - True Super Saiyan God's Prerequisite): not built, its text not given. True Super Saiyan God's Saiyan
-  God (5)(6) and Ignited Divine Embers (3) wait on what it holds - the Blazing God State and Awoken Embers (4th effect) - and are the
-  table's till then (Ignited Divine Embers (3) already asks for a `blazing-god` State).
 - **Divine Saiyan:** Ancestral and Xeno Super Saiyan (Blue Saiyan (4)'s Blue Legacy and Blue Class keep an effect of theirs). **When
   they are built** (the owner, 2026-12-19: "anotalo para cuando te dé esas trafos"): give
   `traits/transformations/forms/legendary/super-saiyan-blue/traits/blue-saiyan/blue-legacy.dbu` the header
@@ -235,6 +232,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-20 (Ivo's Claude):** Spark of Divinity (awakenings/spark-of-divinity, the owner's link): Awoken Embers and the Blazing God
+  Special State; True Super Saiyan God's Saiyan God (5)(6), Ignited Divine Embers (3) and Prerequisite wired to it. New: `choose:
+  godKiTransformation`, `grantsTransformation: chosen`, `enterStateWhileLine`, `attack.freeWager`. Untested in Foundry.
 - **2026-12-19 (Ivo's Claude):** Review by mutation, the rest of the day's work (bcd7515e..92ca650e): about 160 more mutations - amounts, pools, readers, every Triggered/Automatic block of Ultra Instinct, the Divine Saiyan Line, Rosé and Divine Training, the new
   verbs (lossOnLeave, leaveTransformation, lifeToThresholdTop, lendInto), the helpers and headers. Every survivor was a test gap, none a code bug; all now caught, or said equivalent in the harness ([Permanent] numbers, two redundant guards).
 - **2026-12-19 (Ivo's Claude):** Review by mutation, thresholds: every Divine Saiyan, Rosé and Ultra Instinct threshold (stacks of

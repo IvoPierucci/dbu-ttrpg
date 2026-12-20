@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19)", files.length, 116);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20)", files.length, 117);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2623,6 +2623,103 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       [[["spendBattleBorn", ["divine-battle-born", 2]]], [["spendBattleBorn", ["divine-battle-born", 2]]], [], []]);
   }
 
+  // Spark of Divinity (dbu-rpg.com/spark-of-divinity/, the user's link, 2026-12-20): a Greater Awakening, Awoken Embers, the Blazing God
+  // Special State; True Super Saiyan God's Prerequisite, Saiyan God (5)(6) and Ignited Divine Embers (3) wired to it.
+  {
+    const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+    const { collectReactive: collect, applyPassives } = await import(modUrl("effects/interpreter.mjs"));
+    const sparkFile = T.transformationFile("spark-of-divinity");
+    check("Spark of Divinity: a Greater Awakening of the Body, Tier 4+, one stack, AG +1 FO +2 TE +1 MA +2; Awoken Embers its Trait; Blazing God "
+      + "a Special State",
+      [T.kindOf(sparkFile), sparkFile.subtype, sparkFile.origin, sparkFile.tier, Number(sparkFile.maxStacks), sparkFile.bonuses,
+       T.traitFilesOf(sparkFile).map(t => t.name), getTrait("blazing-god")?.specialState === true, getTrait("blazing-god")?.automaticByDefault === true],
+      ["awakening", "greater", "body", "4+", 1, ["AG +1", "FO +2", "TE +1", "MA +2"], ["Awoken Embers"], true, true]);
+    const ssg = transformation("super-saiyan-god", { active: true });
+    const godKi = holding([ssg]);
+    const none = holding([]);
+    const bT = Math.max(1, Number(godKi.system.baseTierOfPower) || 1);
+    const tN = Math.max(1, Number(godKi.system.tierOfPower) || 1);
+    // Every phase a passive writes in, one bag (Stress Bonus, Combat Rolls and Wound are not all the core's).
+    const passive = (actor, id, data = {}) => {
+      const { program } = compileEffects(getTrait(id).script, actor.system);
+      return Object.assign({}, ...["tier", "mods", "core", "late"].map(phase => applyPassives([{ program, priority: 4, sourceId: id, sourceName: id,
+        level: 1, stacks: 1 }], phase, { data: { ...actor.system, parent: actor, ...data }, errors: [], context: {} }).slots));
+    };
+    const fire = (actor, id, moment, { data = {}, context = {} } = {}) => {
+      const { program } = compileEffects(getTrait(id).script, actor.system);
+      const scope = { data: { ...actor.system, parent: actor, ...data }, errors: [], context, queue: [] };
+      const { slots } = collect([{ program, priority: 4, sourceId: id, sourceName: id, level: 1, stacks: 1, armed: true, available: true }],
+        moment, scope, { mode: "triggered" });
+      return { added: key => Number(slots[key]?.add) || 0, slots, queue: scope.queue.map(call => [call.verb, call.args]) };
+    };
+    const embers = "spark-of-divinity-awoken-embers";
+    const inGod = passive(none, embers, { states: { "god-ki": 1 } });
+    const outGod = passive(none, embers, { states: {} });
+    const doubled = { effects: { slots: { "embers.double": true } } };
+    check("Awoken Embers (2)(3) in the God Ki State: Stress Bonus 1, Combat Rolls 1(T) - not out of it; (4) 2(bT) Divine Ki in a God Ki "
+      + "Transformation (4(bT) with Saiyan God (5)'s flag), not out of one; (5) Blazing God till the start of your next turn, not out of one",
+      [[Number(inGod.stressBonus?.add) || 0, Number(inGod.strike?.add) || 0], [Number(outGod.stressBonus?.add) || 0, Number(outGod.strike?.add) || 0],
+       fire(godKi, embers, "start-of-turn").added("divineKi.value"), fire(godKi, embers, "start-of-turn", { data: doubled }).added("divineKi.value"),
+       fire(none, embers, "start-of-turn").added("divineKi.value"), fire(godKi, embers, "power").queue, fire(none, embers, "power").queue],
+      [[1, tN], [0, 0], 2 * bT, 4 * bT, 0, [["enterState", ["blazing-god", 1, "start-of-next-turn"]]], []]);
+    const gp = transformation("godly-powers", { active: true });
+    const realmed = holding([gp, traitItem(gp, "godly-powers-realm-of-the-gods")]);
+    const blazing = (actor, data) => { const s = passive(actor, "blazing-god", data); return [Number(s.wound?.add) || 0, Number(s.soakValue?.add) || 0]; };
+    check("Blazing God (1): God Ki's Wound and Soak once more (3(T)); with Realm of the Gods (2) too, four times in all (6(T) more); none out of "
+      + "God Ki; (2) a Ki Wager unpaid on an attack paid in Divine Ki only",
+      [blazing(none, { states: { "god-ki": 1 } }), blazing(realmed, { states: { "god-ki": 1 }, resources: { power: { stacks: 2 } } }),
+       blazing(realmed, { states: { "god-ki": 1 }, resources: { power: { stacks: 1 } } }), blazing(none, { states: {} }),
+       fire(none, "blazing-god", "declare-maneuver", { context: { attackingManeuver: true, divinePaid: true } }).slots["attack.freeWager"] === true,
+       fire(none, "blazing-god", "declare-maneuver", { context: { attackingManeuver: true, divinePaid: false } }).slots["attack.freeWager"] === true],
+      [[3 * tN, 3 * tN], [9 * tN, 9 * tN], [3 * tN, 3 * tN], [0, 0], true, false]);
+    const saiyanGod = "true-super-saiyan-god-saiyan-god";
+    check("Saiyan God (5) Awoken Embers' doubled in Blazing God only; (6) at 3 Divine Battle Born, Blazing God until the Line is left - not at 2",
+      [passive(none, saiyanGod, { states: { "blazing-god": 1 } })["embers.double"] === true, passive(none, saiyanGod, { states: {} })["embers.double"] === true,
+       fire(none, saiyanGod, "start-of-turn", { data: { resources: { divinebattleborn: { stacks: 3 } } } }).queue,
+       fire(none, saiyanGod, "start-of-turn", { data: { resources: { divinebattleborn: { stacks: 2 } } } }).queue],
+      [true, false, [["enterStateWhileLine", ["blazing-god", "divine-saiyan"]]], []]);
+    // Ki spent on a Ki Wager, Divine Ki wagered: not what Blazing God (2) added unpaid.
+    const CHB = await import(modUrl("chat.mjs"));
+    const slotsOf = slots => ({ system: { effects: { slots } }, items: [] });
+    const freeAttack = { kiWager: 16, wagerUnpaid: 6, wagerFromDivine: true, halfDivineWager: true };
+    check("a free Ki Wager (6 of 16): half the Divine Ki wagered and Limitless's half read the 10 paid, not 16",
+      [CHB.halfWagerParts(slotsOf({}), freeAttack).map(p => p.value), CHB.halfWagerParts(slotsOf({ "wound.halfWager": true }), { kiWager: 16, wagerUnpaid: 6 }).map(p => p.value)],
+      [[5], [5]]);
+    // Awoken Embers (1): every God Ki Transformation not had, its unmet requirements said beside it.
+    const R2 = await import(modUrl("racial.mjs"));
+    const earthling = { items: [ssg].map(x => ({ ...x, parent: null })), type: "character", system: { race: "earthling", tierOfPower: 2 } };
+    earthling.items = [transformation("super-saiyan-blue")];
+    const offered = await R2.choicesFor("godKiTransformation", null, { actor: earthling });
+    const labelOf = id => offered.find(([value]) => value === id)?.[1] ?? null;
+    const sparked = holding([transformation("spark-of-divinity", { stacks: 1 })], { powerLevel: 40 });
+    check("Awoken Embers (1): God Ki Transformations offered (not one had), unmet requirements said - never left out; True Super Saiyan God's "
+      + "Prerequisite met with Spark of Divinity",
+      [offered.every(([id]) => T.parseAspects(T.transformationFile(id).aspects).some(a => a.id === "god-ki")), labelOf("super-saiyan-blue"),
+       labelOf("super-saiyan-god"), T.requirementsUnmet(sparked, T.transformationFile("true-super-saiyan-god"), ["saiyan"]).includes("Prerequisite"),
+       T.requirementsUnmet(holding([], { powerLevel: 40 }), T.transformationFile("true-super-saiyan-god"), ["saiyan"]).includes("Prerequisite")],
+      [true, null, "Super Saiyan God (not a Saiyan, Tier of Power 4+)", false, true]);
+    // enterStateWhileLine: the State entered with no clock, kept by name and Line.
+    const MRS = await import(modUrl("effects/moments-runtime.mjs"));
+    const stater = { name: "Goku", uuid: "Actor.sw", items: [], system: { states: {} }, flags: {} };
+    stater.getFlag = (scope, key) => stater.flags[key];
+    stater.setFlag = async (scope, key, value) => { stater.flags[key] = value; };
+    stater.update = async changes => {
+      if (changes["system.states"]) stater.system.states = { ...changes["system.states"] };
+      const sums = Object.entries(changes).find(([key]) => key.startsWith("flags.dbu-ttrpg.stateSums."));
+      if (sums) stater.flags.stateSums = { ...(stater.flags.stateSums ?? {}), [sums[0].split(".").pop()]: sums[1] };
+    };
+    await MRS.runVerbNamed(stater, "enterStateWhileLine", ["blazing-god", "divine-saiyan"]);
+    check("enterStateWhileLine: Blazing God entered, kept by its Line, no clock",
+      [Number(stater.system.states["blazing-god"]) || 0, stater.flags.statesWhileLine, (stater.flags.timed ?? []).length], [1, [{ state: "blazing-god", line: "divine-saiyan" }], 0]);
+    const WIN = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+    const RAC = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
+    check("wired: Blazing God (2)'s Ki Wager added unpaid as the attack is declared; `grantsTransformation: chosen` gives the one picked",
+      [WIN.includes('if (free) declared = { ...declared, freeWager: (Number(declared.freeWager) || 0) + free, wagerUnpaid: (Number(declared.wagerUnpaid) || 0) + free };'),
+       WIN.includes('const free = Math.max(0, maneuverKiCost(maneuver, { ...declared, kiWager: 0 }, actor));'),
+       RAC.includes('const transformationsGiven = [...listOf(trait.grantsTransformation).map(id => ((id === "chosen") ? chosenTransformation : id)).filter(Boolean),')],
+      [true, true, true]);
+  }
+
   // Each threshold at its edges: 1, 2 and 3 stacks of Divine Battle Born, in and out of Radiant God and of the Line.
   {
     const dbb = n => (n ? { divinebattleborn: { stacks: n, max: 3 } } : {});
@@ -2730,6 +2827,27 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       + "minimum (-25), Ki 1 above 0 - its debt cleared, another's kept",
       [kkIn.system.active, auiIn.system.active, losing.system.life.value, losing.system.ki.value, losing.getFlag("dbu-ttrpg", "lossOnLeave")],
       [false, true, -24, 1, [{ id: "x", part: 2 }]]);
+    // Saiyan God (6)'s Blazing God: left with the Divine Saiyan Line - not into another Stage of it, nor while another of it is in use.
+    const lineState = () => ({ ...pool(), states: { "blazing-god": 1 } });
+    const lineFlag = [{ state: "blazing-god", line: "divine-saiyan" }];
+    const tssgLeft = Object.assign(plainItem("true-super-saiyan-god", false), { update: async () => {} });
+    const out = writing([tssgLeft], lineState());
+    await out.setFlag("dbu-ttrpg", "statesWhileLine", lineFlag);
+    await T.leftTransformation(out, tssgLeft);
+    const godLeft = Object.assign(plainItem("super-saiyan-god", false), { update: async () => {} });
+    const blueInto = plainItem("super-saiyan-blue", true);
+    const up = writing([godLeft, blueInto], lineState());
+    await up.setFlag("dbu-ttrpg", "statesWhileLine", lineFlag);
+    await T.leftTransformation(up, godLeft, { into: blueInto });
+    const kkLeft = Object.assign(plainItem("kaioken", false), { update: async () => {} });
+    const other = writing([kkLeft, plainItem("true-super-saiyan-god", true)], lineState());
+    await other.setFlag("dbu-ttrpg", "statesWhileLine", lineFlag);
+    await T.leftTransformation(other, kkLeft);
+    const stateOf = actor => Number(actor.system.states?.["blazing-god"]) || 0;
+    check("a State until the Divine Saiyan Line is left: gone as True Super Saiyan God is left alone; kept into Super Saiyan Blue, and as Kaioken is left",
+      [[stateOf(out), out.getFlag("dbu-ttrpg", "statesWhileLine")], [stateOf(up), up.getFlag("dbu-ttrpg", "statesWhileLine").length],
+       [stateOf(other), other.getFlag("dbu-ttrpg", "statesWhileLine").length]],
+      [[0, []], [1, 1], [1, 1]]);
   }
 
   // Run, not read: Red Flame of Life (4)'s Healing for an effect's Ki Surge, Ignited (4)'s two Battle Born (all given back if one is not

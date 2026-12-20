@@ -1,0 +1,35 @@
+id: blazing-god
+name: Blazing God
+kind: states
+# A Special State of the Spark of Divinity Awakening's - Awoken Embers (5) - and True Super Saiyan God's, Saiyan God (6). Never offered on
+# the sheet.
+specialState: true
+# Its Triggered effects Automatic until set back on the Settings tab, as every State's but Surging's (the user's).
+automaticByDefault: true
+source: Spark of Divinity
+description: >
+  The God Ki State's Wound and Soak doubled; an Attacking Maneuver paid in Divine Ki Points, once a Round, a Ki Wager as large as its cost.
+text: >
+  BLAZING GOD
+  (1)-[Passive]: Double the bonus from the 3rd effect of the God Ki State.
+  (2)-[Triggered, 1/Round]: If you make an Attacking Maneuver that you paid the Ki Point Cost for with Divine Ki Points, gain a Ki Wager on that Attacking Maneuver equal to the Ki Point Cost for that Attacking Maneuver.
+
+---
+
+# (1) In the God Ki State: its 3rd effect - Wound Rolls and Soak Value 3(T) - once more. Doublings stack (docs/RULINGS.md): with Realm of the
+# Gods (2)'s doubling too (2+ stacks of Power, Godly Powers in use), 6(T) more, so that the two make it four times.
+[passive, effect 1]
+if (inState("god-ki")) {
+    wound += 3(T);
+    soakValue += 3(T);
+}
+if (inState("god-ki") && holdsTrait("godly-powers-realm-of-the-gods") && hasResource("power") && (power.stacks >= 2)) {
+    wound += 6(T);
+    soakValue += 6(T);
+}
+
+# (2) An Attacking Maneuver whose Ki Point Cost was paid in Divine Ki Points, once a Round: a Ki Wager as large as that cost, not paid for
+# (use-maneuver.mjs `attack.freeWager`) - a Ki Wager to every effect that reads one, but no Ki spent on it, nor Divine Ki wagered.
+[triggered/declare-maneuver, 1/round, effect 2]
+requires attackingManeuver && paidWithDivine;
+attack.freeWager = true;

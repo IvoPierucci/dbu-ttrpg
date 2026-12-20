@@ -43,5 +43,14 @@ if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 2)) {
     allow maneuver.divine-attack;
 }
 
-# (5), (6) The Blazing God State and Awoken Embers are not built - the Spark of Divinity Awakening's, whose text has not been given
-# (docs/WORKLOG.md). The table's till then.
+# (5) In the Blazing God State: Awoken Embers (4)'s Divine Ki Points twice as many (`embers.double`, read there).
+[passive, effect 5]
+if (inState("blazing-god")) {
+    allow embers.double;
+}
+
+# (6) As your turn begins with 3+ stacks of Divine Battle Born, once an Encounter: the Blazing God State until you leave the Divine Saiyan
+# Line - left as its last Transformation in use is, not into another Stage of it (enterStateWhileLine, transformations.mjs leftTransformation).
+[triggered/start-of-turn, 1/encounter, effect 6]
+requires hasResource("divinebattleborn") && (divinebattleborn.stacks >= 3);
+enterStateWhileLine(blazing-god, divine-saiyan);

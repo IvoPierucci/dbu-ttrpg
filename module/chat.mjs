@@ -34065,7 +34065,7 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
 
 export async function postAttack(actor, target, maneuver,
                                  { profile, foundation, kiWager = 0, wagerFromLife = false, wagerFromDivine = false, damageAttributeAgain = 0,
-                                   momentDice = null, momentWound = null, momentCategory = null, halfDivineWager = false,
+                                   momentDice = null, momentWound = null, momentCategory = null, halfDivineWager = false, wagerUnpaid = 0,
                                    charges = 0, damageAttribute = null, autoHit = false,
                                    advantages = [], squaresCharged = 0, thrown = null,
                                    area = null, weapon = null, transformed = false, gigaFlare = 0,
@@ -34666,6 +34666,8 @@ export async function postAttack(actor, target, maneuver,
           ...((momentCategory && !reflecting) ? { momentCategory } : {}),
           // Blue Flame of Power (4): half the Divine Ki wagered on its Wound (halfWagerParts).
           ...((halfDivineWager && !reflecting) ? { halfDivineWager: true } : {}),
+          // Blazing God (2): how much of its Ki Wager no Ki or Divine Ki was spent on (halfWagerParts, divineWoundParts).
+          ...((wagerUnpaid && !reflecting) ? { wagerUnpaid: Number(wagerUnpaid) || 0 } : {}),
           // Its Ki Point Cost before any reductions - Spiritual Elite (2).
           ...(reflecting ? {} : { baseKiCost: Math.max(0, maneuverKiCost(maneuver, { profile }, null)) }),
           // In Divine Ki Points - Cosmic Flow (4) reads it.
@@ -36638,7 +36640,8 @@ function slotPart(actor, key, when, fallback) {
  */
 function divineWoundParts(attacker, attack) {
   const slots = attacker?.system?.effects?.slots ?? {};
-  const wager = (attack?.wagerFromDivine && !attack?.wagerFromLife) ? (Number(attack?.kiWager) || 0) : 0;
+  // Divine Ki wagered: not what Blazing God (2) added unpaid (`wagerUnpaid`).
+  const wager = (attack?.wagerFromDivine && !attack?.wagerFromLife) ? Math.max(0, (Number(attack?.kiWager) || 0) - (Number(attack?.wagerUnpaid) || 0)) : 0;
   const parts = [];
   // Divine Aura (3): "a Ki Wager of 2(T) or more" in Divine Ki Points: 2(T) (`wound.divineWager`).
   const flat = Number(slots["wound.divineWager"]?.add) || 0;
@@ -36653,7 +36656,8 @@ function divineWoundParts(attacker, attack) {
 
 export function halfWagerParts(attacker, attack) {
   const slots = attacker?.system?.effects?.slots ?? {};
-  const wager = attack?.wagerFromLife ? 0 : (Number(attack?.kiWager) || 0);
+  // The Ki spent on it: not what Blazing God (2) added unpaid (`wagerUnpaid`).
+  const wager = attack?.wagerFromLife ? 0 : Math.max(0, (Number(attack?.kiWager) || 0) - (Number(attack?.wagerUnpaid) || 0));
   const half = Math.floor(wager / 2);
   if (!half) return [];
   const own = slots["wound.halfWager"] === true;

@@ -833,6 +833,14 @@ export const VERBS = Object.freeze({
     doc: "Your Life Points set to 1 lower than the line of the next Health Threshold down - or, already below the Health Threshold "
        + "named (Injured unless one is), to their lowest, Defeated (moments-runtime.mjs) - Desolated's at the end of your turn."
   },
+  enterStateWhileLine: {
+    args: [2, 2],
+    names: [0, 1],
+    wantsUse: true,
+    doc: "Enter a State until you leave a Transformation Line - `enterStateWhileLine(blazing-god, divine-saiyan)`, Saiyan God (6)'s: no "
+       + "clock; left (a level down) as the last Transformation of that Line in use is, not into another Stage of it "
+       + "(transformations.mjs leftTransformation)."
+  },
   leaveTransformation: {
     args: [1, 1],
     names: [0],
