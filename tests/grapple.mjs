@@ -294,7 +294,8 @@ const EN_DASH = "\u2013";
   // Rerolled into the other side's win (the user's, 2026-12-14: lost, rerolled, won - nobody grappled): settled again, the first
   // settling undone before it - a Grapple begun let go, one escaped held again.
   check("a reroll that turns the winner settles it again, what the first did undone first",
-    [CHAT.includes("requestEdit(message, { type: \"clash\", clash: { ...clash, result, ...grappleTurned(clash, result) } });"),
+    // (2026-12-20: a Clash's win effects turned the same way beside it - winEffectsTurned.)
+    [CHAT.includes("requestEdit(message, { type: \"clash\", clash: { ...clash, result, ...grappleTurned(clash, result), ...winEffectsTurned(clash, result) } });"),
      CHAT.includes('if ((kind === "start") && (clash.grapple.undo === "challenger")) await endGrapple(grappler, grappled);'),
      CHAT.includes('if ((kind === "escape") && (clash.grapple.undo === "defender")) await beginGrapple(grappler, grappled);'),
      settle.indexOf("if (clash.grapple.undo) {") < settle.indexOf("const winner = whoWonClash(clash.result);")], [true, true, true, true]);

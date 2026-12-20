@@ -8436,9 +8436,21 @@ async function resettleClash(message, situation, given = null) {
   spendChosen(situation.actor, answered);
 
   const result = isChallenger ? { ...clash.result, challenger: settled } : { ...clash.result, defender: settled };
-  requestEdit(message, { type: "clash", clash: { ...clash, result, ...grappleTurned(clash, result) } });
+  requestEdit(message, { type: "clash", clash: { ...clash, result, ...grappleTurned(clash, result), ...winEffectsTurned(clash, result) } });
 
   return true;
+}
+
+/**
+ * What a Clash won leaves (`winEffects`), rerolled into the other side's win once it was settled: settled again (settleWinEffects), what the
+ * first settling left undone first (`undo`, the side it was settled for) - as a Grapple Check's is (grappleTurned). Nothing where the winner
+ * stands.
+ */
+export function winEffectsTurned(clash, result) {
+  if (!clash?.winEffects?.applied) return {};
+  const before = whoWonClash(clash.result);
+  if (before === whoWonClash(result)) return {};
+  return { winEffects: { ...clash.winEffects, applied: false, undo: before } };
 }
 
 /**
@@ -47981,12 +47993,15 @@ export async function areaGroupSettled(clash) {
 }
 
 /** What a Clash won leaves (`winEffects`): Life Points lost, Conditions on the challenger's clock, a State entered. Said. */
-async function settleWinEffects(message, clash) {
-  await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, winEffects: { ...clash.winEffects, applied: true } });
+export async function settleWinEffects(message, clash) {
+  // Settled before, for the other side (winEffectsTurned): what that left, taken back first.
+  const { undo = null, done = null } = clash.winEffects;
+  await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, winEffects: { ...clash.winEffects, applied: true, undo: null, done: null } });
   await areaGroupSettled({ ...clash, winEffects: { ...clash.winEffects, applied: true } });
   const challenger = fromUuidSync(clash.challengerUuid);
   const target = fromUuidSync(clash.defenderUuid);
   if (!challenger || !target) return;
+  if (undo) await undoWinEffects(message, clash, undo, done, challenger, target);
   if (whoWonClash(clash.result) !== "challenger") {
     // Time Lag's "Exploitable: If you fail the Clash for the effects of Time Lag, that Opponent's Exploit Maneuver is triggered."
     if (clash.winEffects.exploitOnLoss) {
@@ -48000,6 +48015,10 @@ async function settleWinEffects(message, clash) {
   if (clash.winEffects.saviour) return settleSaviour(message, clash, challenger);
   const { conditions = [], until = "start", lifeLoss = 0, state = "", source = "" } = clash.winEffects;
   const said = [];
+  // What it leaves, kept (`done`), to be taken back where a reroll turns the Clash (undoWinEffects).
+  const lifeBefore = Number(target.system.life?.value) || 0;
+  const conditionsBefore = Object.fromEntries(conditions.map(key => [key, Number(target.system.conditions?.[key]) || 0]));
+  const stateBefore = state ? (Number(target.system.states?.[state]) || 0) : 0;
   if (lifeLoss > 0) {
     await reduceLifePoints(target, lifeLoss, { reason: clash.maneuverName ?? "" });
     said.push(`loses ${lifeLoss} Life Points`);
@@ -48024,7 +48043,61 @@ async function settleWinEffects(message, clash) {
     await (await import("./effects/moments-runtime.mjs")).enterState(target, state, 1, null, source || clash.maneuverName);
     said.push(`enters the ${getTrait(state)?.name ?? state} State`);
   }
+  const keeper = (until === "none") ? null : (until === "their-end") ? target : challenger;
+  const kept = {
+    lifeLost: Math.max(0, lifeBefore - (Number(target.system.life?.value) || 0)),
+    conditions: Object.fromEntries(conditions.map(key => [key, Math.max(0, (Number(target.system.conditions?.[key]) || 0) - conditionsBefore[key])])),
+    clockOn: keeper?.uuid ?? "", source: source || clash.maneuverName || "",
+    hold: Boolean(clash.winEffects.hold), state: (state && ((Number(target.system.states?.[state]) || 0) > stateBefore)) ? state : ""
+  };
+  const now = message.getFlag(SCOPE, CLASH_FLAG) ?? clash;
+  await message.setFlag(SCOPE, CLASH_FLAG, { ...now, winEffects: { ...now.winEffects, done: kept } });
   return settledNote(message, `${target.name} ${said.join(", and ")}.`);
+}
+
+/**
+ * A Clash's win effects settled for one side, rerolled into the other's (winEffectsTurned): what that settling left, taken back - the Life
+ * Points it took given back, the stacks of each Condition it gave taken off with their clocks, its hold let go, the State it entered left a
+ * Level. What leaves no record (a tally, a reversion, a "back at", a Saviour, an Exploit offered on losing) is said, the table's to take back.
+ */
+export async function undoWinEffects(message, clash, undo, done, challenger, target) {
+  if (undo !== "challenger") {
+    if (clash.winEffects?.exploitOnLoss) await settledNote(message, `Rerolled - ${challenger.name} wins it now: the Exploit offered on losing no longer stands (the table's).`);
+    return;
+  }
+  if (!done) {
+    return settledNote(message, `Rerolled - ${target.name} wins it now: what ${challenger.name}'s win left is the table's to take back.`);
+  }
+  if (done.lifeLost > 0) {
+    await requestActorUpdate(target, { "system.life.value": (Number(target.system.life?.value) || 0) + done.lifeLost });
+  }
+  const { setCondition } = await import("./conditions.mjs");
+  const { KINDS } = await import("./durations.mjs");
+  const keeper = done.clockOn ? fromUuidSync(done.clockOn) : null;
+  for (const [key, gained] of Object.entries(done.conditions ?? {})) {
+    if (!(gained > 0)) continue;
+    await setCondition(target, key, Math.max(0, (Number(target.system.conditions?.[key]) || 0) - gained));
+    if (!keeper) continue;
+    // Its clocks, as many as it gave: on the one who kept them, of that Condition, on them, from this source.
+    let left = gained;
+    const timed = (keeper.system.timed ?? []).filter(entry => {
+      const ours = (entry.kind === KINDS.CONDITION) && (entry.key === key) && ((entry.on ?? keeper.uuid) === target.uuid)
+        && ((entry.source ?? "") === done.source);
+      if (ours && (left > 0)) { left -= 1; return false; }
+      return true;
+    });
+    if (left < gained) await requestActorUpdate(keeper, { "system.timed": timed });
+  }
+  if (done.hold) {
+    const holds = [...(challenger.getFlag?.(SCOPE, "timeHolds") ?? [])];
+    const at = holds.findLastIndex(each => each?.uuid === target.uuid);
+    if (at >= 0) {
+      holds.splice(at, 1);
+      await requestActorUpdate(challenger, { [`flags.${SCOPE}.timeHolds`]: holds });
+    }
+  }
+  if (done.state) await (await import("./conditions.mjs")).lowerState(target, done.state, 1);
+  return settledNote(message, `Rerolled - ${target.name} wins it now: what ${challenger.name}'s win left is taken back.`);
 }
 
 /**

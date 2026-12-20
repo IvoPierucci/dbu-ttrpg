@@ -217,6 +217,11 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 - **A Power Flare's own Wound Roll (2026-12-12):** made as the attacker's Wound is, so what any Combat Roll offers its roller - Artificial
   Warrior (2)'s Adaptation Points, Battle Born stacks, a Critical's or Botch's triggers - is asked of the one who flared in a window of its
   own; not yet in their Apply effects beside the Ki Wager.
+- **A Clash rerolled after it settled (2026-12-20):** where the winner turns, a Grapple Check (grappleTurned) and the `winEffects` Clashes
+  (winEffectsTurned: every area Clash, Time Lag, Time Prison, Dark Saiya Power's Berserk...) are settled again, the first undone. The other
+  per-Clash settlers (thrust, blockade, feint, insult, terrify, stagger, snare, gearClash, psychic and the rest in settleClashEffects) are
+  still settled once: a reroll that turns them leaves the first outcome, the table's. Within winEffects, a tally, a reversion, a "back at" and
+  a Saviour keep no record and are said the table's to take back; Saiyan Superiority (4)'s Moment, once answered, stands.
 - **`README.md` screenshots and install manifest:** not set up.
 - **Transformation window (2026-12-11):** an Evolved Stage whose prerequisites evolvedUnmet does not read (Perfected Constraint's
   "Glowing Aspect") is shown under every Form; one entered with its Form gives one Legend Realized for the Maneuver, the Form's
@@ -232,9 +237,11 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-20 (Ivo's Claude):** A Clash's win effects (`winEffects`) rerolled into the other side's win are settled again, the first undone -
+  Life Points given back, the Conditions it gave and their clocks off, a hold let go, a State a Level down (the owner's "arreglalo"). What
+  the other settlers still do is in Known gaps.
 - **2026-12-20 (Ivo's Claude):** Review of Saiyan Pride (two bugs fixed: enterStateForKi paid Ki only, not the pool picked; the
-  group Moment could fire twice with its last two Clashes settled at once) and about 75 mutations, every one now caught. Known and
-  older: a Clash rerolled after it settled does not redo its win effects (`winEffects.applied`) - every area Clash's, not new.
+  group Moment could fire twice with its last two Clashes settled at once) and about 75 mutations, every one now caught.
 - **2026-12-20 (Ivo's Claude):** Saiyan Pride (enhancements/saiyan-pride, the owner's link): Saiyan Superiority, Will of the Warrior, Pride on
   the Line, Proud Heritage - all built. New: `clash.cognitiveTwice`, `raging.superiorForKi`, `enterStateForKi`, `healingSurgeThenPowerUp`,
   `areaClash(..., allWon)` with the `area-clash-all-won` Moment. Untested in Foundry.

@@ -12,6 +12,9 @@ What each version brought, in broad strokes. Every change is described in its co
   out of sequence when knocked through Injured (even outside it). Pride on the Line: a Healing Surge, then the Power Up if it lifted you
   above a Health Threshold. Proud Heritage: Draining lost, Superior's extra Damage ignored, the Extra Dice doubled, Superior for more Ki,
   Superior as Raging for the Raging Aspect.
+- Fixed: a Clash rerolled into the other side's win after it was settled now takes back what the first result left (Life Points, the
+  Conditions and their clocks, a hold, a State) and settles it again - every area Clash (Focused Evil, Darkness Mixer, Saiyan
+  Superiority...), Time Lag, Time Prison, Dark Saiya Power's Berserk. Other Clash outcomes still stand as first settled.
 
 ## 0.3.56
 

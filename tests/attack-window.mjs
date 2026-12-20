@@ -506,6 +506,88 @@ const basic = M.getManeuver("basic-attack");
        CH.grappleTurned({ result: settled.result }, { challenger: side(14), defender: side(12) })],
       [{ grapple: { kind: "start", applied: false, undo: "defender" } }, {}, {}, {}]);
   }
+  // A Clash's win effects rerolled into the other side's win (the user's, 2026-12-20): settled again, what the first settling left taken back -
+  // Life Points given back, the stacks of each Condition it gave taken off with their clocks (not another's), its hold let go, the State a Level.
+  {
+    const side = total => ({ total, natural: 5 });
+    const won = { winEffects: { applied: true, conditions: ["shaken"] }, result: { challenger: side(14), defender: side(8) } };
+    check("win effects rerolled: the other side winning now - settled again, the side it was settled for to undo; the same side, nothing; not "
+      + "settled yet, nothing; none, nothing",
+      [CH.winEffectsTurned(won, { challenger: side(14), defender: side(18) }), CH.winEffectsTurned(won, { challenger: side(16), defender: side(8) }),
+       CH.winEffectsTurned({ ...won, winEffects: { ...won.winEffects, applied: false } }, { challenger: side(4), defender: side(8) }),
+       CH.winEffectsTurned({ result: won.result }, { challenger: side(4), defender: side(8) })],
+      [{ winEffects: { applied: false, conditions: ["shaken"], undo: "challenger" } }, {}, {}, {}]);
+    const actorStub = (uuid, system, flags = {}) => {
+      const a = { documentName: "Actor", uuid, id: uuid.split(".").pop(), name: uuid, isOwner: true, type: "character", system, flags,
+        items: [] };
+      a.getFlag = (scope, key) => a.flags[key];
+      a.update = async changes => {
+        for (const [key, value] of Object.entries(changes)) {
+          if (key === "system.life.value") a.system.life.value = value;
+          else if (key === "system.conditions") a.system.conditions = { ...value };
+          else if (key === "system.timed") a.system.timed = [...value];
+          else if (key === "system.states") a.system.states = { ...value };
+          else if (key.startsWith("flags.dbu-ttrpg.")) a.flags[key.split(".").pop()] = value;
+        }
+      };
+      return a;
+    };
+    const goku = actorStub("Actor.goku", { life: { value: 50 }, conditions: {}, states: {}, timed: [
+      { kind: "condition", key: "shaken", edge: "end", edges: 1, source: "Saiyan Superiority", on: "Actor.frz" },
+      { kind: "condition", key: "broken", edge: "end", edges: 1, source: "Saiyan Superiority", on: "Actor.frz" },
+      { kind: "condition", key: "shaken", edge: "end", edges: 1, source: "Saiyan Superiority", on: "Actor.other" },
+      { kind: "condition", key: "shaken", edge: "start", edges: 1, source: "Focused Evil", on: "Actor.frz" }] },
+      { timeHolds: [{ uuid: "Actor.frz", cost: 2 }] });
+    const frieza = actorStub("Actor.frz", { life: { value: 30 }, conditions: { shaken: 1, broken: 1 }, states: { berserk: 1 }, timed: [] });
+    const people = { "Actor.goku": goku, "Actor.frz": frieza };
+    const was = { from: globalThis.fromUuidSync, chat: globalThis.ChatMessage };
+    const notes = [];
+    globalThis.fromUuidSync = uuid => people[uuid] ?? null;
+    globalThis.ChatMessage = { create: async data => { notes.push(data.content ?? ""); return {}; }, getSpeaker: () => ({}) };
+    try {
+      await CH.undoWinEffects({ speaker: {} }, { winEffects: {} }, "challenger",
+        { lifeLost: 12, conditions: { shaken: 1, broken: 1 }, clockOn: "Actor.goku", source: "Saiyan Superiority", hold: true, state: "" },
+        goku, frieza);
+      await CH.undoWinEffects({ speaker: {} }, { winEffects: {} }, "challenger", null, goku, frieza);
+      await CH.undoWinEffects({ speaker: {} }, { winEffects: {} }, "defender", null, goku, frieza);
+    } finally { globalThis.fromUuidSync = was.from; globalThis.ChatMessage = was.chat; }
+    check("win effects undone: 12 Life Points back; Shaken and Broken off; their clocks on Goku off, not another's nor another source's; the "
+      + "hold let go; said, and where nothing was kept, said the table's; the defender's side, nothing said",
+      [frieza.system.life.value, frieza.system.conditions, goku.system.timed.map(entry => `${entry.key}:${entry.on}:${entry.source}`), goku.flags.timeHolds,
+       notes.length, /taken back/.test(notes[0] ?? ""), /the table's/.test(notes[1] ?? "")],
+      [42, {}, ["shaken:Actor.other:Saiyan Superiority", "shaken:Actor.frz:Focused Evil"], [], 2, true, true]);
+    // End to end: an area Clash's Shaken and Broken till the end of this turn and 5 Life Points, won, settled; rerolled into a loss, settled
+    // again - all of it back as it was.
+    const vegeta = actorStub("Actor.veg", { life: { value: 40 }, conditions: {}, states: {}, timed: [] });
+    const nappa = actorStub("Actor.nap", { life: { value: 60, max: 100 }, conditions: {}, states: {}, timed: [] });
+    const crowd = { "Actor.veg": vegeta, "Actor.nap": nappa };
+    let flag = { challengerUuid: "Actor.veg", defenderUuid: "Actor.nap", maneuverName: "Saiyan Superiority",
+      winEffects: { applied: false, conditions: ["shaken", "broken"], until: "end-now", lifeLoss: 5 }, result: { challenger: side(14), defender: side(8) } };
+    const card = { speaker: {}, getFlag: () => flag, setFlag: async (scope, key, value) => { flag = value; } };
+    const was2 = { from: globalThis.fromUuidSync, chat: globalThis.ChatMessage, game: globalThis.game };
+    globalThis.fromUuidSync = uuid => crowd[uuid] ?? null;
+    globalThis.ChatMessage = { create: async () => ({}), getSpeaker: () => ({}) };
+    globalThis.game = { ...was2.game, messages: { contents: [] }, users: { activeGM: null } };
+    let afterWin, afterTurn;
+    try {
+      await CH.settleWinEffects(card, flag);
+      afterWin = [nappa.system.life.value, { ...nappa.system.conditions }, vegeta.system.timed.length, flag.winEffects.done?.lifeLost,
+        flag.winEffects.done?.conditions];
+      const turned = { ...flag, result: { challenger: side(14), defender: side(18) } };
+      flag = { ...turned, ...CH.winEffectsTurned(flag, turned.result) };
+      await CH.settleWinEffects(card, flag);
+      afterTurn = [nappa.system.life.value, { ...nappa.system.conditions }, vegeta.system.timed.length, flag.winEffects.applied, flag.winEffects.done ?? null];
+    } finally { globalThis.fromUuidSync = was2.from; globalThis.ChatMessage = was2.chat; globalThis.game = was2.game; }
+    check("an area Clash won: 5 Life Points, Shaken and Broken with their two clocks, kept as done; rerolled into a loss and settled again: "
+      + "all of it back, nothing kept",
+      [afterWin, afterTurn], [[55, { shaken: 1, broken: 1 }, 2, 5, { shaken: 1, broken: 1 }], [60, {}, 0, true, null]]);
+    const SRCW = read("module", "chat.mjs");
+    check("wired: the settling takes back what was left first, and keeps what it leaves (`done`)",
+      [SRCW.includes("  if (undo) await undoWinEffects(message, clash, undo, done, challenger, target);\n  if (whoWonClash(clash.result) !== \"challenger\") {"),
+       SRCW.includes("  await message.setFlag(SCOPE, CLASH_FLAG, { ...now, winEffects: { ...now.winEffects, done: kept } });"),
+       SRCW.includes("await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, winEffects: { ...clash.winEffects, applied: true, undo: null, done: null } });")],
+      [true, true, true]);
+  }
   // Petrification Plating (2): "reduce the Combat Rolls of any Opponent you are grappling as the Grappler by 1(bT)" for each Plate - an
   // Opponent's, not an Ally's (the user's, 2026-12-14: an Ally grappled was the case).
   {
