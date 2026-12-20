@@ -235,6 +235,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-19 (Ivo's Claude):** Review by mutation, the rest of the day's work (bcd7515e..92ca650e): about 160 more mutations - amounts, pools, readers, every Triggered/Automatic block of Ultra Instinct, the Divine Saiyan Line, Rosé and Divine Training, the new
+  verbs (lossOnLeave, leaveTransformation, lifeToThresholdTop, lendInto), the helpers and headers. Every survivor was a test gap, none a code bug; all now caught, or said equivalent in the harness ([Permanent] numbers, two redundant guards).
 - **2026-12-19 (Ivo's Claude):** Review by mutation, thresholds: every Divine Saiyan, Rosé and Ultra Instinct threshold (stacks of
   Divine Battle Born, Battle Born, Instinct; Instinctual and Mindful levels; in/out of Radiant God and the Line) now checked at its edges -
   the tests had checked them at 3 stacks only. 40 more mutations, all caught.
