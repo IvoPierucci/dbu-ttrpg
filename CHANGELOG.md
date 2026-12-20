@@ -7,6 +7,11 @@ What each version brought, in broad strokes. Every change is described in its co
 
 (Nothing yet.)
 
+## 0.3.58
+
+- Divine Acclimation (the Beyond God Line) is added by hand from the Transformations tab once a Legendary Form with the God Ki
+  Aspect is Mastered - not granted by the system (the owner's ruling, written in RULINGS). Beyond God checked against the site: unchanged.
+
 ## 0.3.57
 
 - **Saiyan Pride** (the owner's link, 2026-12-20): a Standard Enhancement for Saiyans with Warrior's Pride. Saiyan Superiority's Extra Dice,
