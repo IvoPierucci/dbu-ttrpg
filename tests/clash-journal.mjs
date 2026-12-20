@@ -165,9 +165,11 @@ function makeDoc(uuid, source, parent = null) {
   // A third, alone after both ended: not mixed.
   const three = J.startJournal(["Actor.a"]);
   const keptThree = J.stopJournal(three, find);
-  check("two settlings at once: both mixed, nothing put back; one alone after them, not mixed; nothing changed, nothing kept",
-    [keptOne.mixed, keptTwo.mixed, back, a._source.system.life.value, keptThree.mixed, keptThree.entries.length],
-    [true, true, { reverted: 0, left: 1, mixed: true }, 1, false, 0]);
+  const backUnknown = await J.revertJournal({ ...keptOne, unknown: 2 }, find);
+  check("two settlings at once: both mixed, nothing put back (Items made through the GM counted left too); one alone after them, not mixed; "
+    + "nothing changed, nothing kept",
+    [keptOne.mixed, keptTwo.mixed, back, backUnknown, a._source.system.life.value, keptThree.mixed, keptThree.entries.length],
+    [true, true, { reverted: 0, left: 1, mixed: true }, { reverted: 0, left: 3, mixed: true }, 1, false, 0]);
 }
 
 // --- A change relayed to the GM: what it will hold worked out here; put back key by key -----------------------------------------------
@@ -259,14 +261,14 @@ function makeDoc(uuid, source, parent = null) {
   // Written 150 ms later, as the GM's write comes back.
   const later = io => ({ ...io, wait: 1000 });
   const slow = later({ update: (doc, changes) => { setTimeout(() => doc.update(changes), 150); },
-    create: (parent, data) => { setTimeout(() => parent.createEmbeddedDocuments("Item", [data]), 150); }, remove: doc => doc.delete() });
+    create: (parent, data) => { setTimeout(() => parent.createEmbeddedDocuments("Item", [data]), 400); }, remove: doc => doc.delete() });
   const back = await J.revertJournal(kept, find, slow);
   const right = [buu._source.system.life.value, Boolean(buu.items.get("sw"))];
   // Never coming back: said late.
   await buu.update({ "system.life.value": 20 });
   const kept2 = { entries: [{ kind: "update", uuid: "Actor.buu", key: "system.life", before: { value: 80 }, after: { value: 20 } }], mixed: false };
   const lost = await J.revertJournal(kept2, find, { update: () => {}, create: () => {}, remove: () => {}, wait: 200 });
-  check("through the GM: the Item back and the Life Points back before it returns (150 ms later); never come back: said late",
+  check("through the GM: the Item back (400 ms later) and the Life Points back (150 ms) before it returns; never come back: said late",
     [back, right, lost], [{ reverted: 2, left: 0, mixed: false }, [80, true], { reverted: 1, left: 0, mixed: false, late: true }]);
 }
 
