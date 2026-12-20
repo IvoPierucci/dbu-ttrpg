@@ -2941,12 +2941,20 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       try { await Promise.all([CHP.areaGroupSettled(twin), CHP.areaGroupSettled(twin)]); await CHP.areaGroupSettled(twin); }
       finally { globalThis.fromUuidSync = hadLookup; }
       allWon.push(looked);
+      // One of them lost: nothing answered, its group never taken.
+      const lostGroup = { id: "g2", size: 2 };
+      globalThis.game = { ...hadGame, messages: { contents: [msg(lostGroup, 9, 5), msg(lostGroup, 3, 8)] } };
+      looked = 0;
+      globalThis.fromUuidSync = uuid => { if (uuid === "Actor.once") looked += 1; return null; };
+      try { await CHP.areaGroupSettled({ challengerUuid: "Actor.once", winEffects: { group: lostGroup } }); }
+      finally { globalThis.fromUuidSync = hadLookup; }
+      allWon.push(looked);
       globalThis.game = { ...hadGame, messages: { contents: [msg(g, 9, 5), msg(g, 3, 8)] } };
       allWon.push(CHP.areaGroupAllWon(won), CHP.areaGroupAllWon({ winEffects: {} }));
     } finally { globalThis.game = hadGame; vegeta.system.allies = []; }
     check("Saiyan Superiority (4): the Sphere takes in every Opponent not Defeated (an Ally and the Defeated not counted) - one left out, no; "
       + "out of a Combat, no; all of its group won: yes - one still to settle, or one lost, or no group: no",
-      [every, allWon], [[true, false, false], [true, false, false, 1, false, false]]);
+      [every, allWon], [[true, false, false], [true, false, false, 1, 0, false, false]]);
     const CHS = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
     check("wired: the save Clash's side rolled twice (linked high); the group kept on each Clash of the area; settled, the group checked",
       [CHS.includes('...(cognitiveTwice(actor, clash, uuid) ? { linked: "high", linkedLabel: "Rolled twice, the higher kept" } : {})'),
