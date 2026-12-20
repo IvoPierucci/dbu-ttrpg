@@ -36638,7 +36638,7 @@ function slotPart(actor, key, when, fallback) {
  * the Wound Roll of that Attacking Maneuver by the amount of Divine Ki Points spent" - taken as it was declared (`divineWound`): what its price
  * took in Divine Ki (its Divine wager left out) and what its Strike Roll did.
  */
-function divineWoundParts(attacker, attack) {
+export function divineWoundParts(attacker, attack) {
   const slots = attacker?.system?.effects?.slots ?? {};
   // Divine Ki wagered: not what Blazing God (2) added unpaid (`wagerUnpaid`).
   const wager = (attack?.wagerFromDivine && !attack?.wagerFromLife) ? Math.max(0, (Number(attack?.kiWager) || 0) - (Number(attack?.wagerUnpaid) || 0)) : 0;

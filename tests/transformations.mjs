@@ -2682,9 +2682,13 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const CHB = await import(modUrl("chat.mjs"));
     const slotsOf = slots => ({ system: { effects: { slots } }, items: [] });
     const freeAttack = { kiWager: 16, wagerUnpaid: 6, wagerFromDivine: true, halfDivineWager: true };
-    check("a free Ki Wager (6 of 16): half the Divine Ki wagered and Limitless's half read the 10 paid, not 16",
-      [CHB.halfWagerParts(slotsOf({}), freeAttack).map(p => p.value), CHB.halfWagerParts(slotsOf({ "wound.halfWager": true }), { kiWager: 16, wagerUnpaid: 6 }).map(p => p.value)],
-      [[5], [5]]);
+    check("a free Ki Wager (6 of 16): half the Divine Ki wagered, Limitless's half and Realm of the Gods (1)'s double read the 10 paid, not 16",
+      [CHB.halfWagerParts(slotsOf({}), freeAttack).map(p => p.value), CHB.halfWagerParts(slotsOf({ "wound.halfWager": true }), { kiWager: 16, wagerUnpaid: 6 }).map(p => p.value),
+       CHB.divineWoundParts(slotsOf({ "wound.divineWagerDouble": true }), freeAttack).map(p => p.value)],
+      [[5], [5], [10]]);
+    check("Blazing God (2) on an Attacking Maneuver only; Awoken Embers asks a God Ki Transformation and gives the one chosen",
+      [fire(none, "blazing-god", "declare-maneuver", { context: { attackingManeuver: false, divinePaid: true } }).slots["attack.freeWager"] === true,
+       getTrait(embers).choose, getTrait(embers).grantsTransformation], [false, "godKiTransformation", "chosen"]);
     // Awoken Embers (1): every God Ki Transformation not had, its unmet requirements said beside it.
     const R2 = await import(modUrl("racial.mjs"));
     const earthling = { items: [ssg].map(x => ({ ...x, parent: null })), type: "character", system: { race: "earthling", tierOfPower: 2 } };
@@ -2696,8 +2700,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       + "Prerequisite met with Spark of Divinity",
       [offered.every(([id]) => T.parseAspects(T.transformationFile(id).aspects).some(a => a.id === "god-ki")), labelOf("super-saiyan-blue"),
        labelOf("super-saiyan-god"), T.requirementsUnmet(sparked, T.transformationFile("true-super-saiyan-god"), ["saiyan"]).includes("Prerequisite"),
-       T.requirementsUnmet(holding([], { powerLevel: 40 }), T.transformationFile("true-super-saiyan-god"), ["saiyan"]).includes("Prerequisite")],
-      [true, null, "Super Saiyan God (not a Saiyan, Tier of Power 4+)", false, true]);
+       T.requirementsUnmet(holding([], { powerLevel: 40 }), T.transformationFile("true-super-saiyan-god"), ["saiyan"]).includes("Prerequisite"),
+       ["3", "4", "5"].map(tier => T.requirementsUnmet({ items: [], system: { tierOfPower: Number(tier) } }, { racial: "Any", prerequisites: "N/A", tier: "4+" }))],
+      [true, null, "Super Saiyan God (not a Saiyan, Tier of Power 4+)", false, true, ["Tier of Power 4+", "", ""]]);
     // enterStateWhileLine: the State entered with no clock, kept by name and Line.
     const MRS = await import(modUrl("effects/moments-runtime.mjs"));
     const stater = { name: "Goku", uuid: "Actor.sw", items: [], system: { states: {} }, flags: {} };
@@ -2708,16 +2713,40 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       const sums = Object.entries(changes).find(([key]) => key.startsWith("flags.dbu-ttrpg.stateSums."));
       if (sums) stater.flags.stateSums = { ...(stater.flags.stateSums ?? {}), [sums[0].split(".").pop()]: sums[1] };
     };
-    await MRS.runVerbNamed(stater, "enterStateWhileLine", ["blazing-god", "divine-saiyan"]);
+    await MRS.runVerbNamed(stater, "enterStateWhileLine", ["blazing-god", "line:divine-saiyan"]);
     check("enterStateWhileLine: Blazing God entered, kept by its Line, no clock",
       [Number(stater.system.states["blazing-god"]) || 0, stater.flags.statesWhileLine, (stater.flags.timed ?? []).length], [1, [{ state: "blazing-god", line: "divine-saiyan" }], 0]);
+    const MNC = await import(modUrl("maneuvers.mjs"));
+    check("the Ki Point Cost paid in Divine Ki (Blazing God (2), Pink Flame of Divinity (5), True God of an Element (5)): not a Ki Wager in "
+      + "Divine Ki alone, with the cost in Ki",
+      [MNC.divineCostPaid({ paid: { divine: 6 }, kiWager: 0 }), MNC.divineCostPaid({ paid: { divine: 10 }, kiWager: 10, wagerFromDivine: true }),
+       MNC.divineCostPaid({ paid: { divine: 16 }, kiWager: 10, wagerFromDivine: true }), MNC.divineCostPaid({ paid: { divine: 0, ki: 6 }, kiWager: 4 })],
+      [true, false, true, false]);
     const WIN = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
     const RAC = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
     check("wired: Blazing God (2)'s Ki Wager added unpaid as the attack is declared; `grantsTransformation: chosen` gives the one picked",
       [WIN.includes('if (free) declared = { ...declared, freeWager: (Number(declared.freeWager) || 0) + free, wagerUnpaid: (Number(declared.wagerUnpaid) || 0) + free };'),
        WIN.includes('const free = Math.max(0, maneuverKiCost(maneuver, { ...declared, kiWager: 0 }, actor));'),
-       RAC.includes('const transformationsGiven = [...listOf(trait.grantsTransformation).map(id => ((id === "chosen") ? chosenTransformation : id)).filter(Boolean),')],
-      [true, true, true]);
+       RAC.includes('const transformationsGiven = [...listOf(trait.grantsTransformation).map(id => ((id === "chosen") ? chosenTransformation : id)).filter(Boolean),'),
+       WIN.includes('divinePaid: (await import("./maneuvers.mjs")).divineCostPaid(declared),'),
+       fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").includes("...((wagerUnpaid && !reflecting) ? { wagerUnpaid: Number(wagerUnpaid) || 0 } : {}),")],
+      [true, true, true, true, true]);
+    // Ignited Divine Embers (3): Armored on the Divine Saiyan Line in the Blazing God State - not in another.
+    const tgOn = transformation("true-super-saiyan-god", { active: true, mastery: 1 });
+    const inStates = states => {
+      const items = [tgOn, ...T.traitFilesFor(T.transformationFile("true-super-saiyan-god")).map(file => traitItem(tgOn, file.id))];
+      const parent = new ActorStub({}, { strict: false });
+      parent.items = items;
+      for (const item of items) item.parent = parent;
+      parent.uuid = "Actor.tg";
+      const model = new DBUCharacterData({ powerLevel: 40, progression: progressionTo(40), life: { value: 99999 }, ki: { value: 99999 }, states },
+        { parent, strict: false });
+      parent.system = model;
+      for (let pass = 0; pass < 2; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+      return T.aspectsOf(tgOn, parent.items).some(aspect => aspect.id === "armored");
+    };
+    check("Ignited Divine Embers (3): True Super Saiyan God Armored in the Blazing God State, not in the Superior one",
+      [inStates({ "blazing-god": 1 }), inStates({ superior: 1 })], [true, false]);
   }
 
   // Each threshold at its edges: 1, 2 and 3 stacks of Divine Battle Born, in and out of Radiant God and of the Line.
@@ -2835,19 +2864,24 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     await out.setFlag("dbu-ttrpg", "statesWhileLine", lineFlag);
     await T.leftTransformation(out, tssgLeft);
     const godLeft = Object.assign(plainItem("super-saiyan-god", false), { update: async () => {} });
-    const blueInto = plainItem("super-saiyan-blue", true);
+    const blueInto = plainItem("super-saiyan-blue", false);
     const up = writing([godLeft, blueInto], lineState());
     await up.setFlag("dbu-ttrpg", "statesWhileLine", lineFlag);
     await T.leftTransformation(up, godLeft, { into: blueInto });
+    const godLeft2 = Object.assign(plainItem("super-saiyan-god", false), { update: async () => {} });
+    const beside = writing([godLeft2, plainItem("super-saiyan-blue", true)], lineState());
+    await beside.setFlag("dbu-ttrpg", "statesWhileLine", lineFlag);
+    await T.leftTransformation(beside, godLeft2);
     const kkLeft = Object.assign(plainItem("kaioken", false), { update: async () => {} });
     const other = writing([kkLeft, plainItem("true-super-saiyan-god", true)], lineState());
     await other.setFlag("dbu-ttrpg", "statesWhileLine", lineFlag);
     await T.leftTransformation(other, kkLeft);
     const stateOf = actor => Number(actor.system.states?.["blazing-god"]) || 0;
-    check("a State until the Divine Saiyan Line is left: gone as True Super Saiyan God is left alone; kept into Super Saiyan Blue, and as Kaioken is left",
+    check("a State until the Divine Saiyan Line is left: gone as True Super Saiyan God is left alone; kept into Super Saiyan Blue (not in use yet), "
+      + "with another of the Line in use, and as Kaioken is left",
       [[stateOf(out), out.getFlag("dbu-ttrpg", "statesWhileLine")], [stateOf(up), up.getFlag("dbu-ttrpg", "statesWhileLine").length],
-       [stateOf(other), other.getFlag("dbu-ttrpg", "statesWhileLine").length]],
-      [[0, []], [1, 1], [1, 1]]);
+       [stateOf(beside), beside.getFlag("dbu-ttrpg", "statesWhileLine").length], [stateOf(other), other.getFlag("dbu-ttrpg", "statesWhileLine").length]],
+      [[0, []], [1, 1], [1, 1], [1, 1]]);
   }
 
   // Run, not read: Red Flame of Life (4)'s Healing for an effect's Ki Surge, Ignited (4)'s two Battle Born (all given back if one is not

@@ -3145,6 +3145,16 @@ export function poolSnapshot(actor) {
 }
 
 /** What was paid since that snapshot: Ki Points, Capacity and Divine Ki Points - Divine Counter gives them back. */
+/**
+ * Whether an attack's Ki Point Cost was paid in Divine Ki Points - what it paid in them (`paid`, paidSince) less a Ki Wager made with them:
+ * "If you spend Divine Ki Points to pay the Ki Point Cost" (True God of an Element (5), Pink Flame of Divinity (5)), "paid the Ki Point Cost
+ * for with Divine Ki Points" (Blazing God (2)) - not a wager alone.
+ */
+export function divineCostPaid(declared) {
+  const wageredDivine = declared?.wagerFromDivine ? (Number(declared?.kiWager) || 0) : 0;
+  return ((Number(declared?.paid?.divine) || 0) - wageredDivine) > 0;
+}
+
 export function paidSince(actor, before) {
   const now = poolSnapshot(actor);
   return { ki: Math.max(0, before.ki - now.ki), capacity: Math.max(0, now.capacity - before.capacity),

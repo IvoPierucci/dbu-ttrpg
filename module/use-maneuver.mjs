@@ -8709,8 +8709,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     ...(declared.appliedProfiles ?? [])].includes("glass");
   // An attack's Ki Wager, and that it is one (Limitless's, Full Power's "an Attacking Maneuver that has a Ki Wager ...").
   const wagerContext = declared ? { attackingManeuver: true, kiWager: Number(declared.kiWager) || 0,
-    // Paid in Divine Ki Points, of a Favored Element - True God of an Element (5)'s.
-    divinePaid: (Number(declared.paid?.divine) || 0) > 0,
+    // Its Ki Point Cost paid in Divine Ki Points (not a Ki Wager in them alone), of a Favored Element - True God of an Element (5)'s.
+    divinePaid: (await import("./maneuvers.mjs")).divineCostPaid(declared),
     favoredProfile: (await import("./maneuvers.mjs")).favoredElement(actor, declared.profile),
     // Every Profile it is of (`ofProfile`, `profileChosenBy`).
     profiles: profilesOf(maneuver, declared) } : {};

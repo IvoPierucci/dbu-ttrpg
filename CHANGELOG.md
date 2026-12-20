@@ -11,6 +11,8 @@ What each version brought, in broad strokes. Every change is described in its co
   (four times with Realm of the Gods (2) - doublings stack) and adds a Ki Wager as large as the cost to an attack paid in Divine Ki. True
   Super Saiyan God's Saiyan God (5)(6) and Ignited Divine Embers (3) now work; Saiyan God (6)'s Blazing God lasts until the Divine Saiyan
   Line is left.
+- Fixed: "paid the Ki Point Cost with Divine Ki Points" (True God of an Element (5), Pink Flame of Divinity (5), Blazing God (2)) no
+  longer holds for an attack whose cost was paid in Ki and only its Ki Wager in Divine Ki.
 - **Super Saiyan Rosé** (the owner's link, 2026-12-19): a Variant of Super Saiyan Blue in the Divine Saiyan Line, held without a Stage 1
   Form - and still inheriting Super Saiyan God's Traits (Battle of Gods, Song of Hope) where none is held. It keeps Blue Saiyan; Pink Flame of Divinity in place of Blue Flame of Power; Beautiful Pink Flame and Empowered by Pain its own
   Mastery and Legendary Traits - Empowered by Pain brings Song of Hope along (once, where Super Saiyan God gives it too). Divine Candidate
