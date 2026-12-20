@@ -2453,6 +2453,64 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     check("regainLifeOrKi: nothing to regain, or nothing chosen - unspent",
       [await CHM.regainLifeOrKi({ name: "R", system: { surgency: 0 } }, 4, async () => "life") === UNSPENT,
        await CHM.regainLifeOrKi({ name: "R", system: { surgency: 40 } }, 4, async () => null) === UNSPENT], [true, true]);
+
+    // Every remaining block of the Divine Saiyan Line, Rosé and Divine Training run at its edges (review by mutation, 2026-12-19).
+    const { applyPassives: passivesOf } = await import(modUrl("effects/interpreter.mjs"));
+    const scriptOf = id => getTrait(id).script.replace(/\$choice\d?/g, "divine-roar");
+    const fire = (actor, id, moment, { data = {}, context = {}, mode = "triggered" } = {}) => {
+      const { program } = compileEffects(scriptOf(id), actor.system);
+      const scope = { data: { ...actor.system, parent: actor, ...data }, errors: [], context, queue: [] };
+      const { slots } = collect([{ program, priority: 4, sourceId: id, sourceName: id, level: 1, stacks: 1, armed: true, available: true }],
+        moment, scope, { mode });
+      return { added: key => Number(slots[key]?.add) || 0, slots, queue: scope.queue.map(call => [call.verb, call.args]) };
+    };
+    const standing = (actor, id, data = {}, phase = "core") => {
+      const { program } = compileEffects(scriptOf(id), actor.system);
+      return passivesOf([{ program, priority: 4, sourceId: id, sourceName: id, level: 1, stacks: 1 }], phase,
+        { data: { ...actor.system, parent: actor, ...data }, errors: [], context: {} }).slots;
+    };
+    const blueHeld = dsActor({ blueOn: true, resources: { divinebattleborn: { stacks: 3, max: 3 } } });
+    const bTR = Math.max(1, Number(R.system.baseTierOfPower) || 1);
+    const tR = Math.max(1, Number(R.system.tierOfPower) || 1);
+    const born = n => ({ resources: { battlebornstrike: { stacks: Math.min(n, 2) }, battleborndodge: { stacks: Math.max(0, Math.min(n - 2, 2)) },
+      battlebornwound: { stacks: Math.max(0, n - 4) } } });
+    const ult = { maneuver: { signature: true, signatureTechnique: false, ultimate: true } };
+    const sigOnly = { maneuver: { signature: true, signatureTechnique: false, ultimate: false } };
+    const through = (n, context = ult) => fire(R, "super-saiyan-blue-breakthrough-the-limit", "declare-maneuver", { data: born(n), context }).added("attack.energyCharges");
+    check("Radiant God (2) a Signature only; Blue Saiyan (3) at exactly 5(bT) Divine Ki, not one less; Breakthrough the Limit (3) an Ultimate, "
+      + "1 Charge at 2 Battle Born, 2 at 4, 3 at 6 - none at 1, none for a Signature not Ultimate",
+      [fire(R, "radiant-god", "declare-maneuver", { context: { maneuver: { signature: false } } }).added("attack.woundAdd"),
+       fire(R, "super-saiyan-blue-blue-saiyan", "power", { data: { divineKi: { value: 5 * bTR, max: 999 } } }).queue.length,
+       fire(R, "super-saiyan-blue-blue-saiyan", "power", { data: { divineKi: { value: 5 * bTR - 1, max: 999 } } }).queue.length,
+       [1, 2, 3, 4, 5, 6].map(n => through(n)), through(6, sigOnly)],
+      [0, 1, 0, [0, 1, 1, 2, 2, 3], 0]);
+    const perfect = (context, wager = 10) => fire(R, "super-saiyan-blue-fully-perfected-super-saiyan-blue", "declare-maneuver", { mode: "automatic",
+      data: { capacity: { max: 40 } }, context: { kiWager: wager, ...context } }).added("attack.energyCharges");
+    check("Fully Perfected (2) Superior for the turn as Radiant God is entered, not another State; (3) an Attacking Maneuver only",
+      [fire(R, "super-saiyan-blue-fully-perfected-super-saiyan-blue", "state/radiant-god").queue,
+       fire(R, "super-saiyan-blue-fully-perfected-super-saiyan-blue", "state/god-ki").queue,
+       perfect({ attackingManeuver: true }), perfect({ attackingManeuver: false })],
+      [[["enterState", ["superior", 1, "turn"]]], [], 1, 0]);
+    check("Beautiful Pink Flame (3) and Pink Flame of Divinity (1) in Super Saiyan Rosé only - not in Super Saiyan Blue",
+      [standing(RM, "super-saiyan-rose-beautiful-pink-flame", {}, "mods")["force.mod"]?.add ?? 0,
+       standing(blueHeld, "super-saiyan-rose-beautiful-pink-flame", { states: { "radiant-god": 1 } }, "mods")["force.mod"]?.add ?? 0,
+       standing(R, "super-saiyan-rose-pink-flame-of-divinity")["maneuver.divine-roar"] === true,
+       standing(blueHeld, "super-saiyan-rose-pink-flame-of-divinity")["maneuver.divine-roar"] === true],
+      [tR, 0, true, false]);
+    const training = "divine-candidate-divine-training";
+    const inGodKi = standing(R, training, { states: { "god-ki": 1 } });
+    const outGodKi = standing(R, training, { states: {} });
+    check("Divine Training (3) Attacking Maneuvers 1(T) cheaper and (4) Surgency 2(T) in God Ki only; (5) God Ki for the turn with the Power Up; "
+      + "(6) entering it, a Ki Surge and Divine Ki the whole Surgency",
+      [[Number(inGodKi["attack.kiCost"]?.add) || 0, Number(outGodKi["attack.kiCost"]?.add) || 0], [Number(inGodKi.surgency?.add) || 0, Number(outGodKi.surgency?.add) || 0],
+       fire(R, training, "power").queue, [fire(R, training, "state/god-ki").queue,
+       fire(R, training, "state/god-ki").added("divineKi.value")]],
+      [[-tR, 0], [2 * tR, 0], [["enterState", ["god-ki", 1, "turn"]]], [[["surge", ["ki"]]], surgencyR]]);
+    const crimson = (bb, dbb) => fire(R, "super-saiyan-god-ignited-crimson-flame", "power",
+      { data: { resources: { battlebornstrike: { stacks: bb }, ...(dbb ? { divinebattleborn: { stacks: dbb } } : {}) } } }).queue;
+    check("Ignited Crimson Flame (4): 2 Battle Born for a Divine one - not with 1, not at 3 Divine",
+      [crimson(2, 0), crimson(2, 2), crimson(1, 0), crimson(2, 3)],
+      [[["spendBattleBorn", ["divine-battle-born", 2]]], [["spendBattleBorn", ["divine-battle-born", 2]]], [], []]);
   }
 
   // Each threshold at its edges: 1, 2 and 3 stacks of Divine Battle Born, in and out of Radiant God and of the Line.
