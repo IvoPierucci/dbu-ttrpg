@@ -295,6 +295,9 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
 
 ## Transformations
 
+- **Access to a Transformation is added by hand (the owner's, 2026-12-20).** "You gain access to this Alternate Form immediately if
+  you master a Legendary Form with the God Ki Aspect" (Divine Acclimation, the Beyond God Line) is not automated: the player adds it
+  from the Transformations tab. Do not build an automatic grant on Mastery for this or any like it.
 - **Grand Awakenings (2026-11-27, my readings):** a Grand Trigger detected by the system is met by itself (Unkillable Majin's: a
   Healing Surge that leaves you in Bruised, so from Injured or Critical). The Full Awakening Maneuver is a Standard Maneuver (its entry
   gives no Maneuver Type). The Grand Awakening stays active until that Combat Encounter ends.
