@@ -232,6 +232,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-20 (Ivo's Claude):** Review of Saiyan Pride (two bugs fixed: enterStateForKi paid Ki only, not the pool picked; the
+  group Moment could fire twice with its last two Clashes settled at once) and about 75 mutations, every one now caught. Known and
+  older: a Clash rerolled after it settled does not redo its win effects (`winEffects.applied`) - every area Clash's, not new.
 - **2026-12-20 (Ivo's Claude):** Saiyan Pride (enhancements/saiyan-pride, the owner's link): Saiyan Superiority, Will of the Warrior, Pride on
   the Line, Proud Heritage - all built. New: `clash.cognitiveTwice`, `raging.superiorForKi`, `enterStateForKi`, `healingSurgeThenPowerUp`,
   `areaClash(..., allWon)` with the `area-clash-all-won` Moment. Untested in Foundry.
