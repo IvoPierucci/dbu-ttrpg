@@ -105,6 +105,10 @@ Patterns used throughout:
   the journal (`withoutJournal`). A new outcome needs nothing more, as long as it is settled inside `settleClashEffects`. A card is
   settled by its author's client or the GM's: changes relayed to the GM (`requestActorUpdate`, `requestDeleteItem`, `requestCreateItem`)
   are noted too, and the journal is played back through the same relays (`requestItemUpdate` for an Item) - write a new relay the same way.
+- **Writing to a character you do not own:** `requestActorUpdate` relays it to the GM, where it is written and comes back a moment later.
+  A whole object sent as a forced replacement (`replaceObject`) is relayed as what changes in it against this client's copy
+  (`relayedChanges` in `clash-journal.mjs`), so a second write does not undo a first still on its way; `setCondition` relays one key.
+  Two increments of the same value relayed at once still read the same old number (WORKLOG Known gaps).
 - **Who sees numbers:** `maySeeRolls(actor)`. Stats that could be worked backwards are shown only to the character's
   Observers.
 
