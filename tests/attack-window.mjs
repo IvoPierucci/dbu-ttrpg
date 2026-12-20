@@ -532,11 +532,13 @@ const basic = M.getManeuver("basic-attack");
       };
       return a;
     };
+    // The ones not its own first - another's, another source's - and one more of its own than it gave (a second Shaken clock, kept).
     const goku = actorStub("Actor.goku", { life: { value: 50 }, conditions: {}, states: {}, timed: [
+      { kind: "condition", key: "shaken", edge: "end", edges: 1, source: "Saiyan Superiority", on: "Actor.other" },
+      { kind: "condition", key: "shaken", edge: "start", edges: 1, source: "Focused Evil", on: "Actor.frz" },
       { kind: "condition", key: "shaken", edge: "end", edges: 1, source: "Saiyan Superiority", on: "Actor.frz" },
       { kind: "condition", key: "broken", edge: "end", edges: 1, source: "Saiyan Superiority", on: "Actor.frz" },
-      { kind: "condition", key: "shaken", edge: "end", edges: 1, source: "Saiyan Superiority", on: "Actor.other" },
-      { kind: "condition", key: "shaken", edge: "start", edges: 1, source: "Focused Evil", on: "Actor.frz" }] },
+      { kind: "condition", key: "shaken", edge: "end", edges: 2, source: "Saiyan Superiority", on: "Actor.frz" }] },
       { timeHolds: [{ uuid: "Actor.frz", cost: 2 }] });
     const frieza = actorStub("Actor.frz", { life: { value: 30 }, conditions: { shaken: 1, broken: 1 }, states: { berserk: 1 }, timed: [] });
     const people = { "Actor.goku": goku, "Actor.frz": frieza };
@@ -555,11 +557,11 @@ const basic = M.getManeuver("basic-attack");
       + "hold let go; said, and where nothing was kept, said the table's; the defender's side, nothing said",
       [frieza.system.life.value, frieza.system.conditions, goku.system.timed.map(entry => `${entry.key}:${entry.on}:${entry.source}`), goku.flags.timeHolds,
        notes.length, /taken back/.test(notes[0] ?? ""), /the table's/.test(notes[1] ?? "")],
-      [42, {}, ["shaken:Actor.other:Saiyan Superiority", "shaken:Actor.frz:Focused Evil"], [], 2, true, true]);
+      [42, {}, ["shaken:Actor.other:Saiyan Superiority", "shaken:Actor.frz:Focused Evil", "shaken:Actor.frz:Saiyan Superiority"], [], 2, true, true]);
     // End to end: an area Clash's Shaken and Broken till the end of this turn and 5 Life Points, won, settled; rerolled into a loss, settled
     // again - all of it back as it was.
     const vegeta = actorStub("Actor.veg", { life: { value: 40 }, conditions: {}, states: {}, timed: [] });
-    const nappa = actorStub("Actor.nap", { life: { value: 60, max: 100 }, conditions: {}, states: {}, timed: [] });
+    const nappa = actorStub("Actor.nap", { life: { value: 3, max: 100 }, conditions: {}, states: {}, timed: [] });
     const crowd = { "Actor.veg": vegeta, "Actor.nap": nappa };
     let flag = { challengerUuid: "Actor.veg", defenderUuid: "Actor.nap", maneuverName: "Saiyan Superiority",
       winEffects: { applied: false, conditions: ["shaken", "broken"], until: "end-now", lifeLoss: 5 }, result: { challenger: side(14), defender: side(8) } };
@@ -578,9 +580,9 @@ const basic = M.getManeuver("basic-attack");
       await CH.settleWinEffects(card, flag);
       afterTurn = [nappa.system.life.value, { ...nappa.system.conditions }, vegeta.system.timed.length, flag.winEffects.applied, flag.winEffects.done ?? null];
     } finally { globalThis.fromUuidSync = was2.from; globalThis.ChatMessage = was2.chat; globalThis.game = was2.game; }
-    check("an area Clash won: 5 Life Points, Shaken and Broken with their two clocks, kept as done; rerolled into a loss and settled again: "
-      + "all of it back, nothing kept",
-      [afterWin, afterTurn], [[55, { shaken: 1, broken: 1 }, 2, 5, { shaken: 1, broken: 1 }], [60, {}, 0, true, null]]);
+    check("an area Clash won: 5 Life Points off 3 (to 0 - 3 kept as lost), Shaken and Broken with their two clocks, kept as done; rerolled into "
+      + "a loss and settled again: all of it back (3, not 5), nothing kept",
+      [afterWin, afterTurn], [[0, { shaken: 1, broken: 1 }, 2, 3, { shaken: 1, broken: 1 }], [3, {}, 0, true, null]]);
     const SRCW = read("module", "chat.mjs");
     check("wired: the settling takes back what was left first, and keeps what it leaves (`done`)",
       [SRCW.includes("  if (undo) await undoWinEffects(message, clash, undo, done, challenger, target);\n  if (whoWonClash(clash.result) !== \"challenger\") {"),
