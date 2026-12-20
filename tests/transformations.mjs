@@ -2093,8 +2093,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      TR.includes("for (const id of enhancementsLeftWith(items, [...leaving], item)) leaving.add(id);"),
      TR.includes('if (level("exhausting") && !higher && !higherStageOf(into, item, items)) {'),
      CH.includes("...defendingClashBonus(actor, clash, uuid), ...otherOpenedClashBonus(actor, clash, uuid),"),
-     TR.includes('"system.ki.value": lower(ki, Number(actor.system.ki?.max) || 0, 0) });')],
-    Array(15).fill(true));
+     TR.includes('"system.ki.value": lower(ki, Number(actor.system.ki?.max) || 0, 0) });'),
+     // The offers on the Declare Defense card, and Blue Flame of Power (4)'s half kept off an attack reflected back.
+     CH.includes('if (branch.absoluteIgnore === "offered") {'), CH.includes('if (branch.autoDodge === "offered") {'),
+     CH.includes('...((halfDivineWager && !reflecting) ? { halfDivineWager: true } : {}),')],
+    Array(18).fill(true));
 }
 
 // --- Divine Saiyan: Super Saiyan God and Super Saiyan Blue (dbu-rpg.com/divine-saiyan/, the user's link, 2026-12-19) -------------------
