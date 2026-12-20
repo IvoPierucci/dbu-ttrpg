@@ -14885,7 +14885,7 @@ function defendingClashBonus(actor, clash, uuid) {
  * Diving into Instinct (4): "Increase your Saving Throws and Might by L(bT) for the duration of Clashes initiated by another Character" -
  * `clash.otherOpenedMightOrSave`, on the side that did not open it, whoever opened it - an Ally too (the owner's, 2026-12-19).
  */
-function otherOpenedClashBonus(actor, clash, uuid) {
+export function otherOpenedClashBonus(actor, clash, uuid) {
   if (!["might", "save"].includes(clash?.category ?? "") || (uuid !== clash.defenderUuid)) return [];
   const value = applySlot(actor?.system?.effects?.slots, "clash.otherOpenedMightOrSave", 0);
   const challenger = clash.challengerUuid ?? "";

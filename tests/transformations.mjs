@@ -2046,6 +2046,13 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      from(B, "damageReduction", "Blue Saiyan"), B["maneuver.blue-saiyan-power-up"], B["maneuver.breakthrough-the-limit-charge"],
      from(B, "surgency", "Radiant God"), from(B, "force.mod", "Tamed Blue Flame"), B["maneuver.divine-roar"], B["maneuver.divine-pulse"] === true],
     [false, t, t, 2, 2, t, true, true, 3 * t, t, true, false]);
+  const blueWeak = dsActor({ blueOn: true, blueMastery: 1, data: { ki: { value: 1 } }, resources: { ...three }, states: { "radiant-god": 1 } });
+  const locked = dsActor({ resources: { ...three, radiantlock: { stacks: 1, max: 1 } } });
+  check("Tamed Blue Flame (3) halved while Weakening is suffered (1(T) / 2 each, rounded down); Song of Hope: the Radiant God lock is regain.none, "
+    + "not without it",
+    [["force.mod", "tenacity.mod", "magic.mod"].map(key => from(blueWeak.system.effects.slots, key, "Tamed Blue Flame")),
+     locked.system.effects.slots["regain.none"] === true, G["regain.none"] === true],
+    [[Math.floor(t / 2), Math.floor(t / 2), Math.floor(t / 2)], true, false]);
   check("Red Flame of Life's standing in Super Saiyan Blue: set aside, not in",
     T.traitStanding(blueNow.items.find(item => item.flags?.["dbu-ttrpg"]?.sourceId === "super-saiyan-god-red-flame-of-life"), blueNow.items), "aside");
   const superior = dsActor({ godMastery: 1, states: { superior: 1 } });
@@ -2206,6 +2213,11 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const blue3 = run("super-saiyan-blue-blue-flame-of-power", "hit-opponent", { data: three, context: { charges: 3 }, mode: "automatic" });
     const blue3few = run("super-saiyan-blue-blue-flame-of-power", "hit-opponent", { data: three, context: { charges: 2 }, mode: "automatic" });
     const blue4 = run("super-saiyan-blue-blue-flame-of-power", "declare-maneuver", { context: ultimate });
+    const blue4sig = run("super-saiyan-blue-blue-flame-of-power", "declare-maneuver", { context: { maneuver: { signature: true, signatureTechnique: false, ultimate: false } } });
+    const red6 = run("super-saiyan-god-red-flame-of-life", "power");
+    const ignitedScript = getTrait("true-super-saiyan-god-ignited-divine-embers").script.replaceAll("$choice2", "god-bind").replaceAll("$choice", "god-strike");
+    const ignited = stacks => run("true-super-saiyan-god-ignited-divine-embers", "power", { script: ignitedScript,
+      data: { resources: { battlebornstrike: { stacks: 2 }, ...(stacks ? { divinebattleborn: { stacks } } : {}) } } }).queue;
     const blue5 = run("super-saiyan-blue-blue-flame-of-power", "power", { data: three });
     const blue5not = run("super-saiyan-blue-blue-flame-of-power", "power", { data: { resources: { divinebattleborn: { stacks: 2 } } } });
     const breakthrough = run("super-saiyan-blue-breakthrough-the-limit", "declare-maneuver", { context: ultimate,
@@ -2223,9 +2235,20 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       [blue3.slots["wound.damageAttributeAgain"] === true, blue3few.slots["wound.damageAttributeAgain"] === true, blue4.slots["attack.halfDivineWager"] === true,
        [blue5.queue, blue5.added("divineKi.value")], blue5not.queue, breakthrough.added("attack.energyCharges"),
        [heavy.added("attack.energyCharges"), light.added("attack.energyCharges")], [gods5.queue, gods5.added("divinebattleborn.stacks")],
-       [flame.added("power.stacks"), flame.queue, flame.added("ki.value")], [blue3, blue4, blue5, breakthrough, heavy, gods5, flame].flatMap(r => r.errors)],
+       [flame.added("power.stacks"), flame.queue, flame.added("ki.value")], [blue3, blue4, blue5, breakthrough, heavy, gods5, flame].flatMap(r => r.errors),
+       blue4sig.slots["attack.halfDivineWager"] === true, red6.queue, [ignited(0), ignited(2), ignited(3)]],
       [true, false, true, [[["surge", ["ki"]]], surgency], [], 2, [1, 0], [[["surge", ["healing"]]], 1],
-       [2, [["expires", ["power", "next-turn", 2]]], 6], []]);
+       [2, [["expires", ["power", "next-turn", 2]]], 6], [],
+       false, [["surge", ["healing"]], ["enterState", ["superior", 1, "start-of-next-turn"]]],
+       [[["spendBattleBorn", ["divine-battle-born", 2]]], [["spendBattleBorn", ["divine-battle-born", 2]]], []]]);
+    // Diving into Instinct (4): on the side the Clash was opened against, by another - an Ally too; Might and Saving Throws only.
+    const CHO = await import(modUrl("chat.mjs"));
+    const diver = { uuid: "Actor.me", system: { effects: { slots: { "clash.otherOpenedMightOrSave": { add: 4, parts: [{ value: 4, source: "Instinctual" }] } } } } };
+    const opened = (category, challengerUuid, uuid = "Actor.me") => CHO.otherOpenedClashBonus(diver, { category, challengerUuid, defenderUuid: "Actor.me" }, uuid);
+    check("Instinctual's Clash bonus: Might and Saves opened by another against you (4); not a Skill Clash, not one you opened, not your own side as challenger",
+      [opened("might", "Actor.other"), opened("save", "Actor.ally"), opened("skill", "Actor.other"), opened("might", "Actor.me"),
+       opened("might", "Actor.other", "Actor.other")],
+      [[{ label: "Instinctual", value: 4 }], [{ label: "Instinctual", value: 4 }], [], [], []]);
   }
 
   // "Select a God Maneuver" (the owner's, 2026-12-19): the God Ki page's twelve - no Domain Maneuver (they exist only within Divinity
