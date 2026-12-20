@@ -1845,6 +1845,77 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
        [0, 0], 1, 2, 0, 1, [], [["enterState", ["determined", 1, "turn"]]], [false, true], [false, true]]);
   }
 
+  // Every Triggered and Automatic block of Ultra Instinct's run, on a prepared character (review by mutation, 2026-12-19).
+  {
+    const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+    const { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+    const runOn = (actor, traitId, moment, { data = {}, context = {}, mode = "triggered", level = 0 } = {}) => {
+      const script = getTrait(traitId).script.replace(/\$choice\d?/g, "divine-roar");
+      const { program } = compileEffects(script, actor.system);
+      const scope = { data: { ...actor.system, parent: actor, ...data }, errors: [], context, queue: [] };
+      const { slots } = collect([{ program, priority: 4, sourceId: traitId, sourceName: traitId, level, stacks: 1, armed: true, available: true }],
+        moment, scope, { mode });
+      return { added: key => Number(slots[key]?.add) || 0, queue: scope.queue.map(call => [call.verb, call.args]), errors: scope.errors };
+    };
+    const reach = "ultra-instinct-sign-reaching-a-deeper-instinct";
+    const secret = "ultra-instinct-sign-secret-of-the-self-centered";
+    const completion = "ultra-instinct-complete-completion-of-ultra-instinct";
+    const understood = uiActor({ mastery: 1 });
+    const weak = uiActor({ data: { ki: { value: 1 } } });
+    check("Reaching a Deeper Instinct (1): a stack as the Round ends, two with Understanding of Ultra Instinct, none while Weakening is suffered",
+      [runOn(healthy, reach, "end-of-round").added("instinct.stacks"), runOn(understood, reach, "end-of-round").added("instinct.stacks"),
+       runOn(weak, reach, "end-of-round").added("instinct.stacks")], [1, 2, 0]);
+    check("Secret of the Self-Centered (10): 2 Counter Actions as you transform and as your turn begins; Understanding (4): Life to its Threshold's top "
+      + "on a Steadfast passed",
+      [runOn(healthy, secret, "transform").added("actions.counterGained"), runOn(healthy, secret, "start-of-turn").added("actions.counterGained"),
+       runOn(understood, "ultra-instinct-sign-understanding-of-ultra-instinct", "steadfast-passed").queue], [2, 2, [["lifeToThresholdTop", []]]]);
+    const lifeMax = Number(healthy.system.life.max) || 1;
+    const atLife = pct => uiActor({ data: { life: { value: Math.floor(lifeMax * pct / 100) } } });
+    const keyed = [45, 20].map(atLife);
+    check("Secret of the Self-Centered (7): Bruised 2(T), Injured 1(T) (Critical nothing, above); (8) Legend Realized by the whole Surgency",
+      [keyed.map(actor => [actor.system.threshold?.key, from(actor.system.effects.slots, "strike", "Secret of the Self-Centered")]),
+       from(H, "legend.extra", "Secret of the Self-Centered") === Number(healthy.system.surgency)],
+      [[["bruised", 2 * t], ["injured", t]], true]);
+    const outside = uiActor({ signOn: false, data: { states: { instinctual: 2 } } });
+    check("Instinctual: the least Natural Result higher only in Autonomous Ultra Instinct; at its second level, once an Encounter, into Complete "
+      + "lent, its Stress Test passed",
+      [from(outside.system.effects.slots, "strikeDodge.minimumNatural", "Instinctual"), runOn(healthy, "instinctual", "start-of-turn", { level: 2 }).queue,
+       runOn(healthy, "instinctual", "start-of-turn", { level: 1 }).queue],
+      [0, [["transformationOutOfSequence", ["ultra-instinct-complete lend autoStress"]]], []]);
+    const plainC = uiActor({ completeOn: true });
+    const fullC = uiActor({ completeOn: true, completeMastery: 2 });
+    check("Completion of Ultra Instinct (1): Raging, out of Complete into Stress Exhaustion till next turn - not otherwise; (2) the loss on leaving "
+      + "it (4) unless Surpassing the Gods is had",
+      [runOn(plainC, completion, "start-of-turn", { mode: "automatic", data: { states: { raging: 1 } } }).queue,
+       runOn(plainC, completion, "start-of-turn", { mode: "automatic", data: { states: { superior: 1 } } }).queue,
+       runOn(plainC, completion, "transform", { mode: "automatic" }).queue, runOn(fullC, completion, "transform", { mode: "automatic" }).queue],
+      [[["leaveTransformation", ["ultra-instinct-complete"]], ["gain", ["stress-exhaustion"]], ["expires", ["stress-exhaustion", "next-turn"]]], [],
+       [["lossOnLeave", ["ultra-instinct-complete", 4]]], []]);
+    const into = (actor, n) => runOn(actor, completion, "transform", { data: { resources: n ? { instinct: { stacks: n } } : {} } }).added("instinct.stacks");
+    check("Completion (9) into Complete: up to 2 stacks of Instinct (4 with Surpassing the Gods), none while Weakening is suffered; (10) Angelic "
+      + "Trumpets till the start of your next turn",
+      [into(plainC, 0), into(plainC, 1), into(plainC, 3), into(fullC, 0), into(fullC, 1), into(fullC, 5),
+       into(uiActor({ completeOn: true, data: { ki: { value: 1 } } }), 0),
+       runOn(fullC, completion, "start-of-turn", { data: { resources: { instinct: { stacks: 6 } } } }).queue],
+      [2, 1, 0, 4, 3, 0, 0, [["expires", ["angelictrumpets", "start-of-next-turn"]]]]);
+    const offense = actor => actor.system.diminishing.offense.penalty;
+    check("Completion (7): Diminishing Offense nothing after 5 attacks - Sign's alone pays it",
+      [offense(uiActor({ completeOn: true, completeMastery: 2, data: { attacksThisRound: 5 } })) === 0,
+       offense(uiActor({ data: { attacksThisRound: 5 } })) !== 0], [true, true]);
+    // Complete always has Perfect Ki Control: the question asked of a character with none in use (no Transformation held) shows it is read.
+    const { applyPassives } = await import(modUrl("effects/interpreter.mjs"));
+    const angels = parent => {
+      const { program } = compileEffects(getTrait("ultra-instinct-complete-reaching-the-angels").script, fullC.system);
+      const { slots } = applyPassives([{ program, priority: 4, sourceId: "rta", sourceName: "Reaching the Angels", level: 0, stacks: 1 }], "core",
+        { data: { ...fullC.system, parent }, errors: [], context: {} });
+      return Number(slots["attack.kiCost"]?.add) || 0;
+    };
+    check("Reaching the Angels (3): Attacking Maneuvers 1(T) cheaper with Perfect Ki Control in use only (Complete Fully Mastered: in use)",
+      [from(fullC.system.effects.slots, "attack.kiCost", "Reaching the Angels"), angels(fullC), angels({ items: [], system: fullC.system })], [-t, -t, 0]);
+    // My Ultra Instinct (1)'s Basic Attack dodge where Instinctual Combat is had: the same condition as Instinctual Combat (2)'s, so its guard
+    // changes nothing seen (an equivalent mutation) - its Strike and Wound guard is checked above.
+  }
+
   // True Ultra Instinct (dbu-rpg.com/true-ultra-instinct/, the user's link, 2026-12-19): Unique to Sign, there once Sign is Fully Mastered.
   const trueFile = T.transformationFile("true-ultra-instinct");
   const trueItem = transformation("true-ultra-instinct");
