@@ -1992,6 +1992,67 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       [await at(1, 1, true), await at(1, 2, true), await at(0, 1, true), await at(2, 1, true), await at(1, 1, false)],
       [[0, 1], [1, 2], [1, 1], [0, 2], [1, 2]]);
   }
+
+  // Today's verbs run (review by mutation, 2026-12-19): lossOnLeave, leaveTransformation, lifeToThresholdTop, Instinctual's immunity, lendInto.
+  {
+    const MRT = await import(modUrl("effects/moments-runtime.mjs"));
+    const { setCondition } = await import(modUrl("conditions.mjs"));
+    const { default: CharacterModel } = await import(modUrl("data/actor-character.mjs"));
+    const flagged = flags => {
+      const actor = { name: "Goku", flags: { ...flags }, getFlag: (scope, key) => actor.flags[key] };
+      actor.setFlag = async (scope, key, value) => { actor.flags[key] = value; };
+      return actor;
+    };
+    const owing = flagged({ lossOnLeave: [{ id: "ultra-instinct-complete", part: 2 }, { id: "x", part: 3 }] });
+    await MRT.runVerbNamed(owing, "lossOnLeave", ["ultra-instinct-complete", 4]);
+    const other = transformation("super-saiyan-1", { active: true });
+    const holder = { name: "Goku", items: [other], system: { states: {} } };
+    other.parent = holder;
+    check("lossOnLeave: owed once, its 1/N kept; leaveTransformation: nothing where the one named is not in use (another is)",
+      [owing.flags.lossOnLeave, await MRT.runVerbNamed(holder, "leaveTransformation", ["ultra-instinct-complete"]) === MRT.UNSPENT],
+      [[{ id: "x", part: 3 }, { id: "ultra-instinct-complete", part: 4 }], true]);
+    // The highest Life of a Threshold, found by reading every value (thresholdKey) - not by its formula.
+    const top = (key, max) => { for (let v = max; v >= 0; v--) if (CharacterModel.thresholdKey(v, max) === key) return v; return null; };
+    const lowest = (key, max) => { for (let v = 0; v <= max; v++) if (CharacterModel.thresholdKey(v, max) === key) return v; return null; };
+    const lifted = async (value, max, context = {}) => {
+      const actor = { name: "Goku", system: { life: { value, max }, typicalMinion: false } };
+      actor.update = async changes => { actor.system.life.value = changes["system.life.value"]; };
+      const result = await MRT.runVerbNamed(actor, "lifeToThresholdTop", [], context);
+      return (result === MRT.UNSPENT) ? "unspent" : actor.system.life.value;
+    };
+    check("lifeToThresholdTop: up to the top of its own Threshold (any Maximum); the Moment's Threshold where it names one; never lowered; "
+      + "Healthy has none above",
+      [await lifted(lowest("bruised", 100), 100), await lifted(lowest("bruised", 101), 101), await lifted(lowest("injured", 37), 37),
+       await lifted(1, 100, { threshold: "injured" }), await lifted(100, 100, { threshold: "bruised" }), await lifted(90, 100)],
+      [top("bruised", 100), top("bruised", 101), top("injured", 37), top("injured", 100), 100, "unspent"]);
+    // The loop stepping down to the Threshold's own value never runs for a Character (the line's floor is always in it, or below it at a
+    // Maximum too small to hold it): kept for safety, an equivalent mutation.
+    const immune = slots => ({ name: "Goku", isOwner: true, uuid: "Actor.im", system: { conditions: {}, effects: { slots } },
+      update: async () => {} });
+    const gained = async (slots, key) => (await setCondition(immune(slots), key, 1).catch(() => "after")) !== false;
+    check("Instinctual 2's immunity: no Combat Condition gained but those allowed by name (Pinned); none without it",
+      [await gained({ "conditions.immune": true }, "impaired"), await gained({ "conditions.immune": true, "condition.pinned": true }, "pinned"),
+       await gained({}, "impaired")], [false, true, true]);
+    const made = [];
+    const lender = items => {
+      const actor = { name: "Goku", items, flags: {}, system: {} };
+      actor.createEmbeddedDocuments = async (type, data) => { made.push(data[0]?.system?.transformationId); return [null]; };
+      return actor;
+    };
+    check("lendInto: nothing lent without `lend`, nor one already had (not even made); one not had, made",
+      [await T.lendInto(lender([]), "ultra-instinct-complete"), await T.lendInto(lender([transformation("ultra-instinct-complete")]), "ultra-instinct-complete lend autoStress"),
+       made.length, (await T.lendInto(lender([]), "ultra-instinct-complete lend autoStress"), made)],
+      [null, null, 0, ["ultra-instinct-complete"]]);
+    const RTS = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
+    check("wired: a lent Transformation taken back where none may be entered and where it was not entered; the counts and levels the verbs pass on",
+      [RTS.includes("if (!T.intoOpen(actor, into)) {\n        if (lent) await T.removeTransformation(actor, lent.id);\n        return UNSPENT;"),
+       RTS.includes("if (lent && actor.items.has(lent.id) && !actor.items.get(lent.id)?.system?.active) await T.removeTransformation(actor, lent.id);"),
+       RTS.includes('case "spendBattleBorn": return (await import("../chat.mjs")).spendBattleBorn(actor, String(args[0] ?? ""), Number(args[1]) || 1);'),
+       RTS.includes('case "regainLifeOrKi": return (await import("../chat.mjs")).regainLifeOrKi(actor, Number(args[0]) || 1);'),
+       RTS.includes('return enterState(actor, args[0], args[1], args[2], "", { upTo: true });'),
+       (await import(modUrl("transformations.mjs"))).lendInto.toString().includes('await item.update({ "flags.dbu-ttrpg.whileIn": item.id, "flags.dbu-ttrpg.lent": true });')],
+      [true, true, true, true, true, true]);
+  }
   const reaching = getTrait("ultra-instinct-sign-reaching-a-deeper-instinct").script;
   check("Reaching a Deeper Instinct (6) names its levels; Diving into Instinct (4) writes the Clash any other opened",
     [reaching.includes("enterStateLevel(instinctual, 1, start-of-next-turn);"), reaching.includes("enterStateLevel(instinctual, 2, start-of-next-turn);"),
@@ -2614,11 +2675,12 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     below.ki = { value: 10, max: 100 };
     const completeLeft = plainItem("ultra-instinct-complete", false);
     const losing = writing([completeLeft], below);
-    await losing.setFlag("dbu-ttrpg", "lossOnLeave", [{ id: "ultra-instinct-complete", part: 4 }]);
+    await losing.setFlag("dbu-ttrpg", "lossOnLeave", [{ id: "ultra-instinct-complete", part: 4 }, { id: "x", part: 2 }]);
     await T.leftTransformation(losing, completeLeft);
     check("True Ultra Instinct left into Complete: Kaioken left, Autonomous Ultra Instinct kept; Completion (2)'s loss: Life 1 above its "
-      + "minimum (-25), Ki 1 above 0",
-      [kkIn.system.active, auiIn.system.active, losing.system.life.value, losing.system.ki.value], [false, true, -24, 1]);
+      + "minimum (-25), Ki 1 above 0 - its debt cleared, another's kept",
+      [kkIn.system.active, auiIn.system.active, losing.system.life.value, losing.system.ki.value, losing.getFlag("dbu-ttrpg", "lossOnLeave")],
+      [false, true, -24, 1, [{ id: "x", part: 2 }]]);
   }
 
   // Run, not read: Red Flame of Life (4)'s Healing for an effect's Ki Surge, Ignited (4)'s two Battle Born (all given back if one is not
