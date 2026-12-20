@@ -181,9 +181,10 @@ function makeDoc(uuid, source, parent = null) {
     [{ value: 4, max: 20 }, undefined, { broken: 1 }, { shaken: 1, prone: 1 }, { value: 9 }]);
   check("backTo: a key it did not have taken off; an object back key by key, the keys it gained taken off; a value as it was",
     [J.backTo("flags.dbu-ttrpg.held", undefined, { a: 1 }), J.backTo("system.conditions", { shaken: 1 }, { shaken: 2, prone: 1 }),
-     J.backTo("system.life", { value: 9, max: 20 }, { value: 4, max: 20 }), J.backTo("system.timed", [1], [1, 2])],
+     J.backTo("system.life", { value: 9, max: 20 }, { value: 4, max: 20 }), J.backTo("system.timed", [1], [1, 2]),
+     J.backTo("flags.dbu-ttrpg.hold", { a: 1 }, null)],
     [{ "flags.dbu-ttrpg.-=held": null }, { "system.conditions.-=prone": null, "system.conditions.shaken": 1 }, { "system.life.value": 9 },
-     { "system.timed": [1] }]);
+     { "system.timed": [1] }, { "flags.dbu-ttrpg.hold": { a: 1 } }]);
 
   // A player's client settling: Cell is not theirs - his changes relayed (noteRelayed), an Item of his deleted through the GM
   // (noteRelayedDelete), one made through the GM (noteRelayedCreate). The GM's writes land after the settling ends.
@@ -194,18 +195,23 @@ function makeDoc(uuid, source, parent = null) {
   const journal = J.startJournal(["Actor.cell", "Actor.gohan"]);
   J.noteRelayed(cell, { "system.life.value": 60 });
   J.noteRelayed(cell, { "system.life.value": 55 });
+  // Onward from what was relayed, not from what this client still holds: the Maximum beside the 55.
+  J.noteRelayed(cell, { "system.life.max": 99 });
   J.noteRelayed(cell, { "system.conditions": ForcedReplacement.create({ shaken: 1, prone: 1 }) });
   J.noteRelayedDelete(ring);
   J.noteRelayedCreate(cell);
-  J.noteRelayed(makeDoc("Actor.krillin", { system: { life: { value: 5 } } }), { "system.life.value": 1 });
+  const krillin = makeDoc("Actor.krillin", { system: { life: { value: 5 } } });
+  J.noteRelayed(krillin, { "system.life.value": 1 });
+  J.noteRelayedCreate(krillin);
   const kept = J.stopJournal(journal, find);
   check("relayed: noted with what it will hold (worked out onward, 70 to 60 to 55); a deletion with the Item as it is; an Item made counted; "
     + "not one who is no side of it",
     [kept.entries.map(entry => [entry.kind, entry.key ?? "", entry.before ?? null, entry.after ?? null]), kept.unknown],
-    [[["update", "system.life", { value: 70 }, { value: 55 }], ["update", "system.conditions", { shaken: 1 }, { shaken: 1, prone: 1 }],
+    [[["update", "system.life", { value: 70 }, { value: 55, max: 99 }], ["update", "system.conditions", { shaken: 1 }, { shaken: 1, prone: 1 }],
       ["delete", "", null, null]], 1]);
   // The GM's writes land.
   cell._source.system.life.value = 55;
+  cell._source.system.life.max = 99;
   cell._source.system.conditions = { shaken: 1, prone: 1 };
   await ring.delete();
   // Played back on a client that owns neither: through the relays (io), the made Item counted left.
@@ -221,7 +227,7 @@ function makeDoc(uuid, source, parent = null) {
     + "through the GM left; another settling meanwhile marked mixed, the play-back not in it",
     [back, calls, cell._source.system.life.value, cell._source.system.conditions, otherKept.mixed, otherKept.entries.length],
     [{ reverted: 3, left: 1, mixed: false },
-     [["create", "Actor.cell", "ring"], ["update", "Actor.cell", { "system.life.value": 70, "system.conditions.-=prone": null }]],
+     [["create", "Actor.cell", "ring"], ["update", "Actor.cell", { "system.life.-=max": null, "system.life.value": 70, "system.conditions.-=prone": null }]],
      70, { shaken: 1 }, true, 0]);
 }
 
