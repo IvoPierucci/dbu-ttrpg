@@ -245,18 +245,18 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-20 (Ivo's Claude):** Review of the Clash journal: kept and played back on a player's client too (the relays noted, the play-back
+- **2026-12-20 (Ivo's Claude):** in 0.3.57. Review of the Clash journal: kept and played back on a player's client too (the relays noted, the play-back
   through them and waited for); a Condition relayed by its own key, and every whole list relayed as what changes in it - a second write no
   longer undoes a first still on its way. One left open, in Known gaps: two increments relayed at once.
-- **2026-12-20 (Ivo's Claude):** Every Clash outcome rerolled into the other side's win is settled again (the owner's "arreglalo"): the first
+- **2026-12-20 (Ivo's Claude):** in 0.3.57. Every Clash outcome rerolled into the other side's win is settled again (the owner's "arreglalo"): the first
   settling journaled (clash-journal.mjs - the two sides' Actors and Items, what each held before) and played back where it still stands; new
   harness tests/clash-journal.mjs. What stays the table's is in Known gaps.
-- **2026-12-20 (Ivo's Claude):** A Clash's win effects (`winEffects`) rerolled into the other side's win are settled again, the first undone -
+- **2026-12-20 (Ivo's Claude):** in 0.3.57. A Clash's win effects (`winEffects`) rerolled into the other side's win are settled again, the first undone -
   Life Points given back, the Conditions it gave and their clocks off, a hold let go, a State a Level down (the owner's "arreglalo"). What
   the other settlers still do is in Known gaps.
-- **2026-12-20 (Ivo's Claude):** Review of Saiyan Pride (two bugs fixed: enterStateForKi paid Ki only, not the pool picked; the
+- **2026-12-20 (Ivo's Claude):** in 0.3.57. Review of Saiyan Pride (two bugs fixed: enterStateForKi paid Ki only, not the pool picked; the
   group Moment could fire twice with its last two Clashes settled at once) and about 75 mutations, every one now caught.
-- **2026-12-20 (Ivo's Claude):** Saiyan Pride (enhancements/saiyan-pride, the owner's link): Saiyan Superiority, Will of the Warrior, Pride on
+- **2026-12-20 (Ivo's Claude):** in 0.3.57. Saiyan Pride (enhancements/saiyan-pride, the owner's link): Saiyan Superiority, Will of the Warrior, Pride on
   the Line, Proud Heritage - all built. New: `clash.cognitiveTwice`, `raging.superiorForKi`, `enterStateForKi`, `healingSurgeThenPowerUp`,
   `areaClash(..., allWon)` with the `area-clash-all-won` Moment. Untested in Foundry.
 - **2026-12-20 (Ivo's Claude):** in 0.3.56. Spark of Divinity (awakenings/spark-of-divinity, the owner's link): Awoken Embers and the Blazing God

@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.57
+
 - **Saiyan Pride** (the owner's link, 2026-12-20): a Standard Enhancement for Saiyans with Warrior's Pride. Saiyan Superiority's Extra Dice,
   Wound and Soak in the Superior State; with the Power Up, a Clash at every Opponent in a Large Sphere (Shaken and Broken) - and, every
   Opponent of the Encounter in it and every Clash won, the Superior State. Will of the Warrior rolls an Opponent's Cognitive Clash twice,
