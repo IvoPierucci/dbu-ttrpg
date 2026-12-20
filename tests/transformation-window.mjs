@@ -189,6 +189,13 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
   const kk3 = transformation("kaioken", { active: true, grade: 1 });
   await open(character([sign, trueUI, aui, kk3], { tier: 6 }), [{ click: sign.id }]);
   const detail = strip(seen[1].detail);
+  const signLow = transformation("ultra-instinct-sign", { active: true });
+  const auiLow = transformation("autonomous-ultra-instinct", { active: true });
+  const completeHeld = transformation("ultra-instinct-complete");
+  await open(character([signLow, auiLow, completeHeld], { tier: 6 }), [{ click: completeHeld.id }]);
+  check("into Complete from Sign: no Exhausting for leaving Sign - a higher Stage of its Line (the owner's)",
+    strip(seen[1].detail).includes("Exhausting: none - Ultra Instinct “Sign” is left for a higher Stage of its Line."), true);
+  await open(character([sign, trueUI, aui, kk3], { tier: 6 }), [{ click: sign.id }]);
   check("from True Ultra Instinct down to Sign: True leaves, so every Enhancement (My Ultra Instinct (5)) but Autonomous Ultra Instinct, "
     + "which Sign's Linked enters again",
     [detail.includes("True Ultra Instinct leaves"), detail.includes("Kaioken leaves"), detail.includes("Autonomous Ultra Instinct stays")], [true, true, true]);

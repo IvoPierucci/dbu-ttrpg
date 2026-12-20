@@ -263,6 +263,12 @@ check("the declaration hands its Advantages to the reach check",
 
 check("an Energy Attack is not bound by it",
   reach(fighter(0), fighter(9), { foundation: "energy", profile: "simple" }), null);
+
+// Secret of the Self-Centered (9): "Your Physical Attacks that do not possess an AoE can target Opponents outside of your Melee Range".
+const anyRange = (x) => ({ ...fighter(x), system: { meleeRange: 0, effects: { slots: { "physical.anyRange": true } } } });
+check("Secret of the Self-Centered (9): a Physical Attack past the Melee Range - not one with an AoE",
+  [reach(anyRange(0), fighter(9), physical), Boolean(reach(anyRange(0), fighter(9), { ...physical, area: "sphere" })),
+   Boolean(reach(fighter(0), fighter(9), physical))], [null, true, true]);
 check("nor a Magic one",
   reach(fighter(0), fighter(9), { foundation: "magic", profile: "simple" }), null);
 

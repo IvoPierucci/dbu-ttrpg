@@ -1749,6 +1749,19 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     };
     check("Weakening and kiBelowQuarter: 24 of 100 below 1/4, 25 not",
       [T.weakened(justBelow), T.weakened(quarterSign), quarterQ(24), quarterQ(25)], [true, false, true, false]);
+    // The Maximum of the last preparation (`_dbuKiMax`) where there is one - not the one being written now.
+    const preparedMax = (() => { const it = transformation("ultra-instinct-sign", { active: true });
+      it.parent = { _dbuKiMax: 200, system: { ki: { value: 40, max: 100 } }, items: [it] }; return it; })();
+    const askOf = (text, data) => {
+      const { program } = compileQ(`[passive]\nif (${text}) {\n    strike += 1;\n}`, null);
+      const cond = program.blocks[0].statements[0].condition ?? program.blocks[0].statements[0].test;
+      return evaluateCondition(cond, { data, context: {}, errors: [] });
+    };
+    check("Weakening and kiBelowQuarter read the prepared Maximum (40 of 200 below 1/4, though the Maximum written is 100); "
+      + "thresholdUnpenalized: no Threshold Penalty, not even 1",
+      [T.weakened(preparedMax), askOf("kiBelowQuarter", { ki: { value: 40, max: 100 }, parent: { _dbuKiMax: 200 } }),
+       askOf("thresholdUnpenalized", { threshold: { penalty: 0 } }), askOf("thresholdUnpenalized", { threshold: { penalty: 1 } })],
+      [true, true, true, false]);
     check("Weakening: Ki below 1/4, Sign's bonuses halved whole - floor(7(T) / 2), FO and IN alike - not with full Ki, not through Heartbeat, "
       + "and True Ultra Instinct's on it too; not Sign's out of use",
       [T.weakened(sign), T.bonusWritten(T.bonusesOf(sign).force), T.bonusShown(T.bonusesOf(sign).force), fromSign(low, "force"), fromSign(low, "insight"),
@@ -2398,6 +2411,12 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       [offered, costOf("divine-flame") < full("divine-flame"), costOf("divine-healing") === full("divine-healing")],
       [["divine-attack", "divine-breathing", "divine-counter", "divine-flame", "divine-flex", "divine-movement", "divine-pulse", "divine-roar",
         "god-bind", "god-finisher", "god-strike", "holy-transformation"], true, true]);
+    const lavish = { items: [], system: { effects: { slots: { "godManeuvers.kiCost": { add: -999, parts: [{ value: -999 }] } } }, tierOfPower: 2, baseTierOfPower: 2 } };
+    // Floored where it is made cheaper, not only at the end: what is added after (Straining Time Freeze's 2(T)) is paid in full.
+    const strained = actor => ({ ...actor, getFlag: (scope, key) => (key === "frozenTurn") ? { straining: true } : undefined });
+    const flameOf = actor => MNK.maneuverKiCost(MNK.allManeuvers().find(m => m.id === "divine-flame"), null, actor);
+    check("a God Maneuver made cheaper costs nothing at the least, never less - what is added after it paid in full",
+      [flameOf(lavish), flameOf(strained(lavish)), flameOf(strained(plain)) - flameOf(plain) > 0], [0, flameOf(strained(plain)) - flameOf(plain), true]);
   }
 
   // Super Saiyan Rosé (dbu-rpg.com/super-saiyan-rose/, the user's link, 2026-12-19): a Variant of Super Saiyan Blue, Song of Hope brought along.
