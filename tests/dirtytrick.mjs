@@ -464,6 +464,12 @@ function source(name) {
     await setCondition(nappa, "broken", 1);
     await setCondition(nappa, "prone", 0);
   } finally { globalThis.game = hadGame; }
+  // Your own: written whole, as before.
+  const written = [];
+  const own = { name: "Goku", uuid: "Actor.goku", isOwner: true, system: { conditions: { prone: 1 }, effects: { slots: {} } },
+    update: async changes => { written.push(changes); } };
+  await setCondition(own, "shaken", 1);
+  check("a Condition on your own: the whole list written", written, [{ "system.conditions": { prone: 1, shaken: 1 } }]);
   check("a Condition on one not yours: relayed one key at a time - Shaken, then Broken (Shaken not undone), Prone taken off by its key",
     sent.map(each => each.changes), [{ "system.conditions.shaken": 1 }, { "system.conditions.broken": 1 }, { "system.conditions.-=prone": null }]);
 }

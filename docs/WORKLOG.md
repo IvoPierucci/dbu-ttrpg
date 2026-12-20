@@ -223,6 +223,11 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   again since the settling; token moves (left out on purpose); chat offers and notes; what a player's own client did (a Triggered effect
   answered there, Express Ticket's and Judo's buttons); within winEffects, a tally, a reversion, a "back at", a Saviour; Saiyan Superiority
   (4)'s Moment once answered. Cards settled before 2026-12-20 hold no journal: only their Grapple and winEffects are turned.
+- **Two increments relayed one after the other (2026-12-20, to decide with the owner):** a change to a character this client does not own
+  goes through the GM and comes back a moment later. Whole lists now send only what changes (relayedChanges, setCondition), so a second
+  write no longer undoes a first - but two increments of the same value (two stacks of one Resource gained at once on an NPC, settled on a
+  player's card) are each worked out from the same old number, and one is lost. Fixing it needs the GM to do the adding, or this client
+  writing its copy ahead of the GM's answer - neither tried, as neither can be checked without Foundry running.
 - **`README.md` screenshots and install manifest:** not set up.
 - **Transformation window (2026-12-11):** an Evolved Stage whose prerequisites evolvedUnmet does not read (Perfected Constraint's
   "Glowing Aspect") is shown under every Form; one entered with its Form gives one Legend Realized for the Maneuver, the Form's
@@ -238,6 +243,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-20 (Ivo's Claude):** Review of the Clash journal: kept and played back on a player's client too (the relays noted, the play-back
+  through them and waited for); a Condition relayed by its own key, and every whole list relayed as what changes in it - a second write no
+  longer undoes a first still on its way. One left open, in Known gaps: two increments relayed at once.
 - **2026-12-20 (Ivo's Claude):** Every Clash outcome rerolled into the other side's win is settled again (the owner's "arreglalo"): the first
   settling journaled (clash-journal.mjs - the two sides' Actors and Items, what each held before) and played back where it still stands; new
   harness tests/clash-journal.mjs. What stays the table's is in Known gaps.

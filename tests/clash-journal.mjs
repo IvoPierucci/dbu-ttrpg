@@ -240,6 +240,11 @@ function makeDoc(uuid, source, parent = null) {
      J.relayedChanges(piccolo, { "system.conditions": ForcedReplacement.create({ shaken: 1 }) }),
      J.relayedChanges(piccolo, { "system.resources": ForcedReplacement.create({ power: { stacks: 1 } }) })],
     [{ "system.resources.tension": { stacks: 2 }, "system.life.value": 4 }, { "system.conditions.-=prone": null, "system.conditions.shaken": 1 }, {}]);
+  // Not forced: merged where it lands anyway - sent as it is. Forced but no object (a list): still forced, whole.
+  const merged = J.relayedChanges(piccolo, { "system.resources": { power: { stacks: 1 } } });
+  const list = J.relayedChanges(piccolo, { "system.timed": ForcedReplacement.create([{ key: "a" }]) });
+  check("relayed: an object not forced sent as it is; a forced list kept forced",
+    [merged, list["system.timed"] instanceof ForcedReplacement], [{ "system.resources": { power: { stacks: 1 } } }, true]);
 }
 
 // --- Through the GM: waited for before the Clash is settled again ----------------------------------------------------------------------
