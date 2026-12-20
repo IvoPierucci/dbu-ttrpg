@@ -18,7 +18,10 @@ globalThis.foundry = {};
 await import(appUrl("common/primitives/_module.mjs"));
 globalThis.foundry.utils = { ...await import(appUrl("common/utils/_module.mjs")) };
 // A forced replacement stands for the value itself here: the stub's update replaces whatever it is given whole.
-globalThis.foundry.data = { operators: { ForcedReplacement: { create: value => ({ forced: value }) } } };
+class ForcedReplacement {
+  static create(value) { return Object.setPrototypeOf(foundry.utils.deepClone(value), ForcedReplacement.prototype); }
+}
+globalThis.foundry.data = { operators: { ForcedReplacement } };
 const hooks = {};
 globalThis.Hooks = { on: (name, fn) => { hooks[name] = fn; } };
 globalThis.game = { user: { id: "gm" } };
@@ -64,10 +67,10 @@ function makeDoc(uuid, source, parent = null) {
   // Forced replacements come through flattenObject as `<key>.forced.<inner>`: put the whole object back where it is written that way.
   const plain = doc.update;
   doc.update = async changes => {
-    const forced = Object.entries(changes).filter(([, value]) => value && (typeof value === "object") && ("forced" in value));
+    const forced = Object.entries(changes).filter(([, value]) => value instanceof ForcedReplacement);
     if (!forced.length) return plain(changes);
     hooks.preUpdateActor?.(doc, changes);
-    for (const [key, value] of forced) foundry.utils.setProperty(doc._source, key, foundry.utils.deepClone(value.forced));
+    for (const [key, value] of forced) foundry.utils.setProperty(doc._source, key, JSON.parse(JSON.stringify(value)));
     apply(Object.fromEntries(Object.entries(changes).filter(([key]) => !forced.some(([k]) => k === key))));
   };
   doc.delete = async () => { hooks.preDeleteItem?.(doc); doc.deleted = true; docs.delete(uuid); parent?.items.delete(uuid.split(".").pop()); };
@@ -167,6 +170,61 @@ function makeDoc(uuid, source, parent = null) {
     [true, true, { reverted: 0, left: 1, mixed: true }, 1, false, 0]);
 }
 
+// --- A change relayed to the GM: what it will hold worked out here; put back key by key -----------------------------------------------
+{
+  check("afterChanges: a value; a key taken off (legacy); a forced replacement whole; an object key by key; a key not its own left alone",
+    [J.afterChanges("system.life", { value: 9, max: 20 }, { "system.life.value": 4 }),
+     J.afterChanges("flags.dbu-ttrpg.held", { a: 1 }, { "flags.dbu-ttrpg.-=held": null }),
+     J.afterChanges("system.conditions", { shaken: 1, prone: 1 }, { "system.conditions": ForcedReplacement.create({ broken: 1 }) }),
+     J.afterChanges("system.conditions", { shaken: 1 }, { system: { conditions: { prone: 1 } } }),
+     J.afterChanges("system.life", { value: 9 }, { "system.ki.value": 1 })],
+    [{ value: 4, max: 20 }, undefined, { broken: 1 }, { shaken: 1, prone: 1 }, { value: 9 }]);
+  check("backTo: a key it did not have taken off; an object back key by key, the keys it gained taken off; a value as it was",
+    [J.backTo("flags.dbu-ttrpg.held", undefined, { a: 1 }), J.backTo("system.conditions", { shaken: 1 }, { shaken: 2, prone: 1 }),
+     J.backTo("system.life", { value: 9, max: 20 }, { value: 4, max: 20 }), J.backTo("system.timed", [1], [1, 2])],
+    [{ "flags.dbu-ttrpg.-=held": null }, { "system.conditions.-=prone": null, "system.conditions.shaken": 1 }, { "system.life.value": 9 },
+     { "system.timed": [1] }]);
+
+  // A player's client settling: Cell is not theirs - his changes relayed (noteRelayed), an Item of his deleted through the GM
+  // (noteRelayedDelete), one made through the GM (noteRelayedCreate). The GM's writes land after the settling ends.
+  const cell = makeDoc("Actor.cell", { system: { life: { value: 70 }, conditions: { shaken: 1 } } });
+  const ring = makeDoc("Actor.cell.Item.ring", { name: "Ring", system: {} }, cell);
+  cell.items.set("ring", ring);
+  const gohan = makeDoc("Actor.gohan", { system: { life: { value: 30 } } });
+  const journal = J.startJournal(["Actor.cell", "Actor.gohan"]);
+  J.noteRelayed(cell, { "system.life.value": 60 });
+  J.noteRelayed(cell, { "system.life.value": 55 });
+  J.noteRelayed(cell, { "system.conditions": ForcedReplacement.create({ shaken: 1, prone: 1 }) });
+  J.noteRelayedDelete(ring);
+  J.noteRelayedCreate(cell);
+  J.noteRelayed(makeDoc("Actor.krillin", { system: { life: { value: 5 } } }), { "system.life.value": 1 });
+  const kept = J.stopJournal(journal, find);
+  check("relayed: noted with what it will hold (worked out onward, 70 to 60 to 55); a deletion with the Item as it is; an Item made counted; "
+    + "not one who is no side of it",
+    [kept.entries.map(entry => [entry.kind, entry.key ?? "", entry.before ?? null, entry.after ?? null]), kept.unknown],
+    [[["update", "system.life", { value: 70 }, { value: 55 }], ["update", "system.conditions", { shaken: 1 }, { shaken: 1, prone: 1 }],
+      ["delete", "", null, null]], 1]);
+  // The GM's writes land.
+  cell._source.system.life.value = 55;
+  cell._source.system.conditions = { shaken: 1, prone: 1 };
+  await ring.delete();
+  // Played back on a client that owns neither: through the relays (io), the made Item counted left.
+  const calls = [];
+  const io = { update: async (doc, changes) => { calls.push(["update", doc.uuid, changes]); await doc.update(changes); },
+    create: async (parent, data) => { calls.push(["create", parent.uuid, data._id]); await parent.createEmbeddedDocuments("Item", [data]); },
+    remove: async doc => { calls.push(["remove", doc.uuid]); await doc.delete(); } };
+  // A Clash settling on this client meanwhile: marked mixed, and the play-back kept out of it.
+  const other = J.startJournal(["Actor.cell"]);
+  const back = await J.revertJournal(kept, find, io);
+  const otherKept = J.stopJournal(other, find);
+  check("played back through the relays: the Ring made again, Cell's Life Points and Conditions back (Prone taken off by key); the Item made "
+    + "through the GM left; another settling meanwhile marked mixed, the play-back not in it",
+    [back, calls, cell._source.system.life.value, cell._source.system.conditions, otherKept.mixed, otherKept.entries.length],
+    [{ reverted: 3, left: 1, mixed: false },
+     [["create", "Actor.cell", "ring"], ["update", "Actor.cell", { "system.life.value": 70, "system.conditions.-=prone": null }]],
+     70, { shaken: 1 }, true, 0]);
+}
+
 // --- Wired where a Clash is settled ---------------------------------------------------------------------------------------------------
 {
   const CHAT = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
@@ -174,12 +232,19 @@ function makeDoc(uuid, source, parent = null) {
     + "the reroll marks it",
     [CHAT.includes("const journal = (message && clash?.result && !clash.journal) ? startJournal(parties.map(party => party.uuid)) : null;"),
      CHAT.includes("if (journal) await message.setFlag(SCOPE, CLASH_FLAG, { ...message.getFlag(SCOPE, CLASH_FLAG), journal: stopJournal(journal) });"),
-     CHAT.includes("    const back = await revertJournal(clash.journal ?? kept);"),
+     CHAT.includes("    const back = await revertJournal(clash.journal ?? kept, uuid => fromUuidSync(uuid), {"),
      CHAT.includes("} else if (clash && kept && !clash.journal) clash = { ...clash, journal: kept };"),
      CHAT.includes("await withoutJournal(() => settleGrapple(message, clash));"),
      CHAT.includes("await withoutJournal(() => settleWinEffects(message, clash));"),
-     CHAT.includes("...grappleTurned(clash, result), ...winEffectsTurned(clash, result),\n    ...clashTurned(clash, result) } });")],
-    [true, true, true, true, true, true, true]);
+     CHAT.includes("...grappleTurned(clash, result), ...winEffectsTurned(clash, result),\n    ...clashTurned(clash, result) } });"),
+     // The relays note what they send while a Clash settles here; the play-back goes through them.
+     CHAT.includes("  noteRelayed(actor, changes);\n  game.socket.emit(CHANNEL, { type: \"actor\""),
+     CHAT.includes("  noteRelayedDelete(actor.items?.get?.(itemId));"), CHAT.includes("  noteRelayedCreate(actor);"),
+     CHAT.includes("update: (doc, changes) => ((doc.documentName === \"Item\") ? requestItemUpdate(doc, changes) : requestActorUpdate(doc, changes)),"),
+     CHAT.includes("create: (parent, data) => requestCreateItem(parent, data, { keepId: true }),"),
+     CHAT.includes('case "updateItem": return fromUuidSync(request.itemUuid ?? "")?.update(deletionsAsOperators(request.changes ?? {}));'),
+     CHAT.includes("?.createEmbeddedDocuments(\"Item\", [request.data], request.options ?? {});")],
+    [true, true, true, true, true, true, true, true, true, true, true, true, true, true]);
 }
 
 console.log(failures ? `${failures} failing` : "all passing");

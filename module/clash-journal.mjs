@@ -47,17 +47,85 @@ function partyOf(journal, doc) {
   return journal.parties.has(doc.uuid) || journal.parties.has(doc.parent?.uuid ?? "");
 }
 
-/** Noted for every journal recording - a key once, its first value before. */
-function note(doc, changes) {
+/** A value that is Foundry's deletion operator (Foundry 14's `_del`, or a ForcedDeletion). */
+function isDeletion(value) {
+  const Op = globalThis.foundry?.data?.operators?.ForcedDeletion;
+  return Boolean(value && ((value === globalThis._del) || ((typeof Op === "function") && (value instanceof Op))));
+}
+
+/** A value that is a forced replacement (conditions.mjs replaceObject). */
+function isForced(value) {
+  const Op = globalThis.foundry?.data?.operators?.ForcedReplacement;
+  return Boolean(value && (typeof Op === "function") && (value instanceof Op));
+}
+
+/**
+ * What `key` will hold once `changes` lands on a document holding `before` there - worked out here, for a change relayed to the GM
+ * (requestActorUpdate): it is written on another client, after this settling has ended. Deletions ("-=key" or the operator), a forced
+ * replacement whole, an object key by key.
+ */
+export function afterChanges(key, before, changes) {
+  const holder = {};
+  if (before !== undefined) foundry.utils.setProperty(holder, key, clone(before));
+  const put = (path, value) => {
+    const legacy = /^(.*?)\.?-=([^.]+)$/.exec(path);
+    if (legacy || isDeletion(value)) {
+      const at = legacy ? (legacy[1] ? `${legacy[1]}.${legacy[2]}` : legacy[2]) : path;
+      const parts = at.split(".");
+      const parent = parts.length > 1 ? foundry.utils.getProperty(holder, parts.slice(0, -1).join(".")) : holder;
+      if (parent && (typeof parent === "object")) delete parent[parts[parts.length - 1]];
+      return;
+    }
+    if (isForced(value)) return foundry.utils.setProperty(holder, path, JSON.parse(JSON.stringify(value)));
+    if (value && (typeof value === "object") && !Array.isArray(value)) {
+      for (const [inner, each] of Object.entries(value)) put(`${path}.${inner}`, each);
+      return;
+    }
+    foundry.utils.setProperty(holder, path, clone(value));
+  };
+  for (const [path, value] of Object.entries(changes ?? {})) put(path, value);
+  return clone(foundry.utils.getProperty(holder, key));
+}
+
+/**
+ * Noted for every journal recording - a key once, its first value before. `relayed`: a change this client sends to the GM to make (it does
+ * not own the document): its value after worked out now (afterChanges), the GM's write landing after the settling ends - and, noted again
+ * for the same key, worked out onward from the last.
+ */
+function note(doc, changes, { relayed = false } = {}) {
   for (const journal of ACTIVE) {
     if (journal.paused || !partyOf(journal, doc)) continue;
     for (const key of journalKeysOf(changes)) {
       const id = `${doc.uuid}|${key}`;
-      if (journal.seen.has(id)) continue;
-      journal.seen.add(id);
-      journal.entries.push({ kind: "update", uuid: doc.uuid, key, before: clone(foundry.utils.getProperty(doc._source ?? doc, key)) });
+      const had = journal.entries.find(entry => (entry.kind === "update") && (`${entry.uuid}|${entry.key}` === id));
+      if (had) {
+        if (relayed || had.relayed) had.after = afterChanges(key, ("after" in had) ? had.after : clone(foundry.utils.getProperty(doc._source ?? doc, key)), changes);
+        if (relayed) had.relayed = true;
+        continue;
+      }
+      const before = clone(foundry.utils.getProperty(doc._source ?? doc, key));
+      journal.entries.push({ kind: "update", uuid: doc.uuid, key, before, ...(relayed ? { relayed: true, after: afterChanges(key, before, changes) } : {}) });
     }
   }
+}
+
+/** A change this client relays to the GM (chat.mjs requestActorUpdate): noted, as its own would be by the hooks. */
+export function noteRelayed(doc, changes) {
+  if (ACTIVE.size && doc) note(doc, changes, { relayed: true });
+}
+
+/** An Item this client asks the GM to delete (chat.mjs requestDeleteItem): noted with what it is now. */
+export function noteRelayedDelete(item) {
+  if (!ACTIVE.size || !item) return;
+  for (const journal of ACTIVE) {
+    if (!journal.paused && partyOf(journal, item)) journal.entries.push({ kind: "delete", parentUuid: item.parent?.uuid ?? "", data: item.toObject() });
+  }
+}
+
+/** An Item this client asks the GM to make (chat.mjs requestCreateItem): which one is not known here - counted, the table's to take back. */
+export function noteRelayedCreate(actor) {
+  if (!ACTIVE.size || !actor) return;
+  for (const journal of ACTIVE) if (!journal.paused && partyOf(journal, actor)) journal.unknown = (journal.unknown ?? 0) + 1;
 }
 
 /** The hooks, once: on this client's own updates (pre* hooks run only where the change is made). */
@@ -81,7 +149,7 @@ export function registerClashJournal() {
 /** Begin journaling a settling: its two sides' uuids. */
 export function startJournal(parties = []) {
   registerClashJournal();
-  const journal = { parties: new Set(parties.filter(Boolean)), entries: [], seen: new Set(), paused: 0, mixed: false };
+  const journal = { parties: new Set(parties.filter(Boolean)), entries: [], paused: 0, mixed: false };
   if (ACTIVE.size) {
     journal.mixed = true;
     for (const other of ACTIVE) other.mixed = true;
@@ -99,12 +167,12 @@ export function stopJournal(journal, find = uuid => fromUuidSync(uuid)) {
   // An Item the settling changed and then deleted: what it held after is read off what was kept as it was deleted.
   const deletedAs = uuid => journal.entries.find(each => (each.kind === "delete") && (`${each.parentUuid}.Item.${each.data?._id}` === uuid))?.data;
   const entries = journal.entries.map(entry => {
-    if (entry.kind !== "update") return entry;
+    if ((entry.kind !== "update") || entry.relayed) return entry;
     const doc = find(entry.uuid);
     const source = doc ? (doc._source ?? doc) : (deletedAs(entry.uuid) ?? {});
     return { ...entry, after: clone(foundry.utils.getProperty(source, entry.key)) };
   }).filter(entry => (entry.kind !== "update") || !same(entry.before, entry.after));
-  return { entries, mixed: Boolean(journal.mixed) };
+  return { entries, mixed: Boolean(journal.mixed), ...(journal.unknown ? { unknown: journal.unknown } : {}) };
 }
 
 /** `work` run with every journal recording now set aside - a Grapple Check's and a `winEffects`'s own way back are theirs. */
@@ -118,31 +186,62 @@ export async function withoutJournal(work) {
   }
 }
 
-/** One key put back: deleted where it held nothing, replaced whole where it is an object. */
-function backTo(key, before) {
-  if (before === undefined) {
-    const parts = key.split(".");
-    return { [`${parts.slice(0, -1).join(".")}.-=${parts[parts.length - 1]}`]: null };
-  }
-  const isObject = (before !== null) && (typeof before === "object") && !Array.isArray(before);
-  const forced = globalThis.foundry?.data?.operators?.ForcedReplacement;
-  return { [key]: (isObject && forced) ? forced.create(before) : before };
+/** `{ "<path>": deletion }` as the Foundry running asks for it (Foundry 14's operator, or the legacy key) - deletions.mjs unset, without its import. */
+function unsetKey(path) {
+  const Op = globalThis.foundry?.data?.operators?.ForcedDeletion;
+  const op = globalThis._del ?? ((typeof Op === "function") ? new Op() : null);
+  if (op) return { [path]: op };
+  const at = String(path).lastIndexOf(".");
+  return { [`${String(path).slice(0, at + 1)}-=${String(path).slice(at + 1)}`]: null };
 }
+
+const plainObject = value => Boolean(value) && (typeof value === "object") && !Array.isArray(value);
+
+/**
+ * One key put back from what it holds now to what it held before, as a flat update: a key it did not have taken off, an object put back key
+ * by key with the keys it gained taken off - so it lands the same written here or relayed to the GM (a forced replacement does not survive
+ * the socket).
+ */
+export function backTo(key, before, now) {
+  if (before === undefined) return unsetKey(key);
+  if (!plainObject(before) || !plainObject(now)) return { [key]: clone(before) };
+  const update = {};
+  for (const inner of Object.keys(now)) if (!(inner in before)) Object.assign(update, unsetKey(`${key}.${inner}`));
+  for (const [inner, value] of Object.entries(before)) {
+    if (!same(value, now[inner])) Object.assign(update, backTo(`${key}.${inner}`, value, now[inner]));
+  }
+  return update;
+}
+
+/** How a journal is played back by default: on the documents themselves (the client owning them). chat.mjs passes its relays. */
+const DIRECT = {
+  update: (doc, changes) => doc.update(changes),
+  create: (parent, data) => parent.createEmbeddedDocuments("Item", [data], { keepId: true }),
+  remove: doc => doc.delete()
+};
 
 /**
  * Play a journal back (on the GM's client, where a Clash is settled): `{ reverted, left, mixed }` - how many things were put back, how many
  * were left because they changed since, and whether it was mixed (then nothing is put back).
  */
-export async function revertJournal(kept, find = uuid => fromUuidSync(uuid)) {
+export async function revertJournal(kept, find = uuid => fromUuidSync(uuid), io = DIRECT) {
+  // Another Clash settling on this client meanwhile: what is put back here is not its own - kept out of its journal, and that journal
+  // marked mixed (it can no longer tell its own changes from these).
+  for (const journal of ACTIVE) journal.mixed = true;
+  return withoutJournal(() => playBack(kept, find, io));
+}
+
+async function playBack(kept, find, io) {
   const entries = kept?.entries ?? [];
-  if (kept?.mixed) return { reverted: 0, left: entries.length, mixed: true };
+  if (kept?.mixed) return { reverted: 0, left: entries.length + (Number(kept.unknown) || 0), mixed: true };
   let reverted = 0;
-  let left = 0;
+  // Items made through the GM, which this client could not name: the table's.
+  let left = Number(kept?.unknown) || 0;
   // Deleted by the settling: made again first, as it was when deleted - so what was changed on it before is put back on it below.
   for (const entry of [...entries].reverse().filter(each => each.kind === "delete")) {
     const parent = find(entry.parentUuid);
     if (parent && !parent.items?.get?.(entry.data?._id)) {
-      await parent.createEmbeddedDocuments("Item", [entry.data], { keepId: true });
+      await io.create(parent, entry.data);
       reverted += 1;
     } else left += 1;
   }
@@ -150,15 +249,16 @@ export async function revertJournal(kept, find = uuid => fromUuidSync(uuid)) {
   for (const entry of entries.filter(each => each.kind === "update")) {
     const doc = find(entry.uuid);
     if (!doc) { left += 1; continue; }
-    if (!same(foundry.utils.getProperty(doc._source ?? doc, entry.key), entry.after)) { left += 1; continue; }
-    changes.set(doc, { ...(changes.get(doc) ?? {}), ...backTo(entry.key, entry.before) });
+    const now = foundry.utils.getProperty(doc._source ?? doc, entry.key);
+    if (!same(now, entry.after)) { left += 1; continue; }
+    changes.set(doc, { ...(changes.get(doc) ?? {}), ...backTo(entry.key, entry.before, clone(now)) });
     reverted += 1;
   }
-  for (const [doc, update] of changes) await doc.update(update);
+  for (const [doc, update] of changes) await io.update(doc, update);
   // Made by the settling: deleted, where still there.
   for (const entry of entries.filter(each => each.kind === "create")) {
     const doc = find(entry.uuid);
-    if (doc) { await doc.delete(); reverted += 1; } else left += 1;
+    if (doc) { await io.remove(doc); reverted += 1; } else left += 1;
   }
   return { reverted, left, mixed: false };
 }

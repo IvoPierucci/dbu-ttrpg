@@ -102,7 +102,9 @@ Patterns used throughout:
   journaled (`module/clash-journal.mjs`: every change to either side's Actor and Items, with what it held before); a reroll that turns
   the winner (`clashTurned` in `resettleClash`) plays the journal back - a value only where it still holds what the settling left - and
   settles it again. A Grapple Check and `winEffects` have their own way back (`grappleTurned`, `winEffectsTurned`) and are kept out of
-  the journal (`withoutJournal`). A new outcome needs nothing more, as long as it is settled inside `settleClashEffects`.
+  the journal (`withoutJournal`). A new outcome needs nothing more, as long as it is settled inside `settleClashEffects`. A card is
+  settled by its author's client or the GM's: changes relayed to the GM (`requestActorUpdate`, `requestDeleteItem`, `requestCreateItem`)
+  are noted too, and the journal is played back through the same relays (`requestItemUpdate` for an Item) - write a new relay the same way.
 - **Who sees numbers:** `maySeeRolls(actor)`. Stats that could be worked backwards are shown only to the character's
   Observers.
 

@@ -38,7 +38,7 @@ import { getTrait, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
 import { heartbeatOptions, takeHeartbeat } from "./transformations.mjs";
 import { traitAside, useTransformationQuestion } from "./aside.mjs";
 import { allKarmicEffects, karmicOptionsFor, spendKarma } from "./karma.mjs";
-import { revertJournal, startJournal, stopJournal, withoutJournal } from "./clash-journal.mjs";
+import { noteRelayed, noteRelayedCreate, noteRelayedDelete, revertJournal, startJournal, stopJournal, withoutJournal } from "./clash-journal.mjs";
 import { customBuffBasicIsSignature, customBuffMarked, customBuffOn } from "./custom-buffs.mjs";
 import { armorPiercing, damageAttributeOf, namedDamageAttribute, karmicSteps, linkedPick, skyAssaultWaives,
   techniqueAttack, techniqueDamageParts, techniqueStrikePartsAgainst, techniqueStrikeParts,
@@ -329,7 +329,8 @@ function applyRequest(request) {
     case "actor": return applyActorUpdate(request.actorUuid, request.changes);
     case "makeMinion": return import("./minion-make.mjs").then(made => made.makeMinion(fromUuidSync(request.masterUuid ?? ""), request.options ?? {}));
     case "createItem": return fromUuidSync(request.actorUuid)
-      ?.createEmbeddedDocuments("Item", [request.data]);
+      ?.createEmbeddedDocuments("Item", [request.data], request.options ?? {});
+    case "updateItem": return fromUuidSync(request.itemUuid ?? "")?.update(deletionsAsOperators(request.changes ?? {}));
     case "deleteItem": return fromUuidSync(request.actorUuid)?.items.get(request.itemId)?.delete();
     case "removeFromEncounter": return removeFromEncounter(fromUuidSync(request.actorUuid));
     // The Possess Maneuver won, and its Awakening lost (possessCharacter, endPossession).
@@ -607,7 +608,17 @@ export async function requestZone(zone) {
 export function requestActorUpdate(actor, changes) {
   if (actor.isOwner) return actor.update(changes);
   if (!game.users.activeGM) return;
+  // A Clash being settled here: noted in its journal, as this client's own change would be (clash-journal.mjs).
+  noteRelayed(actor, changes);
   game.socket.emit(CHANNEL, { type: "actor", actorUuid: actor.uuid, changes: deletionsAsKeys(changes) });
+}
+
+/** Change an Item, whoever owns it - a Clash's journal played back on a client that does not (applyClash). */
+export function requestItemUpdate(item, changes) {
+  if (item.isOwner) return item.update(changes);
+  if (!game.users.activeGM) return;
+  noteRelayed(item, changes);
+  game.socket.emit(CHANNEL, { type: "updateItem", itemUuid: item.uuid, changes: deletionsAsKeys(changes) });
 }
 
 /**
@@ -679,16 +690,19 @@ export async function requestDismissDuplicates(duplicates) {
 }
 
 /** Give a character an Item, whoever owns them - the handcuff put on somebody else. */
-export function requestCreateItem(actor, data) {
-  if (actor.isOwner) return actor.createEmbeddedDocuments("Item", [data]);
+export function requestCreateItem(actor, data, options = {}) {
+  if (actor.isOwner) return actor.createEmbeddedDocuments("Item", [data], options);
   if (!game.users.activeGM) return;
-  game.socket.emit(CHANNEL, { type: "createItem", actorUuid: actor.uuid, data });
+  // Which Item the GM makes is not known here: a Clash's journal counts it, the table's to take back.
+  noteRelayedCreate(actor);
+  game.socket.emit(CHANNEL, { type: "createItem", actorUuid: actor.uuid, data, options });
 }
 
 /** Take an Item off a character, whoever owns them - the handcuff unlocked. */
 export function requestDeleteItem(actor, itemId) {
   if (actor.isOwner) return actor.items.get(itemId)?.delete();
   if (!game.users.activeGM) return;
+  noteRelayedDelete(actor.items?.get?.(itemId));
   game.socket.emit(CHANNEL, { type: "deleteItem", actorUuid: actor.uuid, itemId });
 }
 
@@ -813,7 +827,12 @@ async function applyClash(messageId, clash) {
   // settled again below. Otherwise the journal the card holds is kept - an edit made from a copy read before it was written carries none.
   const kept = message?.getFlag(SCOPE, CLASH_FLAG)?.journal ?? null;
   if (clash?.turned) {
-    const back = await revertJournal(clash.journal ?? kept);
+    // Played back through the relays: the client settling the card (its author, or the GM) may not own either side.
+    const back = await revertJournal(clash.journal ?? kept, uuid => fromUuidSync(uuid), {
+      update: (doc, changes) => ((doc.documentName === "Item") ? requestItemUpdate(doc, changes) : requestActorUpdate(doc, changes)),
+      create: (parent, data) => requestCreateItem(parent, data, { keepId: true }),
+      remove: doc => requestDeleteItem(doc.parent, doc.id)
+    });
     if (message && back.mixed) {
       await settledNote(message, "Rerolled - the other side wins it now. It was settled beside another Clash: what the first result left is the table's to take back.");
     } else if (message && back.left) {
