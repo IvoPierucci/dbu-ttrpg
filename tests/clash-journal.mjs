@@ -292,9 +292,12 @@ function makeDoc(uuid, source, parent = null) {
      CHAT.includes('case "updateItem": return fromUuidSync(request.itemUuid ?? "")?.update(deletionsAsOperators(request.changes ?? {}));'),
      CHAT.includes("?.createEmbeddedDocuments(\"Item\", [request.data], request.options ?? {});")],
     [true, true, true, true, true, true, true, true, true, true, true, true, true, true]);
-  check("wired: what goes through the GM waited for (3 seconds), and said where it had not come back",
-    [CHAT.includes("      remove: doc => requestDeleteItem(doc.parent, doc.id),\n      // What went through the GM, waited for (3 seconds at most) before the Clash is settled again.\n      wait: 3000"),
-     CHAT.includes("    if (message && back.late) {")], [true, true]);
+  // Turned and played back: its journal let go, so the Clash settled again keeps a journal of its own - a second reroll can turn it back.
+  check("wired: a turned Clash's journal let go (a new one kept as it is settled again); what goes through the GM waited for (3 seconds), "
+    + "and said where it had not come back",
+    [CHAT.includes("    clash = { ...clash, turned: null, journal: null };\n  } else if (clash && kept && !clash.journal)"),
+     CHAT.includes("      remove: doc => requestDeleteItem(doc.parent, doc.id),\n      // What went through the GM, waited for (3 seconds at most) before the Clash is settled again.\n      wait: 3000"),
+     CHAT.includes("    if (message && back.late) {")], [true, true, true]);
 }
 
 console.log(failures ? `${failures} failing` : "all passing");
