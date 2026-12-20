@@ -44,16 +44,22 @@ const docs = new Map();
 const find = uuid => docs.get(uuid) ?? null;
 function makeDoc(uuid, source, parent = null) {
   const doc = { uuid, _source: foundry.utils.deepClone(source), parent, items: new Map(), deleted: false };
-  doc.update = async changes => {
-    hooks.preUpdateActor?.(doc, changes);
+  const apply = changes => {
     for (const [key, value] of Object.entries(foundry.utils.flattenObject(changes))) {
       if (key.includes("-=")) {
         const parts = key.split(".");
         const last = parts.pop().replace(/^-=/, "");
         const holder = foundry.utils.getProperty(doc._source, parts.join("."));
         if (holder) delete holder[last];
+      } else if (value === undefined) {
+        // Foundry leaves a key written as undefined as it was: only "-=key" takes one off.
+        continue;
       } else foundry.utils.setProperty(doc._source, key.replace(/\.forced$/, ""), foundry.utils.deepClone(value));
     }
+  };
+  doc.update = async changes => {
+    hooks.preUpdateActor?.(doc, changes);
+    apply(changes);
   };
   // Forced replacements come through flattenObject as `<key>.forced.<inner>`: put the whole object back where it is written that way.
   const plain = doc.update;
@@ -62,10 +68,7 @@ function makeDoc(uuid, source, parent = null) {
     if (!forced.length) return plain(changes);
     hooks.preUpdateActor?.(doc, changes);
     for (const [key, value] of forced) foundry.utils.setProperty(doc._source, key, foundry.utils.deepClone(value.forced));
-    const rest = Object.fromEntries(Object.entries(changes).filter(([key]) => !forced.some(([k]) => k === key)));
-    if (Object.keys(rest).length) {
-      for (const [key, value] of Object.entries(foundry.utils.flattenObject(rest))) foundry.utils.setProperty(doc._source, key, value);
-    }
+    apply(Object.fromEntries(Object.entries(changes).filter(([key]) => !forced.some(([k]) => k === key))));
   };
   doc.delete = async () => { hooks.preDeleteItem?.(doc); doc.deleted = true; docs.delete(uuid); parent?.items.delete(uuid.split(".").pop()); };
   doc.toObject = () => ({ ...foundry.utils.deepClone(doc._source), _id: uuid.split(".").pop() });
@@ -129,9 +132,20 @@ function makeDoc(uuid, source, parent = null) {
   const vegeta = makeDoc("Actor.veg", { system: { states: {} }, flags: { "dbu-ttrpg": { other: 1 } } });
   const journal = J.startJournal(["Actor.veg"]);
   await vegeta.update({ "flags.dbu-ttrpg.berserkRound": "c1:2" });
+  // Written as it already was: nothing to put back, not kept.
+  await vegeta.update({ "flags.dbu-ttrpg.other": 1 });
+  // Set aside, then not: what comes after is journaled again.
+  await J.withoutJournal(async () => {});
+  await vegeta.update({ "system.states": { raging: 1 } });
+  // An Item made on them by another user's own client: theirs, not this one's.
+  hooks.createItem({ uuid: "Actor.veg.Item.p", parent: vegeta }, {}, "player");
   const kept = J.stopJournal(journal, find);
+  const keys = kept.entries.map(entry => `${entry.kind}:${entry.key ?? entry.uuid}`);
   await J.revertJournal(kept, find);
-  check("a flag the settling added: taken off again, the others kept", vegeta._source.flags["dbu-ttrpg"], { other: 1 });
+  check("a flag the settling added: taken off again (the key gone, not left empty), the others kept; one written as it was not kept; journaled "
+    + "again after a pause; another user's Item not this client's",
+    [vegeta._source.flags["dbu-ttrpg"], "berserkRound" in vegeta._source.flags["dbu-ttrpg"], keys, vegeta._source.system.states],
+    [{ other: 1 }, false, ["update:flags.dbu-ttrpg.berserkRound", "update:system.states"], {}]);
 }
 
 // --- Two settlings at once: both mixed, nothing put back ------------------------------------------------------------------------------
