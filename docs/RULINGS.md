@@ -352,6 +352,10 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
 
 ## Transformations
 
+- **A Transcendent Trait waits for its Mastery (the owner's, 2026-12-21).** A Transformation's own Transcendent Trait - or one put on it,
+  Greater Enhancement's Dedicated Power - is not had until the Mastery it adds is reached (its last: the second, past any Difficult ones),
+  Transcended or not. One another Transformation gives (`transcendentFor:` - Immensely Wrathful's Wrathful one) is had while that one is
+  Transcended, no Mastery asked: its effect says so.
 - **Access to a Transformation is added by hand (the owner's, 2026-12-20).** "You gain access to this Alternate Form immediately if
   you master a Legendary Form with the God Ki Aspect" (Divine Acclimation, the Beyond God Line) is not automated: the player adds it
   from the Transformations tab. Do not build an automatic grant on Mastery for this or any like it.

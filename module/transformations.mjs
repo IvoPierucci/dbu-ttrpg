@@ -922,6 +922,10 @@ function traitAsideAlone(item, items = item?.parent?.items) {
   const kind = kindOf(ownerFile);
   if (trait?.stacks && (stacksOf(owner, ownerFile) < Number(trait.stacks))) return "stacks";
   if (trait?.mastery && ((Number(owner.system?.mastery) || 0) < Number(trait.mastery))) return "mastery";
+  // Its Transcendent Trait - its own, or one put on it (Dedicated Power): not had till the Mastery it adds is reached, its last (masteryMax:
+  // the second, past any Difficult) - Transcended or not (the owner's, 2026-12-21). One another Transformation gives (`transcendentFor:` -
+  // Immensely Wrathful's) is had while that one is Transcended, no Mastery asked (the owner's): below.
+  if ((trait?.slot === "transcendent") && !trait.transcendentFor && ((Number(owner.system?.mastery) || 0) < masteryMax(ownerFile, list))) return "mastery";
   // A Super Awakening's Grand Awakening: "inactive until it is activated" (grandOn) - its Grand Trigger effect, by number, kept meanwhile.
   if ((trait?.slot === "grand") && !grandOn(owner)) return numbersOf(trait.grandTrigger).length ? "" : "grand";
   // The Transcendent Trait of another Transformation, given by this one (`transcendentFor:`): only while that one is in use, Transcended.

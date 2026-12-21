@@ -318,8 +318,13 @@ check("an Awakening's: always, but those of more Stacks than it has",
   [traitAside(traitItem(zenkai, "zenkai-saiyan-spirit"), [zenkai]), traitAside(traitItem(zenkai, "zenkai-warriors-determination"), [zenkai])], ["", "stacks"]);
 const fpssj = transformation("full-power-super-saiyan");
 check("a Legendary Form's Legendary Trait: always", traitAside(traitItem(fpssj, "full-power-super-saiyan-true-power-of-the-saiyan-race"), [fpssj]), "");
-const evil = transformation("evil-saiyan", { active: true });
-check("a Transcendent Trait only Transcended", traitAside(traitItem(evil, "evil-saiyan-evil-of-legend"), [evil]), "outside");
+// A Transcendent Trait: not had till the Mastery it adds, its last (the owner's, 2026-12-21: "no tendría que tener acceso al trascended trait
+// hasta tener la 2nda mastery") - then only Transcended.
+const evilMost = T.masteryMax(T.transformationFile("evil-saiyan"), []);
+const evilAt = (mastery, transcended = false) => (owner => traitAside(traitItem(owner, "evil-saiyan-evil-of-legend"), [owner]))(
+  transformation("evil-saiyan", { active: true, mastery, transcended }));
+check("a Transcendent Trait: not had below its last Mastery, Transcended or not; at it, only Transcended",
+  [evilMost, evilAt(0), evilAt(evilMost - 1, true), evilAt(evilMost), evilAt(evilMost, true)], [2, "mastery", "mastery", "outside", ""]);
 check("its Transformation gone: set aside", traitAside(traitItem({ id: "gone" }, "zenkai-saiyan-spirit"), []), "transformation");
 check("a Trait of a Transformation not had is not among the Racial Traits had",
   holding([off, golden]).system.racialTraits.includes("super-saiyan-1-golden-power"), false);

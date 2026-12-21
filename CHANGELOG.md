@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- A Transcendent Trait (Dedicated Power too) is had only once the Mastery it adds is reached; one Immensely Wrathful gives, while
+  Transcended as before.
 
 ## 0.3.61
 
