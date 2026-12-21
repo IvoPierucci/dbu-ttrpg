@@ -92,14 +92,13 @@ Don't read these from the site yourself; ask an owner for the text or link.
 - **Greater Super Class (2)** (a Super Saiyan Style Trait of Full Power Super Saiyan): "You gain access to the 4th effect of Super
   Saiyan Class" - a Trait of Xeno Super Saiyan, which is not built: it waits on Xeno Super Saiyan's text. The `desperateBattle`
   question it may need exists (Lone Warrior's Ruling, 2026-11-29).
-- **Transformations named by Full Power Super Saiyan's Styles:** Xeno and Ancestral Super Saiyan.
+- **Transformations named by Full Power Super Saiyan's Styles:** Xeno Super Saiyan (Ancestral built 2026-12-21).
   Superior and Future Super Saiyan and All-Out Form exist.
-- **Divine Saiyan:** Ancestral and Xeno Super Saiyan (Blue Saiyan (4)'s Blue Legacy and Blue Class keep an effect of theirs). **When
-  they are built** (the owner, 2026-12-19: "anotalo para cuando te dé esas trafos"): give
-  `traits/transformations/forms/legendary/super-saiyan-blue/traits/blue-saiyan/blue-legacy.dbu` the header
-  `keepsEffect: <Origin of the Warrior Race's id> 5` and `blue-class.dbu` `keepsEffect: <Super Saiyan Class's id> 4` (as Blue Classic's
-  `keepsEffect: super-saiyan-1-s-cells 3`), check their `needsTransformation` ids match the new files, drop their "not built" comments, and
-  add them to the Blue Classic check in tests/transformations.mjs. Greater Super Class (2) waits on Super Saiyan Class (4) as well (above).
+- **Divine Saiyan:** Xeno Super Saiyan (Blue Saiyan (4)'s Blue Class keeps an effect of it; Blue Legacy is wired, Ancestral built
+  2026-12-21). **When it is built** (the owner, 2026-12-19): give
+  `traits/transformations/forms/legendary/super-saiyan-blue/traits/blue-saiyan/blue-class.dbu` `keepsEffect: <Super Saiyan Class's id> 4` (as
+  Blue Classic's and Blue Legacy's), check its `needsTransformation` id matches the new file, drop its "not built" comment, and add it to the
+  Blue Classic / Blue Legacy checks in tests/transformations.mjs. Greater Super Class (2) waits on Super Saiyan Class (4) as well (above).
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
   (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
@@ -251,6 +250,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-21 (Ivo's Claude):** Ancestral Super Saiyan (forms/alternate/ancestral-super-saiyan, the owner's link): a Variant of Super Saiyan 1 -
+  Origin of the Warrior Race, Ancient Secrets of the Super Saiyan; Blue Saiyan (4)'s Blue Legacy wired. Untested in Foundry.
 
 - **2026-12-21 (Ivo's Claude):** in 0.3.63. As Instant's per-row Instant buttons gone - the row's name makes it an Instant (the owner's). The
   one-effect Instant buttons (Multiple Arms, Thief, Heran Genes...) kept, asked of the owner.

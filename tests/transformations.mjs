@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21)", files.length, 119);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral Super Saiyan 2026-12-21)", files.length, 120);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -3075,6 +3075,16 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      ["classic", "legacy", "defender", "dominance", "class", "power"].map(id => getTrait(`blue-saiyan-blue-${id}`)?.needsTransformation)],
     [[3], [], ["super-saiyan-1", "ancestral-super-saiyan", "future-super-saiyan", "superior-super-saiyan", "xeno-super-saiyan", "all-out-form"]]);
 
+  // Blue Legacy (the owner's link for Ancestral Super Saiyan, 2026-12-21): Origin of the Warrior Race (5) kept in Super Saiyan Blue.
+  const assj = transformation("ancestral-super-saiyan");
+  const origin = traitItem(assj, "ancestral-super-saiyan-origin-of-the-warrior-race");
+  const legacy = dsActor({ blueOn: true, blueOption: "blue-saiyan-blue-legacy", extra: [assj, origin] });
+  const legacyOff = dsActor({ blueOption: "blue-saiyan-blue-legacy", extra: [assj, origin] });
+  const originIn = actor => actor.items.find(i => i.flags?.["dbu-ttrpg"]?.sourceId === "ancestral-super-saiyan-origin-of-the-warrior-race");
+  check("Blue Legacy: Origin of the Warrior Race (5) kept in Super Saiyan Blue, not out of it",
+    [T.effectsOutside(getTrait("ancestral-super-saiyan-origin-of-the-warrior-race"), originIn(legacy), legacy.items),
+     T.effectsOutside(getTrait("ancestral-super-saiyan-origin-of-the-warrior-race"), originIn(legacyOff), legacyOff.items)], [[5], []]);
+
   // An Option's needed Transformation: itself, or a Variant of it (Future Super Saiyan for Super Saiyan 1); none, not.
   check("an Option's Transformation had: itself or a Variant of it",
     [T.transformationHeld([transformation("super-saiyan-1")], "super-saiyan-1"), T.transformationHeld([transformation("future-super-saiyan")], "super-saiyan-1"),
@@ -5069,6 +5079,37 @@ for (const dir of ["transformations", "aspects"]) {
 }
 check("index.json names every file under transformations/ and aspects/, and no other there",
   [disk.filter(p => !listed.includes(p)), listed.filter(p => /^(transformations|aspects)\//.test(p) && !disk.includes(p))], [[], []]);
+
+// --- Ancestral Super Saiyan (the owner's link, 2026-12-21): a Variant of Super Saiyan 1 ---------------------------------------------------
+{
+  const file = T.transformationFile("ancestral-super-saiyan");
+  check("Ancestral Super Saiyan: a Saiyan's Alternate Form, a Variant of Super Saiyan 1 - Stage 1, Tier 2+, Stress 12, its Aspects and bonuses",
+    [file.type, file.subtype, file.racial, file.variantOf, file.line, String(file.stage), file.tier, String(file.stress), file.prerequisites,
+     T.parseAspects(file.aspects).map(aspect => aspect.id)],
+    ["form", "alternate", "Saiyan", "super-saiyan-1", "super-saiyan", "1", "2+", "12", "Ancient Saiyan Factor",
+     ["variant", "enhanced-save", "super-saiyan-form", "raging", "glowing", "light-dependent", "draining"]]);
+  const traits = T.traitFilesFor(file).map(trait => trait.id);
+  check("Ancestral Super Saiyan: Origin of the Warrior Race in S-Cells' place, its own Mastery Trait; Super Saiyan 1's others inherited",
+    [traits.includes("ancestral-super-saiyan-origin-of-the-warrior-race"), traits.includes("super-saiyan-1-s-cells"),
+     traits.includes("ancestral-super-saiyan-ancient-secrets-of-the-super-saiyan"), traits.includes("super-saiyan-1-golden-power")], [true, false, true, true]);
+  const origin = getTrait("ancestral-super-saiyan-origin-of-the-warrior-race");
+  const secrets = getTrait("ancestral-super-saiyan-ancient-secrets-of-the-super-saiyan");
+  check("Origin of the Warrior Race: the Armored Aspect in the Undying State; its Power Up Instant; Undying on a Steadfast Check passed and with the Power Up",
+    [origin.grantsAspectTo, origin.script.includes("allow maneuver.origin-of-the-warrior-race-power-up;"),
+     origin.script.includes("[triggered/steadfast-passed, effect 4]\nenterState(undying, 1, next-turn);"),
+     origin.script.includes("[triggered/power, 1/encounter, effect 5]\nenterState(undying, 1, start-of-next-turn);"),
+     origin.script.includes("[triggered/steadfast-passed, 1/round, 3/encounter, effect 6]\ngainOneOf(battlebornstrike, battleborndodge, battlebornwound);")],
+    ['This = Armored if inState("undying")', true, true, true, true]);
+  check("Ancient Secrets: Draining lost, Superior as Raging, Undying's Combat Rolls given back, Superior for Golden Power; (5) left at 1 Life Point",
+    [secrets.aspects, secrets.superiorAsRaging, secrets.script.includes("combatRolls += 1(T);"), secrets.script.includes("allow raging.superiorInstead;"),
+     secrets.script.includes('[triggered/overkill-damage, 1/encounter, outOfSequence, chosen, effect 5]\nrequires inState("undying") && life.value > 0;\nallow damage.toOneLife;')],
+    ["-Draining", true, true, true, true]);
+  const CHO = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  check("an overkill effect taken: left at 1 Life Point where its block allows damage.toOneLife, Out of Sequence on where it is one; halved otherwise",
+    [CHO.includes('const toOne = (block?.statements ?? []).some(statement => (statement.type === "forbid") && statement.allow && (statement.what === "damage.toOneLife"));'),
+     CHO.includes("base = Math.max(0, Math.min(base, (Number(target.system.life?.value) || 0) - 1));"),
+     CHO.includes("await requestActorUpdate(target, outOfSequenceGranted(1));")], [true, true, true]);
+}
 
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

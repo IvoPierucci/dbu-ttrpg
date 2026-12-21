@@ -4,6 +4,7 @@ order: 2
 optionOf: super-saiyan-blue-blue-saiyan
 optionEffect: 4
 needsTransformation: ancestral-super-saiyan
+keepsEffect: ancestral-super-saiyan-origin-of-the-warrior-race 5
 description: >
   You gain access to the 5th effect of Origin of the Warrior Race.
 text: >
@@ -11,4 +12,5 @@ text: >
 
 ---
 
-# Ancestral Super Saiyan is not built (its text has not been given): Origin of the Warrior Race (5), the table's till then.
+# Origin of the Warrior Race (5) - Ancestral Super Saiyan's "[Triggered/Power, 1/Encounter]: Enter the Undying State until the start of your
+# next turn" - kept while Super Saiyan Blue is in use (`keepsEffect`, as Blue Classic's).

@@ -1,0 +1,49 @@
+id: ancestral-super-saiyan-origin-of-the-warrior-race
+name: Origin of the Warrior Race
+order: 1
+slot: trait
+replaces: S-Cells
+# (2) "Additionally, this Transformation gains the Armored Aspect" - while in the Undying State.
+grantsAspectTo: This = Armored if inState("undying")
+description: >
+  Your tenacious nature and primal need to survive against all odds transform you, under the golden glow of your blazing aura, into a nearly-immortal warrior.
+text: >
+  Origin of the Warrior Race (S-Cells): Your tenacious nature and primal need to survive against all odds transform you, under the golden glow of your blazing aura, into a nearly-immortal warrior.
+  (1)-[Passive]: While you have 4+ stacks of Battle Born, increase the Tier of Power Extra Dice for your Combat Rolls by 1 Category and increase your Surgency by 1(T).
+  (2)-[Passive]: While you are in the Undying State, increase your Soak Value and Wound Rolls by 2(T). Additionally, this Transformation gains the Armored Aspect.
+  (3)-[1/Round]: As an Instant Maneuver, you may spend a stack of Battle Born to use the Power Up Maneuver.
+  (4)-[Triggered/Threshold]: If you succeed at the Steadfast Check, enter the Undying State until the end of your next turn.
+  (5)-[Triggered/Power, 1/Encounter]: Enter the Undying State until the start of your next turn.
+  (6)-[Triggered, 1/Round, 3/Encounter]: If you succeed at a Steadfast Check, gain a stack of Battle Born.
+
+---
+
+# (1) 4+ stacks of Battle Born: the Tier of Power Extra Dice a Category higher and Surgency 1(T).
+[passive, effect 1]
+if (stacksAtLeast(4, "battlebornstrike", "battleborndodge", "battlebornwound")) {
+    dice.extra.category += 1;
+    surgency += 1(T);
+}
+
+# (2) In the Undying State: Soak and Wound 2(T), and the Armored Aspect (its header).
+[passive, effect 2]
+if (inState("undying")) {
+    soakValue += 2(T);
+    wound += 2(T);
+}
+
+# (3) A stack of Battle Born for the Power Up, once a Round - an Instant of its own (maneuvers/).
+[passive, effect 3]
+allow maneuver.origin-of-the-warrior-race-power-up;
+
+# (4) The Steadfast Check for a Health Threshold passed (moment steadfast-passed): the Undying State till the end of your next turn.
+[triggered/steadfast-passed, effect 4]
+enterState(undying, 1, next-turn);
+
+# (5) With the Power Up, once an Encounter: Undying till the start of your next turn.
+[triggered/power, 1/encounter, effect 5]
+enterState(undying, 1, start-of-next-turn);
+
+# (6) A Steadfast Check passed, once a Round and three times an Encounter: a stack of Battle Born, put where you say.
+[triggered/steadfast-passed, 1/round, 3/encounter, effect 6]
+gainOneOf(battlebornstrike, battleborndodge, battlebornwound);

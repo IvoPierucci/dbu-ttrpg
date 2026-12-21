@@ -12943,8 +12943,23 @@ async function dealDamageWindow(message, target, attack) {
   const overkillPicked = cancelled ? null : choices.overkill.find(entry => (chosen.overkill ?? []).includes(entry.blockId));
   if (overkillPicked) {
     await spendTriggeredEffect(target, overkillPicked.blockId);
-    base = Math.floor(base / 2);
-    lineMarks.undyingHalved = true;
+    // What the effect taken does, read off its block: `allow damage.toOneLife` - the Damage leaves them at 1 Life Point (Ancient Secrets of the
+    // Super Saiyan (5)), and an Out-of-Sequence one turns Manage's Out of Sequence on at 1 Action ("you may use the Basic Attack Maneuver as an
+    // Out-of-Sequence Maneuver"); otherwise halved (Undying Determination (1), `allow damage.halvedOverkill`).
+    const block = overkillPicked.program?.blocks?.[0];
+    const toOne = (block?.statements ?? []).some(statement => (statement.type === "forbid") && statement.allow && (statement.what === "damage.toOneLife"));
+    if (toOne) {
+      base = Math.max(0, Math.min(base, (Number(target.system.life?.value) || 0) - 1));
+      lineMarks.overkillToOne = true;
+      if (block?.modifiers?.outOfSequence) {
+        const { outOfSequenceGranted } = await import("./use-maneuver.mjs");
+        await requestActorUpdate(target, outOfSequenceGranted(1));
+      }
+    }
+    else {
+      base = Math.floor(base / 2);
+      lineMarks.undyingHalved = true;
+    }
   }
   // Pure Chaos (5): half of it, a stack of Channeled Chaos spent.
   const damageOverride = cancelled ? 0 : (overkillPicked ? base : null);
@@ -46586,6 +46601,7 @@ function damageAnswerNotes(attack, own, uuid) {
   const notes = [];
   if (own.resilientSpent && ((Number(own.damage) || 0) <= 0)) notes.push("Hyper Resilience: none");
   if (own.undyingHalved) notes.push("Undying Determination: halved");
+  if (own.overkillToOne) notes.push("Left at 1 Life Point");
   if (own.resistedHalved) notes.push("Resisted: halved");
   if (own.incorporealNone) notes.push("Incorporeal: none");
   if ((attack.consumed ?? []).includes(uuid)) notes.push("Light Consumption: none");
