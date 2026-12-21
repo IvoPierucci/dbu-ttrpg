@@ -354,5 +354,40 @@ check("none in play: said", none.includes("None in play."), true);
       R.OPTIONAL_RULE_GROUPS[0].rules.find(rule => rule.key === "earnedScaling").button.action], [true, true, true, "earnedScaling"]);
 }
 
+// --- Factor Restoration ----------------------------------------------------------------------------------------------------------
+{
+  const TR = read("module", "transformations.mjs");
+  const RT = read("module", "race-traits.mjs");
+  const FR = read("traits", "transformations", "awakenings", "factor-restoration", "factor-restoration.dbu");
+  const RH = read("traits", "transformations", "awakenings", "factor-restoration", "traits", "reclaimed-heritage.dbu");
+  check("Factor Restoration: a Lesser Awakening, Body, Any race, 1(bT) Stacks, Tier 1+, FO +1 MA +1 - offered while its rule is in play",
+    [/^type: awakening$/m.test(FR), /^subtype: lesser$/m.test(FR), /^origin: body$/m.test(FR), /^racial: Any$/m.test(FR), /^maxStacks: 1\(bT\)$/m.test(FR),
+      /^tier: 1\+$/m.test(FR), /^bonuses: FO \+1, MA \+1$/m.test(FR), /^optionalRule: factorRestoration$/m.test(FR)],
+    [true, true, true, true, true, true, true, true]);
+  check("Factor Restoration: each Stack asks the race Trait had again and the Attribute (not FO/MA) raised",
+    [/^regainsExchanged: true$/m.test(FR), /^bonusPerStack: AG\/TE\/SC\/IN\/PE$/m.test(FR)], [true, true]);
+  check("Factor Restoration: its text a line an effect, the owner's effects in the system's words",
+    [RH.includes("\n  (1)-[Passive]: For each stack of this Awakening, regain access to a Secondary Racial Trait you exchanged for a Factor Trait.\n"),
+      RH.includes("\n  (2)-[Passive]: When you gain a stack of this Awakening, select an Attribute (except FO/MA). Increase the Attribute Modifier Bonus of this Transformation for the selected Attribute by 1 (after calculating stacks).\n"),
+      FR.includes("Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Body / Prerequisite(s): You are missing a Secondary Racial Trait due to exchanging it for a Factor Trait / Maximum No of Stacks: 1(bT) / Tier of Power Requirement. 1+\n")],
+    [true, true, true]);
+  check("Factor Restoration: a Stack gained - on adding it and as Stacks rise - asks; the picks read the first Z of them",
+    [TR.includes('if (kindOf(file) === "awakening") await askStackPicks(item, 1);'), TR.includes("if (gained > 0) await askStackPicks(item, gained);"),
+      TR.includes('for (const code of listChoice(item, "stackBonuses").slice(0, Math.max(0, letters.Z))) {'),
+      TR.includes('.filter(({ id }) => id && !regained.includes(id) && (getTrait(id)?.importance === "secondary"))')], [true, true, true, true]);
+  check("Factor Restoration: the race Trait had again beside its Factor Trait, as a restored Factor's is",
+    [RT.includes("if (!restored.has(factorOf(item)) && !regained.has(slot)) held.add(slot);"),
+      RT.includes("&& !restored.has(factorOf(item)) && !regained.has(id))));"),
+      RT.includes('const written = String((item.system?.choices ?? []).find(entry => entry?.key === "choice:regained")?.value ?? "");')], [true, true, true]);
+  // maxStacksOf, cut out and run.
+  const at = TR.indexOf("export function maxStacksOf(");
+  const maxStacksOf = new Function(`${TR.slice(at, TR.indexOf("\n}\n", at) + 2).replace("export ", "")}\nreturn maxStacksOf;`)();
+  check("a Maximum No of Stacks against the Tier: 1(bT) at base Tier 3 is 3, 1(T) the Tier, a number as it is, none written 1",
+    [maxStacksOf({ maxStacks: "1(bT)" }, { system: { baseTierOfPower: 3, tierOfPower: 5 } }), maxStacksOf({ maxStacks: "1(T)" }, { system: { baseTierOfPower: 3, tierOfPower: 5 } }),
+      maxStacksOf({ maxStacks: 3 }), maxStacksOf({}), maxStacksOf({ maxStacks: "1(bT)" }, null)], [3, 5, 3, 1, 1]);
+  check("the Transformations tab's list: an Optional Rule's Awakening only while that rule is in play",
+    SHEET.includes("&& (!file.optionalRule || optionalRule(file.optionalRule)))"), true);
+}
+
 if (failures) console.log(`${failures} FAIL`);
 else console.log("all optional-rules checks pass");

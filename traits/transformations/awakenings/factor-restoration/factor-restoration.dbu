@@ -1,0 +1,35 @@
+id: factor-restoration
+name: Factor Restoration
+type: awakening
+subtype: lesser
+origin: body
+racial: Any
+# The Factor Restoration Optional Rule's (dbu-rpg.com/minor-optional-rules/; the owner's, 2026-12-20: a Lesser Awakening of its own with these
+# two effects, its words in the system's style). Offered in the Transformations tab's list only while the rule is in play.
+optionalRule: factorRestoration
+# Said, not enforced, like every Prerequisite.
+prerequisites: You are missing a Secondary Racial Trait due to exchanging it for a Factor Trait
+tier: 1+
+# 1(bT): read against the base Tier of Power (transformations.mjs maxStacksOf) - over it warned, never refused.
+maxStacks: 1(bT)
+aspects: 
+bonuses: FO +1, MA +1
+# Each Stack gained asks (transformations.mjs askStackPicks): (1) which exchanged Secondary Racial Trait is had again (race-traits.mjs), (2) which
+# Attribute but FO/MA has its Attribute Modifier Bonus 1 higher, after the Stacks (bonusesOf).
+regainsExchanged: true
+bonusPerStack: AG/TE/SC/IN/PE
+description: >
+  The path you walked shaped who you are, but what you left behind was never truly lost. Through hard training and self-discovery, you reclaim the gifts of your heritage without letting go of what you have become.
+text: >
+  The path you walked shaped who you are, but what you left behind was never truly lost. Through hard training and self-discovery, you reclaim the gifts of your heritage without letting go of what you have become.
+
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Body / Prerequisite(s): You are missing a Secondary Racial Trait due to exchanging it for a Factor Trait / Maximum No of Stacks: 1(bT) / Tier of Power Requirement. 1+
+  AG – · FO +1 · TE – · SC – · IN – · MA +1 · PE –
+
+  Reclaimed Heritage: The potential of your lineage, long dormant, awakens once more.
+  (1)-[Passive]: For each stack of this Awakening, regain access to a Secondary Racial Trait you exchanged for a Factor Trait.
+  (2)-[Passive]: When you gain a stack of this Awakening, select an Attribute (except FO/MA). Increase the Attribute Modifier Bonus of this Transformation for the selected Attribute by 1 (after calculating stacks).
+
+---
+
+# Its own effects are its Trait's (traits/); its numbers are read from the header above (transformations.mjs).

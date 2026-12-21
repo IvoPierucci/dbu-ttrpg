@@ -235,6 +235,59 @@ export function aspectFile(id) {
  * An Awakening's Stacks: its own - or, one whose file says they are a Combat Condition's stacks (`stacksFromCondition:` - Absorption's,
  * Unified's, kept as the marks the Absorb and Unify Maneuvers give), that Condition's on its character.
  */
+/**
+ * Its Maximum No of Stacks as its file writes it - a number, or one against the Tier: "1(bT)" a Stack for each base Tier of Power (Factor
+ * Restoration's), "1(T)" for each Tier of Power. Over it is warned, never refused.
+ */
+export function maxStacksOf(file, actor = null) {
+  const written = String(file?.maxStacks ?? "").trim();
+  const tiered = /^(\d+)\s*\((bT|T)\)$/.exec(written);
+  if (tiered) {
+    const tier = (tiered[2] === "bT") ? Number(actor?.system?.baseTierOfPower) : Number(actor?.system?.tierOfPower);
+    return Number(tiered[1]) * Math.max(1, tier || 1);
+  }
+  return Number(written) || 1;
+}
+
+/** A row choice that is a list - each Stack's pick, in order (`regained`, `stackBonuses`). */
+function listChoice(item, key) {
+  return rowChoice(item, key).split(",").map(each => each.trim()).filter(Boolean);
+}
+
+/**
+ * What a Stack gained asks, where its file says (Factor Restoration's, the Optional Rule): `regainsExchanged: true` - which Secondary Racial
+ * Trait exchanged for a Factor Trait is had again (race-traits.mjs regainedTraits); `bonusPerStack: AG/TE/...` - which of those Attributes has
+ * its Attribute Modifier Bonus 1 higher (bonusesOf). One question each, a Stack at a time; one with no answer asks nothing more.
+ */
+export async function askStackPicks(item, gained = 1) {
+  const file = fileOf(item);
+  const actor = item?.parent;
+  if (!file || !actor || (!file.regainsExchanged && !file.bonusPerStack)) return;
+  const { askPlayerChoice } = await import("./chat.mjs");
+  for (let at = 0; at < gained; at++) {
+    if (file.regainsExchanged) {
+      const regained = listChoice(item, "regained");
+      const options = Array.from(actor.items).filter(each => (each.type === "racial") && each.system?.factor && !each.system?.transformation)
+        .map(each => ({ id: String(each.flags?.["dbu-ttrpg"]?.exchangedFor ?? ""), factor: each.name }))
+        .filter(({ id }) => id && !regained.includes(id) && (getTrait(id)?.importance === "secondary"))
+        .map(({ id, factor }) => ({ value: id, label: `${getTrait(id)?.name ?? id} (for ${factor})` }));
+      if (!options.length) ui.notifications?.info(`${actor.name}: no Secondary Racial Trait exchanged for a Factor Trait to regain.`);
+      else {
+        const id = await askPlayerChoice(actor, `${item.name}: a Secondary Racial Trait had again`, options);
+        if (id) await setRowChoice(actor.items.get(item.id) ?? item, "regained", [...regained, id].join(","));
+      }
+    }
+    if (file.bonusPerStack) {
+      const codes = String(file.bonusPerStack).split("/").map(each => each.trim().toUpperCase()).filter(each => each in BONUS_ATTRIBUTES);
+      const current = actor.items.get(item.id) ?? item;
+      const picks = listChoice(current, "stackBonuses");
+      const code = await askPlayerChoice(actor, `${item.name}: an Attribute Modifier Bonus 1 higher`,
+        codes.map(each => ({ value: each, label: BONUS_ATTRIBUTES[each].replace(/^./, letter => letter.toUpperCase()) })));
+      if (code) await setRowChoice(current, "stackBonuses", [...picks, code].join(","));
+    }
+  }
+}
+
 export function stacksOf(item, file = fileOf(item)) {
   if (file?.stacksFromCondition) return Math.max(0, Number(item?.parent?.system?.conditions?.[file.stacksFromCondition]) || 0);
   return Math.max(0, Number(item?.system?.stacks) || 0);
@@ -477,6 +530,16 @@ export function bonusesOf(item, file = fileOf(item)) {
     if (!(Number(amount) > 0) || !Object.values(BONUS_ATTRIBUTES).includes(attribute)) continue;
     const had = bonuses[attribute] ?? { coefficient: 0, unit: "T" };
     bonuses[attribute] = { coefficient: had.coefficient + Number(amount), unit: had.unit || "T" };
+  }
+  // `bonusPerStack:` (Factor Restoration (2)): "select an Attribute ... Increase the Attribute Modifier Bonus of this Transformation for the
+  // selected Attribute by 1 (after calculating stacks)" - one chosen as each Stack was gained, the first Z of them.
+  if (file.bonusPerStack) {
+    for (const code of listChoice(item, "stackBonuses").slice(0, Math.max(0, letters.Z))) {
+      const attribute = BONUS_ATTRIBUTES[code];
+      if (!attribute) continue;
+      const had = bonuses[attribute] ?? { coefficient: 0, unit: "" };
+      bonuses[attribute] = { coefficient: had.coefficient + 1, unit: had.unit };
+    }
   }
   // Fused Transformation (4): "Increase the Attribute Modifier Bonus (AG/FO/TE/MA) of your Fused Form ... Alternate Form: 1(T), Legendary
   // Form: 2(T)" (`fusedFormBonus: alternate 1; legendary 2` on the Fusion Modifier).
@@ -1209,6 +1272,8 @@ export async function addTransformation(actor, id) {
   }]);
   if (!item) return null;
   await makeTraits(actor, item, file);
+  // Its first Stack's questions, where its file asks one a Stack (askStackPicks).
+  if (kindOf(file) === "awakening") await askStackPicks(item, 1);
   return item;
 }
 
@@ -2984,6 +3049,11 @@ export function registerAspectHooks() {
     if (foundry.utils.hasProperty(changes, "system.stacks") && fileOf(item)?.freeUniquePerStack
       && ((Number(changes.system.stacks) || 0) > (Number(options?.dbuStacksBefore) || 0))) {
       await (await import("./chat.mjs")).freeUniqueOfTransformation(item.parent, fileOf(item).id);
+    }
+    // A Stack gained of one asking a pick each (`regainsExchanged`, `bonusPerStack` - Factor Restoration's): asked, a Stack at a time.
+    if (foundry.utils.hasProperty(changes, "system.stacks") && (fileOf(item)?.regainsExchanged || fileOf(item)?.bonusPerStack)) {
+      const gained = (Number(changes.system.stacks) || 0) - (Number(options?.dbuStacksBefore) || 0);
+      if (gained > 0) await askStackPicks(item, gained);
     }
     if (!foundry.utils.hasProperty(changes, "system.active")) return;
     const actor = item.parent;

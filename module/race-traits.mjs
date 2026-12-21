@@ -220,9 +220,10 @@ export async function addRaceTraitFiles(actor, files) {
   // Had already - given while the window waited - not given again: by its file, or a Factor Trait standing in its place (not one whose
   // Factor gives the replaced Trait back - restoredFactors).
   const restored = restoredFactors(actor);
+  const regained = regainedTraits(actor);
   const had = id => Array.from(actor.items ?? []).some(item => (item.type === "racial") && !item.system?.transformation
     && ((String(item.flags?.[SCOPE]?.sourceId ?? "") === id)
-      || ((String(item.flags?.[SCOPE]?.exchangedFor ?? "") === id) && !restored.has(factorOf(item)))));
+      || ((String(item.flags?.[SCOPE]?.exchangedFor ?? "") === id) && !restored.has(factorOf(item)) && !regained.has(id))));
   const give = async (file, extra = {}) => {
     if (had(file.id) || (extra.exchangedFor && had(extra.exchangedFor))) return;
     // Nothing asked (the user's, 2026-12-03): every Trait with no answers - its own effects kept, its choices left (racial.mjs) - one its
@@ -253,6 +254,22 @@ export async function addRaceTraitFiles(actor, files) {
  * The Factors whose replaced race Traits are had again (`restoreReplaced.<factor>` set by an effect of theirs - Greater Mutation (3)'s
  * `restoreReplaced.mutation`).
  */
+/**
+ * The race Traits a Transformation has given back, one a Stack (`regainsExchanged: true` - Factor Restoration's, an Optional Rule: "For each
+ * stack of this Awakening, regain access to a Secondary Racial Trait you exchanged for a Factor Trait"): chosen as each Stack was gained
+ * (transformations.mjs askStackPicks), the first as many as it has Stacks. Had again beside the Factor Trait, as restoredFactors' are.
+ */
+export function regainedTraits(actor) {
+  const ids = new Set();
+  for (const item of actor?.items ?? []) {
+    if ((item.type !== "transformation") || !getTrait(item.system?.transformationId ?? "")?.regainsExchanged) continue;
+    const stacks = Math.max(0, Number(item.system?.stacks) || 0);
+    const written = String((item.system?.choices ?? []).find(entry => entry?.key === "choice:regained")?.value ?? "");
+    for (const id of written.split(",").map(each => each.trim()).filter(Boolean).slice(0, stacks)) ids.add(id);
+  }
+  return ids;
+}
+
 export function restoredFactors(actor) {
   const slots = actor?.system?.effects?.slots ?? {};
   return new Set(Object.keys(slots).filter(key => key.startsWith("restoreReplaced.") && (slots[key] === true))
@@ -270,6 +287,8 @@ export function raceTraitChanges(actor, { raceChanged = false } = {}) {
   if (!plan) return null;
   const wanted = new Set(plan.wanted);
   const restored = restoredFactors(actor);
+  // And one a Stack of Factor Restoration's gives back (regainedTraits).
+  const regained = regainedTraits(actor);
   const items = Array.from(actor.items ?? []);
   const held = new Set();
   const taken = new Set();
@@ -279,7 +298,7 @@ export function raceTraitChanges(actor, { raceChanged = false } = {}) {
     const slot = String(item.flags?.[SCOPE]?.exchangedFor ?? "");
     if (slot && wanted.has(slot) && !taken.has(slot)) {
       taken.add(slot);
-      if (!restored.has(factorOf(item))) held.add(slot);
+      if (!restored.has(factorOf(item)) && !regained.has(slot)) held.add(slot);
       continue;
     }
     if (slot || raceChanged) remove.push(item.id);

@@ -20,6 +20,8 @@ What each version brought, in broad strokes. Every change is described in its co
   its Transcendent Trait.
 - Earned Scaling (an Optional Rule): the Higher Scales granted to each mastered Scaling Transformation, set in the Optional Rules list -
   the most it may be entered with.
+- Factor Restoration (an Optional Rule): a Lesser Awakening of its own - each Stack a Secondary Racial Trait exchanged for a Factor
+  Trait had again, and an Attribute (not FO/MA) 1 higher. A Maximum No of Stacks may be written against the Tier ("1(bT)").
 
 ## 0.3.58
 

@@ -97,6 +97,13 @@ Special Maneuver.
 - **Aspects:** name them in the header; their effects live in `traits/aspects/`. A Trait that changes Aspects uses
   `aspects: -Draining, +Natural 1` or `grantsAspectTo: This = Armored if states.raging >= 3`.
 - **Two Traits' effects that share one limit:** header `sharesUses: 1 = steaming-fury 3`.
+- **A Maximum No of Stacks against the Tier:** `maxStacks: 1(bT)` (or `1(T)`) - Factor Restoration.
+- **A pick each Stack gained** (asked on adding it and as its Stacks rise): `regainsExchanged: true` - a Secondary Racial Trait exchanged
+  for a Factor Trait had again beside it; `bonusPerStack: AG/TE/SC/IN/PE` - one of those Attributes 1 higher, after the Stacks.
+- **An Optional Rule's** (`module/optional-rules.mjs`): `optionalRule: <key>` on a Transformation offers it in the Add list only while that
+  rule is in play; on a Maneuver, lists it only then (Burst of Power); on a Trait an Optional Rule puts on a Transformation (Greater
+  Enhancement's Dedicated Power), it marks that Trait, whose `ownerAspects:` give the Transformation Aspects while the rule is in play and
+  whose `tierRequirementPlus: N` raises its Tier of Power Requirement (a Transcendent one only while Transcended).
 - **Choices it asks as it is gained** (Monster Form's Attribute, Aspect, Saves): `choice1: key | Label | value=Label; ...` in its header,
   shown on its row. Where one of its Traits is the one that asks them, `choicesOn: <that Trait's id>` moves them to that Trait's pencil
   (its Options tab), marked there till made.

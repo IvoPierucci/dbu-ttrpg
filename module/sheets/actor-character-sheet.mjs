@@ -12,7 +12,7 @@ import { fusionContext, racesOf } from "../fusion.mjs";
 import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransformation, aspectFile, aspectsOf, bonusesOf, bonusShown,
   adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
   removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
-  lettersOf, awakeningCount, keepTemporary, endTemporary, isMastered, mostScalesUnearned, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
+  lettersOf, awakeningCount, keepTemporary, endTemporary, isMastered, mostScalesUnearned, maxStacksOf, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
   rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, groupPickerOf, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
 import { vehicleHolding } from "../vehicle-crew.mjs";
@@ -7642,8 +7642,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
           .map(([key, value]) => gradeValueOf(key, value, own.filter(trait => !offOf(trait)))),
         stacks: stacksOf(item, file),
         stacksFixed: Boolean(file?.stacksFromCondition),
-        maxStacks: Number(file?.maxStacks) || 1,
-        overStacks: (Number(item.system.stacks) || 0) > (Number(file?.maxStacks) || 1),
+        // As its file writes it - "1(bT)" against the base Tier of Power (maxStacksOf).
+        maxStacks: maxStacksOf(file, this.actor),
+        overStacks: (Number(item.system.stacks) || 0) > maxStacksOf(file, this.actor),
         tier: String(row.values.tier ? `${row.values.tier}+` : (file?.tier ?? "")),
         stress: (kind === "awakening") ? "" : stressOf(item, file),
         peaked,
@@ -7928,7 +7929,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   static async _onAddTransformation() {
     if (!this.isEditable) return;
     // An Adversary Transformation offered to an Adversary only (the user's, 2026-11-28) - one already had stays on the sheet.
-    const files = transformationFiles().filter(file => isAdversary(this.actor) || !adversaryOnly(file))
+    // An Optional Rule's (`optionalRule:` - Factor Restoration's Awakening) offered only while that rule is in play.
+    const files = transformationFiles().filter(file => (isAdversary(this.actor) || !adversaryOnly(file))
+      && (!file.optionalRule || optionalRule(file.optionalRule)))
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
     if (!files.length) {
       ui.notifications.info("There are no Transformations to add yet.");
