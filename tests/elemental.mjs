@@ -229,9 +229,9 @@ const USE = read("module", "use-maneuver.mjs");
   let reply = { amount: 30, fromLife: false };
   let opened = 0;
   globalThis.foundry.applications = { api: { DialogV2: { wait: async () => { opened++; return reply; } } } };
-  const wagerAgain = new Function("PROFILES", "maxKiWager", "maxLifeWager", "forcedFullWager", "minimumKiWager",
+  const wagerAgain = new Function("PROFILES", "maxKiWager", "maxLifeWager", "forcedFullWager", "minimumKiWager", "desperationLifeOf",
     `${source(USE, "wagerAgain")}; return wagerAgain;`)(PROFILES, M.maxKiWager, M.maxLifeWager, M.forcedFullWager,
-    () => 0);
+    () => 0, M.desperationLifeOf);
   const who = { system: { capacity: { max: 40, remaining: 40 }, ki: { value: 100 }, life: { value: 50 },
     effects: { slots: {} } } };
   const maneuver = { name: "Kamehameha" };
@@ -257,6 +257,15 @@ const USE = read("module", "use-maneuver.mjs");
   out = await wagerAgain(who, maneuver, { advantages: [] }, { profile: "simple", advantages: ["full-wager"], kiWager: 7 },
     "elementalLight");
   check("put away, the wager stays as it was", out.kiWager, 7);
+  // Desperation (an Optional Rule): its Life Points ride on top of the wager, outside the ceiling - kept through the wager asked again.
+  reply = { amount: 999, fromLife: false };
+  out = await wagerAgain(who, maneuver, { advantages: [] },
+    { profile: "simple", advantages: ["full-wager"], kiWager: 15, desperationLife: 5 }, "elementalLight");
+  check("Desperation's Life Points kept on top of a wager asked again at its new ceiling",
+    [out.kiWager, out.desperationLife], [M.maxKiWager(who, ["full-wager"]) + 5, 5]);
+  reply = { amount: 12, fromLife: true };
+  out = await wagerAgain(who, maneuver, { advantages: [] }, { profile: "simple", advantages: [], kiWager: 9, desperationLife: 5 }, "elementalDark");
+  check("a wager turned to Life Points takes no Desperation on top", [out.kiWager, out.wagerFromLife, out.desperationLife], [12, true, 0]);
 }
 
 // --- Deleting a Technique ----------------------------------------------------------------------------

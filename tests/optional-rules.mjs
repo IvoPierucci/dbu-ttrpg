@@ -206,6 +206,11 @@ await R.setOptionalRule("stamina", false);
       MAN.includes('...(game.combat?.id ? { "flags.dbu-ttrpg.desperationUsed": game.combat.id } : {}) });'),
       MAN.includes('return Boolean(game.combat?.id) && (actor?.getFlag?.("dbu-ttrpg", "desperationUsed") === game.combat.id);')],
     [true, true, true]);
+  check("Desperation: a second Profile asking the wager again (wagerAgain) holds its Life Points back from the ceiling, and adds them again",
+    [USE.includes("const current = Math.max(0, (Number(declared.kiWager) || 0) - desperate);"),
+      USE.includes("return { ...declared, kiWager: Math.max(Math.min(floor, ceiling), Math.min(current, ceiling)) + (declared.wagerFromLife ? 0 : desperate) };"),
+      USE.includes("return { ...declared, kiWager: wager + (fromLife ? 0 : desperate), wagerFromLife: fromLife, ...(fromLife ? { desperationLife: 0 } : {}) };")],
+    [true, true, true]);
   // The two pure pieces, cut out and run.
   const cut = (name) => { const at = MAN.indexOf(`export function ${name}(`); return MAN.slice(at, MAN.indexOf("\n}\n", at) + 2).replace("export ", ""); };
   const fns = new Function("game", `${cut("desperationLifeOf")}\n${cut("desperationUsed")}\nreturn { desperationLifeOf, desperationUsed };`);
@@ -375,6 +380,10 @@ check("none in play: said", none.includes("None in play."), true);
     [TR.includes('if (kindOf(file) === "awakening") await askStackPicks(item, 1);'), TR.includes("if (gained > 0) await askStackPicks(item, gained);"),
       TR.includes('for (const code of listChoice(item, "stackBonuses").slice(0, Math.max(0, letters.Z))) {'),
       TR.includes('.filter(({ id }) => id && !regained.includes(id) && (getTrait(id)?.importance === "secondary"))')], [true, true, true, true]);
+  check("Factor Restoration: a Stack lost and gained again asked anew - the picks kept only for the Stacks held before",
+    [TR.includes("const before = Math.max(0, stacksOf(item, file) - gained);"),
+      TR.includes('const regained = listChoice(actor.items.get(item.id) ?? item, "regained").slice(0, before + at);'),
+      TR.includes('const picks = listChoice(current, "stackBonuses").slice(0, before + at);')], [true, true, true]);
   check("Factor Restoration: the race Trait had again beside its Factor Trait, as a restored Factor's is",
     [RT.includes("if (!restored.has(factorOf(item)) && !regained.has(slot)) held.add(slot);"),
       RT.includes("&& !restored.has(factorOf(item)) && !regained.has(id))));"),

@@ -264,9 +264,11 @@ export async function askStackPicks(item, gained = 1) {
   const actor = item?.parent;
   if (!file || !actor || (!file.regainsExchanged && !file.bonusPerStack)) return;
   const { askPlayerChoice } = await import("./chat.mjs");
+  // The picks of the Stacks held before these: a Stack lost and gained again is asked anew, not answered by what it held before.
+  const before = Math.max(0, stacksOf(item, file) - gained);
   for (let at = 0; at < gained; at++) {
     if (file.regainsExchanged) {
-      const regained = listChoice(item, "regained");
+      const regained = listChoice(actor.items.get(item.id) ?? item, "regained").slice(0, before + at);
       const options = Array.from(actor.items).filter(each => (each.type === "racial") && each.system?.factor && !each.system?.transformation)
         .map(each => ({ id: String(each.flags?.["dbu-ttrpg"]?.exchangedFor ?? ""), factor: each.name }))
         .filter(({ id }) => id && !regained.includes(id) && (getTrait(id)?.importance === "secondary"))
@@ -280,7 +282,7 @@ export async function askStackPicks(item, gained = 1) {
     if (file.bonusPerStack) {
       const codes = String(file.bonusPerStack).split("/").map(each => each.trim().toUpperCase()).filter(each => each in BONUS_ATTRIBUTES);
       const current = actor.items.get(item.id) ?? item;
-      const picks = listChoice(current, "stackBonuses");
+      const picks = listChoice(current, "stackBonuses").slice(0, before + at);
       const code = await askPlayerChoice(actor, `${item.name}: an Attribute Modifier Bonus 1 higher`,
         codes.map(each => ({ value: each, label: BONUS_ATTRIBUTES[each].replace(/^./, letter => letter.toUpperCase()) })));
       if (code) await setRowChoice(current, "stackBonuses", [...picks, code].join(","));

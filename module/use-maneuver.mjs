@@ -4165,12 +4165,14 @@ async function wagerAgain(actor, maneuver, before, declared, second, { quiet = f
   const kiMax = maxKiWager(actor, advantages, { divine: Boolean(declared.wagerFromDivine) });
   const lifeMax = life ? maxLifeWager(actor, advantages) : 0;
   const floor = forcedFullWager(advantages) ? kiMax : minimumKiWager(actor, maneuver);
-  const current = Number(declared.kiWager) || 0;
+  // Desperation's Life Points (an Optional Rule) ride on top of the wager, outside its ceiling: held back while it is asked, added again.
+  const desperate = desperationLifeOf(declared);
+  const current = Math.max(0, (Number(declared.kiWager) || 0) - desperate);
   // Its second Profile picked in the attack window (the user's, 2026-12-03): the wager typed there kept, within the ceiling the second
   // Profile brings - no window of its own.
   if (quiet) {
     const ceiling = declared.wagerFromLife ? (life ? lifeMax : kiMax) : kiMax;
-    return { ...declared, kiWager: Math.max(Math.min(floor, ceiling), Math.min(current, ceiling)) };
+    return { ...declared, kiWager: Math.max(Math.min(floor, ceiling), Math.min(current, ceiling)) + (declared.wagerFromLife ? 0 : desperate) };
   }
   const answer = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
@@ -4194,7 +4196,8 @@ async function wagerAgain(actor, maneuver, before, declared, second, { quiet = f
   const fromLife = life && answer.fromLife;
   const ceiling = fromLife ? lifeMax : kiMax;
   const wager = Math.max(Math.min(floor, ceiling), Math.min(Math.max(0, answer.amount), ceiling));
-  return { ...declared, kiWager: wager, wagerFromLife: fromLife };
+  // A wager now in Life Points takes no Desperation on top (not with a wager already in Life - the attack window's reading).
+  return { ...declared, kiWager: wager + (fromLife ? 0 : desperate), wagerFromLife: fromLife, ...(fromLife ? { desperationLife: 0 } : {}) };
 }
 
 /**
