@@ -85,7 +85,7 @@ import { traitAside } from "./aside.mjs";
 import { emptiesCapacity } from "./signature.mjs";
 import { ULTIMATES_PER_ENCOUNTER, buildArea, choicesOf, isBuilt, isUltimate, signatureOf,
   techniqueKiPerTier, techniqueKiSplit, techniqueKiParts } from "./technique.mjs";
-import { MAGNITUDES, atLongRange, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
+import { MAGNITUDES, atLongRange, desperationLifeOf, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
 import { techniqueUseEntries, ultimatesUsed, whyNotTechnique, whyNotTechniqueAgainst }
   from "./technique-use.mjs";
 // Imported as a bag rather than by name: `soarNote` is not async and cannot wait for a
@@ -8513,7 +8513,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Perfect Strike: the full Ki Cost is paid, and Capacity takes half of it - the wager as usual.
   const perfect = !crossing && maneuver.ultimate && ["simple"].includes(declared?.profile)
     && (declared?.advantages ?? []).includes("perfect-strike");
-  const wagered = (declared?.wagerFromLife || declared?.wagerFromDivine) ? 0 : (Number(declared?.kiWager) || 0);
+  // Desperation's Life Points in the wager are not Ki (spendLifeWager pays them).
+  const wagered = (declared?.wagerFromLife || declared?.wagerFromDivine) ? 0
+    : Math.max(0, (Number(declared?.kiWager) || 0) - desperationLifeOf(declared));
   if (perfect) maneuver = { ...maneuver, capacityCost: moving.fromSelf - Math.ceil((moving.fromSelf - wagered) / 2) };
   // God Strike: the Basic Attack it makes pays as any - in Ki Points, or in Divine Ki as the sheet says.
   if (maneuver.godStrike) maneuver = { ...maneuver, godManeuver: false };

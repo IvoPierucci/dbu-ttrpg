@@ -183,6 +183,41 @@ check("an Optional Rule's Maneuver: read from its file, hidden while its rule is
 }
 await R.setOptionalRule("stamina", false);
 
+// --- Desperation ------------------------------------------------------------------------------------------------------------------
+{
+  const MAN = read("module", "maneuvers.mjs");
+  const USE = read("module", "use-maneuver.mjs");
+  check("Desperation: a box 'LP extra Ki Wager' in the attack window's Options, while the rule is in play; at most 1/2 of the Capacity Rate",
+    [MAN.includes('+ (optionalRule("desperation") ? section("Desperation", (() => {'),
+      MAN.includes("const most = Math.floor((Number(actor?.system?.capacity?.max) || 0) / 2);"),
+      MAN.includes('<span>LP extra Ki Wager</span><input type="number" name="desperationLife" value="0" min="0" max="${most}"${used ? " disabled" : ""}/>')],
+    [true, true, true]);
+  check("Desperation: read held to the box's most, added to the Ki Wager (every effect reads the whole wager), kept apart as desperationLife",
+    [MAN.includes("? Math.min(Math.max(0, Math.floor(Number(desperateBox.value)) || 0), Number(desperateBox.max) || 0) : 0;"),
+      MAN.includes("const kiWager = wagered + desperationLife;"), MAN.includes("...(desperationLife ? { desperationLife } : {}),")], [true, true, true]);
+  check("Desperation: its Life Points not paid as Ki - the Ki Point Cost, the wager paid apart, a Divine Ki wager",
+    [MAN.includes(": Math.max(0, (declared?.kiWager ?? 0) - desperationLifeOf(declared)));"),
+      USE.includes(": Math.max(0, (Number(declared?.kiWager) || 0) - desperationLifeOf(declared));"),
+      MAN.includes("const divine = declared?.wagerFromDivine ? Math.max(0, (declared.kiWager ?? 0) - desperate) : 0;"),
+      MAN.includes("const wageredDivine = declared?.wagerFromDivine ? Math.max(0, (Number(declared?.kiWager) || 0) - desperationLifeOf(declared)) : 0;")],
+    [true, true, true, true]);
+  check("Desperation: paid out of the Life Points, none of the Capacity; once a Combat Encounter",
+    [MAN.includes('await actor.update({ "system.life.value": Math.max(0, life - ownLifeLoss(actor, desperate)),'),
+      MAN.includes('...(game.combat?.id ? { "flags.dbu-ttrpg.desperationUsed": game.combat.id } : {}) });'),
+      MAN.includes('return Boolean(game.combat?.id) && (actor?.getFlag?.("dbu-ttrpg", "desperationUsed") === game.combat.id);')],
+    [true, true, true]);
+  // The two pure pieces, cut out and run.
+  const cut = (name) => { const at = MAN.indexOf(`export function ${name}(`); return MAN.slice(at, MAN.indexOf("\n}\n", at) + 2).replace("export ", ""); };
+  const fns = new Function("game", `${cut("desperationLifeOf")}\n${cut("desperationUsed")}\nreturn { desperationLifeOf, desperationUsed };`);
+  const inCombat = fns({ combat: { id: "c1" } });
+  const outside = fns({ combat: null });
+  const usedIn = id => ({ getFlag: () => id });
+  check("Desperation: what was added, a whole number, never below nothing",
+    [inCombat.desperationLifeOf({ desperationLife: 7.6 }), inCombat.desperationLifeOf({ desperationLife: -3 }), inCombat.desperationLifeOf({})], [7, 0, 0]);
+  check("Desperation: used in this Encounter, shut; in another, or outside one, open",
+    [inCombat.desperationUsed(usedIn("c1")), inCombat.desperationUsed(usedIn("c0")), outside.desperationUsed(usedIn("c1"))], [true, false, false]);
+}
+
 // --- The sheet ----------------------------------------------------------------------------------------------------------------------
 check("the sheet's actions: the view and the Add window",
   [SHEET.includes("settingsSection: DBUCharacterSheet._onSettingsSection,"), SHEET.includes("addOptionalRules: DBUCharacterSheet._onAddOptionalRules,")],

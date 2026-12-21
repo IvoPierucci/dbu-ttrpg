@@ -11,6 +11,7 @@ What each version brought, in broad strokes. Every change is described in its co
 - Tension (an Optional Rule): the Stress Bonus by Health Threshold; Legend Realized and Burst Limits held back as it says.
 - Stamina (an Optional Rule): the Stamina Thresholds on the Ki bar and the Combat tab, their penalties applied; the Burst of Power
   Maneuver.
+- Desperation (an Optional Rule): "LP extra Ki Wager" in the attack window - Life Points added to the Ki Wager, once an Encounter.
 
 ## 0.3.58
 

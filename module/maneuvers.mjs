@@ -10,6 +10,7 @@ import { askKiPool, kiChipHtml, setKiChip, wireKiChips } from "./ki-pools.mjs";
 import { pilotedVehicle as pilotedBy } from "./vehicle-crew.mjs";
 import { racesOf } from "./fusion.mjs";
 import { breakdownTable, floorLine, partLine } from "./breakdown.mjs";
+import { optionalRule } from "./optional-rules.mjs";
 
 /**
  * Maneuvers: anything that spends an Action.
@@ -3151,7 +3152,7 @@ export function poolSnapshot(actor) {
  * for with Divine Ki Points" (Blazing God (2)) - not a wager alone.
  */
 export function divineCostPaid(declared) {
-  const wageredDivine = declared?.wagerFromDivine ? (Number(declared?.kiWager) || 0) : 0;
+  const wageredDivine = declared?.wagerFromDivine ? Math.max(0, (Number(declared?.kiWager) || 0) - desperationLifeOf(declared)) : 0;
   return ((Number(declared?.paid?.divine) || 0) - wageredDivine) > 0;
 }
 
@@ -4375,8 +4376,13 @@ export function maxLifeWager(actor, advantages = []) {
  * for the wager would leave half an attack paid for.
  */
 export function lifeWagerProblem(actor, declared, price = 0) {
+  // Desperation (an Optional Rule): the Life Points added to the wager - there enough of them; no Capacity.
+  const desperate = desperationLifeOf(declared);
+  if (desperate && ((Number(actor.system.life?.value) || 0) < desperate)) {
+    return `${actor.name} would add ${desperate} Life Points to the Ki Wager and has ${Number(actor.system.life?.value) || 0}.`;
+  }
   // God Ki: a wager in Divine Ki Points - there enough of them, and half its Capacity.
-  const divine = declared?.wagerFromDivine ? (declared.kiWager ?? 0) : 0;
+  const divine = declared?.wagerFromDivine ? Math.max(0, (declared.kiWager ?? 0) - desperate) : 0;
   if (divine > 0) {
     const left = Number(actor.system.divineKi?.value) || 0;
     if (left < divine) return `${actor.name} would wager ${divine} Divine Ki Points and has ${left}.`;
@@ -4402,6 +4408,16 @@ export function lifeWagerProblem(actor, declared, price = 0) {
 
 /** Pay a Life Point wager: out of the Life Points, and out of Capacity as Ki would be. */
 export async function spendLifeWager(actor, declared) {
+  // Desperation (an Optional Rule): "spend your Life Points in addition to your Ki Points for a Ki Wager" - out of the Life Points, none of
+  // the Capacity (the owner's: "no dicen que cuentan así que no lo hacen"); once a Combat Encounter.
+  const desperate = desperationLifeOf(declared);
+  if (desperate) {
+    const { ownLifeLoss } = await import("./conditions.mjs");
+    const life = Number(actor.system.life?.value) || 0;
+    await actor.update({ "system.life.value": Math.max(0, life - ownLifeLoss(actor, desperate)),
+      ...(game.combat?.id ? { "flags.dbu-ttrpg.desperationUsed": game.combat.id } : {}) });
+    declared = { ...declared, kiWager: Math.max(0, (declared.kiWager ?? 0) - desperate), desperationLife: 0 };
+  }
   // God Ki: "you could use DKP to pay for the Ki Point Cost for an Attacking Maneuver and then Ki Wager with your normal
   // Ki Points, as they are two different instances of paying Ki Points" - and the other way round: the wager on its own,
   // in Divine Ki, at "1/2 (rounded up) of the Capacity Rate".
@@ -4776,6 +4792,15 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     // A Signature's own Super Profile's numbers - Giga Flare's, Super Combination's extra Actions.
     + section(win.techniqueOptionsTitle ?? "Super Profile", win.techniqueOptions ?? "")
     + section("Advantages", featureRows) + modifierNotes
+    // Desperation (an Optional Rule, the owner's): Life Points added to the Ki Wager, at most 1/2 of the Capacity Rate - shown always while the
+    // rule is in play (an Opponent's higher base Tier of Power is the table's); used this Encounter, said and shut.
+    + (optionalRule("desperation") ? section("Desperation", (() => {
+      const most = Math.floor((Number(actor?.system?.capacity?.max) || 0) / 2);
+      const used = desperationUsed(actor);
+      return `<label class="dbu-aw-opt${used ? " dbu-respond-blocked" : ""}"${used ? ' data-tooltip="Once per Combat Encounter"' : ""}>
+        <span>LP extra Ki Wager</span><input type="number" name="desperationLife" value="0" min="0" max="${most}"${used ? " disabled" : ""}/>
+        <em>${used ? "used this Encounter" : `at most ${most}`}</em></label>`;
+    })(), " data-aw-desperation") : "")
     // What the questions asked once it is declared put here (Damage Attribute...), drawn by bindAttackAsks.
     + (win.probeAsks ? section("Other", `<div class="dbu-aw-other" data-aw-asks-options></div>`, " data-aw-other hidden") : "");
   // The Attacking Maneuver: switched to another of the character's here (the window opens again on it); fixed where the use was
@@ -4916,9 +4941,14 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
           const floor = forcedFullWager(features) ? ceiling : Math.min(wagerMin, ceiling);
 
           const typed = Math.floor(Number(root.querySelector('input[name="kiWager"]').value));
-          const kiWager = Number.isFinite(typed)
+          const wagered = Number.isFinite(typed)
             ? Math.min(Math.max(typed, floor), ceiling)
             : floor;
+          // Desperation's Life Points on top of it (not with a wager already in Life): held to the box's most.
+          const desperateBox = root.querySelector('input[name="desperationLife"]');
+          const desperationLife = (desperateBox && !desperateBox.disabled && !wagerFromLife)
+            ? Math.min(Math.max(0, Math.floor(Number(desperateBox.value)) || 0), Number(desperateBox.max) || 0) : 0;
+          const kiWager = wagered + desperationLife;
           // The Ki Point Cost's chip: Narrative Stamina, Divine Ki, Evil Points, Stored Ki - or Ki (`costPool`).
           const costPool = piloting ? "ki" : poolOf("costPool");
           const payStamina = costPool === "ns";
@@ -4935,6 +4965,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
           const weaponSelect = root.querySelector('select[name="awWeapon"]');
           const weapon = (weaponSelect && shown(weaponSelect)) ? weaponSelect.value : (weaponSelect ? "" : undefined);
           return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, costPool, ...(wagerPool ? { wagerPool } : {}),
+            ...(desperationLife ? { desperationLife } : {}),
             ...(foundation ? { foundation } : {}),
             // The whole window as answered - its Declaration card keeps it, to open it again so to be made (attackWindowForm).
             form: attackWindowForm(root),
@@ -6150,8 +6181,22 @@ export function maneuverKiCost(maneuver, declared, actor, trace = null) {
   // Spiritual Warrior (5): the Basic Attack's, the wager still paid.
   if (declared?.spiritualFree) cost = 0;
   mark(declared?.lastResort ? "Last Resort" : "Spiritual Warrior", before);
-  // A wager in Life or in Divine Ki is paid on its own (spendLifeWager), not with the cost.
-  return Math.max(0, cost) + ((declared?.wagerFromLife || declared?.wagerFromDivine) ? 0 : (declared?.kiWager ?? 0));
+  // A wager in Life or in Divine Ki is paid on its own (spendLifeWager), not with the cost - and Desperation's Life Points with it.
+  return Math.max(0, cost) + ((declared?.wagerFromLife || declared?.wagerFromDivine) ? 0
+    : Math.max(0, (declared?.kiWager ?? 0) - desperationLifeOf(declared)));
+}
+
+/**
+ * Desperation (an Optional Rule, the owner's): the Life Points added to an attack's Ki Wager - counted in `kiWager`, so every effect reading
+ * the wager reads all of it; taken out again where Ki or Divine Ki is paid (maneuverKiCost, spendLifeWager).
+ */
+export function desperationLifeOf(declared) {
+  return Math.max(0, Math.floor(Number(declared?.desperationLife) || 0));
+}
+
+/** Whether Desperation was used this Combat Encounter - once per Combat Encounter; outside one, open. */
+export function desperationUsed(actor) {
+  return Boolean(game.combat?.id) && (actor?.getFlag?.("dbu-ttrpg", "desperationUsed") === game.combat.id);
 }
 
 /**
