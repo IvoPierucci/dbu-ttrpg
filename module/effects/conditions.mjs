@@ -542,6 +542,9 @@ const PREDICATES = {
   /** In one that has lost that Aspect, its own, by its Mastery or an Acclimated effect (Self Control (1)). */
   aspectLost: (scope, name) => transformationQuestion("aspectLost", scope.data?.parent, String(name?.value ?? name ?? "")) === true,
   enhancementsAtLeast: (scope, n) => transformationQuestion("enhancementsAtLeast", scope.data?.parent, Number(n?.value ?? n) || 0) === true,
+  /** That many Awakenings had with those words in their name - "every Awakening you possess with 'Class Up' in the name" (Super Saiyan Class (1)). */
+  awakeningsNamedAtLeast: (scope, words, n = 1) => transformationQuestion("awakeningsNamed", scope.data?.parent,
+    String(words?.value ?? words ?? "")) >= Math.max(1, Number(n?.value ?? n) || 1),
   transformedTierAtLeast: (scope, n) => transformationQuestion("transformedTierAtLeast", scope.data?.parent, Number(n?.value ?? n) || 0) === true,
   heavyWager: scope => {
     const wager = Number(scope.context?.kiWager) || 0;

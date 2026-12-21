@@ -5,6 +5,8 @@ slot: trait
 # One of these is chosen (the Transformation's row asks).
 group: super-saiyan-style-traits
 groupLabel: Super Saiyan Style Traits
+# (2) Xeno Super Saiyan's Super Saiyan Class (4), kept while this Transformation is in use.
+keepsEffect: xeno-super-saiyan-super-saiyan-class 4
 description: >
   Your dedication to your chosen path awakens a new power within you, elevating you to heights never before thought possible.
 text: >
@@ -15,7 +17,7 @@ text: >
 
 ---
 
-# (2) Super Saiyan Class (4): its text not given yet - the table's.
+# (2) Super Saiyan Class (4), by the Class chosen for Class Up: its header.
 
 # (3) With 6+ stacks of Battle Born, once an Encounter: Class Up (3)'s Choice effect, not counting toward its own once an Encounter - an Instant
 # of its own (maneuvers/).

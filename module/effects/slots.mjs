@@ -1397,6 +1397,8 @@ const PATTERNS = [
   { match: /^(unique\.magicalInstant|transfiguration\.lostAttack|healingHands\.(surgency|reach|allyRises|guardian))$/, phase: PHASES.CORE,
     kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "Read where it is offered: the Unique Abilities tab's Instant, the Transfiguration's lost Clash, Healing Hands' window and card." },
+  { match: /^regainExtraDice\.fullSurgency$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
+    doc: "Life Points regained by the Tier of Power Extra Dice and a part of the Surgency: the whole of it (Golden Class (4); chat.mjs regainExtraDice)." },
   { match: /^strike\.magicProfile\.([\w-]+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "Added to the Strike of a Magic Attack of that Profile (chat.mjs profileSlotStrike) - Mighty Magic (1)." },
   // A Resource's `resourceOverflowWhen`: while set, it takes the stacks another it overflows can no longer hold (moments-runtime.mjs

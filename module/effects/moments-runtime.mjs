@@ -1229,6 +1229,7 @@ async function runVerb(actor, call, context) {
     case "offerTail": return (await import("../chat.mjs")).offerTail(actor, String(args[0] ?? "powered"));
     case "extraBonusMomentum": return (await import("../chat.mjs")).extraBonusMomentum(actor);
     case "oweBattleBorn": return (await import("../chat.mjs")).oweBattleBorn(actor, Number(args[0]) || 1);
+    case "regainExtraDice": return (await import("../chat.mjs")).regainExtraDice(actor, Number(args[0]) || 1, context?.use?.name);
     case "classUpChoice": return (await import("../chat.mjs")).classUpChoice(actor);
     case "berserkerStrike": return (await import("../chat.mjs")).berserkerStrike(actor);
     case "injuryTransfer": return (await import("../chat.mjs")).injuryTransfer(actor);

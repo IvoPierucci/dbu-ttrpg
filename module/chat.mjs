@@ -47735,7 +47735,24 @@ export async function oweBattleBorn(actor, count = 1) {
 }
 
 /**
- * Greater Super Class (3): "use your Choice effect for the 3rd effect of Class Selection. This does not count towards that effect's [1/Encounter]
+ * "Roll your Tier of Power Extra Dice and then increase the Dice Score by 1/2 of your Surgency. Regain Life Points equal to the Dice Score of
+ * that roll" (Super Saiyan Class (4)'s Elite) - 1/`divisor` of the Surgency, rounded down, the whole of it where `regainExtraDice.fullSurgency`
+ * is had (Golden Class (4)). The roll is the message; the Life Points no higher than they may go.
+ */
+export async function regainExtraDice(actor, divisor = 1, source = "") {
+  if (!actor) return;
+  const full = actor.system.effects?.slots?.["regainExtraDice.fullSurgency"] === true;
+  const surgency = Math.floor(Math.max(0, Number(actor.system.surgency) || 0) / (full ? 1 : Math.max(1, Number(divisor) || 1)));
+  const roll = await new Roll([actor.system.dice?.extra?.formula, "@surgency"].filter(Boolean).join(" + "), { surgency }).evaluate();
+  const { value, max, ceiling } = actor.system.life;
+  const restored = Math.max(0, Math.min(ceiling ?? max, value + roll.total) - value);
+  await regainPools(actor, roll.total, 0);
+  await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
+    flavor: `${source || "Tier of Power Extra Dice"} - ${restored} Life Points` });
+}
+
+/**
+ * Greater Super Class (3), Super Saiyan Class (3): "use your Choice effect for the 3rd effect of Class Selection. This does not count towards that effect's [1/Encounter]
  * Keyword" - Class Up's Option chosen: Hero's Power Up and a stack of Power, Elite's Surge, Berserker's attack with an Energy Charge.
  */
 export async function classUpChoice(actor) {
@@ -47746,8 +47763,8 @@ export async function classUpChoice(actor) {
     ui.notifications.warn(`${actor?.name}: no Class chosen for Class Up.`);
     return UNSPENT;
   }
-  if (chosen === "elite") return freeSurge(actor, "Greater Super Class");
-  if (chosen === "berserker") return berserkerStrike(actor, "Greater Super Class - Berserker");
+  if (chosen === "elite") return freeSurge(actor, "Class Selection");
+  if (chosen === "berserker") return berserkerStrike(actor, "Class Selection - Berserker");
   const used = await ownOutOfSequence(actor, "power-up");
   if (!used) return UNSPENT;
   const held = Number(actor.system.resources?.power?.stacks) || 0;

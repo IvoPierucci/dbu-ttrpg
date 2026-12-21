@@ -4,6 +4,7 @@ order: 5
 optionOf: super-saiyan-blue-blue-saiyan
 optionEffect: 4
 needsTransformation: xeno-super-saiyan
+keepsEffect: xeno-super-saiyan-super-saiyan-class 4
 description: >
   You gain access to the 4th effect of Super Saiyan Class.
 text: >
@@ -11,4 +12,5 @@ text: >
 
 ---
 
-# Xeno Super Saiyan is not built (its text has not been given): Super Saiyan Class (4), the table's till then.
+# Super Saiyan Class (4) - Xeno Super Saiyan's Choice effect, by the Class chosen for Class Up - kept while Super Saiyan Blue is in use
+# (`keepsEffect`, as Blue Classic's).

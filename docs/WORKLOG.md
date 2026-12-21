@@ -89,16 +89,6 @@ Don't read these from the site yourself; ask an owner for the text or link.
   Emotional Support, Self-Destructive, Servant, Autonomous, Supportive, Medical, Taunting, Designated Driver, Minion
   Assassin). Their texts are missing, and they are to be picked from the Other Traits list like Vocations.
 - **Battle Jackets:** not built. Expert Pilot (3)(5), the Vehicles' Jacket Dock and Way of the Pilot's TP wait on them.
-- **Greater Super Class (2)** (a Super Saiyan Style Trait of Full Power Super Saiyan): "You gain access to the 4th effect of Super
-  Saiyan Class" - a Trait of Xeno Super Saiyan, which is not built: it waits on Xeno Super Saiyan's text. The `desperateBattle`
-  question it may need exists (Lone Warrior's Ruling, 2026-11-29).
-- **Transformations named by Full Power Super Saiyan's Styles:** Xeno Super Saiyan (Ancestral built 2026-12-21).
-  Superior and Future Super Saiyan and All-Out Form exist.
-- **Divine Saiyan:** Xeno Super Saiyan (Blue Saiyan (4)'s Blue Class keeps an effect of it; Blue Legacy is wired, Ancestral built
-  2026-12-21). **When it is built** (the owner, 2026-12-19): give
-  `traits/transformations/forms/legendary/super-saiyan-blue/traits/blue-saiyan/blue-class.dbu` `keepsEffect: <Super Saiyan Class's id> 4` (as
-  Blue Classic's and Blue Legacy's), check its `needsTransformation` id matches the new file, drop its "not built" comment, and add it to the
-  Blue Classic / Blue Legacy checks in tests/transformations.mjs. Greater Super Class (2) waits on Super Saiyan Class (4) as well (above).
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
   (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
@@ -251,6 +241,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-21 (Ivo's Claude):** Xeno Super Saiyan (forms/alternate/xeno-super-saiyan, the owner's link): Super Saiyan Class and Golden Class, by
+  the Class chosen for Class Up; Blue Class and Greater Super Class (2) wired - nothing of Super Saiyan's Variants waits any more. Untested
+  in Foundry.
 - **2026-12-21 (Ivo's Claude):** Ancestral Super Saiyan (forms/alternate/ancestral-super-saiyan, the owner's link): a Variant of Super Saiyan 1 -
   Origin of the Warrior Race, Ancient Secrets of the Super Saiyan; Blue Saiyan (4)'s Blue Legacy wired. Untested in Foundry.
 

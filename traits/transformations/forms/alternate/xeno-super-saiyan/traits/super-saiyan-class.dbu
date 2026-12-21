@@ -1,0 +1,67 @@
+id: xeno-super-saiyan-super-saiyan-class
+name: Super Saiyan Class
+order: 1
+slot: trait
+replaces: S-Cells
+description: >
+  Your gleaming golden grandeur strengthens your specializations as you achieve new heights of power.
+text: >
+  Super Saiyan Class (S-Cells): Your gleaming golden grandeur strengthens your specializations as you achieve new heights of power.
+  (1)-[Passive]: For every Awakening you possess with ‘Class Up’ in the name, increase your Max Capacity by 3(bT).
+  (2)-[Passive]: While you have 4+ stacks of Battle Born, increase the Tier of Power Extra Dice for your Combat Rolls by 1 Dice Category and increase your Surgency by 2(T).
+  (3)-[1/Encounter]: If you have 6+ stacks of Battle Born, use your Choice effect for the 3rd effect of Class Selection. This does not count towards that effect’s [1/Encounter] Keyword.
+  (4)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+
+  • Hero [Passive]: While you possess 2+ stacks of Power, increase your Combat Rolls and Soak Value by 1(T).
+  • Elite [Triggered, 1/Round]: If you use a Ki Surge, roll your Tier of Power Extra Dice and then increase the Dice Score by 1/2 of your Surgency. Regain Life Points equal to the Dice Score of that roll.
+  • Berserker [Passive]: While you have 2+ stacks of Battle Born applied to your Wound Rolls, increase your Tier of Power Extra Dice for your Wound Rolls by 1 Dice Category and your Wound Rolls by 2(T).
+
+---
+
+# (1) Max Capacity 3(bT) for each Awakening had with 'Class Up' in its name - Class Up, God Class Up, Otherworldly Class Up (a line each).
+[passive, effect 1]
+if (awakeningsNamedAtLeast("Class Up", 1)) {
+    capacity.flat += 3(bT);
+}
+if (awakeningsNamedAtLeast("Class Up", 2)) {
+    capacity.flat += 3(bT);
+}
+if (awakeningsNamedAtLeast("Class Up", 3)) {
+    capacity.flat += 3(bT);
+}
+
+# (2) 4+ stacks of Battle Born: the Tier of Power Extra Dice a Category higher and Surgency 2(T).
+[passive, effect 2]
+if (stacksAtLeast(4, "battlebornstrike", "battleborndodge", "battlebornwound")) {
+    dice.extra.category += 1;
+    surgency += 2(T);
+}
+
+# (3) With 6+ stacks of Battle Born, once an Encounter: Class Up (3)'s Choice effect, not counting toward its own once an Encounter - an Instant
+# of its own (maneuvers/).
+[passive, effect 3]
+if (max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 6) {
+    allow maneuver.super-saiyan-class-choice;
+}
+
+# (4) As Class Up's Class Selection chose (its Option on that Trait - `optionChosen`). Blue Class and Greater Super Class (2) keep this effect
+# in their own Forms (`keepsEffect`).
+# Hero - 2+ stacks of Power: Combat Rolls and Soak 1(T).
+[passive, effect 4]
+if (optionChosen("class-up-hero") && power.stacks >= 2) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}
+
+# Elite - a Ki Surge used, once a Round: the Tier of Power Extra Dice and 1/2 of the Surgency (the whole of it with Golden Class (4)) in Life
+# Points (chat.mjs regainExtraDice).
+[triggered/ki-surge, 1/round, effect 4]
+requires optionChosen("class-up-elite");
+regainExtraDice(2);
+
+# Berserker - 2+ stacks of Battle Born on the Wound: its Extra Dice a Category higher and 2(T).
+[passive, effect 4]
+if (optionChosen("class-up-berserker") && battlebornwound.stacks >= 2) {
+    dice.extra.wound.category += 1;
+    wound += 2(T);
+}

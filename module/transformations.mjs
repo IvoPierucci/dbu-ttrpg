@@ -2431,6 +2431,12 @@ useTransformationQuestion("inEnhancement", actor => transformationsInUse(actor)
   .some(item => (kindOf(fileOf(item)) === "enhancement") && !item.system?.transcended));
 useTransformationQuestion("enhancementsAtLeast", (actor, n) => transformationsInUse(actor)
   .filter(item => kindOf(fileOf(item)) === "enhancement").length >= (Number(n) || 0));
+// - awakeningsNamed(words): the Awakenings had whose name holds those words, each once whatever its Stacks - a Fusion's left out not.
+useTransformationQuestion("awakeningsNamed", (actor, words) => {
+  const wanted = String(words ?? "").trim().toLowerCase();
+  return !wanted ? 0 : transformationItems(actor).filter(item => (kindOf(fileOf(item)) === "awakening") && !fusionLeftOut(item)
+    && (stacksOf(item) > 0) && String(fileOf(item)?.name ?? "").toLowerCase().includes(wanted)).length;
+});
 useTransformationQuestion("transformedTierAtLeast", (actor, n) => topTierInUse(actor) >= (Number(n) || 0));
 // - racialBeside(race, self): another Form or Enhancement in use beside that one, of that Racial Requirement (Dark Saiya Power's).
 useTransformationQuestion("racialBeside", (actor, race, self) => racialBeside(actor?.items, String(race ?? ""), String(self ?? "")));

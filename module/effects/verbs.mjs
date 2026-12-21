@@ -937,7 +937,13 @@ export const VERBS = Object.freeze({
   },
   classUpChoice: {
     args: [0, 0],
-    doc: "Class Up (3)'s Choice effect of the Option chosen - Hero, Elite or Berserker - not counting toward its once an Encounter (Greater Super Class (3))."
+    doc: "Class Up (3)'s Choice effect of the Option chosen - Hero, Elite or Berserker - not counting toward its once an Encounter (Greater Super Class (3), "
+       + "Super Saiyan Class (3))."
+  },
+  regainExtraDice: {
+    args: [0, 1],
+    doc: "The Tier of Power Extra Dice rolled, 1/N of your Surgency (all of it with no N) added: as many Life Points regained (Super Saiyan Class "
+       + "(4); chat.mjs regainExtraDice)."
   },
   extraBonusMomentum: {
     args: [0, 0],

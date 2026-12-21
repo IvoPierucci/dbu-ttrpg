@@ -536,7 +536,7 @@ const PREDICATE_NAMES = new Set([
   // One with that Aspect in use (Unstoppable Legend's Super Saiyan Form); that Transformation in use; Enhancements, a Tier of Power asked.
   // The Transformation Maneuver that entered it, granted by the effect so named (chat.mjs leaveForPower) - Unleash It All (5).
   "enteredThrough",
-  "aspectInUse", "inTransformation", "enteredKind", "aspectLost", "enhancementsAtLeast", "transformedTierAtLeast", "ignoresAspect",
+  "aspectInUse", "inTransformation", "enteredKind", "aspectLost", "enhancementsAtLeast", "awakeningsNamedAtLeast", "transformedTierAtLeast", "ignoresAspect",
   // The Maneuver declared has that many ranks of an Advantage or more (Refined Control's "the Efficiency Advantage or 2+ ranks of Homing").
   "advantageRanksAtLeast"
 ]);

@@ -1,0 +1,44 @@
+id: xeno-super-saiyan
+name: Xeno Super Saiyan
+type: form
+subtype: alternate
+racial: Saiyan
+prerequisites: Class Up Awakening
+line: super-saiyan
+stage: 1
+tier: 2+
+stress: 12
+variantOf: super-saiyan-1
+aspects: Variant (Super Saiyan 1), Enhanced Save (Impulsive/Corporeal/Morale), Super Saiyan Form, Raging, Glowing, Light Dependent, Draining (LV1), Power High (LV1)
+bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T)
+description: >
+  You’ve awakened the golden power of the legendary might slumbering deep within the Saiyan race, and you’ve learned to channel it to enhance your chosen path to power. You’re not just a Hero, an Elite, or a Berserker anymore… You’re a Super Saiyan.
+text: >
+  You’ve awakened the golden power of the legendary might slumbering deep within the Saiyan race, and you’ve learned to channel it to enhance your chosen path to power. You’re not just a Hero, an Elite, or a Berserker anymore… You’re a Super Saiyan.
+
+  Racial Requirement: Saiyan / Transformation Type: Alternate Form / Prerequisite(s): Class Up Awakening / Transformation Line: Super Saiyan / Transformation Stage: 1 / Stress Test Requirement: 12 / Tier of Power Requirement. 2+
+  Aspects: Variant (Super Saiyan 1), Enhanced Save (Impulsive/Corporeal/Morale), Super Saiyan Form, Raging, Glowing, Light Dependent, Draining (LV1), Power High (LV1)
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN +1(T) · MA +1(T) · PE –
+
+  Super Saiyan Class (S-Cells): Your gleaming golden grandeur strengthens your specializations as you achieve new heights of power.
+  (1)-[Passive]: For every Awakening you possess with ‘Class Up’ in the name, increase your Max Capacity by 3(bT).
+  (2)-[Passive]: While you have 4+ stacks of Battle Born, increase the Tier of Power Extra Dice for your Combat Rolls by 1 Dice Category and increase your Surgency by 2(T).
+  (3)-[1/Encounter]: If you have 6+ stacks of Battle Born, use your Choice effect for the 3rd effect of Class Selection. This does not count towards that effect’s [1/Encounter] Keyword.
+  (4)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+  • Hero [Passive]: While you possess 2+ stacks of Power, increase your Combat Rolls and Soak Value by 1(T).
+  • Elite [Triggered, 1/Round]: If you use a Ki Surge, roll your Tier of Power Extra Dice and then increase the Dice Score by 1/2 of your Surgency. Regain Life Points equal to the Dice Score of that roll.
+  • Berserker [Passive]: While you have 2+ stacks of Battle Born applied to your Wound Rolls, increase your Tier of Power Extra Dice for your Wound Rolls by 1 Dice Category and your Wound Rolls by 2(T).
+
+  MASTERY TRAIT — Golden Class: The golden flames of power that surround you now answer to your every whim.
+  (1)-[Permanent]: Xeno Super Saiyan loses the Draining and Power High Aspects.
+  (2)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  (3)-[Triggered]: When you use the 3rd effect of Golden Power, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+  (4)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+  • Hero [Passive]: While you possess 2+ stacks of Power, increase your Tier of Power Extra Dice by 1 Category.
+  • Elite [Passive]: You may apply your full Surgency for the Choice effect from the 4th effect of Super Saiyan Class.
+  • Berserker [Passive]: Increase your Tier of Power Extra Dice by 1 Category for your Wound Rolls and increase your Soak Value by 1(bT).
+
+---
+
+# Its own effects are its Traits' (traits/) and its Maneuver's (maneuvers/); its numbers are read from the header above (transformations.mjs).
+# A Variant of Super Saiyan 1: Golden Power inherited, S-Cells and the Mastery Trait replaced.

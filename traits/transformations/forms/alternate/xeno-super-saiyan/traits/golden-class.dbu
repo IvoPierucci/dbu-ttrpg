@@ -1,0 +1,51 @@
+id: xeno-super-saiyan-golden-class
+name: Golden Class
+order: 3
+slot: mastery
+mastery: 1
+# Its [Permanent] effect: it holds outside the Transformation too.
+permanent: 1
+# (1) Draining and Power High lost.
+aspects: -Draining, -Power High
+# (2) The Superior State as the Raging State for the Raging Aspect (its file reads superiorAsRaging).
+superiorAsRaging: true
+description: >
+  The golden flames of power that surround you now answer to your every whim.
+text: >
+  Golden Class: The golden flames of power that surround you now answer to your every whim.
+  (1)-[Permanent]: Xeno Super Saiyan loses the Draining and Power High Aspects.
+  (2)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  (3)-[Triggered]: When you use the 3rd effect of Golden Power, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+  (4)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+
+  • Hero [Passive]: While you possess 2+ stacks of Power, increase your Tier of Power Extra Dice by 1 Category.
+  • Elite [Passive]: You may apply your full Surgency for the Choice effect from the 4th effect of Super Saiyan Class.
+  • Berserker [Passive]: Increase your Tier of Power Extra Dice by 1 Category for your Wound Rolls and increase your Soak Value by 1(bT).
+
+---
+
+# (2) Superior as Raging for the Raging Aspect: its header.
+
+# (3) Superior in place of Golden Power (3)'s Raging - this block is its Triggered/Automatic button, its Moment never fired: Automatic,
+# Superior; Triggered, asked which (chat.mjs ragingOrSuperior).
+[triggered/superior-instead, effect 3]
+allow raging.superiorInstead;
+
+# (4) As Class Up's Class Selection chose. Hero - 2+ stacks of Power: the Extra Dice a Category higher.
+[passive, effect 4]
+if (optionChosen("class-up-hero") && power.stacks >= 2) {
+    dice.extra.category += 1;
+}
+
+# Elite - Super Saiyan Class (4)'s Life Points with the whole Surgency (chat.mjs regainExtraDice; more is never less, so never asked).
+[passive, effect 4]
+if (optionChosen("class-up-elite")) {
+    allow regainExtraDice.fullSurgency;
+}
+
+# Berserker - the Wound's Extra Dice a Category higher, Soak 1(bT).
+[passive, effect 4]
+if (optionChosen("class-up-berserker")) {
+    dice.extra.wound.category += 1;
+    soakValue += 1(bT);
+}

@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral Super Saiyan 2026-12-21)", files.length, 120);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan 2026-12-21)", files.length, 121);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -3085,6 +3085,15 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [T.effectsOutside(getTrait("ancestral-super-saiyan-origin-of-the-warrior-race"), originIn(legacy), legacy.items),
      T.effectsOutside(getTrait("ancestral-super-saiyan-origin-of-the-warrior-race"), originIn(legacyOff), legacyOff.items)], [[5], []]);
 
+  // Blue Class (Xeno Super Saiyan, the owner's link, 2026-12-21): Super Saiyan Class (4) kept in Super Saiyan Blue - its blocks and no other.
+  const xeno = transformation("xeno-super-saiyan");
+  const superClass = traitItem(xeno, "xeno-super-saiyan-super-saiyan-class");
+  const classIn = actor => actor.items.find(i => i.flags?.["dbu-ttrpg"]?.sourceId === "xeno-super-saiyan-super-saiyan-class");
+  const blueClass = dsActor({ blueOn: true, blueOption: "blue-saiyan-blue-class", extra: [xeno, superClass] });
+  const blueClassOff = dsActor({ blueOption: "blue-saiyan-blue-class", extra: [xeno, superClass] });
+  check("Blue Class: Super Saiyan Class (4) kept in Super Saiyan Blue, not out of it",
+    [blueClass, blueClassOff].map(actor => T.effectsOutside(getTrait("xeno-super-saiyan-super-saiyan-class"), classIn(actor), actor.items)), [[4], []]);
+
   // An Option's needed Transformation: itself, or a Variant of it (Future Super Saiyan for Super Saiyan 1); none, not.
   check("an Option's Transformation had: itself or a Variant of it",
     [T.transformationHeld([transformation("super-saiyan-1")], "super-saiyan-1"), T.transformationHeld([transformation("future-super-saiyan")], "super-saiyan-1"),
@@ -5119,6 +5128,94 @@ check("index.json names every file under transformations/ and aspects/, and no o
     [CHO.includes('const toOne = (block?.statements ?? []).some(statement => (statement.type === "forbid") && statement.allow && (statement.what === "damage.toOneLife"));'),
      CHO.includes("base = Math.max(0, Math.min(base, (Number(target.system.life?.value) || 0) - 1));"),
      CHO.includes("await requestActorUpdate(target, outOfSequenceGranted(1));")], [true, true, true]);
+}
+
+// --- Xeno Super Saiyan (the owner's link, 2026-12-21): a Variant of Super Saiyan 1 by the Class chosen for Class Up --------------------------
+{
+  const file = T.transformationFile("xeno-super-saiyan");
+  check("Xeno Super Saiyan: a Saiyan's Alternate Form, a Variant of Super Saiyan 1 - Stage 1, Tier 2+, Stress 12, Class Up its Prerequisite",
+    [file.type, file.subtype, file.racial, file.variantOf, file.line, String(file.stage), file.tier, String(file.stress), file.prerequisites,
+     T.parseAspects(file.aspects).map(aspect => aspect.id)],
+    ["form", "alternate", "Saiyan", "super-saiyan-1", "super-saiyan", "1", "2+", "12", "Class Up Awakening",
+     ["variant", "enhanced-save", "super-saiyan-form", "raging", "glowing", "light-dependent", "draining", "power-high"]]);
+  const traits = T.traitFilesFor(file).map(trait => trait.id);
+  check("Xeno Super Saiyan: Super Saiyan Class in S-Cells' place, Golden Class its Mastery Trait, Golden Power inherited",
+    [["xeno-super-saiyan-super-saiyan-class", "xeno-super-saiyan-golden-class", "super-saiyan-1-golden-power"].every(id => traits.includes(id)),
+     traits.some(id => ["super-saiyan-1-s-cells", "super-saiyan-1-this-is-a-super-saiyan"].includes(id))], [true, false]);
+
+  // A character in it, prepared: the Class chosen, Mastered or not, and what it comes to.
+  const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+  const { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+  const inXeno = ({ option, mastery = 0, power = 0, born = {}, awakenings = ["class-up"], active = true, extra = () => [] }) => {
+    const form = transformation("xeno-super-saiyan", { active, mastery });
+    const ups = awakenings.map(id => transformation(id, { stacks: 1 }));
+    const selection = traitItem(ups[0], "class-up-class-selection");
+    selection.system.chosen = [{ key: "option", value: `class-up-${option}`, label: option }];
+    const items = [form, ...T.traitFilesFor(file).map(each => traitItem(form, each.id)), ...ups, selection, ...extra()];
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = items;
+    for (const item of items) item.parent = parent;
+    parent.uuid = "Actor.xeno";
+    const resources = { power: { stacks: power }, ...Object.fromEntries(Object.entries(born).map(([key, stacks]) => [`battleborn${key}`, { stacks }])) };
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 }, resources },
+      { parent, strict: false });
+    parent.system = model;
+    for (let pass = 0; pass < 2; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+    return parent;
+  };
+  const T2 = inXeno({ option: "hero" }).system.tierOfPower, bT = inXeno({ option: "hero" }).system.baseTierOfPower;
+  const added = (actor, slot, source) => (actor.system.effects.slots[slot]?.parts ?? []).filter(part => part.source === source).reduce((sum, part) => sum + part.value, 0);
+  const CLASS = "Super Saiyan Class", GOLD = "Golden Class";
+  check("Super Saiyan Class (1): Max Capacity 3(bT) for each Awakening with 'Class Up' in its name - Class Avatar is none",
+    [["class-up"], ["class-up", "otherworldly-class-up"], ["class-up", "otherworldly-class-up", "god-class-up"], ["class-up", "class-avatar"]]
+      .map(awakenings => added(inXeno({ option: "hero", awakenings }), "capacity.flat", CLASS)), [3 * bT, 6 * bT, 9 * bT, 3 * bT]);
+  check("Super Saiyan Class (2): at 4 stacks of Battle Born, not 3 - the Extra Dice a Category higher, Surgency 2(T); (3) its Instant from 6",
+    [3, 4, 6].map(strike => { const actor = inXeno({ option: "hero", born: { strike } });
+      return [added(actor, "dice.extra.category", CLASS), added(actor, "surgency", CLASS), actor.system.effects.slots["maneuver.super-saiyan-class-choice"] === true]; }),
+    [[0, 0, false], [1, 2 * T2, false], [1, 2 * T2, true]]);
+  const four = options => { const actor = inXeno(options);
+    return [added(actor, "strike", CLASS), added(actor, "soakValue", CLASS), added(actor, "wound", CLASS), added(actor, "dice.extra.wound.category", CLASS),
+      added(actor, "dice.extra.category", GOLD), added(actor, "dice.extra.wound.category", GOLD), added(actor, "soakValue", GOLD),
+      actor.system.effects.slots["regainExtraDice.fullSurgency"] === true]; };
+  check("Super Saiyan Class (4) and Golden Class (4), Hero: 2+ stacks of Power, not 1; Golden Class once Mastered; another Class, none",
+    [four({ option: "hero", power: 1, mastery: 1 }), four({ option: "hero", power: 2 }), four({ option: "hero", power: 2, mastery: 1 }), four({ option: "elite", power: 2 })],
+    [[0, 0, 0, 0, 0, 0, 0, false], [T2, T2, T2, 0, 0, 0, 0, false], [T2, T2, T2, 0, 1, 0, 0, false], [0, 0, 0, 0, 0, 0, 0, false]]);
+  check("(4), Berserker: 2+ stacks of Battle Born on the Wound, not elsewhere - its Extra Dice and 2(T); Golden Class a Category more and Soak 1(bT). Elite: the full Surgency",
+    [four({ option: "berserker", born: { strike: 2, wound: 1 } }), four({ option: "berserker", born: { wound: 2 }, mastery: 1 }), four({ option: "elite", mastery: 1 })],
+    [[0, 0, 0, 0, 0, 0, 0, false], [0, 0, 2 * T2, 1, 0, 1, bT, false], [0, 0, 0, 0, 0, 0, 0, true]]);
+  const goldAspects = mastery => T.aspectsOf(...(actor => [actor.items[0], actor.items])(inXeno({ option: "hero", mastery }))).map(aspect => aspect.id);
+  check("Golden Class (1): Draining and Power High lost once Mastered", [0, 1].map(mastery => ["draining", "power-high"].map(id => goldAspects(mastery).includes(id))),
+    [[true, true], [false, false]]);
+
+  // Greater Super Class (2): in Full Power Super Saiyan, Xeno not in use - effect 4 alone, Golden Class's not.
+  const fullPower = inXeno({ option: "hero", power: 2, mastery: 1, active: false, born: { strike: 4 }, extra: () => {
+    const full = transformation("full-power-super-saiyan", { active: true });
+    return [full, traitItem(full, "full-power-super-saiyan-greater-super-class")];
+  } });
+  check("Greater Super Class (2): Super Saiyan Class (4) in Full Power Super Saiyan - not its (1) or (2), nor Golden Class",
+    [added(fullPower, "strike", CLASS), added(fullPower, "capacity.flat", CLASS), added(fullPower, "surgency", CLASS), added(fullPower, "dice.extra.category", GOLD)], [T2, 0, 0, 0]);
+
+  // Elite's Ki Surge: once a Round, the Class chosen; the roll and its Life Points (chat.mjs regainExtraDice, cut out and run).
+  const surge = option => { const actor = inXeno({ option });
+    const program = compileEffects(getTrait("xeno-super-saiyan-super-saiyan-class").script).program;
+    const block = program.blocks.find(each => each.moment === "ki-surge");
+    const scope = { data: actor.system, errors: [], context: {}, queue: [] };
+    collect([{ program: { ...program, blocks: [block] }, priority: 4, sourceId: "c", sourceName: CLASS, level: 0, stacks: 1, armed: true, available: true }], "ki-surge", scope,
+      { mode: "triggered" });
+    return [block.budget, scope.queue.length, scope.errors.length]; };
+  check("(4), Elite: a Ki Surge, once a Round - no other Class's", [surge("elite"), surge("hero")], [[{ round: 1 }, 1, 0], [{ round: 1 }, 0, 0]]);
+  const CHX = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  const at = CHX.indexOf("export async function regainExtraDice(");
+  const rolled = [];
+  class RollStub { constructor(formula, data) { this.formula = formula; this.total = 7 + data.surgency; } async evaluate() { return this; }
+    async toMessage(said) { rolled.push([this.formula, said.flavor]); } }
+  const regainExtraDice = new Function("Roll", "ChatMessage", "whisperTo", "regainPools", `${CHX.slice(at, CHX.indexOf("\n}\n", at) + 2).replace("export ", "")}; return regainExtraDice;`)(
+    RollStub, { getSpeaker: () => ({}) }, () => [], (actor, life) => { actor.system.life.value = Math.min(actor.system.life.max, actor.system.life.value + life); });
+  const healed = async (full, value) => { const actor = { system: { surgency: 11, life: { value, max: 100 }, dice: { extra: { formula: "1d6" } },
+    effects: { slots: { "regainExtraDice.fullSurgency": full } } } }; await regainExtraDice(actor, 2, CLASS); return actor.system.life.value; };
+  check("the Tier of Power Extra Dice and 1/2 of the Surgency (rounded down) in Life Points, the whole of it with Golden Class, never past the Maximum",
+    [await healed(false, 10), await healed(true, 10), await healed(true, 95), rolled.map(each => each.join(": "))],
+    [22, 28, 100, ["1d6 + @surgency: Super Saiyan Class - 12 Life Points", "1d6 + @surgency: Super Saiyan Class - 18 Life Points", "1d6 + @surgency: Super Saiyan Class - 5 Life Points"]]);
 }
 
 console.log(failed ? `${failed} failing` : "all passing");
