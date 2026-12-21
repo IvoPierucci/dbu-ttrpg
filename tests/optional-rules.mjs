@@ -334,6 +334,8 @@ check("none in play: said", none.includes("None in play."), true);
       TR.includes('&& attachedTraits(owner, list).some(trait => trait.slot === "transcendent"));'),
       TR.includes('const plus = attachedTraits(item, items).filter(trait => trait.tierRequirementPlus && ((trait.slot !== "transcendent") || item?.system?.transcended))'),
       TR.includes("return Math.max(0, tier + scales + plus - (item?.system?.prelude ? 1 : 0));")], [true, true, true, true]);
+  check("Greater Enhancement: Dedicated Power set aside while its rule is out of play - Transcended or not",
+    TR.includes('if (trait?.optionalRule && !optionalRule(trait.optionalRule)) return "optional";'), true);
   check("Greater Enhancement: once per Character - Dedicated Power taken off whichever had it, put on the one chosen",
     [read("module", "optional-rules.mjs").includes('const old = Array.from(actor?.items ?? []).filter(each => (each.type === "racial") && (each.flags?.[SCOPE]?.sourceId === DEDICATED_POWER))'),
       read("module", "optional-rules.mjs").includes("await addRacialTrait(actor, trait, { transformation: itemId });"), R.DEDICATED_POWER],

@@ -916,6 +916,8 @@ function traitAsideAlone(item, items = item?.parent?.items) {
   const ownerFile = fileOf(owner);
   if (!ownerFile) return "transformation";
   const trait = getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+  // An Optional Rule's Trait (`optionalRule:` - Greater Enhancement's Dedicated Power): nothing while that rule is out of play.
+  if (trait?.optionalRule && !optionalRule(trait.optionalRule)) return "optional";
   // Carried from a lower Stage (`carriesStage`) while a Form of that Stage is held: that Form's are inherited instead.
   if (carriedTrait(ownerFile, trait)) {
     const line = lineOf(ownerFile, list);
