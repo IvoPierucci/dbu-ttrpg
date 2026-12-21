@@ -12,7 +12,7 @@ import { fusionContext, racesOf } from "../fusion.mjs";
 import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransformation, aspectFile, aspectsOf, bonusesOf, bonusShown,
   adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
   removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
-  lettersOf, awakeningCount, keepTemporary, endTemporary, isMastered, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
+  lettersOf, awakeningCount, keepTemporary, endTemporary, isMastered, mostScalesUnearned, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
   rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, groupPickerOf, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
 import { vehicleHolding } from "../vehicle-crew.mjs";
@@ -135,7 +135,8 @@ import {
 import { ultimatesUsed as ultimatesUsedBy, whyNotTechnique } from "../technique-use.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
-import { greaterEnhancementOf, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule, optionalRuleGroupsView,
+import { greaterEnhancementOf, openEarnedScalingWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
+  optionalRuleGroupsView,
   profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
 import {
   customBuffOption, customBuffSections, customBuffsToggled, customBuffTakesBase, customBuffTakesTier, customBuffTotal, newCustomBuff
@@ -497,6 +498,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       addOptionalRules: DBUCharacterSheet._onAddOptionalRules,
       profileBuyout: DBUCharacterSheet._onProfileBuyout,
       greaterEnhancement: DBUCharacterSheet._onGreaterEnhancement,
+      earnedScaling: DBUCharacterSheet._onEarnedScaling,
       keepTemporaryAwakening: DBUCharacterSheet._onKeepTemporaryAwakening,
       heartbeatTransformation: DBUCharacterSheet._onHeartbeatTransformation,
       endHeartbeat: DBUCharacterSheet._onEndHeartbeat,
@@ -7882,6 +7884,17 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       return { id: item.id, label: item.name, note: why.join(", "), over: why.length > 0 };
     });
     openGreaterEnhancementWindow(this, rows);
+  }
+
+  /**
+   * Earned Scaling's window (an Optional Rule): a row a mastered Transformation with the Scaling Aspect that could have a Higher Scale without
+   * the rule, a button each - from 1 to as many as Scaling and the Tier of Power allow (the owner's: up to 3 or 4 too).
+   */
+  static _onEarnedScaling() {
+    const items = Array.from(this.actor.items);
+    const rows = transformationItems(this.actor).filter(item => isMastered(item))
+      .map(item => ({ id: item.id, label: item.name, most: mostScalesUnearned(item, items) })).filter(row => row.most > 0);
+    openEarnedScalingWindow(this, rows);
   }
 
   /** The Transformations tab's section. */

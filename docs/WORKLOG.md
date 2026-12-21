@@ -21,7 +21,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 ### Optional Rules: being built (2026-12-20, Ivo's Claude)
 
 The owner's design is in RULINGS (Optional Rules). Built: the Settings tab's selector, the world setting and the Add window; Overkill; Tension;
-Stamina; Desperation; Off-Guard; Profile Buyout; Greater Enhancement. Next, a commit each: Earned Scaling, Factor Restoration.
+Stamina; Desperation; Off-Guard; Profile Buyout; Greater Enhancement; Earned Scaling. Next: Factor Restoration.
 Limit-Breaking Training waits on the Results of Training text.
 
 ### dbu-rpg.com rules update: checklist (2026-12-17, Ivo's Claude)

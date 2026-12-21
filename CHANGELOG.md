@@ -18,6 +18,8 @@ What each version brought, in broad strokes. Every change is described in its co
   Multi-Foundation, the bought and the effect-given Profiles.
 - Greater Enhancement (an Optional Rule): one Enhancement chosen in the Optional Rules list gains the Transcendent Aspect, Dedicated Power
   its Transcendent Trait.
+- Earned Scaling (an Optional Rule): the Higher Scales granted to each mastered Scaling Transformation, set in the Optional Rules list -
+  the most it may be entered with.
 
 ## 0.3.58
 

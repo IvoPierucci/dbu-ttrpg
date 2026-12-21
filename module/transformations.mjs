@@ -2004,6 +2004,19 @@ export function inAForm(actor) {
  * Power Requirement ... up to their level of the Scaling Aspect" (Scaling).
  */
 export function mostScales(item, items = item?.parent?.items) {
+  const most = mostScalesUnearned(item, items);
+  // Earned Scaling (an Optional Rule, the owner's): "To gain a Higher Scale, you must be granted that through your ARC" - no more than the
+  // Settings tab's Optional Rules list was set to (none set: none).
+  return optionalRule("earnedScaling") ? Math.min(most, earnedScalesOf(item)) : most;
+}
+
+/** The Higher Scales granted it under Earned Scaling (the Transformation Item's flag `earnedScales`). */
+export function earnedScalesOf(item) {
+  return Math.max(0, Math.floor(Number(item?.flags?.["dbu-ttrpg"]?.earnedScales) || 0));
+}
+
+/** The most Higher Scales as Scaling alone says it - without Earned Scaling's grant. */
+export function mostScalesUnearned(item, items = item?.parent?.items) {
   const found = aspectsOf(item, items).find(aspect => aspect.id === "scaling");
   const level = found ? (Number(found.level) || 1) : 0;
   // Its bonuses are worked out as the character is prepared, before its Tier of Power or even its Base Tier is: the Tier its Power Level

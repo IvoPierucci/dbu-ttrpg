@@ -341,5 +341,18 @@ check("none in play: said", none.includes("None in play."), true);
     [true, true, "greaterEnhancement"]);
 }
 
+// --- Earned Scaling ---------------------------------------------------------------------------------------------------------------
+{
+  const TR = read("module", "transformations.mjs");
+  check("Earned Scaling: the most Higher Scales held to what was granted while the rule is in play (none granted, none)",
+    [TR.includes('return optionalRule("earnedScaling") ? Math.min(most, earnedScalesOf(item)) : most;'),
+      TR.includes('return Math.max(0, Math.floor(Number(item?.flags?.["dbu-ttrpg"]?.earnedScales) || 0));')], [true, true]);
+  check("Earned Scaling: the window - a mastered Scaling Transformation a row, a button a Higher Scale it could have without the rule",
+    [SHEET.includes("const rows = transformationItems(this.actor).filter(item => isMastered(item))"),
+      SHEET.includes(".map(item => ({ id: item.id, label: item.name, most: mostScalesUnearned(item, items) })).filter(row => row.most > 0);"),
+      read("module", "optional-rules.mjs").includes('if (granted(item.id) === scale) await item.unsetFlag(SCOPE, "earnedScales");'),
+      R.OPTIONAL_RULE_GROUPS[0].rules.find(rule => rule.key === "earnedScaling").button.action], [true, true, true, "earnedScaling"]);
+}
+
 if (failures) console.log(`${failures} FAIL`);
 else console.log("all optional-rules checks pass");

@@ -38,6 +38,7 @@ export const OPTIONAL_RULE_GROUPS = [
       { key: "factorRestoration", name: "Factor Restoration", short: "The Factor Restoration Lesser Awakening: Secondary Racial Traits back",
         text: "At Character Creation (with permission from your ARC) or gained when you would otherwise gain an Awakening, you may use up one of your Lesser Awakenings for your Awakening Limit (or 1 Awakening Point if you’re using the Awakening Point Variant Rule) to regain the Racial Trait you exchanged for a Factor’s Factor Trait. You can only apply this effect if you exchanged a Secondary Racial Trait for that Factor Trait.\n\nWhen you regain a Racial Trait through this rule, select an Attribute (except FO/MA). Increase your Attribute Modifiers (FO/MA/your selected Attribute) by 1." },
       { key: "earnedScaling", name: "Earned Scaling", short: "Higher Scales only as the ARC grants them",
+        button: { action: "earnedScaling", label: "Higher Scales", tip: "The Higher Scales granted to each of this character's mastered Scaling Transformations" },
         text: "For Forms with the Scaling Aspect, this Optional Rule requires them to be earned. To gain a Higher Scale, you must be granted that through your ARC – typically in a style akin to gaining a level of Mastery or a new Transformation.\n\nThis Optional Rule is done mostly so that progression of Scaling forms falls more in line with that of staged Transformations." },
       { key: "tension", name: "Tension", short: "Stress Bonus by Health Threshold; Legend Realized held back",
         text: "These rules exist to help newer ARCs manage a flow of the game at higher Tier of Powers by giving benefits and drawbacks to when players make use of their Transformations to discourage instantly going all out.\n\nBelow are the rules in play with this set of Optional Rules:\n\nReduce your Stress Bonuses by 4, but for each Health Threshold you are below, increase your Stress Bonus by 2.\nWithin the first 3 Combat Rounds, entering a Form does not give Legend Realized, but you still count as having gained Legend Realized for that Transformation.\nYou cannot gain Legend Realized or activate a Burst Limit for an Unmastered Transformation unless you are below the Injured Health Threshold.\nThe first time you would gain Legend Realized in a Combat Encounter while below the Injured Health Threshold, double the amount of Life Points regained from this use of Legend Realized." }
@@ -276,6 +277,60 @@ export function openGreaterEnhancementWindow(sheet, rows) {
     try {
       await setGreaterEnhancement(actor, (pressed.dataset.enhancement === greaterEnhancementOf(actor)) ? "" : pressed.dataset.enhancement);
     } finally { busy = false; }
+    if (overlay.isConnected) draw();
+  });
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener("keydown", onKey, true);
+  };
+  const onKey = event => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  };
+  document.addEventListener("keydown", onKey, true);
+  overlay.querySelector(".dbu-benefit-close").addEventListener("click", close);
+  overlay.addEventListener("pointerdown", event => { if (event.target === overlay) close(); });
+  draw();
+  return overlay;
+}
+
+/**
+ * Earned Scaling's window, in the Skill Improvement window's shape (the owner's): a row a mastered Transformation with the Scaling Aspect, a
+ * button a Higher Scale it could have without the rule - picked, the most it may be entered with; picked again, or none, no Higher Scales.
+ * `rows`: [{ id, label, most }], made by the sheet. Written on the Transformation Item (`earnedScales`).
+ */
+export function openEarnedScalingWindow(sheet, rows) {
+  const actor = sheet?.actor;
+  if (!actor || !sheet.element) return null;
+  const editable = Boolean(sheet.isEditable);
+  const escape = text => String(text ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const overlay = document.createElement("div");
+  overlay.className = "dbu-benefit-overlay";
+  overlay.innerHTML = `<div class="dbu-benefit-window" role="dialog" aria-modal="true">
+    <header><h3>Earned Scaling</h3><span class="dbu-benefit-sub">The Higher Scales the ARC has granted</span></header>
+    <div class="dbu-benefit-body"></div>
+    <footer><button type="button" class="dbu-benefit-close">Close</button></footer></div>`;
+  sheet.element.append(overlay);
+  const body = overlay.querySelector(".dbu-benefit-body");
+  const granted = id => Math.max(0, Math.floor(Number(actor.items.get(id)?.flags?.[SCOPE]?.earnedScales) || 0));
+  const draw = () => {
+    body.innerHTML = rows.length ? rows.map(row => `<div><div class="dbu-benefit-label">${escape(row.label)} · up to ${row.most} without the rule</div>
+      <div class="dbu-benefit-row skills">${Array.from({ length: row.most }, (_, at) => at + 1).map(scale => `<button type="button"
+        class="dbu-benefit-toggle${(granted(row.id) === scale) ? " on" : ""}" data-scaling="${escape(row.id)}" data-scale="${scale}"
+        aria-pressed="${granted(row.id) === scale}"${editable ? "" : " disabled"}><span class="name">Higher Scale ${scale}</span></button>`).join("")}</div></div>`).join("")
+      + `<div class="dbu-benefit-summary"><b>${escape(rows.map(row => `${row.label}: ${granted(row.id) || "none"}`).join(" · "))}</b></div>`
+      : `<div class="dbu-benefit-summary">No mastered Transformation with the Scaling Aspect on this character.</div>`;
+  };
+  body.addEventListener("click", async event => {
+    const pressed = event.target.closest("[data-scaling]");
+    if (!pressed || pressed.disabled || !editable) return;
+    const item = actor.items.get(pressed.dataset.scaling);
+    if (!item) return;
+    const scale = Number(pressed.dataset.scale) || 0;
+    if (granted(item.id) === scale) await item.unsetFlag(SCOPE, "earnedScales");
+    else await item.setFlag(SCOPE, "earnedScales", scale);
     if (overlay.isConnected) draw();
   });
   const close = () => {
