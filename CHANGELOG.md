@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.63
+
 - As Instant on: a Maneuver's or Unique Ability's name makes it an Instant - no Instant button beside it any more.
 
 ## 0.3.62
