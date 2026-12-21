@@ -3,9 +3,9 @@ name: Reclaimed Heritage
 order: 1
 slot: trait
 description: >
-  The potential of your lineage, long dormant, awakens once more.
+  Hidden within you lies a dormant power that was previously untapped, now brought to the surface.
 text: >
-  Reclaimed Heritage: The potential of your lineage, long dormant, awakens once more.
+  Reclaimed Heritage: Hidden within you lies a dormant power that was previously untapped, now brought to the surface.
   (1)-[Passive]: For each stack of this Awakening, regain access to a Secondary Racial Trait you exchanged for a Factor Trait.
   (2)-[Passive]: When you gain a stack of this Awakening, select an Attribute (except FO/MA). Increase the Attribute Modifier Bonus of this Transformation for the selected Attribute by 1 (after calculating stacks).
 
