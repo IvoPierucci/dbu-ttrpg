@@ -2488,8 +2488,10 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
             // an Instant Maneuver."
             desperateInstant: (maneuver.id === "dirty-trick")
               && (this.actor.system.effects?.slots?.["dirtyTrick.desperateInstant"] === true),
-            // Manage's As Instant on: an Instant button, the Action Cost less its box (the user's, 2026-11-28).
+            // Manage's As Instant on: its name makes it an Instant Maneuver, the Action Cost less its box (the user's, 2026-11-28; no button
+            // of its own - the owner's, 2026-12-21).
             instantMode: fitsAsInstant(maneuver, instantMode(this.actor)),
+            instantCost: instantActionCost(maneuver, instantMode(this.actor)),
             // Frequent Flyer (1): "You may use the Soar Maneuver as an Instant Maneuver" - once a Round.
             soarInstant: (maneuver.id === "soar") && (this.actor.system.effects?.slots?.["soar.asInstant"] === true),
             // "[1/Round]: You may use the <Maneuver> as an Instant Maneuver" (`instantRound.<id>`) - Relax to Recover (2)'s Revert.

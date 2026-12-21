@@ -109,9 +109,11 @@ check("used by its button: made as an Instant, the cost paid as it is; the sheet
 const instantRows = render({ maneuverGroups: [{ key: "standard", label: "Standard", active: true, count: 1, maneuvers: [{ ...row, instantMode: true }] }] });
 const instantManage = render({ combatWindow: { maneuvers: true },
   maneuverManage: { label: "Standard", picks: [], outOfSequence: { on: false, actions: 1 }, instant: { on: true, reduce: 1 } } });
-check("drawn: the row's Instant button; Manage's As Instant ticked, its box",
-  [instantRows.includes('data-action="useAsInstant" data-item-id="m1"'), instantManage.includes('name="flags.dbu-ttrpg.instantMode.on" checked'),
-   /name="flags\.dbu-ttrpg\.instantMode\.reduce" value="1"/.test(instantManage)], [true, true, true]);
+check("drawn: the row's name makes it an Instant - no Instant button beside it (the owner's, 2026-12-21); Manage's As Instant ticked, its box",
+  [instantRows.includes('class="maneuver-name rollable" data-action="useAsInstant" data-item-id="m1"'),
+   instantRows.includes('class="maneuver-control" data-action="useAsInstant"'), instantManage.includes('name="flags.dbu-ttrpg.instantMode.on" checked'),
+   /name="flags\.dbu-ttrpg\.instantMode\.reduce" value="1"/.test(instantManage),
+   read("templates", "parts", "actor-unique-abilities.hbs").includes('class="maneuver-control" data-action="useAsInstant"')], [true, false, true, true, false]);
 
 // Its card says it (the user's report, 2026-11-29: a Maneuver used out of sequence through Manage posted "Standard"): out of sequence is
 // carried on the Maneuver, and every card's type read off it - not only the attack's. Run here, the card's line as postManeuver works it.
