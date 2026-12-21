@@ -9274,6 +9274,19 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     }
   }
 
+  // Off-Guard (an Optional Rule, the owner's): ticked in the attack window, outside a Combat Encounter - "you must make a Clash
+  // (Impulsive/Corporeal) against your Attacker": a card each target, as Fake Out's, settled onto this attack (chat.mjs settleTechniqueClash).
+  // The target makes it, so they are its challenger - a tie goes to the Defender, the attacker (my reading).
+  if (card && declared?.offGuard) {
+    const aimed = (card.getFlag?.("dbu-ttrpg", "attack")?.targets ?? []).map(entry => fromUuidSync(entry.uuid)).filter(Boolean);
+    for (const target of aimed.filter(each => each.uuid !== actor.uuid)) {
+      await postSaveClash(target, actor, { maneuverName: `${maneuver.name} (Off-Guard)`, clashLabel: "Off-Guard",
+        reason: `${target.name} did not see it coming. ${actor.name} winning: Guard Down against this attack, its Damage doubled, Defeated if it `
+          + "knocks them through the Injured or Critical Health Threshold.",
+        saves: ["impulsive", "corporeal"], techniqueClash: { kind: "off-guard", attackMessageId: card.id, applied: false } });
+    }
+  }
+
   // Concealed: "The first Armed Attack you make with this Weapon each Combat Round, make a Clash
   // (Stealth vs Perception) against the target(s) of that Attacking Maneuver. If you win, they have
   // the Guard Down Combat Condition against this Attacking Maneuver." Opened beside the attack,

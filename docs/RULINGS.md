@@ -301,6 +301,9 @@ From the page the owner gave (dbu-rpg.com/minor-optional-rules/), gone through o
 - **Off-Guard:** a toggle in the attack Declaration window's right-hand Options, outside a Combat Encounter only. Ticked: each target gets
   a Clash (Impulsive/Corporeal) card against the attacker, as Fake Out's; the attacker winning = Guard Down against that attack, its
   Damage doubled, Defeated if it knocks them through Injured or Critical. The 1 Karma Point overrule is not built: Karmic Save covers it.
+  *My readings:* the target makes the Clash, so they are its challenger and a tie goes to the attacker (the Defender); its Guard Down is
+  taken off as the attack's Damage is dealt to them - after a miss it is the table's to take off. "Some ARCs may allow ... outright
+  Defeat" is the table's.
 - **Stamina:** the Stamina Thresholds as dashed lines on the header's Ki bar, as the Health Thresholds on Life's; no chip by Ki Points.
   On the Combat tab, a row of Worn / Tired / Exhausted / Dire above the Health Threshold table's names, each one's penalties on hover,
   summed into its Penalties cell; the Threshold box has a Stamina Threshold box beside it. Penalties apply by themselves. Burst of Power

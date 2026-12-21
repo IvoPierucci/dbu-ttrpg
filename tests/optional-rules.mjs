@@ -218,6 +218,35 @@ await R.setOptionalRule("stamina", false);
     [inCombat.desperationUsed(usedIn("c1")), inCombat.desperationUsed(usedIn("c0")), outside.desperationUsed(usedIn("c1"))], [true, false, false]);
 }
 
+// --- Off-Guard -------------------------------------------------------------------------------------------------------------------
+{
+  const MAN = read("module", "maneuvers.mjs");
+  const USE = read("module", "use-maneuver.mjs");
+  const CH = read("module", "chat.mjs");
+  check("Off-Guard: a tick in the attack window's Options while the rule is in play, outside a Combat Encounter alone; read as offGuard",
+    [MAN.includes('+ ((optionalRule("offGuard") && !game.combat?.started) ? section("Off-Guard", `<label class="dbu-aw-opt"'),
+      MAN.includes('<input type="checkbox" name="offGuard"/><span>They did not see it coming</span></label>'),
+      MAN.includes(`...(root.querySelector('input[name="offGuard"]')?.checked ? { offGuard: true } : {}),`)], [true, true, true]);
+  check("Off-Guard: a Clash (Impulsive/Corporeal) card each target, the target making it against the attacker, aimed at this attack",
+    [USE.includes("if (card && declared?.offGuard) {"), USE.includes("await postSaveClash(target, actor, { maneuverName: `${maneuver.name} (Off-Guard)`, clashLabel: \"Off-Guard\","),
+      USE.includes('saves: ["impulsive", "corporeal"], techniqueClash: { kind: "off-guard", attackMessageId: card.id, applied: false } });')],
+    [true, true, true]);
+  check("Off-Guard: settled apart - the attacker (the Defender) winning writes them on the attack and puts Guard Down on them; a reroll the other way takes them off",
+    [CH.includes('if (tc.kind === "off-guard") return settleOffGuard(message, clash, tc);'), CH.includes('const caught = whoWonClash(clash.result) === "defender";'),
+      CH.includes("else losers.delete(target.uuid);"),
+      CH.includes("requestEdit(attackMessage, { type: \"attack\", attack: { ...attack, offGuardLosers: [...losers], offGuardSet: [...set] } });")],
+    [true, true, true, true]);
+  check("Off-Guard: its Damage doubled where it is worked out (the card and Deal Damage show it), after any halving",
+    [CH.includes('const offGuard = (attack.offGuardLosers ?? []).includes(target.uuid) ? 2 : 1;'),
+      CH.includes("const dealt = (ghostly || consumed) ? 0 : ((resistedBy ? Math.floor(unresisted / 2) : unresisted) * offGuard);")], [true, true]);
+  check("Off-Guard: knocked through Injured or Critical by it - Defeated, their Life to its least; its Guard Down off as the Damage is dealt",
+    [CH.includes('&& ["injured", "critical"].includes(DBUCharacterData.thresholdKey(floor, target.system.life.max, typicalMinion(target)));'),
+      CH.includes("const lifeAfter = offGuardDown ? Math.min(floor, Number(target.system.life?.min) || 0) : floor;"),
+      CH.includes('"system.life.value": lifeAfter,'),
+      CH.includes('if (offGuarded && (attack.offGuardSet ?? []).includes(target.uuid)) await (await import("./conditions.mjs")).setCondition(target, "guard-down", 0);')],
+    [true, true, true, true]);
+}
+
 // --- The sheet ----------------------------------------------------------------------------------------------------------------------
 check("the sheet's actions: the view and the Add window",
   [SHEET.includes("settingsSection: DBUCharacterSheet._onSettingsSection,"), SHEET.includes("addOptionalRules: DBUCharacterSheet._onAddOptionalRules,")],

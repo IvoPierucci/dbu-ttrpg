@@ -4794,6 +4794,11 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
     + section("Advantages", featureRows) + modifierNotes
     // Desperation (an Optional Rule, the owner's): Life Points added to the Ki Wager, at most 1/2 of the Capacity Rate - shown always while the
     // rule is in play (an Opponent's higher base Tier of Power is the table's); used this Encounter, said and shut.
+    // Off-Guard (an Optional Rule, the owner's): outside a Combat Encounter, whether its targets saw it coming - ticked, each makes a Clash
+    // (Impulsive/Corporeal) against the attacker as the attack is made (use-maneuver.mjs).
+    + ((optionalRule("offGuard") && !game.combat?.started) ? section("Off-Guard", `<label class="dbu-aw-opt"
+        data-tooltip="Outside a Combat Encounter, they did not see it coming: a Clash (Impulsive/Corporeal) each, against you - you winning, Guard Down against this attack, its Damage doubled, Defeated if it knocks them through Injured or Critical">
+        <input type="checkbox" name="offGuard"/><span>They did not see it coming</span></label>`, " data-aw-offguard") : "")
     + (optionalRule("desperation") ? section("Desperation", (() => {
       const most = Math.floor((Number(actor?.system?.capacity?.max) || 0) / 2);
       const used = desperationUsed(actor);
@@ -4966,6 +4971,7 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
           const weapon = (weaponSelect && shown(weaponSelect)) ? weaponSelect.value : (weaponSelect ? "" : undefined);
           return { profile, kiWager, wagerFromLife, wagerFromDivine, payStamina, costPool, ...(wagerPool ? { wagerPool } : {}),
             ...(desperationLife ? { desperationLife } : {}),
+            ...(root.querySelector('input[name="offGuard"]')?.checked ? { offGuard: true } : {}),
             ...(foundation ? { foundation } : {}),
             // The whole window as answered - its Declaration card keeps it, to open it again so to be made (attackWindowForm).
             form: attackWindowForm(root),

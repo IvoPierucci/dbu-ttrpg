@@ -12,6 +12,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - Stamina (an Optional Rule): the Stamina Thresholds on the Ki bar and the Combat tab, their penalties applied; the Burst of Power
   Maneuver.
 - Desperation (an Optional Rule): "LP extra Ki Wager" in the attack window - Life Points added to the Ki Wager, once an Encounter.
+- Off-Guard (an Optional Rule): outside combat, a tick in the attack window - a Clash (Impulsive/Corporeal) card each target; lost, Guard
+  Down against that attack, its Damage doubled, Defeated if it knocks them through Injured or Critical.
 
 ## 0.3.58
 

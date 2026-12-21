@@ -2330,6 +2330,7 @@ async function uniqueClashWon(message) {
 async function settleTechniqueClash(message, clash) {
   const tc = clash.techniqueClash;
   await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, techniqueClash: { ...tc, applied: true } });
+  if (tc.kind === "off-guard") return settleOffGuard(message, clash, tc);
   const won = whoWonClash(clash.result) === "challenger";
   const attackMessage = game.messages?.get(tc.attackMessageId);
   const attack = attackMessage?.getFlag(SCOPE, ATTACK_FLAG);
@@ -2342,6 +2343,34 @@ async function settleTechniqueClash(message, clash) {
     ? ((tc.kind === "fake-out") ? `${clash.defenderName} falls for it: only Guard or a Dodge.`
       : `${clash.defenderName} is tricked: Strike +2(bT) against them.`)
     : `${clash.defenderName} is not fooled.`);
+}
+
+/**
+ * Off-Guard (an Optional Rule, the owner's): the target's Clash (Impulsive/Corporeal) against their attacker - the target its challenger.
+ * "If you win, proceed with the Attacking Maneuver as usual. If they win, you suffer from the Guard Down Combat Condition against this
+ * Attacking Maneuver and the amount of Damage you take from this Attacking Maneuver is doubled" - written on the attack (`offGuardLosers`,
+ * read by damageAnswers and applyAttackDamage), taken off it where a reroll turns it. Guard Down put on them, off again as the attack's
+ * Damage is dealt to them (applyAttackDamage) - where it never is (a miss), the table's to take off.
+ */
+async function settleOffGuard(message, clash, tc) {
+  const target = fromUuidSync(clash.challengerUuid);
+  const attackMessage = game.messages?.get(tc.attackMessageId);
+  const attack = attackMessage?.getFlag(SCOPE, ATTACK_FLAG);
+  const caught = whoWonClash(clash.result) === "defender";
+  if (target && attack && !attack.result) {
+    const losers = new Set(attack.offGuardLosers ?? []);
+    const set = new Set(attack.offGuardSet ?? []);
+    if (caught) {
+      losers.add(target.uuid);
+      const had = (Number(target.system?.conditions?.["guard-down"]) || 0) > 0;
+      if (!had && (await (await import("./conditions.mjs")).setCondition(target, "guard-down", 1) !== false)) set.add(target.uuid);
+    }
+    else losers.delete(target.uuid);
+    requestEdit(attackMessage, { type: "attack", attack: { ...attack, offGuardLosers: [...losers], offGuardSet: [...set] } });
+  }
+  await settledNote(message, caught
+    ? `${clash.challengerName} is caught off guard: Guard Down against this attack, its Damage doubled.`
+    : `${clash.challengerName} sees it coming.`);
 }
 
 /**
@@ -35606,7 +35635,9 @@ export async function damageAnswers(target, attack, wound, rolled, previous = nu
   const ghostly = incorporeal === true;
   // Light Consumption (2): its Might Clash won - "you take no Damage from that Attacking Maneuver".
   const consumed = (attack.consumed ?? []).includes(target.uuid);
-  const dealt = (ghostly || consumed) ? 0 : (resistedBy ? Math.floor(unresisted / 2) : unresisted);
+  // Off-Guard (an Optional Rule): its Clash lost - "the amount of Damage you take from this Attacking Maneuver is doubled".
+  const offGuard = (attack.offGuardLosers ?? []).includes(target.uuid) ? 2 : 1;
+  const dealt = (ghostly || consumed) ? 0 : ((resistedBy ? Math.floor(unresisted / 2) : unresisted) * offGuard);
   // Goblin (3): taken in Apply effects (hitSpends) - no Damage from it; their Life to its least as it is dealt (applyAttackDamage).
   const goblin = previous?.goblinDropped ? { damage: 0, dropped: true } : { damage: dealt, dropped: false };
   // Each answer kept, so the next settle keeps it; one no longer there (a Re-do Wound dealing less) is put off the line. What is left to
@@ -43409,6 +43440,9 @@ async function drainOnDamage(target, lifeLost) {
 async function applyAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0, divineHealing = false, lineMarks = {} } = {}) {
   const own = targetResult(attack, target.uuid);
   if (!own || own.applied) return;
+  // Off-Guard: its Guard Down "against this Attacking Maneuver" - put on by its Clash (settleOffGuard), off once its Damage is dealt.
+  const offGuarded = (attack.offGuardLosers ?? []).includes(target.uuid);
+  if (offGuarded && (attack.offGuardSet ?? []).includes(target.uuid)) await (await import("./conditions.mjs")).setCondition(target, "guard-down", 0);
   // An Absolute Attack's miss (the user's, 2026-12-10 - its rule as written: "This does not count as hitting a Character with an Attacking
   // Maneuver, or dealing damage to that Character with an Attacking Maneuver, for any of the attacking Character's effects"; the owner's
   // ruling: for everyone else it is a hit and Damage from an Attacking Maneuver). `landed`: what its maker's effects read - a hit that
@@ -43496,6 +43530,12 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     > thresholds.indexOf(DBUCharacterData.thresholdKey(target.system.life.value,
       target.system.life.max, typicalMinion(target)));
 
+  // Off-Guard: "If this Attacking Maneuver knocks you through the Injured or Critical Health Thresholds, you are Defeated" - their Life to
+  // its least.
+  const offGuardDown = offGuarded && knockedThrough && (damage > 0)
+    && ["injured", "critical"].includes(DBUCharacterData.thresholdKey(floor, target.system.life.max, typicalMinion(target)));
+  const lifeAfter = offGuardDown ? Math.min(floor, Number(target.system.life?.min) || 0) : floor;
+
   // Pain Resistant (2): an Opponent knocking them through - no Bonus Momentum for them, nothing of theirs answering it.
   const painDenied = knockedThrough && armsUser && (armsUser.uuid !== target.uuid) && (damage > 0)
     && !alliesOnScene(target).some(ally => ally.uuid === armsUser.uuid) && await painDenies(target, armsUser);
@@ -43505,7 +43545,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // read-and-add is how a number that was raised twice ends up raised once: whichever
   // read second may not have seen the first yet.
   await target.update({
-    "system.life.value": floor,
+    "system.life.value": lifeAfter,
     // An attack's, not their own doing (Revenge Bomber's).
     [`flags.${SCOPE}.ownDefeat`]: false,
     // What it dealt, and when - Karyon Core (2)'s "dealt Damage exceeding 1/3 of your Maximum Life Points".
