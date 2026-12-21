@@ -14,8 +14,10 @@ tier: 1+
 maxStacks: 1(bT)
 aspects: 
 bonuses: FO +1, MA +1
-# Each Stack gained asks (transformations.mjs askStackPicks): (1) which exchanged Secondary Racial Trait is had again (race-traits.mjs), (2) which
-# Attribute but FO/MA has its Attribute Modifier Bonus 1 higher, after the Stacks (bonusesOf).
+# A choice each Stack it has (transformations.mjs stackChoicesOf), made on Reclaimed Heritage's Options tab (`choicesOn`): (1) which exchanged
+# Secondary Racial Trait is had again (race-traits.mjs), (2) which Attribute but FO/MA has its Attribute Modifier Bonus 1 higher, after the
+# Stacks (bonusesOf).
+choicesOn: factor-restoration-reclaimed-heritage
 regainsExchanged: true
 bonusPerStack: AG/TE/SC/IN/PE
 description: >

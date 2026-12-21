@@ -380,18 +380,36 @@ check("none in play: said", none.includes("None in play."), true);
       RH.includes("\n  (2)-[Passive]: When you gain a stack of this Awakening, select an Attribute (except FO/MA). Increase the Attribute Modifier Bonus of this Transformation for the selected Attribute by 1 (after calculating stacks).\n"),
       FR.includes("Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Body / Prerequisite(s): You are missing a Secondary Racial Trait due to exchanging it for a Factor Trait / Maximum No of Stacks: 1(bT) / Tier of Power Requirement. 1+\n")],
     [true, true, true]);
-  check("Factor Restoration: a Stack gained - on adding it and as Stacks rise - asks; the picks read the first Z of them",
-    [TR.includes('if (kindOf(file) === "awakening") await askStackPicks(item, 1);'), TR.includes("if (gained > 0) await askStackPicks(item, gained);"),
-      TR.includes('for (const code of listChoice(item, "stackBonuses").slice(0, Math.max(0, letters.Z))) {'),
-      TR.includes('.filter(({ id }) => id && !regained.includes(id) && (getTrait(id)?.importance === "secondary"))')], [true, true, true, true]);
-  check("Factor Restoration: a Stack lost and gained again asked anew - the picks kept only for the Stacks held before",
-    [TR.includes("const before = Math.max(0, stacksOf(item, file) - gained);"),
-      TR.includes('const regained = listChoice(actor.items.get(item.id) ?? item, "regained").slice(0, before + at);'),
-      TR.includes('const picks = listChoice(current, "stackBonuses").slice(0, before + at);')], [true, true, true]);
+  check("Factor Restoration: its choices on Reclaimed Heritage's Options tab (the owner's, 2026-12-21), one each a Stack; read a Stack each",
+    [/^choicesOn: factor-restoration-reclaimed-heritage$/m.test(FR), TR.includes(".concat(stackChoicesOf(item, file));"),
+      TR.includes("const attribute = BONUS_ATTRIBUTES[rowChoice(item, `stackBonus${stack}`)];"), TR.includes("askStackPicks")], [true, true, true, false]);
+  // stackChoicesOf, cut out and run on a character with two exchanged Secondary Racial Traits and a Primary one.
+  {
+    const at = TR.indexOf("function stackChoicesOf(");
+    const stackChoicesOf = new Function("stacksOf", "rowChoice", "getTrait", "BONUS_ATTRIBUTES",
+      `${TR.slice(at, TR.indexOf("\n}\n", at) + 2)}\nreturn stackChoicesOf;`)(
+      (item) => item.system.stacks, (item, key) => String(item.system.choices.find(entry => entry.key === `choice:${key}`)?.value ?? ""),
+      id => ({ "keen-sense": { name: "Keen Sense", importance: "secondary" }, "tough": { name: "Tough", importance: "secondary" },
+        "core": { name: "Core", importance: "primary" } })[id],
+      { AG: "agility", FO: "force", TE: "tenacity", SC: "scholarship", IN: "insight", MA: "magic", PE: "personality" });
+    const factor = (name, exchangedFor) => ({ type: "racial", name, system: { factor: "f" }, flags: { "dbu-ttrpg": { exchangedFor } } });
+    const item = { system: { stacks: 2, choices: [{ key: "choice:regained1", value: "tough" }] },
+      parent: { items: [factor("Wild Sense", "keen-sense"), factor("Hard Hide", "tough"), factor("Odd Core", "core"),
+        { type: "racial", name: "Own", system: {}, flags: {} }] } };
+    const choices = stackChoicesOf(item, { regainsExchanged: true, bonusPerStack: "AG/TE/SC/IN/PE" });
+    check("Factor Restoration: a Racial Trait and an Attribute a Stack - the Secondary ones exchanged, not one another Stack has back; not FO/MA",
+      choices.map(choice => [choice.key, choice.label, choice.chosen, choice.options.map(option => option.value)]),
+      [["regained1", "Racial Trait regained (Stack 1)", "tough", ["keen-sense", "tough"]],
+        ["stackBonus1", "Attribute +1 (Stack 1)", "", ["AG", "TE", "SC", "IN", "PE"]],
+        ["regained2", "Racial Trait regained (Stack 2)", "", ["keen-sense"]],
+        ["stackBonus2", "Attribute +1 (Stack 2)", "", ["AG", "TE", "SC", "IN", "PE"]]]);
+    check("Factor Restoration: the Racial Trait's option names the Factor Trait it was exchanged for", choices[0].options[0].label, "Keen Sense (for Wild Sense)");
+    check("none for a Transformation whose file asks none", stackChoicesOf(item, {}), []);
+  }
   check("Factor Restoration: the race Trait had again beside its Factor Trait, as a restored Factor's is",
     [RT.includes("if (!restored.has(factorOf(item)) && !regained.has(slot)) held.add(slot);"),
       RT.includes("&& !restored.has(factorOf(item)) && !regained.has(id))));"),
-      RT.includes('const written = String((item.system?.choices ?? []).find(entry => entry?.key === "choice:regained")?.value ?? "");')], [true, true, true]);
+      RT.includes('const id = String((item.system?.choices ?? []).find(entry => entry?.key === `choice:regained${stack}`)?.value ?? "");')], [true, true, true]);
   // maxStacksOf, cut out and run.
   const at = TR.indexOf("export function maxStacksOf(");
   const maxStacksOf = new Function(`${TR.slice(at, TR.indexOf("\n}\n", at) + 2).replace("export ", "")}\nreturn maxStacksOf;`)();

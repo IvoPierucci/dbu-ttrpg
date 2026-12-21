@@ -257,15 +257,18 @@ export async function addRaceTraitFiles(actor, files) {
 /**
  * The race Traits a Transformation has given back, one a Stack (`regainsExchanged: true` - Factor Restoration's, an Optional Rule: "For each
  * stack of this Awakening, regain access to a Secondary Racial Trait you exchanged for a Factor Trait"): chosen as each Stack was gained
- * (transformations.mjs askStackPicks), the first as many as it has Stacks. Had again beside the Factor Trait, as restoredFactors' are.
+ * on its row or its Trait's Options tab (transformations.mjs stackChoicesOf), one a Stack it has. Had again beside the Factor Trait, as
+ * restoredFactors' are.
  */
 export function regainedTraits(actor) {
   const ids = new Set();
   for (const item of actor?.items ?? []) {
     if ((item.type !== "transformation") || !getTrait(item.system?.transformationId ?? "")?.regainsExchanged) continue;
     const stacks = Math.max(0, Number(item.system?.stacks) || 0);
-    const written = String((item.system?.choices ?? []).find(entry => entry?.key === "choice:regained")?.value ?? "");
-    for (const id of written.split(",").map(each => each.trim()).filter(Boolean).slice(0, stacks)) ids.add(id);
+    for (let stack = 1; stack <= stacks; stack++) {
+      const id = String((item.system?.choices ?? []).find(entry => entry?.key === `choice:regained${stack}`)?.value ?? "");
+      if (id) ids.add(id);
+    }
   }
   return ids;
 }

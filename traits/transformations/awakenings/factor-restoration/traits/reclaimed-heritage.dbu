@@ -11,5 +11,6 @@ text: >
 
 ---
 
-# Both asked as each Stack is gained, from the Awakening's header (`regainsExchanged`, `bonusPerStack` - transformations.mjs askStackPicks): (1) the
-# race Trait had again beside the Factor Trait that replaced it (race-traits.mjs regainedTraits), (2) the Attribute's 1 in its bonuses (bonusesOf).
+# Both chosen on this Trait's Options tab, one each a Stack (the Awakening's `regainsExchanged`, `bonusPerStack`, `choicesOn` -
+# transformations.mjs stackChoicesOf): (1) the race Trait had again beside the Factor Trait that replaced it (race-traits.mjs regainedTraits),
+# (2) the Attribute's 1 in its bonuses (bonusesOf).
