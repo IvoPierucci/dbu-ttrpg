@@ -241,6 +241,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-21 (Ivo's Claude):** `stacksAtLeast` counts what counts as the Resource (Divine Battle Born, True Power's Power; the owner's), as
+  `<name>.stacks` did; `ownStacksAtLeast` its own alone. The effects that take stacks as their cost (Full Power of the Super Saiyan (3)(4),
+  Saiyans Are a True Warrior Race (7), Back to Basics (4)) still count and take Battle Born's own - asked of the owner.
 - **2026-12-21 (Ivo's Claude):** Xeno Super Saiyan (forms/alternate/xeno-super-saiyan, the owner's link): Super Saiyan Class and Golden Class, by
   the Class chosen for Class Up; Blue Class and Greater Super Class (2) wired - nothing of Super Saiyan's Variants waits any more. Untested
   in Foundry.

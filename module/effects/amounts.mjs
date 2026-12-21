@@ -239,23 +239,26 @@ export function resolvePath(p, scope) {
   // Power as Battle Born on the Wound, All-Out Super Saiyan's All-Out Power as Power.
   // Through one another too, each once (All-Out Power as Power, and so as Battle Born on the Wound - the owner's, 2026-12-19: "counts as"
   // gives no second 1(T)).
-  if ((parts[1] === "stacks") && (parts.length === 2) && data.stacksAlso?.[root]?.length) {
-    const counted = new Set([root]);
-    const waiting = [...data.stacksAlso[root]];
-    while (waiting.length) {
-      const next = waiting.shift();
-      if (counted.has(next)) continue;
-      counted.add(next);
-      waiting.push(...(data.stacksAlso[next] ?? []));
-    }
-    return [...counted].reduce((sum, name) => sum + (Number(data.resources?.[name]?.stacks) || 0), 0);
-  }
+  if ((parts[1] === "stacks") && (parts.length === 2) && data.stacksAlso?.[root]?.length) return stacksCounted(data, [root]);
   // A Resource is read as `<name>.stacks` or `<name>.max`.
   if (data.resources?.[root]) {
     return numeric(foundry.utils.getProperty(data.resources[root], parts.slice(1).join(".")), p, scope);
   }
 
   return numeric(foundry.utils.getProperty(data, p), p, scope);
+}
+
+/** These Resources' stacks together, with every other's that counts as one of them (`stacksAlso`) - each Resource once. */
+export function stacksCounted(data, names) {
+  const counted = new Set();
+  const waiting = [...names];
+  while (waiting.length) {
+    const next = waiting.shift();
+    if (counted.has(next)) continue;
+    counted.add(next);
+    waiting.push(...(data?.stacksAlso?.[next] ?? []));
+  }
+  return [...counted].reduce((sum, name) => sum + (Number(data?.resources?.[name]?.stacks) || 0), 0);
 }
 
 /**

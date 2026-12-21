@@ -10,7 +10,7 @@
 
 import { areAllies, areOpponents, besideAnAlly, masterOf, opponentsOnScene, withinSquares } from "../allies.mjs";
 import { alliesNear, withinAreaOfRule, SPHERE_RADIUS } from "../guidance.mjs";
-import { resolveAmount, useConditionEvaluator } from "./amounts.mjs";
+import { resolveAmount, stacksCounted, useConditionEvaluator } from "./amounts.mjs";
 import { lightLevelOf } from "../light.mjs";
 import { isCharacter } from "../actor-types.mjs";
 import { traitAside, transformationQuestion, useTransformationQuestion } from "../aside.mjs";
@@ -482,8 +482,14 @@ const PREDICATES = {
   /** Does this character still have their tail - Saiyan Heritage's Tailed, not lost (the Options tab's Tail lost box). */
   tailed: scope => !scope.data?.parent?.getFlag?.("dbu-ttrpg", "tailLost"),
 
-  /** Do these Resources come to at least this many stacks between them - Blood of the Warrior's "6+ stacks of Battle Born". */
-  stacksAtLeast: (scope, amount, ...names) => names
+  /**
+   * Do these Resources come to at least this many stacks between them - Blood of the Warrior's "6+ stacks of Battle Born" - with what counts
+   * as one of them: Divine Battle Born, True Power's Power (the owner's, 2026-12-21; amounts.mjs stacksCounted).
+   */
+  stacksAtLeast: (scope, amount, ...names) => stacksCounted(scope.data, names.map(name => String(name).toLowerCase())) >= (Number(amount) || 0),
+
+  /** Their own stacks alone, nothing that only counts as them: a maximum reached (Saiyan Soul (2)), stacks to be spent (Ignited Crimson Flame (4)). */
+  ownStacksAtLeast: (scope, amount, ...names) => names
     .reduce((sum, name) => sum + (Number(scope.data?.resources?.[String(name).toLowerCase()]?.stacks) || 0), 0)
     >= (Number(amount) || 0),
 

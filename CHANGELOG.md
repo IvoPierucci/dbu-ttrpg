@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- "4+ stacks of Battle Born" and the like count what counts as Battle Born everywhere: Divine Battle Born, and Power with True Power of the
+  Saiyan Race.
 - Xeno Super Saiyan: a Variant of Super Saiyan 1 by the Class chosen for Class Up (Super Saiyan Class, Golden Class); Super Saiyan Blue's
   Blue Class and Full Power Super Saiyan's Greater Super Class (2) keep Super Saiyan Class (4).
 - Ancestral Super Saiyan: a Variant of Super Saiyan 1 (Origin of the Warrior Race, Ancient Secrets of the Super Saiyan); Super Saiyan

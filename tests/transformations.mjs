@@ -5183,6 +5183,25 @@ check("index.json names every file under transformations/ and aspects/, and no o
   check("(4), Berserker: 2+ stacks of Battle Born on the Wound, not elsewhere - its Extra Dice and 2(T); Golden Class a Category more and Soak 1(bT). Elite: the full Surgency",
     [four({ option: "berserker", born: { strike: 2, wound: 1 } }), four({ option: "berserker", born: { wound: 2 }, mastery: 1 }), four({ option: "elite", mastery: 1 })],
     [[0, 0, 0, 0, 0, 0, 0, false], [0, 0, 2 * T2, 1, 0, 1, bT, false], [0, 0, 0, 0, 0, 0, 0, true]]);
+  // What counts as Battle Born counts toward "N+ stacks" of it (the owner's, 2026-12-21): Divine Battle Born, on the Wound, by Song of Hope.
+  const withSong = () => { const god = transformation("super-saiyan-god"); return [god, traitItem(god, "super-saiyan-god-song-of-hope")]; };
+  const divine = (stacks, strike, more = {}) => { const actor = inXeno({ option: "berserker", extra: more.song === false ? () => [] : withSong });
+    actor.system.resources.divinebattleborn = { stacks, max: 3 };
+    actor.system.resources.battlebornstrike = { stacks: strike, max: 2 };
+    return actor; };
+  const { transformationQuestion: ask } = await import(modUrl("aside.mjs"));
+  const holds = (written, actor) => { const { errors } = compileEffects(`[passive]\nrequires ${written};\nstrike += 1;`);
+    return errors?.length ? errors : ask("scriptCondition", actor, written); };
+  const BB = '"battlebornstrike", "battleborndodge", "battlebornwound"';
+  check("4+ stacks of Battle Born: 3 Divine and 1 of its own are 4 - not without Song of Hope, nor 3 in all; a stack named twice counted once",
+    [holds(`stacksAtLeast(4, ${BB})`, divine(3, 1)), holds(`stacksAtLeast(4, ${BB})`, divine(3, 1, { song: false })), holds(`stacksAtLeast(4, ${BB})`, divine(2, 1)),
+     holds(`stacksAtLeast(5, ${BB}, "divinebattleborn")`, divine(3, 1))], [true, false, false, false]);
+  check("6+ by the sum, 2+ on the Wound: the same", [holds("max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 6", divine(3, 3)),
+    holds("battlebornwound.stacks >= 2", divine(2, 0)), holds("battlebornwound.stacks >= 2", divine(1, 2))], [true, true, false]);
+  check("its own stacks alone: a maximum (Saiyan Soul (2)) and what is spent (Ignited Crimson Flame (4), Ignited Divine Embers (4))",
+    [holds(`ownStacksAtLeast(2, ${BB})`, divine(3, 1)), holds(`ownStacksAtLeast(2, ${BB})`, divine(0, 2)),
+     ["saiyan-soul", "super-saiyan-god-ignited-crimson-flame", "true-super-saiyan-god-ignited-divine-embers"].map(id => /\bstacksAtLeast/.test(getTrait(id).script))],
+    [false, true, [false, false, false]]);
   const goldAspects = mastery => T.aspectsOf(...(actor => [actor.items[0], actor.items])(inXeno({ option: "hero", mastery }))).map(aspect => aspect.id);
   check("Golden Class (1): Draining and Power High lost once Mastered", [0, 1].map(mastery => ["draining", "power-high"].map(id => goldAspects(mastery).includes(id))),
     [[true, true], [false, false]]);

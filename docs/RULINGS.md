@@ -485,6 +485,10 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
     by Born for Battle's 1(T) a stack where Battle Born is held on the Wound, by the Trait's own line where none is. "Counts as" chains:
     All-Out Power as Power as Battle Born on the Wound, each stack once.
   - Divine Battle Born counts toward "N stacks of Battle Born" (Blue Saiyan (2), Blue Flame of Power (2), Breakthrough the Limit (3)).
+    **In every effect** (the owner's, 2026-12-21): "4+", "6+ stacks of Battle Born" are the three Combat Rolls' together, with whatever counts
+    as Battle Born - Divine Battle Born, True Power of the Saiyan Race's Power. `stacksAtLeast` and `<name>.stacks` both read it so. Its own
+    stacks alone (`ownStacksAtLeast`) for a maximum reached (Saiyan Soul (2): they do not count toward the limit) and for stacks spent
+    (Ignited Crimson Flame (4), Ignited Divine Embers (4)).
   - Blue Flame of Power (4) is a box in the attack window, as every Triggered effect of a declared attack is - no window of its own.
   - Divine Flame, "considered the Power Up Maneuver for any effects", lets a stack of Power be dropped first as the Power Up does
     ("everyone plays it so").

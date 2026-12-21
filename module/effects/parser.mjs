@@ -506,7 +506,7 @@ const PREDICATE_NAMES = new Set([
   // Is the Maneuver being declared that one - Cosmic Efficiency's Combat Recovery.
   "using", "racialBeside", "counterManeuver", "defendingWith", "hasAdvancement", "powerBeforeAtLeast", "flagged", "alliesNear", "usedThisRound", "counterReached",
   // Resources' stacks between them, and a Health Threshold reached - Blood of the Warrior's.
-  "stacksAtLeast", "belowThreshold",
+  "stacksAtLeast", "ownStacksAtLeast", "belowThreshold",
   // That Attribute's Score the highest (Caste Combat's Queen).
   "highestScore",
   // The Health Threshold the Moment answers crossed - "[Triggered/Injured]" (From the Stars').
