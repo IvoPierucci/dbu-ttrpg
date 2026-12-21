@@ -61,6 +61,15 @@ export function optionalRule(key) {
   return optionalRules()[key] === true;
 }
 
+/**
+ * Overkill: "If an Attacking Maneuver deals Damage more than 1/3 (rounded up) of your Maximum Life Points, you cannot trigger any effects
+ * that would occur upon being Defeated by that Attacking Maneuver." Whether this Damage does - the rule in play or not.
+ */
+export function overkills(damage, maxLife) {
+  const max = Math.max(0, Number(maxLife) || 0);
+  return (max > 0) && ((Number(damage) || 0) > Math.ceil(max / 3));
+}
+
 /** Every character worked out again, and its open sheet drawn again: what a rule does is read as they are prepared. */
 function rulesChanged() {
   const actors = new Set(Array.from(game.actors ?? []));

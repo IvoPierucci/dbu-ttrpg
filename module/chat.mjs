@@ -28,6 +28,7 @@ import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, b
 import { EDGES, KINDS, endedBy, lasting } from "./durations.mjs";
 import { actorsIn, applyZone, mayApplyZone, middleSquare, openZone, pickSquare, sphereSquares, squaresFrom, tokenSquares, zonesOpen, magnitudeStep } from "./zones.mjs";
 import { adjacent, areAllies, areOpponents, masterOf, minionsOf, opponentsOnScene, withinSquares } from "./allies.mjs";
+import { optionalRule, overkills } from "./optional-rules.mjs";
 import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANKS, hardnessValue }
   from "./features.mjs";
 // `environmentOf` lives beside the breath: "what are they standing in" had to be
@@ -43518,7 +43519,10 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     // Tides of Time: the Damage taken from the Ki Points.
     ...(tidesKi ? { "system.ki.value": Math.max(0, (Number(target.system.ki?.value) || 0) - tidesKi) } : {})
   }, {
-    ...(((attack.technique?.superProfile === "complete-annihilation") && !isAbsoluteMiss(own)) ? { dbuSilenced: true } : {}),
+    ...(((attack.technique?.superProfile === "complete-annihilation") && !isAbsoluteMiss(own)) ? { dbuSilenced: true }
+      // Overkill (an Optional Rule, the owner's): Damage over 1/3 of the Maximum Life Points - as Complete Annihilation, nothing on Defeated
+      // answers it; its buttons not offered (the owner's: "que no aparezca el botón, así de simple").
+      : ((optionalRule("overkill") && overkills(damage, target.system.life?.max)) ? { dbuSilenced: "Overkill" } : {})),
     // Who knocked them through, if it does - for what answers having done it (Inherited Aggression's).
     ...((armsUser && (armsUser.uuid !== target.uuid) && (damage > 0)) ? { dbuKnockedBy: armsUser.uuid,
       // A Called Shot, or an attack through the Exploit - Scarlet Spotter's.

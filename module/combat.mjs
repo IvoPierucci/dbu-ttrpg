@@ -1581,7 +1581,8 @@ export function registerDefeatHooks() {
     // Held back here and begun when it is.
     if (options.dbuDefeatHeld) return;
 
-    return beginDefeat(actor, { silenced: Boolean(options.dbuSilenced), knockedBy: options.dbuKnockedBy ?? "" });
+    return beginDefeat(actor, { silenced: Boolean(options.dbuSilenced), knockedBy: options.dbuKnockedBy ?? "",
+      silencedBy: (typeof options.dbuSilenced === "string") ? options.dbuSilenced : "" });
   });
 }
 
@@ -1591,7 +1592,7 @@ export function registerDefeatHooks() {
  * `silenced` is Complete Annihilation's: "If an Opponent is Defeated by this Attacking Maneuver,
  * they cannot activate any effects with the Triggered/Defeated Keyword" - so nothing is offered.
  */
-export async function beginDefeat(actor, { silenced = false, knockedBy = "" } = {}) {
+export async function beginDefeat(actor, { silenced = false, knockedBy = "", silencedBy = "" } = {}) {
   {
     // "You Can't Die...!" (a Desperation Effect): Defeated by an Attacking Maneuver - a Defeated Ally's Karma, their Life 1.
     if (knockedBy && await (await import("./desperation.mjs")).youCantDie(actor)) return;
@@ -1645,7 +1646,7 @@ export async function beginDefeat(actor, { silenced = false, knockedBy = "" } = 
       ...(silenced ? { silenced: true } : {}),
       detail: pending
         ? "Not settled yet - something here can still answer it."
-        : (silenced ? "Complete Annihilation: no Triggered/Defeated effect can answer it." : "")
+        : (silenced ? `${silencedBy || "Complete Annihilation"}: no Triggered/Defeated effect can answer it.` : "")
     });
   }
 }

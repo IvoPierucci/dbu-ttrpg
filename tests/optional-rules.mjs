@@ -80,6 +80,18 @@ check("the Add window: a player's click does nothing", SOURCE.includes("if (!pre
 check("the Add window: a player's toggles read-only, not greyed out", SOURCE.includes('${gm ? "" : " readonly"}'), true);
 check("the setting changed: every character re-prepared, the tokens' own too", SOURCE.includes("canvas?.tokens?.placeables"), true);
 
+// --- Overkill ---------------------------------------------------------------------------------------------------------------------
+check("Overkill: more than 1/3 of the Maximum Life Points, rounded up - 34 of 100 (1/3 is 34), not 34 itself",
+  [R.overkills(34, 100), R.overkills(35, 100), R.overkills(41, 120), R.overkills(40, 120), R.overkills(5, 0)], [false, true, true, false, false]);
+const CHAT = read("module", "chat.mjs");
+const COMBAT = read("module", "combat.mjs");
+check("Overkill: the Damage written with what silences the Defeat - only while the rule is in play, Complete Annihilation's first",
+  CHAT.includes(': ((optionalRule("overkill") && overkills(damage, target.system.life?.max)) ? { dbuSilenced: "Overkill" } : {})),'), true);
+check("Overkill: nothing on Defeated offered - beginDefeat silenced as by Complete Annihilation, its card naming why",
+  [COMBAT.includes('silencedBy: (typeof options.dbuSilenced === "string") ? options.dbuSilenced : "" });'),
+    COMBAT.includes('`${silencedBy || "Complete Annihilation"}: no Triggered/Defeated effect can answer it.`'),
+    COMBAT.includes("if (!silenced) await fireMoment(actor, \"defeated\", { damage: 0 });")], [true, true, true]);
+
 // --- The sheet ----------------------------------------------------------------------------------------------------------------------
 const SHEET = read("module", "sheets", "actor-character-sheet.mjs");
 check("the sheet's actions: the view and the Add window",

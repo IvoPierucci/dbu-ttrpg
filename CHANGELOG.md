@@ -7,6 +7,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - Optional Rules: the Settings tab's selector (Settings | Optional Rules), a collapsible list for the Minor Optional Rules, and its Add
   window - the rules in play are the world's, chosen by the GM, seen by every player.
+- Overkill (an Optional Rule): Damage from one attack over 1/3 of the Maximum Life Points - nothing on Defeated is offered for it.
 
 ## 0.3.58
 
