@@ -2393,7 +2393,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       [true, false, true, [[["surge", ["ki"]]], surgency], [], 2, [1, 0], [[["surge", ["healing"]]], 1],
        [2, [["expires", ["power", "next-turn", 2]]], 6], [],
        false, [["surge", ["healing"]], ["enterState", ["superior", 1, "start-of-next-turn"]]],
-       Array(3).fill([["spendBattleBorn", ["divine-battle-born", 2]]])]);
+       [[["spendBattleBorn", ["divine-battle-born", 2]]], [["spendBattleBorn", ["divine-battle-born", 2]]], []]]);
     // Diving into Instinct (4): on the side the Clash was opened against, by another - an Ally too; Might and Saving Throws only.
     const CHO = await import(modUrl("chat.mjs"));
     const diver = { uuid: "Actor.me", system: { effects: { slots: { "clash.otherOpenedMightOrSave": { add: 4, parts: [{ value: 4, source: "Instinctual" }] } } } } };
@@ -2623,9 +2623,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     // are guarded "while in"), and withCarriedTraits' own-id filter (withBroughtTraits takes a repeated one out after it).
     const crimson = (bb, dbb) => fire(R, "super-saiyan-god-ignited-crimson-flame", "power",
       { data: { resources: { battlebornstrike: { stacks: bb }, ...(dbb ? { divinebattleborn: { stacks: dbb } } : {}) } } }).queue;
-    check("Ignited Crimson Flame (4): 2 Battle Born for a Divine one - not with 1; at 3 Divine too (the owner's, 2026-12-21)",
+    check("Ignited Crimson Flame (4): 2 Battle Born for a Divine one - not with 1, not at 3 Divine (the owner's, 2026-12-21)",
       [crimson(2, 0), crimson(2, 2), crimson(1, 0), crimson(2, 3)],
-      [[["spendBattleBorn", ["divine-battle-born", 2]]], [["spendBattleBorn", ["divine-battle-born", 2]]], [], [["spendBattleBorn", ["divine-battle-born", 2]]]]);
+      [[["spendBattleBorn", ["divine-battle-born", 2]]], [["spendBattleBorn", ["divine-battle-born", 2]]], [], []]);
   }
 
   // Spark of Divinity (dbu-rpg.com/spark-of-divinity/, the user's link, 2026-12-20): a Greater Awakening, Awoken Embers, the Blazing God
@@ -5244,10 +5244,11 @@ check("index.json names every file under transformations/ and aspects/, and no o
     const one = born({ power: 1 });
     await CHM.spendBattleBorn(one);
     check("a stack of Battle Born spent with Power alone held: the Power's", left(one), {});
-    check("Ignited Crimson Flame (4), Ignited Divine Embers (4): offered with any 2 that count, at 3 Divine too",
+    check("Ignited Crimson Flame (4), Ignited Divine Embers (4): offered with any 2 that count, Divine ones too - not at 3 Divine",
       ["super-saiyan-god-ignited-crimson-flame", "true-super-saiyan-god-ignited-divine-embers"].map(id => {
         const asks = /\[triggered\/power, 1\/round, effect 4\]\nrequires (.*);/.exec(getTrait(id).script)[1];
-        return [divine(3, 0), divine(1, 1), divine(1, 0)].map(actor => holds(asks, actor)); }), [[true, true, false], [true, true, false]]);
+        return [divine(2, 0), divine(1, 1), divine(1, 0), divine(3, 2)].map(actor => holds(asks, actor)); }),
+      Array(2).fill([true, true, false, false]));
   }
   const goldAspects = mastery => T.aspectsOf(...(actor => [actor.items[0], actor.items])(inXeno({ option: "hero", mastery }))).map(aspect => aspect.id);
   check("Golden Class (1): Draining and Power High lost once Mastered", [0, 1].map(mastery => ["draining", "power-high"].map(id => goldAspects(mastery).includes(id))),
