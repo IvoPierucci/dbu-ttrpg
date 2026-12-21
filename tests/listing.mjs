@@ -71,9 +71,11 @@ const notYetOpen = (() => {
   const body = SHEET.slice(at, SHEET.indexOf("\n  }", at) + 4)
     .replace("#notYetOpen(maneuver) {", "function notYetOpen(actor, maneuver) {")
     .replace(/this\.actor/g, "actor");
-  return new Function("traitActive", "whyNotSpecial", `${body}\nreturn notYetOpen;`)(
-    traitActive, whyNotSpecial);
+  // An Optional Rule's Maneuver (Burst of Power's Stamina) asks whether its rule is in play - which rules are, set below.
+  return new Function("traitActive", "whyNotSpecial", "getManeuver", "optionalRule", `${body}\nreturn notYetOpen;`)(
+    traitActive, whyNotSpecial, getManeuver, key => rulesInPlay.has(key));
 })();
+const rulesInPlay = new Set();
 
 /** A character, as little of one as the question needs. */
 const who = ({ states = {}, conditions = {}, slots = {}, skills = [], racial = [] } = {}) => ({
@@ -136,6 +138,9 @@ const who = ({ states = {}, conditions = {}, slots = {}, skills = [], racial = [
     notYetOpen(who({ conditions: { liquid: 1 } }), sixth), true);
 
   // And a Maneuver that is nobody's effect is listed either way.
+  check("an Optional Rule's Maneuver: not listed while its rule is out of play, listed once it is (Burst of Power, Stamina)",
+    [notYetOpen(who(), getManeuver("burst-of-power")), (rulesInPlay.add("stamina"), notYetOpen(who(), getManeuver("burst-of-power"))),
+      (rulesInPlay.clear(), notYetOpen(who(), getManeuver("basic-attack")))], [true, false, false]);
   check("an ordinary Maneuver is listed regardless",
     [notYetOpen(who(), getManeuver("basic-attack")),
      notYetOpen(who({ states: { liquid: 1 } }), getManeuver("basic-attack"))],
@@ -210,7 +215,8 @@ const who = ({ states = {}, conditions = {}, slots = {}, skills = [], racial = [
   check("all of them are Special enough to be hidden",
     allManeuvers().filter(m => m.special).every(m => notYetOpen(who(), m)), true);
   check("and no ordinary Maneuver is hidden by it",
-    allManeuvers().filter(m => !m.special && !m.fromTrait && !m.godManeuver)
+    // An Optional Rule's (Burst of Power) aside: hidden while its rule is out of play, checked above.
+    allManeuvers().filter(m => !m.special && !m.fromTrait && !m.godManeuver && !m.optionalRule)
       .every(m => !notYetOpen(who(), m)), true);
 }
 

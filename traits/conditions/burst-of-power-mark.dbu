@@ -1,0 +1,15 @@
+id: burst-of-power-mark
+name: Burst of Power
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: the Burst of Power Maneuver's mark, a duration held somewhere (as Braced is the Brace Maneuver's).
+combatCondition: no
+source: Core Rule
+description: >
+  Pushing through fatigue: the Stamina Threshold's effects ignored until the end of your turn.
+text: >
+  Burst of Power: the Burst of Power Maneuver's mark. "Ignore the effects of your Stamina Threshold until the end of your turn."
+
+---
+
+# Nothing of its own to apply: what it does is to stop the Stamina Threshold's penalties being gathered (registry.mjs staminaPrograms).

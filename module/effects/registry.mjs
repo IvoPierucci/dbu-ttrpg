@@ -11,6 +11,7 @@
 import { grantedUniques, uniqueScriptOf } from "../unique.mjs";
 import { traitAside } from "../aside.mjs";
 import { customBuffMarks, customBuffName, customBuffScript } from "../custom-buffs.mjs";
+import { BURST_OF_POWER_MARK, optionalRule, staminaThreshold } from "../optional-rules.mjs";
 import { legacyToProgram } from "./migrate.mjs";
 import { compile as compileScript } from "./parser.mjs";
 import { PRIORITY } from "./interpreter.mjs";
@@ -233,8 +234,25 @@ ${line}` }, report);
   entries.push(...qualityPrograms(actor, report));
   entries.push(...highPrograms(actor, report));
   entries.push(...customBuffPrograms(actor, report));
+  entries.push(...staminaPrograms(actor, report));
 
   return entries;
+}
+
+/**
+ * Stamina Rules (an Optional Rule, the owner's): the Stamina Threshold the Ki Points stand in, its penalties as a line of script named for
+ * it - against the Maximum Ki Points before Ki Multiplier the last preparation kept (actor-character.mjs `_dbuKiMaxBase`). None while Burst
+ * of Power holds ("Ignore the effects of your Stamina Threshold until the end of your turn").
+ */
+function staminaPrograms(actor, report) {
+  if (!optionalRule("stamina") || !actor?.system?.ki) return [];
+  if ((Number(actor.system.conditions?.[BURST_OF_POWER_MARK]) || 0) > 0) return [];
+  const here = staminaThreshold(actor.system.ki.value, actor._dbuKiMaxBase ?? actor.system.ki.max);
+  if (!here) return [];
+  const { program, errors } = compile(`stamina:${here.key}`, { script: `[passive]\n${here.script}` }, message => report(`Stamina: ${message}`));
+  if (errors.length) return [];
+  return [{ program, priority: PRIORITY.base, sourceId: `stamina:${here.key}`, sourceUuid: null, sourceName: `Stamina (${here.label})`,
+    level: 0, stacks: 1 }];
 }
 
 /**

@@ -1,0 +1,30 @@
+id: burst-of-power
+name: Burst of Power
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+source: Core Rule
+# The Stamina Rules' own (an Optional Rule, dbu-rpg.com/minor-optional-rules/): every character has it, listed only while that rule is in
+# play (optional-rules.mjs).
+optionalRule: stamina
+# Its page prints no Maneuver Type line: an Instant all the same.
+printedWithout: Maneuver Type
+description: >
+  Push through your fatigue: your Stamina Threshold's penalties ignored until the end of your turn.
+text: >
+  Burst of Power [1/Encounter]: You push through your fatigue and operate at full capacity for but a moment in time.
+  –Action Cost: Instant
+  –KP Cost: N/A
+  –Exploitable: N/A
+  –Effect: Ignore the effects of your Stamina Threshold until the end of your turn.
+
+---
+
+# Its mark holds the duration; while it is had, the Stamina Threshold's penalties are not gathered (registry.mjs staminaPrograms) and the
+# sheet says it is ignored. "Until the end of your turn": used in your own turn, this one; out of it, the turn coming (durations.mjs).
+[on used]
+gain(burst-of-power-mark);
+expires(burst-of-power-mark, turn);

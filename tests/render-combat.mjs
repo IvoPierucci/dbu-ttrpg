@@ -61,6 +61,8 @@ const context = (windowIs = null, extra = {}) => ({
     size: { value: "Medium", tip: "s" }, reach: { value: "1 sq." } },
   capacity: { spent: 12, max: 30, remaining: 18 },
   steadfast: { die: "2d10 (higher)", bonus: 2, natural: 0, target: 6 },
+  // The Penalties cell as the sheet sums it (Stamina Rules' Combat Rolls in, where they are in play - tests/optional-rules.mjs).
+  penaltyCell: { total: 3, stress: 0, tip: "1(bT) per failed Steadfast Check, off Strike, Dodge and Wound" },
   capacityPercent: 40,
   threshold: { pending: ["injured"] },
   steadfastBoxes: [

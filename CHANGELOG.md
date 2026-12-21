@@ -9,6 +9,8 @@ What each version brought, in broad strokes. Every change is described in its co
   window - the rules in play are the world's, chosen by the GM, seen by every player.
 - Overkill (an Optional Rule): Damage from one attack over 1/3 of the Maximum Life Points - nothing on Defeated is offered for it.
 - Tension (an Optional Rule): the Stress Bonus by Health Threshold; Legend Realized and Burst Limits held back as it says.
+- Stamina (an Optional Rule): the Stamina Thresholds on the Ki bar and the Combat tab, their penalties applied; the Burst of Power
+  Maneuver.
 
 ## 0.3.58
 

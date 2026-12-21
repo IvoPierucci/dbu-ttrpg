@@ -134,7 +134,7 @@ import {
 import { ultimatesUsed as ultimatesUsedBy, whyNotTechnique } from "../technique-use.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
-import { openOptionalRulesWindow, optionalRuleGroupsView } from "../optional-rules.mjs";
+import { openOptionalRulesWindow, optionalRule, optionalRuleGroupsView, staminaView } from "../optional-rules.mjs";
 import {
   customBuffOption, customBuffSections, customBuffsToggled, customBuffTakesBase, customBuffTakesTier, customBuffTotal, newCustomBuff
 } from "../custom-buffs.mjs";
@@ -1067,6 +1067,14 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       context.lifeLines = max ? lines.map(line => ({ ...line, percent: line.fraction * 100, low: (lines.length > 1) && (line.fraction === lowest) })) : [];
     }
     context.kiPercent = DBUCharacterSheet.#percentFull(this.actor.system.ki);
+    // Stamina Rules (an Optional Rule): the Ki bar's lines where each Stamina Threshold begins, as the Life bar's (the owner's) - against the
+    // Maximum before Ki Multiplier, drawn on the bar as it is; Dire's under it, where Exhausted's name would run into it.
+    context.stamina = staminaView(this.actor);
+    {
+      const kiMax = Number(this.actor.system.ki?.max) || 0;
+      context.kiLines = (context.stamina && kiMax) ? context.stamina.rows.map(row => ({ label: row.label, at: row.at,
+        percent: Math.min(100, (row.at / kiMax) * 100), low: row.key === "dire" })) : [];
+    }
     context.divineKiPercent = DBUCharacterSheet.#percentFull(this.actor.system.divineKi ?? {});
     // Wound is per Foundation, so the labels come from the same config the values do.
     context.woundRolls = Object.entries(DBUCharacterData.FOUNDATIONS).map(([key, foundation]) => ({
@@ -2127,6 +2135,19 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       left: (Number(system.capacity?.max) || 0) - (Number(system.capacity?.spent) || 0),
       // An Elite's or a Villain's, ignored: what is spent still counted against its Maximum, and said once past it.
       ignored: Boolean(system.capacity?.ignored), over: Number(system.capacity?.over) || 0 };
+
+    // The Penalties cell: the failed Steadfast Checks' 1(bT) each - and, Stamina Rules in play, the Stamina Threshold's Combat Rolls
+    // penalty summed in (the owner's); its Stress Bonus penalty beside it, a Wound-only one on the hover.
+    {
+      const stamina = staminaView(this.actor);
+      const health = Number(system.threshold?.penalty) || 0;
+      const tips = ["1(bT) per failed Steadfast Check, off Strike, Dodge and Wound"];
+      if (stamina?.combat) tips.push(`Stamina (${stamina.label}): -${stamina.combat} off Strike, Dodge and Wound`);
+      if (stamina?.wound) tips.push(`Stamina (${stamina.label}): -${stamina.wound} off the Wound Roll`);
+      if (stamina?.stress) tips.push(`Stamina (${stamina.label}): -${stamina.stress} off the Stress Bonus`);
+      if (stamina?.ignored) tips.push(`Stamina (${stamina.label}): ignored till the end of your turn - Burst of Power`);
+      context.penaltyCell = { total: health + (stamina?.combat ?? 0), stress: stamina?.stress ?? 0, tip: tips.join("<br>") };
+    }
 
     // The Health Thresholds as the user's sheet has them: a box per Threshold, ticked when its Steadfast Check was passed.
     const keys = Object.keys(DBUCharacterData.THRESHOLDS);
@@ -3931,6 +3952,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
    */
   #notYetOpen(maneuver) {
     if (maneuver.fromTrait && !traitActive(this.actor, maneuver.fromTrait)) return true;
+    // An Optional Rule's Maneuver, only while that rule is in play.
+    const rule = getManeuver(maneuver.id)?.optionalRule;
+    if (rule && !optionalRule(rule)) return true;
     return Boolean(whyNotSpecial(this.actor, maneuver));
   }
 

@@ -86,6 +86,59 @@ export function belowInjured(thresholdKey) {
   return ["injured", "critical"].includes(thresholdKey);
 }
 
+/**
+ * Stamina Rules: the Stamina Thresholds by Ki Points, against the Maximum Ki Points before Ki Multiplier - "below" each fraction, so exactly
+ * 1/2 is still Energetic (my reading). Each one's penalties as a line of script (registry.mjs staminaPrograms); `tip` for its hovers.
+ */
+export const STAMINA_THRESHOLDS = Object.freeze([
+  { key: "worn", label: "Worn", fraction: 1 / 2, script: "wound -= 1(bT);", tip: "Wound Rolls -1(bT)",
+    combat: 0, wound: 1, stress: 0, stressPerTier: 0 },
+  { key: "tired", label: "Tired", fraction: 1 / 4, script: "combatRolls -= 1(bT);\nstressBonus -= 1;", tip: "Combat Rolls -1(bT), Stress Bonus -1",
+    combat: 1, wound: 0, stress: 1, stressPerTier: 0 },
+  { key: "exhausted", label: "Exhausted", fraction: 1 / 10, script: "combatRolls -= 2(bT);\nstressBonus -= 1(bT);",
+    tip: "Combat Rolls -2(bT), Stress Bonus -1(bT)", combat: 2, wound: 0, stress: 0, stressPerTier: 1 },
+  { key: "dire", label: "Dire", fraction: 1 / 20, script: "combatRolls -= 3(bT);\nstressBonus -= 2(bT);",
+    tip: "Combat Rolls -3(bT), Stress Bonus -2(bT)", combat: 3, wound: 0, stress: 0, stressPerTier: 2 }
+]);
+
+/** The Stamina Threshold these Ki Points stand in, or null - Energetic, or no Maximum to measure against. */
+export function staminaThreshold(ki, base) {
+  const max = Number(base) || 0;
+  if (max <= 0) return null;
+  const value = Number(ki) || 0;
+  return STAMINA_THRESHOLDS.reduce((found, each) => ((value < (max * each.fraction)) ? each : found), null);
+}
+
+/** Burst of Power's mark: "Ignore the effects of your Stamina Threshold until the end of your turn". */
+export const BURST_OF_POWER_MARK = "burst-of-power-mark";
+
+/**
+ * A character's Stamina, as the sheet shows it: the Threshold they are in, each one's row (the Ki Points it begins below, its penalties on
+ * hover) and what it takes off now - nothing while Burst of Power holds. Null while the rule is not in play.
+ */
+export function staminaView(actor) {
+  if (!optionalRule("stamina") || !actor?.system) return null;
+  const system = actor.system;
+  const base = Number(actor._dbuKiMaxBase ?? system.ki?.max) || 0;
+  const bT = Math.max(1, Number(system.baseTierOfPower) || 1);
+  const here = staminaThreshold(system.ki?.value, base);
+  const ignored = (Number(system.conditions?.[BURST_OF_POWER_MARK]) || 0) > 0;
+  const live = (here && !ignored) ? here : null;
+  return {
+    base,
+    key: here?.key ?? "energetic",
+    label: here?.label ?? "Energetic",
+    ignored: Boolean(here && ignored),
+    rows: STAMINA_THRESHOLDS.map(each => ({ key: each.key, label: each.label, at: Math.ceil(base * each.fraction), tip: `${each.label}: ${each.tip}`,
+      here: here?.key === each.key })),
+    // Every Combat Roll, the Wound Roll among them - as the Health Threshold's penalty is.
+    combat: (live?.combat ?? 0) * bT,
+    // The Wound Roll alone, beyond that.
+    wound: (live?.wound ?? 0) * bT,
+    stress: live ? (live.stress + (live.stressPerTier * bT)) : 0
+  };
+}
+
 /** Every character worked out again, and its open sheet drawn again: what a rule does is read as they are prepared. */
 function rulesChanged() {
   const actors = new Set(Array.from(game.actors ?? []));

@@ -6648,6 +6648,8 @@ export async function loadManeuvers() {
     // Joined back, since `coerce` splits a header on commas and every entry here is one.
     efforts: [].concat(trait.efforts ?? []).map(String).filter(Boolean),
     usageLimit: parseLimit(trait.usageLimit),
+    // An Optional Rule's (optional-rules.mjs): every character has it, listed only while that rule is in play - Burst of Power's Stamina.
+    optionalRule: String(trait.optionalRule ?? "").trim(),
     // Both halves of the Clash. The second was written into the Item and not into this,
     // so the library's own copy of a Maneuver disagreed with the copy a character holds -
     // which nothing read yet, and would have.

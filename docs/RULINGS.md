@@ -304,7 +304,8 @@ From the page the owner gave (dbu-rpg.com/minor-optional-rules/), gone through o
 - **Stamina:** the Stamina Thresholds as dashed lines on the header's Ki bar, as the Health Thresholds on Life's; no chip by Ki Points.
   On the Combat tab, a row of Worn / Tired / Exhausted / Dire above the Health Threshold table's names, each one's penalties on hover,
   summed into its Penalties cell; the Threshold box has a Stamina Threshold box beside it. Penalties apply by themselves. Burst of Power
-  is a Maneuver. *My reading:* exactly 1/2 (and each line) is still the higher Threshold - the text says "below".
+  is a Maneuver (every character's, listed while the rule is in play: `optionalRule: stamina` in its file). *My readings:* exactly 1/2
+  (and each line) is still the higher Threshold - the text says "below"; the penalties apply in and out of a Combat Encounter alike.
 - **Desperation:** a box "LP extra Ki Wager" in the attack window's Options, shown always while the rule is on (the higher base Tier of
   Power is the table's); at most 1/2 of the Capacity Rate; the Life Points do not count against Capacity ("they don't say they do").
 - **Overkill:** Damage from one Attacking Maneuver over 1/3 (rounded up) of Max Life Points - the on-Defeated effects' buttons for it do

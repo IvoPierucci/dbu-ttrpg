@@ -76,6 +76,7 @@ check("the view: each group's rules, which are in play, and how many",
 
 // --- The Add window: the GM's clicks only -------------------------------------------------------------------------------------------
 const SOURCE = read("module", "optional-rules.mjs");
+const SHEET = read("module", "sheets", "actor-character-sheet.mjs");
 check("the Add window: a player's click does nothing", SOURCE.includes("if (!pressed || !gm) return;"), true);
 check("the Add window: a player's toggles read-only, not greyed out", SOURCE.includes('${gm ? "" : " readonly"}'), true);
 check("the setting changed: every character re-prepared, the tokens' own too", SOURCE.includes("canvas?.tokens?.placeables"), true);
@@ -113,8 +114,76 @@ check("Tension: no Burst Limit offered for an Unmastered Transformation unless b
   [CHAT.includes('const held = optionalRule("tension") && !belowInjured(actor.system?.threshold?.key) && !isMastered(actor.items.get(entered) ?? {});'),
     CHAT.includes("|| ((transformationOwnerOf(actor, entry.sourceId) === entered) && !held));")], [true, true]);
 
+// --- Stamina ----------------------------------------------------------------------------------------------------------------------
+await R.setOptionalRule("stamina", false);
+check("Stamina: below 1/2, 1/4, 1/10, 1/20 of the Maximum before Ki Multiplier - exactly the fraction is the Threshold above",
+  [50, 49, 25, 24, 10, 9, 5, 4, 0].map(ki => R.staminaThreshold(ki, 100)?.key ?? "energetic"),
+  ["energetic", "worn", "worn", "tired", "tired", "exhausted", "exhausted", "dire", "dire"]);
+check("Stamina: no Maximum to measure against, no Threshold", R.staminaThreshold(0, 0), null);
+const { compile } = await import(modUrl("effects/parser.mjs"));
+check("Stamina: each Threshold's penalties a script that compiles",
+  R.STAMINA_THRESHOLDS.map(each => compile(`[passive]\n${each.script}`).errors.length), [0, 0, 0, 0]);
+check("Stamina: Worn the Wound Roll alone; the others every Combat Roll and the Stress Bonus",
+  R.STAMINA_THRESHOLDS.map(each => each.script), ["wound -= 1(bT);", "combatRolls -= 1(bT);\nstressBonus -= 1;",
+    "combatRolls -= 2(bT);\nstressBonus -= 1(bT);", "combatRolls -= 3(bT);\nstressBonus -= 2(bT);"]);
+const tired = { _dbuKiMaxBase: 100, system: { ki: { value: 20, max: 200 }, baseTierOfPower: 2, conditions: {} } };
+check("Stamina: nothing on the sheet while the rule is not in play", R.staminaView(tired), null);
+await R.setOptionalRule("stamina", true);
+const view = R.staminaView(tired);
+check("Stamina: measured against the Maximum before Ki Multiplier (100, not the 200 doubled); Tired at base Tier 2 - Combat Rolls -2, Stress -1",
+  [view.key, view.label, view.combat, view.wound, view.stress, view.rows.map(row => [row.label, row.at, row.here])],
+  ["tired", "Tired", 2, 0, 1, [["Worn", 50, false], ["Tired", 25, true], ["Exhausted", 10, false], ["Dire", 5, false]]]);
+check("Stamina: Dire at base Tier 2 - Combat Rolls -6, Stress -4; Worn - the Wound -2 alone",
+  [R.staminaView({ ...tired, system: { ...tired.system, ki: { value: 3 } } }), R.staminaView({ ...tired, system: { ...tired.system, ki: { value: 40 } } })]
+    .map(each => [each.key, each.combat, each.wound, each.stress]), [["dire", 6, 0, 4], ["worn", 0, 2, 0]]);
+const bursting = R.staminaView({ ...tired, system: { ...tired.system, conditions: { [R.BURST_OF_POWER_MARK]: 1 } } });
+check("Stamina: Burst of Power - its Threshold said, ignored, nothing taken off", [bursting.key, bursting.ignored, bursting.combat, bursting.stress],
+  ["tired", true, 0, 0]);
+check("Stamina: an odd Maximum - the line at the Ki Points it begins below, rounded up (37.5 -> below 38)",
+  R.staminaView({ ...tired, _dbuKiMaxBase: 75 }).rows[0].at, 38);
+const REG = read("module", "effects", "registry.mjs");
+check("Stamina: its penalties gathered as a program named for its Threshold, none while the rule is out or Burst of Power holds",
+  [REG.includes("entries.push(...staminaPrograms(actor, report));"), REG.includes('if (!optionalRule("stamina") || !actor?.system?.ki) return [];'),
+    REG.includes("if ((Number(actor.system.conditions?.[BURST_OF_POWER_MARK]) || 0) > 0) return [];"),
+    REG.includes("sourceName: `Stamina (${here.label})`")], [true, true, true, true]);
+const BURST = read("traits", "maneuvers", "burst-of-power.dbu");
+check("Burst of Power: an Instant, 1/Encounter, every character's, listed while Stamina is in play; its mark till the end of the turn",
+  [/^type: instant$/m.test(BURST), /^usageLimit: 1\/encounter$/m.test(BURST), /^source: Core Rule$/m.test(BURST), /^optionalRule: stamina$/m.test(BURST),
+    BURST.includes("gain(burst-of-power-mark);\nexpires(burst-of-power-mark, turn);"), R.BURST_OF_POWER_MARK],
+  [true, true, true, true, true, "burst-of-power-mark"]);
+check("an Optional Rule's Maneuver: read from its file, hidden while its rule is out",
+  [read("module", "maneuvers.mjs").includes('optionalRule: String(trait.optionalRule ?? "").trim(),'),
+    SHEET.includes("if (rule && !optionalRule(rule)) return true;")], [true, true]);
+// The Combat tab and the header, rendered.
+{
+  Handlebars.registerHelper("numberFormat", (value, options) => { const n = Number(value) || 0; return (options.hash.sign && (n >= 0)) ? `+${n}` : String(n); });
+  Handlebars.registerHelper("checked", value => (value ? "checked" : ""));
+  const combat = Handlebars.compile(read("templates", "parts", "actor-combat.hbs"));
+  const ctx = { tabs: { combat: { cssClass: "active" } }, system: { threshold: { key: "bruised", label: "Bruised", penalty: 2 } },
+    steadfastBoxes: [{ key: "bruised", label: "Bruised", at: 150, here: true }, { key: "injured", label: "Injured", at: 100 },
+      { key: "critical", label: "Critical", at: 50 }], threshold: {}, steadfast: {}, combatRolls: {}, capacity: {}, aptitudes: {} };
+  const on = combat({ ...ctx, stamina: view, penaltyCell: { total: 4, stress: 1, tip: "t" } });
+  const off = combat({ ...ctx, stamina: null, penaltyCell: { total: 2, stress: 0, tip: "t" } });
+  check("the Combat tab: the Stamina Threshold box beside the Health Threshold's; its names above the Health Thresholds', the one stood in marked",
+    [on.includes("<em>Stamina Threshold</em><span>Tired"), /<tr class="dbu-stamina-row">[\s\S]*?<\/tr>\s*<tr>\s*<th scope="col" class="here">Bruised/.test(on),
+      /<th scope="col" class="here" data-tooltip="Tired: Combat Rolls -1\(bT\), Stress Bonus -1">Tired <span>\(&lt;25\)<\/span>/.test(on)], [true, true, true]);
+  check("the Penalties cell: the Stamina Combat Rolls summed in, the Stress beside it; neither without the rule",
+    [/class="dbu-penalty" data-tooltip="t">-4 &middot; Stress -1<\/td>/.test(on), /class="dbu-penalty" data-tooltip="t">-2<\/td>/.test(off),
+      off.includes("Stamina Threshold"), off.includes("dbu-stamina-row")], [true, true, false, false]);
+  const header = Handlebars.compile(read("templates", "parts", "actor-header.hbs"));
+  const bar = header({ actor: { name: "A", img: "" }, system: { life: {}, ki: {}, divineKi: {} }, capacity: {},
+    kiLines: [{ label: "Worn", at: 50, percent: 25 }, { label: "Dire", at: 5, percent: 2.5, low: true }] });
+  check("the header's Ki bar: a dashed line where each Stamina Threshold begins, Dire's name under it",
+    [bar.includes('<span class="dbu-pool-line" style="left: 25%"'), bar.includes('<span class="dbu-pool-line low" style="left: 2.5%"'),
+      bar.includes("<em>Worn 50</em>")], [true, true, true]);
+  check("the sheet: the Ki lines against the Maximum as it is (doubled or not), the Penalties cell's sum",
+    [SHEET.includes("percent: Math.min(100, (row.at / kiMax) * 100), low: row.key === \"dire\" })) : [];"),
+      SHEET.includes("context.penaltyCell = { total: health + (stamina?.combat ?? 0), stress: stamina?.stress ?? 0, tip: tips.join(\"<br>\") };")],
+    [true, true]);
+}
+await R.setOptionalRule("stamina", false);
+
 // --- The sheet ----------------------------------------------------------------------------------------------------------------------
-const SHEET = read("module", "sheets", "actor-character-sheet.mjs");
 check("the sheet's actions: the view and the Add window",
   [SHEET.includes("settingsSection: DBUCharacterSheet._onSettingsSection,"), SHEET.includes("addOptionalRules: DBUCharacterSheet._onAddOptionalRules,")],
   [true, true]);

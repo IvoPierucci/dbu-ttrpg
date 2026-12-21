@@ -86,7 +86,13 @@
           </span>
         </div>
         <div class="dbu-pool-bars">
-          <div class="dbu-pool-bar"><i style="width: {{kiPercent}}%"></i></div>
+          {{! Stamina Rules (an Optional Rule): a dashed line where each Stamina Threshold begins, as the Life bar's Health Thresholds. }}
+          <div class="dbu-pool-bar"><i style="width: {{kiPercent}}%"></i>
+            {{#each kiLines as |line|}}
+            <span class="dbu-pool-line{{#if line.low}} low{{/if}}" style="left: {{line.percent}}%"
+                  data-tooltip="{{line.label}} below {{line.at}} Ki Points"><em>{{line.label}} {{line.at}}</em></span>
+            {{/each}}
+          </div>
           {{#if system.divineKi.access}}<div class="dbu-pool-bar dbu-pool-divbar"><i style="width: {{divineKiPercent}}%"></i></div>{{/if}}
           <div class="dbu-pool-bar dbu-pool-capbar"><i style="width: {{capacityPercent}}%"></i></div>
         </div>

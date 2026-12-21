@@ -2346,6 +2346,8 @@
     "transformations/enhancements/saiyan-pride/traits/pride-on-the-line.dbu",
     "transformations/enhancements/saiyan-pride/traits/proud-heritage.dbu",
     "transformations/enhancements/saiyan-pride/traits/saiyan-superiority.dbu",
-    "transformations/enhancements/saiyan-pride/traits/will-of-the-warrior.dbu"
+    "transformations/enhancements/saiyan-pride/traits/will-of-the-warrior.dbu",
+    "conditions/burst-of-power-mark.dbu",
+    "maneuvers/burst-of-power.dbu"
   ]
 }

@@ -228,12 +228,28 @@
       </button>
       {{/if}}
     </h3>
-    <div class="stat dbu-threshold-now threshold-{{system.threshold.key}}">
-      <em>Threshold</em><span>{{system.threshold.label}}</span>
+    {{! Stamina Rules (an Optional Rule): its Threshold's box beside the Health Threshold's (the owner's). }}
+    <div class="dbu-threshold-boxes">
+      <div class="stat dbu-threshold-now threshold-{{system.threshold.key}}">
+        <em>Threshold</em><span>{{system.threshold.label}}</span>
+      </div>
+      {{#if stamina}}
+      <div class="stat dbu-threshold-now dbu-stamina-now stamina-{{stamina.key}}"{{#if stamina.ignored}} data-tooltip="Ignored till the end of your turn - Burst of Power"{{/if}}>
+        <em>Stamina Threshold</em><span>{{stamina.label}}{{#if stamina.ignored}} <i class="fa-solid fa-bolt"></i>{{/if}}</span>
+      </div>
+      {{/if}}
     </div>
     <div class="dbu-table-wrap">
       <table class="dbu-ctable dbu-steadfast">
         <thead>
+          {{! The Stamina Thresholds' names above the Health Thresholds', a column each (the owner's), their penalties on hover. }}
+          {{#if stamina}}
+          <tr class="dbu-stamina-row">
+            {{#each stamina.rows as |row|}}
+            <th scope="col" class="{{#if row.here}}here{{/if}}" data-tooltip="{{row.tip}}">{{row.label}} <span>(&lt;{{row.at}})</span></th>
+            {{/each}}
+          </tr>
+          {{/if}}
           <tr>
             {{#each steadfastBoxes as |box|}}
             <th scope="col" class="{{#if box.here}}here{{/if}}">{{box.label}} <span>(&le;{{box.at}})</span></th>
@@ -251,7 +267,7 @@
                      {{#if box.passed}}checked{{/if}} {{#unless box.reached}}disabled{{/unless}} {{#if box.auto}}disabled{{/if}}/>
             </td>
             {{/each}}
-            <td class="dbu-penalty" data-tooltip="1(bT) per failed Steadfast Check, off Strike, Dodge and Wound">-{{system.threshold.penalty}}</td>
+            <td class="dbu-penalty" data-tooltip="{{penaltyCell.tip}}">-{{penaltyCell.total}}{{#if penaltyCell.stress}} &middot; Stress -{{penaltyCell.stress}}{{/if}}</td>
           </tr>
         </tbody>
       </table>

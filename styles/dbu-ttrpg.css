@@ -5104,6 +5104,16 @@
 .dbu-ttrpg .dbu-threshold-now.threshold-injured { border-color: #e07b39; }
 .dbu-ttrpg .dbu-threshold-now.threshold-critical { border-color: #c0392b; }
 
+/* Stamina Rules (an Optional Rule): its box beside the Health Threshold's, its names above the Health Thresholds'. */
+.dbu-ttrpg .dbu-threshold-boxes { display: flex; flex-wrap: wrap; gap: 6px; }
+.dbu-ttrpg .dbu-threshold-boxes .stat { flex: 1 1 0; min-width: 0; }
+.dbu-ttrpg .dbu-stamina-now.stamina-worn { border-color: #5aa0d8; }
+.dbu-ttrpg .dbu-stamina-now.stamina-tired { border-color: #f5a623; }
+.dbu-ttrpg .dbu-stamina-now.stamina-exhausted { border-color: #e07b39; }
+.dbu-ttrpg .dbu-stamina-now.stamina-dire { border-color: #c0392b; }
+.dbu-ttrpg .dbu-steadfast .dbu-stamina-row th { font-weight: normal; cursor: help; color: var(--dbu-text-dim); }
+.dbu-ttrpg .dbu-steadfast .dbu-stamina-row th.here { color: #5aa0d8; font-weight: 600; }
+
 .dbu-ttrpg .dbu-table-wrap {
   overflow-x: auto;
 }
