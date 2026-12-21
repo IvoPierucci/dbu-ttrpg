@@ -20,7 +20,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ### Variant Rules: being built (2026-12-21, Ivo's Claude)
 
-The owner's design is in RULINGS (Variant Rules). Built: the Variant Rules list, Awakening Points. Next: Without Limit, Alternate Life Point
+The owner's design is in RULINGS (Variant Rules). Built: the Variant Rules list, Awakening Points, Without Limit. Next: Alternate Life Point
 Generation.
 
 ### Optional Rules: Limit-Breaking Training left (2026-12-20, Ivo's Claude)

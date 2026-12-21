@@ -75,8 +75,9 @@ check("drawn: Attribute cards rolled from their name (as Might's box), the Modif
 // The Score cap on Progression.
 const PROG = read("templates", "parts", "actor-progression.hbs");
 check("the Score cap on Progression: in the Scores' heading, its ToP on hover; beside the Stress Bonus where no race draws that row",
-  [PROG.includes('data-tooltip="Score cap at Base ToP {{system.baseTierOfPower}}: {{system.attributeScoreCap}}">Attribute Scores <span class="dbu-score-cap">&middot; cap {{system.attributeScoreCap}}</span></th>'),
-   /\{\{#unless racialGrants\}\}\s*<label class="dbu-readout"[^>]*>Score cap\s*<span class="dbu-readout-box">\{\{system\.attributeScoreCap\}\}<\/span>/.test(PROG)], [true, true]);
+  // Not said under Without Limit (a Variant Rule - tests/optional-rules.mjs).
+  [PROG.includes('{{#unless withoutLimit}}data-tooltip="Score cap at Base ToP {{system.baseTierOfPower}}: {{system.attributeScoreCap}}"{{/unless}}>Attribute Scores{{#unless withoutLimit}} <span class="dbu-score-cap">&middot; cap {{system.attributeScoreCap}}</span>{{/unless}}</th>'),
+   /\{\{#unless racialGrants\}\}\{\{#unless withoutLimit\}\}\s*<label class="dbu-readout"[^>]*>Score cap\s*<span class="dbu-readout-box">\{\{system\.attributeScoreCap\}\}<\/span>/.test(PROG)], [true, true]);
 check("the sheet builds the blocks; the Adversary tab keeps its groups",
   [read("module", "sheets", "actor-character-sheet.mjs").includes("context.skillColumns = skillColumns(context.skillGroups, this.actor.system.skillRankCap,"),
    read("module", "sheets", "actor-character-sheet.mjs").includes("skillGroups: context.skillGroups.map(group =>")], [true, true]);

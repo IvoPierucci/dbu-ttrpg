@@ -7,6 +7,7 @@ import { MANEUVER_TYPES, PROFILES, SUPER_PROFILES, TAIL_VARIANTS, entryHtml, get
 import { pickedName, wireNameSearch } from "../search.mjs";
 import { maneuverOptionRows, setManeuverOption } from "../maneuver-options.mjs";
 import DBUCharacterData from "../data/actor-character.mjs";
+import { optionalRule } from "../optional-rules.mjs";
 import {
   LEVELS, choiceLabel, composeTechniqueEffects, featureCatalogue, featureChoiceOptions, featureDef, featureEntryTP, featureProblem,
   featureTP, isUltimate, maxRanks, profileKiPerTier, signatureOf, superProfileKiPerTier,
@@ -274,7 +275,9 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
     // What an effect gives it left out - free, and not the Technique's (the user's).
     const slots = this.item.actor?.system?.effects?.slots;
     const tp = techniqueTP(sig, slots);
-    const cap = tierTpCap(baseTier);
+    // Without Limit (a Variant Rule): "Ignore ... the Technique Point Limits for your Signature Techniques" - no cap said, nothing over it.
+    const unlimited = optionalRule("withoutLimit");
+    const cap = unlimited ? null : tierTpCap(baseTier);
     const kiPerTier = techniqueKiPerTier(sig, slots);
     const profileKi = profileKiPerTier(sig.profile);
     const superKi = sig.superProfile ? superProfileKiPerTier(sig.superProfile, sig.secondProfile) : 0;
@@ -284,7 +287,7 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
       free: sig.freeTP,
       charged: techniqueTPCharged(sig, slots),
       cap,
-      over: tp > cap ? `Over the ${cap} TP a Technique may be worth at base Tier ${baseTier}.` : "",
+      over: ((cap !== null) && (tp > cap)) ? `Over the ${cap} TP a Technique may be worth at base Tier ${baseTier}.` : "",
       profileKi,
       techniqueKi: kiPerTier - superKi,
       superKi,

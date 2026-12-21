@@ -434,8 +434,27 @@ check("none in play: said", none.includes("None in play."), true);
   check("Awakening Points: the Transformations tab's chip in place of the counts, not for an Adversary (no Limit); the Fusion tab's too",
     [SHEET.includes('...((optionalRule("awakeningPoints") && !limit.none) ? { points: { left: awakeningPointsLeft(limit), over: awakeningPointsLeft(limit) < 0 } } : {})'),
       read("templates", "parts", "actor-transformations.hbs").includes("Remaining Awakening Points: {{tf.awakeningLimit.points.left}}</span>"),
-      SHEET.includes('const points = optionalRule("awakeningPoints") ? awakeningPointsLeft(limit) : null;'),
+      SHEET.includes('const points = (optionalRule("awakeningPoints") && !unlimited) ? awakeningPointsLeft(limit) : null;'),
       read("templates", "parts", "actor-fusion.hbs").includes("Remaining Awakening Points: {{f.awakenings.points.left}}")], [true, true, true, true]);
+}
+
+// --- Without Limit (a Variant Rule) ----------------------------------------------------------------------------------------------
+{
+  const IM = read("module", "sheets", "item-maneuver-sheet.mjs");
+  const PROG = read("templates", "parts", "actor-progression.hbs");
+  check("Without Limit: an Attribute Addition's Score cap lifted as an Adversary's is - Skill Ranks untouched (not in the rule)",
+    SHEET.includes('const withoutLimit = optionalRule("withoutLimit") && (benefit?.kind === "attributes");'), true);
+  check("Without Limit: the Score cap not said on Progression",
+    [SHEET.includes('context.withoutLimit = optionalRule("withoutLimit");'), PROG.includes("{{#unless racialGrants}}{{#unless withoutLimit}}"),
+      PROG.includes('Attribute Scores{{#unless withoutLimit}} <span class="dbu-score-cap">&middot; cap {{system.attributeScoreCap}}</span>{{/unless}}')],
+    [true, true, true]);
+  check("Without Limit: no Signature Technique TP Limit - none said, nothing over it",
+    [IM.includes("const cap = unlimited ? null : tierTpCap(baseTier);"), IM.includes("over: ((cap !== null) && (tp > cap)) ?"),
+      read("templates", "parts", "technique-creation.hbs").includes("{{#if technique.reading.cap}} / {{technique.reading.cap}}{{/if}}")], [true, true, true]);
+  check("Without Limit: no Awakening Limit said - the counts, Awakening Points, the one Super Awakening; the Fusion's neither",
+    [SHEET.includes('awakeningLimit: ((this.#transformationSection === "awakening") && !optionalRule("withoutLimit")) ?'),
+      SHEET.includes('const points = (optionalRule("awakeningPoints") && !unlimited) ? awakeningPointsLeft(limit) : null;'),
+      read("templates", "parts", "actor-fusion.hbs").includes("{{#unless f.awakenings.unlimited}}<span class=\"panel-note")], [true, true, true]);
 }
 
 if (failures) console.log(`${failures} FAIL`);

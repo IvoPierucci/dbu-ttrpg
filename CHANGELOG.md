@@ -6,7 +6,8 @@ What each version brought, in broad strokes. Every change is described in its co
 ## Unreleased
 
 - Variant Rules: a second list in Settings' Optional Rules view. Awakening Points - "Remaining Awakening Points" in place of the Awakening
-  Limit's counts (a Character's, a Minion's and a Fusion's; not an Adversary's).
+  Limit's counts (a Character's, a Minion's and a Fusion's; not an Adversary's). Without Limit - no Attribute Score cap, no Signature
+  Technique TP Limit, no Awakening Limit said or held to.
 
 ## 0.3.60
 

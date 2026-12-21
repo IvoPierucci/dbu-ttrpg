@@ -1779,11 +1779,12 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       const list = transformationItems(this.actor).filter(item => kindOf(fileOf(item)) === "awakening")
         .map(item => ({ id: item.id, name: item.name, subtype: String(fileOf(item)?.subtype ?? "").replace(/^./, letter => letter.toUpperCase()),
           stacks: Number(item.system?.stacks) || 0, off: Boolean(item.flags?.["dbu-ttrpg"]?.fusionOff) }));
-      // Awakening Points (a Variant Rule): the Fusion's, out of its own Limit (awakeningPointsLeft).
-      const points = optionalRule("awakeningPoints") ? awakeningPointsLeft(limit) : null;
-      context.fusion.awakenings = { ...context.fusion.awakenings, list, lesserUsed: limit.lesser, greaterUsed: limit.greater,
+      // Awakening Points (a Variant Rule): the Fusion's, out of its own Limit (awakeningPointsLeft). Without Limit: no Limit said at all.
+      const unlimited = optionalRule("withoutLimit");
+      const points = (optionalRule("awakeningPoints") && !unlimited) ? awakeningPointsLeft(limit) : null;
+      context.fusion.awakenings = { ...context.fusion.awakenings, list, lesserUsed: limit.lesser, greaterUsed: limit.greater, unlimited,
         ...((points === null) ? {} : { points: { left: points } }),
-        over: (points === null) ? ((limit.lesser > context.fusion.awakenings.lesser) || (limit.greater > context.fusion.awakenings.greater)) : (points < 0) };
+        over: !unlimited && ((points === null) ? ((limit.lesser > context.fusion.awakenings.lesser) || (limit.greater > context.fusion.awakenings.greater)) : (points < 0)) };
     }
     if (context.isAdversary) context.adversary = this.#adversaryContext(context);
     // A tab for each type, the last one opened kept (the user's); what Manage hid left off, counted.
@@ -1841,6 +1842,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // What a race's Traits were given unanswered (their window closed): a button back to just those, gone once all is answered.
     context.racialUnanswered = (items => items.length ? { count: items.length, names: items.map(item => item.name).join(", ") } : null)(
       unansweredRaceTraits(this.actor));
+    // Without Limit (a Variant Rule): the Attribute Score cap not said (Progression).
+    context.withoutLimit = optionalRule("withoutLimit");
     context.racialGrants = Boolean(context.racialSkillRanks.length || context.racialAttributeChoices.length || context.racialSavingThrow
       || context.racialPicks || context.racialUnanswered);
     // The Minion Races under a "Minion Races" divider after every other race (the user's).
@@ -3650,7 +3653,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
    * Any other sheet's, as it is.
    */
   #unlimited(benefit) {
-    if (!benefit || !isAdversary(this.actor)) return benefit;
+    // Without Limit (a Variant Rule): "Ignore the Score Limit for your Attributes" - an Attribute Addition's cap gone, as an Adversary's.
+    const withoutLimit = optionalRule("withoutLimit") && (benefit?.kind === "attributes");
+    if (!benefit || (!isAdversary(this.actor) && !withoutLimit)) return benefit;
     return { ...benefit, over: false, data: JSON.stringify({ ...JSON.parse(benefit.data), cap: DBUCharacterSheet.NO_CAP }) };
   }
 
@@ -7734,7 +7739,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       // How it is made, on its hover (the user's, 2026-12-03) - Progression's table.
       stressBonusWorkings: workingsTable(this.actor.system, "stressBonus"),
       // On the Awakenings' section: the Awakening Limit, said and never refused.
-      awakeningLimit: (this.#transformationSection === "awakening") ? (limit => ({ ...limit,
+      // Without Limit (a Variant Rule): "Ignore ... the Awakening Limit" - none of it said: the counts, Awakening Points, the one Super
+      // Awakening (the owner's: part of the Limit).
+      awakeningLimit: ((this.#transformationSection === "awakening") && !optionalRule("withoutLimit")) ? (limit => ({ ...limit,
         lesserOver: !limit.none && (limit.lesser > limit.lesserMax), greaterOver: !limit.none && (limit.greater > limit.greaterMax),
         // Awakening Points (a Variant Rule): "Remaining Awakening Points" in place of the Lesser and Greater counts (the owner's) - below 0
         // said. An Adversary's "No Awakening Limit" is untouched by it.

@@ -89,7 +89,7 @@
   </div>
 
   <div class="dbu-fusion-panel">
-    <h3 class="dbu-side-title">Fusion Awakenings <span class="panel-note{{#if f.awakenings.over}} warn{{/if}}">{{#if f.awakenings.points}}Remaining Awakening Points: {{f.awakenings.points.left}}{{else}}Lesser {{f.awakenings.lesserUsed}} of {{f.awakenings.lesser}} &middot; Greater {{f.awakenings.greaterUsed}} of {{f.awakenings.greater}}{{/if}}</span></h3>
+    <h3 class="dbu-side-title">Fusion Awakenings {{#unless f.awakenings.unlimited}}<span class="panel-note{{#if f.awakenings.over}} warn{{/if}}">{{#if f.awakenings.points}}Remaining Awakening Points: {{f.awakenings.points.left}}{{else}}Lesser {{f.awakenings.lesserUsed}} of {{f.awakenings.lesser}} &middot; Greater {{f.awakenings.greaterUsed}} of {{f.awakenings.greater}}{{/if}}</span>{{/unless}}</h3>
     {{! "Choose which Awakenings they have access to from that list until the Fusion ends" - unticked, not had; over the limit said, never refused. }}
     {{#if f.awakenings.list.length}}
     {{#each f.awakenings.list as |awakening|}}
