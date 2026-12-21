@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.62
+
 - Marvelous Magic (Warlock): a button on the Unique Abilities tab - its Magical 1-Action Unique Abilities in a yellow box, made as Instants,
   once a Round - in place of an Instant button on each.
 - The Maneuvers tab's lists turn soft yellow while As Instant is on, soft blue while Out of Sequence is; the two are never on together - the

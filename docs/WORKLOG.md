@@ -252,6 +252,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-21 (Ivo's Claude):** in 0.3.62. Marvelous Magic's mode on the Unique Abilities tab (yellow box, Instants, 1/Round); the Maneuvers
+  tab tinted while As Instant / Out of Sequence is on, the three modes never on together; a Transcendent Trait waits for its Mastery;
+  Reclaimed Heritage's description the owner's; a Minion's Awakening Points wording.
 - **2026-12-21 (Ivo's Claude):** in 0.3.61. Variant Rules (the owner's design, RULINGS): their list in Settings' Optional Rules view; Awakening Points,
   Without Limit, Alternate Life Point Generation. Untested in Foundry.
 
