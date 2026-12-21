@@ -77,7 +77,9 @@ check("the view: each group's rules, which are in play, and how many",
 // --- The Add window: the GM's clicks only -------------------------------------------------------------------------------------------
 const SOURCE = read("module", "optional-rules.mjs");
 const SHEET = read("module", "sheets", "actor-character-sheet.mjs");
-check("the Add window: a player's click does nothing", SOURCE.includes("if (!pressed || !gm) return;"), true);
+check("the Add window: a player's click does nothing; one write at a time", SOURCE.includes("if (!pressed || !gm || busy) return;"), true);
+check("each window of this file writes one click at a time (a second read the value before the first was written)",
+  [SOURCE.includes("if (!pressed || pressed.disabled || !editable || busy) return;"), (SOURCE.match(/finally \{ busy = false; \}/g) ?? []).length], [true, 4]);
 check("the Add window: a player's toggles read-only, not greyed out", SOURCE.includes('${gm ? "" : " readonly"}'), true);
 check("the setting changed: every character re-prepared, the tokens' own too", SOURCE.includes("canvas?.tokens?.placeables"), true);
 

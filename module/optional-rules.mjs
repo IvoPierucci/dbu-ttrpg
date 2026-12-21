@@ -190,13 +190,18 @@ export function openProfileBuyoutWindow(sheet, groups) {
       + `<div class="dbu-benefit-summary">${bought.size ? `<b>${escape([...bought].map(id => names.get(id) ?? id).join(", "))}</b>` : "Nothing bought yet."}`
       + `${[...bought].some(id => overIds.has(id)) ? ` <span class="over">- ${escape([...bought].filter(id => overIds.has(id)).map(id => names.get(id) ?? id).join(", "))}: not usable till the Score is met</span>` : ""}</div>`;
   };
+  // One write at a time, as the Add window's.
+  let busy = false;
   body.addEventListener("click", async event => {
     const pressed = event.target.closest("[data-profile]");
-    if (!pressed || pressed.disabled || !editable) return;
-    const bought = new Set(profilesBought(actor));
-    if (bought.has(pressed.dataset.profile)) bought.delete(pressed.dataset.profile);
-    else bought.add(pressed.dataset.profile);
-    await actor.setFlag(SCOPE, "profilesBought", [...bought]);
+    if (!pressed || pressed.disabled || !editable || busy) return;
+    busy = true;
+    try {
+      const bought = new Set(profilesBought(actor));
+      if (bought.has(pressed.dataset.profile)) bought.delete(pressed.dataset.profile);
+      else bought.add(pressed.dataset.profile);
+      await actor.setFlag(SCOPE, "profilesBought", [...bought]);
+    } finally { busy = false; }
     if (overlay.isConnected) draw();
   });
   const close = () => {
@@ -323,14 +328,19 @@ export function openEarnedScalingWindow(sheet, rows) {
       + `<div class="dbu-benefit-summary"><b>${escape(rows.map(row => `${row.label}: ${granted(row.id) || "none"}`).join(" · "))}</b></div>`
       : `<div class="dbu-benefit-summary">No mastered Transformation with the Scaling Aspect on this character.</div>`;
   };
+  // One write at a time, as the Add window's.
+  let busy = false;
   body.addEventListener("click", async event => {
     const pressed = event.target.closest("[data-scaling]");
-    if (!pressed || pressed.disabled || !editable) return;
+    if (!pressed || pressed.disabled || !editable || busy) return;
     const item = actor.items.get(pressed.dataset.scaling);
     if (!item) return;
     const scale = Number(pressed.dataset.scale) || 0;
-    if (granted(item.id) === scale) await item.unsetFlag(SCOPE, "earnedScales");
-    else await item.setFlag(SCOPE, "earnedScales", scale);
+    busy = true;
+    try {
+      if (granted(item.id) === scale) await item.unsetFlag(SCOPE, "earnedScales");
+      else await item.setFlag(SCOPE, "earnedScales", scale);
+    } finally { busy = false; }
     if (overlay.isConnected) draw();
   });
   const close = () => {
@@ -412,10 +422,14 @@ export function openOptionalRulesWindow(sheet, groupKey) {
       data-tooltip="${escape(rule.text).replace(/\n/g, "<br>")}"><span class="name">${escape(rule.name)}</span><span class="step">${escape(rule.short)}</span></button>`).join("")}</div>
       <div class="dbu-benefit-summary">${on.length ? `<b>${escape(on.map(rule => rule.name).join(", "))}</b>` : "None in play."}</div>`;
   };
+  // One write at a time: a second click read the setting before the first was written, and undid it.
+  let busy = false;
   body.addEventListener("click", async event => {
     const pressed = event.target.closest("[data-rule]");
-    if (!pressed || !gm) return;
-    await setOptionalRule(pressed.dataset.rule, !optionalRule(pressed.dataset.rule));
+    if (!pressed || !gm || busy) return;
+    busy = true;
+    try { await setOptionalRule(pressed.dataset.rule, !optionalRule(pressed.dataset.rule)); }
+    finally { busy = false; }
     if (overlay.isConnected) draw();
   });
   const close = () => {
