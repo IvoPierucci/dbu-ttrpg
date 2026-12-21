@@ -16,6 +16,8 @@ What each version brought, in broad strokes. Every change is described in its co
   Down against that attack, its Damage doubled, Defeated if it knocks them through Injured or Critical.
 - Profile Buyout (an Optional Rule): +10 TP; Buy Profiles in the Optional Rules list - 2 TP each, the Basic Attack only with the
   Multi-Foundation, the bought and the effect-given Profiles.
+- Greater Enhancement (an Optional Rule): one Enhancement chosen in the Optional Rules list gains the Transcendent Aspect, Dedicated Power
+  its Transcendent Trait.
 
 ## 0.3.58
 

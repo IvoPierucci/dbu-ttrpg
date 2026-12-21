@@ -316,7 +316,8 @@ From the page the owner gave (dbu-rpg.com/minor-optional-rules/), gone through o
 - **Limit-Breaking Training:** waits on the Results of Training text. Then: its stacks do not count toward the Transformations tab's
   Lesser Awakening count; more than 1(bT) stacks, a warning of its own.
 - **Greater Enhancement:** a button in the list: pick one of your Enhancements; it gets the Transcendent Aspect, Dedicated Power its
-  Transcendent Trait. Once per character - another picked moves it. One that does not qualify is warned of, not refused.
+  Transcendent Trait. Once per character - another picked moves it. One that does not qualify is warned of, not refused. Dedicated
+  Power (4), activating the Burst Limit again as a Standard Maneuver, is the table's.
 - **Factor Restoration:** a Lesser Awakening of its own, in the Transformations list while the rule is on: Body, Any race, 1(bT) stacks,
   Tier of Power 1+, FO +1 MA +1; each stack regains a Secondary Racial Trait exchanged for a Factor Trait and +1 to a chosen Attribute
   (not FO/MA). Its text is the owner's effects in the system's wording (Reclaimed Heritage); each line on one line in the file.

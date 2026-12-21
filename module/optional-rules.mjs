@@ -33,6 +33,7 @@ export const OPTIONAL_RULE_GROUPS = [
       { key: "limitBreakingTraining", name: "Limit-Breaking Training", short: "Results of Training outside the Awakening Limit, up to 1(bT)",
         text: "When Characters undergo Training, if you wish for their Training to be more effective and the effects lasting longer, you may give them a stack of the Results of Training Lesser Awakening. This stack of Results of Training does not count towards your Awakening Limit.\n\nYou can only gain 1(bT) stacks of Results of Training through this means.\n\nIf this Optional Rule is in play, Results of Training should only be able to be gained through Training, otherwise a Character may be unable to gain these stacks of Results of Training and fall behind other Characters.\n\nThis Optional Rule should be used with caution, as it may dramatically increase the power of Characters. Remember to adjust your Adversaries accordingly." },
       { key: "greaterEnhancement", name: "Greater Enhancement", short: "One mastered Enhancement made Transcendent, with Dedicated Power",
+        button: { action: "greaterEnhancement", label: "Choose", tip: "Which of this character's Enhancements gains the Transcendent Aspect" },
         text: "Once per Character, you may select one of your mastered Enhancements that does not possess the Transcendent Aspect and apply the Transcendent Aspect to it. If you do, its Transcendent Trait becomes the one listed below. You cannot select an Enhancement that has the Beyond, Graded, Peaked, Limited, or Fading Aspects." },
       { key: "factorRestoration", name: "Factor Restoration", short: "The Factor Restoration Lesser Awakening: Secondary Racial Traits back",
         text: "At Character Creation (with permission from your ARC) or gained when you would otherwise gain an Awakening, you may use up one of your Lesser Awakenings for your Awakening Limit (or 1 Awakening Point if you’re using the Awakening Point Variant Rule) to regain the Racial Trait you exchanged for a Factor’s Factor Trait. You can only apply this effect if you exchanged a Secondary Racial Trait for that Factor Trait.\n\nWhen you regain a Racial Trait through this rule, select an Attribute (except FO/MA). Increase your Attribute Modifiers (FO/MA/your selected Attribute) by 1." },
@@ -195,6 +196,86 @@ export function openProfileBuyoutWindow(sheet, groups) {
     if (bought.has(pressed.dataset.profile)) bought.delete(pressed.dataset.profile);
     else bought.add(pressed.dataset.profile);
     await actor.setFlag(SCOPE, "profilesBought", [...bought]);
+    if (overlay.isConnected) draw();
+  });
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener("keydown", onKey, true);
+  };
+  const onKey = event => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  };
+  document.addEventListener("keydown", onKey, true);
+  overlay.querySelector(".dbu-benefit-close").addEventListener("click", close);
+  overlay.addEventListener("pointerdown", event => { if (event.target === overlay) close(); });
+  draw();
+  return overlay;
+}
+
+/** Greater Enhancement: "its Transcendent Trait becomes the one listed below" - Dedicated Power, a Trait put on the Enhancement chosen. */
+export const DEDICATED_POWER = "greater-enhancement-dedicated-power";
+
+/** The Enhancement Item a character chose for Greater Enhancement - the one holding Dedicated Power - or "". */
+export function greaterEnhancementOf(actor) {
+  const held = Array.from(actor?.items ?? []).find(each => (each.type === "racial") && (each.flags?.[SCOPE]?.sourceId === DEDICATED_POWER));
+  return held?.system?.transformation ?? "";
+}
+
+/**
+ * Greater Enhancement chosen: "Once per Character" - Dedicated Power taken off whichever had it and put on this one (none: taken off). Its
+ * Transcendent Aspect follows it (transformations.mjs aspectsOf, the Trait's `ownerAspects`).
+ */
+export async function setGreaterEnhancement(actor, itemId) {
+  const old = Array.from(actor?.items ?? []).filter(each => (each.type === "racial") && (each.flags?.[SCOPE]?.sourceId === DEDICATED_POWER))
+    .map(each => each.id);
+  if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
+  if (!itemId || !actor.items.get(itemId)) return;
+  const { getTrait } = await import("./effects/traits.mjs");
+  const trait = getTrait(DEDICATED_POWER);
+  if (!trait) return;
+  const { addRacialTrait } = await import("./racial.mjs");
+  await addRacialTrait(actor, trait, { transformation: itemId });
+}
+
+/**
+ * Greater Enhancement's window, in the Skill Improvement window's shape: the character's Enhancements, one picked - picked again, none. One
+ * that does not qualify (unmastered, Transcendent already, Beyond / Graded / Peaked / Limited / Fading) said in red, chosen all the same
+ * (warned, never refused). `rows`: [{ id, label, note, over }], made by the sheet.
+ */
+export function openGreaterEnhancementWindow(sheet, rows) {
+  const actor = sheet?.actor;
+  if (!actor || !sheet.element) return null;
+  const editable = Boolean(sheet.isEditable);
+  const escape = text => String(text ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const overlay = document.createElement("div");
+  overlay.className = "dbu-benefit-overlay";
+  overlay.innerHTML = `<div class="dbu-benefit-window" role="dialog" aria-modal="true">
+    <header><h3>Greater Enhancement</h3><span class="dbu-benefit-sub">Once per Character: the Transcendent Aspect, Dedicated Power its Trait</span></header>
+    <div class="dbu-benefit-body"></div>
+    <footer><button type="button" class="dbu-benefit-close">Close</button></footer></div>`;
+  sheet.element.append(overlay);
+  const body = overlay.querySelector(".dbu-benefit-body");
+  let busy = false;
+  const draw = () => {
+    const chosen = greaterEnhancementOf(actor);
+    body.innerHTML = rows.length ? `<div class="dbu-benefit-row skills">${rows.map(row => `<button type="button"
+      class="dbu-benefit-toggle${(row.id === chosen) ? " on" : ""}${row.over ? " over" : ""}" data-enhancement="${escape(row.id)}"
+      aria-pressed="${row.id === chosen}"${editable ? "" : " disabled"}${row.note ? ` data-tooltip="${escape(row.note)}"` : ""}>
+      <span class="name">${escape(row.label)}</span>${row.note ? `<span class="step">${escape(row.note)}</span>` : ""}</button>`).join("")}</div>
+      <div class="dbu-benefit-summary">${chosen ? `<b>${escape(rows.find(row => row.id === chosen)?.label ?? "")}</b> - Transcendent, Dedicated Power its Trait`
+        : "None chosen yet."}</div>`
+      : `<div class="dbu-benefit-summary">No Enhancement on this character yet.</div>`;
+  };
+  body.addEventListener("click", async event => {
+    const pressed = event.target.closest("[data-enhancement]");
+    if (!pressed || pressed.disabled || !editable || busy) return;
+    busy = true;
+    try {
+      await setGreaterEnhancement(actor, (pressed.dataset.enhancement === greaterEnhancementOf(actor)) ? "" : pressed.dataset.enhancement);
+    } finally { busy = false; }
     if (overlay.isConnected) draw();
   });
   const close = () => {

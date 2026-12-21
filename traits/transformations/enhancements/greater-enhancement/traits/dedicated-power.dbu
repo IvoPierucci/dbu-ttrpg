@@ -1,0 +1,41 @@
+id: greater-enhancement-dedicated-power
+name: Dedicated Power
+order: 99
+slot: transcendent
+# Greater Enhancement (an Optional Rule, dbu-rpg.com/minor-optional-rules/): "Once per Character, you may select one of your mastered
+# Enhancements that does not possess the Transcendent Aspect and apply the Transcendent Aspect to it. If you do, its Transcendent Trait becomes
+# the one listed below." No Transformation of its own: put on the Enhancement chosen, from the Settings tab's Optional Rules list
+# (optional-rules.mjs setGreaterEnhancement) - a Transcendent Trait as its own, applying while it is in use, Transcended.
+# (1)'s "increase its Tier of Power Requirement by 1" (transformations.mjs tierRequirementOf, `tierRequirementPlus`).
+tierRequirementPlus: 1
+# The Transcendent Aspect it gives the Enhancement it is put on, while Greater Enhancement is in play (transformations.mjs aspectsOf).
+ownerAspects: Transcendent
+optionalRule: greaterEnhancement
+description: >
+  By improving yourself, your mastery of your chosen fighting style becomes even more deadly in combat.
+text: >
+  Dedicated Power: By improving yourself, your mastery of your chosen fighting style becomes even more deadly in combat.
+  (1)-[Passive]: Increase the Attribute Modifier Bonus (AG/FO/TE/MA) of this Transformation by 1(T) after all calculations and increase its Tier of Power Requirement by 1.
+  (2)-[Passive]: Increase your Surgency by 1(T).
+  (3)-[Passive]: Increase your Max Capacity by 1/4.
+  (4)-[1/Encounter]: As a Standard Maneuver with an Action Cost of 1 Action, activate the Burst Limit for this Transformation.
+
+---
+
+# (1) The Attribute Modifier Bonuses (AG/FO/TE/MA) 1(T) - and its Tier of Power Requirement 1 higher, from the header above.
+[passive, effect 1]
+agility.mod += 1(T);
+force.mod += 1(T);
+tenacity.mod += 1(T);
+magic.mod += 1(T);
+
+# (2) Surgency 1(T).
+[passive, effect 2]
+surgency += 1(T);
+
+# (3) Max Capacity a quarter more.
+[passive, effect 3]
+capacity.maxFraction += 0.25;
+
+# (4) The table's: a Burst Limit is offered on the card of entering its Transformation (chat.mjs); activating it again as a Standard Maneuver,
+# once an Encounter, is not built - spend the Action and apply its Burst Limit by hand.

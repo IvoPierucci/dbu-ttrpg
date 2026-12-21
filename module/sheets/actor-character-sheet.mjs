@@ -12,7 +12,7 @@ import { fusionContext, racesOf } from "../fusion.mjs";
 import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransformation, aspectFile, aspectsOf, bonusesOf, bonusShown,
   adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
   removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
-  lettersOf, awakeningCount, keepTemporary, endTemporary, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
+  lettersOf, awakeningCount, keepTemporary, endTemporary, isMastered, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
   rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, groupPickerOf, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
 import { vehicleHolding } from "../vehicle-crew.mjs";
@@ -135,7 +135,8 @@ import {
 import { ultimatesUsed as ultimatesUsedBy, whyNotTechnique } from "../technique-use.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
-import { openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule, optionalRuleGroupsView, profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
+import { greaterEnhancementOf, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule, optionalRuleGroupsView,
+  profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
 import {
   customBuffOption, customBuffSections, customBuffsToggled, customBuffTakesBase, customBuffTakesTier, customBuffTotal, newCustomBuff
 } from "../custom-buffs.mjs";
@@ -495,6 +496,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       settingsSection: DBUCharacterSheet._onSettingsSection,
       addOptionalRules: DBUCharacterSheet._onAddOptionalRules,
       profileBuyout: DBUCharacterSheet._onProfileBuyout,
+      greaterEnhancement: DBUCharacterSheet._onGreaterEnhancement,
       keepTemporaryAwakening: DBUCharacterSheet._onKeepTemporaryAwakening,
       heartbeatTransformation: DBUCharacterSheet._onHeartbeatTransformation,
       endHeartbeat: DBUCharacterSheet._onEndHeartbeat,
@@ -7861,6 +7863,25 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       return { label: foundation.label, note: why ? `${why} Bought, not usable till then.` : "", over: Boolean(why), profiles: of(key) };
     })].filter(group => group.profiles.length);
     openProfileBuyoutWindow(this, groups);
+  }
+
+  /**
+   * Greater Enhancement's window (an Optional Rule): this character's Enhancements - "one of your mastered Enhancements that does not possess
+   * the Transcendent Aspect", "not ... the Beyond, Graded, Peaked, Limited, or Fading Aspects" - one that does not qualify said, not refused.
+   */
+  static _onGreaterEnhancement() {
+    const items = Array.from(this.actor.items);
+    const chosen = greaterEnhancementOf(this.actor);
+    const barred = { transcendent: "Transcendent already", beyond: "Beyond", graded: "Graded", peaked: "Peaked", limited: "Limited", fading: "Fading" };
+    const rows = transformationItems(this.actor).filter(item => kindOf(fileOf(item)) === "enhancement").map(item => {
+      // Its Aspects as its own file and Traits give them - the Transcendent Dedicated Power gives the one chosen not counted against it.
+      const ids = new Set(aspectsOf(item, items).map(aspect => aspect.id));
+      if (item.id === chosen) ids.delete("transcendent");
+      const why = [...(isMastered(item) ? [] : ["not Mastered"]), ...Object.entries(barred).filter(([id]) => ids.has(id))
+        .map(([id, label]) => ((id === "transcendent") ? label : `the ${label} Aspect`))];
+      return { id: item.id, label: item.name, note: why.join(", "), over: why.length > 0 };
+    });
+    openGreaterEnhancementWindow(this, rows);
   }
 
   /** The Transformations tab's section. */

@@ -314,5 +314,32 @@ check("none in play: said", none.includes("None in play."), true);
   await R.setOptionalRule("profileBuyout", false);
 }
 
+// --- Greater Enhancement ---------------------------------------------------------------------------------------------------------
+{
+  const TR = read("module", "transformations.mjs");
+  const DP = read("traits", "transformations", "enhancements", "greater-enhancement", "traits", "dedicated-power.dbu");
+  check("Greater Enhancement: Dedicated Power a Transcendent Trait, its Aspect and Tier of Power Requirement for the one it is put on, the rule's",
+    [/^slot: transcendent$/m.test(DP), /^ownerAspects: Transcendent$/m.test(DP), /^optionalRule: greaterEnhancement$/m.test(DP), /^tierRequirementPlus: 1$/m.test(DP),
+      DP.includes("agility.mod += 1(T);\nforce.mod += 1(T);\ntenacity.mod += 1(T);\nmagic.mod += 1(T);"), DP.includes("surgency += 1(T);"),
+      DP.includes("capacity.maxFraction += 0.25;")], [true, true, true, true, true, true, true]);
+  check("Greater Enhancement: its text the page's, a line an effect",
+    DP.includes("  (4)-[1/Encounter]: As a Standard Maneuver with an Action Cost of 1 Action, activate the Burst Limit for this Transformation."), true);
+  check("Greater Enhancement: the Aspect given while the rule is in play; one more Mastery for it; its Tier of Power 1 higher while Transcended",
+    [TR.includes("given.push(...attachedTraits(item, items).filter(trait => trait.ownerAspects && (!trait.optionalRule || optionalRule(trait.optionalRule)))"),
+      TR.includes('&& attachedTraits(owner, list).some(trait => trait.slot === "transcendent"));'),
+      TR.includes('const plus = attachedTraits(item, items).filter(trait => trait.tierRequirementPlus && ((trait.slot !== "transcendent") || item?.system?.transcended))'),
+      TR.includes("return Math.max(0, tier + scales + plus - (item?.system?.prelude ? 1 : 0));")], [true, true, true, true]);
+  check("Greater Enhancement: once per Character - Dedicated Power taken off whichever had it, put on the one chosen",
+    [read("module", "optional-rules.mjs").includes('const old = Array.from(actor?.items ?? []).filter(each => (each.type === "racial") && (each.flags?.[SCOPE]?.sourceId === DEDICATED_POWER))'),
+      read("module", "optional-rules.mjs").includes("await addRacialTrait(actor, trait, { transformation: itemId });"), R.DEDICATED_POWER],
+    [true, true, "greater-enhancement-dedicated-power"]);
+  const holder = { items: [{ type: "racial", flags: { "dbu-ttrpg": { sourceId: R.DEDICATED_POWER } }, system: { transformation: "enh1" } }] };
+  check("Greater Enhancement: the one chosen read from where Dedicated Power is", [R.greaterEnhancementOf(holder), R.greaterEnhancementOf({ items: [] })], ["enh1", ""]);
+  check("Greater Enhancement: the window's rows - the Enhancements, one that does not qualify said (unmastered, Transcendent, Beyond...)",
+    [SHEET.includes('const barred = { transcendent: "Transcendent already", beyond: "Beyond", graded: "Graded", peaked: "Peaked", limited: "Limited", fading: "Fading" };'),
+      SHEET.includes('if (item.id === chosen) ids.delete("transcendent");'), R.OPTIONAL_RULE_GROUPS[0].rules.find(rule => rule.key === "greaterEnhancement").button.action],
+    [true, true, "greaterEnhancement"]);
+}
+
 if (failures) console.log(`${failures} FAIL`);
 else console.log("all optional-rules checks pass");
