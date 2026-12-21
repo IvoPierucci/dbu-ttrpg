@@ -39,7 +39,8 @@ if (inTransformation("super-saiyan-god")) {
 # (3) Its header's `grantsAspectTo`.
 
 # (4) With the Power Up, once a Round: 2 stacks of Battle Born spent - which, asked - for a stack of Divine Battle Born; one not answered,
-# both given back and none gained (chat.mjs spendBattleBorn - a slot written here would be had first, paid or not).
+# both given back and none gained (chat.mjs spendBattleBorn - a slot written here would be had first, paid or not). Paid with
+# anything that counts as Battle Born, Divine Battle Born itself too, and offered at its most (the owner's, 2026-12-21: no limits put on it).
 [triggered/power, 1/round, effect 4]
-requires stacksBesidesAtLeast(2, "divinebattleborn", "battlebornstrike", "battleborndodge", "battlebornwound") && (!hasResource("divinebattleborn") || (divinebattleborn.stacks < 3));
+requires stacksAtLeast(2, "battlebornstrike", "battleborndodge", "battlebornwound");
 spendBattleBorn(divine-battle-born, 2);

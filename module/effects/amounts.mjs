@@ -261,10 +261,9 @@ export function resourcesCounted(data, names) {
   return [...counted];
 }
 
-/** Their stacks together. `besides`: a Resource left out, with what counts as it. */
-export function stacksCounted(data, names, besides = "") {
-  const out = besides ? resourcesCounted(data, [besides]) : [];
-  return resourcesCounted(data, names).filter(name => !out.includes(name))
+/** Their stacks together. */
+export function stacksCounted(data, names) {
+  return resourcesCounted(data, names)
     .reduce((sum, name) => sum + (Number(data?.resources?.[name]?.stacks) || 0), 0);
 }
 

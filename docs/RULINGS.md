@@ -490,8 +490,10 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
     stacks alone (`ownStacksAtLeast`) for a maximum reached (Saiyan Soul (2): they do not count toward the limit).
     **They pay for it too** (the owner's, 2026-12-21): a stack of Battle Born lost or spent may be any of them - the player is not made to use
     Battle Born's own (Full Power of the Super Saiyan (3)(4), Saiyans Are a True Warrior Race (7), Back to Basics (4), every "spend a stack of
-    Battle Born"). chat.mjs `battleBornPays`. Divine Battle Born does not pay for a stack of itself (Ignited Crimson Flame (4), Ignited Divine
-    Embers (4)) - this one a reading, not asked.
+    Battle Born"). chat.mjs `battleBornPays`. Divine Battle Born may pay for a stack of itself, and it is offered at its
+    most (Ignited Crimson Flame (4), Ignited Divine Embers (4)).
+  - **No limits of our own** (the owner's, 2026-12-21: "no se que querra hacer la gente, mejor no pongas trabas por buenas que parezcan"): what the
+    text allows is offered, however little it would be worth to the player. Ask first rather than hide it.
   - Blue Flame of Power (4) is a box in the attack window, as every Triggered effect of a declared attack is - no window of its own.
   - Divine Flame, "considered the Power Up Maneuver for any effects", lets a stack of Power be dropped first as the Power Up does
     ("everyone plays it so").

@@ -488,10 +488,6 @@ const PREDICATES = {
    */
   stacksAtLeast: (scope, amount, ...names) => stacksCounted(scope.data, names.map(name => String(name).toLowerCase())) >= (Number(amount) || 0),
 
-  /** The same, without the Resource named first and what counts as it: stacks to be spent for a stack of it (Ignited Crimson Flame (4)'s Divine Battle Born). */
-  stacksBesidesAtLeast: (scope, amount, besides, ...names) => stacksCounted(scope.data, names.map(name => String(name).toLowerCase()),
-    String(besides).toLowerCase()) >= (Number(amount) || 0),
-
   /** Their own stacks alone, nothing that only counts as them: a maximum reached (Saiyan Soul (2)). */
   ownStacksAtLeast: (scope, amount, ...names) => names
     .reduce((sum, name) => sum + (Number(scope.data?.resources?.[String(name).toLowerCase()]?.stacks) || 0), 0)

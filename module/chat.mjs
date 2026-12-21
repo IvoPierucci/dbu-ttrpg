@@ -47668,11 +47668,10 @@ export function battleBornTotal(actor) {
 
 /**
  * What a stack of Battle Born may be paid with, its own first: "no estas obligado a usar stack of battle born" (the owner's, 2026-12-21) - every
- * Resource held that is or counts as it, `{ value, label, stacks }`. `besides`: one left out, with what counts as it.
+ * Resource held that is or counts as it, `{ value, label, stacks }`.
  */
-export function battleBornPays(actor, besides = "") {
-  const out = besides ? resourcesCounted(actor?.system, [besides]) : [];
-  return resourcesCounted(actor?.system, Object.keys(BATTLE_BORN_KEYS)).filter(key => !out.includes(key))
+export function battleBornPays(actor) {
+  return resourcesCounted(actor?.system, Object.keys(BATTLE_BORN_KEYS))
     .map(key => ({ value: key, stacks: Number(actor?.system?.resources?.[key]?.stacks) || 0 })).filter(entry => entry.stacks > 0)
     .map(entry => ({ ...entry, label: `${BATTLE_BORN_KEYS[entry.value] ?? resourceDefinitions()[entry.value]?.label
       ?? (entry.value.charAt(0).toUpperCase() + entry.value.slice(1))} (${entry.stacks})` }));
@@ -47744,14 +47743,16 @@ export async function spendBattleBorn(actor, then = "", count = 1, { ask = askPl
     for (const key of spent) await setResource(actor, key, (Number(actor.system.resources?.[key]?.stacks) || 0) + 1);
   };
   for (let n = 0; n < Math.max(1, Math.round(Number(count) || 1)); n++) {
-    // What counts as Battle Born pays too - but not Divine Battle Born for a stack of itself (my reading: it would only be lost).
-    const held = battleBornPays(actor, (then === "divine-battle-born") ? "divinebattleborn" : "");
+    // What counts as Battle Born pays too - Divine Battle Born for a stack of itself as well (the owner's: no limits put on it), but then always
+    // asked, never spent by itself for being all there is.
+    const held = battleBornPays(actor);
+    const itself = (then === "divine-battle-born") && !BATTLE_BORN_KEYS[held[0]?.value];
     if (!held.length) {
       ui.notifications.warn(`${actor?.name}: no Battle Born to spend.`);
       await giveBack();
       return UNSPENT;
     }
-    const key = (held.length === 1) ? held[0].value
+    const key = ((held.length === 1) && !itself) ? held[0].value
       : await ask(actor, `${actor.name}: a stack of Battle Born spent`, held.map(({ value, label }) => ({ value, label })));
     if (!key) {
       await giveBack();
