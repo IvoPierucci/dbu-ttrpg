@@ -56,6 +56,10 @@ the rule and how it is applied in the code.
 - **Out of Sequence and As Instant are never on together** (the owner's, 2026-12-21): the one turned on - by hand or by an effect - turns
   the other off, the last wins. While one is on, the Maneuvers tab's lists turn soft yellow (As Instant) or soft blue (Out of Sequence), the
   mode's word by the title.
+- **Marvelous Magic** (Warlock's (4), the owner's, 2026-12-21): a button at the right of the Unique Abilities tab's TP row, the Warlock's alone.
+  On, every Magical Unique Ability that is a Standard Maneuver of 1 Action sits in a soft yellow box and is made as an Instant; one used, it
+  goes off till the next Combat Round (1/Round). It replaces the Instant button each of them had. Never on with Out of Sequence or As
+  Instant - the last turned on wins.
 - **Maneuvers as Instants from the sheet** (the owner, 2026-11-28): Manage's **As Instant**, beside Out of Sequence - a toggle and
   how many Actions it takes off the Action Cost. On, every Standard Maneuver and Unique Ability (a Unique Ability is a Maneuver) has an
   Instant button; it stays on till turned off. An effect turns it on with its own number - Wild Round's 0 ("you must still pay the

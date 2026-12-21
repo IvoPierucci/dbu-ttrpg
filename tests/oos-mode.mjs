@@ -136,9 +136,10 @@ check("drawn: the row's Instant button; Manage's As Instant ticked, its box",
     const holder = parts.reduce((at, part) => (at[part] ??= {}), object);
     holder[last] = value;
   };
-  const oneModeAtATime = new Function("foundry", "OOS_MODE", "INSTANT_MODE", `${fn(UM, "oneModeAtATime")}; return oneModeAtATime;`)(
-    { utils: { getProperty, setProperty } }, "outOfSequenceMode", "instantMode");
-  const holding = (oos, instant) => ({ getFlag: (scope, key) => ({ outOfSequenceMode: { on: oos, actions: 1 }, instantMode: { on: instant, reduce: 0 } })[key] });
+  const oneModeAtATime = new Function("foundry", "OOS_MODE", "INSTANT_MODE", "MARVELOUS_MODE", `${fn(UM, "oneModeAtATime")}; return oneModeAtATime;`)(
+    { utils: { getProperty, setProperty } }, "outOfSequenceMode", "instantMode", "marvelousMode");
+  const holding = (oos, instant, marvelous = false) => ({ getFlag: (scope, key) => ({ outOfSequenceMode: { on: oos, actions: 1 },
+    instantMode: { on: instant, reduce: 0 }, marvelousMode: { on: marvelous } })[key] });
   const run = (who, changes) => { oneModeAtATime(who, changes); return changes; };
   const flagsOf = changes => changes.flags["dbu-ttrpg"];
   check("Out of Sequence turned on (by hand or an effect) turns As Instant off",
@@ -152,11 +153,38 @@ check("drawn: the row's Instant button; Manage's As Instant ticked, its box",
     [flagsOf(run(holding(false, false), { flags: { "dbu-ttrpg": { outOfSequenceMode: { on: true, actions: 2 } } } })),
       run(holding(true, true), { system: { ki: { value: 3 } } })],
     [{ outOfSequenceMode: { on: true, actions: 2 } }, { system: { ki: { value: 3 } } }]);
+  check("Marvelous Magic's mode turned on turns Out of Sequence and As Instant off; either of them turned on turns it off",
+    [flagsOf(run(holding(true, true), { flags: { "dbu-ttrpg": { marvelousMode: { on: true } } } })),
+      flagsOf(run(holding(false, false, true), { flags: { "dbu-ttrpg": { instantMode: { on: true, reduce: 0 } } } }))],
+    [{ marvelousMode: { on: true }, outOfSequenceMode: { on: false }, instantMode: { on: false } }, { instantMode: { on: true, reduce: 0 }, marvelousMode: { on: false } }]);
   check("registered where the update is made", read("module", "dbu-ttrpg.mjs").includes('Hooks.on("preUpdateActor", (actor, changes) => { oneModeAtATime(actor, changes); });'), true);
   check("the Maneuvers lists soft yellow with As Instant on, soft blue with Out of Sequence on, the mode's word by the title",
     [TP.includes('<section class="panel{{#if maneuverManage.outOfSequence.on}} dbu-mode-oos{{else if maneuverManage.instant.on}} dbu-mode-instant{{/if}}">'),
       /\.panel\.dbu-mode-instant \.maneuver-list\.dbu-clist \{ background: #3a3523;/.test(read("styles", "dbu-ttrpg.css")),
       /\.panel\.dbu-mode-oos \.maneuver-list\.dbu-clist \{ background: #22303f;/.test(read("styles", "dbu-ttrpg.css"))], [true, true, true]);
+}
+
+// Marvelous Magic (4) - the Warlock's: a mode of the Unique Abilities tab in place of a button on each (the owner's, 2026-12-21).
+{
+  const { marvelousMode, fitsMarvelous } = new Function("game", "MARVELOUS_MODE", `${fn(UM, "marvelousMode")}\n${fn(UM, "fitsMarvelous")}
+    return { marvelousMode, fitsMarvelous };`)({ combat: { id: "c1", round: 2 } }, "marvelousMode");
+  const warlock = (on, usedRound, slot = true) => ({ system: { effects: { slots: { "unique.magicalInstant": slot } } },
+    getFlag: (scope, key) => ({ marvelousMode: { on }, magicalInstantRound: usedRound })[key] });
+  check("Marvelous Magic: only with Marvelous Magic (4); on; used this Combat Round",
+    [marvelousMode(warlock(true, "c1:2", false)), marvelousMode(warlock(true, "c1:1")), marvelousMode(warlock(false, "c1:2"))].map(mode => [mode.open, mode.on, mode.used]),
+    [[false, false, true], [true, true, false], [true, false, true]]);
+  const ua = (type, cost) => ({ system: { type, actionCost: cost } });
+  check("Marvelous Magic: a Magical Unique Ability, a Standard Maneuver of 1 Action - no other",
+    [fitsMarvelous(ua("standard", 1), "magical"), fitsMarvelous(ua("standard", 2), "magical"), fitsMarvelous(ua("standard", 1), "physical"), fitsMarvelous(ua("instant", 1), "magical")],
+    [true, false, false, false]);
+  const UT = read("templates", "parts", "actor-unique-abilities.hbs");
+  check("Marvelous Magic: its button at the TP row's right; its rows in the yellow box, used as Instants; no Instant button on each any more",
+    [UT.includes('class="edit-toggle technique-summary-right dbu-marvelous{{#if uniqueAbilities.marvelous.on}} on{{/if}}" data-action="marvelousMagic"'),
+      UT.includes('{{#if row.marvelous}} dbu-marvelous-row{{/if}}'), UT.includes('data-action="marvelousUse" data-item-id="{{row.itemId}}"'),
+      UT.includes('data-action="magicalInstant"'), SH.includes("if (marvelous.on) rows.sort((a, b) => Number(Boolean(b.marvelous)) - Number(Boolean(a.marvelous)));")],
+    [true, true, true, false, true]);
+  check("Marvelous Magic: used, the mode off and the Combat Round's use written",
+    SH.includes('return this.actor.update({ "flags.dbu-ttrpg.magicalInstantRound": mode.round, [`flags.dbu-ttrpg.${MARVELOUS_MODE}.on`]: false });'), true);
 }
 
 console.log(failed ? `${failed} failing` : "all passing");

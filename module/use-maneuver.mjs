@@ -9795,14 +9795,37 @@ export function instantActionCost(maneuver, mode) {
 export function oneModeAtATime(actor, changes) {
   const turnedOn = key => (foundry.utils.getProperty(changes, `flags.dbu-ttrpg.${key}.on`) === true)
     && (actor?.getFlag?.("dbu-ttrpg", key)?.on !== true);
-  const oos = turnedOn(OOS_MODE);
-  const instant = turnedOn(INSTANT_MODE);
-  if (oos === instant) return;
-  const off = oos ? INSTANT_MODE : OOS_MODE;
-  // Only where it is on - or the update itself says it is.
-  if ((actor?.getFlag?.("dbu-ttrpg", off)?.on === true) || (foundry.utils.getProperty(changes, `flags.dbu-ttrpg.${off}.on`) === true)) {
-    foundry.utils.setProperty(changes, `flags.dbu-ttrpg.${off}.on`, false);
+  // And Marvelous Magic's (MARVELOUS_MODE), a third that is never on with either (the owner's, 2026-12-21).
+  const modes = [OOS_MODE, INSTANT_MODE, MARVELOUS_MODE];
+  const on = modes.filter(turnedOn);
+  if (on.length !== 1) return;
+  for (const off of modes.filter(key => key !== on[0])) {
+    // Only where it is on - or the update itself says it is.
+    if ((actor?.getFlag?.("dbu-ttrpg", off)?.on === true) || (foundry.utils.getProperty(changes, `flags.dbu-ttrpg.${off}.on`) === true)) {
+      foundry.utils.setProperty(changes, `flags.dbu-ttrpg.${off}.on`, false);
+    }
   }
+}
+
+/**
+ * Marvelous Magic (4) (Warlock's - `allow unique.magicalInstant`): "[1/Round] You may use a Magical Unique Ability that is a Standard Maneuver with
+ * an Action Cost of 1 Action as an Instant Maneuver." A mode of the Unique Abilities tab (the owner's, 2026-12-21), in place of a button on
+ * each: turned on by its button, those Unique Abilities in a soft yellow box are made as Instants; one used, it goes off and its button waits
+ * for the next Combat Round (flag magicalInstantRound).
+ */
+export const MARVELOUS_MODE = "marvelousMode";
+
+/** The mode as the character holds it: whether it may be had at all, on, and used this Combat Round. */
+export function marvelousMode(actor) {
+  const open = actor?.system?.effects?.slots?.["unique.magicalInstant"] === true;
+  const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+  return { open, on: open && (actor?.getFlag?.("dbu-ttrpg", MARVELOUS_MODE)?.on === true),
+    used: actor?.getFlag?.("dbu-ttrpg", "magicalInstantRound") === round, round };
+}
+
+/** A Unique Ability the mode reaches: Magical, a Standard Maneuver of 1 Action. */
+export function fitsMarvelous(item, uniqueType) {
+  return (uniqueType === "magical") && (item?.system?.type === "standard") && ((Number(item?.system?.actionCost) || 0) === 1);
 }
 
 /** The update an effect giving it makes: the toggle on, that many Actions off, and whose it is. */

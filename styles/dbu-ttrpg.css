@@ -492,6 +492,12 @@
 /* The Ultimates' counts at the far right (the user's); the TP left in red where it is overspent. */
 .dbu-ttrpg .technique-summary .technique-summary-right { margin-left: auto; }
 .dbu-ttrpg .technique-summary .dbu-tp-over b { color: #e8796f; }
+/* Marvelous Magic (4)'s mode (the owner's, 2026-12-21): its button lit, its Unique Abilities in one soft yellow box - the Maneuvers tab's tint. */
+.dbu-ttrpg .technique-summary .dbu-marvelous { width: auto; }
+.dbu-ttrpg .technique-summary .dbu-marvelous.on { background: #3a3523; border-color: #8a7a3a; color: #e9d48a; }
+.dbu-ttrpg .technique-list .maneuver.dbu-marvelous-row { background: #3a3523; border-left: 1px solid #8a7a3a; border-right: 1px solid #8a7a3a; }
+.dbu-ttrpg .technique-list .maneuver.dbu-marvelous-row:first-child { border-top: 1px solid #8a7a3a; }
+.dbu-ttrpg .technique-list .maneuver.dbu-marvelous-row + .maneuver:not(.dbu-marvelous-row) { border-top: 1px solid #8a7a3a; }
 
 
 .dbu-gear-pick optgroup option {

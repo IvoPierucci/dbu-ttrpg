@@ -15,17 +15,26 @@
         TP spent on Unique Abilities <b>{{uniqueAbilities.spent}}</b></span>
       <span class="{{#if tpSummary.over}}dbu-tp-over{{/if}}" data-tooltip="What is left of the TP Progression has given ({{tpSummary.total}}), once the Signature Techniques and the Unique Abilities are paid for">
         TP left <b>{{tpSummary.left}}</b></span>
+      {{! Marvelous Magic (4) - the Warlock's (the owner's, 2026-12-21): on, its Unique Abilities in the yellow box made as Instants; once a Round. }}
+      {{#if uniqueAbilities.marvelous}}
+      <button type="button" class="edit-toggle technique-summary-right dbu-marvelous{{#if uniqueAbilities.marvelous.on}} on{{/if}}" data-action="marvelousMagic"
+              {{#if uniqueAbilities.marvelous.used}}{{#unless uniqueAbilities.marvelous.on}}disabled{{/unless}}{{/if}}
+              data-tooltip="{{#if uniqueAbilities.marvelous.used}}Used this Combat Round{{else}}A Magical Unique Ability of 1 Action as an Instant Maneuver - once a Round{{/if}}">Marvelous Magic{{#if uniqueAbilities.marvelous.used}}{{#unless uniqueAbilities.marvelous.on}} &middot; used this Round{{/unless}}{{/if}}</button>
+      {{/if}}
     </div>
     {{#if uniqueAbilities.warning}}<p class="gear-warning">{{uniqueAbilities.warning}}</p>{{/if}}
 
     <ul class="maneuver-list technique-list">
       {{#each uniqueAbilities.rows as |row|}}
-      <li class="maneuver{{#if row.open}} maneuver-open{{/if}}" data-item-id="{{row.itemId}}" {{#unless row.grantedBy}}draggable="true"{{/unless}}>
+      <li class="maneuver{{#if row.open}} maneuver-open{{/if}}{{#if row.marvelous}} dbu-marvelous-row{{/if}}" data-item-id="{{row.itemId}}" {{#unless row.grantedBy}}draggable="true"{{/unless}}>
         <div class="maneuver-head" data-action="toggleManeuver">
           <span class="maneuver-mark" aria-hidden="true"></span>
           {{#if row.usesGranted}}
           <button type="button" class="maneuver-name rollable" data-action="useGrantedUnique" data-unique-id="{{row.libraryId}}"
                   data-tooltip="Given by {{row.grantedBy}}, while it is Active">{{row.name}}</button>
+          {{else if row.marvelous}}
+          <button type="button" class="maneuver-name rollable" data-action="marvelousUse" data-item-id="{{row.itemId}}"
+                  data-tooltip="Marvelous Magic: made as an Instant Maneuver">{{row.name}}</button>
           {{else if row.playable}}
           <button type="button" class="maneuver-name rollable" data-action="useManeuver" data-item-id="{{row.itemId}}">{{row.name}}</button>
           {{else}}
@@ -39,15 +48,11 @@
           <button type="button" class="maneuver-cost unique-applied" data-action="stopUnique" data-item-id="{{row.itemId}}"
                   data-tooltip="{{#if row.held}}Holds {{row.held}}. Click to release them (Instant){{else}}{{#if row.area}}{{row.area}} Sphere. {{/if}}Click to {{#if row.instant}}remove it (Instant){{else}}stop it{{/if}}{{/if}}">Applied</button>
           {{/if}}{{/if}}
-          <span class="maneuver-cost">{{row.actions}}</span>
+          <span class="maneuver-cost">{{#if row.marvelous}}Instant{{else}}{{row.actions}}{{/if}}</span>
           <span class="maneuver-cost">{{row.kp}} KP</span>
           {{#if row.instantMode}}
           <button type="button" class="maneuver-control" data-action="useAsInstant" data-item-id="{{row.itemId}}"
                   data-tooltip="As Instant: made as an Instant Maneuver for {{row.instantCost}} Action(s)">Instant</button>
-          {{/if}}
-          {{#if row.magicalInstant}}
-          <button type="button" class="maneuver-control" data-action="magicalInstant" data-item-id="{{row.itemId}}"
-                  data-tooltip="Marvelous Magic: as an Instant Maneuver (1/Round)">Instant</button>
           {{/if}}
           {{#if row.grantedBy}}
           <span class="maneuver-cost">{{row.grantedBy}}</span>

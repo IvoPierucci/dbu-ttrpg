@@ -106,6 +106,9 @@ import {
   delayedManeuver,
   escapeGrapple,
   fitsAsInstant,
+  fitsMarvelous,
+  marvelousMode,
+  MARVELOUS_MODE,
   fitsOutOfSequence,
   importCoreManeuvers,
   instantActionCost,
@@ -521,7 +524,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       flipInstant: DBUCharacterSheet._onFlipInstant,
       soarInstant: DBUCharacterSheet._onSoarInstant,
       roundInstant: DBUCharacterSheet._onRoundInstant,
-      magicalInstant: DBUCharacterSheet._onMagicalInstant,
+      marvelousMagic: DBUCharacterSheet._onMarvelousMagic,
+      marvelousUse: DBUCharacterSheet._onMarvelousUse,
       useAsInstant: DBUCharacterSheet._onUseAsInstant,
       heranInstant: DBUCharacterSheet._onHeranInstant,
       desperateInstant: DBUCharacterSheet._onDesperateInstant,
@@ -2683,6 +2687,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const { printedLines } = await import("../effects/traits.mjs");
     const actor = this.actor;
     const items = actor.items.filter(isUniqueAbility).sort((a, b) => a.name.localeCompare(b.name));
+    // Marvelous Magic (4)'s mode - the Warlock's (use-maneuver.mjs marvelousMode).
+    const marvelous = marvelousMode(actor);
     const rowOf = (item, grantedBy = "") => {
       const unique = item.system.unique;
       const tp = grantedBy ? { total: 0 } : uniqueTPOf(unique, actor.system.effects?.slots);
@@ -2714,9 +2720,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         // Manage's As Instant on: its Instant button too - a Unique Ability is a Maneuver (the user's, 2026-11-28).
         instantMode: !grantedBy && fitsAsInstant(definitionOf(item), instantMode(actor)),
         instantCost: instantActionCost(definitionOf(item), instantMode(actor)),
-        // Marvelous Magic (4): a Magical one, a Standard Maneuver of 1 Action - its Instant (once a Round).
-        magicalInstant: !grantedBy && (actor.system.effects?.slots?.["unique.magicalInstant"] === true) && (uniqueTypeOf(unique) === "magical")
-          && (item.system.type === "standard") && ((Number(item.system.actionCost) || 0) === 1),
+        // Marvelous Magic (4)'s mode on: a Magical one, a Standard Maneuver of 1 Action - in the yellow box, made as an Instant.
+        marvelous: !grantedBy && marvelous.on && fitsMarvelous(item, uniqueTypeOf(unique)),
         maneuverType: MANEUVER_TYPES[item.system.type]?.label ?? item.system.type,
         type: UNIQUE_TYPES[uniqueTypeOf(unique)]?.label ?? UNIQUE_TYPES[unique.uaType]?.label ?? "",
         kp: maneuverKiCost(definitionOf(item), null, actor),
@@ -2777,6 +2782,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       };
     };
     const rows = items.map(item => rowOf(item));
+    // Marvelous Magic's mode on: those it reaches first, one yellow box (the owner's).
+    if (marvelous.on) rows.sort((a, b) => Number(Boolean(b.marvelous)) - Number(Boolean(a.marvelous)));
     for (const buddy of activeBuddies(actor.items.contents)) {
       for (const id of grantedUniques(buddy, actor.items, (item, key) => buddyHeader(item, getTrait, key))) {
         const trait = getTrait(id);
@@ -2791,7 +2798,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // Said, never refused - as the Techniques' own overspending is.
     const warning = (together > available)
       ? `${together} TP spent on Unique Abilities${profiles ? ", Techniques and Profiles" : " and Techniques"}, and ${available} TP to spend.` : "";
-    return { rows, spent, together, available, warning };
+    return { rows, spent, together, available, warning, marvelous: marvelous.open ? marvelous : null };
   }
 
   /**
@@ -9461,17 +9468,23 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     return useAsInstant(this.actor, target.dataset.itemId);
   }
 
-  /** Marvelous Magic (4): a Magical Unique Ability, a Standard Maneuver of 1 Action, as an Instant Maneuver, once a Round. */
-  static async _onMagicalInstant(event, target) {
+  /** Marvelous Magic (4)'s button: its mode on or off - not again in a Combat Round it was used in. */
+  static async _onMarvelousMagic() {
+    const mode = marvelousMode(this.actor);
+    if (!mode.open || !this.isEditable) return;
+    if (!mode.on && mode.used) return ui.notifications.warn(`${this.actor.name}: Marvelous Magic used already this Combat Round.`);
+    return this.actor.setFlag("dbu-ttrpg", MARVELOUS_MODE, { on: !mode.on });
+  }
+
+  /** Marvelous Magic (4): a Magical Unique Ability, a Standard Maneuver of 1 Action, as an Instant Maneuver, once a Round - the mode off after. */
+  static async _onMarvelousUse(event, target) {
     const item = this.actor.items.get(target.dataset.itemId);
-    if (!item || (this.actor.system.effects?.slots?.["unique.magicalInstant"] !== true)) return;
-    const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
-    if (this.actor.getFlag("dbu-ttrpg", "magicalInstantRound") === round) {
-      return ui.notifications.warn(`${this.actor.name}: a Magical Unique Ability as an Instant already this Combat Round.`);
-    }
+    const mode = marvelousMode(this.actor);
+    if (!item || !mode.on) return;
+    if (mode.used) return ui.notifications.warn(`${this.actor.name}: a Magical Unique Ability as an Instant already this Combat Round.`);
     const { useManeuver, definitionOf } = await import("../use-maneuver.mjs");
     if (!await useManeuver(this.actor, { ...definitionOf(item), type: "instant" })) return;
-    return this.actor.setFlag("dbu-ttrpg", "magicalInstantRound", round);
+    return this.actor.update({ "flags.dbu-ttrpg.magicalInstantRound": mode.round, [`flags.dbu-ttrpg.${MARVELOUS_MODE}.on`]: false });
   }
 
   /** Heran Genes (2): the Power Up as an Instant Maneuver, Injured or Critical, once a Round. */
