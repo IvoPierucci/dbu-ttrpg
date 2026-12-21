@@ -10,7 +10,7 @@ import { askKiPool, kiChipHtml, setKiChip, wireKiChips } from "./ki-pools.mjs";
 import { pilotedVehicle as pilotedBy } from "./vehicle-crew.mjs";
 import { racesOf } from "./fusion.mjs";
 import { breakdownTable, floorLine, partLine } from "./breakdown.mjs";
-import { optionalRule } from "./optional-rules.mjs";
+import { optionalRule, profilesBought } from "./optional-rules.mjs";
 
 /**
  * Maneuvers: anything that spends an Action.
@@ -5807,6 +5807,11 @@ export function whyNotThisProfile(actor, maneuver, profileId) {
     return `${actor.name} cannot use any Profile but Simple right now.`;
   }
   if (maneuver?.id !== BASIC_ATTACK) return "";
+  // Profile Buyout (an Optional Rule, the owner's): through the Basic Attack, the Multi-Foundation Profiles, those bought, and those an
+  // effect gives ("Profiles gained through effects do not need to be obtained through spending Technique Points").
+  if (optionalRule("profileBuyout") && !profileHeldUnderBuyout(actor, profileId)) {
+    return `${actor.name} has not bought the ${PROFILES[profileId]?.label ?? profileId} Profile (Profile Buyout).`;
+  }
   if (UNLIMITED_THROUGH_BASIC_ATTACK.has(profileId)) return "";
 
   // Once a Round - more where an effect says so: Glass Combat's Glass Profile "an additional time".
@@ -5817,6 +5822,13 @@ export function whyNotThisProfile(actor, maneuver, profileId) {
   const label = PROFILES[profileId]?.label ?? profileId;
   return `${actor.name} has already used the ${label} Profile through a Basic Attack `
     + "this Combat Round.";
+}
+
+/** Under Profile Buyout, whether a Profile is theirs for the Basic Attack: a Multi-Foundation one, one an effect gives, or one bought. */
+export function profileHeldUnderBuyout(actor, profileId) {
+  const profile = PROFILES[profileId];
+  if (!profile) return true;
+  return ((profile.foundations ?? []).length > 1) || Boolean(profile.accessSlot) || profilesBought(actor).includes(profileId);
 }
 
 /** Whether this Profile is closed to them because only Simple is left open. */

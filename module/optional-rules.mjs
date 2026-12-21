@@ -20,6 +20,7 @@ export const OPTIONAL_RULE_GROUPS = [
     label: "Minor Optional Rules",
     rules: [
       { key: "profileBuyout", name: "Profile Buyout", short: "+10 TP; other Profiles for the Basic Attack bought at 2 TP each",
+        button: { action: "profileBuyout", label: "Buy Profiles", tip: "Which Profiles this character has bought for the Basic Attack" },
         text: "At Character Creation, you gain an additional 10 TP, but only have access to the Multi-Foundation Profiles for the sake of any Attacking Maneuver made through the Basic Attack Maneuver. To obtain access to other Profiles for use through the Basic Attack Maneuver, you must spend 2 Technique Points for each Profile you wish to obtain.\n\nProfiles gained through effects do not need to be obtained through spending Technique Points.\n\nYou must still meet the Foundation’s Attribute Score Prerequisite to use its corresponding Profiles, and you may still use any Profile you would normally have access to for the creation of Signature Techniques." },
       { key: "offGuard", name: "Off-Guard Rules", short: "Outside combat, an unseen attack: a Clash, lost = Guard Down and double Damage",
         text: "When a Character isn’t empowering themselves with Ki, the body is a surprisingly fragile thing. Outside of a Combat Encounter, if your Character did not see an attack coming (narratively, your ARC decides but you may spend 1 Karma Point to overrule their decision), you must make a Clash (Impulsive/Corporeal) against your Attacker. If you win, proceed with the Attacking Maneuver as usual. If they win, you suffer from the Guard Down Combat Condition against this Attacking Maneuver and the amount of Damage you take from this Attacking Maneuver is doubled. If this Attacking Maneuver knocks you through the Injured or Critical Health Thresholds, you are Defeated.\n\nSome ARCs may allow the Attacking Maneuver to outright Defeat an Opponent, regardless of Damage." },
@@ -137,6 +138,80 @@ export function staminaView(actor) {
     wound: (live?.wound ?? 0) * bT,
     stress: live ? (live.stress + (live.stressPerTier * bT)) : 0
   };
+}
+
+/** Profile Buyout: "you gain an additional 10 TP" - and "2 Technique Points for each Profile you wish to obtain". */
+export const PROFILE_BUYOUT_TP = 10;
+export const PROFILE_BUYOUT_COST = 2;
+
+/** The Profiles a character has bought through Profile Buyout - none while the rule is not in play (kept, for when it is again). */
+export function profilesBought(actor) {
+  if (!optionalRule("profileBuyout")) return [];
+  return [...new Set([].concat(actor?.getFlag?.(SCOPE, "profilesBought") ?? []).filter(Boolean))];
+}
+
+/** What they cost: 2 TP each. */
+export function profileBuyoutSpent(actor) {
+  return profilesBought(actor).length * PROFILE_BUYOUT_COST;
+}
+
+/**
+ * Profile Buyout's window, in the Skill Improvement window's shape (the owner's): the Profiles by Foundation, clicked to buy or give back -
+ * the Multi-Foundation ones fixed, theirs already; a Foundation whose Score is not met said in red, its Profiles bought all the same ("those
+ * simply cannot be used"). `groups`: [{ label, note, over, fixed, profiles: [{ id, label }] }], made by the sheet.
+ */
+export function openProfileBuyoutWindow(sheet, groups) {
+  const actor = sheet?.actor;
+  if (!actor || !sheet.element) return null;
+  const editable = Boolean(sheet.isEditable);
+  const escape = text => String(text ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const overlay = document.createElement("div");
+  overlay.className = "dbu-benefit-overlay";
+  overlay.innerHTML = `<div class="dbu-benefit-window" role="dialog" aria-modal="true">
+    <header><h3>Profile Buyout</h3><span class="dbu-benefit-sub"></span></header>
+    <div class="dbu-benefit-body"></div>
+    <footer><button type="button" class="dbu-benefit-close">Close</button></footer></div>`;
+  sheet.element.append(overlay);
+  const body = overlay.querySelector(".dbu-benefit-body");
+  const sub = overlay.querySelector(".dbu-benefit-sub");
+  const names = new Map(groups.flatMap(group => group.profiles.map(profile => [profile.id, profile.label])));
+  const overIds = new Set(groups.filter(group => group.over).flatMap(group => group.profiles.map(profile => profile.id)));
+  const draw = () => {
+    const bought = new Set(profilesBought(actor));
+    sub.textContent = `${bought.size} bought · ${bought.size * PROFILE_BUYOUT_COST} TP (the rule gives ${PROFILE_BUYOUT_TP})`;
+    body.innerHTML = groups.map(group => `<div><div class="dbu-benefit-label">${escape(group.label)}${group.note
+      ? ` · <span class="${group.over ? "dbu-optional-over" : ""}">${escape(group.note)}</span>` : ""}</div>
+      <div class="dbu-benefit-row skills">${group.profiles.map(profile => group.fixed
+        ? `<button type="button" class="dbu-benefit-toggle on readonly" aria-disabled="true" data-tooltip="A Multi-Foundation Profile: yours already"><span class="name">${escape(profile.label)}</span></button>`
+        : `<button type="button" class="dbu-benefit-toggle${bought.has(profile.id) ? " on" : ""}${group.over ? " over" : ""}" data-profile="${escape(profile.id)}"
+          aria-pressed="${bought.has(profile.id)}"${editable ? "" : " disabled"}><span class="name">${escape(profile.label)}</span></button>`).join("")}</div></div>`).join("")
+      + `<div class="dbu-benefit-summary">${bought.size ? `<b>${escape([...bought].map(id => names.get(id) ?? id).join(", "))}</b>` : "Nothing bought yet."}`
+      + `${[...bought].some(id => overIds.has(id)) ? ` <span class="over">- ${escape([...bought].filter(id => overIds.has(id)).map(id => names.get(id) ?? id).join(", "))}: not usable till the Score is met</span>` : ""}</div>`;
+  };
+  body.addEventListener("click", async event => {
+    const pressed = event.target.closest("[data-profile]");
+    if (!pressed || pressed.disabled || !editable) return;
+    const bought = new Set(profilesBought(actor));
+    if (bought.has(pressed.dataset.profile)) bought.delete(pressed.dataset.profile);
+    else bought.add(pressed.dataset.profile);
+    await actor.setFlag(SCOPE, "profilesBought", [...bought]);
+    if (overlay.isConnected) draw();
+  });
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener("keydown", onKey, true);
+  };
+  const onKey = event => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  };
+  document.addEventListener("keydown", onKey, true);
+  overlay.querySelector(".dbu-benefit-close").addEventListener("click", close);
+  overlay.addEventListener("pointerdown", event => { if (event.target === overlay) close(); });
+  draw();
+  return overlay;
 }
 
 /** Every character worked out again, and its open sheet drawn again: what a rule does is read as they are prepared. */

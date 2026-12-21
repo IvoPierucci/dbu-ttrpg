@@ -23,6 +23,9 @@
     <div class="dbu-optional-rule" data-optional-rule="{{rule.key}}">
       <span class="dbu-optional-name" data-tooltip="{{rule.text}}">{{rule.name}}</span>
       <span class="dbu-optional-short">{{rule.short}}</span>
+      {{#if rule.button}}
+      <button type="button" class="edit-toggle" data-action="{{rule.button.action}}" data-tooltip="{{rule.button.tip}}">{{rule.button.label}}</button>
+      {{/if}}
     </div>
     {{else}}
     <p class="dbu-clist-empty">None in play.</p>

@@ -14,6 +14,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - Desperation (an Optional Rule): "LP extra Ki Wager" in the attack window - Life Points added to the Ki Wager, once an Encounter.
 - Off-Guard (an Optional Rule): outside combat, a tick in the attack window - a Clash (Impulsive/Corporeal) card each target; lost, Guard
   Down against that attack, its Damage doubled, Defeated if it knocks them through Injured or Critical.
+- Profile Buyout (an Optional Rule): +10 TP; Buy Profiles in the Optional Rules list - 2 TP each, the Basic Attack only with the
+  Multi-Foundation, the bought and the effect-given Profiles.
 
 ## 0.3.58
 

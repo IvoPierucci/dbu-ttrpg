@@ -2775,6 +2775,9 @@
   font-size: 11px;
   color: var(--dbu-text-dim);
 }
+.dbu-ttrpg .dbu-optional-over {
+  color: var(--dbu-pending, #d1544a);
+}
 .dbu-ttrpg .dbu-optional-rule button {
   flex: 0 0 auto;
   width: auto;

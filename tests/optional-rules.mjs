@@ -282,5 +282,37 @@ const none = template({ ...base, settingsSection: { settings: false, optional: t
   optionalRuleGroups: groups.map(group => ({ ...group, active: [], count: 0 })) });
 check("none in play: said", none.includes("None in play."), true);
 
+// --- Profile Buyout -------------------------------------------------------------------------------------------------------------
+{
+  const buyer = { getFlag: (scope, key) => ((scope === "dbu-ttrpg") && (key === "profilesBought")) ? ["blitz", "beam", "blitz", ""] : undefined };
+  await R.setOptionalRule("profileBuyout", false);
+  check("Profile Buyout: nothing bought counts while the rule is not in play (what was bought kept on the character)",
+    [R.profilesBought(buyer), R.profileBuyoutSpent(buyer)], [[], 0]);
+  await R.setOptionalRule("profileBuyout", true);
+  check("Profile Buyout: each Profile once, 2 TP each; the rule gives 10", [R.profilesBought(buyer), R.profileBuyoutSpent(buyer), R.PROFILE_BUYOUT_TP],
+    [["blitz", "beam"], 4, 10]);
+  check("Profile Buyout: its button in the Optional Rules list", R.OPTIONAL_RULE_GROUPS[0].rules[0].button.action, "profileBuyout");
+  const MAN = read("module", "maneuvers.mjs");
+  const DATA2 = read("module", "data", "actor-character.mjs");
+  check("Profile Buyout: through the Basic Attack, only the Multi-Foundation, an effect's (Glass, Time) and the bought - said on the picker's row",
+    [MAN.includes('if (optionalRule("profileBuyout") && !profileHeldUnderBuyout(actor, profileId)) {'),
+      MAN.includes("return ((profile.foundations ?? []).length > 1) || Boolean(profile.accessSlot) || profilesBought(actor).includes(profileId);")],
+    [true, true]);
+  check("Profile Buyout: +10 Total TP; the Profiles off TP Left with the Unique Abilities and Techniques; said on its hover",
+    [DATA2.includes('+ (optionalRule("profileBuyout") ? PROFILE_BUYOUT_TP : 0);'),
+      SHEET.includes("const together = spent + (techniques?.spent ?? 0) + profiles;"),
+      read("templates", "parts", "actor-progression.hbs").includes("{{#if tpSummary.profiles}}, {{tpSummary.profiles}} on Profiles (Profile Buyout){{/if}}")],
+    [true, true, true]);
+  check("Profile Buyout: the window - the Multi-Foundation fixed, an effect's left out, a Foundation's Score said and its Profiles still bought",
+    [SHEET.includes('const groups = [{ label: "Multi-Foundation", note: "yours already, for the Basic Attack", fixed: true,'),
+      SHEET.includes("const why = whyNotThisFoundation(this.actor, key, foundation.label);"),
+      SOURCE.includes('await actor.setFlag(SCOPE, "profilesBought", [...bought]);') || read("module", "optional-rules.mjs").includes('await actor.setFlag(SCOPE, "profilesBought", [...bought]);')],
+    [true, true, true]);
+  const withButton = template({ ...base, editable: true, settingsSection: { optional: true },
+    optionalRuleGroups: R.optionalRuleGroupsView().map(group => ({ ...group, open: true })) });
+  check("Profile Buyout in play: its row in the list, its Buy Profiles button", /data-optional-rule="profileBuyout"[\s\S]*?data-action="profileBuyout"[^>]*>Buy Profiles<\/button>/.test(withButton), true);
+  await R.setOptionalRule("profileBuyout", false);
+}
+
 if (failures) console.log(`${failures} FAIL`);
 else console.log("all optional-rules checks pass");

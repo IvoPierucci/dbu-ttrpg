@@ -298,7 +298,7 @@ check("wired: Settings' Fuse; a Fusion's tab Fuse / Fuse again; the GM makes it 
   + "its Technique Points; a race asked of a Fusion any of its Races",
   [read("templates", "parts", "actor-settings.hbs").includes('data-action="fuseWith"'), SH2.includes("fuseWith: DBUCharacterSheet._onFuseWith,"),
    CH2.includes('case "makeFusion": return import("./fusion-make.mjs").then(make => make.createFusion(request.plan, request.name));'),
-   SH2.includes('&& !item.getFlag?.("dbu-ttrpg", "fusedCopy") && !item.getFlag?.("dbu-ttrpg", "fusedTechnique"))'), read("module", "data", "actor-character.mjs").includes("+ (this.fusionMade ? Math.max(0, Number(this.fusion?.tpGained) || 0) : 0);"),
+   SH2.includes('&& !item.getFlag?.("dbu-ttrpg", "fusedCopy") && !item.getFlag?.("dbu-ttrpg", "fusedTechnique"))'), read("module", "data", "actor-character.mjs").includes("+ (this.fusionMade ? Math.max(0, Number(this.fusion?.tpGained) || 0) : 0)"),
    CH2.includes('!hasRace(target, "neo-tuffle", "parasite")'), CH2.includes('hasRace(actor, "android")')],
   [true, true, true, true, true, true, true]);
 

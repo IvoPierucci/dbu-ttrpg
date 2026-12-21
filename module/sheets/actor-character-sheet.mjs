@@ -91,6 +91,7 @@ import {
   MANEUVER_TYPES,
   PROFILES,
   profileOpen,
+  whyNotThisFoundation,
   getManeuver,
   maneuverEntry,
   maneuverKiCost,
@@ -134,7 +135,7 @@ import {
 import { ultimatesUsed as ultimatesUsedBy, whyNotTechnique } from "../technique-use.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
-import { openOptionalRulesWindow, optionalRule, optionalRuleGroupsView, staminaView } from "../optional-rules.mjs";
+import { openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule, optionalRuleGroupsView, profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
 import {
   customBuffOption, customBuffSections, customBuffsToggled, customBuffTakesBase, customBuffTakesTier, customBuffTotal, newCustomBuff
 } from "../custom-buffs.mjs";
@@ -493,6 +494,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       transformationSection: DBUCharacterSheet._onTransformationSection,
       settingsSection: DBUCharacterSheet._onSettingsSection,
       addOptionalRules: DBUCharacterSheet._onAddOptionalRules,
+      profileBuyout: DBUCharacterSheet._onProfileBuyout,
       keepTemporaryAwakening: DBUCharacterSheet._onKeepTemporaryAwakening,
       heartbeatTransformation: DBUCharacterSheet._onHeartbeatTransformation,
       endHeartbeat: DBUCharacterSheet._onEndHeartbeat,
@@ -1813,7 +1815,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       const spent = context.uniqueAbilities?.together ?? 0;
       // An Adversary's are never overspent: "have an unlimited number of Technique Points".
       context.tpSummary = { total, spent, left: total - spent, over: (spent > total) && !isAdversary(this.actor),
-        unique: context.uniqueAbilities?.spent ?? 0, techniques: context.techniques?.spent ?? 0 };
+        unique: context.uniqueAbilities?.spent ?? 0, techniques: context.techniques?.spent ?? 0, profiles: profileBuyoutSpent(this.actor) };
     }
     // Delayed's Imminent on this character: a mark, not a Combat Condition.
     context.imminent = this.actor.getFlag("dbu-ttrpg", "imminent") ?? [];
@@ -2771,11 +2773,13 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       }
     }
     const spent = rows.reduce((sum, row) => sum + row.tp, 0);
-    const together = spent + (techniques?.spent ?? 0);
+    // Profile Buyout (an Optional Rule): the Profiles bought, 2 TP each, paid out of the same TP.
+    const profiles = profileBuyoutSpent(actor);
+    const together = spent + (techniques?.spent ?? 0) + profiles;
     const available = techniques?.available ?? 0;
     // Said, never refused - as the Techniques' own overspending is.
     const warning = (together > available)
-      ? `${together} TP spent on Unique Abilities and Techniques, and ${available} TP to spend.` : "";
+      ? `${together} TP spent on Unique Abilities${profiles ? ", Techniques and Profiles" : " and Techniques"}, and ${available} TP to spend.` : "";
     return { rows, spent, together, available, warning };
   }
 
@@ -7839,6 +7843,24 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     event.preventDefault();
     event.stopPropagation();
     openOptionalRulesWindow(this, target.dataset.group);
+  }
+
+  /**
+   * Profile Buyout's window (an Optional Rule): the Profiles by Foundation - the Multi-Foundation ones fixed; those an effect gives (Glass,
+   * Time) not offered, theirs where given; a Foundation whose Attribute Score is not met said, its Profiles bought all the same.
+   */
+  static _onProfileBuyout() {
+    const foundations = Object.entries(DBUCharacterData.FOUNDATIONS);
+    const of = key => Object.entries(PROFILES).filter(([, profile]) => !profile.accessSlot && (profile.foundations ?? []).length === 1
+      && (profile.foundations[0] === key)).map(([id, profile]) => ({ id, label: profile.label }));
+    const groups = [{ label: "Multi-Foundation", note: "yours already, for the Basic Attack", fixed: true,
+      profiles: Object.entries(PROFILES).filter(([, profile]) => !profile.accessSlot && ((profile.foundations ?? []).length > 1))
+        .map(([id, profile]) => ({ id, label: profile.label })) },
+    ...foundations.map(([key, foundation]) => {
+      const why = whyNotThisFoundation(this.actor, key, foundation.label);
+      return { label: foundation.label, note: why ? `${why} Bought, not usable till then.` : "", over: Boolean(why), profiles: of(key) };
+    })].filter(group => group.profiles.length);
+    openProfileBuyoutWindow(this, groups);
   }
 
   /** The Transformations tab's section. */

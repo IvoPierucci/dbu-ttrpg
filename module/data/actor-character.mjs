@@ -1,5 +1,5 @@
 import { traitAside } from "../aside.mjs";
-import { optionalRule, tensionStress } from "../optional-rules.mjs";
+import { PROFILE_BUYOUT_TP, optionalRule, tensionStress } from "../optional-rules.mjs";
 import { minionGifts } from "../allies.mjs";
 const { fields } = foundry.data;
 
@@ -2691,7 +2691,9 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
         .reduce((total, perk) => total + Math.max(0, Number(perk.technique) || 0), 0)
       // A Fusion's: what Character Combination gave it - "10(bT) Technique Points to create new Signature Techniques or gain
       // Unique Abilities/Advancements" (fusion-make.mjs).
-      + (this.fusionMade ? Math.max(0, Number(this.fusion?.tpGained) || 0) : 0);
+      + (this.fusionMade ? Math.max(0, Number(this.fusion?.tpGained) || 0) : 0)
+      // Profile Buyout (an Optional Rule): "At Character Creation, you gain an additional 10 TP".
+      + (optionalRule("profileBuyout") ? PROFILE_BUYOUT_TP : 0);
 
     // Attribute Score cap for the Base Tier of Power: 8 at ToP 1, +3 per tier after. The Base, not the current Tier (the user's,
     // 2026-11-29: "Se calculan según tu base ToP. Cambios del current ToP no tendrían que afectar los caps") - Breakthrough's or a
