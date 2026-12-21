@@ -5213,6 +5213,8 @@ check("index.json names every file under transformations/ and aspects/, and no o
     RollStub, { getSpeaker: () => ({}) }, () => [], (actor, life) => { actor.system.life.value = Math.min(actor.system.life.max, actor.system.life.value + life); });
   const healed = async (full, value) => { const actor = { system: { surgency: 11, life: { value, max: 100 }, dice: { extra: { formula: "1d6" } },
     effects: { slots: { "regainExtraDice.fullSurgency": full } } } }; await regainExtraDice(actor, 2, CLASS); return actor.system.life.value; };
+  check("the roll said by the effect's own name - the queued call's, not the Moment's context",
+    fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8").includes("regainExtraDice(actor, Number(args[0]) || 1, call?.use?.name)"), true);
   check("the Tier of Power Extra Dice and 1/2 of the Surgency (rounded down) in Life Points, the whole of it with Golden Class, never past the Maximum",
     [await healed(false, 10), await healed(true, 10), await healed(true, 95), rolled.map(each => each.join(": "))],
     [22, 28, 100, ["1d6 + @surgency: Super Saiyan Class - 12 Life Points", "1d6 + @surgency: Super Saiyan Class - 18 Life Points", "1d6 + @surgency: Super Saiyan Class - 5 Life Points"]]);

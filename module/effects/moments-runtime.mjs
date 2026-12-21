@@ -871,7 +871,7 @@ async function runVerb(actor, call, context) {
 
     case "lifeToKi": {
       const { lifeToKi } = await import("../chat.mjs");
-      return lifeToKi(actor, Number(args[0]) || 0, String(args[1] ?? "") === "safe", context);
+      return lifeToKi(actor, Number(args[0]) || 0, String(args[1] ?? "") === "safe", { ...context, use: call?.use ?? null });
     }
 
     case "followAlly": {
@@ -1229,7 +1229,7 @@ async function runVerb(actor, call, context) {
     case "offerTail": return (await import("../chat.mjs")).offerTail(actor, String(args[0] ?? "powered"));
     case "extraBonusMomentum": return (await import("../chat.mjs")).extraBonusMomentum(actor);
     case "oweBattleBorn": return (await import("../chat.mjs")).oweBattleBorn(actor, Number(args[0]) || 1);
-    case "regainExtraDice": return (await import("../chat.mjs")).regainExtraDice(actor, Number(args[0]) || 1, context?.use?.name);
+    case "regainExtraDice": return (await import("../chat.mjs")).regainExtraDice(actor, Number(args[0]) || 1, call?.use?.name);
     case "classUpChoice": return (await import("../chat.mjs")).classUpChoice(actor);
     case "berserkerStrike": return (await import("../chat.mjs")).berserkerStrike(actor);
     case "injuryTransfer": return (await import("../chat.mjs")).injuryTransfer(actor);

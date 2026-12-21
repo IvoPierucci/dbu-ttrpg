@@ -942,6 +942,7 @@ export const VERBS = Object.freeze({
   },
   regainExtraDice: {
     args: [0, 1],
+    wantsUse: true,
     doc: "The Tier of Power Extra Dice rolled, 1/N of your Surgency (all of it with no N) added: as many Life Points regained (Super Saiyan Class "
        + "(4); chat.mjs regainExtraDice)."
   },
@@ -1090,6 +1091,7 @@ export const VERBS = Object.freeze({
   },
   lifeToKi: {
     args: [1, 2],
+    wantsUse: true,
     names: [1],
     doc: "Your Life Points lowered by an amount you choose, up to the one given, to regain as many Ki Points; `safe` after it: any Health "
        + "Threshold it knocks you through passed without a Steadfast Check, and no Reduced Momentum (Future Super Saiyan's Stand "
