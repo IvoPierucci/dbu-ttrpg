@@ -1,5 +1,5 @@
 import { traitAside } from "../aside.mjs";
-import { PROFILE_BUYOUT_TP, optionalRule, tensionStress } from "../optional-rules.mjs";
+import { PROFILE_BUYOUT_TP, levelLifePoints, optionalRule, tensionStress } from "../optional-rules.mjs";
 import { minionGifts } from "../allies.mjs";
 const { fields } = foundry.data;
 
@@ -285,12 +285,13 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
    * for EVERY Power Level - which is what makes a Tenacity increase apply
    * retroactively to Levels already gained.
    */
-  static maxLife({ powerLevel, tenacityScore, racialLifeModifier = 0, lifePerLevelBonus = 0 }) {
+  static maxLife({ powerLevel, tenacityScore, racialLifeModifier = 0, lifePerLevelBonus = 0, levelLife = null }) {
     const perLevel = racialLifeModifier
       + (DBUCharacterData.LIFE_PER_TENACITY * tenacityScore)
       + lifePerLevelBonus;
+    // `levelLife`: what the Levels after the first gave, where Alternate Life Point Generation rolls them (optional-rules.mjs).
     return DBUCharacterData.BASE_LIFE
-      + (DBUCharacterData.LIFE_PER_LEVEL * (powerLevel - 1))
+      + ((levelLife === null) ? (DBUCharacterData.LIFE_PER_LEVEL * (powerLevel - 1)) : levelLife)
       + (perLevel * powerLevel);
   }
 
@@ -2838,7 +2839,9 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       // Statstick (2): "Double the amount of Maximum Life and Ki Points you gain due to your Adversary Category."
       lifePerLevelBonus: this.transformationBonuses.lifePerLevel + slot(this, "life.perLevel")
         + (this.adversaryGains.lifePerLevel * ((this.effects?.slots?.["statstick.double"] === true) ? 2 : 1)
-          * (this.effects?.slots?.["adversaryLife.multiplier"]?.multiply ?? 1))
+          * (this.effects?.slots?.["adversaryLife.multiplier"]?.multiply ?? 1)),
+      // Alternate Life Point Generation (a Variant Rule): each Level after the first its roll, 12 where none is written.
+      levelLife: levelLifePoints(this.parent, this.powerLevel)
     });
     this.life.max = Math.max(1, withEffects(this, "life.max", this.life.max));
     // Life Points (Minion Rules): "set their Maximum Life Points to 1/4 (rounded up) of what it would usually be."

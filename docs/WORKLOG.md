@@ -18,11 +18,6 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## Open items
 
-### Variant Rules: being built (2026-12-21, Ivo's Claude)
-
-The owner's design is in RULINGS (Variant Rules). Built: the Variant Rules list, Awakening Points, Without Limit. Next: Alternate Life Point
-Generation.
-
 ### Optional Rules: Limit-Breaking Training left (2026-12-20, Ivo's Claude)
 
 The owner's design is in RULINGS (Optional Rules). Built: the Settings tab's selector, the world setting and the Add window; Overkill; Tension;
@@ -256,6 +251,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-21 (Ivo's Claude):** Variant Rules (the owner's design, RULINGS): their list in Settings' Optional Rules view; Awakening Points,
+  Without Limit, Alternate Life Point Generation. Untested in Foundry.
 
 - **2026-12-21 (Ivo's Claude):** in 0.3.60. Factor Restoration's choices on Reclaimed Heritage's Options tab, a pair each Stack (the owner's:
   nothing could be chosen - they were asked in a window as it was gained; no windows that open by themselves).

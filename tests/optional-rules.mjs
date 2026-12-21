@@ -457,5 +457,26 @@ check("none in play: said", none.includes("None in play."), true);
       read("templates", "parts", "actor-fusion.hbs").includes("{{#unless f.awakenings.unlimited}}<span class=\"panel-note")], [true, true, true]);
 }
 
+// --- Alternate Life Point Generation (a Variant Rule) ----------------------------------------------------------------------------
+{
+  const roller = { flags: { "dbu-ttrpg": { lifeRolls: { 2: 15, 3: 4, 5: 0, 31: 20 } } } };
+  await R.setOptionalRule("alternateLife", false);
+  check("Alternate Life: not in play, the usual 12 a Level (none worked out)", R.levelLifePoints(roller, 5), null);
+  await R.setOptionalRule("alternateLife", true);
+  check("Alternate Life: each Level after the first its roll, 12 where none (or 0) is written, up to the Level reached",
+    [R.levelLifePoints(roller, 1), R.levelLifePoints(roller, 3), R.levelLifePoints(roller, 5), R.levelLifePoints({}, 4)], [0, 19, 43, 36]);
+  await R.setOptionalRule("alternateLife", false);
+  const DATA3 = read("module", "data", "actor-character.mjs");
+  check("Alternate Life: the Maximum Life Points' Levels after the first from it, the rest as ever",
+    [DATA3.includes("+ ((levelLife === null) ? (DBUCharacterData.LIFE_PER_LEVEL * (powerLevel - 1)) : levelLife)"),
+      DATA3.includes("levelLife: levelLifePoints(this.parent, this.powerLevel)")], [true, true]);
+  const OR = read("module", "optional-rules.mjs");
+  check("Alternate Life: its window - Level 1 fixed, a box each other Level with a translucent 12, a 2d10 button beside it, nothing in chat",
+    [OR.includes('? `<tr><td>1</td><td class="dbu-life-roll-fixed">-</td><td></td></tr>`'), OR.includes('placeholder="12" data-life-level="${level}"'),
+      OR.includes('<i class="fa-solid fa-dice-d10"></i><i class="fa-solid fa-dice-d10"></i>'), OR.includes('const roll = await new Roll("2d10").evaluate();'),
+      OR.includes("toMessage"), R.OPTIONAL_RULE_GROUPS[1].rules.find(rule => rule.key === "alternateLife").button.action,
+      SHEET.includes("openLifeRollsWindow(this, DBUCharacterData.MAX_POWER_LEVEL);")], [true, true, true, true, false, "alternateLife", true]);
+}
+
 if (failures) console.log(`${failures} FAIL`);
 else console.log("all optional-rules checks pass");

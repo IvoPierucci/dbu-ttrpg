@@ -56,6 +56,7 @@ OPTIONAL_RULE_GROUPS.push({
     { key: "withoutLimit", name: "Without Limit", short: "No Score Limit, no Signature Technique TP Limits, no Awakening Limit",
       text: "Ignore the Score Limit for your Attributes, the Technique Point Limits for your Signature Techniques, and the Awakening Limit.\n\nThis particular Variant Rule is not recommended for most games, and only those with a very experienced ARC who can plan around removing the usual limiters of the system that exist to control build strength and maintain a degree of balance between different build-styles. This Variant Rule is only for those ARCs and players who want a story of boundless strength, with all attempts at restraint thrown to the wayside." },
     { key: "alternateLife", name: "Alternate Life Point Generation", short: "2d10 Life Points each Power Level after the first, in place of 12",
+      button: { action: "alternateLife", label: "Life Rolls", tip: "This character's Life Points Roll for each Power Level" },
       text: "For every Power Level after the first, roll a 2d10 and gain that amount of Life Points instead of the usual 12.\n\nThis Variant Rule is for those daredevils who would risk their very own Life Points. Not recommended for games that have players prone to jealousy or fear. It may be worth considering applying this Variant Rule on a player-by-player basis, but only for those who wish to gamble." }
   ]
 });
@@ -68,6 +69,80 @@ OPTIONAL_RULE_GROUPS.push({
 export function awakeningPointsLeft(limit) {
   const total = (Number(limit?.lesserMax) || 0) + (2 * (Number(limit?.greaterMax) || 0));
   return total - (Number(limit?.lesser) || 0) - (2 * (Number(limit?.greater) || 0));
+}
+
+/**
+ * Alternate Life Point Generation (a Variant Rule): "For every Power Level after the first, roll a 2d10 and gain that amount of Life Points
+ * instead of the usual 12" - what each Level after the first gives, up to the one reached: its roll written (the character's flag
+ * `lifeRolls`, by Level), 12 where none is. The rule not in play: null - the usual 12 a Level.
+ */
+export function levelLifePoints(actor, powerLevel) {
+  if (!optionalRule("alternateLife")) return null;
+  const rolls = actor?.flags?.[SCOPE]?.lifeRolls ?? {};
+  let total = 0;
+  for (let level = 2; level <= Math.max(1, Number(powerLevel) || 1); level++) {
+    const rolled = Math.floor(Number(rolls[level]));
+    total += (Number.isFinite(rolled) && (rolled > 0)) ? rolled : 12;
+  }
+  return total;
+}
+
+/**
+ * Alternate Life Point Generation's window (the owner's design): a table - Level, Life Points Roll - of Levels 1 to 30; Level 1 fixed ("after
+ * the first"), each other a box (a translucent 12 where nothing is written, the default) and, beside it, a 2d10 button writing its roll in the
+ * box - nothing in chat. Written as it changes (`lifeRolls.<Level>`), taken off when emptied.
+ */
+export function openLifeRollsWindow(sheet, maxLevel = 30) {
+  const actor = sheet?.actor;
+  if (!actor || !sheet.element) return null;
+  const editable = Boolean(sheet.isEditable);
+  const rolls = () => actor.flags?.[SCOPE]?.lifeRolls ?? {};
+  const overlay = document.createElement("div");
+  overlay.className = "dbu-benefit-overlay";
+  const rows = Array.from({ length: maxLevel }, (_, at) => at + 1).map(level => (level === 1)
+    ? `<tr><td>1</td><td class="dbu-life-roll-fixed">-</td><td></td></tr>`
+    : `<tr><td>${level}</td><td><input type="number" min="0" step="1" placeholder="12" data-life-level="${level}"
+        value="${Number(rolls()[level]) > 0 ? Math.floor(Number(rolls()[level])) : ""}"${editable ? "" : " disabled"}/></td>
+      <td class="dbu-life-roll-dice">${editable ? `<button type="button" data-life-roll="${level}" data-tooltip="Roll 2d10 for Level ${level}"
+        aria-label="Roll 2d10 for Level ${level}"><i class="fa-solid fa-dice-d10"></i><i class="fa-solid fa-dice-d10"></i></button>` : ""}</td></tr>`).join("");
+  overlay.innerHTML = `<div class="dbu-benefit-window dbu-life-rolls" role="dialog" aria-modal="true">
+    <header><h3>Alternate Life Point Generation</h3><span class="dbu-benefit-sub">2d10 each Power Level after the first - 12 where nothing is written</span></header>
+    <div class="dbu-benefit-body"><table class="dbu-life-roll-table"><thead><tr><th>Level</th><th>Life Points Roll</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <footer><button type="button" class="dbu-benefit-close">Close</button></footer></div>`;
+  sheet.element.append(overlay);
+  const write = async (level, value) => {
+    const number = Math.floor(Number(value));
+    if (Number.isFinite(number) && (number > 0)) await actor.setFlag(SCOPE, `lifeRolls.${level}`, number);
+    else if (rolls()[level] !== undefined) await actor.unsetFlag(SCOPE, `lifeRolls.${level}`);
+  };
+  overlay.addEventListener("change", event => {
+    const box = event.target.closest("[data-life-level]");
+    if (box && editable) write(box.dataset.lifeLevel, box.value);
+  });
+  overlay.addEventListener("click", async event => {
+    const button = event.target.closest("[data-life-roll]");
+    if (!button || !editable) return;
+    const level = button.dataset.lifeRoll;
+    const roll = await new Roll("2d10").evaluate();
+    const box = overlay.querySelector(`[data-life-level="${level}"]`);
+    if (box) box.value = String(roll.total);
+    await write(level, roll.total);
+  });
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener("keydown", onKey, true);
+  };
+  const onKey = event => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  };
+  document.addEventListener("keydown", onKey, true);
+  overlay.querySelector(".dbu-benefit-close").addEventListener("click", close);
+  overlay.addEventListener("pointerdown", event => { if (event.target === overlay) close(); });
+  return overlay;
 }
 
 /** Every rule's key. */

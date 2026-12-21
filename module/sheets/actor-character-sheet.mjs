@@ -135,7 +135,7 @@ import {
 import { ultimatesUsed as ultimatesUsedBy, whyNotTechnique } from "../technique-use.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
-import { awakeningPointsLeft, greaterEnhancementOf, openEarnedScalingWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
+import { awakeningPointsLeft, greaterEnhancementOf, openEarnedScalingWindow, openLifeRollsWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
   optionalRuleGroupsView,
   profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
 import {
@@ -499,6 +499,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       profileBuyout: DBUCharacterSheet._onProfileBuyout,
       greaterEnhancement: DBUCharacterSheet._onGreaterEnhancement,
       earnedScaling: DBUCharacterSheet._onEarnedScaling,
+      alternateLife: DBUCharacterSheet._onAlternateLife,
       keepTemporaryAwakening: DBUCharacterSheet._onKeepTemporaryAwakening,
       heartbeatTransformation: DBUCharacterSheet._onHeartbeatTransformation,
       endHeartbeat: DBUCharacterSheet._onEndHeartbeat,
@@ -7910,6 +7911,11 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const rows = transformationItems(this.actor).filter(item => isMastered(item))
       .map(item => ({ id: item.id, label: item.name, most: mostScalesUnearned(item, items) })).filter(row => row.most > 0);
     openEarnedScalingWindow(this, rows);
+  }
+
+  /** Alternate Life Point Generation's window (a Variant Rule): a Life Points Roll for each Power Level. */
+  static _onAlternateLife() {
+    openLifeRollsWindow(this, DBUCharacterData.MAX_POWER_LEVEL);
   }
 
   /** The Transformations tab's section. */

@@ -7,7 +7,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - Variant Rules: a second list in Settings' Optional Rules view. Awakening Points - "Remaining Awakening Points" in place of the Awakening
   Limit's counts (a Character's, a Minion's and a Fusion's; not an Adversary's). Without Limit - no Attribute Score cap, no Signature
-  Technique TP Limit, no Awakening Limit said or held to.
+  Technique TP Limit, no Awakening Limit said or held to. Alternate Life Point Generation - Life Rolls: a 2d10 each Power Level after the
+  first, written or rolled in a table, 12 where none is.
 
 ## 0.3.60
 

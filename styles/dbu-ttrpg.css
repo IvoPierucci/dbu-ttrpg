@@ -2775,6 +2775,16 @@
   font-size: 11px;
   color: var(--dbu-text-dim);
 }
+/* Alternate Life Point Generation's window: Level, Life Points Roll, and its dice beside the box - outside the table's lines. */
+.dbu-ttrpg .dbu-life-rolls { width: min(380px, 100%); }
+.dbu-ttrpg .dbu-life-roll-table { width: auto; margin: 0 auto; border-collapse: collapse; }
+.dbu-ttrpg .dbu-life-roll-table th, .dbu-ttrpg .dbu-life-roll-table td { padding: 2px 8px; text-align: center; border: 1px solid var(--dbu-border); }
+.dbu-ttrpg .dbu-life-roll-table th:last-child, .dbu-ttrpg .dbu-life-roll-table td:last-child { border: none; padding-left: 4px; }
+.dbu-ttrpg .dbu-life-roll-table input { width: 64px; height: 24px; text-align: center; }
+.dbu-ttrpg .dbu-life-roll-table input::placeholder { opacity: 0.45; }
+.dbu-ttrpg .dbu-life-roll-fixed { color: var(--dbu-text-dim); }
+.dbu-ttrpg .dbu-life-roll-dice button { width: auto; height: 24px; margin: 0; padding: 0 6px; line-height: 22px; }
+.dbu-ttrpg .dbu-life-roll-dice i { margin: 0 1px; }
 .dbu-ttrpg .dbu-optional-over {
   color: var(--dbu-pending, #d1544a);
 }
