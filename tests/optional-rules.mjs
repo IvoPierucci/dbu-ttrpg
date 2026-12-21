@@ -46,14 +46,14 @@ R.registerOptionalRules();
 const config = registered["dbu-ttrpg.optionalRules"];
 check("one world setting, not in Foundry's own settings menu, empty by default",
   [config.scope, config.config, config.type === Object, config.default], ["world", false, true, {}]);
-check("every Minor Optional Rule kept, in the page's order - Style Change, Full Power Mastery, Ping Pong and United Transformation left out",
+check("every Minor Optional Rule kept, in the page's order, then the Variant Rules (the owner's link, 2026-12-21) - Style Change, Full Power Mastery, Ping Pong and United Transformation left out",
   R.OPTIONAL_RULE_KEYS,
   ["profileBuyout", "offGuard", "stamina", "desperation", "overkill", "limitBreakingTraining", "greaterEnhancement", "factorRestoration",
-    "earnedScaling", "tension"]);
+    "earnedScaling", "tension", "awakeningPoints", "withoutLimit", "alternateLife"]);
 check("each has its name, its short line and its own words",
   R.OPTIONAL_RULE_GROUPS.flatMap(group => group.rules).every(rule => rule.name && rule.short && (rule.text.length > 100)), true);
 check("the Minor ones are their own group, as the page is", R.OPTIONAL_RULE_GROUPS.map(group => [group.key, group.label]),
-  [["minor", "Minor Optional Rules"]]);
+  [["minor", "Minor Optional Rules"], ["variant", "Variant Rules"]]);
 
 check("a player cannot put a rule in play", [await R.setOptionalRule("stamina", true), R.optionalRule("stamina")], [false, false]);
 game.user.isGM = true;
@@ -65,7 +65,7 @@ await R.setOptionalRule("stamina", false);
 check("taken out, it is gone from what is stored", R.optionalRules(), { overkill: true });
 check("the view: each group's rules, which are in play, and how many",
   R.optionalRuleGroupsView().map(group => [group.key, group.count, group.active.map(rule => rule.key), group.rules.length]),
-  [["minor", 1, ["overkill"], 10]]);
+  [["minor", 1, ["overkill"], 10], ["variant", 0, [], 3]]);
 {
   const before = store.get("dbu-ttrpg.optionalRules");
   await R.setOptionalRule("tension", true);
@@ -418,6 +418,24 @@ check("none in play: said", none.includes("None in play."), true);
       maxStacksOf({ maxStacks: 3 }), maxStacksOf({}), maxStacksOf({ maxStacks: "1(bT)" }, null)], [3, 5, 3, 1, 1]);
   check("the Transformations tab's list: an Optional Rule's Awakening only while that rule is in play",
     SHEET.includes("&& (!file.optionalRule || optionalRule(file.optionalRule)))"), true);
+}
+
+// --- Awakening Points (a Variant Rule) ------------------------------------------------------------------------------------------
+{
+  const AW = { 1: [2, 1], 2: [3, 1], 3: [4, 2], 4: [5, 2], 5: [6, 3], 6: [7, 3], 7: [7, 4] };
+  const MINION = { 1: [1, 0], 2: [1, 1], 3: [2, 1], 4: [2, 2], 5: [3, 2], 6: [3, 3], 7: [4, 3] };
+  const FUSION = { 1: [3, 1], 2: [4, 2], 3: [5, 3], 4: [6, 3], 5: [7, 4], 6: [8, 5], 7: [10, 6] };
+  const total = table => Object.values(table).map(([lesserMax, greaterMax]) => R.awakeningPointsLeft({ lesserMax, greaterMax, lesser: 0, greater: 0 }));
+  check("Awakening Points: the page's table is the Awakening Limit's Lesser + 2 x Greater - 4, 5, 8, 9, 12, 13, 15", total(AW), [4, 5, 8, 9, 12, 13, 15]);
+  check("Awakening Points: a Minion's and a Fusion's worked out from theirs the same way (the owner's)", [total(MINION), total(FUSION)],
+    [[1, 3, 4, 6, 7, 9, 10], [5, 8, 11, 12, 15, 18, 22]]);
+  check("Awakening Points: a Lesser Stack 1, a Greater one 2; below 0 kept, not stopped",
+    [R.awakeningPointsLeft({ lesserMax: 4, greaterMax: 2, lesser: 3, greater: 1 }), R.awakeningPointsLeft({ lesserMax: 2, greaterMax: 1, lesser: 3, greater: 2 })], [3, -3]);
+  check("Awakening Points: the Transformations tab's chip in place of the counts, not for an Adversary (no Limit); the Fusion tab's too",
+    [SHEET.includes('...((optionalRule("awakeningPoints") && !limit.none) ? { points: { left: awakeningPointsLeft(limit), over: awakeningPointsLeft(limit) < 0 } } : {})'),
+      read("templates", "parts", "actor-transformations.hbs").includes("Remaining Awakening Points: {{tf.awakeningLimit.points.left}}</span>"),
+      SHEET.includes('const points = optionalRule("awakeningPoints") ? awakeningPointsLeft(limit) : null;'),
+      read("templates", "parts", "actor-fusion.hbs").includes("Remaining Awakening Points: {{f.awakenings.points.left}}")], [true, true, true, true]);
 }
 
 if (failures) console.log(`${failures} FAIL`);

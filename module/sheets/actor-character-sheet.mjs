@@ -135,7 +135,7 @@ import {
 import { ultimatesUsed as ultimatesUsedBy, whyNotTechnique } from "../technique-use.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
-import { greaterEnhancementOf, openEarnedScalingWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
+import { awakeningPointsLeft, greaterEnhancementOf, openEarnedScalingWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
   optionalRuleGroupsView,
   profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
 import {
@@ -1779,8 +1779,11 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       const list = transformationItems(this.actor).filter(item => kindOf(fileOf(item)) === "awakening")
         .map(item => ({ id: item.id, name: item.name, subtype: String(fileOf(item)?.subtype ?? "").replace(/^./, letter => letter.toUpperCase()),
           stacks: Number(item.system?.stacks) || 0, off: Boolean(item.flags?.["dbu-ttrpg"]?.fusionOff) }));
+      // Awakening Points (a Variant Rule): the Fusion's, out of its own Limit (awakeningPointsLeft).
+      const points = optionalRule("awakeningPoints") ? awakeningPointsLeft(limit) : null;
       context.fusion.awakenings = { ...context.fusion.awakenings, list, lesserUsed: limit.lesser, greaterUsed: limit.greater,
-        over: (limit.lesser > context.fusion.awakenings.lesser) || (limit.greater > context.fusion.awakenings.greater) };
+        ...((points === null) ? {} : { points: { left: points } }),
+        over: (points === null) ? ((limit.lesser > context.fusion.awakenings.lesser) || (limit.greater > context.fusion.awakenings.greater)) : (points < 0) };
     }
     if (context.isAdversary) context.adversary = this.#adversaryContext(context);
     // A tab for each type, the last one opened kept (the user's); what Manage hid left off, counted.
@@ -7732,7 +7735,11 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       stressBonusWorkings: workingsTable(this.actor.system, "stressBonus"),
       // On the Awakenings' section: the Awakening Limit, said and never refused.
       awakeningLimit: (this.#transformationSection === "awakening") ? (limit => ({ ...limit,
-        lesserOver: !limit.none && (limit.lesser > limit.lesserMax), greaterOver: !limit.none && (limit.greater > limit.greaterMax) }))(awakeningCount(this.actor)) : null,
+        lesserOver: !limit.none && (limit.lesser > limit.lesserMax), greaterOver: !limit.none && (limit.greater > limit.greaterMax),
+        // Awakening Points (a Variant Rule): "Remaining Awakening Points" in place of the Lesser and Greater counts (the owner's) - below 0
+        // said. An Adversary's "No Awakening Limit" is untouched by it.
+        ...((optionalRule("awakeningPoints") && !limit.none) ? { points: { left: awakeningPointsLeft(limit), over: awakeningPointsLeft(limit) < 0 } } : {})
+      }))(awakeningCount(this.actor)) : null,
       sections,
       rows,
       // By type of the Transformation each belongs to (the user's): an Evolved Stage's among the Forms.

@@ -326,6 +326,21 @@ From the page the owner gave (dbu-rpg.com/minor-optional-rules/), gone through o
   have without the rule (1 to 4); none picked = no Higher Scales. The pick is the most it may enter with.
 - **Tension:** its four listed effects, by themselves while it is on - nothing more.
 
+## Variant Rules (the owner's, 2026-12-21)
+
+From the page the owner gave (dbu-rpg.com/variant-rules/), gone through one by one with them; a second collapsible list, "Variant Rules",
+in the Settings tab's Optional Rules view, with its own Add - the world's, chosen by the GM, as the Minor ones.
+
+- **Awakening Points:** the Transformations tab's "Lesser X of Y · Greater X of Y" become one chip, "Remaining Awakening Points: x" - a
+  Lesser Stack 1, a Greater one 2; below 0 never refused, just negative. The points are the Awakening Limit's own Lesser + 2 x Greater (the
+  page's table is exactly that: 4, 5, 8, 9, 12, 13, 15), so a Minion's (by its Master's base Tier: 1, 3, 4, 6, 7, 9, 10) and a Fusion's (5, 8,
+  11, 12, 15, 18, 22) come from theirs the same way. **Adversaries are not touched at all**; a Duplicate keeps its Master's.
+- **Without Limit:** only the mentions of a cap and what stops going past it go - the Attribute Score cap, the Signature Techniques' TP
+  Limits, the Awakening Limit (its chips, Remaining Awakening Points, and the "only 1 Super Awakening" warning - part of the Limit).
+- **Alternate Life Point Generation:** for everyone. A button beside it in the list opens a table - Level and Life Points Roll, Levels 1-30
+  (1 fixed "-": "every Power Level after the first"); a box each, a translucent 12 where nothing is written (the default); a 2d10 dice
+  button beside each box writes its roll in the box - nothing in chat. Only the Levels reached count.
+
 ## What the system leaves to the table
 
 - **Things the group says out loud are the table's on purpose.** Examples: who a Compelled character's target is, which

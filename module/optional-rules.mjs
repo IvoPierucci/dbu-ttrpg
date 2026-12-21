@@ -46,6 +46,30 @@ export const OPTIONAL_RULE_GROUPS = [
   }
 ];
 
+// The Variant Rules (dbu-rpg.com/variant-rules/, the owner's link, 2026-12-21): "change aspects of how the system works" - their own list.
+OPTIONAL_RULE_GROUPS.push({
+  key: "variant",
+  label: "Variant Rules",
+  rules: [
+    { key: "awakeningPoints", name: "Awakening Points", short: "Awakening Points in place of the Awakening Limit: Lesser 1, Greater 2",
+      text: "Instead of following the usual Awakening Limit, you gain Awakening Points based on your base Tier of Power that are spent upon gaining an Awakening. You cannot gain an Awakening if that would reduce your Awakening Points below 0.\n\nAwakening Points only concern your Lesser (worth 1 Awakening Point) and Greater (worth 2 Awakening Points) Awakenings. Your Super Awakening exists outside of Awakening Points, but you can only possess a single Super Awakening.\n\nBase Tier of Power / Awakening Points: 1 - 4, 2 - +1, 3 - +3, 4 - +1, 5 - +3, 6 - +1, 7 - +2" },
+    { key: "withoutLimit", name: "Without Limit", short: "No Score Limit, no Signature Technique TP Limits, no Awakening Limit",
+      text: "Ignore the Score Limit for your Attributes, the Technique Point Limits for your Signature Techniques, and the Awakening Limit.\n\nThis particular Variant Rule is not recommended for most games, and only those with a very experienced ARC who can plan around removing the usual limiters of the system that exist to control build strength and maintain a degree of balance between different build-styles. This Variant Rule is only for those ARCs and players who want a story of boundless strength, with all attempts at restraint thrown to the wayside." },
+    { key: "alternateLife", name: "Alternate Life Point Generation", short: "2d10 Life Points each Power Level after the first, in place of 12",
+      text: "For every Power Level after the first, roll a 2d10 and gain that amount of Life Points instead of the usual 12.\n\nThis Variant Rule is for those daredevils who would risk their very own Life Points. Not recommended for games that have players prone to jealousy or fear. It may be worth considering applying this Variant Rule on a player-by-player basis, but only for those who wish to gamble." }
+  ]
+});
+
+/**
+ * Awakening Points (a Variant Rule, the owner's): what is left of them - the Awakening Limit's own Lesser and Greater counted as 1 and 2
+ * Points each (the Character table, 4/5/8/9/12/13/15, is exactly that; a Minion's and a Fusion's worked out from theirs the same way - the
+ * owner's, 2026-12-21), less 1 a Lesser Stack and 2 a Greater one. Below 0 said, never refused. `limit` is awakeningCount's.
+ */
+export function awakeningPointsLeft(limit) {
+  const total = (Number(limit?.lesserMax) || 0) + (2 * (Number(limit?.greaterMax) || 0));
+  return total - (Number(limit?.lesser) || 0) - (2 * (Number(limit?.greater) || 0));
+}
+
 /** Every rule's key. */
 export const OPTIONAL_RULE_KEYS = OPTIONAL_RULE_GROUPS.flatMap(group => group.rules.map(rule => rule.key));
 

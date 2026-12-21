@@ -89,7 +89,7 @@
   </div>
 
   <div class="dbu-fusion-panel">
-    <h3 class="dbu-side-title">Fusion Awakenings <span class="panel-note">Lesser {{f.awakenings.lesserUsed}} of {{f.awakenings.lesser}} &middot; Greater {{f.awakenings.greaterUsed}} of {{f.awakenings.greater}}</span></h3>
+    <h3 class="dbu-side-title">Fusion Awakenings <span class="panel-note{{#if f.awakenings.over}} warn{{/if}}">{{#if f.awakenings.points}}Remaining Awakening Points: {{f.awakenings.points.left}}{{else}}Lesser {{f.awakenings.lesserUsed}} of {{f.awakenings.lesser}} &middot; Greater {{f.awakenings.greaterUsed}} of {{f.awakenings.greater}}{{/if}}</span></h3>
     {{! "Choose which Awakenings they have access to from that list until the Fusion ends" - unticked, not had; over the limit said, never refused. }}
     {{#if f.awakenings.list.length}}
     {{#each f.awakenings.list as |awakening|}}
@@ -98,7 +98,7 @@
       {{awakening.name}} <span class="panel-note">{{awakening.subtype}}</span>
     </label>
     {{/each}}
-    {{#if f.awakenings.over}}<p class="dbu-vehicle-empty warn">Over the Fusion Awakening Limit - untick the ones this Fusion does not have.</p>{{/if}}
+    {{#if f.awakenings.over}}<p class="dbu-vehicle-empty warn">{{#if f.awakenings.points}}Below 0 Awakening Points{{else}}Over the Fusion Awakening Limit{{/if}} - untick the ones this Fusion does not have.</p>{{/if}}
     {{else}}
     <p class="dbu-vehicle-empty">None of the Fused Characters has an Awakening.</p>
     {{/if}}

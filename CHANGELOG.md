@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- Variant Rules: a second list in Settings' Optional Rules view. Awakening Points - "Remaining Awakening Points" in place of the Awakening
+  Limit's counts (a Character's, a Minion's and a Fusion's; not an Adversary's).
 
 ## 0.3.60
 
