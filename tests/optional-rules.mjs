@@ -92,6 +92,27 @@ check("Overkill: nothing on Defeated offered - beginDefeat silenced as by Comple
     COMBAT.includes('`${silencedBy || "Complete Annihilation"}: no Triggered/Defeated effect can answer it.`'),
     COMBAT.includes("if (!silenced) await fireMoment(actor, \"defeated\", { damage: 0 });")], [true, true, true]);
 
+// --- Tension ----------------------------------------------------------------------------------------------------------------------
+check("Tension: Stress Bonus -4, +2 a Health Threshold below - Healthy -4, Bruised -2, Injured 0, Critical +2",
+  ["healthy", "bruised", "injured", "critical"].map(R.tensionStress), [-4, -2, 0, 2]);
+check("below the Injured Health Threshold: Injured or Critical (a Threshold is a line)",
+  ["healthy", "bruised", "injured", "critical"].map(R.belowInjured), [false, false, true, true]);
+const DATA = read("module", "data", "actor-character.mjs");
+check("Tension: in the Stress Bonus while it is in play, its own line on the hover",
+  [DATA.includes('const tension = optionalRule("tension") ? tensionStress(this.threshold.key) : null;'),
+    DATA.includes('...((tension === null) ? [] : [{ label: "Tension", value: tension }])')], [true, true]);
+check("Tension: an Unmastered Transformation's Legend Realized only below Injured - not counted as had either",
+  CHAT.includes('if (tension && item && !T.isMastered(item) && !belowInjured(actor.system?.threshold?.key)) return;'), true);
+check("Tension: the first 3 Combat Rounds - counted as had, not rolled (after it is written down)",
+  /legendRealized`\]: \{ encounter, names: \[\.\.\.names, key\],\s*kinds: kind \? \[\.\.\.kinds, kind\] : kinds \} \}\);[\s\S]{0,300}if \(tension && encounter && \(\(Number\(game\.combat\?\.round\) \|\| 0\) <= 3\)\) return;/.test(CHAT), true);
+check("Tension: the first Legend Realized of the Encounter below Injured doubles its Life Points, once an Encounter",
+  [CHAT.includes('&& (actor.getFlag?.(SCOPE, "tensionLegend") !== game.combat.id);'),
+    CHAT.includes("const lifeGain = (roll.total + extra) * both * (shedding ? 2 : 1) * (tensionFirst ? 2 : 1);"),
+    CHAT.includes("...(tensionFirst ? { [`flags.${SCOPE}.tensionLegend`]: game.combat.id } : {}),")], [true, true, true]);
+check("Tension: no Burst Limit offered for an Unmastered Transformation unless below Injured",
+  [CHAT.includes('const held = optionalRule("tension") && !belowInjured(actor.system?.threshold?.key) && !isMastered(actor.items.get(entered) ?? {});'),
+    CHAT.includes("|| ((transformationOwnerOf(actor, entry.sourceId) === entered) && !held));")], [true, true]);
+
 // --- The sheet ----------------------------------------------------------------------------------------------------------------------
 const SHEET = read("module", "sheets", "actor-character-sheet.mjs");
 check("the sheet's actions: the view and the Add window",

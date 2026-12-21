@@ -28,7 +28,7 @@ import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, b
 import { EDGES, KINDS, endedBy, lasting } from "./durations.mjs";
 import { actorsIn, applyZone, mayApplyZone, middleSquare, openZone, pickSquare, sphereSquares, squaresFrom, tokenSquares, zonesOpen, magnitudeStep } from "./zones.mjs";
 import { adjacent, areAllies, areOpponents, masterOf, minionsOf, opponentsOnScene, withinSquares } from "./allies.mjs";
-import { optionalRule, overkills } from "./optional-rules.mjs";
+import { belowInjured, optionalRule, overkills } from "./optional-rules.mjs";
 import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANKS, hardnessValue }
   from "./features.mjs";
 // `environmentOf` lives beside the breath: "what are they standing in" had to be
@@ -36,7 +36,7 @@ import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANK
 import { environmentOf } from "./breath.mjs";
 import { highTraitOf, isAirborne, qualitiesOf } from "./environments.mjs";
 import { getTrait, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
-import { heartbeatOptions, takeHeartbeat } from "./transformations.mjs";
+import { heartbeatOptions, isMastered, takeHeartbeat } from "./transformations.mjs";
 import { traitAside, useTransformationQuestion } from "./aside.mjs";
 import { allKarmicEffects, karmicOptionsFor, spendKarma } from "./karma.mjs";
 import { noteRelayed, noteRelayedCreate, noteRelayedDelete, relayedChanges, revertJournal, startJournal, stopJournal, withoutJournal } from "./clash-journal.mjs";
@@ -44129,8 +44129,10 @@ function momentTriggers(actor, card) {
   // Entering one: a Burst Limit is "upon entering it through the Transformation Maneuver" - that one's, not another's in use with it.
   const entered = (card.moment === "transform") ? (card.transformContext?.enteredId ?? "") : "";
   if (entered) {
+    // Tension (an Optional Rule): no Burst Limit "for an Unmastered Transformation unless you are below the Injured Health Threshold".
+    const held = optionalRule("tension") && !belowInjured(actor.system?.threshold?.key) && !isMastered(actor.items.get(entered) ?? {});
     const kept = own.filter(entry => !burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0])
-      || (transformationOwnerOf(actor, entry.sourceId) === entered));
+      || ((transformationOwnerOf(actor, entry.sourceId) === entered) && !held));
     return [...kept, ...lethal];
   }
   if ((card.moment !== "start-of-round") || ((game.combat?.round ?? 0) < 2)) return [...own, ...lethal];
@@ -45163,8 +45165,15 @@ async function legendRealizedByForm(actor, name, item = null, { double = false, 
   // "You cannot gain Legend Realized from a Transformation with the same Form Type and Tier of Power Requirement as another".
   const kind = item ? `${T.formTypeFor(item, actor.items) || "form"}:${T.tierRequirementOf(item, T.fileOf(item), actor.items)}` : "";
   if (kind && kinds.includes(kind)) return;
+  // Tension (an Optional Rule): "You cannot gain Legend Realized ... for an Unmastered Transformation unless you are below the Injured Health
+  // Threshold" - not gained, nor counted as had.
+  const tension = optionalRule("tension");
+  if (tension && item && !T.isMastered(item) && !belowInjured(actor.system?.threshold?.key)) return;
   if (encounter) await requestActorUpdate(actor, { [`flags.${SCOPE}.legendRealized`]: { encounter, names: [...names, key],
     kinds: kind ? [...kinds, kind] : kinds } });
+  // Tension: "Within the first 3 Combat Rounds, entering a Form does not give Legend Realized, but you still count as having gained Legend
+  // Realized for that Transformation" - counted above, not rolled.
+  if (tension && encounter && ((Number(game.combat?.round) || 0) <= 3)) return;
   // Unleash Your Power (2): the doubling of the Transformation left, carried to this one - spent now that it gives something.
   if (carried) await requestActorUpdate(actor, { [`flags.${SCOPE}.legendCarried`]: encounter || "none" });
   return legendRealized(actor, { double, entering: true, carried });
@@ -45270,10 +45279,16 @@ export async function legendRealized(actor, { double = false, entering = false, 
   const extra = Math.max(0, Number(actor.system.effects?.slots?.["legend.extra"]?.add) || 0);
   const kiGain = (roll.total + extra) * both;
   // Shedding Transformation (1): "Double the amount of Life Points you gain from Legend Realized."
-  const lifeGain = (roll.total + extra) * both * ((actor.system.effects?.slots?.["shedding.legend"] === true) ? 2 : 1);
+  const shedding = actor.system.effects?.slots?.["shedding.legend"] === true;
+  // Tension (an Optional Rule): "The first time you would gain Legend Realized in a Combat Encounter while below the Injured Health
+  // Threshold, double the amount of Life Points regained from this use of Legend Realized" - once a Combat Encounter.
+  const tensionFirst = optionalRule("tension") && Boolean(game.combat?.id) && belowInjured(actor.system?.threshold?.key)
+    && (actor.getFlag?.(SCOPE, "tensionLegend") !== game.combat.id);
+  const lifeGain = (roll.total + extra) * both * (shedding ? 2 : 1) * (tensionFirst ? 2 : 1);
   const lifeTo = Math.min(life.ceiling ?? life.max, life.value + lifeGain);
   const kiTo = Math.min(ki.ceiling ?? ki.max, ki.value + kiGain);
   await requestActorUpdate(actor, { "system.life.value": lifeTo, "system.ki.value": kiTo,
+    ...(tensionFirst ? { [`flags.${SCOPE}.tensionLegend`]: game.combat.id } : {}),
     // Gained entering a Form through the Transformation Maneuver: what it gave, and its Dice Score - for what answers entering it (Under
     // Pressure (2)'s doubling, Inspiring and Overwhelming Transformation (2)'s; legendAgain, legendShared).
     ...(entering ? { [`flags.${SCOPE}.legendEntered`]: { life: Math.max(0, lifeTo - life.value), ki: Math.max(0, kiTo - ki.value),
@@ -45281,7 +45296,8 @@ export async function legendRealized(actor, { double = false, entering = false, 
   const raised = double ? " (New Level of Power: doubled)" : (narrative ? " (Narrative Transformation: doubled)" : "");
   const why = `${raised}${held ? ` (${carried ? "Unleash Your Power" : "Percentage of Power"}: doubled)` : ""}`;
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
-    flavor: (lifeGain !== kiGain) ? `Legend Realized${why} - ${lifeGain} Life Points (Shedding Transformation), ${kiGain} Ki Points`
+    flavor: (lifeGain !== kiGain) ? `Legend Realized${why} - ${lifeGain} Life Points (${[shedding ? "Shedding Transformation" : "",
+      tensionFirst ? "Tension" : ""].filter(Boolean).join(", ")}), ${kiGain} Ki Points`
       : `Legend Realized${why} - ${kiGain} Life and Ki Points` });
   await offerTriggers(actor, "legend-realized");
   if (kiGain > 0) await answerFor(actor, "ki-regained", { regained: kiGain });

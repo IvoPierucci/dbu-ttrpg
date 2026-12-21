@@ -70,6 +70,22 @@ export function overkills(damage, maxLife) {
   return (max > 0) && ((Number(damage) || 0) > Math.ceil(max / 3));
 }
 
+/** The Health Thresholds in order, Healthy first: how many a character is below is where theirs stands in it. */
+const THRESHOLD_ORDER = ["healthy", "bruised", "injured", "critical"];
+
+/**
+ * Tension: "Reduce your Stress Bonuses by 4, but for each Health Threshold you are below, increase your Stress Bonus by 2." Below Bruised
+ * (Injured or Critical) is below one more - a Threshold is a line (RULINGS).
+ */
+export function tensionStress(thresholdKey) {
+  return -4 + (2 * Math.max(0, THRESHOLD_ORDER.indexOf(thresholdKey)));
+}
+
+/** "below the Injured Health Threshold": Injured or Critical - a Threshold is a line, Injured where it begins. */
+export function belowInjured(thresholdKey) {
+  return ["injured", "critical"].includes(thresholdKey);
+}
+
 /** Every character worked out again, and its open sheet drawn again: what a rule does is read as they are prepared. */
 function rulesChanged() {
   const actors = new Set(Array.from(game.actors ?? []));

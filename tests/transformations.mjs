@@ -4314,7 +4314,8 @@ allow counter.free;`).program.blocks[0].requires;
   check("a Burst Limit on the card of its own Transformation alone, one ticked at a time; the joiner's window without them",
     // With its Evolved Stages entered with it (the Transformation window's stageIds), an Evolved Stage entered too.
     [CHB.includes('const transformContext = { evolvedEntered: (T.kindOf(T.fileOf(item)) === "evolved") || Boolean(into.stageIds?.length), enteredId: item.id,'),
-     CHB.includes("|| (transformationOwnerOf(actor, entry.sourceId) === entered));"),
+     // Tension (an Optional Rule) holds an Unmastered one's back above Injured (optional-rules.mjs harness).
+     CHB.includes("|| ((transformationOwnerOf(actor, entry.sourceId) === entered) && !held));"),
      CHB.includes('if (ticked.filter(entry => burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0]) === "shared").length > 1) {'),
      UMB.includes("target, { joining: true });"), UMB.includes('const energyHomingOpen = !joining && (actor.system.effects?.slots?.["energyControl.homing"] === true)'),
      (UMB.match(/\.\.\.\(declaredAdvantages \? \{ advantages: declaredAdvantages \} : \{\}\),/g) ?? []).length],

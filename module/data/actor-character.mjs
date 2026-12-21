@@ -1,4 +1,5 @@
 import { traitAside } from "../aside.mjs";
+import { optionalRule, tensionStress } from "../optional-rules.mjs";
 import { minionGifts } from "../allies.mjs";
 const { fields } = foundry.data;
 
@@ -3470,12 +3471,15 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // off it, Determination adds to it, and Vile Weather takes 1(WT).
     // Under Pressure (1): "Do not reduce your Stress Bonus from any Health Threshold Penalties" (`stressBonus.noThresholdPenalty`).
     const stressFailures = (this.effects?.slots?.["stressBonus.noThresholdPenalty"] === true) ? 0 : failures;
+    // Tension (an Optional Rule): -4, and +2 for each Health Threshold below.
+    const tension = optionalRule("tension") ? tensionStress(this.threshold.key) : null;
     this.stressBonus = withEffects(this, "stressBonus",
-      (this.powerLevel + 1) - stressFailures + this.determination, {
+      (this.powerLevel + 1) - stressFailures + this.determination + (tension ?? 0), {
         parts: [
           { label: "Power Level + 1", value: this.powerLevel + 1 },
           { label: `${stressFailures} Steadfast failure${stressFailures === 1 ? "" : "s"}`, value: -stressFailures },
-          { label: "Determination", value: this.determination }
+          { label: "Determination", value: this.determination },
+          ...((tension === null) ? [] : [{ label: "Tension", value: tension }])
         ]
       });
 
