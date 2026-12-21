@@ -18,7 +18,7 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## Open items
 
-### Optional Rules: being built (2026-12-20, Ivo's Claude)
+### Optional Rules: Limit-Breaking Training left (2026-12-20, Ivo's Claude)
 
 The owner's design is in RULINGS (Optional Rules). Built: the Settings tab's selector, the world setting and the Add window; Overkill; Tension;
 Stamina; Desperation; Off-Guard; Profile Buyout; Greater Enhancement; Earned Scaling; Factor Restoration. Limit-Breaking Training waits on the Results of
@@ -251,6 +251,10 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
+
+- **2026-12-21 (Ivo's Claude):** in 0.3.59. Optional Rules (the owner's design, RULINGS): the Settings tab's selector and the Minor Optional
+  Rules list with its Add window (a world setting, the GM's); Overkill, Tension, Stamina (+ Burst of Power), Desperation, Off-Guard, Profile
+  Buyout, Greater Enhancement (Dedicated Power), Earned Scaling, Factor Restoration (a Lesser Awakening). Reviewed: 4 bugs fixed.
 
 - **2026-12-20 (Ivo's Claude):** in 0.3.57. Review of the Clash journal: kept and played back on a player's client too (the relays noted, the play-back
   through them and waited for); a Condition relayed by its own key, and every whole list relayed as what changes in it - a second write no
