@@ -408,9 +408,9 @@ const basic = M.getManeuver("basic-attack");
      USE.includes("...(declared?.windowPicks?.asked ? { answers: declared.windowPicks.asked } : {}),")], [true, true, true, true]);
   check("Biological Weapon's and Battle Born's amounts typed there",
     [USE.includes("bioWeaponCharges(actor, declared.windowPicks?.asked?.bioWeapon)"),
-     USE.includes("battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn)"),
+     USE.includes("battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn,") && USE.includes("declared.windowPicks?.asked?.battleBornPays)"),
      CHAT.includes("export async function bioWeaponCharges(actor, answer = undefined) {"),
-     CHAT.includes("export async function battleBornCharges(actor, slots, answer = undefined) {")], [true, true, true, true]);
+     CHAT.includes("export async function battleBornCharges(actor, slots, answer = undefined, pay = undefined) {")], [true, true, true, true]);
   check("its price: Energy Control's 2(T) a box, Spiritual Apprentice a pick - probed with the rest, after the AoEs",
     [CHAT.includes('const cost = await declareQuestion(actor, declared, { key: "energyControlCost"'),
      USE.includes("    price = await askSpiritualApprentice(actor, maneuver, declared, price);"),
@@ -1473,6 +1473,16 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     ha.system.naturalArmor = { ...(armorBefore ?? {}), apparelBonus: 5 };
     ha.system.resources = { ...ha.system.resources, battlebornwound: { stacks: 4 }, evilpoints: { stacks: 7 } };
     const more = CHM.hitSpends(ha, attack, attack.result.targets[0]).map(row => row.key);
+    // Paid with what counts as Battle Born too, picked beside its box (the owner's, 2026-12-21); one kind held, no pick.
+    const bornRow = () => CHM.hitSpends(ha, attack, attack.result.targets[0]).find(row => row.key === "battleBorn");
+    const alone = bornRow();
+    ha.system.resources.power = { stacks: 2 };
+    ha.system.stacksAlso = { battlebornwound: ["power"] };
+    const both = bornRow();
+    delete ha.system.stacksAlso;
+    delete ha.system.resources.power;
+    check("Full Power of the Super Saiyan (3): Power counted with True Power, and offered as what is lost; alone, no pick",
+      [alone.pays, both.value * 2 === alone.value * 3, both.pays.map(pay => pay.value)], [undefined, true, ["battlebornwound", "power"]]);
     const parts = CHM.beingHitParts(ha, null, attack, { uuid: "HA", battleBornReduction: 4, evilReduction: 5, exoSoak: 5 });
     check("Battle Born and Evil Points on the Damage Reduction, the Natural Armor's Soak through a Guard - in Apply effects; spent, in the one list",
       [["battleBorn", "evil", "exoskeleton"].every(key => more.includes(key)),
@@ -1751,7 +1761,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("Heran-Raised: (2) its maker's hit, not off an Absolute miss; (3)'s knock-through counts one; resourceLimits imported (Perfect Defense)",
     [CHAT.includes("heranOffers(message, armsUser, target, knockedFor, { landed: Boolean(own.hit) && !isAbsoluteMiss(own) });"),
      CHAT.includes('if (landed && (slots["heranRaised.move"] === true)'),
-     CHAT.includes('import { getTrait, resourceLimits, traitsOfKind } from "./effects/traits.mjs";')], [true, true, true]);
+     CHAT.includes('import { getTrait, resourceDefinitions, resourceLimits, traitsOfKind } from "./effects/traits.mjs";')], [true, true, true]);
   check("its Wound for them: a Block's Shield takes the half; a Barrier's Dice Score and Divine Muscle's Soak off it",
     [CHAT.includes("const blocked = own.block?.won ? struckWeapon(attack, uuid, own) : null;"),
      CHAT.includes("- barrier)") && CHAT.includes("const barrier = Math.max(0, Number(own?.barrier?.total) || 0);"),

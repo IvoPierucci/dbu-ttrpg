@@ -35,7 +35,8 @@ import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANK
 // answered there first, and two answers to one question is how they come to disagree.
 import { environmentOf } from "./breath.mjs";
 import { highTraitOf, isAirborne, qualitiesOf } from "./environments.mjs";
-import { getTrait, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
+import { getTrait, resourceDefinitions, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
+import { resourcesCounted, stacksCounted } from "./effects/amounts.mjs";
 import { heartbeatOptions, isMastered, takeHeartbeat } from "./transformations.mjs";
 import { traitAside, useTransformationQuestion } from "./aside.mjs";
 import { allKarmicEffects, karmicOptionsFor, spendKarma } from "./karma.mjs";
@@ -1926,8 +1927,11 @@ export function hitSpends(actor, attack, own) {
   // after the attack (settleOwedBattleBorn).
   const pairs = (slots["battleBorn.reduction"] === true) ? Math.floor(battleBornTotal(actor) / 2) : 0;
   if (pairs) {
+    // What it is paid with, picked beside its box where more than one kind could be.
+    const pays = battleBornPays(actor);
     rows.push({ key: "battleBorn", kind: "choice", name: "Full Power of the Super Saiyan", value: pairs * tier,
-      label: `Damage Reduction +${pairs * tier} - a stack of Battle Born lost after the attack`,
+      ...((pays.length > 1) ? { pays: pays.map(({ value, label }) => ({ value, label })) } : {}),
+      label: `Damage Reduction +${pairs * tier} - a stack of ${(pays.length > 1) ? "it" : (pays[0]?.label ?? "Battle Born")} lost after the attack`,
       tip: traitEffectLine("full-power-super-saiyan-full-power-of-the-super-saiyan", 3) });
   }
   // Power of Evil (3): up to 5(bT) Evil Points, as much Damage Reduction.
@@ -2031,7 +2035,7 @@ async function applyHitSpends(message, actor, own, spends = {}) {
     values.unstudyBy = attack.attackerUuid;
   }
   if (offered.has("battleBorn") && spends.battleBorn) {
-    await requestActorUpdate(actor, { [`flags.${SCOPE}.battleBornOwed`]: (Number(actor.getFlag?.(SCOPE, "battleBornOwed")) || 0) + 1 });
+    await oweBattleBorn(actor, 1, spends.battleBornPays);
     values.battleBornReduction = offered.get("battleBorn").value;
   }
   const evil = amount("evil");
@@ -2128,17 +2132,23 @@ export async function bioWeaponCharges(actor, answer = undefined) {
  * of the player - up to what their stacks allow - and so many stacks owed once it is over (oweBattleBorn). Saiyans Are a True Warrior Race
  * (7)'s "for every 2 stacks of Battle Born you possess, you may apply an Energy Charge (max. 3)". None picked, none applied.
  */
-export async function battleBornCharges(actor, slots, answer = undefined) {
+export async function battleBornCharges(actor, slots, answer = undefined, pay = undefined) {
   const per = Math.max(0, applySlot(slots, "battleBornCharges.per", 0));
   if (!actor || !per) return 0;
-  const held = Object.keys(BATTLE_BORN).reduce((sum, key) => sum + Math.max(0, Number(actor.system.resources?.[key]?.stacks) || 0), 0);
+  const held = battleBornTotal(actor);
   const most = Math.min(Math.max(0, applySlot(slots, "battleBornCharges.max", 7)), Math.floor(held / per));
   if (most <= 0) return 0;
   // `answer`: typed in the attack window - else asked.
   const charges = Math.min(most, Math.max(0, Number((answer !== undefined) ? answer
     : await askPlayerAmount(actor, `${actor.name}: Energy Charges for Battle Born`, most,
       `Energy Charges - ${per} stacks of Battle Born lost for each once the attack is over`, { note: `${held} stacks of Battle Born held` })) || 0));
-  if (charges > 0) await oweBattleBorn(actor, charges * per);
+  if (charges > 0) {
+    // What they are paid with first, the rest from whichever has the most: picked in the attack window, or asked with the number.
+    const pays = battleBornPays(actor);
+    const first = (pay !== undefined) ? pay : ((answer === undefined) && (pays.length > 1))
+      ? await askPlayerChoice(actor, `${actor.name}: Battle Born lost after the attack - which first?`, pays.map(({ value, label }) => ({ value, label }))) : "";
+    await oweBattleBorn(actor, charges * per, first ?? "");
+  }
   return charges;
 }
 
@@ -10224,7 +10234,13 @@ export async function answerDeclare(actor, context) {
           max: Math.min(most, Math.max(0, actionsWithin(actor, "counter"))), none: 1, text: "Counter Actions - an Energy Charge for each" });
       }
       if (written.includes("battleBornCharges.per")) {
-        amount("battleBorn", "Battle Born", Object.keys(BATTLE_BORN).reduce((sum, id) => sum + Math.max(0, Number(actor.system.resources?.[id]?.stacks) || 0), 0));
+        amount("battleBorn", "Battle Born", battleBornTotal(actor));
+        // What they are paid with first, where more than one kind could pay.
+        const pays = battleBornPays(actor);
+        if (pays.length > 1) {
+          context.probe.push({ key: "battleBornPays", kind: "choice", name: "Paid first with", when: `ask-${key}`, none: "", text: "",
+            options: pays.map(({ value, label }) => ({ value, label })) });
+        }
       }
     }
     return;
@@ -12239,7 +12255,9 @@ export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {
     </label>` : ""}` : `
     <label class="dbu-respond-option" data-tooltip="${esc(row.tip)}">
       <input type="checkbox" name="hit-spend-${row.key}"/>
-      <span class="dbu-respond-name">${esc(row.name)}</span><span class="dbu-respond-source">${esc(row.label)}</span>
+      <span class="dbu-respond-name">${esc(row.name)}</span>${row.pays ? `<select name="hit-spend-${row.key}Pays" data-tooltip="What it is paid with">${
+        row.pays.map(pay => `<option value="${esc(pay.value)}">${esc(pay.label)}</option>`).join("")}</select>` : ""}
+      <span class="dbu-respond-source">${esc(row.label)}</span>
     </label>`;
   const rows = [...entry.triggers.map(effect => effectRow(effect)), ...(entry.counterTriggers ?? []).map(effect => effectRow(effect, "counter")),
     ...(entry.spends ?? []).map(spendRow)].join("");
@@ -12529,7 +12547,10 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
         if (row.follow) spends[row.follow.key] = Boolean(element.querySelector(`input[name="hit-spend-${row.follow.key}"]`)?.checked)
           && !element.querySelector(`[data-hw-follow="${row.key}"]`)?.hidden;
         if (row.kiPay) spends[`${row.key}Pool`] = value(element, `hit-spend-${row.key}-pool`) || "ki";
-      } else spends[row.key] = Boolean(element.querySelector(`input[name="hit-spend-${row.key}"]`)?.checked);
+      } else {
+        spends[row.key] = Boolean(element.querySelector(`input[name="hit-spend-${row.key}"]`)?.checked);
+        if (row.pays && spends[row.key]) spends[`${row.key}Pays`] = value(element, `hit-spend-${row.key}Pays`);
+      }
     }
     const spentNames = (entry.spends ?? []).filter(row => spends[row.key]).map(row => (row.kind === "amount") ? `${row.name} ${spends[row.key]}` : row.name);
     const summary = [man === "intervene" ? `Intervene (${INTERVENE_OPTIONS[effect]?.label ?? ""}, for ${fromUuidSync(allyId)?.name ?? ""})`
@@ -12583,6 +12604,7 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
           const field = element.querySelector(`[name="hit-spend-${key.endsWith("Pool") ? `${key.slice(0, -4)}-pool` : key}"]`);
           if (!field) continue;
           if (field.type === "checkbox") field.checked = Boolean(given);
+          else if (key.endsWith("Pays")) field.value = String(given);
           else if (key.endsWith("Pool")) setKiChip(element.querySelector(`[data-ki-chip="${field.name}"]`), String(given));
           else field.value = String(Number(given) || 0);
         }
@@ -31308,7 +31330,7 @@ const BATTLE_BORN = Object.freeze({ battlebornstrike: "Strike", battleborndodge:
  */
 export async function kindheartedBoost(actor, target) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
-  const held = Object.keys(BATTLE_BORN).filter(key => (Number(actor.system.resources?.[key]?.stacks) || 0) > 0);
+  const held = battleBornPays(actor);
   const why = !target ? "Kindhearted Saiyan: target the Ally whose turn it is."
     : !alliesOnScene(actor).some(ally => ally.uuid === target.uuid) ? `${target.name} is not an Ally of ${actor.name}.`
     : (game.combat?.combatant?.actor?.uuid !== target.uuid) ? `Kindhearted Saiyan: only during ${target.name}'s turn.`
@@ -31317,10 +31339,11 @@ export async function kindheartedBoost(actor, target) {
     ui.notifications.warn(why);
     return UNSPENT;
   }
-  const key = (held.length === 1) ? held[0] : await askPlayerChoice(actor, `${actor.name}: Kindhearted Saiyan - spend which Battle Born?`,
-    held.map(each => ({ value: each, label: `${BATTLE_BORN[each]} (${actor.system.resources[each].stacks})` })));
-  if (!held.includes(key)) return UNSPENT;
-  await setResource(actor, key, (Number(actor.system.resources[key].stacks) || 0) - 1);
+  const key = (held.length === 1) ? held[0].value : await askPlayerChoice(actor, `${actor.name}: Kindhearted Saiyan - spend which Battle Born?`,
+    held.map(({ value, label }) => ({ value, label })));
+  const paid = held.find(each => each.value === key);
+  if (!paid) return UNSPENT;
+  await setResource(actor, key, paid.stacks - 1);
   const value = Math.max(1, Number(actor.system.tierOfPower) || 1);
   await requestActorUpdate(target, { [`flags.${SCOPE}.kindhearted`]: { by: actor.uuid, name: actor.name, value } });
   ui.notifications.info(`Kindhearted Saiyan: ${target.name}'s Combat Rolls +${value} till the start of ${actor.name}'s next turn.`);
@@ -36862,7 +36885,7 @@ export function declarationMomentPreview(actor, context, { answers = {}, glassFo
   const adaptation = Number(actor.system.resources?.adaptation?.stacks) || 0;
   const bio = (slots["bioWeapon.charges"] === true) ? Math.floor(Math.min(adaptation, Math.max(0, Math.floor(Number(answers.bioWeapon) || 0))) / 2) : 0;
   const per = Math.max(0, applySlot(slots, "battleBornCharges.per", 0));
-  const bornHeld = Object.keys(BATTLE_BORN).reduce((sum, key) => sum + Math.max(0, Number(actor.system.resources?.[key]?.stacks) || 0), 0);
+  const bornHeld = battleBornTotal(actor);
   const born = per ? Math.min(Math.min(Math.max(0, applySlot(slots, "battleBornCharges.max", 7)), Math.floor(bornHeld / per)),
     Math.max(0, Number(answers.battleBorn) || 0)) : 0;
   const counters = Math.min(Math.max(0, applySlot(slots, "counterCharges.max", 0)), Math.max(1, Number(answers.counterCharges) || 0));
@@ -47638,9 +47661,27 @@ export async function injuryTransfer(actor) {
 /** Battle Born's three Resources, and what they are called. */
 const BATTLE_BORN_KEYS = Object.freeze({ battlebornwound: "Battle Born (Wound)", battlebornstrike: "Battle Born (Strike)", battleborndodge: "Battle Born (Dodge)" });
 
-/** Their stacks together. */
-function battleBornTotal(actor) {
-  return Object.keys(BATTLE_BORN_KEYS).reduce((sum, key) => sum + (Number(actor?.system?.resources?.[key]?.stacks) || 0), 0);
+/** Their stacks together, with what counts as Battle Born - Divine Battle Born, True Power's Power (the owner's, 2026-12-21). */
+export function battleBornTotal(actor) {
+  return stacksCounted(actor?.system, Object.keys(BATTLE_BORN_KEYS));
+}
+
+/**
+ * What a stack of Battle Born may be paid with, its own first: "no estas obligado a usar stack of battle born" (the owner's, 2026-12-21) - every
+ * Resource held that is or counts as it, `{ value, label, stacks }`. `besides`: one left out, with what counts as it.
+ */
+export function battleBornPays(actor, besides = "") {
+  const out = besides ? resourcesCounted(actor?.system, [besides]) : [];
+  return resourcesCounted(actor?.system, Object.keys(BATTLE_BORN_KEYS)).filter(key => !out.includes(key))
+    .map(key => ({ value: key, stacks: Number(actor?.system?.resources?.[key]?.stacks) || 0 })).filter(entry => entry.stacks > 0)
+    .map(entry => ({ ...entry, label: `${BATTLE_BORN_KEYS[entry.value] ?? resourceDefinitions()[entry.value]?.label
+      ?? (entry.value.charAt(0).toUpperCase() + entry.value.slice(1))} (${entry.stacks})` }));
+}
+
+/** The stacks owed once the attack is over, one entry each: what pays it, or "" for whichever has the most. */
+function battleBornOwedOf(actor) {
+  const owed = actor?.getFlag?.(SCOPE, "battleBornOwed");
+  return Array.isArray(owed) ? owed.map(String) : Array(Math.max(0, Number(owed) || 0)).fill("");
 }
 
 /**
@@ -47653,10 +47694,14 @@ async function battleBornAsked(actor, slot, what) {
   const pairs = Math.floor(battleBornTotal(actor) / 2);
   if (!pairs) return 0;
   const value = pairs * Math.max(1, Number(actor.system.tierOfPower) || 1);
-  const take = await askPlayerChoice(actor, `${actor.name}: Full Power of the Super Saiyan`, [
-    { value: "yes", label: `+${value} on ${what} - a stack of Battle Born lost after the attack` }, { value: "no", label: "Not this time" }]);
-  if (take !== "yes") return 0;
-  await requestActorUpdate(actor, { [`flags.${SCOPE}.battleBornOwed`]: (Number(actor.getFlag?.(SCOPE, "battleBornOwed")) || 0) + 1 });
+  // What the stack lost is - where more than one kind could be, one way to take it each.
+  const pays = battleBornPays(actor);
+  const take = await askPlayerChoice(actor, `${actor.name}: Full Power of the Super Saiyan`, (pays.length > 1)
+    ? [{ value: "none", label: "Not this time" },
+      ...pays.map(each => ({ value: each.value, label: `+${value} on ${what} - a stack of ${each.label} lost after the attack` }))]
+    : [{ value: "yes", label: `+${value} on ${what} - a stack of ${pays[0]?.label ?? "Battle Born"} lost after the attack` }, { value: "no", label: "Not this time" }]);
+  if ((take !== "yes") && !pays.some(each => each.value === take)) return 0;
+  await oweBattleBorn(actor, 1, (take === "yes") ? "" : take);
   return value;
 }
 
@@ -47664,20 +47709,24 @@ async function battleBornAsked(actor, slot, what) {
 async function settleOwedBattleBorn(attack) {
   const people = [fromUuidSync(attack?.attackerUuid ?? ""), ...attackTargets(attack ?? {}).map(entry => fromUuidSync(entry.uuid))].filter(Boolean);
   for (const who of [...new Map(people.map(each => [each.uuid, each])).values()]) {
-    const owed = Number(who.getFlag?.(SCOPE, "battleBornOwed")) || 0;
-    if (!owed) continue;
+    const owed = battleBornOwedOf(who);
+    if (!owed.length) continue;
     await requestActorUpdate(who, { ...unset(`flags.${SCOPE}.battleBornOwed`) });
     await loseBattleBorn(who, owed);
   }
 }
 
-/** So many stacks of Battle Born lost, one at a time from the Combat Roll with the most (my reading - the text names none). */
-async function loseBattleBorn(actor, count) {
-  for (let n = 0; n < count; n++) {
-    const key = Object.keys(BATTLE_BORN_KEYS).sort((a, b) => (Number(actor.system.resources?.[b]?.stacks) || 0) - (Number(actor.system.resources?.[a]?.stacks) || 0))[0];
-    const held = Number(actor.system.resources?.[key]?.stacks) || 0;
-    if (!held) return;
-    await setResource(actor, key, held - 1, { lost: true });
+/**
+ * Stacks of Battle Born lost, one an entry: what it was to be paid with - or, none said or none left of it, from the Combat Roll with the most
+ * (my reading - the text names none), then from what counts as Battle Born.
+ */
+export async function loseBattleBorn(actor, owed) {
+  for (const key of owed) {
+    const pays = battleBornPays(actor);
+    if (!pays.length) return;
+    const most = (list) => [...list].sort((a, b) => b.stacks - a.stacks)[0];
+    const from = pays.find(each => each.value === key) ?? most(pays.filter(each => BATTLE_BORN_KEYS[each.value])) ?? most(pays);
+    await setResource(actor, from.value, from.stacks - 1, { lost: true });
   }
 }
 
@@ -47695,14 +47744,15 @@ export async function spendBattleBorn(actor, then = "", count = 1, { ask = askPl
     for (const key of spent) await setResource(actor, key, (Number(actor.system.resources?.[key]?.stacks) || 0) + 1);
   };
   for (let n = 0; n < Math.max(1, Math.round(Number(count) || 1)); n++) {
-    const held = Object.keys(BATTLE_BORN_KEYS).filter(key => (Number(actor?.system?.resources?.[key]?.stacks) || 0) > 0);
+    // What counts as Battle Born pays too - but not Divine Battle Born for a stack of itself (my reading: it would only be lost).
+    const held = battleBornPays(actor, (then === "divine-battle-born") ? "divinebattleborn" : "");
     if (!held.length) {
       ui.notifications.warn(`${actor?.name}: no Battle Born to spend.`);
       await giveBack();
       return UNSPENT;
     }
-    const key = (held.length === 1) ? held[0]
-      : await ask(actor, `${actor.name}: a stack of Battle Born spent`, held.map(each => ({ value: each, label: BATTLE_BORN_KEYS[each] })));
+    const key = (held.length === 1) ? held[0].value
+      : await ask(actor, `${actor.name}: a stack of Battle Born spent`, held.map(({ value, label }) => ({ value, label })));
     if (!key) {
       await giveBack();
       return UNSPENT;
@@ -47728,10 +47778,10 @@ export async function spendBattleBorn(actor, then = "", count = 1, { ask = askPl
   }
 }
 
-/** Battle Born owed: lost once the attack being made is over (settleOwedBattleBorn) - Back to Basics (4)'s. */
-export async function oweBattleBorn(actor, count = 1) {
+/** Battle Born owed: lost once the attack being made is over (settleOwedBattleBorn) - Back to Basics (4)'s. `pay`: what with first, where said. */
+export async function oweBattleBorn(actor, count = 1, pay = "") {
   if (!actor) return;
-  await requestActorUpdate(actor, { [`flags.${SCOPE}.battleBornOwed`]: (Number(actor.getFlag?.(SCOPE, "battleBornOwed")) || 0) + count });
+  await requestActorUpdate(actor, { [`flags.${SCOPE}.battleBornOwed`]: [...battleBornOwedOf(actor), ...Array(Math.max(0, count)).fill(String(pay ?? ""))] });
 }
 
 /**

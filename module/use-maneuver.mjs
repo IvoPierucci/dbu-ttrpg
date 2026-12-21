@@ -8744,7 +8744,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     ? await (await import("./chat.mjs")).bioWeaponCharges(actor, declared.windowPicks?.asked?.bioWeapon) : 0;
   // Saiyans Are a True Warrior Race (7): ticked - how many Energy Charges for stacks of Battle Born, asked (chat.mjs battleBornCharges).
   const bornCharges = (declared && declaring?.slots?.["battleBornCharges.per"])
-    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn) : 0;
+    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn,
+      declared.windowPicks?.asked?.battleBornPays) : 0;
   // Energy Charges for Counter Actions, up to so many (`counterCharges.max`): ticked - how many, asked (chat.mjs counterCharges).
   const counterPaid = (declared && declaring?.slots?.["counterCharges.max"])
     ? await (await import("./chat.mjs")).counterCharges(actor, declaring.slots, declared.windowPicks?.asked?.counterCharges) : 0;

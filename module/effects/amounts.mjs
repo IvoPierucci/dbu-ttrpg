@@ -248,8 +248,8 @@ export function resolvePath(p, scope) {
   return numeric(foundry.utils.getProperty(data, p), p, scope);
 }
 
-/** These Resources' stacks together, with every other's that counts as one of them (`stacksAlso`) - each Resource once. */
-export function stacksCounted(data, names) {
+/** These Resources and every other that counts as one of them (`stacksAlso`), through one another too - each once. */
+export function resourcesCounted(data, names) {
   const counted = new Set();
   const waiting = [...names];
   while (waiting.length) {
@@ -258,7 +258,14 @@ export function stacksCounted(data, names) {
     counted.add(next);
     waiting.push(...(data?.stacksAlso?.[next] ?? []));
   }
-  return [...counted].reduce((sum, name) => sum + (Number(data?.resources?.[name]?.stacks) || 0), 0);
+  return [...counted];
+}
+
+/** Their stacks together. `besides`: a Resource left out, with what counts as it. */
+export function stacksCounted(data, names, besides = "") {
+  const out = besides ? resourcesCounted(data, [besides]) : [];
+  return resourcesCounted(data, names).filter(name => !out.includes(name))
+    .reduce((sum, name) => sum + (Number(data?.resources?.[name]?.stacks) || 0), 0);
 }
 
 /**

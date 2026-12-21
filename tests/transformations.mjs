@@ -1552,7 +1552,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [CH.includes('const bornWound = await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");'),
      // The Damage Reduction's in Apply effects since 2026-12-12 (hitSpends), owed as it is taken.
      CH.includes('rows.push({ key: "battleBorn", kind: "choice", name: "Full Power of the Super Saiyan", value: pairs * tier,')
-       && CH.includes('await requestActorUpdate(actor, { [`flags.${SCOPE}.battleBornOwed`]: (Number(actor.getFlag?.(SCOPE, "battleBornOwed")) || 0) + 1 });'),
+       && CH.includes("await oweBattleBorn(actor, 1, spends.battleBornPays);") && CH.includes('<select name="hit-spend-${row.key}Pays"'),
      (CH.match(/await settleOwedBattleBorn\(attack\);/g) ?? []).length],
     [true, true, 2]);
 }
@@ -4414,8 +4414,8 @@ allow counter.free;`).program.blocks[0].requires;
     const { applySlot } = await import(modUrl("effects/interpreter.mjs"));
     const run = async (stacks, answer) => {
       const asked = [], owed = [];
-      const fn = new Function("applySlot", "BATTLE_BORN", "askPlayerAmount", "oweBattleBorn", `${body}; return battleBornCharges;`)(applySlot,
-        { battlebornstrike: "Strike", battleborndodge: "Dodge", battlebornwound: "Wound" },
+      const fn = new Function("applySlot", "battleBornTotal", "battleBornPays", "askPlayerAmount", "oweBattleBorn", `${body}; return battleBornCharges;`)(applySlot,
+        who => Object.values(who.system.resources).reduce((sum, each) => sum + each.stacks, 0), () => [],
         async (who, title, max) => { asked.push(max); return answer; }, async (who, count) => { owed.push(count); });
       const who = { name: "Vegeta", system: { resources: { battlebornstrike: { stacks: stacks[0] }, battleborndodge: { stacks: stacks[1] },
         battlebornwound: { stacks: stacks[2] } } } };
@@ -5198,10 +5198,52 @@ check("index.json names every file under transformations/ and aspects/, and no o
      holds(`stacksAtLeast(5, ${BB}, "divinebattleborn")`, divine(3, 1))], [true, false, false, false]);
   check("6+ by the sum, 2+ on the Wound: the same", [holds("max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 6", divine(3, 3)),
     holds("battlebornwound.stacks >= 2", divine(2, 0)), holds("battlebornwound.stacks >= 2", divine(1, 2))], [true, true, false]);
-  check("its own stacks alone: a maximum (Saiyan Soul (2)) and what is spent (Ignited Crimson Flame (4), Ignited Divine Embers (4))",
+  check("its own stacks alone for a maximum (Saiyan Soul (2)); Ignited Crimson Flame (4) and Ignited Divine Embers (4) without the Divine ones",
     [holds(`ownStacksAtLeast(2, ${BB})`, divine(3, 1)), holds(`ownStacksAtLeast(2, ${BB})`, divine(0, 2)),
      ["saiyan-soul", "super-saiyan-god-ignited-crimson-flame", "true-super-saiyan-god-ignited-divine-embers"].map(id => /\bstacksAtLeast/.test(getTrait(id).script))],
     [false, true, [false, false, false]]);
+  // And pays what costs a stack of it: "no estas obligado a usar stack of battle born" (the owner's, 2026-12-21) - chat.mjs, run.
+  {
+    const CHM = await import(modUrl("chat.mjs"));
+    const born = (resources, stacksAlso = { battlebornwound: ["divinebattleborn", "power"] }) => {
+      const flags = {};
+      const actor = { name: "Goku", uuid: "Actor.pays", isOwner: true, items: [], getFlag: (scope, key) => flags[key],
+        system: { stacksAlso, effects: { slots: {} }, resources: Object.fromEntries(Object.entries(resources).map(([key, stacks]) => [key, { stacks, max: 9 }])) } };
+      actor.update = async changes => {
+        if (changes["system.resources"]) actor.system.resources = JSON.parse(JSON.stringify(changes["system.resources"]));
+        for (const [key, value] of Object.entries(changes)) if (key.startsWith("flags.")) flags[key.split(".").at(-1)] = value;
+        return actor;
+      };
+      return actor;
+    };
+    const left = actor => Object.fromEntries(Object.entries(actor.system.resources).map(([key, each]) => [key, each.stacks]));
+    const all = { battlebornstrike: 1, battleborndodge: 2, power: 3, divinebattleborn: 2 };
+    check("what may pay: its own first, then what counts as it; Power not without True Power; Divine Battle Born not for a stack of itself",
+      [CHM.battleBornPays(born(all)).map(each => each.value), CHM.battleBornPays(born(all, {})).map(each => each.value),
+       CHM.battleBornPays(born(all), "divinebattleborn").map(each => each.value), CHM.battleBornTotal(born(all)), CHM.battleBornTotal(born(all, {}))],
+      [["battlebornstrike", "battleborndodge", "divinebattleborn", "power"], ["battlebornstrike", "battleborndodge"],
+       ["battlebornstrike", "battleborndodge", "power"], 8, 3]);
+    check("each named by its Trait", CHM.battleBornPays(born(all)).find(each => each.value === "divinebattleborn").label, "Divine Battle Born (2)");
+    const lost = async (resources, owed) => { const actor = born(resources); await CHM.loseBattleBorn(actor, owed); return left(actor); };
+    check("lost: what was picked, then - none said, or none left of it - its own with the most, then what counts as it; nothing below none",
+      [await lost(all, ["power"]), await lost(all, [""]), await lost({ power: 1, battlebornstrike: 1 }, ["power", "power"]), await lost({ power: 2 }, [""]),
+       await lost({ power: 1 }, ["", ""])],
+      [{ ...all, power: 2 }, { ...all, battleborndodge: 1 }, {}, { power: 1 }, {}]);
+    const owing = born(all);
+    await CHM.oweBattleBorn(owing, 2, "power");
+    await CHM.oweBattleBorn(owing, 1);
+    check("owed: each stack by what pays it, one effect's beside another's", owing.getFlag("dbu-ttrpg", "battleBornOwed"), ["power", "power", ""]);
+    const spent = born({ battlebornstrike: 1, power: 1, divinebattleborn: 1 });
+    const offered = [];
+    await CHM.spendBattleBorn(spent, "divine-battle-born", 2, { ask: async (who, title, options) => { offered.push(options.map(each => each.value)); return "power"; } });
+    check("Ignited Crimson Flame (4): a Power and a Battle Born for a Divine one - Divine not offered", [offered, left(spent)],
+      [[["battlebornstrike", "power"]], { divinebattleborn: 2 }]);
+    const one = born({ power: 1 });
+    await CHM.spendBattleBorn(one);
+    check("a stack of Battle Born spent with Power alone held: the Power's", left(one), {});
+    const BESIDES = 'stacksBesidesAtLeast(2, "divinebattleborn", "battlebornstrike", "battleborndodge", "battlebornwound")';
+    check("and offered so: 2 without the Divine ones", [holds(BESIDES, divine(3, 1)), holds(BESIDES, divine(3, 2)), holds(BESIDES, divine(0, 2))], [false, true, true]);
+  }
   const goldAspects = mastery => T.aspectsOf(...(actor => [actor.items[0], actor.items])(inXeno({ option: "hero", mastery }))).map(aspect => aspect.id);
   check("Golden Class (1): Draining and Power High lost once Mastered", [0, 1].map(mastery => ["draining", "power-high"].map(id => goldAspects(mastery).includes(id))),
     [[true, true], [false, false]]);

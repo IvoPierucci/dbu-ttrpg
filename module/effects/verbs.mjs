@@ -929,7 +929,7 @@ export const VERBS = Object.freeze({
     names: [0],
     doc: "A stack of Battle Born spent, which asked - then `power-up` out of sequence, a `healing-surge`, `ki-capacity` (1/4 of the Max "
        + "Capacity back as Ki and Capacity) or `divine-battle-born` (a stack of it); nothing more with none named. A number after it: that "
-       + "many stacks, each asked, all given back if one is not (chat.mjs spendBattleBorn)."
+       + "many stacks, each asked, all given back if one is not. What counts as Battle Born pays too (chat.mjs spendBattleBorn, battleBornPays)."
   },
   oweBattleBorn: {
     args: [1, 1],
