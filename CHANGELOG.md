@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.60
+
 - Factor Restoration: the Racial Trait regained and the Attribute raised are chosen on Reclaimed Heritage's Options tab, a pair each Stack
   (they were asked in a window as it was gained, and could not be chosen afterwards).
 

@@ -252,6 +252,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-21 (Ivo's Claude):** in 0.3.60. Factor Restoration's choices on Reclaimed Heritage's Options tab, a pair each Stack (the owner's:
+  nothing could be chosen - they were asked in a window as it was gained; no windows that open by themselves).
+
 - **2026-12-21 (Ivo's Claude):** in 0.3.59. Optional Rules (the owner's design, RULINGS): the Settings tab's selector and the Minor Optional
   Rules list with its Add window (a world setting, the GM's); Overkill, Tension, Stamina (+ Burst of Power), Desperation, Off-Guard, Profile
   Buyout, Greater Enhancement (Dedicated Power), Earned Scaling, Factor Restoration (a Lesser Awakening). Reviewed: 4 bugs fixed.
