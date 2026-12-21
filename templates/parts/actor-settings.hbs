@@ -1,5 +1,36 @@
 <div class="tab {{tabs.settings.cssClass}}" data-group="primary" data-tab="settings">
 
+  {{! Its two views, chosen here as the Transformations tab's sections are (the owner's, 2026-12-20): the settings below, and the Optional
+      Rules in play in this world. }}
+  <nav class="dbu-tf-sections dbu-settings-sections">
+    <button type="button" class="dbu-tf-section{{#if settingsSection.settings}} active{{/if}}" data-action="settingsSection" data-key="settings">Settings</button>
+    <button type="button" class="dbu-tf-section{{#if settingsSection.optional}} active{{/if}}" data-action="settingsSection" data-key="optional">Optional Rules</button>
+  </nav>
+
+  {{#if settingsSection.optional}}
+  {{! A collapsible list a group of Optional Rules - the Minor ones first, more later (the owner's). Add: a window of every rule in the
+      group, selected = in play; the world's, changed by the GM alone, seen by every player (optional-rules.mjs). Inside, the rules in
+      play; a rule's own button beside it where it asks for one. }}
+  {{#each optionalRuleGroups as |group|}}
+  <details class="trait-group dbu-optional-group" data-section="optional-{{group.key}}" {{#if group.open}}open{{/if}}>
+    <summary>
+      {{group.label}}
+      <span class="trait-count">{{group.count}}</span>
+      <button type="button" class="edit-toggle" data-action="addOptionalRules" data-group="{{group.key}}"
+              data-tooltip="{{#if @root.isGM}}Which of these are in play in this world{{else}}Which of these are in play - the ARC chooses them{{/if}}">Add</button>
+    </summary>
+    {{#each group.active as |rule|}}
+    <div class="dbu-optional-rule" data-optional-rule="{{rule.key}}">
+      <span class="dbu-optional-name" data-tooltip="{{rule.text}}">{{rule.name}}</span>
+      <span class="dbu-optional-short">{{rule.short}}</span>
+    </div>
+    {{else}}
+    <p class="dbu-clist-empty">None in play.</p>
+    {{/each}}
+  </details>
+  {{/each}}
+  {{else}}
+
   {{! Allies and Minions (a Minion's: its Master) side by side, as the Combat tab's lists are (the user's): who they are, shown;
       adding, taking off and hiding a name in each one's Manage window. Allies: those on this list, and those whose own list names
       them - both ways; nobody else, whatever their token's disposition. A Character's Minions, or a Minion's one Master - either
@@ -439,5 +470,7 @@
       {{/if}}
     </div>
   </section>
+
+  {{/if}}
 
 </div>

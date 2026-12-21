@@ -41,6 +41,7 @@ import { registerConditionHooks } from "./conditions.mjs";
 import { registerPowerLossHooks } from "./durations.mjs";
 import { registerZoneHooks } from "./zones.mjs";
 import { registerZoneEffects, zoneEffectsAgain } from "./zone-effects.mjs";
+import { registerOptionalRules } from "./optional-rules.mjs";
 
 // A sheet that cannot be worked out is left half-made - no Wound, no dice - and everything after fails on it (the user's: a Respond
 // that broke on a target's Defense). Said once, by name, with the error that stopped it, so it can be found.
@@ -80,6 +81,8 @@ Hooks.once("init", () => {
   game.settings.register("dbu-ttrpg", "raceTraitsReset", { scope: "world", config: false, type: Boolean, default: false });
   // The system version the world's characters' Talents and Racial Traits were last brought up to their files for (contentRefresh below).
   game.settings.register("dbu-ttrpg", "contentRefreshedFor", { scope: "world", config: false, type: String, default: "" });
+  // The Optional Rules in play in this world (optional-rules.mjs): the GM's, every player sees them.
+  registerOptionalRules();
   console.log("DBU TTRPG | Initializing system");
 
   // Register the character data model for the "character" Actor type

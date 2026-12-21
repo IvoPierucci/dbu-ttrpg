@@ -133,6 +133,7 @@ Patterns used throughout:
 | Adversaries | `adversary.mjs`, `villainous.mjs`, `change-type.mjs` |
 | Vehicles | `vehicles.mjs`, `vehicle-crew.mjs` |
 | Karma | `karma.mjs`, `desperation.mjs` |
+| Optional Rules | `optional-rules.mjs` (which are in play: one world setting, the GM's, `optionalRule(key)` asked by each rule's own code - a character is prepared again when it changes; the groups and their texts; the Settings tab's Add window) |
 | Other | `adventure.mjs`, `custom-buffs.mjs`, `duel.mjs`, `united-attack.mjs`, `talents.mjs`, `talent-categories.mjs`, `dice.mjs`, `breakdown.mjs` (roll breakdown rows), `search.mjs` |
 
 ## Content folders (`traits/`)

@@ -284,6 +284,42 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
 - **God Finisher**: "Elegir entre las que ya tengo o crear una nueva" - one of your Signature Techniques that fits (50 TP or less,
   Required State (God Ki)), or a new one. *My reading:* the one it stops using is a Signature Technique as any again, its TP charged.
 
+## Optional Rules (the owner's, 2026-12-20)
+
+From the page the owner gave (dbu-rpg.com/minor-optional-rules/), gone through one by one with them (module/optional-rules.mjs).
+
+- **Where:** the Settings tab has a selector at its top, as the Transformations tab's sections: Settings | Optional Rules. The Optional
+  Rules view has a collapsible list per group of rules - the Minor Optional Rules first; more pages come later, each its own list.
+- **Turning them on:** the list's title has an Add button opening a window in the Skill Improvement window's shape, a toggle a rule:
+  selected = in play. **The world's, for every character; only the ARC (GM) changes it; players open the same window and select nothing.**
+- **Left out (easy enough by hand):** Style Change Rules, Full Power Mastery, Ping Pong Rules, United Transformation Rules (the
+  Out-of-Sequence already there covers it).
+- **Profile Buyout:** a button in the list opens a Skill-Improvement-style window of Profiles by Foundation, bought at 2 TP each; the
+  Multi-Foundation ones fixed; a Foundation whose Score 3 is not met can still be bought (warned) - just not used. +10 Total TP; what is
+  bought comes off TP Left. The Basic Attack offers the Multi-Foundation, the bought and the effect-given ones; Signature Techniques
+  unchanged.
+- **Off-Guard:** a toggle in the attack Declaration window's right-hand Options, outside a Combat Encounter only. Ticked: each target gets
+  a Clash (Impulsive/Corporeal) card against the attacker, as Fake Out's; the attacker winning = Guard Down against that attack, its
+  Damage doubled, Defeated if it knocks them through Injured or Critical. The 1 Karma Point overrule is not built: Karmic Save covers it.
+- **Stamina:** the Stamina Thresholds as dashed lines on the header's Ki bar, as the Health Thresholds on Life's; no chip by Ki Points.
+  On the Combat tab, a row of Worn / Tired / Exhausted / Dire above the Health Threshold table's names, each one's penalties on hover,
+  summed into its Penalties cell; the Threshold box has a Stamina Threshold box beside it. Penalties apply by themselves. Burst of Power
+  is a Maneuver. *My reading:* exactly 1/2 (and each line) is still the higher Threshold - the text says "below".
+- **Desperation:** a box "LP extra Ki Wager" in the attack window's Options, shown always while the rule is on (the higher base Tier of
+  Power is the table's); at most 1/2 of the Capacity Rate; the Life Points do not count against Capacity ("they don't say they do").
+- **Overkill:** Damage from one Attacking Maneuver over 1/3 (rounded up) of Max Life Points - the on-Defeated effects' buttons for it do
+  not appear, and Automatic ones do not answer. Nothing more on the card.
+- **Limit-Breaking Training:** waits on the Results of Training text. Then: its stacks do not count toward the Transformations tab's
+  Lesser Awakening count; more than 1(bT) stacks, a warning of its own.
+- **Greater Enhancement:** a button in the list: pick one of your Enhancements; it gets the Transcendent Aspect, Dedicated Power its
+  Transcendent Trait. Once per character - another picked moves it. One that does not qualify is warned of, not refused.
+- **Factor Restoration:** a Lesser Awakening of its own, in the Transformations list while the rule is on: Body, Any race, 1(bT) stacks,
+  Tier of Power 1+, FO +1 MA +1; each stack regains a Secondary Racial Trait exchanged for a Factor Trait and +1 to a chosen Attribute
+  (not FO/MA). Its text is the owner's effects in the system's wording (Reclaimed Heritage); each line on one line in the file.
+- **Earned Scaling:** a button in the list: a row per mastered Transformation with the Scaling Aspect, a button per Higher Scale it could
+  have without the rule (1 to 4); none picked = no Higher Scales. The pick is the most it may enter with.
+- **Tension:** its four listed effects, by themselves while it is on - nothing more.
+
 ## What the system leaves to the table
 
 - **Things the group says out loud are the table's on purpose.** Examples: who a Compelled character's target is, which

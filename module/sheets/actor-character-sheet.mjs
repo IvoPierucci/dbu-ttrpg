@@ -134,6 +134,7 @@ import {
 import { ultimatesUsed as ultimatesUsedBy, whyNotTechnique } from "../technique-use.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
+import { openOptionalRulesWindow, optionalRuleGroupsView } from "../optional-rules.mjs";
 import {
   customBuffOption, customBuffSections, customBuffsToggled, customBuffTakesBase, customBuffTakesTier, customBuffTotal, newCustomBuff
 } from "../custom-buffs.mjs";
@@ -490,6 +491,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       addTransformation: DBUCharacterSheet._onAddTransformation,
       removeTransformation: DBUCharacterSheet._onRemoveTransformation,
       transformationSection: DBUCharacterSheet._onTransformationSection,
+      settingsSection: DBUCharacterSheet._onSettingsSection,
+      addOptionalRules: DBUCharacterSheet._onAddOptionalRules,
       keepTemporaryAwakening: DBUCharacterSheet._onKeepTemporaryAwakening,
       heartbeatTransformation: DBUCharacterSheet._onHeartbeatTransformation,
       endHeartbeat: DBUCharacterSheet._onEndHeartbeat,
@@ -1699,6 +1702,10 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     }));
     context.racialTraits = this.#racialTraitChoices(triggered);
     context.stateTriggers = this.#stateTriggers();
+    // The Settings tab's two views, chosen at its top as the Transformations tab's sections are (the owner's, 2026-12-20): its settings,
+    // and the Optional Rules in play in this world - a collapsible list a group.
+    context.settingsSection = { settings: this.#settingsSection !== "optional", optional: this.#settingsSection === "optional" };
+    context.optionalRuleGroups = optionalRuleGroupsView().map(group => ({ ...group, open: this.#openSections[`optional-${group.key}`] ?? true }));
     // Skill Specialties: Craft's and Knowledge's, the Core ones and this character's own (the user's).
     context.specialties = this.#specialtyGroups();
     // Evolution, Bestial and Monstrous Traits: the same rows, in a list of their own (the user's).
@@ -7792,6 +7799,22 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   static async _onEndTemporaryAwakening(event, target) {
     if (!this.isEditable) return;
     return endTemporary(this.actor, target.closest("[data-tf-id]")?.dataset.tfId);
+  }
+
+  /** The Settings tab's view open: "settings" or "optional" (the Optional Rules). */
+  #settingsSection = "settings";
+
+  /** The Settings tab's view. */
+  static _onSettingsSection(event, target) {
+    this.#settingsSection = (target.dataset.key === "optional") ? "optional" : "settings";
+    return this.render();
+  }
+
+  /** A group of Optional Rules' Add window: the GM puts them in play, a player sees which are. */
+  static _onAddOptionalRules(event, target) {
+    event.preventDefault();
+    event.stopPropagation();
+    openOptionalRulesWindow(this, target.dataset.group);
   }
 
   /** The Transformations tab's section. */

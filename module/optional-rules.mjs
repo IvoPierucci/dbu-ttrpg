@@ -1,0 +1,147 @@
+/**
+ * Optional Rules (the owner's, 2026-12-20; dbu-rpg.com/minor-optional-rules/, the link they gave): rules the ARC adds to a campaign.
+ *
+ * Which are in play is the world's, not a character's: "an ARC should inform their players of which Optional Rules are active for their
+ * campaign". One world setting, changed by the GM alone; every player sees it (the Settings tab's Optional Rules view, its Add window
+ * read-only for them). Each rule's own code asks `optionalRule(key)`.
+ *
+ * Groups: one collapsible list each on that view - the Minor Optional Rules first; more pages of them come later (the owner's).
+ * Left out by the owner (2026-12-20), easy enough by hand: Style Change Rules, Full Power Mastery, Ping Pong Rules, United Transformation
+ * Rules.
+ */
+
+export const OPTIONAL_RULES_SETTING = "optionalRules";
+const SCOPE = "dbu-ttrpg";
+
+/** Every Optional Rule built, by group: `short` for its toggle, `text` its own words (verbatim) for its hover. */
+export const OPTIONAL_RULE_GROUPS = [
+  {
+    key: "minor",
+    label: "Minor Optional Rules",
+    rules: [
+      { key: "profileBuyout", name: "Profile Buyout", short: "+10 TP; other Profiles for the Basic Attack bought at 2 TP each",
+        text: "At Character Creation, you gain an additional 10 TP, but only have access to the Multi-Foundation Profiles for the sake of any Attacking Maneuver made through the Basic Attack Maneuver. To obtain access to other Profiles for use through the Basic Attack Maneuver, you must spend 2 Technique Points for each Profile you wish to obtain.\n\nProfiles gained through effects do not need to be obtained through spending Technique Points.\n\nYou must still meet the Foundation’s Attribute Score Prerequisite to use its corresponding Profiles, and you may still use any Profile you would normally have access to for the creation of Signature Techniques." },
+      { key: "offGuard", name: "Off-Guard Rules", short: "Outside combat, an unseen attack: a Clash, lost = Guard Down and double Damage",
+        text: "When a Character isn’t empowering themselves with Ki, the body is a surprisingly fragile thing. Outside of a Combat Encounter, if your Character did not see an attack coming (narratively, your ARC decides but you may spend 1 Karma Point to overrule their decision), you must make a Clash (Impulsive/Corporeal) against your Attacker. If you win, proceed with the Attacking Maneuver as usual. If they win, you suffer from the Guard Down Combat Condition against this Attacking Maneuver and the amount of Damage you take from this Attacking Maneuver is doubled. If this Attacking Maneuver knocks you through the Injured or Critical Health Thresholds, you are Defeated.\n\nSome ARCs may allow the Attacking Maneuver to outright Defeat an Opponent, regardless of Damage." },
+      { key: "stamina", name: "Stamina Rules", short: "Stamina Thresholds by Ki Points, and Burst of Power",
+        text: "In combat, Characters can tire and not be able to showcase their full abilities. To represent this, keep track of your current Ki Points in comparison to your Maximum Ki Points (before Ki Multiplier is applied). As your Ki Points are reduced, you may pass through Stamina Thresholds, which hinder your abilities. Below are the list of Stamina Thresholds:\n\nEnergetic. If your Ki Points are above 1/2 of your Maximum Ki Points, you are in this Stamina Threshold, which suffers no penalties.\nWorn. If your Ki Points are below 1/2 of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Wound Rolls by 1(bT).\nTired. If your Ki Points are below 1/4 of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Combat Rolls by 1(bT) and your Stress Bonus by 1.\nExhausted. If your Ki Points are below 1/10th of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Combat Rolls by 2(bT) and your Stress Bonus by 1(bT).\nDire. If your Ki Points are below 1/20th of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Combat Rolls by 3(bT) and your Stress Bonus by 2(bT).\n\nBurst of Power [1/Encounter]: You push through your fatigue and operate at full capacity for but a moment in time.\n–Action Cost: Instant\n–KP Cost: N/A\n–Exploitable: N/A\n–Effect: Ignore the effects of your Stamina Threshold until the end of your turn." },
+      { key: "desperation", name: "Desperation Rules", short: "Once an Encounter, Life Points added to a Ki Wager",
+        text: "If an Opponent’s base Tier of Power is higher than yours, once per Combat Encounter, you may spend your Life Points in addition to your Ki Points for a Ki Wager on an Attacking Maneuver. You cannot spend more than 1/2 of your Capacity Rate in Life Points through this effect." },
+      { key: "overkill", name: "Overkill Rules", short: "Over 1/3 of Max Life Points in one attack: no on-Defeated effects",
+        text: "If an Attacking Maneuver deals Damage more than 1/3 (rounded up) of your Maximum Life Points, you cannot trigger any effects that would occur upon being Defeated by that Attacking Maneuver." },
+      { key: "limitBreakingTraining", name: "Limit-Breaking Training", short: "Results of Training outside the Awakening Limit, up to 1(bT)",
+        text: "When Characters undergo Training, if you wish for their Training to be more effective and the effects lasting longer, you may give them a stack of the Results of Training Lesser Awakening. This stack of Results of Training does not count towards your Awakening Limit.\n\nYou can only gain 1(bT) stacks of Results of Training through this means.\n\nIf this Optional Rule is in play, Results of Training should only be able to be gained through Training, otherwise a Character may be unable to gain these stacks of Results of Training and fall behind other Characters.\n\nThis Optional Rule should be used with caution, as it may dramatically increase the power of Characters. Remember to adjust your Adversaries accordingly." },
+      { key: "greaterEnhancement", name: "Greater Enhancement", short: "One mastered Enhancement made Transcendent, with Dedicated Power",
+        text: "Once per Character, you may select one of your mastered Enhancements that does not possess the Transcendent Aspect and apply the Transcendent Aspect to it. If you do, its Transcendent Trait becomes the one listed below. You cannot select an Enhancement that has the Beyond, Graded, Peaked, Limited, or Fading Aspects." },
+      { key: "factorRestoration", name: "Factor Restoration", short: "The Factor Restoration Lesser Awakening: Secondary Racial Traits back",
+        text: "At Character Creation (with permission from your ARC) or gained when you would otherwise gain an Awakening, you may use up one of your Lesser Awakenings for your Awakening Limit (or 1 Awakening Point if you’re using the Awakening Point Variant Rule) to regain the Racial Trait you exchanged for a Factor’s Factor Trait. You can only apply this effect if you exchanged a Secondary Racial Trait for that Factor Trait.\n\nWhen you regain a Racial Trait through this rule, select an Attribute (except FO/MA). Increase your Attribute Modifiers (FO/MA/your selected Attribute) by 1." },
+      { key: "earnedScaling", name: "Earned Scaling", short: "Higher Scales only as the ARC grants them",
+        text: "For Forms with the Scaling Aspect, this Optional Rule requires them to be earned. To gain a Higher Scale, you must be granted that through your ARC – typically in a style akin to gaining a level of Mastery or a new Transformation.\n\nThis Optional Rule is done mostly so that progression of Scaling forms falls more in line with that of staged Transformations." },
+      { key: "tension", name: "Tension", short: "Stress Bonus by Health Threshold; Legend Realized held back",
+        text: "These rules exist to help newer ARCs manage a flow of the game at higher Tier of Powers by giving benefits and drawbacks to when players make use of their Transformations to discourage instantly going all out.\n\nBelow are the rules in play with this set of Optional Rules:\n\nReduce your Stress Bonuses by 4, but for each Health Threshold you are below, increase your Stress Bonus by 2.\nWithin the first 3 Combat Rounds, entering a Form does not give Legend Realized, but you still count as having gained Legend Realized for that Transformation.\nYou cannot gain Legend Realized or activate a Burst Limit for an Unmastered Transformation unless you are below the Injured Health Threshold.\nThe first time you would gain Legend Realized in a Combat Encounter while below the Injured Health Threshold, double the amount of Life Points regained from this use of Legend Realized." }
+    ]
+  }
+];
+
+/** Every rule's key. */
+export const OPTIONAL_RULE_KEYS = OPTIONAL_RULE_GROUPS.flatMap(group => group.rules.map(rule => rule.key));
+
+/** The rules in play, as stored: `{ <key>: true }`. Before the setting is registered (a harness, the earliest load), none. */
+export function optionalRules() {
+  try {
+    const stored = game.settings.get(SCOPE, OPTIONAL_RULES_SETTING);
+    return (stored && (typeof stored === "object")) ? stored : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Whether an Optional Rule is in play in this world. */
+export function optionalRule(key) {
+  return optionalRules()[key] === true;
+}
+
+/** Every character worked out again, and its open sheet drawn again: what a rule does is read as they are prepared. */
+function rulesChanged() {
+  const actors = new Set(Array.from(game.actors ?? []));
+  for (const token of (globalThis.canvas?.tokens?.placeables ?? [])) if (token.actor) actors.add(token.actor);
+  for (const actor of actors) {
+    try { actor.reset?.(); } catch (error) { console.error("DBU TTRPG | Optional Rules: a character could not be worked out again", error); }
+    if (actor.sheet?.rendered) actor.sheet.render();
+  }
+}
+
+/** Registered at init (dbu-ttrpg.mjs). */
+export function registerOptionalRules() {
+  game.settings.register(SCOPE, OPTIONAL_RULES_SETTING, { scope: "world", config: false, type: Object, default: {}, onChange: rulesChanged });
+}
+
+/** A rule put in play or taken out - the GM's alone. */
+export async function setOptionalRule(key, on) {
+  if (!game.user?.isGM || !OPTIONAL_RULE_KEYS.includes(key)) return false;
+  const next = { ...optionalRules() };
+  if (on) next[key] = true;
+  else delete next[key];
+  await game.settings.set(SCOPE, OPTIONAL_RULES_SETTING, next);
+  return true;
+}
+
+/** The Settings tab's Optional Rules view: a list per group, what is in play said in it. */
+export function optionalRuleGroupsView() {
+  const stored = optionalRules();
+  return OPTIONAL_RULE_GROUPS.map(group => {
+    const rules = group.rules.map(rule => ({ ...rule, on: stored[rule.key] === true }));
+    return { key: group.key, label: group.label, rules, active: rules.filter(rule => rule.on), count: rules.filter(rule => rule.on).length };
+  });
+}
+
+/**
+ * A group's Add window, drawn over the sheet in the Skill Improvement window's shape (the owner's): a toggle a rule, selected = in play.
+ * The GM changes them; a player sees the same window and can select nothing.
+ */
+export function openOptionalRulesWindow(sheet, groupKey) {
+  const group = OPTIONAL_RULE_GROUPS.find(each => each.key === groupKey);
+  if (!group || !sheet?.element) return null;
+  const gm = Boolean(game.user?.isGM);
+  const escape = text => String(text ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const overlay = document.createElement("div");
+  overlay.className = "dbu-benefit-overlay";
+  overlay.innerHTML = `<div class="dbu-benefit-window dbu-optional-window" role="dialog" aria-modal="true">
+    <header><h3>${escape(group.label)}</h3><span class="dbu-benefit-sub"></span></header>
+    <div class="dbu-benefit-body"></div>
+    <footer><button type="button" class="dbu-benefit-close">Close</button></footer></div>`;
+  sheet.element.append(overlay);
+  const body = overlay.querySelector(".dbu-benefit-body");
+  const sub = overlay.querySelector(".dbu-benefit-sub");
+  const draw = () => {
+    const stored = optionalRules();
+    const on = group.rules.filter(rule => stored[rule.key] === true);
+    sub.textContent = `${on.length} of ${group.rules.length} in play${gm ? "" : " · the ARC chooses them"}`;
+    body.innerHTML = `<div class="dbu-benefit-row dbu-optional-rows">${group.rules.map(rule => `<button type="button"
+      class="dbu-benefit-toggle dbu-optional-toggle${(stored[rule.key] === true) ? " on" : ""}${gm ? "" : " readonly"}"
+      data-rule="${escape(rule.key)}" aria-pressed="${stored[rule.key] === true}"${gm ? "" : ' aria-disabled="true"'}
+      data-tooltip="${escape(rule.text).replace(/\n/g, "<br>")}"><span class="name">${escape(rule.name)}</span><span class="step">${escape(rule.short)}</span></button>`).join("")}</div>
+      <div class="dbu-benefit-summary">${on.length ? `<b>${escape(on.map(rule => rule.name).join(", "))}</b>` : "None in play."}</div>`;
+  };
+  body.addEventListener("click", async event => {
+    const pressed = event.target.closest("[data-rule]");
+    if (!pressed || !gm) return;
+    await setOptionalRule(pressed.dataset.rule, !optionalRule(pressed.dataset.rule));
+    if (overlay.isConnected) draw();
+  });
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener("keydown", onKey, true);
+  };
+  const onKey = event => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  };
+  document.addEventListener("keydown", onKey, true);
+  overlay.querySelector(".dbu-benefit-close").addEventListener("click", close);
+  overlay.addEventListener("pointerdown", event => { if (event.target === overlay) close(); });
+  draw();
+  return overlay;
+}

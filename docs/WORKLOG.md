@@ -18,6 +18,12 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## Open items
 
+### Optional Rules: being built (2026-12-20, Ivo's Claude)
+
+The owner's design is in RULINGS (Optional Rules). Built: the Settings tab's selector, the world setting and the Add window. Next, a commit
+each: Overkill, Tension, Stamina, Desperation, Off-Guard, Profile Buyout, Greater Enhancement, Earned Scaling, Factor Restoration.
+Limit-Breaking Training waits on the Results of Training text.
+
 ### dbu-rpg.com rules update: checklist (2026-12-17, Ivo's Claude)
 
 The site's latest changes, as the owner listed them. Done one at a time, in order: for each the owner gives the changed effects' lines,

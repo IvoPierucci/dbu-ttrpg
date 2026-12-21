@@ -2732,6 +2732,54 @@
   box-shadow: none;
 }
 
+/* Optional Rules (optional-rules.mjs): the Add window's toggles, a rule each - its name, and what it does in short; a player's read-only. */
+.dbu-ttrpg .dbu-benefit-row.dbu-optional-rows {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.dbu-ttrpg .dbu-optional-toggle {
+  justify-items: start;
+  padding: 6px 8px;
+  text-align: left;
+}
+.dbu-ttrpg .dbu-optional-toggle .name {
+  font-size: 12px;
+  color: var(--dbu-text);
+  white-space: normal;
+}
+.dbu-ttrpg .dbu-optional-toggle .step {
+  font-variant-numeric: normal;
+}
+.dbu-ttrpg .dbu-optional-toggle.readonly {
+  cursor: default;
+}
+.dbu-ttrpg .dbu-optional-toggle.readonly:hover {
+  border-color: #555;
+}
+.dbu-ttrpg .dbu-optional-toggle.readonly.on:hover {
+  border-color: var(--dbu-ready, #2f9e55);
+}
+/* The Settings tab's Optional Rules view: a row a rule in play, its own button where it has one. */
+.dbu-ttrpg .dbu-optional-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--dbu-border);
+}
+.dbu-ttrpg .dbu-optional-name {
+  font-weight: 600;
+}
+.dbu-ttrpg .dbu-optional-short {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--dbu-text-dim);
+}
+.dbu-ttrpg .dbu-optional-rule button {
+  flex: 0 0 auto;
+  width: auto;
+}
+
 /* A Talent Addition row's list, typed into: the box looks like the row's other lists; the list opens under it (`.up`: over it). */
 .dbu-ttrpg .dbu-combo {
   position: relative;
