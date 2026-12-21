@@ -6072,6 +6072,12 @@
 .dbu-ttrpg .dbu-mchip { padding: 0 5px; border: 1px solid #6c6078; border-radius: 3px; font-size: 10px; white-space: nowrap; }
 .dbu-ttrpg .dbu-mchip.uses { border-color: #4f8a62; }
 .dbu-ttrpg .dbu-mchip.out { border-color: #8a4f4f; color: #e0a0a0; }
+/* Manage's As Instant on, or Out of Sequence on (the owner's, 2026-12-21): the lists soft yellow, or soft blue - dark, easy on the eyes. */
+.dbu-ttrpg .panel.dbu-mode-instant .maneuver-list.dbu-clist { background: #3a3523; border-color: #8a7a3a; }
+.dbu-ttrpg .panel.dbu-mode-oos .maneuver-list.dbu-clist { background: #22303f; border-color: #3f6a96; }
+.dbu-ttrpg .dbu-mode-word { margin-left: 8px; font-size: 11px; font-weight: normal; letter-spacing: 0; text-transform: none; }
+.dbu-ttrpg .dbu-mode-instant .dbu-mode-word { color: #e9d48a; }
+.dbu-ttrpg .dbu-mode-oos .dbu-mode-word { color: #9cc6ee; }
 /* Manage's Out of Sequence on: "OOS" on the rows within its Actions, where their buttons were. */
 .dbu-ttrpg .maneuver-oos { flex: none; border-color: #4a76b0; color: #9cc0ef; font-weight: bold; }
 

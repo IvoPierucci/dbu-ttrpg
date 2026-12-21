@@ -9786,6 +9786,25 @@ export function instantActionCost(maneuver, mode) {
   return Math.max(0, Math.max(1, Number(maneuver?.actionCost) || 1) - (Number(mode?.reduce) || 0));
 }
 
+/**
+ * Out of Sequence and As Instant are never on together (the owner's, 2026-12-21: "si uno está activo, el otro se desactiva" - an Instant and
+ * an Out-of-Sequence Maneuver are not made at once): whichever an update turns on - by hand in Manage, or an effect's instantGranted /
+ * outOfSequenceGranted - turns the other off; both turned on in one, the one that was off before wins. Changed in the update as it is made
+ * (preUpdateActor, registered in dbu-ttrpg.mjs).
+ */
+export function oneModeAtATime(actor, changes) {
+  const turnedOn = key => (foundry.utils.getProperty(changes, `flags.dbu-ttrpg.${key}.on`) === true)
+    && (actor?.getFlag?.("dbu-ttrpg", key)?.on !== true);
+  const oos = turnedOn(OOS_MODE);
+  const instant = turnedOn(INSTANT_MODE);
+  if (oos === instant) return;
+  const off = oos ? INSTANT_MODE : OOS_MODE;
+  // Only where it is on - or the update itself says it is.
+  if ((actor?.getFlag?.("dbu-ttrpg", off)?.on === true) || (foundry.utils.getProperty(changes, `flags.dbu-ttrpg.${off}.on`) === true)) {
+    foundry.utils.setProperty(changes, `flags.dbu-ttrpg.${off}.on`, false);
+  }
+}
+
 /** The update an effect giving it makes: the toggle on, that many Actions off, and whose it is. */
 export function instantGranted(reduce = 0, source = "") {
   return { [`flags.dbu-ttrpg.${INSTANT_MODE}`]: { on: true, reduce: Math.max(0, Number(reduce) || 0), source } };

@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- The Maneuvers tab's lists turn soft yellow while As Instant is on, soft blue while Out of Sequence is; the two are never on together - the
+  one turned on turns the other off.
 - A Transcendent Trait (Dedicated Power too) is had only once the Mastery it adds is reached; one Immensely Wrathful gives, while
   Transcended as before.
 

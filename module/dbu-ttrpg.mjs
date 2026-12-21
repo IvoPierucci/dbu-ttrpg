@@ -28,7 +28,7 @@ import DBUGearSheet from "./sheets/item-gear-sheet.mjs";
 import { registerChatHooks, registerManeuverSocket } from "./chat.mjs";
 import { registerDebugTools } from "./effects/debug.mjs";
 import { forget, forgetAll } from "./effects/registry.mjs";
-import { coreManeuverItems, registerHotbarDrop, registerMacroApi } from "./use-maneuver.mjs";
+import { coreManeuverItems, oneModeAtATime, registerHotbarDrop, registerMacroApi } from "./use-maneuver.mjs";
 import { loadRaces, racialAttributeIncrease, racialLifeModifier } from "./races.mjs";
 import { loadManeuvers } from "./maneuvers.mjs";
 import { contentLoading } from "./content-ready.mjs";
@@ -214,6 +214,8 @@ Hooks.once("init", () => {
   registerBreathHooks();
   // An Adversary's Narrative Stamina, paying Ki Points in their place as each payment is written (adversary.mjs).
   Hooks.on("preUpdateActor", (actor, changes, options) => { payKiWithStamina(actor, changes, options); });
+  // Out of Sequence and As Instant never on together: the one turned on turns the other off (use-maneuver.mjs oneModeAtATime).
+  Hooks.on("preUpdateActor", (actor, changes) => { oneModeAtATime(actor, changes); });
   registerWornBreathHooks();
   registerConditionHooks();
 });

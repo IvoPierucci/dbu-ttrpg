@@ -6,8 +6,12 @@
   {{! A tab for each type (the user's): Standard, Counter, Instant, Out-of-Sequence, Modifier - the last one opened kept - and rows as
       the Allies' and Minions' lists are; Manage hides the ones not used, without taking them away. Each row is still the Maneuver's
       Item: dragged to the hotbar, renamed through its sheet. }}
-  <section class="panel">
+  {{! The next Standard Maneuver made as an Instant, or out of sequence (Manage): the lists soft yellow, or soft blue - the mode's word
+      by the title (the owner's, 2026-12-21). Never both: one turned on turns the other off. }}
+  <section class="panel{{#if maneuverManage.outOfSequence.on}} dbu-mode-oos{{else if maneuverManage.instant.on}} dbu-mode-instant{{/if}}">
     <h3 class="panel-title">Maneuvers
+      {{#if maneuverManage.outOfSequence.on}}<span class="dbu-mode-word" data-tooltip="The next Standard Maneuver of {{maneuverManage.outOfSequence.actions}} Action(s) or fewer is used out of sequence - Manage">Out of Sequence</span>
+      {{else if maneuverManage.instant.on}}<span class="dbu-mode-word" data-tooltip="Your Standard Maneuvers made as Instant Maneuvers - Manage">As Instant</span>{{/if}}
       {{! Divine Ki pays as any Ki now: chosen on each price's chip (ki-pools.mjs; the user's, 2026-11-28) - no toggle here. }}
     </h3>
     {{! A Maneuver of yours waiting on a choice of its own (maneuver-options.mjs): here, over the tabs - whichever is open, hidden by

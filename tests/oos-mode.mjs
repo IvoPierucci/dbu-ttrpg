@@ -127,5 +127,37 @@ check("drawn: the row's Instant button; Manage's As Instant ticked, its box",
   check("the use marks it as it begins", UM.includes("if (outOfSequence) maneuver = { ...maneuver, usedOutOfSequence: true };"), true);
 }
 
+// Out of Sequence and As Instant never on together (the owner's, 2026-12-21): the one turned on turns the other off; the lists tinted.
+{
+  const getProperty = (object, key) => key.split(".").reduce((at, part) => at?.[part], object);
+  const setProperty = (object, key, value) => {
+    const parts = key.split(".");
+    const last = parts.pop();
+    const holder = parts.reduce((at, part) => (at[part] ??= {}), object);
+    holder[last] = value;
+  };
+  const oneModeAtATime = new Function("foundry", "OOS_MODE", "INSTANT_MODE", `${fn(UM, "oneModeAtATime")}; return oneModeAtATime;`)(
+    { utils: { getProperty, setProperty } }, "outOfSequenceMode", "instantMode");
+  const holding = (oos, instant) => ({ getFlag: (scope, key) => ({ outOfSequenceMode: { on: oos, actions: 1 }, instantMode: { on: instant, reduce: 0 } })[key] });
+  const run = (who, changes) => { oneModeAtATime(who, changes); return changes; };
+  const flagsOf = changes => changes.flags["dbu-ttrpg"];
+  check("Out of Sequence turned on (by hand or an effect) turns As Instant off",
+    flagsOf(run(holding(false, true), { flags: { "dbu-ttrpg": { outOfSequenceMode: { on: true, actions: 1 } } } })).instantMode, { on: false });
+  check("As Instant turned on turns Out of Sequence off",
+    flagsOf(run(holding(true, false), { flags: { "dbu-ttrpg": { instantMode: { on: true, reduce: 0, source: "" } } } })).outOfSequenceMode, { on: false });
+  check("Manage's form ticking As Instant while Out of Sequence was on: the one that was off before wins",
+    flagsOf(run(holding(true, false), { flags: { "dbu-ttrpg": { outOfSequenceMode: { on: true, actions: 1 }, instantMode: { on: true, reduce: 0 } } } })),
+    { outOfSequenceMode: { on: false, actions: 1 }, instantMode: { on: true, reduce: 0 } });
+  check("the other off already: nothing written for it; neither turned on: nothing touched",
+    [flagsOf(run(holding(false, false), { flags: { "dbu-ttrpg": { outOfSequenceMode: { on: true, actions: 2 } } } })),
+      run(holding(true, true), { system: { ki: { value: 3 } } })],
+    [{ outOfSequenceMode: { on: true, actions: 2 } }, { system: { ki: { value: 3 } } }]);
+  check("registered where the update is made", read("module", "dbu-ttrpg.mjs").includes('Hooks.on("preUpdateActor", (actor, changes) => { oneModeAtATime(actor, changes); });'), true);
+  check("the Maneuvers lists soft yellow with As Instant on, soft blue with Out of Sequence on, the mode's word by the title",
+    [TP.includes('<section class="panel{{#if maneuverManage.outOfSequence.on}} dbu-mode-oos{{else if maneuverManage.instant.on}} dbu-mode-instant{{/if}}">'),
+      /\.panel\.dbu-mode-instant \.maneuver-list\.dbu-clist \{ background: #3a3523;/.test(read("styles", "dbu-ttrpg.css")),
+      /\.panel\.dbu-mode-oos \.maneuver-list\.dbu-clist \{ background: #22303f;/.test(read("styles", "dbu-ttrpg.css"))], [true, true, true]);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);
