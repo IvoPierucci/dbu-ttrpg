@@ -49,7 +49,7 @@
       <span class="dbu-tf-chip{{#if tf.awakeningLimit.lesserOver}} warn{{/if}}">Lesser {{tf.awakeningLimit.lesser}} of {{tf.awakeningLimit.lesserMax}}</span>
       <span class="dbu-tf-chip{{#if tf.awakeningLimit.greaterOver}} warn{{/if}}">Greater {{tf.awakeningLimit.greater}} of {{tf.awakeningLimit.greaterMax}}</span>
       {{/if}}
-      {{#if tf.awakeningLimit.minion}}<span class="dbu-tf-dim">Minion Awakening Limit, by its Master's base Tier of Power</span>{{/if}}
+      {{#if tf.awakeningLimit.minion}}<span class="dbu-tf-dim">{{#if tf.awakeningLimit.points}}Minion Awakening Points{{else}}Minion Awakening Limit{{/if}}, by its Master's base Tier of Power</span>{{/if}}
       {{#if tf.awakeningLimit.super}}<span class="dbu-tf-chip warn" data-tooltip="Minions cannot gain Super Awakenings - said, never refused">Super {{tf.awakeningLimit.super}}</span>{{/if}}
       {{#if tf.awakeningLimit.supers}}<span class="dbu-tf-chip warn" data-tooltip="You can only have 1 Super Awakening - said, never refused">Super {{tf.awakeningLimit.supers}} of 1</span>{{/if}}
       {{/if}}

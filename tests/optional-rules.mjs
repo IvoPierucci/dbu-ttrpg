@@ -436,6 +436,8 @@ check("none in play: said", none.includes("None in play."), true);
       read("templates", "parts", "actor-transformations.hbs").includes("Remaining Awakening Points: {{tf.awakeningLimit.points.left}}</span>"),
       SHEET.includes('const points = (optionalRule("awakeningPoints") && !unlimited) ? awakeningPointsLeft(limit) : null;'),
       read("templates", "parts", "actor-fusion.hbs").includes("Remaining Awakening Points: {{f.awakenings.points.left}}")], [true, true, true, true]);
+  check("Awakening Points: a Minion's said as Minion Awakening Points, not its Limit, while the rule is in play",
+    read("templates", "parts", "actor-transformations.hbs").includes("{{#if tf.awakeningLimit.points}}Minion Awakening Points{{else}}Minion Awakening Limit{{/if}}, by its Master's base Tier of Power"), true);
 }
 
 // --- Without Limit (a Variant Rule) ----------------------------------------------------------------------------------------------
