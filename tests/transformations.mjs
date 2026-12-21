@@ -5104,6 +5104,16 @@ check("index.json names every file under transformations/ and aspects/, and no o
     [secrets.aspects, secrets.superiorAsRaging, secrets.script.includes("combatRolls += 1(T);"), secrets.script.includes("allow raging.superiorInstead;"),
      secrets.script.includes('[triggered/overkill-damage, 1/encounter, outOfSequence, chosen, effect 5]\nrequires inState("undying") && life.value > 0;\nallow damage.toOneLife;')],
     ["-Draining", true, true, true, true]);
+  // Full Power Super Saiyan through it: its Prerequisite, and Pinnacle of Legacy's (the owner's question, 2026-12-21).
+  const who = (...items) => ({ items, system: { race: "saiyan" } });
+  const met = (id, mastery, text) => T.prerequisiteMet(who(transformation(id, { mastery })), text);
+  check("a Variant's name counts as the original's for a Prerequisite: Ancestral Fully Mastered is a Fully Mastered Super Saiyan 1 - not the other way",
+    [met("ancestral-super-saiyan", 1, "Fully Mastered Super Saiyan 1"), met("ancestral-super-saiyan", 0, "Fully Mastered Super Saiyan 1"),
+     met("future-super-saiyan", 1, "Fully Mastered Super Saiyan 1"), met("ancestral-super-saiyan", 0, "Access to Super Saiyan 1"),
+     met("ancestral-super-saiyan", 0, "Access to Ancestral Super Saiyan"), met("super-saiyan-1", 1, "Access to Ancestral Super Saiyan"),
+     met("kaioken", 1, "Fully Mastered Super Saiyan 1")], [true, false, true, true, true, false, false]);
+  check("either of two of that name will do: Super Saiyan 1 unmastered beside Ancestral Fully Mastered",
+    T.prerequisiteMet(who(transformation("super-saiyan-1"), transformation("ancestral-super-saiyan", { mastery: 1 })), "Fully Mastered Super Saiyan 1"), true);
   const CHO = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("an overkill effect taken: left at 1 Life Point where its block allows damage.toOneLife, Out of Sequence on where it is one; halved otherwise",
     [CHO.includes('const toOne = (block?.statements ?? []).some(statement => (statement.type === "forbid") && statement.allow && (statement.what === "damage.toOneLife"));'),

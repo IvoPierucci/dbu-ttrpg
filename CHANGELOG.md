@@ -7,6 +7,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - Ancestral Super Saiyan: a Variant of Super Saiyan 1 (Origin of the Warrior Race, Ancient Secrets of the Super Saiyan); Super Saiyan
   Blue's Blue Legacy keeps Origin of the Warrior Race (5). An overkill effect may leave you at 1 Life Point (Ancient Secrets (5)).
+- A Variant counts as its original for Prerequisites: Ancestral, Future or Superior Super Saiyan, Fully Mastered, meets Full Power Super
+  Saiyan's "Fully Mastered Super Saiyan 1" (it was marked not met).
 
 ## 0.3.63
 

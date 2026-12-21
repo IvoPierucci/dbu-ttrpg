@@ -2595,14 +2595,20 @@ function prerequisiteClause(actor, clause) {
   const low = value => String(value ?? "").trim().toLowerCase();
   const slug = value => low(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   // Had by name - an Item's, its file's - or not: false only where something of that name exists to be had.
+  // A Variant's among them: "their name counts as that Transformation's name for any effects and prerequisites" (Variant) - Ancestral Super
+  // Saiyan, Fully Mastered, is a Fully Mastered Super Saiyan 1 (Full Power Super Saiyan's); a Variant of a Variant too.
+  const transformationsNamed = name => items.filter(item => {
+    if (item.type !== TRANSFORMATION_TYPE) return false;
+    const names = [item.name];
+    for (let file = fileOf(item), depth = 0; file && (depth < 5); file = file.variantOf ? transformationFile(file.variantOf) : null, depth++) names.push(file.name);
+    return names.some(each => low(each) === low(name));
+  });
   const byName = name => {
     const wanted = low(name);
-    if (items.some(item => (low(item.name) === wanted) || (low(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.name) === wanted)
-      || ((item.type === TRANSFORMATION_TYPE) && (low(fileOf(item)?.name) === wanted)))) return true;
+    if (items.some(item => (low(item.name) === wanted) || (low(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.name) === wanted))
+      || transformationsNamed(name).length) return true;
     return allTraits().some(trait => low(trait.name) === wanted) ? false : null;
   };
-  const transformationNamed = name => items.find(item => (item.type === TRANSFORMATION_TYPE)
-    && [item.name, fileOf(item)?.name].some(each => low(each) === low(name)));
   let match;
   if (/^this character is an adversary$/i.test(clause)) return actor?.type === "adversary";
   if (/^you are not a minion$/i.test(clause)) return actor?.type !== "minion";
@@ -2612,12 +2618,10 @@ function prerequisiteClause(actor, clause) {
     return skill ? ((Number(skill.ranks) || 0) >= Number(match[1])) : null;
   }
   if ((match = /^you possess (\d+)\+ stacks of (?:the )?(.+?)(?: awakening)?$/i.exec(clause))) {
-    const held = transformationNamed(match[2]);
-    return held ? (stacksOf(held) >= Number(match[1])) : false;
+    return transformationsNamed(match[2]).some(held => stacksOf(held) >= Number(match[1]));
   }
   if ((match = /^fully mastered (.+)$/i.exec(clause))) {
-    const held = transformationNamed(match[1]);
-    return held ? isFullyMastered(held) : false;
+    return transformationsNamed(match[1]).some(isFullyMastered);
   }
   if ((match = /^(.+?) race$/i.exec(clause))) return slug(actor?.system?.race) === slug(match[1]);
   if ((match = /^(.+?) subrace$/i.exec(clause))) return slug(actor?.system?.subrace) === slug(match[1]);
