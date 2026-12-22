@@ -5,7 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-- Progression: the Racial Life Modifier's box is short (RLM), and beside it the Life Points (LP/PL) and Ki Points (KP/PL) effects give for each Power Level, each with
+- Progression: the Racial Life Modifier's box is short (RLM), and beside it the Life Points (LP per PL) and Ki Points (KP per PL) effects give for each Power Level, each with
   what gives it on hover.
 
 ## 0.3.72

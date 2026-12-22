@@ -2909,7 +2909,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Undead Survival (1): "this can allow your Racial Life Modifier to become negative".
     if (this.effects?.slots?.["racialLife.mayGoNegative"] !== true) this.racialLifeModifier = Math.max(0, this.racialLifeModifier);
 
-    // What effects give for each Power Level, beside the Racial Life Modifier - Progression's LP/PL and KP/PL (the owner's, 2026-12-22), each
+    // What effects give for each Power Level, beside the Racial Life Modifier - Progression's LP per PL and KP per PL (the owner's, 2026-12-22), each
     // with its workings. An Adversary's "Max LP per PL" and "Max KP per PL" too: "for each Power Level reached".
     // Statstick (2): "Double the amount of Maximum Life and Ki Points you gain due to your Adversary Category."
     const categoryTimes = (this.effects?.slots?.["statstick.double"] === true) ? 2 : 1;

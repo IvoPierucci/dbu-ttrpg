@@ -397,7 +397,7 @@ export function workingsTable(system, key, { extra = [], total = null, aside = [
   // did not apply.
   const named = (first.parts ?? []).filter(part => Number(part.value) !== 0);
   if (named.length) for (const part of named) lines.push(partLine({ label: part.label, value: part.value, written: part.written }));
-  // `bare`: nothing said of a base of 0 - a value effects alone give (Progression's LP/PL and KP/PL).
+  // `bare`: nothing said of a base of 0 - a value effects alone give (Progression's LP per PL and KP per PL).
   else if (!bare || Number(first.base)) lines.push(partLine({ label: "Base", value: first.base }));
 
   for (const step of steps) {
