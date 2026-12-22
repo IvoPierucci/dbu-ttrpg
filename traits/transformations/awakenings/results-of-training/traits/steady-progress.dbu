@@ -1,0 +1,26 @@
+id: results-of-training-steady-progress
+name: Steady Progress
+order: 1
+slot: trait
+description: >
+  Sometimes, taking it slow and putting in the effort to succeed pays off in ways shortcuts to power can’t.
+text: >
+  Steady Progress: Sometimes, taking it slow and putting in the effort to succeed pays off in ways shortcuts to power can’t.
+  (1)-[Passive]: Upon gaining a stack of this Awakening, select either Agility or Tenacity. Increase the Attribute Modifier Bonus of this Transformation (after calculating stacks) for your selected Attribute by 1.
+  (2)-[Passive]: Upon gaining a stack of this Awakening, gain a Character Perk to spend immediately.
+  (3)-[Passive]: Increase your Life Points by 1/2 (rounded up) of Z for each Power Level reached.
+  (4)-[Passive]: Upon gaining a stack of this Awakening, select a Combat Roll. Increase that Combat Roll by 1(T), but you cannot select a Combat Roll that you selected for the last stack of Results of Training (for example, if you selected Strike for the 2nd stack, you cannot select it for the 3rd stack).
+
+---
+
+# (1) An Attribute each Stack, (2) a Character Perk each Stack: its Awakening's header (`bonusPerStack`, `perkPerStack`).
+
+# (3) Life Points 1/2 (rounded up) of its Stacks for each Power Level.
+[passive, effect 3]
+life.perLevel += ceil($Z / 2);
+
+# (4) Each Stack's Combat Roll 1(T): as many as chose it.
+[passive, effect 4]
+strike += $count.stackRoll.strike * 1(T);
+dodge += $count.stackRoll.dodge * 1(T);
+wound += $count.stackRoll.wound * 1(T);

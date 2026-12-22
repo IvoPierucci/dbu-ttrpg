@@ -18,12 +18,9 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## Open items
 
-### Optional Rules: Limit-Breaking Training left (2026-12-20, Ivo's Claude)
+### Optional Rules: untried in Foundry (Ivo's Claude)
 
-The owner's design is in RULINGS (Optional Rules). Built: the Settings tab's selector, the world setting and the Add window; Overkill; Tension;
-Stamina; Desperation; Off-Guard; Profile Buyout; Greater Enhancement; Earned Scaling; Factor Restoration. Limit-Breaking Training waits on the Results of
-Training text: once given, its stacks out of the Transformations tab's Lesser count while the rule is in play (a header in its file, as
-`optionalRule:` is), and a warning of its own past 1(bT). Nothing of it tried in Foundry yet.
+The owner's design is in RULINGS (Optional Rules), all of it built (Limit-Breaking Training, the last, 2026-12-22). Nothing of it tried in Foundry yet.
 
 ### dbu-rpg.com rules update: checklist (2026-12-17, Ivo's Claude)
 
@@ -241,6 +238,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude):** Results of Training (awakenings/results-of-training, the owner's link) and with it Limit-Breaking Training, the last of
+  the Minor Optional Rules. New and generic: `choicePerStack:` counted with `$count.<key>.<value>`, `perkPerStack:`, `outsideLimitRule:` and
+  `outsideLimitMax:`. Untested in Foundry.
 - **2026-12-22 (Ivo's Claude):** Super Saiyan Blue Evolved (evolved/super-saiyan-blue-evolved, the owner's link). New and generic: a charge's mark
   (`chargeMark:`, `system.charging.mark`, chat.mjs chargeMarkOf / answersDenied), the verb `markedEnergyCharge`, `<maneuver>.everyRound`, `mark.<name>`,
   `handsOver: all`, `grantedOnly:`. A new button or window for being targeted or hit is to ask answersDenied - on the card, draw it from

@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved 2026-12-22)", files.length, 129);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved and Results of Training 2026-12-22)", files.length, 130);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2125,6 +2125,76 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes('if (branch.absoluteIgnore === "offered") {'), CH.includes('if (branch.autoDodge === "offered") {'),
      CH.includes('...((halfDivineWager && !reflecting) ? { halfDivineWager: true } : {}),')],
     Array(18).fill(true));
+}
+
+// --- Results of Training (dbu-rpg.com/results-of-training/, the owner's link, 2026-12-22) ----------------------------------------------
+{
+  const file = T.transformationFile("results-of-training");
+  const actorWith = (stacks, picks = {}, powerLevel = 12) => {
+    const item = transformation("results-of-training", { stacks });
+    item.system.choices = Object.entries(picks).map(([key, value]) => ({ key: `choice:${key}`, value }));
+    const trait = traitItem(item, "results-of-training-steady-progress");
+    const actor = new ActorStub({}, { strict: false });
+    actor.items = [item, trait];
+    for (const each of actor.items) each.parent = actor;
+    actor.uuid = "Actor.rot";
+    actor.system = new DBUCharacterData({ powerLevel, progression: progressionTo(powerLevel), life: { value: 99999 }, ki: { value: 99999 } }, { parent: actor, strict: false });
+    for (let pass = 0; pass < 2; pass++) { actor.system.prepareBaseData?.(); actor.system.prepareDerivedData(); }
+    return { actor, item, trait };
+  };
+  check("Results of Training: a Lesser Awakening, Body, 7 Stacks", [T.kindOf(file), file.subtype, file.origin, T.maxStacksOf(file), T.traitFilesOf(file).map(trait => trait.name)],
+    ["awakening", "lesser", "body", 7, ["Steady Progress"]]);
+  const none = actorWith(0).actor.system;
+  const three = actorWith(3, { stackBonus1: "AG", stackBonus2: "TE", stackBonus3: "AG", stackRoll1: "strike", stackRoll2: "wound", stackRoll3: "strike", stackRoll4: "strike" });
+  const now = three.actor.system, tier = Math.max(1, Number(now.tierOfPower) || 1);
+  const by = key => (now.effects.slots[key]?.parts ?? []).filter(part => part.source === "Steady Progress").reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+  check("3 Stacks: FO and MA 1 a Stack, Agility 2 and Tenacity 1 as chosen; Strike twice and Wound once 1(T) - a fourth Stack's choice, not had, unread; Life 1/2 of Z rounded up a Level",
+    [["agility", "force", "tenacity", "scholarship", "insight", "magic", "personality"].map(key => now.attributes[key].mod - none.attributes[key].mod), by("strike"), by("dodge"), by("wound"),
+     by("life.perLevel"), (now.effects.errors ?? []).filter(each => /steady|count/i.test(String(each)))],
+    [[2, 3, 1, 0, 0, 3, 0], 2 * tier, 0, tier, 2, []]);
+  check("Life of Z at each Stack: 1, 1, 2, 2, 3, 3, 4 a Power Level", [1, 2, 3, 4, 5, 6, 7].map(stacks => actorWith(stacks).actor.system.effects.slots["life.perLevel"]?.add), [1, 1, 2, 2, 3, 3, 4]);
+  const rows = T.rowChoicesOf(three.item);
+  check("on Steady Progress's Options: two choices a Stack; the Combat Roll of the Stack beside it said, still there to pick; what is left to choose counted",
+    [T.choicesOwnerOf(three.trait)?.id === three.item.id, rows.map(row => row.key), rows.find(row => row.key === "stackRoll2").options.map(option => option.label),
+     T.rowChoicesOf(actorWith(2, { stackBonus1: "AG" }).item).filter(row => !row.chosen).length],
+    [true, ["stackBonus1", "stackRoll1", "stackBonus2", "stackRoll2", "stackBonus3", "stackRoll3"],
+     ["Strike - Stack 1's, not twice in a row", "Dodge", "Wound"], 3]);
+  // Limit-Breaking Training: out of the Limit while it is in play, 1(bT) at most through it - said.
+  const settings = globalThis.game.settings;
+  const rule = on => { globalThis.game.settings = { get: (scope, key) => ((key === "optionalRules") ? { limitBreakingTraining: on } : settings?.get?.(scope, key)) }; };
+  rule(false);
+  const usual = [T.awakeningCount(three.actor).lesser, T.outsideLimitMost(file, three.actor)];
+  rule(true);
+  const outside = [T.awakeningCount(three.actor).lesser, T.outsideLimitMost(file, three.actor)];
+  globalThis.game.settings = settings;
+  check("Limit-Breaking Training: its Stacks count toward the Limit, or none while the rule is in play - 1(bT) of them at most", [usual, outside],
+    [[3, 0], [0, Number(now.baseTierOfPower)]]);
+  // (2): a Character Perk each Stack gained, at the Power Level of then - by its Stack; gone with it, the others and everybody else's kept.
+  {
+    const TR = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8");
+    const at = TR.indexOf("async function stackPerks(");
+    const said = [];
+    const stackPerks = new Function("foundry", "ui", "DBU", `${TR.slice(at, TR.indexOf("\n}\n", at) + 2).replace('const { default: DBUCharacterData } = await import("./data/actor-character.mjs");', "const DBUCharacterData = DBU;")}\nreturn stackPerks;`)(
+      { utils: { deepClone: structuredClone } }, { notifications: { info: text => said.push(text) } }, DBUCharacterData);
+    const holder = { _source: { system: { characterPerks: [{ source: "A tournament", lvl: 3, choice: "Skill Improvement" }] } }, system: { powerLevel: 9 },
+      async update(changes) { this._source.system.characterPerks = changes["system.characterPerks"]; } };
+    const list = () => holder._source.system.characterPerks.map(perk => [perk.source, perk.lvl, perk.choice]);
+    await stackPerks(holder, file, 0, 2);
+    const two = list();
+    holder.system.powerLevel = 10;
+    holder._source.system.characterPerks[1].choice = "Talent Addition";
+    await stackPerks(holder, file, 2, 3);
+    const more = list();
+    await stackPerks(holder, file, 3, 1);
+    check("a Character Perk a Stack", [two, more, list(), said, (await stackPerks(holder, { name: "Zenkai" }, 0, 3), list().length)],
+      [[["A tournament", 3, "Skill Improvement"], ["Results of Training (Stack 1)", 9, ""], ["Results of Training (Stack 2)", 9, ""]],
+       [["A tournament", 3, "Skill Improvement"], ["Results of Training (Stack 1)", 9, "Talent Addition"], ["Results of Training (Stack 2)", 9, ""], ["Results of Training (Stack 3)", 10, ""]],
+       [["A tournament", 3, "Skill Improvement"], ["Results of Training (Stack 1)", 9, "Talent Addition"]],
+       ["Results of Training: 2 Character Perks to choose on the Progression tab.", "Results of Training: a Character Perk to choose on the Progression tab."], 2]);
+    check("as it is added, as its Stacks change, as it is taken away", [TR.includes("await stackPerks(actor, file, 0, stacksOf(item, file));"),
+      TR.includes("await stackPerks(item.parent, fileOf(item), Number(options?.dbuStacksBefore) || 0, stacksOf(item));"),
+      TR.includes("if (leaving) await stackPerks(actor, fileOf(leaving), stacksOf(leaving), 0);")], [true, true, true]);
+  }
 }
 
 // --- Divine Saiyan: Super Saiyan God and Super Saiyan Blue (dbu-rpg.com/divine-saiyan/, the user's link, 2026-12-19) -------------------

@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Results of Training, a Lesser Awakening of 7 Stacks: Agility or Tenacity and a Combat Roll chosen each Stack on Steady Progress's Options tab, a
+  Character Perk each Stack on the Progression tab. The Limit-Breaking Training Optional Rule works with it: its Stacks out of the Awakening Limit
+  while it is on, more than 1(bT) said.
 - The Resources list has only what the rules name: Divine Battle Born (doubled) and No regaining (Radiant God) are off it - the doubled stacks are
   said on Divine Battle Born's own row while they last - and so are the counts kept for Arrogance, Coup de Grace, Tuffle-Raised, Savagery, Resilient Foe
   and Corrupted Body.

@@ -108,6 +108,10 @@ Special Maneuver.
 - **A choice each Stack** (a row choice per Stack it has - on its row, or on its Trait's Options tab with `choicesOn:`): `regainsExchanged: true`
   - a Secondary Racial Trait exchanged for a Factor Trait had again beside it; `bonusPerStack: AG/TE/SC/IN/PE` - one of those Attributes
   1 higher, after the Stacks.
+  `choicePerStack: <key> | <Label> | value=Label; ... | not the last` - any other choice, counted in its Traits' scripts as `$count.<key>.<value>`
+  (how many Stacks chose it); "not the last" says beside an option that the Stack before or after has it, never refused - Results of Training.
+- **"Upon gaining a stack, gain a Character Perk":** `perkPerStack: true` - one a Stack on the Progression tab, gone with its Stack.
+- **Out of the Awakening Limit while an Optional Rule is in play:** `outsideLimitRule: <key>`, and `outsideLimitMax: 1(bT)` the most it gives - said.
 - **An Optional Rule's** (`module/optional-rules.mjs`): `optionalRule: <key>` on a Transformation offers it in the Add list only while that
   rule is in play; on a Maneuver, lists it only then (Burst of Power); on a Trait an Optional Rule puts on a Transformation (Greater
   Enhancement's Dedicated Power), it marks that Trait, whose `ownerAspects:` give the Transformation Aspects while the rule is in play and

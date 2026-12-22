@@ -412,7 +412,8 @@ check("none in play: said", none.includes("None in play."), true);
       RT.includes('const id = String((item.system?.choices ?? []).find(entry => entry?.key === `choice:regained${stack}`)?.value ?? "");')], [true, true, true]);
   // maxStacksOf, cut out and run.
   const at = TR.indexOf("export function maxStacksOf(");
-  const maxStacksOf = new Function(`${TR.slice(at, TR.indexOf("\n}\n", at) + 2).replace("export ", "")}\nreturn maxStacksOf;`)();
+  const maxStacksOf = new Function(`${TR.slice(at, TR.indexOf("\n}\n", at) + 2).replace("export ", "")}\n${
+    (from => TR.slice(from, TR.indexOf("\n}\n", from) + 2))(TR.indexOf("function stacksWritten("))}\nreturn maxStacksOf;`)();
   check("a Maximum No of Stacks against the Tier: 1(bT) at base Tier 3 is 3, 1(T) the Tier, a number as it is, none written 1",
     [maxStacksOf({ maxStacks: "1(bT)" }, { system: { baseTierOfPower: 3, tierOfPower: 5 } }), maxStacksOf({ maxStacks: "1(T)" }, { system: { baseTierOfPower: 3, tierOfPower: 5 } }),
       maxStacksOf({ maxStacks: 3 }), maxStacksOf({}), maxStacksOf({ maxStacks: "1(bT)" }, null)], [3, 5, 3, 1, 1]);

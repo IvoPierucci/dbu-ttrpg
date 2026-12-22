@@ -336,8 +336,10 @@ From the page the owner gave (dbu-rpg.com/minor-optional-rules/), gone through o
   Power is the table's); at most 1/2 of the Capacity Rate; the Life Points do not count against Capacity ("they don't say they do").
 - **Overkill:** Damage from one Attacking Maneuver over 1/3 (rounded up) of Max Life Points - the on-Defeated effects' buttons for it do
   not appear, and Automatic ones do not answer. Nothing more on the card.
-- **Limit-Breaking Training:** waits on the Results of Training text. Then: its stacks do not count toward the Transformations tab's
-  Lesser Awakening count; more than 1(bT) stacks, a warning of its own.
+- **Limit-Breaking Training:** while it is in play, no Stack of Results of Training counts toward the Transformations tab's Lesser Awakening
+  count; more than 1(bT) Stacks, a warning of its own. *My reading:* Results of Training (4)'s "you cannot select a Combat Roll that you
+  selected for the last stack" is said on the option and not refused; its Character Perk is at the Power Level its Stack is gained at, and
+  goes with that Stack.
 - **Greater Enhancement:** a button in the list: pick one of your Enhancements; it gets the Transcendent Aspect, Dedicated Power its
   Transcendent Trait. Once per character - another picked moves it. One that does not qualify is warned of, not refused. Dedicated
   Power (4), activating the Burst Limit again as a Standard Maneuver, is the table's.

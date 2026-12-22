@@ -70,6 +70,7 @@
           {{#if row.pending}}<span class="dbu-pending-chip" data-tooltip="Not chosen yet - open it: its Choices"><span class="dbu-pending-dot"></span>{{row.pending}}</span>{{/if}}
           {{#each row.facts as |fact|}}<span class="dbu-tf-dim">{{fact}}</span>{{/each}}
           {{#if row.variant}}<span class="dbu-tf-chip">{{row.variant}}</span>{{/if}}
+          {{#if row.outsideLimit}}<span class="dbu-tf-chip{{#if row.outsideLimit.over}} warn{{/if}}" data-tooltip="{{row.outsideLimit.rule}}: outside the Awakening Limit, {{row.outsideLimit.most}} Stacks at most through it{{#if row.outsideLimit.over}} - said, never refused{{/if}}">{{#if row.outsideLimit.over}}over {{row.outsideLimit.most}}{{else}}no Limit{{/if}}</span>{{/if}}
           {{#if row.racialUnmet}}<span class="dbu-tf-chip warn" data-tooltip="Its Racial Requirement: said, never refused">{{row.racialUnmet}}</span>{{/if}}
           {{! Its Prerequisite: a yellow "!", what it asks on hover - the text took the row's room (the user's, 2026-12-12). }}
           {{#if row.prerequisite}}<span class="dbu-tf-prereq{{#if row.prerequisiteUnmet}} unmet{{/if}}" data-tooltip="Prerequisite: {{row.prerequisite}}"

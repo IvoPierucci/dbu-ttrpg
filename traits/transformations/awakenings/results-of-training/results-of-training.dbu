@@ -1,0 +1,39 @@
+id: results-of-training
+name: Results of Training
+type: awakening
+subtype: lesser
+origin: body
+racial: Any
+prerequisites: N/A
+tier: 1+
+maxStacks: 7
+aspects: 
+bonuses: FO +1, MA +1
+# A choice each Stack it has (transformations.mjs stackChoicesOf), made on Steady Progress's Options tab (`choicesOn`): (1) Agility or Tenacity,
+# its Attribute Modifier Bonus 1 higher after the Stacks (bonusesOf); (4) a Combat Roll - the last Stack's said, still there to pick.
+choicesOn: results-of-training-steady-progress
+bonusPerStack: AG/TE
+choicePerStack: stackRoll | Combat Roll +1(T) | strike=Strike; dodge=Dodge; wound=Wound | not the last
+# (2) A Character Perk as each Stack is gained, on the Progression tab at the Power Level of then; gone with its Stack.
+perkPerStack: true
+# Limit-Breaking Training (an Optional Rule): while it is in play none of its Stacks count toward the Awakening Limit, and more than 1(bT)
+# of them is said (the owner's, 2026-12-20).
+outsideLimitRule: limitBreakingTraining
+outsideLimitMax: 1(bT)
+description: >
+  You’ve spent countless hours putting in the work. You’ve got everything you need to succeed. It’s time for you to show everyone the results of your training.
+text: >
+  You’ve spent countless hours putting in the work. You’ve got everything you need to succeed. It’s time for you to show everyone the results of your training.
+
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Body / Prerequisite(s): N/A / Maximum No of Stacks: 7 / Tier of Power Requirement. 1+
+  AG – · FO +1 · TE – · SC – · IN – · MA +1 · PE –
+
+  Steady Progress: Sometimes, taking it slow and putting in the effort to succeed pays off in ways shortcuts to power can’t.
+  (1)-[Passive]: Upon gaining a stack of this Awakening, select either Agility or Tenacity. Increase the Attribute Modifier Bonus of this Transformation (after calculating stacks) for your selected Attribute by 1.
+  (2)-[Passive]: Upon gaining a stack of this Awakening, gain a Character Perk to spend immediately.
+  (3)-[Passive]: Increase your Life Points by 1/2 (rounded up) of Z for each Power Level reached.
+  (4)-[Passive]: Upon gaining a stack of this Awakening, select a Combat Roll. Increase that Combat Roll by 1(T), but you cannot select a Combat Roll that you selected for the last stack of Results of Training (for example, if you selected Strike for the 2nd stack, you cannot select it for the 3rd stack).
+
+---
+
+# Its own effects are its Trait's (traits/); its numbers are read from the header above (transformations.mjs).

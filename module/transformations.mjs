@@ -246,7 +246,19 @@ export function aspectFile(id) {
  * Restoration's), "1(T)" for each Tier of Power. Over it is warned, never refused.
  */
 export function maxStacksOf(file, actor = null) {
-  const written = String(file?.maxStacks ?? "").trim();
+  return stacksWritten(file?.maxStacks, actor);
+}
+
+/**
+ * The most of its Stacks an Optional Rule gives while it takes them out of the Awakening Limit (`outsideLimitMax:` - "You can only gain 1(bT)
+ * stacks of Results of Training through this means"), or 0 where none does. Over it said, never refused.
+ */
+export function outsideLimitMost(file, actor = null) {
+  return (file?.outsideLimitRule && file.outsideLimitMax && optionalRule(file.outsideLimitRule)) ? stacksWritten(file.outsideLimitMax, actor) : 0;
+}
+
+function stacksWritten(value, actor) {
+  const written = String(value ?? "").trim();
   const tiered = /^(\d+)\s*\((bT|T)\)$/.exec(written);
   if (tiered) {
     const tier = (tiered[2] === "bT") ? Number(actor?.system?.baseTierOfPower) : Number(actor?.system?.tierOfPower);
@@ -260,10 +272,12 @@ export function maxStacksOf(file, actor = null) {
  * its Trait's pencil (`choicesOn:`, the Options tab; the owner's, 2026-12-21: "no me deja elegir nada en option"), one a Stack it has:
  * `regainsExchanged: true` - which Secondary Racial Trait exchanged for a Factor Trait is had again (`regained<N>`, race-traits.mjs
  * regainedTraits); `bonusPerStack: AG/TE/...` - which of those Attributes has its Attribute Modifier Bonus 1 higher (`stackBonus<N>`,
- * bonusesOf). A Stack lost leaves its choice unread; gained again, it is there to change.
+ * bonusesOf); `choicePerStack: <key> | <Label> | value=Label; ... | not the last` - any other, `<key><N>` (Results of Training (4)'s Combat Roll),
+ * which its Traits' scripts count: `$count.<key>.<value>` (rowWritten). "Not the last": the one the Stack before or after chose, said on it -
+ * never refused. A Stack lost leaves its choice unread; gained again, it is there to change.
  */
 function stackChoicesOf(item, file) {
-  if (!file || (!file.regainsExchanged && !file.bonusPerStack)) return [];
+  if (!file || (!file.regainsExchanged && !file.bonusPerStack && !file.choicePerStack)) return [];
   const stacks = stacksOf(item, file);
   const choices = [];
   // Exchanged Secondary Racial Traits: those Factor Traits stand for (`exchangedFor`) - not one another Stack has back already.
@@ -285,6 +299,17 @@ function stackChoicesOf(item, file) {
       const key = `stackBonus${stack}`;
       choices.push({ key, label: (stacks > 1) ? `Attribute +1 (Stack ${stack})` : "Attribute +1", other: "", chosen: rowChoice(item, key),
         options: codes.map(code => ({ value: code, label: BONUS_ATTRIBUTES[code].replace(/^./, letter => letter.toUpperCase()) })) });
+    }
+    if (file.choicePerStack) {
+      const [name, label = name, list = "", rule = ""] = [].concat(file.choicePerStack).join(", ").split("|").map(part => part.trim());
+      const beside = (rule === "not the last") ? [stack - 1, stack + 1].filter(other => (other >= 1) && (other <= stacks))
+        .map(other => ({ other, value: rowChoice(item, `${name}${other}`) })) : [];
+      const key = `${name}${stack}`;
+      choices.push({ key, label: (stacks > 1) ? `${label} (Stack ${stack})` : label, other: "", chosen: rowChoice(item, key),
+        options: list.split(";").map(part => part.split("=").map(each => each.trim())).filter(([value]) => value).map(([value, shown]) => {
+          const taken = beside.find(each => each.value === value);
+          return { value, label: `${shown || value}${taken ? ` - Stack ${taken.other}'s, not twice in a row` : ""}` };
+        }) });
     }
   }
   return choices;
@@ -1308,7 +1333,30 @@ export async function addTransformation(actor, id) {
   }]);
   if (!item) return null;
   await makeTraits(actor, item, file);
+  await stackPerks(actor, file, 0, stacksOf(item, file));
   return item;
+}
+
+/**
+ * "Upon gaining a stack of this Awakening, gain a Character Perk to spend immediately" (`perkPerStack: true` - Results of Training (2)): one on the
+ * Progression tab for each Stack gained, at the Power Level of then, its kind the player's; a Stack lost, its own gone with it. Nothing opened.
+ */
+async function stackPerks(actor, file, before, after) {
+  if (!actor || (file?.perkPerStack !== true) || (before === after)) return;
+  const { default: DBUCharacterData } = await import("./data/actor-character.mjs");
+  const source = stack => `${file.name} (Stack ${stack})`;
+  const perks = foundry.utils.deepClone(actor._source?.system?.characterPerks ?? []);
+  const stackOf = perk => (String(perk.source ?? "").startsWith(`${file.name} (Stack `) ? Number.parseInt(String(perk.source).slice(file.name.length + 8), 10) || 0 : 0);
+  const next = perks.filter(perk => stackOf(perk) <= after);
+  for (let stack = before + 1; stack <= after; stack++) {
+    if (next.some(perk => perk.source === source(stack))) continue;
+    next.push({ source: source(stack), lvl: Math.max(1, Number(actor.system?.powerLevel) || 1), choice: "", talent: "",
+      attributes: Object.fromEntries(Object.keys(DBUCharacterData.ATTRIBUTE_ABBREVIATIONS).map(key => [key, 0])),
+      technique: 0, skillRanks: Array(DBUCharacterData.SKILL_RANK_SLOTS).fill("") });
+  }
+  await actor.update({ "system.characterPerks": next });
+  const gained = after - before;
+  if (gained > 0) ui.notifications.info(`${file.name}: ${(gained > 1) ? `${gained} Character Perks` : "a Character Perk"} to choose on the Progression tab.`);
 }
 
 /** Its Traits, as Items - each through the Racial Traits' own adding (Options asked, what it grants given). */
@@ -1322,6 +1370,8 @@ async function makeTraits(actor, item, file) {
 /** Take a Transformation away, with its Traits and whatever they gave (those `grantedBy` them). */
 export async function removeTransformation(actor, itemId) {
   const items = Array.from(actor?.items ?? []);
+  const leaving = items.find(each => each.id === itemId);
+  if (leaving) await stackPerks(actor, fileOf(leaving), stacksOf(leaving), 0);
   const traits = items.filter(each => each.system?.transformation === itemId).map(each => each.id);
   const given = items.filter(each => traits.includes(each.flags?.["dbu-ttrpg"]?.grantedBy)).map(each => each.id);
   const ids = [itemId, ...traits, ...given].filter(id => actor.items.has(id));
@@ -1358,6 +1408,8 @@ export function awakeningCount(actor) {
     if (kindOf(file) !== "awakening") continue;
     if (fusionLeftOut(item)) continue;
     if (listOf(file.limitFreeWith).some(id => had.has(id))) continue;
+    // Nor one an Optional Rule takes out of it (`outsideLimitRule:` - Limit-Breaking Training's Results of Training).
+    if (file.outsideLimitRule && optionalRule(file.outsideLimitRule)) continue;
     const type = String(file.subtype ?? "").toLowerCase();
     if (!(type in count)) continue;
     count[type] += Math.max(0, (Number(item.system?.stacks) || 0) - (Number(item.system?.temporaryStacks) || 0));
@@ -2816,13 +2868,15 @@ async function syncNow(actor) {
 
 /**
  * Its row's choices written into a text: $row.<key> its value, $label.<key> its label, $is.<key>.<value> 1 where that one is chosen and 0
- * where not. One not chosen: nothing.
+ * where not. One not chosen: nothing. $count.<key>.<value>: of a choice each Stack makes (stackChoicesOf), how many chose that one.
  */
 function rowWritten(item, file, text) {
   if (!String(text ?? "").includes("$")) return String(text ?? "");
   const choices = rowChoicesOf(item, file);
   const of = key => choices.find(choice => choice.key === key);
   return String(text)
+    .replace(/\$count\.([\w]+)\.([\w-]+)/g, (all, key, value) => String(choices.filter(choice => (choice.chosen === value)
+      && choice.key.startsWith(key) && /^\d+$/.test(choice.key.slice(key.length))).length))
     .replace(/\$is\.([\w]+)\.([\w-]+)/g, (all, key, value) => (rowChoice(item, key) === value) ? "1" : "0")
     .replace(/\$label\.([\w]+)/g, (all, key) => (choice => choice?.options.find(option => option.value === choice.chosen)?.label ?? "")(of(key)))
     .replace(/\$row\.([\w]+)/g, (all, key) => rowChoice(item, key) || "0");
@@ -3124,6 +3178,10 @@ export function registerAspectHooks() {
       && ((Number(changes.system.stacks) || 0) > (Number(options?.dbuStacksBefore) || 0))) {
       await (await import("./chat.mjs")).freeUniqueOfTransformation(item.parent, fileOf(item).id);
     }
+    // A Character Perk each, gained or lost with it (`perkPerStack: true`).
+    if (foundry.utils.hasProperty(changes, "system.stacks") && fileOf(item)?.perkPerStack) {
+      await stackPerks(item.parent, fileOf(item), Number(options?.dbuStacksBefore) || 0, stacksOf(item));
+    }
     if (!foundry.utils.hasProperty(changes, "system.active")) return;
     const actor = item.parent;
     await syncWhileIn(actor);
@@ -3199,7 +3257,7 @@ export async function leaveOnCondition(actor, key) {
   ui.notifications.info(`${actor.name} leaves ${leaving.map(id => items.find(each => each.id === id)?.name).join(", ")}.`);
 }
 
-// The Stacks held before an update, for `freeUniquePerStack` (registerAspectHooks).
+// The Stacks held before an update, for `freeUniquePerStack` and `perkPerStack` (registerAspectHooks).
 globalThis.Hooks?.on?.("preUpdateItem", (item, changes, options) => {
   if ((item?.type === TRANSFORMATION_TYPE) && foundry.utils.hasProperty(changes, "system.stacks")) options.dbuStacksBefore = Number(item.system?.stacks) || 0;
 });

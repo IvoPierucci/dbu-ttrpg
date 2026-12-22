@@ -163,6 +163,11 @@ export function optionalRule(key) {
   return optionalRules()[key] === true;
 }
 
+/** An Optional Rule's name, by its key. */
+export function optionalRuleName(key) {
+  return OPTIONAL_RULE_GROUPS.flatMap(group => group.rules).find(rule => rule.key === key)?.name ?? String(key ?? "");
+}
+
 /**
  * Overkill: "If an Attacking Maneuver deals Damage more than 1/3 (rounded up) of your Maximum Life Points, you cannot trigger any effects
  * that would occur upon being Defeated by that Attacking Maneuver." Whether this Damage does - the rule in play or not.

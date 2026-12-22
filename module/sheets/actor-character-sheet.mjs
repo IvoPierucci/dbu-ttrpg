@@ -12,7 +12,7 @@ import { fusionContext, racesOf } from "../fusion.mjs";
 import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransformation, aspectFile, aspectsOf, bonusesOf, bonusShown,
   adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
   removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
-  lettersOf, awakeningCount, keepTemporary, endTemporary, isMastered, mostScalesUnearned, maxStacksOf, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
+  lettersOf, awakeningCount, keepTemporary, endTemporary, isMastered, mostScalesUnearned, maxStacksOf, outsideLimitMost, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
   rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, groupPickerOf, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
 import { vehicleHolding } from "../vehicle-crew.mjs";
@@ -141,7 +141,7 @@ import { favoredTechniqueTP } from "../favored.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
 import { exportCharacter, importCharacter } from "../character-file.mjs";
-import { awakeningPointsLeft, greaterEnhancementOf, openEarnedScalingWindow, openLifeRollsWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
+import { optionalRuleName, awakeningPointsLeft, greaterEnhancementOf, openEarnedScalingWindow, openLifeRollsWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
   optionalRuleGroupsView,
   profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
 import {
@@ -7690,6 +7690,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         // As its file writes it - "1(bT)" against the base Tier of Power (maxStacksOf).
         maxStacks: maxStacksOf(file, this.actor),
         overStacks: (Number(item.system.stacks) || 0) > maxStacksOf(file, this.actor),
+        // Out of the Awakening Limit by an Optional Rule (outsideLimitMost): said - and more of them than it gives.
+        outsideLimit: (most => !most ? null : { over: (Number(item.system.stacks) || 0) > most, most,
+          rule: optionalRuleName(file.outsideLimitRule) })(outsideLimitMost(file, this.actor)),
         tier: String(row.values.tier ? `${row.values.tier}+` : (file?.tier ?? "")),
         stress: (kind === "awakening") ? "" : stressOf(item, file),
         peaked,
