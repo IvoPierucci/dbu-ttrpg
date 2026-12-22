@@ -228,11 +228,13 @@ check("Effects with what the roll meets at the dice - Diminishing, the Muscle Pe
    "return { total, raw, effects: raw - base,"].every(bit => SHEET.includes(bit)));
 check("the total's hover the Aptitudes and Effects alone; a Foundation's Strike the total and its own; the Wound less a Threshold's penalty",
   SHEET.includes('totalTip: breakdownTable(atLeastNothing([...sources, { label: "Effects", value: raw - base }]')
-    && SHEET.includes("const raw = strikeRoll.raw + ((system.combat?.strikeBy?.[key] ?? strike) - strike);")
+    // What the roll gives back where its penalties are ignored, in the numbers and a line of its own (2026-12-22).
+    && SHEET.includes("const raw = strikeRoll.raw + (by - strike) + back;")
     && SHEET.includes('strikeWorkings: breakdownTable(atLeastNothing([partLine({ label: "Strike", value: strikeRoll.raw }),')
     // The Wound with a Health Threshold's penalty in its number too, a line of its own (the user's).
-    && SHEET.includes("const raw = value - thresholdPenalty;")
-    && SHEET.includes('...(thresholdPenalty ? [partLine({ label: "Health Threshold", value: -thresholdPenalty })] : [])')
+    && SHEET.includes('const later = [...(thresholdPenalty ? [{ label: "Health Threshold", value: -thresholdPenalty }] : [])];')
+    && SHEET.includes('later.push(...backLine(givenBack("wound", value, later, `wound.${key}`)));')
+    && SHEET.includes("later.push(...backLine(givenBack(slot, value, later)));")
     && SHEET.includes("wound: woundOf(key).total,"));
 // Minimums (the user's rulebook page): no value below 0 - the totals stop there, said on their hover; Effects as it is.
 check("the totals stop at 0, said on their hover",

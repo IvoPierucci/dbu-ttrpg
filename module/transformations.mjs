@@ -692,22 +692,23 @@ export function originalFormOf(items) {
  * What else changes as one Transformation is put in use or by, ticked by hand (the user's) - the changes to the others; null where it
  * may not be done:
  * - an Evolved Stage is ticked and unticked as an Enhancement is, on whatever Form you are in - none, and it may not be entered.
- *   Another Evolved Stage put by, but where either is Pinnacle;
+ *   Another Evolved Stage put by, but where either is Pinnacle - one alone kept beside it (stagesKeptWith; `beside`, those entered with it);
  * - a Form puts any other Form by - an Evolved Stage in use stays, on the Form now in use;
  * - an Enhancement puts any other Enhancement by - but a Transcended one, which counts as a Form (the owner's, 2026-12-11: "only with a
  *   Form, or a Transcended Enhancement"): it puts the Form by and any other Transcended one, and keeps an Enhancement; a Form puts a
  *   Transcended one by ("Transcended takes the Form's place", the user's, 2026-11-12). `transcended`: as it is entered, not as it was;
  * - the last Form put by takes the Evolved Stages with it.
  */
-export function inUseChanges(items, item, on, { transcended } = {}) {
+export function inUseChanges(items, item, on, { transcended, beside = [] } = {}) {
   const kind = kindOf(fileOf(item));
   const all = Array.from(items ?? []).filter(each => (each.type === TRANSFORMATION_TYPE) && (each.id !== item.id));
   const kindOfEach = each => kindOf(fileOf(each));
-  const together = evolvedTogether;
   const putBy = list => list.map(each => ({ _id: each.id, "system.active": false }));
   if (on && (kind === "evolved")) {
     if (!originalFormOf(all)) return null;
-    return putBy(all.filter(each => each.system?.active && (kindOfEach(each) === "evolved") && !together(item, each)));
+    const stages = all.filter(each => each.system?.active && (kindOfEach(each) === "evolved"));
+    const kept = stagesKeptWith(item, stages, beside);
+    return putBy(stages.filter(each => !kept.includes(each)));
   }
   const transcendedOf = each => (kindOfEach(each) === "enhancement") && Boolean(each.system?.transcended);
   const asForm = each => (kindOfEach(each) === "form") || transcendedOf(each);
@@ -823,12 +824,24 @@ export function extraEnhancementsOf(list) {
  * one of them is at level 2, its own left aside (my reading). Whether two Evolved Stages may be used together.
  */
 export function evolvedTogether(a, b) {
-  const pinnacle = each => {
-    const found = parseAspects(fileOf(each)?.aspects).find(aspect => aspect.id === "pinnacle");
-    return found ? (Number(found.level) || 1) : 0;
-  };
-  const [pa, pb] = [pinnacle(a), pinnacle(b)];
+  const [pa, pb] = [pinnacleOf(a), pinnacleOf(b)];
   return Boolean(pa || pb) && !(pa && pb && (pa < 2) && (pb < 2));
+}
+
+/** An Evolved Stage's level of the Pinnacle Aspect, 0 without it. */
+function pinnacleOf(each) {
+  const found = parseAspects(fileOf(each)?.aspects).find(aspect => aspect.id === "pinnacle");
+  return found ? (Number(found.level) || 1) : 0;
+}
+
+/**
+ * Of the Evolved Stages in use, the one that stays as `entered` is entered: one on top of one other and no more (the owner's, 2026-12-22 -
+ * Super Saiyan Blue Evolved, Perfected Constraint and Full Power are not all used at once), whatever goes with each of them. Of several that
+ * go with it, one entered along with it (`beside`, their ids) first, then the one of the lowest level of Pinnacle - the one beneath (my reading).
+ */
+export function stagesKeptWith(entered, stages, beside = []) {
+  return Array.from(stages ?? []).filter(each => evolvedTogether(entered, each))
+    .sort((a, b) => (Number(beside.includes(b.id)) - Number(beside.includes(a.id))) || (pinnacleOf(a) - pinnacleOf(b))).slice(0, 1);
 }
 
 /** Those in use. */
@@ -1800,9 +1813,14 @@ export function stressRequirementFor(actor, item, options = {}) {
   const leaving = new Set((inUseChanges(items, item, true, { transcended: options.transcended }) ?? [])
     .filter(change => change["system.active"] === false).map(change => change._id));
   for (const id of enhancementsLeftWith(items, [...leaving], item)) leaving.add(id);
+  // Two Evolved Stages at most (stagesKeptWith): two entered leave every other, one keeps one of those in use.
+  const entered = [item, ...stages].filter(each => kindOf(fileOf(each)) === "evolved");
+  const stagesInUse = transformationItems(actor).filter(each => inUse(each) && (kindOf(fileOf(each)) === "evolved") && !leaving.has(each.id)
+    && !entered.includes(each));
+  const kept = !entered.length ? stagesInUse : (entered.length > 1) ? [] : stagesKeptWith(entered[0], stagesInUse);
+  for (const each of stagesInUse) if (!kept.includes(each)) leaving.add(each.id);
   const others = transformationItems(actor).filter(each => (each.id !== item.id) && inUse(each) && !leaving.has(each.id) && !stageIds.has(each.id)
-    && (kindOf(fileOf(each)) !== "awakening")
-    && !(stages.length && (kindOf(fileOf(each)) === "evolved") && !stages.every(stage => evolvedTogether(stage, each))));
+    && (kindOf(fileOf(each)) !== "awakening"));
   const worked = combinedRequirement([item, ...stages, ...others], items, item, options);
   let { requirement } = worked;
   const parts = [...worked.parts];
@@ -1963,8 +1981,8 @@ export function linkedBlocked(actor, item) {
  * Entered: in use with what was chosen - Grade, Higher Scales, Prelude, Transcended - and what that puts by (inUseChanges). Null where
  * it may not be (an Evolved Stage in no Form).
  */
-export async function enterTransformation(actor, item, { grade, scales, prelude, transcended, intoTier } = {}) {
-  const changes = inUseChanges(Array.from(actor.items), item, true, { transcended });
+export async function enterTransformation(actor, item, { grade, scales, prelude, transcended, intoTier, beside } = {}) {
+  const changes = inUseChanges(Array.from(actor.items), item, true, { transcended, beside });
   if (!changes) return null;
   const own = { _id: item.id, "system.active": true };
   if (grade !== undefined) own["system.grade"] = Math.max(1, Number(grade) || 1);

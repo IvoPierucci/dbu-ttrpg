@@ -5281,6 +5281,20 @@ function strikePenaltiesIgnored(actor, slot, parts, foundation = "") {
 }
 
 /**
+ * What a Combat Roll that ignores its penalties (`strike.ignorePenalties`, a Dodge's, a Wound's - Secret of the Self-Centered (6)) gets back
+ * over the sheet's number, for that number: `value`, the sheet's, made through the Slot `key` ("wound.physical"); `later`, what is taken off
+ * as it is rolled. As the roll itself works it out (strikePenaltiesIgnored). 0 where none is ignored.
+ */
+export function penaltiesGivenBack(actor, slot, value, later = [], key = slot) {
+  // A Dodge Roll takes what effects write to it a row each (dodgeBonus): so here.
+  const taken = (slot === "dodge") ? (actor.system.effects?.slots?.dodge?.parts ?? [])
+    .filter(part => (part.op === "add") && (Number(part.value) < 0)).map(part => ({ label: part.source, value: Number(part.value) })) : [];
+  const total = list => list.reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+  const parts = [{ label: slot, value: value - total(taken), workingsKey: key }, ...taken, ...later];
+  return total(strikePenaltiesIgnored(actor, slot, parts, (slot === "wound") ? (key.split(".")[1] ?? "") : "")) - total(parts);
+}
+
+/**
  * Card for a check whose result needs to stand out. The parts line keeps the working
  * visible; the total is what the player actually reads, so it carries the emphasis.
  */
@@ -11304,7 +11318,7 @@ async function respondDialog(message, respondable, { initials = new Map(), check
 function respondRollData(actor, attack) {
   const balancedTier = (actor.system?.effects?.slots?.["balanced.defender"] === true) ? balancedCost(actor).tier : 0;
   const formula = key => {
-    const parts = DEFENCES[key]?.parts?.(actor, attack);
+    const parts = defenceParts(actor, key, attack);
     return parts ? { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, null, key), parts: windowParts(actor, parts.map(part =>
       (DEFENCE_WORKINGS[part.label] ? { ...part, workingsKey: DEFENCE_WORKINGS[part.label] } : part))) } : null;
   };
@@ -11345,7 +11359,7 @@ function respondRollData(actor, attack) {
     directHit: { ...damage("directHit"), balanced: balancedTier ? damage("directHit", balancedTier) : null },
     guard: { ...damage("guard"), balanced: balancedTier ? damage("guard", balancedTier) : null },
     powerFlare: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, null, "wound"), parts: windowParts(actor, [
-      { label: "Wound", value: actor.system.combat?.wound?.energy ?? 0, workingsKey: "wound.energy" }]) }
+      { label: "Wound", value: actor.system.combat?.wound?.energy ?? 0, workingsKey: "wound.energy" }], "wound") }
   };
 }
 
@@ -12231,10 +12245,10 @@ function hitRollData(actor, attack) {
   return {
     block: { what: `Strike Roll &middot; Block, with your Shield &middot; ${attack.result?.strike?.total ?? "?"} to beat`,
       formula: { base, dice: diceOf("strike"),
-        parts: windowParts(actor, [{ label: "Strike", value: actor.system.combat?.strike ?? 0, workingsKey: "strike" }]) } },
+        parts: windowParts(actor, [{ label: "Strike", value: actor.system.combat?.strike ?? 0, workingsKey: "strike" }], "strike") } },
     barrier: { what: "Wound Roll &middot; Barrier &middot; taken off the Damage",
       formula: { base, dice: diceOf("wound"),
-        parts: windowParts(actor, barrierParts(actor, "energy")) } },
+        parts: windowParts(actor, barrierParts(actor, "energy"), "wound", "energy") } },
     wall: { what: `Damage if hit &middot; Defense Wall &middot; ${DAMAGE_CATEGORIES[category]?.label ?? ""} Category`,
       line: `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="Their Wound Roll, taken in your Ally's place">Wound</span>`
         + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${Handlebars.escapeExpression(`Soak Value ${soak}, +1/2 (rounded up) for Defense Wall`)}">${wallSoak} Soak</span>`
@@ -12244,7 +12258,7 @@ function hitRollData(actor, attack) {
         ...(charges ? [{ label: "Energy Charges and Power Shot", value: -charges * tier }] : [])] } },
     flare: { what: "Wound Roll &middot; Power Flare &middot; against their Wound",
       formula: { base, dice: diceOf("wound"),
-        parts: windowParts(actor, [{ label: "Wound", value: actor.system.combat?.wound?.energy ?? 0, workingsKey: "wound.energy" }]) } }
+        parts: windowParts(actor, [{ label: "Wound", value: actor.system.combat?.wound?.energy ?? 0, workingsKey: "wound.energy" }], "wound") } }
   };
 }
 
@@ -12613,7 +12627,7 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     if (man === "barrier") {
       const key = value(element, "hit-barrier-foundation") || "energy";
       return show(`Wound Roll &middot; ${esc(entry.barrier?.item?.name ?? "Barrier")} &middot; taken off the Damage`, formulaHtml({ base: DBUCharacterData.BASE_DIE,
-        dice: combatDiceGroups(actor, null, "wound"), parts: windowParts(actor, barrierParts(entry.barrier?.user, key)) }));
+        dice: combatDiceGroups(actor, null, "wound"), parts: windowParts(actor, barrierParts(entry.barrier?.user, key), "wound", key) }));
     }
     if (man === "intervene") {
       const effect = value(element, "hit-effect");
@@ -17238,7 +17252,7 @@ async function rollMeteorWound(message, actor, hit) {
   const triggers = triggersFor(actor, ["hit", "before-wound"]);
   const ready = await prepareRoll(actor, triggers, `${attack.maneuverName} - God Meteor`, `Damage Reduction ${meteor.dr}`,
     { combatRoll: true, attackingManeuver: true, formula: { base: DBUCharacterData.BASE_DIE,
-      dice: combatDiceGroups(actor, woundDice(actor, attack), "wound"), parts: windowParts(actor, woundParts(actor, attack)) } });
+      dice: combatDiceGroups(actor, woundDice(actor, attack), "wound"), parts: windowParts(actor, woundParts(actor, attack), "wound", attack.foundation) } });
   if (!ready) return;
   if (hit.messageId) await message.setFlag(SCOPE, METEOR_HIT_FLAG, { ...hit, rolled: true });
   const wound = await rollSide(actor, woundParts(actor, attack), {
@@ -17397,7 +17411,7 @@ export async function askShock(actor, maneuver) {
   const attack = shockAttack(actor, picked);
   const ready = await prepareRoll(actor, [], maneuver.name, "Off your own Life Points", { combatRoll: true,
     formula: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, woundDice(actor, attack), "wound"),
-      parts: windowParts(actor, woundParts(actor, attack)) } });
+      parts: windowParts(actor, woundParts(actor, attack), "wound") } });
   return ready ? { foundation: picked } : null;
 }
 
@@ -18239,7 +18253,7 @@ async function rollEnergyDrain(message, actor) {
   const attack = { ...shockAttack(actor, "magic"), maneuverName: clash.maneuverName };
   const ready = await prepareRoll(actor, [], clash.maneuverName, `Off ${target.name}'s Ki Points`, { combatRoll: true,
     formula: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, woundDice(actor, attack), "wound"),
-      parts: windowParts(actor, woundParts(actor, attack)) } });
+      parts: windowParts(actor, woundParts(actor, attack), "wound") } });
   if (!ready) return false;
   await requestEdit(message, { type: "clash", clash: { ...message.getFlag(SCOPE, CLASH_FLAG), energyDrain: { ...drain, rolled: true } } });
   const wound = await rollSide(actor, woundParts(actor, attack), {
@@ -37510,9 +37524,10 @@ export function attackPreview(actor, attack) {
   return {
     strike: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, strikeDice, "strike", signature),
       // And Violent Monster's against a lower Threshold, a Technique's against each target (Long Range...), as the Strike Roll's window.
-      parts: windowParts(actor, [...strikeParts(actor, preview), ...lowerThresholdStrike(actor, preview), ...techniqueAgainstParts(actor, preview)]) },
+      parts: windowParts(actor, [...strikeParts(actor, preview), ...lowerThresholdStrike(actor, preview), ...techniqueAgainstParts(actor, preview)],
+        "strike") },
     wound: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, woundDice(actor, preview), "wound", signature),
-      parts: windowParts(actor, woundParts(actor, preview)) }
+      parts: windowParts(actor, woundParts(actor, preview), "wound", preview.foundation) }
   };
 }
 
@@ -37668,9 +37683,12 @@ function rollOwnDice(actor, roll = null, signature = false) {
   ].filter(group => group.formula);
 }
 
-/** A roll's parts for its window: each with the sheet's workings where it names them. */
-function windowParts(actor, parts) {
-  return parts.map(part => (part.workingsKey
+/**
+ * A roll's parts for its window: each with the sheet's workings where it names them. `slot` and `foundation`, a Combat Roll's - the penalties
+ * it ignores left off as the roll itself leaves them (strikePenaltiesIgnored), so that the window says what is rolled.
+ */
+function windowParts(actor, parts, slot = "", foundation = "") {
+  return (slot ? strikePenaltiesIgnored(actor, slot, parts, foundation) : parts).map(part => (part.workingsKey
     ? { ...part, workings: workingsTable(actor.system, part.workingsKey) } : part));
 }
 
@@ -39147,7 +39165,8 @@ async function attackerStage(message, attack, attacker) {
       top: `${resourceLine(attacker)}${rollAttackLine(attack, "Attacking")}`,
       formula: { what: "Strike Roll", base: DBUCharacterData.BASE_DIE,
         dice: combatDiceGroups(attacker, null, "strike", effectSignature(attacker, attack)),
-        parts: windowParts(attacker, [...strikeParts(attacker, attack), ...lowerThresholdStrike(attacker, attack), ...techniqueAgainstParts(attacker, attack)]) } });
+        parts: windowParts(attacker, [...strikeParts(attacker, attack), ...lowerThresholdStrike(attacker, attack), ...techniqueAgainstParts(attacker, attack)],
+          "strike") } });
   if (!ready) return;
   // Powerful Heartbeat (3): "If you enter a Transformation through the Heartbeat Aspect during one of your Attacking Maneuvers, you may apply
   // an Energy Charge to that Attacking Maneuver" - asked, once a Combat Encounter.
@@ -39626,7 +39645,7 @@ async function woundStage(message, attack, { missed = false } = {}) {
           awaitsFollowUps(attack) ? " &middot; + what the Additional Strikes add" : ""}`,
         base: DBUCharacterData.BASE_DIE,
         dice: combatDiceGroups(attacker, woundDice(attacker, attack), "wound", effectSignature(attacker, attack)),
-        parts: windowParts(attacker, woundParts(attacker, attack)) }
+        parts: windowParts(attacker, woundParts(attacker, attack), "wound", attack.foundation) }
     });
   if (!ready) return;
   // What the window said to the hit's questions, spent now - rollAttackWound reads the answer kept for this attack.
@@ -41728,12 +41747,18 @@ const DEFENCES = {
 const DEFENCE_WORKINGS = Object.freeze({ "Defense Value": "defenseValue", "Dodge bonus": "dodge", Strike: "strike",
   Parry: "parry" });
 
+/** What a defence's roll adds, the penalties it ignores left off as its roll leaves them - a Parry a Strike Roll, the others a Dodge's. */
+function defenceParts(actor, key, attack) {
+  const parts = DEFENCES[key]?.parts?.(actor, attack);
+  return parts ? strikePenaltiesIgnored(actor, ["dodge", "crossCounter", "crossCounterSignature"].includes(key) ? "dodge" : "strike", parts) : null;
+}
+
 /**
  * A defence's roll as a formula - Respond's Dodge, each of Defend's options - or "" for one that rolls nothing (Guard,
  * Direct Hit, Power Flare): the dice of a Combat Roll and the parts it adds, each naming itself on hover.
  */
 function defenceFormula(actor, key, attack) {
-  const parts = DEFENCES[key]?.parts?.(actor, attack);
+  const parts = defenceParts(actor, key, attack);
   if (!parts) return "";
   return formulaHtml({ base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, null, key),
     parts: windowParts(actor, parts.map(part => (DEFENCE_WORKINGS[part.label]
@@ -42164,7 +42189,7 @@ async function barrierStage(message, attack, { user, item, covers, massive }, pr
   // The Wound Roll it raises, per Foundation - the one shown follows the one picked.
   const formulas = Object.fromEntries(foundations.map(key => [key, formulaHtml({ base: DBUCharacterData.BASE_DIE,
     dice: combatDiceGroups(user, null, "wound"),
-    parts: windowParts(user, barrierParts(user, key)) })]));
+    parts: windowParts(user, barrierParts(user, key), "wound", key) })]));
   // Picked in the Apply effects window (the user's, 2026-12-05): no window of its own.
   const chosen = preset ? { on: covers.some(each => each.uuid === preset.on) ? preset.on : covers[0].uuid,
     foundation: foundations.includes(preset.foundation) ? preset.foundation : best, all: Boolean(preset.all && massiveKi) }
@@ -42287,7 +42312,7 @@ async function blockStage(message, attack, target, shields) {
   ];
   const ready = await prepareRoll(target, [], `Block - ${shield.name}`, `Beat ${attack.result?.strike?.total ?? 0}`,
     { combatRoll: true, formula: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(target, null, "strike"),
-      parts: windowParts(target, parts) } });
+      parts: windowParts(target, parts, "strike") } });
   if (!ready) return;
   if (!await payCounter(target, getManeuver("block") ?? { id: "block", name: "Block" }, 1)) return;
   await recordManeuverType(target, "counter");
@@ -46159,7 +46184,7 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     // Evolved Stages entered with it (the Transformation window's): on the Form now in use, as one entering.
     for (const id of into.stageIds ?? []) {
       const stage = actor.items.get(id);
-      if (stage) await T.enterTransformation(actor, stage, { intoTier: into.intoTier });
+      if (stage) await T.enterTransformation(actor, stage, { intoTier: into.intoTier, beside: [item?.id, ...into.stageIds].filter(Boolean) });
     }
     // What this entering's Legend Realized gives is recorded anew (legendRealized `entering`): none yet.
     if (actor.getFlag?.(SCOPE, "legendEntered")) await requestActorUpdate(actor, { ...unset(`flags.${SCOPE}.legendEntered`) });
@@ -46625,7 +46650,7 @@ async function defendAgainst(message, target, attack, then = chooseDefence, pres
   const flareFormula = (foundation, wager) => formulaHtml({ base: DBUCharacterData.BASE_DIE,
     dice: combatDiceGroups(target, null, "wound"), parts: windowParts(target, [
       { label: "Wound", value: target.system.combat.wound[foundation] ?? 0, workingsKey: `wound.${foundation}` },
-      { label: "Ki Wager", value: wager }]) });
+      { label: "Ki Wager", value: wager }], "wound") });
 
   const options = open.map(([key, option], index) => {
     const cost = defendOptionCost(key, target, attack);

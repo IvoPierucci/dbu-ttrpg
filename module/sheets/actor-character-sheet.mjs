@@ -82,6 +82,7 @@ import {
   evaluateCheck,
   enterEncounter,
   prepareRoll,
+  penaltiesGivenBack,
   rollSteadfastCheck,
   sensesAsked,
   skillNatural,
@@ -2250,10 +2251,14 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // Minimums: "No rule can cause you to have a negative numeric value" - a total the penalties take below nothing stops
     // at 0, said on its hover (the roll does the same, chat.mjs). What Effects comes to is shown as it is.
     const atLeastNothing = (lines, raw) => (raw < 0) ? [...lines, floorLine(-raw, 0, "no value goes below 0")] : lines;
+    // What a roll that ignores its penalties gets back (chat.mjs penaltiesGivenBack): in the total, and a line of its own.
+    const givenBack = (slot, value, later, key = slot) => penaltiesGivenBack(this.actor, slot, value, later, key);
+    const backLine = value => value ? [{ label: "Penalties ignored", value }] : [];
     const rollOf = (slot, sources) => {
       const value = system.combat?.[slot] ?? 0;
       const step = system.effects?.workings?.[slot];
       const later = atTheDice(slot);
+      later.push(...backLine(givenBack(slot, value, later)));
       const raw = value + later.reduce((sum, part) => sum + part.value, 0);
       const total = Math.max(0, raw);
       const base = sources.reduce((sum, source) => sum + source.value, 0);
@@ -2279,7 +2284,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       const step = system.effects?.workings?.[`wound.${key}`];
       const reaches = Boolean(massive) && DBUCharacterData.MASSIVE_POWER_FOUNDATIONS.includes(key);
       const value = (system.combat?.wound?.[key] ?? 0) + (reaches ? massive : 0);
-      const raw = value - thresholdPenalty;
+      const later = [...(thresholdPenalty ? [{ label: "Health Threshold", value: -thresholdPenalty }] : [])];
+      later.push(...backLine(givenBack("wound", value, later, `wound.${key}`)));
+      const raw = value + later.reduce((sum, part) => sum + part.value, 0);
       const total = Math.max(0, raw);
       const named = (step?.parts ?? []).filter(part => Number(part.value) !== 0);
       const lines = [
@@ -2288,7 +2295,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         ...(step?.contributions ?? []).map(contributionLine),
         ...(reaches ? [partLine({ label: "Super Stacks (Massive Power)", written: (massiveStacks === 1) ? "+1/4 Force" : `+${massiveStacks} × 1/4 Force`,
           value: massive })] : []),
-        ...(thresholdPenalty ? [partLine({ label: "Health Threshold", value: -thresholdPenalty })] : [])
+        ...later.map(part => partLine(part))
       ];
       return { total, tip: breakdownTable(atLeastNothing(lines, raw), total) };
     };
@@ -2302,14 +2309,17 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       byFoundation: Object.entries(DBUCharacterData.FOUNDATIONS).map(([key, foundation]) => {
         // The Strike as above, and what raises this Foundation's alone - "Energy Strike" - on it (the user's).
         const own = system.effects?.workings?.[`strike.${key}`]?.contributions ?? [];
-        const raw = strikeRoll.raw + ((system.combat?.strikeBy?.[key] ?? strike) - strike);
+        // What took off this Foundation's alone, given back with the shared one's where the Strike's penalties are ignored.
+        const by = system.combat?.strikeBy?.[key] ?? strike;
+        const back = givenBack("strike", by, atTheDice("strike"), `strike.${key}`) - givenBack("strike", strike, atTheDice("strike"));
+        const raw = strikeRoll.raw + (by - strike) + back;
         const value = Math.max(0, raw);
         return {
           label: foundation.label,
           strike: value,
           strikeCrit: critOf("strike"),
           strikeWorkings: breakdownTable(atLeastNothing([partLine({ label: "Strike", value: strikeRoll.raw }),
-            ...own.map(contributionLine)], raw), value),
+            ...own.map(contributionLine), ...backLine(back).map(part => partLine(part))], raw), value),
           // The Wound: the Damage Attribute, every effect, this Foundation's own - and a Health Threshold's penalty in the
           // number too, as the Strike's is (the user's), a line of its own under them.
           wound: woundOf(key).total,

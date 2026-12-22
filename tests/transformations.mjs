@@ -1801,6 +1801,27 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [low.system.effects.slots["strike.ignorePenalties"] === true,
      uiActor({ mastery: 1, data: { ki: { value: 1 } } }).system.effects.slots["strike.ignorePenalties"] === true,
      uiActor({ heartbeat: true, data: { ki: { value: 1 } } }).system.effects.slots["strike.ignorePenalties"] === true], [false, true, true]);
+  // Said as it is rolled (2026-12-22): Mindful's 1(T) off the Wound given back on the sheet's number and in the attack's own - while Weakening
+  // is suffered, in neither.
+  {
+    const CHAT = await import(modUrl("chat.mjs"));
+    const [scene, byUuid] = [globalThis.canvas, globalThis.fromUuidSync];
+    globalThis.canvas = { tokens: { placeables: [] } };
+    globalThis.fromUuidSync = () => null;
+    const calm = uiActor({ data: { states: { mindful: 1 } } });
+    const weak = uiActor({ data: { states: { mindful: 1 }, ki: { value: 1 } } });
+    const back = (who, slot, later, key) => CHAT.penaltiesGivenBack(who, slot, 50, later, key);
+    const off = who => (who.system.effects.slots.wound?.parts ?? []).filter(part => Number(part.value) < 0).reduce((sum, part) => sum + Number(part.value), 0);
+    const shown = who => CHAT.attackPreview(who, { maneuverId: "basic-attack", profile: "simple", foundation: "physical", kiWager: 0 }).wound.parts
+      .reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+    check("Secret of the Self-Centered (6): the Wound on the sheet and in the attack's window as it is rolled, Mindful's 1(T) given back",
+      [off(calm), back(calm, "wound", [], "wound.physical"), shown(calm) - calm.system.combat.wound.physical, back(calm, "wound", [{ label: "Health Threshold", value: -3 }], "wound.physical"),
+       back(calm, "strike", [{ label: "Diminishing Offense", value: -4 }]), back(calm, "dodge", [{ label: "Muscle Penalty", value: -2 }])],
+      [-t, t, t, t + 3, 4, 2]);
+    check("... while Weakening is suffered, nothing given back",
+      [back(weak, "wound", [{ label: "Health Threshold", value: -3 }], "wound.physical"), shown(weak) - weak.system.combat.wound.physical], [0, 0]);
+    Object.assign(globalThis, { canvas: scene, fromUuidSync: byUuid });
+  }
   const injured = uiActor({ data: { life: { value: 1 } } });
   const deeper = uiActor({ data: { life: { value: 1 }, states: { instinctual: 1 } } });
   check("Secret of the Self-Centered (7): Critical, nothing; one level of Instinctual, as one Threshold higher - 1(T)",
@@ -5252,6 +5273,24 @@ allow counter.free;`).program.blocks[0].requires;
     T.enteringTier(base, { stages: [pc, fp2] }, fresh.items), Math.max(2 + T.mostScales(base, fresh.items), 3));
   check("Two Evolved Stages together where either is Pinnacle (Full Power LV2), not two without it",
     [T.evolvedTogether(fp2, pc), T.evolvedTogether(pc, transformation("perfected-constraint"))], [true, false]);
+  // One on top of one other, no more (the owner's, 2026-12-22): a third puts one by - the one beneath kept, or the one entered along with it.
+  {
+    const blue = transformation("super-saiyan-blue", { active: true, mastery: 2 });
+    const evolved = on => transformation("super-saiyan-blue-evolved", { active: on });
+    const constraint = on => transformation("perfected-constraint", { active: on });
+    const power = on => transformation("full-power-evolved", { active: on });
+    const left = (list, entered, beside) => T.inUseChanges([blue, ...list], entered, true, { beside }).map(change => list.find(each => each.id === change._id).system.transformationId);
+    const [be, pc3, fp3] = [evolved(true), constraint(true), power(false)];
+    const [be2, pc2, fp1] = [evolved(false), constraint(true), power(true)];
+    const [be4, pc4, fp4] = [evolved(true), constraint(false), power(true)];
+    check("three Evolved Stages never at once: Full Power entered leaves Blue Evolved, not Constraint; Blue Evolved leaves Full Power; Constraint leaves Full Power",
+      [left([be, pc3], fp3), left([pc2, fp1], be2), left([be4, fp4], pc4)],
+      [["super-saiyan-blue-evolved"], ["full-power-evolved"], ["full-power-evolved"]]);
+    check("... but the one entered along with it stays, before the one that was in use", left([be, pc3], fp3, [be.id]), ["perfected-constraint"]);
+    const who = { system: { capacity: { max: 40 } }, items: [blue, be, pc3, fp3] };
+    for (const item of who.items) item.parent = who;
+    check("... and the Stress Test says who leaves", T.stressRequirementFor(who, fp3).leaving, [be.id]);
+  }
   // An Evolved Stage's prerequisites against a Form clicked, not in use.
   check("evolvedUnmet against a Form not in use: Full Power asks its Original Mastered",
     [T.evolvedUnmet(fp2, fresh.items, base), T.evolvedUnmet(fp2, fresh.items, transformation("super-saiyan-1"))],

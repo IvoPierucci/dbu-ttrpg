@@ -352,7 +352,7 @@ const goku = character([ss1, ss2, fp, pc, kk, light]);
   const chat = read("module", "chat.mjs");
   check("askTransformation opens it, and enters its Stages with the Form (postTransformation), Exhausting against the Tier entered",
     [chat.includes('(await import("./transformation-window.mjs")).transformationWindow(actor, maneuver, { rolls, overwhelm, enhancedOpen,\n    actionsSpent, choices });'),
-     chat.includes("for (const id of into.stageIds ?? []) {"), chat.includes("if (stage) await T.enterTransformation(actor, stage, { intoTier: into.intoTier });"),
+     chat.includes("for (const id of into.stageIds ?? []) {"), chat.includes("if (stage) await T.enterTransformation(actor, stage, { intoTier: into.intoTier, beside: [item?.id, ...into.stageIds].filter(Boolean) });"),
      chat.includes("stageIds: stageItems.map(each => each.id), intoTier: asked.intoTier,"), chat.includes("const name = asked.name || item?.name;")],
     [true, true, true, true, true]);
   const css = read("styles", "dbu-ttrpg.css");

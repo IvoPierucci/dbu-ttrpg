@@ -8,7 +8,7 @@
  * The rules it follows (docs/RULINGS.md, Transformations):
  * - entering one that cannot stack leaves the other - a Form stacks with one Enhancement; a Transcended Enhancement counts as a Form;
  * - an Evolved Stage is a Form: a Form and its Stages are entered together, one Stress Test; on the Form in use, the Stages alone;
- *   several where Pinnacle lets them (evolvedTogether), one in place of those it does not go with;
+ *   two where Pinnacle lets them (stagesKeptWith), one in place of those it does not go with;
  * - beneath an Evolved Stage, no Higher Scales to choose - the Form at the most it may have;
  * - the Form in use, picked again: another number of its Higher Scales (Scaling's "a different number"), not while a Stage is on it;
  * - above your Tier of Power: greyed and warned, still enterable; Exhausting said, and whether the Tier entered is higher;
@@ -397,7 +397,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
           } else if (kind === "evolved") {
             // A Stage: picked again, unpicked; else beside those it goes with (Pinnacle), in place of those it does not.
             if (state.stages.includes(id)) state.stages = state.stages.filter(each => each !== id);
-            else state.stages = [...state.stages.filter(each => T.evolvedTogether(byId(each), byId(id))), id];
+            else state.stages = [...T.stagesKeptWith(byId(id), state.stages.map(byId)).map(each => each.id), id];
             // None left on the Form in use: back to what clicking it picks - down to it (lowering), or its Higher Scales.
             state.pick = state.stages.length ? state.stages.at(-1) : ((inForm && (state.form === inForm.id))
               ? ((stagesInUse.length || (T.mostScales(inForm, items) > 0)) ? inForm.id : null) : state.form);

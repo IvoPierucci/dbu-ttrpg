@@ -408,6 +408,9 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
     raises it by 1, however many there are (Evolved Stages, the user's link: a Pinnacle "is still only treated as 1 Stage higher ... for
     calculating S") - so 3 in Super Saiyan 2 with one, 4 at most in Super Saiyan 3; an Evolved Stage's own Traits read its Original
     Form's S so counted.
+- **Two Evolved Stages at most** (the owner's, 2026-12-22): one with Pinnacle on top of one other - Super Saiyan Blue Evolved, Perfected Constraint and
+  Full Power are never all in use on one Form. A third entered puts one by (transformations.mjs `stagesKeptWith`): the one beneath, without Pinnacle,
+  stays (which one is my reading).
 - **Variants:**
   - A Variant inherits the original's Traits except the ones it replaces (named in brackets).
   - **The same Trait had through two Transformations counts once** (Double Dip): Super Saiyan God and True Super Saiyan God both give Song

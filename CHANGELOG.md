@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Evolved Stages: one on top of one other and no more, as Pinnacle says - three could be used at once (Super Saiyan Blue Evolved, Perfected Constraint and Full
+  Power). The Transformation window and the rows put one by, and say which.
+- Rolls that ignore their penalties (Ultra Instinct "Sign", Masterful Strike, Masterful Dodge) say so before they are rolled: the sheet's numbers, the attack
+  window's and the defences' still took them off - Mindful's 1(T) off the Wound, for one. The rolls themselves were right.
 - A Technique's Restricted - Transformation with the Super Saiyan Line is usable in any Transformation with the Super Saiyan Form Aspect (Super Saiyan Blue,
   Rosé, Full Power Super Saiyan), and that Line is offered where one of them is had.
 
