@@ -5465,7 +5465,17 @@ allow counter.free;`).program.blocks[0].requires;
     check("Super Saiyan Form counts in the Super Saiyan Line for a Trait's or a Talent's effect: Blue, Rosé, Full Power - not God; their own Line and Stage kept",
       [["super-saiyan-1", "super-saiyan-blue", "super-saiyan-rose", "full-power-super-saiyan", "super-saiyan-god", "kaioken"].map(names), entering, T.stressAdvantage(actor, pride),
        T.lineOf(T.transformationFile("super-saiyan-blue")), T.stageOf(T.transformationFile("super-saiyan-blue")), T.inTransformationOf(actor, "line:super-saiyan")],
-      [[true, true, true, true, false, false], [true, false, false], true, "divine-saiyan", 2, false]);
+      [[true, true, true, true, false, false], [true, false, false], true, "divine-saiyan", 2, true]);
+    // A Technique's Restricted - Transformation with that Line: any with the Aspect does (the owner's, 2026-12-22), and offers its Line.
+    {
+      const own = { items: [transformation("super-saiyan-blue")] };
+      const TQ = await import(modUrl("technique.mjs"));
+      const offered = TQ.featureChoiceOptions(getTrait("restricted-transformation"), { ranks: 2, actor: own }).map(([id]) => id);
+      const using = id => ({ items: [transformation(id, { active: true })] });
+      check("Restricted - Transformation, the Super Saiyan Line: in Blue, Rosé, Super Saiyan 2 - not in God, nor out of any; its Line offered with Blue alone had",
+        [["super-saiyan-blue", "super-saiyan-rose", "super-saiyan-2", "super-saiyan-god"].map(id => T.inTransformationOf(using(id), "line:super-saiyan")),
+         T.inTransformationOf(own, "line:super-saiyan"), offered], [[true, true, true, false], false, ["super-saiyan-blue", "line:divine-saiyan", "line:super-saiyan"]]);
+    }
     check("the Lines a Trait may choose: theirs and those they count in - Blutz Wave the Great Ape's",
       ["super-saiyan-blue", "super-saiyan-2", "oozaru", "kaioken"].map(id => T.linesFor(T.transformationFile(id))),
       [["divine-saiyan", "super-saiyan"], ["super-saiyan"], ["great-ape"], []]);

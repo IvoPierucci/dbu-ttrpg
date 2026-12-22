@@ -265,7 +265,8 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
 - **Readings of mine** (to be confirmed by Ivo):
   - "2(Z)" (Spiritual Elite (3)) is 2 x Z, as "(T)" is x Tier.
   - **A Talent is a Trait** (the owner's, 2026-12-22): what a rule says of "your Traits" or "the effects of your Traits" is for Talents too - so the
-    Super Saiyan Form Aspect's Line for Specialized Transformation (transformations.mjs `countsInLine`).
+    Super Saiyan Form Aspect's Line for Specialized Transformation (transformations.mjs `countsInLine`). A Technique's Restricted - Transformation with
+    the Super Saiyan Line takes every Transformation with that Aspect too (the owner's, the same day).
   - **No Resources of our own** (the owner's, 2026-12-22): the Resources list shows only what the rules name. What the system only keeps track of
     says `resourceInternal: true` (or names those of its file that are), and is told where it matters - a roll's hover, the row it counts for.
   - **Super Saiyan Blue Evolved** (readings of mine, 2026-12-22, to be confirmed): "in response to being targeted with or hit by" denies an

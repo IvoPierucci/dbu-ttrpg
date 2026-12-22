@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- A Technique's Restricted - Transformation with the Super Saiyan Line is usable in any Transformation with the Super Saiyan Form Aspect (Super Saiyan Blue,
+  Rosé, Full Power Super Saiyan), and that Line is offered where one of them is had.
 
 ## 0.3.69
 

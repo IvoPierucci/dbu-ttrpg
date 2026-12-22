@@ -2343,7 +2343,8 @@ export function inNormalState(actor) {
 
 /**
  * In the Transformation a Restricted - Transformation chose: "enhancement" or "form" (a Form not a Null Stage, which is the Normal State;
- * an Evolved Stage, which counts as its Original); "line:<line>", a Form of that Line; or one by its id - a Variant of it counting as it
+ * an Evolved Stage, which counts as its Original); "line:<line>", a Form of that Line or counted in it by an Aspect (countsInLine - Super Saiyan
+ * Form's, for a Technique's Restricted - Transformation too: the owner's, 2026-12-22); or one by its id - a Variant of it counting as it
  * ("its name counts as the listed one's").
  */
 export function inTransformationOf(actor, wanted) {
@@ -2354,7 +2355,7 @@ export function inTransformationOf(actor, wanted) {
     || ((kinds(item) === "form") && (String(fileOf(item)?.stage ?? "") !== "0")));
   if (String(wanted).startsWith("line:")) {
     const line = String(wanted).slice(5);
-    return using.some(item => (kinds(item) === "form") && (lineOf(fileOf(item), actor?.items) === line));
+    return using.some(item => (kinds(item) === "form") && countsInLine(fileOf(item), line, actor?.items));
   }
   // A Special Enhancement "is treated as its Initial Enhancement for all effects" (`initial:`) - Super Kaioken as Kaioken.
   return using.some(item => (item.system?.transformationId === wanted) || (String(fileOf(item)?.variantOf ?? "") === wanted)
@@ -2545,10 +2546,9 @@ export function registerTransformationHooks() {
 // - inEnhancement: an Enhancement not Transcended (Enhanced Fusion's "a non-Transcended Enhancement");
 // - enhancementsAtLeast(n): that many Enhancements in use together (Enhanced Fusion's "2+ Enhancements");
 // - transformedTierAtLeast(n): in one asking that Tier of Power or more (Conserving Strength's).
-// "line:<line>": a Trait's effect asking, so what counts in it does too (countsInLine) - a Technique's Restricted - Transformation asks for its own.
-useTransformationQuestion("inTransformation", (actor, id) => (/^line:/.test(String(id ?? ""))
-  ? transformationsInUse(actor).some(item => (kindOf(fileOf(item)) === "form") && countsInLine(fileOf(item), String(id).slice(5), actor?.items))
-  : inTransformationOf(actor, String(id ?? ""))));
+useTransformationQuestion("inTransformation", (actor, id) => inTransformationOf(actor, String(id ?? "")));
+// The Lines one is of, for what offers them without importing any of this (technique.mjs).
+useTransformationQuestion("linesFor", (actor, file) => linesFor(file, actor?.items));
 useTransformationQuestion("inFormOrTranscended", actor => inAFormOrTranscended(actor));
 useTransformationQuestion("inEnhancement", actor => transformationsInUse(actor)
   .some(item => (kindOf(fileOf(item)) === "enhancement") && !item.system?.transcended));

@@ -13,6 +13,7 @@
  */
 
 import { getSignatureFeature, getTrait, traitsOfKind } from "./effects/traits.mjs";
+import { transformationQuestion } from "./aside.mjs";
 import { effectThreshold } from "./custom-buffs.mjs";
 import { favoredGifts, useTechniqueWorth, variantFits } from "./favored.mjs";
 import { PROFILES, SUPER_PROFILES, areaMagnitude, magnitudeIndex, MAGNITUDES, profileOpen } from "./maneuvers.mjs";
@@ -735,7 +736,8 @@ export function featureChoiceOptions(def, { ranks = 1, sig = null, actor = null 
       const had = Array.from(actor?.items ?? []).filter(item => item.type === "transformation")
         .map(item => getTrait(item.system?.transformationId)).filter(file => file && ["enhancements", "forms/alternate", "forms/legendary"]
           .includes(file.transformationFolder));
-      const lines = [...new Set(had.map(file => String(file.line ?? "")).filter(Boolean))];
+      // Theirs, and those an Aspect counts them in - Super Saiyan Form's (transformations.mjs linesFor).
+      const lines = [...new Set(had.flatMap(file => transformationQuestion("linesFor", actor, file) || [file.line]).filter(Boolean).map(String))];
       return [...had.map(file => [file.id, file.name]), ...lines.map(line => [`line:${line}`, `${choiceLabel({}, line)} Line`])];
     }
     case "weather":
