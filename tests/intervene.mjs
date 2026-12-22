@@ -249,7 +249,7 @@ check("only the chosen Ally is shielded",
   // `being-hit` for each target of the attack, and somebody stepping in front of one is
   // not a target - nobody had ever received a Wound Roll without being aimed at.
   check("the intervener's own effects are collected when they step in",
-    /const incoming = atMoment\(actor, "being-hit", \{ attack: 1, attacker: 1, attackerUuid: attack\?.attackerUuid \?\? "" \}\);/
+    /const incoming = atMoment\(actor, "being-hit", \{ attack: 1, attacker: 1, attackerUuid: attack\?.attackerUuid \?\? "" \}, hitAnswering\(attack, actor\)\);/
       .test(CHAT), true);
   check("on their own client, and carried on the entry",
     CHAT.includes('incomingDamage: incoming?.slots?.["incoming.damage"] ?? null,'), true);

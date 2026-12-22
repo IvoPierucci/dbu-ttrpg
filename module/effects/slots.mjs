@@ -1781,6 +1781,11 @@ const PATTERNS = [
     valid: () => true,
     doc: "Uses of one named Maneuver's limit, beyond its own - Energizing Training's \"use the Surge "
        + "Maneuver an additional time during each Combat Encounter\" is `surge.uses += 1`." },
+  { match: /^(\w[\w-]*)\.everyRound$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
+    doc: "One named Maneuver's [1/Encounter] a [1/Round] (use-maneuver.mjs byItsRound) - Deeper Blue (3)'s Concentrated Blue." },
+  { match: /^mark\.([\w-]+)$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
+    doc: "A mark one Trait puts up for a Maneuver's own script to read (`flagged(\"mark.<name>\")`) - Royal Blue's on Divine Flame, Deeper Blue "
+       + "(4)'s on Concentrated Blue." },
   { match: /^threshold\.(\w+)\.at$/, phase: PHASES.CORE, kind: N, ops: NUMERIC,
     valid: () => true,
     doc: "Where one Health Threshold falls." },

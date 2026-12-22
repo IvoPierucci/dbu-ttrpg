@@ -431,7 +431,7 @@ const check = (label, actual, expected) => {
      compile(getTrait("rally-mark").script).errors.length, [mover(false), mover(true)],
      AC.includes('const defenseAt = (((this.effects?.slots?.["giantGene.size"] === true) || (this.effects?.slots?.["tremendous.size"] === true)\n'),
      CH.includes('+ (((attacker.system?.effects?.slots?.["giantGene.size"] === true) && (attacker.system.size?.key === "enormous")) ? 1 : 0);'),
-     ["bruteButtons(message, attack, container);", "giantButtons(message, attack, container);", "speedsterButtons(message, attack, container);",
+     ["bruteButtons(message, answering, container);", "giantButtons(message, answering, container);", "speedsterButtons(message, answering, container);",
       "parts.push(...speedsterDodge(actor, attack));"].every(text => CH.includes(text)),
      US.includes('answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Technician");'),
      US.includes('.filter(id => featureDef(id)?.owner !== "disadvantages");'),
@@ -451,7 +451,7 @@ const check = (label, actual, expected) => {
      compile(getTrait("golden-fruit-first-effect").script).errors.length,
      CH.includes('...(spentOverwhelm ? [{ label: `Emperor (${spentOverwhelm} Overwhelm)`, value: spentOverwhelm / 2 }] : [])];'),
      CH.includes("const larger = target ? (trueSteps(target, true) - trueSteps(attacker)) : 0;"),
-     CH.includes("if (!result?.wound) tremendousLordButtons(message, attack, container);"),
+     CH.includes("if (!result?.wound) tremendousLordButtons(message, answering, container);"),
      CH.includes("if (offer.grants?.encounterFlag) await requestActorUpdate(actor,"),
      read("module", "effects", "moments-runtime.mjs").includes('case "fillResource": {')],
     [[["mutation", "arcosian", 8, 0], ["mutation", "namekian", 9, 0], ["mutation", "shinjin", 11, 0]], 0, true, true, true, true, true]);
@@ -1029,7 +1029,7 @@ const check = (label, actual, expected) => {
      [open(saiyan(), attacker, { kiWager: 20 }), open(saiyan({ key: "critical" }), attacker, { energyCharges: 2 }),
       open(saiyan({ key: "healthy" }), attacker, {}), open(saiyan({ used: "E1" }), attacker, {}), open(saiyan({ allyOf: "A" }), attacker, {}),
       open(saiyan(), attacker, { kiWager: 21 }), open(saiyan(), attacker, { energyCharges: 3 })],
-     CH.includes("altWarrior: (hit && !automatic && altWarriorOpen(target, attacker, attack)) ? \"offered\" : null,")
+     CH.includes("altWarrior: (!denied && hit && !automatic && altWarriorOpen(target, attacker, attack)) ? \"offered\" : null,")
        && CH.includes('add("altWarrior-dodge", "Alternative Warrior Race: Dodge", text, () => altWarriorRoll(message, actor, "dodge"));')
        && CH.includes('await runVerbNamed(target, "gainOneOf", ["battlebornstrike", "battleborndodge", "battlebornwound"]);')],
     [["Saiyan", 1, true], ["alternate-universe-saiyan", "body", "secondary", 0], true,

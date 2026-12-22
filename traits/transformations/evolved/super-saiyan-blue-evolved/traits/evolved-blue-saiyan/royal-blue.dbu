@@ -1,0 +1,16 @@
+id: evolved-blue-saiyan-royal-blue
+name: Royal Blue
+order: 2
+optionOf: super-saiyan-blue-evolved-evolved-blue-saiyan
+optionEffect: 4
+description: >
+  Increase your maximum number of Power stacks by 1 and double the amount of Ki Points regained through the Divine Flame God Maneuver.
+text: >
+  Royal Blue [Passive]: Increase your maximum number of Power stacks by 1 and double the amount of Ki Points regained through the Divine Flame God Maneuver.
+
+---
+
+# A stack of Power more at the most; Divine Flame's Ki Points twice (its own script reads the mark).
+[passive]
+power.max += 1;
+allow mark.divine-flame-double;

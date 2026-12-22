@@ -241,6 +241,10 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude):** Super Saiyan Blue Evolved (evolved/super-saiyan-blue-evolved, the owner's link). New and generic: a charge's mark
+  (`chargeMark:`, `system.charging.mark`, chat.mjs chargeMarkOf / answersDenied), the verb `markedEnergyCharge`, `<maneuver>.everyRound`, `mark.<name>`,
+  `handsOver: all`, `grantedOnly:`. A new button or window for being targeted or hit is to ask answersDenied - on the card, draw it from
+  `answering` (renderAttack). Telepathic Warning is not denied yet: its warner may be an Ally of the one targeted. Untested in Foundry.
 - **2026-12-22 (Ivo's Claude):** the same Majin's combat rolls checked part by part: Spiritual Elite (2) and Dangerous Amplification (2) read the Ki Point
   Cost at Tier 1 (`unreducedKiCost`, `attackKiCost`); a price asked with no actor is a Tier 1 price. Untested in Foundry.
 

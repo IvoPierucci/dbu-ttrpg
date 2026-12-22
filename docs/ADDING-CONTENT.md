@@ -150,6 +150,14 @@ Special Maneuver.
 - **"Gain the X Trait if you do not already possess it"** (Empowered by Pain's Song of Hope): `bringsTrait: <trait id>` on the Trait that
   says so - the other Trait is had with its Transformation, counted once where another Transformation gives it too.
 - **"Regain Life or Ki Points (you decide) equal to 1/N of your Surgency"**: the verb `regainLifeOrKi(N)`, which asks.
+- **"Use the Energy Charge Maneuver ... without spending its Ki Point Cost. The declared Attacking Maneuver becomes 'X'"** (Concentrated Blue): the
+  verb `markedEnergyCharge(<this Maneuver's id>, <Energy Charges in all>)`, and what the attack carries in the Maneuver's headers - `chargeMark: X`
+  (its name), `chargeMarkDenies: true` (no Triggered effect of an Opponent answers being targeted with or hit by it), `chargeMarkDuel: N` (N(T) on
+  its maker's Duel Clashes with it).
+- **"Loses the [1/Encounter] Keyword and gains the [1/Round] Keyword"**, of a Maneuver: `allow <maneuver id>.everyRound;`.
+- **A Trait that changes what a Maneuver's own script does:** `allow mark.<name>;` on the Trait, `if (flagged("mark.<name>"))` in the Maneuver.
+- **A God Maneuver only an effect gives by name:** `grantedOnly: true` - "select a God Maneuver" never offers it; a discount on God Maneuvers does.
+- **A Maneuver that costs something and only hands another over:** `handsOver: all` gives back all it cost where that one is not taken.
 - **A Maneuver that exists only within its own Transformation** (Divinity Unleashed's Domain Maneuvers): `ownTransformationOnly: true` -
   "select a God Maneuver" never offers it, and effects on every God Maneuver do not reach it.
 - **"Spend X to gain Y"** where X is asked (a verb) and Y a stack: a slot in the same block is written *before* its verbs run, so Y would

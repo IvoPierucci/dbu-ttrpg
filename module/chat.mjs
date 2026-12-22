@@ -1905,6 +1905,7 @@ function traitEffectLine(id, n = 0) {
 export function hitSpends(actor, attack, own) {
   const rows = [];
   if (!actor || !own || attack?.result?.wound || own.spendsAnswered) return rows;
+  if (answersDenied(attack, actor)) return hitSpends(actor, { ...attack, chargeMark: null }, own).filter(row => !row.tip ? false : !answersAttackLine(row.tip));
   const slots = actor.system?.effects?.slots ?? {};
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const base = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
@@ -8423,7 +8424,7 @@ export async function becomesHit(attack, own, target) {
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
   const context = { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" };
   const stepOf = answered => Number(answered.slots?.["incoming.damage.category.shift"]?.add) || 0;
-  const incoming = atMoment(target, "being-hit", context);
+  const incoming = atMoment(target, "being-hit", context, hitAnswering(attack, target));
   const step = stepOf(incoming);
   const beingHitStep = step - stepOf(atMoment(target, "being-hit", context, { mode: "automatic" }));
   await beingHitAnswered(target, incoming, context);
@@ -10395,8 +10396,8 @@ function relevantTriggers(actor, message, stage) {
   if (!attackParticipants(attack).includes(actor.uuid)) return [];
 
   const side = (actor.uuid === attack.attackerUuid) ? "attacker" : "target";
-  if (stage === "hit") return hitTriggers(actor, attack, side);
-  return triggersFor(actor, TRIGGER_STAGES[stage]?.[side] ?? []);
+  const found = (stage === "hit") ? hitTriggers(actor, attack, side) : triggersFor(actor, TRIGGER_STAGES[stage]?.[side] ?? []);
+  return ((side === "target") && answersDenied(attack, actor)) ? found.filter(entry => !answersAttackEntry(entry)) : found;
 }
 
 /** On hitting, only what may answer this attack - Elastic Tentacle's `using("tail-attack")`. */
@@ -11159,7 +11160,7 @@ async function respondDialog(message, respondable, { initials = new Map(), check
     // a `requires` naming one (counterManeuver, defendingWith) with that one alone - and being targeted (Majin Genes (4)'s): ticked here,
     // nothing asked once it is played (applyResponses `windowMoments`, counterFree, answerCounter).
     const counterTriggers = answersAttack ? triggersFor(actor, ["counter-maneuver"]).filter(askable) : [];
-    const targetedTriggers = answersAttack ? triggersFor(actor, ["targeted-by-attack"]).filter(askable) : [];
+    const targetedTriggers = (answersAttack && !answersDenied(attack, actor)) ? triggersFor(actor, ["targeted-by-attack"]).filter(askable) : [];
     const counterRequires = Object.fromEntries(counterTriggers.map(effect => [effect.blockId, effect.program.blocks?.[0]?.requires ?? null]));
     const rowOf = (effect, when = "") => `
           <label class="dbu-respond-option"${triggerTip(effect)}${when ? ` data-dw-when="${when}"` : ""}>
@@ -11877,7 +11878,7 @@ export function redoOffers(message, attack, actor) {
     add("cunning", "Cunning Dodge", "Its Natural Result is 1 below the Critical Target: a Critical Result (1/Round)", () => cunningDodge(message, actor),
       (actor.getFlag?.(SCOPE, "cunningRound") === roundKey()) ? "Once a Combat Round" : "");
   }
-  if (!branch.automatic && branch.answer && DODGE_DEFENCES.includes(branch.defense) && (slots["dodge.instinctualReroll"] === true)
+  if (!branch.automatic && branch.answer && !answersDenied(attack, actor) && DODGE_DEFENCES.includes(branch.defense) && (slots["dodge.instinctualReroll"] === true)
     && !defenceFor(attack, actor.uuid)?.jolt) {
     add("instinctual", "Instinctual Dodge", `Reroll your Dodge against the Strike of ${against} (1/Round)`, () => instinctualRedodge(message, actor),
       (actor.getFlag?.(SCOPE, "instinctualRound") === roundKey()) ? "Once a Combat Round" : "");
@@ -14318,10 +14319,10 @@ const SPIKE_FLAG = "gearSpikes";
  * The engine is asked rather than any particular Trait, so a Talent, a Racial Trait and
  * a Combat Condition all reach a roll through the same door.
  */
-function atMoment(actor, moment, context = {}, { skip = [], mode = null } = {}) {
+function atMoment(actor, moment, context = {}, { skip = [], skipBlocks = [], mode = null } = {}) {
   const scope = { data: actor.system, errors: [], context, queue: [] };
   // `mode`: only the Automatic ones, or only the Triggered - a Duel's loser's Damage calculation apart from their being hit (settleDuelHits).
-  const collected = collectReactive(reactiveFor(actor).filter(entry => !skip.includes(entry.sourceId)), moment, scope, { mode });
+  const collected = collectReactive(reactiveFor(actor).filter(entry => !skip.includes(entry.sourceId) && !skipBlocks.includes(entry.blockId)), moment, scope, { mode });
   // The queue travels with the result: a verb is an act the caller has to carry out,
   // and one collected into a scope nobody reads is an effect that does nothing.
   return { ...collected, queue: scope.queue, errors: scope.errors };
@@ -14403,7 +14404,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
                                            minimumNatural = 0, criticalTarget = null,
                                            botchUnlessCritical = false,
                                            naturalAdd = 0, linked = "", linkedLabel = "", fixedTotal = null, urgent = false,
-                                           foundation = "", forceCritical = false, armedRoll = false, absolute = false } = {}) {
+                                           foundation = "", forceCritical = false, armedRoll = false, absolute = false, skipBlocks = [] } = {}) {
   // Angelic Technique (3): "The minimum Natural Result of your Strike and Dodge Rolls is 2" - and more beside another.
   if (combatRoll && ["strike", "dodge"].includes(slot)) {
     minimumNatural = Math.max(Number(minimumNatural) || 0, Number(actor?.system?.effects?.slots?.["strikeDodge.minimumNatural"]?.add) || 0);
@@ -14441,7 +14442,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     const again = { extraDice, criticalDice, combatRoll, slot, attackingManeuver, minimumNatural, strikeAdapted, oneCharge, signatureRoll,
       tailRoll, ultimateRoll, strikeToppled,
       // And which Foundation's it is: what is a Wound Roll's by its Foundation is the second roll's too.
-      criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute };
+      criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute, skipBlocks };
     const clone = () => ((typeof modifiers === "number") ? modifiers : modifiers.map(part => ({ ...part })));
     const first = await rollSide(actor, clone(), { ...again, collect });
     const second = await rollSide(actor, clone(), { ...again, collect: false });
@@ -14470,7 +14471,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   // the roll it was armed for, and offering it once per repetition would spend it three
   // more times over.
   const answered = (combatRoll && collect)
-    ? atMoment(actor, "combat-roll", { roll: true, attackingManeuver })
+    ? atMoment(actor, "combat-roll", { roll: true, attackingManeuver }, { skipBlocks })
     : null;
   // Lingering Instincts (2): on a Strike or Dodge Roll, a Counter Action spent - or nothing, with none to spend - for a
   // Natural Result of 9, no Critical and no Botch.
@@ -23422,6 +23423,71 @@ export async function broodClearing(actor) {
   return (await useManeuver(actor, { ...basic, profile: "clearing" }, { outOfSequence: true })) ? undefined : UNSPENT;
 }
 
+/**
+ * "Use the Energy Charge Maneuver as an Out-of-Sequence Maneuver without spending its Ki Point Cost. The declared Attacking Maneuver becomes
+ * 'Infused with Blue'" - what it charges marked with the Maneuver it came through (its file's `chargeMark:`, chargeMarkOf), `charges` Energy
+ * Charges in all. Unspent where none is made.
+ */
+export async function markedEnergyCharge(actor, maneuverId, charges = 1) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
+  const own = Array.from(actor?.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === "energy-charge"));
+  const charge = own ? definitionOf(own) : getManeuver("energy-charge");
+  if (!charge) return UNSPENT;
+  return (await useManeuver(actor, { ...charge, kiCost: 0, kiCostPerBaseTier: 0, kiCostPerTier: 0, chargeMark: maneuverId,
+    chargeMore: Math.max(0, charges - 1) }, { outOfSequence: true })) ? undefined : UNSPENT;
+}
+
+/**
+ * What a charge's mark puts on its attack, from the headers of the Maneuver it was charged through: `chargeMark:` its name, `chargeMarkDenies: true`
+ * - "Your Opponent cannot use any Triggered effects in response to being targeted with or hit by this Attacking Maneuver" (answersDenied) -
+ * and `chargeMarkDuel: N`, N(T) on its maker's Duel Clashes with it (duelSideRows). Null where it has none.
+ */
+export function chargeMarkOf(id) {
+  const file = id ? getTrait(id) : null;
+  if (!file?.chargeMark) return null;
+  return { id, name: String(file.chargeMark), denies: file.chargeMarkDenies === true, duel: Number(file.chargeMarkDuel) || 0 };
+}
+
+/** Whether nothing Triggered of this one's may answer being targeted with or hit by that attack: an Opponent of its maker's (chargeMarkOf). */
+export function answersDenied(attack, actor) {
+  if ((attack?.chargeMark?.denies !== true) || !actor || (actor.uuid === attack.attackerUuid)) return false;
+  const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  return Boolean(attacker) && areOpponents(attacker, actor);
+}
+
+/** The attack with none of those it denies among its targets: what the buttons for being targeted or hit are drawn from (renderAttack). */
+function openToAnswers(attack) {
+  return attack?.chargeMark?.denies
+    ? { ...attack, targets: attackTargets(attack).filter(entry => !answersDenied(attack, fromUuidSync(entry.uuid))) } : attack;
+}
+
+/**
+ * An effect's printed line that is Triggered by being targeted with or hit by an attack - not by a defence used, a roll lost or Damage taken,
+ * by not being hit, nor by an Ally's being hit alone.
+ */
+export function answersAttackLine(line) {
+  const said = String(line ?? "");
+  return /\[[^\]]*\bTriggered\b/i.test(said) && /\b(?:targeted (?:by|with)|hit by|hits you|(?:are|be|get|were) hit)\b/i.test(said)
+    && !/\bnot (?:been )?hit\b/i.test(said) && !(/\bAlly is (?:targeted|hit) by\b/i.test(said) && !/\byou (?:or|and\/or) an Ally\b/i.test(said));
+}
+
+/** Whether a Triggered effect is one of those: by its Moment - being hit, being targeted - or as its line says, where another Moment carries it. */
+function answersAttackEntry(entry) {
+  return (entry?.program?.blocks ?? []).some(block => ["being-hit", "targeted-by-attack"].includes(String(block.moment ?? "").split(/[(/]/)[0]))
+    || answersAttackLine(entryEffectLine(entry));
+}
+
+/** Those of theirs a denying attack leaves out of a roll made against it, by their blocks (rollSide `skipBlocks`). */
+function deniedBlocks(attack, actor) {
+  if (!answersDenied(attack, actor)) return [];
+  return reactiveFor(actor).filter(entry => (entry.program?.blocks ?? []).some(block => block.mode === "triggered") && answersAttackEntry(entry))
+    .map(entry => entry.blockId);
+}
+
+/** What being hit answers with against that attack: the Automatic ones alone where it denies the rest. */
+const hitAnswering = (attack, actor, options = {}) => (answersDenied(attack, actor) ? { ...options, mode: "automatic" } : options);
+
 /** A Maneuver of theirs out of sequence, by its id - Petite Genius (3)'s Movement. Unspent where none is made. */
 export async function maneuverOutOfSequence(actor, id) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
@@ -30435,7 +30501,7 @@ function balancedCost(actor) {
 
 /** Its row in the Respond window's Effects - for a target still to answer who has it; greyed, with why, once used or short of Ki. */
 function balancedOption(actor, attack, answering) {
-  if (!answering || !attack || (actor.uuid === attack.attackerUuid) || (actor.system?.effects?.slots?.["balanced.defender"] !== true)
+  if (!answering || !attack || (actor.uuid === attack.attackerUuid) || answersDenied(attack, actor) || (actor.system?.effects?.slots?.["balanced.defender"] !== true)
     || (attack.balanced ?? []).some(entry => (entry.uuid === actor.uuid) && !entry.source && !entry.carried)) return "";
   const { cost, tier, used } = balancedCost(actor);
   const short = Math.min(Number(actor.system.ki?.value) || 0, Number(actor.system.capacity?.remaining) || 0) < cost;
@@ -30461,7 +30527,7 @@ function counterGuardOf(actor, attack) {
 
 /** Its row in the Declare Defense window's Effects, for a target still to answer: a Counter Action - beside the one a Counter Maneuver costs. */
 function counterGuardOption(actor, attack, answering) {
-  if (!answering || !attack || (actor.uuid === attack.attackerUuid)) return "";
+  if (!answering || !attack || (actor.uuid === attack.attackerUuid) || answersDenied(attack, actor)) return "";
   const { value, source, taken } = counterGuardOf(actor, attack);
   if (!value || taken) return "";
   const esc = text => Handlebars.escapeExpression(text);
@@ -34595,7 +34661,7 @@ export async function postAttack(actor, target, maneuver,
                                    extraTargets = [], freeWager = 0, unitedWith = null,
                                    markFrom = "", compressedElement = false, volleyball = null, longShotRanks = 0,
                                    genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null,
-                                   kiSurcharge = 0, multiProfileKi = 0, superProfileKi = 0, desperationLife = 0,
+                                   kiSurcharge = 0, multiProfileKi = 0, superProfileKi = 0, desperationLife = 0, chargeMark = "",
                                    appliedProfiles = [], stretched = false, burrowed = false, doublesDiminishing = false,
                                    woundExtra = [], strikeExtra = [], maliceBacklash = 0, moraleGuard = false, selfExplosion = false,
                                    earthlingCharge = false, featureChoices = null, overwhelm = null, primed = false,
@@ -35204,6 +35270,8 @@ export async function postAttack(actor, target, maneuver,
           // Its Ki Point Cost before any reductions - Spiritual Elite (2).
           ...(reflecting ? {} : { baseKiCost: unreducedKiCost(maneuver, { profile, foundation, advantages, weapon, appliedProfiles,
             kiSurcharge, multiProfileKi, superProfileKi }, actor) }),
+          // What it was charged through (chargeMarkOf) - not thrown back's.
+          ...((chargeMark && !reflecting && chargeMarkOf(chargeMark)) ? { chargeMark: chargeMarkOf(chargeMark) } : {}),
           // And what it came to, paid: no Ki Wager - what went on that in Life Points or for nothing was not paid here.
           ...((paid && !reflecting) ? { kiCostPaid: Math.max(0, (Number(paid.ki) || 0) + (Number(paid.divine) || 0)
             - (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife })))) } : {}),
@@ -35338,7 +35406,8 @@ export async function postAttack(actor, target, maneuver,
   // "If you are targeted by an Attacking Maneuver" - Majin Genes (4)'s: each one it is aimed at, its maker aside.
   for (const entry of (card ? attackTargets(card.getFlag(SCOPE, ATTACK_FLAG) ?? {}) : [])) {
     const other = fromUuidSync(entry.uuid);
-    if (other && (other.uuid !== actor.uuid) && triggersFor(other, ["targeted-by-attack"]).length) {
+    if (other && (other.uuid !== actor.uuid) && triggersFor(other, ["targeted-by-attack"]).length
+      && !answersDenied(card.getFlag(SCOPE, ATTACK_FLAG), other)) {
       // Its Automatic ones, now; a Triggered one is ticked in their Declare Defense (the user's, 2026-12-05) - not asked here.
       await answerFor(other, "targeted-by-attack", { attackerUuid: actor.uuid, answeredInWindow: true });
     }
@@ -35827,7 +35896,7 @@ async function playIntervene(message, attack, { who, ally, effect }) {
   //
   // On their own client, like a defender's, and carried on the entry: the Wound Roll is
   // settled by whichever client gets there first, and that is as often the attacker's.
-  const incoming = atMoment(actor, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" });
+  const incoming = atMoment(actor, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" }, hitAnswering(attack, actor));
   spendChosen(actor, incoming);
 
   const entry = {
@@ -37756,7 +37825,9 @@ async function resolveAttackWork(message, attack) {
       extraDice: roller.system.dice?.extra?.formula ?? "",
       criticalDice: roller.system.dice?.critical?.formula ?? "",
       combatRoll: true,
-      urgent: Boolean(attack.urgentRolls)
+      urgent: Boolean(attack.urgentRolls),
+      // What a charge's mark denies them (answersDenied): nothing Triggered answering being targeted is on this roll.
+      skipBlocks: deniedBlocks(attack, roller)
     };
 
     // Some things land whatever the Clash would have said: the Determined State on the
@@ -37859,7 +37930,7 @@ async function resolveAttackWork(message, attack) {
     // Settled again, the same hit: what answered it by itself then stands (`beingHitStep`...), its use spent - not asked a second time.
     const hitBefore = (attack.result?.targets ?? []).find(entry => (entry.uuid === uuid) && (reachedBefore(attack, entry) || entry.beingHitAsked)) ?? null;
     const incoming = (hit || attack.absolute) ? atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "",
-      ...(duelChoice ? { hitUncounted: 1 } : {}) }, (duelChoice || hitBefore) ? { mode: "automatic" } : {}) : null;
+      ...(duelChoice ? { hitUncounted: 1 } : {}) }, (duelChoice || hitBefore) ? { mode: "automatic" } : hitAnswering(attack, target)) : null;
     // What the Triggered ones move the Damage Category by, apart from the Automatic ones' (kept on the line).
     const beingHitStep = hitBefore ? (Number(hitBefore.beingHitStep) || 0) : !incoming ? 0
       : (Number(incoming.slots?.["incoming.damage.category.shift"]?.add) || 0) - (Number(atMoment(target, "being-hit", { attack: 1, attacker: 1,
@@ -37922,7 +37993,9 @@ async function resolveAttackWork(message, attack) {
 
     // Refined Combat's Defender: hit by one you Studied - half the Surgency on the Soak, the Category one down, asked.
     // An Absolute miss too (the user's, 2026-12-11: its half meets what comes with being hit) - here and for the four below.
-    const defender = (hit || attack.absolute) ? await refinedDefenderFor(target, attacker, attack, uuid) : null;
+    // A charge's mark: nothing Triggered of theirs answers being hit by it (answersDenied).
+    const denied = answersDenied(attack, target);
+    const defender = ((hit || attack.absolute) && !denied) ? await refinedDefenderFor(target, attacker, attack, uuid) : null;
     const shift = (attack.damageCategoryShift ?? 0)
       + (defender ? -1 : 0)
       + criticalStep
@@ -38064,18 +38137,18 @@ async function resolveAttackWork(message, attack) {
       oblivious,
       counterWound: null,
       // Disarming Demeanor (2): hit, and the Bluff is theirs to try - the Wound Roll waits on it.
-      disarming: (hit && !automatic && disarmingOpen(target, attacker)) ? "offered" : null,
+      disarming: (!denied && hit && !automatic && disarmingOpen(target, attacker)) ? "offered" : null,
       // Angelic Defense (2): hit through a Dodge, and the Dodge again is theirs to take - the Wound Roll waits on it.
-      angelic: (hit && !automatic && (defense === "dodge") && answer && angelicOpen(target, attacker)) ? "offered" : null,
+      angelic: (!denied && hit && !automatic && (defense === "dodge") && answer && angelicOpen(target, attacker)) ? "offered" : null,
       // Majin Mishaps (2): hit through a Dodge, and the Dodge again is theirs to take - the Wound Roll waits on it.
       mishap: (hit && !automatic && (defense === "dodge") && answer && mishapOpen(target, attacker)) ? "offered" : null,
       // Alternative Warrior Race (4): hit, and the roll is theirs to make - the Wound Roll waits on it.
-      altWarrior: (hit && !automatic && altWarriorOpen(target, attacker, attack)) ? "offered" : null,
+      altWarrior: (!denied && hit && !automatic && altWarriorOpen(target, attacker, attack)) ? "offered" : null,
       // Perfect Defense (2): hit by a Basic Attack, the Adaptation Points held - the Wound Roll waits on it.
       // An Absolute miss too (the owner's ruling B, 2026-12-10): dodged instead, its Wound not applied.
-      perfectDefense: ((hit || attack.absolute) && !automatic && adaptationDodgeOpen(target, attacker, attack)) ? "offered" : null,
+      perfectDefense: (!denied && (hit || attack.absolute) && !automatic && adaptationDodgeOpen(target, attacker, attack)) ? "offered" : null,
       // Law-Defying Battle (4): hit, and not being hit instead is theirs to take - the Wound Roll waits on it.
-      notHit: ((hit || attack.absolute) && notHitOpen(target, attacker)) ? "offered" : null,
+      notHit: (!denied && (hit || attack.absolute) && notHitOpen(target, attacker)) ? "offered" : null,
       // Instinctual Combat (2): hit by a Basic Attack - its Dodge Roll succeeded instead, theirs to take (once an Encounter).
       autoDodge: (hit && !automatic && autoDodgeOpen(target, attacker, attack)) ? "offered" : null,
       // Reaching a Deeper Instinct (5): an Absolute Attack that targeted and missed them - none of its Damage, theirs to take (once a Round).
@@ -40459,7 +40532,7 @@ async function settleDuelHits(message, attack) {
   for (const own of due) {
     const target = fromUuidSync(own.uuid);
     if (!target) continue;
-    const incoming = atMoment(target, "being-hit", context);
+    const incoming = atMoment(target, "being-hit", context, hitAnswering(attack, target));
     // What is on their line already: the Automatic ones - with Armored's where Hit was chosen in Apply effects (applyDuelHit).
     const counted = atMoment(target, "being-hit", own.duelAutoCounted ? context : { ...context, hitUncounted: 1 }, { mode: "automatic" });
     await beingHitAnswered(target, incoming, context);
@@ -43030,7 +43103,10 @@ async function enterDuel(message, actor) {
     if (technique) await recordManeuverUse(actor, technique);
     const entries = technique ? techniqueUseEntries(technique) : [];
     if (entries.length) await actor.update({ "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), ...entries] });
-    if (actor.system.charging?.maneuverId === initiating.itemId) initiating.charges = await collectCharges(actor);
+    if (actor.system.charging?.maneuverId === initiating.itemId) {
+      if (actor.system.charging.mark) initiating.chargeMark = actor.system.charging.mark;
+      initiating.charges = await collectCharges(actor);
+    }
   }
   // "You may trigger any effects that would occur upon using an Attacking Maneuver ... as if you had
   // used your Initiating Attack" - its own on-used, scoped to the Item that is it.
@@ -43479,7 +43555,12 @@ async function submitDuelWager(message, actor) {
  */
 function duelSideRows(attack, side) {
   const roller = fromUuidSync((side === "attacker") ? attack.attackerUuid : attack.duel.initiatorUuid);
-  return roller ? duelClashRows(roller) : [];
+  if (!roller) return [];
+  // "If an Attacking Maneuver that is 'Infused with Blue' is used in a Duel, regardless of who initiated it, increase your Dice Score for the
+  // Duel Clashes" - each side's own attack in it, for its maker.
+  const mark = (side === "attacker") ? attack.chargeMark : chargeMarkOf(attack.duel.initiating?.chargeMark);
+  const tier = Math.max(1, Number(roller.system.tierOfPower) || 1);
+  return [...duelClashRows(roller), ...(mark?.duel ? [{ label: mark.name, written: `+${mark.duel}(T)`, value: mark.duel * tier }] : [])];
 }
 
 /** Duel Wager: what one side's primary may wager on top of 1/3 of their Max Capacity - the attack's Charges and Power Shot, its allies. */
@@ -43609,7 +43690,7 @@ async function postDuelWinner(message, attack) {
     : { profile: initiating.profile, foundation: initiating.foundation, kiWager: total,
         advantages: initiating.advantages ?? [] };
   const card = await postAttack(initiator, losers[0], maneuver,
-    { ...declared, charges: initiating.charges ?? 0, extraTargets: losers.slice(1).map(who => ({ uuid: who.uuid, name: who.name })) },
+    { ...declared, charges: initiating.charges ?? 0, ...(initiating.chargeMark ? { chargeMark: initiating.chargeMark } : {}), extraTargets: losers.slice(1).map(who => ({ uuid: who.uuid, name: who.name })) },
     { asOutOfSequence: true });
   const made = card?.getFlag(SCOPE, ATTACK_FLAG);
   if (!made) return;
@@ -47211,6 +47292,8 @@ function renderAttack(message, html) {
           ? ` &middot; ${Handlebars.escapeExpression(attack.thrown.name)} thrown`
           : ""}${attack.weapon
           ? ` &middot; with ${Handlebars.escapeExpression(attack.weapon.name)}`
+          : ""}${attack.chargeMark ? ` &middot; <span data-tooltip="${attack.chargeMark.denies
+            ? "No Opponent's Triggered effect answers being targeted with or hit by it" : ""}">${Handlebars.escapeExpression(attack.chargeMark.name)}</span>`
           : ""}${featureNote(profileFor(attack), attack)}</span>
     </div>
     ${result
@@ -47304,8 +47387,10 @@ function renderAttack(message, html) {
   if (!result && !committed && !attack.reflectedFrom && !duelUnderway(attack.duel)) {
     unitedButtons(message, attack, container);
   }
+  // What answers being targeted or hit, for those it is not denied (a charge's mark, answersDenied): the rest of its targets.
+  const answering = openToAnswers(attack);
   // Demonic Resilience (2): targeted, a Pressure Check before it is settled.
-  if (!result) resilienceButtons(message, attack, container);
+  if (!result) resilienceButtons(message, answering, container);
   // Telepathic Warning (2), (3): you or an Ally targeted by an Opponent - the Dodge raised for it, before it is settled.
   if (!result) telepathicButtons(message, attack, container);
   // Karmic Reflection (5): an Opponent's Critical, a Botch.
@@ -47313,33 +47398,33 @@ function renderAttack(message, html) {
   // Negative Ki (3): an Impaired Opponent's Strike or Dodge, its Natural Result lowered before it is rolled.
   if (!result) negativeKiButtons(message, attack, container);
   // Refined Combat's Fleet-Footed: targeted by one you Studied - the Defense Value raised for it.
-  if (!result) fleetButtons(message, attack, container);
+  if (!result) fleetButtons(message, answering, container);
   // Power of the Weak (3): targeted - Ki for the Strike and Dodge, before it is settled.
-  if (!result) weakButtons(message, attack, container);
+  if (!result) weakButtons(message, answering, container);
   // "Now's Your Chance!" (a Desperation Effect): a Defeated Ally of its maker - Ki on its Wound, till it is rolled.
   if (!result?.wound) yourChanceButtons(message, attack, container);
   // Party Tactics (2), (3): a stack of Tension - an Energy Charge on an Ally's attack; an Ally's Damage Reduction against it.
   if (!result?.wound) partyButtons(message, attack, container);
   // Adaptive Toughness (2): targeted - its Damage Reduction doubled for this attack, before its Wound.
-  if (!result?.wound) adaptiveButtons(message, attack, container);
+  if (!result?.wound) adaptiveButtons(message, answering, container);
   // Brute (4), Giant Gene (5): hit - the Soak Value, the Damage Reduction, before its Wound. Speedster (6): targeted, before it is settled.
-  if (!result?.wound) bruteButtons(message, attack, container);
-  if (!result?.wound) giantButtons(message, attack, container);
-  if (!result?.wound) tremendousLordButtons(message, attack, container);
-  if (!result?.wound) platedButtons(message, attack, container);
-  if (!result?.wound) guardRobotButtons(message, attack, container);
-  if (!result?.wound) dilutedButtons(message, attack, container);
+  if (!result?.wound) bruteButtons(message, answering, container);
+  if (!result?.wound) giantButtons(message, answering, container);
+  if (!result?.wound) tremendousLordButtons(message, answering, container);
+  if (!result?.wound) platedButtons(message, answering, container);
+  if (!result?.wound) guardRobotButtons(message, answering, container);
+  if (!result?.wound) dilutedButtons(message, answering, container);
   if (!result?.wound) syntheticButtons(message, attack, container);
-  if (!result) speedsterButtons(message, attack, container);
+  if (!result) speedsterButtons(message, answering, container);
   // Dissipating Dodge (2): targeted - Ki for the Defense Value at Nano, before it is settled.
-  if (!result) dissipatingButtons(message, attack, container);
+  if (!result) dissipatingButtons(message, answering, container);
   // Light Consumption (2), Spectral Monster (3): targeted - a Counter Action, before it is settled.
-  if (!result) lightButtons(message, attack, container);
-  if (!result) spectralButtons(message, attack, container);
+  if (!result) lightButtons(message, answering, container);
+  if (!result) spectralButtons(message, answering, container);
   // Petrification Plating (3), Ravaging Charger (3): hit - before its Wound.
-  if (result && !result.wound) plateButtons(message, attack, container);
+  if (result && !result.wound) plateButtons(message, answering, container);
   // Full Metal Body (4): hit by an Opponent - before its Wound.
-  if (result && !result.wound) metalButtons(message, attack, container);
+  if (result && !result.wound) metalButtons(message, answering, container);
   if (result && !result.wound) ravagingButtons(message, attack, container);
   // Telepathic Teamwork (2): an Ally's attack - 1(T) on its Strike, its Wound too at one Studied - before the Strike is rolled.
   if (!result) telepathicTeamworkButtons(message, attack, container);

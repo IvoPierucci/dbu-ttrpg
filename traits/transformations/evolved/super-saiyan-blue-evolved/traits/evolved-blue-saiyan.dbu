@@ -1,0 +1,38 @@
+id: super-saiyan-blue-evolved-evolved-blue-saiyan
+name: Evolved Blue Saiyan
+order: 1
+slot: trait
+# (4) [Permanent, Option]: the Option chosen is kept - its effects, [Passive], only in it. Its own files (evolved-blue-saiyan/).
+optionEffect: 4
+# Promised Power: Bulky, while it is the Option chosen.
+grantsAspectTo: This = Bulky if optionChosen("evolved-blue-saiyan-promised-power")
+description: >
+  Your sapphire aura turns to cobalt as your power skyrockets to display your divine superiority.
+text: >
+  Evolved Blue Saiyan: Your sapphire aura turns to cobalt as your power skyrockets to display your divine superiority.
+  (1)-[Passive]: Increase your Tier of Power Extra Dice by 2 Dice Categories.
+  (2)-[Passive]: For every stack of Divine Battle Born you possess, increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Passive]: You gain access to the Concentrated Blue God Maneuver.
+  (4)-[Permanent, Option]: Upon gaining access to this Transformation, select one of the following effects to gain access to while in this Transformation:
+  • Promised Power [Passive]: Super Saiyan Blue Evolved gains the Bulky Aspect and you reduce your Muscle Penalty by 1(bT).
+  • Royal Blue [Passive]: Increase your maximum number of Power stacks by 1 and double the amount of Ki Points regained through the Divine Flame God Maneuver.
+
+---
+
+# (1) The Tier of Power Extra Dice 2 Categories higher.
+[passive, effect 1]
+dice.extra.category += 2;
+
+# (2) Every stack of Divine Battle Born - those Radiant God (4) doubled among them (Song of Hope's `stacksCountAs`): Wound Rolls and Soak
+# Value 1(T), beside what Divine Battle Born gives of itself.
+[passive, effect 2]
+if (hasResource("divinebattleborn")) {
+    wound += divinebattleborn.stacks * 1(T);
+    soakValue += divinebattleborn.stacks * 1(T);
+}
+
+# (3) Its God Maneuver (maneuvers/concentrated-blue.dbu).
+[passive, effect 3]
+allow maneuver.concentrated-blue;
+
+# (4) Its Option, chosen as it is gained (its own files).

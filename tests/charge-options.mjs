@@ -44,5 +44,14 @@ check("the Maneuvers tab's own rule, the same helpers",
   [UM.includes('const { traitActive } = await import("./conditions.mjs");'),
    UM.includes("return !(definition.fromTrait && !traitActive(actor, definition.fromTrait)) && !whyNotSpecial(actor, definition);")], [true, true]);
 
+// DialogV2.wait answers Cancel with the button's own name: it was read as the Item chosen (an error), or as the Profile - charged with, and paid.
+{
+  const MAN = fs.readFileSync(path.join(ROOT, "module", "maneuvers.mjs"), "utf8").replace(/\r\n/g, "\n");
+  const from = MAN.indexOf("export async function pickProfileOnly(");
+  check("Cancel, in either of its windows: nothing declared",
+    [UM.includes("  if (!actor.items.get(chosen)) return false;\n\n  // The Profile is part of"),
+     MAN.slice(from, MAN.indexOf("\n}\n", from)).includes("return PROFILES[chosen] ? chosen : null;")], [true, true]);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

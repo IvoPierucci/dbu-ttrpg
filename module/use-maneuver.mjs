@@ -3487,10 +3487,17 @@ export function definitionOf(item) {
   if (!system || (typeof system !== "object")) return makeDefinition(item);
   const stamp = `${item.id}|${item.name}|${item._stats?.modifiedTime ?? ""}`;
   const known = definitions.get(system);
-  if (known && (known.stamp === stamp)) return { ...known.definition };
+  if (known && (known.stamp === stamp)) return byItsRound(item, { ...known.definition });
   const definition = makeDefinition(item);
   definitions.set(system, { stamp, definition });
-  return { ...definition };
+  return byItsRound(item, { ...definition });
+}
+
+/** "Loses the [1/Encounter] Keyword and gains the [1/Round] Keyword" (`<maneuver>.everyRound`): its limit counted by the Round while it holds. */
+function byItsRound(item, definition) {
+  if ((definition.usageLimit?.per !== "encounter")
+    || (item?.parent?.system?.effects?.slots?.[`${definition.id}.everyRound`] !== true)) return definition;
+  return { ...definition, usageLimit: { ...definition.usageLimit, per: "round" } };
 }
 
 function makeDefinition(item) {
@@ -6802,6 +6809,10 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   if (maneuver.charge) {
     const declared = await declareCharge(actor);
     if (!declared) return false;
+    // Through another Maneuver that marks what it charges (chat.mjs markedEnergyCharge): its mark, and the Energy Charges it adds besides -
+    // as many as the attack can hold.
+    if (maneuver.chargeMark) await actor.update({ "system.charging.mark": maneuver.chargeMark });
+    for (let more = Math.max(0, Number(maneuver.chargeMore) || 0); more > 0; more--) if (!await declareCharge(actor)) break;
 
     await payActions(actor, maneuver);
     const divineBefore = Number(actor.system.divineKi?.value) || 0;
@@ -8850,6 +8861,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }
   // Concentrated Energy (4): the attack the Energy Charge Maneuver declared.
   const fromCharge = Boolean(maneuver.itemId && (maneuver.itemId === actor.system.charging?.maneuverId));
+  const chargeMark = fromCharge ? (actor.system.charging.mark ?? "") : "";
   const charges = ((maneuver.itemId && (maneuver.itemId === actor.system.charging?.maneuverId))
     ? await collectCharges(actor)
     : 0)
@@ -8928,9 +8940,14 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }, { only: maneuver.itemId, quiet: true });
   // What it was to hand over not taken - its window closed: its Counter Actions and its use back, nothing posted.
   // And one that is free and does that one thing alone (S-Cells' Power Up, Cycle of Pain and Power (4)'s Life for Ki): nothing was done.
-  if (usedMoment?.declined && (counterPrice || (getTrait(maneuver.id)?.handsOver === true)
+  if (usedMoment?.declined && (counterPrice || [true, "all"].includes(getTrait(maneuver.id)?.handsOver)
     || (!price && !actionCostOf(maneuver).amount && doesOneThing(maneuver.id)))) {
     if (counterPrice) await refundActions(actor, counterPrice, "counter");
+    // One that only hands over, all it cost back (`handsOver: all` - Concentrated Blue's Energy Charge, its window closed).
+    if (getTrait(maneuver.id)?.handsOver === "all") {
+      if (price && !fromStore) await refundManeuverCost(actor, { ...maneuver, kiCost: price });
+      if (!outOfSequence) await refundActions(actor, actionCostOf(maneuver).amount, actionCostOf(maneuver).kind);
+    }
     const uses = [...(actor.system.usedManeuvers ?? [])];
     const at = uses.lastIndexOf(`${maneuver.usageLimit?.per}:${maneuver.id}`);
     if (at >= 0) await actor.update({ "system.usedManeuvers": uses.filter((entry, index) => index !== at) });
@@ -9202,7 +9219,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     : declared
     ? await postAttack(actor, targetActor, maneuver, { ...declared, charges: charges + momentCharges + (Number(extraCharges) || 0),
         ...(volleyball ? { volleyball } : {}),
-        ...(fromCharge ? { concentratedEnds: true } : {}),
+        ...(fromCharge ? { concentratedEnds: true } : {}), ...(chargeMark ? { chargeMark } : {}),
         ...(portal ? { portal: true } : {}), ...(spiritSword ? { spiritSword } : {}),
         ...(extraTargets.length ? { extraTargets: [...(declared.extraTargets ?? []), ...extraTargets] } : {}) },
         // God Strike: "use the Basic Attack Maneuver as an Out-of-Sequence Maneuver".
@@ -9733,7 +9750,8 @@ export async function declareCharge(actor, { foundation = "" } = {}) {
     rejectClose: false
   });
 
-  if (!chosen || (typeof chosen !== "string")) return false;
+  // Cancel answers with its own name (DialogV2.wait): no Item, nothing declared.
+  if (!actor.items.get(chosen)) return false;
 
   // The Profile is part of the declaration: the attack has to be made with it when it
   // finally comes. Asked here rather than when it is thrown, which is the whole point

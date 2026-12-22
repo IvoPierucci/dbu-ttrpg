@@ -1711,6 +1711,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
        * "must be a Magic Attack". Empty when nothing did: the Foundation is picked as it is thrown.
        */
       foundation: new fields.StringField({ required: true, blank: true, initial: "" }),
+      /** What it was charged through, by its Maneuver's file, where that marks the attack (`chargeMark:` - Concentrated Blue's). */
+      mark: new fields.StringField({ required: true, blank: true, initial: "" }),
       /**
        * How many Energy Charges have been fed into it.
        *

@@ -264,6 +264,11 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   fusion-methods-modifiers. Only the changed rule lines were copied.
 - **Readings of mine** (to be confirmed by Ivo):
   - "2(Z)" (Spiritual Elite (3)) is 2 x Z, as "(T)" is x Tier.
+  - **Super Saiyan Blue Evolved** (readings of mine, 2026-12-22, to be confirmed): "in response to being targeted with or hit by" denies an
+    Opponent the Triggered effects whose line says so ("If you are hit by...", "When targeted by...") - not those for a defence used (Direct Hit,
+    Guard), a Clash lost, Damage taken or a Health Threshold, nor any Counter Maneuver, nor an Ally's for them. Concentrated Blue is not among
+    the God Maneuvers "select a God Maneuver" offers. Cancelled, it gives back all it cost. Each stack of Divine Battle Born Radiant God (4)
+    doubles counts for Evolved Blue Saiyan (2) too.
   - "Their Ki Point Cost (before any reductions are applied)" (Spiritual Elite (2)) - **confirmed by the owner (2026-12-22)**: everything that makes the cost up or raises
     it, at the character's Tier; nothing that lowers it, a Technique's own Efficiency and Blitz's discount among them. No Ki Wager
     (maneuvers.mjs `unreducedKiCost`).

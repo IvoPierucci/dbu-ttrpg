@@ -222,11 +222,27 @@ console.log(`\n${failed} failing`);
     CHAT.includes("    absolute: false,\n    duelLosers: losers.map(who => who.uuid),"),
     read("traits", "maneuvers", "duel.dbu").includes("Hitting in Duels. For effects that trigger when a character is hit")],
     [true, true, true, true, true, true]);
+  // An attack charged through a Maneuver that marks it (Concentrated Blue's 'Infused with Blue'): each side's own, on its maker's Duel Clashes.
+  {
+    const cut = name => { const at = CHAT.indexOf(`function ${name}(`); return CHAT.slice(at, CHAT.indexOf("\n}\n", at) + 2); };
+    const rows = new Function("fromUuidSync", "duelClashRows", "getTrait", `${cut("chargeMarkOf")}\n${cut("duelSideRows")}\nreturn duelSideRows;`)(
+      uuid => ({ uuid, system: { tierOfPower: 6 } }), () => [{ label: "Force", value: 10 }], traits.getTrait);
+    const blue = { name: "Infused with Blue", duel: 2 };
+    const duelOf = (mine, theirs) => ({ attackerUuid: "a", ...(mine ? { chargeMark: blue } : {}), duel: { initiatorUuid: "v",
+      initiating: theirs ? { chargeMark: "concentrated-blue" } : {} } });
+    const extra = (attack, side) => rows(attack, side).slice(1).map(row => [row.label, row.value]);
+    check("a marked attack in a Duel: 2(T) for its maker, whoever initiated it; nothing for the other",
+      [extra(duelOf(true, false), "attacker"), extra(duelOf(true, false), "defender"), extra(duelOf(false, true), "defender"), extra(duelOf(false, true), "attacker")],
+      [[["Infused with Blue", 12]], [], [["Infused with Blue", 12]], []]);
+    check("its mark read before the charge is let go of, and on the winner's attack", [
+      CHAT.includes("if (actor.system.charging.mark) initiating.chargeMark = actor.system.charging.mark;\n      initiating.charges = await collectCharges(actor);"),
+      CHAT.includes("...(initiating.chargeMark ? { chargeMark: initiating.chargeMark } : {})")], [true, true]);
+  }
   check("Hitting in Duels: the loser's Automatic being-hit effects as it is settled, either way - both ways a Duel is won", [
-    CHAT.includes("...(duelChoice ? { hitUncounted: 1 } : {}) }, (duelChoice || hitBefore) ? { mode: \"automatic\" } : {}) : null;"),
+    CHAT.includes("...(duelChoice ? { hitUncounted: 1 } : {}) }, (duelChoice || hitBefore) ? { mode: \"automatic\" } : hitAnswering(attack, target)) : null;"),
     CHAT.includes("const counted = loser ? atMoment(loser, \"being-hit\", { attack: 1, attacker: 1, attackerUuid: made.attackerUuid ?? \"\", hitUncounted: 1 },"),
     CHAT.includes("if ((hit || attack.absolute) && !duelChoice && (game.users.activeGM === game.user)) {"),
-    CHAT.includes("const collected = collectReactive(reactiveFor(actor).filter(entry => !skip.includes(entry.sourceId)), moment, scope, { mode });")],
+    CHAT.includes("const collected = collectReactive(reactiveFor(actor).filter(entry => !skip.includes(entry.sourceId) && !skipBlocks.includes(entry.blockId)), moment, scope, { mode });")],
     [true, true, true, true]);
   check("Hitting in Duels: chosen in Apply effects - Hit by default, Not hit turns off what answers being hit, no Counter Maneuver", [
     CHAT.includes('<input type="radio" name="hit-duel" value="hit" checked/>'),

@@ -1,0 +1,41 @@
+id: concentrated-blue
+name: Concentrated Blue
+type: standard
+actionCost: 1
+kiCostPerTier: 6
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+# A God Maneuver: open where an effect grants it (Evolved Blue Saiyan (3)), only in God Ki, its 6(T) paid in Divine Ki Points. Never offered
+# by "select a God Maneuver": its access is Super Saiyan Blue Evolved's alone (our reading).
+godManeuver: true
+grantedOnly: true
+# Its window closed, nothing charged: its Action, its Divine Ki Points and its use back.
+handsOver: all
+# What the attack charged through it carries (chat.mjs chargeMarkOf): its name, no Triggered effect of an Opponent answering being targeted
+# or hit, and its maker's Duel Clashes 2(T).
+chargeMark: Infused with Blue
+chargeMarkDenies: true
+chargeMarkDuel: 2
+source: Core Rule
+description: >
+  A God Maneuver: the Energy Charge Maneuver out of sequence, at no Ki Point Cost; the attack charged is Infused with Blue - no Opponent's Triggered effect
+  answers being targeted with or hit by it, and your Duel Clashes with it are 2(T) higher.
+text: >
+  Concentrated Blue [1/Encounter]: Concentrate your divine aura into a single blow.
+  –Maneuver Type: Standard
+  –Action Cost: 1 Action
+  –DKP Cost: 6(T)
+  –Effect: Use the Energy Charge Maneuver as an Out-of-Sequence Maneuver without spending its Ki Point Cost. The declared Attacking Maneuver becomes ‘Infused with Blue’. Your Opponent cannot use any Triggered effects in response to being targeted with or hit by this Attacking Maneuver.
+
+  If an Attacking Maneuver that is ‘Infused with Blue’ is a used in a Duel (see: Duel Maneuver), regardless of who initiated it, increase your Dice Score for the Duel Clashes of that Duel Maneuver by 2(T).
+
+---
+
+# The Energy Charge Maneuver out of sequence, its Ki not paid, what it charges marked - one Energy Charge more with Deeper Blue (4).
+[on used]
+if (flagged("mark.concentrated-blue-charge")) {
+    markedEnergyCharge(concentrated-blue, 2);
+} else {
+    markedEnergyCharge(concentrated-blue, 1);
+}

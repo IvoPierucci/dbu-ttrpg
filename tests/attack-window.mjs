@@ -471,6 +471,42 @@ const basic = M.getManeuver("basic-attack");
     [DBUCharacterData.BASE_DIE, true, true, model.combat.wound.physical, true]);
   const energy = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "blast", foundation: "energy", kiWager: 0 });
   check("another Foundation, another Wound", energy.wound.parts.find(part => /^Wound/.test(part.label))?.value, model.combat.wound.energy);
+  // Concentrated Blue (dbu-rpg.com/super-saiyan-blue-evolved/, the owner's link, 2026-12-22): what a charge's mark puts on its attack.
+  {
+    check("the mark, from its Maneuver's headers; none where it has none", [CH.chargeMarkOf("concentrated-blue"), CH.chargeMarkOf("energy-charge"), CH.chargeMarkOf("")],
+      [{ id: "concentrated-blue", name: "Infused with Blue", denies: true, duel: 2 }, null, null]);
+    check("a Triggered effect answering being targeted with or hit by an attack, as its line says - not one for hitting, a defence used, a Clash lost, a [Passive]",
+      ["(2)-[Triggered, 1/Round]: If you are hit by an Opponent's Attacking Maneuver, increase", "(2)-[Triggered, 1/Round]: When targeted by an Attacking Maneuver, spend",
+       "(6)-[Triggered, 1/Round]: If you get hit by an Attacking Maneuver, regain", "Defender [Triggered, 1/Round]: When you are hit by an attack from",
+       "(2)-[Triggered]: If you hit an Opponent with a Magic Attack, spend", "(3)-[Triggered]: If you use the Direct Hit option of the Defend Maneuver",
+       "(2)-[Triggered, 1/Round]: If you make a Strike or Dodge Roll against an Opponent and lose the Clash", "(1)-[Passive]: If you are hit by an Attacking Maneuver", "(3)-[Triggered, 1/Round]: If an adjacent Ally is hit by an Attacking Maneuver, you may",
+       "(6)-[Triggered, 1/Round]: If you or an Ally is targeted by an Attacking Maneuver", "(2)-[Triggered/Start of Turn]: If you have not been hit by an Attacking Maneuver"]
+        .map(CH.answersAttackLine), [true, true, true, true, false, false, false, false, false, true, false]);
+    const was = globalThis.fromUuidSync;
+    const side = (uuid, allies = []) => ({ documentName: "Actor", name: uuid, uuid, id: uuid.split(".")[1], type: "character", items: [], getFlag: () => undefined, system: { allies, effects: { slots: { "goblin.drop": true, "fate.lowerWound": true } },
+      tierOfPower: 2, baseTierOfPower: 2, resources: { chance: { stacks: 1 } }, life: { value: 1, max: 100, min: 0 }, threshold: { key: "critical" } } });
+    const blue = side("Actor.blue", ["friend"]), foe = side("Actor.foe"), friend = side("Actor.friend", ["blue"]);
+    globalThis.fromUuidSync = uuid => [blue, foe, friend].find(each => each.uuid === uuid) ?? null;
+    const marked = { attackerUuid: "Actor.blue", chargeMark: CH.chargeMarkOf("concentrated-blue") }, usual = { attackerUuid: "Actor.blue" };
+    check("denied to an Opponent of its maker's alone, by a marked attack alone",
+      [CH.answersDenied(marked, foe), CH.answersDenied(marked, friend), CH.answersDenied(marked, blue), CH.answersDenied(usual, foe)], [true, false, false, false]);
+    const own = { hit: true, defense: "dodge" };
+    check("Apply effects: what being hit lets them spend, none of it against a marked one", [CH.hitSpends(foe, usual, own).map(row => row.key), CH.hitSpends(foe, marked, own).map(row => row.key)],
+      [["goblin", "fated"], []]);
+    globalThis.fromUuidSync = was;
+    const UM = await import(modUrl("use-maneuver.mjs"));
+    const item = everyRound => ({ id: "cb", name: "Concentrated Blue", getFlag: () => undefined, flags: {}, _stats: {},
+      parent: { system: { effects: { slots: everyRound ? { "concentrated-blue.everyRound": true } : {} } } }, system: { maneuverId: "concentrated-blue", limit: { amount: 1, per: "encounter" }, tags: [] } });
+    check("Deeper Blue (3): its 1/Encounter a 1/Round while it holds", [UM.definitionOf(item(false)).usageLimit.per, UM.definitionOf(item(true)).usageLimit.per], ["encounter", "round"]);
+    const CHAT = read("module", "chat.mjs"), USE = read("module", "use-maneuver.mjs");
+    check("and where each of theirs is answered: their windows, the hit settled, their roll, the Re-do offers, Fleet-Footed's and Power of the Weak's buttons",
+      [CHAT.includes('return ((side === "target") && answersDenied(attack, actor)) ? found.filter(entry => !answersAttackEntry(entry)) : found;'),
+       (CHAT.match(/hitAnswering\(attack, (?:target|actor)\)/g) ?? []).length, CHAT.includes("skipBlocks: deniedBlocks(attack, roller)"),
+       (CHAT.match(/\(!denied && /g) ?? []).length, (CHAT.match(/Buttons\(message, answering, container\);/g) ?? []).length,
+       USE.includes('const chargeMark = fromCharge ? (actor.system.charging.mark ?? "") : "";\n  const charges ='),
+       USE.includes('if (maneuver.chargeMark) await actor.update({ "system.charging.mark": maneuver.chargeMark });')],
+      [true, 4, true, 5, 16, true, true]);
+  }
   // Spiritual Elite (2): 1/4 of the Ki Point Cost before any reductions - at the character's Tier (it was read at Tier 1), what raises it in,
   // what lowers it, its minimum and its Ki Wager out.
   {
@@ -1421,7 +1457,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("Effects: none set Automatic; using a Counter's (shown once one is picked, its `requires` with the one it names) and being targeted's",
     [CHAT.includes("const askable = effect => !automatic.has(effect.blockId);"),
      CHAT.includes('const counterTriggers = answersAttack ? triggersFor(actor, ["counter-maneuver"]).filter(askable) : [];'),
-     CHAT.includes('const targetedTriggers = answersAttack ? triggersFor(actor, ["targeted-by-attack"]).filter(askable) : [];'),
+     CHAT.includes('const targetedTriggers = (answersAttack && !answersDenied(attack, actor)) ? triggersFor(actor, ["targeted-by-attack"]).filter(askable) : [];'),
      CHAT.includes("row.hidden = !usingCounter || Boolean(requires && !evaluateCondition(requires, { data: actor.system, context: counterContext, errors: [] }));")],
     [true, true, true, true]);
   check("answered there, nothing asked once played: being targeted's ticked fired then; a Counter's - what frees it as paid, the rest held "

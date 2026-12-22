@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21)", files.length, 128);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved 2026-12-22)", files.length, 129);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -2237,6 +2237,47 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      ["god-strike", "god-bind"].map(id => superior.system.effects.slots[`maneuver.${id}`] === true),
      T.aspectsOf(dsActor({ godMastery: 1 }).items.find(item => item.system?.transformationId === "super-saiyan-god")).some(a => a.id === "armored")],
     [["armored", "perfect-ki-control"], [true, true], false]);
+  // Super Saiyan Blue Evolved (dbu-rpg.com/super-saiyan-blue-evolved/, the owner's link, 2026-12-22): Unique to Super Saiyan Blue.
+  {
+    const file = T.transformationFile("super-saiyan-blue-evolved");
+    check("Super Saiyan Blue Evolved: a Legendary Evolved Stage on Super Saiyan Blue alone, Mastered once; its Traits; its Options",
+      [T.kindOf(file), T.formTypeOf(file), file.evolvedType, file.prerequisites, String(file.tier), String(file.stress), T.masteryMax(file),
+       T.uniqueFits(file, blue), T.uniqueFits(file, god), T.traitFilesOf(file).map(trait => [trait.name, trait.slot, trait.mastery ?? 0]),
+       ["promised-power", "royal-blue"].map(id => getTrait(`evolved-blue-saiyan-${id}`)?.optionOf)],
+      ["evolved", "legendary", "Unique (Super Saiyan Blue)", "Fully Mastered Super Saiyan Blue", "6+", "+4", 1, true, false,
+       [["Evolved Blue Saiyan", "trait", 0], ["Deeper Blue", "mastery", 1]], Array(2).fill("super-saiyan-blue-evolved-evolved-blue-saiyan")]);
+    const evolvedOn = ({ option = "", mastery = 0, stacks = 3 } = {}) => {
+      const e = transformation("super-saiyan-blue-evolved", { active: true, mastery });
+      const own = ["evolved-blue-saiyan", "deeper-blue"].map(id => traitItem(e, `super-saiyan-blue-evolved-${id}`));
+      if (option) own[0].system.chosen = [{ key: "option", value: `evolved-blue-saiyan-${option}`, label: option }];
+      const actor = dsActor({ blueOn: true, blueMastery: 2, extra: [e, ...own], resources: stacks ? { divinebattleborn: { stacks, max: 3 } } : {} });
+      return { actor, slots: actor.system.effects.slots, item: e, aspects: T.aspectsOf(e, actor.items).map(aspect => aspect.id).sort() };
+    };
+    const plain = evolvedOn();
+    const without = dsActor({ blueOn: true, blueMastery: 2, resources: three });
+    const mods = actor => ["agility", "force", "tenacity", "insight", "magic", "scholarship"].map(key => actor.system.attributes[key].mod);
+    const tE = Math.max(1, Number(plain.actor.system.tierOfPower) || 1);
+    check("on: AG/FO/TE/IN/MA 1(T); the Extra Dice 2 Categories; Wound and Soak 1(T) a stack of Divine Battle Born, none without; Concentrated Blue; Draining",
+      [mods(plain.actor).map((mod, n) => mod - mods(without)[n]), from(plain.slots, "dice.extra.category", "Evolved Blue Saiyan"),
+       from(plain.slots, "wound", "Evolved Blue Saiyan"), from(plain.slots, "soakValue", "Evolved Blue Saiyan"),
+       from(evolvedOn({ stacks: 0 }).slots, "wound", "Evolved Blue Saiyan"), plain.slots["maneuver.concentrated-blue"], plain.aspects,
+       (plain.slots.errors ?? plain.actor.system.effects.errors ?? []).filter(each => /blue/i.test(String(each)))],
+      [[tE, tE, tE, tE, tE, 0], 2, 3 * tE, 3 * tE, 0, true, ["draining", "pinnacle"], []]);
+    const promised = evolvedOn({ option: "promised-power" }), royal = evolvedOn({ option: "royal-blue" });
+    check("Promised Power: Bulky and the Muscle Penalty 1(bT) lower - none; Royal Blue: a stack of Power more, Divine Flame's Ki twice; neither the other's",
+      [promised.aspects.includes("bulky"), promised.actor.system.superStack.stacks, promised.actor.system.superStack.musclePenalty,
+       add(promised.slots, "power.max") - add(plain.slots, "power.max"), royal.aspects.includes("bulky"),
+       add(royal.slots, "power.max") - add(plain.slots, "power.max"), royal.slots["mark.divine-flame-double"] === true, plain.slots["mark.divine-flame-double"] === true,
+       getTrait("divine-flame").script.includes('if (flagged("mark.divine-flame-double")) {\n    ki.value += paid;\n}')],
+      [true, 1, Math.max(0, promised.actor.system.perBaseTier(promised.actor.system.superStack.muscleMultiplier) - promised.actor.system.baseTierOfPower),
+       0, false, 1, true, false, true]);
+    const mastered = evolvedOn({ mastery: 1 }), fewer = evolvedOn({ mastery: 1, stacks: 2 });
+    check("Deeper Blue, Mastered: no Draining, Innate State (Radiant God) - out of it too; Concentrated Blue by the Round; an Energy Charge more at 3 stacks",
+      [mastered.aspects, T.aspectsOf(mastered.item, mastered.actor.items).find(aspect => aspect.id === "innate-state")?.params,
+       mastered.slots["concentrated-blue.everyRound"], plain.slots["concentrated-blue.everyRound"] === true,
+       mastered.slots["mark.concentrated-blue-charge"] === true, fewer.slots["mark.concentrated-blue-charge"] === true],
+      [["innate-state", "pinnacle"], ["Radiant God"], true, false, true, false]);
+  }
   // Mastery and Stages: Super Saiyan God's Mastery Trait in Super Saiyan Blue once Super Saiyan Blue is Mastered too.
   const armoredIn = actor => T.aspectsOf(actor.items.find(item => item.system?.transformationId === "super-saiyan-blue"), actor.items)
     .some(a => a.id === "armored");
@@ -6449,7 +6490,7 @@ check("index.json names every file under transformations/ and aspects/, and no o
   const paid = [];
   let counters = 1;
   const { counterGuardOption, payCounterGuard, counterGuardParts, balancedParts } = new Function("SCOPE", "ATTACK_FLAG", "requestEdit", "spendActions", "slotEffectLine", "Handlebars",
-    `${["counterGuardOf", "counterGuardOption", "payCounterGuard", "counterGuardParts", "balancedParts"].map(cut).join("\n").replace('const { spendActions } = await import("./combat.mjs");', "")}
+    `${["counterGuardOf", "counterGuardOption", "payCounterGuard", "counterGuardParts", "balancedParts"].map(cut).join("\n").replaceAll("answersDenied(attack, actor)", "false").replace('const { spendActions } = await import("./combat.mjs");', "")}
      return { counterGuardOption, payCounterGuard, counterGuardParts, balancedParts };`)("dbu-ttrpg", "attack", async (message, edit) => { message.attack = edit.attack; },
     async (actor, amount, kind) => { paid.push([amount, kind]); return counters-- > 0; }, () => "", { escapeExpression: text => String(text) });
   const card = { attack: { attackerUuid: "Actor.foe", balanced: [{ uuid: "Actor.heir", value: 3 }] }, getFlag() { return this.attack; } };

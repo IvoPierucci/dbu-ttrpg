@@ -1692,7 +1692,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const charging = this.actor.system.charging;
     context.charging = charging?.maneuverId
       ? {
-          name: this.actor.items.get(charging.maneuverId)?.name ?? "an Attacking Maneuver",
+          name: `${this.actor.items.get(charging.maneuverId)?.name ?? "an Attacking Maneuver"}${
+            getTrait(charging.mark ?? "")?.chargeMark ? ` (${getTrait(charging.mark).chargeMark})` : ""}`,
           profile: PROFILES[charging.profile]?.label ?? "",
           charges: charging.charges,
           one: charging.charges === 1

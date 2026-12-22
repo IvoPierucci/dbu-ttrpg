@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Super Saiyan Blue Evolved: an Evolved Stage of Super Saiyan Blue's alone, with its two Options and its own God Maneuver, Concentrated Blue - an
+  Energy Charge out of sequence whose attack no Opponent's Triggered effect answers being targeted with or hit by, 2(T) higher in a Duel.
+- The Energy Charge's windows: Cancel on its Profile charged the attack all the same, with none; on its Maneuver, an error.
 - Spiritual Elite (2) raises a Wound Roll by 1/4 of what the attack's Ki Point Cost comes to at your Tier of Power, before its reductions: it was
   counted at Tier 1 (a 119 Ki Kamehameha gave 4, not 29).
 - Dangerous Amplification (2): Life Points up to what the attack cost you in Ki. It had the same fault.

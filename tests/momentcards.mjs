@@ -117,7 +117,7 @@ check("and never a Karmic Effect, which is bought rather than armed",
 
 // One definition of "what answers this Moment", shared with the attack card's version.
 check("the attack card asks the same question",
-  /return triggersFor\(actor, TRIGGER_STAGES\[stage\]\?\.\[side\] \?\? \[\]\);/.test(CHAT), true);
+  /: triggersFor\(actor, TRIGGER_STAGES\[stage\]\?\.\[side\] \?\? \[\]\);/.test(CHAT), true);
 
 // A Moment written `threshold(bruised)` still answers the Moment of crossing one.
 check("a parameterised Moment still matches its Moment",

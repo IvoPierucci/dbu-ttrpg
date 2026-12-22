@@ -1,0 +1,31 @@
+id: super-saiyan-blue-evolved-deeper-blue
+name: Deeper Blue
+order: 2
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 2
+# (1) Draining lost; (2) Innate State (Radiant God) gained.
+aspects: -Draining, +Innate State (Radiant God)
+description: >
+  Mastering the haze of azure power surrounding you has granted you access to the true depths of divine power.
+text: >
+  Deeper Blue: Mastering the haze of azure power surrounding you has granted you access to the true depths of divine power.
+  (1)-[Permanent]: Super Saiyan Blue Evolved loses the Draining Aspect.
+  (2)-[Permanent]: Super Saiyan Blue Evolved gains the Innate State (Radiant God) Aspect.
+  (3)-[Passive]: The Concentrated Blue God Maneuver loses the [1/Encounter] Keyword and gains the [1/Round] Keyword.
+  (4)-[Passive]: While you have 3+ stacks of Divine Battle Born, gain an additional Energy Charge through the Energy Charge Maneuver used through the effects of Concentrated Blue.
+
+---
+
+# (1), (2) Its header's `aspects`.
+
+# (3) Concentrated Blue once a Combat Round.
+[passive, effect 3]
+allow concentrated-blue.everyRound;
+
+# (4) With 3+ stacks of Divine Battle Born, a second Energy Charge through Concentrated Blue (its own script reads the mark).
+[passive, effect 4]
+if (hasResource("divinebattleborn") && (divinebattleborn.stacks >= 3)) {
+    allow mark.concentrated-blue-charge;
+}

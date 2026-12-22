@@ -520,7 +520,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
   check("Max Capacity by quarters, taken off: half of it", less.system.capacity.max < plain.system.capacity.max, true);
   const chat = read("module", "chat.mjs");
   check("a Twin-Linked or Dead-Link attack's second roll is told its Foundation, as the first is",
-    chat.includes("      criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute };"), true);
+    chat.includes("      criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute, skipBlocks };"), true);
   // No window is left drawing a Combat Roll's dice without saying which roll it is - but a Deflect's, a Might Clash.
   const drawn = [...chat.matchAll(/combatDiceGroups\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map(match => match[1].trim())
     .filter(args => !args.startsWith("actor, groups"));

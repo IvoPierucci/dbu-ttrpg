@@ -1697,7 +1697,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   const cut = name => { const at = U.indexOf(`function ${name}(`); let depth = 0, i = U.indexOf(") {", at) + 2;
     for (; i < U.length; i++) { if (U[i] === "{") depth++; else if (U[i] === "}" && !--depth) break; } return U.slice(at, i + 1).replace(/^export /, ""); };
   let made = 0;
-  const definitionOf = new Function("makeDefinition", `const definitions = new WeakMap(); ${cut("definitionOf")}; return definitionOf;`)(
+  const definitionOf = new Function("makeDefinition", `const definitions = new WeakMap(); ${cut("byItsRound")}\n${cut("definitionOf")}; return definitionOf;`)(
     item => { made++; return { id: item.system.maneuverId || item.id, name: item.name, list: [1] }; });
   const item = { id: "a", name: "Zoom", _stats: { modifiedTime: 1 }, system: { maneuverId: "zoom" } };
   const one = definitionOf(item), two = definitionOf(item);

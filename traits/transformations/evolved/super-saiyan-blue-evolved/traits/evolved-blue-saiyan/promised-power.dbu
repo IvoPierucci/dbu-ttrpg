@@ -1,0 +1,15 @@
+id: evolved-blue-saiyan-promised-power
+name: Promised Power
+order: 1
+optionOf: super-saiyan-blue-evolved-evolved-blue-saiyan
+optionEffect: 4
+description: >
+  Super Saiyan Blue Evolved gains the Bulky Aspect and you reduce your Muscle Penalty by 1(bT).
+text: >
+  Promised Power [Passive]: Super Saiyan Blue Evolved gains the Bulky Aspect and you reduce your Muscle Penalty by 1(bT).
+
+---
+
+# Bulky: Evolved Blue Saiyan's header (`grantsAspectTo`). The Muscle Penalty 1(bT) lower.
+[passive]
+superStack.musclePenalty -= 1(bT);

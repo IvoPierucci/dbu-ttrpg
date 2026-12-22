@@ -3973,7 +3973,8 @@ export async function pickProfileOnly(maneuver, foundations, hint = "", actor = 
     rejectClose: false
   });
 
-  return (typeof chosen === "string") ? chosen : null;
+  // Cancel answers with its own name, as Confirm does with nothing ticked (DialogV2.wait): neither is a Profile.
+  return PROFILES[chosen] ? chosen : null;
 }
 
 /**

@@ -591,6 +591,12 @@ export const VERBS = Object.freeze({
     names: [0],
     doc: "Gold Kinkanman (healing), Silver Ginnanman (ki): an Ally's Surge out of sequence, 2x(bT) more (chat.mjs recoloredSurge)."
   },
+  markedEnergyCharge: {
+    args: [2, 2],
+    names: [0],
+    doc: "The Energy Charge Maneuver out of sequence at no Ki Point Cost, the attack it charges marked with that Maneuver's `chargeMark:` header, and "
+       + "how many Energy Charges in all (chat.mjs markedEnergyCharge) - Concentrated Blue's."
+  },
   maneuverOutOfSequence: {
     args: [1, 1],
     names: [0],

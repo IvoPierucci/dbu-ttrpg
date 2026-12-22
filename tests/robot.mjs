@@ -195,7 +195,7 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
      read("module", "dbu-ttrpg.mjs").includes("changes.system?.resources) conduitRefresh(); });"),
      CH.includes("await gainCondition(actor, \"fatigued\", powerHeld);"),
      CH.includes("if (target?.system?.effects?.slots?.[\"fullMetal.noCollision\"] === true) return 0;"),
-     CH.includes("if (result && !result.wound) metalButtons(message, attack, container);"),
+     CH.includes("if (result && !result.wound) metalButtons(message, answering, container);"),
      CH.includes("...metalParts(attack, target),"),
      CH.includes("if (pledged && target?.isOwner) await setResource(target, \"power\","),
      read("module", "racial.mjs").includes('if (trait.grantsFactorTraitOf && getTrait(grants?.factor ?? "")) await addRacialTrait(actor, getTrait(grants.factor), { grantedBy: item.id });')],

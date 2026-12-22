@@ -167,7 +167,7 @@ const STAND_OUT = ["stand-out-guy", "stand-out-alien", "stand-out-animal", "stan
      RC.includes("script = fillChoice(script, \"$choice4\", fourth.value);"),
      US.includes("const standOut = standOutOffered.find(entry => entry.def.id === answers.standOutAdvantage)?.def;"),
      MN.includes("if ((slots[\"standOut.mystical\"] === true) && favoredElement(actor, declared.profile)) {"),
-     CH.includes("- ((attack.guardPlated ?? []).includes(entry.uuid) ? 1 : 0)"), CH.includes("if (!result?.wound) guardRobotButtons(message, attack, container);"),
+     CH.includes("- ((attack.guardPlated ?? []).includes(entry.uuid) ? 1 : 0)"), CH.includes("if (!result?.wound) guardRobotButtons(message, answering, container);"),
      AC.includes("const rulers = this.parent ? alliesRuling(this.parent, \"standOut.oniRule\") : [];"),
      RG.includes("script: `[passive]\\nwound += ${value};\\nsoakValue += ${value};`"),
      AL.includes("return reach ? withinSquares(actor, token, reach) : adjacent(actor, token);"),
