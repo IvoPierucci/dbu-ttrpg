@@ -241,6 +241,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude):** the same Majin's combat rolls checked part by part: Spiritual Elite (2) and Dangerous Amplification (2) read the Ki Point
+  Cost at Tier 1 (`unreducedKiCost`, `attackKiCost`); a price asked with no actor is a Tier 1 price. Untested in Foundry.
+
 - **2026-12-22 (Ivo's Claude):** in 0.3.67. The owner's Majin checked figure by figure: a Quality's effect kept as its twin goes (gear.mjs ownParts,
   mendGearEffects as a world opens), [Permanent] Aspects as a Transformation is entered, "(LV M, max 2)", a Surge as an Instant its own Maneuver.
   Untested in Foundry.

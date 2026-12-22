@@ -6199,7 +6199,7 @@ export function maneuverKiCost(maneuver, declared, actor, trace = null) {
     mark("Its Advancements and grants", before);
     before = cost;
     cost = Math.max(cost, floor);
-    mark("Half its listed cost at least", before);
+    if (tracing && (cost !== before)) trace.push({ label: "Half its listed cost at least", value: cost - before, heldUp: true });
   }
   before = cost;
 
@@ -6253,7 +6253,7 @@ function kiCostBaseParts(maneuver, declared, actor, forProfile, trace) {
   if (Array.isArray(maneuver.kiCostSplit) && maneuver.kiCostSplit.length) {
     let shown = 0;
     for (const part of maneuver.kiCostSplit) {
-      trace.push({ label: part.label, written: part.written || `${part.perTier}(T)`, value: part.perTier * tier });
+      trace.push({ label: part.label, written: part.written || `${part.perTier}(T)`, value: part.perTier * tier, ...(part.floor ? { heldUp: true } : {}) });
       shown += part.perTier * tier;
     }
     if (own !== shown) trace.push({ label: "Changed for this use", value: own - shown });
@@ -6270,6 +6270,16 @@ function kiCostBaseParts(maneuver, declared, actor, forProfile, trace) {
     written: (profile.kiCostPerTier ? `${profile.kiCostPerTier}(T)` : "") + (profile.kiCost ? `${profile.kiCostPerTier ? " + " : ""}${profile.kiCost}` : "") });
   if (forProfile !== listed) trace.push({ label: `${profile.label} on a Signature Technique`, value: forProfile - listed,
     ...(profile.signatureDiscountPerTier ? { written: `-${profile.signatureDiscountPerTier}(T)` } : {}) });
+}
+
+/**
+ * A Maneuver's Ki Point Cost before any reductions - Spiritual Elite (2)'s: what makes it up and what raises it, at the character's Tier;
+ * nothing that lowers it (an effect's, Efficiency, Blitz's own), nor what a minimum gives back of that. Its Ki Wager is none of it.
+ */
+export function unreducedKiCost(maneuver, declared, actor) {
+  const trace = [];
+  maneuverKiCost(maneuver, { ...(declared ?? {}), kiWager: 0, lastResort: false, spiritualFree: false }, actor, trace);
+  return trace.reduce((sum, part) => sum + ((part.heldUp || (part.floor !== undefined)) ? 0 : Math.max(0, Number(part.value) || 0)), 0);
 }
 
 /** The Ki Point Cost's hover: its workings as a table (breakdown.mjs) - the cost alone, no Ki Wager. */

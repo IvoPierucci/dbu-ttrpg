@@ -328,13 +328,13 @@ export function techniqueKiSplit(sig, slots = null) {
   if (efficiency) parts.push({ label: `Efficiency${(efficiency > 1) ? ` (${efficiency})` : ""}`, written: `-${4 * efficiency}(T)`, perTier: -4 * efficiency });
   if (inefficiency) parts.push({ label: `Inefficiency${(inefficiency > 1) ? ` (${inefficiency})` : ""}`, written: `+${4 * inefficiency}(T)`, perTier: 4 * inefficiency });
   const own = x - (4 * efficiency) + (4 * inefficiency);
-  if (own < 0) parts.push({ label: "never below its Profile's", written: `+${-own}(T)`, perTier: -own });
+  if (own < 0) parts.push({ label: "never below its Profile's", written: `+${-own}(T)`, perTier: -own, floor: true });
   const superPart = sig.superProfile ? superProfileKiPerTier(sig.superProfile, sig.secondProfile) : 0;
   if (superPart) parts.push({ label: SUPER_PROFILES[sig.superProfile]?.label ?? "Super Profile", written: `+${superPart}(T)`, perTier: superPart });
   const off = Number(sig.kiPerTierOff) || 0;
   if (off) parts.push({ label: "Fused Technique", written: `-${off}(T)`, perTier: -off });
   const total = Math.max(0, own) + superPart - off;
-  if (total < 0) parts.push({ label: "never below its Profile's", written: `+${-total}(T)`, perTier: -total });
+  if (total < 0) parts.push({ label: "never below its Profile's", written: `+${-total}(T)`, perTier: -total, floor: true });
   return parts;
 }
 

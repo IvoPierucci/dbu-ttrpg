@@ -471,6 +471,35 @@ const basic = M.getManeuver("basic-attack");
     [DBUCharacterData.BASE_DIE, true, true, model.combat.wound.physical, true]);
   const energy = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "blast", foundation: "energy", kiWager: 0 });
   check("another Foundation, another Wound", energy.wound.parts.find(part => /^Wound/.test(part.label))?.value, model.combat.wound.energy);
+  // Spiritual Elite (2): 1/4 of the Ki Point Cost before any reductions - at the character's Tier (it was read at Tier 1), what raises it in,
+  // what lowers it, its minimum and its Ki Wager out.
+  {
+    const cost = slots => ({ uuid: "s", items: [], getFlag: () => undefined, system: { tierOfPower: 7, baseTierOfPower: 7, effects: { slots } } });
+    const slot = (source, value) => ({ add: value, multiply: 1, set: null, min: null, max: null, parts: [{ source, op: "add", value }] });
+    const basicAttack = M.getManeuver("basic-attack");
+    const technique = { ...basicAttack, id: "t", signature: true, kiCostPerTier: 5, kiCostSplit: [{ label: "TP Cost", perTier: 5 },
+      { label: "Efficiency", perTier: -4 }, { label: "Inefficiency", perTier: 4 }] };
+    const lowered = { "attack.kiCost": slot("Balanced Warrior", -7) };
+    const raised = { "attack.kiCost": { ...slot("Drained", 7), parts: [{ source: "Drained", op: "add", value: 14 }, { source: "Balanced Warrior", op: "add", value: -7 }] } };
+    check("the unreduced cost: the Profile's at their Tier; nothing lowered, the Ki Wager out; what raises it in; a Technique's own Efficiency and Blitz's discount out",
+      [M.unreducedKiCost(basicAttack, { profile: "beam" }, cost({})), M.unreducedKiCost(basicAttack, { profile: "beam", kiWager: 30 }, cost(lowered)),
+       M.maneuverKiCost(basicAttack, { profile: "beam", kiWager: 0 }, cost(lowered)), M.unreducedKiCost(basicAttack, { profile: "beam" }, cost(raised)),
+       M.unreducedKiCost(technique, { profile: "blitz" }, cost(lowered)), M.unreducedKiCost(basicAttack, { profile: "beam" }, cost({ "attack.kiCost": slot("Free", -90) })),
+       M.unreducedKiCost(basicAttack, { profile: "simple" }, cost(lowered))], [56, 56, 49, 70, 91, 56, 0]);
+    const kept = parent.system.effects.slots["wound.quarterKiCost"];
+    parent.system.effects.slots["wound.quarterKiCost"] = true;
+    const shown = CH.attackPreview(parent, await CH.previewAttack(parent, basicAttack, { profile: "beam", foundation: "energy", kiWager: 0, charges: 0 }, {}));
+    check("and its quarter on the Wound", [shown.wound.parts.find(part => /^Spiritual Elite/.test(part.label))?.value], [Math.floor(8 * M.kiCostTier(parent) / 4)]);
+    if (kept === undefined) delete parent.system.effects.slots["wound.quarterKiCost"]; else parent.system.effects.slots["wound.quarterKiCost"] = kept;
+    // Dangerous Amplification (2): the Ki Point Cost as paid - its wager out, but only what of it was paid.
+    const CHAT = read("module", "chat.mjs");
+    check("the cost paid: as recorded, else worked out; Dangerous Amplification's limit; the card's own with Genki's and Blazing God's wagers left in",
+      [CH.attackKiCost({ kiCostPaid: 40, kiWager: 90, paid: { ki: 60 } }), CH.attackKiCost({ kiWager: 20, paid: { ki: 60 } }),
+       CHAT.includes("const most = Math.max(0, Math.min(attackKiCost(attack), Number(actor.system.life?.value) || 0));"),
+       CHAT.includes("- (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife })))) } : {}),"),
+       CHAT.includes("...(reflecting ? {} : { baseKiCost: unreducedKiCost(maneuver, { profile, foundation, advantages, weapon, appliedProfiles,"),
+       read("module", "use-maneuver.mjs").includes('name="transformed"${inAFormOrTranscended(actor) ? " checked" : ""}/>')], [40, 40, true, true, true, true]);
+  }
   // Divine Healing "is considered a use of Combat Recovery for all of your effects": 1/2 of your Surgency more where Combat Recovery is raised
   // so (the user's, 2026-12-15: Surgency twice), doubled by Cosmic Flow (6)'s mark, spent. Dice fixed at 7.
   {

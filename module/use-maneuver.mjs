@@ -85,6 +85,7 @@ import { compile as compileScript } from "./effects/parser.mjs";
 import { evaluate as evaluateCondition } from "./effects/conditions.mjs";
 import { traitAside } from "./aside.mjs";
 import { emptiesCapacity } from "./signature.mjs";
+import { inAFormOrTranscended } from "./transformations.mjs";
 import { ULTIMATES_PER_ENCOUNTER, buildArea, choicesOf, isBuilt, isUltimate, signatureOf,
   techniqueKiPerTier, techniqueKiSplit, techniqueKiParts } from "./technique.mjs";
 import { MAGNITUDES, atLongRange, desperationLifeOf, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
@@ -754,8 +755,8 @@ async function askDropPower(actor) {
  * What a Signature Technique asks at Attack Declaration, all in one dialog where it can be: the
  * answers its features need that are the table's or the player's to give.
  *
- *   Transformation Boost  "if you are in a Form or Transcended Enhancement" - there are no
- *                         Transformations here yet, so it is asked
+ *   Transformation Boost  "if you are in a Form or Transcended Enhancement" - ticked where they are
+ *                         (transformations.mjs inAFormOrTranscended), theirs to change
  *   Giga Flare            "Spend up to 2 Actions", 2(T) Ki and 2 Energy Charges each
  *   Super Combination     "any number of additional Actions", a rank of Alotta Lotta Attacks and
  *                         Peppering Blows and an Energy Charge each
@@ -912,7 +913,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
       <span class="dbu-respond-source">not Defeated until this attack is done</span></label>`);
   }
   if (has("transformation-boost") && ultimate) {
-    fields.push(`<label class="dbu-respond-option"${onlyUltimate}><input type="checkbox" name="transformed"/>
+    fields.push(`<label class="dbu-respond-option"${onlyUltimate}><input type="checkbox" name="transformed"${inAFormOrTranscended(actor) ? " checked" : ""}/>
       <span class="dbu-respond-name">In a Form or Transcended Enhancement</span>
       <span class="dbu-respond-source">Transformation Boost: +1 Energy Charge</span></label>`);
   }

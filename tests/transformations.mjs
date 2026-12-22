@@ -593,6 +593,10 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const ssj1 = transformation("super-saiyan-1", { active: true });
   check("in a Form: Ki Multiplier", [T.inAForm({ items: [ssj1] }), T.inAForm({ items: [transformation("full-suppression", { active: true })] }),
     T.inAForm({ items: [transformation("kaioken", { active: true })] })], [true, false, false]);
+  // Transformation Boost's, ticked in the attack window where it holds: a Transcended Enhancement too, a Null Stage never.
+  check("in a Form or Transcended Enhancement", [[transformation("super-saiyan-1", { active: true })], [transformation("divine-acclimation", { active: true })],
+    [transformation("divine-acclimation", { active: true }), transformation("kaioken", { active: true })], [transformation("kaioken", { active: true, transcended: true })],
+    [transformation("super-saiyan-1", { active: false })]].map(items => T.inAFormOrTranscended({ items })), [true, false, false, true, false]);
   const prepared = holding([transformation("super-saiyan-1", { active: true })]);
   check("its Ki Multiplier named in the hovers", (prepared.system.effects.slots["kiMultiplier.always"] === true), true);
   const ssj3 = transformation("super-saiyan-3", { active: true });

@@ -75,6 +75,8 @@ import { kiCostTier,
   atLongRange,
   whyNotWithinMelee,
   maneuverKiCost,
+  unreducedKiCost,
+  desperationLifeOf,
   kiCostWritten,
   kiCostTip,
   lifeWagerProblem,
@@ -27224,7 +27226,9 @@ function offerBrigandStrike(message, attack, actor, target) {
 /**
  * An attack's Ki Point Cost, from what paying it took - Ki and Divine Ki - its Ki Wager left out (Redirected Energy's).
  */
-function attackKiCost(attack) {
+export function attackKiCost(attack) {
+  // As it was declared (postAttack): the wager there is what was paid - none of what joins it after (United Attack's, Genki's).
+  if (Number.isFinite(attack?.kiCostPaid)) return attack.kiCostPaid;
   const paid = attack?.paid ?? {};
   const wager = attack?.wagerFromLife ? 0 : (Number(attack?.kiWager) || 0);
   return Math.max(0, (Number(paid.ki) || 0) + (Number(paid.divine) || 0) - wager);
@@ -34591,6 +34595,7 @@ export async function postAttack(actor, target, maneuver,
                                    extraTargets = [], freeWager = 0, unitedWith = null,
                                    markFrom = "", compressedElement = false, volleyball = null, longShotRanks = 0,
                                    genkiLifeforce = 0, portal = false, spiritSword = null, paid = null, refund = null,
+                                   kiSurcharge = 0, multiProfileKi = 0, superProfileKi = 0, desperationLife = 0,
                                    appliedProfiles = [], stretched = false, burrowed = false, doublesDiminishing = false,
                                    woundExtra = [], strikeExtra = [], maliceBacklash = 0, moraleGuard = false, selfExplosion = false,
                                    earthlingCharge = false, featureChoices = null, overwhelm = null, primed = false,
@@ -35197,7 +35202,11 @@ export async function postAttack(actor, target, maneuver,
           // Blazing God (2): how much of its Ki Wager no Ki or Divine Ki was spent on (halfWagerParts, divineWoundParts).
           ...((wagerUnpaid && !reflecting) ? { wagerUnpaid: Number(wagerUnpaid) || 0 } : {}),
           // Its Ki Point Cost before any reductions - Spiritual Elite (2).
-          ...(reflecting ? {} : { baseKiCost: Math.max(0, maneuverKiCost(maneuver, { profile }, null)) }),
+          ...(reflecting ? {} : { baseKiCost: unreducedKiCost(maneuver, { profile, foundation, advantages, weapon, appliedProfiles,
+            kiSurcharge, multiProfileKi, superProfileKi }, actor) }),
+          // And what it came to, paid: no Ki Wager - what went on that in Life Points or for nothing was not paid here.
+          ...((paid && !reflecting) ? { kiCostPaid: Math.max(0, (Number(paid.ki) || 0) + (Number(paid.divine) || 0)
+            - (wagerFromLife ? 0 : Math.max(0, kiWager - desperationLifeOf({ desperationLife })))) } : {}),
           // In Divine Ki Points - Cosmic Flow (4) reads it.
           ...((wagerFromDivine && kiWager) ? { wagerFromDivine: true } : {}),
           // What stands in for the Damage Attribute, where something other than the
@@ -37405,7 +37414,7 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
     ...(experienced ? { experienced } : {}), ...(neoGreater ? { neoGreater: true } : {}), ...(zoonerCalled ? { zoonerCalled: true } : {}),
     ...(maneuver.copied ? { copied: true } : {}),
     punchingUp: target ? punchingUp(actor, target, sizedArea(actor, target, area, { portal: Boolean(declared.portal) }), modifiers) : 0,
-    baseKiCost: Math.max(0, maneuverKiCost(maneuver, { profile }, null)),
+    baseKiCost: unreducedKiCost(maneuver, { ...declared, weapon, appliedProfiles }, actor),
     damageCategory: maneuver.forcedCategory || profileFor({ profile, technique, secondProfile, appliedProfiles }).damageCategory,
     damageCategoryShift: profileCategoryShift(profile, charges)
       + appliedProfiles.filter(id => (id !== profile) && PROFILES[id]?.perTwoCharges).reduce((sum, id) => sum + profileCategoryShift(id, charges), 0)
@@ -48878,7 +48887,7 @@ async function lifeOnWoundAsked(actor, attack) {
     return { spent, charge: false, label: "Scalding Assault (Life Points)" };
   }
   if (actor?.system?.effects?.slots?.["lifeOnWound.upToKiCost"] !== true) return none;
-  const most = Math.max(0, Math.min(Number(attack?.baseKiCost) || 0, Number(actor.system.life?.value) || 0));
+  const most = Math.max(0, Math.min(attackKiCost(attack), Number(actor.system.life?.value) || 0));
   if (!most) return none;
   const base = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
   const encounter = game.combat?.id ?? "none";

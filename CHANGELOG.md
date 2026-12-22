@@ -5,7 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- Spiritual Elite (2) raises a Wound Roll by 1/4 of what the attack's Ki Point Cost comes to at your Tier of Power, before its reductions: it was
+  counted at Tier 1 (a 119 Ki Kamehameha gave 4, not 29).
+- Dangerous Amplification (2): Life Points up to what the attack cost you in Ki. It had the same fault.
+- Transformation Boost's tick comes ticked where you are in a Form or a Transcended Enhancement (a Null Stage is neither).
 
 ## 0.3.67
 

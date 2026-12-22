@@ -2112,6 +2112,11 @@ export function inAForm(actor) {
   });
 }
 
+/** In a Form - not a Null Stage - an Evolved Stage or a Transcended Enhancement: `inFormOrTranscended`, and Transformation Boost's. */
+export function inAFormOrTranscended(actor) {
+  return inAForm(actor) || transformationsInUse(actor).some(item => (kindOf(fileOf(item)) === "enhancement") && Boolean(item.system?.transcended));
+}
+
 /**
  * The most Higher Scales one may have: "a Higher Scale for each Tier of Power you exceed the original (before any modifications) Tier of
  * Power Requirement ... up to their level of the Scaling Aspect" (Scaling).
@@ -2473,8 +2478,7 @@ export function registerTransformationHooks() {
 // - enhancementsAtLeast(n): that many Enhancements in use together (Enhanced Fusion's "2+ Enhancements");
 // - transformedTierAtLeast(n): in one asking that Tier of Power or more (Conserving Strength's).
 useTransformationQuestion("inTransformation", (actor, id) => inTransformationOf(actor, String(id ?? "")));
-useTransformationQuestion("inFormOrTranscended", actor => inTransformationOf(actor, "form")
-  || transformationsInUse(actor).some(item => (kindOf(fileOf(item)) === "enhancement") && item.system?.transcended));
+useTransformationQuestion("inFormOrTranscended", actor => inAFormOrTranscended(actor));
 useTransformationQuestion("inEnhancement", actor => transformationsInUse(actor)
   .some(item => (kindOf(fileOf(item)) === "enhancement") && !item.system?.transcended));
 useTransformationQuestion("enhancementsAtLeast", (actor, n) => transformationsInUse(actor)
