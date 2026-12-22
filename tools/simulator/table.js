@@ -15,7 +15,11 @@ const sim = window.sim = {
   /** Whoever's defence is failed on purpose, by name. */
   failing: null,
   /** The dice: null as they fall; from 0, the lowest face, to 1, the highest; or a list of them, taken in order. */
-  luck: null
+  luck: null,
+  /** How long is waited for what a step sets off: 1, or less for many fights in a row on a computer with room to spare. */
+  pace: 1,
+  /** Which of several this one is (`&runs=1-20`), and what a fight says came of it - the first line of its log. */
+  run: 0, result: ""
 };
 
 sim.note = (...said) => { sim.log.push(said.join(" ")); };
@@ -30,19 +34,21 @@ sim.note = (...said) => { sim.log.push(said.join(" ")); };
 }
 
 /** Until nothing has been written, said or opened for `quiet` ms - `most` at the longest. */
-let beat = 0, answering = 0;
+let beat = 0, answering = 0, lastHook = "";
 sim.idle = async (quiet = 300, most = 15000) => {
+  quiet = Math.max(150, quiet * sim.pace);
   const start = Date.now();
-  let last = "", since = start, before = start;
+  const from = beat;
+  let last = "", since = start, before = start, slow = 0;
   while (Date.now() - start < most) {
     const now = `${sim.log.length}:${sim.windows.size}:${beat}`;
-    // A pause of the page's own is no quiet.
-    if ((now !== last) || (Date.now() - before > 140)) { last = now; since = Date.now(); }
+    // A pause of the page's own is no quiet - a few of them: a computer with much to do makes every one long.
+    if ((now !== last) || ((Date.now() - before > 140) && (++slow <= 25))) { last = now; since = Date.now(); }
     before = Date.now();
     if ((Date.now() - since > quiet) && !answering) return true;
     await sim.wait(40);
   }
-  sim.note("  (still busy)", [...sim.windows.values()].map(app => app.title).join(", "));
+  sim.note(`  (still busy: ${beat - from} writes, the last ${lastHook}; windows: ${[...sim.windows.values()].map(app => app.title).join(", ") || "none"}; being answered: ${answering})`);
   return false;
 };
 
@@ -74,7 +80,8 @@ async function answerWindow(app) {
   const at = sim.answers.findIndex(each => each.title.test(title));
   const given = sim.answers[at];
   if (given && !given.keep) sim.answers.splice(at, 1);
-  const how = given ? await given.do(app, element) : await answerItself(app, element);
+  // One that says nothing leaves the window to be answered as any other.
+  const how = (given ? await given.do(app, element) : null) ?? await answerItself(app, element);
   sim.note("WINDOW", title, "|", said, "| buttons", offered, "=>", how);
 }
 
@@ -124,7 +131,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", () => {
-  for (const hook of ["updateActor", "createItem", "updateItem", "deleteItem", "createChatMessage", "updateChatMessage", "updateCombat"]) Hooks.on(hook, () => { beat++; });
+  for (const hook of ["updateActor", "createItem", "updateItem", "deleteItem", "createChatMessage", "updateChatMessage", "updateCombat"]) Hooks.on(hook, () => { beat++; lastHook = hook; });
   Hooks.on("createChatMessage", message => {
     const holder = document.createElement("div");
     holder.innerHTML = message.content;
@@ -152,6 +159,17 @@ Hooks.once("ready", () => {
   for (const hook of ["renderDialogV2", "renderApplicationV2"]) Hooks.on(hook, opened);
   for (const hook of ["closeDialogV2", "closeApplicationV2"]) Hooks.on(hook, app => sim.windows.delete(app.id));
 });
+
+// --- The log ------------------------------------------------------------------------------------------------------------------------
+
+/** Written as the fight goes, a step at a time, so that one that stalls can be read. */
+let logName = "", started = 0;
+const save = ended => {
+  const failed = sim.log.filter(each => /^(STOPPED|FAILED|TABLE ERROR)/.test(each)).length;
+  sim.done = `${ended ? "" : "(playing) "}${sim.result ? `${sim.result} | ` : ""}${logName}: ${sim.log.length} lines, ${simErrors.length} errors, ${failed} failed steps, ${
+    Math.round((Date.now() - started) / 1000)}s`;
+  return fetch(`/log/${logName}`, { method: "POST", body: [sim.done, ...sim.log, "", "=== ERRORS", ...simErrors].join("\n") });
+};
 
 // --- What changed -------------------------------------------------------------------------------------------------------------------
 
@@ -197,6 +215,7 @@ sim.step = async (label, run) => {
     if (said) sim.note("  Δ", actor.name, ":", said);
   });
   for (const error of simErrors.slice(errors)) sim.note("  !!", error);
+  await save(false);
   return result;
 };
 
@@ -280,7 +299,13 @@ sim.charge = (actor, attack) => sim.step(`${actor.name} charges ${attack}`, asyn
 /** An attack's window filled in: `foundation`, `profile` (/re/), `wager` (a number or "max"), `ticks` (true, or /re/ for some), `not` (/re/ for none of those). */
 const filled = ({ foundation, profile, wager, ticks = false, not = null }) => async (app, element) => {
   const said = [];
-  await sim.wait(450);
+  // Until it is all there: its lists are drawn after it opens, and later the more the computer has to do.
+  for (let n = 0, last = -1, same = 0; (n < 60) && (same < 4); n++) {
+    await sim.wait(150);
+    const now = element.querySelectorAll("input, select, button").length;
+    same = (now === last) ? same + 1 : 0;
+    last = now;
+  }
   if (foundation) { element.querySelector(`[data-profile-tab="${foundation}"]`)?.click(); await sim.wait(80); }
   if (profile) {
     const radio = [...element.querySelectorAll("input[name=profile]")].find(each => !each.disabled && profile.test(labelOf(each)));
@@ -306,6 +331,11 @@ const filled = ({ foundation, profile, wager, ticks = false, not = null }) => as
   }
   sim.note("  offered:", [...element.querySelectorAll("input[type=checkbox]")].filter(visible)
     .map(box => `[${box.checked ? "x" : " "}]${box.disabled ? " (off)" : ""} ${labelOf(box).replace(/\n/g, " ").slice(0, 110)}`).join(" ; "));
+  // What cannot be paid, or may not be used now: its button off.
+  if (buttonsOf(app).find(button => button.dataset.action === "confirm")?.disabled) {
+    sim.press(app, "cancel");
+    return [...said, "not to be had: cancel"].join("; ");
+  }
   sim.press(app, "confirm");
   return [...said, "confirm"].join("; ");
 };
@@ -429,26 +459,29 @@ async function sitDown(names) {
   await sim.idle(900);
 }
 
-// --- The fights asked for: ?fight=one,another ---------------------------------------------------------------------------------------
+// --- The fights asked for: ?fight=one,another - and, of one, how many times: &runs=1-20 ----------------------------------------------
 
 Hooks.once("ready", async () => {
-  const asked = (new URLSearchParams(location.search).get("fight") ?? "").split(",").filter(Boolean);
+  const query = new URLSearchParams(location.search);
+  const asked = (query.get("fight") ?? "").split(",").filter(Boolean);
+  const [run = 0, last = 0] = (query.get("runs") ?? "").split("-").filter(Boolean).map(Number);
   if (!asked.length) return;
   const [name, ...rest] = asked;
-  const started = Date.now();
+  started = Date.now();
+  logName = name + (run ? `-${run}` : "");
+  sim.run = run;
   try {
     const { characters, default: play } = await import(`/sim/fights/${name}.js`);
     await sitDown(characters);
     await play(sim, ...sim.fighters);
   }
   catch (error) { sim.note("STOPPED", error.stack); }
-  const failed = sim.log.filter(each => /^(STOPPED|FAILED|TABLE ERROR)/.test(each)).length;
-  sim.done = `${name}: ${sim.log.length} lines, ${simErrors.length} errors, ${failed} failed steps, ${Math.round((Date.now() - started) / 1000)}s`;
-  await fetch(`/log/${name}`, { method: "POST", body: [sim.done, ...sim.log, "", "=== ERRORS", ...simErrors].join("\n") });
+  await save(true);
   // One fight a page: the next begins with nothing of this one's.
+  if (run && (run < last)) { location.search = `?fight=${asked.join(",")}&runs=${run + 1}-${last}`; return; }
   if (rest.length) { location.search = `?fight=${rest.join(",")}`; return; }
   const shown = document.createElement("pre");
   shown.style.cssText = "position:fixed;inset:0;z-index:99999;margin:0;padding:16px;overflow:auto;background:#fff;color:#111;font:13px/1.5 monospace;white-space:pre-wrap;user-select:text";
-  shown.textContent = [sim.done, `logs/${name}.txt`, "", ...sim.log].join("\n");
+  shown.textContent = [sim.done, `logs/${logName}.txt`, "", ...sim.log].join("\n");
   document.body.append(shown);
 });

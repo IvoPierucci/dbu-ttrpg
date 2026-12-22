@@ -18,6 +18,10 @@ python tools/simulator/server.py
 Then open <http://localhost:8791/?fight=example>. Several, one after another: `?fight=example,another`. Once done the page shows the log, which is also written
 to `logs/<fight>.txt`. Reload the page to play it again: there is nothing to restart after changing the system's code.
 
+One fight many times, to see how much the dice decide: `?fight=example&runs=1-20`. Each has its own log (`logs/example-7.txt`), its number in `sim.run`, and as its
+first line what the fight put in `sim.result`. A long fight between two characters of high Tier takes half an hour or more. `sim.pace = 0.5` waits less between
+steps; several browser windows at once share the runs out, five or six on a computer with twelve cores. The logs are written as the fights go.
+
 An assistant with a browser of its own starts the server through its launch configuration, opens the same address, and reads the log's file.
 
 ## Your characters
@@ -56,7 +60,8 @@ How the table answers can be changed at any point of a fight:
 - `sim.tick = false`: no effect ticked. `sim.never = /Karmic/`: all but those.
 - `sim.luck = 1` (every die at its highest), `0` (its lowest), `[1, 0.5]` (the next two), `null` (as they fall).
 - `sim.failing = b.name`: they fail their defences on purpose.
-- `sim.answers.push({ title: /window's title/, do: async (app, element) => { sim.press(app, "yes"); return "yes"; } })`: one window answered your way.
+- `sim.answers.push({ title: /window's title/, do: async (app, element) => { sim.press(app, "yes"); return "yes"; } })`: one window answered your way
+  (`keep: true`, every one of that title; a `do` that returns null leaves it to be answered as any other).
 
 ## Reading a log
 

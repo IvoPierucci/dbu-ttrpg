@@ -175,9 +175,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # Several pages at once ask for hundreds of files each.
+    request_queue_size = 256
+    daemon_threads = True
+
+
 if __name__ == "__main__":
     if not APP:
         sys.exit("Foundry VTT not found. Set FOUNDRY_APP to its resources/app folder.")
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8791
     print(f"http://localhost:{port}/game?fight=example", flush=True)
-    http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    Server(("127.0.0.1", port), Handler).serve_forever()
