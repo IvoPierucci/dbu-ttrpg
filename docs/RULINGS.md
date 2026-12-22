@@ -522,6 +522,8 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
     while if you want to enter a lower Stage or Grade of a Transformation, use the Transformation Maneuver as usual"). From True Ultra
     Instinct back to Sign: True left, so every Enhancement, then Sign entered and its Linked enters Autonomous Ultra Instinct again. The
     Transformation window offers the Form in use, picked alone, for it.
+- **A Technique used through a Duel or a United Attack is used** (the owner's, 2026-12-21): Sign of Mastery (4)'s "If you use your Favored
+  Technique" ignores a Disadvantage there too, the one that keeps it from being used included.
 
 ## The attack window (the owner's, 2026-12-03)
 
