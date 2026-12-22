@@ -3206,6 +3206,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
         return MRS.runPassFor(holder, "threshold", [entry]); };
       said.push((await using("surge(healing);")).declined, (await using("surge(healing);\nstrike += 1;")).declined);
       globalThis.game = was;
+      check("... and for a Power Up whose window is closed", fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").includes('if (then === "power-up") return orBack(await ownOutOfSequence(actor, "power-up"));'), true);
       check("a stack of Battle Born for a Healing Surge that cannot be used now: given back, nothing spent", said, [true, [2, 1, 0], true, true, false]);
     }
     // One stack held, two asked: the first spent, none left for the second - given back, nothing gained.
@@ -4971,6 +4972,12 @@ allow counter.free;`).program.blocks[0].requires;
       [[healthy, closed].map(actor => [effectThreshold(actor), effectDepth(actor.system), below(actor, "critical"), mine(actor, "wound"), limit(actor), TAZ.thresholdsBelow(actor)]),
        [healthy.system.threshold.key, healthy.system.threshold.depth, healthy.system.threshold.penalty, healthy.system.threshold.pending.length]],
       [[["critical", 3, true, 3 * T4z, "6", 3], ["healthy", 0, false, 0, "3", 0]], ["healthy", 0, 0, 0]]);
+    // Against an attacker in Critical: none lower than one always Critical (Saiyan Inheritance (4)'s "a lower Health Threshold than you").
+    const seen = globalThis.fromUuidSync; globalThis.fromUuidSync = () => ({ system: { threshold: { key: "critical", depth: 3 } } });
+    const above = actor => ask(compiled("[passive]\nif (thresholdsAboveAttacker >= 1) {\n    soakValue += 1;\n}").program.blocks[0].statements[0].condition, { data: actor.system, context: { attackerUuid: "x" }, errors: [] });
+    const compared = [above(healthy), above(closed)]; globalThis.fromUuidSync = seen;
+    const orphan = made(0.05); orphan.items.find(each => each.flags?.["dbu-ttrpg"]?.sourceId === "endless-zenkai-cycle-of-pain-and-power").system.transformation = "gone";
+    check("no Health Threshold above an attacker's for one always Critical; Zenkai's Z not raised by a Trait that no longer applies", [compared, limit(orphan)], [[false, true], "3"]);
     const grandName = getTrait("endless-zenkai-this-pain-will-make-me-stronger").name;
     check("Grand (3) Combat Rolls and Damage Reduction 1(T), active alone; (4) the Full Awakening's Life Points doubled",
       [healthy, closed].map(actor => [mine(actor, "strike", grandName), mine(actor, "damageReduction", grandName), allows(actor, "fullAwakening.doubleLife")]), [[T4z, T4z, true], [0, 0, false]]);
@@ -4986,10 +4993,10 @@ allow counter.free;`).program.blocks[0].requires;
     globalThis.foundry.applications = { ...(savedApps ?? {}), api: { ...(savedApps?.api ?? {}), DialogV2: { wait: async options => { asks.push(options.window.title); return answers.shift(); } } } };
     const foe = { uuid: "Actor.foe", id: "foe", name: "Frieza", type: "character", system: {}, items: [], getFlag: () => undefined };
     globalThis.canvas = { tokens: { placeables: [{ actor: foe }] } };
-    const spend = async (share, amount, mode, who = "Actor.foe") => {
+    const spend = async (share, amount, mode, who = "Actor.foe", kiHeld = null) => {
       const actor = made(share), writes = []; asks.length = 0; answers = [amount, who];
       Object.assign(actor, { testUserPermission: () => false, update: async (changes, options = {}) => { writes.push([changes, options]); } });
-      actor.system.ki.value = actor.system.ki.max;
+      actor.system.ki.value = kiHeld ?? actor.system.ki.max;
       const life = actor.system.life.value, ki = actor.system.ki;
       await CHZ.lifeToKi(actor, Math.floor(actor.system.life.max / 2), mode, { use: { name: "Cycle" } });
       const [changes, options] = writes[0] ?? [{}, {}];
@@ -5000,6 +5007,7 @@ allow counter.free;`).program.blocks[0].requires;
     check("(4) up to half the Maximum Life Points, as many Ki Points - past the Maximum; through a Health Threshold, the Opponent asked and no Reduced Momentum; none crossed, nobody asked; Nobody may be picked; as before without it, the Ki held and Reduced Momentum",
       [await spend(1, most, "knocked"), await spend(1, 5, "knocked"), await spend(1, most, "knocked", "none"), (await spend(1, most, "")).slice(0, 2), (await spend(1, most, "")).at(-1)],
       [[most, most, true, "Actor.foe", 2, 1, false], [5, 5, true, "", 1, 1, false], [most, most, true, "", 2, 1, false], [most, 0], true]);
+    check("from less than the Maximum, added to what is held", (await spend(1, 5, "knocked", "none", 7)).slice(0, 3), [5, 5, false]);
     const savedFind = globalThis.fromUuidSync; globalThis.fromUuidSync = () => null;
     const full = async grand => { asks.length = 0; const actor = made(0.2, { grand }), own = actor.items.find(each => each.system?.transformationId === "endless-zenkai"); let back = 0;
       own.update = async () => {}; actor.update = async changes => { if (changes["system.life.value"] !== undefined) back = changes["system.life.value"] - actor.system.life.value; };
@@ -5169,6 +5177,7 @@ allow counter.free;`).program.blocks[0].requires;
        TQ.signatureOf(made(0, [{ id: "efficiency", ranks: 1, choice: "" }]).items.get("T1")).features.map(entry => entry.id), F.favoredGifts(made(0, [], "").items.get("T1")).map(gift => gift.id)],
       [[{ id: "homing", choice: "", given: "Favored Technique" }, { id: "efficiency", choice: "x", given: "Sign of Mastery" }], 0,
        [["power-shot", "", null], ["homing", "Favored Technique", 0], ["efficiency", "Sign of Mastery", 0]], ["efficiency", "homing"], ["homing"]]);
+    check("the same one from the Talent and from a Trait: once", F.favoredGifts(made(0, [], "homing").items.get("T1")).map(gift => [gift.id, gift.given]), [["homing", "Favored Technique"]]);
     const listed = await RC.choicesFor("favoredAdvantage", TRAIT, { actor: well });
     const plain = await RC.choicesFor("advantageUpTo10", TRAIT, { actor: well });
     const marked = listed.map(([, label]) => /\((already on it|Requirement not met)\)$/.test(label));
