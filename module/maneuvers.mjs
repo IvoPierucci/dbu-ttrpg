@@ -11,6 +11,7 @@ import { pilotedVehicle as pilotedBy } from "./vehicle-crew.mjs";
 import { racesOf } from "./fusion.mjs";
 import { breakdownTable, floorLine, partLine } from "./breakdown.mjs";
 import { optionalRule, profilesBought } from "./optional-rules.mjs";
+import { powerThresholdOf } from "./gravity.mjs";
 
 /**
  * Maneuvers: anything that spends an Action.
@@ -4008,6 +4009,8 @@ export function whyNotModify(modifier, base) {
 
   const matches = wanted.some(entry => (entry === base.id)
     || (entry === base.type)
+    // What is considered the Power Up Maneuver is one: Divine Flame.
+    || ((entry === "power-up") && base.powerUp)
     || ((entry === "attacking") && base.attacking))
     // Drain Life: "You may use the Draining Attack Maneuver in response to the Signature Technique Maneuver for this Signature
     // Technique."
@@ -4048,6 +4051,9 @@ export function whyNotModify(modifier, base) {
  * @returns {null|string} null if it may be used, otherwise why it may not
  */
 export function whyNotSpecial(actor, maneuver) {
+  // Dimension Shatter: "you must meet a Power Threshold of 8" to have access to it (`powerThreshold:`; gravity.mjs).
+  const threshold = Number(maneuvers.get(maneuver?.id)?.powerThreshold) || 0;
+  if (threshold && (powerThresholdOf(actor).total < threshold)) return `${maneuver.name} asks a Power Threshold of ${threshold}: ${actor.name} has ${powerThresholdOf(actor).total}.`;
   if (maneuver?.godManeuver) return whyNotGod(actor, maneuver);
   if (!maneuver?.special) return null;
 
@@ -6772,6 +6778,9 @@ export async function loadManeuvers() {
     usageLimit: parseLimit(trait.usageLimit),
     // An Optional Rule's (optional-rules.mjs): every character has it, listed only while that rule is in play - Burst of Power's Stamina.
     optionalRule: String(trait.optionalRule ?? "").trim(),
+    // The least Power Threshold that has access to it - Dimension Shatter's (whyNotSpecial) - and what a Modifier says on its Base Maneuver's card.
+    powerThreshold: Number(trait.powerThreshold) || 0,
+    cardNote: [].concat(trait.cardNote ?? []).join(", ").trim(),
     // Both halves of the Clash. The second was written into the Item and not into this,
     // so the library's own copy of a Maneuver disagreed with the copy a character holds -
     // which nothing read yet, and would have.

@@ -20,6 +20,7 @@
 import { shelteredBy } from "./vehicle-crew.mjs";
 import { getTrait, traitsOfKind } from "./effects/traits.mjs";
 import { environmentIdOf, highTraitOf } from "./environments.mjs";
+import { airless } from "./planets.mjs";
 import { setCondition } from "./conditions.mjs";
 import { permits } from "./effects/interpreter.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
@@ -46,7 +47,8 @@ export function isUnbreathable(actor) {
   const rank = Number(actor?.system?.battlefield?.highEnvironment) || 0;
   if (rank) {
     const sky = highTraitOf(actor.system, { all: () => traitsOfKind("high") });
-    return sky?.unbreathable === true;
+    // Nor in the skies of a planet with nothing to breathe.
+    return (sky?.unbreathable === true) || airless(actor.system);
   }
   return environmentOf(actor)?.unbreathable === true;
 }
@@ -143,6 +145,19 @@ export async function enteredUnbreathable(actor) {
     "system.battlefield.breathRolled": false
   });
   await settleBreath(actor);
+}
+
+/**
+ * The place around them changed, not anything of theirs: everybody went to another planet (gravity.mjs placesChanged), or an Encounter begins on one.
+ * `present`: whether they are there to be out of breath - somebody the GM keeps in the list for later is not.
+ */
+export async function breathWhereTheyAre(actor, { present = true } = {}) {
+  if (!actor?.system?.battlefield) return;
+  const { drowning, breathRolled } = actor.system.battlefield;
+  const within = Boolean(drowning) || Boolean(breathRolled) || (heldBreath(actor) > 0);
+  const now = isUnbreathable(actor);
+  if (now && present && !within) await enteredUnbreathable(actor);
+  else if (!now && within) await leftUnbreathable(actor);
 }
 
 /**

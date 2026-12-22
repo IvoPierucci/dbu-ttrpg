@@ -1,0 +1,31 @@
+id: dimension-shatter
+name: Dimension Shatter
+type: modifier
+actionCost: 1
+kiCostPerTier: 8
+usageLimit: 1/round
+baseManeuver: power-up
+attacking: false
+requiresTarget: false
+# "To see if you have access to the Dimension Shatter Modifier Maneuver, you must meet a Power Threshold of 8": listed and offered from there
+# (maneuvers.mjs whyNotSpecial; gravity.mjs powerThresholdOf).
+powerThreshold: 8
+# Said on the Power Up's card. Which Square, who moves onto it and is back in the normal world, and its closing: the table's.
+cardNote: Dimension Shatter: a Dimensional Crack on an adjacent Square, until the start of their next turn. Move onto it to return to the normal world.
+source: Core Rule
+# Its page prints no Maneuver Type line, nor Exploitable: a Modifier Maneuver by its name.
+printedWithout: Maneuver Type, Exploitable
+description: >
+  On the Power Up: a Dimensional Crack on a Square beside you, back to the normal world for whoever moves onto it.
+text: >
+  Dimension Shatter [1/Round]: You create a hole in reality between two dimensions.
+  –Action Cost: 1 Action
+  –Base Maneuver: Power Up Maneuver
+  –KP Cost: 8(T)
+  –Effect: Create a Dimensional Crack in the current Dimension you are in on a Square adjacent to you, allowing you to return to the normal world if you move onto the Dimensional Crack. This Dimensional Crack lasts until the start of your next turn.
+
+---
+
+# Dimensions (dbu-rpg.com/dimensions/, the owner's link, 2026-12-22). A Modifier Maneuver every character has, open by the Power Threshold: the
+# current Tier of Power and the Tier of Power Requirement of the Form or Transcended Enhancement in use. Where everybody is stays the GM's to change
+# (the Battlefields tab's Dimensions): the Crack takes back whoever walks into it, which may not be all of them.

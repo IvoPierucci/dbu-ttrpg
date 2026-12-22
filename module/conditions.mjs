@@ -558,6 +558,8 @@ async function announceChanges(actor, before, after, kind) {
 
     if (now > was) {
       await fireMoment(actor, "on-applied", context, { only: source, stacks: now - was });
+      // Knocked Prone where the gravity is too much for them (gravity.mjs).
+      if ((kind === "condition") && (key === "prone") && (was === 0)) await (await import("./gravity.mjs")).gravityOnProne(actor);
       // Entering a State is a Moment other effects can answer, unlike gaining a
       // Condition - the rulebook writes triggers as `triggered/raging`.
       // What is the player's is asked of them in a window first - Warrior's Pride's Superior on entering Raging.

@@ -5,7 +5,14 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **The Battlefields tab has four views, chosen at its top: Battlefield, Planets, Gravity and Dimensions.**
+- Planets: the GM's list - Planet Attributes (rolled or picked), Planet Factors and ones of their own, notes - and which one everybody is on. Its Lifeforce is what Energy
+  Gathering draws from (another world's with Distant Energy Gatherer); a month passing gives 1/4 back. An Inhospitable one is an Unbreathable Environment by itself.
+- Gravity: the planet's Gravity Intensity, or one set for a character, less their Gravity Acclimatization (more in a Form or Transcended Enhancement). Its penalties
+  are in the character's numbers; no Soar at 2+, knocked Prone at the end of the turn at 3+, 1/4 of the Life Points with it at 4+.
+- Dimensions: the GM's list, each with its Dimension Rules, and which one everybody is in; each character's Power Threshold. The Dimension Shatter Modifier Maneuver
+  from a Power Threshold of 8, on the Power Up; a tied Duel Clash between two at 10+ says the Dimensional Clash.
+- The Soar Maneuver never asked where it takes you, nor gave Winged Beast (4) its Maneuver: it does.
 
 ## 0.3.70
 

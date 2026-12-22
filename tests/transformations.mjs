@@ -4906,6 +4906,86 @@ allow counter.free;`).program.blocks[0].requires;
   check("Warrior's Pride (3): used, it is not offered again by what it sets off before its use is written", [before, during], [true, false]);
 }
 
+// --- Gravity, and the Power Threshold (gravity.mjs; the owner's links, 2026-12-22) --------------------------------------------------------
+{
+  const G = await import(modUrl("gravity.mjs")), P = await import(modUrl("planets.mjs"));
+  const { whyNotSpecial, whyNotModify, getManeuver } = await import(modUrl("maneuvers.mjs"));
+  const settings = game.settings;
+  let places = {};
+  game.settings = { ...settings, get: (scope, key) => (key === "places") ? places : settings?.get?.(scope, key) };
+  const heavy = P.newPlanet({ size: 6, abnormal: 3, factors: ["gravity"] });
+  const standing = (items, battlefield = {}, own = "") => {
+    const actor = holding(items);
+    Object.assign(actor.system.battlefield, battlefield);
+    actor.system.gravityAcclimatization = own;
+    return actor;
+  };
+  const plain = [], blue = () => [transformation("super-saiyan-blue", { active: true })];
+  check("no planet, nothing set: no gravity to speak of", G.gravityOf(standing(plain)).suffered, 0);
+  places = { planets: [heavy], planet: heavy.id };
+  const of = (...args) => { const now = G.gravityOf(standing(...args)); return [now.intensity, now.acclimatization.total, now.suffered]; };
+  check("the planet's; less one's Acclimatization, never below 0; another set by hand; none in Local Space",
+    [of(plain), of(plain, {}, "2"), of(plain, {}, "6"), of(plain, { gravity: "1" }), of(plain, { gravity: "0" }), of(plain, { highEnvironment: 3 }), of(plain, { highEnvironment: 2 })],
+    [[5, 0, 5], [5, 2, 3], [5, 6, 0], [1, 0, 1], [0, 0, 0], [0, 0, 0], [5, 0, 5]]);
+  check("in a Form, half its Tier of Power Requirement rounded up (Super Saiyan Blue, 5+: 3); not a Null Stage's (the owner's), nor an Enhancement's unless Transcended",
+    [blue(), [transformation("divine-acclimation", { active: true })], [transformation("kaioken", { active: true })],
+     [transformation("saiyan-pride", { active: true, transcended: true })], [transformation("super-saiyan-blue", { active: false })]].map(items => of(items)[1]), [3, 0, 0, 1, 0]);
+  const adversary = standing(plain);
+  adversary.type = "adversary";
+  const loose = G.gravityOf(adversary).suffered;
+  adversary.system.gravityAcclimatization = "4";
+  check("an Adversary nobody said it of is unaffected; said, it is theirs", [loose, G.gravityOf(adversary).suffered], [0, 1]);
+
+  // On the sheet: a character worked out again there.
+  const worked = gravity => {
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = [];
+    parent.uuid = "Actor.heavy";
+    const model = new DBUCharacterData({ powerLevel: 12, battlefield: { gravity },
+      progression: progressionTo(12).map(row => ({ ...row, attributes: { ...row.attributes, force: 1 } })) }, { parent, strict: false });
+    parent.system = model;
+    model.prepareBaseData?.();
+    model.prepareDerivedData();
+    return model;
+  };
+  const light = worked("0"), crushed = worked("2"), bT = light.baseTierOfPower;
+  const skill = Object.keys(light.skills)[0];
+  check("Gravity Intensity 2: Combat Rolls and Speed 2(bT) lower, Skill Bonuses and Stress Bonus 2 - named for it",
+    [light.combat.strike - crushed.combat.strike, light.combat.dodge - crushed.combat.dodge, light.combat.wound.physical - crushed.combat.wound.physical,
+     light.stressBonus - crushed.stressBonus, (crushed.effects.slots["skills.allBonus"]?.parts ?? []).filter(part => /^Gravity/.test(part.source)).map(part => part.value),
+     (crushed.effects.slots["speed.all"]?.parts ?? []).filter(part => /^Gravity/.test(part.source)).map(part => part.value), (crushed.effects.errors ?? []).filter(each => /gravity/i.test(String(each)))],
+    [2 * bT, 2 * bT, 2 * bT, 2, [-2], [-2 * bT], []]);
+  check("a Skill's Bonus on the sheet, 2 lower", typeof light.skills[skill].bonus === "number" ? light.skills[skill].bonus - crushed.skills[skill].bonus
+    : light.skills[skill].value - crushed.skills[skill].value, 2);
+  check("no Soar at 2 or more", [1, 2].map(gravity => G.soarRefused(standing(plain, { gravity: String(gravity) })) !== ""), [false, true]);
+
+  // The end of a turn, and Prone.
+  const turned = async (battlefield, conditions = {}) => {
+    const actor = standing(plain, battlefield);
+    const wrote = [];
+    actor.system.conditions = conditions;
+    actor.system.defeated = false;
+    actor.update = async changes => { wrote.push(changes); };
+    actor.isOwner = true;
+    try { return [await G.gravityTurnEnd(actor), wrote.length]; } catch (error) { return String(error); }
+  };
+  check("at the end of a turn: nothing at 1, back on the ground at 2, nothing for one who lies Prone already at 3 (the owner's)",
+    [await turned({ gravity: "1", highEnvironment: 1 }), await turned({ gravity: "2", highEnvironment: 1 }), await turned({ gravity: "3" }, { prone: 1 })],
+    [[[], 0], [["Gravity Intensity 2: back on the ground"], 1], [[], 0]]);
+
+  // The Power Threshold.
+  places = {};
+  const tierSeven = items => { const actor = standing(items); actor.system.tierOfPower = 4; return actor; };
+  const shatter = getManeuver("dimension-shatter");
+  check("Power Threshold: the Tier of Power and the Form's; Dimension Shatter from 8, on the Power Up - and Divine Flame, considered one",
+    [G.powerThresholdOf(tierSeven(plain)).total, G.powerThresholdOf(tierSeven(blue())).total, whyNotSpecial(tierSeven(plain), shatter) !== null, whyNotSpecial(tierSeven(blue()), shatter),
+     whyNotModify(shatter, getManeuver("power-up")), whyNotModify(shatter, getManeuver("divine-flame")), whyNotModify(shatter, getManeuver("basic-attack")) !== null],
+    [4, 9, true, null, null, null, true]);
+  check("its price and its words on the card", [shatter.actionCost, shatter.kiCostPerTier, shatter.usageLimit, shatter.cardNote.includes("until the start of their next turn. Move onto it")],
+    [1, 8, { amount: 1, per: "round" }, true]);
+  game.settings = settings;
+}
+
 // --- Burst Limits (the user's, 2026-11-28): one an Encounter between all of them, never Automatic, no button -------------------------
 {
   const { reactiveFor, burstLimitBlock, BURST_USE } = await import(modUrl("effects/registry.mjs"));

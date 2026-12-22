@@ -113,6 +113,8 @@ Special Maneuver.
   (how many Stacks chose it); "not the last" says beside an option that the Stack before or after has it, never refused - Results of Training.
 - **"Upon gaining a stack, gain a Character Perk":** `perkPerStack: true` (or how many: `2`) - one a Stack on the Progression tab, gone with its Stack.
 - **Out of the Awakening Limit while an Optional Rule is in play:** `outsideLimitRule: <key>`, and `outsideLimitMax: 1(bT)` the most it gives - said.
+- **One that asks a Power Threshold** (Dimension Shatter): `powerThreshold: 8` on a Maneuver hides and refuses it below that (gravity.mjs `powerThresholdOf`).
+  `cardNote:` on a Modifier Maneuver is said on its Base Maneuver's card.
 - **An Optional Rule's** (`module/optional-rules.mjs`): `optionalRule: <key>` on a Transformation offers it in the Add list only while that
   rule is in play; on a Maneuver, lists it only then (Burst of Power); on a Trait an Optional Rule puts on a Transformation (Greater
   Enhancement's Dedicated Power), it marks that Trait, whose `ownerAspects:` give the Transformation Aspects while the rule is in play and

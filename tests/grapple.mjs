@@ -383,7 +383,7 @@ const EN_DASH = "\u2013";
     /export const NOT_GRAPPLING = Object\.freeze\(\{[\s\S]{0,200}?"system\.grapple\.role": ""/
       .test(COMBAT), true);
   check("an Encounter starts with nobody held",
-    /startEncounter[\s\S]{0,1400}?\.\.\.NOT_GRAPPLING/.test(COMBAT), true);
+    /startEncounter[\s\S]{0,1700}?\.\.\.NOT_GRAPPLING/.test(COMBAT), true);
   // Each character's Encounter ended in one place, the tracker's end and the sheet's New encounter alike (endEncounterFor).
   check("and ends with nobody held",
     /export async function endEncounterFor\(actor\) \{[\s\S]{0,5000}?\.\.\.NOT_GRAPPLING/.test(COMBAT)

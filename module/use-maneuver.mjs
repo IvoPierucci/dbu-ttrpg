@@ -81,6 +81,8 @@ import { brokenByPowerUp, damageAttributeOffers, movementPayment, thrownAs,
   drawnBonuses, borrowedCategory, withBorrowed, buddyOnlyTechniques, activeBuddy, activeBuddies, buddyHeader,
   buddyAttribute, targetableBuddy } from "./gear.mjs";
 import { getTrait } from "./effects/traits.mjs";
+import { soarRefused } from "./gravity.mjs";
+import { lifeforceOf, maxLifeforce, planetHere } from "./planets.mjs";
 import { compile as compileScript } from "./effects/parser.mjs";
 import { evaluate as evaluateCondition } from "./effects/conditions.mjs";
 import { traitAside } from "./aside.mjs";
@@ -398,6 +400,13 @@ function permitted(actor, maneuver) {
   // Soar is still open where the Special Maneuvers' ban (the Spectator State's) would shut it.
   if (maneuver.special && (maneuver.id !== "soar") && (slots?.["statstick.noSpecial"] === true)) {
     ui.notifications.warn(`${actor.name} cannot use Special Maneuvers but the Soar (Statstick).`);
+    return false;
+  }
+
+  // Too much gravity, or a Dimension where nobody flies (gravity.mjs).
+  const grounded = maneuver.soars ? soarRefused(actor) : "";
+  if (grounded) {
+    ui.notifications.warn(grounded);
     return false;
   }
 
@@ -3543,6 +3552,8 @@ function makeDefinition(item) {
     thrust: item.system.thrust,
     blockade: item.system.blockade,
     suddenStop: item.system.suddenStop,
+    // Read from its file: the Item never kept it, so no character was asked where the Soar takes them (found in the simulator, 2026-12-22).
+    soars: getManeuver(item.system.maneuverId)?.soars === true,
     reflect: item.system.reflect,
     absorb: item.system.absorb,
     dirtyTrick: item.system.dirtyTrick,
@@ -5592,9 +5603,20 @@ async function askShift(actor, maneuver) {
 async function postGathering(actor, maneuver, actionsSpent) {
   const chat = await import("./chat.mjs");
   const before = Number(actor.system.resources?.lifeforce?.stacks) || 0;
-  await chat.setResource(actor, "lifeforce", before + Math.max(1, Number(actionsSpent) || 1));
+  // "From the planet you are on", where one is set (planets.mjs): no more than it has left, and taken off it. Another world's with Distant Energy
+  // Gatherer, asked - the ARC's to say, and to keep count of.
+  const { boughtTraits } = await import("./unique.mjs");
+  const planet = planetHere();
+  const wanted = Math.max(1, Number(actionsSpent) || 1);
+  const elsewhere = planet && boughtTraits(actor.items.get(maneuver.itemId)?.system?.unique ?? {}, getTrait).some(trait => trait.drawsElsewhere)
+    && ((await chat.askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [{ value: "here", label: `${planet.name} (${lifeforceOf(planet)} Lifeforce left)` },
+      { value: "elsewhere", label: "A nearby world, as the ARC says" }])) === "elsewhere");
+  await chat.setResource(actor, "lifeforce", before + ((planet && !elsewhere) ? Math.min(wanted, lifeforceOf(planet)) : wanted));
   const gained = Math.max(0, (Number(actor.system.resources?.lifeforce?.stacks) || 0) - before);
-  const card = await chat.postManeuver(actor, maneuver, { note: `+${gained} Lifeforce.` });
+  if (planet && !elsewhere && gained) await chat.requestLifeforce(planet.id, gained);
+  const left = (planet && !elsewhere) ? Math.max(0, lifeforceOf(planet) - gained) : null;
+  const card = await chat.postManeuver(actor, maneuver, { note: `+${gained} Lifeforce${(left === null) ? "" : ` from ${planet.name} - ${left
+    ? `${left} of ${maxLifeforce(planet)} left` : "it has none left"}`}.` });
   const genki = actor.items.some(item => (item.type === "maneuver") && (item.system.signature?.level === "dramatic")
     && (item.system.signature?.superProfile === "genki"));
   if (card && genki) await chat.offerGenkiCharge(card, actor, Math.max(0, gained - 1));
@@ -9238,6 +9260,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         // something the system can do for itself and says so by doing it.
         note: [stood ? "Stops being Prone instead of moving (Acrobat Star)." : maneuverNote(actor, maneuver), stateNote(maneuver, toggled),
                soarNote(maneuver, soarTo), powerUpBreaks(actor, maneuver),
+               // A Modifier's own words, where it has some: Dimension Shatter's Dimensional Crack.
+               ...(modifiers ?? []).map(entry => getManeuver(entry.modifier?.id)?.cardNote).filter(Boolean),
                moving.store ? `${moving.fromStore} Ki from the ${moving.store.name}.` : ""]
           .filter(Boolean).join(" "),
         gains,

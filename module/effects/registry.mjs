@@ -17,6 +17,7 @@ import { compile as compileScript } from "./parser.mjs";
 import { PRIORITY } from "./interpreter.mjs";
 import { getTrait, traitsOfKind } from "./traits.mjs";
 import { environmentIdOf, isAirborne, qualitiesOf } from "../environments.mjs";
+import { gravityOf, gravityScript } from "../gravity.mjs";
 import { shelteredBy } from "../vehicle-crew.mjs";
 import { lightLevelOf } from "../light.mjs";
 import { attributeShareScript } from "../fusion-of-ki.mjs";
@@ -235,6 +236,7 @@ ${line}` }, report);
   entries.push(...highPrograms(actor, report));
   entries.push(...customBuffPrograms(actor, report));
   entries.push(...staminaPrograms(actor, report));
+  entries.push(...gravityPrograms(actor, report));
 
   return entries;
 }
@@ -253,6 +255,15 @@ function staminaPrograms(actor, report) {
   if (errors.length) return [];
   return [{ program, priority: PRIORITY.base, sourceId: `stamina:${here.key}`, sourceUuid: null, sourceName: `Stamina (${here.label})`,
     level: 0, stacks: 1 }];
+}
+
+/** Gravity (the owner's, 2026-12-22): the penalties of the Gravity Intensity they suffer, named for it (gravity.mjs). */
+function gravityPrograms(actor, report) {
+  const { suffered } = gravityOf(actor);
+  if (!suffered) return [];
+  const { program, errors } = compile(`gravity:${suffered}`, { script: gravityScript(suffered) }, message => report(`Gravity: ${message}`));
+  if (errors.length) return [];
+  return [{ program, priority: PRIORITY.base, sourceId: "gravity:intensity", sourceUuid: null, sourceName: `Gravity (Intensity ${suffered})`, level: 0, stacks: 1 }];
 }
 
 /**

@@ -207,7 +207,8 @@ const check = (label, actual, expected) => {
   // room for it.
   const from = TAB.indexOf("Feature Qualities");
   check("nothing in the section writes to the character",
-    TAB.slice(from).includes("name=\"system."), false);
+    // Up to the tab's other views, which come after it (tests/planets.mjs).
+    TAB.slice(from, TAB.search(/^ {2}\{\{#if placesSection\.planets\}\}$/m)).includes("name=\"system."), false);
 }
 
 // --- The arithmetic ---------------------------------------------------------------------------

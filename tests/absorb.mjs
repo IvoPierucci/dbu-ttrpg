@@ -118,6 +118,10 @@ function source(name) {
     id: "x", name: absorb.name, system: { ...item.system, maneuverId: absorb.id }
   }).absorb, true);
   check("it is a Core Rule Maneuver, so every character gets one", absorb.source, "Core Rule");
+  // The Soar's own mark was lost on the way: no character was ever asked where it takes them (found in the simulator, 2026-12-22).
+  const soar = getManeuver("soar");
+  check("the Soar read back from a character's Item still soars; another does not", [soar, absorb].map(each => definitionOf({
+    id: "y", name: each.name, system: { ...maneuverItemFrom(each).system, maneuverId: each.id } }).soars), [true, false]);
 }
 
 // --- Nobody has it until something gives it to them ------------------------------------------

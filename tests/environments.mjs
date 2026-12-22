@@ -214,10 +214,11 @@ function standingOn(environment) {
   // Deadly Drop is the other: "you (and any characters you are Grappling) may leave all High
   // Environments" - the attacker and the one they grapple, brought down together.
   // And a Hikou Vehicle's Passengers, carried with it (vehicles.mjs skyForPassengers).
-  check("and only the Soar Maneuver, Deadly Drop, Suplex and a Hikou Vehicle move anybody between ranks",
-    [...ELSEWHERE.matchAll(/"system\.battlefield\.highEnvironment": /g)].length, 5);
-  check("Deadly Drop's two and Suplex's, and only to the ground",
-    [...ELSEWHERE.matchAll(/"system\.battlefield\.highEnvironment": 0 \}\);/g)].length, 3);
+  // And too much gravity, back to the ground at the end of a turn (gravity.mjs).
+  check("and only the Soar Maneuver, Deadly Drop, Suplex, a Hikou Vehicle and Gravity move anybody between ranks",
+    [...ELSEWHERE.matchAll(/"system\.battlefield\.highEnvironment": /g)].length, 6);
+  check("Deadly Drop's two, Suplex's and Gravity's, and only to the ground",
+    [...ELSEWHERE.matchAll(/"system\.battlefield\.highEnvironment": 0 \}\);/g)].length, 4);
 }
 
 
@@ -1396,7 +1397,7 @@ function standingOn(environment) {
   // "the one that does nothing" the moment Standard ever gains a rule.
   check("an empty Environment falls back to the Standard one rather than to nothing",
     REGISTRY.includes("const id = environmentIdOf(actor.system, getTrait);")
-      && fs.readFileSync(path.join(ROOT, "module", "environments.mjs"), "utf8").includes('return String(system?.battlefield?.environment ?? "") || STANDARD_ENVIRONMENT;'),
+      && fs.readFileSync(path.join(ROOT, "module", "environments.mjs"), "utf8").includes('const picked = String(system?.battlefield?.environment ?? "") || STANDARD_ENVIRONMENT;'),
     true);
   check("and there is no early return for an empty id",
     REGISTRY.slice(REGISTRY.indexOf("function environmentPrograms("))

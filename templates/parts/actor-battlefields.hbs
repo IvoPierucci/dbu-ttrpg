@@ -12,6 +12,16 @@
     the light are doing - so the two read as one block. Then what the Square is like,
     then Cover, then the buttons, and everything that is only for reading last, folded
     away under one heading. }}
+  {{! Its views, chosen here as the Settings tab's are (the owner's, 2026-12-22): the Battlefield below; the planet everybody is on; the
+      gravity of the place; the Dimension they are in (planets.mjs, gravity.mjs). }}
+  <nav class="dbu-tf-sections dbu-places-sections">
+    <button type="button" class="dbu-tf-section{{#if placesSection.battlefield}} active{{/if}}" data-action="placesSection" data-key="battlefield">Battlefield</button>
+    <button type="button" class="dbu-tf-section{{#if placesSection.planets}} active{{/if}}" data-action="placesSection" data-key="planets">Planets</button>
+    <button type="button" class="dbu-tf-section{{#if placesSection.gravity}} active{{/if}}" data-action="placesSection" data-key="gravity">Gravity{{#if gravity.suffered}} <b>{{gravity.suffered}}</b>{{/if}}</button>
+    <button type="button" class="dbu-tf-section{{#if placesSection.dimensions}} active{{/if}}" data-action="placesSection" data-key="dimensions">Dimensions</button>
+  </nav>
+
+  {{#if placesSection.battlefield}}
   <section class="panel">
     <h3 class="panel-title">
       Battle Environment
@@ -311,4 +321,198 @@
       </details>
     </details>
   </section>
+  {{/if}}
+
+  {{#if placesSection.planets}}
+  <section class="panel">
+    <h3 class="panel-title">
+      {{#if places.planet}}{{places.planet.name}}{{else}}No planet{{/if}}
+      <span class="panel-hint">{{#if places.planet}}Where everybody is{{else}}Gravity, air and Lifeforce are the Battlefield's alone{{/if}}</span>
+    </h3>
+    {{#with places.planet as |planet|}}
+    <div class="stat-grid dbu-place-row">
+      <div class="stat" data-tooltip="By its Planet Size, and its Abnormal Gravity. What each character suffers of it is on the Gravity view.">
+        <em>Gravity Intensity</em><span>{{planet.gravity}}</span>
+      </div>
+      <div class="stat" data-tooltip="The energy within the planet and the life upon it: its Planet Attributes but Level of Advancement added up and doubled, and its Factors. Energy Gathering draws from it.">
+        <em>Lifeforce</em>
+        <span class="dbu-place-life">{{#if @root.places.gm}}<button type="button" class="edit-toggle" data-action="planetLifeforce" data-planet="{{planet.id}}" data-by="-1" data-tooltip="1 less">&minus;</button>{{/if}}
+          {{planet.lifeforce}} / {{planet.maxLifeforce}}
+          {{#if @root.places.gm}}<button type="button" class="edit-toggle" data-action="planetLifeforce" data-planet="{{planet.id}}" data-by="1" data-tooltip="1 more">+</button>{{/if}}</span>
+      </div>
+      <div class="stat" data-tooltip="{{#if planet.airless}}An Unbreathable Environment: a Survival Check to hold your breath, then Suffocating.{{else}}There is air.{{/if}}">
+        <em>Air</em><span>{{#if planet.airless}}Unbreathable{{else}}Breathable{{/if}}</span>
+        {{#if planet.airless}}
+        <label class="stat-after dbu-place-check" data-tooltip="A base, a dome, a sealed room: there is air where this character is"><input type="checkbox" name="system.battlefield.breathable" {{#if @root.gravity.breathable}}checked{{/if}}/> There is air here</label>
+        {{/if}}
+      </div>
+    </div>
+    {{#if planet.has.length}}
+    <ul class="quality-list">
+      {{#each planet.has as |factor|}}<li class="quality"><strong>{{factor.name}}</strong><span class="dbu-place-text">{{factor.text}}</span></li>{{/each}}
+    </ul>
+    {{/if}}
+    {{/with}}
+    {{#if places.gm}}
+    <div class="dbu-place-actions">
+      {{#if places.planet}}<button type="button" class="edit-toggle" data-action="placeGo" data-kind="planet" data-place="">Leave the planet</button>{{/if}}
+      {{#if places.planets.length}}<button type="button" class="edit-toggle" data-action="monthPasses" data-tooltip="Every planet regains 1/4 of its Maximum Lifeforce">A month passes</button>{{/if}}
+    </div>
+    {{/if}}
+  </section>
+
+  {{#if places.gm}}
+  <section class="panel">
+    <h3 class="panel-title">Planets <span class="panel-hint">Yours alone: the players see only the one they are on, and not your notes</span>
+      <button type="button" class="edit-toggle dbu-place-add" data-action="placeAdd" data-kind="planet">New planet</button></h3>
+    {{#each places.planets as |planet|}}
+    <details class="dbu-place" data-section="planet-{{planet.id}}" {{#if planet.open}}open{{/if}}>
+      <summary><span class="dbu-place-name">{{planet.name}}</span>
+        <span class="dbu-place-sum">Gravity {{planet.gravity}} &middot; Lifeforce {{planet.lifeforce}} / {{planet.maxLifeforce}}{{#if planet.airless}} &middot; no air{{/if}}</span>
+        {{#if planet.here}}<span class="dbu-tf-chip active">Here</span>
+        {{else}}<button type="button" class="edit-toggle" data-action="placeGo" data-kind="planet" data-place="{{planet.id}}" data-tooltip="Everybody goes there">Go</button>{{/if}}
+      </summary>
+      <div class="dbu-place-body">
+        <label class="dbu-place-field">Name <input type="text" value="{{planet.name}}" data-place-field="planet|{{planet.id}}|name"/></label>
+        <div class="dbu-place-head">Planet Attributes
+          <button type="button" class="edit-toggle" data-action="planetRoll" data-planet="{{planet.id}}" data-tooltip="1d6 for each, written over them"><i class="fas fa-dice-d6"></i> Roll them</button></div>
+        <div class="stat-grid dbu-place-attributes">
+          {{#each planet.attributes as |attribute|}}
+          <div class="stat" data-tooltip="{{attribute.text}}"><em>{{attribute.name}}</em>
+            <select data-place-field="planet|{{planet.id}}|{{attribute.key}}" {{#if attribute.locked}}disabled{{/if}}>
+              {{#each attribute.choices as |choice|}}<option value="{{choice.value}}" {{#if choice.chosen}}selected{{/if}}>{{choice.value}}</option>{{/each}}
+            </select></div>
+          {{/each}}
+        </div>
+        <div class="dbu-place-head">Planet Factors
+          <button type="button" class="edit-toggle" data-action="placeText" data-place-text="planet|{{planet.id}}|custom.add" data-tooltip="One of your own: its name and what it does">Your own</button></div>
+        {{#each planet.factors as |factor|}}
+        <div class="dbu-place-factor">
+          <label data-tooltip="{{factor.text}}"><input type="checkbox" data-place-field="planet|{{planet.id}}|factor.{{factor.key}}" {{#if factor.on}}checked{{/if}}/> {{factor.name}}</label>
+          {{#if factor.abnormal}}{{#if factor.on}}
+          <select data-place-field="planet|{{planet.id}}|abnormal" data-tooltip="How much higher its Gravity Intensity is">
+            {{#each planet.abnormals as |choice|}}<option value="{{choice.value}}" {{#if choice.chosen}}selected{{/if}}>+{{choice.value}}</option>{{/each}}
+          </select>
+          <button type="button" class="edit-toggle" data-action="planetAbnormal" data-planet="{{planet.id}}" data-tooltip="1d6, halved"><i class="fas fa-dice-d6"></i></button>
+          {{/if}}{{/if}}
+        </div>
+        {{/each}}
+        {{#each planet.custom as |own|}}
+        <div class="dbu-place-own">
+          <input type="text" value="{{own.name}}" placeholder="Name" data-place-field="planet|{{planet.id}}|custom.{{own.at}}.name"/>
+          <textarea rows="2" placeholder="What it does" data-place-field="planet|{{planet.id}}|custom.{{own.at}}.text">{{own.text}}</textarea>
+          <button type="button" class="edit-toggle" data-action="placeText" data-place-text="planet|{{planet.id}}|custom.{{own.at}}.remove" data-tooltip="Take it off"><i class="fas fa-trash"></i></button>
+        </div>
+        {{/each}}
+        <label class="dbu-place-field dbu-place-notes">Your notes <textarea rows="3" placeholder="Species, cultures, who lives here" data-place-field="planet|{{planet.id}}|notes">{{planet.notes}}</textarea></label>
+        <button type="button" class="edit-toggle dbu-place-remove" data-action="placeRemove" data-kind="planet" data-place="{{planet.id}}" data-name="{{planet.name}}">Delete this planet</button>
+      </div>
+    </details>
+    {{else}}
+    <p class="dbu-clist-empty">None yet.</p>
+    {{/each}}
+  </section>
+  {{/if}}
+  {{/if}}
+
+  {{#if placesSection.gravity}}
+  <section class="panel">
+    <h3 class="panel-title">Gravity <span class="panel-hint">The place's, less what this character is used to</span></h3>
+    <div class="stat-grid dbu-place-row">
+      <div class="stat" data-tooltip="The planet's, or another set here for this character: a gravity chamber, a ship. {{gravity.times}} Earth's.">
+        <em>Gravity Intensity</em>
+        <select name="system.battlefield.gravity">
+          {{#each gravity.choices as |choice|}}<option value="{{choice.value}}" {{#if choice.chosen}}selected{{/if}}>{{choice.label}}</option>{{/each}}
+        </select>
+      </div>
+      <div class="stat" data-tooltip="0 to 6, the ARC's to decide: born where gravity is heightened, trained in it, or become significantly stronger. While in a Form or a Transcended Enhancement, half (rounded up) of its Tier of Power Requirement more.">
+        <em>Gravity Acclimatization</em>
+        <select name="system.gravityAcclimatization">
+          {{#each gravity.own as |choice|}}<option value="{{choice.value}}" {{#if choice.chosen}}selected{{/if}}>{{choice.label}}</option>{{/each}}
+        </select>
+        {{#if gravity.form}}<small class="stat-after">+{{gravity.form}} from the Transformation</small>{{/if}}
+      </div>
+      <div class="stat" data-tooltip="{{#if gravity.unaffected}}Gravity does not trouble them.{{else}}{{gravity.intensity}} less {{gravity.total}}, never below 0.{{/if}}">
+        <em>You suffer from</em><span>{{gravity.suffered}}</span>
+      </div>
+    </div>
+    {{#if gravity.suffered}}
+    <div class="stat-grid dbu-place-attributes">
+      {{#each gravity.penalties as |penalty|}}
+      <div class="stat" {{#if penalty.written}}data-tooltip="{{penalty.written}}"{{/if}}><em>{{penalty.label}}</em><span class="dbu-place-penalty">&minus;{{penalty.value}}</span></div>
+      {{/each}}
+    </div>
+    {{#if gravity.rules.length}}
+    <ul class="quality-list">{{#each gravity.rules as |rule|}}<li class="quality"><span>{{rule}}</span></li>{{/each}}</ul>
+    {{/if}}
+    {{else}}
+    <p class="tab-placeholder">No penalty.</p>
+    {{/if}}
+  </section>
+  {{/if}}
+
+  {{#if placesSection.dimensions}}
+  <section class="panel">
+    <h3 class="panel-title">
+      {{#if places.dimension}}{{places.dimension.name}}{{else}}The normal world{{/if}}
+      <span class="panel-hint">Where everybody is</span>
+    </h3>
+    {{#with places.dimension as |dimension|}}
+    <ul class="quality-list">
+      {{#if dimension.noFlying}}<li class="quality"><strong>No flying</strong><span>Nobody can fly through the use of ki: no Soar Maneuver.</span></li>{{/if}}
+      {{#each dimension.said as |rule|}}<li class="quality"><strong>{{rule.name}}</strong><span class="dbu-place-text">{{rule.text}}</span></li>{{/each}}
+      {{#unless dimension.noFlying}}{{#unless dimension.said.length}}<li class="quality"><span>No Dimension Rules.</span></li>{{/unless}}{{/unless}}
+    </ul>
+    {{/with}}
+    {{#if places.gm}}{{#if places.dimension}}
+    <div class="dbu-place-actions"><button type="button" class="edit-toggle" data-action="placeGo" data-kind="dimension" data-place="">Back to the normal world</button></div>
+    {{/if}}{{/if}}
+  </section>
+
+  <section class="panel">
+    <h3 class="panel-title">Power Threshold <span class="panel-hint">This character's</span></h3>
+    <div class="stat-grid dbu-place-row">
+      <div class="stat" data-tooltip="Tier of Power {{gravity.threshold.tier}}{{#if gravity.threshold.form}}, and {{gravity.threshold.form}} - the Tier of Power Requirement of the Form or Transcended Enhancement they are in{{/if}}">
+        <em>Power Threshold</em><span>{{gravity.threshold.total}}</span></div>
+      <div class="stat" data-tooltip="From a Power Threshold of 8: a Modifier Maneuver on the Power Up, 1 Action and 8(T) Ki Points. A Dimensional Crack on a Square beside you, back to the normal world for whoever moves onto it.">
+        <em>Dimension Shatter</em><span>{{#if gravity.threshold.shatter}}Open{{else}}At 8{{/if}}</span></div>
+      <div class="stat" data-tooltip="From a Power Threshold of 10, a Duel with another at 10 or more: if any of its Duel Clashes is a tie, the ARC may rule that it ends and takes both to a separate Dimension.">
+        <em>Dimensional Clash</em><span>{{#if gravity.threshold.clash}}Possible{{else}}At 10{{/if}}</span></div>
+    </div>
+  </section>
+
+  {{#if places.gm}}
+  <section class="panel">
+    <h3 class="panel-title">Dimensions <span class="panel-hint">Yours alone: the players see only the one they are in, and not your notes</span>
+      <button type="button" class="edit-toggle dbu-place-add" data-action="placeAdd" data-kind="dimension">New Dimension</button></h3>
+    {{#each places.dimensions as |dimension|}}
+    <details class="dbu-place" data-section="dimension-{{dimension.id}}" {{#if dimension.open}}open{{/if}}>
+      <summary><span class="dbu-place-name">{{dimension.name}}</span>
+        <span class="dbu-place-sum">{{#if dimension.noFlying}}No flying{{/if}}{{#each dimension.said as |rule|}}{{#if rule.name}} &middot; {{rule.name}}{{/if}}{{/each}}</span>
+        {{#if dimension.here}}<span class="dbu-tf-chip active">Here</span>
+        {{else}}<button type="button" class="edit-toggle" data-action="placeGo" data-kind="dimension" data-place="{{dimension.id}}" data-tooltip="Everybody goes there">Go</button>{{/if}}
+      </summary>
+      <div class="dbu-place-body">
+        <label class="dbu-place-field">Name <input type="text" value="{{dimension.name}}" data-place-field="dimension|{{dimension.id}}|name"/></label>
+        <div class="dbu-place-head">Dimension Rules
+          <button type="button" class="edit-toggle" data-action="placeText" data-place-text="dimension|{{dimension.id}}|rules.add">Add a rule</button></div>
+        <div class="dbu-place-factor"><label data-tooltip="As in the Tournament of Power, in which Characters were unable to fly through the use of ki: nobody uses the Soar Maneuver">
+          <input type="checkbox" data-place-field="dimension|{{dimension.id}}|noFlying" {{#if dimension.noFlying}}checked{{/if}}/> No flying</label></div>
+        {{#each dimension.rules as |own|}}
+        <div class="dbu-place-own">
+          <input type="text" value="{{own.name}}" placeholder="Name" data-place-field="dimension|{{dimension.id}}|rules.{{own.at}}.name"/>
+          <textarea rows="2" placeholder="What it changes" data-place-field="dimension|{{dimension.id}}|rules.{{own.at}}.text">{{own.text}}</textarea>
+          <button type="button" class="edit-toggle" data-action="placeText" data-place-text="dimension|{{dimension.id}}|rules.{{own.at}}.remove" data-tooltip="Take it off"><i class="fas fa-trash"></i></button>
+        </div>
+        {{/each}}
+        <label class="dbu-place-field dbu-place-notes">Your notes <textarea rows="3" data-place-field="dimension|{{dimension.id}}|notes">{{dimension.notes}}</textarea></label>
+        <button type="button" class="edit-toggle dbu-place-remove" data-action="placeRemove" data-kind="dimension" data-place="{{dimension.id}}" data-name="{{dimension.name}}">Delete this Dimension</button>
+      </div>
+    </details>
+    {{else}}
+    <p class="dbu-clist-empty">None yet.</p>
+    {{/each}}
+  </section>
+  {{/if}}
+  {{/if}}
 </div>

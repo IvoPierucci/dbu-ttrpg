@@ -29,6 +29,8 @@ import { EDGES, KINDS, endedBy, lasting } from "./durations.mjs";
 import { actorsIn, applyZone, mayApplyZone, middleSquare, openZone, pickSquare, sphereSquares, squaresFrom, tokenSquares, zonesOpen, magnitudeStep } from "./zones.mjs";
 import { adjacent, areAllies, areOpponents, masterOf, minionsOf, opponentsOnScene, withinSquares } from "./allies.mjs";
 import { belowInjured, optionalRule, overkills } from "./optional-rules.mjs";
+import { dimensionalClash } from "./gravity.mjs";
+import { changeLifeforce } from "./planets.mjs";
 import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANKS, hardnessValue }
   from "./features.mjs";
 // `environmentOf` lives beside the breath: "what are they standing in" had to be
@@ -299,6 +301,8 @@ function applyRequest(request) {
     case "answerFor": return answerFor(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {});
     case "payOwedBattleBorn": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? payOwedBattleBorn(who) : null; }
     case "fireBlocks": return fireBlocks(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {}, request.blocks ?? []);
+    // Lifeforce drawn from a planet by a player: the world's setting, the GM's to write (planets.mjs).
+    case "lifeforce": return changeLifeforce(String(request.planetId ?? ""), -Math.max(0, Math.floor(Number(request.drawn) || 0)));
     case "forcedStressTest": return forcedStressTest(fromUuidSync(request.actorUuid ?? ""), request.reason, { less: Number(request.less) || 0 });
     case "uniqueClashWon": {
       const message = game.messages.get(request.messageId);
@@ -43024,6 +43028,16 @@ async function applySquareQuality(target, id, owner = target, source = "") {
  * the table's; what it is made of is the entry's, and saying it here saves going back to
  * the entry to find out.
  */
+/** So much Lifeforce drawn from a planet: written by the GM, or asked of them. */
+export async function requestLifeforce(planetId, drawn) {
+  if (game.user.isGM) return changeLifeforce(planetId, -drawn);
+  if (!game.users.activeGM) return ui.notifications.warn("No GM is connected: the planet's Lifeforce was not taken off it.");
+  game.socket.emit(CHANNEL, { type: "lifeforce", planetId, drawn });
+}
+
+const DIMENSIONAL_CLASH = "If 2+ Characters with a Power Threshold of 10+ engage in a Duel Maneuver, if any of their Duel Clashes are a tie, the ARC may rule that the Duel Maneuver "
+  + "immediately ends and both Characters are brought into a separate Dimension until one of them is Defeated or they initiate the Duel Maneuver an additional time.";
+
 /** The Duel on the card: who is in it, the Clashes so far, and whose wager it is waiting on. */
 function duelRows(attack) {
   const duel = attack.duel;
@@ -43044,6 +43058,12 @@ function duelRows(attack) {
       (${staked("attacker")} wagered) vs ${escape(duel.initiatorName)} ${clash.defender} (${staked("defender")} wagered)
       &middot; ${escape(winner)}${clash.redone ? ", wagers back and redone" : ""}</div>`);
   });
+  // Dimensional Clash (the Dimensions page): the ARC's to rule.
+  if ((duel.clashes ?? []).some(clash => clash.winner === "tie")
+    && dimensionalClash(duelParticipants(attack).map(entry => fromUuidSync(entry.uuid)))) {
+    rows.push(`<div class="dbu-respond-hint" data-tooltip="${escape(DIMENSIONAL_CLASH)}">Dimensional Clash: a tie between Power Thresholds of 10+ - the ARC may end the Duel here and
+      take them to a separate Dimension.</div>`);
+  }
   if (duel.escape === "pending") {
     rows.push(`<div class="dbu-respond-hint">${escape(attack.attackerName)} faces the Duel or tries to escape it.</div>`);
   }

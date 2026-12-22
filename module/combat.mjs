@@ -21,6 +21,7 @@ import { replaceObject, setCondition } from "./conditions.mjs";
 import { hasGodKiTransformation } from "./transformations.mjs";
 import { encounterZonesEnd } from "./zones.mjs";
 import { getTrait, keptResources } from "./effects/traits.mjs";
+import { airless } from "./planets.mjs";
 import { enteredUnbreathable, isUnbreathable, leftUnbreathable, loseBreath }
   from "./breath.mjs";
 
@@ -413,6 +414,8 @@ async function firstRoundsEnd(actor) {
 /** What entering a Combat Encounter clears, and what it announces. */
 async function startEncounter(combat) {
   for (const actor of combatants(combat)) {
+    // On an Inhospitable planet: whoever comes in is out of breath, or has it held (breath.mjs).
+    if (airless(actor.system)) await (await import("./breath.mjs")).breathWhereTheyAre(actor);
     // God Ki: "or who has access to a Transformation with the God Ki Aspect, starts each Combat Encounter with their maximum amount of DKP".
     if (actor.system.divineKi?.active || (actor.system.divineKi && hasGodKiTransformation(actor))) {
       await actor.update({ "system.divineKi.value": actor.system.divineKi.max, "system.divineKi.filled": combat.id });
@@ -490,13 +493,13 @@ async function announceTurn(actor, { skipped = false, ran = [], notes = [] } = {
  * Said out loud because a thing that quietly comes off is a thing nobody notices has
  * gone - and the whole point of a duration is that everybody knows when it ended.
  */
-async function announceRanOut(actor, ran) {
+async function announceRanOut(actor, ran, also = []) {
   return announce("end-of-turn", {
-    title: `${actor.name}: ${ran.join(", ")} ran out`,
+    title: ran.length ? `${actor.name}: ${ran.join(", ")} ran out` : `${actor.name}: ${also.join(", ")}`,
     subjectUuid: actor.uuid,
     subjectName: actor.name,
     subjects: [actor.uuid],
-    detail: "End of their turn."
+    detail: ["End of their turn.", ...(ran.length ? also.map(each => `${each}.`) : [])].join(" ")
   });
 }
 
@@ -922,7 +925,9 @@ export function registerCombatHooks() {
       // of your turn, and the end of your turn is part of your turn - so whatever answers
       // that Moment still has it, and it goes once the answering is done.
       const ran = await edgeReached(leaving, EDGES.END);
-      if (ran.length) await announceRanOut(leaving, ran);
+      // Gravity: at 2+ back on the ground, at 3+ knocked Prone "at the end of each of your turns" (gravity.mjs) - on the same card.
+      const weighed = await (await import("./gravity.mjs")).gravityTurnEnd(leaving);
+      if (ran.length || weighed.length) await announceRanOut(leaving, ran, weighed);
       // Zeroed after the moment and not before it, since the moment is what reads it:
       // Compelled's Life Point loss asks how many Actions went into attacking during
       // the turn that just ended. "Since the last check" is what the counter means, and
@@ -1344,6 +1349,7 @@ export function registerBreathHooks() {
     // or going - Elemental (Water) makes Underwater into Bog for a turn, and that is
     // leaving the water as surely as the player saying so.
     if ((foundry.utils.getProperty(changes, "system.battlefield.environment") === undefined)
+      && (foundry.utils.getProperty(changes, "system.battlefield.breathable") === undefined)
       && (foundry.utils.getProperty(changes, "system.conditions") === undefined)) {
       return;
     }

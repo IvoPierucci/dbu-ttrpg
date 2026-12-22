@@ -21,6 +21,8 @@ import { ADVERSARY_CATEGORIES, adversaryExtra, adversaryExtraUsed, quickplayScor
 import { isVillainousManeuver } from "../villainous.mjs";
 import DBUCharacterData from "../data/actor-character.mjs";
 import { areAllies, masterOf, minionsOf } from "../allies.mjs";
+import { gravityView } from "../gravity.mjs";
+import { addPlace, changeLifeforce, goTo, monthPasses, placesView, removePlace, rollAbnormal, rollAttributes, writePlace } from "../planets.mjs";
 import { importCoreTalents, ownedTalents, refreshTalents, reloadCoreTalents, talentChoicesFor } from "../talents.mjs";
 import { traitAside } from "../aside.mjs";
 import { addCustomVillainousTrait, ownedVillainousTraits, villainousTraitFiles } from "../racial.mjs";
@@ -467,6 +469,9 @@ function wieldProblemOf(items, item) {
 const THIEF_MANEUVERS = Object.freeze(["brace", "dirty-trick", "flip", "hide", "hijack", "insult", "intuit", "search", "sense",
   "snatch", "terrify", "treatment"]);
 
+/** The Battlefields tab's views, in the order its buttons are. */
+const PLACES_SECTIONS = ["battlefield", "planets", "gravity", "dimensions"];
+
 export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** Not drawn before the system's rules are loaded (content-ready.mjs): opened too soon, it waits for them and says so. */
@@ -507,6 +512,15 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       removeTransformation: DBUCharacterSheet._onRemoveTransformation,
       transformationSection: DBUCharacterSheet._onTransformationSection,
       settingsSection: DBUCharacterSheet._onSettingsSection,
+      placesSection: DBUCharacterSheet._onPlacesSection,
+      placeAdd: DBUCharacterSheet._onPlaceAdd,
+      placeGo: DBUCharacterSheet._onPlaceGo,
+      placeRemove: DBUCharacterSheet._onPlaceRemove,
+      placeText: DBUCharacterSheet._onPlaceText,
+      planetRoll: DBUCharacterSheet._onPlanetRoll,
+      planetAbnormal: DBUCharacterSheet._onPlanetAbnormal,
+      planetLifeforce: DBUCharacterSheet._onPlanetLifeforce,
+      monthPasses: DBUCharacterSheet._onMonthPasses,
       addOptionalRules: DBUCharacterSheet._onAddOptionalRules,
       profileBuyout: DBUCharacterSheet._onProfileBuyout,
       greaterEnhancement: DBUCharacterSheet._onGreaterEnhancement,
@@ -1737,6 +1751,10 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // The Settings tab's two views, chosen at its top as the Transformations tab's sections are (the owner's, 2026-12-20): its settings,
     // and the Optional Rules in play in this world - a collapsible list a group.
     context.settingsSection = { settings: this.#settingsSection !== "optional", optional: this.#settingsSection === "optional" };
+    // The Battlefields tab's views, chosen at its top the same way (the owner's, 2026-12-22): planets.mjs, gravity.mjs.
+    context.placesSection = Object.fromEntries(PLACES_SECTIONS.map(key => [key, this.#placesSection === key]));
+    context.places = placesView(game.user.isGM, key => Boolean(this.#openSections[key]));
+    context.gravity = gravityView(this.actor);
     context.optionalRuleGroups = optionalRuleGroupsView().map(group => ({ ...group, open: this.#openSections[`optional-${group.key}`] ?? true }));
     // Skill Specialties: Craft's and Knowledge's, the Core ones and this character's own (the user's).
     context.specialties = this.#specialtyGroups();
@@ -4172,6 +4190,15 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         event.stopPropagation();
         if (!select.value || !this.isEditable) return;
         await chooseGroupTrait(this.actor, select.closest("[data-tf-id]")?.dataset.tfId, select.value);
+      });
+    }
+
+    // A planet's or a Dimension's: the world's, not this character's form (planets.mjs writePlace).
+    for (const input of this.element.querySelectorAll("[data-place-field]")) {
+      input.addEventListener("change", event => {
+        event.stopPropagation();
+        const [kind, id, field] = input.dataset.placeField.split("|");
+        writePlace(kind, id, field, (input.type === "checkbox") ? input.checked : input.value);
       });
     }
 
@@ -7908,6 +7935,37 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     this.#settingsSection = (target.dataset.key === "optional") ? "optional" : "settings";
     return this.render();
   }
+
+  /** The Battlefields tab's view open: one of PLACES_SECTIONS. */
+  #placesSection = "battlefield";
+
+  static _onPlacesSection(event, target) {
+    this.#placesSection = PLACES_SECTIONS.includes(target.dataset.key) ? target.dataset.key : "battlefield";
+    return this.render();
+  }
+
+  // The world's planets and Dimensions (planets.mjs): the GM's, whoever's sheet it is - a player has none of these buttons, and changePlaces refuses.
+  static _onPlaceAdd(event, target) {
+    event.preventDefault();
+    return addPlace(target.dataset.kind);
+  }
+  static _onPlaceGo(event, target) {
+    event.preventDefault();
+    return goTo(target.dataset.kind, target.dataset.place ?? "");
+  }
+  static async _onPlaceRemove(event, target) {
+    const { kind, place, name } = target.dataset;
+    if (!await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `Delete ${name}` },
+      content: `<p>${Handlebars.escapeExpression(name)} and your notes on it are gone for good.</p>`, rejectClose: false })) return;
+    return removePlace(kind, place);
+  }
+  static _onPlaceText(event, target) {
+    return writePlace(...String(target.dataset.placeText ?? "").split("|"));
+  }
+  static _onPlanetRoll(event, target) { return rollAttributes(target.dataset.planet); }
+  static _onPlanetAbnormal(event, target) { return rollAbnormal(target.dataset.planet); }
+  static _onPlanetLifeforce(event, target) { return changeLifeforce(target.dataset.planet, Number(target.dataset.by) || 0); }
+  static _onMonthPasses() { return monthPasses(); }
 
   /** A group of Optional Rules' Add window: the GM puts them in play, a player sees which are. */
   static _onAddOptionalRules(event, target) {

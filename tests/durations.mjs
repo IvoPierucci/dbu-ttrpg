@@ -188,7 +188,7 @@ check("and the list is what says so",
 check("what ran out at the start of a turn is on the card",
   /Ran out: \$\{ran\.join\(", "\)\}/.test(COMBAT), true);
 check("and what ran out at the end of one gets a line",
-  /title: `\$\{actor\.name\}: \$\{ran\.join\(", "\)\} ran out`/.test(COMBAT), true);
+  /title: ran\.length \? `\$\{actor\.name\}: \$\{ran\.join\(", "\)\} ran out`/.test(COMBAT), true);
 
 // --- Entering a State ----------------------------------------------------------------
 // leaveState had no counterpart: nothing in the language could put a State on anybody,

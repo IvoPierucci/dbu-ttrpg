@@ -18,6 +18,7 @@
  * you are underwater or you are not.
  */
 
+import { airless } from "./planets.mjs";
 import { zoneQualitiesOf } from "./zones.mjs";
 
 /**
@@ -230,7 +231,9 @@ export function environmentIdOf(system, getTrait = null) {
       if (becomes) return String(becomes);
     }
   }
-  return String(system?.battlefield?.environment ?? "") || STANDARD_ENVIRONMENT;
+  const picked = String(system?.battlefield?.environment ?? "") || STANDARD_ENVIRONMENT;
+  // An Inhospitable planet: "This planet is an Unbreathable Environment" - where nothing else was picked for this place (planets.mjs).
+  return ((picked === STANDARD_ENVIRONMENT) && airless(system)) ? "unbreathable-environment" : picked;
 }
 
 /**

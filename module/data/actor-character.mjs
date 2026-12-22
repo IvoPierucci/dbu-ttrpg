@@ -1532,6 +1532,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // On the character rather than on a Scene or a Square. Every Battlefield rule in this
     // system is about one character: what the rest of the map is like is the table's, and
     // nothing here has Squares to ask.
+    // Gravity Acclimatization, 0 to 6, the ARC's to say (gravity.mjs): "" - nobody has - is 0, and an Adversary unaffected.
+    schema.gravityAcclimatization = new fields.StringField({ required: true, blank: true, initial: "" });
     schema.battlefield = new fields.SchemaField({
       /**
        * The Light Level, -2 to 2, as the table numbers them. Zero is Normal and does
@@ -1572,6 +1574,10 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       environment: new fields.StringField({
         required: true, blank: false, initial: STANDARD_ENVIRONMENT
       }),
+      /** The Gravity Intensity where they are, 0 to 6, set by hand (a gravity chamber's) - "" the planet's (gravity.mjs). */
+      gravity: new fields.StringField({ required: true, blank: true, initial: "" }),
+      /** On an Inhospitable planet, somewhere there is air: a dome, a base (planets.mjs airless). */
+      breathable: new fields.BooleanField({ required: true, initial: false }),
 
       /**
        * Which High Environment they are in, or 0 for the ground.

@@ -2269,6 +2269,18 @@ export function inAFormOrTranscended(actor) {
 }
 
 /**
+ * The Tier of Power Requirement of the Form or Transcended Enhancement they are in, the highest of them - an Evolved Stage's too, not a Null Stage's
+ * (the owner's, 2026-12-22); 0 in none. Gravity Acclimatization's, and the Power Threshold's (gravity.mjs).
+ */
+export function formTierOf(actor) {
+  const items = Array.from(actor?.items ?? []);
+  return Math.max(0, ...transformationsInUse(actor).filter(item => {
+    const file = fileOf(item), kind = kindOf(file);
+    return (kind === "evolved") || ((kind === "form") && !isNullStage(file)) || ((kind === "enhancement") && Boolean(item.system?.transcended));
+  }).map(item => Number(tierRequirementOf(item, fileOf(item), items)) || 0));
+}
+
+/**
  * The most Higher Scales one may have: "a Higher Scale for each Tier of Power you exceed the original (before any modifications) Tier of
  * Power Requirement ... up to their level of the Scaling Aspect" (Scaling).
  */

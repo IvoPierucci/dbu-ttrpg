@@ -88,6 +88,8 @@ const at = marker => BODY.indexOf(marker);
 // --- Information -------------------------------------------------------------------------------
 {
   const info = at('data-section="information"');
+  // The Battlefield view alone: the Planets, Gravity and Dimensions views come after it (tests/planets.mjs).
+  const over = BODY.search(/^ {2}\{\{#if placesSection\.planets\}\}$/m);
   check("remembering whether it was left open",
     BODY.includes("{{#if openSections.information}}open{{/if}}"), true);
 
@@ -97,7 +99,7 @@ const at = marker => BODY.indexOf(marker);
       at(`data-section="${section}"`) > info, true);
   }
   check("and nothing inside it writes to the character",
-    BODY.slice(info).includes('name="system.'), false);
+    BODY.slice(info, over).includes('name="system.'), false);
 
   // The ticked list is a control, not a reading list, and stays out.
   check("the Environmental Qualities stay outside it",
@@ -105,8 +107,8 @@ const at = marker => BODY.indexOf(marker);
 
   // Information is one <details> holding two; the last close in the tab is its own.
   const from = BODY.lastIndexOf("<details ", info);
-  const opens = [...BODY.slice(from).matchAll(/<details /g)].length;
-  const closes = [...BODY.slice(from).matchAll(/<\/details>/g)].length;
+  const opens = [...BODY.slice(from, over).matchAll(/<details /g)].length;
+  const closes = [...BODY.slice(from, over).matchAll(/<\/details>/g)].length;
   check("two lists inside one", [opens, closes], [3, 3]);
   check("and the Weather and Environments reading lists are gone",
     [BODY.includes('data-section="weather"'), BODY.includes('data-section="environments"')],

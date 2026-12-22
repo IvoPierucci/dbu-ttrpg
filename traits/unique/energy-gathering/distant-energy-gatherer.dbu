@@ -3,7 +3,8 @@ name: Distant Energy Gatherer
 advancement: true
 prerequisite: 4+ Skill Ranks in Clairvoyance
 tpCost: 10
-# Whether there are nearby worlds to draw from is the ARC's.
+# Whether there are nearby worlds to draw from is the ARC's: asked as Energy Gathering is used, where a planet is set (use-maneuver.mjs postGathering).
+drawsElsewhere: true
 source: Core Rule
 description: >
   Lifeforce drawn from other nearby worlds, if the ARC says there are any.

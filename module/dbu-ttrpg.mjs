@@ -44,6 +44,8 @@ import { registerZoneHooks } from "./zones.mjs";
 import { registerBubbleHooks } from "./bubble.mjs";
 import { registerZoneEffects, zoneEffectsAgain } from "./zone-effects.mjs";
 import { registerOptionalRules } from "./optional-rules.mjs";
+import { placesChanged } from "./gravity.mjs";
+import { registerPlaces } from "./planets.mjs";
 
 // A sheet that cannot be worked out is left half-made - no Wound, no dice - and everything after fails on it (the user's: a Respond
 // that broke on a target's Defense). Said once, by name, with the error that stopped it, so it can be found.
@@ -85,6 +87,8 @@ Hooks.once("init", () => {
   game.settings.register("dbu-ttrpg", "contentRefreshedFor", { scope: "world", config: false, type: String, default: "" });
   // The Optional Rules in play in this world (optional-rules.mjs): the GM's, every player sees them.
   registerOptionalRules();
+  // The planets and the Dimensions of this world, and which everybody is in (planets.mjs): the GM's.
+  registerPlaces(placesChanged);
   console.log("DBU TTRPG | Initializing system");
 
   // Register the character data model for the "character" Actor type

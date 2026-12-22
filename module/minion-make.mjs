@@ -19,7 +19,7 @@ import { isMinion } from "./actor-types.mjs";
 const SCOPE = "dbu-ttrpg";
 
 /** What makes a character who they are, copied onto a Duplicate - nothing of how this Encounter has gone for them. */
-export const DUPLICATED_FIELDS = Object.freeze([
+export const DUPLICATED_FIELDS = Object.freeze(["gravityAcclimatization", 
   "attributes", "transformationBonuses", "racialSkillRanks", "racialAttributeChoices", "racialSavingThrow", "basicAttackProfiles", "trainingBonuses",
   "rollModifiers", "diceModifiers", "capacityModifiers", "actionModifiers", "tierOfPowerModifier", "criticalTarget",
   "skillSpecializations", "skillSpecialties", "externalModifiers", "powerLevel", "race", "size", "subrace", "alignment", "progression",

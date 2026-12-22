@@ -216,7 +216,8 @@ const who = ({ states = {}, conditions = {}, slots = {}, skills = [], racial = [
     allManeuvers().filter(m => m.special).every(m => notYetOpen(who(), m)), true);
   check("and no ordinary Maneuver is hidden by it",
     // An Optional Rule's (Burst of Power) aside: hidden while its rule is out of play, checked above.
-    allManeuvers().filter(m => !m.special && !m.fromTrait && !m.godManeuver && !m.optionalRule)
+    // And one that asks a Power Threshold (Dimension Shatter): hidden below it (tests/planets.mjs).
+    allManeuvers().filter(m => !m.special && !m.fromTrait && !m.godManeuver && !m.optionalRule && !m.powerThreshold)
       .every(m => !notYetOpen(who(), m)), true);
 }
 

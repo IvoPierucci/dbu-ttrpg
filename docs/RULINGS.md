@@ -371,6 +371,20 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
   (1 fixed "-": "every Power Level after the first"); a box each, a translucent 12 where nothing is written (the default); a 2d10 dice
   button beside each box writes its roll in the box - nothing in chat. Only the Levels reached count.
 
+## Planets, Gravity and Dimensions (the owner's, 2026-12-22)
+
+From the pages the owner gave (dbu-rpg.com/planets/, /gravity/, /dimensions/); module/planets.mjs and module/gravity.mjs.
+
+- **Multiple Stars' 4 first, then Ravaged Environment's half** (Calculation Priority): 20 of Lifeforce is 12.
+- **Gravity and Dimensions are views of their own**, beside Planets.
+- **Lying Prone already at the end of your turn, you are not knocked Prone again**: no 1/4 of the Life Points a turn.
+- **A Null Stage (Divine Acclimation) gives no Gravity Acclimatization.**
+- Our reading, not ruled: an Evolved Stage counts as its Form does, the highest Tier of Power Requirement in use is the one taken, for the Gravity Acclimatization and the
+  Power Threshold alike; a planet's gravity does not reach Local or Deep Space; an Adversary whose Gravity Acclimatization nobody said is unaffected; the 1/4 is lost
+  however one is knocked Prone, not at the end of a turn alone; Energy Gathering takes no more than the planet has left; a month passes on every planet at once;
+  Abnormal Gravity's halved die rounds down; an Inhospitable planet is Unbreathable where the Standard Environment is picked.
+- The table's: who walks through the Dimensional Crack, whether a tie brings the Dimensional Clash, and every Dimension Rule but "no flying".
+
 ## What the system leaves to the table
 
 - **Things the group says out loud are the table's on purpose.** Examples: who a Compelled character's target is, which

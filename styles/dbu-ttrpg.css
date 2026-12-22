@@ -2806,6 +2806,43 @@
   width: auto;
 }
 
+/* The Battlefields tab's Planets, Gravity and Dimensions (planets.mjs, gravity.mjs): a row a place, unfolded to be written on. */
+.dbu-ttrpg .dbu-place {
+  border-bottom: 1px solid var(--dbu-border);
+}
+.dbu-ttrpg .dbu-place > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  cursor: pointer;
+}
+.dbu-ttrpg .dbu-place > summary::before { content: "\25B8"; color: var(--dbu-text-dim); }
+.dbu-ttrpg .dbu-place[open] > summary::before { content: "\25BE"; }
+.dbu-ttrpg .stat-grid.dbu-place-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dbu-ttrpg .dbu-place-row select { width: 100%; }
+.dbu-ttrpg .dbu-place-name { font-weight: 600; }
+.dbu-ttrpg .dbu-place-sum { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--dbu-text-dim); }
+.dbu-ttrpg .dbu-place button, .dbu-ttrpg .dbu-place-actions button, .dbu-ttrpg .dbu-place-life button, .dbu-ttrpg .dbu-place-add { flex: 0 0 auto; width: auto; }
+.dbu-ttrpg .dbu-place-add { margin-left: auto; }
+.dbu-ttrpg .panel-title:has(> .dbu-place-add) { gap: 10px; }
+.dbu-ttrpg .dbu-place-row + .dbu-place-attributes { margin-top: 6px; }
+.dbu-ttrpg .dbu-place-body { display: grid; gap: 8px; padding: 4px 4px 10px 18px; }
+.dbu-ttrpg .dbu-place-body textarea { width: 100%; resize: vertical; font-family: inherit; }
+.dbu-ttrpg .dbu-place-field { display: grid; gap: 3px; font-size: 12px; color: var(--dbu-text-dim); }
+.dbu-ttrpg .dbu-place-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dbu-text-dim); }
+.dbu-ttrpg .stat-grid.dbu-place-attributes { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.dbu-ttrpg .dbu-place-factor { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.dbu-ttrpg .dbu-place-factor label, .dbu-ttrpg .dbu-place-check { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.dbu-ttrpg .dbu-place-factor select { width: auto; height: 24px; }
+.dbu-ttrpg .dbu-place-factor input, .dbu-ttrpg .dbu-place-check input { flex: 0 0 auto; margin: 0; }
+.dbu-ttrpg .dbu-place-own { display: grid; grid-template-columns: minmax(90px, 1fr) 3fr auto; gap: 6px; align-items: start; }
+.dbu-ttrpg .dbu-place-remove { justify-self: start; }
+.dbu-ttrpg .dbu-place-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dbu-ttrpg .dbu-place-life { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.dbu-ttrpg .dbu-place-text { white-space: pre-line; }
+.dbu-ttrpg .dbu-place-penalty { color: var(--dbu-pending, #d1544a); }
+
 /* A Talent Addition row's list, typed into: the box looks like the row's other lists; the list opens under it (`.up`: over it). */
 .dbu-ttrpg .dbu-combo {
   position: relative;
