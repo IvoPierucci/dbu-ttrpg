@@ -5452,6 +5452,24 @@ allow counter.free;`).program.blocks[0].requires;
         .map(id => block(id, "declare-maneuver").map(each => [each.mode, each.limit?.per ?? each.budget?.per ?? (/1\/round/.test(getTrait(id).script.split("attack.categoryUp")[0].split("[").at(-1)) ? "round" : "")])),
       [[["triggered", "round"]], [["triggered", "round"]], [["triggered", ""]], [["automatic", ""]]]);
   }
+  // Super Saiyan Form: "considered to be in the Super Saiyan Transformation Line for the effects of your Traits" - a Talent is a Trait (the owner's,
+  // 2026-12-22): Specialized Transformation with that Line chosen rolls the Stress Test twice for Super Saiyan Blue.
+  {
+    const names = id => T.namesTransformation("line:super-saiyan", T.transformationFile(id));
+    const talent = { type: "talent", flags: { "dbu-ttrpg": { sourceId: "specialized-transformation" } }, system: { chosen: [{ key: "specialized-transformation", value: "line:super-saiyan" }] } };
+    const [blueForm, godForm, pride] = ["super-saiyan-blue", "super-saiyan-god", "saiyan-pride"].map(id => transformation(id));
+    const actor = { items: [talent, blueForm, godForm, pride] };
+    for (const each of actor.items) each.parent = actor;
+    const entering = [blueForm, godForm, pride].map(item => T.stressAdvantage(actor, item));
+    blueForm.system.active = true;
+    check("Super Saiyan Form counts in the Super Saiyan Line for a Trait's or a Talent's effect: Blue, Rosé, Full Power - not God; their own Line and Stage kept",
+      [["super-saiyan-1", "super-saiyan-blue", "super-saiyan-rose", "full-power-super-saiyan", "super-saiyan-god", "kaioken"].map(names), entering, T.stressAdvantage(actor, pride),
+       T.lineOf(T.transformationFile("super-saiyan-blue")), T.stageOf(T.transformationFile("super-saiyan-blue")), T.inTransformationOf(actor, "line:super-saiyan")],
+      [[true, true, true, true, false, false], [true, false, false], true, "divine-saiyan", 2, false]);
+    check("the Lines a Trait may choose: theirs and those they count in - Blutz Wave the Great Ape's",
+      ["super-saiyan-blue", "super-saiyan-2", "oozaru", "kaioken"].map(id => T.linesFor(T.transformationFile(id))),
+      [["divine-saiyan", "super-saiyan"], ["super-saiyan"], ["great-ape"], []]);
+  }
   // Endless Zenkai (the owner's link, 2026-12-21).
   {
     const file = T.transformationFile("endless-zenkai");

@@ -9,6 +9,8 @@ What each version brought, in broad strokes. Every change is described in its co
   - and Seething Fury's That Actually Hurt! (3) - raises the Damage Category of one attack a Round, ticked as it is declared, not of every one.
 - "While you are not suffering from any Health Threshold Penalties" is answered the same for every number: Instinctual Movement's Defense and Soak
   Value stayed while penalized, and Instinctual Combat's Strike and Wound were lost where the penalties were ignored.
+- A Transformation with the Super Saiyan Form Aspect counts in the Super Saiyan Line for your Talents and Traits: Specialized Transformation with that
+  Line chosen rolls twice for Super Saiyan Blue, Rosé and Full Power Super Saiyan.
 - Playing with Food (2) and Superior Being (3) raise the attack's Damage Category: they did nothing.
 
 ## 0.3.68

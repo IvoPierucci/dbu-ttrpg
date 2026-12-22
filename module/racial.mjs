@@ -935,7 +935,7 @@ export async function choicesFor(kind, source = null, { actor = null, earlier = 
   if (kind === "formOrLine") {
     const T = await import("./transformations.mjs");
     const forms = T.transformationItems(actor).map(item => T.fileOf(item)).filter(file => T.kindOf(file) === "form");
-    const lines = [...new Set(forms.map(file => T.lineOf(file, actor?.items)).filter(Boolean))];
+    const lines = [...new Set(forms.flatMap(file => T.linesFor(file, actor?.items)))];
     return [...forms.map(file => [file.id, file.name]),
       ...lines.map(line => [`line:${line}`, `${line.replace(/(^|-)\w/g, c => c.toUpperCase()).replace(/-/g, " ")} Line`])];
   }
@@ -944,7 +944,7 @@ export async function choicesFor(kind, source = null, { actor = null, earlier = 
   if (kind === "transformationOrLine") {
     const T = await import("./transformations.mjs");
     const files = T.transformationItems(actor).map(item => T.fileOf(item)).filter(file => ["form", "enhancement", "evolved"].includes(T.kindOf(file)));
-    const lines = [...new Set(files.filter(file => T.kindOf(file) === "form").map(file => T.lineOf(file, actor?.items)).filter(Boolean))];
+    const lines = [...new Set(files.filter(file => T.kindOf(file) === "form").flatMap(file => T.linesFor(file, actor?.items)))];
     return [...files.map(file => [file.id, file.name]),
       ...lines.map(line => [`line:${line}`, `${line.replace(/(^|-)\w/g, c => c.toUpperCase()).replace(/-/g, " ")} Line`])];
   }

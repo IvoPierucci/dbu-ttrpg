@@ -5,6 +5,9 @@ polarity: positive
 # number: its script is the whole of it. moment: entering, leaving, the start of a turn (stages 4-5).
 # rule: how a Transformation is entered, left or Mastered - asked by transformations.mjs aspectLevel.
 group: number
+# "Considered to be in the Super Saiyan Transformation Line for the effects of your Traits" - your Talents among them (the owner's, 2026-12-22):
+# whatever Trait asks for that Line has it (transformations.mjs countsInLine). Its Line and Stage stay its own.
+countsAsLine: super-saiyan
 # The rule in short, for its hovers; its own words below (the page the user gave, 2026-11-20).
 summary: >
   Tier of Power Extra Dice once more; Max Ki Points and Max Capacity +1/4. Counts as the Super Saiyan Transformation Line for your Traits.

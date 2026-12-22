@@ -1712,6 +1712,20 @@ function namedEntry(entry) {
 }
 
 /**
+ * Whether a Transformation is of that Line for the effects of a character's Traits - a Talent is one (the owner's, 2026-12-22): its own Line, or
+ * the one an Aspect of it counts it in (`countsAsLine:` - Super Saiyan Form's).
+ */
+export function countsInLine(file, line, items = []) {
+  const wanted = aspectId(line);
+  return Boolean(file && wanted) && linesFor(file, items).includes(wanted);
+}
+
+/** Every Line a Transformation is of for a character's Traits: its own, and those its Aspects count it in - what a Trait choosing a Line offers. */
+export function linesFor(file, items = []) {
+  return [...new Set([lineOf(file, items), ...parseAspects(file?.aspects).map(aspect => aspectFile(aspect.id)?.countsAsLine)].filter(Boolean))];
+}
+
+/**
  * Whether a name in a header means this Transformation: its id (pure-form), its name (Pure Form), any of a Line ("line:metamorphosis"),
  * or any at all ("any").
  */
@@ -1722,7 +1736,7 @@ export function namesTransformation(target, file, items = []) {
   // "higher-stages": a higher Stage of the Form you are in - an Evolved Stage among them (Powerful Heartbeat (1)'s "While in a Form with
   // higher Stages (including Evolved Stages)").
   if (wanted.toLowerCase() === "higher-stages") return higherStageOfInUse(file, items);
-  if (/^line:/i.test(wanted)) return lineOf(file, items) === aspectId(wanted.slice(5));
+  if (/^line:/i.test(wanted)) return countsInLine(file, wanted.slice(5), items);
   return [file.id, aspectId(file.name)].includes(aspectId(wanted));
 }
 
@@ -2531,7 +2545,10 @@ export function registerTransformationHooks() {
 // - inEnhancement: an Enhancement not Transcended (Enhanced Fusion's "a non-Transcended Enhancement");
 // - enhancementsAtLeast(n): that many Enhancements in use together (Enhanced Fusion's "2+ Enhancements");
 // - transformedTierAtLeast(n): in one asking that Tier of Power or more (Conserving Strength's).
-useTransformationQuestion("inTransformation", (actor, id) => inTransformationOf(actor, String(id ?? "")));
+// "line:<line>": a Trait's effect asking, so what counts in it does too (countsInLine) - a Technique's Restricted - Transformation asks for its own.
+useTransformationQuestion("inTransformation", (actor, id) => (/^line:/.test(String(id ?? ""))
+  ? transformationsInUse(actor).some(item => (kindOf(fileOf(item)) === "form") && countsInLine(fileOf(item), String(id).slice(5), actor?.items))
+  : inTransformationOf(actor, String(id ?? ""))));
 useTransformationQuestion("inFormOrTranscended", actor => inAFormOrTranscended(actor));
 useTransformationQuestion("inEnhancement", actor => transformationsInUse(actor)
   .some(item => (kindOf(fileOf(item)) === "enhancement") && !item.system?.transcended));
@@ -2567,7 +2584,7 @@ function narrativeFor(item, items) {
     const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
     if (!trait?.naturalForChosen) return false;
     const chosen = (each.system?.chosen ?? []).find(entry => entry?.key === trait.id)?.value ?? "";
-    return Boolean(chosen) && ((chosen === file?.id) || (line && (chosen === `line:${line}`)));
+    return Boolean(chosen) && ((chosen === file?.id) || (/^line:/.test(chosen) && countsInLine(file, chosen.slice(5), items)));
   });
 }
 
