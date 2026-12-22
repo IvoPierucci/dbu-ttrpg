@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.68
+
 - Results of Intense Training, a Greater Awakening of 4 Stacks: Combat Rolls Z(T), Life Points, two Character Perks each Stack.
 - Results of Training, a Lesser Awakening of 7 Stacks: Agility or Tenacity and a Combat Roll chosen each Stack on Steady Progress's Options tab, a
   Character Perk each Stack on the Progression tab. The Limit-Breaking Training Optional Rule works with it: its Stacks out of the Awakening Limit

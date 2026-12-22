@@ -238,14 +238,14 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-22 (Ivo's Claude):** Results of Training (awakenings/results-of-training, the owner's link) and with it Limit-Breaking Training, the last of
+- **2026-12-22 (Ivo's Claude):** in 0.3.68. Results of Training (awakenings/results-of-training, the owner's link) and with it Limit-Breaking Training, the last of
   the Minor Optional Rules. New and generic: `choicePerStack:` counted with `$count.<key>.<value>`, `perkPerStack:`, `outsideLimitRule:` and
   `outsideLimitMax:`. Results of Intense Training after it, the Greater one (`perkPerStack: 2`). Untested in Foundry.
-- **2026-12-22 (Ivo's Claude):** Super Saiyan Blue Evolved (evolved/super-saiyan-blue-evolved, the owner's link). New and generic: a charge's mark
+- **2026-12-22 (Ivo's Claude):** in 0.3.68. Super Saiyan Blue Evolved (evolved/super-saiyan-blue-evolved, the owner's link). New and generic: a charge's mark
   (`chargeMark:`, `system.charging.mark`, chat.mjs chargeMarkOf / answersDenied), the verb `markedEnergyCharge`, `<maneuver>.everyRound`, `mark.<name>`,
   `handsOver: all`, `grantedOnly:`. A new button or window for being targeted or hit is to ask answersDenied - on the card, draw it from
   `answering` (renderAttack). Telepathic Warning is not denied yet: its warner may be an Ally of the one targeted. Untested in Foundry.
-- **2026-12-22 (Ivo's Claude):** the same Majin's combat rolls checked part by part: Spiritual Elite (2) and Dangerous Amplification (2) read the Ki Point
+- **2026-12-22 (Ivo's Claude):** in 0.3.68. The same Majin's combat rolls checked part by part: Spiritual Elite (2) and Dangerous Amplification (2) read the Ki Point
   Cost at Tier 1 (`unreducedKiCost`, `attackKiCost`); a price asked with no actor is a Tier 1 price. Untested in Foundry.
 
 - **2026-12-22 (Ivo's Claude):** in 0.3.67. The owner's Majin checked figure by figure: a Quality's effect kept as its twin goes (gear.mjs ownParts,
