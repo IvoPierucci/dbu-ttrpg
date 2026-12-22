@@ -730,6 +730,11 @@ const TABLE = [
     doc: "Answering its declaration: dice on this Attacking Maneuver's Wound Roll - Crimson Sacrifice (5)." },
   { key: "attack.woundAdd", phase: PHASES.REACTIVE, kind: N, ops: ["add"],
     doc: "Answering its declaration: so much on this Attacking Maneuver's Wound Roll - Crimson Sacrifice (5)'s G(T)." },
+  { key: "attack.strikeAdd", phase: PHASES.REACTIVE, kind: N, ops: ["add"],
+    doc: "Answering its declaration: so much on this Attacking Maneuver's Strike Roll - Saiyan Inheritance (4)'s Inherited Resolve." },
+  { key: "targeted.counterGuard", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "Targeted by an Attacking Maneuver: for a Counter Action, so much on your Combat Rolls and Soak Value for it - a box in Declare "
+       + "Defense (chat.mjs counterGuardOption) - Saiyan Inheritance (4)'s Inherited Freedom." },
   { key: "punchingDown.asColossal", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "Your Size Category Colossal for Punching Down (chat.mjs punchGap) - Golden Beast (2), in the Raging or Superior State." },
   { key: "wound.punchSizes", phase: PHASES.CORE, kind: F, ops: ["allow"],

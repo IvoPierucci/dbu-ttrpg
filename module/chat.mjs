@@ -11,7 +11,7 @@ import { staminaLeft, staminaToStay, thresholdLines } from "./adversary.mjs";
 import { canPayKi, kiChipHtml, kiHeldMost, payKi, setKiChip, wireKiChips } from "./ki-pools.mjs";
 import { desperationCost, desperationEffect, desperationHolders, payDesperation } from "./desperation.mjs";
 import { alliesRuling, alliesWithin, bestTier, guidanceRangeGap, guidingAllies, opponentsWithin, SPHERE_RADIUS, withinGuidance } from "./guidance.mjs";
-import { entryEffectLine, plainText } from "./racial.mjs";
+import { entryEffectLine, plainText, slotEffectLine } from "./racial.mjs";
 import { getRace } from "./races.mjs";
 import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelParticipants, duelRunning, duelSideOf, duelSides, duelTieLoss,
   duelTotal, duelUnderway, duelWaitingOn, duelWagerCap, duelWagerRows, endedByDuel, powerDuelWound, settleDuelClash, whyNotDuel,
@@ -10283,7 +10283,7 @@ function relevantTriggers(actor, message, stage) {
 
 /** On hitting, only what may answer this attack - Elastic Tentacle's `using("tail-attack")`. */
 function hitTriggers(actor, attack, side) {
-  const context = { maneuver: { id: attack.maneuverId } };
+  const context = { maneuver: { id: attack.maneuverId }, attackerUuid: attack.attackerUuid ?? "" };
   return triggersFor(actor, TRIGGER_STAGES.hit[side] ?? []).filter(entry => {
     const requires = entry.program.blocks?.[0]?.requires;
     return !requires || evaluateCondition(requires, { data: actor.system, context, errors: [] });
@@ -11096,6 +11096,8 @@ async function respondDialog(message, respondable, { initials = new Map(), check
 
     // Balanced Defender (2): with the answer, among the Effects (the user's).
     const balanced = balancedOption(actor, attack, answersAttack);
+    // A Counter Action for its Combat Rolls and Soak against this attack (Inherited Freedom).
+    const guarded = counterGuardOption(actor, attack, answersAttack);
     // The Declare Defense window's parts (the user's, 2026-12-05): the Counters' list, the Defend's options, Heartbeat's Transformations,
     // the Effects - Willing failure, Balanced Defender, the Triggered effects, the Karmic Effects.
     const layout = {
@@ -11107,7 +11109,7 @@ async function respondDialog(message, respondable, { initials = new Map(), check
       absolute: Boolean(attack?.absolute),
       heartbeat: heartbeatOptions(actor),
       effects: `${willing}${balanced}${triggers.filter(askable).length ? triggerRows : ""}${targetedTriggers.map(effect => rowOf(effect)).join("")}${
-        counterTriggers.map(effect => rowOf(effect, "counter")).join("")}${karmic}`,
+        counterTriggers.map(effect => rowOf(effect, "counter")).join("")}${guarded}${karmic}`,
       counterRequires
     };
     return {
@@ -11190,7 +11192,7 @@ function respondRollData(actor, attack) {
   // Direct Hit and Guard: "Wound - Soak - DR", the Soak as it will stand and the Damage Category known before any Wound (the user's).
   // `extra` on the Soak Value before the Category - Balanced Defender's 1(T), ticked (the user's), as it is added when settled.
   // `steps` the Category moved by what is ticked in the window - Damage Inhibitor (2), Hard as Steel (5) - as it is settled (heldAt).
-  const damage = (key, extra = 0, steps = 0) => {
+  const damage = (key, extra = 0, steps = 0, by = "Balanced Defender") => {
     const from = resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0);
     const category = resolveDamageCategory(attack.damageCategory, (attack.damageCategoryShift ?? 0) + (DEFENCES[key]?.damageCategoryShift ?? 0)
       + steps);
@@ -11206,7 +11208,7 @@ function respondRollData(actor, attack) {
       line: `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="${Handlebars.escapeExpression((key === "guard")
         ? "Their Wound Roll, halved - rolled once you are hit" : "Their Wound Roll - rolled once you are hit")}">${(key === "guard") ? "Wound &divide; 2" : "Wound"}</span>`
         + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${Handlebars.escapeExpression(`Soak Value ${own}${
-          extra ? `, +${extra} Balanced Defender` : ""}${
+          extra ? `, +${extra} ${by}` : ""}${
           (DAMAGE_CATEGORIES[category]?.soakMultiplier ?? 1) !== 1 ? `, ${toLabel} Category: ${DAMAGE_CATEGORIES[category].summary}` : ""}${
           (key === "directHit") ? ", +1/2 for Direct Hit" : ""}`)}">${soak} Soak</span>`
         + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="Damage Reduction">${reduction} DR</span>`
@@ -11214,6 +11216,9 @@ function respondRollData(actor, attack) {
   };
   return {
     // The Direct Hit box again with the Category steps ticked (respondActorWindow's redraw).
+    // And with the Counter Action's (counterGuardOption) ticked, Balanced Defender or not.
+    damageGuarded: (key, balanced, steps) => { const guard = counterGuardOf(actor, attack);
+      return damage(key, (balanced ? balancedTier : 0) + guard.value, steps, `${balanced ? "Balanced Defender, " : ""}${guard.source}`); },
     damageWith: (key, balanced, steps) => damage(key, balanced ? balancedTier : 0, steps),
     dodge: formula("dodge"), parry: formula("parry"), crossCounter: formula("crossCounter"),
     crossCounterSignature: formula("crossCounterSignature"),
@@ -11366,13 +11371,15 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     const karmaInput = element.querySelector(`input[name="karma-${id}"]:checked`);
     const karma = karmaInput?.value || null;
     const balanced = element.querySelector(`input[name="balanced-${id}"]`)?.checked ?? false;
+    const guardBox = element.querySelector(`input[name="counterGuard-${id}"]`);
+    const counterGuard = guardBox?.checked ?? false;
     const summary = [counter ? `${String(picked?.textContent ?? "").trim()}${defendOption ? ` (${optionText})` : ""}` : "",
-      balanced ? "Balanced Defender" : "", ...triggers.map(name), karma ? name(karmaInput) : ""].filter(Boolean).join(" &middot; ");
+      balanced ? "Balanced Defender" : "", counterGuard ? name(guardBox) : "", ...triggers.map(name), karma ? name(karmaInput) : ""].filter(Boolean).join(" &middot; ");
     return {
       actor, counter, instant: null, defendOption,
       flareFoundation: element.querySelector(`select[name="flareFoundation-${id}"]`)?.value || "energy",
       willing: element.querySelector(`input[name="willing-${id}"]`)?.checked ?? null,
-      karma, triggers: triggers.map(input => input.value), balanced,
+      karma, triggers: triggers.map(input => input.value), balanced, counterGuard,
       heartbeat: element.querySelector(`select[name="heartbeat-${id}"]`)?.value ?? "",
       convert: Math.max(0, Math.min(Number(element.querySelector(`input[name="convert-${id}"]`)?.max) || 0,
         Number(element.querySelector(`input[name="convert-${id}"]`)?.value) || 0)),
@@ -11508,6 +11515,10 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
       const balanced = Boolean(element.querySelector(`input[name="balanced-${id}"]`)?.checked && roll[key].balanced);
       const steps = (key === "directHit") ? [...element.querySelectorAll(`input[name="trigger-${id}"]:checked`)].filter(shown)
         .reduce((sum, input) => sum + (Number(entry.categorySteps?.[input.value]) || 0), 0) : 0;
+      if (roll.damageGuarded && element.querySelector(`input[name="counterGuard-${id}"]`)?.checked) {
+        const guarded = roll.damageGuarded(key, balanced, steps);
+        return show(guarded.what, guarded.line);
+      }
       const result = (steps && roll.damageWith) ? roll.damageWith(key, balanced, steps) : (balanced ? roll[key].balanced : roll[key]);
       return show(result.what, result.line);
     }
@@ -11541,6 +11552,8 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
         for (const blockId of initial.triggers ?? []) set("trigger", blockId);
         const balancedBox = element.querySelector(`input[name="balanced-${id}"]`);
         if (balancedBox && !balancedBox.disabled && initial.balanced) balancedBox.checked = true;
+        const guardBox = element.querySelector(`input[name="counterGuard-${id}"]`);
+        if (guardBox && initial.counterGuard) guardBox.checked = true;
         const willing = element.querySelector(`input[name="willing-${id}"]`);
         if (willing && (initial.willing !== null) && (initial.willing !== undefined)) willing.checked = initial.willing;
         const convert = element.querySelector(`input[name="convert-${id}"]`);
@@ -13690,6 +13703,7 @@ async function applyResponses(message, chosen, attack) {
     // What was ticked at a Counter Action's price - an Adversary Action on Direct Hit - paid after the Counter played (that
     // Counter's own Action first), or unticked.
     await payTickedCounterCosts(choice.actor, choice.triggers);
+    if (choice.counterGuard) await payCounterGuard(message, choice.actor);
   }
 }
 
@@ -30200,6 +30214,39 @@ function balancedOption(actor, attack, answering) {
     </label>`;
 }
 
+/** `targeted.counterGuard` (Saiyan Inheritance (4)'s Inherited Freedom): how much, whose effect, and whether it is on this attack already. */
+function counterGuardOf(actor, attack) {
+  const slot = actor?.system?.effects?.slots?.["targeted.counterGuard"];
+  return { value: Math.max(0, Number(slot?.add) || 0), source: (slot?.parts ?? []).map(part => part.source).find(Boolean) ?? "Targeted",
+    taken: (attack?.balanced ?? []).some(entry => (entry.uuid === actor?.uuid) && entry.combat) };
+}
+
+/** Its row in the Declare Defense window's Effects, for a target still to answer: a Counter Action - beside the one a Counter Maneuver costs. */
+function counterGuardOption(actor, attack, answering) {
+  if (!answering || !attack || (actor.uuid === attack.attackerUuid)) return "";
+  const { value, source, taken } = counterGuardOf(actor, attack);
+  if (!value || taken) return "";
+  const esc = text => Handlebars.escapeExpression(text);
+  return `
+    <label class="dbu-respond-option dbu-respond-aside"
+           data-tooltip="${esc(slotEffectLine(actor, "targeted.counterGuard") || "Spend a Counter Action: your Combat Rolls and Soak Value higher for this attack.")}">
+      <input type="checkbox" name="counterGuard-${actor.id}" data-spend="counterGuard" data-per="${value}" data-label="${esc(source)}"/>
+      <span class="dbu-respond-name">${esc(source)}</span>
+      <span class="dbu-respond-source">A Counter Action: Combat Rolls and Soak Value +${value}</span>
+    </label>`;
+}
+
+/** It picked, carried out - after the Counter Maneuver picked beside it, whose Counter Action goes first: paid, and kept on the attack. */
+async function payCounterGuard(message, actor) {
+  const { value, source, taken } = counterGuardOf(actor, message.getFlag(SCOPE, ATTACK_FLAG));
+  if (!value || taken || message.getFlag(SCOPE, ATTACK_FLAG)?.result) return;
+  const { spendActions } = await import("./combat.mjs");
+  if (!await spendActions(actor, 1, "counter")) return;
+  const fresh = message.getFlag(SCOPE, ATTACK_FLAG);
+  await requestEdit(message, { type: "attack", attack: { ...fresh, balanced: [...(fresh.balanced ?? []),
+    { uuid: actor.uuid, value, source, written: "", only: "Soak", combat: true }] } });
+}
+
 /** Balanced Defender picked in Respond, carried out: the Ki paid, the Round's use marked, the 1(T) kept on the attack. */
 async function payBalanced(message, actor) {
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG);
@@ -30285,6 +30332,12 @@ function observationButtons(message, attack, container) {
         holder, (fresh, value) => ({ balanced: [...(fresh.balanced ?? []), { uuid, value, source: `Dedicated Watcher - ${holder.name}` }] }));
     }
   }
+}
+
+/** What a Counter Action put on every Combat Roll that answers this attack (payCounterGuard) - its Soak is balancedParts'. */
+function counterGuardParts(actor, attack) {
+  return (attack?.balanced ?? []).filter(entry => (entry.uuid === actor?.uuid) && entry.combat)
+    .map(entry => ({ label: entry.source, value: Number(entry.value) || 0 }));
 }
 
 /** Power of the Weak (3)'s, on this one's Dodge or Parry. */
@@ -34238,7 +34291,7 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
 
 export async function postAttack(actor, target, maneuver,
                                  { profile, foundation, kiWager = 0, wagerFromLife = false, wagerFromDivine = false, damageAttributeAgain = 0,
-                                   momentDice = null, momentWound = null, momentCategory = null, halfDivineWager = false, wagerUnpaid = 0,
+                                   momentDice = null, momentStrike = null, momentWound = null, momentCategory = null, halfDivineWager = false, wagerUnpaid = 0,
                                    charges = 0, damageAttribute = null, autoHit = false,
                                    advantages = [], squaresCharged = 0, thrown = null,
                                    area = null, weapon = null, transformed = false, gigaFlare = 0,
@@ -34835,6 +34888,7 @@ export async function postAttack(actor, target, maneuver,
           ...((divineWound && !reflecting) ? { divineWound: true } : {}),
           // What its declaration put on it (Crimson Sacrifice (5)).
           ...((momentDice && !reflecting) ? { momentDice } : {}),
+          ...((momentStrike && !reflecting) ? { momentStrike } : {}),
           ...((momentWound && !reflecting) ? { momentWound } : {}),
           ...((momentCategory && !reflecting) ? { momentCategory } : {}),
           // Blue Flame of Power (4): half the Divine Ki wagered on its Wound (halfWagerParts).
@@ -36565,10 +36619,10 @@ function readyAttacker(message, armed = []) {
 function answerOf(choice) {
   const answer = { counter: choice.counter ?? null, instant: choice.instant ?? null, defendOption: choice.defendOption ?? null,
     flareFoundation: choice.flareFoundation ?? "energy", willing: choice.willing ?? null, karma: choice.karma ?? null,
-    triggers: choice.triggers ?? [], convert: Number(choice.convert) || 0, balanced: Boolean(choice.balanced), summary: choice.summary ?? "",
+    triggers: choice.triggers ?? [], convert: Number(choice.convert) || 0, balanced: Boolean(choice.balanced), counterGuard: Boolean(choice.counterGuard), summary: choice.summary ?? "",
     windowMoments: choice.windowMoments ?? [] };
   const something = answer.counter || (answer.instant && (answer.instant !== "none")) || answer.triggers.length || answer.karma
-    || answer.willing || answer.balanced;
+    || answer.willing || answer.balanced || answer.counterGuard;
   return something ? answer : null;
 }
 
@@ -36900,6 +36954,8 @@ export function declarationMomentPreview(actor, context, { answers = {}, glassFo
   if (strikeDice.length || woundDice.length) out.momentDice = { strike: strikeDice, wound: woundDice };
   const woundAdd = Number(slots["attack.woundAdd"]?.add) || 0;
   if (woundAdd) out.momentWound = { value: woundAdd, source: (slots["attack.woundAdd"].parts ?? []).map(part => part.source).find(Boolean) ?? "" };
+  const strikeAdd = Number(slots["attack.strikeAdd"]?.add) || 0;
+  if (strikeAdd) out.momentStrike = { value: strikeAdd, source: (slots["attack.strikeAdd"].parts ?? []).map(part => part.source).find(Boolean) ?? "" };
   const category = momentCategoryOf(slots);
   if (category) out.momentCategory = category;
   return out;
@@ -37096,6 +37152,8 @@ function strikeParts(attacker, attack) {
     ...((attack?.experienced?.kind === "strike") ? [{ label: "Exploitation Strike", written: "+2(T)",
       value: 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1) }] : []),
     strikeOf(attacker, attack?.foundation),
+    // What its declaration put on it (Saiyan Inheritance (4)'s Inherited Resolve).
+    ...(attack?.momentStrike?.value ? [{ label: attack.momentStrike.source || "On this attack", value: Number(attack.momentStrike.value) || 0 }] : []),
     // Teamwork (2): a joiner's 1(T).
     ...unitedStrikeParts(attack),
     // Variable Fighter (1).
@@ -41559,11 +41617,13 @@ function lingeringSources(actor, answered, slot, { naturalAdd = 0, minimumNatura
  * Attacking Maneuver have their Dice Score increased by 1(T)" - none left as the roll is made (the user's).
  */
 function respondingParts(actor, attack = null) {
+  // A Counter Action spent on it (Inherited Freedom), whoever attacks.
+  const guard = counterGuardParts(actor, attack);
   // "in response to an Opponent's Attacking Maneuver" - not an Ally's (allies.mjs).
-  if (attack?.attackerUuid && !areOpponents(actor, fromUuidSync(attack.attackerUuid))) return [];
+  if (attack?.attackerUuid && !areOpponents(actor, fromUuidSync(attack.attackerUuid))) return guard;
   const value = applySlot(actor?.system?.effects?.slots, "responding.noCounterActions", 0);
   return (value && ((Number(actor.system.actions?.counterLeft) || 0) <= 0))
-    ? [{ label: "No Counter Actions", written: "+1(T)", value }] : [];
+    ? [...guard, { label: "No Counter Actions", written: "+1(T)", value }] : guard;
 }
 
 /**

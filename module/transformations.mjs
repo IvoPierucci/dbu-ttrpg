@@ -2632,6 +2632,8 @@ function prerequisiteClause(actor, clause) {
   if ((match = /^(.+?) race$/i.exec(clause))) return slug(actor?.system?.race) === slug(match[1]);
   if ((match = /^(.+?) subrace$/i.exec(clause))) return slug(actor?.system?.subrace) === slug(match[1]);
   if ((match = /^(.+?) factor$/i.exec(clause))) return items.some(item => slug(item.system?.factor) === slug(match[1]));
+  // "Half-Saiyan Factor Trait": the Factor's own Trait, where it is the Factor that is named - else a Trait's name, below (Shinjin-Raised).
+  if ((match = /^(.+?) factor trait$/i.exec(clause)) && items.some(item => slug(item.system?.factor) === slug(match[1]))) return true;
   if ((match = /^access to (?:the )?(.+?)(?: unique ability| enhancement| transformation| form| awakening)?$/i.exec(clause))) return byName(match[1]);
   if ((match = /^(.+?) (?:talent|racial trait|factor trait|mutation trait|trait|(?:lesser |greater |super )?awakening|unique ability)$/i.exec(clause))) {
     return byName(match[1]);

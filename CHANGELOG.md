@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Half-Saiyan Heritage: a Greater Awakening of the Half-Saiyan Factor - Battle Born on the Power Up, Surgency, the replaced Racial Trait back,
+  and an effect by Warrior of Two Worlds' Option (Inherited Freedom's Counter Action a box in Declare Defense).
 - "4+ stacks of Battle Born" and the like count what counts as Battle Born everywhere: Divine Battle Born, and Power with True Power of the
   Saiyan Race. They may pay what costs a stack of Battle Born too: which, picked beside the effect.
 - Xeno Super Saiyan: a Variant of Super Saiyan 1 by the Class chosen for Class Up (Super Saiyan Class, Golden Class); Super Saiyan Blue's

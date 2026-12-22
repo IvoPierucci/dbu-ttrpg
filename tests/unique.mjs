@@ -1424,7 +1424,7 @@ const check = (label, actual, expected) => {
   check("Allies, fifth sweep: King's Stature, Miniature Warrior, Tai Chi Practitioner (hit by an Opponent's attack), Lingering Instincts (3) and Flow of Combat (3) (targeted by an Opponent's) ask byOpponent, the Defend's moment naming the attacker; Lingering Instincts (1) not against an Ally's attack; a Unique Ability's Clash won against an Ally answers nothing",
     [ids.map(id => [getTrait(id)?.script?.includes("byOpponent") === true, compile(getTrait(id)?.script ?? "").errors.length]),
      CH.includes('const answered = atMoment(target, "defending", { attack: true, attacker: true, attackerUuid: attack?.attackerUuid ?? "",'),
-     CH.includes("if (attack?.attackerUuid && !areOpponents(actor, fromUuidSync(attack.attackerUuid))) return [];")
+     CH.includes("if (attack?.attackerUuid && !areOpponents(actor, fromUuidSync(attack.attackerUuid))) return guard;")
        && !/respondingParts\((actor|target)\)/.test(CH),
      CH.includes("if (!areOpponents(winner, fromUuidSync(loser))) return;")],
     [ids.map(() => [true, 0]), true, true, true]);

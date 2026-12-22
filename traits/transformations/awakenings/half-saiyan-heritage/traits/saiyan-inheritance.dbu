@@ -1,0 +1,70 @@
+id: half-saiyan-heritage-saiyan-inheritance
+name: Saiyan Inheritance
+order: 1
+slot: trait
+description: >
+  Despite the outside influence in your genes, your Saiyan blood awakens further, unleashing potential that has, thus fair, lain dormant.
+text: >
+  Saiyan Inheritance: Despite the outside influence in your genes, your Saiyan blood awakens further, unleashing potential that has, thus fair, lain dormant.
+  (1)-[Triggered/Power, 1/Encounter]: If you are below the Injured Health Threshold, gain a stack of Battle Born.
+  (2)-[Passive]: While you possess 4+ stacks of Battle Born, increase your Surgency by 2(T).
+  (3)-[Passive]: Upon gaining this Transformation, regain access to the Racial Trait that you replaced with the Factor Trait from the Half-Saiyan Factor.
+  (4)-[Choice]: Depending on your choice for the Option effect of Warrior of Two Worlds, gain the following effect:
+
+  • Inherited Fury [Passive]: While in the Raging State, increase your Soak Value by 2(T).
+  • Inherited Aggression [Triggered]: If you are hit by an Attacking Maneuver from a Character who is below a lower Health Threshold than you, increase your Damage Reduction by 1(T) for each Health Threshold you are above that the attacking Character is below.
+  • Inherited Creativity [Passive]: Reduce the TP Cost of Unique Abilities by 3 and reduce their Ki Point Cost by 1(T).
+  • Inherited Freedom [Triggered]: If you are targeted by an Attacking Maneuver, you may spend a Counter Action to increase your Combat Rolls and Soak Value by 2(T) for the duration of that Maneuver.
+  • Inherited Resolve [Triggered, 1/Round]: When making an Attacking Maneuver, increase the Strike and Wound Rolls of that Attacking Maneuver by 1(T) for each Health Threshold you are below.
+
+---
+
+# (1) The Power Up below the Injured Health Threshold, once an Encounter: a stack of Battle Born, yours to put.
+[triggered/power, 1/encounter, effect 1]
+requires belowThreshold("injured");
+gainOneOf(battlebornstrike, battleborndodge, battlebornwound);
+
+# (2) 4+ stacks of Battle Born: Surgency 2(T).
+[passive, effect 2]
+if (stacksAtLeast(4, "battlebornstrike", "battleborndodge", "battlebornwound")) {
+    surgency += 2(T);
+}
+
+# (3) The Racial Trait Warrior of Two Worlds replaced, back beside it while this is had (race-traits.mjs) - as Greater Mutation (3).
+[passive, effect 3]
+allow restoreReplaced.half-saiyan;
+
+# (4) By the Option chosen on Warrior of Two Worlds (`optionChosen`), one block each.
+# Inherited Fury - Raging: Soak 2(T).
+[passive, effect 4]
+if (optionChosen("inherited-fury") && inState("raging")) {
+    soakValue += 2(T);
+}
+
+# Inherited Aggression - hit by one below a lower Health Threshold than you: Damage Reduction 1(T) for each between, for that attack -
+# ticked as you are hit (chat.mjs whileHitReductionFor).
+[triggered/being-hit, effect 4]
+requires optionChosen("inherited-aggression") && thresholdsAboveAttacker >= 1;
+damageReduction.whileHit += thresholdsAboveAttacker * 1(T);
+
+# Inherited Creativity - every Unique Ability 3 TP and 1(T) Ki Points cheaper (its TP Cost never below half the one listed, unique.mjs).
+[passive, effect 4]
+if (optionChosen("inherited-creativity")) {
+    unique.technical.tpCost -= 3;
+    unique.magical.tpCost -= 3;
+    unique.kiCost -= 1(T);
+}
+
+# Inherited Freedom - targeted: a box in Declare Defense, a Counter Action for 2(T) on every Combat Roll that answers the attack and on the
+# Soak Value against it (chat.mjs counterGuardOption, payCounterGuard).
+[passive, effect 4]
+if (optionChosen("inherited-freedom")) {
+    targeted.counterGuard += 2(T);
+}
+
+# Inherited Resolve - an Attacking Maneuver, once a Round: its Strike and Wound Rolls 1(T) for each Health Threshold below - ticked as it is
+# declared.
+[triggered/declare-maneuver, 1/round, effect 4]
+requires attackingManeuver && optionChosen("inherited-resolve") && threshold.depth >= 1;
+attack.strikeAdd += threshold.depth * 1(T);
+attack.woundAdd += threshold.depth * 1(T);

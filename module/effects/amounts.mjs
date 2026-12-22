@@ -216,6 +216,14 @@ export function resolvePath(p, scope) {
   // equal to 1/2 of the Ki Points you regained" (ki-surge, ki-regained).
   if (p === "regained") return scope.context?.regained ?? 0;
 
+  // The Health Thresholds between you and whoever is attacking you, where they are the lower: those they are below that you are above
+  // (Saiyan Inheritance (4)'s Inherited Aggression) - 0 for anyone no lower than you.
+  if (p === "thresholdsAboveAttacker") {
+    const depth = system => Number(system?.threshold?.depth) || 0;
+    const attacker = globalThis.fromUuidSync?.(scope.context?.attackerUuid ?? "");
+    return attacker ? Math.max(0, depth(attacker.system) - depth(scope.data)) : 0;
+  }
+
   // Bio-Berserker (2): the Opponents in your Field of Aggression - a Large Sphere around you - as the scene stands.
   if (p === "fieldOfAggression") return opponentsWithin(scope.data?.parent, SPHERE_RADIUS.large - 1).length;
 

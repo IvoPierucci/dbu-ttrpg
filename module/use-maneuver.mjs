@@ -8770,6 +8770,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (strikeDice.length || woundDice.length) declared = { ...declared, momentDice: { strike: strikeDice, wound: woundDice } };
     if (woundAdd) declared = { ...declared, momentWound: { value: woundAdd, source: (declaring.slots["attack.woundAdd"].parts ?? [])
       .map(part => part.source).find(Boolean) ?? "" } };
+    const strikeAdd = Number(declaring?.slots?.["attack.strikeAdd"]?.add) || 0;
+    if (strikeAdd) declared = { ...declared, momentStrike: { value: strikeAdd, source: (declaring.slots["attack.strikeAdd"].parts ?? [])
+      .map(part => part.source).find(Boolean) ?? "" } };
     // Blue Flame of Power (4): half the Divine Ki Points wagered on its Wound Roll (chat.mjs halfWagerParts).
     if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };
     // Blazing God (2): a Ki Wager as large as its Ki Point Cost, not paid for - the unpaid Ki Wager postAttack adds to it (`freeWager`, as

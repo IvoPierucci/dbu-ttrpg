@@ -1,0 +1,32 @@
+id: half-saiyan-heritage
+name: Half-Saiyan Heritage
+type: awakening
+subtype: greater
+origin: mind
+racial: Saiyan
+prerequisites: Half-Saiyan Factor Trait
+tier: 2+
+maxStacks: 1
+bonuses: AG +1, FO +2, TE +1, MA +2
+description: >
+  Torn between two worlds, you are a descendant of a proud warrior race, the product of a love that crosses the borders between species. Limitless potential awakens within your mixed-heritage blood, strengthening both sides of your heritage to become a paragon of both races.
+text: >
+  Torn between two worlds, you are a descendant of a proud warrior race, the product of a love that crosses the borders between species. Limitless potential awakens within your mixed-heritage blood, strengthening both sides of your heritage to become a paragon of both races.
+
+  Racial Requirement: Saiyan / Transformation Type: Awakening / Awakening Type: Greater / Awakening Origin: Mind / Prerequisite(s): Half-Saiyan Factor Trait / Maximum No of Stacks: 1 / Tier of Power Requirement. 2+
+  AG +1 · FO +2 · TE +1 · SC – · IN – · MA +2 · PE –
+
+  Saiyan Inheritance: Despite the outside influence in your genes, your Saiyan blood awakens further, unleashing potential that has, thus fair, lain dormant.
+  (1)-[Triggered/Power, 1/Encounter]: If you are below the Injured Health Threshold, gain a stack of Battle Born.
+  (2)-[Passive]: While you possess 4+ stacks of Battle Born, increase your Surgency by 2(T).
+  (3)-[Passive]: Upon gaining this Transformation, regain access to the Racial Trait that you replaced with the Factor Trait from the Half-Saiyan Factor.
+  (4)-[Choice]: Depending on your choice for the Option effect of Warrior of Two Worlds, gain the following effect:
+  • Inherited Fury [Passive]: While in the Raging State, increase your Soak Value by 2(T).
+  • Inherited Aggression [Triggered]: If you are hit by an Attacking Maneuver from a Character who is below a lower Health Threshold than you, increase your Damage Reduction by 1(T) for each Health Threshold you are above that the attacking Character is below.
+  • Inherited Creativity [Passive]: Reduce the TP Cost of Unique Abilities by 3 and reduce their Ki Point Cost by 1(T).
+  • Inherited Freedom [Triggered]: If you are targeted by an Attacking Maneuver, you may spend a Counter Action to increase your Combat Rolls and Soak Value by 2(T) for the duration of that Maneuver.
+  • Inherited Resolve [Triggered, 1/Round]: When making an Attacking Maneuver, increase the Strike and Wound Rolls of that Attacking Maneuver by 1(T) for each Health Threshold you are below.
+
+---
+
+# Its own effects are its Trait's (traits/); its numbers are read from the header above (transformations.mjs).

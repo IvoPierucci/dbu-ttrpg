@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan 2026-12-21)", files.length, 121);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage 2026-12-21)", files.length, 122);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -5285,6 +5285,106 @@ check("index.json names every file under transformations/ and aspects/, and no o
   check("the Tier of Power Extra Dice and 1/2 of the Surgency (rounded down) in Life Points, the whole of it with Golden Class, never past the Maximum",
     [await healed(false, 10), await healed(true, 10), await healed(true, 95), rolled.map(each => each.join(": "))],
     [22, 28, 100, ["1d6 + @surgency: Super Saiyan Class - 12 Life Points", "1d6 + @surgency: Super Saiyan Class - 18 Life Points", "1d6 + @surgency: Super Saiyan Class - 5 Life Points"]]);
+}
+
+// --- Half-Saiyan Heritage (the owner's link, 2026-12-21): a Greater Awakening of the Half-Saiyan Factor, by Warrior of Two Worlds' Option --
+{
+  const file = T.transformationFile("half-saiyan-heritage");
+  check("Half-Saiyan Heritage: a Greater Mind Awakening for Saiyans, Tier 2+, one Stack; AG +1, FO +2, TE +1, MA +2",
+    [file.type, file.subtype, file.origin, file.racial, file.tier, String(file.maxStacks), T.traitFilesFor(file).map(trait => trait.id)],
+    ["awakening", "greater", "mind", "Saiyan", "2+", "1", ["half-saiyan-heritage-saiyan-inheritance"]]);
+  const factorItem = (factor, name = "Warrior of Two Worlds") => ({ name, type: "racial", system: { factor }, flags: {} });
+  const holds = (items, clause) => T.prerequisiteMet({ type: "character", system: { skills: {} }, items }, clause);
+  check("its Prerequisite: a Factor Trait of the Half-Saiyan Factor, by the Factor's name - another Factor's, not",
+    [holds([factorItem("half-saiyan")], "Half-Saiyan Factor Trait"), holds([factorItem("mutation")], "Half-Saiyan Factor Trait") === true,
+     holds([], "Half-Saiyan Factor Trait") === true], [true, false, false]);
+
+  const TRAIT = "half-saiyan-heritage-saiyan-inheritance", NAME = "Saiyan Inheritance";
+  const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+  const { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+  const heir = (option, { below = 0, states = {}, resources = {} } = {}) => {
+    const row = transformation("half-saiyan-heritage", { stacks: 1 });
+    const two = { id: `w${++ids}`, name: "Warrior of Two Worlds", type: "racial", uuid: `Actor.me.Item.w${ids}`, flags: { "dbu-ttrpg": { sourceId: "warrior-of-two-worlds" } },
+      system: { factor: "half-saiyan", script: "", chosen: [{ key: "option", value: option, label: option }] } };
+    const parent = new ActorStub({}, { strict: false });
+    parent.items = [row, traitItem(row, TRAIT), two];
+    for (const item of parent.items) item.parent = parent;
+    Object.assign(parent, { uuid: "Actor.heir", name: "Gohan" });
+    const model = new DBUCharacterData({ powerLevel: 12, progression: progressionTo(12), life: { value: 99999 }, ki: { value: 99999 }, states, resources }, { parent, strict: false });
+    parent.system = model;
+    for (let pass = 0; pass < 3; pass++) {
+      if (pass) model.life.value = [model.life.max, Math.floor(model.life.max * 0.4), Math.floor(model.life.max * 0.2), 1][below];
+      model.prepareBaseData?.();
+      model.prepareDerivedData();
+    }
+    return parent;
+  };
+  const plain = heir("inherited-fury");
+  const t = plain.system.tierOfPower;
+  const added = (actor, slot) => (actor.system.effects.slots[slot]?.parts ?? []).filter(part => part.source === NAME).reduce((sum, part) => sum + part.value, 0);
+  check("(2) Surgency 2(T) at 4 stacks of Battle Born, not 3; (3) the replaced Racial Trait back",
+    [added(heir("inherited-fury", { resources: { battlebornstrike: { stacks: 3 } } }), "surgency"), added(heir("inherited-fury", { resources: { battlebornstrike: { stacks: 4 } } }), "surgency"),
+     plain.system.effects.slots["restoreReplaced.half-saiyan"]], [0, 2 * t, true]);
+  const passives = actor => ["soakValue", "unique.technical.tpCost", "unique.magical.tpCost", "unique.kiCost", "targeted.counterGuard"].map(slot => added(actor, slot));
+  check("(4) by the Option: Fury's Soak 2(T) while Raging alone; Creativity's TP 3 and Ki 1(T) less; Freedom's 2(T); Aggression and Resolve none passive",
+    [passives(plain), passives(heir("inherited-fury", { states: { raging: 1 } })), passives(heir("inherited-creativity", { states: { raging: 1 } })),
+     passives(heir("inherited-freedom")), passives(heir("inherited-aggression")), passives(heir("inherited-resolve"))],
+    [[0, 0, 0, 0, 0], [2 * t, 0, 0, 0, 0], [0, -3, -3, -t, 0], [0, 0, 0, 0, 2 * t], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]);
+
+  const { program, errors } = compileEffects(getTrait(TRAIT).script);
+  const run = (actor, moment, context = {}) => {
+    const block = program.blocks.find(each => each.moment === moment);
+    const scope = { data: actor.system, errors: [], context, queue: [] };
+    const { slots } = collect([{ program: { ...program, blocks: [block] }, priority: 4, sourceId: TRAIT, sourceName: NAME, level: 0, stacks: 1, armed: true,
+      available: true }], moment, scope, { mode: "triggered" });
+    return { slots, queue: scope.queue.map(call => call.verb), errors: scope.errors, budget: block.budget };
+  };
+  const depth = below => heir("inherited-resolve", { below }).system.threshold.depth;
+  check("(1) the Power Up below Injured, once an Encounter: a stack of Battle Born - not at Bruised",
+    [errors, [1, 2].map(depth), run(heir("inherited-fury", { below: 1 }), "power").queue, run(heir("inherited-fury", { below: 2 }), "power").queue,
+     run(plain, "power").budget], [[], [1, 2], [], ["gainOneOf"], { encounter: 1 }]);
+  const resolve = (option, below) => { const { slots } = run(heir(option, { below }), "declare-maneuver", { attackingManeuver: true, maneuver: { attacking: true } });
+    return [Number(slots["attack.strikeAdd"]?.add) || 0, Number(slots["attack.woundAdd"]?.add) || 0]; };
+  check("Inherited Resolve: Strike and Wound 1(T) a Health Threshold below, on an Attacking Maneuver - none Healthy, no other Option's",
+    [resolve("inherited-resolve", 0), resolve("inherited-resolve", 1), resolve("inherited-resolve", 3), resolve("inherited-fury", 3)], [[0, 0], [t, t], [3 * t, 3 * t], [0, 0]]);
+  const hadUuid = globalThis.fromUuidSync;
+  const hit = (option, below, theirs) => {
+    globalThis.fromUuidSync = uuid => (uuid === "Actor.foe") ? { system: { threshold: { depth: theirs } } } : null;
+    try { return Number(run(heir(option, { below }), "being-hit", { attackerUuid: "Actor.foe" }).slots["damageReduction.whileHit"]?.add) || 0; } finally { globalThis.fromUuidSync = hadUuid; }
+  };
+  check("Inherited Aggression: Damage Reduction 1(T) for each Health Threshold the attacker is lower - none level with you or above, no other Option's",
+    [hit("inherited-aggression", 0, 3), hit("inherited-aggression", 1, 3), hit("inherited-aggression", 2, 2), hit("inherited-aggression", 2, 1), hit("inherited-fury", 0, 3)],
+    [3 * t, 2 * t, 0, 0, 0]);
+
+  // Inherited Freedom in Declare Defense: its box, its price, and what it puts on the attack (chat.mjs, cut out and run).
+  const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  const cut = name => { const at = CH.search(new RegExp(`(async )?function ${name}\\(`)); return CH.slice(at, CH.indexOf("\n}\n", at) + 2); };
+  const paid = [];
+  let counters = 1;
+  const { counterGuardOption, payCounterGuard, counterGuardParts, balancedParts } = new Function("SCOPE", "ATTACK_FLAG", "requestEdit", "spendActions", "slotEffectLine", "Handlebars",
+    `${["counterGuardOf", "counterGuardOption", "payCounterGuard", "counterGuardParts", "balancedParts"].map(cut).join("\n").replace('const { spendActions } = await import("./combat.mjs");', "")}
+     return { counterGuardOption, payCounterGuard, counterGuardParts, balancedParts };`)("dbu-ttrpg", "attack", async (message, edit) => { message.attack = edit.attack; },
+    async (actor, amount, kind) => { paid.push([amount, kind]); return counters-- > 0; }, () => "", { escapeExpression: text => String(text) });
+  const card = { attack: { attackerUuid: "Actor.foe", balanced: [{ uuid: "Actor.heir", value: 3 }] }, getFlag() { return this.attack; } };
+  const free = Object.assign(heir("inherited-freedom"), { id: "heir" });
+  const box = counterGuardOption(free, card.attack, true);
+  await payCounterGuard(card, free);
+  const again = counterGuardOption(free, card.attack, true);
+  check("Inherited Freedom: a box for one targeted - not for another Option, not once taken; a Counter Action paid",
+    [box.includes('name="counterGuard-heir"') && box.includes(`data-per="${2 * t}"`), counterGuardOption(plain, card.attack, true), counterGuardOption(free, card.attack, false), again, paid],
+    [true, "", "", "", [[1, "counter"]]]);
+  check("2(T) on the Combat Rolls that answer it and on the Soak - once each, beside Balanced Defender's; another's not",
+    [counterGuardParts(free, card.attack).map(part => part.value), balancedParts(free, card.attack, "Soak").map(part => part.value),
+     balancedParts(free, card.attack, "Defense Value").map(part => part.value), counterGuardParts({ uuid: "Actor.other" }, card.attack)],
+    [[2 * t], [3, 2 * t], [3], []]);
+  const broke = { attack: { attackerUuid: "Actor.foe" }, getFlag() { return this.attack; } };
+  await payCounterGuard(broke, free);
+  check("no Counter Action left: nothing put on it", broke.attack.balanced ?? null, null);
+  const UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+  check("wired: in every roll that responds (respondingParts), carried out after the Counter; the Strike's declared bonus from the window to the roll",
+    [CH.includes("const guard = counterGuardParts(actor, attack);"), CH.includes("if (choice.counterGuard) await payCounterGuard(message, choice.actor);"),
+     CH.includes('join("")}${guarded}${karmic}`,'), UM.includes("momentStrike: { value: strikeAdd,"), CH.includes("...((momentStrike && !reflecting) ? { momentStrike } : {}),"),
+     CH.includes("out.momentStrike = { value: strikeAdd,"), CH.includes("...(attack?.momentStrike?.value ?")], Array(7).fill(true));
 }
 
 console.log(failed ? `${failed} failing` : "all passing");
