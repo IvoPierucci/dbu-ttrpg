@@ -4555,6 +4555,22 @@ allow counter.free;`).program.blocks[0].requires;
   check("(8) the Transformation chosen gains Perfect Ki Control; none chosen, none",
     [T.aspectsOf(lsItem, actor.items).some(aspect => aspect.id === "perfect-ki-control"),
      T.aspectsOf(lsItem, [mk, ls, traitItem(mk, trait.id)]).some(aspect => aspect.id === "perfect-ki-control")], [true, false]);
+  // The owner's report, 2026-12-22: no Form could be chosen - the Transcendent Aspect is an Enhancement's alone, asked of a Form too.
+  const R8 = await import(modUrl("racial.mjs"));
+  const ssj2 = transformation("super-saiyan-2", { mastery: 2 }), ssj3 = transformation("super-saiyan-3", { mastery: 1 }),
+    evolved = transformation("golden-oozaru"), kaioken = transformation("kaioken", { mastery: 9 });
+  const choosing = traitItem(mk, trait.id);
+  const mine = holding([mk, ssj2, ssj3, evolved, kaioken, ls, choosing]);
+  choosing.actor = mine;
+  choosing.update = async changes => { for (const [key, value] of Object.entries(changes)) globalThis.foundry.utils.setProperty(choosing, key, value); };
+  const offered = (await R8.choicesFor("transcendentMastered", trait, { actor: mine })).map(([value, label]) => [value, / \(not Fully Mastered\)$/.test(label)]);
+  const controlled = item => T.aspectsOf(item, mine.items).some(aspect => aspect.id === "perfect-ki-control");
+  const beforeIt = controlled(ssj2);
+  await R8.changeChoice(choosing, 1, "super-saiyan-2");
+  check("(8) offers every Form, Evolved Stages too, and a Transcendent Enhancement - no other; one not Fully Mastered last, said so; chosen, it gains the Aspect",
+    [offered.slice(1).filter(([, short]) => !short).map(([id]) => id).sort(), offered[0], offered.at(-1), beforeIt, controlled(ssj2), controlled(ssj3),
+     choosing.system.chosen.map(entry => entry.value)],
+    [["golden-oozaru", "lightspeed-mode", "super-saiyan-2"], ["", false], ["super-saiyan-3", true], false, true, false, ["super-saiyan-2"]]);
 }
 
 // --- Adversary Transformations kept out of a Character's Add window (the user's, 2026-11-28) -------------------------------------------

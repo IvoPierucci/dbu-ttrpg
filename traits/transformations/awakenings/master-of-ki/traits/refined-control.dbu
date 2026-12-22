@@ -4,8 +4,8 @@ order: 1
 slot: trait
 # (1) A Talent of the Technique Talents Category, asked as it is gained (racial.mjs addRacialTrait) - its Prerequisites the table's.
 grantsTalentChoiceFrom: technique
-# (8) A Fully Mastered Form or Enhancement with the Transcendent Aspect, asked as it is gained - None, to choose it later on its Options
-# row, when one is Fully Mastered: that one gains the Perfect Ki Control Aspect for good (transformations.mjs aspectsGivenTo). Once a
+# (8) A Fully Mastered Form, or Enhancement with the Transcendent Aspect (an Enhancement's alone), chosen on its Options tab - None, to choose it
+# later, when one is Fully Mastered: that one gains the Perfect Ki Control Aspect for good (transformations.mjs aspectsGivenTo). Once a
 # Character: changing it after is the table's.
 choose: transcendentMastered
 grantsAspectTo: $choice = Perfect Ki Control

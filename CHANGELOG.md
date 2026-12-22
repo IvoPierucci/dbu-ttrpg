@@ -14,6 +14,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - A Unique Ability a Trait lets you choose "of X TP or less" (Denizen of the Demon Realm, Unique Monstrosity, Riches of Mysticism, Marvelous Magic,
   Psychic) no longer lists those with no TP Cost, their Transformation's alone to give (Barrier Bubble, Time Skip...). Chosen on the pencil,
   Marvelous Magic (3) keeps what is left of its 25 TP for its Advancements, and Devil (3) lifts Unique Monstrosity's limit: neither did.
+- Master of Ki (8) offers your Fully Mastered Forms for Perfect Ki Control, as its text says: only Enhancements with the Transcendent Aspect were.
+  One not Fully Mastered is listed too, said so.
 - Ultra Instinct "Sign"'s "!" is no longer red with a God Ki Transformation Fully Mastered, or God Class Up: neither was read. "Mastered X" (Super
   Saiyan Blue, Ultra Instinct "Complete") and "Transformation with the God Ki Aspect" (Divine Acclimation, God-Like State) are read too.
 - True God of Magic (6) says each Unique Ability's Prerequisites beside it.

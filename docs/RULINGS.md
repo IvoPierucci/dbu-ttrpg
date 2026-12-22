@@ -472,6 +472,8 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
   - Specialized Transformation (2) is also for keeping it: the Stress Tests to remain in what you are in (Straining, a Health
     Threshold's) are rolled twice too. Desperate Transformation (2) is offered there as well (confirmed by the owner,
     2026-12-03).
+- **"A Form or Enhancement with the Transcendent Aspect"** (Master of Ki (8)): any Form, or an Enhancement with that Aspect - it is an
+  Enhancement's alone (a "Transcended Enhancement"). *My reading*, after the owner's report (2026-12-22).
 - **Ultra Instinct "Sign" and "Complete" (the owner's, 2026-12-19):**
   - **Exhausting into a higher Stage:** leaving a Transformation for a higher Stage of its Line gives no Exhausting (Sign into Complete),
     though the Aspect's exception names only a higher Tier of Power Requirement - "everyone plays it so"; it may be fixed in the rules later.

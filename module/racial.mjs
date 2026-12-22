@@ -918,13 +918,16 @@ export async function choicesFor(kind, source = null, { actor = null, earlier = 
       .sort((a, b) => a.name.localeCompare(b.name))
       .map(each => [each.id, each.name]);
   }
-  // "A Fully Mastered Form or Enhancement with the Transcendent Aspect" of yours - Refined Control (8)'s - or None, for later.
+  // "A Fully Mastered Form or Enhancement with the Transcendent Aspect" of yours - Refined Control (8)'s - or None, for later: any Form (an Evolved
+  // Stage is one), or an Enhancement with that Aspect, which is an Enhancement's alone (the owner's report, 2026-12-22: no Form was
+  // offered). One not Fully Mastered said so, after the rest - never left out.
   if (kind === "transcendentMastered") {
     const T = await import("./transformations.mjs");
     const items = Array.from(actor?.items ?? []);
-    return [["", "None (later)"], ...T.transformationItems(actor).filter(item => ["form", "enhancement"].includes(T.kindOf(T.fileOf(item)))
-      && T.isFullyMastered(item) && T.aspectsOf(item, items).some(aspect => aspect.id === "transcendent"))
-      .map(item => [T.fileOf(item).id, item.name])];
+    const fits = T.transformationItems(actor).filter(item => (which => ["form", "evolved"].includes(which)
+      || ((which === "enhancement") && T.aspectsOf(item, items).some(aspect => aspect.id === "transcendent")))(T.kindOf(T.fileOf(item))));
+    return [["", "None (later)"], ...fits.filter(item => T.isFullyMastered(item)).map(item => [T.fileOf(item).id, item.name]),
+      ...fits.filter(item => !T.isFullyMastered(item)).map(item => [T.fileOf(item).id, `${item.name} (not Fully Mastered)`])];
   }
   // A Foundation - Super Specialist's "select a Foundation".
   if (kind === "foundation") return [["physical", "Physical"], ["energy", "Energy"], ["magic", "Magic"]];
