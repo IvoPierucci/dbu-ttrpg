@@ -241,7 +241,7 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-22 (Ivo's Claude):** Settings' Export / Import (character-file.mjs); tests/character-file.mjs makes the trip on Foundry's own Actor
+- **2026-12-22 (Ivo's Claude):** in 0.3.66. Settings' Export / Import (character-file.mjs); tests/character-file.mjs makes the trip on Foundry's own Actor
   document, client to server and back - the pattern for a test of what is written. Vehicles have none yet. Untested in Foundry.
 - **2026-12-22 (Ivo's Claude):** in 0.3.65. nothing a Trait gives by choice is asked as it is gained; what an answer made then is made by the pencil now (racial.mjs
   `givenByChoice`, `giveTransformations`, `chosenUnique`) - put there whatever a new header gives by choice. transformations.mjs gains every
