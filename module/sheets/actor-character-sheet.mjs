@@ -234,7 +234,12 @@ function resourceRows(system, owned = null) {
         max: resourceCeiling(definition, { system })
           || (((key === "power") && (system.effects?.slots?.["power.focused"] === true)) ? 0 : (Number(resource.max) || 0)),
         // Focused Power has no clock of the Power Up's (durations.mjs).
-        note: ((key === "power") && (system.effects?.slots?.["power.focused"] === true)) ? "" : clockNotes(timed, key).join(" \u00b7 "),
+        // And what its own Trait only keeps track of but counts as it, on this row rather than one of its own (the owner's, 2026-12-22):
+        // Divine Battle Born's doubled stacks.
+        note: ((key === "power") && (system.effects?.slots?.["power.focused"] === true)) ? "" : [...clockNotes(timed, key),
+          ...(system.stacksAlso?.[key] ?? []).filter(also => known[also]?.internal && (known[also].id === definition.id)
+            && ((Number(held[also]?.stacks) || 0) > 0)).map(also => `+${Number(held[also].stacks)} more${
+            clockNotes(timed, also).length ? ` (${clockNotes(timed, also)[0]})` : ""}`)].join(" \u00b7 "),
         tooltip: definition.source
           ? `From ${definition.source}. ${definition.description ?? ""}`.trim()
           : `${name}, held as a Resource.`

@@ -264,6 +264,8 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   fusion-methods-modifiers. Only the changed rule lines were copied.
 - **Readings of mine** (to be confirmed by Ivo):
   - "2(Z)" (Spiritual Elite (3)) is 2 x Z, as "(T)" is x Tier.
+  - **No Resources of our own** (the owner's, 2026-12-22): the Resources list shows only what the rules name. What the system only keeps track of
+    says `resourceInternal: true` (or names those of its file that are), and is told where it matters - a roll's hover, the row it counts for.
   - **Super Saiyan Blue Evolved** (readings of mine, 2026-12-22, to be confirmed): "in response to being targeted with or hit by" denies an
     Opponent the Triggered effects whose line says so ("If you are hit by...", "When targeted by...") - not those for a defence used (Direct Hit,
     Guard), a Clash lost, Damage taken or a Health Threshold, nor any Counter Maneuver, nor an Ally's for them. Concentrated Blue is not among

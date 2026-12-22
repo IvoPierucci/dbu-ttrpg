@@ -8,6 +8,8 @@ ignoresQualities: desolated
 resource: massivecharges
 resourceLabel: Massive Blow Charges
 resourceMax: 99
+# Bookkeeping, not a Resource the rules name: kept off the Resources list.
+resourceInternal: true
 description: >
   You exchange the sanctity of your body and mind for power.
 text: >

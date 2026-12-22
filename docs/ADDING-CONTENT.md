@@ -156,6 +156,8 @@ Special Maneuver.
   its maker's Duel Clashes with it).
 - **"Loses the [1/Encounter] Keyword and gains the [1/Round] Keyword"**, of a Maneuver: `allow <maneuver id>.everyRound;`.
 - **A Trait that changes what a Maneuver's own script does:** `allow mark.<name>;` on the Trait, `if (flagged("mark.<name>"))` in the Maneuver.
+- **A stack kept only because an effect has to last** (a doubled count, a lock): `resourceInternal: true` - or the names of those that are, where the
+  file declares a real Resource too. The sheet lists only what the rules name (tests/resources.mjs holds every file to it).
 - **A God Maneuver only an effect gives by name:** `grantedOnly: true` - "select a God Maneuver" never offers it; a discount on God Maneuvers does.
 - **A Maneuver that costs something and only hands another over:** `handsOver: all` gives back all it cost where that one is not taken.
 - **A Maneuver that exists only within its own Transformation** (Divinity Unleashed's Domain Maneuvers): `ownTransformationOnly: true` -

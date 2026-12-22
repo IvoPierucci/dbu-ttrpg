@@ -7,6 +7,8 @@ importance: secondary
 # (1)'s count, its Resource.
 resource: grudge
 resourceLabel: Tuffle-Raised
+# Bookkeeping, not a Resource the rules name: kept off the Resources list.
+resourceInternal: true
 description: >
   Schooled by the greatest Tuffle minds, your petty need for vengeance rivals even that of your adoptive race.
 text: >

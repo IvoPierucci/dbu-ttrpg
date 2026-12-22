@@ -7,6 +7,8 @@ slot: legendary
 resource: divinebattleborn, divinebattlebornextra, radiantlock
 resourceLabel: Divine Battle Born, Divine Battle Born (doubled), No regaining (Radiant God)
 resourceMax: 3
+# Divine Battle Born is the Resource the rules name; the other two only keep track of Radiant God (4) - never on the Resources list.
+resourceInternal: divinebattlebornextra, radiantlock
 # (1) "after being gained, is considered a stack of Battle Born applied to your Wound Roll for all of your effects (they do not count towards
 # your limit on Battle Born)" - read as Battle Born on the Wound (amounts.mjs stacksAlso); the doubled ones as Divine Battle Born too.
 stacksCountAs: divinebattleborn = battlebornwound; divinebattlebornextra = battlebornwound; divinebattlebornextra = divinebattleborn

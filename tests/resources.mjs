@@ -183,9 +183,25 @@ const MIDDOT = "\u00b7";
   check("and the library says which are which",
     Object.fromEntries(Object.entries(resourceDefinitions()).filter(([, d]) => !getTrait(d.id)?.transformation)
       .map(([name, d]) => [name, Boolean(d.internal)])),
-    { arrogance: true, blockaded: true, lifemodifier: false, adaptation: false, spite: false, focusfatigue: false, comfort: false, overwhelm: false, criticaleye: false, demonicpower: false, demonicfatigue: false, greed: false, tension: false, revengepoints: false, negativeenergy: false, dragonslime: false, heroicstyle: true, calculatingstyle: true, battlebornstrike: false, battleborndodge: false, battlebornwound: false, warriorsblood: true, quicksleep: true,
+    { arrogance: true, blockaded: true, lifemodifier: true, adaptation: false, spite: false, focusfatigue: false, comfort: false, overwhelm: false, criticaleye: false, demonicpower: false, demonicfatigue: false, greed: false, tension: false, revengepoints: false, negativeenergy: false, dragonslime: false, heroicstyle: true, calculatingstyle: true, battlebornstrike: false, battleborndodge: false, battlebornwound: false, warriorsblood: true, quicksleep: true,
       recovery: true, holdingback: false, rapid: true,
-      power: false, anitem: true, inheritedtension: false, grudge: false, battlecreation: false, evenrounds: true, warriorblood: false, insightfulmight: false, patience: false, armory: false, concentratedki: false, swagger: false, humbled: false, reservedforce: false, riskaversion: false, sunlight: false, bloodlust: false, lightstacks: false, plate: false, dauntless: true, biofusion: true, unfamiliar: false, lifeforce: false, finisher: false });
+      power: false, anitem: true, inheritedtension: false, grudge: true, battlecreation: false, evenrounds: true, warriorblood: false, insightfulmight: false, patience: false, armory: false, concentratedki: false, swagger: false, humbled: true, reservedforce: false, riskaversion: false, sunlight: false, bloodlust: false, lightstacks: false, plate: false, dauntless: true, biofusion: true, unfamiliar: false, lifeforce: false, finisher: false });
+
+  // The owner's, 2026-12-22: "no me gusto que agregaras recursos como estos de la nada" - what this system only keeps track of is never listed.
+  {
+    const named = definition => {
+      const trait = getTrait(definition.id);
+      const flat = value => String(value ?? "").toLowerCase().replace(/[‘’]/g, "'");
+      return flat(`${trait?.name} ${trait?.text}`).includes(flat(definition.label).replace(/\s*\(.*\)$/, "").replace(/s$/, ""));
+    };
+    check("every Resource listed is one its own rules name; the rest say `resourceInternal`",
+      Object.entries(resourceDefinitions()).filter(([, d]) => !d.internal && !named(d)).map(([name]) => name), []);
+    const doubled = { divinebattleborn: { stacks: 3, max: 3 }, divinebattlebornextra: { stacks: 3, max: 3 }, radiantlock: { stacks: 1, max: 3 } };
+    const rows = resourceRows({ resources: doubled, timed: [], stacksAlso: { divinebattleborn: ["divinebattlebornextra"], battlebornwound: ["divinebattleborn", "divinebattlebornextra"] } },
+      new Set(["super-saiyan-god-song-of-hope"]));
+    check("Song of Hope: Divine Battle Born's row alone, its doubled stacks said on it", rows.filter(row => /Divine|regaining/.test(row.name)).map(row => [row.name, row.stacks, row.note]),
+      [["Divine Battle Born", 3, "+3 more"]]);
+  }
 
   check("rows come out in name order",
     resourceRows({

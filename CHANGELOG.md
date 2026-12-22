@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- The Resources list has only what the rules name: Divine Battle Born (doubled) and No regaining (Radiant God) are off it - the doubled stacks are
+  said on Divine Battle Born's own row while they last - and so are the counts kept for Arrogance, Coup de Grace, Tuffle-Raised, Savagery, Resilient Foe
+  and Corrupted Body.
 - Super Saiyan Blue Evolved: an Evolved Stage of Super Saiyan Blue's alone, with its two Options and its own God Maneuver, Concentrated Blue - an
   Energy Charge out of sequence whose attack no Opponent's Triggered effect answers being targeted with or hit by, 2(T) higher in a Duel.
 - The Energy Charge's windows: Cancel on its Profile charged the attack all the same, with none; on its Maneuver, an error.

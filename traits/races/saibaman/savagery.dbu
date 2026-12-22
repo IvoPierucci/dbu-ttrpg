@@ -9,6 +9,8 @@ importance: primary
 resource: lifemodifier
 resourceLabel: Life Modifier (gained)
 resourceMax: 99
+# Bookkeeping, not a Resource the rules name: kept off the Resources list.
+resourceInternal: true
 description: >
   Nearly mindless and certainly aggressive, you respect only the strongest and attempt to trample anything else in your path.
 text: >

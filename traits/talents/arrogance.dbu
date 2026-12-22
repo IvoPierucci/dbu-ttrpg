@@ -6,6 +6,8 @@ prerequisites: N/A
 resource: humbled
 resourceMax: 1
 resourceLabel: Humbled
+# Bookkeeping, not a Resource the rules name: kept off the Resources list.
+resourceInternal: true
 description: >
   You are so consumed by your own hype that you believe no one is greater than you.
 text: >

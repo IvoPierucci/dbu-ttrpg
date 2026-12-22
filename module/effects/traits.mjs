@@ -222,7 +222,9 @@ export function resourceDefinitions() {
       // effect had to last and a Resource is the thing here that takes a clock. The
       // rulebook calls exactly one of them a Resource, and a sheet that lists the rest
       // under that heading teaches a player a word the book does not use.
-      internal: Boolean(trait.resourceInternal),
+      // All of its file's (`true`), or those it names - Song of Hope's own count is one of the rules', what it only keeps track of is not.
+      internal: (trait.resourceInternal === true)
+        || [].concat(trait.resourceInternal ?? []).some(each => String(each).trim().toLowerCase() === name),
       // Not lost when a Combat Encounter ends or begins - Unfamiliar's, which a body keeps.
       keeps: Boolean(trait.resourceKeeps),
       // Set from the sheet, its stacks the table's to give and take - Unfamiliar's.

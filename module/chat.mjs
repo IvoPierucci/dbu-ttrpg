@@ -49458,11 +49458,12 @@ export async function steadfastReset(actor, modifier = 0, keeps = [], use = null
   if (leaving.length) await T.leaveTransformations(actor, leaving.map(item => item.id));
 }
 
-/** Whether a Resource of theirs is bookkeeping alone: the Trait or Maneuver it is of says `resourceInternal`. */
+/** Whether a Resource of theirs is bookkeeping alone: the Trait or Maneuver it is of says `resourceInternal` - of all its own, or of that one. */
 function internalResource(actor, name) {
   return Array.from(actor.items ?? []).some(item => {
     const file = getTrait(item.flags?.[SCOPE]?.sourceId ?? "");
-    return (file?.resourceInternal === true) && String(file.resource ?? "").split(",").map(each => each.trim()).includes(name);
+    const listed = value => String(value ?? "").split(",").map(each => each.trim());
+    return listed(file?.resource).includes(name) && ((file.resourceInternal === true) || listed(file.resourceInternal).includes(name));
   });
 }
 

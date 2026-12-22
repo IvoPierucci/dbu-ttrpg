@@ -6,6 +6,8 @@ slot: trait
 resource: bruisercharges
 resourceLabel: Bruiser Charges
 resourceMax: 99
+# Bookkeeping, not a Resource the rules name: kept off the Resources list.
+resourceInternal: true
 description: >
   Beat down the players with a gameplan of incredible resilience and constant AoEs to keep them on the move.
 text: >
