@@ -2578,7 +2578,6 @@ function racialBeside(items, race, self) {
 /** Whether a Trait had names this one, or its Line, as the one with no Stress Tests alone (`naturalForChosen:` - its choice). */
 function narrativeFor(item, items) {
   const file = fileOf(item);
-  const line = lineOf(file, items);
   return Array.from(items ?? []).some(each => {
     if (each.type !== "racial") return false;
     const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
