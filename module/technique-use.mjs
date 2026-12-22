@@ -210,7 +210,8 @@ function techniqueRefusal(actor, technique, { via = "", ascended = false } = {})
   const mandatory = ranks(technique, "mandatory-charge");
   if (mandatory) {
     const charging = actor.system?.charging ?? {};
-    const uses = ((charging.maneuverId === technique.itemId) ? (Number(charging.charges) || 0) : 0)
+    // Uses of it, not the Energy Charges had: an additional one through a use (Magic Caster (2)'s) is not another use.
+    const uses = ((charging.maneuverId === technique.itemId) ? (Number(charging.uses) || 0) : 0)
       // Finish Sign: "Stacks of Finisher are considered to be uses of the Energy Charge Maneuver for the sake of the
       // Mandatory Charge Disadvantage" - while it is this Technique that is declared.
       + (Array.from(actor.items ?? []).some(item => (item.type === "maneuver") && item.system?.unique?.finishSign

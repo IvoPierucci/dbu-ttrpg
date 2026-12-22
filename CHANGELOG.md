@@ -5,6 +5,17 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Entering a Transformation no longer sets off the "upon entering" effects of those already in use: Kaioken on Ultra Instinct raised Mindful a level and gave
+  2 Counter Actions again, Super Saiyan Blue beside Enraged raised Raging.
+- States had while in a Transformation (God Ki, Radiant God, Raging, Mindful...) are left with it. They stayed: the God Ki State's Wound and Soak were kept in
+  the Normal State.
+- A State entered at its second or third level comes down all of it as it ends; it came down one level and stayed for the rest.
+- A stack of Power kept with Life (Withdrawn Aura (5)) or by Initial Power (4) is not asked for again each turn, nor of somebody Defeated.
+- Defeated as your turn begins (Draining), with an effect left that could answer it: the turn waits for it instead of being passed on.
+- Mandatory Charge counts uses of the Energy Charge Maneuver, not Energy Charges: Magic Caster (2)'s additional one counted as a use.
+- The Hit window for several Characters: Done with one left at "Nothing" is the hit taken; it kept nothing, and the card waited.
+- Effects that only change a Dodge Roll (Power of a Heartbeat (4), Enhanced Reflexes) are not offered on your own Strike Roll; a 1/Encounter effect is not
+  offered again by what it sets off (Warrior's Pride (3)).
 - Evolved Stages: one on top of one other and no more, as Pinnacle says - three could be used at once (Super Saiyan Blue Evolved, Perfected Constraint and Full
   Power). The Transformation window and the rows put one by, and say which.
 - Rolls that ignore their penalties (Ultra Instinct "Sign", Masterful Strike, Masterful Dodge) say so before they are rolled: the sheet's numbers, the attack

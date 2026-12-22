@@ -36,6 +36,7 @@ function blockText(b) {
   if (b.modifiers?.fromLevel && named) header.push(`from ${b.modifiers.fromLevel}`);
   if (b.modifiers?.outOfSequence) header.push("outOfSequence");
   if (b.modifiers?.chosen) header.push("chosen");
+  if (b.modifiers?.anyTransformation) header.push("anyTransformation");
   if (b.modifiers?.toggle) header.push("toggle");
   if (b.modifiers?.startsTriggered) header.push("startsTriggered");
   if (b.modifiers?.effect) header.push(`effect ${b.modifiers.effect}`);

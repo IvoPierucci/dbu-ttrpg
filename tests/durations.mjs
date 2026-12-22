@@ -206,7 +206,7 @@ check("and an unknown one leaves the State on rather than guessing",
 
 // The clock is set through the one place the rule lives, not counted again here.
 check("it asks the duration rules rather than counting for itself",
-  /return lasting\(actor, \{ kind: KINDS\.STATE, key, \.\.\.clock, levels: added, source: source \|\| key \}\)/
+  /return lasting\(actor, \{ kind: KINDS\.STATE, key, \.\.\.clock, levels: added, source: source \|\| key, transformation \}\)/
     .test(RUNTIME), true);
 check("and with no duration the State simply stays",
   /if \(!duration\) return true;/.test(RUNTIME), true);
@@ -243,17 +243,21 @@ check("and with no duration the State simply stays",
   // spread in only when they have something to say.
   const written = [...new Set([
     ...[...body.matchAll(/^ {4}(\w+)[,:]/gm)].map(m => m[1]),
-    ...[...body.matchAll(/\{ (\w+) \} : \{\}\)/g)].map(m => m[1])
+    ...[...body.matchAll(/\{ (\w+)(?:: [^{}]+)? \} : \{\}\)/g)].map(m => m[1])
   ])].sort();
 
   check("lasting writes these", written,
-    ["edge", "edges", "key", "kind", "on", "source", "until"]);
+    ["edge", "edges", "key", "kind", "levels", "on", "source", "transformation", "until"]);
 
   const full = Object.fromEntries(written.map(name =>
-    [name, (name === "edges") ? 2 : `${name}-value`]));
-  const survived = Object.keys(schema.clean([full])[0]).sort();
+    [name, ["edges", "levels"].includes(name) ? 2 : `${name}-value`]));
+  // What is put on an entry later, as it is put on a clock again: `{ ...entry, edges: 1, lifeKept: true }`, `kept = { ..., delayed: true }`.
+  const later = [...new Set([...DURATIONS.matchAll(/edges: [^;\n]*?(\w+): true \}/g)].map(m => m[1]))].sort();
+  check("and these marks, on one put on a clock again", later, ["delayed", "lifeKept"]);
+  const back = schema.clean([{ ...full, ...Object.fromEntries(later.map(name => [name, true])) }])[0];
 
-  check("and every one of them survives being written", survived, written);
+  check("and every one of them survives being written, as it was", Object.fromEntries([...written, ...later].map(name => [name, back[name]])),
+    { ...full, ...Object.fromEntries(later.map(name => [name, true])) });
 
   // The two that were the bug, said on their own so the reason is on the record.
   const entry = schema.clean([{

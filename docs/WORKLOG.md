@@ -162,8 +162,7 @@ Foundry v14 combat.
 - **The table's:** Unleash Your Power (1) outside a Combat (its Moment is a Combat's); All-Out Form in place of an Alternate Form in a
   Legendary Form's Prerequisites (Truth of Power (2)) - those are only said.
 - **Seen, left as they are:** Natural Power (3) still reads "1/Encounter" in its window with Truth of Power (5), though it is had once a Round.
-  All-Out Super Saiyan (7) could ask `enteredThrough` now. A Step-by-Step bonus is still counted from a Null Stage (tests pin it for Pure
-  Form; not looked into whether it should be).
+  All-Out Super Saiyan (7) could ask `enteredThrough` now.
 
 ### Super Saiyan Rosé: to confirm (2026-12-19, Ivo's Claude)
 Built from dbu-rpg.com/super-saiyan-rose/, the owner's link. Untested in Foundry.
@@ -238,6 +237,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude):** two of the owner's Characters played out in a real Foundry client, and what that found fixed: `enteredIds` on the transform Moment
+  (registry.mjs answersEntering), `enterStateWhileIn` (transformations.mjs releaseStates), a turn waiting on the Defeat it began with (combat.mjs
+  `turnWaits`). `system.timed` was losing `levels`, `delayed` and `lifeKept`, never declared: a new key there goes in the schema too.
 - **2026-12-22 (Ivo's Claude):** in 0.3.69. The owner's Saiyan checked figure by figure, its Forms, Enhancements and Health Thresholds with it. A question on the
   Health Threshold Penalties goes through actor-character.mjs `thresholdPenalties()`: asked while a character is prepared, the settled number is not
   there yet. The Slot `attack.damageCategory.all` is gone - what a declaration adds is `attack.categoryUp`. Untested in Foundry.

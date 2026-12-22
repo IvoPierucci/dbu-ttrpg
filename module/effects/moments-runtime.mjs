@@ -12,7 +12,7 @@
  * armed beforehand, which is the player's decision and belongs to the roll dialog.
  */
 
-import { reactiveFor } from "./registry.mjs";
+import { answersEntering, reactiveFor, usesRunning } from "./registry.mjs";
 import { collectReactive, applySlot } from "./interpreter.mjs";
 import { getTrait, resourceLimits } from "./traits.mjs";
 import { getMoment } from "./moments.mjs";
@@ -89,6 +89,8 @@ export async function fireMoment(actor, moment, context = {}, { only = null, sta
   // `on applied` is about the thing being applied, not about everything the character
   // happens to be carrying, so a Moment can be narrowed to one source.
   if (only) entries = entries.filter(entry => entry.sourceId === only);
+  // Entering a Transformation: what is that one's, not what another in use with it does as it is entered (registry.mjs answersEntering).
+  if (moment === "transform") entries = entries.filter(entry => answersEntering(actor, entry, context.enteredIds));
 
   // Answering a Moment that has already happened - what was ticked on its card: those blocks alone, and nothing that
   // answered it by itself the first time (Born for Battle's Battle Born at an even Round, gained once). What only comes
@@ -116,7 +118,7 @@ export async function fireMoment(actor, moment, context = {}, { only = null, sta
   // whether it applies at all.
   const chosen = await runPass(actor, moment, definition, entries, context, "triggered", quiet);
   const byItself = await runPass(actor, moment, definition,
-    reactiveAgain(actor, entries, { only, stacks, answered, moment }), context, "automatic", quiet);
+    reactiveAgain(actor, entries, { only, stacks, answered, moment, entered: context.enteredIds }), context, "automatic", quiet);
 
   const fired = chosen.fired + byItself.fired;
   if (!fired) return nothing;
@@ -142,9 +144,10 @@ export function spectatorHeld(actor, moment, entries) {
     || (String(entry.program?.blocks?.[0]?.mode ?? "") !== "triggered"));
 }
 
-function reactiveAgain(actor, before, { only = null, stacks = null, answered = null, moment = "" }) {
+function reactiveAgain(actor, before, { only = null, stacks = null, answered = null, moment = "", entered = null }) {
   let entries = spectatorHeld(actor, moment, reactiveFor(actor).filter(entry => entry.available && entry.armed));
   if (only) entries = entries.filter(entry => entry.sourceId === only);
+  if (moment === "transform") entries = entries.filter(entry => answersEntering(actor, entry, entered));
   if (answered) entries = entries.filter(entry => !answered.has(entry.blockId));
   if (stacks !== null) entries = entries.map(entry => ({ ...entry, stacks }));
   return entries;
@@ -181,10 +184,18 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
   const unplaced = [];
   // `alone`: all there was to it - a Surge not to be had then leaves the use; beside something else, had all the same, it does not.
   const alone = (scope.queue.length === 1) && !Object.keys(slots).length;
-  for (const call of scope.queue) {
-    const result = await runVerb(actor, { ...call, alone }, context);
-    if (result === UNSPENT) declined.add(call.verb);
-    if (result?.unplaced) unplaced.push(result.unplaced);
+  // Counted as used while they run (registry.mjs usesLeft), till their uses are written below.
+  const running = [...(usesRunning.get(actor.uuid) ?? [])];
+  usesRunning.set(actor.uuid, [...running, ...spent.map(use => `${use.sourceId}#${use.block}`)]);
+  try {
+    for (const call of scope.queue) {
+      const result = await runVerb(actor, { ...call, alone }, context);
+      if (result === UNSPENT) declined.add(call.verb);
+      if (result?.unplaced) unplaced.push(result.unplaced);
+    }
+  } finally {
+    if (running.length) usesRunning.set(actor.uuid, running);
+    else usesRunning.delete(actor.uuid);
   }
   if (unplaced.length) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
@@ -1415,6 +1426,9 @@ async function runVerb(actor, call, context) {
       // which is the thing a reader wants anyway.
       return enterState(actor, args[0], args[1], args[2]);
 
+    case "enterStateWhileIn":
+      return enterStateWhileIn(actor, args[0], args[1], call?.use, context);
+
     case "enterStateLevel":
       // "Enter the second level of the X State": up to that level, none raised past it.
       return enterState(actor, args[0], args[1], args[2], "", { upTo: true });
@@ -1587,7 +1601,7 @@ export async function expiresAt(actor, name, duration, stacks = 1) {
  * duration is named in the rulebook's own words and turned into edges where that rule
  * lives, rather than being counted here.
  */
-export async function enterState(actor, name, level, duration, source = "", { fromGear = "", upTo = false } = {}) {
+export async function enterState(actor, name, level, duration, source = "", { fromGear = "", upTo = false, transformation = "" } = {}) {
   if (!name) return false;
   // A declaration rehearsed (use-maneuver.mjs rehearsalActor): no State entered.
   if (actor?.dbuRehearsal) return false;
@@ -1624,7 +1638,29 @@ export async function enterState(actor, name, level, duration, source = "", { fr
     return true;
   }
 
-  return lasting(actor, { kind: KINDS.STATE, key, ...clock, levels: added, source: source || key });
+  return lasting(actor, { kind: KINDS.STATE, key, ...clock, levels: added, source: source || key, transformation });
+}
+
+/**
+ * Enter a State "until you leave this Transformation" (`enterStateWhileIn`): on a clock of the Encounter's that names the Transformation it is had
+ * through, taken off as that one is left (transformations.mjs releaseStates). An Aspect's (God Ki, Innate State): through each one entered that
+ * has it, once each - not again where it is already had through it (a Grade raised, an Evolved Stage on its Form).
+ */
+async function enterStateWhileIn(actor, name, level, use, context) {
+  const key = String(name ?? "").toLowerCase();
+  if (!key) return UNSPENT;
+  const T = await import("../transformations.mjs");
+  const source = String(use?.sourceId ?? "");
+  const aspect = source.startsWith("aspect:");
+  const owners = aspect ? T.aspectOwners(actor, source.slice("aspect:".length), key, context?.enteredIds ?? null)
+    : [T.traitThrough(actor, Array.from(actor.items ?? []).find(each => each.id === source)?.system?.transformation ?? "")].filter(Boolean);
+  let entered = false;
+  for (const transformation of owners.length ? owners : aspect ? [] : [""]) {
+    if (aspect && (actor.system.timed ?? []).some(entry => (entry.kind === "state") && (entry.key === key)
+      && (entry.transformation === transformation) && (entry.source === key))) continue;
+    entered = await enterState(actor, key, level, "encounter", aspect ? key : (use?.name ?? ""), { transformation }) || entered;
+  }
+  return entered || UNSPENT;
 }
 
 /** Leave a State - named, or all of them, which is what Defeat does. */

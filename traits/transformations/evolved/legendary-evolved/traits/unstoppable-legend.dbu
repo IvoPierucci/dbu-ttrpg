@@ -25,6 +25,6 @@ if (aspectInUse("super-saiyan-form")) {
 allow stress.lifeForTwo;
 
 # (3) Entering one, once an Encounter: a stack of Battle Born on the Wound Rolls.
-[triggered/transform, 1/encounter, effect 3]
-requires aspectInUse("super-saiyan-form");
+[triggered/transform, 1/encounter, anyTransformation, effect 3]
+requires enteredKind("aspect:super-saiyan-form");
 battlebornwound.stacks += 1;

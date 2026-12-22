@@ -71,6 +71,7 @@ Progression rows or by Racial Traits; the sheet lists them by category (`module/
   marked till chosen - racial.mjs `grantGapsOf` (the mark; a `spec` with its `label` and `options` is all Set Racial Options needs),
   `grantRowsOf` (the row), `changeChoice` (written). What was done as it was asked must be done there: no other way chooses it.
   `grantsTransformation: chosen` gives the one its `choose:` was answered with (`choose: godKiTransformation` - Awoken Embers (1)).
+- A State "until you leave this Transformation": `enterStateWhileIn(<state>)`, in its Trait or an Aspect - left as it is, however it is left.
 - A State "until you leave the <Line> Transformation Line": `enterStateWhileLine(<state>, <line>)` - no clock, left with the Line.
 - "Spend X Ki Points to enter A ... you may spend Y more to enter B instead": `enterStateForKi(<a>, X, <duration>, <b>, X+Y)` - asked which,
   each offered only where its Ki can be paid (Will of the Warrior (4) with Proud Heritage (4)).
@@ -124,6 +125,8 @@ Special Maneuver.
   its pencil, a box and window as the Wild Cards', marked there till picked.
 - **Burst Limits and other Triggered/Transform effects:**
   - `[triggered/transform, 1/encounter, effect 1]`. The player ticks it with Apply effects on the entering card.
+  - It answers entering its own Transformation (an Evolved Stage on it, a higher Stage inheriting it, too), not another used beside it. For "upon entering
+    a Transformation with ...", add the keyword `anyTransformation` and ask which: `requires enteredKind("aspect:<id>");` (or "form", "enhancement").
   - If it grants Maneuvers out of sequence, add the `outOfSequence` keyword and use `offerOneOf(power-up, movement, ...)`
     for the buttons; `offerChargedOneOf(N, basic-attack, signature-technique)` puts N Energy Charges on the one taken.
   - **The Transformation Maneuver granted for one thing only** ("to enter this Transformation", "into one with the X Aspect"): give

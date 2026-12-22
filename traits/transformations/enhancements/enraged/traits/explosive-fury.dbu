@@ -15,17 +15,17 @@ text: >
 
 ---
 
-# (1) Entering it and at the start of your turn: Guard Down till your next, and the next level of the Raging State (till it is left -
-# the table's to lower it then).
+# (1) Entering it and at the start of your turn: Guard Down till your next, and the next level of the Raging State (till it is
+# left).
 [triggered/transform, effect 1]
 gain(guard-down);
 expires(guard-down, start-of-next-turn);
-enterState(raging, 1, encounter);
+enterStateWhileIn(raging);
 
 [triggered/start-of-turn, effect 1]
 gain(guard-down);
 expires(guard-down, start-of-next-turn);
-enterState(raging, 1, encounter);
+enterStateWhileIn(raging);
 
 # (5) Back to Angry without (1): the table's.
 

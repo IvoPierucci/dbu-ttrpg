@@ -1457,7 +1457,17 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
          * (whichever comes first)." The edge above goes on counting; this ends it early if
          * that happens first. Blank on a clock with only one way to end, which is most.
          */
-        until: new fields.StringField({ required: true, blank: true, initial: "" })
+        until: new fields.StringField({ required: true, blank: true, initial: "" }),
+        /**
+         * A State's: the levels the effect that entered it added, taken back as this runs out (conditions.mjs raiseState). 0 on
+         * anything else. Written since levels stack and declared late: dropped, a State entered at its third level came down one.
+         */
+        levels: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 }),
+        /** A State's, had "until you leave this Transformation": the Transformation Item it lasts with (transformations.mjs releaseStates). */
+        transformation: new fields.StringField({ required: true, blank: true, initial: "" }),
+        /** A stack of Power kept already, by Initial Power (4) or by Withdrawn Aura (5): not asked for it again (durations.mjs). */
+        delayed: new fields.BooleanField({ required: true, initial: false }),
+        lifeKept: new fields.BooleanField({ required: true, initial: false })
       }),
       { required: true, initial: [] }
     );
@@ -1731,7 +1741,12 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
        */
       charges: new fields.NumberField({
         required: true, integer: true, initial: 0, min: 0
-      })
+      }),
+      /**
+       * How many times the Energy Charge Maneuver was used on it - what Mandatory Charge asks for, which is not how many Energy
+       * Charges it holds: Magic Caster (2)'s additional one is had through a use, and is not another.
+       */
+      uses: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 })
     });
 
     // --- Racial Traits ---

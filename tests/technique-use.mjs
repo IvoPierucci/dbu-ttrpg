@@ -76,9 +76,9 @@ check("Restricted - Weather, whatever its Tier",
   [Boolean(U.whyNotTechnique(actor(), restricted("restricted-weather", "hot-weather"))),
    U.whyNotTechnique(actor({ battlefield: { highEnvironment: 0, weather: { id: "hot-weather", tier: 1 } } }),
      restricted("restricted-weather", "hot-weather"))], [true, ""]);
-check("Mandatory Charge 2: four uses of Energy Charge on it",
-  [Boolean(U.whyNotTechnique(actor({ charging: { maneuverId: "t1", charges: 3 } }), tech(["mandatory-charge", "mandatory-charge"]))),
-   U.whyNotTechnique(actor({ charging: { maneuverId: "t1", charges: 4 } }), tech(["mandatory-charge", "mandatory-charge"]))],
+check("Mandatory Charge 2: four uses of Energy Charge on it - not four Energy Charges (Magic Caster (2)'s additional one is no use)",
+  [Boolean(U.whyNotTechnique(actor({ charging: { maneuverId: "t1", charges: 5, uses: 3 } }), tech(["mandatory-charge", "mandatory-charge"]))),
+   U.whyNotTechnique(actor({ charging: { maneuverId: "t1", charges: 5, uses: 4 } }), tech(["mandatory-charge", "mandatory-charge"]))],
   [true, ""]);
 check("Special Set Up: its Special Maneuver, last, this Round",
   [U.whyNotTechnique(actor({ lastManeuver: { maneuverId: "analysis", round: 3 } }), restricted("special-set-up", "analysis")),

@@ -1649,6 +1649,14 @@ export const VERBS = Object.freeze({
        + "\"next-turn\", \"start-of-turn\", \"start-of-next-turn\" or \"encounter\". "
        + "With no duration it stays until something takes it off."
   },
+  enterStateWhileIn: {
+    args: [1, 2],
+    names: [0],
+    wantsUse: true,
+    doc: "Enter a State \"until you leave this Transformation\", a level after its name if not the first - in a Transformation's Trait or "
+       + "an Aspect. Left (its level taken back) as that Transformation is, however it is left, and with the Encounter "
+       + "(transformations.mjs releaseStates)."
+  },
   enterStateLevel: {
     args: [2, 3],
     names: [0, 2],

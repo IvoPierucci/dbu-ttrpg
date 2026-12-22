@@ -1391,6 +1391,7 @@ export async function removeTransformation(actor, itemId) {
   const given = items.filter(each => traits.includes(each.flags?.["dbu-ttrpg"]?.grantedBy)).map(each => each.id);
   const ids = [itemId, ...traits, ...given].filter(id => actor.items.has(id));
   if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+  await releaseStates(actor);
 }
 
 // --- Awakenings ---------------------------------------------------------------------------------------------------------------
@@ -2006,6 +2007,7 @@ export async function enterTransformation(actor, item, { grade, scales, prelude,
   }
   const leaving = changes.filter(change => change["system.active"] === false).map(change => actor.items.get(change._id)).filter(Boolean);
   await actor.updateEmbeddedDocuments("Item", [own, ...changes]);
+  await releaseStates(actor);
   // Multiple per Stage: a lower Stage held twice - which one this inherits from, asked.
   await askInheritance(actor, actor.items.get(item.id));
   // What leaving those does - Exhausting, Fading - but into a higher Tier of Power Requirement, Exhausting's exception.
@@ -2126,6 +2128,67 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     { key: "fadedIn", value: String(globalThis.game?.combat?.id ?? "none") }] });
 }
 
+/**
+ * The Transformation in use a Trait's effects are had through, by its owner's id: its own - or, that one not in use, the higher Stage of its Line that
+ * inherits its Traits (Super Saiyan 2's Golden Power). "" for neither.
+ */
+export function traitThrough(actor, ownerId) {
+  const items = Array.from(actor?.items ?? []);
+  const owner = items.find(each => each.id === ownerId);
+  if (!owner) return "";
+  const using = transformationsInUse(actor);
+  if (using.some(each => each.id === ownerId)) return ownerId;
+  return using.find(each => higherStageOf(each, owner, items))?.id ?? "";
+}
+
+/** The Transformations in use that have an Aspect - naming this State in its brackets, where it names any - among those given. */
+export function aspectOwners(actor, id, state = "", among = null) {
+  const items = Array.from(actor?.items ?? []);
+  return transformationsInUse(actor).filter(item => !among || among.includes(item.id))
+    .filter(item => aspectsOf(item, items).some(aspect => (aspect.id === id) && (!aspect.params.length || !state || aspect.params.some(param => aspectId(param) === state))))
+    .map(item => item.id);
+}
+
+/**
+ * What was entered, for the Triggered/Transform effects that answer it: those named, whatever came into use with them (a Linked Enhancement), and -
+ * an Evolved Stage among them - the Form it is on, which it is, with more Traits ("If you use the Transformation Maneuver to enter an Evolved Stage
+ * of Pure Form while in ... Pure Form ..., you may ignore the 1st effect of Erratic Majin", a Triggered/Transform of the Form's).
+ */
+export function enteredWith(actor, ids, before = []) {
+  const now = transformationsInUse(actor).filter(item => kindOf(fileOf(item)) !== "awakening");
+  const entered = new Set([...ids, ...now.map(item => item.id).filter(id => !before.includes(id))]);
+  if (now.some(item => entered.has(item.id) && (kindOf(fileOf(item)) === "evolved"))) {
+    const form = originalFormOf(now.filter(item => kindOf(fileOf(item)) !== "evolved"));
+    if (form) entered.add(form.id);
+  }
+  return [...entered];
+}
+
+/**
+ * The States had "until you leave this Transformation" (moments-runtime.mjs enterStateWhileIn) whose Transformation is in use no more: their clocks off
+ * and what each added taken back - out of the State where nothing else has them in it. What went, for a Stress Test turned round to put back
+ * (restoreStates).
+ */
+export async function releaseStates(actor) {
+  const held = actor?.system?.timed ?? [];
+  const using = new Set(transformationsInUse(actor).map(item => item.id));
+  const gone = held.filter(entry => (entry.kind === "state") && entry.transformation && !using.has(entry.transformation));
+  if (!gone.length) return [];
+  await actor.update({ "system.timed": held.filter(entry => !gone.includes(entry)) });
+  const { lowerState } = await import("./conditions.mjs");
+  for (const entry of gone) await lowerState(actor, entry.key, Math.max(1, Number(entry.levels) || 1));
+  return gone.map(entry => ({ ...entry }));
+}
+
+/** Those put back, with the Transformations they are had through (chat.mjs unsettleStress). */
+export async function restoreStates(actor, entries) {
+  const { raiseState } = await import("./conditions.mjs");
+  for (const entry of entries ?? []) {
+    const added = await raiseState(actor, entry.key, Math.max(1, Number(entry.levels) || 1));
+    if (added) await actor.update({ "system.timed": [...(actor.system.timed ?? []), { ...entry, levels: added }] });
+  }
+}
+
 /** The Forms and Enhancements in use beside one - an Awakening is not "used in conjunction" with it. */
 function alongsideOf(actor, item) {
   return transformationsInUse(actor).filter(each => (each.id !== item?.id) && (kindOf(fileOf(each)) !== "awakening"));
@@ -2142,7 +2205,7 @@ function alongsideLeaving(actor, leavingIds, enteringId = null) {
     .map(each => each.id);
 }
 
-/** Leave Transformations - the Revert Maneuver's, a failed Stress Test's: put by, and what leaving each does. */
+/** Leave Transformations - the Revert Maneuver's, a failed Stress Test's: put by, and what leaving each does. The States left with them (releaseStates). */
 export async function leaveTransformations(actor, ids) {
   const leavingIds = new Set(ids);
   for (let size = -1; size !== leavingIds.size;) {
@@ -2167,7 +2230,9 @@ export async function leaveTransformations(actor, ids) {
   const extra = items.flatMap(item => inUseChanges(Array.from(actor.items), item, false) ?? []);
   await actor.updateEmbeddedDocuments("Item", [...items.map(item => ({ _id: item.id, "system.active": false, "system.prelude": false })),
     ...extra]);
+  const states = await releaseStates(actor);
   for (const item of items) await leftTransformation(actor, actor.items.get(item.id) ?? item);
+  return states;
 }
 
 /** Whether Fading 1 shut it for this Combat Encounter. */
@@ -2628,6 +2693,12 @@ useTransformationQuestion("superiorAsRaging", actor => Array.from(actor?.items ?
 useTransformationQuestion("enteredKind", (actor, id, kind) => {
   const item = Array.from(actor?.items ?? []).find(each => each.id === String(id ?? ""));
   const of = kindOf(fileOf(item));
+  if (item && String(kind).startsWith("aspect:")) {
+    // An Evolved Stage has its Original Form's Aspects.
+    const items = Array.from(actor.items);
+    return [item, ...((of === "evolved") ? [originalFormOf(items.filter(each => each.id !== item.id))] : [])].filter(Boolean)
+      .some(each => aspectsOf(each, items).some(aspect => aspect.id === aspectId(String(kind).slice(7))));
+  }
   return Boolean(item) && ((of === kind) || ((kind === "form") && (of === "evolved")));
 });
 // - aspectLost(id): in one that has lost that Aspect - its own file has it, the Transformation as it stands not - by its Mastery or an

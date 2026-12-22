@@ -18,7 +18,7 @@ import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelPar
   woundResourceStacks, woundResources } from "./duel.mjs";
 import { featureDef } from "./technique.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
-import { automaticIds, burstLimitBlock, chosenAsItHappens, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
+import { answersEntering, automaticIds, burstLimitBlock, chosenAsItHappens, dodgeOnly, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
 import { bondOf, evaluate as evaluateCondition, partnerOf as partnerOfSync } from "./effects/conditions.mjs";
 import { permits } from "./effects/interpreter.mjs";
 import { actionsLeft, actionsWithin, convertActions, convertibleActions, frozenBy, frozenTurnOf, refundActions, spendActions, strikeLightning, weatherToRoll }
@@ -10410,7 +10410,9 @@ function relevantTriggers(actor, message, stage) {
   if (!attackParticipants(attack).includes(actor.uuid)) return [];
 
   const side = (actor.uuid === attack.attackerUuid) ? "attacker" : "target";
-  const found = (stage === "hit") ? hitTriggers(actor, attack, side) : triggersFor(actor, TRIGGER_STAGES[stage]?.[side] ?? []);
+  const found = (stage === "hit") ? hitTriggers(actor, attack, side) : triggersFor(actor, TRIGGER_STAGES[stage]?.[side] ?? [])
+    // The attacker's roll is a Strike: what only changes a Dodge Roll (Power of a Heartbeat (4)'s) would be spent on it for nothing.
+    .filter(entry => (side !== "attacker") || !dodgeOnly(entry.program?.blocks?.[0]));
   return ((side === "target") && answersDenied(attack, actor)) ? found.filter(entry => !answersAttackEntry(entry)) : found;
 }
 
@@ -12772,6 +12774,11 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
   }).then(result => ((result && (typeof result === "object")) ? result : null));
 }
 
+/** The hit taken, nothing used for it: what the window answers with nothing picked. */
+function hitTaken(entry) {
+  return { actor: entry.actor, entry, man: "", triggers: [], wager: entry.flare ? 0 : null, convert: 0, spends: {}, summary: "Take the hit" };
+}
+
 /** The picker once a hit lands, for several of your characters (the user's): the one hit first, Done applying every answer. */
 async function hitPicker(message, attack, entries, initials = new Map()) {
   const picks = new Map();
@@ -12814,7 +12821,10 @@ async function hitPicker(message, attack, entries, initials = new Map()) {
       }
     },
     buttons: [
-      { action: "confirm", label: "Done", default: true, callback: () => [...picks.values()] },
+      // One hit and left at "Nothing": that is their answer - the hit taken - as Ready with nothing picked is. Not a Duel's loser, whose Hit
+      // or Not hit is still to be said, nor one answered already on the card.
+      { action: "confirm", label: "Done", default: true, callback: () => [...picks.values(), ...entries.filter(entry => entry.isHit && entry.usable
+        && !entry.duel && !picks.has(entry.actor.uuid) && !initials.has(entry.actor.uuid)).map(hitTaken)] },
       { action: "cancel", label: "Cancel" }
     ],
     rejectClose: false
@@ -25267,7 +25277,9 @@ async function takeGenkiCharge(message, actor, offer) {
   const already = (held.maneuverId === chosen.id) ? (Number(held.charges) || 0) : 0;
   const now = Math.min(ceiling, already + (Number(offer.genki.charges) || 0));
   await actor.update({ "system.charging.maneuverId": chosen.id, "system.charging.profile": profile,
-    "system.charging.charges": now });
+    "system.charging.charges": now,
+    // One use of the Energy Charge Maneuver, however many Energy Charges it gives (Mandatory Charge's count).
+    "system.charging.uses": ((held.maneuverId === chosen.id) ? (Number(held.uses) || 0) : 0) + 1 });
   // "Until you use the chosen Attacking Maneuver, you suffer from the Guard Down Combat Condition."
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, "guard-down", 1);
@@ -44765,6 +44777,8 @@ function momentTriggers(actor, card) {
       || chosenAsItHappens(entry.program.blocks?.[0])), ...lethal];
   }
   const own = triggersFor(actor, [card.moment]).filter(holds)
+    // Entering one: its own effects, not those of another in use with it (registry.mjs answersEntering).
+    .filter(entry => (card.moment !== "transform") || answersEntering(actor, entry, card.transformContext?.enteredIds))
     .filter(entry => !automatic.has(entry.blockId) || chosenAsItHappens(entry.program.blocks?.[0]))
     // Spectator (5): none but the Spectator State's own at a turn's or a Round's start.
     .filter(entry => !((Number(actor.system?.states?.spectator) || 0) > 0)
@@ -46026,7 +46040,7 @@ async function narrativeDouble(actor) {
  * with the Natural Aspect ("Do not leave this Transformation if you are suffering from Stress Exhaustion"), and the Form an Evolved Stage
  * that fails into it was on (Golden Beast (1), `failsInto: original`). What was left, by name.
  */
-async function stressTestFailed(actor, failed = null, leftIds = null) {
+async function stressTestFailed(actor, failed = null, leftIds = null, leftStates = null) {
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, "stress-exhaustion", 1);
   const T = await import("./transformations.mjs");
@@ -46035,7 +46049,8 @@ async function stressTestFailed(actor, failed = null, leftIds = null) {
   const keepForm = falling ? T.originalFormOf(actor.items.filter(each => each.id !== falling.id)) : null;
   const lost = T.transformationsInUse(actor).filter(item => (T.kindOf(T.fileOf(item)) !== "awakening")
     && !T.aspectsOf(item, actor.items).some(aspect => aspect.id === "natural") && (item.id !== keepForm?.id));
-  if (lost.length) await T.leaveTransformations(actor, lost.map(item => item.id));
+  const states = lost.length ? await T.leaveTransformations(actor, lost.map(item => item.id)) : [];
+  if (Array.isArray(leftStates)) leftStates.push(...(states ?? []));
   if (Array.isArray(leftIds)) leftIds.push(...lost.map(item => item.id));
   return lost.map(item => item.name);
 }
@@ -46071,6 +46086,8 @@ async function unsettleStress(made) {
   if (!made.done.wasExhausted) await setCondition(actor, "stress-exhaustion", 0);
   const back = (made.done.leftIds ?? []).filter(id => actor.items.get(id));
   if (back.length) await actor.updateEmbeddedDocuments("Item", back.map(id => ({ _id: id, "system.active": true })));
+  // And the States had with them (transformations.mjs releaseStates).
+  if (back.length) await T.restoreStates(actor, (made.done.leftStates ?? []).filter(entry => back.includes(entry.transformation)));
 }
 
 /** And the other outcome given: passed, entered (or stayed in); failed, Stress Exhaustion and what it leaves. Said on its card. */
@@ -46079,6 +46096,7 @@ async function settleStress(message, made, success, total) {
   if (!actor) return;
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
   const leftIds = [];
+  const leftStates = [];
   if (success) {
     if (made.kind === "enter") await postTransformation(actor, made.maneuver ?? { name: "Transformation Maneuver" }, { ...made.into, roll: false },
       made.actionsSpent ?? 1);
@@ -46086,10 +46104,10 @@ async function settleStress(message, made, success, total) {
   }
   else {
     const failed = (made.kind === "enter") && made.into?.itemId ? actor.items.get(made.into.itemId) : null;
-    const lost = await stressTestFailed(actor, failed, leftIds);
+    const lost = await stressTestFailed(actor, failed, leftIds, leftStates);
     await settledNote(message, `Rerolled: ${actor.name} fails the Stress Test (${total}) - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`);
   }
-  await message.setFlag(SCOPE, STRESS_FLAG, { ...made, done: { success, rolled: total, leftIds, wasExhausted } });
+  await message.setFlag(SCOPE, STRESS_FLAG, { ...made, done: { success, rolled: total, leftIds, leftStates, wasExhausted } });
 }
 
 /**
@@ -46133,9 +46151,10 @@ export async function forcedStressTest(actor, reason = "Stress Test", { less = 0
   }
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
   const leftIds = [];
-  const lost = await stressTestFailed(actor, null, leftIds);
+  const leftStates = [];
+  const lost = await stressTestFailed(actor, null, leftIds, leftStates);
   await said(false, `${reason}: ${actor.name} fails the Stress Test to remain in ${names} - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`,
-    { leftIds, wasExhausted });
+    { leftIds, leftStates, wasExhausted });
   return false;
 }
 
@@ -46180,6 +46199,7 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
       content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(enters)}</div>` });
     const T = await import("./transformations.mjs");
     const item = into.itemId ? actor.items.get(into.itemId) : null;
+    const before = T.transformationsInUse(actor).map(each => each.id);
     if (item) await T.enterTransformation(actor, item, into);
     // Evolved Stages entered with it (the Transformation window's): on the Form now in use, as one entering.
     for (const id of into.stageIds ?? []) {
@@ -46206,6 +46226,8 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
       // Whether it was an Evolved Stage - Controlled Chaos (4)'s.
       // And which one: a Burst Limit is offered on the card of entering its own Transformation alone (momentTriggers).
       const transformContext = { evolvedEntered: (T.kindOf(T.fileOf(item)) === "evolved") || Boolean(into.stageIds?.length), enteredId: item.id,
+        // And every one entered with it - its Evolved Stages, a Linked Enhancement: those whose Triggered/Transform effects answer.
+        enteredIds: T.enteredWith(actor, [item.id, ...(into.stageIds ?? [])], before),
         // The effect that granted the Transformation Maneuver, where one says so (leaveForPower) - enteredThrough's.
         ...(maneuver.enteringThrough?.through ? { through: maneuver.enteringThrough.through } : {}) };
       await card.setFlag(SCOPE, MOMENT_FLAG, { moment: "transform", title: `${actor.name} enters ${into.name}`, quietTitle: true, subjectUuid: actor.uuid, subjectName: actor.name,
@@ -46241,10 +46263,11 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   // "If you fail ... while transformed, Stress Exhaustion - and the Transformation you had is lost" (the user's): stressTestFailed.
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
   const leftIds = [];
-  const lost = await stressTestFailed(actor, into.itemId ? actor.items.get(into.itemId) : null, leftIds);
+  const leftStates = [];
+  const lost = await stressTestFailed(actor, into.itemId ? actor.items.get(into.itemId) : null, leftIds, leftStates);
   return record(await ChatMessage.create({ speaker, content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `${maneuver.name}: ${actor.name} fails the Stress Test for ${into.name} - Stress Exhaustion${lost.length
-      ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` }), false, { leftIds, wasExhausted });
+      ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` }), false, { leftIds, leftStates, wasExhausted });
 }
 
 /**

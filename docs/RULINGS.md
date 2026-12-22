@@ -127,6 +127,8 @@ the rule and how it is applied in the code.
   Entrusted, Spectator, God Ki...) is a **Special State**, entered only through an effect (header `specialState: true`).
 - **State levels stack.** Entering a State you are already in raises it a level for that effect's duration; each ending
   lowers it again. Use `enterState` or `raiseState`, never `setState(..., 1)` plus a clock.
+- **A State had "until you leave this Transformation"** (the God Ki and Innate State Aspects, Enraged's Explosive Fury (1)) is left with it (2026-12-22): Revert, a
+  failed Stress Test, another taking its place, its row unticked. Had through two, it stays while one is in use.
 - **Health Thresholds are lines you fall through.** "Below Injured" means Injured or Critical (`belowThreshold("injured")`).
   "Above Injured" means Healthy or Bruised.
 - **Critical and Botch:**
@@ -408,6 +410,11 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
     raises it by 1, however many there are (Evolved Stages, the user's link: a Pinnacle "is still only treated as 1 Stage higher ... for
     calculating S") - so 3 in Super Saiyan 2 with one, 4 at most in Super Saiyan 3; an Evolved Stage's own Traits read its Original
     Form's S so counted.
+- **A Triggered/Transform or Automatic/Transform effect answers entering its own Transformation** (2026-12-22), not another entered beside it: Kaioken on Ultra
+  Instinct "Sign" gives no 2 Counter Actions again. Entering an Evolved Stage does enter the Form it is on (Controlled Chaos (4) says so of Erratic
+  Majin (1) - my reading for the rest), and a higher Stage has the Traits it inherits. Unstoppable Legend (3) says any with an Aspect.
+- **A Null Stage counts for Stress Tests** (the owner's, 2026-12-22): Divine Acclimation adds its Stress to an Enhancement's Stress Test and gives Step-by-Step
+  into a Form, as any other.
 - **Two Evolved Stages at most** (the owner's, 2026-12-22): one with Pinnacle on top of one other - Super Saiyan Blue Evolved, Perfected Constraint and
   Full Power are never all in use on one Form. A third entered puts one by (transformations.mjs `stagesKeptWith`): the one beneath, without Pinnacle,
   stays (which one is my reading).

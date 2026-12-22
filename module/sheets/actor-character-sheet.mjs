@@ -11,7 +11,7 @@ import { isAdversary, isCharacter, isFusion, mayBeMaster, typicalMinion } from "
 import { fusionContext, racesOf } from "../fusion.mjs";
 import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransformation, aspectFile, aspectsOf, bonusesOf, bonusShown,
   adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
-  removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
+  releaseStates, removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
   lettersOf, awakeningCount, keepTemporary, endTemporary, isMastered, mostScalesUnearned, maxStacksOf, outsideLimitMost, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
   rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, groupPickerOf, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
@@ -2621,7 +2621,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         kpTip: built ? `${perTier}(T)` : "",
         buddyOnly: buddyOnly.has(item.id),
         refused: buddyOnly.has(item.id) ? "" : whyNotTechnique(actor, definition),
-        charged: mandatory ? `Charged ${(charging.maneuverId === item.id) ? (Number(charging.charges) || 0) : 0} / ${2 * mandatory}` : "",
+        charged: mandatory ? `Charged ${(charging.maneuverId === item.id) ? (Number(charging.uses) || 0) : 0} / ${2 * mandatory}` : "",
         delayed: Boolean(delayed?.messageId),
         fromTransformation: sig.fromTransformation,
         // Opened like a Maneuver row, to what it was built with; each summary on hover.
@@ -7838,6 +7838,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         updates.push(...changes);
       }
       await this.actor.updateEmbeddedDocuments("Item", updates);
+      // Put by from its row: the States had until it is left, left (transformations.mjs releaseStates).
+      if (field === "active") await releaseStates(this.actor);
       // An Evolved Stage on a Form it does not fit - Unique to another, its Original not Mastered: said, never refused (the user's).
       const unmet = (field === "active") && on ? [evolvedUnmet(this.actor.items.get(item.id)), aspectWarnings(this.actor, item)].filter(Boolean).join("; ") : "";
       if (unmet) ui.notifications.warn(`${item.name}: ${unmet} (said, not refused).`);

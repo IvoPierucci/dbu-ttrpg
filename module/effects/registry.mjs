@@ -20,7 +20,7 @@ import { environmentIdOf, isAirborne, qualitiesOf } from "../environments.mjs";
 import { shelteredBy } from "../vehicle-crew.mjs";
 import { lightLevelOf } from "../light.mjs";
 import { attributeShareScript } from "../fusion-of-ki.mjs";
-import { aspectScript, bonusScript, combineAspects, fileOf, inUseScript, inAForm, traitFilesFor, transformationsInUse, transformationTraitProgram,
+import { traitThrough, aspectScript, aspectsOf, bonusScript, combineAspects, kindOf, fileOf, inUseScript, inAForm, traitFilesFor, transformationsInUse, transformationTraitProgram,
   transformationTraitScript } from "../transformations.mjs";
 import { accessoriesInEffect, apparelPenaltyPieces, apparelQualitiesInEffect, categoryApplies, craftedReading,
   effectParts, effectsOf, groundIgnored, pieceTokens, scriptWithPiece,
@@ -1165,6 +1165,33 @@ export function transformationOwnerOf(actor, sourceId) {
   return Array.from(actor?.items ?? []).find(each => each.id === sourceId)?.system?.transformation ?? "";
 }
 
+/**
+ * Whether a Triggered/Transform effect answers entering these Transformations (`entered`, by Item id): "you use the Transformation Maneuver to
+ * enter this Transformation". A Trait's, where its own - or the higher Stage inheriting it - is one of them; an Aspect's, where one of them has it. What is no Transformation's - a
+ * Talent's - and an Awakening's answer any, and what says so of its own (`anyTransformation` - Unstoppable Legend (3)'s "Upon entering a
+ * Transformation with..."). With an Evolved Stage entered, its Original Form is one of them (transformations.mjs enteredWith).
+ */
+export function answersEntering(actor, entry, entered) {
+  if (!Array.isArray(entered) || !entered.length) return true;
+  if (entry?.program?.blocks?.[0]?.modifiers?.anyTransformation) return true;
+  const source = String(entry?.sourceId ?? "");
+  if (source.startsWith("aspect:")) return entered.some(id => aspectsOf(actor.items.get(id), actor.items).some(aspect => `aspect:${aspect.id}` === source));
+  const owner = transformationOwnerOf(actor, source);
+  if (!owner || (kindOf(fileOf(Array.from(actor.items).find(each => each.id === owner))) === "awakening")) return true;
+  return entered.includes(traitThrough(actor, owner));
+}
+
+/** Whether all a block does is change Dodge Rolls. */
+export function dodgeOnly(block) {
+  const slots = [];
+  const read = list => { for (const s of list ?? []) {
+    if (s.type === "if") { read(s.then); read(s.else); }
+    else slots.push((s.type === "assign") ? String(s.slot) : (s.type === "forbid") ? String(s.what) : "");
+  } };
+  read(block?.statements);
+  return slots.length > 0 && slots.every(slot => /^dodge(\.|$)/.test(slot));
+}
+
 /** A block's moment, without its parameter. */
 export function momentOf(block) {
   return String(block?.moment ?? "").split(/[(/]/)[0];
@@ -1287,8 +1314,15 @@ function sharedUses(actor, entries) {
 }
 
 /** What is left of one block's own limits - and of its printed effect's other blocks', `also`. */
+/** The uses of effects running now, not written yet - by character (moments-runtime.mjs runPass). */
+export const usesRunning = new Map();
+
 export function usesLeft(actor, sourceId, b, also = [], sharedIds = []) {
-  const uses = actor.system?.effectUses ?? actor.system?.talentUses ?? { round: [], encounter: [] };
+  const written = actor.system?.effectUses ?? actor.system?.talentUses ?? { round: [], encounter: [] };
+  // What is running now counts already: its use is written once its verbs are done (moments-runtime.mjs runPass), and what they set off - a State
+  // entered - would offer it again (Warrior's Pride (3), from the Power Up and then from the Raging State entered with it).
+  const running = [...(usesRunning.get(actor.uuid) ?? [])];
+  const uses = running.length ? { round: [...(written.round ?? []), ...running], encounter: [...(written.encounter ?? []), ...running] } : written;
   // And another Trait's effect it counts as one with (sharedUses).
   const ids = [...new Set([`${sourceId}#${b.index}`, ...also.map(index => `${sourceId}#${index}`), ...(sharedIds ?? [])])];
 

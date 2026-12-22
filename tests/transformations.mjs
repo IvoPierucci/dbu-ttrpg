@@ -607,7 +607,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     T.aspectScript(draining).includes("ki.value -= 3 * 4 * 4;"), true);
   const innate = T.combineAspects({ items: [transformation("oozaru", { active: true })] }).find(a => a.id === "innate-state");
   check("Innate State: each State in brackets entered", T.aspectScript(innate).split("\n").filter(l => l.startsWith("enterState")),
-    ["enterState(feral, 1, encounter);", "enterState(raging, 1, encounter);"]);
+    ["enterStateWhileIn(feral);", "enterStateWhileIn(raging);"]);
   const growth = T.combineAspects({ items: [transformation("oozaru", { active: true })] }).find(a => a.id === "growth");
   check("Growth 3: Gigantic", T.aspectScript(growth).includes("allow size.base.gigantic;"), true);
   check("S-Cells' Options found, kept off its Traits", [T.traitFilesOf(T.transformationFile("super-saiyan-1")).map(t => t.name),
@@ -2319,7 +2319,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     (dsActor({ blueOn: true, blueMastery: 2, godMastery: 1 }).system.effects.errors ?? []).filter(each => /divine|battleborn|radiant/i.test(String(each))), []);
   check("Innate State (Radiant God): its State entered by id - multi-word State ids as written (aspectScript's $paramId)",
     T.aspectScript(T.combineAspects({ items: [transformation("super-saiyan-god", { active: true })] }).find(a => a.id === "innate-state"))
-      .split("\n").filter(line => line.startsWith("enterState")), ["enterState(radiant-god, 1, encounter);"]);
+      .split("\n").filter(line => line.startsWith("enterState")), ["enterStateWhileIn(radiant-god);"]);
 
   const blueNow = dsActor({ blueOn: true, blueMastery: 1, resources: { ...three, battlebornstrike: { stacks: 2, max: 2 }, battleborndodge: { stacks: 1, max: 2 } },
     states: { "radiant-god": 1 } });
@@ -4648,7 +4648,7 @@ allow counter.free;`).program.blocks[0].requires;
      CHR.includes('settles: { kind: "stress", messageId: outcome.id }, against: { tn: Number(requirement) || 0 } });'),
      (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("if (roll.total >= into.requirement) return record(await entered(), true);"),
      CHR.includes('if (made.done.success) {') && CHR.includes("if (!made.done.wasExhausted) await setCondition(actor, \"stress-exhaustion\", 0);"),
-     CHR.includes("done: { success, rolled: total, leftIds, wasExhausted }")],
+     CHR.includes("done: { success, rolled: total, leftIds, leftStates, wasExhausted }")],
     [true, true, 3, true, true, true]);
 }
 
@@ -4832,6 +4832,78 @@ allow counter.free;`).program.blocks[0].requires;
      DU.includes("if (!overflowing && await powerDelayed(actor, lost)) kept = { edge: EDGES.ROUND, edges: 2, delayed: true };"),
      CH.includes('await setResource(actor, "power", powerHeld - powerSpent, { options: { dbuOverflowing: true } });')],
     [true, true, true, true, true]);
+}
+
+// --- Entering one, and the States had with it (found playing two characters out, 2026-12-22) ------------------------------------------
+{
+  const { reactiveFor, answersEntering, dodgeOnly, usesLeft, usesRunning } = await import(modUrl("effects/registry.mjs"));
+  const enraged = transformation("enraged", { active: true });
+  const blue = transformation("super-saiyan-blue", { active: true });
+  const legendary = transformation("legendary-evolved", { active: true });
+  const kaioken = transformation("kaioken", { active: true, grade: 1 });
+  const actor = holding([enraged, blue, legendary, traitItem(enraged, "enraged-explosive-fury"), traitItem(legendary, "legendary-evolved-unstoppable-legend")]);
+  actor.items.get ??= function (id) { return this.find(each => each.id === id); };
+  const answering = entered => reactiveFor(actor).filter(entry => (entry.program.blocks[0].moment === "transform") && answersEntering(actor, entry, entered))
+    .map(entry => entry.sourceId.startsWith("aspect:") ? entry.sourceId : getTrait(actor.items.get(entry.sourceId).flags["dbu-ttrpg"].sourceId).id).sort();
+  check("entering one: its own Triggered/Transform effects and its Aspects', not those of another in use with it - but for what answers any",
+    [answering([blue.id]), answering([enraged.id])],
+    [["aspect:god-ki", "legendary-evolved-unstoppable-legend"],
+      ["aspect:innate-state", "enraged-explosive-fury", "legendary-evolved-unstoppable-legend"]]);
+  check("... which of them are entered: with an Evolved Stage, the Form it is on too; one that came with it (Linked); none that was in use",
+    [T.enteredWith(actor, [legendary.id], [enraged.id, blue.id]), T.enteredWith(actor, [blue.id], [legendary.id]), T.enteredWith(actor, [enraged.id], [blue.id, legendary.id])]
+      .map(ids => ids.map(id => actor.items.get(id).name)),
+    [["Legendary", "Super Saiyan Blue"], ["Super Saiyan Blue", "Enraged"], ["Enraged"]]);
+  const { transformationQuestion: asks } = await import(modUrl("aside.mjs"));
+  check("enteredKind of an Aspect: Unstoppable Legend (3) for one with the Super Saiyan Form Aspect alone, an Evolved Stage having its Form's",
+    [blue, enraged, legendary].map(each => asks("enteredKind", actor, each.id, "aspect:super-saiyan-form")), [true, false, true]);
+  // Super Saiyan 2 inherits Super Saiyan 1's Traits: Golden Power (3) answers entering it, though Super Saiyan 1 is not in use.
+  const one = transformation("super-saiyan-1", { active: false, mastery: 1 }), two = transformation("super-saiyan-2", { active: true, mastery: 1 });
+  const golden = traitItem(one, "super-saiyan-1-golden-power");
+  const line = holding([one, two, golden, transformation("kaioken", { active: true, grade: 1 })]);
+  const goldenAnswers = entered => reactiveFor(line).filter(entry => (entry.sourceId === golden.id) && (entry.program.blocks[0].moment === "transform")
+    && answersEntering(line, entry, entered)).length;
+  check("a lower Stage's Trait, inherited, answers entering the higher Stage - and not Kaioken beside it",
+    [T.traitThrough(line, one.id) === two.id, goldenAnswers([two.id]), goldenAnswers([line.items.at(-1).id])], [true, 2, 0]);
+  check("whose a State is: Innate State's by what its brackets name, God Ki's by having it, among those entered",
+    [T.aspectOwners(actor, "innate-state", "raging"), T.aspectOwners(actor, "innate-state", "mindful"), T.aspectOwners(actor, "god-ki", "god-ki"),
+     T.aspectOwners(actor, "god-ki", "god-ki", [enraged.id])], [[enraged.id], [], [blue.id], []]);
+
+  // Left with the Transformation: what each added taken back, and a State another still has them in kept.
+  const clock = (key, transformation, levels = 1) => ({ kind: "state", key, edge: "encounter", edges: 0, source: key, transformation, levels });
+  const kept = { kind: "state", key: "raging", edge: "end", edges: 1, source: "other", transformation: "", levels: 1 };
+  const player = { items: [enraged, blue, kaioken], flags: {}, system: { states: { raging: 3, "god-ki": 1 },
+    timed: [clock("raging", enraged.id), clock("raging", enraged.id), clock("god-ki", blue.id), kept] },
+    getFlag: () => ({ raging: 3, "god-ki": 1 }),
+    update: async function (changes) { for (const [path, value] of Object.entries(changes)) if (path.startsWith("system.")) this.system[path.slice(7)] = value?._replacement ?? value?.value ?? value; } };
+  let sums = { raging: 3, "god-ki": 1 };
+  player.getFlag = () => sums;
+  enraged.system.active = false;
+  let gone = null;
+  try { gone = await T.releaseStates(player); } catch (error) { gone = String(error); }
+  check("leaving Enraged: its two clocks off, nobody else's; said, to be put back should the Stress Test be turned round",
+    [Array.isArray(gone) ? gone.map(entry => [entry.key, entry.transformation]) : gone, player.system.timed.map(entry => entry.key)],
+    [[["raging", enraged.id], ["raging", enraged.id]], ["god-ki", "raging"]]);
+  enraged.system.active = true;
+  check("nothing left, nothing off", await T.releaseStates(player), []);
+  const TF = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8"), CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+  const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
+  check("however it is left - another entered, reverted, taken away, unticked - and put back by a Stress Test turned round",
+    [(TF.match(/await releaseStates\(actor\);/g) ?? []).length, SH.includes('if (field === "active") await releaseStates(this.actor);'),
+     CH.includes("await T.restoreStates(actor, (made.done.leftStates ?? [])")], [3, true, true]);
+
+  // A Dodge Roll's alone, not on one's own Strike; and a use counted while it runs.
+  const heart = getTrait("super-kaioken-power-of-a-heartbeat"), reflex = getTrait("lingering-instincts");
+  const { compile: compileScript } = await import(modUrl("effects/parser.mjs"));
+  const rolls = trait => (compileScript(trait.script).program.blocks ?? []).filter(block => block.moment === "combat-roll").map(dodgeOnly);
+  check("Power of a Heartbeat (4) changes a Dodge Roll alone; Lingering Instincts (2) a Strike's too",
+    [rolls(heart), rolls(reflex), CH.includes('.filter(entry => (side !== "attacker") || !dodgeOnly(entry.program?.blocks?.[0]));')], [[true], [false], true]);
+  const once = { index: 2, budget: { encounter: 1 }, mode: "triggered", moment: "power" };
+  const user = { uuid: "Actor.once", system: { talentUses: { round: [], encounter: [] } } };
+  const before = usesLeft(user, "w", once).available;
+  usesRunning.set("Actor.once", ["w#1"]);
+  const during = usesLeft(user, "w", once, [1]).available;
+  usesRunning.delete("Actor.once");
+  check("Warrior's Pride (3): used, it is not offered again by what it sets off before its use is written", [before, during], [true, false]);
 }
 
 // --- Burst Limits (the user's, 2026-11-28): one an Encounter between all of them, never Automatic, no button -------------------------

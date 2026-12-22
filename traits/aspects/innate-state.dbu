@@ -16,8 +16,8 @@ text: >
 
 ---
 
-# Entering it: the State in brackets, till the Encounter ends (leaving it as the Transformation is left, and leaving the Transformation as
-# the State is: the table's).
+# Entering it: the State in brackets, till the Transformation is left (or the Encounter ends). Leaving the Transformation as the State is
+# left: the table's.
 # `$paramId`: the State's id as written - Radiant God's radiant-god (aspectScript).
 [automatic/transform]
-enterState($paramId, 1, encounter);
+enterStateWhileIn($paramId);

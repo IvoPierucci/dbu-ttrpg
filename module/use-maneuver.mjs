@@ -9706,7 +9706,7 @@ export async function declareCharge(actor, { foundation = "" } = {}) {
       ui.notifications.warn("A Fake Out Technique carries no more than 1 Energy Charge.");
       return false;
     }
-    await actor.update({ "system.charging.charges": charging.charges + 1 });
+    await actor.update({ "system.charging.charges": charging.charges + 1, "system.charging.uses": (Number(charging.uses) || 0) + 1 });
     return true;
   }
 
@@ -9774,7 +9774,8 @@ export async function declareCharge(actor, { foundation = "" } = {}) {
     "system.charging.profile": profile,
     // Held to that Foundation as it is thrown, where its Profile allows more than one (the user's).
     "system.charging.foundation": foundation,
-    "system.charging.charges": 1
+    "system.charging.charges": 1,
+    "system.charging.uses": 1
   });
   // Magic Caster (2): "If you declare a Magic Attack for the Energy Charge Maneuver, you may gain an additional Energy Charge
   // through the effects of that Maneuver" - asked, once an Encounter.

@@ -93,7 +93,7 @@ export function edgesToWait(edge, { next = false, theirTurn = false } = {}) {
  * out must not take away another's.
  */
 export async function lasting(actor, { kind, key, edge, next = false, source = "",
-                                       on = "", until = "", extra = 0, levels = 0 }) {
+                                       on = "", until = "", extra = 0, levels = 0, transformation = "" }) {
   if (!actor || !kind || !key) return false;
 
   const entry = {
@@ -114,7 +114,9 @@ export async function lasting(actor, { kind, key, edge, next = false, source = "
     // characters: the edges counted are yours and the Condition is theirs.
     ...(on && (on !== actor.uuid) ? { on } : {}),
     // A State's: the levels the effect that entered it added, taken back as it ends.
-    ...((kind === KINDS.STATE) && (Number(levels) > 0) ? { levels: Number(levels) } : {})
+    ...((kind === KINDS.STATE) && (Number(levels) > 0) ? { levels: Number(levels) } : {}),
+    // And the Transformation it lasts with, where it is had till that one is left (transformations.mjs releaseStates).
+    ...(transformation ? { transformation } : {})
   };
 
   // Relayed when the character keeping the clock is not this client's. Elemental (Dark)
@@ -271,6 +273,8 @@ async function powerLost(actor, lost, { overflowing = false } = {}) {
 /** Withdrawn Aura (5)'s question: 3(bT) Life Points a stack paid, and kept. */
 async function powerKeptForLife(actor, count) {
   if (actor.system?.effects?.slots?.["power.keepForLife"] !== true) return false;
+  // Defeated: no Life Points to spend.
+  if (actor.system?.defeated) return false;
   const cost = 3 * Math.max(1, Number(actor.system?.baseTierOfPower) || 1) * count;
   const { askPlayerChoice, reduceLifePoints } = await import("./chat.mjs");
   const picked = await askPlayerChoice(actor, `${actor.name}: Withdrawn Aura`, [
@@ -502,7 +506,7 @@ async function takeOff(owner, entry) {
   if (!actor) return false;
 
   // What the effect that entered it added - a level, in it already - taken back (conditions.mjs raiseState).
-  if (entry.kind === KINDS.STATE) return lowerState(actor, entry.key, entry.levels ?? 1);
+  if (entry.kind === KINDS.STATE) return lowerState(actor, entry.key, Math.max(1, Number(entry.levels) || 1));
 
   if (entry.kind === KINDS.CONDITION) {
     // One stack, not the whole Condition - the same rule a Resource already followed and

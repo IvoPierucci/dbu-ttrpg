@@ -313,6 +313,7 @@ export const NOT_CHARGING = Object.freeze({
   "system.charging.foundation": "",
   "system.charging.mark": "",
   "system.charging.charges": 0,
+  "system.charging.uses": 0,
   "system.charging.bonusWager": 0
 });
 
@@ -516,6 +517,7 @@ async function announceRanOut(actor, ran) {
  * @returns {Promise<boolean>} Whether the character may act. False means pass the turn on.
  */
 async function beginTurn(actor) {
+  const stood = !actor.system.defeated;
   // What ran out here goes first. "Until the start of your turn" means up to it and not
   // through it, so by the time anything answers the start of the turn it is already
   // gone - an effect asking whether you are still Superior has to get the right answer.
@@ -592,13 +594,19 @@ async function beginTurn(actor) {
   // Defeated keeps its place in the Initiative Order and is only skipped, so that
   // getting back up puts the character straight back into the round. Slowed at three
   // stacks skips it the same way.
-  const skipped = Boolean(actor.system.defeated)
-    || (actor.system.effects?.slots?.skipTurn === true)
+  const lost = (actor.system.effects?.slots?.skipTurn === true)
     || (slots["turn.skip"] === true)
     // Gadabout (3)'s 1, with no 3 Tension spent for it - rolled in the Moment just fired.
     || (actor.getFlag?.("dbu-ttrpg", "gadaboutSkip") === `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`);
+  // Brought to nothing as the turn began (the Draining Aspect's last Life Points), and something can still answer it: the turn waits. Up
+  // again, it is theirs; the Defeat settled, it is passed on then (registerCombatHooks).
+  if (stood && actor.system.defeated) await defeatsRunning.get(actor.uuid);
+  const waits = stood && !lost && actor.system.defeated && !actor.getFlag?.("dbu-ttrpg", "defeatSettled");
+  if (waits) await actor.setFlag("dbu-ttrpg", "turnWaits", turnKey());
+  const skipped = lost || (Boolean(actor.system.defeated) && !waits);
 
-  const turnCard = await announceTurn(actor, { skipped, ran, notes: turnLines });
+  const turnCard = await announceTurn(actor, { skipped, ran, notes: [waits ? "Defeated as it began: the turn waits until that is answered or settled." : "",
+    ...turnLines] });
   for (const offer of (turnCard ? turnOffers : [])) await (await import("./chat.mjs")).requestEdit(turnCard, { type: "offer", offer });
   // Speedster (3): the Movement, out of sequence, offered on it.
   (await import("./chat.mjs")).speedsterTurnOffers(turnCard);
@@ -774,6 +782,14 @@ async function burnDot(actor) {
  * handing it to whoever now stands there. Not told as a turn changing.
  */
 /** A turn begun out of the turn order's own changing - Jump Start (2)'s: as any turn begins, on to the next if it is lost. */
+/** The turn it is now, told from every other. */
+function turnKey() {
+  return `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}:${game.combat?.turn ?? 0}`;
+}
+
+/** What a change of Life Points is setting off right now, by character - the Defeat it may come to among it (beginTurn waits for it). */
+const defeatsRunning = new Map();
+
 export async function beginTurnOf(combat, actor) {
   if ((isCharacter(actor)) && !await beginTurn(actor)) return combat.nextTurn();
 }
@@ -784,6 +800,16 @@ export async function keepTurnWith(combat, combatantId) {
 }
 
 export function registerCombatHooks() {
+  // A turn that waited on the Defeat it began with (beginTurn): settled, passed on; answered, theirs.
+  Hooks.on("updateActor", async actor => {
+    if (!game.users.activeGM || (game.users.activeGM !== game.user)) return;
+    const waits = isCharacter(actor) ? actor.getFlag?.("dbu-ttrpg", "turnWaits") : "";
+    if (!waits || (actor.system.defeated && !actor.getFlag("dbu-ttrpg", "defeatSettled"))) return;
+    const settled = actor.system.defeated;
+    await actor.unsetFlag("dbu-ttrpg", "turnWaits");
+    if (settled && (waits === turnKey()) && (game.combat?.combatant?.actor?.uuid === actor.uuid)) await game.combat.nextTurn();
+  });
+
   Hooks.on("combatStart", async combat => {
     if (!game.users.activeGM || (game.users.activeGM !== game.user)) return;
     // No longer Adventuring, whoever is in it.
@@ -1517,9 +1543,7 @@ export function registerDefeatHooks() {
       { dbuMirror: true, dbuKiRaw: true, dbuSurge: true, dbuVampire: true });
   });
 
-  Hooks.on("updateActor", async (actor, changes, options) => {
-    if (!isCharacter(actor)) return;
-    if (options.dbuWasDefeated === undefined) return;
+  const lifeChanged = async (actor, options) => {
     if (!game.users.activeGM || (game.users.activeGM !== game.user)) return;
 
     // Undead Survival (5): "Leave the Undying State if your current Life Points reaches a negative value that equals or exceeds 1/2
@@ -1599,6 +1623,15 @@ export function registerDefeatHooks() {
 
     return beginDefeat(actor, { silenced: Boolean(options.dbuSilenced), knockedBy: options.dbuKnockedBy ?? "",
       silencedBy: (typeof options.dbuSilenced === "string") ? options.dbuSilenced : "" });
+  };
+  Hooks.on("updateActor", (actor, changes, options) => {
+    if (!isCharacter(actor)) return;
+    if (options.dbuWasDefeated === undefined) return;
+    const running = Promise.all([defeatsRunning.get(actor.uuid), lifeChanged(actor, options)]).finally(() => {
+      if (defeatsRunning.get(actor.uuid) === running) defeatsRunning.delete(actor.uuid);
+    });
+    defeatsRunning.set(actor.uuid, running);
+    return running;
   });
 }
 

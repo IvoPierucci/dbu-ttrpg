@@ -151,7 +151,7 @@ for (const file of files) {
     // Balanced Fusion's 'Balanced Attributes', as chosen.
     .replaceAll("$balanced1.mod", "agility.mod").replaceAll("$balanced2.mod", "force.mod")
     // An Aspect's (transformations.mjs aspectScript): its bracketed part, its level, the highest Agility Bonus it came with.
-    .replaceAll("save.$param", "save.impulsive").replaceAll("$agBonus", "1(T)").replaceAll("$level", "1").replaceAll("$topReq", "2").replaceAll("enterState($param", "enterState(raging")
+    .replaceAll("save.$param", "save.impulsive").replaceAll("$agBonus", "1(T)").replaceAll("$level", "1").replaceAll("$topReq", "2").replaceAll("enterStateWhileIn($paramId", "enterStateWhileIn(raging")
     // A Transformation Trait's (transformations.mjs transformationTraitScript): its Transformation's G, Z, S and M.
     // Its row's choices and its Transformation's Aspect levels (transformations.mjs rowWritten): a 1 or a 0, a level.
     .replace(/\$count\.\w+\.[a-z0-9-]+/g, "1").replace(/\$is\.[a-z]+\.[a-z0-9-]+/g, "1").replace(/\$aspect\.[a-z0-9-]+/g, "1").replace(/\$row\.\w+/g, "1").replaceAll("$absorbedBonus", "2").replaceAll("$scales", "1").replace(/\$self\b/g, "evil-saiyan").replace(/\$besideTier\b/g, "2")

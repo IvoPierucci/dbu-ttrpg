@@ -422,7 +422,8 @@ From the rulebook, using its own names:
   start-of-turn
   power               You use the Power Up Maneuver.
   transform           You use the Transformation Maneuver to enter this
-                      Transformation.
+                      Transformation - this one, not another beside it; with
+                      the keyword anyTransformation, any of them.
   <state>             You enter that State, e.g. triggered/raging.
 
 A moment written with a name in brackets is about that character instead of
