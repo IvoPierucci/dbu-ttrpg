@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.72
+
 - **Fission: a button in the Settings tab makes two copies of the character**, (Good) with the Paragon Trait and Pure Good, (Evil) with the Renegade Trait and
   Pure Evil. The one split stays as it is. The two Fission Traits are in the Other Traits for anybody to pick.
 - Paragon (3) and Renegade (3): a button on the attack's card once its Wound is rolled, for your own Damage or an Ally's, till it is dealt.
