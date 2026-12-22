@@ -94,16 +94,22 @@ async function prepared(data, { fresh = false } = {}) {
 /** One saved with another version of the system: the Maneuvers it did not have yet, and its Traits' and Talents' effects as their files are now. */
 async function broughtUpToDate(actor, saved) {
   if (saved === String(game.system.version)) return;
-  const { coreManeuverItems } = await import("./use-maneuver.mjs");
-  const { refreshTraitScripts } = await import("./race-traits.mjs");
-  const { refreshTalentScripts } = await import("./talents.mjs");
-  const given = new Set(actor.getFlag(SYSTEM, "coreGranted") ?? []);
-  const held = new Set(actor.items.filter(item => item.type === "maneuver").flatMap(item => [item.system.maneuverId, item.name]));
-  const missing = coreManeuverItems({ adversary: actor.type === "adversary" })
-    .filter(entry => ![entry.system?.maneuverId, entry.name].some(key => held.has(key)) && !given.has(entry.system?.maneuverId));
-  if (missing.length) await actor.createEmbeddedDocuments("Item", missing);
-  await refreshTraitScripts(actor);
-  await refreshTalentScripts(actor);
+  try {
+    const { coreManeuverItems } = await import("./use-maneuver.mjs");
+    const { refreshTraitScripts } = await import("./race-traits.mjs");
+    const { refreshTalentScripts } = await import("./talents.mjs");
+    const given = new Set(actor.getFlag(SYSTEM, "coreGranted") ?? []);
+    const held = new Set(actor.items.filter(item => item.type === "maneuver").flatMap(item => [item.system.maneuverId, item.name]));
+    const missing = coreManeuverItems({ adversary: actor.type === "adversary" })
+      .filter(entry => ![entry.system?.maneuverId, entry.name].some(key => held.has(key)) && !given.has(entry.system?.maneuverId));
+    if (missing.length) await actor.createEmbeddedDocuments("Item", missing);
+    await refreshTraitScripts(actor);
+    await refreshTalentScripts(actor);
+  } catch (error) {
+    // In all the same: only this is left to do, by hand.
+    console.error("DBU TTRPG | Bringing up to their files the Traits and Talents of", actor.name, error);
+    ui.notifications.warn(`${actor.name} is in, but its Traits and Talents could not be brought up to this version: use Settings' Refresh buttons.`);
+  }
 }
 
 /**
@@ -118,7 +124,8 @@ export async function importOver(actor, data) {
   delete made.ownership;
   const whole = value => foundry.data.operators.ForcedReplacement.create(value);
   made.items = made.items.map(item => (actor.items.has(item._id) ? { ...item, system: whole(item.system), flags: whole(item.flags ?? {}) } : item));
-  await actor.update(made, { ...IMPORT_OPTIONS });
+  // Refused - not theirs to change, data Foundry will not take - it answers nothing, and says why itself: no success to tell of.
+  if (!await actor.update(made, { ...IMPORT_OPTIONS })) return null;
   await broughtUpToDate(actor, fileSummary(data).saved);
   return actor;
 }

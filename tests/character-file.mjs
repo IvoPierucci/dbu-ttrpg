@@ -119,10 +119,12 @@ const CF = await import(modUrl("character-file.mjs"));
 const id = letter => letter.repeat(16);
 const racial = (at, source, extra = {}) => ({ _id: id(at), name: getTrait(source).name, type: "racial",
   flags: { "dbu-ttrpg": { sourceId: source, ...extra } }, system: { script: getTrait(source).script, chosen: extra.chosen ?? [] } });
+const { coreManeuverItems } = await import(modUrl("use-maneuver.mjs"));
+const goneOnPurpose = coreManeuverItems({})[0].system.maneuverId;
 const goku = new TestActor({ _id: id("g"), name: "Goku", type: "character", folder: null, ownership: { default: 0, ssssssssssssssss: 3 }, img: "worlds/there/goku.webp",
   system: { race: "saiyan", powerLevel: 12, life: { value: 33 }, ki: { value: 21 }, allies: [id("m"), id("z")], alliesHidden: [id("z")], minions: [id("m")],
     resources: { battlebornstrike: { stacks: 2, max: 3 } }, states: { superior: 1 }, conditions: { prone: 1 } },
-  flags: { "dbu-ttrpg": { raceTraitsSet: "saiyan", automatic: [`${id("a")}#1`], coreGranted: ["strike"] } },
+  flags: { "dbu-ttrpg": { raceTraitsSet: "saiyan", automatic: [`${id("a")}#1`], coreGranted: [goneOnPurpose] } },
   items: [racial("a", "saiyan-heritage", { chosen: [{ key: "option", value: "tailed", label: "Tailed" }] }),
     { _id: id("t"), name: "Oozaru", type: "transformation", flags: { "dbu-ttrpg": { grantedBy: id("a"), grantedByOption: "tailed" } }, system: { transformationId: "oozaru", mastery: 1 } },
     racial("o", "oozaru-furious-beast"), { _id: id("p"), name: "Gi", type: "gear", system: {} }] });
@@ -175,6 +177,11 @@ actors.push(old);
     [updates.length, updates[0]], [1, { diff: false, recursive: false, noHook: true, dbuRaceReset: true, dbuMirror: true, dbuKiLink: true }]);
 }
 
+{
+  const shut = { items: new Map(), update: async () => undefined };
+  check("refused by Foundry: nothing said done", await CF.importOver(shut, JSON.parse(file)), null);
+}
+
 // The commonest: over the very same character, saved before - its Items there by the same ids. What it has gained since goes, all of it.
 {
   const now = new TestActor(goku.toObject());
@@ -203,11 +210,22 @@ actors.push(old);
   const older = JSON.parse(file);
   older._stats.exportSource.systemVersion = "0.1.0";
   older.items[0].system.script = "[passive]\nstrike += 1;";
+  const fortitude = getTrait("fortitude");
+  older.items.push({ _id: id("f"), name: fortitude.name, type: "talent", flags: { "dbu-ttrpg": { sourceId: "fortitude", fromTrait: "x" } }, system: { script: "[passive]\nstrike += 1;", chosen: [] } });
   const made = await CF.importNew(older, null);
   const names = made.items.filter(item => item.type === "maneuver").map(item => item.system.maneuverId);
   check("one saved with an older version: its Traits' effects as their files are now, their choices kept, and the Core Maneuvers it lacked - not one taken off on purpose",
     [made.items.get(id("a")).system.script.includes(getTrait("saiyan-heritage").script.trim().slice(0, 60)), made.items.get(id("a")).system.chosen.map(entry => entry.value),
-     names.length > 10, names.includes("strike")], [true, ["tailed"], true, false]);
+     names.length > 10, names.includes(goneOnPurpose), made.items.get(id("f")).system.script === "[passive]\nstrike += 1;"], [true, ["tailed"], true, false, false]);
+  // Its files out of reach: in, and what is left to do said.
+  const reach = TestActor.prototype.updateEmbeddedDocuments;
+  TestActor.prototype.updateEmbeddedDocuments = async () => { throw new Error("no"); };
+  const complain = console.error;
+  console.error = () => {};
+  const still = await CF.importNew(older, null);
+  TestActor.prototype.updateEmbeddedDocuments = reach;
+  console.error = complain;
+  check("one that could not be brought up to its files: in all the same, and said", [still?.name, said.at(-1).includes("is in, but")], ["Goku", true]);
 }
 
 // --- The sheet ----------------------------------------------------------------------------------------------------------------------
@@ -235,6 +253,56 @@ actors.push(old);
   check("asked where it goes before anything changes", [asked.map(options => options.buttons.map(button => button.action)), asked[0].content.includes('name="copy" checked'),
     asked[1].content.includes('name="copy"'), JSON.stringify(old.toObject()) === before, said.at(-1).includes("ask the ARC")],
     [[["over", "new", "cancel"], ["new", "cancel"], ["over", "cancel"]], true, false, true, true]);
+}
+
+// --- Its window's buttons ---------------------------------------------------------------------------------------------------------
+{
+  game.user.can = () => true;
+  const steps = [];
+  let answer = null, copy = true;
+  F.applications.api.DialogV2 = { wait: async options => {
+    const button = options.buttons.find(each => each.action === answer);
+    // As Foundry's own: what the button's callback gives, or its action where that is nothing.
+    return button.callback(null, null, { element: { querySelector: () => ({ checked: copy }) } }) ?? button.action;
+  } };
+  TestActor.prototype.exportToJSON = function() { steps.push(`saved ${this.name}`); };
+  Object.defineProperty(TestActor.prototype, "sheet", { configurable: true, get() { return { render: () => steps.push(`opened ${this.name}`) }; } });
+  const press = async (action, saveFirst, text = file) => {
+    answer = action;
+    copy = saveFirst;
+    F.utils.readTextFromFile = async () => text;
+    const yamcha = new TestActor({ _id: F.utils.randomID(), name: "Yamcha", type: "character", system: { race: "earthling" } });
+    Object.defineProperty(yamcha, "folder", { value: { id: id("d") } });
+    actors.push(yamcha);
+    steps.length = 0;
+    const count = actors.length;
+    const made = await CF.importCharacter(yamcha);
+    return [yamcha.name, made?.name ?? null, actors.length - count, [...steps], made && (made !== yamcha) ? made.toObject().folder : null, said.at(-1)];
+  };
+  check("Replace, a copy saved first or not; as a new one, in its folder, opened; Cancel, nothing",
+    [await press("over", true), await press("over", false), await press("new", true), (await press("cancel", true)).slice(0, 4)],
+    [["Goku", "Goku", 0, ["saved Yamcha"], null, "Goku brought in from the file."], ["Goku", "Goku", 0, [], null, "Goku brought in from the file."],
+     ["Yamcha", "Goku", 1, ["opened Goku"], id("d"), "Goku made from the file."], ["Yamcha", null, 0, []]]);
+  check("a file saved with a byte order mark read; one of no use said, nothing asked", [(await press("over", false, `\uFEFF${file}`))[0], (await press("over", false, "{"))[5]],
+    ["Goku", "That file is not a .json file, or it is damaged."]);
+  // Refused by Foundry, or data it will not take: nothing said done.
+  const kept = TestActor.prototype.update;
+  TestActor.prototype.update = async () => undefined;
+  const before = said.length;
+  const shut = await press("over", false);
+  TestActor.prototype.update = kept;
+  const complain = console.error;
+  console.error = () => {};
+  const broken = await press("over", false, JSON.stringify({ ...JSON.parse(file), items: [{ _id: "short", name: "x", type: "talent", system: {} }] }));
+  console.error = complain;
+  check("refused, or an Item Foundry will not take: the character as it was, and no success told", [shut.slice(0, 2), said.length - before, broken.slice(0, 2), broken[5].startsWith("Goku could not be brought in")],
+    [["Yamcha", null], 1, ["Yamcha", null], true]);
+  // A name is text, never the page's.
+  let shown = "";
+  F.applications.api.DialogV2 = { wait: async options => { shown = options.content; return null; } };
+  F.utils.readTextFromFile = async () => JSON.stringify({ ...JSON.parse(file), name: "<img src=x onerror=alert(1)>" });
+  await CF.importCharacter(old);
+  check("a name with markup in it shown as text", [shown.includes("<img"), shown.includes("&lt;img")], [false, true]);
 }
 
 console.log(failed ? `${failed} failing` : "all passing");
