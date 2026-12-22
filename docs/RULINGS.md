@@ -264,7 +264,7 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   fusion-methods-modifiers. Only the changed rule lines were copied.
 - **Readings of mine** (to be confirmed by Ivo):
   - "2(Z)" (Spiritual Elite (3)) is 2 x Z, as "(T)" is x Tier.
-  - "Their Ki Point Cost (before any reductions are applied)" (Spiritual Elite (2), 2026-12-22): everything that makes the cost up or raises
+  - "Their Ki Point Cost (before any reductions are applied)" (Spiritual Elite (2)) - **confirmed by the owner (2026-12-22)**: everything that makes the cost up or raises
     it, at the character's Tier; nothing that lowers it, a Technique's own Efficiency and Blitz's discount among them. No Ki Wager
     (maneuvers.mjs `unreducedKiCost`).
   - Pinned's "If they win" is the Pinned's win as the defender, now that the inflicter initiates the Might Clash.
