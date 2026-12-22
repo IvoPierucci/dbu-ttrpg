@@ -771,7 +771,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
        "legendary-evolved", "time-power"]);
     const RAC = fs.readFileSync(path.join(ROOT, "module", "racial.mjs"), "utf8");
     check("given as the Trait is added, gone with it (grantedBy; a Transformation deleted takes its Traits)",
-      [RAC.includes("for (const id of transformationsGiven) {") && RAC.includes("chosenOptions(item).flatMap(option => listOf(option.grantsTransformation))"), RAC.includes('await given.setFlag("dbu-ttrpg", "grantedBy", item.id);'),
+      [RAC.includes("for (const option of chosenOptions(item)) await giveTransformations(actor, item, trait, listOf(option.grantsTransformation), option.id);"), RAC.includes('await given.setFlag("dbu-ttrpg", "grantedBy", item.id);'),
        fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8").includes("export function registerTransformationHooks()"),
        fs.readFileSync(path.join(ROOT, "module", "dbu-ttrpg.mjs"), "utf8").includes("registerTransformationHooks();")], [true, true, true, true]);
   }
@@ -2734,7 +2734,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     check("wired: Blazing God (2)'s Ki Wager added unpaid as the attack is declared; `grantsTransformation: chosen` gives the one picked",
       [WIN.includes('if (free) declared = { ...declared, freeWager: (Number(declared.freeWager) || 0) + free, wagerUnpaid: (Number(declared.wagerUnpaid) || 0) + free };'),
        WIN.includes('const free = Math.max(0, maneuverKiCost(maneuver, { ...declared, kiWager: 0 }, actor));'),
-       RAC.includes('const transformationsGiven = [...listOf(trait.grantsTransformation).map(id => ((id === "chosen") ? chosenTransformation : id)).filter(Boolean),'),
+       RAC.includes('await giveTransformations(actor, item, trait, listOf(trait.grantsTransformation).map(id => ((id === "chosen") ? chosenTransformation : id)));'),
        WIN.includes('divinePaid: (await import("./maneuvers.mjs")).divineCostPaid(declared),'),
        fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").includes("...((wagerUnpaid && !reflecting) ? { wagerUnpaid: Number(wagerUnpaid) || 0 } : {}),")],
       [true, true, true, true, true]);
@@ -3805,6 +3805,7 @@ allow counter.free;`).program.blocks[0].requires;
     const actor = gainer();
     await actor.createEmbeddedDocuments("Item", [{ name: "Gi", type: "gear", flags: {}, system: { crafted: { kind: "apparel" } } },
       { name: "Rubbery Body", type: "racial", flags: { "dbu-ttrpg": { sourceId: "rubbery-body" } }, system: { chosen: [], script: "" } },
+      { name: "Brute", type: "racial", flags: { "dbu-ttrpg": { sourceId: "brute" } }, system: { chosen: [], script: "", factor: "mutation" } },
       { name: "Telekinesis", type: "maneuver", flags: {}, system: { tags: ["uniqueAbility"], unique: { libraryId: "telekinesis" } } }]);
     return actor;
   };
@@ -3838,7 +3839,8 @@ allow counter.free;`).program.blocks[0].requires;
   const [one, two] = (await insteadRow(psychic)).options.map(each => each.value);
   const psychicFirst = [RACW.pendingOf(psychic)?.label, abilities()];
   await RACW.changeChoice(psychic, "instead", one);
-  const psychicThen = [abilities().includes(one), RACW.pendingOf(psychic), (await insteadRow(psychic)).current === one];
+  const psychicThen = [abilities().includes(one), RACW.pendingOf(psychic), (await insteadRow(psychic)).current === one,
+    (await insteadRow(psychic)).options.filter(each => each.selected).map(each => each.value === one).join()];
   await RACW.changeChoice(psychic, "instead", two);
   const psychicSwap = [abilities().includes(one), abilities().includes(two)];
   await RACW.changeChoice(psychic, "instead", "none");
@@ -3847,7 +3849,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("Psychic with Telekinesis had already: another Unique Ability chosen on its Options tab, changed there, or None; without it, Telekinesis and no row",
     [psychicFirst, psychicThen, psychicSwap, [abilities(), RACW.pendingOf(psychic)],
      [alone.items.filter(each => each.system.unique).map(sourceOf), await insteadRow(plainPsychic) ?? null, RACW.pendingOf(plainPsychic)]],
-    [["Choose a Unique Ability instead", ["telekinesis"]], [true, null, true], [false, true], [["telekinesis"], null], [["telekinesis"], null, null]]);
+    [["Choose a Unique Ability instead", ["telekinesis"]], [true, null, true, "true"], [false, true], [["telekinesis"], null], [["telekinesis"], null, null]]);
   const dressed = await owning();
   const style = await RACW.addRacialTrait(dressed, getTrait("majin-style"));
   const gi = dressed.items.find(each => each.name === "Gi");
@@ -3855,6 +3857,116 @@ allow counter.free;`).program.blocks[0].requires;
   await RACW.changeChoice(style, "costume", gi.id);
   check("Majin Style with Apparel had: its Default Costume marked till chosen, none made", [styleFirst, gi.flags["dbu-ttrpg"].defaultCostume, RACW.pendingOf(style)],
     [["Choose a Default Costume", 1], true, null]);
+  const bare = gainer();
+  const bareStyle = await RACW.addRacialTrait(bare, getTrait("majin-style"));
+  check("Majin Style with none: a new Default Costume of Grade 2, nothing to choose",
+    [bare.items.filter(each => each.type === "gear").map(each => [each.name, each.system.crafted.grade, each.flags["dbu-ttrpg"].defaultCostume]), RACW.pendingOf(bareStyle)],
+    [[["Default Costume", 2, true]], null]);
+  // Set Racial Options: a page for each, its title and what may be chosen.
+  const pages = [];
+  for (const [actor, id] of [[await owning(), "were-beast"], [await owning(), "psychic"], [await owning(), "majin-style"], [gainer(), "majin-genes"]]) {
+    const item = await RACW.addRacialTrait(actor, getTrait(id));
+    const gap = RACW.unansweredOf(item).filter(each => each.kind === "grant").at(-1);
+    const page = await RACW.grantPage(gap.spec, getTrait(id), actor, { count: gap.missing });
+    pages.push([RACW.grantTitle(gap.spec).toLowerCase(), gap.spec.options.length > 1,
+      gap.spec.options.every(each => page.html.includes(`<option value="${each.value}">`)), page.read({ querySelector: () => ({ value: "x" }) })]);
+  }
+  check("Set Racial Options asks each on a page", pages, [["a normal trait", true, true, "x"], ["a unique ability instead", true, true, "x"],
+    ["a default costume", true, true, "x"], ["a majin secondary trait", true, true, "x"]]);
+  // What a Trait names is given with nothing asked; what is to choose is not; a Factor Trait answered on its race's window is.
+  const givenBy = async (id, grants) => {
+    const actor = gainer();
+    const item = await RACW.addRacialTrait(actor, getTrait(id), (grants === undefined) ? {} : { grants });
+    return actor.items.filter(each => each.flags?.["dbu-ttrpg"]?.grantedBy === item.id).map(sourceOf);
+  };
+  const upbringing = filesOf("factors").find(each => (each.owner === "alternate-upbringing") && !each.optionOf).id;
+  check("Beyond the Time's Winged Beast given, a Bestial or Monstrous Trait to choose not; Robot Ripoff's Factor Trait where its window named it",
+    [await givenBy("wings-of-time-beyond-the-time"), await givenBy("dark-evolution-monstrous-evolution"), await givenBy("robot-ripoff"),
+     await givenBy("robot-ripoff", { factor: upbringing })], [["winged-beast"], [], [], [upbringing]]);
+  // A Unique Ability of so many TP or less, chosen on the pencil - the one way since nothing is asked as it is gained: what is left of
+  // Marvelous Magic (3)'s 25 kept for its Advancements, any TP Cost with Devil (3); never one with no TP Cost, its Transformation's to give.
+  const costOf = id => Number(getTrait(id).tpCost) || 0;
+  const chooser = async (id, slots = {}) => {
+    const actor = gainer();
+    actor.system.effects.slots = slots;
+    const item = await RACW.addRacialTrait(actor, getTrait(id));
+    const offered = (await RACW.choiceRowsOf(item)).find(each => each.which === "unique").options.map(each => each.value);
+    return { actor, item, offered };
+  };
+  const magic = await chooser("warlock-marvelous-magic");
+  const cheap = magic.offered.find(id => costOf(id) < 25);
+  await RACW.changeChoice(magic.item, "unique", cheap);
+  const chosenOne = magic.actor.items.find(each => each.system.unique);
+  const odd = await chooser("unique-monstrosity");
+  const devil = await chooser("unique-monstrosity", { "devil.anyUnique": true });
+  const dear = devil.offered.find(id => costOf(id) > 20);
+  await RACW.changeChoice(devil.item, "unique", dear);
+  const devilPage = await RACW.grantPage({ kind: "unique", key: "unique", most: 20, type: "" }, getTrait("unique-monstrosity"), devil.actor);
+  check("a Unique Ability chosen on the pencil: its cost, what is left of the grant, Devil's any cost; none of no TP Cost",
+    [Math.max(...magic.offered.map(costOf)) <= 25, sourceOf(chosenOne) === cheap, chosenOne.system.unique.advancementBudget === (25 - costOf(cheap)),
+     Math.max(...odd.offered.map(costOf)), odd.offered.some(id => costOf(id) === 0), odd.offered.includes("barrier-bubble"),
+     devil.actor.items.some(each => sourceOf(each) === dear), devilPage.html.includes("Unique Ability of any TP Cost."),
+     (await insteadRow(await RACW.addRacialTrait(await owning(), getTrait("psychic")))).options.some(each => each.value === "barrier-bubble")],
+    [true, true, true, 20, false, false, true, true, false]);
+  // What a choice makes is made as it is chosen, there being no asking as it is gained: for every Trait that asks, chosen on its pencil it
+  // gives what it would have given answered as it was gained (the review's, 2026-12-22: Tailed gave no Oozaru, Integrated Weapon no Weapon, Awoken
+  // Embers no Transformation).
+  const { allTraits: every } = await import(modUrl("effects/traits.mjs"));
+  const carried = actor => actor.items.map(each => [each.type, sourceOf(each) ?? each.system?.transformationId ?? each.system?.crafted?.category ?? each.name].join(" ")).sort();
+  const apart = [];
+  let asking = 0;
+  for (const trait of every().filter(each => !each.optionOf && !each.dragonBall && !each.pastLife
+    && (["races", "factors", "other"].includes(each.kind) || each.transformation) && (each.choose || RACW.optionGroupsOf(each).length))) {
+    asking++;
+    const [answeredFirst, later] = [gainer(), gainer()];
+    const choices = {};
+    for (const n of [1, 2, 3, 4]) {
+      const kind = trait[(n === 1) ? "choose" : `choose${n}`];
+      if (!kind) break;
+      const offered = (await RACW.choicesFor(kind, trait, { actor: answeredFirst })).map(([value]) => value)
+        .filter(value => value && !Object.values(choices).includes(value));
+      if (offered.length) choices[n] = offered[0];
+    }
+    const groups = RACW.optionGroupsOf(trait);
+    const picks = groups.flatMap(group => group.options.slice(0, group.count).map(option => option.id));
+    const made = await RACW.racialItemFrom(trait, answeredFirst, { answers: { choices, optionChoices: {},
+      options: Object.fromEntries(groups.map(group => [group.effect, group.options.slice(0, group.count).map(option => option.id)])) } });
+    await RACW.addRacialTrait(answeredFirst, trait, { made });
+    const item = await RACW.addRacialTrait(later, trait);
+    for (const id of picks) await RACW.changeRacialOption(item, id);
+    for (const [n, value] of Object.entries(choices)) await RACW.changeChoice(item, Number(n), value);
+    if (JSON.stringify(carried(answeredFirst)) !== JSON.stringify(carried(later))) apart.push(`${trait.id}: ${carried(answeredFirst)} / ${carried(later)}`);
+  }
+  windows.splice(0);
+  check("every Trait that asks: chosen on its pencil it gives what it would have as it was gained", [asking > 60, apart], [true, []]);
+  const tailed = gainer();
+  const heritage = await RACW.addRacialTrait(tailed, getTrait("saiyan-heritage"));
+  const oozaru = () => tailed.items.some(each => each.system?.transformationId === "oozaru");
+  await RACW.changeRacialOption(heritage, "tailed");
+  const grew = oozaru();
+  await RACW.changeRacialOption(heritage, "tailless", "tailed");
+  const armed = gainer();
+  const arm = await RACW.addRacialTrait(armed, getTrait("integrated-weapon"));
+  const weapons = () => armed.items.filter(each => each.type === "gear").map(each => [each.name, each.system.crafted.category, each.system.crafted.grade]);
+  const kinds = (await RACW.choiceRowsOf(arm))[0].options.map(each => each.value).filter(Boolean);
+  await RACW.changeChoice(arm, 1, kinds[0]);
+  const armedFirst = weapons();
+  armed.items.find(each => each.type === "gear").system.crafted.grade = 6;
+  await RACW.changeChoice(arm, 1, kinds[1]);
+  const lit = gainer();
+  const emberItem = await RACW.addRacialTrait(lit, getTrait("spark-of-divinity-awoken-embers"));
+  const forms = () => lit.items.filter(each => each.type === "transformation").map(each => each.system.transformationId);
+  await RACW.changeChoice(emberItem, 1, "super-saiyan-god");
+  const litFirst = forms();
+  await RACW.changeChoice(emberItem, 1, "divinity-unleashed");
+  check("chosen again: the Oozaru gone with Tailed; the Integrated Weapon of the new Category, its Grade kept; the other God Ki Transformation in place of the first, its Traits with it",
+    [grew, oozaru(), armedFirst, weapons(), litFirst, forms(), lit.items.some(each => String(sourceOf(each)).startsWith("super-saiyan-god-"))],
+    [true, false, [[getTrait(kinds[0]).name, kinds[0], 5]], [[getTrait(kinds[1]).name, kinds[1], 6]], ["super-saiyan-god"], ["divinity-unleashed"], false]);
+  // Every Majin Secondary Trait had: none left to choose, nothing marked.
+  const full = gainer();
+  await full.createEmbeddedDocuments("Item", RACW.racialGrantChoices(getTrait("majin-genes"), full).map(each => ({ name: each.name, type: "racial",
+    flags: { "dbu-ttrpg": { sourceId: each.id } }, system: { chosen: [] } })));
+  check("no Racial Trait left to give: not marked", RACW.pendingOf(await RACW.addRacialTrait(full, getTrait("majin-genes"))), null);
   globalThis.game.users = users;
   // What a choice gives or marks is another Item: the Trait's own sheet is drawn again whatever it was.
   check("a choice made on the Options tab: its sheet drawn again", /await changeChoice\(this\.item, which, event\.target\.value\);\s*this\.render\(\);/

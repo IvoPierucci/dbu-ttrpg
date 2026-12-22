@@ -653,7 +653,7 @@ const check = (label, actual, expected) => {
       ...["devil", "genie", "ghost", "goblin"].map(id => compile(getTrait(id).script).errors.length)],
      [getTrait("custom-monstrosity").grantsOther, getTrait("devil").grantsOtherFrom, getTrait("devil").grantsUnique,
       getTrait("ghost").grantsTalentIfManeuver, getTrait("goblin").grantsOtherFrom],
-     R.includes('&& (actor.system?.effects?.slots?.["devil.anyUnique"] === true))'), R.includes("made.grants.talents = [...(made.grants.talents ?? []), insteadTalent];"),
+     R.includes('&& (actor?.system?.effects?.slots?.["devil.anyUnique"] === true)) ? Infinity : (Number(most) || 0);'), R.includes("made.grants.talents = [...(made.grants.talents ?? []), insteadTalent];"),
      CH.includes("return ghostCategory((steps && entry.own?.hit)"), CH.includes('...(fairy ? [{ name: "fairy", label: `Fairy: +${fairy}`, tip: "Once a Round." }] : []),'),
      CH.includes("const used = surge ? await useManeuver(actor, { ...surge, surgencyShare: 0.25 }, { outOfSequence: true }) : null;"),
      // A row of Apply effects since 2026-12-12 ("if you are hit"): taken, no Damage - their Life to its least as it is dealt.

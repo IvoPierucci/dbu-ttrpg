@@ -17,5 +17,5 @@ text: >
 
 ---
 
-# (1) Its headers: the Weapon Category chosen as it is gained, its Weapon made on the Gear tab - Grade 5, Integrated, Active where
+# (1) Its headers: the Weapon Category chosen on its Options tab, its Weapon made on the Gear tab as it is - Grade 5, Integrated, Active where
 # there is room, the Regenerating Quality in no Slot - and gone with it (racial.mjs grantWeapon). Its other Qualities the player's.

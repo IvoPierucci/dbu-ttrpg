@@ -48073,7 +48073,7 @@ export async function borrowMagicalUnique(actor) {
     .sort((a, b) => a.name.localeCompare(b.name));
   if (!offered.length) return UNSPENT;
   const id = await askPlayerChoice(actor, `${actor.name}: True God of Magic - a Magical Unique Ability`, offered.map(each => ({ value: each.id,
-    label: `${each.name}${each.prerequisites ? ` (${String(each.prerequisites).trim()})` : ""}` })));
+    label: `${each.name}${each.prerequisite ? ` (${[].concat(each.prerequisite).join(", ")})` : ""}` })));
   const definition = offered.find(each => each.id === id);
   if (!definition) return UNSPENT;
   const data = uniqueItemFrom(definition, traitsOfKind("unique", definition.id), { chosenType: "magical", applied: [], choices: {} });

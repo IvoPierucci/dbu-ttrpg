@@ -67,6 +67,9 @@ Progression rows or by Racial Traits; the sheet lists them by category (`module/
 - `traits/factors/<factor>/` for Factor Traits. `traits/other/<group>/` for Evolution, Bestial, Monstrous, Vocation...
 - Options are their own files beside the Trait.
 - A Trait can grant things through headers: `grantsTransformation:`, `grantsRacialOf:`, `grantsUnique:`...
+- **Nothing it asks opens a window as it is gained** (RULINGS): a choice of its own, or what it gives by choice, is a row of its Options tab,
+  marked till chosen - racial.mjs `grantGapsOf` (the mark; a `spec` with its `label` and `options` is all Set Racial Options needs),
+  `grantRowsOf` (the row), `changeChoice` (written). What was done as it was asked must be done there: no other way chooses it.
   `grantsTransformation: chosen` gives the one its `choose:` was answered with (`choose: godKiTransformation` - Awoken Embers (1)).
 - A State "until you leave the <Line> Transformation Line": `enterStateWhileLine(<state>, <line>)` - no clock, left with the Line.
 - "Spend X Ki Points to enter A ... you may spend Y more to enter B instead": `enterStateForKi(<a>, X, <duration>, <b>, X+Y)` - asked which,
@@ -109,7 +112,7 @@ Special Maneuver.
   rule is in play; on a Maneuver, lists it only then (Burst of Power); on a Trait an Optional Rule puts on a Transformation (Greater
   Enhancement's Dedicated Power), it marks that Trait, whose `ownerAspects:` give the Transformation Aspects while the rule is in play and
   whose `tierRequirementPlus: N` raises its Tier of Power Requirement (a Transcendent one only while Transcended).
-- **Choices it asks as it is gained** (Monster Form's Attribute, Aspect, Saves): `choice1: key | Label | value=Label; ...` in its header,
+- **Choices a Transformation asks** (Monster Form's Attribute, Aspect, Saves): `choice1: key | Label | value=Label; ...` in its header,
   shown on its row. Where one of its Traits is the one that asks them, `choicesOn: <that Trait's id>` moves them to that Trait's pencil
   (its Options tab), marked there till made.
 - **Traits of which some are chosen** (`group:` and `groupLabel:` on each, `groupPicks: <group> <count or letter>` on the Transformation -

@@ -21,7 +21,7 @@
  *   grantsUniqueInstead: 20         one already had, another of that TP Cost or less chosen instead on its Options tab - Psychic's
  *   grantsTalent: <ids>             Talents it gives - kept if the Trait is lost ("you do not lose that Talent")
  *   talentsGoWithIt: true           ...unless its text keeps them only "while you possess" it (From Goop (2)): gone with the Trait
- *   grantsOther: bestial            an Other Trait of that group chosen as it is added - `grantsOtherCount` of them, of
+ *   grantsOther: bestial            an Other Trait of that group, chosen on its Options tab - `grantsOtherCount` of them, of
  *                                   `grantsOtherFrom` alone where it names some (Feline Build's two of four)
  *   dragonBall: true                Personified Dragon Ball's set - its name, Size Category (Nano to Small) and stars - asked
  *                                   as it is added, kept on the Item (`dragonBall` flag)
@@ -32,7 +32,7 @@
  *   grantsTalentIfManeuver: a=b     the Talent b, where the Maneuver a is open to them already (Ghost's Frequent Flyer)
  *   grantsOtherOptions: a=b         the Other Trait a granted with its Option b, not asked (Troll's Thick Hide); and
  *   grantsOtherChoices: a=b         with its `choose:` answered b (Plant Monster's Elemental (Plantlife))
- *   grantsTalentChoiceFrom: <ids>   a Talent of those Talent Categories, chosen as it is added - or none (Protector of the Dragon Ball's);
+ *   grantsTalentChoiceFrom: <ids>   a Talent of those Talent Categories, chosen on its Options tab (Protector of the Dragon Ball's);
  *                                   an Option's too, kept under its Trait (Pack Animal's Teamwork Talent);
  *                                   `any` for a Talent of any of them (From the Stars')
  *   grantsPerk: Skill Improvement   (a Trait's or an Option's) a Character Perk of each Choice named at Power Level 1 on the Progression
@@ -1317,7 +1317,9 @@ export async function changeChoice(item, which, value) {
   const tail = (at >= 0) ? `
 
 ${script.slice(at).trim()}` : "";
+  const before = (item.system.chosen ?? []).find(entry => entry.key === file.id)?.value ?? "";
   await item.update({ "system.script": `${own}${tail}`, "system.chosen": chosen });
+  if (key === file.id) await givenByChoice(item, file, before, value);
   return true;
 }
 
@@ -1698,9 +1700,10 @@ export async function grantPage(spec, trait, actor, { count = spec.count ?? 1, e
   }
   if (spec.kind === "unique") {
     const said = value => [].concat(value ?? []).join(", ");
-    const pairs = uniqueChoiceOffered(spec.most, await heldUniques(actor), spec.type).map(each => [each.id,
+    const most = uniqueChoiceMost(actor, trait?.id, spec.most);
+    const pairs = uniqueChoiceOffered(most, await heldUniques(actor), spec.type).map(each => [each.id,
       `${each.name} - ${Number(each.tpCost) || 0} TP${said(each.prerequisite) ? ` - ${said(each.prerequisite)}` : ""}`]);
-    return { html: `<p class="dbu-respond-hint">${escape(`A ${spec.type ? `${spec.type.charAt(0).toUpperCase()}${spec.type.slice(1)} ` : ""}Unique Ability of ${spec.most} TP or less.`)}</p>
+    return { html: `<p class="dbu-respond-hint">${escape(`A ${spec.type ? `${spec.type.charAt(0).toUpperCase()}${spec.type.slice(1)} ` : ""}Unique Ability of ${Number.isFinite(most) ? `${most} TP or less` : "any TP Cost"}.`)}</p>
       ${row("Unique Ability", select("grant", pairs))}`, ...one("grant") };
   }
   if (spec.kind === "talent") {
@@ -1829,7 +1832,7 @@ function uniqueInsteadChoice(actor, item, file) {
   const held = new Set(uniques.map(each => each.system.unique.libraryId).filter(id => id !== current));
   const said = value => [].concat(value ?? []).join(", ");
   return { current: current || (answeredNone(item, `${file.id}#instead`) ? NONE : ""),
-    options: [...uniqueChoiceOffered(most, held).map(each => ({ value: each.id,
+    options: [...uniqueChoiceOffered(most, held, "", current).map(each => ({ value: each.id,
       label: `${each.name} - ${Number(each.tpCost) || 0} TP${said(each.prerequisite) ? ` - ${said(each.prerequisite)}` : ""}` })), { value: NONE, label: "None" }] };
 }
 
@@ -1879,7 +1882,7 @@ async function grantRowsOf(item, file) {
       const held = await heldUniques(actor);
       held.delete(current);
       rows.push({ which: "unique", current, label: "Unique Ability",
-        options: uniqueChoiceOffered(spec.most, held, spec.type).map(each => ({ value: each.id, label: `${each.name} - ${Number(each.tpCost) || 0} TP`,
+        options: uniqueChoiceOffered(uniqueChoiceMost(actor, file.id, spec.most), held, spec.type, current).map(each => ({ value: each.id, label: `${each.name} - ${Number(each.tpCost) || 0} TP`,
           selected: each.id === current })) });
     }
     if (spec.kind === "factor") {
@@ -1946,13 +1949,14 @@ async function changeGrant(item, file, which, value) {
     if (String(had?.system?.unique?.libraryId ?? "") === value) return false;
     const spec = grantSpecsOf(file, chosenOptions(item).map(option => option.id)).find(each => each.kind === "unique");
     const held = await heldUniques(actor);
-    const picked = value ? uniqueChoiceOffered(spec?.most ?? 0, held, spec?.type ?? "").find(each => each.id === value) : null;
+    const most = uniqueChoiceMost(actor, file.id, spec?.most);
+    const picked = value ? uniqueChoiceOffered(most, held, spec?.type ?? "").find(each => each.id === value) : null;
     if (value && !picked) return false;
     if (had) await actor.deleteEmbeddedDocuments("Item", [had.id]);
     if (picked) {
       const { uniqueItemFrom } = await import("./unique.mjs");
-      await actor.createEmbeddedDocuments("Item", [freeUnique(uniqueItemFrom, picked, item,
-        { chosenType: (picked.uaType === "both") ? (spec?.type || "") : "" })]);
+      await actor.createEmbeddedDocuments("Item", [chosenUnique(uniqueItemFrom, picked, item,
+        { type: spec?.type || "", most, leftover: file.grantsUniqueChoiceLeftover === true })]);
     }
     return true;
   }
@@ -2155,7 +2159,7 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   grants = undefined } = {}) {
   // `grants` (its race's window - race-traits.mjs; the user's, 2026-11-28): what it gives that is chosen (grantSpecsOf), answered there by
   // key - nothing asked here; a key missing (the window closed first), none given, its pencil or Set Racial Options to choose later.
-  // Undefined: asked here, a window each, as any other Trait.
+  // Undefined: not asked either (the owner's, 2026-12-03, 2026-12-22) - but the Dragon Ball, which has nowhere on a sheet to be set.
   // `made`: its Item's data already asked (race-traits.mjs, all of a race's asked in one window before any is made).
   // Nothing asked as it is gained (the user's, 2026-12-03: "que se haga puramente a mano"): what it asks left unanswered - its own part
   // of the script out, no Option chosen - and marked on the sheet till its pencil chooses it (pendingOf). What another names (a preset
@@ -2280,20 +2284,52 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   // An Option's too - Saiyan Heritage's Tailed: "you have access to the Oozaru Alternate Form".
   // `grantsTransformation: chosen` - the one its `choose:` was answered with (Awoken Embers (1)'s).
   const chosenTransformation = (item.system?.chosen ?? []).find(entry => entry.key === trait.id)?.value ?? "";
-  const transformationsGiven = [...listOf(trait.grantsTransformation).map(id => ((id === "chosen") ? chosenTransformation : id)).filter(Boolean),
-    ...chosenOptions(item).flatMap(option => listOf(option.grantsTransformation))];
-  if (transformationsGiven.length) {
-    const T = await import("./transformations.mjs");
-    for (const id of transformationsGiven) {
-      const already = T.transformationItems(actor).find(each => each.system?.transformationId === id);
-      // "If you already have access to the ... Enhancement, master it if it isn't already mastered" (`mastersGranted: true`).
-      if (already && (trait.mastersGranted === true) && !(Number(already.system?.mastery) > 0)) await already.update({ "system.mastery": 1 });
-      if (already) continue;
-      const given = await T.addTransformation(actor, id);
-      if (given) await given.setFlag("dbu-ttrpg", "grantedBy", item.id);
-    }
-  }
+  await giveTransformations(actor, item, trait, listOf(trait.grantsTransformation).map(id => ((id === "chosen") ? chosenTransformation : id)));
+  for (const option of chosenOptions(item)) await giveTransformations(actor, item, trait, listOf(option.grantsTransformation), option.id);
   return item;
+}
+
+/** The Transformations a Trait - or its Option (`option`, its id) - gives: each where it is not had, given by it, gone with it. */
+async function giveTransformations(actor, item, trait, ids, option = "") {
+  if (!ids.some(Boolean)) return;
+  const T = await import("./transformations.mjs");
+  for (const id of ids.filter(Boolean)) {
+    const already = T.transformationItems(actor).find(each => each.system?.transformationId === id);
+    // "If you already have access to the ... Enhancement, master it if it isn't already mastered" (`mastersGranted: true`).
+    if (already && (trait?.mastersGranted === true) && !(Number(already.system?.mastery) > 0)) await already.update({ "system.mastery": 1 });
+    if (already) continue;
+    const given = await T.addTransformation(actor, id);
+    if (given) await given.setFlag("dbu-ttrpg", "grantedBy", item.id);
+    if (given && option) await given.setFlag("dbu-ttrpg", "grantedByOption", option);
+  }
+}
+
+/**
+ * What a Trait makes of its choice (`grantsTransformation: chosen` - Awoken Embers (1); `grantsWeapon: chosen` - Integrated Weapon), as it is chosen
+ * on its Options tab - nothing being asked as it is gained. Chosen again: the Transformation it gave before off, the new one on; its Weapon made
+ * the new Category's, its Grade, Qualities and name (but its Category's) kept.
+ */
+async function givenByChoice(item, file, old, value) {
+  const actor = item?.actor;
+  if (!actor || (old === value)) return;
+  if (listOf(file.grantsTransformation).includes("chosen")) {
+    const T = await import("./transformations.mjs");
+    const before = T.transformationItems(actor).find(each => old && (each.system?.transformationId === old)
+      && (each.flags?.["dbu-ttrpg"]?.grantedBy === item.id));
+    if (before) await T.removeTransformation(actor, before.id);
+    await giveTransformations(actor, item, file, [value]);
+  }
+  if (String(file.grantsWeapon) !== "chosen") return;
+  const weapon = Array.from(actor.items).find(each => (each.type === "gear") && (each.system?.crafted?.kind === "weapon")
+    && (each.flags?.["dbu-ttrpg"]?.grantedBy === item.id));
+  const category = getTrait(value);
+  if (!weapon) await grantWeapon(actor, item, file);
+  else if (category) {
+    const { composeEffects } = await import("./gear.mjs");
+    const crafted = { ...(weapon.system.crafted.toObject?.() ?? weapon.system.crafted), category: category.id, weaponType: category.weaponType };
+    await weapon.update({ ...((weapon.name === getTrait(old)?.name) ? { name: category.name } : {}), "system.crafted.category": category.id,
+      "system.crafted.weaponType": category.weaponType, "system.crafted.effects": composeEffects(crafted, weapon.system.crafted.effects ?? "", { getTrait }) });
+  }
 }
 
 /** A Trait's `grantsWeapon`: that Category's Weapon at `grantsWeaponGrade`, named `grantsWeaponName` - Integrated, Active if room. */
@@ -2744,30 +2780,32 @@ function freeUnique(uniqueItemFrom, definition, item, { applied = [], chosenType
   return data;
 }
 
-/** A Unique Ability of that type and TP Cost or less, not had, chosen - or null (Denizen of the Demon Realm's). */
-/** The Unique Abilities a `grantsUniqueChoice` offers: of that type and TP Cost or less, not had. */
-export function uniqueChoiceOffered(most, held, type = "") {
-  return traitsOfKind("unique").filter(each => !each.owner && !held.has(each.id)
-    && ((Number(each.tpCost) || 0) <= most) && (!type || [type, "both"].includes(each.uaType)))
+/**
+ * The Unique Abilities a `grantsUniqueChoice` offers: of that type and TP Cost or less, not had - `keep` the one it gave, offered whatever its
+ * cost. Not one with no TP Cost ("N/A" - Barrier Bubble, Time Skip...: its Transformation's to give), unless any cost will do.
+ */
+export function uniqueChoiceOffered(most, held, type = "", keep = "") {
+  return traitsOfKind("unique").filter(each => !each.owner && (each.id === keep || (!held.has(each.id)
+    && (!Number.isFinite(most) || ((Number(each.tpCost) > 0) && (Number(each.tpCost) <= most))) && (!type || [type, "both"].includes(each.uaType)))))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-async function askUniqueChoice(actor, name, most, held, type = "") {
-  const offered = uniqueChoiceOffered(most, held, type);
-  if (!offered.length) return null;
-  const escape = Handlebars.escapeExpression;
-  const said = value => [].concat(value ?? []).join(", ");
-  const id = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: `${actor.name} - ${name}` },
-    content: `<p class="dbu-respond-hint">A ${type ? `${type.charAt(0).toUpperCase()}${type.slice(1)} ` : ""}Unique Ability of ${most} TP or less.</p>
-      <select name="unique">${offered.map(each => `<option value="${escape(each.id)}">${escape(`${each.name} - ${
-        Number(each.tpCost) || 0} TP${said(each.prerequisite) ? ` - ${said(each.prerequisite)}` : ""}`)}</option>`).join("")}</select>`,
-    buttons: [{ action: "take", label: "Take it", default: true,
-      callback: (event, button, dialog) => dialog.element.querySelector('select[name="unique"]')?.value ?? null },
-      { action: "cancel", label: "Later, by hand" }],
-    rejectClose: false
-  });
-  return offered.find(each => each.id === id) ?? null;
+/**
+ * The TP Cost a Trait's choice of a Unique Ability goes up to: what it says - or any, Devil (3)'s "For the Unique Monstrosity Monstrous Trait,
+ * you may select any Unique Ability regardless of the TP Cost".
+ */
+export function uniqueChoiceMost(actor, traitId, most) {
+  return ((traitId === "unique-monstrosity") && (actor?.system?.effects?.slots?.["devil.anyUnique"] === true)) ? Infinity : (Number(most) || 0);
+}
+
+/**
+ * The Unique Ability a `grantsUniqueChoice` gives, as an Item: of its Type where the choice asks one; what is left of the TP it goes up to for its
+ * Advancements where the Trait says so (`grantsUniqueChoiceLeftover` - Marvelous Magic (3)).
+ */
+function chosenUnique(uniqueItemFrom, picked, item, { type = "", most = 0, leftover = false } = {}) {
+  const data = freeUnique(uniqueItemFrom, picked, item, { chosenType: (picked.uaType === "both") ? type : "" });
+  if (leftover && Number.isFinite(most)) data.system.unique.advancementBudget = Math.max(0, most - (Number(picked.tpCost) || 0));
+  return data;
 }
 
 /**
@@ -2817,18 +2855,13 @@ async function giveGrants(actor, item, grants, name, answers = undefined) {
   }
 
   // "Select any Magical Unique Ability with a TP Cost of 30 or less ... You gain access to that Unique Ability while you
-  // possess this Trait" (Denizen of the Demon Realm's) - which, asked; its Prerequisites shown, the table's.
+  // possess this Trait" (Denizen of the Demon Realm's) - its Prerequisites shown, the table's.
   if (grants.uniqueChoice) {
-    // Devil (3): "For the Unique Monstrosity Monstrous Trait, you may select any Unique Ability regardless of the TP Cost".
-    const cap = ((item.flags?.["dbu-ttrpg"]?.sourceId === "unique-monstrosity") && (actor.system?.effects?.slots?.["devil.anyUnique"] === true))
-      ? Infinity : grants.uniqueChoice;
-    const picked = (answers !== undefined)
-      ? (uniqueChoiceOffered(cap, held, grants.uniqueChoiceType).find(each => each.id === answers.unique) ?? null)
-      : await askUniqueChoice(actor, name, cap, held, grants.uniqueChoiceType);
+    const most = uniqueChoiceMost(actor, item.flags?.["dbu-ttrpg"]?.sourceId, grants.uniqueChoice);
+    // Answered on its race's window - else chosen on its Options tab (changeGrant), marked till then.
+    const picked = uniqueChoiceOffered(most, held, grants.uniqueChoiceType).find(each => each.id === answers?.unique) ?? null;
     if (picked) {
-      const data = freeUnique(uniqueItemFrom, picked, item, { chosenType: (picked.uaType === "both") ? (grants.uniqueChoiceType || "") : "" });
-      if (grants.uniqueChoiceLeftover && Number.isFinite(cap)) data.system.unique.advancementBudget = Math.max(0, cap - (Number(picked.tpCost) || 0));
-      created.push(data);
+      created.push(chosenUnique(uniqueItemFrom, picked, item, { type: grants.uniqueChoiceType, most, leftover: grants.uniqueChoiceLeftover }));
       held.add(picked.id);
     }
   }
@@ -3089,6 +3122,8 @@ export async function changeRacialOption(item, optionId, replacing = "", prepare
       advancements: listOf(option.uniqueAdvancements) })),
     talents: listOf(option.grantsTalent)
   }, option.name);
+  // Saiyan Heritage's Tailed: the Oozaru - gone with the Option, as all it gives (above).
+  await giveTransformations(actor, item, trait, listOf(option.grantsTransformation), option.id);
   return true;
 }
 

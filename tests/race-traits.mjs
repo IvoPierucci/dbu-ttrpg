@@ -162,6 +162,7 @@ check("an exchanged Factor Trait stands for what it replaced: exchangeable again
   const again = [Boolean(row(slot)), Boolean(row("part-beast")), marks(), steady()];
   // One exchanged before this: the race Trait given back as its Traits are put right, and marked.
   who.items.splice(who.items.indexOf(row(slot)), 1);
+  await who.items.find(each => ![slot, "were-beast"].includes(sourceOf(each))).setFlag("dbu-ttrpg", "normalTrait", true);
   await RT.syncRaceTraits(who);
   const old = [Boolean(row(slot)), marks(), steady()];
   await RT.exchangeRaceTrait(who, row("were-beast").id, "");

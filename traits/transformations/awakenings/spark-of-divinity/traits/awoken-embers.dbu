@@ -2,7 +2,7 @@ id: spark-of-divinity-awoken-embers
 name: Awoken Embers
 order: 1
 slot: trait
-# (1) A Transformation with the God Ki Aspect, asked as it is gained, and given (`grantsTransformation: chosen`). Every one not had is
+# (1) A Transformation with the God Ki Aspect, chosen on its Options tab, and given (`grantsTransformation: chosen`). Every one not had is
 # offered; those whose Racial Requirement, Prerequisites or Tier of Power Requirement are not met say so beside their names - warned about,
 # never left out (the owner's rule for requirements). Gone with the Awakening, as every Transformation a Trait gives.
 choose: godKiTransformation
@@ -19,8 +19,8 @@ text: >
 
 ---
 
-# (1) Its header's `choose` and `grantsTransformation`. Picked again later on its Options tab, the Transformation first given stays and the new
-# one is not added: the table's.
+# (1) Its header's `choose` and `grantsTransformation`. Picked again later on its Options tab, the Transformation first given goes and the new
+# one is given.
 
 # (2)(3) In the God Ki State: Stress Bonus 1, Combat Rolls 1(T).
 [passive, effect 2]
