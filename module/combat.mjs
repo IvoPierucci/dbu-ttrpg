@@ -1481,10 +1481,17 @@ export function registerDefeatHooks() {
       Math.min(Number(actor.system.ki?.ceiling ?? actor.system.ki?.max) || 0, Number(written) + Math.floor((Number(written) - before) / 2)));
   });
 
+  // Characters whose Undying State a change of Life Points is taking away right now: that change says their Defeat, not the State's leaving.
+  const collapsing = new Set();
   Hooks.on("preUpdateActor", (actor, changes, options) => {
     if (!isCharacter(actor)) return;
-    if (foundry.utils.getProperty(changes, "system.life.value") === undefined) return;
+    const life = foundry.utils.getProperty(changes, "system.life.value") !== undefined;
+    // And a State's leaving, which may be a Defeat with no Life Points written: Undying forbade it (Undying (1)). While an Encounter runs -
+    // the end of one takes States off too, and nobody is Defeated in it any more.
+    if (!life && !(game.combat?.started && foundry.utils.hasProperty(changes, "system.states"))) return;
     options.dbuWasDefeated = actor.system.defeated;
+    options.dbuWasUndying = (Number(actor.system.states?.undying) || 0) > 0;
+    if (!life) return;
     // Will to Survive (Damage & Recovery): "If you are Defeated and one of you or your Ally's effects causes you to regain Life
     // Points, you immediately stop being Defeated. You can only apply Will to Survive once per Combat Encounter." A Defeat that
     // stands (not one still being answered): the first time, up; after it, the Life held where it was - and said.
@@ -1551,7 +1558,18 @@ export function registerDefeatHooks() {
     if ((actor.system.effects?.slots?.["undead.collapse"] === true) && ((Number(actor.system.states?.undying) || 0) > 0)
       && ((Number(actor.system.life?.value) || 0) <= -Math.ceil((Number(actor.system.life?.max) || 0) / 2))) {
       const { leaveState } = await import("./effects/moments-runtime.mjs");
-      await leaveState(actor, "undying");
+      collapsing.add(actor.uuid);
+      try { await leaveState(actor, "undying"); }
+      finally { collapsing.delete(actor.uuid); }
+    }
+    // Undying (1): "If your Life Points are in a negative value when you leave this State, you are immediately Defeated. No effects can
+    // prevent you from being Defeated from this effect." As written on them: out of the State they read as no less than the minimum.
+    const undyingOver = Boolean(options.dbuUndyingOver) || (Boolean(options.dbuWasUndying) && !((Number(actor.system.states?.undying) || 0) > 0)
+      && ((Number(actor._source?.system?.life?.value) || 0) < 0));
+    // A minimum below nothing (Survivor's) would leave them standing: to it.
+    if (undyingOver && !actor.system.defeated) {
+      await actor.update({ "system.life.value": Number(actor.system.life?.min) || 0 }, { dbuUndyingOver: true });
+      return;
     }
 
     // `dbuKnockedAs`: their own effect, answered by their own alone as if that Opponent's attack had (Cycle of Pain and Power (4)).
@@ -1621,12 +1639,13 @@ export function registerDefeatHooks() {
     // Held back here and begun when it is.
     if (options.dbuDefeatHeld) return;
 
+    if (undyingOver) return beginDefeat(actor, { silenced: true, final: true, knockedBy: options.dbuKnockedBy ?? "", silencedBy: "Undying" });
     return beginDefeat(actor, { silenced: Boolean(options.dbuSilenced), knockedBy: options.dbuKnockedBy ?? "",
       silencedBy: (typeof options.dbuSilenced === "string") ? options.dbuSilenced : "" });
   };
   Hooks.on("updateActor", (actor, changes, options) => {
     if (!isCharacter(actor)) return;
-    if (options.dbuWasDefeated === undefined) return;
+    if ((options.dbuWasDefeated === undefined) || (collapsing.has(actor.uuid) && !foundry.utils.hasProperty(changes, "system.life.value"))) return;
     const running = Promise.all([defeatsRunning.get(actor.uuid), lifeChanged(actor, options)]).finally(() => {
       if (defeatsRunning.get(actor.uuid) === running) defeatsRunning.delete(actor.uuid);
     });
@@ -1639,12 +1658,13 @@ export function registerDefeatHooks() {
  * A character at nothing, being Defeated: what may still catch them, and the announcement.
  *
  * `silenced` is Complete Annihilation's: "If an Opponent is Defeated by this Attacking Maneuver,
- * they cannot activate any effects with the Triggered/Defeated Keyword" - so nothing is offered.
+ * they cannot activate any effects with the Triggered/Defeated Keyword" - so nothing is offered. `final`: nor anything else that
+ * would prevent it (Undying (1)).
  */
-export async function beginDefeat(actor, { silenced = false, knockedBy = "", silencedBy = "" } = {}) {
+export async function beginDefeat(actor, { silenced = false, final = false, knockedBy = "", silencedBy = "" } = {}) {
   {
     // "You Can't Die...!" (a Desperation Effect): Defeated by an Attacking Maneuver - a Defeated Ally's Karma, their Life 1.
-    if (knockedBy && await (await import("./desperation.mjs")).youCantDie(actor)) return;
+    if (knockedBy && !final && await (await import("./desperation.mjs")).youCantDie(actor)) return;
     // Something may still catch them. Whatever answers this writes Life Points, and
     // the character is re-derived before the second Moment is even considered.
     if (!silenced) await fireMoment(actor, "defeated", { damage: 0 });
@@ -1664,7 +1684,7 @@ export async function beginDefeat(actor, { silenced = false, knockedBy = "", sil
     // nobody can answer is a step the table has to click past for no reason.
     const who = witnesses(actor);
     // Silenced, still Lion's Heart's kind - not the Keyword's (the user's).
-    const pending = silenced ? await anybodyAnswers("lethal-only", [actor.uuid], actor.uuid)
+    const pending = final ? false : silenced ? await anybodyAnswers("lethal-only", [actor.uuid], actor.uuid)
       : await anybodyAnswers("defeated", who, actor.uuid);
 
     if (!pending) {

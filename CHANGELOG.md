@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Leaving the Undying State with negative Life Points is a Defeat at once, that nothing prevents: no card said it, and the fight went on with them at 0.
+- Two Triggered/Defeated effects ticked on one Defeated card were both applied: one is chosen. With an additional use (Unending), another may be used on the same card
+  if the first does not save you. The card of somebody saved no longer asks Death or KO.
 - Characters who lacked a list (one a newer version added, on characters made before it) shared it till written: what one got on a clock, among others,
   showed on the rest. Each has its own.
 - Entering a Transformation no longer sets off the "upon entering" effects of those already in use: Kaioken on Ultra Instinct raised Mindful a level and gave

@@ -182,6 +182,19 @@ check("a parameterised Moment still matches its Moment",
   // The two Moments stay apart, which is the whole reason for the wait.
   check("defeated and defeat-resolved are still two Moments",
     /key: "defeat-resolved"/.test(MOMENTS) && /key: "defeated"/.test(MOMENTS), true);
+  // Undying (1): "If your Life Points are in a negative value when you leave this State, you are immediately Defeated. No effects can prevent
+  // you from being Defeated from this effect" - said though no Life Points were written, and with nothing to answer it.
+  check("leaving a State is asked for a Defeat too, and out of Undying below nothing it is final",
+    [COMBAT.includes('if (!life && !(game.combat?.started && foundry.utils.hasProperty(changes, "system.states"))) return;'),
+     COMBAT.includes("if (undyingOver) return beginDefeat(actor, { silenced: true, final: true,"),
+     COMBAT.includes("const pending = final ? false : silenced ?"), COMBAT.includes("if (knockedBy && !final && await"),
+     COMBAT.includes("collapsing.has(actor.uuid)")], [true, true, true, true, true]);
+  // "Only one effect of this kind per Combat Encounter": two ticked on one Defeat both answered it (found in the simulator, 2026-12-22).
+  check("one Triggered/Defeated effect on a Defeat; another may follow where one more is allowed",
+    [CHAT.includes('ui.notifications.warn("Only one Triggered/Defeated effect at a time: choose one.");'),
+     CHAT.includes("applied: (card.applied ?? []).filter(uuid => uuid !== actor.uuid) } });")], [true, true]);
+  check("saved, no Death or KO is asked on the card, nor that something can still answer it",
+    [CHAT.split('pending: false, up: true, detail: ""').length - 1, CHAT.includes('!card.pending && !card.up && subject) deathButtons(')], [2, true]);
   check("and the bare Defeated line is gone",
     /dbu-check-parts">Defeated</.test(COMBAT), false);
 }

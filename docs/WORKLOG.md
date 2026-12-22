@@ -237,6 +237,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude):** a Defeat is asked for as States change too (combat.mjs registerDefeatHooks): out of Undying below nothing it is `final`
+  (beginDefeat). One Triggered/Defeated effect a tick on the card. Both found in the simulator and seen fixed there.
 - **2026-12-22 (Ivo's Claude):** `tools/simulator`: the simulator those fights were played in, for anybody's characters (Settings' Export). Its first run in the
   repository found every `initial: []` shared between characters: `initial: () => []`, checked in tests/character-file.mjs.
 - **2026-12-22 (Ivo's Claude):** two of the owner's Characters played out in a real Foundry client, and what that found fixed: `enteredIds` on the transform Moment

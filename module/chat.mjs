@@ -18,7 +18,7 @@ import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelPar
   woundResourceStacks, woundResources } from "./duel.mjs";
 import { featureDef } from "./technique.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
-import { answersEntering, automaticIds, burstLimitBlock, chosenAsItHappens, dodgeOnly, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
+import { answersEntering, automaticIds, burstLimitBlock, chosenAsItHappens, dodgeOnly, momentOf, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
 import { bondOf, evaluate as evaluateCondition, partnerOf as partnerOfSync } from "./effects/conditions.mjs";
 import { permits } from "./effects/interpreter.mjs";
 import { actionsLeft, actionsWithin, convertActions, convertibleActions, frozenBy, frozenTurnOf, refundActions, spendActions, strikeLightning, weatherToRoll }
@@ -44939,7 +44939,8 @@ function renderMoment(message, html) {
   // Death (Damage & Recovery): "When you are Defeated by the Attacking Maneuver, Unique Ability, or effect of a Character, they
   // can declare their intent; Death or KO. If it is Death, then your Character will die unless you spend 1 Karma Point to
   // survive." Settled, the intent asked of whoever did it (or the GM); Death, the one Defeated pays or dies.
-  if ((card.moment === "defeated") && !card.pending && subject) deathButtons(message, card, subject, buttons);
+  // Not of one who was saved from it (`up`).
+  if ((card.moment === "defeated") && !card.pending && !card.up && subject) deathButtons(message, card, subject, buttons);
 
   // A defeat that something might still answer is not settled yet, and saying so is the
   // whole point of announcing it before it stands. Somebody has to say when it does.
@@ -45145,6 +45146,13 @@ async function answerMoment(message, card, actor) {
     ui.notifications.warn("Only one Burst Limit an Encounter: choose one.");
     return;
   }
+  // "Only one effect of this kind per Combat Encounter": one on a Defeat - an additional one (Unending (1)) after it, should it not save them.
+  // What answers without the Keyword (Lion's Heart (2)) is none of its business.
+  if ((card.moment === "defeated") && (ticked.filter(entry => momentOf(entry.program.blocks?.[0]) === "defeated").length > 1)) {
+    await actor.update({ "system.armedTalents": (actor.system.armedTalents ?? []).filter(id => !ticked.some(entry => entry.blockId === id)) });
+    ui.notifications.warn("Only one Triggered/Defeated effect at a time: choose one.");
+    return;
+  }
   if (ticked.filter(entry => entry.program.blocks?.[0]?.modifiers?.outOfSequence).length > 1) {
     await actor.update({ "system.armedTalents": (actor.system.armedTalents ?? []).filter(id => !ticked.some(entry => entry.blockId === id)) });
     ui.notifications.warn("Only one Out-of-Sequence Maneuver for one trigger: choose one.");
@@ -45215,9 +45223,11 @@ async function answerMoment(message, card, actor) {
       // Genetic Zenkai (2): a Triggered/Defeated effect used, and not Defeated after it.
       if (keyword.length) await answerFor(actor, "defeat-escaped", {});
       requestEdit(message, { type: "moment",
-        moment: { ...answered, pending: false, title: `${actor.name} is back on their feet` } });
+        moment: { ...answered, pending: false, up: true, detail: "", title: `${actor.name} is back on their feet` } });
     }
     else if (!anyoneAnswers("defeated", answered.subjects ?? [], answered.subjectUuid)) await settleDefeat(message, answered);
+    // Not saved by it, and another may be used yet (Unending (1)): the card still theirs to answer.
+    else requestEdit(message, { type: "moment", moment: { ...card, applied: (card.applied ?? []).filter(uuid => uuid !== actor.uuid) } });
   }
   // The end of the Round before, answered now - from each Trait whose effect was ticked for it.
   const late = chosen.filter(entry => String(entry.program.blocks?.[0]?.moment ?? "") === "end-of-round");
@@ -45245,7 +45255,7 @@ async function settleDefeat(message, card) {
   if (!actor.system.defeated) {
     requestEdit(message, {
       type: "moment",
-      moment: { ...card, pending: false, title: `${actor.name} is back on their feet` }
+      moment: { ...card, pending: false, up: true, detail: "", title: `${actor.name} is back on their feet` }
     });
     return;
   }
@@ -45262,7 +45272,7 @@ async function settleDefeat(message, card) {
 
   requestEdit(message, {
     type: "moment",
-    moment: { ...card, pending: false, title: `${actor.name} is Defeated` }
+    moment: { ...card, pending: false, detail: "", title: `${actor.name} is Defeated` }
   });
 }
 
