@@ -237,6 +237,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude):** in 0.3.73. Divine Ki Points full till touched (`divineKi.filled` "", combat.mjs divineKiTouched), filled as an Encounter begins; Progression's
+  RLM, LP per PL and KP per PL; the Stamina marks on the Ki bar; a review of Fission and Planets; Character Creation checked against its page.
 - **2026-12-22 (Ivo's Claude):** in 0.3.72. Fission (fission.mjs, traits/other/fission/; the owner's link), played in the simulator. New Moments near-damage-cut and near-damage-raise
   (chat.mjs nearDamageButtons), `fireChosen` for what is ticked and fired at once - the damage-cut Moment had never worked. Waits on Reborn Potential (not built).
 - **2026-12-22 (Ivo's Claude):** in 0.3.71. Planets, Gravity and Dimensions (planets.mjs, gravity.mjs; the owner's three links): views of the Battlefields tab, played in the simulator.
