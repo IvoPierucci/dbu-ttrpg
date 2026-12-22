@@ -298,6 +298,10 @@ check("ToP Mod and Crit Target gone from both, Custom Buffs doing them (the user
        PROGRESSION.includes("{{system.stressBonus}}"), SHEET.includes('stressBonusWorkings: workingsTable(this.actor.system, "stressBonus"),'),
        SHEET.includes('racialLifeModifier: workingsTable(system, "racialLifeModifier", { total: system.racialLifeModifier,')],
       [1, true, true, false, true, true]);
+    // The owner's, 2026-12-22: short names over the boxes, the whole of it first on the hover; Life and Ki Points per Power Level beside it.
+    const boxes = [...PROGRESSION.matchAll(/<label class="dbu-readout" data-tooltip-html="<p>([^<]+)<\/p>\{\{workings\.(\w+)\}\}">([^\n]+)\n\s*<span class="dbu-readout-box">\{\{([\w.]+)\}\}/g)];
+    checkSame("RLM, LP/PL and KP/PL, side by side", boxes.map(m => m.slice(1)), [["Racial Life Modifier", "racialLifeModifier", "RLM", "system.racialLifeModifier"],
+      ["Life Points per Power Level", "lifePerLevel", "LP/PL", "lifePerLevel"], ["Ki Points per Power Level", "kiPerLevel", "KP/PL", "system.kiPerLevel"]]);
   }
   // The Aptitudes in the user's pairs (2026-11-15); the Diminishing counters in the Turn State; Long Range a box of its own.
   const COMBAT = read("templates", "parts", "actor-combat.hbs");

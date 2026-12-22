@@ -2909,16 +2909,27 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Undead Survival (1): "this can allow your Racial Life Modifier to become negative".
     if (this.effects?.slots?.["racialLife.mayGoNegative"] !== true) this.racialLifeModifier = Math.max(0, this.racialLifeModifier);
 
+    // What effects give for each Power Level, beside the Racial Life Modifier - Progression's LP/PL and KP/PL (the owner's, 2026-12-22), each
+    // with its workings. An Adversary's "Max LP per PL" and "Max KP per PL" too: "for each Power Level reached".
+    // Statstick (2): "Double the amount of Maximum Life and Ki Points you gain due to your Adversary Category."
+    const categoryTimes = (this.effects?.slots?.["statstick.double"] === true) ? 2 : 1;
+    this.lifePerLevel = withEffects(this, "life.perLevel", this.transformationBonuses.lifePerLevel
+      + (this.adversaryGains.lifePerLevel * categoryTimes * (this.effects?.slots?.["adversaryLife.multiplier"]?.multiply ?? 1)), { min: null, parts: [
+      { label: "Written by hand", value: this.transformationBonuses.lifePerLevel },
+      { label: "Adversary Category", value: this.adversaryGains.lifePerLevel * categoryTimes * (this.effects?.slots?.["adversaryLife.multiplier"]?.multiply ?? 1) }] });
+    this.kiPerLevel = withEffects(this, "ki.perLevel", this.transformationBonuses.kiPerLevel + (this.adversaryGains.kiPerLevel * categoryTimes),
+      { min: null, parts: [{ label: "Written by hand", value: this.transformationBonuses.kiPerLevel },
+        { label: "Adversary Category", value: this.adversaryGains.kiPerLevel * categoryTimes }] });
+    // A Minion's, "after all other calculations": its Master's to it, and Minion Creation's (both below) - shown with them, added apart.
+    this.lifePerLevelAfter = (this.minion ? [{ label: "From its Master", value: Number(this.minionGifts?.lifePerLevel) || 0 },
+      { label: "Minion Creation", value: this.minionLifeStep ? 2 : 0 }] : []).filter(part => part.value);
+
     this.life.max = DBUCharacterData.maxLife({
       powerLevel: this.powerLevel,
       tenacityScore: atts.tenacity.score,
       // Without what was gained not retroactively.
       racialLifeModifier: this.racialLifeModifier - (Number(this.lifeModifierGained) || 0),
-      // And an Adversary's "Max LP per PL": "for each Power Level reached".
-      // Statstick (2): "Double the amount of Maximum Life and Ki Points you gain due to your Adversary Category."
-      lifePerLevelBonus: this.transformationBonuses.lifePerLevel + slot(this, "life.perLevel")
-        + (this.adversaryGains.lifePerLevel * ((this.effects?.slots?.["statstick.double"] === true) ? 2 : 1)
-          * (this.effects?.slots?.["adversaryLife.multiplier"]?.multiply ?? 1)),
+      lifePerLevelBonus: this.lifePerLevel,
       // Alternate Life Point Generation (a Variant Rule): each Level after the first its roll, 12 where none is written.
       levelLife: levelLifePoints(this.parent, this.powerLevel)
     });
@@ -2943,9 +2954,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
 
     this.ki.max = DBUCharacterData.maxKi({
       powerLevel: this.powerLevel,
-      // And an Adversary's "Max KP per PL".
-      kiPerLevelBonus: this.transformationBonuses.kiPerLevel + slot(this, "ki.perLevel")
-        + (this.adversaryGains.kiPerLevel * ((this.effects?.slots?.["statstick.double"] === true) ? 2 : 1))
+      kiPerLevelBonus: this.kiPerLevel
     });
     this.ki.max = Math.max(0, withEffects(this, "ki.max", this.ki.max));
     // Ki Points & Capacity (Minion Rules): "the typical Capacity Rate for their Power Level but set their Maximum Ki Points to

@@ -346,6 +346,25 @@ actors.push(old);
     [Math.floor(refined.system.surgency / 2), true, 0]);
 }
 
+// --- Life and Ki Points per Power Level (the owner's, 2026-12-22): what effects give, with what gave it --------------------------------------
+{
+  const { workingsTable } = await import(modUrl("breakdown.mjs"));
+  const holder = (trait, more = {}) => {
+    const actor = new TestActor({ _id: F.utils.randomID(), name: "x", type: "character", system: { race: "saiyan", powerLevel: 10, ...more },
+      items: trait ? [{ _id: id("x"), name: getTrait(trait).name, type: "talent", flags: { "dbu-ttrpg": { sourceId: trait } }, system: { script: getTrait(trait).script } }] : [] });
+    actor.system.prepareBaseData?.();
+    actor.system.prepareDerivedData();
+    return actor.system;
+  };
+  const plain = holder(""), tough = holder("fortitude");
+  check("none, 0; Fortitude's 2 Life Points a Level, 20 of the Maximum at Power Level 10 - named on the hover",
+    [[plain.lifePerLevel, plain.kiPerLevel], tough.lifePerLevel, tough.kiPerLevel, tough.life.max - plain.life.max, /Fortitude/.test(workingsTable(tough, "life.perLevel", { bare: true })),
+     /Base/.test(workingsTable(tough, "life.perLevel", { bare: true }))],
+    [[0, 0], 2, 0, 20, true, false]);
+  const written = holder("", { transformationBonuses: { lifePerLevel: 1, kiPerLevel: 3 } });
+  check("one written by hand before counts, and is said", [written.lifePerLevel, written.kiPerLevel, written.ki.max - plain.ki.max, /Written by hand/.test(workingsTable(written, "ki.perLevel"))], [1, 3, 30, true]);
+}
+
 // --- The sheet ----------------------------------------------------------------------------------------------------------------------
 {
   const settings = globalThis.Handlebars.compile(read("templates", "parts", "actor-settings.hbs"));

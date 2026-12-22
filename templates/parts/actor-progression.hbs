@@ -48,8 +48,15 @@
 
       {{! The Racial Life Modifier where the Stress Bonus was (the user's, 2026-12-03; the Stress Bonus is the Transformations tab's): the
           value every effect reads, and on hover how it is made - the race's, what changes it, what was gained this Encounter. }}
-      <label class="dbu-readout" data-tooltip-html="<p>Life Points for every Power Level, with Tenacity.</p>{{workings.racialLifeModifier}}">Racial Life Modifier
+      <label class="dbu-readout" data-tooltip-html="<p>Racial Life Modifier</p>{{workings.racialLifeModifier}}">RLM
         <span class="dbu-readout-box">{{system.racialLifeModifier}}</span>
+      </label>
+      {{! What effects give for each Power Level (the owner's, 2026-12-22): Life Points - Greater Mutation's - and Ki Points - Spirit Control's. }}
+      <label class="dbu-readout" data-tooltip-html="<p>Life Points per Power Level</p>{{workings.lifePerLevel}}">LP/PL
+        <span class="dbu-readout-box">{{lifePerLevel}}</span>
+      </label>
+      <label class="dbu-readout" data-tooltip-html="<p>Ki Points per Power Level</p>{{workings.kiPerLevel}}">KP/PL
+        <span class="dbu-readout-box">{{system.kiPerLevel}}</span>
       </label>
       {{! Without a race the Scores' row is not drawn: the Score cap said here instead. }}
       {{#unless racialGrants}}{{#unless withoutLimit}}

@@ -384,7 +384,7 @@ export function contributionLine(part) {
  * `total` overrides the answer, for the values clamped once more outside every Slot. A
  * table whose answer differs from the number it is attached to is worse than no table.
  */
-export function workingsTable(system, key, { extra = [], total = null, aside = [], more = [] } = {}) {
+export function workingsTable(system, key, { extra = [], total = null, aside = [], more = [], bare = false } = {}) {
   const keys = Array.isArray(key) ? key : [key];
   const steps = keys.map(one => system.effects?.workings?.[one]).filter(Boolean);
   if (!steps.length) return "";
@@ -397,7 +397,8 @@ export function workingsTable(system, key, { extra = [], total = null, aside = [
   // did not apply.
   const named = (first.parts ?? []).filter(part => Number(part.value) !== 0);
   if (named.length) for (const part of named) lines.push(partLine({ label: part.label, value: part.value, written: part.written }));
-  else lines.push(partLine({ label: "Base", value: first.base }));
+  // `bare`: nothing said of a base of 0 - a value effects alone give (Progression's LP/PL and KP/PL).
+  else if (!bare || Number(first.base)) lines.push(partLine({ label: "Base", value: first.base }));
 
   for (const step of steps) {
     for (const part of step.contributions ?? []) lines.push(contributionLine(part));

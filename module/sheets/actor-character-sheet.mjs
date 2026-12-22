@@ -951,6 +951,12 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   }
 
 
+  /** The Life Points effects give for each Power Level, a Minion's from its Master among them. */
+  #lifePerLevel() {
+    const system = this.actor.system;
+    return (Number(system.lifePerLevel) || 0) + (system.lifePerLevelAfter ?? []).reduce((sum, part) => sum + part.value, 0);
+  }
+
   /**
    * What every value on the sheet is made of, as a table per value.
    *
@@ -990,6 +996,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         // Said only where the sum came to less than 0 and was held there - not for a race whose modifier is 0.
         extra: [(((Number(system.effects?.workings?.racialLifeModifier?.value) || 0) + (Number(system.lifeModifierGained) || 0)) < 0)
           && (system.effects?.slots?.["racialLife.mayGoNegative"] !== true) ? "Never below 0" : ""] }),
+      // And what effects give for each Power Level (the owner's, 2026-12-22): Life Points - a Minion's from its Master with them - and Ki Points.
+      lifePerLevel: workingsTable(system, "life.perLevel", { bare: true, more: system.lifePerLevelAfter ?? [], total: this.#lifePerLevel() }),
+      kiPerLevel: workingsTable(system, "ki.perLevel", { bare: true }),
       "life.max": of("life.max"),
       "ki.max": of("ki.max"),
 
@@ -1134,6 +1143,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
 
     // What each value is made of, for the hover on it.
     context.workings = this.#workings();
+    context.lifePerLevel = this.#lifePerLevel();
 
     // Attributes and Saving Throws as rows rather than as the raw objects: each needs
     // the table for its own key, and a template cannot build "agility" + ".mod".
