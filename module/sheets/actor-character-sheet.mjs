@@ -140,6 +140,7 @@ import { ultimatesUsed as ultimatesUsedBy, whyNotTechnique } from "../technique-
 import { favoredTechniqueTP } from "../favored.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
+import { exportCharacter, importCharacter } from "../character-file.mjs";
 import { awakeningPointsLeft, greaterEnhancementOf, openEarnedScalingWindow, openLifeRollsWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
   optionalRuleGroupsView,
   profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
@@ -648,6 +649,8 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       removeSpecialty: DBUCharacterSheet._onRemoveSpecialty,
       keepSpecialty: DBUCharacterSheet._onKeepSpecialty,
       changeSheetType: DBUCharacterSheet._onChangeSheetType,
+      exportCharacter: DBUCharacterSheet._onExportCharacter,
+      importCharacter: DBUCharacterSheet._onImportCharacter,
       keepSheetType: DBUCharacterSheet._onKeepSheetType,
       closeCombatWindow: DBUCharacterSheet._onCloseCombatWindow,
       toggleDebugManeuver: DBUCharacterSheet._onToggleDebugManeuver,
@@ -9138,6 +9141,18 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     if (refused) ui.notifications.warn(refused);
     else ui.notifications.info(`${actor.name} is now ${sheetTypeLabel(type)}.`);
     return actor.sheet?.render(true);
+  }
+
+  /** Settings' Export: this character saved to a .json file (character-file.mjs). */
+  static _onExportCharacter() {
+    if (!this.actor.isOwner) return;
+    return exportCharacter(this.actor);
+  }
+
+  /** Settings' Import: one brought in from a .json file, in this one's place or as a new one - asked there (character-file.mjs). */
+  static async _onImportCharacter() {
+    if (!this.isEditable) return;
+    return importCharacter(this.actor);
   }
 
   /** Not turned into another kind after all. */

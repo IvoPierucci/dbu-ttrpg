@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- Settings has Export and Import: a character saved to a .json file with all it has, and one brought in from it - in the place of the one whose
+  sheet it is (a copy of it saved first, unless unticked) or as a new one. The same file as the Actors list's Export Data.
 
 ## 0.3.65
 

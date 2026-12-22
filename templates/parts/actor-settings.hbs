@@ -384,6 +384,22 @@
   </div>
   {{/if}}
 
+  {{! The character saved to a .json file, and one brought in from it (the owner's, 2026-12-22) - character-file.mjs. }}
+  {{#if editable}}
+  <section class="panel dbu-character-file">
+    <h3 class="panel-title">
+      Export / Import
+      <span class="panel-note">A .json file</span>
+    </h3>
+    <div class="dbu-sheet-type-row">
+      <button type="button" data-action="exportCharacter"
+              data-tooltip="Save this character to a .json file: everything on its sheet, its Items and its token. Pictures are not in it, only where they are."><i class="fa-solid fa-file-export"></i> Export character</button>
+      <button type="button" data-action="importCharacter"
+              data-tooltip="Pick a .json file saved with Export. Before anything changes it asks: in this character's place, or as a new one."><i class="fa-solid fa-file-import"></i> Import character</button>
+    </div>
+  </section>
+  {{/if}}
+
   {{! Sheet type (the user's): this sheet turned into another kind - a Character into an Adversary, and the rest - with all
       it has. The ARC's: shown to the GM alone. Asked before it is done. }}
   {{#if sheetType}}

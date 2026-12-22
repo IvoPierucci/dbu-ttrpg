@@ -132,6 +132,7 @@ Patterns used throughout:
 | Fusion | `fusion.mjs`, `fusion-make.mjs`, `fusion-traits.mjs`, `fusion-dance.mjs`, `fusion-of-ki.mjs` |
 | Adversaries | `adversary.mjs`, `villainous.mjs`, `change-type.mjs` |
 | Vehicles | `vehicles.mjs`, `vehicle-crew.mjs` |
+| Export / Import | `character-file.mjs` (a character to a .json file and back, in another's place or as a new one; `IMPORT_OPTIONS` tell the `updateActor` hooks it is no change made in play - a new hook that answers a change by itself must leave it alone) |
 | Karma | `karma.mjs`, `desperation.mjs` |
 | Optional Rules | `optional-rules.mjs` (which are in play: one world setting, the GM's, `optionalRule(key)` asked by each rule's own code - a character is prepared again when it changes; the groups and their texts; the Settings tab's Add window) |
 | Other | `adventure.mjs`, `custom-buffs.mjs`, `duel.mjs`, `united-attack.mjs`, `talents.mjs`, `talent-categories.mjs`, `dice.mjs`, `breakdown.mjs` (roll breakdown rows), `search.mjs` |
