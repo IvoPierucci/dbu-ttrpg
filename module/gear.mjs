@@ -793,11 +793,65 @@ function partText(part) {
 }
 
 /**
+ * What each part wanted keeps of what was written: its body, by its key - none for one that is written anew.
+ *
+ * A part is known by its Quality and its place among those of the same one, so with two on a piece - a Jacket of 1 Slot and one of 3, a
+ * Beautiful Attire for each of two Skills - the first taken off left the second its body. Each is matched to the body its own file writes for it
+ * first, and by place after. And one still as its file writes it for another number of Slots is written again for those it has - what was
+ * left so before: a Jacket of 3 giving what 1 gives. One written over by its owner is left as it is.
+ */
+function ownParts(wanted, existing, getTrait) {
+  const out = new Map();
+  const plain = body => trimBlank(switched(body, true));
+  for (const part of wanted.filter(each => each.type !== "quality")) {
+    const had = existing.find(each => each.key === part.key);
+    if (had) out.set(part.key, had.body);
+  }
+  for (const id of new Set(wanted.filter(each => each.type === "quality").map(each => each.id))) {
+    const mine = wanted.filter(each => (each.type === "quality") && (each.id === id));
+    const left = existing.filter(each => (each.type === "quality") && (each.id === id));
+    const take = (part, had) => { out.set(part.key, had.body); left.splice(left.indexOf(had), 1); };
+    for (const part of mine) {
+      const same = left.find(each => plain(each.body) === plain(part.fresh()));
+      if (same) take(part, same);
+    }
+    const trait = getTrait?.(id);
+    const { min, max } = qualitySlotRange(trait);
+    for (const part of mine.filter(each => !out.has(each.key))) {
+      const had = left.find(each => each.key === part.key) ?? left[0];
+      if (!had) continue;
+      take(part, had);
+      for (let slots = min; slots <= max; slots++) {
+        if (plain(had.body) === plain(partBody(trait, { ...part.entry, slots }))) out.delete(part.key);
+      }
+    }
+  }
+  return out;
+}
+
+/** A built Item's Effects as they should be written, where they are not - or null (composeEffects; one of 0.3.66 or before, above). */
+export function mendedEffects(crafted, getTrait) {
+  if (!crafted?.kind || (typeof crafted.effects !== "string") || !crafted.effects.trim()) return null;
+  const now = composeEffects(crafted, crafted.effects, { getTrait });
+  return (now.trim() === crafted.effects.trim()) ? null : now;
+}
+
+/** Every piece of theirs whose Effects need it, written again (mendedEffects). How many. */
+export async function mendGearEffects(actor, getTrait) {
+  const changes = Array.from(actor?.items ?? []).filter(item => item.type === "gear")
+    .map(item => ({ _id: item.id, effects: mendedEffects(item.system?.crafted, getTrait) })).filter(change => change.effects !== null);
+  if (changes.length) await actor.updateEmbeddedDocuments("Item", changes.map(({ _id, effects }) => ({ _id, "system.crafted.effects": effects })));
+  return changes.length;
+}
+
+/**
  * Write a built Item's Category and Qualities into its Effects.
  *
  * Its Category's part and a part for each Quality that applies - one its Category takes, and
  * whose other Qualities do not hold it off. A part already there keeps what is written in it,
  * whoever wrote it; a part no longer wanted is taken out; a new one is written from its file.
+ * Of two of the same Quality, each keeps its own part as the other goes; and a part nobody wrote
+ * over - as its file writes it for some number of Slots - says the Slots it has (ownParts).
  * Text outside every part is its owner's and is left where it is. A Quality with a switch -
  * Team Outfit - has its lines kept as comments while switched off.
  *
@@ -839,14 +893,14 @@ export function composeEffects(crafted, previous, { getTrait } = {}) {
     wanted.push({ type: "quality", id: trait.id,
       key: (counted[base] > 1) ? `${base}:${counted[base]}` : base,
       flags: (trait.noStack === true) ? ["nostack"] : [],
-      name: qualityName(entry, trait), toggle: Boolean(trait.toggle), on: entry.on,
+      name: qualityName(entry, trait), toggle: Boolean(trait.toggle), on: entry.on, entry,
       fresh: () => partBody(trait, entry) });
   }
+  const kept = ownParts(wanted, existing, getTrait);
   const wantedKeys = new Set(wanted.map(part => part.key));
 
   const written = part => {
-    const kept = had.get(part.key);
-    let body = kept ? kept.body : part.fresh();
+    let body = kept.get(part.key) ?? part.fresh();
     if (part.toggle) body = switched(body, part.on);
     return { type: part.type, id: part.id, key: part.key, flags: part.flags, name: part.name, body };
   };

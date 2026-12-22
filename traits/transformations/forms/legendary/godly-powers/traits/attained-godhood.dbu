@@ -3,6 +3,8 @@ name: Attained Godhood
 order: 4
 slot: mastery
 mastery: 2
+# (1): it holds outside the Transformation too - as it is entered.
+permanent: 1
 aspects: +Natural (LV2)
 # (4) A God Maneuver, asked as it is gained.
 choose: godManeuver

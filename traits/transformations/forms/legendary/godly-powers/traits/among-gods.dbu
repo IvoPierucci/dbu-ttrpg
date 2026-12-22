@@ -3,6 +3,8 @@ name: Among Gods
 order: 3
 slot: mastery
 mastery: 1
+# (1): it holds outside the Transformation too - as it is entered.
+permanent: 1
 aspects: -Draining (LV M), +Scaling (LV M)
 description: >
   You have mastered the use of Divine Ki, securing your place in the realm of the gods.

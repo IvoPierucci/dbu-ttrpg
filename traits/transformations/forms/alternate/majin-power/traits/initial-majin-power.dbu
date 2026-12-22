@@ -3,6 +3,8 @@ name: Initial Majin Power
 order: 3
 slot: mastery
 mastery: 1
+# (1), (2): they hold outside the Transformation too - as it is entered.
+permanent: 1, 2
 aspects: -Exhausting, -Draining, +Realization, +Scaling (LV M)
 description: >
   No matter how much damage you take, you never seem to be hurt for long.

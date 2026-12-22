@@ -107,6 +107,7 @@ async function broughtUpToDate(actor, saved) {
     if (missing.length) await actor.createEmbeddedDocuments("Item", missing);
     await refreshTraitScripts(actor);
     await refreshTalentScripts(actor);
+    await (await import("./gear.mjs")).mendGearEffects(actor, (await import("./effects/traits.mjs")).getTrait);
   } catch (error) {
     // In all the same: only this is left to do, by hand.
     console.error("DBU TTRPG | Bringing up to their files the Traits and Talents of", actor.name, error);

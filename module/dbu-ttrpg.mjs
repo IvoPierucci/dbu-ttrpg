@@ -345,19 +345,21 @@ Hooks.once("ready", async () => {
   await contentLoaded;
   const { refreshTraitScripts } = await import("./race-traits.mjs");
   const { refreshTalentScripts } = await import("./talents.mjs");
+  // And what a Quality of theirs should not say (gear.mjs ownParts).
+  const { mendGearEffects } = await import("./gear.mjs");
   let items = 0;
   let characters = 0;
   for (const actor of game.actors ?? []) {
     if (!isCharacter(actor)) continue;
     try {
-      const changed = (await refreshTraitScripts(actor)) + (await refreshTalentScripts(actor));
+      const changed = (await refreshTraitScripts(actor)) + (await refreshTalentScripts(actor)) + (await mendGearEffects(actor, getTrait));
       if (changed) { items += changed; characters++; }
     } catch (error) {
       console.error("DBU TTRPG | Bringing up to their files the Traits and Talents of", actor.name, error);
     }
   }
   await game.settings.set("dbu-ttrpg", "contentRefreshedFor", version);
-  if (items) ui.notifications.info(`DBU TTRPG ${version}: ${items} Talent(s) and Racial Trait(s) on ${characters} character(s) brought up to their files.`);
+  if (items) ui.notifications.info(`DBU TTRPG ${version}: ${items} Talent(s), Racial Trait(s) and piece(s) of gear on ${characters} character(s) brought up to their files.`);
 });
 
 // Compiled effects are cached by the content they came from, so a stale entry cannot

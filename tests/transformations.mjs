@@ -4573,6 +4573,27 @@ allow counter.free;`).program.blocks[0].requires;
     [["golden-oozaru", "lightspeed-mode", "super-saiyan-2"], ["", false], ["super-saiyan-3", true], false, true, false, ["super-saiyan-2"]]);
 }
 
+// --- What is [Permanent] about a Transformation's own Aspects holds as it is entered (Sereh's check, the owner's character, 2026-12-22: Godly
+// Powers, Fully Mastered, asked its Stress Test - its Natural (LV2) was read only in it) ------------------------------------------------
+{
+  const { allTraits: every } = await import(modUrl("effects/traits.mjs"));
+  const told = every().filter(trait => trait.transformation && trait.slot && trait.aspects && /\(\d+\)-\[[^\]]*Permanent[^\]]*\]:[^\n]*Aspect/.test(String(trait.text ?? "")));
+  check("every Trait whose [Permanent] effect changes its Transformation's Aspects says so (`permanent:`)",
+    [told.length > 8, told.filter(trait => !String(trait.permanent ?? "").trim()).map(trait => trait.id)], [true, []]);
+  const mastered = (id, mastery) => {
+    const own = transformation(id, { mastery });
+    return holding([own, ...T.traitFilesFor(T.transformationFile(id)).map(each => traitItem(own, each.id))]);
+  };
+  const standing = actor => {
+    const aspects = T.aspectsOf(actor.items[0], actor.items).map(aspect => `${aspect.id}${aspect.level ? ` ${aspect.level}` : ""}`);
+    return ["draining", "exhausting", "realization", "scaling", "natural"].map(id => aspects.find(each => each.split(" ")[0] === id) ?? "").filter(Boolean);
+  };
+  check("Godly Powers, Majin Power, Power Boost out of use, Mastered: Draining and Exhausting lost, Scaling and Natural had - no Stress Test for the first two",
+    [standing(mastered("godly-powers", 2)), standing(mastered("majin-power", 3)), standing(mastered("power-boost", 1)), standing(mastered("godly-powers", 0)),
+     ["godly-powers", "majin-power"].map((id, at) => (actor => T.stressRequirementFor(actor, actor.items[0]).natural)(mastered(id, 2 + at)))],
+    [["scaling 2", "natural 2"], ["realization", "scaling 2", "natural 1"], ["realization", "scaling 1"], ["draining 2"], [true, true]]);
+}
+
 // --- Adversary Transformations kept out of a Character's Add window (the user's, 2026-11-28) -------------------------------------------
 {
   const only = T.transformationFiles().filter(file => T.adversaryOnly(file)).map(file => file.id).sort();

@@ -2510,5 +2510,31 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
      ITEM_TALENT.includes("await changeDefaultCostume(this.item, event.target.value);")], [true, true, true]);
 }
 
+// Two of one Quality on a piece, one taken off: the other keeps its own (Sereh's Jacket, the owner's character, 2026-12-22: 3 Slots giving what
+// 1 gives); one written over by its owner left alone; a piece left wrong mended, the rest untouched.
+{
+  const { composeEffects: write, mendedEffects, mendGearEffects } = GEAR_MODULE;
+  const piece = (...qualities) => ({ kind: "apparel", category: "standard-clothing", grade: 4, size: "medium", qualities });
+  const jacket = slots => ({ id: "jacket", slots });
+  const attire = choice => ({ id: "beautiful-attire", slots: 1, choice });
+  const said = text => text.split("\n").filter(line => /soakValue|skill\./.test(line)).map(line => line.trim());
+  const from = (before, after, edit = text => text) => said(write(after, edit(write(before, "", { getTrait })), { getTrait }));
+  check("of two Jackets, or two Beautiful Attires, the one left keeps its own effect, whichever goes",
+    [from(piece(jacket(1), jacket(3)), piece(jacket(3))), from(piece(jacket(1), jacket(3)), piece(jacket(1))),
+     from(piece(attire("bluff"), attire("cooking")), piece(attire("cooking"))), from(piece(attire("bluff"), attire("cooking")), piece(attire("bluff")))],
+    [["soakValue += 1(bT) * 3;"], ["soakValue += 1(bT) * 1;"], ["skill.cooking += 2;"], ["skill.bluff += 2;"]]);
+  const owned = text => text.replace("soakValue += 1(bT) * 1;", "soakValue += 9;");
+  check("one its owner wrote over kept as it is", from(piece(jacket(1)), piece(jacket(1), attire("bluff")), owned), ["soakValue += 9;", "skill.bluff += 2;"]);
+  const wrong = { ...piece(jacket(3)), effects: write(piece(jacket(1)), "", { getTrait }) };
+  const right = { ...piece(jacket(3)), effects: write(piece(jacket(3)), "", { getTrait }) };
+  const writes = [];
+  const wearer = { items: [["w", wrong], ["r", right], ["o", { ...piece(jacket(3)), effects: owned(wrong.effects) }], ["n", null]]
+    .map(([id, crafted]) => ({ id, type: "gear", system: { crafted } })), updateEmbeddedDocuments: async (kind, changes) => writes.push(...changes) };
+  check("a piece left so mended, no other written", [said(mendedEffects(wrong, getTrait)), mendedEffects(right, getTrait), await mendGearEffects(wearer, getTrait), writes.map(change => change._id)],
+    [["soakValue += 1(bT) * 3;"], null, 1, ["w"]]);
+  check("mended as the world opens with a new version, and as a character comes in from a file", [read("module", "dbu-ttrpg.mjs").includes("+ (await mendGearEffects(actor, getTrait));"),
+    read("module", "character-file.mjs").includes(".mendGearEffects(actor,")], [true, true]);
+}
+
 console.log(`${failed} failing`);
 process.exit(failed ? 1 : 0);

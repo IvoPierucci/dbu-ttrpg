@@ -3,6 +3,8 @@ name: Maximum Majin Power
 order: 5
 slot: mastery
 mastery: 3
+# (1): it holds outside the Transformation too - as it is entered.
+permanent: 1
 aspects: +Natural (LV1), -Scaling (LV1)
 description: >
   Even as you regenerate from yet another superficial scratch, you use your strange, goo-like anatomy to launch surprise attacks.

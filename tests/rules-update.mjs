@@ -108,7 +108,7 @@ check("Spiritual Elite (3): empower.allies = 2(Z); the Empower adds what they le
     talents.includes("const made = await answeredTalent(fresh, trait, actor, unanswered ? null : { choices, options, optionChoices });"),
     talents.includes("const rewritten = await refreshTalentScripts(actor);"),
     main.includes('game.settings.register("dbu-ttrpg", "contentRefreshedFor", { scope: "world", config: false, type: String, default: "" });'),
-    main.includes("const changed = (await refreshTraitScripts(actor)) + (await refreshTalentScripts(actor));")], [true, true, true, true, true]);
+    main.includes("const changed = (await refreshTraitScripts(actor)) + (await refreshTalentScripts(actor)) + (await mendGearEffects(actor, getTrait));")], [true, true, true, true, true]);
 }
 
 // S-Cells' own text lists its Options: Super Speed's and Super Sturdy's lines there as their files' (the user's, 2026-12-19 - the list

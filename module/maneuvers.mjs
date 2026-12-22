@@ -6076,7 +6076,8 @@ export function maneuverKiCost(maneuver, declared, actor, trace = null) {
   markSlot("godManeuvers.kiCost", before, "God Maneuvers'");
   before = cost;
   // A Unique Ability's, by its type - God of Magic's 2(T) off every Magical one.
-  if (actor && maneuver.uniqueType) cost = applySlot(slots, `unique.${maneuver.uniqueType}.kiCost`, cost);
+  // Never below nothing, here as in the steps after it: what it went past nothing by was given back by the next one's own line of the hover.
+  if (actor && maneuver.uniqueType) cost = Math.max(0, applySlot(slots, `unique.${maneuver.uniqueType}.kiCost`, cost));
   markSlot(`unique.${maneuver.uniqueType}.kiCost`, before, "Unique Abilities of its type");
   before = cost;
   // Any Unique Ability's - Bag of Tricks' 1(T) off - never below nothing.

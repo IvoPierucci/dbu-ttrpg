@@ -3,6 +3,8 @@ name: Initial Power
 order: 3
 slot: mastery
 mastery: 1
+# (1), (2): they hold outside the Transformation too - as it is entered.
+permanent: 1, 2
 aspects: -Exhausting, +Realization, +Scaling (LV M)
 description: >
   You have incorporated this increased power into yourself, taking away the downsides.
