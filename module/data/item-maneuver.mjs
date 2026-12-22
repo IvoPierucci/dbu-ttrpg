@@ -234,7 +234,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
        * both sides roll it.
        */
       clashDefenderSkills: new fields.ArrayField(
-        new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }
+        new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }
       ),
       /**
        * Wins a Skill Clash and then offers one of three Combat Conditions to hang on the
@@ -280,7 +280,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
        * and on the ones that reach that shape from a card instead of from the sheet.
        */
       clashSaves: new fields.ArrayField(
-        new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }
+        new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }
       ),
       /**
        * Wins a Morale Clash and leaves two Combat Conditions on the loser.
@@ -298,7 +298,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
        * where "(Impulsive/Corporeal)" with no `vs` in it is one list offered to both.
        */
       clashDefenderSaves: new fields.ArrayField(
-        new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }
+        new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }
       ),
       /**
        * Wins a Clash and puts the winner inside the loser until they choose to come out.
@@ -386,7 +386,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
        * empty one attaches to nothing rather than to everything.
        */
       baseManeuver: new fields.ArrayField(
-        new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }
+        new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }
       ),
       /**
        * What a Modifier Maneuver will not apply to, on top of what it applies to.
@@ -396,7 +396,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
        * two separate fields. `area` is the only thing anything forbids so far.
        */
       baseForbids: new fields.ArrayField(
-        new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }
+        new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }
       ),
       /**
        * Steps this Modifier puts on the Damage Category of the attack it was applied to.
@@ -570,7 +570,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
        * Technique could only ever carry the features its Profile handed it.
        */
       advantages: new fields.ArrayField(
-        new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }
+        new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }
       ),
 
       /**
@@ -604,7 +604,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
        * `uniqueAbility` rather than naming each one, so the tag is where that lives.
        */
       tags: new fields.ArrayField(
-        new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }
+        new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }
       ),
 
       /**
@@ -646,7 +646,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
           choice: new fields.StringField({ required: true, blank: true, initial: "" }),
           /** Its TP Cost written over (the user's): what an effect makes it cost - null where it costs what it lists. */
           tpCost: new fields.NumberField({ required: false, nullable: true, integer: true, initial: null })
-        }), { required: true, initial: [] }),
+        }), { required: true, initial: () => [] }),
         /**
          * Delayed: "keep a record of the Dice Score of your Wound Roll". Which attack it was, who
          * carries its Imminent, and the Round it was made in (for Short Delay).
@@ -655,7 +655,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
           wound: new fields.NumberField({ required: true, integer: true, initial: 0 }),
           messageId: new fields.StringField({ required: true, blank: true, initial: "" }),
           round: new fields.NumberField({ required: true, integer: true, initial: 0 }),
-          targets: new fields.ArrayField(new fields.StringField({ blank: false }), { required: true, initial: [] })
+          targets: new fields.ArrayField(new fields.StringField({ blank: false }), { required: true, initial: () => [] })
         })
       }),
 
@@ -918,7 +918,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
           text: new fields.StringField({ required: true, blank: true, initial: "" }),
           script: new fields.StringField({ required: true, blank: true, initial: "" }),
           bought: new fields.BooleanField({ required: true, initial: false })
-        }), { required: true, initial: [] }),
+        }), { required: true, initial: () => [] }),
         restrictions: new fields.ArrayField(new fields.SchemaField({
           id: new fields.StringField({ required: true, blank: false }),
           key: new fields.StringField({ required: true, blank: true, initial: "" }),
@@ -932,7 +932,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
           text: new fields.StringField({ required: true, blank: true, initial: "" }),
           script: new fields.StringField({ required: true, blank: true, initial: "" }),
           applied: new fields.BooleanField({ required: true, initial: false })
-        }), { required: true, initial: [] })
+        }), { required: true, initial: () => [] })
       }),
 
       /** How often it may be used, as "1/round" or "2/encounter". Blank means freely. */

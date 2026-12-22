@@ -450,7 +450,7 @@ export default class DBUGearData extends foundry.abstract.TypeDataModel {
         perTier: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 })
       }),
       /** Its Details, as its entry lists them: "technology", "consumable", "device"... */
-      details: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { initial: [] }),
+      details: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { initial: () => [] }),
 
       /** What it does to whoever moves through it, once it is on the ground - Caltrops. */
       hazard: new fields.SchemaField({

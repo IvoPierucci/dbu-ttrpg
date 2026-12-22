@@ -56,6 +56,29 @@ globalThis.game = { system: { id: "dbu-ttrpg", version: own.version, documentTyp
 const model = async file => (await import(modUrl(`data/${file}.mjs`))).default;
 const character = await model("actor-character");
 
+// A default that is a list or an object is a function making a new one: given as it is, everybody who lacks the field has the same one, and Foundry
+// writes into it - a Power Up's clock was on every character who had never had one (found in the simulator, 2026-12-22).
+{
+  const shared = [];
+  const seen = new Set();
+  const walk = (field, at) => {
+    if (!field || seen.has(field)) return;
+    seen.add(field);
+    if (field.initial && (typeof field.initial === "object")) shared.push(at);
+    for (const [name, inner] of Object.entries(field.fields ?? {})) walk(inner, `${at}.${name}`);
+    if (field.element) walk(field.element, `${at}[]`);
+  };
+  const files = fs.readdirSync(path.join(ROOT, "module", "data")).filter(file => file.endsWith(".mjs")).map(file => file.slice(0, -4));
+  let models = 0;
+  for (const file of files) {
+    const each = await model(file);
+    if (typeof each?.defineSchema !== "function") continue;
+    models++;
+    for (const [name, field] of Object.entries(each.defineSchema())) walk(field, `${file}.${name}`);
+  }
+  check("no list or object given as a default is shared between characters or Items", [shared, models], [[], files.length]);
+}
+
 /**
  * The Actor as a client has it. What it writes makes the whole trip, by Foundry's own functions in the order its client and server backends
  * call them: read by the client, sent as JSON, taken by the server's copy, and its answer, as JSON again, by the client's.

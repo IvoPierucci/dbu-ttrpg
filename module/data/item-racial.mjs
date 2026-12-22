@@ -37,7 +37,7 @@ export default class DBURacialData extends DBUTalentData {
         key: new fields.StringField({ required: true, blank: true, initial: "" }),
         value: new fields.StringField({ required: true, blank: true, initial: "" }),
         label: new fields.StringField({ required: true, blank: true, initial: "" })
-      }), { required: true, initial: [] })
+      }), { required: true, initial: () => [] })
     };
   }
 }

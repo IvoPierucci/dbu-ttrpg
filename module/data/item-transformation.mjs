@@ -41,7 +41,7 @@ export default class DBUTransformationData extends foundry.abstract.TypeDataMode
       choices: new fields.ArrayField(new fields.SchemaField({
         key: new fields.StringField({ required: true, blank: true, initial: "" }),
         value: new fields.StringField({ required: true, blank: true, initial: "" })
-      }), { required: true, initial: [] })
+      }), { required: true, initial: () => [] })
     };
   }
 }

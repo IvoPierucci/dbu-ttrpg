@@ -80,7 +80,7 @@ Traits, Talents, Maneuvers, Transformations, Gear...) is data in `traits/**/*.db
 
 ## Gotchas that cost time before
 
-- **Foundry `ObjectField` traps.** A shared `initial: {}` leaks data between actors. Removing keys does not persist
+- **Foundry `ObjectField` traps.** A shared `initial: {}` or `initial: []` leaks data between actors (give a function). Removing keys does not persist
   without a forced replacement. A `SchemaField` silently drops undeclared keys. Prefer `SchemaField`/`ArrayField`.
 - **A new effect question must be registered.** Add it to `module/effects/parser.mjs` (`PREDICATE_NAMES` or
   `BARE_PREDICATES`) as well as `module/effects/conditions.mjs`. Otherwise it silently never applies.

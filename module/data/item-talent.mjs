@@ -43,7 +43,7 @@ export default class DBUTalentData extends foundry.abstract.TypeDataModel {
         key: new fields.StringField({ required: true, blank: true, initial: "" }),
         value: new fields.StringField({ required: true, blank: true, initial: "" }),
         label: new fields.StringField({ required: true, blank: true, initial: "" })
-      }), { required: true, initial: [] }),
+      }), { required: true, initial: () => [] }),
 
       // --- Deprecated -------------------------------------------------------
       // The old typed rows. Nothing writes these any more; they are read once by
@@ -55,7 +55,7 @@ export default class DBUTalentData extends foundry.abstract.TypeDataModel {
           attribute: new fields.StringField({ required: true, blank: true, initial: "" }),
           attributes: new fields.ArrayField(
             new fields.StringField({ required: true, blank: false }),
-            { required: true, initial: [] }
+            { required: true, initial: () => [] }
           ),
           flat: new fields.NumberField({ required: true, integer: true, initial: 0 }),
           perTier: new fields.NumberField({ required: true, integer: true, initial: 0 }),
@@ -66,10 +66,10 @@ export default class DBUTalentData extends foundry.abstract.TypeDataModel {
             round: new fields.NumberField({ required: false, integer: true, nullable: true, initial: null }),
             encounter: new fields.NumberField({ required: false, integer: true, nullable: true, initial: null })
           }),
-          condition: new fields.ObjectField({ required: true, initial: {} }),
+          condition: new fields.ObjectField({ required: true, initial: () => ({}) }),
           text: new fields.StringField({ required: true, blank: true, initial: "" })
         }),
-        { required: true, initial: [] }
+        { required: true, initial: () => [] }
       )
     };
   }

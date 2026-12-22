@@ -1122,7 +1122,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Progression tab; how many slots exist depends on the chosen race.
     schema.racialSkillRanks = new fields.ArrayField(
       new fields.StringField({ required: true, blank: true, initial: "" }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
 
     // --- Racial Attribute choices ---
@@ -1131,13 +1131,13 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // picked for it.
     schema.racialAttributeChoices = new fields.ArrayField(
       new fields.StringField({ required: true, blank: true, initial: "" }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
     // And the focused Saving Throw a race leaves up to them - the Aliens' "Any (select one)".
     schema.racialSavingThrow = new fields.StringField({ required: true, blank: true, initial: "" });
     // The Secondary Racial Traits picked on the Progression tab, by id: a race that says how many (the Majins' 4), or a Minion's two
     // (race-traits.mjs raceTraitPlan).
-    schema.racialPicks = new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] });
+    schema.racialPicks = new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] });
 
     // --- Capacity ---
     // The most Ki a character may spend in a single Combat Round. Only what has been
@@ -1357,13 +1357,13 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // the middle of it whether the attacker wants to spend something.
     schema.armedTalents = new fields.ArrayField(
       new fields.StringField({ required: true, blank: false }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
 
     // One entry per use, so an effect allowed several times can be counted.
     schema.talentUses = new fields.SchemaField({
-      round: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { initial: [] }),
-      encounter: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { initial: [] })
+      round: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { initial: () => [] }),
+      encounter: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { initial: () => [] })
     });
 
     // --- Willing failure ---
@@ -1469,7 +1469,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
         delayed: new fields.BooleanField({ required: true, initial: false }),
         lifeKept: new fields.BooleanField({ required: true, initial: false })
       }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
 
     // --- Karma Points ---
@@ -1599,7 +1599,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
        */
       qualities: new fields.ArrayField(
         new fields.StringField({ required: true, blank: false }),
-        { required: true, initial: [] }),
+        { required: true, initial: () => [] }),
 
       /**
        * The Hardness Rank of the ground they are standing on.
@@ -1755,7 +1755,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
 
     // A Minion is its own Actor type now (the user's), and `minion` is derived from it (prepareDerivedData) - the Biography
     // checkbox gone. A Character's Minions, by world Actor id, and a Minion's one Master: either side is enough (allies.mjs).
-    schema.minions = new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] });
+    schema.minions = new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] });
     schema.master = new fields.StringField({ required: true, blank: true, initial: "" });
     // A Minion's kind (the user's, on its Settings tab): a Special Minion, and a Duplicate - "Duplicates ... are Special Minions".
     schema.specialMinion = new fields.BooleanField({ required: true, initial: false });
@@ -1845,7 +1845,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // ids, and it belongs to the round the way the Diminishing counts do.
     schema.basicAttackProfiles = new fields.ArrayField(
       new fields.StringField({ required: true, blank: false }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
 
     // --- The Doff Bonus ---
@@ -1865,14 +1865,14 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // allowed more than once can be counted rather than merely flagged.
     schema.usedManeuvers = new fields.ArrayField(
       new fields.StringField({ required: true, blank: false }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
 
     // The Adventuring Maneuvers attempted this Adventuring Session, one id to an attempt. Emptied
     // by hand - "New Session" on the Adventure tab - and by nothing else (the user's ruling).
     schema.adventureUses = new fields.ArrayField(
       new fields.StringField({ required: true, blank: false }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
 
     // "Riches represent your current amount of wealth ... You can have up to 10 Riches." Set by hand, as the
@@ -1887,7 +1887,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       name: new fields.StringField({ required: true, blank: true, initial: "" }),
       text: new fields.StringField({ required: true, blank: true, initial: "" }),
       length: new fields.StringField({ required: true, blank: true, initial: "" })
-    }), { required: true, initial: [] });
+    }), { required: true, initial: () => [] });
 
     // Reputation: the Factions and Individuals this character keeps track of, each with an Affection
     // and an Alarm Rating (0~4). The player's own list (the user's ruling), in an ArrayField so a
@@ -1900,7 +1900,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       faction: new fields.StringField({ required: true, blank: true, initial: "" }),
       affection: new fields.NumberField({ required: true, integer: true, initial: 2, min: 0, max: 4 }),
       alarm: new fields.NumberField({ required: true, integer: true, initial: 2, min: 0, max: 4 })
-    }), { required: true, initial: [] });
+    }), { required: true, initial: () => [] });
 
     // --- Stat Drain ---
     // The ranks of Stat Drain running on this character, taken off their Combat Rolls and Soak
@@ -1917,7 +1917,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       messageId: new fields.StringField({ required: true, blank: true, initial: "" }),
       profile: new fields.StringField({ required: true, blank: true, initial: "" }),
       round: new fields.NumberField({ required: true, integer: true, initial: 0 }),
-      hit: new fields.ArrayField(new fields.StringField({ blank: false }), { required: true, initial: [] })
+      hit: new fields.ArrayField(new fields.StringField({ blank: false }), { required: true, initial: () => [] })
     });
 
     // --- Debug switches ---
@@ -2052,7 +2052,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
           { required: true, initial: () => Array(DBUCharacterData.SKILL_RANK_SLOTS).fill("") }
         )
       }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
 
     // Character Perks gained from anywhere - the GM, a tournament - each the table's Choice at a Level of its own: written where it
@@ -2061,27 +2061,27 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // The Settings tab's Allies: the world Actors' ids this character counts as Allies - and is counted one by (allies.mjs).
     schema.allies = new fields.ArrayField(
       new fields.StringField({ required: true, blank: false }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
     // Those of them whose name this sheet keeps from its players - "Unknown Ally" to them; the ARC sees every name.
     schema.alliesHidden = new fields.ArrayField(
       new fields.StringField({ required: true, blank: false }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
 
     // The Combat tab's three lists (the user's): what each keeps showing while nothing is happening - chosen in its Manage
     // window. Whatever is happening shows anyway, chosen or not.
     schema.combatPins = new fields.SchemaField({
-      states: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }),
-      resources: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }),
-      conditions: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] })
+      states: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }),
+      resources: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }),
+      conditions: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] })
     });
     // What a list shows unasked and the player took off it in Manage: a State an effect of theirs enters, a Resource
     // something of theirs gives (the user's - every one of those is ticked until it is unticked).
     schema.combatUnpins = new fields.SchemaField({
-      states: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }),
-      resources: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }),
-      conditions: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] })
+      states: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }),
+      resources: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] }),
+      conditions: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: () => [] })
     });
 
     schema.characterPerks = new fields.ArrayField(
@@ -2105,7 +2105,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
           { required: true, initial: () => Array(DBUCharacterData.SKILL_RANK_SLOTS).fill("") }
         )
       }),
-      { required: true, initial: [] }
+      { required: true, initial: () => [] }
     );
 
     return schema;

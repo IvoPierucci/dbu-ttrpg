@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Characters who lacked a list (one a newer version added, on characters made before it) shared it till written: what one got on a clock, among others,
+  showed on the rest. Each has its own.
 - Entering a Transformation no longer sets off the "upon entering" effects of those already in use: Kaioken on Ultra Instinct raised Mindful a level and gave
   2 Counter Actions again, Super Saiyan Blue beside Enraged raised Raging.
 - States had while in a Transformation (God Ki, Radiant God, Raging, Mindful...) are left with it. They stayed: the God Ki State's Wound and Soak were kept in
