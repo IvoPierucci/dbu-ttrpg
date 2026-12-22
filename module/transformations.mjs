@@ -2622,10 +2622,11 @@ useTransformationQuestion("rowChoicesMissing", (trait, items) => (owner => owner
 /**
  * A Transformation's Prerequisite, read where it can be (the user's, 2026-12-14: its "!" red where it is not met - a warning, nothing
  * refused): true met, false not, null where it cannot be told ("Can only be obtained through the Unify Maneuver", "Original Form is
- * Mastered"). Each part - parted by "," and "and" - must hold; one written "A or B", either. What is in brackets is left out.
+ * Mastered"). Each part - parted by "," and "and" - must hold; one written "A or B" - or "A, or B" (Ultra Instinct "Sign"'s) - either. What is in
+ * brackets is left out.
  */
 export function prerequisiteMet(actor, text) {
-  const written = String(text ?? "").replace(/\s*\([^)]*\)/g, "").trim();
+  const written = String(text ?? "").replace(/\s*\([^)]*\)/g, "").replace(/,\s*or\s+/gi, " or ").trim();
   if (!written || /^(n\/a|none)$/i.test(written)) return true;
   let unknown = false;
   for (const part of written.split(/\s*,\s*|\s+and its\s+|\s+and\s+/i).filter(Boolean)) {
@@ -2668,15 +2669,22 @@ function prerequisiteClause(actor, clause) {
   if ((match = /^you possess (\d+)\+ stacks of (?:the )?(.+?)(?: awakening)?$/i.exec(clause))) {
     return transformationsNamed(match[2]).some(held => stacksOf(held) >= Number(match[1]));
   }
-  if ((match = /^fully mastered (.+)$/i.exec(clause))) {
-    return transformationsNamed(match[1]).some(isFullyMastered);
+  // Any of an Aspect, none named: "Fully Mastered a Transformation with the God Ki Aspect" (Ultra Instinct "Sign"), "Transformation with the God Ki
+  // Aspect" (Divine Acclimation) - one had, with the Aspect as it stands now.
+  if ((match = /^(?:(fully mastered|mastered) )?(?:an? |any )?transformation with the (.+?) aspect$/i.exec(clause))) {
+    const [, mastered, aspect] = match;
+    const enough = !mastered ? () => true : /^fully/i.test(mastered) ? isFullyMastered : isMastered;
+    return items.some(item => (item.type === TRANSFORMATION_TYPE) && enough(item) && aspectsOf(item, items).some(each => each.id === slug(aspect)));
+  }
+  if ((match = /^(fully )?mastered (.+)$/i.exec(clause))) {
+    return transformationsNamed(match[2]).some(match[1] ? isFullyMastered : isMastered);
   }
   if ((match = /^(.+?) race$/i.exec(clause))) return slug(actor?.system?.race) === slug(match[1]);
   if ((match = /^(.+?) subrace$/i.exec(clause))) return slug(actor?.system?.subrace) === slug(match[1]);
   if ((match = /^(.+?) factor$/i.exec(clause))) return items.some(item => slug(item.system?.factor) === slug(match[1]));
   // "Half-Saiyan Factor Trait": the Factor's own Trait, where it is the Factor that is named - else a Trait's name, below (Shinjin-Raised).
   if ((match = /^(.+?) factor trait$/i.exec(clause)) && items.some(item => slug(item.system?.factor) === slug(match[1]))) return true;
-  if ((match = /^access to (?:the )?(.+?)(?: unique ability| enhancement| transformation| form| awakening)?$/i.exec(clause))) return byName(match[1]);
+  if ((match = /^(?:have )?access to (?:the )?(.+?)(?: unique ability| enhancement| transformation| form| awakening)?$/i.exec(clause))) return byName(match[1]);
   if ((match = /^(.+?) (?:talent|racial trait|factor trait|mutation trait|trait|(?:lesser |greater |super )?awakening|unique ability)$/i.exec(clause))) {
     return byName(match[1]);
   }

@@ -1108,6 +1108,22 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
        T.prerequisiteMet(bare, "Can only be obtained through the effects of the Unify Maneuver"), T.prerequisiteMet(bare, "You are not a Minion"),
        T.prerequisiteMet({ ...bare, type: "adversary" }, "This character is an Adversary, Teamwork Talent")],
       [true, false, true, false, true, false, true, true, false, true, null, true, false]);
+    // Ultra Instinct "Sign"'s (the owner's report, 2026-12-22: red with a Legendary Form with God Ki Fully Mastered): any Transformation of the
+    // Aspect, or God Class Up - "A, or B" either; "Mastered X" read too, and "Transformation with the X Aspect".
+    const sign = T.transformationFile("ultra-instinct-sign").prerequisites;
+    const having = (...items) => ({ ...bare, items });
+    // Every Form and Enhancement with God Ki, Mastered as far as its row goes; the one with Difficult one short of it.
+    const godly = T.transformationFiles().filter(file => (T.kindOf(file) !== "awakening") && T.parseAspects(file.aspects).some(aspect => aspect.id === "god-ki"));
+    const most = id => T.masteryMax(T.transformationFile(id));
+    check("Ultra Instinct \"Sign\": met by a God Ki Transformation Fully Mastered or by God Class Up - not one short of it, nor one without God Ki",
+      [godly.length >= 9, godly.filter(file => T.prerequisiteMet(having(transformation(file.id, { mastery: most(file.id) })), sign) !== true).map(file => file.id),
+       ...[having(transformation("god-class-up", { stacks: 1 })), having(transformation("super-saiyan-blue", { mastery: 1 })),
+        having(transformation("super-saiyan-1", { mastery: 9 })), bare].map(who => T.prerequisiteMet(who, sign))],
+      [true, [], true, false, false, false]);
+    const complete = T.transformationFile("ultra-instinct-complete").prerequisites, acclimation = T.transformationFile("divine-acclimation").prerequisites;
+    check("Mastered Ultra Instinct \"Sign\" for \"Complete\"; Divine Acclimation's Transformation with the God Ki Aspect, Mastered or not",
+      [[1, 0].map(mastery => T.prerequisiteMet(having(transformation("ultra-instinct-sign", { mastery })), complete)),
+       ["super-saiyan-god", "super-saiyan-1"].map(id => T.prerequisiteMet(having(transformation(id)), acclimation))], [[true, false], [true, false]]);
     // Every Transformation's, read with nothing had: none said met but "You are not a Minion" - none throws.
     const said = T.transformationFiles().filter(file => String(file.prerequisites ?? "").trim() && !/^(n\/a|none)$/i.test(String(file.prerequisites).trim()))
       .map(file => [file.id, T.prerequisiteMet(bare, file.prerequisites)]);
