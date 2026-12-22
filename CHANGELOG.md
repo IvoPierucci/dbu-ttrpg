@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.71
+
 - **The Battlefields tab has four views, chosen at its top: Battlefield, Planets, Gravity and Dimensions.**
 - Planets: the GM's list - Planet Attributes (rolled or picked), Planet Factors and ones of their own, notes - and which one everybody is on. Its Lifeforce is what Energy
   Gathering draws from (another world's with Distant Energy Gatherer); a month passing gives 1/4 back. An Inhospitable one is an Unbreathable Environment by itself.
