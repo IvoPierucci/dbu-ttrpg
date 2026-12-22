@@ -264,8 +264,8 @@ actors.push(old);
   const whole = goku.toObject();
   const made = await FI.splitCharacter(goku);
   const sources = actor => Array.from(actor.items).map(item => item.flags["dbu-ttrpg"]?.sourceId).filter(Boolean);
-  check("two made, (Good) and (Evil) before the name, their tokens too; Pure Good and Pure Evil", made.map(each => [each.name, each.prototypeToken.name, each.prototypeToken.actorLink, each.type, each.system.alignment]),
-    [["(Good) Goku", "(Good) Goku", true, "character", 2], ["(Evil) Goku", "(Evil) Goku", true, "character", -2]]);
+  check("two made, (Good) and (Evil) after the name (the owner's), their tokens too; Pure Good and Pure Evil", made.map(each => [each.name, each.prototypeToken.name, each.prototypeToken.actorLink, each.type, each.system.alignment]),
+    [["Goku (Good)", "Goku (Good)", true, "character", 2], ["Goku (Evil)", "Goku (Evil)", true, "character", -2]]);
   check("Paragon the good one's, Renegade the evil one's - one Fission Trait each, whatever the one split had", made.map(each => sources(each).filter(key => ["paragon", "renegade"].includes(key))),
     [["paragon"], ["renegade"]]);
   const rest = actor => {

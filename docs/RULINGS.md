@@ -391,7 +391,7 @@ From the pages the owner gave (dbu-rpg.com/planets/, /gravity/, /dimensions/); m
 
 From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/other/fission/.
 
-- **A button in Settings: two copies, "(Evil)" and "(Good)" before the name, each with its Fission Trait.** Nothing else of the page by itself.
+- **A button in Settings: two copies, "(Evil)" and "(Good)" after the name, each with its Fission Trait.** Nothing else of the page by itself.
 - **The Fission Traits are anybody's to pick from the Other Traits**, split or not.
 - Our reading, not ruled: each copy's Alignment is set as its Trait asks (Pure Good, Pure Evil); a copy takes none of the Minions (a Minion has one Master); a Fusion does
   not split. Paragon (3) and Renegade (3) come before anything that halves or doubles the Damage (Calculation Priority), and never make Damage where there is none.

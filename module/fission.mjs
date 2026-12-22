@@ -1,5 +1,5 @@
 /**
- * Fission (dbu-rpg.com/fission/, the owner's link, 2026-12-22): Settings' button - two copies of a character, "(Good)" and "(Evil)" before its
+ * Fission (dbu-rpg.com/fission/, the owner's link, 2026-12-22): Settings' button - two copies of a character, "(Good)" and "(Evil)" after its
  * name, each with its Fission Trait (traits/other/fission/) and its Alignment, Pure Good or Pure Evil. The character split is left as it was.
  *
  * The copies are whole, made as Settings' Import makes a new one (character-file.mjs). The table's: the 2 Karma Points, its Prerequisites, its
@@ -10,10 +10,10 @@ import { CHARACTER_TYPES } from "./actor-types.mjs";
 import { tiesKept } from "./character-file.mjs";
 
 export const FISSION_GROUP = "fission";
-/** The two halves: what is written before the name, the Trait, the Alignment (data/actor-character.mjs ALIGNMENTS). */
+/** The two halves: what is written after the name, the Trait, the Alignment (data/actor-character.mjs ALIGNMENTS). */
 export const HALVES = Object.freeze([
-  { prefix: "(Good)", trait: "paragon", alignment: 2 },
-  { prefix: "(Evil)", trait: "renegade", alignment: -2 }
+  { suffix: "(Good)", trait: "paragon", alignment: 2 },
+  { suffix: "(Evil)", trait: "renegade", alignment: -2 }
 ]);
 
 /** Whether this sheet splits: a character's of any kind but a Fusion, whose copy would hold the same two Fused Characters. */
@@ -25,7 +25,7 @@ export function maySplit(actor) {
 export function halfData(actor, half) {
   const source = actor.toObject();
   for (const key of ["_id", "sort"]) delete source[key];
-  const name = `${half.prefix} ${actor.name}`;
+  const name = `${actor.name} ${half.suffix}`;
   const fission = item => (item.type === "racial") && ((item.system?.other === FISSION_GROUP) || HALVES.some(each => each.trait === item.flags?.["dbu-ttrpg"]?.sourceId));
   return { ...source, name, prototypeToken: { ...(source.prototypeToken ?? {}), name, actorLink: true },
     system: { ...tiesKept(source.system, () => true, { fresh: true }), alignment: half.alignment },
@@ -57,7 +57,7 @@ export async function splitCharacter(actor) {
 export async function askFission(actor) {
   const escape = Handlebars.escapeExpression;
   const go = await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `Fission - ${actor.name}` },
-    content: `<p>Two characters are made: <b>${HALVES.map(half => escape(`${half.prefix} ${actor.name}`)).join("</b> and <b>")}</b>.</p>
+    content: `<p>Two characters are made: <b>${HALVES.map(half => escape(`${actor.name} ${half.suffix}`)).join("</b> and <b>")}</b>.</p>
       <p class="dbu-respond-hint">${escape(actor.name)} stays as it is.</p>`, rejectClose: false });
   return go ? splitCharacter(actor) : null;
 }
