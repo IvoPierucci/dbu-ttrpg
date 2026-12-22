@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>DBU simulator</title>
+<link href="css/foundry2.css" rel="stylesheet"><style>@import "fonts/fontawesome/css/all.min.css" layer(variables);</style><style>@import "systems/dbu-ttrpg/styles/dbu-ttrpg.css" layer(system);</style>
+<script>const SIGNED_EULA=true, ROUTE_PREFIX="", MESSAGES=null;</script>
+<script src="sim/socket.js"></script>
+<script src="scripts/jquery.min.js" defer></script>
+<script src="scripts/handlebars.min.js" defer></script>
+<script src="scripts/handlebars-intl.min.js" defer></script>
+<script src="scripts/pixi.min.js" defer></script>
+<script src="scripts/particle-emitter.min.js" defer></script>
+<script src="scripts/pixi-graphics-smooth.js" defer></script>
+<script src="scripts/basis.min.js" defer></script>
+<script src="scripts/clipper/clipper.js" defer></script>
+<script src="scripts/ktx2/basis_transcoder.js" defer></script>
+<script src="scripts/ktx2/pixi-ktx2.min.js" defer></script>
+<script src="scripts/earcut-edges/earcut-edges.js" defer></script>
+<script src="scripts/showdown.js" defer></script>
+<script src="scripts/spark-md5.min.js" defer></script>
+<script src="scripts/foundry.mjs" type="module"></script>
+<script src="systems/dbu-ttrpg/module/dbu-ttrpg.mjs" type="module"></script><script src="sim/table.js" type="module"></script>
+</head><body class="vtt game system-dbu-ttrpg"><template id="camera-views"></template>
+<div id="interface"><section id="ui-left" class="flexrow"><div id="ui-left-column-1" class="flexcol"><template id="scene-controls"></template><template id="players"></template></div><div id="ui-left-column-2" class="flexcol"><template id="scene-navigation"></template></div></section>
+<section id="ui-middle"><header id="ui-top" class="flexcol"><div id="loading"><div id="loading-bar"><label id="context"></label><label id="progress"></label></div></div></header><footer id="ui-bottom" class="flexcol"><template id="hotbar"></template></footer></section>
+<section id="ui-right" class="flexrow"><div id="ui-right-column-1" class="flexcol"></div><template id="sidebar"></template></section></div>
+<template id="hud"></template><template id="board"></template><template id="pause"></template><aside id="tooltip" role="tooltip" popover="manual"></aside></body></html>

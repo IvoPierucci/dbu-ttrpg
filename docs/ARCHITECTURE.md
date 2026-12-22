@@ -154,4 +154,7 @@ the Node inside Foundry's executable. See [`tests/README.md`](../tests/README.md
 
 ## Tools (`tools/`)
 
+- `simulator/`: plays fights in Foundry's own client, with no world and no login - windows answered, cards pressed, what changed written down. For
+  what the battery does not reach: triggers, windows, clocks, turns. See its [README](../tools/simulator/README.md).
+
 `reindex.py` keeps `traits/index.json` in step with the files on disk.

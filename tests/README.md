@@ -24,6 +24,8 @@ lines naming each harness that failed, with its first `FAIL` lines.
     FOUNDRY_NODE="/path/to/Foundry Virtual Tabletop.exe" FOUNDRY_APP="/path/to/resources/app" bash tests/check.sh
     ```
 
+What it does not reach - a window opening, a card's buttons, a turn changing - can be played in [`tools/simulator`](../tools/simulator/README.md).
+
 ## How it works
 
 1. **An LF copy.** `lf-tree.py` copies the checkout's working tree, uncommitted changes included, to a temporary folder

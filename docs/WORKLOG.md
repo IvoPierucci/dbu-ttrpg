@@ -237,6 +237,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude):** `tools/simulator`: the simulator those fights were played in, for anybody's characters (Settings' Export). Its first run in the
+  repository found every `initial: []` shared between characters: `initial: () => []`, checked in tests/character-file.mjs.
 - **2026-12-22 (Ivo's Claude):** two of the owner's Characters played out in a real Foundry client, and what that found fixed: `enteredIds` on the transform Moment
   (registry.mjs answersEntering), `enterStateWhileIn` (transformations.mjs releaseStates), a turn waiting on the Defeat it began with (combat.mjs
   `turnWaits`). `system.timed` was losing `levels`, `delayed` and `lifeKept`, never declared: a new key there goes in the schema too.

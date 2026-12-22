@@ -1,0 +1,6 @@
+# Whoever's characters are put here stay on their computer, and so do the logs of their fights and the fights named my-*.
+characters/*
+logs/*
+fights/my-*
+!characters/.gitkeep
+!logs/.gitkeep
