@@ -155,7 +155,8 @@ function comparable(actor) {
     CF.fileSummary({ name: "x", type: "character", _stats: { systemVersion: "0.9.9" } }, { version: "0.10.0" }).newer,
     CF.fileSummary({ name: "x", type: "character" }, { version: "0.10.0" }).saved], [true, false, ""]);
   check("in a character's place: the same kind alone, never a token's copy", [CF.overRefusal({ type: "character" }, { type: "character" }),
-    Boolean(CF.overRefusal({ type: "minion" }, { type: "character" })), Boolean(CF.overRefusal({ type: "character", isToken: true }, { type: "character" }))], ["", true, true]);
+    CF.overRefusal({ type: "adversary" }, { type: "character" }), Boolean(CF.overRefusal({ type: "character", isToken: true }, { type: "character" }))],
+    ["", "This sheet is an Adversary and the file a Character: it can only come in as a new one.", true]);
 }
 
 const minion = new TestActor({ _id: id("m"), name: "Saibaman", type: "minion", system: {} });

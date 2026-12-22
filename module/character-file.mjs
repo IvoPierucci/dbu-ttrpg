@@ -12,6 +12,8 @@ import { CHARACTER_TYPES } from "./actor-types.mjs";
 
 const SYSTEM = "dbu-ttrpg";
 const TYPE_LABELS = Object.freeze({ character: "Character", minion: "Minion", adversary: "Adversary", fusion: "Fusion" });
+/** A kind of sheet with its article: "a Character", "an Adversary". */
+const kindOf = type => `${(type === "adversary") ? "an" : "a"} ${TYPE_LABELS[type] ?? type}`;
 
 /**
  * What answers a character changing in play, told this is not that (the update's options): a race changed puts every Factor Trait by
@@ -64,7 +66,7 @@ function newerVersion(a, b) {
 export function overRefusal(actor, data) {
   if (actor?.isToken) return "This is a token's copy: open the character from the Actors list to replace it.";
   if (data.type !== actor?.type) {
-    return `This sheet is ${TYPE_LABELS[actor?.type] ?? actor?.type}, the file ${TYPE_LABELS[data.type] ?? data.type}: it can only come in as a new one.`;
+    return `This sheet is ${kindOf(actor?.type)} and the file ${kindOf(data.type)}: it can only come in as a new one.`;
   }
   return "";
 }
@@ -173,7 +175,7 @@ export async function importCharacter(actor) {
   }
   const escape = Handlebars.escapeExpression;
   const picked = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: `Import ${about.name}` },
+    classes: ["dbu-dialog"], window: { title: `Import ${about.name}` }, position: { width: 460 },
     content: `<p><b>${escape(about.name)}</b><br>${escape(about.line)}</p>
       ${about.saved ? `<p class="dbu-respond-hint">Saved with version ${escape(about.saved)} of the system.${
         about.newer ? " This world's is older: what is new in it may be lost." : ""}</p>` : ""}
