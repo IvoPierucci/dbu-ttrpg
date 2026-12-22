@@ -6,8 +6,6 @@ importance: secondary
 # (3) Its Choice, a file beside it for each - the one following Pieces of the Hive's Option, not asked; asked where it has none.
 optionEffect: 3
 optionsFollow: pieces-of-the-hive
-# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
-choiceOf: pieces-of-the-hive
 description: >
   Thanks to your specialized role and the Arlian emphasis on teamwork tactics, when you work together with a group, you’re nearly unstoppable.
 text: >

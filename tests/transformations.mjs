@@ -5493,7 +5493,7 @@ check("index.json names every file under transformations/ and aspects/, and no o
     check("Saiyan Inheritance (4): the chosen Option's line alone", [line.includes("Inherited Freedom [Triggered]"), line.includes("Inherited Fury"), shown.length], [true, false, 1]);
     const named = everyTrait().filter(trait => trait.id).flatMap(trait => [...new Set([...String(trait.text ?? "").matchAll(/^\s*\(\d+\)-\[Choice\]: Depending on your choice for the Option effect of ([^,\n]+),/gm)]
       .map(found => found[1].trim()))].map(name => ({ trait, name }))).filter(({ trait, name }) => (trait.kind !== "transformations" || trait.slot) && (name !== "this Trait") && (name !== trait.name));
-    check("every Trait with one names the Trait whose Option it reads (`choiceOf`)",
+    check("every Trait with one names the Trait whose Option it reads (`choiceOf`) - but where it has Options of its own that follow that one (`optionsFollow`)",
       [named.length >= 11, named.filter(({ trait, name }) => !trait.optionsFollow && (getTrait(trait.choiceOf ?? "")?.name !== name)).map(({ trait }) => trait.id)], [true, []]);
     const watcher = traitItem(transformation("otherworldly-class-up", { stacks: 1 }), "otherworldly-class-up-class-of-the-watcher");
     watcher.parent = { items: [watcher, { flags: { "dbu-ttrpg": { sourceId: "class-up-class-selection" } }, system: { chosen: [{ key: "option", value: "class-up-hero" }] } }] };
