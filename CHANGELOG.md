@@ -13,6 +13,8 @@ What each version brought, in broad strokes. Every change is described in its co
   Result; and what a Critical Result brings (Critical Perfection's 1(T)...) comes and goes with the one a new Base Die scores.
 - The Surging State entered with its second effect ignored (Hocus Pocus (9), Glass Tribe-Raised (3)) no longer leaves you Fatigued when its Focus is
   asked. What answers the Full Awakening Maneuver is asked where you set it Triggered: it never answered.
+- Six effects "for each Health Threshold you are below" gave nothing: Zenkai's Steadfast Checks (Saiyan Spirit (2)), Oozaru's and Wrathful's Damage
+  Reduction (Furious Beast, Empowering Fury), Adaptive Toughness, Three-Eyes (1) and Genetic Focus: Earthling's Surgency. They count now.
 - On the Brink (3): Born for Battle (4) at 3 stacks of Zenkai puts you in the Surging State, without its Fatigued, instead of giving a 4th.
 - Your own effects written in code (Powerful Technique, Last Resort, an Ultimate's Energy Charges...) find you in the Health Threshold the Custom
   Buffs "Also count as X Thresholds Lower / Higher" say, as those written in a Trait's file did.

@@ -4920,6 +4920,25 @@ allow counter.free;`).program.blocks[0].requires;
       [suffering({ impediment: 1, pinned: 1 }), suffering({ pinned: 1, suffocating: 1, transfigured: 1 }), suffering({})],
       [[["clearConditions", ["pinned", "suffocating", "transfigured"]]], [], []]);
   }
+  // "For each Health Threshold you are below", wherever it is read: six of these came to 0 in 0.3.63 (the count was not worked out yet as their
+  // Slots were read).
+  {
+    const three = (main, id, key) => {
+      const own = main ? transformation(main, { active: true, stacks: 3 }) : null;
+      const item = own ? traitItem(own, id) : { id: "d1", name: getTrait(id).name, type: "racial", flags: { "dbu-ttrpg": { sourceId: id } }, system: { script: getTrait(id).script, chosen: [], text: "" } };
+      const parent = new ActorStub({}, { strict: false }), items = own ? [own, item] : [item];
+      Object.assign(parent, { items, uuid: "Actor.d", type: "character", name: "X", getFlag: () => undefined });
+      for (const each of items) each.parent = parent;
+      const model = new DBUCharacterData({ powerLevel: 20, progression: progressionTo(20), life: { value: 1 } }, { parent, strict: false });
+      parent.system = model;
+      for (let pass = 0; pass < 3; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+      return partsOf(parent, key).reduce((total, [, value]) => total + value, 0) / (key === "steadfast.dice" ? 1 : model.tierOfPower);
+    };
+    check("each Health Threshold below counted, in Critical 3: Saiyan Spirit (2), Furious Beast, Empowering Fury, Adaptive Toughness, Three-Eyes (1), Genetic Focus: Earthling's Surgency - and That Actually Hurt! (1), as before",
+      [three("zenkai", "zenkai-saiyan-spirit", "steadfast.dice"), three("oozaru", "oozaru-furious-beast", "damageReduction"), three("wrathful", "wrathful-empowering-fury", "damageReduction"),
+       three(null, "adaptive-toughness", "damageReduction"), three(null, "three-eyes", "wound.signature"), three(null, "genetic-focus-earthling", "surgency"),
+       three("seething-fury", "seething-fury-that-actually-hurt", "wound")], Array(7).fill(3));
+  }
   // Endless Zenkai (the owner's link, 2026-12-21).
   {
     const file = T.transformationFile("endless-zenkai");
