@@ -373,6 +373,12 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
   (1 fixed "-": "every Power Level after the first"); a box each, a translucent 12 where nothing is written (the default); a 2d10 dice
   button beside each box writes its roll in the box - nothing in chat. Only the Levels reached count.
 
+## Character Creation (checked against the owner's link, dbu-rpg.com/character-creation/, 2026-12-22)
+
+- **The Power Level 1 Skill Improvement takes one Skill twice, no more** (the owner's, 2026-09-08): of its 6 Skill Ranks, 5 Skills at the least - never two doubled.
+- The rest is the page's: the 30 Levels, 60 / 50 / 20 of Life, Ki and Capacity and 12 / 12 / 4 a Level, 25 TP and then 15. The 20 TP of the first Signature Technique are
+  written on it by hand (Free TP).
+
 ## Planets, Gravity and Dimensions (the owner's, 2026-12-22)
 
 From the pages the owner gave (dbu-rpg.com/planets/, /gravity/, /dimensions/); module/planets.mjs and module/gravity.mjs.
