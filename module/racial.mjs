@@ -43,10 +43,10 @@
  *                                   chosen, not asked (Difference in Shell's Choice, by Pieces of the Hive's) - asked where it has none
  *   platingBonusPerBaseTier: 1      (an Option's) its Natural Armor's Apparel Bonus that many (bT) higher - `platingBonusWhile:
  *                                   allyBeside` with an Ally adjacent alone (Difference in Shell's King and Queen)
- *   grantsFactorTraitOf: <factor>   a Factor Trait of that Factor chosen as it is added - gone with it (Robot Ripoff's of Alternate
+ *   grantsFactorTraitOf: <factor>   a Factor Trait of that Factor, chosen on its Options tab - gone with it (Robot Ripoff's of Alternate
  *                                   Upbringing)
- *   grantsRacialOf: <race>          a Racial Trait of that Race chosen as it is added - `grantsRacialImportance: secondary` of those
- *                                   alone - changeable on its Options tab, gone with it (Majin Genes' Majin Secondary Trait)
+ *   grantsRacialOf: <race>          a Racial Trait of that Race chosen on its Options tab, marked till then - `grantsRacialImportance:
+ *                                   secondary` of those alone - gone with it (Majin Genes' Majin Secondary Trait)
  *   grantedLifeCost: 1              the Racial Life Modifier that much lower for each Trait it gave still had (Bestial Presence's)
  *   holdsState / zeroScore          (a Trait's or an Option's) a State it keeps you in; an Attribute Score it holds at 0 (Savage's)
  *   holdsStateLevel: 2              that State at that Level at least (Stand Out Animal's Savage: Unhinged)
@@ -1183,7 +1183,7 @@ export function pendingOf(item) {
     const { spec, missing } = gap;
     said.push((spec.kind === "other") ? `${missing} ${otherGroupName(spec.group)} Trait${(missing === 1) ? "" : "s"}`
       : (spec.kind === "unique") ? "a Unique Ability" : (spec.kind === "factor") ? "a Factor Trait" : (spec.kind === "talent") ? "a Talent"
-      : "a choice");
+      : (spec.kind === "racial") ? `a ${spec.label}` : "a choice");
   }
   // Only its own choices: "Make a choice" - "Choose a choice" said nothing.
   const label = said.length ? `Choose ${[...(choices ? [(choices > 1) ? `${choices} choices` : "a choice"] : []), ...said].join(", ")}`
@@ -1658,6 +1658,7 @@ export function grantTitle(spec) {
   if (spec.kind === "unique") return "a Unique Ability";
   if (spec.kind === "talent") return "a Talent";
   if (spec.kind === "factor") return `a ${factorName(spec.factor)} Factor Trait`;
+  if (spec.kind === "racial") return `a ${spec.label}`;
   if (spec.kind === "weapons") return "Installed Weapons";
   if (spec.kind === "uaType") return `${getTrait(spec.unique)?.name ?? spec.unique}'s Type`;
   if (spec.kind === "talentQuestions") return getTrait(spec.talent)?.name ?? spec.talent;
@@ -1677,8 +1678,7 @@ export async function grantPage(spec, trait, actor, { count = spec.count ?? 1, e
   if (spec.kind === "other") {
     // Not one chosen on another page of the same window (`exclude` - the Animals' two Traits giving Bestial Traits).
     // What it asks for and the character lacks - a Stand Out Trait's Race - said beside its name, never refused.
-    const races = (actor?.type === "fusion") && (actor.system?.fusion?.races ?? []).length ? actor.system.fusion.races.map(each => each.race)
-      : [actor?.system?.race ?? ""];
+    const races = racesOf(actor);
     const pairs = otherGrantOffered(actor, spec, [], exclude).map(each => {
       const why = otherTraitUnfit(each, races);
       return [each.id, why ? `${each.name} (${why})` : each.name];
@@ -1709,6 +1709,9 @@ export async function grantPage(spec, trait, actor, { count = spec.count ?? 1, e
   }
   if (spec.kind === "factor") {
     return { html: row("Factor Trait", select("grant", factorGrantOffered(actor, spec.factor).map(each => [each.id, each.name]))), ...one("grant") };
+  }
+  if (spec.kind === "racial") {
+    return { html: row(spec.label, select("grant", racialGrantChoices(trait, actor).map(each => [each.id, each.name]))), ...one("grant") };
   }
   if (spec.kind === "uaType") {
     return { html: row("Type", select("grant", [["magical", "Magical"], ["technical", "Technical"]], false)), ...one("grant") };
@@ -1858,8 +1861,10 @@ export async function otherGrantWindow(item, key, host) {
   const plan = otherGrantPlan(item, spec);
   if (!plan.pool.length) return false;
   const name = otherGroupName(spec.group);
+  // What it asks for and the character lacks - a Stand Out Trait's Race - said, never refused.
+  const races = racesOf(item.actor);
   const picks = await traitPickWindow(host, { title: `${item.name} - ${name} Trait${(spec.count > 1) ? "s" : ""}`, noun: `${name} Traits`,
-    step: name, pool: plan.pool, picked: plan.picked, had: plan.had, choose: plan.choose });
+    step: name, pool: plan.pool, picked: plan.picked, had: plan.had, choose: plan.choose, noteOf: trait => otherTraitUnfit(trait, races) });
   return picks ? setOtherGrant(item, spec, picks) : false;
 }
 
@@ -1925,6 +1930,9 @@ function grantGapsOf(item, file) {
       gaps.push({ kind: "grant", spec, missing: 1 });
     }
   }
+  // The Racial Trait of a `grantsRacialOf` (Majin Mania's), where there is one to choose.
+  if (file.grantsRacialOf && !(item.system?.chosen ?? []).some(entry => (entry.key === `${file.id}#racial`) && entry.value)
+    && racialGrantChoices(file, actor).length) gaps.push({ kind: "grant", spec: { kind: "racial", key: "racial", label: racialGrantLabel(file) }, missing: 1 });
   return gaps;
 }
 
@@ -2162,7 +2170,8 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   if (trait.naturalArmor) for (const quality of listOf(trait.naturalArmorQuality)) await platingQuality(actor, item, quality, true);
   for (const option of chosenOptions(item)) await madeByOption(actor, item, option, grants);
   if (trait.defaultCostume) await askDefaultCostume(actor);
-  // An Other Trait it gives, chosen now - Bestial Evolution's "Select and gain a Bestial Trait of your choice".
+  // An Other Trait it gives - Bestial Evolution's "Select and gain a Bestial Trait of your choice": answered on its race's window, else
+  // on its Options tab.
   // Fallen Idol's two: one of each group it names.
   // Feline Build's: two, of the four it names.
   const from = listOf(trait.grantsOtherFrom);
@@ -2183,14 +2192,10 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
       if (given && trait.wereTraits) await given.setFlag("dbu-ttrpg", "wereTrait", true);
     }
   }
-  // Robot Ripoff (2): "Gain a Factor Trait from Alternate Upbringing" - which, asked; gone with it.
-  if (trait.grantsFactorTraitOf) {
-    if (grants === undefined) await grantFactorTrait(actor, item, String(trait.grantsFactorTraitOf));
-    else if (getTrait(grants.factor ?? "")) await addRacialTrait(actor, getTrait(grants.factor), { grantedBy: item.id });
-  }
-  // Majin Genes (2), Genetic Focus: Majins (2): "Gain access to a Majin Secondary Trait of your choice" - which, asked; changeable on
-  // its Options tab; gone with it.
-  if (trait.grantsRacialOf) await grantRacialOf(actor, item, trait);
+  // Robot Ripoff (2): "Gain a Factor Trait from Alternate Upbringing" - answered on its race's window, else on its Options tab; gone with it.
+  if (trait.grantsFactorTraitOf && getTrait(grants?.factor ?? "")) await addRacialTrait(actor, getTrait(grants.factor), { grantedBy: item.id });
+  // Majin Genes (2), Genetic Focus: Majins (2), Super Majin's Majin Mania (5): "Gain access to a Majin Secondary Trait of your choice" - not
+  // asked as it is gained (the user's, 2026-12-22): marked till it is chosen on its Options tab (racialGrantRow); gone with it.
   // Wild and Wondrous (1): "select 3 Majin Secondary Racial Traits that you do not possess. These become known as your Wild Cards" - not
   // asked as it is gained (the user's, 2026-12-13): marked till they are picked on its Options tab (unansweredOf's "wild").
   // Were-Beast (2): "the Secondary Racial Trait you exchanged for this Factor Trait becomes known as your 'Normal Trait'" - which, asked.
@@ -2346,40 +2351,14 @@ async function askDragonBall(trait) {
 }
 
 /**
- * An Other Trait of one group given by a Trait - "Select and gain a Bestial Trait of your choice while you have this
- * Evolution Trait": the ones not had, offered; the one chosen made, given by it, so it is taken off with it. None written
- * yet, or none chosen, it is said - and one can be added by hand from the Other Traits list.
+ * An Other Trait given by a Trait with nothing to choose: the one it names, and only it ("You gain access to the Winged Beast Bestial
+ * Trait") - none if had already. One to choose is not asked as it is gained (the user's, 2026-12-03): picked on its Options tab
+ * (grantRowsOf), marked till then.
  */
 async function grantOtherTrait(actor, item, group, from = [], presets = {}) {
-  const had = new Set(actor.system?.racialTraits ?? []);
-  // Never an Option of one (Stand Out Robot's Aid Robot): chosen with that one (otherGrantOffered, otherTraitsInOrder).
-  const offered = traitsOfKind("other", group).filter(trait => !trait.optionOf && !had.has(trait.id) && (!from.length || from.includes(trait.id)))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const name = otherGroupName(group);
-  // What it asks for and the character lacks - a Stand Out Trait's Race - said beside its name, never refused.
-  const races = (actor?.type === "fusion") && (actor.system?.fusion?.races ?? []).length ? actor.system.fusion.races.map(each => each.race)
-    : [actor?.system?.race ?? ""];
-  const labelOf = trait => { const why = otherTraitUnfit(trait, races); return why ? `${trait.name} (${why})` : trait.name; };
-  // The one it names, and only it ("You gain access to the Winged Beast Bestial Trait"): nothing to ask - had already, nothing to give.
-  if (from.length === 1) return offered.length ? giveOtherTrait(actor, item, offered[0].id, presets) : null;
-  if (!offered.length) {
-    ui.notifications.info(`${item.name}: there are no ${name} Traits to choose from yet.`);
-    return null;
-  }
-  const escape = Handlebars.escapeExpression;
-  const picked = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: `${item.name} - a ${name} Trait` },
-    content: `<label class="dbu-respond-option"><span class="dbu-respond-name">${escape(name)} Trait</span>
-      <select name="other">${offered.map(trait => `<option value="${escape(trait.id)}">${escape(labelOf(trait))}</option>`)
-        .join("")}</select></label>`,
-    buttons: [
-      { action: "take", label: "Gain", default: true,
-        callback: (event, button, dialog) => dialog.element.querySelector('[name="other"]')?.value ?? "" },
-      { action: "later", label: "Later, by hand" }],
-    rejectClose: false
-  });
-  const trait = offered.find(entry => entry.id === picked);
-  return trait ? giveOtherTrait(actor, item, trait.id, presets) : null;
+  if (from.length !== 1) return null;
+  const named = otherGrantOffered(actor, { group, from })[0];
+  return named ? giveOtherTrait(actor, item, named.id, presets) : null;
 }
 
 /**
@@ -2394,26 +2373,6 @@ async function giveOtherTrait(actor, item, id, presets = {}, answers = undefined
   const presetChoice = presets.choices?.[trait.id] ?? "";
   const made = (answers !== undefined) ? await racialItemFrom(trait, actor, { presetOption, presetChoice, answers }) : null;
   return addRacialTrait(actor, trait, { grantedBy: item.id, presetOption, presetChoice, ...(made ? { made } : {}) });
-}
-
-/** A Factor Trait of that Factor, chosen - one not had already - given by `item`, gone with it; "Later, by hand" for none. */
-async function grantFactorTrait(actor, item, factor) {
-  const had = new Set(Array.from(actor.items ?? []).map(each => each.flags?.["dbu-ttrpg"]?.sourceId));
-  const offered = traitsOfKind("factors").filter(each => (each.owner === factor) && !each.optionOf && !had.has(each.id))
-    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || a.name.localeCompare(b.name));
-  if (!offered.length) return null;
-  const escape = Handlebars.escapeExpression;
-  const picked = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: `${item.name} - a ${factorName(factor)} Factor Trait` },
-    content: `<label class="dbu-respond-option"><span class="dbu-respond-name">Factor Trait</span>
-      <select name="factor">${offered.map(each => `<option value="${escape(each.id)}">${escape(each.name)}</option>`).join("")}</select></label>`,
-    buttons: [{ action: "take", label: "Gain", default: true,
-      callback: (event, button, dialog) => dialog.element.querySelector('[name="factor"]')?.value ?? "" },
-      { action: "later", label: "Later, by hand" }],
-    rejectClose: false
-  });
-  const chosen = offered.find(each => each.id === picked);
-  return chosen ? addRacialTrait(actor, chosen, { grantedBy: item.id }) : null;
 }
 
 /**
@@ -2435,23 +2394,6 @@ function racialGrantLabel(file) {
   const race = getRace(String(file?.grantsRacialOf ?? ""))?.name ?? String(file?.grantsRacialOf ?? "");
   const importance = String(file?.grantsRacialImportance ?? "");
   return `${race} ${importance ? `${importance.charAt(0).toUpperCase()}${importance.slice(1)} ` : "Racial "}Trait`;
-}
-
-/** As it is gained: which, asked - "Later, by hand" leaves it to its Options tab. */
-async function grantRacialOf(actor, item, file) {
-  const offered = racialGrantChoices(file, actor);
-  if (!offered.length) return null;
-  const escape = Handlebars.escapeExpression;
-  const picked = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: `${item.name} - a ${racialGrantLabel(file)}` },
-    content: `<label class="dbu-respond-option"><span class="dbu-respond-name">${escape(racialGrantLabel(file))}</span>
-      <select name="racial">${offered.map(each => `<option value="${escape(each.id)}">${escape(each.name)}</option>`).join("")}</select></label>`,
-    buttons: [{ action: "take", label: "Gain", default: true,
-      callback: (event, button, dialog) => dialog.element.querySelector('[name="racial"]')?.value ?? "" },
-      { action: "later", label: "Later, by hand" }],
-    rejectClose: false
-  });
-  return (typeof picked === "string") && picked ? changeRacialGrant(item, file, picked) : null;
 }
 
 /** The one a `grantsRacialOf` gave, as a row of its Options tab - changeable. */

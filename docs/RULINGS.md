@@ -114,8 +114,10 @@ the rule and how it is applied in the code.
   and until then the sheet marks it - soft amber, never in the way: the row says what is missing, the effect waiting is framed when
   opened, the list's heading counts them, the Item's Options tab says "Pick one" (racial.mjs `pendingOf`). Meanwhile each block of its
   effects that names the choice is left out whole (never a `requires` alone), the rest working (`unansweredOwn`); an Option effect
-  does nothing till an Option is chosen. Still asked as gained, having nowhere on a sheet to be set: Lingering Power's Past Life, Personified
-  Dragon Ball's Dragon Ball, Dynamic Hype's two extra Options.
+  does nothing till an Option is chosen. What a Trait gives by choice the same - a Racial Trait (Super Majin's), an Other Trait, a Factor
+  Trait (the owner, 2026-12-22); tests/transformations.mjs gains every Transformation and fails if one opens a window. Still asked as gained, having nowhere on a sheet to be set: Lingering Power's Past Life, Personified
+  Dragon Ball's Dragon Ball, Dynamic Hype's two extra Options. Asked too, not ruled on: Were-Beast's Normal Trait, Majin Style's Default
+  Costume (only with Apparel already on the Gear tab), Psychic's other Unique Ability (only with Telekinesis already had).
 
 ## States, Thresholds, Critical
 

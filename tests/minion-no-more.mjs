@@ -254,8 +254,9 @@ const STAND_OUT = ["stand-out-guy", "stand-out-alien", "stand-out-animal", "stan
   check("the granted Other Trait's list leaves the Options out and says a missing Race", [
     racial.includes("return traitsOfKind(\"other\", spec.group).filter(trait => !trait.optionOf && (keep.includes(trait.id) || !had.has(trait.id))"),
     racial.includes("return [each.id, why ? `${each.name} (${why})` : each.name];"),
-    racial.includes("const offered = traitsOfKind(\"other\", group).filter(trait => !trait.optionOf && !had.has(trait.id)"),
-    racial.includes("<option value=\"${escape(trait.id)}\">${escape(labelOf(trait))}</option>")], [true, true, true, true]);
+    // Its pencil's window, the only place it is chosen but the race's (nothing asked as it is gained, 2026-12-22).
+    racial.includes("const pool = traitsOfKind(\"other\", spec.group).filter(trait => !trait.optionOf &&"),
+    racial.includes("choose: plan.choose, noteOf: trait => otherTraitUnfit(trait, races) });")], [true, true, true, true]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\n0 failing");

@@ -3,7 +3,7 @@ name: Majin Genes
 order: 2
 category: body
 importance: secondary
-# (2) "Gain access to a Majin Secondary Trait of your choice": which, asked as it is gained - changeable on its Options tab, gone with it.
+# (2) "Gain access to a Majin Secondary Trait of your choice": which, chosen on its Options tab - marked till then, gone with it.
 grantsRacialOf: majin
 grantsRacialImportance: secondary
 description: >

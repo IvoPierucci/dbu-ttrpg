@@ -3759,6 +3759,61 @@ allow counter.free;`).program.blocks[0].requires;
      [5 * onlyRubbery.system.baseTierOfPower, 0, undefined], "majin", true, true]);
 }
 
+// --- No window as a Transformation is gained (the user's, 2026-12-22: Super Majin's) - every one of them given to a character ----------------
+{
+  const RACW = await import(modUrl("racial.mjs"));
+  const windows = [], failures = [];
+  let gaining = "";
+  const kept = globalThis.foundry.applications;
+  const ask = async options => { windows.push(`${gaining}: ${options?.window?.title ?? ""}`); return null; };
+  globalThis.foundry.applications = { ...kept, api: { ...(kept?.api ?? {}), DialogV2: { wait: ask, confirm: ask, prompt: ask } } };
+  // A character that makes, changes and loses its Items; with a piece of Apparel, that nothing asks which.
+  const gainer = () => {
+    let made = 0;
+    const list = [];
+    list.get = id => list.find(each => each.id === id);
+    list.has = id => Boolean(list.get(id));
+    list.contents = list;
+    const flagged = doc => Object.assign(doc, {
+      getFlag: (scope, key) => doc.flags?.[scope]?.[key],
+      setFlag: async (scope, key, value) => { doc.flags = { ...(doc.flags ?? {}), [scope]: { ...(doc.flags?.[scope] ?? {}), [key]: value } }; return doc; },
+      unsetFlag: async (scope, key) => { delete doc.flags?.[scope]?.[key]; return doc; },
+      update: async changes => { for (const [key, value] of Object.entries(changes)) globalThis.foundry.utils.setProperty(doc, key, value); return doc; } });
+    const actor = flagged({ id: "g", uuid: "Actor.g", name: "G", type: "character", isOwner: true, flags: {}, items: list,
+      system: { race: "majin", racialTraits: [], effects: { slots: {} }, attributes: {}, skills: {}, talents: [] } });
+    actor.createEmbeddedDocuments = async (kind, data) => data.map(each => {
+      const doc = flagged({ ...globalThis.foundry.utils.deepClone(each), id: `i${++made}`, actor, parent: actor });
+      doc.system ??= {};
+      list.push(doc);
+      return doc;
+    });
+    actor.deleteEmbeddedDocuments = async (kind, ids) => { for (const id of ids) list.splice(list.findIndex(each => each.id === id), 1); };
+    return actor;
+  };
+  const files = T.transformationFiles();
+  for (const file of files) {
+    gaining = file.id;
+    try { await T.addTransformation(gainer(), file.id); } catch (error) { failures.push(`${file.id}: ${error.message}`); }
+  }
+  check("every Transformation gained: no window opened, none failing", [files.length >= 128, windows, failures], [true, [], []]);
+
+  gaining = "super-majin";
+  const majin = gainer();
+  await T.addTransformation(majin, "super-majin");
+  const own = majin.items.find(each => each.flags?.["dbu-ttrpg"]?.sourceId === "super-majin-majin-mania");
+  const before = RACW.pendingOf(own)?.label?.toLowerCase();
+  const row = (await RACW.choiceRowsOf(own))[0];
+  const given = () => majin.items.filter(each => each.flags?.["dbu-ttrpg"]?.grantedBy === own.id).map(each => each.flags["dbu-ttrpg"].sourceId);
+  const nothing = given();
+  await RACW.changeChoice(own, "racial", "quick-sleep");
+  const first = [given(), RACW.pendingOf(own)];
+  await RACW.changeChoice(own, "racial", "majin-mentality");
+  check("Super Majin's Racial Trait (Majin Mania (5)): marked, chosen on its Options tab, given by it, changed there - still no window",
+    [before, nothing, row.which, row.current, row.options.length > 5, first, given(), RACW.pendingOf(own), windows],
+    ["choose a majin secondary trait", [], "racial", "", true, [["quick-sleep"], null], ["majin-mentality"], null, []]);
+  globalThis.foundry.applications = kept;
+}
+
 // --- Saiyan Prodigy (the user's link, 2026-11-27): a Super Awakening of the Mind; Bottomless Battle Born, what Battle Born cannot hold ------
 {
   const { resourceDefinitions } = await import(modUrl("effects/traits.mjs"));

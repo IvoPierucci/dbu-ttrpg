@@ -2,7 +2,7 @@ id: super-majin-majin-mania
 name: Majin Mania
 order: 1
 slot: trait
-# (5) "select and gain access to an additional Majin Secondary Racial Trait while you possess this Awakening" - asked as it is gained, had
+# (5) "select and gain access to an additional Majin Secondary Racial Trait while you possess this Awakening" - chosen on its Options tab, had
 # while it applies (racial.mjs, Pure Form's Erratic Majin (3) way).
 grantsRacialOf: majin
 grantsRacialImportance: secondary

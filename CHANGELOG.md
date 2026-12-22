@@ -5,7 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- Super Majin no longer opens a window as you gain it: its Majin Secondary Trait is chosen on Majin Mania's pencil (Options), marked till then. The same
+  for Pure Form, Majin Genes and Genetic Focus: Majins, and for every Bestial, Monstrous or Factor Trait a Trait gives by choice.
 
 ## 0.3.64
 
