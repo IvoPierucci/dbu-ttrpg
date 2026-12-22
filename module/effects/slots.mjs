@@ -727,6 +727,8 @@ const TABLE = [
   { key: "timeSkip.lethal", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "An Attacking Maneuver through Time-Skip, once an Encounter: its Damage Category Lethal, never reduced, asked (chat.mjs timeSkip) - (6)." },
   // Ki past the Maximum; dice and Wound put on one attack as it is declared; Golden Oozaru's Size.
+  { key: "fullAwakening.doubleLife", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "The Life Points the Full Awakening Maneuver gives back doubled (transformations.mjs fullAwakening)." },
   { key: "ki.overMax", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "Your Ki Points may exceed your Maximum: nothing regained is held to it (`ki.ceiling`) - Unlimited Power (4)." },
   { key: "attack.strikeDice", phase: PHASES.REACTIVE, kind: D, ops: ["add-dice"],

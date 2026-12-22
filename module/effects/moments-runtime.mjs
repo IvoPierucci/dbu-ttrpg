@@ -875,7 +875,7 @@ async function runVerb(actor, call, context) {
 
     case "lifeToKi": {
       const { lifeToKi } = await import("../chat.mjs");
-      return lifeToKi(actor, Number(args[0]) || 0, String(args[1] ?? "") === "safe", { ...context, use: call?.use ?? null });
+      return lifeToKi(actor, Number(args[0]) || 0, String(args[1] ?? ""), { ...context, use: call?.use ?? null });
     }
 
     case "followAlly": {
@@ -1367,8 +1367,17 @@ async function runVerb(actor, call, context) {
     }
 
     case "temporaryAwakening": {
-      const { gainTemporaryAwakening } = await import("../transformations.mjs");
-      return gainTemporaryAwakening(actor, String(args[0] ?? ""), Number(args[1]) || 1);
+      const { gainTemporaryAwakening, temporaryInstead } = await import("../transformations.mjs");
+      const id = String(args[0] ?? "");
+      const state = temporaryInstead(actor, id);
+      if (state) {
+        await enterState(actor, state, 1, "next-turn");
+        if (state === "surging") await (await import("../chat.mjs")).surgingSpare(actor);
+      }
+      else await gainTemporaryAwakening(actor, id, Number(args[1]) || 1);
+      // Triggered, whichever it gave (This Pain Will Make Me Stronger...! (1)).
+      await fireMoment(actor, `temporary-awakening/${id}`, {});
+      return;
     }
 
     case "gainGear": {

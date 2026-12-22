@@ -241,6 +241,11 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-21 (Ivo's Claude):** Endless Zenkai (awakenings/endless-zenkai, the owner's link). An effect in code that asks which Health Threshold **its
+  own holder** is in reads `effectThreshold(actor)` / `effectDepth(system)` (custom-buffs.mjs), never `system.threshold.key`; another's effect about
+  them and the rules (Penalties, Steadfast Checks, Stress Tests, crossing one) read the real one. New headers `alwaysCritical`, `raisesZ`,
+  `temporaryInstead`; the `temporary-awakening/<id>` Moment; `lifeToKi(.., knocked)`; `ki.refund` (what a price given back goes up to, where Ki stood
+  past the Maximum). Untested in Foundry.
 - **2026-12-21 (Ivo's Claude):** Technique Dedication (awakenings/technique-dedication, the owner's link) and the Technique Variant Advantage. An effect
   that asks for the Favored Technique asks `countsAsFavored` (favored.mjs); one that changes its Advantages or reads its TP Cost,
   `isFavoredTechnique`. An Advantage only an effect opens: `access:` in its file and `advantage.access.<id>`. New verb `turnTechnique`. Untested in

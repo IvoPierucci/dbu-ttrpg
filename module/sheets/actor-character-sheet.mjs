@@ -144,7 +144,7 @@ import { awakeningPointsLeft, greaterEnhancementOf, openEarnedScalingWindow, ope
   optionalRuleGroupsView,
   profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
 import {
-  customBuffOption, customBuffSections, customBuffsToggled, customBuffTakesBase, customBuffTakesTier, customBuffTotal, newCustomBuff
+  customBuffOption, customBuffSections, customBuffsToggled, customBuffTakesBase, customBuffTakesTier, customBuffTotal, effectThreshold, newCustomBuff
 } from "../custom-buffs.mjs";
 import {
   exclusiveAttributeGroups,
@@ -2503,7 +2503,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
             roundInstant: this.actor.system.effects?.slots?.[`instantRound.${maneuver.id}`] === true,
             // Heran Genes (2): "While you are below the Injured Health Threshold, you may use the Power Up Maneuver as an Instant" - once a Round.
             heranInstant: (maneuver.id === "power-up") && (this.actor.system.effects?.slots?.["heranGenes.powerInstant"] === true)
-              && ["injured", "critical"].includes(this.actor.system.threshold?.key ?? ""),
+              && ["injured", "critical"].includes(effectThreshold(this.actor)),
             // Acrobat Star (1): "You may use the Flip Maneuver as an Instant Maneuver."
             flipInstant: (maneuver.id === "flip") && (this.actor.system.effects?.slots?.["flip.asInstant"] === true),
             // Glass Combat (3): "you may use the Movement Maneuver as an Instant Maneuver".
@@ -7802,7 +7802,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         if (kindOf(fileOf(item)) === "awakening") {
           const { life, ki } = this.actor.system;
           await this.actor.update({ "system.life.value": Math.min(life.ceiling ?? life.max, (Number(life.value) || 0) + Math.floor(life.max / 2)),
-            "system.ki.value": Math.min(ki.max, (Number(ki.value) || 0) + Math.floor(ki.max / 2)) });
+            "system.ki.value": Math.min(ki.ceiling ?? ki.max, (Number(ki.value) || 0) + Math.floor(ki.max / 2)) });
           ui.notifications.info(`${this.actor.name}: New Level of Power (${item.name}) - half the Maximum Life and Ki Points back.`);
         }
       }
@@ -8918,7 +8918,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const kiBack = Math.floor((Number(ki.max) || 0) / 4);
     await this.actor.update({
       "system.life.value": Math.min(Number(life.ceiling ?? life.max) || 0, (Number(life.value) || 0) + lifeBack),
-      "system.ki.value": Math.min(Number(ki.max) || 0, (Number(ki.value) || 0) + kiBack),
+      "system.ki.value": Math.min(Number(ki.ceiling ?? ki.max) || 0, (Number(ki.value) || 0) + kiBack),
       "system.adversary.karmaRegained": true
     });
     ui.notifications.info(`${this.actor.name}: out of Karma Points - up to ${lifeBack} Life Points and ${kiBack} Ki Points regained.`);
@@ -9511,7 +9511,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   static async _onHeranInstant(event, target) {
     const item = this.actor.items.get(target.dataset.itemId);
     if (!item || (this.actor.system.effects?.slots?.["heranGenes.powerInstant"] !== true)) return;
-    if (!["injured", "critical"].includes(this.actor.system.threshold?.key ?? "")) {
+    if (!["injured", "critical"].includes(effectThreshold(this.actor))) {
       return ui.notifications.warn(`${this.actor.name}: Heran Genes - only below the Injured Health Threshold.`);
     }
     const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;

@@ -1,0 +1,37 @@
+id: endless-zenkai
+name: Endless Zenkai
+type: awakening
+subtype: super
+origin: mind
+racial: Saiyan
+prerequisites: You possess 3+ stacks of Zenkai
+tier: 4+
+maxStacks: 1
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+description: >
+  As a member of the proud Saiyan race, you know one irrevocable truth: when you recover from the brink of death, you- like every other Saiyan- grow stronger. There is a limit to how many times most of your kind can grow in this way, receiving diminishing returns the more times they power up with this method. You, however, have found a way to overcome this limit. You don’t get diminishing returns like the others do, because you have Endless Zenkai.
+text: >
+  As a member of the proud Saiyan race, you know one irrevocable truth: when you recover from the brink of death, you- like every other Saiyan- grow stronger. There is a limit to how many times most of your kind can grow in this way, receiving diminishing returns the more times they power up with this method. You, however, have found a way to overcome this limit. You don’t get diminishing returns like the others do, because you have Endless Zenkai.
+
+  Racial Requirement: Saiyan / Transformation Type: Awakening / Awakening Type: Super / Awakening Origin: Mind / Prerequisite(s): 3 stacks of Zenkai / Maximum No of Stacks: 1 / Tier of Power Requirement. 4+
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Cycle of Pain and Power: You have overcome the limits on how many times you can grow stronger when recovering from the brink of death.
+  (1)-[Passive]: Increase your Stress Bonus by 1 while you are below the Bruised Health Threshold.
+  (2)-[Passive]: For each Health Threshold you are below, increase your Surgency, Soak Value, and Wound Rolls by 1(T).
+  (3)-[Passive]: Increase Z for all the effects of the Traits for the Zenkai Awakening by 1 for each Health Threshold you are below.
+  (4)-[1/Encounter]: As an Instant Maneuver, you may reduce your Life Points by any amount up to 1/2 of your Maximum Life Points to gain an equal amount of Ki Points (Ki Points gained through this effect may exceed your Maximum Ki Points). Ignore the effects of Reduced Momentum for any Life Points lost through this effect, but you may trigger your effects as if you were knocked through any Health Thresholds by an Attacking Maneuver of an Opponent of your choice.
+
+  GRAND AWAKENING
+
+  This Pain Will Make Me Stronger…!: When you reach the edge and feel the cold grasp of death upon you, you do not turn away- rather, you embrace the feeling and feel your power grow in response.
+  (1)-[Grand Trigger]: You have triggered the 4th effect of Born for Battle this Combat Encounter.
+  (2)-[Passive]: You are always considered to be under the Critical Health Threshold for your effects (regardless of your current Life Points and Health Threshold).
+  (3)-[Passive]: Increase your Combat Rolls and Damage Reduction by 1(T).
+  (4)-[Passive]: Double the amount of Life Points you regain through the Full Awakening Maneuver.
+  (5)-[Triggered, 1/Encounter]: When you use the Full Awakening Maneuver, increase your Tier of Power by 1 (see — Breakthrough) until the start of your next turn.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs). Its Prerequisite is written as
+# prerequisiteMet reads it - the page's "3 stacks of Zenkai" is in the text.

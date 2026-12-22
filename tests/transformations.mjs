@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique and Technique Dedication 2026-12-21)", files.length, 127);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21)", files.length, 128);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -4501,7 +4501,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("their machinery: leavesStates left on leaving; Energy Charges raised by a slot; Life for Ki, safe or not; Life just below a Threshold; a resource's stacks in a Clash; areaClash's turn and Exploit",
     [TR.includes('const statesLeft = [fileOf(item)?.leavesStates, ...ownTraits.map(trait => trait?.leavesStates)]'),
      MN.includes('+ Math.max(0, Number(actor?.system?.effects?.slots?.["energyCharges.max"]?.add) || 0);'),
-     CH.includes("export async function lifeToKi(actor, most, safe = false, context = {}) {"),
+     CH.includes("export async function lifeToKi(actor, most, mode = \"\", context = {}) {"),
      MR.includes('const set = Math.floor((Number(life.max) || 0) * DBUCharacterData.THRESHOLDS[keys[at - 1]].above) - 1;'),
      CH.includes("...vsOpponentClashBonus(actor, clash, uuid), ...resourceClashBonus(actor, clash, uuid),"),
      CH.includes('const until = outcomes.includes("turn") ? "end-now" : outcomes.includes("theirTurn") ? "their-end" : "start";'),
@@ -4902,6 +4902,110 @@ allow counter.free;`).program.blocks[0].requires;
       [suffering({ impediment: 1, pinned: 1 }), suffering({ pinned: 1, suffocating: 1, transfigured: 1 }), suffering({})],
       [[["clearConditions", ["pinned", "suffocating", "transfigured"]]], [], []]);
   }
+  // Endless Zenkai (the owner's link, 2026-12-21).
+  {
+    const file = T.transformationFile("endless-zenkai");
+    check("Endless Zenkai: a Super Mind Awakening for a Saiyan, Tier 4+, one Stack; AG, FO, TE and MA +1(T)",
+      [file.subtype, file.origin, file.racial, file.tier, String(file.maxStacks), String(file.bonuses).replace(/\s*,\s*/g, ", ")],
+      ["super", "mind", "Saiyan", "4+", "1", "AG +1(T), FO +1(T), TE +1(T), MA +1(T)"]);
+    const savedGame = globalThis.game, savedCanvas = globalThis.canvas, savedChat = globalThis.ChatMessage, savedUi = globalThis.ui;
+    globalThis.game = { ...(savedGame ?? {}), combat: { id: "ez", round: 2, started: true, combatants: [], combatant: null } };
+    globalThis.canvas = { tokens: { placeables: [] } };
+    globalThis.ui = { notifications: { info: () => {}, warn: () => {}, error: () => {} } };
+    // With Zenkai and its Traits, `share` of the Maximum Life Points left; `grand`: its Grand Awakening active.
+    const made = (share, { stacks = 3, grand = false, endless = true, other = [] } = {}) => {
+      const own = endless ? transformation("endless-zenkai", { stacks: 1 }) : null;
+      if (own) own.flags["dbu-ttrpg"] = { grandMet: "ez", ...(grand ? { grandOn: "ez" } : {}) };
+      const lesser = transformation("zenkai", { stacks });
+      const items = [...(own ? [own, ...T.traitFilesFor(file).map(t => traitItem(own, t.id))] : []), lesser, ...T.traitFilesFor(T.transformationFile("zenkai")).map(t => traitItem(lesser, t.id)), ...other];
+      items.get = id => items.find(each => each.id === id);
+      const parent = new ActorStub({}, { strict: false });
+      const flags = {};
+      Object.assign(parent, { items, uuid: "Actor.me", name: "Broly", type: "character", isOwner: true, getFlag: (scope, key) => flags[key], unsetFlag: async (scope, key) => { delete flags[key]; } });
+      for (const item of items) item.parent = parent;
+      const model = new DBUCharacterData({ powerLevel: 20, progression: progressionTo(20) }, { parent, strict: false });
+      parent.system = model;
+      const read = () => { model.prepareBaseData?.(); model.prepareDerivedData(); };
+      read();
+      model.life.value = Math.floor(model.life.max * share);
+      read(); read();
+      return Object.assign(parent, { flagsHeld: flags });
+    };
+    const met = stacks => T.prerequisiteMet({ type: "character", system: { skills: {} }, items: [transformation("zenkai", { stacks })] }, file.prerequisites);
+    check("its Prerequisite: 3 stacks of Zenkai", [met(3), met(2)], [true, false]);
+    const mine = (actor, key, name = "Cycle of Pain and Power") => partsOf(actor, key).filter(([source]) => source === name).reduce((total, [, value]) => total + value, 0);
+    const T4z = made(1).system.tierOfPower;
+    check("(1) Stress Bonus 1 below Bruised; (2) Surgency, Soak Value and Wound 1(T) for each Health Threshold below",
+      [1, 0.4, 0.2, 0.05].map(share => { const actor = made(share); return [actor.system.threshold.depth, mine(actor, "stressBonus"), mine(actor, "surgency"), mine(actor, "soakValue"), mine(actor, "wound")]; }),
+      [0, 1, 2, 3].map(n => [n, n ? 1 : 0, n * T4z, n * T4z, n * T4z]));
+    // (3): Zenkai's Z, as its Traits' scripts are written.
+    const limit = actor => /steadfast-passed, (\d+)\/encounter/.exec(T.transformationTraitScript(actor.items.find(each => each.flags?.["dbu-ttrpg"]?.sourceId === "zenkai-saiyan-spirit"), actor.items))?.[1];
+    check("(3) Zenkai's Z as much higher as the Health Thresholds below - 3 Stacks, then 4, 5, 6; its Steadfast bonus too; the Stacks themselves as they were, and nothing without Endless Zenkai",
+      [[1, 0.4, 0.2, 0.05].map(share => limit(made(share))), limit(made(0.05, { endless: false })), mine(made(0.05, { stacks: 1 }), "steadfast.dice", "Saiyan Spirit"), mine(made(0.05, { stacks: 1, endless: false }), "steadfast.dice", "Saiyan Spirit"),
+       T.stacksOf(made(0.05).items.find(each => each.system?.transformationId === "zenkai"))], [["3", "4", "5", "6"], "3", 3, 1, 3]);
+    // The Grand Awakening.
+    const { effectThreshold, effectDepth } = await import(modUrl("custom-buffs.mjs"));
+    const { evaluate: ask } = await import(modUrl("effects/conditions.mjs"));
+    const { compile: compiled } = await import(modUrl("effects/parser.mjs"));
+    const below = (actor, name) => ask(compiled(`[passive]\nif (belowThreshold("${name}")) {\n    soakValue += 1;\n}`).program.blocks[0].statements[0].condition, { data: actor.system, errors: [] });
+    const TAZ = await import(modUrl("technique-attack.mjs"));
+    const healthy = made(1, { grand: true }), closed = made(1);
+    check("Grand (2) always Critical for your effects, whatever your Life Points - in a file and in code, Z with it; the Health Threshold itself, its Penalty and its Checks as they are",
+      [[healthy, closed].map(actor => [effectThreshold(actor), effectDepth(actor.system), below(actor, "critical"), mine(actor, "wound"), limit(actor), TAZ.thresholdsBelow(actor)]),
+       [healthy.system.threshold.key, healthy.system.threshold.depth, healthy.system.threshold.penalty, healthy.system.threshold.pending.length]],
+      [[["critical", 3, true, 3 * T4z, "6", 3], ["healthy", 0, false, 0, "3", 0]], ["healthy", 0, 0, 0]]);
+    const grandName = getTrait("endless-zenkai-this-pain-will-make-me-stronger").name;
+    check("Grand (3) Combat Rolls and Damage Reduction 1(T), active alone; (4) the Full Awakening's Life Points doubled",
+      [healthy, closed].map(actor => [mine(actor, "strike", grandName), mine(actor, "damageReduction", grandName), allows(actor, "fullAwakening.doubleLife")]), [[T4z, T4z, true], [0, 0, false]]);
+    // (4), run: who is asked, what is written.
+    const CHZ = await import(modUrl("chat.mjs"));
+    const posted = []; globalThis.ChatMessage = { create: async data => { posted.push(data); return data; }, getSpeaker: () => ({}) };
+    const asks = []; let answers = [];
+    globalThis.game.user = { id: "gm", active: true, isGM: true, targets: new Set() };
+    globalThis.game.users = Object.assign([globalThis.game.user], { activeGM: globalThis.game.user });
+    const savedApps = globalThis.foundry.applications;
+    globalThis.foundry.applications = { ...(savedApps ?? {}), api: { ...(savedApps?.api ?? {}), DialogV2: { wait: async options => { asks.push(options.window.title); return answers.shift(); } } } };
+    const foe = { uuid: "Actor.foe", id: "foe", name: "Frieza", type: "character", system: {}, items: [], getFlag: () => undefined };
+    globalThis.canvas = { tokens: { placeables: [{ actor: foe }] } };
+    const spend = async (share, amount, mode, who = "Actor.foe") => {
+      const actor = made(share), writes = []; asks.length = 0; answers = [amount, who];
+      Object.assign(actor, { testUserPermission: () => false, update: async (changes, options = {}) => { writes.push([changes, options]); } });
+      actor.system.ki.value = actor.system.ki.max;
+      const life = actor.system.life.value, ki = actor.system.ki;
+      await CHZ.lifeToKi(actor, Math.floor(actor.system.life.max / 2), mode, { use: { name: "Cycle" } });
+      const [changes, options] = writes[0] ?? [{}, {}];
+      return [life - changes["system.life.value"], changes["system.ki.value"] - ki.value, changes["flags.dbu-ttrpg.kiPastMax"] === (ki.value + amount), options.dbuKnockedAs ?? "", asks.length, writes.length,
+        writes.some(([each]) => "system.momentum.pending" in each)];
+    };
+    const life = made(1).system.life.max, most = Math.floor(life / 2);
+    check("(4) up to half the Maximum Life Points, as many Ki Points - past the Maximum; through a Health Threshold, the Opponent asked and no Reduced Momentum; none crossed, nobody asked; Nobody may be picked; as before without it, the Ki held and Reduced Momentum",
+      [await spend(1, most, "knocked"), await spend(1, 5, "knocked"), await spend(1, most, "knocked", "none"), (await spend(1, most, "")).slice(0, 2), (await spend(1, most, "")).at(-1)],
+      [[most, most, true, "Actor.foe", 2, 1, false], [5, 5, true, "", 1, 1, false], [most, most, true, "", 2, 1, false], [most, 0], true]);
+    const rich = made(1); rich.system.ki.value = rich.system.ki.max + 40; const kiMax = rich.system.ki.max; rich.flagsHeld.kiPastMax = kiMax + 60;
+    rich.system.prepareBaseData?.(); rich.system.prepareDerivedData();
+    check("Ki Points past the Maximum: nothing regained takes them down; a price given back goes up to where they were", [rich.system.ki.max, rich.system.ki.ceiling, rich.system.ki.refund], [kiMax, kiMax + 40, kiMax + 60]);
+    // Grand Trigger (1): Born for Battle (4), and On the Brink (3) in its place at 3 Stacks.
+    const RTZ = await import(modUrl("effects/moments-runtime.mjs"));
+    const born = async (stacks, endless = true) => {
+      const actor = made(1, { stacks, endless }), did = [];
+      const lesser = actor.items.find(each => each.system?.transformationId === "zenkai"), own = actor.items.find(each => each.system?.transformationId === "endless-zenkai");
+      if (own) own.flags["dbu-ttrpg"] = {};
+      lesser.update = async changes => { did.push(["zenkai", changes["system.stacks"]]); };
+      if (own) own.update = async changes => { did.push(["grand", changes["flags.dbu-ttrpg.grandMet"]]); own.flags["dbu-ttrpg"] = { grandMet: changes["flags.dbu-ttrpg.grandMet"] }; };
+      actor.update = async changes => { if (changes["system.states"]) did.push(["states", Object.keys(changes["system.states"].get?.() ?? changes["system.states"])]);
+        if (changes["flags.dbu-ttrpg.surgingSpared"]) did.push(["spared"]); };
+      await RTZ.runVerbNamed(actor, "temporaryAwakening", ["zenkai", 1]);
+      return did;
+    };
+    check("Born for Battle (4): a stack of Zenkai, the Grand Trigger met with it; at 3 Stacks the Surging State instead (On the Brink (3)), its Fatigued spared - the Grand Trigger met all the same; nothing met without Endless Zenkai",
+      [await born(2), await born(3), await born(2, false)], [[["zenkai", 3], ["grand", "ez"]], [["states", ["surging"]], ["spared"], ["grand", "ez"]], [["zenkai", 3]]]);
+    const CMZ = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
+    check("wired: an Opponent chosen answers nothing of theirs; the Ki's mark gone with the Encounter; the Instant once an Encounter; the Tier of Power till the start of your next turn",
+      [CMZ.includes("const knocker = (knockedBy && !ownOnly) ? fromUuidSync(knockedBy) : null;"), CMZ.includes('await actor.unsetFlag("dbu-ttrpg", "kiPastMax");'),
+       [getTrait("endless-zenkai-life-for-ki").type, String(getTrait("endless-zenkai-life-for-ki").usageLimit)], getTrait("endless-zenkai-this-pain-will-make-me-stronger").script.includes("expires(endlesszenkai, start-of-next-turn);")],
+      [true, true, ["instant", "1/encounter"], true]);
+    globalThis.game = savedGame; globalThis.canvas = savedCanvas; globalThis.ChatMessage = savedChat; globalThis.ui = savedUi; globalThis.foundry.applications = savedApps;
+  }
   // Technique Dedication (the owner's link, 2026-12-21), and its Technique Variant Advantage.
   {
     const file = T.transformationFile("technique-dedication");
@@ -4981,7 +5085,7 @@ allow counter.free;`).program.blocks[0].requires;
     dedicated.items.push(turn);
     await CBD.turnTechniquesEnd(dedicated); await CBD.turnTechniquesEnd(plain);
     const CMB = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
-    check("gone at the end of the turn, it alone - and with the Encounter", [gone, CMB.includes("await turnTechniquesEnd(leaving);"), CMB.includes("await turnTechniquesEnd(actor);\n  await firstRoundsEnd(actor);")], [["NEW"], true, true]);
+    check("gone at the end of the turn, it alone - and with the Encounter", [gone, CMB.includes("await turnTechniquesEnd(leaving);"), CMB.includes("await turnTechniquesEnd(actor);\n")], [["NEW"], true, true]);
     globalThis.ui = savedUi; globalThis.game = savedGame;
   }
   // Perfected Technique (the owner's link, 2026-12-21).

@@ -1,0 +1,25 @@
+id: endless-zenkai-life-for-ki
+name: Cycle of Pain and Power
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+# Cycle of Pain and Power (4)'s, open while it is had (its `allow`).
+special: true
+source: Core Rule
+description: >
+  Life Points for as many Ki Points, past the Maximum too.
+text: >
+  (4)-[1/Encounter]: As an Instant Maneuver, you may reduce your Life Points by any amount up to 1/2 of your Maximum Life Points to gain an equal amount of Ki Points (Ki Points gained through this effect may exceed your Maximum Ki Points). Ignore the effects of Reduced Momentum for any Life Points lost through this effect, but you may trigger your effects as if you were knocked through any Health Thresholds by an Attacking Maneuver of an Opponent of your choice.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Life Points, as many as you choose up to 1/2 of your Maximum, for as many Ki Points.
+
+---
+
+# How many, asked; then the Opponent your effects answer it by, where a Health Threshold was crossed (chat.mjs lifeToKi).
+[on used]
+lifeToKi(floor(life.max / 2), knocked);

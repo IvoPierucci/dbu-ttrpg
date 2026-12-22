@@ -13,6 +13,7 @@ import { isCharacter } from "./actor-types.mjs";
 import { karmaAvailable } from "./fusion.mjs";
 import { favoredChoiceOf } from "./data/item-maneuver.mjs";
 import { countsAsFavored as favoredOf } from "./favored.mjs";
+import { effectThreshold } from "./custom-buffs.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
 import {
   MANEUVER_TYPES,
@@ -564,7 +565,7 @@ async function transferKi(actor, ally, actionsSpent, { spiritSurge = false } = {
   // Spiritual Elite (3): up to 2(Z) more Allies, each their Surgency in Ki Points to this one - theirs to give (chat.mjs).
   const lent = await (await import("./chat.mjs")).empowerAlliesLend(actor, ally);
   await requestActorUpdate(ally, {
-    "system.ki.value": Math.min(ally.system.ki.max, ally.system.ki.value + sent + lent.total)
+    "system.ki.value": Math.min(ally.system.ki.ceiling ?? ally.system.ki.max, ally.system.ki.value + sent + lent.total)
   });
   // Yardrat-Raised (5): "If an Ally gains Ki Points through your use of the Empower Maneuver, they may regain Life Points equal to 1/2 of
   // the Ki Points regained" - theirs to take, once an Encounter of yours.
@@ -904,7 +905,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   // 0 at Attack Declaration to increase the Ki Wager by an equal amount" - outside every limit on the
   // wager, and no Capacity spent on it (the user's rulings).
   const life = Number(actor.system.life?.value) || 0;
-  if (has("final-chance") && ultimate && ["injured", "critical"].includes(actor.system.threshold?.key)
+  if (has("final-chance") && ultimate && ["injured", "critical"].includes(effectThreshold(actor))
     && (life > 0)) {
     fields.push(`<label class="dbu-respond-option"${onlyUltimate}><input type="checkbox" name="finalChance"/>
       <span class="dbu-respond-name">Final Chance: Life Points to 0, +${life} Ki Wager</span>
@@ -1167,7 +1168,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   // Last Resort (2): "while you are below the Injured Health Threshold, you do not have to pay the Ki Point Cost for that
   // instance of the Signature Technique." Once an Encounter.
   const lastResort = (actor.system.effects?.slots?.["signature.lastResort"] === true)
-    && ["injured", "critical"].includes(actor.system.threshold?.key)
+    && ["injured", "critical"].includes(effectThreshold(actor))
     && (actor.getFlag?.("dbu-ttrpg", "lastResortEncounter") !== (game.combat?.id ?? "none"));
   if (lastResort) {
     fields.push(`<label class="dbu-respond-option"${tip("last-resort", 2)}><input type="checkbox" name="lastResort"/>
@@ -1303,7 +1304,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   const catOffered = (actor.system.effects?.slots?.["combatCat.signature"] === true) && (actor.getFlag?.("dbu-ttrpg", "combatCatRound") !== round);
   const catSuperior = (Number(actor.system.states?.superior) || 0) > 0;
   const catEncounter = game.combat?.id ?? "none";
-  const catFree = catOffered && ["injured", "critical"].includes(actor.system.threshold?.key ?? "")
+  const catFree = catOffered && ["injured", "critical"].includes(effectThreshold(actor))
     && (actor.getFlag?.("dbu-ttrpg", "combatCatFreeEncounter") !== catEncounter);
   const catRoom = catOffered && (!game.combat?.started || ((left - (technique.actionCost ?? 1)) >= 1));
   if (catRoom || catFree) {
@@ -1565,7 +1566,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   // Powerful Technique (1), (2): the Favored Technique's Wound - not another Profile's, Flexible Technique (2)'s other Technique.
   if ((actor.system.effects?.slots?.["powerful.technique"] === true) && favoredOf(actor, technique.itemId)
     && !answers.flexibleProfile) {
-    const below = Math.max(0, ["healthy", "bruised", "injured", "critical"].indexOf(actor.system.threshold?.key ?? "healthy"));
+    const below = Math.max(0, ["healthy", "bruised", "injured", "critical"].indexOf(effectThreshold(actor)));
     const rows = [
       ...(below ? [{ label: "Powerful Technique (Thresholds)", written: `+${below}(T)`, value: below * Math.max(1, Number(tier) || 1) }] : []),
       ...(technique.ultimate ? [{ label: "Powerful Technique (Ultimate)", written: "+1(T)", value: Math.max(1, Number(tier) || 1) }] : [])
@@ -8588,7 +8589,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // once the Technique's own cost is paid, held to the Max Capacity, and only the cost is taken off
   // what Capacity is left. Its Prerequisite - Injured or worse - is the Super Profile's own.
   if (declared && (maneuver.superProfile === "all-out")
-    && ["injured", "critical"].includes(actor.system.threshold?.key)) {
+    && ["injured", "critical"].includes(effectThreshold(actor))) {
     const cost = maneuverKiCost(maneuver, { ...declared, kiWager: 0 }, actor);
     const wager = Math.max(0, Math.min((Number(actor.system.ki?.value) || 0) - cost,
       (Number(actor.system.capacity?.max) || 0) - cost));

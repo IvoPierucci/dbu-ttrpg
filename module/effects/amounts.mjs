@@ -10,6 +10,7 @@
 
 
 import { opponentsWithin, SPHERE_RADIUS } from "../guidance.mjs";
+import { effectDepth } from "../custom-buffs.mjs";
 
 /** Functions an amount may call. */
 export const FUNCTIONS = {
@@ -219,10 +220,11 @@ export function resolvePath(p, scope) {
   // The Health Thresholds between you and whoever is attacking you, where they are the lower: those they are below that you are above
   // (Saiyan Inheritance (4)'s Inherited Aggression) - 0 for anyone no lower than you.
   if (p === "thresholdsAboveAttacker") {
-    const depth = system => Number(system?.threshold?.depth) || 0;
     const attacker = globalThis.fromUuidSync?.(scope.context?.attackerUuid ?? "");
-    return attacker ? Math.max(0, depth(attacker.system) - depth(scope.data)) : 0;
+    return attacker ? Math.max(0, (Number(attacker.system?.threshold?.depth) || 0) - effectDepth(scope.data)) : 0;
   }
+  // "For each Health Threshold you are below", as their effects find them - read before the Thresholds are settled too.
+  if (p === "threshold.depth") return effectDepth(scope.data);
 
   // How many Life Points you are above the line of the next Health Threshold down (Pride of Sadala (4)'s "within 5(bT) of") - endless at the
   // last. Deal Damage's window asks it for the Life Points its Damage would leave (`lifeAfter`).

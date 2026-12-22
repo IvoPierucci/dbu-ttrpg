@@ -13,6 +13,7 @@
  */
 
 import { getSignatureFeature, getTrait, traitsOfKind } from "./effects/traits.mjs";
+import { effectThreshold } from "./custom-buffs.mjs";
 import { favoredGifts, useTechniqueWorth, variantFits } from "./favored.mjs";
 import { PROFILES, SUPER_PROFILES, areaMagnitude, magnitudeIndex, MAGNITUDES, profileOpen } from "./maneuvers.mjs";
 
@@ -538,7 +539,7 @@ function evaluateAtom(atom, ctx) {
     case "alignment": return actor ? ((Number(actor.system?.alignment) || 0) !== 0) : null;
     case "threshold": {
       if (!actor) return null;
-      const at = THRESHOLD_ORDER.indexOf(actor.system?.threshold?.key ?? "healthy");
+      const at = THRESHOLD_ORDER.indexOf(effectThreshold(actor));
       return at >= THRESHOLD_ORDER.indexOf(arg);
     }
     default: return null;

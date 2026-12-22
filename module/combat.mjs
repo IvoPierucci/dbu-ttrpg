@@ -1166,6 +1166,7 @@ export async function endEncounterFor(actor) {
   const made = Array.from(actor.items ?? []).filter(each => each.getFlag?.("dbu-ttrpg", "encounterTechnique")).map(each => each.id);
   if (made.length) await actor.deleteEmbeddedDocuments("Item", made);
   await turnTechniquesEnd(actor);
+  if (actor.getFlag?.("dbu-ttrpg", "kiPastMax")) await actor.unsetFlag("dbu-ttrpg", "kiPastMax");
   await firstRoundsEnd(actor);
   await regenerateWeapons(actor);
   // Delayed's records and Imminent marks, which only lasted for the Encounter.
@@ -1528,9 +1529,10 @@ export function registerDefeatHooks() {
       await leaveState(actor, "undying");
     }
 
-    await announceThreshold(actor, options.dbuThreshold, options.dbuKnockedBy, Boolean(options.dbuKnockedPinpoint),
+    // `dbuKnockedAs`: their own effect, answered by their own alone as if that Opponent's attack had (Cycle of Pain and Power (4)).
+    await announceThreshold(actor, options.dbuThreshold, options.dbuKnockedBy || options.dbuKnockedAs, Boolean(options.dbuKnockedPinpoint),
       Boolean(options.dbuKnockedCritical), options.dbuKnockedProfiles ?? [], Boolean(options.dbuKnockedWoundCritical),
-      Boolean(options.dbuKnockerDenied));
+      Boolean(options.dbuKnockerDenied), Boolean(!options.dbuKnockedBy && options.dbuKnockedAs));
 
     const was = options.dbuWasDefeated;
     const now = actor.system.defeated;
@@ -1685,7 +1687,7 @@ export async function releaseFinalChance(actor) {
  * and it clears the Checks recorded below by itself.
  */
 async function announceThreshold(actor, before, knockedBy = "", pinpoint = false, critical = false, profiles = [], woundCritical = false,
-                                  knockerDenied = false) {
+                                  knockerDenied = false, ownOnly = false) {
   if (!before) return;
 
   const { THRESHOLDS } = DBUCharacterData;
@@ -1734,7 +1736,7 @@ async function announceThreshold(actor, before, knockedBy = "", pinpoint = false
   // Konatsian Genes (6): asked, once an Encounter.
   await (await import("./chat.mjs")).konatsianSuperior(actor);
   // And for whoever knocked them through - an Opponent's Attacking Maneuver's Damage: Inherited Aggression's Battle Born.
-  const knocker = knockedBy ? fromUuidSync(knockedBy) : null;
+  const knocker = (knockedBy && !ownOnly) ? fromUuidSync(knockedBy) : null;
   if (knocker && (knocker.uuid !== actor.uuid)) {
     const { offerTriggers } = await import("./chat.mjs");
     // Pain Resistant (2): "they cannot trigger any of their effects that trigger when you are knocked through" - the knocker's

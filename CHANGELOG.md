@@ -5,6 +5,11 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Endless Zenkai: a Super Awakening for a Saiyan with 3 stacks of Zenkai - Surgency, Soak and Wound for each Health Threshold below, Zenkai's Z higher
+  with them, Life Points for Ki past the Maximum as an Instant, and a Grand Awakening in which your effects always find you Critical.
+- On the Brink (3): Born for Battle (4) at 3 stacks of Zenkai puts you in the Surging State, without its Fatigued, instead of giving a 4th.
+- Your own effects written in code (Powerful Technique, Last Resort, an Ultimate's Energy Charges...) find you in the Health Threshold the Custom
+  Buffs "Also count as X Thresholds Lower / Higher" say, as those written in a Trait's file did.
 - Technique Dedication: a Lesser Awakening of your Favored Technique - its Strike and Wound, its TP Cost back (and whatever you put on it later),
   Complete Annihilation on it with 3+ Energy Charges, and a Signature Technique made for one turn. With it the Technique Variant Advantage: another
   Technique of its Foundation that counts as your Favored one.

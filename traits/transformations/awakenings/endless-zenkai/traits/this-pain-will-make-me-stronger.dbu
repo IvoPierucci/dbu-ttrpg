@@ -1,0 +1,59 @@
+id: endless-zenkai-this-pain-will-make-me-stronger
+name: This Pain Will Make Me Stronger…!
+order: 2
+# A Super Awakening's Grand Awakening: inactive until the Full Awakening Maneuver activates it, for the Combat Encounter; its Grand
+# Trigger (1) answers meanwhile (transformations.mjs grandOn, grandTrigger).
+slot: grand
+grandTrigger: 1
+# (2) "always considered to be under the Critical Health Threshold for your effects" (custom-buffs.mjs customBuffThresholdFor): every effect of
+# yours that asks which Health Threshold you are in. Not another's about you, nor the rules: Penalties, Steadfast Checks, Stress Tests.
+alwaysCritical: true
+# (5)'s Tier of Power +1 till the start of your next turn - bookkeeping, kept off the Resources list.
+resource: endlesszenkai
+resourceInternal: true
+resourceLabel: This Pain Will Make Me Stronger…!
+resourceMax: 1
+description: >
+  When you reach the edge and feel the cold grasp of death upon you, you do not turn away- rather, you embrace the feeling and feel your power grow in response.
+text: >
+  This Pain Will Make Me Stronger…!: When you reach the edge and feel the cold grasp of death upon you, you do not turn away- rather, you embrace the feeling and feel your power grow in response.
+  (1)-[Grand Trigger]: You have triggered the 4th effect of Born for Battle this Combat Encounter.
+  (2)-[Passive]: You are always considered to be under the Critical Health Threshold for your effects (regardless of your current Life Points and Health Threshold).
+  (3)-[Passive]: Increase your Combat Rolls and Damage Reduction by 1(T).
+  (4)-[Passive]: Double the amount of Life Points you regain through the Full Awakening Maneuver.
+  (5)-[Triggered, 1/Encounter]: When you use the Full Awakening Maneuver, increase your Tier of Power by 1 (see — Breakthrough) until the start of your next turn.
+
+---
+
+# (1) The Grand Trigger: Born for Battle (4) triggered - whether it gave a stack of Zenkai or, at 3, On the Brink (3)'s Surging State. Met by
+# itself; then the Full Awakening Maneuver is open (traits/maneuvers/full-awakening.dbu).
+[automatic/temporary-awakening/zenkai, effect 1]
+requires !grandTriggerMet;
+grandTrigger();
+
+[passive, effect 1]
+if (grandTriggerMet) {
+    allow maneuver.full-awakening;
+}
+
+# (2) Its header.
+
+# (3) Combat Rolls and Damage Reduction 1(T).
+[passive, effect 3]
+combatRolls += 1(T);
+damageReduction += 1(T);
+
+# (4) The Full Awakening Maneuver's Life Points doubled - its own, active as it is used (transformations.mjs fullAwakening).
+[passive, effect 4]
+allow fullAwakening.doubleLife;
+
+# (5) The Full Awakening Maneuver used, once an Encounter: Tier of Power +1 (Breakthrough, its cap still over it) till the start of your next
+# turn - asked as it is used.
+[passive, effect 5]
+if (hasResource("endlesszenkai")) {
+    tierOfPower += 1;
+}
+
+[triggered/full-awakening, 1/encounter, effect 5]
+endlesszenkai.stacks += 1;
+expires(endlesszenkai, start-of-next-turn);

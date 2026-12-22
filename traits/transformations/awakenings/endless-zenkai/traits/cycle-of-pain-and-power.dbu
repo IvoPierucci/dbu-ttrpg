@@ -1,0 +1,34 @@
+id: endless-zenkai-cycle-of-pain-and-power
+name: Cycle of Pain and Power
+order: 1
+slot: trait
+# (3) Zenkai's Traits' Z as much higher as the Health Thresholds below (transformations.mjs lettersRaised).
+raisesZ: zenkai
+description: >
+  You have overcome the limits on how many times you can grow stronger when recovering from the brink of death.
+text: >
+  Cycle of Pain and Power: You have overcome the limits on how many times you can grow stronger when recovering from the brink of death.
+  (1)-[Passive]: Increase your Stress Bonus by 1 while you are below the Bruised Health Threshold.
+  (2)-[Passive]: For each Health Threshold you are below, increase your Surgency, Soak Value, and Wound Rolls by 1(T).
+  (3)-[Passive]: Increase Z for all the effects of the Traits for the Zenkai Awakening by 1 for each Health Threshold you are below.
+  (4)-[1/Encounter]: As an Instant Maneuver, you may reduce your Life Points by any amount up to 1/2 of your Maximum Life Points to gain an equal amount of Ki Points (Ki Points gained through this effect may exceed your Maximum Ki Points). Ignore the effects of Reduced Momentum for any Life Points lost through this effect, but you may trigger your effects as if you were knocked through any Health Thresholds by an Attacking Maneuver of an Opponent of your choice.
+
+---
+
+# (1) Below the Bruised Health Threshold: Stress Bonus 1.
+[passive, effect 1]
+if (belowThreshold("bruised")) {
+    stressBonus += 1;
+}
+
+# (2) Each Health Threshold below: Surgency, Soak Value and Wound 1(T).
+[passive, effect 2]
+surgency += threshold.depth * 1(T);
+soakValue += threshold.depth * 1(T);
+wound += threshold.depth * 1(T);
+
+# (3) Its header.
+
+# (4) An Instant of its own, once an Encounter (maneuvers/).
+[passive, effect 4]
+allow maneuver.endless-zenkai-life-for-ki;

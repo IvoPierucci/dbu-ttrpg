@@ -1,4 +1,4 @@
-import { traitAside } from "../aside.mjs";
+import { traitAside, transformationQuestion } from "../aside.mjs";
 import { PROFILE_BUYOUT_TP, levelLifePoints, optionalRule, tensionStress } from "../optional-rules.mjs";
 import { minionGifts } from "../allies.mjs";
 const { fields } = foundry.data;
@@ -2362,6 +2362,14 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     const resisted = adapted ? Infinity : weatherResisted(Array.from(this.parent?.items ?? []), weather.id,
       getTrait, early);
     if (this.battlefield?.weather) this.battlefield.weather.felt = Math.max(0, set - resisted);
+    // The Health Threshold as the effects asking it find it - Discarded Divinity's "above the Bruised Health Threshold" -
+    // before the Maximum Life Points it is read against are worked out again below: against those of the last time they
+    // were, kept on the Actor. Without it the bulk read no Threshold at all - always Healthy. Settled for good further down.
+    // Before the effects are gathered: a Trait's Z may count it (transformations.mjs lettersRaised).
+    const lastLifeMax = Number(this.parent?._dbuLifeMax) || 0;
+    this.threshold = { key: lastLifeMax ? DBUCharacterData.thresholdKey(this.life.value, lastLifeMax, this.typicalMinion) : "healthy" };
+    // "You are always considered to be under the Critical Health Threshold for your effects" (custom-buffs.mjs customBuffThresholdFor).
+    this.alwaysCritical = transformationQuestion("alwaysCritical", this.parent) === true;
     // Built after the bag exists: the report callback writes into it, and calling
     // programsFor inside the assignment would fire that callback before there was
     // anywhere for it to write.
@@ -2444,12 +2452,6 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       }
       this.stacksAlso = also;
     }
-
-    // The Health Threshold as the effects asking it find it - Discarded Divinity's "above the Bruised Health Threshold" -
-    // before the Maximum Life Points it is read against are worked out again below: against those of the last time they
-    // were, kept on the Actor. Without it the bulk read no Threshold at all - always Healthy. Settled for good further down.
-    const lastLifeMax = Number(this.parent?._dbuLifeMax) || 0;
-    this.threshold = { key: lastLifeMax ? DBUCharacterData.thresholdKey(this.life.value, lastLifeMax, this.typicalMinion) : "healthy" };
 
     // Neko Majin-Dama's x: "your number of Integrated Majin-Dama (even if they are Inactive)" - and (5)'s none.
     const damas = Array.from(this.parent?.items ?? []).filter(item => (item.type === "gear")
@@ -2917,7 +2919,10 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // regained as `ki.ceiling`, the Maximum otherwise).
     // And as it stands, for "1/2 of your Maximum Ki Points" next preparation (conditions.mjs kiAboveHalf).
     if (this.parent) this.parent._dbuKiMax = this.ki.max;
-    this.ki.ceiling = (this.effects?.slots?.["ki.overMax"] === true) ? Number.MAX_SAFE_INTEGER : this.ki.max;
+    // Past it already (Cycle of Pain and Power (4)'s "Ki Points gained through this effect may exceed your Maximum Ki Points"): nothing
+    // regained takes it down - and what is given back of a price goes as high as that effect took it (`refund`).
+    this.ki.ceiling = (this.effects?.slots?.["ki.overMax"] === true) ? Number.MAX_SAFE_INTEGER : Math.max(this.ki.max, Number(this.ki.value) || 0);
+    this.ki.refund = Math.max(this.ki.ceiling, Number(this.parent?.getFlag?.("dbu-ttrpg", "kiPastMax")) || 0);
 
     // Capacity: the ceiling on Ki spent within one Combat Round. Flat bonuses land
     // before the multiplier, so a doubling effect doubles them too.
@@ -3135,7 +3140,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Adamantine Muscle (1): "Double the increase to your Soak Value from your Super Stacks while you are below the Injured
     // Health Threshold" - Injured or Critical.
     const bulkTimes = ((this.effects?.slots?.["superStack.adamantine"] === true)
-      && ["injured", "critical"].includes(this.threshold?.key)) ? 2 : 1;
+      && ["injured", "critical"].includes(customBuffThresholdFor(this, this.threshold?.key))) ? 2 : 1;
     // Way of the Champion (1): "Increase the ... Soak Value of your Allies by 1(T) while you are in the Spectator State" - read off
     // them, the best Tier of those holding it.
     const champions = this.parent ? spectatingAllies(this.parent, "champion.allies") : [];
@@ -3478,7 +3483,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Steady Momentum (1): "while your Life Points are below the Bruised Health Threshold and you are not suffering from any Health
     // Threshold Penalties" - now both are known: the Soak Value raised here, its line on the hover; the Wound below.
     this.steadyMomentum = ((this.effects?.slots?.["steadyMomentum.bonus"] === true)
-      && ["bruised", "injured", "critical"].includes(this.threshold.key) && !this.threshold.penalty) ? this.baseTierOfPower : 0;
+      && ["bruised", "injured", "critical"].includes(customBuffThresholdFor(this, this.threshold.key)) && !this.threshold.penalty) ? this.baseTierOfPower : 0;
     if (this.steadyMomentum) {
       this.soakValue += this.steadyMomentum;
       const told = this.effects.workings?.soakValue;

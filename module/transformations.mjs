@@ -15,6 +15,7 @@
 
 import { unset } from "./deletions.mjs";
 import { allTraits, getTrait, resourceDefinitions, traitsOfKind } from "./effects/traits.mjs";
+import { effectDepth } from "./custom-buffs.mjs";
 import { optionalRule } from "./optional-rules.mjs";
 import { transformationQuestion, useTransformationGate, useTransformationQuestion } from "./aside.mjs";
 import { FUSION_AWAKENINGS, FUSION_MAX_BASE_TIER } from "./fusion.mjs";
@@ -1064,6 +1065,18 @@ export function transformationTraitProgram(item, program, items = item?.parent?.
 }
 
 /**
+ * How much higher Z is for the effects of an Awakening's Traits - Cycle of Pain and Power (3): "Increase Z for all the effects of the Traits
+ * for the Zenkai Awakening by 1 for each Health Threshold you are below" (its Trait's `raisesZ: zenkai`) - as their effects find them.
+ */
+function lettersRaised(owner, items) {
+  const id = fileOf(owner)?.id;
+  if (!id) return 0;
+  const raising = Array.from(items ?? []).some(each => (each.type === "racial")
+    && [].concat(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.raisesZ ?? []).includes(id) && !transformationTraitAside(each, items));
+  return raising ? effectDepth(owner.parent?.system) : 0;
+}
+
+/**
  * A Transformation Trait Item's script: its file's, read every time (the plan - a file put right reaches every character that has
  * it), with what was chosen for it as it was gained written in ($choice, $choice2, $choice3; each Option chosen, as its own
  * `#@ option` part) and its Transformation's G, Z, S and M ($G, $Z, $S, $M). An Item whose file is gone keeps its own.
@@ -1095,6 +1108,7 @@ export function transformationTraitScript(item, items = item?.parent?.items) {
   // Evolved Stage in use raises it by 1 (the user's, 2026-11-29): "S" is the Transformation Stage you are in, not the one the Trait was
   // first written for. One Evolved Stage or a Pinnacle atop another, 1 all the same.
   letters.S = stageLetter(owner, items, letters.S);
+  letters.Z += lettersRaised(owner, items);
   // "For each level of the Rampaging Aspect this Transformation possesses" - $aspect.<id>, its level on its Transformation (0 without it).
   const levels = owner ? aspectsOf(owner, items) : [];
   return rowWritten(owner, fileOf(owner), parts.filter(Boolean).join("\n\n"))
@@ -1139,6 +1153,16 @@ function grandReady(actor) {
   return transformationItems(actor).find(item => (kindOf(fileOf(item)) === "awakening") && grandMet(item)) ?? null;
 }
 
+// This Pain Will Make Me Stronger...! (2): a Trait had whose file says `alwaysCritical: true` - a Grand Awakening's while it is active.
+useTransformationQuestion("alwaysCritical", actor => {
+  const items = Array.from(actor?.items ?? []);
+  return items.some(item => {
+    const trait = (item.type === "racial") ? getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "") : null;
+    return (trait?.alwaysCritical === true) && !transformationTraitAside(item, items)
+      && ((trait.slot !== "grand") || grandOn(items.find(each => each.id === item.system?.transformation)));
+  });
+});
+
 useTransformationQuestion("grandTriggerMet", actor => Boolean(grandReady(actor)));
 
 /**
@@ -1168,7 +1192,9 @@ export async function fullAwakening(actor) {
   if (!owner) return globalThis.ui?.notifications?.warn(`${actor?.name ?? "This character"} has no Super Awakening.`);
   await owner.update({ "flags.dbu-ttrpg.grandOn": encounterKey(), ...(forced ? { "flags.dbu-ttrpg.grandMet": encounterKey() } : {}) });
   const { life, ki } = actor.system;
-  await actor.update({ "system.life.value": Math.min(life.ceiling ?? life.max, (Number(life.value) || 0) + Math.ceil((Number(life.max) || 0) / 4)),
+  // "Double the amount of Life Points you regain through the Full Awakening Maneuver" - its Grand Awakening's own, active now.
+  const times = (actor.system.effects?.slots?.["fullAwakening.doubleLife"] === true) ? 2 : 1;
+  await actor.update({ "system.life.value": Math.min(life.ceiling ?? life.max, (Number(life.value) || 0) + (times * Math.ceil((Number(life.max) || 0) / 4))),
     "system.ki.value": Math.min(ki.ceiling ?? ki.max, (Number(ki.value) || 0) + Math.ceil((Number(ki.max) || 0) / 4)) });
   globalThis.ui?.notifications?.info(`${actor.name}: ${owner.name}'s Grand Awakening is active until the end of the Encounter${
     forced ? " (its Grand Trigger not met: opened by hand)" : ""}.`);
@@ -1347,6 +1373,20 @@ export function awakeningCount(actor) {
   // "You can only have 1 Super Awakening": more of them said, beside the Limit.
   return { lesser: count.lesser, greater: count.greater, lesserMax: lesser, greaterMax: greater,
     ...((count.super > 1) ? { supers: count.super } : {}) };
+}
+
+/**
+ * What is had instead of a stack of an Awakening as a Temporary one - On the Brink (3): "If you trigger the 4th effect of Born for Battle,
+ * instead of gaining a stack of Zenkai as a Temporary Awakening, enter the Surging State until the end of your next turn. If you do, ignore
+ * the 2nd effect of the Surging State" (its Trait's `temporaryInstead: zenkai = surging`): the State, or "".
+ */
+export function temporaryInstead(actor, id) {
+  const items = Array.from(actor?.items ?? []);
+  for (const item of items.filter(each => each.type === "racial")) {
+    const [awakening, state] = String(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.temporaryInstead ?? "").split("=").map(part => part.trim());
+    if (state && (awakening === id) && !transformationTraitAside(item, items)) return state;
+  }
+  return "";
 }
 
 /** A stack of an Awakening as a Temporary Awakening of a level (Born for Battle (4)'s Zenkai), or the Awakening itself so. */

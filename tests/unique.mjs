@@ -703,7 +703,7 @@ const check = (label, actual, expected) => {
   check("Machine Mutant: Android, 1; Mutant Core - Body, Primary (Energy Core's place), compiling; its two Maneuvers; Healthy, a Damage Category down; the Corporeal its Racial Save too; Integrate - a tenth of the Ki, the Exploit in a Standard Sphere; destroy - the Power Up or a Surge, three an Encounter, Masterful Integration after",
     [[getTrait("machine-mutant")?.requirement, Number(getTrait("machine-mutant")?.maximumFactor)], [mc.owner, mc.category, mc.importance, compile(mc.script).errors.length],
      ["mutant-core-third-effect", "mutant-core-fourth-effect"].map(id => [getTrait(id)?.fromTrait, getTrait(id)?.type, compile(getTrait(id).script).errors.length]),
-     CH.includes('if ((slots["mutantCore.healthy"] === true) && ((target.system.threshold?.key ?? "healthy") === "healthy")) next = resolveDamageCategory(next, -1);'),
+     CH.includes('if ((slots["mutantCore.healthy"] === true) && (effectThreshold(target) === "healthy")) next = resolveDamageCategory(next, -1);'),
      mc.script.includes("allow save.racial.corporeal;"),
      CH.includes("const back = Math.floor((Number(actor.system.ki?.max) || 0) / 10);"),
      CH.includes("if ((squaresBetween(token.document ?? token, from) ?? 99) > SPHERE_RADIUS.standard - 1) continue;"),
@@ -1017,8 +1017,8 @@ const check = (label, actual, expected) => {
   const CH = read("module", "chat.mjs");
   // (4)'s door, cut out and run: Bruised, unused - open; Healthy, used, an Ally's, a wager past half the Capacity, 3 Charges - shut.
   const from = CH.indexOf("function altWarriorOpen(");
-  const open = new Function("SCOPE", "game", "alliesOnScene", `${CH.slice(from, CH.indexOf("\n}\n", from) + 2)}\nreturn altWarriorOpen;`)(
-    "dbu-ttrpg", { combat: { id: "E1" } }, actor => (actor.allyOf ? [{ uuid: actor.allyOf }] : []));
+  const open = new Function("SCOPE", "game", "alliesOnScene", "effectThreshold", `${CH.slice(from, CH.indexOf("\n}\n", from) + 2)}\nreturn altWarriorOpen;`)(
+    "dbu-ttrpg", { combat: { id: "E1" } }, actor => (actor.allyOf ? [{ uuid: actor.allyOf }] : []), actor => actor.system.threshold.key);
   const saiyan = ({ key = "bruised", used = null, allyOf = null } = {}) => ({ uuid: "S", allyOf, getFlag: () => used,
     system: { threshold: { key }, effects: { slots: { "altWarrior.escape": true } } } });
   const attacker = { uuid: "A", system: { capacity: { max: 40 } } };

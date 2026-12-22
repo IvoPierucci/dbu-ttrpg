@@ -42,7 +42,7 @@ import { heartbeatOptions, isMastered, takeHeartbeat } from "./transformations.m
 import { traitAside, useTransformationQuestion } from "./aside.mjs";
 import { allKarmicEffects, karmicOptionsFor, spendKarma } from "./karma.mjs";
 import { noteRelayed, noteRelayedCreate, noteRelayedDelete, relayedChanges, revertJournal, startJournal, stopJournal, withoutJournal } from "./clash-journal.mjs";
-import { customBuffBasicIsSignature, customBuffMarked, customBuffOn } from "./custom-buffs.mjs";
+import { customBuffBasicIsSignature, customBuffMarked, customBuffOn, customBuffThresholdFor, effectDepth, effectThreshold } from "./custom-buffs.mjs";
 import { armorPiercing, damageAttributeOf, namedDamageAttribute, karmicSteps, linkedPick, skyAssaultWaives,
   techniqueAttack, techniqueDamageParts, techniqueStrikePartsAgainst, techniqueStrikeParts,
   techniqueWoundAgainst, techniqueWoundParts } from "./technique-attack.mjs";
@@ -1971,7 +1971,7 @@ export function hitSpends(actor, attack, own) {
   // Goblin (3): "If you are hit by an Attacking Maneuver while below the Injured Health Threshold, you may choose to reduce your Life Points
   // to their lowest possible value instead of receiving Damage from that Attacking Maneuver" - on hit, before the Wound (the user's,
   // 2026-12-12); once a Round. Taken, no Damage from it at all - their Life to its least as it is dealt (applyAttackDamage).
-  if ((slots["goblin.drop"] === true) && ["injured", "critical"].includes(actor.system.threshold?.key)
+  if ((slots["goblin.drop"] === true) && ["injured", "critical"].includes(effectThreshold(actor))
     && (actor.getFlag?.(SCOPE, "goblinRound") !== roundKey())) {
     const least = Number(actor.system.life?.min) || 0;
     rows.push({ key: "goblin", kind: "choice", name: "Goblin", least,
@@ -2025,7 +2025,7 @@ async function applyHitSpends(message, actor, own, spends = {}) {
     // Konatsian Genes (2): "increase your Soak Value by 1(T) for each Health Threshold you are below for the duration of that Attacking
     // Maneuver" - its Moment, Automatic or asked in its window as its button says.
     const onHit = await answerFor(actor, "adaptation-on-hit", { spent: adapt });
-    if (onHit?.slots?.["konatsianSoak.depth"] === true) values.adaptationSoak = (Number(actor.system.threshold?.depth) || 0) * tier;
+    if (onHit?.slots?.["konatsianSoak.depth"] === true) values.adaptationSoak = effectDepth(actor.system) * tier;
   }
   const greed = amount("greed");
   if (greed) {
@@ -13268,7 +13268,7 @@ async function regainRefund(actor, refund = {}) {
   const without = (list, gone) => { const left = [...(list ?? [])]; for (const entry of gone ?? []) {
     const at = left.lastIndexOf(entry); if (at >= 0) left.splice(at, 1); } return left; };
   await requestActorUpdate(actor, {
-    "system.ki.value": Math.min(actor.system.ki.ceiling ?? actor.system.ki.max, actor.system.ki.value + (Number(refund.ki) || 0)),
+    "system.ki.value": Math.min(actor.system.ki.refund ?? actor.system.ki.max, actor.system.ki.value + (Number(refund.ki) || 0)),
     "system.capacity.spent": Math.max(0, actor.system.capacity.spent - (Number(refund.capacity) || 0)),
     ...(refund.divine ? { "system.divineKi.value": Math.min(actor.system.divineKi?.max ?? Infinity,
       (actor.system.divineKi?.value ?? 0) + (Number(refund.divine) || 0)) } : {}),
@@ -14508,7 +14508,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   }
   // Konatsian Genes (1): "increase your Wound Roll for that Attacking Maneuver by 1(T) for each Health Threshold you are below".
   if (onRoll?.slots?.["konatsianWound.depth"] === true) {
-    const value = (Number(actor.system.threshold?.depth) || 0) * Math.max(1, Number(actor.system.tierOfPower) || 1);
+    const value = effectDepth(actor.system) * Math.max(1, Number(actor.system.tierOfPower) || 1);
     if (value) parts.push({ label: "Konatsian Genes", value });
   }
   // Yardrat Genes (2): "If an Ally makes a Combat Roll, you can spend any number of Adaptation Points on that Combat Roll. For each
@@ -17395,7 +17395,7 @@ export async function postShock(actor, maneuver, shock) {
   await reduceLifePoints(actor, total, { reason: maneuver.name, own: !controlled });
   if (ki) {
     const now = actor.system.ki;
-    await actor.update({ "system.ki.value": Math.min(now.max, now.value + ki) });
+    await actor.update({ "system.ki.value": Math.min(now.ceiling ?? now.max, now.value + ki) });
   }
   return card;
 }
@@ -22122,7 +22122,7 @@ export async function highRiskForgo(actor, before) {
   const max = Number(actor.system.life?.max) || 0;
   const gained = (Number(actor.system.life?.value) || 0) - (Number(before) || 0);
   if (gained <= 0) return;
-  if (!["injured", "critical"].includes(DBUCharacterData.thresholdKey(before, max, typicalMinion(actor)))) return;
+  if (!["injured", "critical"].includes(customBuffThresholdFor(actor.system, DBUCharacterData.thresholdKey(before, max, typicalMinion(actor))))) return;
   if (actor.getFlag?.(SCOPE, "highRiskRound") === roundKey()) return;
   const ki = Math.floor(gained / 2);
   const answer = await askPlayerChoice(actor, `${actor.name}: High Risk Battler - ${gained} Life Points`,
@@ -25631,7 +25631,7 @@ async function mishapRestrike(message, attacker, uuid) {
 function altWarriorOpen(target, attacker, attack) {
   if (!target || !attacker || (target.uuid === attacker.uuid) || target.system?.defeated) return false;
   if (target.system?.effects?.slots?.["altWarrior.escape"] !== true) return false;
-  if (!["bruised", "injured", "critical"].includes(target.system?.threshold?.key ?? "healthy")) return false;
+  if (!["bruised", "injured", "critical"].includes(effectThreshold(target))) return false;
   if (target.getFlag?.(SCOPE, "altWarriorEncounter") === (game.combat?.id ?? "none")) return false;
   if (alliesOnScene(target).some(ally => ally.uuid === attacker.uuid)) return false;
   const wagered = Number(attack?.kiWager) || 0;
@@ -26654,7 +26654,7 @@ async function settleCutthroatShove(message, clash) {
  */
 export async function galaxyHoldsPower(actor) {
   if (!actor || (actor.system?.effects?.slots?.["galaxy.holdPower"] !== true)) return;
-  if (!["injured", "critical"].includes(actor.system.threshold?.key)) return;
+  if (!["injured", "critical"].includes(effectThreshold(actor))) return;
   if ((Number(actor.system.resources?.power?.stacks) || 0) < 2) return;
   if (!(actor.items ?? []).some(item => item.flags?.[SCOPE]?.sourceId === "greed-of-the-hera")) return;
   const encounter = game.combat?.id ?? "none";
@@ -27589,7 +27589,7 @@ export async function namekianFocus(actor, source = "Namekian-Raised") {
 export async function neoTuffleFocus(actor) {
   const who = await namekianFocus(actor, "Neo-Tuffle-Raised");
   if (!who || (actor.system?.effects?.slots?.["neoTuffleRaised.surging"] !== true)) return;
-  if (!["injured", "critical"].includes(actor.system.threshold?.key) || ((Number(actor.system.states?.surging) || 0) > 0)) return;
+  if (!["injured", "critical"].includes(effectThreshold(actor)) || ((Number(actor.system.states?.surging) || 0) > 0)) return;
   if (actor.getFlag?.(SCOPE, "neoSurgingEncounter") === (game.combat?.id ?? "none")) return;
   if ((await askPlayerChoice(actor, `${actor.name}: Neo-Tuffle-Raised`,
     [{ value: "yes", label: `Surging till the Round ends - ${who.name} your Focus (once an Encounter)` }, { value: "no", label: "No" }])) !== "yes") return;
@@ -27664,7 +27664,7 @@ function neoGreaterDice(attacker, attack) {
 
 /** Oni-Raised (2): an Opponent hit, Injured or worse - "make a Might Clash against that Opponent", asked, once a Round. */
 async function oniBreak(attacker, target) {
-  if ((attacker.system?.effects?.slots?.["oniRaised.break"] !== true) || !["injured", "critical"].includes(attacker.system.threshold?.key)) return;
+  if ((attacker.system?.effects?.slots?.["oniRaised.break"] !== true) || !["injured", "critical"].includes(effectThreshold(attacker))) return;
   if ((attacker.getFlag?.(SCOPE, "oniBreakRound") === roundKey()) || alliesOnScene(attacker).some(ally => ally.uuid === target.uuid)) return;
   if ((await askPlayerChoice(attacker, `${attacker.name}: Oni-Raised - ${target.name}`,
     [{ value: "yes", label: "A Might Clash - won, Broken till the end of your turn" }, { value: "no", label: "No" }])) !== "yes") return;
@@ -27692,7 +27692,7 @@ export function vocationTension(actor) {
  * if they were 1 Tension." How many Tension they come to now.
  */
 function focusKonatsianTension(actor) {
-  if ((actor?.system?.effects?.slots?.["focusKonatsians.tension"] !== true) || !["injured", "critical"].includes(actor.system.threshold?.key ?? "")) {
+  if ((actor?.system?.effects?.slots?.["focusKonatsians.tension"] !== true) || !["injured", "critical"].includes(effectThreshold(actor))) {
     return 0;
   }
   const ki = 3 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
@@ -28261,7 +28261,7 @@ function adaptiveButtons(message, attack, container) {
     const target = fromUuidSync(uuid);
     if (!target?.isOwner || (uuid === attack.attackerUuid) || (target.system?.effects?.slots?.["adaptive.double"] !== true)) continue;
     if ((target.getFlag?.(SCOPE, "adaptiveRound") === roundKey()) || (attack.partyReduction ?? []).some(entry => (entry.uuid === uuid) && entry.adaptive)) continue;
-    const value = (Number(target.system.threshold?.depth) || 0) * Math.max(1, Number(target.system.tierOfPower) || 1);
+    const value = effectDepth(target.system) * Math.max(1, Number(target.system.tierOfPower) || 1);
     if (!value) continue;
     const button = document.createElement("button");
     button.type = "button";
@@ -28370,7 +28370,7 @@ function ghostCategory(entry, attack) {
   const slots = target.system?.effects?.slots ?? {};
   const category = entry.own.damageCategory;
   let next = category;
-  if ((slots["mutantCore.healthy"] === true) && ((target.system.threshold?.key ?? "healthy") === "healthy")) next = resolveDamageCategory(next, -1);
+  if ((slots["mutantCore.healthy"] === true) && (effectThreshold(target) === "healthy")) next = resolveDamageCategory(next, -1);
   if (slots["ghost.categories"] === true) {
     next = (attack.foundation === "magic") ? resolveDamageCategory(next, 1)
       : (["physical", "energy"].includes(attack.foundation) && ((DAMAGE_CATEGORIES[next]?.value ?? 1) > DAMAGE_CATEGORIES.standard.value))
@@ -28408,8 +28408,15 @@ export async function threeEyesDrop(actor) {
  * Against Evil (3): "If this effect knocks you through a Health Threshold, you automatically succeed at the Steadfast Check for that Health
  * Threshold and do not suffer from Reduced Momentum" - each Threshold passed written passed in the same write, as Three-Eyes' is, and
  * Reduced Momentum not asked. Not safe: Reduced Momentum, as any Life Points your own effect takes.
+ *
+ * `knocked` - Cycle of Pain and Power (4): "Ki Points gained through this effect may exceed your Maximum Ki Points ... Ignore the effects of
+ * Reduced Momentum for any Life Points lost through this effect, but you may trigger your effects as if you were knocked through any Health
+ * Thresholds by an Attacking Maneuver of an Opponent of your choice": who, asked where one was - theirs answer nothing (combat.mjs
+ * announceThreshold `ownOnly`). Its Steadfast Checks as any.
  */
-export async function lifeToKi(actor, most, safe = false, context = {}) {
+export async function lifeToKi(actor, most, mode = "", context = {}) {
+  const safe = mode === "safe";
+  const knocked = mode === "knocked";
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   const life = actor?.system?.life ?? {};
   const value = Number(life.value) || 0;
@@ -28424,11 +28431,19 @@ export async function lifeToKi(actor, most, safe = false, context = {}) {
   const after = keys.indexOf(DBUCharacterData.thresholdKey(value - lost, max, typicalMinion(actor)));
   const crossed = keys.slice(before + 1, after + 1);
   const ki = actor.system.ki ?? {};
+  const foes = (knocked && crossed.length) ? [...new Map([...(canvas?.tokens?.placeables ?? []).map(token => token.actor),
+    ...Array.from(game.combat?.combatants ?? []).map(each => each.actor)]
+    .filter(other => other && (other.uuid !== actor.uuid) && areOpponents(other, actor)).map(other => [other.uuid, other])).values()] : [];
+  const by = foes.length ? await askPlayerChoice(actor, `${actor.name}: knocked through ${crossed.map(key => DBUCharacterData.THRESHOLDS[key].label).join(", ")
+    } - your effects answer it as if by`, [...foes.map(other => ({ value: other.uuid, label: other.name })), { value: "none", label: "Nobody" }]) : "";
+  const kiTo = (Number(ki.value) || 0) + lost;
   await actor.update({ "system.life.value": value - lost,
-    "system.ki.value": Math.min(Number(ki.ceiling ?? ki.max) || 0, (Number(ki.value) || 0) + lost),
+    "system.ki.value": knocked ? kiTo : Math.min(Number(ki.ceiling ?? ki.max) || 0, kiTo),
+    ...((knocked && (kiTo > (Number(ki.max) || 0))) ? { [`flags.${SCOPE}.kiPastMax`]: kiTo } : {}),
     ...(safe ? Object.fromEntries(crossed.filter(key => !actor.system.thresholdChecks?.[key])
-      .map(key => [`system.thresholdChecks.${key}`, "pass"])) : {}) });
-  if (crossed.length && !safe) await reducedMomentum(actor);
+      .map(key => [`system.thresholdChecks.${key}`, "pass"])) : {}) },
+  ((by && (by !== "none")) ? { dbuKnockedAs: by } : {}));
+  if (crossed.length && !safe && !knocked) await reducedMomentum(actor);
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `${context?.use?.name || "Life for Ki"}: ${actor.name} loses ${lost} Life Points and regains as many Ki Points`
     + (crossed.length && safe ? ` - ${crossed.map(key => DBUCharacterData.THRESHOLDS[key].label).join(", ")} passed, no Reduced Momentum.` : "."))}</div>` });
@@ -28923,7 +28938,7 @@ export async function konatsianSuperior(actor) {
   const held = Number(actor?.system?.resources?.adaptation?.stacks) || 0;
   const encounter = game.combat?.id ?? "none";
   if (!actor || (held < 3) || (actor.system.effects?.slots?.["konatsianSuperior.ask"] !== true)
-    || !["injured", "critical"].includes(actor.system.threshold?.key ?? "")
+    || !["injured", "critical"].includes(effectThreshold(actor))
     || (actor.getFlag?.(SCOPE, "konatsianSuperiorEncounter") === encounter)) return;
   if ((await askPlayerChoice(actor, `${actor.name}: Konatsian Genes`,
     [{ value: "yes", label: "3 Adaptation Points - Superior till the end of your next turn, its 2nd effect ignored (1/Encounter)" },
@@ -32162,7 +32177,7 @@ async function settleShardBurst(message, clash) {
 /** Glass Mastery (6): as the Combat Encounter starts, Healthy - Glassification out of sequence on its card, for 3 Actions. */
 export async function glassMasteryEncounterStart(actor, card) {
   if (!actor || (actor.system?.effects?.slots?.["glassification.encounterStart"] !== true)) return;
-  if ((actor.system.threshold?.key ?? "healthy") !== "healthy") return;
+  if (effectThreshold(actor) !== "healthy") return;
   if (!actor.items?.some(item => (item.type === "maneuver") && ((item.system.maneuverId || "") === "glassification"))) return;
   await requestActorUpdate(actor, { [`flags.${SCOPE}.glassStart`]: game.combat?.id ?? "none" });
   const offer = { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "glassification", maneuverName: "Glassification",
@@ -32669,7 +32684,7 @@ export async function askInferior(actor) {
   if (actor.getFlag?.(SCOPE, "superioritySurging") === (game.combat?.id ?? "none")) return;
   const order = Object.keys(DBUCharacterData.THRESHOLDS);
   const at = who => order.indexOf(who.system?.threshold?.key ?? "healthy");
-  if (!(at(inferior) < at(actor))) return;
+  if (!(at(inferior) < order.indexOf(effectThreshold(actor)))) return;
   const yes = await askPlayerChoice(actor, `${actor.name}: Tuffle Superiority - ${inferior.name} is in a higher Health Threshold`,
     [{ value: "surge", label: "Surging till the end of your next turn" }, { value: "no", label: "No" }]);
   if (yes !== "surge") return;
@@ -34421,7 +34436,7 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
   if (signature && (slots["neoTuffleRaised.greater"] === true) && (flag("neoGreaterRound") !== roundKey()) && Boolean(actor.system.dice?.greater?.formula)) {
     offers.push({ key: "neoGreater", slot: "neoTuffleRaised.greater", title: `${actor.name} - Neo-Tuffle-Raised`, tip: "Once a Round", text: "Your Greater Dice on this Signature Technique's Wound Roll?" });
   }
-  if ((slots["oniRaised.charges"] === true) && ["injured", "critical"].includes(actor.system.threshold?.key) && (flag("oniChargesEncounter") !== encounter)
+  if ((slots["oniRaised.charges"] === true) && ["injured", "critical"].includes(effectThreshold(actor)) && (flag("oniChargesEncounter") !== encounter)
     && atOpponent) {
     offers.push({ key: "oniCharges", slot: "oniRaised.charges", title: `${actor.name} - Oni-Raised`, tip: "Once an Encounter. Past your most; done, your Life Points their least.",
       text: "2 Energy Charges on it?" });
@@ -34659,9 +34674,9 @@ export async function postAttack(actor, target, maneuver,
     woundExtra = [...woundExtra, { label: "Eye of the Dragon", written: "+2(T)", value: 2 * Math.max(1, Number(actor.system.tierOfPower) || 1) }];
   }
   // Warrior (4): 2(T) on its Wound Roll for each Health Threshold you are below - its Category step below.
-  if (warriorTension && !reflecting && thresholdsBelow(actor)) {
-    woundExtra = [...woundExtra, { label: "Warrior", written: `+${2 * thresholdsBelow(actor)}(T)`,
-      value: 2 * thresholdsBelow(actor) * Math.max(1, Number(actor.system.tierOfPower) || 1) }];
+  if (warriorTension && !reflecting && effectDepth(actor.system)) {
+    woundExtra = [...woundExtra, { label: "Warrior", written: `+${2 * effectDepth(actor.system)}(T)`,
+      value: 2 * effectDepth(actor.system) * Math.max(1, Number(actor.system.tierOfPower) || 1) }];
   }
   // Energy of Revenge (1): the Revenge Points spent, 1(T) each on its Wound Roll - 2(T) on an Ultimate - and lost.
   let revengeSpentDone = 0;
@@ -37274,8 +37289,8 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
   const experienced = (readied && ["strike", "punish"].includes(readied.kind) && everyone.some(each => each?.uuid === readied.targetUuid))
     ? { kind: readied.kind, targetUuid: readied.targetUuid } : null;
   if (declared.eyeWeapon) woundExtra.push({ label: "Eye of the Dragon", written: "+2(T)", value: 2 * tier });
-  if (declared.warriorTension && thresholdsBelow(actor)) {
-    woundExtra.push({ label: "Warrior", written: `+${2 * thresholdsBelow(actor)}(T)`, value: 2 * thresholdsBelow(actor) * tier });
+  if (declared.warriorTension && effectDepth(actor.system)) {
+    woundExtra.push({ label: "Warrior", written: `+${2 * effectDepth(actor.system)}(T)`, value: 2 * effectDepth(actor.system) * tier });
   }
   const spent = Math.min(Number(actor.system.resources?.revengepoints?.stacks) || 0, Number(declared.revengeSpent) || 0);
   if (spent > 0) {
@@ -39782,7 +39797,7 @@ function twoWorldsWoundParts(attacker, attack) {
   }
   const fury = Number(slots["wound.perThresholdOrAlly"]?.add) || 0;
   if (fury) {
-    const below = Math.max(thresholdsBelow(attacker), ...alliesOnScene(attacker).map(thresholdsBelow));
+    const below = Math.max(effectDepth(attacker.system), ...alliesOnScene(attacker).map(thresholdsBelow));
     if (below) parts.push({ label: `${named("wound.perThresholdOrAlly")} (${below} Threshold${(below === 1) ? "" : "s"})`,
       value: fury * below });
   }
@@ -43029,7 +43044,7 @@ async function returnInitialWagers(attack, attacker) {
     await requestActorUpdate(who, life
       ? { "system.life.value": Math.min(who.system.life.ceiling ?? who.system.life.max, who.system.life.value + amount),
           "system.capacity.spent": Math.max(0, who.system.capacity.spent - amount) }
-      : { "system.ki.value": Math.min(who.system.ki.ceiling ?? who.system.ki.max, who.system.ki.value + amount),
+      : { "system.ki.value": Math.min(who.system.ki.refund ?? who.system.ki.max, who.system.ki.value + amount),
           "system.capacity.spent": Math.max(0, who.system.capacity.spent - amount) });
   };
   await giveBack(attacker, own, Boolean(attack.wagerFromLife));
@@ -43465,7 +43480,7 @@ async function rollDuelClash(message, attack) {
   clashes[clashes.length - 1] = { ...clashes[clashes.length - 1], attackerRoll: mine, defenderRoll: theirs };
   for (const entry of settled.refund) {
     const who = fromUuidSync(entry.uuid);
-    if (who) await requestActorUpdate(who, { "system.ki.value": Math.min(who.system.ki.ceiling ?? who.system.ki.max, who.system.ki.value + entry.amount) });
+    if (who) await requestActorUpdate(who, { "system.ki.value": Math.min(who.system.ki.refund ?? who.system.ki.max, who.system.ki.value + entry.amount) });
   }
   const next = { ...attack, duel: { ...settled.duel, clashes } };
   if (!next.duel.outcome) return requestEdit(message, { type: "attack", attack: next });
@@ -43787,7 +43802,7 @@ async function failUnited(message, attack) {
     const kind = paid.kind || "standard";
     const actions = (Number(paid.actions) || 0) + (Number(paid.extraActions) || 0);
     await requestActorUpdate(attacker, {
-      "system.ki.value": Math.min(attacker.system.ki.max, attacker.system.ki.value + (Number(paid.ki) || 0)),
+      "system.ki.value": Math.min(attacker.system.ki.refund ?? attacker.system.ki.max, attacker.system.ki.value + (Number(paid.ki) || 0)),
       "system.capacity.spent": Math.max(0, attacker.system.capacity.spent - (Number(paid.capacity) || 0)),
       ...(actions ? { [`system.actionsSpent.${kind}`]: Math.max(0, (attacker.system.actionsSpent?.[kind] ?? 0) - actions) } : {})
     });
@@ -46304,7 +46319,7 @@ async function surgeTaken(actor, kind, { source, dicePerBaseTier, lifeMultiplier
     const extra = actor.system.effects?.slots?.["surge.life.dice"] ?? [];
 
     // Majin Regeneration's: Life Points for each Health Threshold below.
-    const below = Number(actor.system.threshold?.depth) || 0;
+    const below = effectDepth(actor.system);
     // From Goop (4): "by 2(bT) for every Health Threshold you are below upon triggering the effect" - this Surge's alone.
     const regen = below * ((Number(actor.system.effects?.slots?.["surge.life.perThreshold"]?.add) || 0)
       + (Number(lifePerThresholdBT) || 0) * Math.max(1, Number(actor.system.baseTierOfPower) || 1));
@@ -47833,7 +47848,7 @@ export async function divineHealing(actor, maneuver = null) {
   if (!actor) return;
   const slots = actor.system.effects?.slots ?? {};
   const encounter = game.combat?.id ?? "none";
-  const below = ["injured", "critical"].includes(actor.system.threshold?.key ?? "");
+  const below = ["injured", "critical"].includes(effectThreshold(actor));
   const survival = below && (slots["divineHealing.injuredFree"] === true) && (actor.getFlag?.(SCOPE, "divineHealingFree") !== encounter);
   if (survival && maneuver) {
     await refundManeuverCost(actor, maneuver);
@@ -48348,7 +48363,7 @@ function lowerThresholdStrike(attacker, attack) {
   const add = Number(attacker?.system?.effects?.slots?.["strike.vsLower"]?.add) || 0;
   if (!add) return [];
   const order = ["healthy", "bruised", "injured", "critical"];
-  const mine = order.indexOf(attacker.system.threshold?.key ?? "healthy");
+  const mine = order.indexOf(effectThreshold(attacker));
   const targets = attackTargets(attack ?? {}).map(entry => fromUuidSync(entry.uuid)).filter(Boolean);
   if (!targets.length || !targets.every(target => order.indexOf(target.system?.threshold?.key ?? "healthy") > mine)) return [];
   return [{ label: "Violent Monster (a lower Health Threshold)", value: add }];

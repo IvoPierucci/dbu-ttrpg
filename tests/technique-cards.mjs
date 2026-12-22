@@ -198,7 +198,7 @@ function source(text, name) {
 {
   check("half of what was given, rounded down", USE.includes("const bonus = Math.floor(sent / 2);"), true);
   check("gathered while charging, and not gained as Ki",
-    USE.indexOf('"system.charging.bonusWager"') < USE.indexOf('"system.ki.value": Math.min(ally.system.ki.max'), true);
+    USE.indexOf('"system.charging.bonusWager"') < USE.indexOf('"system.ki.value": Math.min(ally.system.ki.ceiling'), true);
   check("added to the wager without being paid again", CHAT.includes("kiWager: kiWager + (Number(freeWager) || 0),"), true);
 }
 

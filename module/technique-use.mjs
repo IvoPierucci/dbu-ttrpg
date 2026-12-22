@@ -16,6 +16,7 @@ import { inNormalState, inTransformationOf, traitStanding } from "./transformati
 import { getTrait } from "./effects/traits.mjs";
 import { featureRanks } from "./signature.mjs";
 import { ULTIMATES_PER_ENCOUNTER, featureDef } from "./technique.mjs";
+import { effectThreshold } from "./custom-buffs.mjs";
 import { countsAsFavored, isFavoredTechnique } from "./favored.mjs";
 
 /** The entry that counts one Ultimate used this Combat Encounter, across every Technique. */
@@ -41,7 +42,7 @@ function usedThisEncounter(actor, technique) {
 /** Where a character stands in their Health Thresholds, as a rank: Healthy 0 ... Critical 3. */
 const THRESHOLDS = ["healthy", "bruised", "injured", "critical"];
 export function thresholdRank(actor) {
-  return Math.max(0, THRESHOLDS.indexOf(actor?.system?.threshold?.key ?? "healthy"));
+  return Math.max(0, THRESHOLDS.indexOf(effectThreshold(actor)));
 }
 
 /**

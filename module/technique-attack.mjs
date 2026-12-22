@@ -15,6 +15,7 @@
 import { PROFILES, SUPER_PROFILES, atLongRange, flatSquaresAway, LONG_RANGE_SQUARES,
   heightRanksBetween } from "./maneuvers.mjs";
 import { featureRanks } from "./signature.mjs";
+import { effectThreshold } from "./custom-buffs.mjs";
 import { isFavoredTechnique } from "./favored.mjs";
 import { buildArea, connectedWeather, featureDef, requirementHolds } from "./technique.mjs";
 
@@ -23,7 +24,7 @@ const baseTierOf = actor => Math.max(1, Number(actor?.system?.baseTierOfPower) |
 
 /** The Health Thresholds reached, counted from Bruised: Bruised 1, Injured 2, Critical 3. */
 export function thresholdsBelow(actor) {
-  return Math.max(0, ["healthy", "bruised", "injured", "critical"].indexOf(actor?.system?.threshold?.key ?? "healthy"));
+  return Math.max(0, ["healthy", "bruised", "injured", "critical"].indexOf(effectThreshold(actor)));
 }
 
 /** The Health Thresholds you are above: Healthy 3, Bruised 2, Injured 1, Critical none. */

@@ -157,7 +157,7 @@ const { getTrait } = await import(modUrl("effects/traits.mjs"));
     CHAT.includes("if (attacker?.isOwner && (unitedPending(attack) || duelRunning(attack))) return;"), true);
   check("a failed one stops the card", CHAT.includes("  if (attack.unitedFailed || attack.punished || attack.divineCancelled || attack.godBindCancelled\n    || attack.disarmingSwapped || attack.icCancelled || attack.planetGone) return;"), true);
   check("and gives back what was paid",
-    /system\.ki\.value": Math\.min\(attacker\.system\.ki\.max, attacker\.system\.ki\.value \+ \(Number\(paid\.ki\) \|\| 0\)\)/.test(CHAT),
+    /system\.ki\.value": Math\.min\(attacker\.system\.ki\.refund \?\? attacker\.system\.ki\.max, attacker\.system\.ki\.value \+ \(Number\(paid\.ki\) \|\| 0\)\)/.test(CHAT),
     true);
   check("joining is an Instant, on this card", CHAT.includes('await recordManeuverType(joiner, "instant", { messageId: message.id });'),
     true);

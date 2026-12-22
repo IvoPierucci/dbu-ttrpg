@@ -136,6 +136,9 @@ const TABLE = [
   { key: "burrow", label: "A Physical Attack could go through the ground", provides: [],
     doc: "Never fired: what Burrowed Strike's Triggered/Automatic toggle stands on - asked or taken as the attack is "
        + "aimed (maneuvers.mjs burrowReach)." },
+  { key: "temporary-awakening", label: "An effect gives you a Temporary Awakening", provides: [], parameterised: true,
+    doc: "Fired as `temporaryAwakening(<id>)` is run, whether it gave the Awakening or what is had instead (On the Brink (3)'s Surging State) - "
+       + "`temporary-awakening/zenkai`, Born for Battle (4)'s." },
   { key: "battle-born", label: "You gain a stack of Battle Born", provides: [],
     doc: "Fired as Born for Battle's stacks are gained (gainOneOf) or raised (raiseTo) - Primitive Durability's 3rd. What "
        + "is the player's is asked in a window first." },

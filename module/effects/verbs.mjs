@@ -1096,7 +1096,8 @@ export const VERBS = Object.freeze({
     names: [1],
     doc: "Your Life Points lowered by an amount you choose, up to the one given, to regain as many Ki Points; `safe` after it: any Health "
        + "Threshold it knocks you through passed without a Steadfast Check, and no Reduced Momentum (Future Super Saiyan's Stand "
-       + "Against Evil (3); chat.mjs lifeToKi)."
+       + "Against Evil (3); chat.mjs lifeToKi). `knocked` after it: the Ki Points past the Maximum too, no Reduced Momentum, and your effects "
+       + "triggered as if an Opponent you choose had knocked you through (Cycle of Pain and Power (4))."
   },
   spendAdversaryActions: {
     args: [1, 2],

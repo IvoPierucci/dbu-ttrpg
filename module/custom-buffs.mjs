@@ -324,12 +324,33 @@ export function customBuffAmounts(actor, id) {
  */
 export function customBuffThresholdFor(system, key) {
   const keys = ["healthy", "bruised", "injured", "critical"];
+  // This Pain Will Make Me Stronger...! (2): "You are always considered to be under the Critical Health Threshold for your effects
+  // (regardless of your current Life Points and Health Threshold)" - set as the character is read (actor-character.mjs).
+  if (system?.alwaysCritical === true) return "critical";
   const at = keys.indexOf(String(key ?? "healthy"));
   if (at < 0) return key;
   const rows = id => (system?.customBuffs ?? []).filter(buff => buff?.active && (buff.effect === id))
     .reduce((sum, buff) => sum + whole(buff.flat), 0);
   const shift = rows("threshold.lower") - rows("threshold.higher");
   return shift ? keys[Math.min(keys.length - 1, Math.max(0, at + shift))] : key;
+}
+
+/**
+ * The Health Threshold their own effects find a character in - what one written in code asks (`effectThreshold(actor)`), as `belowThreshold`
+ * is for one written in a file. Another's effect about them, and the rules - penalties, Steadfast Checks, Stress - read the real one,
+ * `system.threshold.key`.
+ */
+export function effectThreshold(actor) {
+  return customBuffThresholdFor(actor?.system, actor?.system?.threshold?.key ?? "healthy");
+}
+
+/** How many Health Thresholds they are below, for their own effects (`threshold.depth`) - a Minion's only one the Injured. */
+export function effectDepth(system) {
+  const real = system?.threshold?.key ?? "healthy";
+  const key = customBuffThresholdFor(system, real);
+  if ((key === real) && Number.isFinite(system?.threshold?.depth)) return system.threshold.depth;
+  const at = Math.max(0, ["healthy", "bruised", "injured", "critical"].indexOf(key));
+  return system?.typicalMinion ? ((at >= 2) ? 1 : 0) : at;
 }
 
 /**

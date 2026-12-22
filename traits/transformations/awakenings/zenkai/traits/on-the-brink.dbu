@@ -3,6 +3,8 @@ name: On the Brink
 order: 3
 slot: trait
 stacks: 3
+# (3) Born for Battle (4)'s Temporary Awakening: this State instead, its 2nd effect ignored (transformations.mjs temporaryInstead).
+temporaryInstead: zenkai = surging
 description: >
   You've spent so much time on the edge of death, you've learned to leverage it against your enemies.
 text: >
@@ -23,5 +25,4 @@ if (belowThreshold("injured") && stacksAtLeast(6, "battlebornstrike", "battlebor
 # (2) Once an Encounter: a Healing Surge as an Instant Maneuver (the core Healing Surge (Instant)).
 [passive, effect 2]
 allow maneuver.healing-surge-instant;
-# (3) Born for Battle (4) at 3 Stacks: the Surging State till the end of your next turn instead, its 2nd effect ignored - the
-# table's (Born for Battle gives the stack; take it off and enter Surging by hand).
+# (3) Born for Battle (4) at 3 Stacks: the Surging State till the end of your next turn instead, its 2nd effect ignored - its header.

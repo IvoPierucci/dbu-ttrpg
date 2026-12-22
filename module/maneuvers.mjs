@@ -4,7 +4,7 @@ import { guidanceRangeGap } from "./guidance.mjs";
 import { applySlot, granted, permits } from "./effects/interpreter.mjs";
 import { getTrait, printedLines, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
 import { featureAsks, withGranted } from "./signature.mjs";
-import { customBuffBasicIsSignature } from "./custom-buffs.mjs";
+import { customBuffBasicIsSignature, effectThreshold } from "./custom-buffs.mjs";
 import { asksStamina, staminaForKi, staminaLeft } from "./adversary.mjs";
 import { askKiPool, kiChipHtml, setKiChip, wireKiChips } from "./ki-pools.mjs";
 import { pilotedVehicle as pilotedBy } from "./vehicle-crew.mjs";
@@ -1519,7 +1519,7 @@ export async function askRevengeBomber(actor, declared) {
   const combatId = game.combat?.id ?? "none";
   if (actor.getFlag?.("dbu-ttrpg", "revengeBomber") === combatId) return declared;
   const life = Math.max(0, Number(actor.system.life?.value) || 0);
-  const below = ["injured", "critical"].includes(actor.system.threshold?.key) && (life > 0);
+  const below = ["injured", "critical"].includes(effectThreshold(actor)) && (life > 0);
   const buttons = [
     ...(below ? [{ action: "all", label: `Yes - Life Points to 0, +${life} Ki Wager` }] : []),
     { action: "yes", label: below ? "Yes - keep the Life Points" : "Yes" },
@@ -1962,7 +1962,7 @@ export async function askCasteKing(actor, declared) {
  */
 export async function askLifelessWeapon(actor, declared) {
   if (!declared || (actor?.system?.effects?.slots?.["lifeless.lifeToZero"] !== true)) return declared;
-  if (!["injured", "critical"].includes(actor.system.threshold?.key ?? "healthy")) return declared;
+  if (!["injured", "critical"].includes(effectThreshold(actor))) return declared;
   const encounter = game.combat?.id ?? "none";
   if (actor.getFlag?.("dbu-ttrpg", "lifelessEncounter") === encounter) return declared;
   const life = Number(actor.system.life?.value) || 0;
@@ -1987,7 +1987,7 @@ export async function askFerociousAssault(actor, declared) {
   if (!declared || (actor?.system?.effects?.slots?.["ferociousAssault.lifeToOne"] !== true)) return declared;
   // Stand Out Animal (3): "instead apply when you are below the Bruised Health Threshold".
   const below = (actor.system.effects?.slots?.["standOut.animalBruised"] === true) ? ["bruised", "injured", "critical"] : ["injured", "critical"];
-  if (!below.includes(actor.system.threshold?.key ?? "healthy")) return declared;
+  if (!below.includes(effectThreshold(actor))) return declared;
   const encounter = game.combat?.id ?? "none";
   if (actor.getFlag?.("dbu-ttrpg", "ferociousAssaultEncounter") === encounter) return declared;
   const reduction = (Number(actor.system.life?.value) || 0) - 1;
@@ -3205,7 +3205,7 @@ export async function refundManeuverCost(actor, maneuver) {
   const fromKi = cost - fromStamina;
 
   // Never refund past the pool's maximum, or cancelling would be a way to heal Ki.
-  const restored = Math.min(actor.system.ki.max, actor.system.ki.value + fromKi);
+  const restored = Math.min(actor.system.ki.refund ?? actor.system.ki.max, actor.system.ki.value + fromKi);
   await actor.update({
     "system.ki.value": restored,
     // The Capacity it used is released too, or a cancelled Maneuver would still
@@ -6355,7 +6355,7 @@ export async function askReservedTail(actor, maneuver, declared) {
  */
 export async function askAngelicAdvantage(actor, maneuver, declared) {
   if (!declared || !throughBasicAttack(maneuver) || (actor?.system?.effects?.slots?.["angelic.advantage"] !== true)) return declared;
-  if ((actor.system.threshold?.key ?? "healthy") !== "healthy") return declared;
+  if (effectThreshold(actor) !== "healthy") return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "angelicAdvantageRound") === round) return declared;
   const { featureOpen } = await import("./technique.mjs");
