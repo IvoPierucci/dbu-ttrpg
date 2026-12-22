@@ -238,7 +238,7 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-22 (Ivo's Claude):** the owner's Saiyan checked figure by figure, its Forms, Enhancements and Health Thresholds with it. A question on the
+- **2026-12-22 (Ivo's Claude):** in 0.3.69. The owner's Saiyan checked figure by figure, its Forms, Enhancements and Health Thresholds with it. A question on the
   Health Threshold Penalties goes through actor-character.mjs `thresholdPenalties()`: asked while a character is prepared, the settled number is not
   there yet. The Slot `attack.damageCategory.all` is gone - what a declaration adds is `attack.categoryUp`. Untested in Foundry.
 - **2026-12-22 (Ivo's Claude):** in 0.3.68. Results of Training (awakenings/results-of-training, the owner's link) and with it Limit-Breaking Training, the last of

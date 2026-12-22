@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.69
+
 - Enraged: Explosive Fury (3)'s Soak Value and Wound 1(T) while no Health Threshold Penalty is suffered, left to the table till now; Frenzied Assault (3)
   - and Seething Fury's That Actually Hurt! (3) - raises the Damage Category of one attack a Round, ticked as it is declared, not of every one.
 - "While you are not suffering from any Health Threshold Penalties" is answered the same for every number: Instinctual Movement's Defense and Soak
