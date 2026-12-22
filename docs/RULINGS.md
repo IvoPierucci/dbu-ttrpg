@@ -352,6 +352,8 @@ From the page the owner gave (dbu-rpg.com/minor-optional-rules/), gone through o
   Tier of Power 1+, FO +1 MA +1; each stack regains a Secondary Racial Trait exchanged for a Factor Trait and +1 to a chosen Attribute
   (not FO/MA). Its text is the owner's effects in the system's wording (Reclaimed Heritage); each line on one line in the file. Both are
   chosen on Reclaimed Heritage's Options tab, a pair a Stack (the owner's, 2026-12-21 - not a window as it is gained).
+  The site's own Lesser Awakening named Reclaimed Heritage is not to be built: it is going to be removed, this rule covering it (the owner's,
+  2026-12-22).
 - **Earned Scaling:** a button in the list: a row per mastered Transformation with the Scaling Aspect, a button per Higher Scale it could
   have without the rule (1 to 4); none picked = no Higher Scales. The pick is the most it may enter with.
 - **Tension:** its four listed effects, by themselves while it is on - nothing more.
