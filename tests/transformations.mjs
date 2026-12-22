@@ -5473,6 +5473,25 @@ check("index.json names every file under transformations/ and aspects/, and no o
       check("wired: the attack an offer makes takes it - not a Reflect's, and once",
         [CHO2.includes("const attackDeclared = Boolean(declared && maneuver.attacking && !reflecting);"), CHO2.includes(".declarationTaken(actor, maneuver, target, declared, { actionsSpent: heldActions });"),
          CHO2.includes("const declaredSlots = attackDeclared ? gainedSlots[0] : (await fireMoment(")], [true, true, true]);
+      // Energy Charges for stacks of Battle Born (Saiyans Are a True Warrior Race (7)) in the attack window: what they are paid with first, a row
+      // under their number where more than one kind could pay - one kind, none; and what was picked is what is owed.
+      const elite = made("inherited-fury", [["saiyan-elite", "saiyan-elite-saiyans-are-a-true-warrior-race"]]);
+      cardFor(elite);
+      const probed = async resources => {
+        elite.system.resources = Object.fromEntries(Object.entries(resources).map(([key, stacks]) => [key, { stacks, max: 9 }]));
+        elite.system.stacksAlso = { battlebornwound: ["divinebattleborn"] };
+        const probe = [];
+        await CHM.answerDeclare(elite, { probe, attackingManeuver: true, maneuver: { id: "x", name: "X", attacking: true, signature: true, tags: ["signature"] }, targets: [] });
+        return probe.filter(row => ["battleBorn", "battleBornPays"].includes(row.key)).map(row => [row.key, row.kind, row.max ?? row.options.map(each => each.value)]);
+      };
+      check("Battle Born's Energy Charges in the attack window: counted with Divine Battle Born, and what pays first where more than one kind could",
+        [await probed({ battlebornstrike: 2, divinebattleborn: 3 }), await probed({ battlebornstrike: 2 })],
+        [[["battleBorn", "amount", 5], ["battleBornPays", "choice", ["battlebornstrike", "divinebattleborn"]]], [["battleBorn", "amount", 2]]]);
+      await probed({ battlebornstrike: 2, divinebattleborn: 3 });
+      let owedNow = null;
+      elite.update = async changes => { owedNow = changes["flags.dbu-ttrpg.battleBornOwed"] ?? owedNow; return elite; };
+      const chargesHad = await CHM.battleBornCharges(elite, { "battleBornCharges.per": { set: 2 }, "battleBornCharges.max": { set: 3 } }, 2, "divinebattleborn");
+      check("and so owed: 2 a Charge, by what was picked", [chargesHad, owedNow], [2, Array(4).fill("divinebattleborn")]);
       const prone = made("inherited-fury", []);
       prone.system.conditions = { ...(prone.system.conditions ?? {}), prone: 1 };
       prone.system.prepareDerivedData();

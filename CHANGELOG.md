@@ -5,7 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-- A Trait's effect by another Trait's Option (Xeno Super Saiyan's, Saiyan Inheritance, Caste Combat, Draconic Physique...) shows only what goes
+- A Trait's effect by another Trait's Option (Xeno Super Saiyan's, Saiyan Inheritance, Divine Class, Draconic Physique...) shows only what goes
   with the Option you chose, on the sheet and on hover.
 - An attack made out of sequence (a Cross Counter's or an Exploit's Basic Attack) is declared as any: Kaioken's Life Points, Back to Basics
   (4), Inherited Resolve... - what was ticked in its window did nothing.
