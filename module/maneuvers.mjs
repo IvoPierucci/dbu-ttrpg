@@ -1761,8 +1761,9 @@ export async function askGlassSurge(actor, declared) {
       await actor.setFlag("dbu-ttrpg", "glassRaisedRound", round);
       const unpenalized = (Number(actor.system.threshold?.penalty) || 0) === 0;
       const { enterState } = await import("./effects/moments-runtime.mjs");
-      await enterState(actor, "surging", 1, null, "Glass Tribe-Raised");
-      if (unpenalized) await (await import("./chat.mjs")).surgingSpare(actor);
+      const enter = () => enterState(actor, "surging", 1, null, "Glass Tribe-Raised");
+      if (unpenalized) await (await import("./chat.mjs")).enterSurgingSpared(actor, enter);
+      else await enter();
       return { ...declared, glassSurge: true };
     }
   }

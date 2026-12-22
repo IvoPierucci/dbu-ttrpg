@@ -6066,6 +6066,13 @@ export function declarationStaged(maneuver, options = {}) {
     && !options.kiLinkTo;
 }
 
+/** Whether all a Maneuver's `[on used]` does is one verb - what it hands over: declined, there was nothing else to its use. */
+export function doesOneThing(id) {
+  const blocks = compileScript(String(getTrait(id)?.script ?? "")).program?.blocks ?? [];
+  const used = blocks.filter(block => String(block.moment ?? "") === "on-used");
+  return (used.length === 1) && (used[0].statements?.length === 1) && (used[0].statements[0].type === "call");
+}
+
 /**
  * What an attack's declaration may take, as its window closes: its maker's pools, Resources, uses, Actions and flags (the once a Round and
  * once an Encounter an effect writes there) - not their Life, which another may change meanwhile.
@@ -8919,7 +8926,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     targets: targetActor ? [targetActor] : []
   }, { only: maneuver.itemId, quiet: true });
   // What it was to hand over not taken - its window closed: its Counter Actions and its use back, nothing posted.
-  if (usedMoment?.declined && (counterPrice || (getTrait(maneuver.id)?.handsOver === true))) {
+  // And one that is free and does that one thing alone (S-Cells' Power Up, Cycle of Pain and Power (4)'s Life for Ki): nothing was done.
+  if (usedMoment?.declined && (counterPrice || (getTrait(maneuver.id)?.handsOver === true)
+    || (!price && !actionCostOf(maneuver).amount && doesOneThing(maneuver.id)))) {
     if (counterPrice) await refundActions(actor, counterPrice, "counter");
     const uses = [...(actor.system.usedManeuvers ?? [])];
     const at = uses.lastIndexOf(`${maneuver.usageLimit?.per}:${maneuver.id}`);

@@ -1199,6 +1199,8 @@ export async function fullAwakening(actor) {
   globalThis.ui?.notifications?.info(`${actor.name}: ${owner.name}'s Grand Awakening is active until the end of the Encounter${
     forced ? " (its Grand Trigger not met: opened by hand)" : ""}.`);
   const { fireMoment } = await import("./effects/moments-runtime.mjs");
+  // What is the player's (set Triggered) asked in a window first, as any Moment's.
+  await (await import("./chat.mjs")).offerTriggers(actor, "full-awakening", {});
   await fireMoment(actor, "full-awakening", {});
 }
 

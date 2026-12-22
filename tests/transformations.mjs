@@ -4993,12 +4993,27 @@ allow counter.free;`).program.blocks[0].requires;
       lesser.update = async changes => { did.push(["zenkai", changes["system.stacks"]]); };
       if (own) own.update = async changes => { did.push(["grand", changes["flags.dbu-ttrpg.grandMet"]]); own.flags["dbu-ttrpg"] = { grandMet: changes["flags.dbu-ttrpg.grandMet"] }; };
       actor.update = async changes => { if (changes["system.states"]) did.push(["states", Object.keys(changes["system.states"].get?.() ?? changes["system.states"])]);
-        if (changes["flags.dbu-ttrpg.surgingSpared"]) did.push(["spared"]); };
+        for (const [key, value] of Object.entries(changes)) { const flag = /^flags\.dbu-ttrpg\.(\w+)$/.exec(key)?.[1]; if (flag) actor.flagsHeld[flag] = value; }
+        if (changes["system.states"] && !actor.asking) actor.asking = CHZ.surgingFocus(actor); };
+      answers = ["Actor.foe2"];
+      globalThis.canvas = { tokens: { placeables: [{ actor: foe }, { actor: { ...foe, uuid: "Actor.foe2", id: "foe2", name: "Cooler" } }] } };
       await RTZ.runVerbNamed(actor, "temporaryAwakening", ["zenkai", 1]);
+      // Its Focus asked as it is entered (on the update's hook), answered after all else: the pardon standing still.
+      if (actor.asking) { await actor.asking; did.push(["spared", actor.flagsHeld.surgingSpared, actor.flagsHeld.surgingFocus, actor.flagsHeld.surgingSparedPreset]); }
       return did;
     };
     check("Born for Battle (4): a stack of Zenkai, the Grand Trigger met with it; at 3 Stacks the Surging State instead (On the Brink (3)), its Fatigued spared - the Grand Trigger met all the same; nothing met without Endless Zenkai",
-      [await born(2), await born(3), await born(2, false)], [[["zenkai", 3], ["grand", "ez"]], [["states", ["surging"]], ["spared"], ["grand", "ez"]], [["zenkai", 3]]]);
+      [await born(2), await born(3), await born(2, false)], [[["zenkai", 3], ["grand", "ez"]], [["states", ["surging"]], ["grand", "ez"], ["spared", true, "Actor.foe2", false]], [["zenkai", 3]]]);
+    const UMZ = await import(modUrl("use-maneuver.mjs"));
+    check("a free Maneuver that does one thing alone, its window closed: its use back (S-Cells' Power Up, this one's Life for Ki) - not one that did something else too, or only that",
+      ["s-cells-power-up", "endless-zenkai-life-for-ki", "class-up-hero-choice", "ascension-counter-action", "amplified-power-up", ""].map(id => UMZ.doesOneThing(id)), [true, true, false, false, false, false]);
+    const TRZ = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8");
+    check("the Full Awakening's answers asked where they are the player's, before what is Automatic", TRZ.indexOf('offerTriggers(actor, "full-awakening", {});') > 0
+      && (TRZ.indexOf('offerTriggers(actor, "full-awakening", {});') < TRZ.indexOf('fireMoment(actor, "full-awakening", {});')), true);
+    const spare = async (states, enters) => { const kept = {}, actor = { isOwner: true, system: { states }, getFlag: (scope, key) => kept[key], update: async changes => { for (const [key, value] of Object.entries(changes)) kept[key.split(".").at(-1)] = value; } };
+      return [await CHZ.enterSurgingSpared(actor, async () => enters), kept]; };
+    check("Surging entered with its second effect ignored: in it already, at once; not entered, nothing left behind for the next",
+      [await spare({ surging: 1 }, true), await spare({}, false)], [[true, { surgingSpared: true }], [false, { surgingSparedPreset: false }]]);
     const CMZ = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
     check("wired: an Opponent chosen answers nothing of theirs; the Ki's mark gone with the Encounter; the Instant once an Encounter; the Tier of Power till the start of your next turn",
       [CMZ.includes("const knocker = (knockedBy && !ownOnly) ? fromUuidSync(knockedBy) : null;"), CMZ.includes('await actor.unsetFlag("dbu-ttrpg", "kiPastMax");'),

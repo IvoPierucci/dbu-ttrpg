@@ -20769,13 +20769,30 @@ export async function surgingFocus(actor) {
   const picked = preset ? preset : (opponents.length === 1) ? opponents[0].uuid : opponents.length
     ? await askPlayerChoice(actor, `${actor.name}: Surging - your Focus`, opponents.map(each => ({ value: each.uuid, label: each.name })))
     : "";
-  return requestActorUpdate(actor, { [`flags.${SCOPE}.surgingFocus`]: picked || "", [`flags.${SCOPE}.surgingSpared`]: false,
+  // Its second effect ignored by what put them in it (enterSurgingSpared): said here, or the Focus asked would clear it.
+  const spared = actor.getFlag?.(SCOPE, "surgingSparedPreset") === true;
+  return requestActorUpdate(actor, { [`flags.${SCOPE}.surgingFocus`]: picked || "", [`flags.${SCOPE}.surgingSpared`]: spared,
+    ...(spared ? { [`flags.${SCOPE}.surgingSparedPreset`]: false } : {}),
     ...(preset ? { [`flags.${SCOPE}.surgingFocusPreset`]: "" } : {}) });
 }
 
 /** "Ignore the second effect of the Surging State" - Surging (5)'s, Hocus Pocus (9)'s: no Fatigued on leaving it. */
 export async function surgingSpare(actor) {
   return requestActorUpdate(actor, { [`flags.${SCOPE}.surgingSpared`]: true });
+}
+
+/**
+ * Put in the Surging State by what also ignores its second effect - Hocus Pocus (9), Glass Tribe-Raised (3), On the Brink (3): said before it
+ * is entered, for its Focus is asked as it is and starts the pardon anew (surgingFocus). `enter`: what enters it. Whether it was.
+ */
+export async function enterSurgingSpared(actor, enter) {
+  // In it already: no Focus asked again, the pardon given at once.
+  const already = (Number(actor?.system?.states?.surging) || 0) > 0;
+  if (!already) await requestActorUpdate(actor, { [`flags.${SCOPE}.surgingSparedPreset`]: true });
+  const entered = await enter();
+  if (already && entered) await surgingSpare(actor);
+  if (!already && !entered) await requestActorUpdate(actor, { [`flags.${SCOPE}.surgingSparedPreset`]: false });
+  return entered;
 }
 
 /** Goof's 1d4, as a won Clash leaves them: the Combat Condition rolled. */
@@ -20908,10 +20925,9 @@ export async function hocusPocus(actor) {
     }
     case 9: {
       const who = await youOrAlly(actor, `${actor.name}: Hocus Pocus - who Surges`);
-      if (who && await enterState(who, "surging", 1, null, "Hocus Pocus")) {
+      // "Additionally, they ignore the second effect of the Surging State."
+      if (who && await enterSurgingSpared(who, () => enterState(who, "surging", 1, null, "Hocus Pocus"))) {
         await lasting(actor, { kind: KINDS.STATE, key: "surging", edge: EDGES.START, on: who.uuid, source: "Hocus Pocus" });
-        // "Additionally, they ignore the second effect of the Surging State."
-        await surgingSpare(who);
       }
       said = `${who?.name ?? actor.name} is Surging until the start of ${actor.name}'s next turn, its second effect ignored.`;
       break;
