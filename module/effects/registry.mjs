@@ -1138,7 +1138,9 @@ export const WINDOW_MOMENTS = Object.freeze(["power", "declare-maneuver", "botch
   // A Healing Surge about to be used - Blood of the Warrior's doubled Surgency.
   "healing-surge",
   // Damage about to be taken, lowered by an amount in Take Damage - Unending (3)'s.
-  "damage-cut"]);
+  "damage-cut",
+  // And lowered or raised by a button on the attack's card, an Ally's too - Paragon (3)'s, Renegade (3)'s.
+  "near-damage-cut", "near-damage-raise"]);
 
 /**
  * Chosen as it happens, never set beforehand and never Automatic: what a window offers (WINDOW_MOMENTS), and what hands

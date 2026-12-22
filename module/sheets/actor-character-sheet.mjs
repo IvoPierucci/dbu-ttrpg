@@ -144,6 +144,7 @@ import { favoredTechniqueTP } from "../favored.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
 import { exportCharacter, importCharacter } from "../character-file.mjs";
+import { askFission, maySplit } from "../fission.mjs";
 import { optionalRuleName, awakeningPointsLeft, greaterEnhancementOf, openEarnedScalingWindow, openLifeRollsWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
   optionalRuleGroupsView,
   profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
@@ -671,6 +672,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       changeSheetType: DBUCharacterSheet._onChangeSheetType,
       exportCharacter: DBUCharacterSheet._onExportCharacter,
       importCharacter: DBUCharacterSheet._onImportCharacter,
+      splitCharacter: DBUCharacterSheet._onSplitCharacter,
       keepSheetType: DBUCharacterSheet._onKeepSheetType,
       closeCombatWindow: DBUCharacterSheet._onCloseCombatWindow,
       toggleDebugManeuver: DBUCharacterSheet._onToggleDebugManeuver,
@@ -1755,6 +1757,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     context.placesSection = Object.fromEntries(PLACES_SECTIONS.map(key => [key, this.#placesSection === key]));
     context.places = placesView(game.user.isGM, key => Boolean(this.#openSections[key]));
     context.gravity = gravityView(this.actor);
+    context.maySplit = maySplit(this.actor);
     context.optionalRuleGroups = optionalRuleGroupsView().map(group => ({ ...group, open: this.#openSections[`optional-${group.key}`] ?? true }));
     // Skill Specialties: Craft's and Knowledge's, the Core ones and this character's own (the user's).
     context.specialties = this.#specialtyGroups();
@@ -7581,7 +7584,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       position: { width: 420 },
       content: `<div class="gear-add-quality">
         <input type="text" class="gear-quality-search" data-feature-search autocomplete="off" autofocus
-               placeholder="Type an Evolution, Bestial or Monstrous Trait"/>
+               placeholder="Type an Other Trait: Evolution, Bestial, Fission..."/>
         <ol class="gear-quality-list" data-feature-list>
           ${traits.map(trait => `<li class="gear-quality-option${had.has(trait.id) ? " blocked"
             : (otherTraitUnfit(trait, racesOf(this.actor)) ? " unfit" : "")}"
@@ -9232,6 +9235,12 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   static async _onImportCharacter() {
     if (!this.isEditable) return;
     return importCharacter(this.actor);
+  }
+
+  /** Settings' Fission: two copies of this character, a good half and an evil one (fission.mjs). */
+  static async _onSplitCharacter() {
+    if (!this.isEditable) return;
+    return askFission(this.actor);
   }
 
   /** Not turned into another kind after all. */

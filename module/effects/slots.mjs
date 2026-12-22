@@ -949,6 +949,8 @@ const TABLE = [
   // How much a Damage about to be taken is lowered by - written at the damage-cut Moment, read in Take Damage (chat.mjs dealDamageWindow).
   { key: "damage.cut", phase: PHASES.REACTIVE, kind: N, ops: ["add"],
     doc: "Damage from an Attacking Maneuver lowered by this, ticked in Take Damage's Before the Damage (Unending (3))." },
+  { key: "damage.raise", phase: PHASES.REACTIVE, kind: N, ops: ["add"],
+    doc: "Damage an Opponent is about to take raised by this, a button on the attack's card (chat.mjs nearDamageButtons - Renegade (3))." },
   { key: "surge.regainedTimes", phase: PHASES.REACTIVE, kind: N, ops: ["add"],
     doc: "Times more of what the Surge Maneuver's Surge gives back (chat.mjs takeSurge)." },
   { key: "surge.healingReroll", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],

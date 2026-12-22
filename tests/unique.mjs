@@ -658,7 +658,7 @@ const check = (label, actual, expected) => {
      CH.includes("const used = surge ? await useManeuver(actor, { ...surge, surgencyShare: 0.25 }, { outOfSequence: true }) : null;"),
      // A row of Apply effects since 2026-12-12 ("if you are hit"): taken, no Damage - their Life to its least as it is dealt.
      CH.includes("const goblin = previous?.goblinDropped ? { damage: 0, dropped: true } : { damage: dealt, dropped: false };")
-       && CH.includes("return { damage: goblin.damage, goblinDropped: goblin.dropped || undefined,")
+       && CH.includes("return { damage: goblin.damage, workedDamage: worked, goblinDropped: goblin.dropped || undefined,")
        && CH.includes('rows.push({ key: "goblin", kind: "choice", name: "Goblin", least,'),
      read("module", "data", "actor-character.mjs").includes('soakModifier: (((this.effects?.slots?.["goblin.soakAsLarge"] === true)')],
     ["Earthling or Demon", ids.map((id, i) => ["monster", "body", i + 1]), [0, 0, 0, 0, 0, 0],

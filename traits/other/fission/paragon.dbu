@@ -1,0 +1,28 @@
+id: paragon
+name: Paragon
+# A Fission Trait (dbu-rpg.com/fission/, the owner's link, 2026-12-22): given to the good half by Settings' Fission (fission.mjs) - and anybody's
+# to pick from the Other Traits (the owner's).
+description: >
+  You are the epitome of kindness, compassion, and virtue.
+text: >
+  Paragon: You are the epitome of kindness, compassion, and virtue.
+  (1)-[Passive]: Reduce your Tier of Power by 1. If your base Tier of Power is 1, instead reduce your Combat Rolls by 2.
+  (2)-[Passive]: Increase your Soak Value by 2(bT).
+  (3)-[Triggered, 1/Round]: If you or an Ally receive Damage from your Opponent’s Attacking Maneuver, you may reduce that Damage by 1/2 of your Might.
+
+---
+
+[passive, effect 1]
+if (baseTierOfPower > 1) {
+    tierOfPower -= 1;
+}
+if (baseTierOfPower <= 1) {
+    combatRolls -= 2;
+}
+
+[passive, effect 2]
+soakValue += 2(bT);
+
+# (3) A button on the attack's card once its Wound is rolled, till the Damage is dealt: yours, or an Ally's (chat.mjs nearDamageButtons).
+[triggered/near-damage-cut, 1/round, effect 3]
+damage.cut += floor(might / 2);

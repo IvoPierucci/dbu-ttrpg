@@ -8411,6 +8411,16 @@ function doesOfItself(block) {
   });
 }
 
+/**
+ * The Triggered blocks chosen in a window or on a card, answering their Moment now: armed first - fireMoment lets nothing else through, and a
+ * Damage's cut ticked in Take Damage lowered nothing for want of it (found building Fission, 2026-12-22) - and spent as they fire.
+ */
+export async function fireChosen(actor, moment, context, blocks) {
+  await actor.update({ "system.armedTalents": [...new Set([...(actor.system.armedTalents ?? []), ...blocks])] });
+  const { fireMoment } = await import("./effects/moments-runtime.mjs");
+  return fireMoment(actor, moment, context, { blocks });
+}
+
 /** Those blocks answering a Moment, carried out for this character - by whoever may, the GM where this client does not own them. */
 async function fireBlocks(actor, moment, context, blocks) {
   if (!actor || !blocks?.length) return null;
@@ -13074,6 +13084,9 @@ async function dealDamageWindow(message, target, attack) {
         Number(own.barrier.total) || 0} ${esc(own.barrier.name)}</span>` : "")
       + (own.punchingDown ? ` + <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="Punching Down: 1d6(T), the target 2+ Size Categories smaller">${
         own.punchingDown} Punching Down</span>` : "")
+      // Lowered or raised from beside (nearDamageButtons).
+      + (own.nearDamage ?? []).map(part => ` ${(part.value > 0) ? "+" : "&minus;"} <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${
+        esc(part.name)}">${Math.abs(part.value)} ${esc(part.name)}</span>`).join("")
       // Halved by Numb's, a stack spent as it is taken.
       + ((halver && !cancelled) ? ` &divide; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${esc(halver.label)}: the Damage halved, a stack spent">2 ${esc(halver.label)}</span>` : "")
       + ` = ${damage ? `<span class="dbu-roll-bad">${damage}</span>` : `${cancelled ? `<s>${own.damage}</s> ` : ""}<span class="dbu-roll-good">0</span>`}`;
@@ -13169,11 +13182,13 @@ async function dealDamageWindow(message, target, attack) {
   let chaosOverride = chaosHalved ? Math.floor(base / 2) : damageOverride;
   // What lowers it by an amount, ticked (damage-cut): fired now, the Damage that much less - none of it below nothing.
   if (!cancelled && (chosen.cut ?? []).length) {
-    const { fireMoment } = await import("./effects/moments-runtime.mjs");
-    const { slots } = await fireMoment(target, "damage-cut", {}, { blocks: chosen.cut });
+    const { slots } = await fireChosen(target, "damage-cut", {}, chosen.cut);
     const by = Math.max(0, Math.floor(applySlot(slots ?? {}, "damage.cut", 0)));
     chaosOverride = Math.max(0, (chaosOverride ?? (Number(own.damage) || 0)) - by);
+    if (by) lineMarks.loweredBy = by;
   }
+  // What was dealt, on the line: what these answers left of it - the card told the whole of it before.
+  if (chaosOverride !== null) lineMarks.damage = chaosOverride;
   if (chosen.after.length) {
     await target.update({ "system.armedTalents": [...new Set([...(target.system.armedTalents ?? []), ...chosen.after])] });
   }
@@ -36112,6 +36127,9 @@ export function beingHitParts(target, attacker, attack, own) {
  * asked or spent twice (before, a Re-do Wound dropped every one of them).
  */
 export async function damageAnswers(target, attack, wound, rolled, previous = null) {
+  // Lowered or raised from beside (nearDamageButtons - Paragon (3), Renegade (3)): before anything halves or doubles it, and only where there is some.
+  const worked = rolled;
+  if (rolled > 0) rolled = Math.max(0, rolled + nearDamageOf(previous));
   // Hyper Resilience: "If you take less Damage than 1/2 of your Soak Value from an Attacking Maneuver, you take no Damage" - Automatic, or
   // asked of whoever plays them once the Damage is known (the user's); spent only where it took it away, and once.
   const light = (rolled > 0) && (rolled < (Number(target.system.soakValue) || 0) / 2);
@@ -36141,7 +36159,7 @@ export async function damageAnswers(target, attack, wound, rolled, previous = nu
   const goblin = previous?.goblinDropped ? { damage: 0, dropped: true } : { damage: dealt, dropped: false };
   // Each answer kept, so the next settle keeps it; one no longer there (a Re-do Wound dealing less) is put off the line. What is left to
   // choose, offered in Deal Damage's "Before the Damage" (lightOffer, overkillOffer, incorporealOffer).
-  return { damage: goblin.damage, goblinDropped: goblin.dropped || undefined, undyingHalved: halving ? true : undefined,
+  return { damage: goblin.damage, workedDamage: worked, goblinDropped: goblin.dropped || undefined, undyingHalved: halving ? true : undefined,
     resistedHalved: resistedBy || undefined, incorporealNone: ghostly ? true : undefined, lightOffer: lightOffer.length ? lightOffer : undefined,
     overkillOffer: overkillOffer.length ? overkillOffer : undefined, incorporealOffer: (incorporeal === "offer") ? true : undefined,
     resilientSpent: (resilient || previous?.resilientSpent) ? true : undefined };
@@ -43809,6 +43827,75 @@ function unitedRows(attack) {
   return rows.join("");
 }
 
+/** What was lowered or raised of a line's Damage from beside, in all. */
+const nearDamageOf = own => (own?.nearDamage ?? []).reduce((sum, part) => sum + (Number(part.value) || 0), 0);
+
+/**
+ * What may be changed of an attack's Damage by one who is not taking it, or not alone (the owner's Fission page, 2026-12-22): Paragon (3), "If you
+ * or an Ally receive Damage from your Opponent's Attacking Maneuver"; Renegade (3), "If an Opponent receives Damage from you or one of your Ally's
+ * Attacking Maneuvers". `{ holder, target, entry, raise }` each - for the holders given, a line with Damage worked out and not dealt.
+ */
+export function nearDamageOffers(attack, holders, actorOf = uuid => fromUuidSync(uuid)) {
+  const attacker = actorOf(attack?.attackerUuid ?? "");
+  if (!attack?.result?.wound || !attacker) return [];
+  const out = [];
+  for (const { uuid, own } of targetResults(attack)) {
+    const target = actorOf(uuid);
+    if (!target || !own || own.applied || own.shieldedBy || own.buddyHit || own.weaponHit || !(own.damage > 0)) continue;
+    for (const holder of holders) {
+      if (holder.system?.defeated) continue;
+      const beside = (one, other) => (one.uuid === other.uuid) || areAllies(one, other);
+      const cut = areOpponents(attacker, holder) && beside(holder, target);
+      // An Absolute Attack's miss deals no Damage "for any of the attacking Character's effects" - an Ally's effect, it does.
+      const raise = areOpponents(target, holder) && beside(holder, attacker) && !((holder.uuid === attacker.uuid) && isAbsoluteMiss(own));
+      for (const [open, moment] of [[cut, "near-damage-cut"], [raise, "near-damage-raise"]]) {
+        if (!open) continue;
+        for (const entry of unarmedTriggers(holder, moment).filter(each => each.available !== false)) {
+          out.push({ holder, target, entry, moment, raise: moment === "near-damage-raise" });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** One of them taken: its use spent, the line's Damage worked out again with it (damageAnswers), everything answered before standing. */
+export async function takeNearDamage(message, { holder, target, entry, moment, raise }) {
+  const line = () => targetResult(message.getFlag(SCOPE, ATTACK_FLAG), target.uuid);
+  if (!line() || line().applied) return ui.notifications.warn(`${target.name}'s Damage is dealt already.`);
+  const { slots } = await fireChosen(holder, moment, { targetUuid: target.uuid }, [entry.blockId]);
+  const by = Math.max(0, Math.floor(applySlot(slots ?? {}, raise ? "damage.raise" : "damage.cut", 0)));
+  if (!by) return;
+  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  const own = line();
+  const nearDamage = [...(own.nearDamage ?? []), { name: `${entry.sourceName} (${holder.name})`, value: raise ? by : -by }];
+  const answers = await damageAnswers(target, attack, attack.result.wound, Number(own.workedDamage ?? own.damage) || 0, { ...own, nearDamage });
+  return rewriteBranch(message, target.uuid, () => ({ ...answers, nearDamage }));
+}
+
+/** Their buttons on the attack's card, for whoever plays the holder: from the Wound Roll till that Damage is dealt. */
+function nearDamageButtons(message, attack, container) {
+  const here = (canvas?.tokens?.placeables ?? []).map(token => token.actor);
+  const holders = [...new Map([...here, fromUuidSync(attack.attackerUuid ?? ""), ...attackTargets(attack).map(each => fromUuidSync(each.uuid))]
+    .filter(each => each?.isOwner && isCharacter(each)).map(each => [each.uuid, each])).values()];
+  for (const offer of nearDamageOffers(attack, holders)) {
+    const by = Math.floor((Number(offer.holder.system?.might) || 0) / 2);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dbu-clash-button";
+    button.textContent = `${offer.entry.sourceName}: ${offer.target.name}'s Damage ${offer.raise ? "+" : "\u2212"}${by} - ${offer.holder.name}`;
+    button.dataset.tooltip = entryEffectLine(offer.entry) || triggerText(offer.entry);
+    button.addEventListener("click", () => {
+      button.disabled = true;
+      return takeNearDamage(message, offer).catch(error => {
+        console.error("DBU TTRPG | Could not change the Damage", error);
+        button.disabled = false;
+      });
+    });
+    container.append(button);
+  }
+}
+
 /** The United Attack buttons on an open attack: join, for this user's characters; refuse, for the one asked. */
 /**
  * Telepathic Teamwork (2): "If an Ally makes an Attacking Maneuver, you may increase the Strike Roll of that Attacking Maneuver by
@@ -47242,11 +47329,13 @@ function interveneText(attack, entry) {
  */
 function damageAnswerNotes(attack, own, uuid) {
   const notes = [];
+  for (const part of own.nearDamage ?? []) notes.push(`${Handlebars.escapeExpression(part.name)} ${(part.value > 0) ? "+" : ""}${part.value}`);
   if (own.resilientSpent && ((Number(own.damage) || 0) <= 0)) notes.push("Hyper Resilience: none");
   if (own.undyingHalved) notes.push("Undying Determination: halved");
   if (own.overkillToOne) notes.push("Left at 1 Life Point");
   if (own.resistedHalved) notes.push("Resisted: halved");
   if (own.incorporealNone) notes.push("Incorporeal: none");
+  if (own.loweredBy) notes.push(`lowered by ${own.loweredBy}`);
   if ((attack.consumed ?? []).includes(uuid)) notes.push("Light Consumption: none");
   if (own.goblinDropped) notes.push("Goblin: Life to its least");
   return notes.length ? ` (${notes.join(", ")})` : "";
@@ -47504,6 +47593,8 @@ function renderAttack(message, html) {
   if (result && !result.wound) ravagingButtons(message, attack, container);
   // Telepathic Teamwork (2): an Ally's attack - 1(T) on its Strike, its Wound too at one Studied - before the Strike is rolled.
   if (!result) telepathicTeamworkButtons(message, attack, container);
+  // Paragon (3), Renegade (3): the Damage lowered or raised, before it is dealt.
+  if (result?.wound) nearDamageButtons(message, attack, container);
   // Cat's Paw (1): an Opponent in your Melee Range attacking - the Clash, before it is settled.
   if (!result?.wound) catsPawButtons(message, attack, container);
   // Claws (2): the first Physical Attack after moving into their Melee Range, hit - the Clash (Impulsive).

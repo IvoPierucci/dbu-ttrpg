@@ -36,6 +36,7 @@ F.applications = { api: { HandlebarsApplicationMixin: c => c, ApplicationV2: cla
 const said = [];
 globalThis.ui = { notifications: { info: text => said.push(text), warn: text => said.push(text), error: text => said.push(text) } };
 globalThis.Hooks = { on() {}, once() {}, call: () => true, callAll() {}, onError() {} };
+globalThis.logger = console;
 globalThis.Handlebars = createRequire(path.join(APP, "package.json"))("handlebars");
 
 const TRAITS = path.join(ROOT, "traits");
@@ -115,8 +116,10 @@ class TestActor extends F.documents.BaseActor {
     return this;
   }
   async createEmbeddedDocuments(kind, data) {
-    this.updateSource({ items: data.map(each => ({ _id: F.utils.randomID(), ...each })) });
+    const items = data.map(each => ({ _id: F.utils.randomID(), ...each }));
+    this.updateSource({ items });
     this.reset();
+    return items.map(each => this.items.get(each._id));
   }
   async updateEmbeddedDocuments(kind, data) {
     this.updateSource({ items: data });
@@ -252,9 +255,96 @@ actors.push(old);
   check("one that could not be brought up to its files: in all the same, and said", [still?.name, said.at(-1).includes("is in, but")], ["Goku", true]);
 }
 
+// --- Fission (the owner's, 2026-12-22): two copies, each with its Trait; and the Traits themselves ------------------------------------------
+{
+  const { reactiveFor } = await import(modUrl("effects/registry.mjs")), { applySlot } = await import(modUrl("effects/interpreter.mjs"));
+  const FI = await import(modUrl("fission.mjs")), RACIAL = await import(modUrl("racial.mjs"));
+  const before = JSON.stringify(goku.toObject());
+  goku.updateSource({ system: { minions: [id("m")] }, items: [racial("x", "paragon")] });
+  const whole = goku.toObject();
+  const made = await FI.splitCharacter(goku);
+  const sources = actor => Array.from(actor.items).map(item => item.flags["dbu-ttrpg"]?.sourceId).filter(Boolean);
+  check("two made, (Good) and (Evil) before the name, their tokens too; Pure Good and Pure Evil", made.map(each => [each.name, each.prototypeToken.name, each.prototypeToken.actorLink, each.type, each.system.alignment]),
+    [["(Good) Goku", "(Good) Goku", true, "character", 2], ["(Evil) Goku", "(Evil) Goku", true, "character", -2]]);
+  check("Paragon the good one's, Renegade the evil one's - one Fission Trait each, whatever the one split had", made.map(each => sources(each).filter(key => ["paragon", "renegade"].includes(key))),
+    [["paragon"], ["renegade"]]);
+  const rest = actor => {
+    const { name, prototypeToken, system: { alignment, ...system }, items, ...other } = comparable(actor);
+    return JSON.stringify({ ...other, system, items: items.filter(item => !["paragon", "renegade"].includes(item.flags["dbu-ttrpg"]?.sourceId)) });
+  };
+  check("all the rest the same - Items by their ids, choices, Life and Ki - with no Minion, who has its Master; its owners theirs",
+    [made.map(each => rest(each) === rest(goku)), made.map(each => each.system.minions), made.map(each => each.ownership)],
+    [[true, true], [[], []], [goku.ownership, goku.ownership]]);
+  check("the one split as it was", JSON.stringify(goku.toObject()), JSON.stringify(whole));
+  game.user.can = () => false;
+  const count = actors.length;
+  check("made by nobody who may not make Actors; a Fusion does not split", [await FI.splitCharacter(goku), actors.length - count, FI.maySplit({ type: "fusion" }), FI.maySplit({ type: "adversary" })],
+    [null, 0, false, true]);
+  game.user.can = () => true;
+  check("anybody's to pick from the Other Traits, a group of their own", [RACIAL.otherTraitsInOrder().filter(trait => trait.owner === "fission").map(trait => [trait.name, RACIAL.otherTraitUnfit(trait, ["saiyan"])]),
+    RACIAL.otherGroupName("fission")], [[["Paragon", ""], ["Renegade", ""]], "Fission"]);
+
+  // Their numbers, on the character itself: a base Tier of Power of 3, and of 1.
+  // Worked out as Foundry does it, now and at each change.
+  const worked = actor => {
+    const plain = actor.reset.bind(actor), work = () => { actor.system.prepareBaseData?.(); actor.system.prepareDerivedData(); };
+    actor.reset = () => { plain(); work(); };
+    work();
+    return actor;
+  };
+  const at = (powerLevel, trait) => worked(new TestActor({ _id: F.utils.randomID(), name: trait || "Plain", type: "character", system: { race: "saiyan", powerLevel },
+    items: trait ? [racial("x", trait)] : [] }));
+  const numbers = actor => { const s = actor.system; return [s.tierOfPower, s.baseTierOfPower, s.soakValue, s.combat.strike, s.combat.wound.physical]; };
+  const parts = (actor, slot) => (actor.system.effects.slots[slot]?.parts ?? []).filter(part => ["Paragon", "Renegade"].includes(part.source)).map(part => part.value);
+  const [plain, good, evil, plainLow, goodLow, evilLow] = [[12, ""], [12, "paragon"], [12, "renegade"], [1, ""], [1, "paragon"], [1, "renegade"]].map(each => at(...each));
+  check("(1) a Tier of Power 1 lower; (2) 2(bT) of Soak Value, or of Wound Rolls - the base Tier's", [numbers(plain).slice(0, 2), numbers(good).slice(0, 2), numbers(evil).slice(0, 2), parts(good, "soakValue"),
+    parts(evil, "wound"), parts(good, "wound"), parts(evil, "soakValue"), parts(good, "combatRolls")], [[3, 3], [2, 3], [2, 3], [6], [6], [], [], []]);
+  check("(1) of a base Tier of 1: Combat Rolls 2 lower instead", [plainLow, goodLow, evilLow].map(each => [each.system.tierOfPower, parts(each, "strike"), parts(each, "dodge"), parts(each, "tierOfPower")]),
+    [[1, [], [], []], [1, [-2], [-2], []], [1, [-2], [-2], []]]);
+
+  // (3), on the attack's card.
+  globalThis.canvas = { tokens: { placeables: [] }, grid: { size: 100 } };
+  globalThis.fromUuidSync = uuid => actors.find(each => each.uuid === uuid) ?? null;
+  const CHAT = await import(modUrl("chat.mjs"));
+  const friend = at(12, ""), foe = at(12, "");
+  friend.updateSource({ name: "Friend", system: { allies: [good.id, evil.id] } });
+  actors.push(good, evil, friend, foe);
+  const attackOf = (attacker, target, own = {}) => ({ attackerUuid: attacker.uuid, targets: [{ uuid: target.uuid, name: target.name }], targetUuid: target.uuid, targetName: target.name, foundation: "physical",
+    profile: "simple", result: { wound: { total: 90 }, targets: [{ uuid: target.uuid, hit: true, damage: 50, workedDamage: 50, ...own }] } });
+  const offers = (attack, ...holders) => CHAT.nearDamageOffers(attack, holders).map(each => [each.holder.name, each.target.name, each.raise]);
+  check("Paragon (3): an Opponent's attack on them or an Ally - not on anybody else, nor an Ally's attack", [offers(attackOf(foe, good), good), offers(attackOf(foe, friend), good), offers(attackOf(friend, foe), good), offers(attackOf(good, foe), good)],
+    [[["paragon", "paragon", false]], [["paragon", "Friend", false]], [], []]);
+  check("Renegade (3): their attack or an Ally's, on an Opponent", [offers(attackOf(evil, foe), evil), offers(attackOf(friend, foe), evil), offers(attackOf(foe, evil), evil), offers(attackOf(foe, friend), evil)],
+    [[["renegade", foe.name, true]], [["renegade", foe.name, true]], [], []]);
+  check("only while there is Damage, worked out and not dealt; an Absolute Attack's miss is no Damage for its maker's effects, but is for an Ally's",
+    [offers(attackOf(foe, good, { damage: 0 }), good), offers(attackOf(foe, good, { applied: true }), good), offers({ ...attackOf(foe, good), result: { targets: [] } }, good),
+     offers(attackOf(evil, foe, { hit: false, absolute: true }), evil), offers(attackOf(friend, foe, { hit: false, absolute: true }), evil).length], [[], [], [], [], 1]);
+  const again = await CHAT.damageAnswers(foe, attackOf(evil, foe), { total: 90 }, 50, { nearDamage: [{ value: 20 }, { value: -5 }] });
+  const none = await CHAT.damageAnswers(foe, attackOf(evil, foe), { total: 90 }, 0, { nearDamage: [{ value: 20 }] });
+  const halved = await CHAT.damageAnswers(foe, attackOf(evil, foe), { total: 90 }, 50, { nearDamage: [{ value: 20 }], undyingHalved: true });
+  check("kept as the Wound is settled again: added before anything halves it, never to no Damage", [[again.damage, again.workedDamage], none.damage, halved.damage], [[65, 50], 0, 35]);
+
+  // Pressed: half their Might, once a Round.
+  const message = { id: "m1", attack: attackOf(foe, friend), getFlag: () => message.attack, setFlag: async (scope, key, value) => { message.attack = value; }, isOwner: true, isAuthor: true,
+    update: async changes => { message.attack = F.utils.getProperty(F.utils.expandObject(changes), `flags.dbu-ttrpg.${Object.keys(F.utils.expandObject(changes).flags["dbu-ttrpg"])[0]}`); } };
+  game.messages = { get: key => (key === message.id) ? message : null };
+  await CHAT.takeNearDamage(message, CHAT.nearDamageOffers(message.attack, [good])[0]);
+  const line = message.attack.result.targets[0], half = Math.floor(good.system.might / 2);
+  check("pressed: the Damage half their Might lower, said by its name; not again this Round", [half > 0, line.damage, line.nearDamage, offers(attackOf(foe, friend), good)],
+    [true, 50 - half, [{ name: "Paragon (paragon)", value: -half }], []]);
+  // What Take Damage's Before the Damage ticks the same way: it lowered nothing (found here) - Refined Control (7), 1/2 of the Surgency.
+  const refined = worked(new TestActor({ _id: F.utils.randomID(), name: "Refined", type: "character", system: { race: "saiyan", powerLevel: 12 }, items: [racial("x", "master-of-ki-refined-control")] }));
+  const cut = reactiveFor(refined).find(entry => entry.program.blocks[0].moment === "damage-cut");
+  const fired = await CHAT.fireChosen(refined, "damage-cut", {}, [cut.blockId]);
+  check("a Damage's cut ticked in Take Damage lowers it, and is spent", [applySlot(fired.slots, "damage.cut", 0), refined.system.talentUses.round.includes(cut.blockId), refined.system.armedTalents.length],
+    [Math.floor(refined.system.surgency / 2), true, 0]);
+}
+
 // --- The sheet ----------------------------------------------------------------------------------------------------------------------
 {
   const settings = globalThis.Handlebars.compile(read("templates", "parts", "actor-settings.hbs"));
+  check("Settings' Fission: where it may split, for who may change the character", [[true, true], [true, false], [false, true]].map(([editable, maySplit]) =>
+    settings({ tabs: { settings: { cssClass: "" } }, system: { debug: {} }, specialties: [], editable, maySplit }).includes('data-action="splitCharacter"')), [true, false, false]);
   const drawn = editable => settings({ tabs: { settings: { cssClass: "" } }, system: { debug: {} }, specialties: [], editable });
   check("Settings' two buttons, for who may change the character", [true, false].map(on => ["exportCharacter", "importCharacter"].map(action => drawn(on).includes(`data-action="${action}"`))),
     [[true, true], [false, false]]);

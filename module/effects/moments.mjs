@@ -454,6 +454,12 @@ const TABLE = [
   { key: "damage-cut", label: "You would receive Damage from an Attacking Maneuver - lowered by an amount", provides: [],
     doc: "Offered in Take Damage's \"Before the Damage\" (chat.mjs dealDamageWindow): ticked, it fires there and the Damage taken is lowered by "
        + "what it wrote in `damage.cut` - Unending (3)'s \"reduce the Damage by your Surgency\". Always the player's (WINDOW_MOMENTS)." },
+  { key: "near-damage-cut", label: "You or an Ally would receive Damage from an Opponent's Attacking Maneuver", provides: [],
+    doc: "A button on the attack's card for whoever holds it, from its Wound Roll till that Damage is dealt (chat.mjs nearDamageButtons): "
+       + "pressed, it fires and the Damage is lowered by what it wrote in `damage.cut` - Paragon (3)'s. Always the player's (WINDOW_MOMENTS)." },
+  { key: "near-damage-raise", label: "An Opponent would receive Damage from your or an Ally's Attacking Maneuver", provides: [],
+    doc: "The same button, on the other side (chat.mjs nearDamageButtons): the Damage raised by what it wrote in `damage.raise` - "
+       + "Renegade (3)'s. Always the player's (WINDOW_MOMENTS)." },
   { key: "surge-maneuver", label: "You use the Surge Maneuver", provides: [],
     doc: "Fired as the Surge Maneuver's Surge is chosen, before what it gives back is worked out (chat.mjs takeSurge) - Evolutionary "
        + "Peak (4)'s `surge.regainedTimes`. What is the player's is asked in a window first." },

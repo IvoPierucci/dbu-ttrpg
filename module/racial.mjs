@@ -697,6 +697,8 @@ export const OTHER_GROUPS = Object.freeze({
   cybernetic: "Cybernetic",
   // Given by More than a Minion (Minion No More) - the site's update, 2026-12-18.
   "stand-out": "Stand Out",
+  // Given by Settings' Fission (fission.mjs), and anybody's to pick (the owner's, 2026-12-22).
+  fission: "Fission",
   "pseudo-bestial": "Pseudo-Bestial · Wild Child",
   // A Fusion's: given as it is fused (fusion-make.mjs), never picked.
   "fusion-method": "Fusion Method",

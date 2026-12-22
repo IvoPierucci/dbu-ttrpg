@@ -237,6 +237,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude):** Fission (fission.mjs, traits/other/fission/; the owner's link), played in the simulator. New Moments near-damage-cut and near-damage-raise
+  (chat.mjs nearDamageButtons), `fireChosen` for what is ticked and fired at once - the damage-cut Moment had never worked. Waits on Reborn Potential (not built).
 - **2026-12-22 (Ivo's Claude):** in 0.3.71. Planets, Gravity and Dimensions (planets.mjs, gravity.mjs; the owner's three links): views of the Battlefields tab, played in the simulator.
   Found there: `soars` never reached a character's Soar. Dimension Rules beyond "no flying" are text; Planet Destruction (an Optional Rule) not built nor asked for.
 - **2026-12-22 (Ivo's Claude):** in 0.3.70. a Defeat is asked for as States change too (combat.mjs registerDefeatHooks): out of Undying below nothing it is `final`

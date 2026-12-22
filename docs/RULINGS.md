@@ -387,6 +387,17 @@ From the pages the owner gave (dbu-rpg.com/planets/, /gravity/, /dimensions/); m
   Abnormal Gravity's halved die rounds down; an Inhospitable planet is Unbreathable where the Standard Environment is picked.
 - The table's: who walks through the Dimensional Crack, whether a tie brings the Dimensional Clash, and every Dimension Rule but "no flying".
 
+## Fission (the owner's, 2026-12-22)
+
+From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/other/fission/.
+
+- **A button in Settings: two copies, "(Evil)" and "(Good)" before the name, each with its Fission Trait.** Nothing else of the page by itself.
+- **The Fission Traits are anybody's to pick from the Other Traits**, split or not.
+- Our reading, not ruled: each copy's Alignment is set as its Trait asks (Pure Good, Pure Evil); a copy takes none of the Minions (a Minion has one Master); a Fusion does
+  not split. Paragon (3) and Renegade (3) come before anything that halves or doubles the Damage (Calculation Priority), and never make Damage where there is none.
+- The table's: the 2 Karma Points and the Prerequisites, its Actions or 10 minutes, what each half has less of, the Life-Link, who plays which, Unification - and Paragon (3)
+  for whoever takes a hit in another's place (Intervene).
+
 ## What the system leaves to the table
 
 - **Things the group says out loud are the table's on purpose.** Examples: who a Compelled character's target is, which

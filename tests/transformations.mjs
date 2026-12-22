@@ -4256,7 +4256,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("its machinery: a Defeated effect once an Encounter by its Keyword; the Defeated Moment's limit raised by defeated.uses; Take Damage's cut",
     [usesLeft({ system: { talentUses: { round: [], encounter: ["x#0"] } } }, "x", { index: 0, mode: "triggered", moment: "defeated" }).available,
      MR.includes("export function defeatedLeft(actor) {"), CH.includes("if ((moment === \"defeated\") && !defeatedLeftOf(actor)) return false;"),
-     CH.includes('const { slots } = await fireMoment(target, "damage-cut", {}, { blocks: chosen.cut });')],
+     CH.includes('const { slots } = await fireChosen(target, "damage-cut", {}, chosen.cut);')],
     [false, true, true, true]);
 }
 

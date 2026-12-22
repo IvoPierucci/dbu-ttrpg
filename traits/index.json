@@ -2394,6 +2394,8 @@
     "transformations/awakenings/results-of-training/traits/steady-progress.dbu",
     "transformations/awakenings/results-of-intense-training/results-of-intense-training.dbu",
     "transformations/awakenings/results-of-intense-training/traits/sudden-leap-in-strength.dbu",
-    "maneuvers/dimension-shatter.dbu"
+    "maneuvers/dimension-shatter.dbu",
+    "other/fission/paragon.dbu",
+    "other/fission/renegade.dbu"
   ]
 }

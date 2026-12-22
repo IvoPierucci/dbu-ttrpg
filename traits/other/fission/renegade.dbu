@@ -1,0 +1,28 @@
+id: renegade
+name: Renegade
+# A Fission Trait (dbu-rpg.com/fission/, the owner's link, 2026-12-22): given to the evil half by Settings' Fission (fission.mjs) - and anybody's
+# to pick from the Other Traits (the owner's).
+description: >
+  Inheriting all of the darkness of your originator, you are the face of destruction and terror.
+text: >
+  Renegade: Inheriting all of the darkness of your originator, you are the face of destruction and terror.
+  (1)-[Passive]: Reduce your Tier of Power by 1. If your base Tier of Power is 1, instead reduce your Combat Rolls by 2.
+  (2)-[Passive]: Increase your Wound Rolls by 2(bT).
+  (3)-[Triggered, 1/Round]: If an Opponent receives Damage from you or one of your Ally’s Attacking Maneuvers, you may increase the amount of Damage they receive by 1/2 of your Might.
+
+---
+
+[passive, effect 1]
+if (baseTierOfPower > 1) {
+    tierOfPower -= 1;
+}
+if (baseTierOfPower <= 1) {
+    combatRolls -= 2;
+}
+
+[passive, effect 2]
+wound += 2(bT);
+
+# (3) A button on the attack's card once its Wound is rolled, till the Damage is dealt: your attack, or an Ally's (chat.mjs nearDamageButtons).
+[triggered/near-damage-raise, 1/round, effect 3]
+damage.raise += floor(might / 2);
