@@ -3544,6 +3544,8 @@ function makeDefinition(item) {
     downBurst: item.system.unique?.downBurst === true,
     gathers: item.system.unique?.gathers === true,
     shiftsEnvironment: item.system.unique?.shiftsEnvironment === true,
+    // Barrier Bubble's: a Protective Bubble round its maker (bubble.mjs).
+    bubble: item.system.unique?.bubble === true,
     kiPerAction: (item.system.unique?.kiPerAction === true) || (item.system.kiPerAction === true),
     explodes: item.system.unique?.explodes === true,
     // A Unique Ability's type, Technical or Magical - what God of Magic's "Magical Unique Abilities" reads.
@@ -3947,6 +3949,11 @@ export async function superProfileRows(actor, maneuver, draft, { maybeUltimate =
     row(`${box("awTime")}${name("Time Control: Multi-Profile with Time")}${source(time.more
       ? "Once a Round, twice an Encounter" : "Once an Encounter")}`);
     readers.time = root => checked(root, "awTime");
+  }
+  // The same with the Barrier Blow Profile.
+  if (timeProfileOffer(actor, maneuver, draft, "barrierBlow")) {
+    row(`${box("awBarrierBlow")}${name("Multi-Profile with Barrier Blow")}${source("Once an Encounter")}`, PROFILES.barrierBlow.text);
+    readers.barrierBlow = root => checked(root, "awBarrierBlow");
   }
   const granted = grantedSuperProfiles(actor, maneuver, draft);
   if (granted.length) {
@@ -4668,6 +4675,27 @@ async function postPrecognition(actor, maneuver, foreseen) {
   }
   await actor.update({ "system.foresight": { opponentUuid: foreseen.uuid, opponentName: foreseen.name, active: false } });
   return chat.postManeuver(actor, maneuver, { note: `${foreseen.name} goes next.` });
+}
+
+/**
+ * A Protective Bubble about to be made (`bubble: true`): "All Squares you occupy" - or, with Massive Bubble, "you may spend between 2(bT) and
+ * 6(bT) Ki Points to have it instead occupy all Squares within a Sphere AoE", Large first and a Magnitude more for each 2(bT) - asked.
+ * { extraKi, magnitude, airtight }, or null where it is let go.
+ */
+export async function askBubble(actor, maneuver) {
+  const { boughtTraits } = await import("./unique.mjs");
+  const bought = boughtTraits(actor.items?.get(maneuver.itemId)?.system?.unique ?? {}, getTrait);
+  const airtight = bought.some(trait => trait.airtightBubble === true);
+  const massive = bought.find(trait => trait.massiveBubble === true);
+  if (!massive) return { extraKi: 0, magnitude: "", airtight };
+  const step = (Number(massive.bubbleKiPerBaseTier) || 0) * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
+  const spheres = MAGNITUDES.slice(MAGNITUDES.indexOf("large")).map((magnitude, at) => ({ magnitude, extraKi: step * (at + 1) }));
+  const { askPlayerChoice } = await import("./chat.mjs");
+  const picked = await askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [{ value: "own", label: "The Squares you occupy" },
+    ...spheres.map(each => ({ value: each.magnitude, label: `${each.magnitude.charAt(0).toUpperCase()}${each.magnitude.slice(1)} Sphere (+${each.extraKi} Ki)` }))]);
+  if (!picked) return null;
+  const sphere = spheres.find(each => each.magnitude === picked);
+  return { extraKi: sphere?.extraKi ?? 0, magnitude: sphere?.magnitude ?? "", airtight };
 }
 
 /**
@@ -6159,6 +6187,7 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
     ({ maneuver, declared } = kept(await uniqueTechniqueMulti(dryActor, maneuver, declared, multi.unique ?? "no"), { maneuver, declared }));
     ({ maneuver, declared } = kept(await glassFocusMulti(dryActor, maneuver, declared, multi.glass ?? "no"), { maneuver, declared }));
     ({ maneuver, declared } = kept(await timeProfileMulti(dryActor, maneuver, declared, multi.time ?? false), { maneuver, declared }));
+    ({ maneuver, declared } = kept(await timeProfileMulti(dryActor, maneuver, declared, multi.barrierBlow ?? false, "barrierBlow"), { maneuver, declared }));
     ({ maneuver, declared } = kept(await grantedSuperProfile(dryActor, maneuver, declared, multi.granted ?? "no"), { maneuver, declared }));
     const charging = actor.system.charging;
     const genki = ((charging?.maneuverId === maneuver.itemId) && (maneuver.superProfile === "genki")) ? (Number(charging.bonusWager) || 0) : 0;
@@ -7230,6 +7259,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   let hiding = null;
   let bursting = null;
   let shifting = null;
+  let bubbling = null;
   let stepping = null;
   let snatching = null;
   // Feint Master (3): the Feint's Clash won outright, where taken.
@@ -7670,6 +7700,10 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     const timed = await timeProfileMulti(actor, maneuver, declared, declared.windowPicks?.multi?.time);
     if (!timed) return false;
     ({ maneuver, declared } = timed);
+    // The same with the Barrier Blow Profile, once an Encounter.
+    const blown = await timeProfileMulti(actor, maneuver, declared, declared.windowPicks?.multi?.barrierBlow, "barrierBlow");
+    if (!blown) return false;
+    ({ maneuver, declared } = blown);
     // Law-Defying Battle (7): Complete Annihilation on a Signature Technique, once a Round.
     const annihilating = await grantedSuperProfile(actor, maneuver, declared, declared.windowPicks?.multi?.granted);
     if (!annihilating) return false;
@@ -8144,6 +8178,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       if (!exploding) return false;
     }
 
+    // Barrier Bubble: your Squares alone, or - Massive Bubble - a Sphere, its Ki Points with the cost.
+    if (maneuver.bubble) {
+      bubbling = await askBubble(actor, maneuver);
+      if (!bubbling) return false;
+    }
+
     // Environment Shift: which Quality, and who stands in its Sphere.
     if (maneuver.shiftsEnvironment) {
       shifting = await askShift(actor, maneuver);
@@ -8531,7 +8571,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // you decide to go faster. Everything else pays what its Profile and its effects say.
   let price = crossing
     ? movementKiCost(actor, crossing)
-    : maneuverKiCost(maneuver, declared, actor) + (Number(sustaining?.extraKi) || 0)
+    : maneuverKiCost(maneuver, declared, actor) + (Number(sustaining?.extraKi) || 0) + (Number(bubbling?.extraKi) || 0)
       // Free Flowing Stance (2): "Increase the Ki Point Cost of Attacking Maneuvers that target you by 1(T) for each Action
       // spent" - the one aimed at, their Tier.
       + ((declared && targetActor) ? (Number(targetActor.system?.conditions?.["free-flowing-stance-mark"]) || 0)
@@ -9031,6 +9071,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     ? await (await import("./chat.mjs")).postExplosion(actor, maneuver, exploding.uuids)
     : ((maneuver.id === "talk") && talking)
     ? await (await import("./chat.mjs")).postTalk(actor, targetActor, maneuver, talking)
+    : (maneuver.bubble && bubbling)
+    ? await (async () => {
+        await (await import("./bubble.mjs")).raiseBubble(actor, bubbling);
+        return postManeuver(actor, maneuver, { note: `${actor.name}'s Protective Bubble: ${bubbling.magnitude
+          ? `a ${bubbling.magnitude.charAt(0).toUpperCase()}${bubbling.magnitude.slice(1)} Sphere around them, moving with them` : "the Squares they occupy"}.` });
+      })()
     : (maneuver.shiftsEnvironment && shifting)
     ? await (await import("./chat.mjs")).postEnvironmentShift(actor, maneuver, shifting)
     : (maneuver.downBurst && bursting)
@@ -10243,37 +10289,38 @@ export async function grantedSuperProfile(actor, maneuver, declared, answer = un
  * Genetic Focus: Glass's: a Super Profile it has already replaced, Multi-Profile's KP paid.
  */
 /** Time Control (3)'s offer: {more, encounter, round, count} where it may be taken now, else null. */
-export function timeProfileOffer(actor, maneuver, declared) {
+export function timeProfileOffer(actor, maneuver, declared, given = "time") {
   const slots = actor.system.effects?.slots ?? {};
-  if (!declared || !maneuver.signature || maneuver.signatureTechnique || (slots["multiProfile.time"] !== true) || !PROFILES.time) return null;
-  if ([declared.profile].includes("time") || ((maneuver.superProfile === "multi-profile") && (maneuver.secondProfile === "time"))) return null;
-  const more = slots["multiProfile.timeMore"] === true;
+  if (!declared || !maneuver.signature || maneuver.signatureTechnique || (slots[`multiProfile.${given}`] !== true) || !PROFILES[given]) return null;
+  if ([declared.profile].includes(given) || ((maneuver.superProfile === "multi-profile") && (maneuver.secondProfile === given))) return null;
+  const more = slots[`multiProfile.${given}More`] === true;
   const encounter = game.combat?.id ?? "none";
   const round = `${encounter}:${game.combat?.round ?? 0}`;
-  const used = actor.getFlag?.("dbu-ttrpg", "timeMulti") ?? {};
+  const used = actor.getFlag?.("dbu-ttrpg", `${given}Multi`) ?? {};
   const count = (used.encounter === encounter) ? (Number(used.count) || 0) : 0;
   if (count >= (more ? 2 : 1) || (more && (used.round === round))) return null;
   return { more, encounter, round, count };
 }
 
-export async function timeProfileMulti(actor, maneuver, declared, answer = undefined) {
+/** `given`: which Profile it must be - Time, or another an effect names the same way (`multiProfile.<id>`: Barrier Blow). */
+export async function timeProfileMulti(actor, maneuver, declared, answer = undefined, given = "time") {
   const unchanged = { maneuver, declared };
-  const offer = timeProfileOffer(actor, maneuver, declared);
+  const offer = timeProfileOffer(actor, maneuver, declared, given);
   if (!offer) return unchanged;
   const { more, encounter, round, count } = offer;
   const had = maneuver.superProfile ?? "";
   const { askPlayerChoice } = await import("./chat.mjs");
   // `answer`: the attack window's box (the user's, 2026-12-03) - else asked here.
   const said = (answer !== undefined) ? (answer ? "yes" : "no") : await askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [
-    { value: "yes", label: `Multi-Profile with the Time Profile${had ? ` (in place of ${SUPER_PROFILES[had]?.label ?? had})` : ""} - `
+    { value: "yes", label: `Multi-Profile with the ${PROFILES[given].label} Profile${had ? ` (in place of ${SUPER_PROFILES[had]?.label ?? had})` : ""} - `
       + `${more ? "once a Round, twice an Encounter" : "once an Encounter"}` }, { value: "no", label: "No" }]);
   if (said !== "yes") return unchanged;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const was = had ? superProfileKiPerTier(had, maneuver.secondProfile ?? "") : 0;
-  const next = { ...maneuver, superProfile: "multi-profile", secondProfile: "time" };
+  const next = { ...maneuver, superProfile: "multi-profile", secondProfile: given };
   const out = { ...declared,
-    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", "time") - was) * tier),
-    advantages: withGranted(declared.advantages ?? [], PROFILES.time.grantsAdvantage) };
-  await actor.setFlag("dbu-ttrpg", "timeMulti", { encounter, round, count: count + 1 });
-  return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, "time", { quiet: answer !== undefined }) };
+    superProfileKi: (Number(declared.superProfileKi) || 0) + ((superProfileKiPerTier("multi-profile", given) - was) * tier),
+    advantages: withGranted(declared.advantages ?? [], PROFILES[given].grantsAdvantage) };
+  await actor.setFlag("dbu-ttrpg", `${given}Multi`, { encounter, round, count: count + 1 });
+  return { maneuver: next, declared: await wagerAgain(actor, next, declared, out, given, { quiet: answer !== undefined }) };
 }

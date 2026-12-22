@@ -522,7 +522,7 @@ const EN_DASH = "\u2013";
   check("and it lands on the Character who was thrown",
     APPLY_COLLISION.includes("const target = fromUuidSync(clash.defenderUuid);"), true);
   check("straight off their Life",
-    ASK_COLLISION.includes("await reduceLifePoints(target, ignored ? 0 : received,"), true);
+    ASK_COLLISION.includes("await reduceLifePoints(target, ignored ? 0 : bubble.left,"), true);
   check("and the card marks the Clash so one win buys one collision",
     APPLY_COLLISION.includes("clash: { ...clash, collisionApplied: true }"), true);
 }

@@ -1,0 +1,19 @@
+id: massive-bubble
+name: Massive Bubble
+advancement: true
+prerequisite: Force or Magic Score of 10+
+tpCost: 15
+# Asked as it is used: your Squares alone, or a Sphere from Large on, 2(bT) Ki Points each step (use-maneuver.mjs askBubble). Drawn on the map
+# (v14) and moved with your token (zones.mjs `follows`).
+massiveBubble: true
+bubbleKiPerBaseTier: 2
+source: Barrier Focus
+description: >
+  For 2(bT) to 6(bT) Ki Points more, your Protective Bubble is a Large to Destructive Sphere around you.
+text: >
+  Massive Bubble: Your protective field encompasses others including yourself.
+  –Prerequisites: Force or Magic Score of 10+
+  –TP Cost: 15
+  –Effect: When creating a Protective Bubble, rather than it covering any Square you occupy, you may spend between 2(bT) and 6(bT) Ki Points to have it instead occupy all Squares within a Sphere AoE (centered on you) – the Magnitude for this AoE begins at Large and is increased by 1 Magnitude for every additional 2(bT) Ki Points spent above the minimum.
+
+  If you undergo movement, the Protective Bubble moves the same number of Squares in the same direction.

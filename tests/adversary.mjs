@@ -726,7 +726,7 @@ const ADV = await import(modUrl("adversary.mjs"));
     [true, true, 2]);
   check("Damage: halved by a Resource held for it (resourceHalvesDamage), a Resource worn down by it (resourceDrainedByDamage) leaving its Transformation at 0",
     // Goblin's Life to its least is not Damage (2026-12-12): its line's Damage 0, nothing to halve.
-    [CHAT.includes("await studiedShield(target, fromUuidSync(attack.attackerUuid ?? \"\"), await halveByResource(target, settledDamage))"),
+    [CHAT.includes("await studiedShield(target, fromUuidSync(attack.attackerUuid ?? \"\"), await halveByResource(target, bubble.left))"),
      CHAT.includes("await drainOnDamage(target, Math.max(0, damage - Math.max(0, Number(absorbed) || 0)));"),
      CHAT.includes("await TR.leaveTransformations(target, [item.id]);"),
      read("module", "effects/traits.mjs").includes("halvesDamage: Boolean(trait.resourceHalvesDamage),")],

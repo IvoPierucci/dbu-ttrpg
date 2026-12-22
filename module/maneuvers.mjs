@@ -662,6 +662,27 @@ export const PROFILES = Object.freeze({
     onDamage: [{ condition: "slowed", stacks: 1, edge: "end" }, { condition: "guard-down", stacks: 1, edge: "end", thisTurn: true }]
   },
 
+  barrierBlow: {
+    label: "Barrier Blow",
+    foundations: ["physical", "energy", "magic"],
+    kiCostPerTier: 4,
+    damageCategory: "standard",
+    text: `
+      Barrier Blow: Through judicious use of energy barriers in combat, you encase your opponent and cause them lasting harm.
+      –Foundations: All
+      –Damage Category: Standard
+      –KP Cost: 4(T)
+      –Effect: Apply your Base Die an additional time to the Wound Roll of this Attacking Maneuver (you cannot score a Botch Result on this
+      additional Base Die, but you can score a Critical Result – if you score a Critical Result on both Base Dice for this Attacking Maneuver,
+      apply the Critical Result Extra Dice an extra time (for a total of being applied twice) but this only counts as scoring a single Critical
+      Result for your effects), and increase the Wound Roll by 1/4 (rounded up) of your Might.`,
+    // Given by an effect alone.
+    accessSlot: "profile.barrierBlow",
+    // The Base Die once more on its Wound Roll (chat.mjs woundDice, rollSide), and 1/4 of the Might, rounded up (profileWoundParts).
+    woundBaseDieAgain: true,
+    mightOnWound: 0.25
+  },
+
   elementalEarth: {
     label: "Elemental (Earth)",
     foundations: ["magic"],
@@ -3023,6 +3044,8 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
   if (cost <= 0) return true;
   // A Unique Ability with that word in its name, once an Encounter without its Ki Point Cost (`unique.freeNamed.<word>`) - asked.
   if ((maneuver?.tags ?? []).includes("uniqueAbility") && await freeNamedUnique(actor, maneuver, cost)) return true;
+  // Or itself named (`unique.freeOf.<id>`).
+  if ((maneuver?.tags ?? []).includes("uniqueAbility") && await freeUnique(actor, maneuver, cost)) return true;
 
   // What pays it (the user's, 2026-11-28): the chip's choice where its window had one (`costPool`) - asked here where none was drawn
   // (ki-pools.mjs askKiPool), and only where something besides Ki could pay it. A God Maneuver pays in Divine Ki, always.
@@ -6485,6 +6508,18 @@ export async function recordManeuverUse(actor, maneuver) {
   const { entries, flags } = maneuverUseRecord(maneuver);
   if (!entries.length && foundry.utils.isEmpty(flags)) return;
   await actor.update({ ...flags, "system.usedManeuvers": [...actor.system.usedManeuvers, ...entries] });
+}
+
+/** Whether a Unique Ability goes without its Ki Point Cost, itself named (`unique.freeOf.<id>`): asked, once a Combat Encounter. */
+async function freeUnique(actor, maneuver, cost) {
+  const id = uniqueLibraryOf(actor, maneuver);
+  const now = game.combat?.id ?? "none";
+  if (!id || (actor.system?.effects?.slots?.[`unique.freeOf.${id}`] !== true) || (actor.getFlag?.("dbu-ttrpg", `freeUnique-${id}`) === now)) return false;
+  const { askPlayerChoice } = await import("./chat.mjs");
+  if ((await askPlayerChoice(actor, `${actor.name}: ${maneuver.name}`, [{ value: "free", label: `Without its Ki Point Cost, ${cost} (1/Encounter)` },
+    { value: "pay", label: `Pay ${cost} Ki Points` }])) !== "free") return false;
+  await actor.update({ [`flags.dbu-ttrpg.freeUnique-${id}`]: now });
+  return true;
 }
 
 /** Whether a Unique Ability goes without its Ki Point Cost for a word in its name (`unique.freeNamed.time`): asked, once a Combat Encounter. */

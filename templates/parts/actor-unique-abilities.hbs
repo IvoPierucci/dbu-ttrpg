@@ -188,6 +188,12 @@
                     data-tooltip="Powerful Barrier: against the attacking Character you target, 1(T) off for each Energy Charge">Might Clash</button>
           </div>
           {{/if}}
+          {{#if row.bubbleClash}}
+          <div class="unique-resource">
+            <button type="button" class="dbu-clash-button" data-action="bubbleClash" data-item-id="{{row.itemId}}"
+                    data-tooltip="Solid Bubble: against the Opponent you target, coming into your Protective Bubble or in its way as you move. Moved into it by something else, a Feature Collision at Hardness Rank {{row.bubbleClash.rank}}">Might Clash</button>
+          </div>
+          {{/if}}
           {{#if row.resource}}
           <div class="unique-resource">
             <span>{{row.resource.label}}</span>

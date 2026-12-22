@@ -222,6 +222,13 @@ const PUBLISHED = {
     `${DASH}KP Cost: 10(T)`,
     `${DASH}Effect: If you deal Damage to an Opponent with this Attacking Maneuver, they gain a stack of the Slowed Combat Condition until the end of your next turn and the Guard Down Combat Condition until the end of this turn.`
   ],
+  barrierBlow: [
+    "Barrier Blow: Through judicious use of energy barriers in combat, you encase your opponent and cause them lasting harm.",
+    `${DASH}Foundations: All`,
+    `${DASH}Damage Category: Standard`,
+    `${DASH}KP Cost: 4(T)`,
+    `${DASH}Effect: Apply your Base Die an additional time to the Wound Roll of this Attacking Maneuver (you cannot score a Botch Result on this additional Base Die, but you can score a Critical Result \u2013 if you score a Critical Result on both Base Dice for this Attacking Maneuver, apply the Critical Result Extra Dice an extra time (for a total of being applied twice) but this only counts as scoring a single Critical Result for your effects), and increase the Wound Roll by 1/4 (rounded up) of your Might.`
+  ],
   elementalEarth: [
     "Elemental (Earth): Using the powers of earth, you launch chunks of stone at your "
       + "opponent that batter their defenses.",

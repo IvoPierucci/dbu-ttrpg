@@ -1,0 +1,42 @@
+id: barrier-focus-you-think-a-barrier-will-work
+name: You Think a Barrier Will Work?
+order: 1
+slot: trait
+# (1) This Transformation's own Unique Ability (unique/), free, gone with it.
+grantsUnique: barrier-bubble
+description: >
+  Despite opinions to the contrary, your sturdy energy barriers are more than just shields against damage- they are a Swiss army knife that offer all manner of uses.
+text: >
+  You Think a Barrier Will Work?: Despite opinions to the contrary, your sturdy energy barriers are more than just shields against damage- they are a Swiss army knife that offer all manner of uses.
+  (1)-[Passive]: You gain access to the Barrier Bubble Unique Ability and may spend Technique Points to obtain its Advancements (detailed below).
+  (2)-[Passive]: You gain access to the Barrier Blow Multi-Foundation Profile.
+  (3)-[Passive]: Increase the Dice Score of your Wound Roll for the effects of the Barrier Unique Ability by 1(T).
+  (4)-[Passive]: While you are below the Injured Health Threshold, reduce the Critical Target of your Wound Rolls by 1.
+  (5)-[Triggered, 1/Encounter]: When you use the Barrier Unique Ability, you do not have to pay the Ki Point Cost.
+  (6)-[Triggered, 1/Encounter]: When using a Signature Technique, you may apply the Multi-Profile Super Profile to that Attacking Maneuver. If you do, you must select the Barrier Blow Profile for its effects.
+
+---
+
+# (1) Its header's `grantsUnique`.
+
+# (2) The Barrier Blow Profile (maneuvers.mjs PROFILES).
+[passive, effect 2]
+allow profile.barrierBlow;
+
+# (3) 1(T) on Barrier's own Wound Roll (chat.mjs barrierStage) - not Stardust Barrier's, which rolls Strike.
+[passive, effect 3]
+barrier.wound += 1(T);
+
+# (4) Below the Injured Health Threshold: Wound Rolls' Critical Target 1 lower.
+[passive, effect 4]
+if (belowThreshold("injured")) {
+    criticalTarget.wound -= 1;
+}
+
+# (5) Barrier without its Ki Point Cost, once an Encounter: asked as it is paid (maneuvers.mjs freeUnique).
+[passive, effect 5]
+allow unique.freeOf.barrier;
+
+# (6) A Signature Technique, once an Encounter: Multi-Profile with the Barrier Blow Profile, asked (use-maneuver.mjs timeProfileMulti).
+[passive, effect 6]
+allow multiProfile.barrierBlow;

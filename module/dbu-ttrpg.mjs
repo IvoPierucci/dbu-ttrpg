@@ -40,6 +40,7 @@ import { registerCombatHooks, registerBreathHooks, registerDefeatHooks, register
 import { registerConditionHooks } from "./conditions.mjs";
 import { registerPowerLossHooks } from "./durations.mjs";
 import { registerZoneHooks } from "./zones.mjs";
+import { registerBubbleHooks } from "./bubble.mjs";
 import { registerZoneEffects, zoneEffectsAgain } from "./zone-effects.mjs";
 import { registerOptionalRules } from "./optional-rules.mjs";
 
@@ -203,6 +204,7 @@ Hooks.once("init", () => {
   registerTransformationHooks();
   registerPowerLossHooks();
   registerZoneHooks(getTrait);
+  registerBubbleHooks();
   registerZoneEffects(getTrait);
   registerAspectHooks();
   registerIntegratedHooks();

@@ -2363,6 +2363,12 @@
     "transformations/awakenings/half-saiyan-heritage/half-saiyan-heritage.dbu",
     "transformations/awakenings/half-saiyan-heritage/traits/saiyan-inheritance.dbu",
     "transformations/awakenings/mastery-of-the-self/mastery-of-the-self.dbu",
-    "transformations/awakenings/mastery-of-the-self/traits/internal-and-external-control.dbu"
+    "transformations/awakenings/mastery-of-the-self/traits/internal-and-external-control.dbu",
+    "transformations/awakenings/barrier-focus/barrier-focus.dbu",
+    "transformations/awakenings/barrier-focus/traits/you-think-a-barrier-will-work.dbu",
+    "transformations/awakenings/barrier-focus/unique/barrier-bubble.dbu",
+    "transformations/awakenings/barrier-focus/unique/barrier-bubble/airtight-bubble.dbu",
+    "transformations/awakenings/barrier-focus/unique/barrier-bubble/massive-bubble.dbu",
+    "transformations/awakenings/barrier-focus/unique/barrier-bubble/solid-bubble.dbu"
   ]
 }

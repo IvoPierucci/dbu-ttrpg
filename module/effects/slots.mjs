@@ -745,6 +745,12 @@ const TABLE = [
   // Time Power's Traits.
   { key: "profile.time", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Access to the Time Profile - Time Control (1)." },
+  { key: "profile.barrierBlow", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "Access to the Barrier Blow Profile." },
+  { key: "multiProfile.barrierBlow", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "A Signature Technique, once an Encounter: Multi-Profile with the Barrier Blow Profile, asked (use-maneuver.mjs timeProfileMulti)." },
+  { key: "barrier.wound", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "Added to the Wound Roll of the Barrier Unique Ability (chat.mjs barrierParts)." },
   { key: "multiProfile.time", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "A Signature Technique, once an Encounter: Multi-Profile with the Time Profile, asked (use-maneuver.mjs timeProfileMulti) - Time Control (3)." },
   { key: "multiProfile.timeMore", phase: PHASES.CORE, kind: F, ops: ["allow"],
@@ -1406,6 +1412,8 @@ const PATTERNS = [
     doc: "Read where it is offered: the Unique Abilities tab's Instant, the Transfiguration's lost Clash, Healing Hands' window and card." },
   { match: /^regainExtraDice\.fullSurgency$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,
     doc: "Life Points regained by the Tier of Power Extra Dice and a part of the Surgency: the whole of it (Golden Class (4); chat.mjs regainExtraDice)." },
+  { match: /^unique\.freeOf\.[a-z][a-z0-9-]*$/, phase: PHASES.CORE, kind: F, ops: ["allow", "set"], valid: () => true,
+    doc: "That Unique Ability, by its id, without its Ki Point Cost once an Encounter: asked as it is paid (maneuvers.mjs freeUnique)." },
   { match: /^strike\.magicProfile\.([\w-]+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "Added to the Strike of a Magic Attack of that Profile (chat.mjs profileSlotStrike) - Mighty Magic (1)." },
   // A Resource's `resourceOverflowWhen`: while set, it takes the stacks another it overflows can no longer hold (moments-runtime.mjs

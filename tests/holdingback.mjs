@@ -130,7 +130,7 @@ const check = (label, actual, expected) => {
   check("and stating no number of its own", declared.max, 0);
   check("which every other Resource does state",
     Object.entries(resourceDefinitions())
-      .filter(([name]) => !["holdingback", "lifeforce", "comfort", "demonicpower", "demonicfatigue", "greed", "armory", "swagger", "lightstacks", "grudge", "evilpoints", "insightfulmight"].includes(name))
+      .filter(([name]) => !["holdingback", "lifeforce", "comfort", "demonicpower", "demonicfatigue", "greed", "armory", "swagger", "lightstacks", "grudge", "evilpoints", "insightfulmight", "protectivebubble"].includes(name))
       .every(([, d]) => (d.max > 0) && !d.maxFrom), true);
 
   const who = (tier) => ({ system: { baseTierOfPower: tier } });

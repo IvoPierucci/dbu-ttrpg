@@ -809,7 +809,7 @@ function qualityPrograms(actor, report) {
 export function qualitiesSuffered(actor) {
   if (!actor) return [];
   // Ignored altogether by what they are wearing - Environmental Protection.
-  if (groundIgnored(Array.from(actor.items ?? []), getTrait).qualities) return [];
+  if (groundIgnored(Array.from(actor.items ?? []), getTrait, actor).qualities) return [];
   // In a Vehicle: "Characters within a Vehicle ignore the effects of the Battle Environment and Environment Qualities".
   if (shelteredBy(actor).ground) return [];
 
@@ -893,7 +893,7 @@ function environmentPrograms(actor, report) {
   // Low Sky is still a Lava Environment, and it is what they land in.
   if (isAirborne(actor.system)) return [];
   // Ignored altogether by what they are wearing - Environmental Protection.
-  if (groundIgnored(Array.from(actor.items ?? []), getTrait).environments) return [];
+  if (groundIgnored(Array.from(actor.items ?? []), getTrait, actor).environments) return [];
   // In a Vehicle: "Characters within a Vehicle ignore the effects of the Battle Environment" (vehicle-crew.mjs).
   if (shelteredBy(actor).ground) return [];
 

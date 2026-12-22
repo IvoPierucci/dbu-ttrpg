@@ -1,0 +1,15 @@
+id: airtight-bubble
+name: Airtight Bubble
+advancement: true
+prerequisite: Insight Score of 6+
+tpCost: 7
+# Whoever is in it is as one who ignores the ground under them (gear.mjs groundIgnored).
+airtightBubble: true
+source: Barrier Focus
+description: >
+  Everyone within your Protective Bubble ignores Battle Environments and Environmental Qualities.
+text: >
+  Airtight Bubble: Your energy shield is thick enough to provide atmospheric containment.
+  –Prerequisites: Insight Score of 6+
+  –TP Cost: 7
+  –Effect: All Characters within your Protective Bubble ignore the effects of any Battle Environments and Environmental Qualities.

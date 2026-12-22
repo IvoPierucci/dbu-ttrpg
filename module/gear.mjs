@@ -18,6 +18,7 @@ import { applyPassives, applySlot, PRIORITY } from "./effects/interpreter.mjs";
 import { PHASES } from "./effects/slots.mjs";
 import { traitAside } from "./aside.mjs";
 import { besideAnAlly } from "./allies.mjs";
+import { airtightOver } from "./bubble.mjs";
 import { greedyDama, integratedProblem, integratedRoom, isIntegrated } from "./integrated.mjs";
 import { customBuffAmounts, customBuffOn } from "./custom-buffs.mjs";
 
@@ -316,7 +317,9 @@ export function craftedReading(crafted, { getTrait, difficulties, baseTier = 1, 
  * Read off the Qualities rather than off an effect, because it decides which effects are
  * gathered at all: by the time an effect could say so, the Environment's has been run.
  */
-export function groundIgnored(items, getTrait) {
+export function groundIgnored(items, getTrait, actor = null) {
+  // In an airtight Protective Bubble, their own or another's (bubble.mjs): both.
+  if (actor && airtightOver(actor)) return { environments: true, qualities: true };
   const ignored = { environments: false, qualities: false };
   const top = topLayerPiece(items);
   for (const { item } of apparelQualitiesInEffect(items)) {

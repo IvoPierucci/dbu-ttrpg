@@ -252,6 +252,14 @@ const basic = M.getManeuver("basic-attack");
   check("Time Control (3) offered: its row in the Effects, a box; no Multi-Profile section to show (its Profile is fixed)",
     [Boolean(rows?.effects.includes('name="awTime"')), rows?.options, rows?.read({ querySelector: () => ({ checked: true }) })],
     [true, "", { time: true }]);
+  // Barrier Focus (6): the same with the Barrier Blow Profile - once an Encounter, each its own use.
+  const blow = Object.assign(Object.create(time), { system: Object.assign(Object.create(model), { effects: { slots: { "multiProfile.barrierBlow": true } }, tierOfPower: 2 }) });
+  const blowRows = await U.superProfileRows(blow, technique, draft);
+  const blown = await U.timeProfileMulti(blow, technique, draft, true, "barrierBlow");
+  check("Multi-Profile with Barrier Blow: a box of its own; taken, that Profile its second and 1(T) Ki, used for the Encounter - Time's left as it was",
+    [Boolean(blowRows?.effects.includes('name="awBarrierBlow"')), blowRows?.read({ querySelector: () => ({ checked: true }) }), blown.maneuver.superProfile, blown.maneuver.secondProfile,
+     blown.declared.superProfileKi, U.timeProfileOffer(blow, technique, draft, "barrierBlow"), flags.barrierBlowMulti?.count, flags.timeMulti ?? null],
+    [true, { barrierBlow: true }, "multi-profile", "barrierBlow", 2, null, 1, null]);
   check("nothing offered: no rows", await U.superProfileRows(parent, technique, draft), null);
   opened = [];
   const timed = await U.timeProfileMulti(time, technique, { ...draft, kiWager: 4 }, true);
@@ -484,6 +492,40 @@ const basic = M.getManeuver("basic-attack");
       [await lifeOf({}), await lifeOf({ "combatRecovery.halfSurgency": true }), await lifeOf({ "combatRecovery.halfSurgency": true }, { "recovery-doubled": 1 })],
       [10 + 13, 10 + 16, 10 + 32]);
     globalThis.Roll = was.roll; globalThis.ChatMessage = was.chat; globalThis.game.users = was.users;
+  }
+  // Barrier Blow: the Base Die an additional time on the Wound - no Botch on it, a Critical Result of its own, the Critical Extra Dice for each die
+  // that scores one; and 1/4 (rounded up) of the Might. Rolled with the dice given.
+  {
+    const was = { roll: globalThis.Roll, chat: globalThis.ChatMessage, users: globalThis.game.users };
+    let faces = [];
+    const dieOf = expression => ({ expression, faces: Number(/d(\d+)/.exec(expression)?.[1]), number: 1, total: faces.length ? faces.shift() : 0, results: [] });
+    globalThis.Roll = class {
+      constructor(formula, data = {}) { this.formula = formula; this.data = data; }
+      async evaluate() {
+        this.dice = [...this.formula.matchAll(/\d+d\d+(?:kh)?/g)].map(found => dieOf(found[0]));
+        this.total = this.dice.reduce((sum, die) => sum + die.total, 0) + (Number(this.data.bonus) || 0);
+        return this;
+      }
+    };
+    globalThis.game.users = Object.assign([], { activeGM: null });
+    const fighter = (natural = 0) => ({ name: "Kid", uuid: "Actor.kid", isOwner: true, items: [], getFlag: () => undefined, update: async () => {}, getActiveTokens: () => [],
+      system: { baseTierOfPower: 1, tierOfPower: 1, criticalTarget: 10, might: 9, botch: { penalty: 2 }, talentUses: { round: [], encounter: [] }, armedTalents: [], resources: {},
+        dice: { extra: { formula: "" }, critical: { formula: "1d8" } }, effects: { slots: natural ? { "wound.natural": { add: natural, parts: [] } } : {}, programs: [] } } });
+    const wound = async (dice, natural = 0) => { faces = [...dice];
+      const rolled = await CH.rollSide(fighter(natural), [{ label: "Wound", value: 5 }], { extraDice: [{ label: "Base Die again", baseAgain: true, formula: "1d10" }], criticalDice: "1d8",
+        combatRoll: true, collect: false, slot: "wound" });
+      return [rolled.total, rolled.outcome]; };
+    check("the Base Die twice: neither Critical; the second alone; the first alone; both - the Critical Extra Dice twice, one Critical Result; a 1 on the second no Botch; the first a "
+      + "Botch and the second Critical, both; what raises the Natural Result raises it too, never past 10",
+      [await wound([4, 6]), await wound([4, 10, 3]), await wound([10, 4, 3]), await wound([10, 10, 3, 5]), await wound([4, 1]), await wound([1, 10, 3]), await wound([4, 9, 3], 2)],
+      [[15, ""], [22, "critical"], [22, "critical"], [33, "critical"], [10, ""], [17, "botch"], [24, "critical"]]);
+    globalThis.Roll = was.roll; globalThis.ChatMessage = was.chat; globalThis.game.users = was.users;
+    const might = Math.ceil(model.might / 4);
+    const blow = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "barrierBlow", foundation: "energy", kiWager: 0 });
+    const beside = CH.attackPreview(parent, { maneuverId: "x", profile: "blast", secondProfile: "barrierBlow", foundation: "energy", kiWager: 0 });
+    check("1/4 of the Might, rounded up, on its Wound, and the die in its formula - as a second Profile too; none on another's",
+      [blow, beside, energy].map(each => [each.wound.parts.find(part => /Might/.test(part.label))?.value ?? 0, each.wound.dice.length - energy.wound.dice.length]),
+      [[might, 1], [might, 1], [0, 0]]);
   }
   // A Triggered effect set Automatic, in a window that always asks (the Power Up's): ticked already (the user's, 2026-12-14).
   {

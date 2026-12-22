@@ -92,7 +92,7 @@ const MIDDOT = "\u00b7";
   check("three of them by something about the character - Lifeforce's three times it, Evil Points ten times the base Tier (Power of Evil)",
     Object.fromEntries(Object.entries(declared).filter(([, d]) => d.maxFrom)
       .map(([name, d]) => [name, `${d.maxFrom} x${d.maxTimes}`])),
-    { holdingback: "baseTierOfPower x1", lifeforce: "skills.clairvoyance.ranks x3", evilpoints: "baseTierOfPower x10" });
+    { holdingback: "baseTierOfPower x1", lifeforce: "skills.clairvoyance.ranks x3", evilpoints: "baseTierOfPower x10", protectivebubble: "might x5" });
 
   const tiered = { system: { baseTierOfPower: 3 } };
   const ceilings = Object.fromEntries(Object.entries(declared)

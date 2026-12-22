@@ -148,5 +148,72 @@ check("half as much where Foundry runs on low performance, and no flicker in its
   { share: 0.5 })[0].count * 2 === cloud("standard").count, FX.effectLayers("sparks", [[1, 1]], 100).length, FX.effectLayers("sparks", [[1, 1]], 100, { calm: true }).length], [true, 2, 1]);
 check("a Quality with none has its colour alone", FX.effectLayers(effectOf("glass"), [[1, 1]], 100), []);
 
+// --- Protective Bubbles (bubble.mjs): Barrier Life Points in place of Life Points, a Sphere that moves with its maker --------------------------------
+{
+  const B = await import(modUrl("bubble.mjs"));
+  const was = { canvas: globalThis.canvas, game: globalThis.game };
+  const scene = { id: "s", grid: { size: 100 } };
+  const someone = (name, square, { blp = 0, made = null, tier = 2 } = {}) => {
+    const actor = { name, uuid: `Actor.${name}`, isOwner: true, documentName: "Actor", items: [], flags: { bubble: made }, getFlag: (scope, key) => actor.flags[key],
+      setFlag: async (scope, key, value) => { actor.flags[key] = value; }, system: { might: 7, tierOfPower: tier, resources: blp ? { protectivebubble: { stacks: blp, max: 35 } } : {} } };
+    // A whole object put in place of the one there (conditions.mjs replaceObject), read out of Foundry's operator.
+    actor.update = async changes => { if (changes["system.resources"]) actor.system.resources = { ...foundry.data.operators.ForcedReplacement.get(changes["system.resources"]) }; };
+    const token = { document: { x: square * 100, y: 0, width: 1, height: 1, parent: scene }, actor };
+    actor.getActiveTokens = () => [token];
+    return { actor, token };
+  };
+  const maker = someone("Maker", 0, { blp: 30 }), beside = someone("Beside", 3), far = someone("Far", 9);
+  globalThis.canvas = { grid: { size: 100 }, tokens: { placeables: [maker.token, beside.token, far.token] } };
+  globalThis.game = { ...was.game, user: { isGM: true }, users: { activeGM: null } };
+  try {
+    const left = who => who.actor.system.resources.protectivebubble?.stacks ?? 0;
+    const first = await B.bubbleTakes(maker.actor, 12, far.actor);
+    check("Damage from outside it: the Bubble's Barrier Life Points in place of Life Points - whose, never how many",
+      [first.left, left(maker), first.said], [0, 18, "Maker's Protective Bubble takes the Damage."]);
+    const collision = await B.bubbleTakes(maker.actor, 5);
+    check("Collision Damage too, nobody's doing", [collision.left, left(maker)], [0, 13]);
+    const own = await B.bubbleTakes(maker.actor, 5, maker.actor);
+    check("their own attack at themselves is from within it", [own.left, left(maker)], [5, 13]);
+    const over = await B.bubbleTakes(maker.actor, 20, far.actor);
+    check("over what is left: destroyed, the rest goes through - none after", [over.left, left(maker), over.said, (await B.bubbleTakes(maker.actor, 4, far.actor)).left],
+      [7, 0, "Maker's Protective Bubble takes the Damage and is destroyed - the rest goes through.", 4]);
+
+    // Their Squares alone, or a Sphere: Large, 4 Squares each way.
+    maker.actor.system.resources = { protectivebubble: { stacks: 30 } };
+    check("without Massive Bubble, nobody beside them is in it", [(await B.bubbleTakes(beside.actor, 9, far.actor)).left, left(maker)], [9, 30]);
+    maker.actor.flags.bubble = { magnitude: "large" };
+    check("a Large Sphere: one 3 Squares away is, one 9 away is not; an attacker within it goes past it",
+      [(await B.bubbleTakes(beside.actor, 9, far.actor)).left, left(maker), (await B.bubbleTakes(far.actor, 9, null)).left, (await B.bubbleTakes(maker.actor, 9, beside.actor)).left, left(maker)],
+      [0, 21, 9, 9, 21]);
+    // Two over one: their own first, what is over to the next.
+    beside.actor.system.resources = { protectivebubble: { stacks: 4 } };
+    check("in two of them: their own first, then the other's", [(await B.bubbleTakes(beside.actor, 10, far.actor)).left, left(beside), left(maker)], [0, 0, 15]);
+
+    // Airtight: Battle Environments and Environmental Qualities ignored by whoever is in it (gear.mjs groundIgnored).
+    const { groundIgnored } = await import(modUrl("gear.mjs"));
+    const ground = who => Object.values(groundIgnored([], getTrait, who.actor));
+    const open = [ground(maker), ground(beside)];
+    maker.actor.flags.bubble = { magnitude: "large", airtight: true };
+    check("Airtight Bubble: everyone within it ignores the ground, nobody outside of it", [open, ground(maker), ground(beside), ground(far)],
+      [[[false, false], [false, false]], [true, true], [true, true], [false, false]]);
+
+    // Its zone round its maker's token as it moves, by the GM's client alone.
+    const gm = {};
+    globalThis.game = { ...was.game, user: gm, users: { activeGM: gm } };
+    const moved = [];
+    const region = zone => ({ flags: { "dbu-ttrpg": { zone } }, update: async changes => { moved.push(changes); } });
+    const at = { x: 1000, y: 500, width: 1, height: 1, actor: maker.actor, parent: { grid: { size: 100 },
+      regions: [region({ follows: "Actor.Maker", magnitude: "large" }), region({ owner: "Actor.Maker", quality: "obscured", magnitude: "large" })] } };
+    await Z.zonesFollow(at);
+    globalThis.game.user = {};
+    await Z.zonesFollow(at);
+    const squares = moved[0]?.["flags.dbu-ttrpg.zone.squares"] ?? [];
+    check("a Sphere that follows a token: its Squares round it again - a zone left where it was opened, not; no other client's doing",
+      [moved.length, squares.length, squares.map(String).includes("5,10"), squares.map(String).includes("9,14"), squares.map(String).includes("10,10"), moved[0]?.shapes?.[0]?.offsets?.length],
+      [1, 81, true, true, false, 81]);
+    check("no Quality comes of it", Z.zoneQualities([{ quality: "", magnitude: "large", squares: [[5, 10]] }], [[5, 10]]).qualities, []);
+  } finally { globalThis.canvas = was.canvas; globalThis.game = was.game; }
+}
+
 console.log(failures ? `\n${failures} failing` : "\nall passing");
 process.exit(failures ? 1 : 0);

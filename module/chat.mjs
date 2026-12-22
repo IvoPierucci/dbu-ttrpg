@@ -37,6 +37,7 @@ import { environmentOf } from "./breath.mjs";
 import { highTraitOf, isAirborne, qualitiesOf } from "./environments.mjs";
 import { getTrait, resourceDefinitions, resourceLimits, traitsOfKind } from "./effects/traits.mjs";
 import { resourcesCounted, stacksCounted } from "./effects/amounts.mjs";
+import { bubbleTakes } from "./bubble.mjs";
 import { heartbeatOptions, isMastered, takeHeartbeat } from "./transformations.mjs";
 import { traitAside, useTransformationQuestion } from "./aside.mjs";
 import { allKarmicEffects, karmicOptionsFor, spendKarma } from "./karma.mjs";
@@ -12206,7 +12207,7 @@ function hitRollData(actor, attack) {
         parts: windowParts(actor, [{ label: "Strike", value: actor.system.combat?.strike ?? 0, workingsKey: "strike" }]) } },
     barrier: { what: "Wound Roll &middot; Barrier &middot; taken off the Damage",
       formula: { base, dice: diceOf("wound"),
-        parts: windowParts(actor, [{ label: "Wound", value: actor.system.combat?.wound?.energy ?? 0, workingsKey: "wound.energy" }]) } },
+        parts: windowParts(actor, barrierParts(actor, "energy")) } },
     wall: { what: `Damage if hit &middot; Defense Wall &middot; ${DAMAGE_CATEGORIES[category]?.label ?? ""} Category`,
       line: `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="Their Wound Roll, taken in your Ally's place">Wound</span>`
         + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${Handlebars.escapeExpression(`Soak Value ${soak}, +1/2 (rounded up) for Defense Wall`)}">${wallSoak} Soak</span>`
@@ -12584,9 +12585,8 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     if (man === "block") return show(roll.block.what, formulaHtml(roll.block.formula));
     if (man === "barrier") {
       const key = value(element, "hit-barrier-foundation") || "energy";
-      const wounds = entry.barrier?.user?.system?.combat?.wound ?? {};
       return show(`Wound Roll &middot; ${esc(entry.barrier?.item?.name ?? "Barrier")} &middot; taken off the Damage`, formulaHtml({ base: DBUCharacterData.BASE_DIE,
-        dice: combatDiceGroups(actor, null, "wound"), parts: windowParts(actor, [{ label: "Wound", value: wounds[key] ?? 0, workingsKey: `wound.${key}` }]) }));
+        dice: combatDiceGroups(actor, null, "wound"), parts: windowParts(actor, barrierParts(entry.barrier?.user, key)) }));
     }
     if (man === "intervene") {
       const effect = value(element, "hit-effect");
@@ -14346,7 +14346,7 @@ function rolledDice(roll, { rolled, natural, forcedNatural }, groups = [], criti
  * button: the two sides are compared against each other, so a total that might still
  * grow is not yet a result. Both outcomes are therefore applied here and now.
  */
-async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combatRoll = false,
+export async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combatRoll = false,
                                            slot = null, collect = true, strikeAdapted = 0, oneCharge = "", signatureRoll = false,
                                            tailRoll = false, ultimateRoll = false, strikeToppled = 0,
                                            attackingManeuver = false,
@@ -14644,6 +14644,14 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
         || (String(slot ?? "").startsWith("save.") && (actor.system.effects?.slots?.["save.baseDieTwice"] === true)) });
   const { roll, naturalShift } = evaluated;
   let { natural, botch, critical } = evaluated;
+  // The Base Die an additional time (Barrier Blow): what raises the Natural Result raises it too, never past 10; no Botch on it, and its own
+  // Critical Result - the Critical Extra Dice for each die that scores one, one Critical Result for whatever answers it.
+  const again = groups.findIndex(group => group.baseAgain);
+  const againRolled = (again < 0) ? null
+    : (Number(roll.dice?.[((forcedNatural === null) ? 1 : 0) + groups.slice(0, again).reduce((sum, group) => sum + diceTermCount(group.formula), 0)]?.total) || 0);
+  const againNatural = (againRolled === null) ? 0
+    : Math.max(0, Math.min(Math.max(10, againRolled), againRolled + (Number(naturalAdd) || 0) + (Number(ownNatural) || 0) + (Number(baseDie?.add) || 0)));
+  const againCritical = (againRolled !== null) && (againNatural >= (aimed ?? (Number(actor.system.criticalTarget) || 10)));
   // Profile Focus (2): "you score a Critical Result on both Combat Rolls regardless of your Natural Result".
   if (forceCritical) {
     critical = true;
@@ -14661,7 +14669,7 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
   // the Natural Result stops being consulted at all - which is why it is written here
   // rather than as a Botch Range, a Range being a thing the Natural Result is read
   // against.
-  const botchedByRule = botchUnlessCritical && !critical;
+  const botchedByRule = botchUnlessCritical && !critical && !againCritical;
   if (botchUnlessCritical) botch = botchedByRule;
   // Karmic Reflection (2): a Botch on a Combat Roll - said to whoever has an effect answering it.
   if (botch && collect) await botchSeen(actor);
@@ -14678,7 +14686,7 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
   // into carries the same adjustment. Shown beside the die rather than among the
   // penalties: a penalty line reads as "Natural Result 3" and the amount subtracted is
   // then indistinguishable from the result itself.
-  let total = roll.total + naturalShift;
+  let total = roll.total + naturalShift + ((againRolled === null) ? 0 : againNatural - againRolled);
   let outcome = "";
   let criticalTerms = [];
 
@@ -14756,7 +14764,7 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
   // Lucky (3)'s, a Botch on any roll of theirs - not a Combat Roll's alone.
   const lucky = botch && collect && !combatRoll && triggersFor(actor, ["botch"]).some(entry => actor.items?.get(entry.sourceId)
     ?.flags?.[SCOPE]?.sourceId === "lucky");
-  const answeredOutcome = (collect && ((combatRoll && (botch || critical)) || lucky))
+  const answeredOutcome = (collect && ((combatRoll && (botch || critical || againCritical)) || lucky))
     ? await outcomeTurn(actor, botch ? "botch" : "critical", { roll: true, rollKind: slot ?? "", attackRoll: attackingManeuver, absolute })
     : { add: 0, toCritical: false };
   const turned = answeredOutcome.add;
@@ -14819,6 +14827,27 @@ async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combat
       total += onCritical;
       lines.push(partLine({ label: "On a Critical Result", value: onCritical }));
     }
+  }
+
+  // The additional Base Die's own Critical Result: its Critical Extra Dice - and, the first die scoring none, what a Critical Result brings, once.
+  if (againCritical) {
+    const more = new Roll(criticalDice);
+    await more.evaluate();
+    total += more.total;
+    const line = extraDiceLine(more.dice, "Critical (Base Die again)");
+    if (line) lines.push(line);
+    if (!outcome) {
+      outcome = "critical";
+      const brought = turned + (combatRoll ? (Number(actor.system.effects?.slots?.["critical.rollBonus"]?.add) || 0) : 0)
+        + (((slot === "wound") && armedRoll) ? (Number(actor.system.effects?.slots?.["critical.woundArmed"]?.add) || 0) : 0);
+      if (brought) {
+        total += brought;
+        lines.push(partLine({ label: "On a Critical Result", value: brought }));
+      }
+    }
+  }
+  if ((againRolled !== null) && (againNatural !== againRolled)) {
+    lines.push(partLine({ label: "Base Die again: Natural Result", value: againNatural - againRolled }));
   }
 
   // Drawn now rather than first, so the Critical Extra Dice are among them.
@@ -39681,6 +39710,11 @@ function chosenTechniqueHeld(actor, techniqueId) {
  * The Wound Roll's dice by source: the Tier of Power's Extra Dice, and each Energy Charge's die - a larger one for a
  * Signature Technique - kept apart, since they are two different rules and the card says which is which.
  */
+/** The Base Die as this character rolls it for a Combat Roll: twice and the highest kept where an effect says so (Critical Wound (1)). */
+function baseDieFormula(actor, slot) {
+  return (actor?.system?.effects?.slots?.[`${slot}.baseDieTwice`] === true) ? `${DBUCharacterData.BASE_DIE.replace(/^1d/, "2d")}kh` : DBUCharacterData.BASE_DIE;
+}
+
 function woundDice(attacker, attack) {
   return [
     // Crimson Sacrifice (5): dice its declaration put on its Wound.
@@ -39693,6 +39727,8 @@ function woundDice(attacker, attack) {
     ...syntheticDice(attacker, attack),
     ...combatCatDice(attacker, attack),
     ...(armamentFormula(attacker, attack) ? [{ label: "Divine Armament", formula: armamentFormula(attacker, attack) }] : []),
+    // Barrier Blow: "Apply your Base Die an additional time to the Wound Roll" - its Critical Result read in rollSide (`baseAgain`).
+    ...(profileFor(attack)?.woundBaseDieAgain ? [{ label: "Base Die again", baseAgain: true, formula: baseDieFormula(attacker, "wound") }] : []),
     { label: "Extra dice", formula: tierDice(attacker, "wound") },
     { label: "Energy charges", formula: energyChargeDice(attacker, attack) },
     ...phantomEdgeDice(attacker, attack),
@@ -39758,6 +39794,10 @@ function profileWoundParts(attacker, attack) {
       parts.push({ label: `${giver} (${said}${moreTimes > 1 ? ` x${moreTimes}` : ""})`, value: modifier * moreTimes });
     }
   }
+
+  // Barrier Blow: "increase the Wound Roll by 1/4 (rounded up) of your Might".
+  const might = profile?.mightOnWound ? Math.ceil((Number(attacker.system.might) || 0) * profile.mightOnWound) : 0;
+  if (might) parts.push({ label: `${PROFILES.barrierBlow.label} (1/4 of your Might)`, value: might });
 
   // True God of Magic (5): "During a Combat Round in which you have used a Magical Unique Ability, your Magic Attacks have their Wound Rolls
   // increased by 1/4 (rounded up) of your Magic Modifier."
@@ -41862,6 +41902,13 @@ function possibleBarriers(attack) {
   return found;
 }
 
+/** What Barrier's Wound Roll is made of, by the Foundation picked - and what raises it alone (`barrier.wound`). */
+function barrierParts(user, foundation) {
+  const raised = user?.system?.effects?.slots?.["barrier.wound"];
+  return [{ label: "Wound", value: Number(user?.system?.combat?.wound?.[foundation]) || 0, workingsKey: `wound.${foundation}` },
+    ...((Number(raised?.add) || 0) ? [{ label: (raised.parts ?? []).map(part => part.source).find(Boolean) ?? "Barrier", value: Number(raised.add) }] : [])];
+}
+
 /**
  * Barrier: "make a Wound Roll as if you made an Attacking Maneuver of the Simple Profile (any Foundation). Reduce
  * the Damage you receive by the Dice Score." Whose Damage - theirs, an Ally's with Ally Barrier, everyone's it hit
@@ -41880,7 +41927,7 @@ async function barrierStage(message, attack, { user, item, covers, massive }, pr
   // The Wound Roll it raises, per Foundation - the one shown follows the one picked.
   const formulas = Object.fromEntries(foundations.map(key => [key, formulaHtml({ base: DBUCharacterData.BASE_DIE,
     dice: combatDiceGroups(user, null, "wound"),
-    parts: windowParts(user, [{ label: "Wound", value: wounds[key] ?? 0, workingsKey: `wound.${key}` }]) })]));
+    parts: windowParts(user, barrierParts(user, key)) })]));
   // Picked in the Apply effects window (the user's, 2026-12-05): no window of its own.
   const chosen = preset ? { on: covers.some(each => each.uuid === preset.on) ? preset.on : covers[0].uuid,
     foundation: foundations.includes(preset.foundation) ? preset.foundation : best, all: Boolean(preset.all && massiveKi) }
@@ -41919,15 +41966,20 @@ async function barrierStage(message, attack, { user, item, covers, massive }, pr
   }
   const maneuver = uniqueDefinitionOf(item);
   const cost = maneuverKiCost(maneuver, null, user) + (chosen.all ? massiveKi : 0);
+  const before = poolSnapshot(user);
   if (!await spendManeuverCost(user, maneuver, cost)) return;
+  // Given back: its Ki - or, had without its Ki Point Cost (`unique.freeOf.<id>`), that use.
+  const paid = paidSince(user, before);
+  const giveBack = () => (paid.ki || paid.divine || paid.capacity || !cost) ? refundManeuverCost(user, { ...maneuver, kiCost: cost })
+    : requestActorUpdate(user, unset(`flags.${SCOPE}.freeUnique-${item.system.unique?.libraryId ?? ""}`));
   if (!await payCounter(user, maneuver, maneuver.actionCost ?? 1)) {
-    await refundManeuverCost(user, { ...maneuver, kiCost: cost });
+    await giveBack();
     return;
   }
   await recordManeuverType(user, "counter");
   await recordManeuverUse(user, maneuver);
 
-  const roll = await rollSide(user, [{ label: "Wound", value: wounds[chosen.foundation] ?? 0 }], {
+  const roll = await rollSide(user, barrierParts(user, chosen.foundation).map(({ label, value }) => ({ label, value })), {
     extraDice: user.system.dice.extra.formula,
     criticalDice: user.system.dice.critical.formula,
     combatRoll: true,
@@ -41937,7 +41989,7 @@ async function barrierStage(message, attack, { user, item, covers, massive }, pr
   });
   // Rolled after the Wound Roll was made - while this was being rolled: nothing taken off, and what it cost given back.
   if (tooLate()) {
-    await refundManeuverCost(user, { ...maneuver, kiCost: cost });
+    await giveBack();
     const { refundActions } = await import("./combat.mjs");
     await refundActions(user, maneuver.actionCost ?? 1, "counter");
     ui.notifications.warn(`${item.name}: the Wound Roll was made first - its Ki and Counter Action given back.`);
@@ -42328,7 +42380,7 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
   // Not for one who ignores the Square's Qualities, nor what the Environment does to whoever
   // lands on it for one who ignores the Environment - Environmental Protection.
   const { groundIgnored } = await import("./gear.mjs");
-  const ignoring = groundIgnored(Array.from(target.items ?? []), getTrait);
+  const ignoring = groundIgnored(Array.from(target.items ?? []), getTrait, target);
   const groundQualities = ignoring.qualities ? [] : qualitiesOf(target.system, standing, getTrait)
     .map(id => getTrait(id))
     .filter(quality => quality?.groundCollision);
@@ -42488,7 +42540,13 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
 
   // Majin Genes (3): an Adaptation Point for none of it.
   const ignored = await majinCollision(target, received);
-  await reduceLifePoints(target, ignored ? 0 : received, { reason: ignored ? `${reason}, ignored - Majin Genes` : reason });
+  // "If any Character within a Protective Bubble would take Collision Damage ... the Protective Bubble receives that Damage instead".
+  const bubble = ignored ? { left: 0, said: "" } : await bubbleTakes(target, received);
+  if (bubble.said) {
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: target }),
+      content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${reason} - ${bubble.said}`)}</div>` });
+  }
+  await reduceLifePoints(target, ignored ? 0 : bubble.left, { reason: ignored ? `${reason}, ignored - Majin Genes` : reason });
 
   // What this Environment does to whoever lands on it. "If a Character collides with a
   // Square of this Battle Environment, they are knocked Prone" - a Square of it, which is
@@ -43727,8 +43785,12 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
       if (at(least) > at(before)) await sayApparelBreak(target);
     }
   }
-  const shielded = (struck && (settledDamage > 0))
-    ? await studiedShield(target, fromUuidSync(attack.attackerUuid ?? ""), await halveByResource(target, settledDamage)) : settledDamage;
+  // A Protective Bubble they are in, its attacker outside of it: it "receives that Damage instead" - before anything of theirs is spent on it.
+  const bubble = (struck && (settledDamage > 0) && !own.goblinDropped)
+    ? await bubbleTakes(target, settledDamage, fromUuidSync(attack.attackerUuid ?? "")) : { left: settledDamage, said: "" };
+  if (bubble.said) await settledNote(message, bubble.said);
+  const shielded = (struck && (bubble.left > 0))
+    ? await studiedShield(target, fromUuidSync(attack.attackerUuid ?? ""), await halveByResource(target, bubble.left)) : bubble.left;
   const damage = (struck && (shielded > 0)) ? await lightRescue(target, shielded) : shielded;
 
   // Sweeping: "if you deal Damage with this Attacking Maneuver, double the amount of

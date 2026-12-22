@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self 2026-12-21)", files.length, 123);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus 2026-12-21)", files.length, 124);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -4901,6 +4901,40 @@ allow counter.free;`).program.blocks[0].requires;
     check("(5) entering it: Combat Conditions off but Pinned, Suffocating, Transfigured - its use kept with none other to remove",
       [suffering({ impediment: 1, pinned: 1 }), suffering({ pinned: 1, suffocating: 1, transfigured: 1 }), suffering({})],
       [[["clearConditions", ["pinned", "suffocating", "transfigured"]]], [], []]);
+  }
+  // Barrier Focus (the owner's link, 2026-12-21): Barrier's own Awakening, its Barrier Bubble and the Barrier Blow Profile.
+  {
+    const file = T.transformationFile("barrier-focus");
+    check("Barrier Focus: a Lesser Mind Awakening for any race, Tier 1+, one Stack, the Barrier Unique Ability its Prerequisite",
+      [file.subtype, file.origin, file.racial, file.tier, String(file.maxStacks), file.prerequisites], ["lesser", "mind", "Any", "1+", "1", "Access to the Barrier Unique Ability"]);
+    const barrier = { name: "Barrier", type: "maneuver", system: { unique: { libraryId: "barrier" } }, flags: {} };
+    check("met with Barrier had, not without", [[barrier], []].map(items => T.prerequisiteMet({ type: "character", system: { skills: {} }, items }, file.prerequisites) === true), [true, false]);
+    const focus = held("barrier-focus"), hurt = held("barrier-focus", { extra: { life: { value: 1 } } });
+    hurt.system.prepareBaseData?.();
+    hurt.system.prepareDerivedData();
+    check("(1) Barrier Bubble given; (2) the Barrier Blow Profile; (3) 1(T) on Barrier's Wound; (4) the Wound's Critical Target below Injured alone; (5), (6) offered",
+      [getTrait("barrier-focus-you-think-a-barrier-will-work").grantsUnique, allows(focus, "profile.barrierBlow"), sum(focus, "barrier.wound"), sum(focus, "criticalTarget.wound"),
+       sum(hurt, "criticalTarget.wound"), allows(focus, "unique.freeOf.barrier"), allows(focus, "multiProfile.barrierBlow")], ["barrier-bubble", true, T4, 0, -1, true, true]);
+    const { uniqueItemFrom } = await import(modUrl("unique.mjs"));
+    const advancements = traitsOfKind("unique").filter(each => each.owner === "barrier-bubble");
+    const made = uniqueItemFrom(getTrait("barrier-bubble"), advancements).system;
+    check("Barrier Bubble: a Standard Maneuver, 1 Action, 8(T), free; its three Advancements at 7, 15 and 15 TP",
+      [made.type, made.actionCost, made.kiCostPerTier, made.unique.tpCost, made.unique.bubble, made.unique.advancements.map(each => [each.name, each.tp]).sort()],
+      ["standard", 1, 8, 0, true, [["Airtight Bubble", 7], ["Massive Bubble", 15], ["Solid Bubble", 15]]]);
+    // Massive Bubble: Large for 2(bT), a Magnitude more for each 2(bT) - and what was not bought not asked.
+    const UB = await import(modUrl("use-maneuver.mjs"));
+    const { resourceCeiling, resourceDefinitions } = await import(modUrl("effects/traits.mjs"));
+    const bubbler = (bought, answer) => ({ name: "Kid", uuid: "Actor.b", isOwner: true, system: { baseTierOfPower: 3 }, answer,
+      items: { get: () => ({ system: { unique: { ...made.unique, advancements: made.unique.advancements.map(each => ({ ...each, bought: bought.includes(each.key) })) } } }) } });
+    check("made without Massive Bubble: their Squares, nothing asked, airtight where bought",
+      [await UB.askBubble(bubbler([]), { itemId: "i", name: "B" }), await UB.askBubble(bubbler(["airtight-bubble"]), { itemId: "i", name: "B" })],
+      [{ extraKi: 0, magnitude: "", airtight: false }, { extraKi: 0, magnitude: "", airtight: true }]);
+    check("its Barrier Life Points 5x the Might at the most", resourceCeiling(resourceDefinitions().protectivebubble, { system: { might: 7, effects: { slots: {} } } }), 35);
+    const CB2 = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), UB2 = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+    check("wired: the Sphere's Ki with the cost and asked before anything is paid; the Damage and the Collision Damage at it; Barrier's Wound in its window and its roll; a free use given back",
+      [UB2.includes("+ (Number(bubbling?.extraKi) || 0)"), UB2.indexOf("bubbling = await askBubble(actor, maneuver);") < UB2.indexOf("(Number(bubbling?.extraKi) || 0)"),
+       CB2.includes("await bubbleTakes(target, settledDamage, fromUuidSync(attack.attackerUuid ?? \"\"))"), CB2.includes("await bubbleTakes(target, received);"),
+       (CB2.match(/barrierParts\(/g) ?? []).length, CB2.includes("unset(`flags.${SCOPE}.freeUnique-${item.system.unique?.libraryId ?? \"\"}`)")], [true, true, true, true, 5, true]);
   }
   const grabbing = partner => held("grappler-awakening", { extra: { grapple: { partner, role: partner ? "grappler" : "" } } });
   check("Grappler: Grapple Checks always, Soak and Wound in a Grapple alone, and its three permissions",

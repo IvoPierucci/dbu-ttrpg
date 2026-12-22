@@ -1,0 +1,20 @@
+id: solid-bubble
+name: Solid Bubble
+advancement: true
+prerequisite: Massive Bubble
+tpCost: 15
+# Its Might Clash opened from Barrier Bubble's row, against the one targeted - both the Opponent coming in and the one you move against. Who may
+# stand where, how far they are pushed and once a movement each are the table's; the Collision too: its Hardness Rank said on the row.
+solidBubble: true
+source: Barrier Focus
+description: >
+  Opponents cannot enter your Protective Bubble's Sphere without winning a Might Clash against you.
+text: >
+  Solid Bubble: Your shield is impassable, unable to be entered by those whose strength is not at least equal to your own.
+  –Prerequisites: Massive Bubble
+  –TP Cost: 15
+  –Effect: All Squares within the Protective Bubble are considered occupied for your Opponents. An Opponent can attempt to move onto a Square occupied by your Protective Bubble by making a Might Clash against you. If you win, their movement ends at the Square adjacent to the edge of your Protective Bubble’s AoE. If you lose, the Opponent may enter that space as if it was unoccupied and stop treating your Protective Bubble as if it was occupied until they leave its AoE or the Protective Bubble is destroyed.
+
+  If an Opponent is moved into a Square occupied by your Protective Bubble, follow the typical rules for Feature Collision as if that Square had a Feature with a Hardness Rank equal to 1/2 of your Tier of Power (rounded up).
+
+  Once per movement per Character, if you use the Movement Maneuver while possessing a Protective Bubble with an AoE, you may make a Might Clash against any Opponent(s) who would enter the Squares of the Protective Bubble due to your movement. If you win, they are moved in the same direction as you are moving a number of Squares equal to your remaining movement. If you lose, that Opponent may enter that space as if it was unoccupied and stop treating your Protective Bubble as if it was occupied until they leave its AoE or the Protective Bubble is destroyed.

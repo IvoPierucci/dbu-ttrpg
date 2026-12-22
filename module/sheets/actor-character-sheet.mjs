@@ -29,6 +29,7 @@ import { factorName, addRacialTrait, optionGroupsOf, pendingOf, bestialLimit, be
   removeRacialTrait } from "../racial.mjs";
 import { reactiveFor, chosenAsItHappens, burstLimitBlock, automaticIds, STATE_CODE_TRIGGERS, stateTriggerBlocks } from "../effects/registry.mjs";
 import { grantedUniques } from "../unique.mjs";
+import { bubbleOf } from "../bubble.mjs";
 import { getTrait, printedLines, resourceCeiling, resourceDefinitions, traitsOfKind }
   from "../effects/traits.mjs";
 import { entryTip, LONG_RANGE_SQUARES, minionCaps, sizesAboveLarge } from "../maneuvers.mjs";
@@ -537,6 +538,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       stopUnique: DBUCharacterSheet._onStopUnique,
       stepResource: DBUCharacterSheet._onStepResource,
       barrierClash: DBUCharacterSheet._onBarrierClash,
+      bubbleClash: DBUCharacterSheet._onBubbleClash,
       hideFromTargets: DBUCharacterSheet._onHideFromTargets,
       revealTo: DBUCharacterSheet._onRevealTo,
       cageHit: DBUCharacterSheet._onCageHit,
@@ -2740,6 +2742,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         resource: uniqueResource(actor, unique.libraryId),
         // Powerful Barrier's Might Clash, opened from here.
         barrierClash: !grantedBy && boughtTraits(unique, getTrait).some(trait => trait.barrierClash === true),
+        // Solid Bubble's Might Clash, while its Protective Bubble is a Sphere.
+        bubbleClash: !grantedBy && Boolean(bubbleOf(actor)?.magnitude) && boughtTraits(unique, getTrait).some(trait => trait.solidBubble === true)
+          ? { rank: Math.ceil((Number(actor.system.tierOfPower) || 1) / 2) } : null,
         // Copy Being: the Maximums kept while a copy of somebody else's sheet is used.
         kept: (unique.keepsPools && !grantedBy) ? { ...unique.kept } : null,
         // Fake Moon: the False Moon standing, and its Rounds left - none counted for the rest of the Encounter.
@@ -2848,6 +2853,16 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       ...(charges ? { rowsFor: { [this.actor.uuid]: [{ label: `${charges} Energy Charge${(charges === 1) ? "" : "s"}`,
         value: -charges * tier }] } } : {})
     });
+  }
+
+  /** Solid Bubble: the Might Clash against an Opponent coming into the Protective Bubble, or one it is moved against. */
+  static async _onBubbleClash() {
+    const opponent = Array.from(game.user.targets ?? []).map(token => token.actor).find(other => other && (other.uuid !== this.actor.uuid)) ?? null;
+    if (!opponent) return ui.notifications.warn("Target the Opponent at the edge of your Protective Bubble first.");
+    const { postMightClash } = await import("../chat.mjs");
+    return postMightClash(this.actor, opponent, { maneuverName: "Solid Bubble",
+      reason: `Win and ${opponent.name} stays out: their movement ends beside the Bubble, or yours pushes them along. Lose and they may enter it as if it `
+        + "was unoccupied, until they leave it or it is destroyed." });
   }
 
   /** Copy Being: the Maximums kept, written in from this sheet as it stands. */

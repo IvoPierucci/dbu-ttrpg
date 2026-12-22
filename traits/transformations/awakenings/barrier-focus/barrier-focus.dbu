@@ -1,0 +1,30 @@
+id: barrier-focus
+name: Barrier Focus
+type: awakening
+subtype: lesser
+origin: mind
+racial: Any
+prerequisites: Access to the Barrier Unique Ability
+tier: 1+
+maxStacks: 1
+bonuses: FO +2, MA +2
+description: >
+  While others may use their power to shield themselves from harm, you use such a shield as the basis of your power. No one else can protect themself quite as thoroughly as you do, and certainly, none of them can turn that defensive skill into offensive gain the way you can. You aren’t just skilled- you’re specialized.
+text: >
+  While others may use their power to shield themselves from harm, you use such a shield as the basis of your power. No one else can protect themself quite as thoroughly as you do, and certainly, none of them can turn that defensive skill into offensive gain the way you can. You aren’t just skilled- you’re specialized.
+
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Mind / Prerequisite(s): Access to the Barrier Unique Ability / Maximum No of Stacks: 1 / Tier of Power Requirement. 1+
+  AG – · FO +2 · TE – · SC – · IN – · MA +2 · PE –
+
+  You Think a Barrier Will Work?: Despite opinions to the contrary, your sturdy energy barriers are more than just shields against damage- they are a Swiss army knife that offer all manner of uses.
+  (1)-[Passive]: You gain access to the Barrier Bubble Unique Ability and may spend Technique Points to obtain its Advancements (detailed below).
+  (2)-[Passive]: You gain access to the Barrier Blow Multi-Foundation Profile.
+  (3)-[Passive]: Increase the Dice Score of your Wound Roll for the effects of the Barrier Unique Ability by 1(T).
+  (4)-[Passive]: While you are below the Injured Health Threshold, reduce the Critical Target of your Wound Rolls by 1.
+  (5)-[Triggered, 1/Encounter]: When you use the Barrier Unique Ability, you do not have to pay the Ki Point Cost.
+  (6)-[Triggered, 1/Encounter]: When using a Signature Technique, you may apply the Multi-Profile Super Profile to that Attacking Maneuver. If you do, you must select the Barrier Blow Profile for its effects.
+
+---
+
+# Its own effects are its Trait's (traits/) and its Unique Ability's (unique/); its numbers are read from the header above (transformations.mjs).
+# The Barrier Blow Profile is with the others (maneuvers.mjs PROFILES).

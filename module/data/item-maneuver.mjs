@@ -821,6 +821,8 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
         moonLeft: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 }),
         /** A Counter played once hit, before the Wound Roll - Barrier's (chat.mjs barrierStage). */
         barrier: new fields.BooleanField({ required: true, initial: false }),
+        /** A Protective Bubble round its maker, its Barrier Life Points in place of Life Points (bubble.mjs). */
+        bubble: new fields.BooleanField({ required: true, initial: false }),
         /** Its Effect Pins somebody and holds them - Binding's (chat.mjs postBinding); who, while it does. */
         binds: new fields.BooleanField({ required: true, initial: false }),
         /** Its Clash won Staggers and Shakes, lost hands over their Exploit - Bluff Attack's (chat.mjs settleBluffAttack). */

@@ -2510,7 +2510,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       const standing = getTrait(environmentIdOf(this, getTrait));
       // Glass and Metallic are the Square's Qualities, and a wearer who ignores those -
       // Environmental Protection - meets the ground as the ARC picked it.
-      const ignoring = groundIgnored(Array.from(this.parent?.items ?? []), getTrait).qualities;
+      const ignoring = groundIgnored(Array.from(this.parent?.items ?? []), getTrait, this.parent).qualities;
       // Every Quality the Square has, by id - whatever the wearer ignores of them - for what asks after it (onSquare).
       const all = qualitiesOf(this, standing, getTrait).map(id => getTrait(id)).filter(Boolean);
       this.battlefield.squareQualities = all.map(trait => trait.id);

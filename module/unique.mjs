@@ -149,7 +149,7 @@ export function withLibrary(system, { getTrait, traitsOfKind } = {}) {
     "requiresTarget", "usageLimit", "source", "text", "script", "clashSkill", "clashDefenderSkills", "clashSaves", "clashDefenderSaves",
     "togglesState", "exploitable"]) system[key] = fresh[key];
   system.tags = [...new Set([...(system.tags ?? []), ...fresh.tags])];
-  for (const key of ["uaType", "tpCost", "prerequisite", "materialize", "precognition", "sustained", "upkeepHalf", "fakesDeath", "fakeMoon", "moonRounds", "finishSign", "floods", "meteor", "requiresState", "heals", "fusionDance", "selfShock", "illusion", "smashes", "debilitates", "judoToss", "upkeepKiPerBaseTier", "avatarSize", "lullaby", "energyDrain", "enhances", "mindControl", "mindReading", "multiForm", "paraPara", "petrifies", "portals", "positionChange", "punisherGuard", "seals", "secondSight", "shapeshift", "solarFlare", "spiritSword", "stardust", "kamikaze", "techniqueBlock", "telekinesis", "telepathy", "explosiveWeb", "timeFreeze", "tornado", "trapAttack", "warpedEvolution", "summonsWeather", "worldForging", "upkeepKiPerTier", "sphereMagnitude", "spendsAllActions", "upkeepAllActions", "instantRelease", "cage", "keepsPools", "cyclone", "upkeepActions", "pullsAtEnd", "dodgesExploits", "devilmite", "manipulates", "dashes", "downBurst", "gathers", "shiftsEnvironment", "kiPerAction", "explodes", "waves", "barrier", "binds", "bluffs", "evade"]) {
+  for (const key of ["uaType", "tpCost", "prerequisite", "materialize", "precognition", "sustained", "upkeepHalf", "fakesDeath", "fakeMoon", "moonRounds", "finishSign", "floods", "meteor", "requiresState", "heals", "fusionDance", "selfShock", "illusion", "smashes", "debilitates", "judoToss", "upkeepKiPerBaseTier", "avatarSize", "lullaby", "energyDrain", "enhances", "mindControl", "mindReading", "multiForm", "paraPara", "petrifies", "portals", "positionChange", "punisherGuard", "seals", "secondSight", "shapeshift", "solarFlare", "spiritSword", "stardust", "kamikaze", "techniqueBlock", "telekinesis", "telepathy", "explosiveWeb", "timeFreeze", "tornado", "trapAttack", "warpedEvolution", "summonsWeather", "worldForging", "upkeepKiPerTier", "sphereMagnitude", "spendsAllActions", "upkeepAllActions", "instantRelease", "cage", "keepsPools", "cyclone", "upkeepActions", "pullsAtEnd", "dodgesExploits", "devilmite", "manipulates", "dashes", "downBurst", "gathers", "shiftsEnvironment", "kiPerAction", "explodes", "waves", "barrier", "bubble", "binds", "bluffs", "evade"]) {
     unique[key] = fresh.unique[key];
   }
   const merge = (stored, files, kept, held) => {
@@ -297,6 +297,7 @@ export function uniqueItemFrom(definition, children = [], { chosenType = "", app
         explodes: definition.explodes === true,
         waves: definition.waves === true,
         barrier: definition.barrier === true,
+        bubble: definition.bubble === true,
         binds: definition.binds === true,
         bluffs: definition.bluffs === true,
         evade: { defense: number(definition.evadeDefense), offer: String(definition.evadeOffer ?? ""),

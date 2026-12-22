@@ -1,0 +1,36 @@
+id: barrier-bubble
+name: Barrier Bubble
+uaType: both
+prerequisite: Barrier Focus
+tpCost: 0
+type: standard
+actionCost: 1
+kiCostPerTier: 8
+# The Protective Bubble (bubble.mjs): its Barrier Life Points a Resource, 5x your Might at the most, worn down in place of the Life Points of
+# whoever is in it - an Attacking Maneuver's Damage from outside it, and Collision Damage. What is over passes on.
+bubble: true
+resource: protectivebubble
+resourceLabel: Protective Bubble (BLP)
+resourceMaxFrom: might
+resourceMaxTimes: 5
+source: Barrier Focus
+description: >
+  You encase yourself in a lasting, protective barrier, shielding yourself from harm.
+text: >
+  Barrier Bubble: You encase yourself in a lasting, protective barrier, shielding yourself from harm.
+  –Ability Type: Technical/Magical
+  –Prerequisites: Barrier Focus
+  –TP Cost: N/A
+  –KP Cost: 8(T)
+  –Maneuver Type: Standard
+  –Action Cost: 1 Action
+  –Minions: Non-Minion
+  –Passive Bonus: N/A
+  –Effect: All Squares you occupy are covered by a Protective Bubble that possesses BLP (Barrier Life Points) equal to 5x your Might. If any Character within a Protective Bubble would take Collision Damage or Damage from an Attacking Maneuver made by a Character outside of the Protective Bubble, the Protective Bubble receives that Damage instead – reducing its Barrier Life Points as if they were Life Points.
+
+  A Protective Bubble is destroyed when its BLP reaches 0. Any excess Damage is dealt to all Characters targeted by the Attacking Maneuver within the Protective Bubble.
+
+  If you use this Unique Ability while you are already in a Protective Bubble, it gains BLP equal to 5x your Might. The BLP of your Protective Bubble cannot exceed a value equal to 5x your Might.
+
+---
+

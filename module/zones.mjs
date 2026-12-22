@@ -11,6 +11,7 @@
  */
 
 import { SPHERE_RADIUS } from "./guidance.mjs";
+import { airtightOver } from "./bubble.mjs";
 
 const SCOPE = "dbu-ttrpg";
 
@@ -169,7 +170,8 @@ export function zonesAt(actor) {
   const rank = Number(actor?.system?.battlefield?.highEnvironment) || 0;
   return Array.from(token?.parent?.regions ?? []).filter(region => {
     const zone = zoneOf(region);
-    return zone && zoneReachesRank(zone, rank) && (zone.squares ?? []).some(square => here.has(String(square)));
+    // Not one that puts no Quality on them - a Protective Bubble's, drawn alone.
+    return zone?.quality && zoneReachesRank(zone, rank) && (zone.squares ?? []).some(square => here.has(String(square)));
   });
 }
 
@@ -186,7 +188,8 @@ export function actorsIn(scene, squares, { rank = 0, magnitude = "standard" } = 
  * Open a zone. One of the same owner and the same effect (`source`) there already gives way to it, unless `several`.
  *
  * @param {Actor} owner       whose it is, and whose turns its clock counts
- * @param {object} zone       quality, magnitude, squares, source; `spares` (uuids it does nothing to); `rank`, the owner's by default
+ * @param {object} zone       quality, magnitude, squares, source; `spares` (uuids it does nothing to); `rank`, the owner's by default; `color`;
+ *                            `follows`, the uuid of whose token it moves with (zonesFollow)
  * @param {object} [clock]    durations.mjs `lasting`'s edge, next and extra; none, till the Combat Encounter ends
  * @returns {Promise<string|null>} its Region's uuid
  */
@@ -202,9 +205,10 @@ export async function openZone(owner, zone, clock = null, { several = false } = 
   }
   const flag = { quality: zone.quality, magnitude: zone.magnitude ?? "", squares: zone.squares.map(square => [...square]), source: zone.source ?? "",
     owner: owner.uuid, spares: [...(zone.spares ?? [])], rank: zone.rank ?? (Number(owner.system?.battlefield?.highEnvironment) || 0),
+    ...(zone.follows ? { follows: zone.follows } : {}),
     at: Date.now(), encounter: globalThis.game.combat?.started ? globalThis.game.combat.id : "" };
   const _id = foundry.utils.randomID();
-  const data = { _id, name: `${zone.name ?? zone.quality}${zone.source ? ` - ${zone.source}` : ""}`, color: await colourOf(zone.quality),
+  const data = { _id, name: `${zone.name ?? zone.quality}${zone.source ? ` - ${zone.source}` : ""}`, color: zone.color ?? await colourOf(zone.quality),
     shapes: [{ type: "grid", offsets: flag.squares.map(([i, j]) => ({ i, j })) }],
     visibility: globalThis.CONST.REGION_VISIBILITY.ALWAYS, highlightMode: "coverage", displayMeasurements: false,
     flags: { [SCOPE]: { zone: flag } } };
@@ -314,11 +318,21 @@ export function zonesRefresh(scene, getTrait) {
   if (!scene) return;
   for (const actor of new Set(Array.from(scene.tokens ?? []).map(token => token.actor).filter(actor => actor && (actor.type !== "feature")))) {
     const { qualities, alone } = zoneQualitiesOf(actor.system, getTrait);
-    const now = `${[...qualities].sort().join()}${alone ? "!" : ""}`;
+    const now = `${[...qualities].sort().join()}${alone ? "!" : ""}${airtightOver(actor) ? "~" : ""}`;
     if ((lastRead.get(actor) ?? "") === now) continue;
     lastRead.set(actor, now);
     actor.reset();
     if (actor.sheet?.rendered) actor.sheet.render();
+  }
+}
+
+/** The zones that move with a token (`follows` - a Protective Bubble's Sphere): round it again, where it stands now. By the GM's client alone. */
+export async function zonesFollow(token) {
+  if (globalThis.game.users?.activeGM !== globalThis.game.user) return;
+  const mine = Array.from(token?.parent?.regions ?? []).filter(region => zoneOf(region)?.follows && (zoneOf(region).follows === token.actor?.uuid));
+  for (const region of mine) {
+    const squares = sphereSquares(middleSquare(token), zoneOf(region).magnitude);
+    await region.update({ shapes: [{ type: "grid", offsets: squares.map(([i, j]) => ({ i, j })) }], [`flags.${SCOPE}.zone.squares`]: squares });
   }
 }
 
@@ -327,7 +341,9 @@ export function registerZoneHooks(getTrait) {
   for (const hook of ["createRegion", "updateRegion", "deleteRegion"]) Hooks.on(hook, region => { if (zoneOf(region)) refresh(region.parent); });
   for (const hook of ["createToken", "deleteToken"]) Hooks.on(hook, token => refresh(token.parent));
   Hooks.on("updateToken", (token, changes) => {
-    if (["x", "y", "width", "height"].some(key => key in (changes ?? {}))) refresh(token.parent);
+    if (!["x", "y", "width", "height"].some(key => key in (changes ?? {}))) return;
+    refresh(token.parent);
+    zonesFollow(token);
   });
   Hooks.on("canvasReady", () => { for (const scene of globalThis.game.scenes) if (Array.from(scene.regions ?? []).some(zoneOf)) refresh(scene); });
 }

@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Barrier Focus: a Lesser Awakening of the Barrier Unique Ability - the Barrier Blow Profile (the Base Die twice on the Wound), Multi-Profile with
+  it, a Barrier without its Ki, and Barrier Bubble: a Protective Bubble whose Barrier Life Points take the Damage in place of your Life Points, on
+  the map with Massive Bubble and moving with you.
 - The stacks of Battle Born an effect takes after an attack (Full Power of the Super Saiyan (3)(4), Back to Basics (4), Saiyans Are a True
   Warrior Race (7)) are lost when it hits too: they were only when nobody was hit.
 - A Trait's effect by another Trait's Option (Xeno Super Saiyan's, Saiyan Inheritance, Divine Class, Draconic Physique...) shows only what goes
