@@ -294,6 +294,7 @@ function applyRequest(request) {
     // A Feature made, changed or taken off by a player who may not (feature-tokens.mjs).
     case "feature": return applyFeature(request.request ?? {});
     case "answerFor": return answerFor(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {});
+    case "payOwedBattleBorn": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? payOwedBattleBorn(who) : null; }
     case "fireBlocks": return fireBlocks(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {}, request.blocks ?? []);
     case "forcedStressTest": return forcedStressTest(fromUuidSync(request.actorUuid ?? ""), request.reason, { less: Number(request.less) || 0 });
     case "uniqueClashWon": {
@@ -20405,6 +20406,8 @@ async function frozenTurnAfterAttack(attack, message = null) {
   // And whatever lasted "for the duration of that Attacking Maneuver" - Heart of Glass's Surging - with it.
   await glassSurgeEnds(attack);
   await attackDurationEnds(attack);
+  // "After concluding that Maneuver, lose 1 stack of Battle Born": it hit or not (it was lost only where nobody was hit).
+  await settleOwedBattleBorn(attack);
   await combatWisdomEnds(attack);
   await fleetSpent(attack);
   await multiTypeSwitch(attack);
@@ -37955,8 +37958,6 @@ async function resolveAttackWork(message, attack) {
   if (!branches.some(entry => entry.hit)) {
     await endConcentrated(attack);
     await spendOverwhelm(attack);
-  await settleOwedBattleBorn(attack);
-    await settleOwedBattleBorn(attack);
   }
   // "If you dodge an Attacking Maneuver" - a Dodge Roll that beat it: Aerodynamic's.
   for (const entry of branches) {
@@ -47914,15 +47915,22 @@ async function battleBornAsked(actor, slot, what) {
   return value;
 }
 
-/** The Battle Born owed by whoever made or took this attack, lost now it is concluded - from the Combat Roll with the most stacks. */
-async function settleOwedBattleBorn(attack) {
+/** The Battle Born owed by whoever made or took this attack, lost now it is concluded - each by what pays it (loseBattleBorn). */
+export async function settleOwedBattleBorn(attack) {
   const people = [fromUuidSync(attack?.attackerUuid ?? ""), ...attackTargets(attack ?? {}).map(entry => fromUuidSync(entry.uuid))].filter(Boolean);
-  for (const who of [...new Map(people.map(each => [each.uuid, each])).values()]) {
-    const owed = battleBornOwedOf(who);
-    if (!owed.length) continue;
-    await requestActorUpdate(who, { ...unset(`flags.${SCOPE}.battleBornOwed`) });
-    await loseBattleBorn(who, owed);
+  for (const who of [...new Map(people.map(each => [each.uuid, each])).values()]) await payOwedBattleBorn(who);
+}
+
+/** One character's: by whoever may write on them - the GM, where the attack was concluded by another player. */
+async function payOwedBattleBorn(who) {
+  const owed = battleBornOwedOf(who);
+  if (!owed.length) return;
+  if (!who.isOwner) {
+    if (game.users.activeGM && !game.user.isGM) game.socket.emit(CHANNEL, { type: "payOwedBattleBorn", actorUuid: who.uuid });
+    return;
   }
+  await who.update({ ...unset(`flags.${SCOPE}.battleBornOwed`) });
+  await loseBattleBorn(who, owed);
 }
 
 /**

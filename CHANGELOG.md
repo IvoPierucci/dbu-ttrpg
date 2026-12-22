@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- The stacks of Battle Born an effect takes after an attack (Full Power of the Super Saiyan (3)(4), Back to Basics (4), Saiyans Are a True
+  Warrior Race (7)) are lost when it hits too: they were only when nobody was hit.
 - A Trait's effect by another Trait's Option (Xeno Super Saiyan's, Saiyan Inheritance, Divine Class, Draconic Physique...) shows only what goes
   with the Option you chose, on the sheet and on hover.
 - An attack made out of sequence (a Cross Counter's or an Exploit's Basic Attack) is declared as any: Kaioken's Life Points, Back to Basics

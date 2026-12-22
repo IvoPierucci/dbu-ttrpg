@@ -1553,8 +1553,10 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      // The Damage Reduction's in Apply effects since 2026-12-12 (hitSpends), owed as it is taken.
      CH.includes('rows.push({ key: "battleBorn", kind: "choice", name: "Full Power of the Super Saiyan", value: pairs * tier,')
        && CH.includes("await oweBattleBorn(actor, 1, spends.battleBornPays);") && CH.includes('<select name="hit-spend-${row.key}Pays"'),
-     (CH.match(/await settleOwedBattleBorn\(attack\);/g) ?? []).length],
-    [true, true, 2]);
+     // As any attack is concluded, a hit's too: once, in frozenTurnAfterAttack (it stood where nobody was hit alone, 2026-12-21).
+     (CH.match(/await settleOwedBattleBorn\(attack\);/g) ?? []).length,
+     CH.slice(CH.indexOf("async function frozenTurnAfterAttack("), CH.indexOf("\n}\n", CH.indexOf("async function frozenTurnAfterAttack("))).includes("await settleOwedBattleBorn(attack);")],
+    [true, true, 1, true]);
 }
 
 // --- Perfection: what was the table's -------------------------------------------------------------------------------------------
@@ -5245,7 +5247,12 @@ check("index.json names every file under transformations/ and aspects/, and no o
         system: { stacksAlso, effects: { slots: {} }, resources: Object.fromEntries(Object.entries(resources).map(([key, stacks]) => [key, { stacks, max: 9 }])) } };
       actor.update = async changes => {
         if (changes["system.resources"]) actor.system.resources = JSON.parse(JSON.stringify(changes["system.resources"]));
-        for (const [key, value] of Object.entries(changes)) if (key.startsWith("flags.")) flags[key.split(".").at(-1)] = value;
+        for (const [key, value] of Object.entries(changes)) {
+          if (!key.startsWith("flags.")) continue;
+          const name = key.split(".").at(-1).replace(/^-=/, "");
+          if (Array.isArray(value)) flags[name] = value;
+          else delete flags[name];
+        }
         return actor;
       };
       return actor;
@@ -5266,6 +5273,24 @@ check("index.json names every file under transformations/ and aspects/, and no o
     await CHM.oweBattleBorn(owing, 2, "power");
     await CHM.oweBattleBorn(owing, 1);
     check("owed: each stack by what pays it, one effect's beside another's", owing.getFlag("dbu-ttrpg", "battleBornOwed"), ["power", "power", ""]);
+    // Lost as the attack is concluded: its maker's and its target's - another player's through the GM.
+    {
+      const had = { game: globalThis.game, uuid: globalThis.fromUuidSync };
+      const maker = Object.assign(born({ power: 2 }), { uuid: "Actor.maker" }), hit = Object.assign(born({ battlebornstrike: 2 }), { uuid: "Actor.hit" });
+      const away = Object.assign(born({ battlebornstrike: 2 }), { uuid: "Actor.away", isOwner: false });
+      const sent = [];
+      globalThis.game = { user: { isGM: false }, users: { activeGM: { id: "gm" } }, socket: { emit: (channel, request) => sent.push(request) } };
+      globalThis.fromUuidSync = uuid => ({ "Actor.maker": maker, "Actor.hit": hit, "Actor.away": away })[uuid] ?? null;
+      try {
+        await CHM.oweBattleBorn(maker, 1, "power");
+        await CHM.oweBattleBorn(hit, 1);
+        away.getFlag = () => [""];
+        await CHM.settleOwedBattleBorn({ attackerUuid: "Actor.maker", targets: [{ uuid: "Actor.hit" }, { uuid: "Actor.away" }] });
+        await CHM.settleOwedBattleBorn({ attackerUuid: "Actor.maker", targets: [{ uuid: "Actor.hit" }] });
+      } finally { globalThis.game = had.game; globalThis.fromUuidSync = had.uuid; }
+      check("owed, lost once as the attack is concluded - another player's asked of the GM", [left(maker), left(hit), left(away), sent],
+        [{ power: 1 }, { battlebornstrike: 1 }, { battlebornstrike: 2 }, [{ type: "payOwedBattleBorn", actorUuid: "Actor.away" }]]);
+    }
     const spent = born({ battlebornstrike: 1, power: 1, divinebattleborn: 1 });
     const offered = [];
     await CHM.spendBattleBorn(spent, "divine-battle-born", 2, { ask: async (who, title, options) => { offered.push(options.map(each => each.value));
