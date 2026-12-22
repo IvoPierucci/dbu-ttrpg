@@ -5,6 +5,8 @@ category: body
 importance: secondary
 # (1) The Dragon Scales: a piece of Natural Armor made as the Trait is gained, gone with it (natural-armor.mjs).
 naturalArmor: Dragon Scales
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: personified-dragon-ball
 description: >
   Though Shadow Dragons are far removed in appearance from the Eternal Dragon with which they share a name, they possess the supernatural abilities of a draconic form.
 text: >

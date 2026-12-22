@@ -9,6 +9,8 @@ permanent: 1
 aspects: -Draining, -Power High
 # (2) The Superior State as the Raging State for the Raging Aspect (its file reads superiorAsRaging).
 superiorAsRaging: true
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: class-up-class-selection
 description: >
   The golden flames of power that surround you now answer to your every whim.
 text: >

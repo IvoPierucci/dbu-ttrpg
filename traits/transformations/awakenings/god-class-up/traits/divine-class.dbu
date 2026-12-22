@@ -4,6 +4,8 @@ order: 1
 slot: trait
 # (1) A God Maneuver of your choice, asked as it is gained.
 choose: godManeuver
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: class-up-class-selection
 description: >
   So devoted are you to your chosen path, you've gone a step beyond and now walk grounds where no mortal treads.
 text: >

@@ -2,6 +2,8 @@ id: divine-overseer-watcher-of-millenia
 name: Watcher of Millenia
 order: 1
 slot: trait
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: divine-magic
 description: >
   Patiently, you spend your eons watching over the mortal realm.
 text: >

@@ -6,6 +6,8 @@ importance: secondary
 # (2) Its Choice, a file beside it for each - the one following Pieces of the Hive's Option, not asked; asked where it has none.
 optionEffect: 2
 optionsFollow: pieces-of-the-hive
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: pieces-of-the-hive
 description: >
   Your physical form is adapted for the role you’ve been assigned at birth.
 text: >

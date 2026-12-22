@@ -7,6 +7,8 @@ importance: secondary
 # there later, change it here by hand on its Options tab.
 optionEffect: 2
 optionsFollow: artificial-warrior
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: artificial-warrior
 description: >
   Designed as a weapon of war, you are able to adapt to any combat scenario.
 text: >

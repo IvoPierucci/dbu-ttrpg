@@ -2,6 +2,8 @@ id: otherworldly-class-up-class-of-the-watcher
 name: Class of the Watcher
 order: 1
 slot: trait
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: class-up-class-selection
 description: >
   Thanks to your observant nature, you have honed your chosen specialization to a razor’s edge.
 text: >

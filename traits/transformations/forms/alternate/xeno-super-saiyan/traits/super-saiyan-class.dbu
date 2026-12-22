@@ -3,6 +3,8 @@ name: Super Saiyan Class
 order: 1
 slot: trait
 replaces: S-Cells
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: class-up-class-selection
 description: >
   Your gleaming golden grandeur strengthens your specializations as you achieve new heights of power.
 text: >

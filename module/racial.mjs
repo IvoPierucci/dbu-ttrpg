@@ -336,7 +336,10 @@ export function effectLineOf(item, n) {
     return plainText(`${kind[1]}: ${picked.filter(option => optionBelongs(option, item, number))
       .map(option => optionOwnLines(option, lines).join(" ")).join(" ")}`);
   }
-  const bullets = lines.slice(at + 1).filter(each => /^[*\u2022]/.test(each))
+  // Its own list, up to the next effect - Class of the Watcher has two Choice effects, one after the other.
+  const after = lines.slice(at + 1);
+  const end = after.findIndex(each => /^\(\d+\)-/.test(each));
+  const bullets = (end < 0 ? after : after.slice(0, end)).filter(each => /^[*\u2022]/.test(each))
     .map(each => each.replace(/^[*\u2022]\s*/, ""))
     .filter(each => picked.some(option => each.startsWith(`${option.name} [`)));
   return plainText(`${kind[1]}: ${bullets.join(" ")}`);

@@ -7,6 +7,8 @@ importance: secondary
 # (1) Monster Form given, with the Absorbed Apparel Aspect (racial.mjs grantsTransformation; transformations.mjs aspectsGivenTo).
 grantsTransformation: monster-form
 grantsAspectTo: Monster Form = Absorbed Apparel
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: personified-dragon-ball
 description: >
   You take on a seemingly ordinary form until it's time to unleash your true draconic nature.
 text: >

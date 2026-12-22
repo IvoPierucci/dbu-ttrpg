@@ -2,6 +2,8 @@ id: half-saiyan-heritage-saiyan-inheritance
 name: Saiyan Inheritance
 order: 1
 slot: trait
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: warrior-of-two-worlds
 description: >
   Despite the outside influence in your genes, your Saiyan blood awakens further, unleashing potential that has, thus fair, lain dormant.
 text: >

@@ -5483,6 +5483,24 @@ check("index.json names every file under transformations/ and aspects/, and no o
     }
   }
 
+  // A Choice effect by another Trait's Option shows what goes with the one chosen, not the whole list: on the sheet and on hover.
+  {
+    const R = await import(modUrl("racial.mjs"));
+    const { allTraits: everyTrait } = await import(modUrl("effects/traits.mjs"));
+    const free = heir("inherited-freedom");
+    const line = R.effectLineOf(free.items[1], 4);
+    const shown = R.racialTraitLines(free.items[1]).map(each => each.html).filter(html => /Inherited (Fury|Aggression|Creativity|Freedom|Resolve) \[/.test(html));
+    check("Saiyan Inheritance (4): the chosen Option's line alone", [line.includes("Inherited Freedom [Triggered]"), line.includes("Inherited Fury"), shown.length], [true, false, 1]);
+    const named = everyTrait().filter(trait => trait.id).flatMap(trait => [...new Set([...String(trait.text ?? "").matchAll(/^\s*\(\d+\)-\[Choice\]: Depending on your choice for the Option effect of ([^,\n]+),/gm)]
+      .map(found => found[1].trim()))].map(name => ({ trait, name }))).filter(({ trait, name }) => (trait.kind !== "transformations" || trait.slot) && (name !== "this Trait") && (name !== trait.name));
+    check("every Trait with one names the Trait whose Option it reads (`choiceOf`)",
+      [named.length >= 11, named.filter(({ trait, name }) => !trait.optionsFollow && (getTrait(trait.choiceOf ?? "")?.name !== name)).map(({ trait }) => trait.id)], [true, []]);
+    const watcher = traitItem(transformation("otherworldly-class-up", { stacks: 1 }), "otherworldly-class-up-class-of-the-watcher");
+    watcher.parent = { items: [watcher, { flags: { "dbu-ttrpg": { sourceId: "class-up-class-selection" } }, system: { chosen: [{ key: "option", value: "class-up-hero" }] } }] };
+    const effects = [...String(getTrait("otherworldly-class-up-class-of-the-watcher").text).matchAll(/\((\d+)\)-\[Choice\]/g)].map(found => Number(found[1]));
+    check("two Choice effects of one Trait: each its own line", effects.map(n => (R.effectLineOf(watcher, n).match(/Hero \[/g) ?? []).length), effects.map(() => 1));
+  }
+
   // Inherited Freedom in Declare Defense: its box, its price, and what it puts on the attack (chat.mjs, cut out and run).
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const cut = name => { const at = CH.search(new RegExp(`(async )?function ${name}\\(`)); return CH.slice(at, CH.indexOf("\n}\n", at) + 2); };
