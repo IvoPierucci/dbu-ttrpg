@@ -2373,6 +2373,9 @@
     "transformations/awakenings/warrior-of-sadala/traits/pride-of-sadala.dbu",
     "transformations/awakenings/warrior-of-sadala/warrior-of-sadala.dbu",
     "transformations/awakenings/perfected-technique/perfected-technique.dbu",
-    "transformations/awakenings/perfected-technique/traits/sign-of-mastery.dbu"
+    "transformations/awakenings/perfected-technique/traits/sign-of-mastery.dbu",
+    "signature/advantages/technique-variant.dbu",
+    "transformations/awakenings/technique-dedication/technique-dedication.dbu",
+    "transformations/awakenings/technique-dedication/traits/history-of-a-technique.dbu"
   ]
 }

@@ -326,6 +326,14 @@ export async function stopCharging(actor) {
   if (actor.system.conditions?.["guard-down"]) await setCondition(actor, "guard-down", 0);
 }
 
+/** The Signature Techniques made for a turn alone (moments-runtime.mjs turnTechnique) gone with it - and a charge held for one let go. */
+export async function turnTechniquesEnd(actor) {
+  const ids = Array.from(actor?.items ?? []).filter(each => each.flags?.["dbu-ttrpg"]?.turnTechnique).map(each => each.id);
+  if (!ids.length) return;
+  if (ids.includes(actor.system.charging?.maneuverId)) await (await import("./use-maneuver.mjs")).cancelCharge(actor);
+  await actor.deleteEmbeddedDocuments("Item", ids);
+}
+
 /** Nothing foreseen - Precognition's turn over, or its Round. */
 export const FORESEEN_NOTHING = Object.freeze({ opponentUuid: "", opponentName: "", active: false });
 
@@ -851,6 +859,8 @@ export function registerCombatHooks() {
       await offerSurpriseStrikes(leaving, combat);
       // Personal Space (3): whoever has them within their Melee Range as the turn ends - the Movement, out of sequence.
       (await import("./chat.mjs")).personalSpaceTurnEnd(leaving);
+      // Technique Dedication (5)'s Technique: "until the end of your turn".
+      await turnTechniquesEnd(leaving);
       // Sign of Mastery (5): 3+ Energy Charges this turn on the Favored Technique - that Technique, out of sequence.
       await (await import("./chat.mjs")).favoredTurnEnd(leaving);
 
@@ -1155,6 +1165,7 @@ export async function endEncounterFor(actor) {
   // Inherited Creativity's Technique: "for the remainder of the Combat Encounter".
   const made = Array.from(actor.items ?? []).filter(each => each.getFlag?.("dbu-ttrpg", "encounterTechnique")).map(each => each.id);
   if (made.length) await actor.deleteEmbeddedDocuments("Item", made);
+  await turnTechniquesEnd(actor);
   await firstRoundsEnd(actor);
   await regenerateWeapons(actor);
   // Delayed's records and Imminent marks, which only lasted for the Encounter.

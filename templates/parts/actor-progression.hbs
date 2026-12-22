@@ -181,7 +181,7 @@
             {{/each}}
             <td class="{{#if tpSummary.over}}dbu-over{{/if}}"
                 data-tooltip="{{tpSummary.spent}} spent of {{tpSummary.total}}: {{tpSummary.unique}} on Unique Abilities, {{tpSummary.techniques}} on Signature Techniques{{#if tpSummary.profiles}}, {{tpSummary.profiles}} on Profiles (Profile Buyout){{/if}}">{{tpSummary.left}}</td>
-            <td>{{tpSummary.total}}</td>
+            <td{{#if tpSummary.favored}} data-tooltip="{{tpSummary.favored}} of them for your Favored Technique's TP Cost"{{/if}}>{{tpSummary.total}}</td>
           </tr>
         </tbody>
       </table>

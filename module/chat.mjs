@@ -26272,8 +26272,8 @@ export function terrifyingSpeedOffer(message, actor) {
 export async function terrifyingTechniqueOffer(message, actor) {
   if (!message || (actor?.system?.effects?.slots?.["terrifyingTechnique.terrify"] !== true)) return;
   if (actor.getFlag?.(SCOPE, "terrifyingTechniqueRound") === roundKey()) return;
-  const { isFavoredTechnique } = await import("./data/item-maneuver.mjs");
-  if (!isFavoredTechnique(actor, actor.system.charging?.maneuverId ?? "")) return;
+  const { countsAsFavored } = await import("./favored.mjs");
+  if (!countsAsFavored(actor, actor.system.charging?.maneuverId ?? "")) return;
   const terrify = getManeuver("terrify");
   if (!terrify || whyNotSpecial(actor, terrify)) return;
   requestEdit(message, { type: "offer", offer: { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "terrify",
@@ -33348,7 +33348,8 @@ async function takeTechniqueOffer(message, actor, offer) {
   }
   // Any of them where the offer names no Advantage - Disarming Demeanor's; a Copied one alone - Feline Build's; the one named
   // - Perfect Mimicry's, the Copied Technique declared.
-  const techniques = actor.items.filter(item => (item.type === "maneuver") && (offer.technique?.itemId
+  const techniques = actor.items.filter(item => (item.type === "maneuver") && (offer.technique?.itemIds
+    ? offer.technique.itemIds.includes(item.id) : offer.technique?.itemId
     ? (item.id === offer.technique.itemId) : offer.technique?.copied
     ? countsAsCopied(item) : offer.technique?.any
     ? Boolean(item.system.signature?.level) : (item.system.advantages ?? []).includes(feature)));
@@ -38406,11 +38407,13 @@ export async function favoredTurnEnd(actor) {
   const encounter = game.combat?.id ?? "none";
   if ((slot !== true) || (held.combat !== encounter) || ((Number(held.n) || 0) < 3)
     || (actor.getFlag?.(SCOPE, "favoredChargesEncounter") === encounter)) return;
-  const { favoredTechniqueId } = await import("./favored.mjs");
-  const technique = actor.items?.get?.(favoredTechniqueId(actor));
-  if (!technique) return;
-  const offer = { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "signature-technique", maneuverName: technique.name,
-    reason: "Your turn ended, 3+ Energy Charges on it - once an Encounter", technique: { via: "", itemId: technique.id },
+  // Any that counts as it, a Technique Variant too - which, asked as it is taken.
+  const { favoredTechniques } = await import("./favored.mjs");
+  const techniques = favoredTechniques(actor);
+  if (!techniques.length) return;
+  const offer = { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "signature-technique",
+    maneuverName: (techniques.length === 1) ? techniques[0].name : "Favored Technique",
+    reason: "Your turn ended, 3+ Energy Charges on it - once an Encounter", technique: { via: "", itemIds: techniques.map(each => each.id) },
     grants: { encounterFlag: "favoredChargesEncounter" } };
   const card = (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor.id);
   if (card) requestEdit(card, { type: "offer", offer });

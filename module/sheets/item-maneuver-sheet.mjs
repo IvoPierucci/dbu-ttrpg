@@ -11,7 +11,7 @@ import { optionalRule } from "../optional-rules.mjs";
 import {
   LEVELS, choiceLabel, composeTechniqueEffects, featureCatalogue, featureChoiceOptions, featureDef, featureEntryTP, featureProblem,
   featureTP, isUltimate, maxRanks, profileKiPerTier, signatureOf, superProfileKiPerTier,
-  superProfileProblem, techniqueKiPerTier, techniqueTP, techniqueTPCharged, tierTpCap, godFinisherProblem
+  superProfileProblem, techniqueKiPerTier, techniqueTP, techniqueTPCharged, tierTpCap, turnTechniqueProblem, godFinisherProblem
 } from "../technique.mjs";
 
 /**
@@ -299,7 +299,7 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
       godProblem: sig.godFinisher ? godFinisherProblem(sig).replace(/^its Signature Technique/, "God Finisher's Technique") : "",
       // Inherited Creativity's: "That Signature Technique cannot possess any Disadvantages."
       encounterProblem: (sig.encounterOnly && sig.features.some(entry => featureDef(entry.id)?.owner === "disadvantages"))
-        ? "Inherited Creativity's Technique cannot possess any Disadvantages." : "",
+        ? "Inherited Creativity's Technique cannot possess any Disadvantages." : turnTechniqueProblem(sig, slots),
       unbuilt: !sig.profile
     };
 
@@ -356,7 +356,7 @@ export default class DBUManeuverSheet extends HandlebarsApplicationMixin(ItemShe
     }
 
     // What can be added: every feature not already on it, greyed where its Requirement fails.
-    const catalogue = featureCatalogue();
+    const catalogue = featureCatalogue(actor);
     const has = new Set(sig.features.map(entry => entry.id));
     const group = (label, list) => ({
       label,

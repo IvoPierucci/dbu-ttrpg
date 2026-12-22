@@ -1,0 +1,39 @@
+id: technique-dedication-history-of-a-technique
+name: History of a Technique
+order: 1
+slot: trait
+description: >
+  Despite the many ways you have altered it, your Favored Technique remains, fundamentally, the same.
+text: >
+  History of a Technique: Despite the many ways you have altered it, your Favored Technique remains, fundamentally, the same.
+  (1)-[Passive]: Increase the Strike and Wound Rolls of your Favored Technique by 1(T).
+  (2)-[Passive]: You gain access to the Technique Variant Advantage.
+  (3)-[Passive]: Upon gaining access to this Awakening, gain Technique Points equal to the TP Cost of your Favored Technique. You do not spend Technique Points when applying Advantages or removing Disadvantages from your Favored Technique, but it still possesses a TP Cost and is limited by the TP Cost Limit as usual.
+  (4)-[Triggered, 1/Encounter]: When using your Favored Technique, if that Attacking Maneuver has 3+ Energy Charges applied to it, you may apply the Complete Annihilation Super Profile to that Attacking Maneuver.
+  (5)-[Triggered/Start of Turn, 1/Encounter]: Create a Signature Technique of the same Foundation as your Favored Technique and with a TP Cost equal or lower than that of your Favored Technique. You have access to this Signature Technique until the end of your turn.
+
+---
+
+# (1) The Favored Technique's Strike and Wound Rolls (technique-attack.mjs), as Sign of Mastery (1)'s - the two together, 2(T).
+[passive, effect 1]
+favoredTechnique.strike += 1(T);
+favoredTechnique.wound += 1(T);
+
+# (2) Listed among the Advantages as a Technique is built (technique.mjs featureOpen).
+[passive, effect 2]
+allow advantage.access.technique-variant;
+
+# (3) As many Technique Points as the Favored Technique's TP Cost now (actor-character.mjs): what is put on it, or taken off it, later is paid
+# back as it is spent. Its TP Cost Limit said over as ever.
+[passive, effect 3]
+allow favoredTechnique.techniquePoints;
+
+# (4) In its attack's window, once an Encounter: Complete Annihilation, whose own Prerequisite is the 3+ Energy Charges (use-maneuver.mjs
+# grantedSuperProfile).
+[passive, effect 4]
+allow superProfileOffer.favoredCharged;
+
+# (5) Ticked on the turn's card, never Automatic: its builder opened, the Foundation and the TP it may have said there; gone at the end of the
+# turn (combat.mjs turnTechniquesEnd).
+[triggered/start-of-turn, 1/encounter, chosen, effect 5]
+turnTechnique();

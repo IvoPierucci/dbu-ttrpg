@@ -13,7 +13,7 @@
  */
 
 import { getSignatureFeature, getTrait, traitsOfKind } from "./effects/traits.mjs";
-import { favoredGifts } from "./favored.mjs";
+import { favoredGifts, useTechniqueWorth, variantFits } from "./favored.mjs";
 import { PROFILES, SUPER_PROFILES, areaMagnitude, magnitudeIndex, MAGNITUDES, profileOpen } from "./maneuvers.mjs";
 
 /** "Super, Ultimate or Dramatic Finisher." A Dramatic Finisher is an Ultimate. */
@@ -65,6 +65,7 @@ export function signatureOf(item) {
   // (the user's: free): its `chosenTechniqueFreeTP:` none of the character's, and "gained from a Transformation Trait" for the Ultimates' count.
   const chosenFree = chosenTechniqueFree(item);
   return {
+    itemId: item?.id ?? "",
     level: LEVELS[sig.level] ? sig.level : "super",
     foundation: sig.foundation ?? "",
     profile: sig.profile ?? "",
@@ -79,6 +80,8 @@ export function signatureOf(item) {
     kiPerTierOff: Math.max(0, Number(sig.kiPerTierOff) || 0),
     // Inherited Creativity's: made for the Combat Encounter alone - no Technique Points, no Disadvantages.
     encounterOnly: Boolean(item?.flags?.["dbu-ttrpg"]?.encounterTechnique),
+    // Technique Dedication (5)'s: made for this turn alone - no Technique Points; the Foundation and the most TP it may have.
+    turnOnly: item?.flags?.["dbu-ttrpg"]?.turnTechnique ?? null,
     freeTP: Math.max(0, Math.floor(Number(sig.freeTP) || 0), chosenFree),
     // Powerful Technique (3)'s Advantage, given - bought already, its TP refunded (techniqueTP).
     powerfulFree: powerfulFreeOf(item),
@@ -114,10 +117,18 @@ export function featureDef(id) {
   return getSignatureFeature(id);
 }
 
-/** Every feature there is, as a list per side, in name order. */
-export function featureCatalogue() {
+/**
+ * Whether an Advantage is open to this character: one only an effect gives access to (its file's `access:` - Technique Variant) where they
+ * have it (`advantage.access.<id>`), any other always.
+ */
+export function featureOpen(def, actor) {
+  return !def?.access || !actor || (actor.system?.effects?.slots?.[`advantage.access.${def.id}`] === true);
+}
+
+/** Every feature there is, as a list per side, in name order - for a character, those open to them. */
+export function featureCatalogue(actor = null) {
   return {
-    advantages: traitsOfKind("signature", "advantages"),
+    advantages: traitsOfKind("signature", "advantages").filter(def => featureOpen(def, actor)),
     disadvantages: traitsOfKind("signature", "disadvantages")
   };
 }
@@ -207,10 +218,22 @@ function powerfulFreeOf(item) {
 export function techniqueTPCharged(sig, slots = null) {
   // God Finisher's: "you do not spend any Technique Points" - and Inherited Creativity's, for the Encounter alone.
   // And Nameless Horde (4)'s 'Full Power' ones: "You have access to" them.
-  if (sig?.godFinisher || sig?.encounterOnly || sig?.fullPower) return 0;
+  if (sig?.godFinisher || sig?.encounterOnly || sig?.turnOnly || sig?.fullPower) return 0;
   // Earthling-Raised's "Reduce the Technique Point Cost to create a Signature Technique by 2 after all other calculations".
   const after = Number(slots?.["signature.tpCost"]?.add) || 0;
   return Math.max(0, techniqueTP(sig, slots) - Math.max(0, Number(sig.freeTP) || 0) + after);
+}
+
+useTechniqueWorth((item, slots) => techniqueTP(signatureOf(item), slots));
+
+/** What keeps Technique Dedication (5)'s Technique from being the one it asks for, or "": the same Foundation, its TP Cost or less. */
+export function turnTechniqueProblem(sig, slots = null) {
+  const asked = sig?.turnOnly;
+  if (!asked) return "";
+  const said = [];
+  if (asked.foundation && sig.foundation && (sig.foundation !== asked.foundation)) said.push(`of the ${asked.foundation[0].toUpperCase()}${asked.foundation.slice(1)} Foundation`);
+  if (techniqueTP(sig, slots) > (Number(asked.cap) || 0)) said.push(`worth ${Number(asked.cap) || 0} TP at most`);
+  return said.length ? `Made for this turn: it must be ${said.join(" and ")}, as your Favored Technique.` : "";
 }
 
 /** God Finisher's Technique: "a total TP Cost of 50 or less". */
@@ -450,6 +473,7 @@ export function buildArea({ profiles = [], features = [], choices = {}, weaponAr
  *   skill:<id>>=<n>               the character's Skill Ranks
  *   choice-skill>=<n>             the Skill this feature chose, in the character's Ranks
  *   maneuver:<id>                 the character has the Maneuver
+ *   favored-variant               the Foundation of the character's Favored Technique, and not that Technique itself
  *   alignment                     the character's Z-Soul is not Neutral
  *   threshold:<key>               at that Health Threshold or worse
  *   charges>=<n>                  Energy Charges on the attack
@@ -510,6 +534,7 @@ function evaluateAtom(atom, ctx) {
       return ((ctx.ranks?.(id) ?? 0) > 0) && (ctx.choiceOf?.(id) === value);
     }
     case "maneuver": return actor ? hasManeuver(actor, arg) : null;
+    case "favored-variant": return actor ? variantFits(actor, ctx.itemId ?? "", ctx.foundation ?? "") : null;
     case "alignment": return actor ? ((Number(actor.system?.alignment) || 0) !== 0) : null;
     case "threshold": {
       if (!actor) return null;
@@ -552,6 +577,7 @@ export function requirementContext(sig, { actor = null, area, charges, ultimate,
   const features = expandedFeatures(sig);
   return {
     actor,
+    itemId: sig.itemId ?? "",
     profiles,
     foundation: foundation ?? sig.foundation ?? "",
     ultimate: (ultimate !== undefined) ? ultimate : isUltimate(sig.level),
@@ -580,6 +606,7 @@ export function featureProblem(id, sig, options = {}) {
   if ((id === "short-range") && (options.actor?.system?.effects?.slots?.["cerealianGenes.noShortRange"] === true)) {
     return "Cerealian Genes: none of your Signature Techniques may possess it.";
   }
+  if (!featureOpen(def, options.actor)) return `No access to ${def.name}.`;
   if (!def.requires) return "";
   const ctx = { ...requirementContext(sig, options), choice: choiceOf(sig, id) };
   return requirementHolds(def.requires, ctx) ? "" : `Requirement: ${def.requirement}`;

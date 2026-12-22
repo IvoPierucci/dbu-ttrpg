@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Technique Dedication: a Lesser Awakening of your Favored Technique - its Strike and Wound, its TP Cost back (and whatever you put on it later),
+  Complete Annihilation on it with 3+ Energy Charges, and a Signature Technique made for one turn. With it the Technique Variant Advantage: another
+  Technique of its Foundation that counts as your Favored one.
 - Perfected Technique: a Lesser Awakening of your Favored Technique - its Strike and Wound, an Advantage of up to 10 TP for free, one of its
   Disadvantages ignored once a Round (the one that keeps you from using it too; in a Duel and a United Attack as well), the Technique out of sequence after 3 Energy Charges, and All Out
   or Complete Annihilation on it below Injured. Technician (5) takes Inefficiency's Ki off with the rest.

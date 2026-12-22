@@ -16,7 +16,7 @@ import { inNormalState, inTransformationOf, traitStanding } from "./transformati
 import { getTrait } from "./effects/traits.mjs";
 import { featureRanks } from "./signature.mjs";
 import { ULTIMATES_PER_ENCOUNTER, featureDef } from "./technique.mjs";
-import { isFavoredTechnique } from "./favored.mjs";
+import { countsAsFavored, isFavoredTechnique } from "./favored.mjs";
 
 /** The entry that counts one Ultimate used this Combat Encounter, across every Technique. */
 export const ULTIMATE_USE = "encounter:ultimate-technique";
@@ -47,6 +47,7 @@ export function thresholdRank(actor) {
 /**
  * Sign of Mastery (4): "If you use your Favored Technique, you may choose one of its Disadvantages. Ignore that Disadvantage for the duration
  * of that Attacking Maneuver" (`favoredTechnique.ignoreDisadvantage`) - whether it is open for this use: once a Round, none ignored on it yet.
+ * "This effect does not apply to any Signature Technique that is treated as your Favored Technique through the Technique Variant Advantage."
  */
 export function mayIgnoreDisadvantage(actor, technique) {
   if ((actor?.system?.effects?.slots?.["favoredTechnique.ignoreDisadvantage"] !== true) || technique?.ignoredDisadvantage) return false;
@@ -298,15 +299,12 @@ export function chosenTechniqueTrait(actor, techniqueId) {
   }) ?? null;
 }
 
-/** Flexible Technique (2): open on this Technique - the Favored one, its once an Encounter not spent. */
+/** Flexible Technique (2): open on this Technique - one that counts as the Favored one, its once an Encounter not spent. */
 export function flexibleOpen(actor, technique) {
   if (actor?.system?.effects?.slots?.["flexible.technique"] !== true) return false;
   const encounter = globalThis.game?.combat?.id ?? "none";
   if (actor.getFlag?.("dbu-ttrpg", "flexibleProfileEncounter") === encounter) return false;
-  const favored = Array.from(actor.items ?? []).find(each => (each.type === "talent")
-    && (each.flags?.["dbu-ttrpg"]?.sourceId === "favored-technique"));
-  const id = technique?.itemId || technique?.id;
-  return Boolean(id) && ((favored?.system?.chosen ?? []).find(entry => entry.key === "favored-technique")?.value === id);
+  return countsAsFavored(actor, technique?.itemId || technique?.id);
 }
 
 export function techniqueUseEntries(technique, { ascended = false } = {}) {

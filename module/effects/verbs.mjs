@@ -1584,6 +1584,13 @@ export const VERBS = Object.freeze({
     names: [],
     doc: "Lock On's: an Opponent on the scene, asked of whoever plays them, their Target till the start of their next turn."
   },
+  turnTechnique: {
+    args: [0, 0],
+    names: [],
+    wantsUse: true,
+    doc: "Technique Dedication (5)'s: a Signature Technique made now, of the Favored Technique's Foundation and of its TP Cost or less - no "
+       + "Technique Points spent - its builder opened for whoever plays them, gone at the end of their turn (combat.mjs)."
+  },
   encounterTechnique: {
     args: [0, 0],
     names: [],

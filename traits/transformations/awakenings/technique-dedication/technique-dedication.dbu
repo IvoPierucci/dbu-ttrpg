@@ -1,0 +1,29 @@
+id: technique-dedication
+name: Technique Dedication
+type: awakening
+subtype: lesser
+origin: mind
+racial: Any
+prerequisites: Favored Technique Talent
+tier: 1+
+maxStacks: 1
+bonuses: FO +1, IN +1, MA +1
+description: >
+  You have specialized so heavily into a single technique that it becomes defining- you warp it, change it, alter it in every way until it’s no longer recognizable, but ultimately, it remains the same. This mindset grants you great flexibility in combat, allowing you to reap the full rewards of your extended experimentation, regardless of which tools you need to use to win the day.
+text: >
+  You have specialized so heavily into a single technique that it becomes defining- you warp it, change it, alter it in every way until it’s no longer recognizable, but ultimately, it remains the same. This mindset grants you great flexibility in combat, allowing you to reap the full rewards of your extended experimentation, regardless of which tools you need to use to win the day.
+
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Mind / Prerequisite(s): Favored Technique Talent / Maximum No of Stacks: 1 / Tier of Power Requirement. 1+
+  AG – · FO +1 · TE – · SC – · IN +1 · MA +1 · PE –
+
+  History of a Technique: Despite the many ways you have altered it, your Favored Technique remains, fundamentally, the same.
+  (1)-[Passive]: Increase the Strike and Wound Rolls of your Favored Technique by 1(T).
+  (2)-[Passive]: You gain access to the Technique Variant Advantage.
+  (3)-[Passive]: Upon gaining access to this Awakening, gain Technique Points equal to the TP Cost of your Favored Technique. You do not spend Technique Points when applying Advantages or removing Disadvantages from your Favored Technique, but it still possesses a TP Cost and is limited by the TP Cost Limit as usual.
+  (4)-[Triggered, 1/Encounter]: When using your Favored Technique, if that Attacking Maneuver has 3+ Energy Charges applied to it, you may apply the Complete Annihilation Super Profile to that Attacking Maneuver.
+  (5)-[Triggered/Start of Turn, 1/Encounter]: Create a Signature Technique of the same Foundation as your Favored Technique and with a TP Cost equal or lower than that of your Favored Technique. You have access to this Signature Technique until the end of your turn.
+
+---
+
+# Its own effects are its Trait's (traits/); its numbers are read from the header above (transformations.mjs). The Technique Variant Advantage it
+# gives access to is with the others (traits/signature/advantages/technique-variant.dbu).

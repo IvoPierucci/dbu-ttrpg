@@ -8,6 +8,7 @@ import { applyPassives, applySlot, permits } from "../effects/interpreter.mjs";
 import { programsFor } from "../effects/registry.mjs";
 import { evaluate } from "../effects/conditions.mjs";
 import { getTrait } from "../effects/traits.mjs";
+import { favoredTechniqueTP } from "../favored.mjs";
 import { hardnessValue } from "../features.mjs";
 import { MAX_WEATHER_TIER } from "../weather.mjs";
 import { LIGHT_LEVEL_MAX, LIGHT_LEVEL_MIN } from "../light.mjs";
@@ -2745,6 +2746,9 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // The bulk of the pass. Everything an amount could read is settled by now, so this
     // is where most effects land.
     runPhase(this, "core");
+    // Technique Dedication (3): "gain Technique Points equal to the TP Cost of your Favored Technique. You do not spend Technique Points when
+    // applying Advantages or removing Disadvantages from your Favored Technique" - its TP Cost as it is now, so what is put on it is paid back too.
+    if (this.effects?.slots?.["favoredTechnique.techniquePoints"] === true) this.techniquePoints += favoredTechniqueTP(this.parent, this.effects.slots);
 
     // Ingenuity, a rule of Scholarship: "It is a unique Aptitude that is equal to your Scholarship
     // Modifier at the time of creating/modifying an Item (ignoring any bonuses from Enhancements and

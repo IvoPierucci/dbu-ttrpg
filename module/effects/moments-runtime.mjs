@@ -920,6 +920,26 @@ async function runVerb(actor, call, context) {
       return askedApart(askLockOn(actor), "Lock On");
     }
 
+    case "turnTechnique": {
+      const { favoredTechniqueId, favoredTechniqueTP } = await import("../favored.mjs");
+      const favored = actor.items?.get?.(favoredTechniqueId(actor));
+      const named = call?.use?.name || "A Technique for this turn";
+      const cap = favoredTechniqueTP(actor);
+      if (!favored || !cap) {
+        ui.notifications.warn(`${actor.name}: ${named} - no Favored Technique chosen, or it is not built yet.`);
+        return UNSPENT;
+      }
+      const foundation = favored.system.signature.foundation ?? "";
+      const [item] = await actor.createEmbeddedDocuments("Item", [{
+        name: `${favored.name} (this turn)`, type: "maneuver", img: favored.img ?? "icons/magic/lightning/bolt-strike-blue.webp",
+        flags: { "dbu-ttrpg": { turnTechnique: { foundation, cap } } },
+        system: { type: "standard", attacking: true, requiresTarget: true, tags: ["signature"], signature: { level: "super", foundation } }
+      }]);
+      const { openForPlayer } = await import("../chat.mjs");
+      return openForPlayer(actor, item, `${named}: build its Signature Technique - ${foundation ? `${foundation[0].toUpperCase()}${foundation.slice(1)}, ` : ""}up to ${cap} TP, `
+        + "no Technique Points spent. Gone at the end of the turn.");
+    }
+
     case "encounterTechnique": {
       const { tierTpCap } = await import("../technique.mjs");
       const cap = tierTpCap(actor.system.baseTierOfPower);

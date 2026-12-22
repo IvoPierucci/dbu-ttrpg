@@ -6358,7 +6358,8 @@ export async function askAngelicAdvantage(actor, maneuver, declared) {
   if ((actor.system.threshold?.key ?? "healthy") !== "healthy") return declared;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "angelicAdvantageRound") === round) return declared;
-  const choices = traitsOfKind("signature", "advantages").filter(each => (Number(each.tpCost) || 0) && (Number(each.tpCost) <= 10))
+  const { featureOpen } = await import("./technique.mjs");
+  const choices = traitsOfKind("signature", "advantages").filter(each => (Number(each.tpCost) || 0) && (Number(each.tpCost) <= 10) && featureOpen(each, actor))
     .sort((a, b) => a.name.localeCompare(b.name));
   if (!choices.length) return declared;
   const picked = await declareQuestion(actor, declared, { key: "angelicAdvantage", slot: "angelic.advantage", kind: "choice", none: "none",
@@ -6479,8 +6480,8 @@ export async function noteEnergyCharge(actor) {
   // Sign of Mastery (5): how many this turn, yours, with the Favored Technique declared - read as it ends (chat.mjs favoredTurnEnd).
   if (actor?.system?.effects?.slots?.["favoredTechnique.afterCharges"] === true) {
     const { isTheirTurnNow } = await import("./durations.mjs");
-    const { isFavoredTechnique } = await import("./favored.mjs");
-    if (isTheirTurnNow(actor) && isFavoredTechnique(actor, actor.system.charging?.maneuverId ?? "")) {
+    const { countsAsFavored } = await import("./favored.mjs");
+    if (isTheirTurnNow(actor) && countsAsFavored(actor, actor.system.charging?.maneuverId ?? "")) {
       const held = actor.getFlag?.("dbu-ttrpg", "favoredCharges");
       const combat = game.combat?.id ?? "none";
       await actor.setFlag("dbu-ttrpg", "favoredCharges", { combat, n: ((held?.combat === combat) ? (Number(held.n) || 0) : 0) + 1 });

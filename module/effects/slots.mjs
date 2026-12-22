@@ -796,6 +796,11 @@ const TABLE = [
   { key: "favoredTechnique.ignoreDisadvantage", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "One of the Favored Technique's Disadvantages ignored for an attack, chosen, once a Round (technique-use.mjs, use-maneuver.mjs "
        + "askTechniqueDeclaration) - Sign of Mastery (4)." },
+  { key: "favoredTechnique.techniquePoints", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "Technique Points more, as many as the Favored Technique's TP Cost (actor-character.mjs) - Technique Dedication (3)." },
+  { key: "superProfileOffer.favoredCharged", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "The Favored Technique with 3+ Energy Charges, once an Encounter: Complete Annihilation offered on it (use-maneuver.mjs "
+       + "grantedSuperProfile) - Technique Dedication (4)." },
   { key: "favoredTechnique.afterCharges", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "Your turn ended with 3+ uses of Energy Charge on the Favored Technique: that Technique out of sequence, once an Encounter (chat.mjs "
        + "favoredTurnEnd) - Sign of Mastery (5)." },
@@ -1398,6 +1403,8 @@ const PATTERNS = [
     doc: "Written at declare-maneuver: the Divine Ki Points spent on this attack's Ki Point Cost and its Strike Roll on its Wound (Godly Training (2))." },
   { match: /^clash\.godlyWin$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "Times an Encounter (once a Round) a Might or Saving Throw Clash an Opponent out of God Ki opened is won, asked (chat.mjs godlyWins)." },
+  { match: /^advantage\.access\.([a-z0-9-]+)$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
+    doc: "Access to an Advantage whose file asks for it (`access:` - technique.mjs featureOpen): Technique Variant, Technique Dedication (2)'s." },
   { match: /^clash\.otherOpenedSave\.(corporeal|impulsive|cognitive|morale)$/, phase: PHASES.CORE, kind: N, ops: NUMERIC, valid: () => true,
     doc: "Added to that Saving Throw in a Clash another Character opened against you, an Ally too (chat.mjs otherOpenedClashBonus) - "
        + "Pride of Sadala (2)'s." },

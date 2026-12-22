@@ -12,7 +12,7 @@ import { areAllies, areOpponents } from "./allies.mjs";
 import { isCharacter } from "./actor-types.mjs";
 import { karmaAvailable } from "./fusion.mjs";
 import { favoredChoiceOf } from "./data/item-maneuver.mjs";
-import { isFavoredTechnique as favoredOf } from "./favored.mjs";
+import { countsAsFavored as favoredOf } from "./favored.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
 import {
   MANEUVER_TYPES,
@@ -1000,7 +1000,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
     && ((Number(actor.system.resources?.adaptation?.stacks) || 0) > 0);
   if (earthlingFree || earthlingPaid) {
     const { featureCatalogue, featureTP, maxRanks } = await import("./technique.mjs");
-    earthlingOffered = featureCatalogue().advantages.filter(def => (def.choose !== "text") && (ranks(def.id) < maxRanks(def)))
+    earthlingOffered = featureCatalogue(actor).advantages.filter(def => (def.choose !== "text") && (ranks(def.id) < maxRanks(def)))
       // The next rank's own price - featureTP reads 0 ranks as 1, so a first rank is priced on its own.
       .map(def => ({ def, rank: ranks(def.id) + 1,
         tp: ranks(def.id) ? featureTP(def, ranks(def.id) + 1) - featureTP(def, ranks(def.id)) : featureTP(def, 1) }))
@@ -1031,7 +1031,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
     const { featureCatalogue, featureTP, maxRanks } = await import("./technique.mjs");
     const copied = new Set(Array.from(actor.items ?? []).filter(item => (item.type === "maneuver") && countsAsCopied(item))
       .flatMap(item => (item.system?.signature?.features ?? []).map(entry => entry.id)));
-    thinkingOffered = featureCatalogue().advantages.filter(def => copied.has(def.id) && (def.choose !== "text")
+    thinkingOffered = featureCatalogue(actor).advantages.filter(def => copied.has(def.id) && (def.choose !== "text")
       && (ranks(def.id) < maxRanks(def)))
       .map(def => ({ def, rank: ranks(def.id) + 1,
         tp: ranks(def.id) ? featureTP(def, ranks(def.id) + 1) - featureTP(def, ranks(def.id)) : featureTP(def, 1) }))
@@ -1054,7 +1054,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
       || ((actor.system.effects?.slots?.["standOut.fullPowerAdvantage"] === true) && Boolean(technique.fullPower)));
   if (standOutOpen) {
     const { featureCatalogue, featureTP, maxRanks } = await import("./technique.mjs");
-    standOutOffered = featureCatalogue().advantages.filter(def => (def.choose !== "text") && (ranks(def.id) < maxRanks(def)))
+    standOutOffered = featureCatalogue(actor).advantages.filter(def => (def.choose !== "text") && (ranks(def.id) < maxRanks(def)))
       .map(def => ({ def, rank: ranks(def.id) + 1,
         tp: ranks(def.id) ? featureTP(def, ranks(def.id) + 1) - featureTP(def, ranks(def.id)) : featureTP(def, 1) }))
       .filter(entry => (entry.tp > 0) && (entry.tp <= 10));
@@ -1078,7 +1078,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   if (!joining && (actor.system.effects?.slots?.["signature.efficientAdvantage"] === true)
     && (actor.getFlag?.("dbu-ttrpg", "efficientAdvantageRound") !== round)) {
     const { featureCatalogue, featureTP, maxRanks } = await import("./technique.mjs");
-    efficientOffered = featureCatalogue().advantages.filter(def => (def.choose !== "text") && (ranks(def.id) < maxRanks(def)))
+    efficientOffered = featureCatalogue(actor).advantages.filter(def => (def.choose !== "text") && (ranks(def.id) < maxRanks(def)))
       .map(def => ({ def, rank: ranks(def.id) + 1,
         tp: ranks(def.id) ? featureTP(def, ranks(def.id) + 1) - featureTP(def, ranks(def.id)) : featureTP(def, 1) }))
       .filter(entry => (entry.tp > 0) && (entry.tp <= 10));
@@ -1189,12 +1189,13 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   // Flexible Technique: the Favored Technique's declaration - (1) Accurate and Power Shot traded rank for rank, or Efficiency
   // where it has neither; (2) once an Encounter, another Profile of its Foundation.
   const { isFavoredTechnique } = await import("./data/item-maneuver.mjs");
-  const flexible = (actor.system.effects?.slots?.["flexible.technique"] === true) && Boolean(declared.foundation)
-    && isFavoredTechnique(actor, technique.itemId);
+  // (1) changes its Advantages: the Favored Technique's alone, not a Technique Variant's; (2) its Profile: either's.
+  const flexHeld = (actor.system.effects?.slots?.["flexible.technique"] === true) && Boolean(declared.foundation);
+  const flexible = flexHeld && isFavoredTechnique(actor, technique.itemId);
   const flexAccMost = flexible ? Math.min(ranks("accurate"), 3 - ranks("power-shot")) : 0;
   const flexPsMost = flexible ? Math.min(ranks("power-shot"), 3 - ranks("accurate")) : 0;
   const flexEfficiency = flexible && !ranks("accurate") && !ranks("power-shot") && !has("inefficiency") && (ranks("efficiency") < 2);
-  const flexProfiles = (flexible && (actor.getFlag?.("dbu-ttrpg", "flexibleProfileEncounter") !== (game.combat?.id ?? "none")))
+  const flexProfiles = (flexHeld && favoredOf(actor, technique.itemId) && (actor.getFlag?.("dbu-ttrpg", "flexibleProfileEncounter") !== (game.combat?.id ?? "none")))
     ? Object.entries(PROFILES).filter(([id, profile]) => (id !== declared.profile) && profile.label && Array.isArray(profile.foundations)
       && profile.foundations.includes(declared.foundation) && profileOpen(actor, id)).map(([id, profile]) => [id, profile.label]) : [];
   if (flexAccMost) {
@@ -1562,7 +1563,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
     return null;
   }
   // Powerful Technique (1), (2): the Favored Technique's Wound - not another Profile's, Flexible Technique (2)'s other Technique.
-  if ((actor.system.effects?.slots?.["powerful.technique"] === true) && isFavoredTechnique(actor, technique.itemId)
+  if ((actor.system.effects?.slots?.["powerful.technique"] === true) && favoredOf(actor, technique.itemId)
     && !answers.flexibleProfile) {
     const below = Math.max(0, ["healthy", "bruised", "injured", "critical"].indexOf(actor.system.threshold?.key ?? "healthy"));
     const rows = [
@@ -3808,8 +3809,7 @@ export async function uniqueTechniqueOffer(actor, maneuver, declared) {
   if (actor.system.effects?.slots?.["unique.multiProfile"] !== true) return "";
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "uniqueTechniqueRound") === round) return "";
-  const { isFavoredTechnique } = await import("./data/item-maneuver.mjs");
-  if (!isFavoredTechnique(actor, maneuver.itemId)) return "";
+  if (!favoredOf(actor, maneuver.itemId)) return "";
   const talent = Array.from(actor.items ?? []).find(item => (item.type === "talent")
     && (item.flags?.["dbu-ttrpg"]?.sourceId === "unique-technique"));
   const unique = (talent?.system?.chosen ?? []).find(entry => entry.key === "unique-technique")?.value ?? "";
@@ -6318,7 +6318,7 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
       && each.system?.unique?.finishSign && (each.system.unique.finishTechnique === maneuver.itemId));
     if (finishing) collected += Number(actor.system.resources?.finisher?.stacks) || 0;
     if ((maneuver.id === "signature-technique") && !declared.flexibleProfile && (actor.system.effects?.slots?.["favored.technique"] === true)
-      && (await import("./data/item-maneuver.mjs")).isFavoredTechnique(actor, maneuver.itemId)) collected += 1;
+      && favoredOf(actor, maneuver.itemId)) collected += 1;
     declared = { ...declared, modifiers: [...appliedModifiers(taken), ...drawnRows(actor, maneuver, weaponItem?.id ?? "").rows],
       modifierKi: taken.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0) };
     // What answers its declaration (declare-maneuver) - Crimson Sacrifice's, God of Judgment's... - read as Slots, nothing run.
@@ -8851,7 +8851,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // Energy Charge."
     + (((maneuver.id === "signature-technique") && declared && !declared.flexibleProfile
       && (actor.system.effects?.slots?.["favored.technique"] === true)
-      && (await import("./data/item-maneuver.mjs")).isFavoredTechnique(actor, maneuver.itemId)) ? 1 : 0);
+      && favoredOf(actor, maneuver.itemId)) ? 1 : 0);
 
   // The height, now that it is certain to happen. The mark is the file's - `[on used]`
   // gains it and clocks it - and this is the half a script cannot do: a rank is a field,
@@ -10302,7 +10302,11 @@ export function grantedSuperProfiles(actor, maneuver, declared) {
     ...((slots["superProfileOffer.favored"] === true) && (actor.getFlag?.("dbu-ttrpg", "favoredProfileEncounter") !== encounterNow)
       && favoredOf(actor, maneuver.itemId)
       ? [{ id: "all-out", flag: "favoredProfileEncounter", when: encounterNow, said: "once an Encounter" },
-        { id: "complete-annihilation", flag: "favoredProfileEncounter", when: encounterNow, said: "once an Encounter" }] : [])
+        { id: "complete-annihilation", flag: "favoredProfileEncounter", when: encounterNow, said: "once an Encounter" }] : []),
+    // Technique Dedication (4): "if that Attacking Maneuver has 3+ Energy Charges applied to it" - Complete Annihilation's own Prerequisite.
+    ...((slots["superProfileOffer.favoredCharged"] === true) && (actor.getFlag?.("dbu-ttrpg", "favoredChargedEncounter") !== encounterNow)
+      && favoredOf(actor, maneuver.itemId)
+      ? [{ id: "complete-annihilation", flag: "favoredChargedEncounter", when: encounterNow, said: "with 3+ Energy Charges, once an Encounter" }] : [])
   ];
   return sources;
 }

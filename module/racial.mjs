@@ -970,7 +970,8 @@ export async function choicesFor(kind, source = null, { actor = null, earlier = 
   // whose Requirement it does not meet, or that it has already, last and saying so, none left out.
   if ((kind === "advantageUpTo10") || (kind === "favoredAdvantage")) {
     const { traitsOfKind } = await import("./effects/traits.mjs");
-    const offered = traitsOfKind("signature", "advantages").filter(each => (Number(each.tpCost) || 0) && (Number(each.tpCost) <= 10))
+    const { featureOpen } = await import("./technique.mjs");
+    const offered = traitsOfKind("signature", "advantages").filter(each => (Number(each.tpCost) || 0) && (Number(each.tpCost) <= 10) && featureOpen(each, actor))
       .sort((a, b) => a.name.localeCompare(b.name));
     const { favoredTechniqueId } = await import("./favored.mjs");
     const technique = (kind === "favoredAdvantage") ? actor?.items?.get?.(favoredTechniqueId(actor)) : null;

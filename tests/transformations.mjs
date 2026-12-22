@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala and Perfected Technique 2026-12-21)", files.length, 126);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique and Technique Dedication 2026-12-21)", files.length, 127);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -4902,6 +4902,88 @@ allow counter.free;`).program.blocks[0].requires;
       [suffering({ impediment: 1, pinned: 1 }), suffering({ pinned: 1, suffocating: 1, transfigured: 1 }), suffering({})],
       [[["clearConditions", ["pinned", "suffocating", "transfigured"]]], [], []]);
   }
+  // Technique Dedication (the owner's link, 2026-12-21), and its Technique Variant Advantage.
+  {
+    const file = T.transformationFile("technique-dedication");
+    check("Technique Dedication: a Lesser Mind Awakening for any race, Tier 1+, one Stack, Favored Technique its Prerequisite; FO, IN and MA +1",
+      [file.subtype, file.origin, file.racial, file.tier, String(file.maxStacks), file.prerequisites, String(file.bonuses).replace(/\s*,\s*/g, ", ")],
+      ["lesser", "mind", "Any", "1+", "1", "Favored Technique Talent", "FO +1, IN +1, MA +1"]);
+    const F = await import(modUrl("favored.mjs")), TQ = await import(modUrl("technique.mjs")), TA = await import(modUrl("technique-attack.mjs"));
+    const TU = await import(modUrl("technique-use.mjs")), UMD = await import(modUrl("use-maneuver.mjs")), RT = await import(modUrl("effects/moments-runtime.mjs"));
+    const CBD = await import(modUrl("combat.mjs"));
+    const flags = {};
+    const VARIANT = [{ id: "technique-variant", ranks: 1, choice: "" }];
+    // T1 the Favored one (Energy, 26 TP), T2 a Variant, T3 a Variant of another Foundation, T4 none.
+    const made = (id, both = false) => {
+      const actor = held(id);
+      const technique = (key, foundation, features) => ({ id: key, type: "maneuver", name: key, flags: {}, parent: actor,
+        system: { tags: ["signature"], signature: { level: "super", foundation, profile: "beam", features } } });
+      const extra = both ? { id: "sig", type: "racial", name: "Sign of Mastery", flags: { "dbu-ttrpg": { sourceId: "perfected-technique-sign-of-mastery" } }, system: { chosen: [] } } : null;
+      const items = [...Array.from(actor.items), { id: "tal", type: "talent", name: "Favored Technique", flags: { "dbu-ttrpg": { sourceId: "favored-technique" } }, system: { chosen: [
+        { key: "favored-technique", value: "T1" }, { key: "favored-technique#2", value: "homing" }] } }, ...(extra ? [extra] : []),
+        technique("T1", "energy", [{ id: "power-shot", ranks: 3, choice: "" }]), technique("T2", "energy", VARIANT), technique("T3", "magic", VARIANT), technique("T4", "energy", [])];
+      items.get = key => items.find(each => each.id === key);
+      Object.assign(actor, { name: "Yamcha", type: "character", id: "yam", uuid: "Actor.me", isOwner: true, items, getFlag: (scope, key) => flags[key],
+        setFlag: async (scope, key, value) => { flags[key] = value; }, testUserPermission: () => false, update: async () => {} });
+      return actor;
+    };
+    const dedicated = made("technique-dedication"), plain = made("grappler-awakening");
+    check("Technique Variant: 7 TP, counts as the Favored Technique where of its Foundation - never itself one, nor of another Foundation, nor without it",
+      [getTrait("technique-variant").tpCost, ["T1", "T2", "T3", "T4", ""].map(id => F.countsAsFavored(dedicated, id)), F.isFavoredTechnique(dedicated, "T2"),
+       F.favoredTechniques(dedicated).map(each => each.id), ["T1", "T2", "T3"].map(id => F.variantFits(dedicated, id, dedicated.items.get(id).system.signature.foundation))],
+      [7, [true, true, false, false, false], false, ["T1", "T2"], [false, true, false]]);
+    const sigOf = id => TQ.signatureOf(dedicated.items.get(id));
+    check("(2) listed for who has access alone; its Requirement read as the Technique is built; no TP given to it by what the Favored one is given",
+      [[dedicated, plain, null].map(actor => TQ.featureCatalogue(actor).advantages.some(each => each.id === "technique-variant")),
+       ["T2", "T3"].map(id => TQ.featureProblem("technique-variant", sigOf(id), { actor: dedicated }).startsWith("Requirement")), TQ.featureProblem("technique-variant", sigOf("T2"), { actor: plain }),
+       sigOf("T2").features.map(each => each.id)], [[true, false, true], [false, true], "No access to Technique Variant.", ["technique-variant"]]);
+    const attackOf = (actor, itemId, advantages = [], foundation = "energy") => ({ technique: TA.techniqueAttack(actor, { itemId, name: itemId, advantages, level: "super" }, { profile: "beam", foundation, charges: 0 }, { targets: [{}], shaken: [] }) });
+    const given = attack => [TA.techniqueStrikeParts(dedicated, attack), TA.techniqueWoundParts(dedicated, attack)].map(parts => parts.filter(part => part.label === "History of a Technique").map(part => part.value));
+    check("(1) Strike and Wound 1(T) on the Favored Technique and on its Variant - not on one of another Foundation, nor any other",
+      [given(attackOf(dedicated, "T1")), given(attackOf(dedicated, "T2", ["technique-variant"])), given(attackOf(dedicated, "T3", ["technique-variant"], "magic")), given(attackOf(dedicated, "T4"))],
+      [[[T4], [T4]], [[T4], [T4]], [[], []], [[], []]]);
+    const two = { ...dedicated.system.effects.slots, "favoredTechnique.strike": { add: 2 * T4, parts: [{ source: "History of a Technique", value: T4 }, { source: "Sign of Mastery", value: T4 }] } };
+    check("both Awakenings' on a row each", TA.techniqueStrikeParts({ system: { tierOfPower: T4, effects: { slots: two } } }, attackOf(dedicated, "T1")).filter(part => part.value === T4).map(part => part.label),
+      ["History of a Technique", "Sign of Mastery"]);
+    // (3): the character read again, its Techniques there.
+    const pointsOf = (actor, more = []) => { const sig = actor.items.get("T1").system.signature, was = sig.features; sig.features = [...was, ...more];
+      actor.system.parent.items = actor.items; actor.system.prepareBaseData?.(); actor.system.prepareDerivedData(); sig.features = was; return actor.system.techniquePoints; };
+    const base = pointsOf(plain);
+    check("(3) as many Technique Points as the Favored Technique's TP Cost - an Advantage put on it later (Accurate, 3) paid back; none without the Trait",
+      [F.favoredTechniqueTP(dedicated), pointsOf(dedicated) - base, pointsOf(dedicated, [{ id: "accurate", ranks: 1, choice: "" }]) - base, TQ.techniqueTP(sigOf("T1"))], [26, 26, 29, 26]);
+    // (4).
+    const savedGame = globalThis.game;
+    globalThis.game = { ...(savedGame ?? {}), combat: { id: "fight", round: 1, started: true, combatant: null }, user: { targets: new Set() } };
+    const granted = (itemId, superProfile = "") => UMD.grantedSuperProfiles(dedicated, { itemId, signature: true, superProfile }, {}).map(entry => [entry.id, entry.said]);
+    const annihilation = [["complete-annihilation", "with 3+ Energy Charges, once an Encounter"]];
+    const four = [granted("T1"), granted("T2"), granted("T4")]; flags.favoredChargedEncounter = "fight"; four.push(granted("T1")); delete flags.favoredChargedEncounter;
+    const superOf = charges => TA.techniqueAttack(dedicated, { itemId: "T1", name: "T1", advantages: [], level: "super", superProfile: "complete-annihilation" }, { profile: "beam", foundation: "energy", charges }, { targets: [{}], shaken: [] }).superProfile;
+    check("(4) Complete Annihilation on the Favored Technique and its Variant, once an Encounter - applying with 3 Energy Charges, not 2", [four, superOf(3), superOf(2)],
+      [[annihilation, annihilation, [], []], "complete-annihilation", ""]);
+    check("Sign of Mastery (4)'s Disadvantage ignored on the Favored Technique itself, not on a Variant (its own words)",
+      (slots => { const actor = { ...dedicated, system: { effects: { slots } }, items: dedicated.items, getFlag: () => undefined };
+        return ["T1", "T2"].map(itemId => TU.mayIgnoreDisadvantage(actor, { itemId })); })({ "favoredTechnique.ignoreDisadvantage": true }), [true, false]);
+    // (5).
+    const built = [], gone = [], opened = [];
+    const savedUi = globalThis.ui;
+    globalThis.ui = { notifications: { info: text => opened.push(text), warn: text => opened.push(text), error: () => {} } };
+    globalThis.game.users = Object.assign([globalThis.game.user], { activeGM: globalThis.game.user });
+    dedicated.createEmbeddedDocuments = async (type, [data]) => { built.push(data); return [{ ...data, id: "NEW", sheet: { render: () => opened.push("sheet") } }]; };
+    dedicated.deleteEmbeddedDocuments = async (type, ids) => { gone.push(...ids); };
+    await RT.runVerbNamed(dedicated, "turnTechnique", []);
+    const turn = { ...built[0], id: "NEW", parent: dedicated };
+    const priced = features => TQ.signatureOf({ ...turn, system: { signature: { ...turn.system.signature, profile: "beam", features } } });
+    check("(5) a Super of the Favored Technique's Foundation made, its builder opened; free; over its TP Cost or of another Foundation, said",
+      [[turn.system.signature, turn.flags["dbu-ttrpg"].turnTechnique], opened.includes("sheet"), TQ.techniqueTPCharged(priced([{ id: "power-shot", ranks: 3, choice: "" }])),
+       TQ.turnTechniqueProblem(priced([{ id: "power-shot", ranks: 3, choice: "" }])), /26 TP at most/.test(TQ.turnTechniqueProblem(priced([{ id: "power-shot", ranks: 3, choice: "" }, { id: "accurate", ranks: 1, choice: "" }]))),
+       /Energy Foundation/.test(TQ.turnTechniqueProblem({ ...priced([]), foundation: "magic" })), TQ.turnTechniqueProblem(sigOf("T1"))],
+      [[{ level: "super", foundation: "energy" }, { foundation: "energy", cap: 26 }], true, 0, "", true, true, ""]);
+    dedicated.items.push(turn);
+    await CBD.turnTechniquesEnd(dedicated); await CBD.turnTechniquesEnd(plain);
+    const CMB = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
+    check("gone at the end of the turn, it alone - and with the Encounter", [gone, CMB.includes("await turnTechniquesEnd(leaving);"), CMB.includes("await turnTechniquesEnd(actor);\n  await firstRoundsEnd(actor);")], [["NEW"], true, true]);
+    globalThis.ui = savedUi; globalThis.game = savedGame;
+  }
   // Perfected Technique (the owner's link, 2026-12-21).
   {
     const file = T.transformationFile("perfected-technique"), TRAIT = getTrait("perfected-technique-sign-of-mastery");
@@ -4999,7 +5081,7 @@ allow counter.free;`).program.blocks[0].requires;
     globalThis.game.users = Object.assign([globalThis.game.user], { activeGM: globalThis.game.user });
     const ended = async (n, spent = "") => { edits.length = 0; flags.favoredCharges = { combat: "fight", n }; if (spent) flags.favoredChargesEncounter = spent;
       await CHP.favoredTurnEnd(well); for (let at = 0; at < 20; at++) await null; delete flags.favoredChargesEncounter;
-      return [JSON.stringify(edits).includes('"itemId":"T1"'), flags.favoredCharges ?? null]; };
+      return [JSON.stringify(edits).includes('"itemIds":["T1"]'), flags.favoredCharges ?? null]; };
     check("(5) your turn ended with 3 uses of Energy Charge on it: the Favored Technique offered on your latest card - not with 2, nor again this Encounter; the count forgotten",
       [await ended(3), await ended(2), await ended(3, "fight")], [[true, null], [false, null], [false, null]]);
     const MNP = await import(modUrl("maneuvers.mjs"));

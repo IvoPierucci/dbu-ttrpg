@@ -137,6 +137,7 @@ import {
   techniqueTPCharged as techniqueTPChargedOf
 } from "../technique.mjs";
 import { ultimatesUsed as ultimatesUsedBy, whyNotTechnique } from "../technique-use.mjs";
+import { favoredTechniqueTP } from "../favored.mjs";
 import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
 import { awakeningPointsLeft, greaterEnhancementOf, openEarnedScalingWindow, openLifeRollsWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
@@ -1830,7 +1831,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       const spent = context.uniqueAbilities?.together ?? 0;
       // An Adversary's are never overspent: "have an unlimited number of Technique Points".
       context.tpSummary = { total, spent, left: total - spent, over: (spent > total) && !isAdversary(this.actor),
-        unique: context.uniqueAbilities?.spent ?? 0, techniques: context.techniques?.spent ?? 0, profiles: profileBuyoutSpent(this.actor) };
+        unique: context.uniqueAbilities?.spent ?? 0, techniques: context.techniques?.spent ?? 0, profiles: profileBuyoutSpent(this.actor),
+        // Technique Dedication (3)'s, in the total.
+        favored: (this.actor.system.effects?.slots?.["favoredTechnique.techniquePoints"] === true) ? favoredTechniqueTP(this.actor) : 0 };
     }
     // Delayed's Imminent on this character: a mark, not a Combat Condition.
     context.imminent = this.actor.getFlag("dbu-ttrpg", "imminent") ?? [];

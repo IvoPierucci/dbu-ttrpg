@@ -42,14 +42,14 @@ const f = (id, ranks = 1, choice = "") => ({ id, ranks, choice });
 // --- The files -------------------------------------------------------------------------------
 const adv = traitsOfKind("signature", "advantages");
 const dis = traitsOfKind("signature", "disadvantages");
-check("every Advantage file loads (65)", adv.length, 65);
+check("every Advantage file loads (66)", adv.length, 66);
 check("every Disadvantage file loads (41)", dis.length, 41);
 check("every Disadvantage is priced below nothing", dis.every(t => T.featureTP(t, 1) < 0), true);
 check("every Advantage above", adv.every(t => T.featureTP(t, 1) > 0), true);
 check("every feature carries its summary", [...adv, ...dis].filter(t => !t.summary).map(t => t.id), []);
 check("and its printed Requirement", [...adv, ...dis].filter(t => !t.requirement).map(t => t.id), []);
 // Every requires: atom is one the reader knows - an unknown one would silently hold.
-const KNOWN = /^!?(aoe(:\w+)?|profile-aoe|magnitude<=\w+|profile:\w+|elemental-weather|foundation:\w+|level:(ultimate|super)|has:[\w-]+|ranks:[\w-]+>=\d|same-roll:[\w-]+|chose:[\w-]+=\w+|skill:\w+>=\d|choice-skill>=\d|maneuver:[\w-]+|alignment|threshold:\w+|charges>=\d)$/;
+const KNOWN = /^!?(favored-variant|aoe(:\w+)?|profile-aoe|magnitude<=\w+|profile:\w+|elemental-weather|foundation:\w+|level:(ultimate|super)|has:[\w-]+|ranks:[\w-]+>=\d|same-roll:[\w-]+|chose:[\w-]+=\w+|skill:\w+>=\d|choice-skill>=\d|maneuver:[\w-]+|alignment|threshold:\w+|charges>=\d)$/;
 const atoms = [...adv, ...dis].flatMap(t => [].concat(t.requires ?? []).flatMap(term =>
   String(term).split("|").flatMap(alt => alt.split("+").map(a => a.trim()))).filter(Boolean)
   .map(atom => ({ id: t.id, atom })));

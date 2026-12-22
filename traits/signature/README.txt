@@ -27,6 +27,8 @@ HEADER
     tpCost:       what it costs to put on a Technique. Disadvantages give TP back,
                   so theirs is written negative.
     requirement:  what a Technique must already have for this to be allowed, or N/A
+    access:       effect, where only an effect gives access to it - it is then listed
+                  for who has `allow advantage.access.<id>;` alone (Technique Variant)
     description:  a sentence of flavour
     text:         the rule itself, as printed
 

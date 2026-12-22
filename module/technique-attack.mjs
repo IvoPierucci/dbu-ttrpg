@@ -58,7 +58,7 @@ export function techniqueAttack(actor, maneuver, declared, { targets = [], shake
   // whether it is an Ultimate this time (Ascended counts). A Disadvantage stays whatever happens.
   const provisional = areaFor(tierCharges).area;
   const ctx = {
-    actor, profiles, foundation: declared.foundation ?? "", ultimate, area: provisional,
+    actor, itemId: maneuver.itemId ?? "", profiles, foundation: declared.foundation ?? "", ultimate, area: provisional,
     charges: tierCharges,
     ranks: id => featureRanks(advantages, id),
     choiceOf: id => choices[id] ?? ""
@@ -108,7 +108,8 @@ export function techniqueAttack(actor, maneuver, declared, { targets = [], shake
   // Battlefield that is not at Long Range, pointing in any direction you wish."
   if (area && active.includes("controlled-blast")) area.anySquare = true;
   // The Favored Technique, but as another Technique (Flexible Technique (2)'s other Profile): what is its own alone.
-  const favored = !declared.flexibleProfile && isFavoredTechnique(actor, maneuver.itemId ?? "");
+  // Technique Variant - read here as it holds on this attack: "also considered your Favored Technique for your effects".
+  const favored = !declared.flexibleProfile && (isFavoredTechnique(actor, maneuver.itemId ?? "") || has("technique-variant"));
   const lead = [];
   if (off.length) lead.push(`${off.map(entry => entry.name).join(", ")}: Requirement not met`);
   if (superEntry && !superHolds) lead.push(`${superEntry.label}: Prerequisite not met`);
@@ -202,8 +203,11 @@ export function techniqueStrikeParts(attacker, attack) {
 /** What an effect of theirs adds to their Favored Technique's roll alone - Sign of Mastery (1)'s Strike and Wound Rolls. */
 function favoredParts(attacker, tech, key) {
   const slot = tech.favored ? attacker?.system?.effects?.slots?.[key] : null;
-  const value = Number(slot?.add) || 0;
-  return value ? [{ label: (slot.parts ?? []).map(part => part.source).find(Boolean) ?? "Favored Technique", value }] : [];
+  const total = Number(slot?.add) || 0;
+  if (!total) return [];
+  // Each that gives some on a row of its own, where they come to the whole.
+  const parts = (slot.parts ?? []).map(part => ({ label: part.source || "Favored Technique", value: Number(part.value) || 0 })).filter(part => part.value);
+  return (parts.reduce((sum, part) => sum + part.value, 0) === total) ? parts : [{ label: parts[0]?.label ?? "Favored Technique", value: total }];
 }
 
 /** Whether both Elemental (Dark) and Elemental (Light) are on this attack - Multi-Profile's pair. */

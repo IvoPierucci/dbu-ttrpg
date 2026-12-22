@@ -1,0 +1,22 @@
+id: technique-variant
+name: Technique Variant
+kind: signature
+side: advantages
+tpCost: 7
+requirement: This Attacking Maneuver has the same Foundation as your Favored Technique, but is not your Favored Technique.
+requires: favored-variant
+# Only for who an effect gives access to it (`advantage.access.technique-variant` - Technique Dedication (2)).
+access: effect
+summary: Also counts as your Favored Technique for your effects.
+description: >
+  Though it may not look anything like the original anymore, this technique is still- at its heart- the one you are best known for.
+text: >
+  Technique Variant: Though it may not look anything like the original anymore, this technique is still- at its heart- the one you are best known for.
+  –TP Cost: 7
+  –Requirement: This Attacking Maneuver has the same Foundation as your Favored Technique, but is not your Favored Technique.
+  –Effect: This Attacking Maneuver is also considered your Favored Technique for your effects (except effects that refer to your Favored Technique’s TP Cost or would modify the Advantages possessed by this Signature Technique).
+
+---
+
+# No script: read by whatever asks for the Favored Technique (module/favored.mjs countsAsFavored). Not by what changes its Advantages - Favored
+# Technique (2), Powerful Technique (3), Flexible Technique (1), Sign of Mastery (3) - nor by its TP Cost (Technique Dedication (3), (5)).
