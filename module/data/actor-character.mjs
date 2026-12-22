@@ -2968,7 +2968,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       // God of a Domain (2): "Increase your maximum number of Divine Ki Points by 1/2."
       if (this.effects?.slots?.["divineKi.halfMore"] === true) this.divineKi.max = Math.floor(this.divineKi.max * 3 / 2);
       // Full till some of it is spent (the owner's: "que el DKP empiece lleno") - its maximum followed as it changes. The first change marks it
-      // touched (combat.mjs divineKiTouched); an Encounter's end leaves it full again.
+      // touched (combat.mjs divineKiTouched), till the next Encounter begins.
       if (!this.divineKi.filled) this.divineKi.value = this.divineKi.max;
       // Or usable out of it where an effect says (`divineKi.usable` - Divine Energy (1)'s, till the start of your next turn).
       this.divineKi.active = ((Number(this.states?.["god-ki"]) || 0) > 0) || (this.effects?.slots?.["divineKi.usable"] === true);

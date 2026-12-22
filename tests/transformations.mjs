@@ -6357,11 +6357,12 @@ allow counter.free;`).program.blocks[0].requires;
 {
   const read = (...parts) => fs.readFileSync(path.join(ROOT, "module", ...parts), "utf8").replace(/\r\n/g, "\n");
   const holder = id => { const items = [transformation(id)]; items.get = key => items.find(item => item.id === key); return { items, system: {} }; };
-  check("a Null Stage, your Normal State rather than a Form: no Legend Realized; Divine Ki full at every Encounter's start, whoever's (the owner's, 2026-12-22)",
+  check("a Null Stage, your Normal State rather than a Form: no Legend Realized; Divine Ki full at every Encounter's start, whoever's, and not at its end (the owner's, 2026-12-22)",
     [["suppressed-divinity", "godly-powers", "kaioken"].map(id => T.isNullStage(T.transformationFile(id))),
       read("chat.mjs").includes("&& !T.isNullStage(T.fileOf(item)),"),
-      read("combat.mjs").split("async function startEncounter(")[1].split("\n}")[0].includes('await actor.update({ "system.divineKi.filled": "" });')],
-    [[true, false, false], true, true]);
+      read("combat.mjs").split("async function startEncounter(")[1].split("\n}")[0].includes('await actor.update({ "system.divineKi.filled": "" });'),
+      read("combat.mjs").split("export async function endEncounterFor(")[1].split("\n}\n")[0].includes("divineKi.filled")],
+    [[true, false, false], true, true, false]);
 
   const UX = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").replace(/\r\n/g, "\n");
   const entering = UX.slice(UX.indexOf("if (maneuver.transforms) {"), UX.indexOf("const transformed = await postTransformation("));

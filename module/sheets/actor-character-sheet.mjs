@@ -9455,7 +9455,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     // Encounter" goes with it (the user's: Arrogant Declaration's penalty stayed) - and a new one begins for them, its start
     // theirs to take once more. A table not running a formal Encounter reaches it only this way.
     const { endEncounterFor } = await import("../combat.mjs");
-    return endEncounterFor(this.actor);
+    await endEncounterFor(this.actor);
+    // The new one begins for them: with their Divine Ki Points full (combat.mjs startEncounter).
+    return this.actor.update({ "system.divineKi.filled": "" });
   }
 
   /**

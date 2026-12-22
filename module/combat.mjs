@@ -1149,9 +1149,8 @@ export async function endEncounterFor(actor) {
     // and neither does a hold: a Grapple is a hold in a fight, and the fight is over.
     ...NOT_CHARGING,
     ...NOT_GRAPPLING,
-    "system.foresight": FORESEEN_NOTHING,
-    // Its Divine Ki Points full again, as the next begins with them (the owner's).
-    "system.divineKi.filled": ""
+    "system.foresight": FORESEEN_NOTHING
+    // Its Divine Ki Points as they were left: full again as the next begins, not as this one ends (the owner's, 2026-12-22).
   });
   await stopCharging(actor);
   // Every clock stops here, not only the ones counting the Encounter: a turn edge

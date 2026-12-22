@@ -346,7 +346,7 @@ check("a parameterised Moment still matches its Moment",
     /"system\.enteredEncounter": false,/.test(COMBAT), true);
   // The sheet's New encounter ends the one before as the tracker's end does (the user's: an Encounter-long penalty stayed).
   check("as does the sheet's own new-encounter button",
-    /const \{ endEncounterFor \} = await import\("\.\.\/combat\.mjs"\);\s*return endEncounterFor\(this\.actor\);/.test(SHEET), true);
+    /const \{ endEncounterFor \} = await import\("\.\.\/combat\.mjs"\);\s*await endEncounterFor\(this\.actor\);/.test(SHEET), true);
 
   // One door. The sheet asks chat.mjs rather than firing the Moment itself - two ways in
   // would mean two answers to "what does the start of an Encounter do to you".
