@@ -324,6 +324,12 @@ actors.push(old);
   const halved = await CHAT.damageAnswers(foe, attackOf(evil, foe), { total: 90 }, 50, { nearDamage: [{ value: 20 }], undyingHalved: true });
   check("kept as the Wound is settled again: added before anything halves it, never to no Damage", [[again.damage, again.workedDamage], none.damage, halved.damage], [[65, 50], 0, 35]);
 
+  // The Wound Roll is not the Damage (the owner's): a Guard halves the Wound Roll, then Soak and Damage Reduction, and what is left is the Damage -
+  // which is what these change, whole.
+  const guarded = attackOf(evil, foe, { defense: "guard", effectiveWound: 45, soak: 20, reduction: 5, damage: 20, workedDamage: 20 });
+  const behind = await CHAT.damageAnswers(foe, guarded, { total: 90 }, 20, { ...guarded.result.targets[0], nearDamage: [{ value: 17 }] });
+  check("a Guard's half is the Wound Roll's: what is added to the Damage is not halved with it", behind.damage, 37);
+
   // Pressed: half their Might, once a Round.
   const message = { id: "m1", attack: attackOf(foe, friend), getFlag: () => message.attack, setFlag: async (scope, key, value) => { message.attack = value; }, isOwner: true, isAuthor: true,
     update: async changes => { message.attack = F.utils.getProperty(F.utils.expandObject(changes), `flags.dbu-ttrpg.${Object.keys(F.utils.expandObject(changes).flags["dbu-ttrpg"])[0]}`); } };

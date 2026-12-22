@@ -393,8 +393,10 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 
 - **A button in Settings: two copies, "(Evil)" and "(Good)" after the name, each with its Fission Trait.** Nothing else of the page by itself.
 - **The Fission Traits are anybody's to pick from the Other Traits**, split or not.
+- **The Wound Roll is not the Damage**: a Guard halves the Wound Roll, then Soak, Damage Reduction and the rest lower it, and what is left is the Damage. Paragon (3) and
+  Renegade (3) change the Damage - whole, never halved by a Guard - and come before what halves or doubles the Damage itself (Calculation Priority; both the owner's).
 - Our reading, not ruled: each copy's Alignment is set as its Trait asks (Pure Good, Pure Evil); a copy takes none of the Minions (a Minion has one Master); a Fusion does
-  not split. Paragon (3) and Renegade (3) come before anything that halves or doubles the Damage (Calculation Priority), and never make Damage where there is none.
+  not split. Paragon (3) and Renegade (3) never make Damage where there is none.
 - The table's: the 2 Karma Points and the Prerequisites, its Actions or 10 minutes, what each half has less of, the Life-Link, who plays which, Unification - and Paragon (3)
   for whoever takes a hit in another's place (Intervene).
 
