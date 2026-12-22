@@ -1098,7 +1098,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     });
 
     // God Ki's Divine Ki Points: their own pool, what is left of it, whether the player is spending it in place of Ki,
-    // and which Combat Encounter last filled it.
+    // and which Combat Encounter it was last spent or filled in ("outside" of one) - "" while untouched: full, whatever is kept (the owner's, 2026-12-22).
     schema.divineKi = new fields.SchemaField({
       value: new fields.NumberField({ required: true, integer: true, initial: 0, min: 0 }),
       use: new fields.BooleanField({ required: true, initial: false }),
@@ -2967,6 +2967,9 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       this.divineKi.max = Math.floor(this.ki.max / 2);
       // God of a Domain (2): "Increase your maximum number of Divine Ki Points by 1/2."
       if (this.effects?.slots?.["divineKi.halfMore"] === true) this.divineKi.max = Math.floor(this.divineKi.max * 3 / 2);
+      // Full till some of it is spent (the owner's: "que el DKP empiece lleno") - its maximum followed as it changes. The first change marks it
+      // touched (combat.mjs divineKiTouched); an Encounter's end leaves it full again.
+      if (!this.divineKi.filled) this.divineKi.value = this.divineKi.max;
       // Or usable out of it where an effect says (`divineKi.usable` - Divine Energy (1)'s, till the start of your next turn).
       this.divineKi.active = ((Number(this.states?.["god-ki"]) || 0) > 0) || (this.effects?.slots?.["divineKi.usable"] === true);
       // A way into it, though not in it yet (the user's, 2026-11-15): an effect that enters it says so (`allow godKi.access;` -

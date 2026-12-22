@@ -488,6 +488,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   whoever wants to enter it anyway may.
 - **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded down**. Only one Burst Limit per
   Encounter in total.
+- **Divine Ki Points start full** (the owner's, 2026-12-22): for everybody, whichever way God Ki is entered or its Transformation put in use, and full again as each Combat
+  Encounter begins and ends; what is spent out of one stays spent till then.
 - **What pays Ki** (the user's, 2026-11-28): Ki, Divine Ki (DKP), an Adversary's Narrative Stamina (NS), an Evil Technique's Evil
   Points (EP), an Energy-Suction Device's Stored Ki (SK), Life Points for a wager that allows them (LP) - chosen on a chip beside each
   price, never a toggle; where no window is drawn, the chip's window is asked. One payment, one pool (NS as far as it goes, the rest

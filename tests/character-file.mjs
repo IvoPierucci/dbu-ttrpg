@@ -361,6 +361,24 @@ actors.push(old);
     [Math.floor(refined.system.surgency / 2), true, 0]);
 }
 
+// --- Divine Ki Points full from the start (the owner's, 2026-12-22): "siempre que lo activo, esta vacio" ------------------------------------
+{
+  const { divineKiTouched } = await import(modUrl("combat.mjs"));
+  const work = actor => { actor.system.prepareBaseData?.(); actor.system.prepareDerivedData(); return actor; };
+  const make = (divineKi, powerLevel = 10) => work(new TestActor({ _id: F.utils.randomID(), name: "x", type: "character", system: { race: "saiyan", powerLevel, ...(divineKi ? { divineKi } : {}) } }));
+  const pool = actor => [actor.system.divineKi.value, actor.system.divineKi.max];
+  const fresh = make(null), old = make({ value: 0 }), grown = make({ value: 79 }, 20), spent = make({ value: 5, filled: "outside" }), empty = make({ value: 0, filled: "c1" });
+  check("full, never touched - a character from before too, and as its Maximum grows; what is spent stays spent, to nothing",
+    [fresh, old, grown].map(actor => pool(actor)[0] === pool(actor)[1]).concat([fresh.system.divineKi.max > 0, pool(spent)[0], pool(empty)[0]]), [true, true, true, true, 5, 0]);
+  const touched = (actor, system) => F.utils.getProperty(divineKiTouched(actor, { system }), "system.divineKi.filled");
+  game.combat = { id: "c9" };
+  check("spent in an Encounter, marked with it - so God Ki entered again there does not fill it", touched(fresh, { divineKi: { value: 10 } }), "c9");
+  game.combat = null;
+  check("the first of it spent marks it; the sheet's field sent as it stands does not, nor another change; a filling's own mark kept",
+    [touched(fresh, { divineKi: { value: 10 } }), touched(fresh, { divineKi: { value: fresh.system.divineKi.value } }), touched(fresh, { powerLevel: 3 }),
+     touched(fresh, { divineKi: { value: 10, filled: "c2" } }), touched(spent, { divineKi: { value: 1 } })], ["outside", undefined, undefined, "c2", undefined]);
+}
+
 // --- Life and Ki Points per Power Level (the owner's, 2026-12-22): what effects give, with what gave it --------------------------------------
 {
   const { workingsTable } = await import(modUrl("breakdown.mjs"));

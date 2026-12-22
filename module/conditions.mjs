@@ -488,7 +488,8 @@ export function registerConditionHooks() {
         if (key === "invisible") await (await import("./hidden.mjs")).hideFromOpponents(actor);
         // God Ki entered in a Combat Encounter: "they will possess their DKP starting from that point forward ... (they
         // still start with their maximum amount of Divine Ki Points)" - once an Encounter.
-        if ((key === "god-ki") && (actor.system.divineKi?.filled !== (game.combat?.id ?? "outside"))) {
+        // Untouched, it is full already; spent in this one, it is not filled again.
+        if ((key === "god-ki") && actor.system.divineKi?.filled && (actor.system.divineKi?.filled !== (game.combat?.id ?? "outside"))) {
           await actor.update({ "system.divineKi.value": actor.system.divineKi.max,
             "system.divineKi.filled": game.combat?.id ?? "outside" });
         }

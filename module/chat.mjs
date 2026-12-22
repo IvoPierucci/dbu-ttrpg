@@ -45404,6 +45404,10 @@ async function settleDefeat(message, card) {
 export async function enterEncounter(actor) {
   if (!actor || actor.system.enteredEncounter) return false;
 
+  // In late: with its Divine Ki Points full, as those there from its start (combat.mjs startEncounter).
+  if (actor.system.divineKi) {
+    await actor.update({ "system.divineKi.filled": "" });
+  }
   const { fireMoment } = await import("./effects/moments-runtime.mjs");
   await fireMoment(actor, "start-of-encounter");
 

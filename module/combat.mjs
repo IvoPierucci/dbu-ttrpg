@@ -18,7 +18,6 @@ import DBUCharacterData from "./data/actor-character.mjs";
 import { EDGES, allTimedEnded, edgeReached, encounterEnded, endedBy } from "./durations.mjs";
 import { fireMoment } from "./effects/moments-runtime.mjs";
 import { replaceObject, setCondition } from "./conditions.mjs";
-import { hasGodKiTransformation } from "./transformations.mjs";
 import { encounterZonesEnd } from "./zones.mjs";
 import { getTrait, keptResources } from "./effects/traits.mjs";
 import { airless } from "./planets.mjs";
@@ -416,9 +415,11 @@ async function startEncounter(combat) {
   for (const actor of combatants(combat)) {
     // On an Inhospitable planet: whoever comes in is out of breath, or has it held (breath.mjs).
     if (airless(actor.system)) await (await import("./breath.mjs")).breathWhereTheyAre(actor);
-    // God Ki: "or who has access to a Transformation with the God Ki Aspect, starts each Combat Encounter with their maximum amount of DKP".
-    if (actor.system.divineKi?.active || (actor.system.divineKi && hasGodKiTransformation(actor))) {
-      await actor.update({ "system.divineKi.value": actor.system.divineKi.max, "system.divineKi.filled": combat.id });
+    // God Ki: "starts each Combat Encounter with their maximum amount of DKP" - everybody's (the owner's, 2026-12-22), into God Ki yet or not: "Whether
+    // you are in the God Ki Special State or not does not influence your amount of DKP, only if you are able to use it".
+    if (actor.system.divineKi) {
+      // Untouched: full, and as full when a Transformation raises its maximum, till the first of it is spent (divineKiTouched).
+      await actor.update({ "system.divineKi.filled": "" });
     }
     // Power Regulation's "When entering a Combat Encounter, you choose if you maintain or lose these
     // stacks of Holding Back." Read before every Resource is cleared below, and asked on a card.
@@ -1148,7 +1149,9 @@ export async function endEncounterFor(actor) {
     // and neither does a hold: a Grapple is a hold in a fight, and the fight is over.
     ...NOT_CHARGING,
     ...NOT_GRAPPLING,
-    "system.foresight": FORESEEN_NOTHING
+    "system.foresight": FORESEEN_NOTHING,
+    // Its Divine Ki Points full again, as the next begins with them (the owner's).
+    "system.divineKi.filled": ""
   });
   await stopCharging(actor);
   // Every clock stops here, not only the ones counting the Encounter: a turn edge
@@ -1461,7 +1464,21 @@ export function holdRegains(actor, changes) {
   return changes;
 }
 
+/** The first of the Divine Ki Points spent or written, full till then (actor-character.mjs): from here what is kept is what is left. */
+export function divineKiTouched(actor, changes) {
+  if (foundry.utils.getProperty(changes, "system.divineKi.value") === undefined) return changes;
+  if (actor.system?.divineKi?.filled || (foundry.utils.getProperty(changes, "system.divineKi.filled") !== undefined)) return changes;
+  // The sheet's field sent with another's change, as it stands: nothing spent.
+  if (Number(foundry.utils.getProperty(changes, "system.divineKi.value")) !== Number(actor.system?.divineKi?.value)) {
+    foundry.utils.setProperty(changes, "system.divineKi.filled", game.combat?.id ?? "outside");
+  }
+  return changes;
+}
+
 export function registerDefeatHooks() {
+  Hooks.on("preUpdateActor", (actor, changes) => {
+    if (isCharacter(actor)) divineKiTouched(actor, changes);
+  });
   // Time Prison: free of Pinned, out of the Cage of Time - its Guard Down with it (chat.mjs escapeTimeHolds). By the GM, who may change both.
   Hooks.on("updateActor", async (actor, changes) => {
     if (!isCharacter(actor) || !game.users.activeGM || (game.users.activeGM !== game.user)) return;
