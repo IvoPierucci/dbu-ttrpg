@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.67
+
 - Of two of the same Quality on a piece, taking one off left the other with its effect: a Jacket of 3 Slots gave the Soak Value of 1, a Beautiful
   Attire for Cooking the one for Bluff. Pieces left so are mended as the world opens with this version.
 - Godly Powers, Majin Power and Power Boost are entered with what their Mastery gives for good: Natural (no Stress Test), Scaling, no Draining nor

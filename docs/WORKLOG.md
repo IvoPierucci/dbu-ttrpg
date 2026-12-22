@@ -241,6 +241,9 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude):** in 0.3.67. The owner's Majin checked figure by figure: a Quality's effect kept as its twin goes (gear.mjs ownParts,
+  mendGearEffects as a world opens), [Permanent] Aspects as a Transformation is entered, "(LV M, max 2)", a Surge as an Instant its own Maneuver.
+  Untested in Foundry.
 - **2026-12-22 (Ivo's Claude):** in 0.3.66. Settings' Export / Import (character-file.mjs); tests/character-file.mjs makes the trip on Foundry's own Actor
   document, client to server and back - the pattern for a test of what is written. Vehicles have none yet. Untested in Foundry.
 - **2026-12-22 (Ivo's Claude):** in 0.3.65. nothing a Trait gives by choice is asked as it is gained; what an answer made then is made by the pencil now (racial.mjs
