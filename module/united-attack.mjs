@@ -25,6 +25,7 @@ import {
 import { featureDef, maxRanks } from "./technique.mjs";
 import { featureRanks, POWER_SHOT_MAX_RANKS } from "./signature.mjs";
 import { techniqueUseEntries, whyNotTechnique } from "./technique-use.mjs";
+import { declaredIgnoring, ignorableNow, ignorePick, ignorePicked, spendIgnored, wireIgnorePicks } from "./ignore-disadvantage.mjs";
 import { techniqueAttack } from "./technique-attack.mjs";
 
 const escape = text => Handlebars.escapeExpression(String(text ?? ""));
@@ -257,16 +258,19 @@ export async function joinUnitedAttack(attack, joiner, { attacker = null, techni
       || ((!lowStakes && door && (maneuverUsesLeft(joiner, door) <= 0))
         ? "the Signature Technique Maneuver has been used this Combat Round" : "")
       || ((maneuverUsesLeft(joiner, technique) <= 0) ? "no uses left" : "");
-    const cost = maneuverKiCost(technique, { profile: technique.profile || attack.profile,
+    // Sign of Mastery (4): one of the Favored Technique's Disadvantages ignored, on its row.
+    const costWith = id => maneuverKiCost(technique, { profile: technique.profile || attack.profile,
       foundation: technique.profileFoundation?.[technique.profile] ?? attack.foundation,
-      advantages: technique.advantages ?? [] }, joiner);
-    return { technique, why, cost, lowStakes, offer: unitedOfferable(technique) };
+      ...declaredIgnoring(technique, id) }, joiner);
+    const ignorable = why ? { ids: [], forced: false } : ignorableNow(joiner, technique, "united");
+    return { technique, why, costWith, ignorable, cost: costWith(ignorable.forced ? ignorable.ids[0] : ""), lowStakes, offer: unitedOfferable(technique) };
   });
 
   // Joining a Duel: the wager is the one each Duel Clash asks for, not one made now.
   const cap = duel ? 0 : unitedWagerCap(joiner);
   const teamwork = teamworkOpen(joiner);
-  const answer = await askUnite(attack, joiner, { profileCost, choices, baseTier, cap, teamwork, syncOpen, rageOpen, relyOpen,
+  const { slotEffectLine } = await import("./racial.mjs");
+  const answer = await askUnite(attack, joiner, { ignoreTip: slotEffectLine(joiner, "favoredTechnique.ignoreDisadvantage"), profileCost, choices, baseTier, cap, teamwork, syncOpen, rageOpen, relyOpen,
     kiFusedOpen });
   if (!answer) return null;
   const kiFused = kiFusedOpen && Boolean(answer.kiFused);
@@ -276,7 +280,9 @@ export async function joinUnitedAttack(attack, joiner, { attacker = null, techni
     ui.notifications.warn(`${choice.technique.name}: ${choice.why}.`);
     return null;
   }
-  const cost = choice ? choice.cost : profileCost;
+  const ignored = !choice ? "" : choice.ignorable.forced ? choice.ignorable.ids[0]
+    : (choice.ignorable.ids.includes(answer.ignored) ? answer.ignored : "");
+  const cost = choice ? choice.costWith(ignored) : profileCost;
   const wager = Math.max(0, Math.min(Number(answer.wager) || 0, cap * (kiFused ? 2 : 1)));
 
   // What the Advantages it brings ask at declaration, answered by whoever brings them - before
@@ -305,6 +311,7 @@ export async function joinUnitedAttack(attack, joiner, { attacker = null, techni
     if (!noAction) await refundActions(joiner, 1);
     return null;
   }
+  if (ignored) await spendIgnored(joiner);
   if (synced) await joiner.setFlag("dbu-ttrpg", "superiorUnitedEncounter", encounter);
   if (raged) await joiner.setFlag("dbu-ttrpg", "dragonRageRound", round);
   if (relied) await joiner.setFlag("dbu-ttrpg", "relianceUnitedRound", round);
@@ -356,7 +363,7 @@ export async function joinUnitedAttack(attack, joiner, { attacker = null, techni
 
 /** The question: how they join, what they bring, what they wager. */
 async function askUnite(attack, joiner, { profileCost, choices, baseTier, cap, teamwork = false, syncOpen = false, rageOpen = false,
-  relyOpen = false, kiFusedOpen = false }) {
+  relyOpen = false, kiFusedOpen = false, ignoreTip = "" }) {
   const ways = [
     `<label class="dbu-technique"><input type="radio" name="way" value="" checked/>
       <span class="dbu-technique-name">${escape(attack.profileLabel ?? "Same Profile")}</span>
@@ -365,6 +372,7 @@ async function askUnite(attack, joiner, { profileCost, choices, baseTier, cap, t
         ${entry.why ? `data-tooltip="${escape(entry.why)}"` : ""}>
       <input type="radio" name="way" value="${entry.technique.itemId}" ${entry.why ? "disabled" : ""}/>
       <span class="dbu-technique-name">${escape(entry.technique.name)}</span>
+      ${ignorePick(entry.technique, entry.ignorable, entry.costWith, ignoreTip)}
       <span class="dbu-technique-note">${entry.cost} KP</span></label>`)
   ].join("");
   const advantages = choices.filter(entry => !entry.why && entry.offer.length).map(entry => `
@@ -398,6 +406,7 @@ async function askUnite(attack, joiner, { profileCost, choices, baseTier, cap, t
         <input type="checkbox" name="relied"/> <span>No Action</span></label>` : ""}
       ${kiFusedOpen ? `<label class="dbu-wager" data-tooltip="Fusion of Ki: joining your Linked Character's attack, Additional Power and the Wager doubled. 1/Round.">
         <input type="checkbox" name="kiFused" checked/> <span>Fusion of Ki: double</span></label>` : ""}`,
+    render: (event, dialog) => wireIgnorePicks(dialog.element),
     buttons: [
       { action: "confirm", label: "Join",
         callback: (event, button, dialog) => {
@@ -408,7 +417,7 @@ async function askUnite(attack, joiner, { profileCost, choices, baseTier, cap, t
           for (const input of box?.querySelectorAll('input[type="number"]') ?? []) {
             picked[input.name.replace(/^rank-/, "")] = Number(input.value) || 0;
           }
-          return { itemId, picked, wager: Number(root.querySelector('input[name="wager"]')?.value) || 0,
+          return { itemId, picked, ignored: ignorePicked(root, itemId), wager: Number(root.querySelector('input[name="wager"]')?.value) || 0,
             teamwork: Boolean(root.querySelector('input[name="teamwork"]')?.checked),
             synced: Boolean(root.querySelector('input[name="synced"]')?.checked),
             raged: Boolean(root.querySelector('input[name="raged"]')?.checked),

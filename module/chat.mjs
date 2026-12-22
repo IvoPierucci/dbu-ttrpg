@@ -42949,6 +42949,7 @@ async function enterDuel(message, actor) {
     return;
   }
   await recordManeuverType(actor, "counter");
+  if (initiating.ignored) await (await import("./ignore-disadvantage.mjs")).spendIgnored(actor);
   const attacker = fromUuidSync(attack.attackerUuid);
 
   // A Signature Technique used for it is a use of it, and takes its charge with it.
@@ -43158,6 +43159,9 @@ async function askInitiatingAttack(actor, attack) {
   const { whyNotTechnique } = await import("./technique-use.mjs");
   const { withGranted } = await import("./signature.mjs");
   const { maneuverUsesLeft } = await import("./maneuvers.mjs");
+  // Sign of Mastery (4): one of the Favored Technique's Disadvantages ignored, on its row.
+  const { declaredIgnoring, ignorableNow, ignorePick, ignorePicked, wireIgnorePicks } = await import("./ignore-disadvantage.mjs");
+  const ignoreTip = slotEffectLine(actor, "favoredTechnique.ignoreDisadvantage");
   const door = getManeuver("signature-technique");
   const techniques = signatureTechniquesOf(actor).map(technique => {
     const pinned = technique.profileFoundation?.[technique.profile];
@@ -43168,9 +43172,14 @@ async function askInitiatingAttack(actor, attack) {
       || ((!lowStakes && door && (maneuverUsesLeft(actor, door) <= 0))
         ? "the Signature Technique Maneuver has been used this Combat Round" : "")
       || ((maneuverUsesLeft(actor, technique) <= 0) ? "no uses left" : "");
-    const advantages = withGranted(technique.advantages ?? [], PROFILES[technique.profile]?.grantsAdvantage);
-    const declared = { profile: technique.profile, foundation, advantages, kiWager: 0 };
-    return { technique, why, declared, cost: maneuverKiCost(technique, declared, actor) };
+    const declaredWith = id => {
+      const ignoring = declaredIgnoring(technique, id);
+      return { profile: technique.profile, foundation, ...ignoring, kiWager: 0,
+        advantages: withGranted(ignoring.advantages, PROFILES[technique.profile]?.grantsAdvantage) };
+    };
+    const costWith = id => maneuverKiCost(technique, declaredWith(id), actor);
+    const ignorable = why ? { ids: [], forced: false } : ignorableNow(actor, technique, "duel");
+    return { technique, why, declaredWith, costWith, ignorable, cost: costWith(ignorable.forced ? ignorable.ids[0] : "") };
   }).filter(Boolean);
 
   const rows = [
@@ -43183,22 +43192,28 @@ async function askInitiatingAttack(actor, attack) {
         ${entry.why ? `data-tooltip="${escape(entry.why)}"` : ""}>
       <input type="radio" name="how" value="${entry.technique.itemId}" ${entry.why ? "disabled" : ""}/>
       <span class="dbu-technique-name">${escape(entry.technique.name)}</span>
+      ${ignorePick(entry.technique, entry.ignorable, entry.costWith, ignoreTip)}
       <span class="dbu-technique-note">${entry.cost} KP</span></label>`)
   ].join("");
-  const how = await foundry.applications.api.DialogV2.wait({
+  const answer = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${actor.name} - Duel` },
     content: `<p class="dbu-respond-hint" data-tooltip="1 Counter Action. Three Duel Clashes with hidden Ki Wagers; whoever wins two rolls their Initiating Attack's Wound with every wager on it. Power Duel costs nothing and hits for your Might plus the wagers.">
         Your Initiating Attack against ${escape(attack.attackerName)}'s ${escape(attack.maneuverName)}</p>
       <div class="dbu-technique-picker">${rows}</div>`,
+    render: (event, dialog) => wireIgnorePicks(dialog.element),
     buttons: [
       { action: "confirm", label: "Duel",
-        callback: (event, button, dialog) => dialog.element.querySelector('input[name="how"]:checked')?.value ?? null },
+        callback: (event, button, dialog) => {
+          const picked = dialog.element.querySelector('input[name="how"]:checked')?.value ?? "";
+          return { how: picked, ignored: ignorePicked(dialog.element, picked) };
+        } },
       { action: "cancel", label: "Cancel" }
     ],
     rejectClose: false
   });
-  if (!how || (how === "cancel")) return null;
+  const how = answer?.how;
+  if (!how) return null;
 
   if (how === "power") {
     return { kind: "power", name: "Power Duel", cost: 0, charges: 0, powerShotRanks: 0, woundCriticalTarget: null };
@@ -43217,10 +43232,12 @@ async function askInitiatingAttack(actor, attack) {
   }
   const entry = techniques.find(candidate => candidate.technique.itemId === how);
   if (!entry || entry.why) return null;
-  return { kind: "technique", name: entry.technique.name, itemId: how, cost: entry.cost,
-    profile: entry.declared.profile, foundation: entry.declared.foundation, advantages: entry.declared.advantages,
-    charges: 0, powerShotRanks: Math.min(featureRanks(entry.declared.advantages, "power-shot"), POWER_SHOT_MAX_RANKS),
-    woundCriticalTarget: PROFILES[entry.declared.profile]?.woundCriticalTarget ?? null };
+  const ignored = entry.ignorable.forced ? entry.ignorable.ids[0] : (entry.ignorable.ids.includes(answer.ignored) ? answer.ignored : "");
+  const declared = entry.declaredWith(ignored);
+  return { kind: "technique", name: entry.technique.name, itemId: how, cost: entry.costWith(ignored),
+    profile: declared.profile, foundation: declared.foundation, advantages: declared.advantages, ...(ignored ? { ignored } : {}),
+    charges: 0, powerShotRanks: Math.min(featureRanks(declared.advantages, "power-shot"), POWER_SHOT_MAX_RANKS),
+    woundCriticalTarget: PROFILES[declared.profile]?.woundCriticalTarget ?? null };
 }
 
 /**
@@ -43510,7 +43527,9 @@ async function postDuelWinner(message, attack) {
   else if (initiating.kind === "technique") {
     const { signatureTechniquesOf } = await import("./use-maneuver.mjs");
     const technique = signatureTechniquesOf(initiator).find(entry => entry.itemId === initiating.itemId);
-    maneuver = technique ? { ...technique, signature: true, signatureTechnique: false, outsideDiminishing: true } : null;
+    // Without the Disadvantage ignored as the Duel began, for all of it (Sign of Mastery (4)).
+    const { ignoringDisadvantage } = await import("./technique-use.mjs");
+    maneuver = technique ? { ...ignoringDisadvantage(technique, initiating.ignored ?? ""), signature: true, signatureTechnique: false, outsideDiminishing: true } : null;
   }
   else maneuver = { ...getManeuver("basic-attack"), outsideDiminishing: true };
   if (!maneuver) {

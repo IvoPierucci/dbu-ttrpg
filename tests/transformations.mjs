@@ -4954,11 +4954,28 @@ allow counter.free;`).program.blocks[0].requires;
     globalThis.game = { ...(savedGame ?? {}), combat: { id: "fight", round: 1, started: true, combatant: { actor: well } }, user: { targets: new Set() } };
     const use = (advantages, itemId = "T1") => ({ id: itemId, itemId, name: "Tri-Beam", advantages, featureChoices: { "restricted-state": "raging" }, level: "super" });
     const both = ["power-shot", "restricted-state", "climax-attack", "climax-attack", "climax-attack"];
-    check("(4) the one Disadvantage that keeps it from being used ignored by using it: not two, not another Technique, not a Duel's or a United Attack's, nor an Advantage's",
+    check("(4) the one Disadvantage that keeps it from being used ignored by using it, a Duel's and a United Attack's too: not two, not another Technique, nor an Advantage's",
       [TU.whyNotTechnique(well, use(["restricted-state", "inefficiency"])), TU.waivedDisadvantage(well, use(["restricted-state", "inefficiency"])), Boolean(TU.whyNotTechnique(well, use(both))),
-       Boolean(TU.whyNotTechnique(well, use(["restricted-state"], "T2"))), Boolean(TU.whyNotTechnique(well, use(["restricted-state"]), { via: "duel" })),
+       Boolean(TU.whyNotTechnique(well, use(["restricted-state"], "T2"))), ["duel", "united"].map(via => TU.whyNotTechnique(well, use(["restricted-state"]), { via })),
        TU.ignoringDisadvantage(use(["short-range", "power-shot", "short-range"]), "short-range").advantages, TU.waivedAgainst(well, use(["grappling"]), { uuid: "Actor.foe", name: "Foe", system: {} })],
-      ["", "restricted-state", true, true, true, ["power-shot"], "grappling"]);
+      ["", "restricted-state", true, true, ["", ""], ["power-shot"], "grappling"]);
+    const IG = await import(modUrl("ignore-disadvantage.mjs")), MNI = await import(modUrl("maneuvers.mjs"));
+    const slow = { ...use(["power-shot", "inefficiency", "inefficiency", "recoil"]), signature: true, attacking: true, kiCostPerTier: 14 };
+    const costOf = id => MNI.maneuverKiCost(slow, { profile: "beam", foundation: "energy", ...IG.declaredIgnoring(slow, id) }, well);
+    check("a Duel's or a United Attack's row: any of its Disadvantages, or the one that kept it from being used alone; none on another Technique",
+      [IG.ignorableNow(well, slow, "duel"), IG.ignorableNow(well, use(["restricted-state", "recoil"]), "united"), IG.ignorableNow(well, use(["recoil"], "T2"), "duel")],
+      [{ ids: ["inefficiency", "recoil"], forced: false }, { ids: ["restricted-state"], forced: true }, { ids: [], forced: false }]);
+    const drawn = [IG.ignorableNow(well, slow, "duel"), { ids: ["recoil"], forced: true }, { ids: [], forced: false }].map(each => IG.ignorePick(slow, each, costOf, "Its text"));
+    check("its list: none first, each with the Ki it leaves (Inefficiency's 8(T) off); the one that kept it from being used without a none; nothing where nothing may be",
+      [costOf("") - costOf("inefficiency"), costOf("") - costOf("recoil"), [...drawn[0].matchAll(/<option value="([^"]*)" data-ki="(\d+)"/g)].map(each => [each[1], Number(each[2])]),
+       [...drawn[1].matchAll(/<option value="([^"]*)"/g)].map(each => each[1]), drawn[2]],
+      [8 * T4, 0, [["", costOf("")], ["inefficiency", costOf("inefficiency")], ["recoil", costOf("recoil")]], ["recoil"], ""]);
+    const CHI = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), UNI = fs.readFileSync(path.join(ROOT, "module", "united-attack.mjs"), "utf8");
+    check("wired: what was picked priced, carried on the Duel to its winner's Wound, and its Round's use spent once paid - in both",
+      [CHI.includes("cost: entry.costWith(ignored),"), CHI.includes("...ignoringDisadvantage(technique, initiating.ignored ?? \"\")"),
+       CHI.indexOf("if (initiating.ignored) await (await import") > CHI.indexOf("spendManeuverCost(actor, { name: initiating.name }"),
+       UNI.includes("const cost = choice ? choice.costWith(ignored) : profileCost;"), UNI.indexOf("if (ignored) await spendIgnored(joiner);") > UNI.indexOf("{ name: united.name }, cost + wager)")],
+      [true, true, true, true, true]);
     const declared = async (technique, preset) => { const got = await UMP.askTechniqueDeclaration(well, technique, { profile: "beam", foundation: "energy", advantages: technique.advantages }, null, { preset });
       const round = flags.ignoredDisadvantageRound ?? ""; delete flags.ignoredDisadvantageRound; return [got?.advantages ?? null, got?.trimmed ?? null, round]; };
     const costly = use(["power-shot", "inefficiency", "inefficiency"]);

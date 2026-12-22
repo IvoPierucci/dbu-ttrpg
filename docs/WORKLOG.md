@@ -243,7 +243,7 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
 
 - **2026-12-21 (Ivo's Claude):** Perfected Technique (awakenings/perfected-technique, the owner's link). New: `module/favored.mjs` (which Technique is
   the Favored one and the Advantages given to it - `choose: favoredAdvantage` on any Trait), the `favoredTechnique.*` slots, `whyNotTechnique` letting
-  through what one ignorable Disadvantage alone refuses, `grants.encounterFlag` on a Technique's offer. The Technique Variant Advantage is not in the
+  through what one ignorable Disadvantage alone refuses (its list on a Duel's and a United Attack's row: `module/ignore-disadvantage.mjs`), `grants.encounterFlag` on a Technique's offer. The Technique Variant Advantage is not in the
   system. Untested in Foundry.
 - **2026-12-21 (Ivo's Claude):** Warrior of Sadala (awakenings/warrior-of-sadala, the owner's link). New: the `attack-damage` Moment (Damage from
   anyone's attack, offered in Deal Damage by the Life Points it leaves), `lifeOverNextThreshold`, `lifeBelowNextThreshold(.., knocked)`,

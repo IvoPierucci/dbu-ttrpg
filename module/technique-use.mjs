@@ -70,11 +70,8 @@ function waived(actor, technique, refusal) {
   return disadvantagesOf(technique).find(id => !refusal(ignoringDisadvantage(technique, id))) ?? "";
 }
 
-/** Not where the Technique is no Maneuver of its own - a Duel's Initiating Attack, a United Attack: its use has nowhere to say it. */
-const WAIVES_NOT = ["duel", "united"];
-
 export function waivedDisadvantage(actor, technique, options = {}) {
-  return WAIVES_NOT.includes(options.via ?? "") ? "" : waived(actor, technique, each => techniqueRefusal(actor, each, options));
+  return waived(actor, technique, each => techniqueRefusal(actor, each, options));
 }
 
 export function waivedAgainst(actor, technique, target, options = {}) {

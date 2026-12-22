@@ -30,8 +30,9 @@ if (belowThreshold("injured")) {
 # (3) The choice above.
 
 # (4) Picked in its attack's window, once a Round. The one that alone keeps it from being used - a Restricted, Climax Attack, Mandatory
-# Charge... - is ignored by using it (technique-use.mjs waivedDisadvantage), but for a Duel or a United Attack. The Technique Variant Advantage
-# is not in the system: nothing else is treated as the Favored Technique.
+# Charge... - is ignored by using it (technique-use.mjs waivedDisadvantage). A Duel's Initiating Attack and a United Attack: on its row there
+# (ignore-disadvantage.mjs; the owner's, 2026-12-21) - a United Attack brings none of them to the attack, so only what kept it from being used
+# and Inefficiency's Ki change. The Technique Variant Advantage is not in the system: nothing else is treated as the Favored Technique.
 [passive, effect 4]
 allow favoredTechnique.ignoreDisadvantage;
 

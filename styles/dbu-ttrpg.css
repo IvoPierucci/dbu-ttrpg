@@ -1221,6 +1221,13 @@
   flex: 1 1 auto;
 }
 
+/* Which of its Disadvantages is ignored, on the Favored Technique's row. */
+.dbu-technique > select[data-ignore] {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 45%;
+}
+
 .dbu-technique-note {
   flex: 0 0 auto;
   font-size: 10px;
