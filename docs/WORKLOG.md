@@ -241,6 +241,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-21 (Ivo's Claude):** `[triggered/being-hit]` ticked in Apply effects settled for that hit (chat.mjs settleTickedHit), its verbs and Life
+  Points carried out; `becomesHit` for a Strike rolled again to a hit. Untested in Foundry.
 - **2026-12-21 (Ivo's Claude):** Mastery of the Self (awakenings/mastery-of-the-self, the owner's link), Tempered Fury's twin: the Mindful
   Talents read `mindfulTalentLevel` in place of `states.mindful`. Untested in Foundry.
 - **2026-12-21 (Ivo's Claude):** Half-Saiyan Heritage (awakenings/half-saiyan-heritage, the owner's link). New and reusable: `attack.strikeAdd`,

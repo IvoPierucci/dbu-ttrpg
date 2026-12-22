@@ -223,7 +223,7 @@ console.log(`\n${failed} failing`);
     read("traits", "maneuvers", "duel.dbu").includes("Hitting in Duels. For effects that trigger when a character is hit")],
     [true, true, true, true, true, true]);
   check("Hitting in Duels: the loser's Automatic being-hit effects as it is settled, either way - both ways a Duel is won", [
-    CHAT.includes("...(duelChoice ? { hitUncounted: 1 } : {}) }, duelChoice ? { mode: \"automatic\" } : {}) : null;"),
+    CHAT.includes("...(duelChoice ? { hitUncounted: 1 } : {}) }, (duelChoice || hitBefore) ? { mode: \"automatic\" } : {}) : null;"),
     CHAT.includes("const counted = loser ? atMoment(loser, \"being-hit\", { attack: 1, attacker: 1, attackerUuid: made.attackerUuid ?? \"\", hitUncounted: 1 },"),
     CHAT.includes("if ((hit || attack.absolute) && !duelChoice && (game.users.activeGM === game.user)) {"),
     CHAT.includes("const collected = collectReactive(reactiveFor(actor).filter(entry => !skip.includes(entry.sourceId)), moment, scope, { mode });")],
@@ -248,7 +248,8 @@ console.log(`\n${failed} failing`);
   check("Hitting in Duels: Hit settled as the Wound is rolled - the Triggered being-hit answers, the Category they add", [
     CHAT.includes("  await settlePendingUse(message, attack);\n  // Hitting in Duels: what being hit brings each loser who counts it as hitting them - Hit, by default.\n  attack = await settleDuelHits(message, attack);"),
     CHAT.includes("const due = (attack?.result?.targets ?? []).filter(own => losers.includes(own.uuid) && own.hit && (own.duelHit !== false) && !own.duelSettled);"),
-    CHAT.includes("taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid),"),
+    CHAT.includes("taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid) || (Number(own.taiChiReduction) || 0),")
+      && CHAT.includes("whileHitReduction: (Number(own.whileHitReduction) || 0) + whileHit.value,"),
     // Off the card as it stands, its use settled just before not written back; the Category from every step, none left at 0.
     CHAT.includes("  attack = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;\n  const losers = attack?.duelLosers ?? [];"),
     CHAT.includes("damageCategory: resolveDamageCategory(made.damageCategory, categoryShift), categoryShift,")],

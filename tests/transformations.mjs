@@ -5391,6 +5391,82 @@ check("index.json names every file under transformations/ and aspects/, and no o
     [hit("inherited-aggression", 0, 3), hit("inherited-aggression", 1, 3), hit("inherited-aggression", 2, 2), hit("inherited-aggression", 2, 1), hit("inherited-fury", 0, 3)],
     [3 * t, 2 * t, 0, 0, 0]);
 
+  // Being hit, carried out: ticked in Apply effects it is for this attack (2026-12-21: it stood armed for the next hit, and
+  // what gives Life Points never gave them); a Strike rolled again to a hit brings all of it.
+  {
+    const CHM = await import(modUrl("chat.mjs"));
+    const { reactiveFor: answersOf } = await import(modUrl("effects/registry.mjs"));
+    const had = { game: globalThis.game, uuid: globalThis.fromUuidSync, chat: globalThis.ChatMessage };
+    const made = (option, traits, { below = 0 } = {}) => {
+      const actor = heir(option, { below });
+      actor.items.push(...traits.flatMap(([form, id]) => { const row = transformation(form, { active: true, stacks: 1 }); return [row, traitItem(row, id)]; }));
+      for (const item of actor.items) item.parent = actor;
+      actor.system.prepareBaseData?.();
+      actor.system.prepareDerivedData();
+      Object.assign(actor, { isOwner: true, getFlag: () => undefined });
+      actor.system.life = { value: 50, max: 100, ceiling: 100 };
+      actor.system.armedTalents = [];
+      actor.system.talentUses = { round: [], encounter: [] };
+      actor.update = async changes => {
+        for (const [key, value] of Object.entries(changes)) {
+          const [root, ...rest] = key.split(".");
+          if (root !== "system") continue;
+          let at = actor.system;
+          for (const step of rest.slice(0, -1)) at = at[step];
+          at[rest.at(-1)] = value;
+        }
+        return actor;
+      };
+      return actor;
+    };
+    const cardFor = (actor, line = {}) => {
+      const message = { id: "hitcard", isAuthor: true, attack: { attackerUuid: "Actor.foe", damageCategory: "direct", damageCategoryShift: 0,
+        targets: [{ uuid: actor.uuid }], result: { strike: { total: 20 }, targets: [{ uuid: actor.uuid, hit: true, defense: "dodge", categoryShift: 0, ...line }] } },
+        getFlag(scope, key) { return (key === "attack") ? this.attack : undefined; }, async setFlag(scope, key, value) { this.attack = value; } };
+      const foe = { uuid: "Actor.foe", name: "Foe", items: [], system: { threshold: { depth: 3 }, might: 9 }, getFlag: () => undefined };
+      globalThis.game = { ...(had.game ?? {}), user: { isGM: true }, users: { activeGM: null }, messages: { get: () => message }, actors: [], combat: null };
+      globalThis.fromUuidSync = uuid => ({ "Actor.foe": foe, [actor.uuid]: actor })[uuid] ?? null;
+      globalThis.ChatMessage = { create: async () => null, getSpeaker: () => ({}) };
+      return message;
+    };
+    const blockOf = (actor, id) => answersOf(actor).find(entry => (entry.program.blocks[0].moment === "being-hit")
+      && (entry.sourceId === actor.items.find(item => item.flags?.["dbu-ttrpg"]?.sourceId === id)?.id))?.blockId;
+    const GOLD_POWER = ["super-saiyan-1", "super-saiyan-1-golden-power"], MANIA = ["super-majin", "super-majin-majin-mania"];
+    try {
+      const actor = made("inherited-aggression", [GOLD_POWER, MANIA], { below: 2 });
+      const ids = [TRAIT, GOLD_POWER[1], MANIA[1]].map(id => blockOf(actor, id));
+      actor.system.armedTalents = [...ids];
+      const message = cardFor(actor);
+      await CHM.settleTickedHit(message, actor, ids);
+      const line = message.attack.result.targets[0];
+      check("ticked in Apply effects: Inherited Aggression's Damage Reduction, Golden Power (2)'s Category one down and Majin Mania (6)'s Life Points on this "
+        + "very hit; each used, none left armed for the next",
+        [ids.every(Boolean), line.whileHitReduction, line.whileHitLabel, line.categoryShift, line.damageCategory, actor.system.life.value > 50,
+         actor.system.armedTalents, [...actor.system.talentUses.round].sort()],
+        [true, t, NAME, -1, "standard", true, [], [...ids].sort()]);
+
+      // Armed already as a miss is made a hit: its Category and its Life Points on that line, once - and not a second time on a line answered already.
+      const own = made("inherited-fury", [GOLD_POWER, MANIA], { below: 2 });
+      const armed = [GOLD_POWER[1], MANIA[1]].map(id => blockOf(own, id));
+      own.system.armedTalents = [...armed];
+      const second = cardFor(own, { hit: false });
+      const first = await CHM.becomesHit(second.attack, second.attack.result.targets[0], own);
+      const lifeAfter = own.system.life.value;
+      const again = await CHM.becomesHit(second.attack, second.attack.result.targets[0], own);
+      check("a miss made a hit: the Category one down and the Life Points, each used once - not on the next hit; a line answered already, not twice",
+        [first.damageCategory, first.beingHitAsked, lifeAfter > 50, [...own.system.talentUses.round].sort(), own.system.armedTalents, again.damageCategory,
+         own.system.life.value === lifeAfter, await CHM.becomesHit(second.attack, { ...second.attack.result.targets[0], ...first, hit: false }, own)],
+        ["standard", true, true, [...armed].sort(), [], "direct", true, {}]);
+      const prone = made("inherited-fury", []);
+      prone.system.conditions = { ...(prone.system.conditions ?? {}), prone: 1 };
+      prone.system.prepareDerivedData();
+      const third = cardFor(prone, { hit: false });
+      check("and Prone's Category one up, that a Strike rolled again to a hit left out", (await CHM.becomesHit(third.attack, third.attack.result.targets[0], prone)).damageCategory, "lethal");
+    } finally {
+      globalThis.game = had.game; globalThis.fromUuidSync = had.uuid; globalThis.ChatMessage = had.chat;
+    }
+  }
+
   // Inherited Freedom in Declare Defense: its box, its price, and what it puts on the attack (chat.mjs, cut out and run).
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const cut = name => { const at = CH.search(new RegExp(`(async )?function ${name}\\(`)); return CH.slice(at, CH.indexOf("\n}\n", at) + 2); };

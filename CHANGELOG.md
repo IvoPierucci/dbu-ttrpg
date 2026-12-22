@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- What you tick in Apply effects as you are hit is for that attack (King's Stature, Golden Power (2), Radiant God (3), Miniature Warrior...): it
+  waited for the next hit. Majin Mania (6) and Stand Out Saibaman (5) give their Life Points. A Strike rolled again to a hit brings all of it,
+  Prone's Damage Category too; Radiant God (3) counts for a Duel's loser.
 - Mastery of the Self: a Lesser Awakening for the Mindful State - Strike and Dodge, the L of your Mindful Talents 1 higher, a Natural Result 1
   higher once a Round, a free Parry, Combat Conditions off as you enter it.
 - Half-Saiyan Heritage: a Greater Awakening of the Half-Saiyan Factor - Battle Born on the Power Up, Surgency, the replaced Racial Trait back,

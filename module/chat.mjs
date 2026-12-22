@@ -294,6 +294,7 @@ function applyRequest(request) {
     // A Feature made, changed or taken off by a player who may not (feature-tokens.mjs).
     case "feature": return applyFeature(request.request ?? {});
     case "answerFor": return answerFor(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {});
+    case "fireBlocks": return fireBlocks(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {}, request.blocks ?? []);
     case "forcedStressTest": return forcedStressTest(fromUuidSync(request.actorUuid ?? ""), request.reason, { less: Number(request.less) || 0 });
     case "uniqueClashWon": {
       const message = game.messages.get(request.messageId);
@@ -383,8 +384,9 @@ function applyRequest(request) {
       const steps = (Number(values.toughStep) || 0) + (Number(values.adaptationStep) || 0) + (values.refinedSoak ? 1 : 0);
       return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result, targets: attack.result.targets.map(entry => {
         if (entry.uuid !== request.uuid) return entry;
-        const categoryShift = (Number(entry.categoryShift) || 0) - steps;
-        const { unstudyBy, ...kept } = values;
+        // `categoryStep`: what a ticked being-hit effect moved it by (settleTickedHit) - Golden Power (2)'s one down.
+        const categoryShift = (Number(entry.categoryShift) || 0) - steps + (Number(values.categoryStep) || 0);
+        const { unstudyBy, categoryStep, ...kept } = values;
         return { ...entry, ...kept, spendsAnswered: true, categoryShift,
           // Divine Muscle's Standard stands (it sets it).
           damageCategory: defenceFor(attack, entry.uuid)?.divineMuscle?.standard ? entry.damageCategory
@@ -771,10 +773,14 @@ export async function unlockFrom(holder, wearer, item) {
  * the Talent's own id.
  */
 function spendTriggeredEffect(actor, blockId) {
+  return spendTriggeredEffects(actor, [blockId]);
+}
+
+function spendTriggeredEffects(actor, blockIds) {
   return requestActorUpdate(actor, {
-    "system.talentUses.round": [...actor.system.talentUses.round, blockId],
-    "system.talentUses.encounter": [...actor.system.talentUses.encounter, blockId],
-    "system.armedTalents": actor.system.armedTalents.filter(id => id !== blockId)
+    "system.talentUses.round": [...actor.system.talentUses.round, ...blockIds],
+    "system.talentUses.encounter": [...actor.system.talentUses.encounter, ...blockIds],
+    "system.armedTalents": actor.system.armedTalents.filter(id => !blockIds.includes(id))
   });
 }
 
@@ -8361,12 +8367,97 @@ function spendWriting(actor, answered, key) {
     JSON.stringify(blocks.get(`${use.sourceId}#${use.block}`) ?? {}).includes(`"${key}"`)) });
 }
 
+/** All of them in one write, so that none undoes another's. */
 function spendChosen(actor, answered) {
   const armed = new Set(actor.system.armedTalents ?? []);
-  for (const use of answered.spent) {
-    const id = `${use.sourceId}#${use.block}`;
-    if (armed.has(id)) spendTriggeredEffect(actor, id);
+  const due = (answered.spent ?? []).filter(use => armed.has(`${use.sourceId}#${use.block}`));
+  if (!due.length) return;
+  return spendTriggeredEffects(actor, due.map(use => `${use.sourceId}#${use.block}`));
+}
+
+/** The block a use was of. */
+function blockOfUse(actor, use) {
+  return reactiveFor(actor).find(entry => entry.blockId === `${use.sourceId}#${use.block}`)?.program?.blocks?.[0] ?? null;
+}
+
+/** Whether a block does something of its own as it answers - Life or Ki Points, a verb - beside the Slots a roll or a hit reads. */
+function doesOfItself(block) {
+  return (block?.statements ?? []).some(function acts(statement) {
+    return (statement?.type === "call") || /^(life|ki|divineKi)\.value$|\.stacks$/.test(String(statement?.slot ?? ""))
+      || [...(statement?.then ?? []), ...(statement?.else ?? []), ...(statement?.statements ?? []), ...(statement?.body ?? [])].some(acts);
+  });
+}
+
+/** Those blocks answering a Moment, carried out for this character - by whoever may, the GM where this client does not own them. */
+async function fireBlocks(actor, moment, context, blocks) {
+  if (!actor || !blocks?.length) return null;
+  if (!actor.isOwner) {
+    if (game.users.activeGM && !game.user.isGM) game.socket.emit(CHANNEL, { type: "fireBlocks", actorUuid: actor.uuid, moment, context, blocks });
+    return null;
   }
+  const { fireMoment } = await import("./effects/moments-runtime.mjs");
+  return fireMoment(actor, moment, context, { blocks });
+}
+
+/**
+ * What answered being hit as the Strike settled it (`incoming`, atMoment's) - armed already then - spent, and what it does of itself done:
+ * Majin Mania (6)'s Life Points, Stand Out Saibaman (5)'s.
+ */
+async function beingHitAnswered(target, incoming, context) {
+  const acting = incoming.spent.filter(use => (use.mode === "triggered") && doesOfItself(blockOfUse(target, use)));
+  await spendChosen(target, { spent: incoming.spent.filter(use => !acting.includes(use)) });
+  await fireBlocks(target, "being-hit", context, acting.map(use => `${use.sourceId}#${use.block}`));
+}
+
+/**
+ * A miss made a hit - its Strike rolled again, or another taken: what being hit brings them, as a Strike that hit at once settles it (Prone's
+ * Damage Category, King's Stature's Soak...), for their line. Only the Damage's own part of it was read. Nothing where being hit was answered
+ * on this line already (`beingHitAsked`): a hit rolled to a miss and back to a hit - what it brought then stands, once.
+ */
+export async function becomesHit(attack, own, target) {
+  if (own?.beingHitAsked) return {};
+  const attacker = fromUuidSync(attack?.attackerUuid ?? "");
+  const context = { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" };
+  const stepOf = answered => Number(answered.slots?.["incoming.damage.category.shift"]?.add) || 0;
+  const incoming = atMoment(target, "being-hit", context);
+  const step = stepOf(incoming);
+  const beingHitStep = step - stepOf(atMoment(target, "being-hit", context, { mode: "automatic" }));
+  await beingHitAnswered(target, incoming, context);
+  const categoryShift = (Number(own.categoryShift ?? attack.damageCategoryShift) || 0) + step;
+  const whileHit = whileHitReductionFor(target, incoming, null, own.uuid);
+  return { hit: true, beingHitAsked: true, incomingDamage: incoming.slots?.["incoming.damage"] ?? null, categoryShift, ...(beingHitStep ? { beingHitStep } : {}),
+    damageCategory: defenceFor(attack, own.uuid)?.divineMuscle?.standard ? own.damageCategory : resolveDamageCategory(attack.damageCategory, categoryShift),
+    sizeSoak: await sizeSoakFor(target, attacker, incoming), taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid),
+    whileHitReduction: whileHit.value, whileHitLabel: whileHit.label,
+    ...((incoming.slots?.["miniature.noPunchingDown"] === true) ? { noPunchingDown: true } : {}) };
+}
+
+/**
+ * What was ticked in Apply effects on being hit (`[triggered/being-hit]`), carried out for this very attack - the Strike was settled before it
+ * could be: it stood armed, and answered the next hit instead. Its Life Points now; its Soak, Damage Reduction and Category steps on their line.
+ */
+export async function settleTickedHit(message, actor, ids) {
+  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  const own = targetResult(attack ?? {}, actor.uuid);
+  if (!own || attack.result?.wound) return;
+  const blocks = reactiveFor(actor).filter(entry => ids.includes(entry.blockId)
+    && (String(entry.program.blocks?.[0]?.moment ?? "").split(/[(/]/)[0] === "being-hit")).map(entry => entry.blockId);
+  if (!blocks.length) return;
+  const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  const fired = await fireBlocks(actor, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack.attackerUuid ?? "" }, blocks);
+  const answered = { slots: fired?.slots ?? {}, spent: [] };
+  const step = Number(answered.slots["incoming.damage.category.shift"]?.add) || 0;
+  const size = await sizeSoakFor(actor, attacker, answered);
+  const taiChi = taiChiReductionFor(actor, attacker, answered, null, actor.uuid);
+  const whileHit = whileHitReductionFor(actor, answered, null, actor.uuid);
+  const values = {
+    ...(step ? { categoryStep: step, beingHitStep: (Number(own.beingHitStep) || 0) + step } : {}),
+    ...(size ? { sizeSoak: (Number(own.sizeSoak) || 0) + size } : {}),
+    ...(taiChi ? { taiChiReduction: taiChi } : {}),
+    ...(whileHit.value ? { whileHitReduction: (Number(own.whileHitReduction) || 0) + whileHit.value,
+      whileHitLabel: [own.whileHitLabel, whileHit.label].filter(Boolean).join(", ") } : {}),
+    ...((answered.slots["miniature.noPunchingDown"] === true) ? { noPunchingDown: true } : {}) };
+  if (Object.keys(values).length) await requestEdit(message, { type: "hitSpend", uuid: actor.uuid, values });
 }
 
 /** Whether this effect is one of the ones taken once the result is known. */
@@ -8652,18 +8743,14 @@ async function resettleAttack(message, situation, given = null) {
     // The defender's own answer to being hit was collected when the Clash first
     // settled, and only if it landed. An attack that only now connects has never asked -
     // but an Absolute's miss has (a hit for them, ruling B): asked and spent then, not again.
-    let incomingDamage = own.incomingDamage;
+    let landed = {};
     if (hit && !own.hit && !attack.absolute) {
       const target = fromUuidSync(entry.uuid);
-      if (target) {
-        const incoming = atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" });
-        spendChosen(target, incoming);
-        incomingDamage = incoming.slots?.["incoming.damage"] ?? null;
-      }
+      if (target) landed = await becomesHit(attack, own, target);
     }
 
     settledTargets = settledTargets.map(line =>
-      (line.uuid === entry.uuid) ? { ...own, answer, hit, against, incomingDamage } : line);
+      (line.uuid === entry.uuid) ? { ...own, answer, against, ...landed, hit } : line);
   }
 
   const next = { ...attack, result: { ...result, strike, targets: settledTargets } };
@@ -12698,6 +12785,7 @@ async function applyHitChoice(message, attack, choice) {
   if (choice.triggers?.length) {
     await actor.update({ "system.armedTalents": [...new Set([...(actor.system.armedTalents ?? []), ...choice.triggers])] });
     await payTickedCounterCosts(actor, choice.triggers);
+    if (entry.own) await settleTickedHit(message, actor, choice.triggers);
   }
   if (entry.flare && (choice.wager !== null)) {
     const wager = Math.min(choice.wager, maxKiWager(actor));
@@ -25427,18 +25515,11 @@ async function mishapRestrike(message, attacker, uuid) {
   });
   const against = Math.max(0, roll.total - (Number(own.longRange) || 0));
   const hit = against > (Number(own.answer.total) || 0);
-  let incomingDamage = own.incomingDamage;
-  if (hit) {
-    const target = fromUuidSync(uuid);
-    if (target) {
-      const incoming = atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" });
-      spendChosen(target, incoming);
-      incomingDamage = incoming.slots?.["incoming.damage"] ?? null;
-    }
-  }
+  const target = hit ? fromUuidSync(uuid) : null;
+  const landed = target ? await becomesHit(attack, own, target) : {};
   requestEdit(message, { type: "attack", attack: { ...attack,
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { mishapStrike: { total: roll.total, outcome: roll.outcome },
-      ...(hit ? { hit: true, against, incomingDamage } : {}) }) } } });
+      ...(hit ? { ...landed, hit: true, against } : {}) }) } } });
 }
 
 /**
@@ -29844,17 +29925,11 @@ async function declareStrikeCritical(message, attacker, { via = "eye" } = {}) {
     const own = entry.own;
     const against = Math.max(0, strike.total - (own.longRange ?? 0));
     const hit = own.automatic || (own.answer ? (against > own.answer.total) : true);
-    let incomingDamage = own.incomingDamage;
-    if (hit && !own.hit) {
-      const target = fromUuidSync(entry.uuid);
-      if (target) {
-        const incoming = atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" });
-        spendChosen(target, incoming);
-        incomingDamage = incoming.slots?.["incoming.damage"] ?? null;
-      }
-    }
+    // An Absolute's miss had its being-hit answers as it was settled (ruling B) - not again.
+    const target = (hit && !own.hit && !attack.absolute) ? fromUuidSync(entry.uuid) : null;
+    const landed = target ? await becomesHit(attack, own, target) : {};
     settledTargets = settledTargets.map(line =>
-      (line.uuid === entry.uuid) ? { ...own, hit, against, incomingDamage } : line);
+      (line.uuid === entry.uuid) ? { ...own, against, ...landed, hit } : line);
   }
   requestEdit(message, { type: "attack", attack: { ...attack, result: { ...result, strike, targets: settledTargets } } });
   await answerFor(attacker, "critical-scored", { rollKind: "strike", attackRoll: true });
@@ -37598,8 +37673,15 @@ async function resolveAttackWork(message, attack) {
     // they receive - Prone, Superior (the owner's: "es al momento de calcular daño") - counts either way, here as for anyone: their
     // Automatic being-hit effects, but what is for "an attack that hits you" (Armored's `!hitUncounted`).
     const duelChoice = (attack.duelLosers ?? []).includes(target.uuid);
+    // Settled again, the same hit: what answered it by itself then stands (`beingHitStep`...), its use spent - not asked a second time.
+    const hitBefore = (attack.result?.targets ?? []).find(entry => (entry.uuid === uuid) && (reachedBefore(attack, entry) || entry.beingHitAsked)) ?? null;
     const incoming = (hit || attack.absolute) ? atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "",
-      ...(duelChoice ? { hitUncounted: 1 } : {}) }, duelChoice ? { mode: "automatic" } : {}) : null;
+      ...(duelChoice ? { hitUncounted: 1 } : {}) }, (duelChoice || hitBefore) ? { mode: "automatic" } : {}) : null;
+    // What the Triggered ones move the Damage Category by, apart from the Automatic ones' (kept on the line).
+    const beingHitStep = hitBefore ? (Number(hitBefore.beingHitStep) || 0) : !incoming ? 0
+      : (Number(incoming.slots?.["incoming.damage.category.shift"]?.add) || 0) - (Number(atMoment(target, "being-hit", { attack: 1, attacker: 1,
+        attackerUuid: attack?.attackerUuid ?? "", ...(duelChoice ? { hitUncounted: 1 } : {}) }, { mode: "automatic" })
+        .slots?.["incoming.damage.category.shift"]?.add) || 0);
     // Damage Inhibitor: "If you use the Direct Hit option of the Defend Maneuver, reduce the Damage Category of that
     // Attacking Maneuver by 1 Category for the sake of your Damage calculation."
     const inhibited = (hit && (defense === "directHit")) ? heldAt(target, "direct-hit") : null;
@@ -37635,7 +37717,7 @@ async function resolveAttackWork(message, attack) {
       }
     }
 
-    if (incoming) spendChosen(target, incoming);
+    if (incoming) await beingHitAnswered(target, incoming, { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" });
 
     // A Technique's effects at the hit itself - Penetration's and Pinpoint Precision's Broken. Not a Duel's: its winner does not count it as
     // having hit (Hitting in Duels).
@@ -37675,7 +37757,7 @@ async function resolveAttackWork(message, attack) {
       // Damage Category by 1 Category."
       + ((((Number(target.system.states?.invisible) || 0) > 0)
         && Array.from(target.system.hiddenFrom ?? []).some(entry => entry?.uuid === attacker?.uuid)) ? 1 : 0)
-      + (incoming?.slots?.["incoming.damage.category.shift"]?.add ?? 0)
+      + (incoming?.slots?.["incoming.damage.category.shift"]?.add ?? 0) + (hitBefore ? beingHitStep : 0)
       + (inhibited?.slots?.["incoming.damage.category.shift"]?.add ?? 0);
 
     // Gained after the Attacking Maneuver, so it never touches the roll just made. The
@@ -37775,10 +37857,12 @@ async function resolveAttackWork(message, attack) {
       incomingDamage: incoming?.slots?.["incoming.damage"] ?? null,
       // King's Stature: "increase your Soak Value by 1(T) for every Size Category they are smaller than you for the
       // duration of that Attacking Maneuver" - worked out as the hit is, spent only where it gives something.
-      sizeSoak: await sizeSoakFor(target, attacker, incoming),
+      sizeSoak: hitBefore ? (Number(hitBefore.sizeSoak) || 0) : await sizeSoakFor(target, attacker, incoming),
+      ...(beingHitStep ? { beingHitStep } : {}),
+      ...((incoming || hitBefore) ? { beingHitAsked: true } : {}),
       taiChiReduction: (hit || attack.absolute) ? taiChiReductionFor(target, attacker, incoming, attack, uuid) : 0,
       // Miniature Warrior (2): ticked as it was hit - no Punching Down on it.
-      ...((incoming?.slots?.["miniature.noPunchingDown"] === true) ? { noPunchingDown: true } : {}),
+      ...(((incoming?.slots?.["miniature.noPunchingDown"] === true) || hitBefore?.noPunchingDown) ? { noPunchingDown: true } : {}),
       // Greed of the Hera (6): Greed spent as the hit is, 2(T) of Damage Reduction each for this attack.
       greedReduction: (hit || attack.absolute) ? await greedReductionFor(target, attack, uuid) : 0,
       adaptationReduction: adapt.value,
@@ -40084,20 +40168,13 @@ async function focusedRetry(message, attacker, uuid) {
   });
   const against = Math.max(0, roll.total - (Number(own.longRange) || 0));
   const hit = against > (Number(own.answer.total) || 0);
-  let incomingDamage = own.incomingDamage;
-  if (hit) {
-    const target = fromUuidSync(uuid);
-    if (target) {
-      const incoming = atMoment(target, "being-hit", { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" });
-      spendChosen(target, incoming);
-      incomingDamage = incoming.slots?.["incoming.damage"] ?? null;
-    }
-  }
+  const target = hit ? fromUuidSync(uuid) : null;
+  const landed = target ? await becomesHit(attack, own, target) : {};
   // A Botch on any Strike Roll of it sets Hostile Chase off, once.
   const chased = (roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase") && !attack.hostileChased;
   requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { focused: { total: roll.total, outcome: roll.outcome },
-      ...(hit ? { hit: true, against, incomingDamage } : {}) }) } } });
+      ...(hit ? { ...landed, hit: true, against } : {}) }) } } });
   if (chased) await postHostileChase(attack, attacker);
 }
 
@@ -40166,11 +40243,13 @@ async function settleDuelHits(message, attack) {
     const incoming = atMoment(target, "being-hit", context);
     // What is on their line already: the Automatic ones - with Armored's where Hit was chosen in Apply effects (applyDuelHit).
     const counted = atMoment(target, "being-hit", own.duelAutoCounted ? context : { ...context, hitUncounted: 1 }, { mode: "automatic" });
-    spendChosen(target, incoming);
+    await beingHitAnswered(target, incoming, context);
     if (game.users.activeGM === game.user) {
       const ran = await endedBy(target, "being-hit");
       if (ran.length) await settledNote(message, `${target.name} is hit, and that ends ${ran.join(", ")}.`);
     }
+    // Beside what was ticked in their Apply effects, on their line already (settleTickedHit).
+    const whileHit = whileHitReductionFor(target, incoming, null, own.uuid);
     // The Category: what the Triggered ones add to what was counted.
     const step = (Number(incoming.slots?.["incoming.damage.category.shift"]?.add) || 0)
       - (Number(counted.slots?.["incoming.damage.category.shift"]?.add) || 0);
@@ -40178,8 +40257,10 @@ async function settleDuelHits(message, attack) {
     settled.set(own.uuid, { duelHit: true, duelSettled: true, categoryShift,
       damageCategory: defenceFor(attack, own.uuid)?.divineMuscle?.standard ? own.damageCategory : resolveDamageCategory(attack.damageCategory, categoryShift),
       incomingDamage: incoming.slots?.["incoming.damage"] ?? null,
-      sizeSoak: await sizeSoakFor(target, attacker, incoming),
-      taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid),
+      sizeSoak: (Number(own.sizeSoak) || 0) + await sizeSoakFor(target, attacker, incoming),
+      taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid) || (Number(own.taiChiReduction) || 0),
+      whileHitReduction: (Number(own.whileHitReduction) || 0) + whileHit.value,
+      whileHitLabel: [own.whileHitLabel, whileHit.label].filter(Boolean).join(", "),
       ...((incoming.slots?.["miniature.noPunchingDown"] === true) ? { noPunchingDown: true } : {}) });
   }
   if (!settled.size) return attack;
