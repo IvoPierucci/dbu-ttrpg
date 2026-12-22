@@ -8,7 +8,7 @@ What each version brought, in broad strokes. Every change is described in its co
 - Endless Zenkai: a Super Awakening for a Saiyan with 3 stacks of Zenkai - Surgency, Soak and Wound for each Health Threshold below, Zenkai's Z higher
   with them, Life Points for Ki past the Maximum as an Instant, and a Grand Awakening in which your effects always find you Critical.
 - An effect's own free Maneuver (S-Cells' Power Up, a Surge as an Instant...) keeps its use when you close the window of what
-  it hands you without taking it: it was spent for nothing.
+  it hands you without taking it: it was spent for nothing. So does a stack of Battle Born spent for a Power Up or a Healing Surge not made.
 - A Wound Roll of Barrier Blow whose first Base Die is replaced or moved afterwards (Karmic Chance, Experienced Drunk) keeps the second one's Critical
   Result; and what a Critical Result brings (Critical Perfection's 1(T)...) comes and goes with the one a new Base Die scores.
 - The Surging State entered with its second effect ignored (Hocus Pocus (9), Glass Tribe-Raised (3)) no longer leaves you Fatigued when its Focus is

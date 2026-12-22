@@ -3191,6 +3191,23 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const cancelled = spender();
     let answers = ["battlebornstrike", null];
     await CHM.spendBattleBorn(cancelled, "divine-battle-born", 2, { ask: async () => answers.shift() });
+    // For a Healing Surge not to be had this Combat Round: the stack back, its use kept - as the surge verb's own.
+    {
+      const was = globalThis.game, MRS = await import(modUrl("effects/moments-runtime.mjs")), locked = spender();
+      globalThis.game = { ...(was ?? {}), combat: { id: "c", round: 4, started: true } }; globalThis.ui ??= { notifications: { info() {}, warn() {} } };
+      Object.assign(locked, { getFlag: (scope, key) => (key === "regenerateLockRound") ? "c:4" : undefined, isOwner: true });
+      const said = [await CHM.spendBattleBorn(locked, "healing-surge", 1, { ask: asked("battlebornstrike") }) === MRS.UNSPENT, stacks(locked),
+        await MRS.runVerbNamed(locked, "surge", ["healing"]) === MRS.UNSPENT];
+      // Beside something else its effect gives (Battle of Gods (5)'s Divine Battle Born), had all the same: its use spent.
+      const { compile: compileS } = await import(modUrl("effects/parser.mjs"));
+      const using = async lines => { const holder = spender(); Object.assign(holder, { uuid: "Actor.s", isOwner: true, getFlag: locked.getFlag, id: "s" });
+        const { program } = compileS(`[triggered/threshold, effect 1]\n${lines}`);
+        const entry = { program, priority: 4, sourceId: "S", sourceName: "S", blockId: "S#1", level: 0, stacks: 1, armed: true, available: true };
+        return MRS.runPassFor(holder, "threshold", [entry]); };
+      said.push((await using("surge(healing);")).declined, (await using("surge(healing);\nstrike += 1;")).declined);
+      globalThis.game = was;
+      check("a stack of Battle Born for a Healing Surge that cannot be used now: given back, nothing spent", said, [true, [2, 1, 0], true, true, false]);
+    }
     // One stack held, two asked: the first spent, none left for the second - given back, nothing gained.
     globalThis.ui ??= { notifications: { info() {}, warn() {} } };
     const short = spender();

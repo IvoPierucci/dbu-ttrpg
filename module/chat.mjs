@@ -29581,7 +29581,7 @@ export async function weatherSurge(actor) {
     ui.notifications.warn(`${actor.name} is not in the chosen Battle Weather.`);
     return (await import("./effects/moments-runtime.mjs")).UNSPENT;
   }
-  return takeSurge(actor, { source: "Weather Resilient" });
+  return (await takeSurge(actor, { source: "Weather Resilient" })) ? undefined : (await import("./effects/moments-runtime.mjs")).UNSPENT;
 }
 
 /** Fangs' Venomous: "If you deal Damage to an Opponent with your Bite Attack Maneuver, make a Corporeal Clash against that Opponent." */
@@ -48224,13 +48224,19 @@ export async function spendBattleBorn(actor, then = "", count = 1, { ask = askPl
   }
   // Ignited Crimson Flame (4), Ignited Divine Embers (4): "spend 2 stacks of Battle Born to gain a stack of Divine Battle Born" - its most kept.
   if (then === "divine-battle-born") return setResource(actor, "divinebattleborn", (Number(actor.system.resources?.divinebattleborn?.stacks) || 0) + 1);
-  if (then === "power-up") return (await ownOutOfSequence(actor, "power-up")) ? undefined : UNSPENT;
+  // Not taken - its window closed, a Healing Surge not to be had this Combat Round: the stack back with it.
+  const orBack = async done => {
+    if (done) return undefined;
+    await giveBack();
+    return UNSPENT;
+  };
+  if (then === "power-up") return orBack(await ownOutOfSequence(actor, "power-up"));
   // Dark Saiya Power (3): "regain 5(bT) Evil Points".
   if (then === "evil-points") {
     const gain = 5 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
     return setResource(actor, "evilpoints", (Number(actor.system.resources?.evilpoints?.stacks) || 0) + gain);
   }
-  if (then === "healing-surge") return takeSurge(actor, { source: "Limit of the Super Saiyan", kind: "healing" });
+  if (then === "healing-surge") return orBack(await takeSurge(actor, { source: "Limit of the Super Saiyan", kind: "healing" }));
   if (then === "ki-capacity") {
     const quarter = Math.floor((Number(actor.system.capacity?.max) || 0) / 4);
     await requestActorUpdate(actor, { "system.ki.value": Math.min(Number(actor.system.ki?.ceiling ?? actor.system.ki?.max) || 0, (Number(actor.system.ki?.value) || 0) + quarter),
@@ -48285,7 +48291,7 @@ export async function classUpChoice(actor) {
 
 /** Class Up's Elite (3): "Use the Surge Maneuver as an Instant Maneuver. If you do, it does not count towards the [1/Encounter] Keyword" - a Surge, asked which. */
 export async function freeSurge(actor, source = "Class Up") {
-  return takeSurge(actor, { source });
+  return (await takeSurge(actor, { source })) ? undefined : (await import("./effects/moments-runtime.mjs")).UNSPENT;
 }
 
 /**

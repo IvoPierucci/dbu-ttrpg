@@ -150,6 +150,11 @@ function reactiveAgain(actor, before, { only = null, stacks = null, answered = n
   return entries;
 }
 
+/** These Triggered entries run for a Moment - for a test. */
+export function runPassFor(actor, moment, entries, context = {}) {
+  return runPass(actor, moment, getMoment(moment), entries, context, "triggered", true);
+}
+
 /** One half of a Moment: everything of one kind that answers it. */
 async function runPass(actor, moment, definition, entries, context, mode, quiet = false) {
   const nothing = { slots: {}, fired: 0 };
@@ -174,8 +179,10 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
   // A stack asked where to go and not answered (gainOneOf): a message of its own with a button to place it - gone from the chat
   // once every stack on it is placed (the user's).
   const unplaced = [];
+  // `alone`: all there was to it - a Surge not to be had then leaves the use; beside something else, had all the same, it does not.
+  const alone = (scope.queue.length === 1) && !Object.keys(slots).length;
   for (const call of scope.queue) {
-    const result = await runVerb(actor, call, context);
+    const result = await runVerb(actor, { ...call, alone }, context);
     if (result === UNSPENT) declined.add(call.verb);
     if (result?.unplaced) unplaced.push(result.unplaced);
   }
@@ -1356,9 +1363,10 @@ async function runVerb(actor, call, context) {
       // The kind is forced when the effect names one: "use a Ki Surge" is not an offer
       // of either Surge.
       const { takeSurge } = await import("../chat.mjs");
-      return takeSurge(actor, { source: "an effect", kind: args[0] ?? null, lifeMultiplier: Number(args[1]) || 1,
+      // Put away, or not to be had now (no other Healing Surge this Combat Round): nothing done, its use kept - where it was all there was.
+      return (await takeSurge(actor, { source: "an effect", kind: args[0] ?? null, lifeMultiplier: Number(args[1]) || 1,
         extraDie: Number(args[2]) || 0, lifePerThresholdBT: Number(args[3]) || 0, surgencyShare: Number(args[4]) || 1,
-        surgencyAdd: Number(args[5]) || 0 });
+        surgencyAdd: Number(args[5]) || 0 })) || (call?.alone === false) ? undefined : UNSPENT;
     }
 
     case "takeOneCondition": {
