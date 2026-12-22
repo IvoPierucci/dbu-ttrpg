@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.64
+
 - Endless Zenkai: a Super Awakening for a Saiyan with 3 stacks of Zenkai - Surgency, Soak and Wound for each Health Threshold below, Zenkai's Z higher
   with them, Life Points for Ki past the Maximum as an Instant, and a Grand Awakening in which your effects always find you Critical.
 - An effect's own free Maneuver (S-Cells' Power Up, a Surge as an Instant...) keeps its use when you close the window of what

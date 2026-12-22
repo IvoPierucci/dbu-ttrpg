@@ -241,43 +241,43 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-21 (Ivo's Claude):** Endless Zenkai (awakenings/endless-zenkai, the owner's link). An effect in code that asks which Health Threshold **its
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. Endless Zenkai (awakenings/endless-zenkai, the owner's link). An effect in code that asks which Health Threshold **its
   own holder** is in reads `effectThreshold(actor)` / `effectDepth(system)` (custom-buffs.mjs), never `system.threshold.key`; another's effect about
   them and the rules (Penalties, Steadfast Checks, Stress Tests, crossing one) read the real one. New headers `alwaysCritical`, `raisesZ`,
   `temporaryInstead`; the `temporary-awakening/<id>` Moment; `lifeToKi(.., knocked)`; `ki.refund` (what a price given back goes up to, where Ki stood
   past the Maximum). Untested in Foundry.
-- **2026-12-21 (Ivo's Claude):** Technique Dedication (awakenings/technique-dedication, the owner's link) and the Technique Variant Advantage. An effect
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. Technique Dedication (awakenings/technique-dedication, the owner's link) and the Technique Variant Advantage. An effect
   that asks for the Favored Technique asks `countsAsFavored` (favored.mjs); one that changes its Advantages or reads its TP Cost,
   `isFavoredTechnique`. An Advantage only an effect opens: `access:` in its file and `advantage.access.<id>`. New verb `turnTechnique`. Untested in
   Foundry.
-- **2026-12-21 (Ivo's Claude):** Perfected Technique (awakenings/perfected-technique, the owner's link). New: `module/favored.mjs` (which Technique is
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. Perfected Technique (awakenings/perfected-technique, the owner's link). New: `module/favored.mjs` (which Technique is
   the Favored one and the Advantages given to it - `choose: favoredAdvantage` on any Trait), the `favoredTechnique.*` slots, `whyNotTechnique` letting
   through what one ignorable Disadvantage alone refuses (its list on a Duel's and a United Attack's row: `module/ignore-disadvantage.mjs`), `grants.encounterFlag` on a Technique's offer. Untested in Foundry.
-- **2026-12-21 (Ivo's Claude):** Warrior of Sadala (awakenings/warrior-of-sadala, the owner's link). New: the `attack-damage` Moment (Damage from
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. Warrior of Sadala (awakenings/warrior-of-sadala, the owner's link). New: the `attack-damage` Moment (Damage from
   anyone's attack, offered in Deal Damage by the Life Points it leaves), `lifeOverNextThreshold`, `lifeBelowNextThreshold(.., knocked)`,
   `clash.cognitiveForAny`, `clash.otherOpenedSave.<save>`, `clash.winLost.<save>`, `state.keep.<state>`. Desolated on a Minion uses a Minion's
   Health Thresholds now. Untested in Foundry.
-- **2026-12-21 (Ivo's Claude):** Barrier Focus (awakenings/barrier-focus, the owner's link). New: `module/bubble.mjs` (Protective Bubbles), a zone that
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. Barrier Focus (awakenings/barrier-focus, the owner's link). New: `module/bubble.mjs` (Protective Bubbles), a zone that
   moves with a token (`follows`, zones.mjs), `unique.freeOf.<id>`, `multiProfile.<profile>`, `woundBaseDieAgain` and `mightOnWound` on a Profile.
   The table's: with several in one Bubble as an attack destroys it, the excess on those already dealt it; Solid Bubble's movement. Untested in
   Foundry.
-- **2026-12-21 (Ivo's Claude):** `declarationTaken` (use-maneuver.mjs): what answers an Attacking Maneuver's declaration, one function in
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. `declarationTaken` (use-maneuver.mjs): what answers an Attacking Maneuver's declaration, one function in
   sequence and out of it (chat.mjs takeOffer) - about 35 effects were left out of an offer's Basic Attack. Untested in Foundry.
-- **2026-12-21 (Ivo's Claude):** `[triggered/being-hit]` ticked in Apply effects settled for that hit (chat.mjs settleTickedHit), its verbs and Life
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. `[triggered/being-hit]` ticked in Apply effects settled for that hit (chat.mjs settleTickedHit), its verbs and Life
   Points carried out; `becomesHit` for a Strike rolled again to a hit. Untested in Foundry.
-- **2026-12-21 (Ivo's Claude):** Mastery of the Self (awakenings/mastery-of-the-self, the owner's link), Tempered Fury's twin: the Mindful
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. Mastery of the Self (awakenings/mastery-of-the-self, the owner's link), Tempered Fury's twin: the Mindful
   Talents read `mindfulTalentLevel` in place of `states.mindful`. Untested in Foundry.
-- **2026-12-21 (Ivo's Claude):** Half-Saiyan Heritage (awakenings/half-saiyan-heritage, the owner's link). New and reusable: `attack.strikeAdd`,
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. Half-Saiyan Heritage (awakenings/half-saiyan-heritage, the owner's link). New and reusable: `attack.strikeAdd`,
   `targeted.counterGuard` (a Counter Action in Declare Defense for Combat Rolls and Soak - on a Cross Counter too: what a target takes for an
   attack's duration is carried onto the Out-of-Sequence attack they answer it with), `thresholdsAboveAttacker`; "X Factor Trait" met by
   a Factor's name. Untested in Foundry.
-- **2026-12-21 (Ivo's Claude):** `stacksAtLeast` counts what counts as the Resource (Divine Battle Born, True Power's Power; the owner's), as
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. `stacksAtLeast` counts what counts as the Resource (Divine Battle Born, True Power's Power; the owner's), as
   `<name>.stacks` did; `ownStacksAtLeast` its own alone. And they pay what costs a stack of Battle Born, picked where the effect is ticked
   (chat.mjs battleBornPays; `battleBornOwed` holds what pays each stack). Untested in Foundry.
-- **2026-12-21 (Ivo's Claude):** Xeno Super Saiyan (forms/alternate/xeno-super-saiyan, the owner's link): Super Saiyan Class and Golden Class, by
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. Xeno Super Saiyan (forms/alternate/xeno-super-saiyan, the owner's link): Super Saiyan Class and Golden Class, by
   the Class chosen for Class Up; Blue Class and Greater Super Class (2) wired - nothing of Super Saiyan's Variants waits any more. Untested
   in Foundry.
-- **2026-12-21 (Ivo's Claude):** Ancestral Super Saiyan (forms/alternate/ancestral-super-saiyan, the owner's link): a Variant of Super Saiyan 1 -
+- **2026-12-21 (Ivo's Claude):** in 0.3.64. Ancestral Super Saiyan (forms/alternate/ancestral-super-saiyan, the owner's link): a Variant of Super Saiyan 1 -
   Origin of the Warrior Race, Ancient Secrets of the Super Saiyan; Blue Saiyan (4)'s Blue Legacy wired. Untested in Foundry.
 
 - **2026-12-21 (Ivo's Claude):** in 0.3.63. As Instant's per-row Instant buttons gone - the row's name makes it an Instant (the owner's). The
