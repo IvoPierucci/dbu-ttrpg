@@ -8,7 +8,7 @@ What each version brought, in broad strokes. Every change is described in its co
 - Of two of the same Quality on a piece, taking one off left the other with its effect: a Jacket of 3 Slots gave the Soak Value of 1, a Beautiful
   Attire for Cooking the one for Bluff. Pieces left so are mended as the world opens with this version.
 - Godly Powers, Majin Power and Power Boost are entered with what their Mastery gives for good: Natural (no Stress Test), Scaling, no Draining nor
-  Exhausting. It was read only while in them.
+  Exhausting. It was read only while in them. Pure Form's Scaling stops at the 2 levels its text gives it, past its 2nd Mastery.
 - "Use a Surge of your choice as an Instant Maneuver" (Ideal Condition (4), Neko Majin-Dama (6), Genetic Focus: Neko Majins (8)) is a Maneuver of its
   own among your Special ones, with its own uses: it added a use to the Surge Maneuver.
 - A Unique Ability's Ki Point Cost on hover: a discount past nothing no longer shows as the next one adding Ki.

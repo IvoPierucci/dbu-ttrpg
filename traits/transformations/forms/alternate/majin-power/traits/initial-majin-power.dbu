@@ -5,7 +5,7 @@ slot: mastery
 mastery: 1
 # (1), (2): they hold outside the Transformation too - as it is entered.
 permanent: 1, 2
-aspects: -Exhausting, -Draining, +Realization, +Scaling (LV M)
+aspects: -Exhausting, -Draining, +Realization, +Scaling (LV M, max 2)
 description: >
   No matter how much damage you take, you never seem to be hurt for long.
 text: >
@@ -17,7 +17,7 @@ text: >
 
 ---
 
-# (1)(2) Its header's aspects: Exhausting and Draining lost; Realization and M levels of Scaling (Maximum Majin Power takes the third off).
+# (1)(2) Its header's aspects: Exhausting and Draining lost; Realization and M levels of Scaling, 2 at most.
 
 # (3) Knocked through a Health Threshold: a stack of Power till the end of your next turn.
 [triggered/threshold, effect 3]

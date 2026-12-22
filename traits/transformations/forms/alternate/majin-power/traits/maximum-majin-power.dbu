@@ -5,7 +5,7 @@ slot: mastery
 mastery: 3
 # (1): it holds outside the Transformation too - as it is entered.
 permanent: 1
-aspects: +Natural (LV1), -Scaling (LV1)
+aspects: +Natural (LV1)
 description: >
   Even as you regenerate from yet another superficial scratch, you use your strange, goo-like anatomy to launch surprise attacks.
 text: >
@@ -17,7 +17,7 @@ text: >
 
 ---
 
-# (1) Its header's aspects: Natural 1 - and Initial Majin Power's Scaling 2 at most.
+# (1) Its header's aspects: Natural 1.
 
 # (2) The most stacks of Power 1 higher.
 [passive, effect 2]

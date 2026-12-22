@@ -3,8 +3,6 @@ name: Maximum Power
 order: 5
 slot: mastery
 mastery: 3
-# Initial Power (2)'s Scaling: M levels, 2 at most - the third Mastery's taken back.
-aspects: -Scaling (LV1)
 description: >
   You have incorporated as much power into your body as you can, allowing you to maintain this power increase with relative simplicity.
 text: >

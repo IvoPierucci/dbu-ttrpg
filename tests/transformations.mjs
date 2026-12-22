@@ -4611,6 +4611,34 @@ allow counter.free;`).program.blocks[0].requires;
     [standing(mastered("godly-powers", 2)), standing(mastered("majin-power", 3)), standing(mastered("power-boost", 1)), standing(mastered("godly-powers", 0)),
      ["godly-powers", "majin-power"].map((id, at) => (actor => T.stressRequirementFor(actor, actor.items[0]).natural)(mastered(id, 2 + at)))],
     [["scaling 2", "natural 2"], ["realization", "scaling 2", "natural 1"], ["realization", "scaling 1"], ["draining 2"], [true, true]]);
+  // And every other (the owner asked, 2026-12-22): out of use as in it, at each Mastery - but where a [Passive] effect changes them, which holds
+  // in it alone. Power Boost had a level of Scaling more out of it, Pure Form more than its "(max. 2)" in and out.
+  const unlike = [];
+  let compared = 0;
+  const scene = globalThis.canvas;
+  globalThis.canvas = { tokens: { placeables: [] } };
+  for (const file of T.transformationFiles().filter(each => T.kindOf(each) !== "awakening")) {
+    for (let mastery = 0; mastery <= T.masteryMax(file); mastery++) {
+      compared++;
+      const [out, within] = [false, true].map(active => {
+        const own = transformation(file.id, { mastery, active });
+        const actor = holding([own, ...T.traitFilesFor(file).map(each => traitItem(own, each.id))]);
+        return JSON.stringify(T.aspectsOf(own, actor.items).map(aspect => `${aspect.id} ${aspect.level ?? ""}`).sort());
+      });
+      if (out !== within) unlike.push(file.id);
+    }
+  }
+  if (scene === undefined) delete globalThis.canvas;
+  else globalThis.canvas = scene;
+  check("every Transformation's Aspects the same out of use as in it, at each Mastery - Evil Aura's and Super Demon's [Passive] ones aside",
+    [compared > 100, [...new Set(unlike)].sort()], [true, ["evil-aura", "super-demon"]]);
+  const scaling = (id, mastery) => (actor => T.aspectsOf(actor.items[0], actor.items).find(aspect => aspect.id === "scaling")?.level ?? 0)(mastered(id, mastery));
+  check("\"M levels of the Scaling Aspect (max. 2)\": Power Boost, Majin Power, and Pure Form - whose Legendary Chaos gives 2 more",
+    [["power-boost", 3], ["majin-power", 3], ["pure-form", 1], ["pure-form", 2], ["pure-form", 3], ["pure-form", 4]].map(([id, mastery]) => scaling(id, mastery)),
+    [2, 2, 1, 2, 2, 4]);
+  check("each of them told by its text, written so", every().filter(trait => trait.slot && /M levels of the Scaling Aspect \(max\. 2\)/.test(String(trait.text ?? "")))
+    .map(trait => [trait.id, String(trait.aspects).includes("+Scaling (LV M,max 2)") || String(trait.aspects).includes("+Scaling (LV M, max 2)")]).sort(),
+    [["majin-power-initial-majin-power", true], ["power-boost-initial-power", true], ["pure-form-directed-chaos", true]]);
 }
 
 // --- Adversary Transformations kept out of a Character's Add window (the user's, 2026-11-28) -------------------------------------------

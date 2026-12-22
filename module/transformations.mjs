@@ -176,9 +176,10 @@ export function aspectId(name) {
 
 /**
  * One Aspect as a page writes it: "Growth (LV3)", "Rampaging (LV G)", "Growth (Level G)", "Draining 2", "Enhanced Save
- * (Impulsive/Corporeal)", "Variant (Evil Aura)". A Mastery Trait's change to them leads with a sign: "-Draining", "+Natural (LV1)".
+ * (Impulsive/Corporeal)", "Variant (Evil Aura)". A Mastery Trait's change to them leads with a sign: "-Draining", "+Natural (LV1)". "M levels of
+ * the Scaling Aspect (max. 2)" is "+Scaling (LV M, max 2)": `most`.
  *
- * @returns {{id: string, name: string, level: string|null, params: string[], sign: number}}
+ * @returns {{id: string, name: string, level: string|null, params: string[], sign: number, most?: number}}
  */
 export function parseAspect(entry) {
   let text = String(entry ?? "").trim();
@@ -189,13 +190,17 @@ export function parseAspect(entry) {
   }
   let name = text;
   let level = null;
+  let most = null;
   let params = [];
   const bracketed = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(text);
   if (bracketed) {
     name = bracketed[1];
     const inner = bracketed[2].trim();
-    const levelled = /^(?:LV|Level)\s*([\w]+)$/i.exec(inner);
-    if (levelled) level = levelled[1];
+    const levelled = /^(?:LV|Level)\s*([\w]+)(?:\s*,\s*max\.?\s*(\d+))?$/i.exec(inner);
+    if (levelled) {
+      level = levelled[1];
+      if (levelled[2]) most = Number(levelled[2]);
+    }
     else params = inner.split("/").map(each => each.trim()).filter(Boolean);
   }
   else {
@@ -205,7 +210,7 @@ export function parseAspect(entry) {
       level = trailing[2];
     }
   }
-  return { id: aspectId(name), name: name.trim(), level, params, sign };
+  return { id: aspectId(name), name: name.trim(), level, params, sign, ...((most === null) ? {} : { most }) };
 }
 
 /** A list of them, split on the commas outside brackets. */
@@ -362,7 +367,8 @@ export function aspectsOf(item, items = item?.parent?.items) {
     .flatMap(trait => parseAspects(trait.ownerAspects).map(aspect => ({ ...aspect, sign: 1 }))));
   const held = new Map();
   for (const aspect of [...own.map(each => ({ ...each, sign: 1 })), ...changes, ...given]) {
-    const level = levelOf(aspect.level, letters);
+    const said = levelOf(aspect.level, letters);
+    const level = ((said !== null) && aspect.most) ? Math.min(said, aspect.most) : said;
     const had = held.get(aspect.id);
     if (aspect.sign < 0) {
       if (!had) continue;

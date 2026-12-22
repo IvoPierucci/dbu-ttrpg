@@ -5,7 +5,7 @@ slot: mastery
 mastery: 1
 # (1), (2): they hold outside the Transformation too - as it is entered.
 permanent: 1, 2
-aspects: -Exhausting, +Realization, +Scaling (LV M)
+aspects: -Exhausting, +Realization, +Scaling (LV M, max 2)
 description: >
   You have incorporated this increased power into yourself, taking away the downsides.
 text: >
@@ -17,7 +17,7 @@ text: >
 
 ---
 
-# (1)(2) Its header's aspects: Exhausting lost; Realization and M levels of Scaling (Maximum Power takes the third off: 2 at most).
+# (1)(2) Its header's aspects: Exhausting lost; Realization and M levels of Scaling, 2 at most.
 
 # (3) The Power Up: 2(bT) Ki Points.
 [triggered/power, effect 3]
