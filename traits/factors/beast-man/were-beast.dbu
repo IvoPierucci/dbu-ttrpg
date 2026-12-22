@@ -3,8 +3,8 @@ name: Were-Beast
 order: 2
 category: body
 importance: secondary
-# (1) Two Bestial Traits, chosen as it is gained, their Options with them - the Were-Traits (`wereTraits`). (2) Which of your Racial
-# Traits is the Normal Trait, asked (`asksNormalTrait`). (3) Whether you and your ARC chose a Trigger, asked (its `choose: list`).
+# (1) Two Bestial Traits, their Options with them - the Were-Traits (`wereTraits`). (2) Which of your Racial Traits is the Normal Trait,
+# or None (`asksNormalTrait`). (3) Whether you and your ARC chose a Trigger (its `choose: list`). All on its Options tab, marked till chosen.
 grantsOther: bestial
 grantsOtherCount: 2
 wereTraits: true

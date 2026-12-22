@@ -3,9 +3,9 @@ name: Majin Style
 order: 13
 category: body
 importance: secondary
-# (1) Gained, a piece of Apparel picked as the Default Costume - one already had, or a new one of Grade 2 with no Apparel
-# Qualities (racial.mjs askDefaultCostume) - changed later on the Trait's Options tab, a dropdown of the character's Apparel or a
-# new one (defaultCostumeRow, the user's 2026-12-12). Its Equipment Points, Qualities and Special Quality are the player's and the
+# (1) Gained, a new piece of Apparel of Grade 2 with no Apparel Qualities is the Default Costume (racial.mjs firstDefaultCostume) - with
+# some Apparel had already, which is chosen on the Trait's Options tab, marked till then; changed there later too, a dropdown of the
+# character's Apparel or a new one (defaultCostumeRow, the user's 2026-12-12). Its Equipment Points, Qualities and Special Quality are the player's and the
 # table's, made on the Item by hand (the user's); the system only knows which one it is, for the effects below.
 defaultCostume: true
 description: >

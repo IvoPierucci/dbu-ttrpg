@@ -116,8 +116,9 @@ the rule and how it is applied in the code.
   effects that names the choice is left out whole (never a `requires` alone), the rest working (`unansweredOwn`); an Option effect
   does nothing till an Option is chosen. What a Trait gives by choice the same - a Racial Trait (Super Majin's), an Other Trait, a Factor
   Trait (the owner, 2026-12-22); tests/transformations.mjs gains every Transformation and fails if one opens a window. Still asked as gained, having nowhere on a sheet to be set: Lingering Power's Past Life, Personified
-  Dragon Ball's Dragon Ball, Dynamic Hype's two extra Options. Asked too, not ruled on: Were-Beast's Normal Trait, Majin Style's Default
-  Costume (only with Apparel already on the Gear tab), Psychic's other Unique Ability (only with Telekinesis already had).
+  Dragon Ball's Dragon Ball, Dynamic Hype's two extra Options. Were-Beast's Normal Trait, Majin Style's Default Costume (with Apparel
+  already on the Gear tab; with none, a new one is made) and Psychic's other Unique Ability (with Telekinesis already had) are on their
+  Options tabs too (the owner, 2026-12-22: "sacalas").
 
 ## States, Thresholds, Critical
 

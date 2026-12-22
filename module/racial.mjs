@@ -18,7 +18,7 @@
  *   grantsUnique: <ids>             Unique Abilities it gives - "You do not need to meet the Requirements to use these
  *                                   Unique Abilities and you do not need to spend any Technique Points to gain them"
  *   uniqueRestrictions: <ids>       Restrictions those come with - God of Time's Straining and Difficult Time Freeze
- *   grantsUniqueInstead: 20         one already had, another of that TP Cost or less chosen instead - Psychic's
+ *   grantsUniqueInstead: 20         one already had, another of that TP Cost or less chosen instead on its Options tab - Psychic's
  *   grantsTalent: <ids>             Talents it gives - kept if the Trait is lost ("you do not lose that Talent")
  *   talentsGoWithIt: true           ...unless its text keeps them only "while you possess" it (From Goop (2)): gone with the Trait
  *   grantsOther: bestial            an Other Trait of that group chosen as it is added - `grantsOtherCount` of them, of
@@ -1183,7 +1183,7 @@ export function pendingOf(item) {
     const { spec, missing } = gap;
     said.push((spec.kind === "other") ? `${missing} ${otherGroupName(spec.group)} Trait${(missing === 1) ? "" : "s"}`
       : (spec.kind === "unique") ? "a Unique Ability" : (spec.kind === "factor") ? "a Factor Trait" : (spec.kind === "talent") ? "a Talent"
-      : (spec.kind === "racial") ? `a ${spec.label}` : "a choice");
+      : spec.label ? `a ${spec.label}` : "a choice");
   }
   // Only its own choices: "Make a choice" - "Choose a choice" said nothing.
   const label = said.length ? `Choose ${[...(choices ? [(choices > 1) ? `${choices} choices` : "a choice"] : []), ...said].join(", ")}`
@@ -1267,6 +1267,8 @@ export async function changeChoice(item, which, value) {
   if (which === "talent") return changeTalentChoice(item, file, value);
   // The Racial Trait a `grantsRacialOf` gave: the old one off, the new one on.
   if (which === "racial") return changeRacialGrant(item, file, value);
+  if ((which === "normal") || (which === "instead")) return changeOwnGrant(item, file, which, value);
+  if (which === "costume") return Boolean(await changeDefaultCostume(item, value));
   // A Wild Card: the same, by its number.
   if (String(which).startsWith("wild")) return changeWildCard(item, file, Number(String(which).slice(4)) || 0, value);
   // What it gives that is chosen (grantRowsOf).
@@ -1658,7 +1660,7 @@ export function grantTitle(spec) {
   if (spec.kind === "unique") return "a Unique Ability";
   if (spec.kind === "talent") return "a Talent";
   if (spec.kind === "factor") return `a ${factorName(spec.factor)} Factor Trait`;
-  if (spec.kind === "racial") return `a ${spec.label}`;
+  if (spec.label) return `a ${spec.label}`;
   if (spec.kind === "weapons") return "Installed Weapons";
   if (spec.kind === "uaType") return `${getTrait(spec.unique)?.name ?? spec.unique}'s Type`;
   if (spec.kind === "talentQuestions") return getTrait(spec.talent)?.name ?? spec.talent;
@@ -1710,8 +1712,9 @@ export async function grantPage(spec, trait, actor, { count = spec.count ?? 1, e
   if (spec.kind === "factor") {
     return { html: row("Factor Trait", select("grant", factorGrantOffered(actor, spec.factor).map(each => [each.id, each.name]))), ...one("grant") };
   }
-  if (spec.kind === "racial") {
-    return { html: row(spec.label, select("grant", racialGrantChoices(trait, actor).map(each => [each.id, each.name]))), ...one("grant") };
+  // A Racial Trait, a Normal Trait, another Unique Ability, a Default Costume (grantGapsOf): what may be chosen, on the spec.
+  if (spec.label) {
+    return { html: row(spec.label, select("grant", spec.options.map(each => [each.value, each.label]))), ...one("grant") };
   }
   if (spec.kind === "uaType") {
     return { html: row("Type", select("grant", [["magical", "Magical"], ["technical", "Technical"]], false)), ...one("grant") };
@@ -1790,6 +1793,65 @@ function grantedFactorTrait(actor, item, file) {
     && (factorOf(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")) === String(file?.grantsFactorTraitOf ?? ""))) ?? null;
 }
 
+/** A choice answered "None", kept on the Item: a Normal Trait lost in the exchange, no other Unique Ability wanted. */
+const NONE = "none";
+const answeredNone = (item, key) => (item?.system?.chosen ?? []).some(entry => (entry.key === key) && (entry.value === NONE));
+
+/**
+ * Were-Beast (2)'s Normal Trait (`asksNormalTrait`), "the Secondary Racial Trait you exchanged for this Factor Trait": `{current, options}` -
+ * which of the character's own Racial Traits, or None, the one exchanged not kept. Null for any other Trait.
+ */
+function normalTraitChoice(actor, item, file) {
+  if (!file?.asksNormalTrait) return null;
+  const own = ownedRacialTraits(actor).filter(each => (each.id !== item.id) && !each.system?.factor);
+  const marked = own.find(each => each.flags?.["dbu-ttrpg"]?.normalTrait);
+  return { current: marked?.id ?? (answeredNone(item, `${file.id}#normal`) ? NONE : ""),
+    options: [...own.map(each => ({ value: each.id, label: each.name })), { value: NONE, label: "None" }] };
+}
+
+/**
+ * Psychic (4)'s "If you already had access to that Unique Ability, you may instead gain access to a Unique Ability with a TP Cost of 20 or
+ * less" (`grantsUniqueInstead`): `{current, options}`, None among them ("you may") - null where what it names came from it, or is not had.
+ * Its Prerequisites the table's.
+ */
+function uniqueInsteadChoice(actor, item, file) {
+  const most = Number(file?.grantsUniqueInstead) || 0;
+  if (!most) return null;
+  const uniques = Array.from(actor?.items ?? []).filter(each => each.system?.unique?.libraryId);
+  const given = grantedUniqueChoice(actor, item, file);
+  const already = listOf(file.grantsUnique).some(id => uniques.some(each => (each.system.unique.libraryId === id)
+    && (each.flags?.["dbu-ttrpg"]?.grantedBy !== item.id)));
+  if (!given && !already) return null;
+  const current = String(given?.system?.unique?.libraryId ?? "");
+  const held = new Set(uniques.map(each => each.system.unique.libraryId).filter(id => id !== current));
+  const said = value => [].concat(value ?? []).join(", ");
+  return { current: current || (answeredNone(item, `${file.id}#instead`) ? NONE : ""),
+    options: [...uniqueChoiceOffered(most, held).map(each => ({ value: each.id,
+      label: `${each.name} - ${Number(each.tpCost) || 0} TP${said(each.prerequisite) ? ` - ${said(each.prerequisite)}` : ""}` })), { value: NONE, label: "None" }] };
+}
+
+/** The Normal Trait or the other Unique Ability chosen on the pencil: the one before let go, the new one marked or given. */
+async function changeOwnGrant(item, file, which, value) {
+  const actor = item?.actor;
+  const choice = !actor ? null : (which === "normal") ? normalTraitChoice(actor, item, file) : uniqueInsteadChoice(actor, item, file);
+  if (!choice || !value || (choice.current === value) || !choice.options.some(each => each.value === value)) return false;
+  if (which === "normal") {
+    for (const each of ownedRacialTraits(actor).filter(other => other.flags?.["dbu-ttrpg"]?.normalTrait)) await each.unsetFlag("dbu-ttrpg", "normalTrait");
+    if (value !== NONE) await actor.items.get(value)?.setFlag("dbu-ttrpg", "normalTrait", true);
+  } else {
+    const had = grantedUniqueChoice(actor, item, file);
+    if (had) await actor.deleteEmbeddedDocuments("Item", [had.id]);
+    if (value !== NONE) {
+      const { uniqueItemFrom } = await import("./unique.mjs");
+      await actor.createEmbeddedDocuments("Item", [freeUnique(uniqueItemFrom, getTrait(value), item)]);
+    }
+  }
+  const key = `${file.id}#${which}`;
+  await item.update({ "system.chosen": [...(item.system.chosen ?? []).filter(entry => entry.key !== key),
+    ...((value === NONE) ? [{ key, value: NONE, label: `${file.name}: no ${(which === "normal") ? "Normal Trait" : "other Unique Ability"}` }] : [])] });
+  return true;
+}
+
 /**
  * What it gave that was chosen, as rows of its pencil (the user's, 2026-11-28: Uncanny Monster's Bestial and Monstrous Traits could not be
  * chosen again): each Other Trait it gives - one row each - the Unique Ability it gives by choice, the Factor Trait it gives. Changing
@@ -1822,6 +1884,10 @@ async function grantRowsOf(item, file) {
       rows.push({ which: "factor", current, label: "Factor Trait",
         options: factorGrantOffered(actor, spec.factor, current).map(each => ({ value: each.id, label: each.name, selected: each.id === current })) });
     }
+  }
+  for (const [which, label, choice] of [["normal", "Normal Trait", normalTraitChoice(actor, item, file)],
+    ["instead", "Unique Ability instead", uniqueInsteadChoice(actor, item, file)]]) {
+    if (choice) rows.push({ which, label, current: choice.current, options: choice.options.map(each => ({ ...each, selected: each.value === choice.current })) });
   }
   return rows;
 }
@@ -1932,7 +1998,13 @@ function grantGapsOf(item, file) {
   }
   // The Racial Trait of a `grantsRacialOf` (Majin Mania's), where there is one to choose.
   if (file.grantsRacialOf && !(item.system?.chosen ?? []).some(entry => (entry.key === `${file.id}#racial`) && entry.value)
-    && racialGrantChoices(file, actor).length) gaps.push({ kind: "grant", spec: { kind: "racial", key: "racial", label: racialGrantLabel(file) }, missing: 1 });
+    && racialGrantChoices(file, actor).length) gaps.push({ kind: "grant", missing: 1, spec: { kind: "racial", key: "racial", label: racialGrantLabel(file),
+      options: racialGrantChoices(file, actor).map(each => ({ value: each.id, label: each.name })) } });
+  // Were-Beast's Normal Trait, Psychic's other Unique Ability, Majin Style's Default Costume.
+  for (const [kind, label, choice] of [["normal", "Normal Trait", normalTraitChoice(actor, item, file)],
+    ["instead", "Unique Ability instead", uniqueInsteadChoice(actor, item, file)], ["costume", "Default Costume", defaultCostumeRow(item)]]) {
+    if (choice && !choice.current) gaps.push({ kind: "grant", missing: 1, spec: { kind, key: kind, label, options: choice.options } });
+  }
   return gaps;
 }
 
@@ -1957,7 +2029,7 @@ export async function racialItemFrom(trait, actor = null, { presetOption = "", p
   const scripts = [own];
   const texts = [];
   const unique = listOf(trait.grantsUnique).map(id => ({ id, restrictions: listOf(trait.uniqueRestrictions),
-    choices: restrictionChoicesOf(trait), insteadTp: Number(trait.grantsUniqueInstead) || 0 }));
+    choices: restrictionChoicesOf(trait) }));
   const talents = listOf(trait.grantsTalent);
   // One chosen of a TP Cost or less - the Trait's own (Denizen of the Demon Realm's) or an Option's (Riches of Mysticism's).
   let uniqueChoice = Number(trait.grantsUniqueChoice) || 0;
@@ -2169,7 +2241,7 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   // And a Quality on it in no Slot - Sturdy Shell's Dense Armor, Treacherous Spikes' Spiked; Reinforced Suit's two.
   if (trait.naturalArmor) for (const quality of listOf(trait.naturalArmorQuality)) await platingQuality(actor, item, quality, true);
   for (const option of chosenOptions(item)) await madeByOption(actor, item, option, grants);
-  if (trait.defaultCostume) await askDefaultCostume(actor);
+  if (trait.defaultCostume) await firstDefaultCostume(actor);
   // An Other Trait it gives - Bestial Evolution's "Select and gain a Bestial Trait of your choice": answered on its race's window, else
   // on its Options tab.
   // Fallen Idol's two: one of each group it names.
@@ -2198,8 +2270,8 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   // asked as it is gained (the user's, 2026-12-22): marked till it is chosen on its Options tab (racialGrantRow); gone with it.
   // Wild and Wondrous (1): "select 3 Majin Secondary Racial Traits that you do not possess. These become known as your Wild Cards" - not
   // asked as it is gained (the user's, 2026-12-13): marked till they are picked on its Options tab (unansweredOf's "wild").
-  // Were-Beast (2): "the Secondary Racial Trait you exchanged for this Factor Trait becomes known as your 'Normal Trait'" - which, asked.
-  if (trait.asksNormalTrait) await askNormalTrait(actor, item);
+  // Were-Beast (2): "the Secondary Racial Trait you exchanged for this Factor Trait becomes known as your 'Normal Trait'" - which, not
+  // asked either: chosen on its Options tab (normalTraitChoice), marked till then.
   // "Gain access to the Evil Saiyan Enhancement" (`grantsTransformation:` - Heart of Evil's, Emperor's every Stage of Metamorphosis): each
   // added where it is not had, gone with the Trait (`grantedBy`).
   // An Option's too - Saiyan Heritage's Tailed: "you have access to the Oozaru Alternate Form".
@@ -2309,24 +2381,6 @@ export async function askPastLife(actor, trait) {
   });
   if (!answer || (typeof answer !== "object") || !answer.skill || !answer.attribute) return null;
   return { uuid: past?.uuid ?? "", name: past?.name ?? who.name, ...answer };
-}
-
-/** Were-Beast (2): which of the character's own Racial Traits is the Normal Trait - or none, the table's. */
-async function askNormalTrait(actor, item) {
-  const own = ownedRacialTraits(actor).filter(each => (each.id !== item.id) && !each.system?.factor);
-  if (!own.length) return;
-  const escape = Handlebars.escapeExpression;
-  const picked = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: `${item.name} - your Normal Trait` },
-    content: `<p class="dbu-respond-hint">The Secondary Racial Trait exchanged for it: kept, applying in every Combat Round your Were-Traits are not chosen for.</p>
-      <label class="dbu-respond-option"><span class="dbu-respond-name">Normal Trait</span>
-      <select name="normal">${own.map(each => `<option value="${escape(each.id)}">${escape(each.name)}</option>`).join("")}</select></label>`,
-    buttons: [{ action: "take", label: "Mark it", default: true, callback: (event, button, dialog) => dialog.element.querySelector('[name="normal"]')?.value ?? "" },
-      { action: "later", label: "None" }],
-    rejectClose: false
-  });
-  const normal = own.find(each => each.id === picked);
-  if (normal) await normal.setFlag("dbu-ttrpg", "normalTrait", true);
 }
 
 /** The Dragon Ball set asked for - its name, Size Category and stars - or null if backed out of. */
@@ -2631,26 +2685,12 @@ function otherPresetsOf(trait) {
 }
 
 /**
- * Majin Style's Default Costume: "create a piece of Apparel with a Craftsmanship Grade of 2 and no Apparel Qualities" - or,
- * the user's, one of the Apparel already had picked to be it. Marked, and nothing else: what is spent on it is the
- * player's, by hand.
+ * Majin Style's Default Costume as it is gained: a new one where the character has no Apparel; with some, which of it is chosen on the
+ * Trait's Options tab (defaultCostumeRow), marked till then - not asked as it is gained (the owner's, 2026-12-22).
  */
-async function askDefaultCostume(actor) {
+async function firstDefaultCostume(actor) {
   const apparel = Array.from(actor.items ?? []).filter(item => (item.type === "gear") && (item.system?.crafted?.kind === "apparel"));
-  const marked = apparel.find(item => item.getFlag?.("dbu-ttrpg", "defaultCostume"));
-  if (marked) return marked;
-  const choice = apparel.length ? await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: "Majin Style - Default Costume" }, content: "",
-    buttons: [...apparel.map(item => ({ action: item.id, label: item.name })), { action: "new", label: "A new one (Grade 2)" }],
-    rejectClose: false
-  }) : "new";
-  if (!choice) return null;
-  if (choice !== "new") {
-    const picked = actor.items.get(choice);
-    await picked?.setFlag("dbu-ttrpg", "defaultCostume", true);
-    return picked;
-  }
-  return newDefaultCostume(actor);
+  return apparel.length ? null : newDefaultCostume(actor);
 }
 
 /** A new Default Costume: Apparel of Craftsmanship Grade 2 with no Apparel Qualities, marked. */
@@ -2727,26 +2767,6 @@ async function askUniqueChoice(actor, name, most, held, type = "") {
   return offered.find(each => each.id === id) ?? null;
 }
 
-/** One Unique Ability of that TP Cost or less, not had, chosen in place of one already had - or null. */
-async function askUniqueInstead(actor, had, most, held) {
-  const offered = traitsOfKind("unique").filter(each => !each.owner && !held.has(each.id)
-    && ((Number(each.tpCost) || 0) <= most)).sort((a, b) => a.name.localeCompare(b.name));
-  if (!offered.length) return null;
-  const escape = Handlebars.escapeExpression;
-  const said = value => [].concat(value ?? []).join(", ");
-  const id = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"], window: { title: `${actor.name} already has ${had.name}` },
-    content: `<p class="dbu-respond-hint">A Unique Ability of ${most} TP or less instead.</p>
-      <select name="unique">${offered.map(each => `<option value="${escape(each.id)}">${escape(`${each.name} - ${
-        Number(each.tpCost) || 0} TP${said(each.prerequisite) ? ` - ${said(each.prerequisite)}` : ""}`)}</option>`).join("")}</select>`,
-    buttons: [{ action: "take", label: "Take it", default: true,
-      callback: (event, button, dialog) => dialog.element.querySelector('select[name="unique"]')?.value ?? null },
-      { action: "cancel", label: "None" }],
-    rejectClose: false
-  });
-  return offered.find(each => each.id === id) ?? null;
-}
-
 /**
  * What a Racial Trait gives, made on the character: each Unique Ability free and without its Requirements, marked as given
  * by it (and by which Option, where one gave it); each Talent, kept if the Trait is ever lost.
@@ -2763,14 +2783,8 @@ async function giveGrants(actor, item, grants, name, answers = undefined) {
     }
     if (held.has(definition.id)) {
       // Psychic's: "If you already had access to that Unique Ability, you may instead gain access to a Unique Ability with a
-      // TP Cost of 20 or less that you meet the Prerequisites for" - which, asked; its Prerequisites shown, the table's.
-      const instead = grant.insteadTp ? await askUniqueInstead(actor, definition, grant.insteadTp, held) : null;
-      if (!instead) {
-        ui.notifications.info(`${actor.name} already has ${definition.name}.`);
-        continue;
-      }
-      created.push(freeUnique(uniqueItemFrom, instead, item, { applied: [] }));
-      held.add(instead.id);
+      // TP Cost of 20 or less that you meet the Prerequisites for" - chosen on its Options tab (uniqueInsteadChoice), marked till then.
+      ui.notifications.info(`${actor.name} already has ${definition.name}.`);
       continue;
     }
     let chosenType = "";

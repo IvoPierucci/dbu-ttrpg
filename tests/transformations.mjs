@@ -3797,6 +3797,66 @@ allow counter.free;`).program.blocks[0].requires;
   }
   check("every Transformation gained: no window opened, none failing", [files.length >= 128, windows, failures], [true, [], []]);
 
+  // Every Racial, Factor and Other Trait too: only what has nowhere on a sheet to be set is asked - with a piece of Apparel, a Racial Trait
+  // and Telekinesis had already, that nothing asks which.
+  const users = globalThis.game.users;
+  globalThis.game.users = [];
+  const owning = async () => {
+    const actor = gainer();
+    await actor.createEmbeddedDocuments("Item", [{ name: "Gi", type: "gear", flags: {}, system: { crafted: { kind: "apparel" } } },
+      { name: "Rubbery Body", type: "racial", flags: { "dbu-ttrpg": { sourceId: "rubbery-body" } }, system: { chosen: [], script: "" } },
+      { name: "Telekinesis", type: "maneuver", flags: {}, system: { tags: ["uniqueAbility"], unique: { libraryId: "telekinesis" } } }]);
+    return actor;
+  };
+  const { traitsOfKind: filesOf } = await import(modUrl("effects/traits.mjs"));
+  let tried = 0;
+  for (const trait of ["races", "factors", "other"].flatMap(kind => filesOf(kind)).filter(each => !each.optionOf)) {
+    gaining = trait.id;
+    tried++;
+    try { await RACW.addRacialTrait(await owning(), trait); } catch (error) { failures.push(`${trait.id}: ${error.message}`); }
+  }
+  check("every Racial, Factor and Other Trait gained: a window for the Dragon Ball and the Past Life alone, none failing",
+    [tried > 400, windows.splice(0).map(each => each.split(":")[0]).sort(), failures.splice(0)], [true, ["lingering-power", "personified-dragon-ball"], []]);
+
+  // Their Options tab: marked, chosen there, changed there, None where the text allows it.
+  const sourceOf = each => each.flags?.["dbu-ttrpg"]?.sourceId ?? each.system?.unique?.libraryId;
+  const were = await owning();
+  const beast = await RACW.addRacialTrait(were, getTrait("were-beast"));
+  const rubber = were.items.find(each => sourceOf(each) === "rubbery-body");
+  const normalRow = async () => (await RACW.choiceRowsOf(beast)).find(each => each.which === "normal");
+  const wereFirst = [RACW.pendingOf(beast).label.includes("a Normal Trait"), (await normalRow()).current, (await normalRow()).options.map(each => each.label)];
+  await RACW.changeChoice(beast, "normal", rubber.id);
+  const wereThen = [rubber.flags["dbu-ttrpg"].normalTrait, (await normalRow()).current === rubber.id, RACW.pendingOf(beast).label.includes("a Normal Trait")];
+  await RACW.changeChoice(beast, "normal", "none");
+  check("Were-Beast's Normal Trait: marked, chosen on its Options tab, or None", [wereFirst, wereThen,
+    [rubber.flags["dbu-ttrpg"].normalTrait ?? null, (await normalRow()).current, RACW.pendingOf(beast).label.includes("a Normal Trait")]],
+    [[true, "", ["Rubbery Body", "None"]], [true, true, false], [null, "none", false]]);
+  const mind = await owning();
+  const psychic = await RACW.addRacialTrait(mind, getTrait("psychic"));
+  const abilities = () => mind.items.filter(each => (each.type === "maneuver") && each.system.unique).map(sourceOf);
+  const insteadRow = async item => (await RACW.choiceRowsOf(item)).find(each => each.which === "instead");
+  const [one, two] = (await insteadRow(psychic)).options.map(each => each.value);
+  const psychicFirst = [RACW.pendingOf(psychic)?.label, abilities()];
+  await RACW.changeChoice(psychic, "instead", one);
+  const psychicThen = [abilities().includes(one), RACW.pendingOf(psychic), (await insteadRow(psychic)).current === one];
+  await RACW.changeChoice(psychic, "instead", two);
+  const psychicSwap = [abilities().includes(one), abilities().includes(two)];
+  await RACW.changeChoice(psychic, "instead", "none");
+  const alone = gainer();
+  const plainPsychic = await RACW.addRacialTrait(alone, getTrait("psychic"));
+  check("Psychic with Telekinesis had already: another Unique Ability chosen on its Options tab, changed there, or None; without it, Telekinesis and no row",
+    [psychicFirst, psychicThen, psychicSwap, [abilities(), RACW.pendingOf(psychic)],
+     [alone.items.filter(each => each.system.unique).map(sourceOf), await insteadRow(plainPsychic) ?? null, RACW.pendingOf(plainPsychic)]],
+    [["Choose a Unique Ability instead", ["telekinesis"]], [true, null, true], [false, true], [["telekinesis"], null], [["telekinesis"], null, null]]);
+  const dressed = await owning();
+  const style = await RACW.addRacialTrait(dressed, getTrait("majin-style"));
+  const gi = dressed.items.find(each => each.name === "Gi");
+  const styleFirst = [RACW.pendingOf(style)?.label, dressed.items.filter(each => each.type === "gear").length];
+  await RACW.changeChoice(style, "costume", gi.id);
+  check("Majin Style with Apparel had: its Default Costume marked till chosen, none made", [styleFirst, gi.flags["dbu-ttrpg"].defaultCostume, RACW.pendingOf(style)],
+    [["Choose a Default Costume", 1], true, null]);
+  globalThis.game.users = users;
+
   gaining = "super-majin";
   const majin = gainer();
   await T.addTransformation(majin, "super-majin");
