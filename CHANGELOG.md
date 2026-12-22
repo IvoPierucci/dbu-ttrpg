@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.70
+
 - Leaving the Undying State with negative Life Points is a Defeat at once, that nothing prevents: no card said it, and the fight went on with them at 0.
 - Two Triggered/Defeated effects ticked on one Defeated card were both applied: one is chosen. With an additional use (Unending), another may be used on the same card
   if the first does not save you. The card of somebody saved no longer asks Death or KO.
