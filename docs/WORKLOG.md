@@ -241,7 +241,7 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-22 (Ivo's Claude):** nothing a Trait gives by choice is asked as it is gained; what an answer made then is made by the pencil now (racial.mjs
+- **2026-12-22 (Ivo's Claude):** in 0.3.65. nothing a Trait gives by choice is asked as it is gained; what an answer made then is made by the pencil now (racial.mjs
   `givenByChoice`, `giveTransformations`, `chosenUnique`) - put there whatever a new header gives by choice. transformations.mjs gains every
   Trait counting windows and sheets, and compares answering on gaining with choosing later. Were-Beast keeps its Normal Trait. Untested in Foundry.
 - **2026-12-21 (Ivo's Claude):** in 0.3.64. Endless Zenkai (awakenings/endless-zenkai, the owner's link). An effect in code that asks which Health Threshold **its
