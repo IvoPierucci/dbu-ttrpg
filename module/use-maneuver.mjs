@@ -6274,6 +6274,90 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
   return { maneuver, declared, collected };
 }
 
+/**
+ * A Maneuver declared for certain: what answers it (the declare-maneuver Moment) - its Triggered effects asked, or ticked in the attack window -
+ * and what that puts on the attack. One for a Maneuver in its sequence and an attack out of it (chat.mjs takeOffer), so that neither leaves
+ * out what the other has. { declared, declaring, momentCharges, poolsBefore }.
+ */
+export async function declarationTaken(actor, maneuver, targetActor, declared, { actionsSpent = 1 } = {}) {
+  // What answers it offered in a window first - God of Judgment's (chat.mjs answerDeclare).
+  // Whether it is of the Glass Profile, its own or applied (askGlassApply) - Glass Genes' (`glassAttack`).
+  const glassDeclared = Boolean(declared) && [declared.profile, declared.secondProfile, maneuver.secondProfile,
+    ...(declared.appliedProfiles ?? [])].includes("glass");
+  // An attack's Ki Wager, and that it is one (Limitless's, Full Power's "an Attacking Maneuver that has a Ki Wager ...").
+  const wagerContext = declared ? { attackingManeuver: true, kiWager: Number(declared.kiWager) || 0,
+    // Its Ki Point Cost paid in Divine Ki Points (not a Ki Wager in them alone), of a Favored Element - True God of an Element (5)'s.
+    divinePaid: (await import("./maneuvers.mjs")).divineCostPaid(declared),
+    favoredProfile: (await import("./maneuvers.mjs")).favoredElement(actor, declared.profile),
+    // Every Profile it is of (`ofProfile`, `profileChosenBy`).
+    profiles: profilesOf(maneuver, declared) } : {};
+  // The Advantages on it as declared - those this use added in its window, and Energy Control's Homing (advantageRanksAtLeast).
+  const declaredAdvantages = declared ? [...(declared.advantages ?? []), ...(declared.energyHoming ? ["homing"] : [])] : null;
+  await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [], ...wagerContext,
+    // Its Triggered effects ticked in the attack window (the user's, 2026-12-03).
+    ...(declared?.windowPicks?.asked ? { answers: declared.windowPicks.asked } : {}),
+    ...(declaredAdvantages ? { advantages: declaredAdvantages } : {}),
+    ...(glassDeclared ? { glass: true } : {}), ...(declared?.glassForced ? { glassForced: true } : {}) });
+  // What its effects give back is said on its own card, each source on hover (chat.mjs gainsHtml) - not on cards of their own.
+  const poolsBefore = { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
+  const declaring = await fireMoment(actor, "declare-maneuver", {
+    maneuver,
+    // What it was given, where it asked - Combat Recovery's Actions (`actionsSpent`).
+    actionsSpent,
+    targets: targetActor ? [targetActor] : [],
+    ...wagerContext,
+    // Automatic ones read them too - Refined Control (5)'s Wound with what the window added.
+    ...(declaredAdvantages ? { advantages: declaredAdvantages } : {}),
+    ...(glassDeclared ? { glass: true } : {}), ...(declared?.glassForced ? { glassForced: true } : {})
+  }, { quiet: true });
+  // What answering it put on the attack - God of Judgment's Energy Charge - within the Profile's ceiling, as any Charge.
+  // Biological Weapon (4): ticked - Adaptation Points spent, asked; half as many Energy Charges.
+  const bioCharges = (declared && (declaring?.slots?.["bioWeapon.charges"] === true))
+    ? await (await import("./chat.mjs")).bioWeaponCharges(actor, declared.windowPicks?.asked?.bioWeapon) : 0;
+  // Saiyans Are a True Warrior Race (7): ticked - how many Energy Charges for stacks of Battle Born, asked (chat.mjs battleBornCharges).
+  const bornCharges = (declared && declaring?.slots?.["battleBornCharges.per"])
+    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn,
+      declared.windowPicks?.asked?.battleBornPays) : 0;
+  // Energy Charges for Counter Actions, up to so many (`counterCharges.max`): ticked - how many, asked (chat.mjs counterCharges).
+  const counterPaid = (declared && declaring?.slots?.["counterCharges.max"])
+    ? await (await import("./chat.mjs")).counterCharges(actor, declaring.slots, declared.windowPicks?.asked?.counterCharges) : 0;
+  // Genetic Focus: Glass (4): Glass Genes (5)'s Energy Charge, its 2 Adaptation Points paid as it was applied.
+  const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + counterPaid + bioCharges + bornCharges
+    + (declared.glassForced ? 1 : 0) : 0;
+  // Law-Defying Battle (5): "enter the Determined State for the duration of that Attacking Maneuver" - it hits automatically; no turn lost.
+  if (declared && (declaring?.slots?.["attack.determined"] === true)) declared = { ...declared, autoHit: true, determinedNow: true };
+  // Godly Training (2): its Divine Ki Points on its Wound (chat.mjs divineWoundParts).
+  if (declared && (declaring?.slots?.["attack.divineWound"] === true)) declared = { ...declared, divineWound: true };
+  // A Damage Category more for this attack alone, or Wound where it is Lethal already (chat.mjs momentCategoryOf).
+  if (declared) {
+    const momentCategory = (await import("./chat.mjs")).momentCategoryOf(declaring?.slots);
+    if (momentCategory) declared = { ...declared, momentCategory };
+  }
+  // Crimson Sacrifice (5): dice on its Strike and Wound, and Wound, for this attack alone.
+  if (declared && maneuver.attacking) {
+    const dice = key => (declaring?.slots?.[key] ?? []).map(die => ({ formula: die.formula, source: die.source ?? "" })).filter(die => die.formula);
+    const strikeDice = dice("attack.strikeDice");
+    const woundDice = dice("attack.woundDice");
+    const woundAdd = Number(declaring?.slots?.["attack.woundAdd"]?.add) || 0;
+    if (strikeDice.length || woundDice.length) declared = { ...declared, momentDice: { strike: strikeDice, wound: woundDice } };
+    if (woundAdd) declared = { ...declared, momentWound: { value: woundAdd, source: (declaring.slots["attack.woundAdd"].parts ?? [])
+      .map(part => part.source).find(Boolean) ?? "" } };
+    const strikeAdd = Number(declaring?.slots?.["attack.strikeAdd"]?.add) || 0;
+    if (strikeAdd) declared = { ...declared, momentStrike: { value: strikeAdd, source: (declaring.slots["attack.strikeAdd"].parts ?? [])
+      .map(part => part.source).find(Boolean) ?? "" } };
+    // Blue Flame of Power (4): half the Divine Ki Points wagered on its Wound Roll (chat.mjs halfWagerParts).
+    if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };
+    // Blazing God (2): a Ki Wager as large as its Ki Point Cost, not paid for - the unpaid Ki Wager postAttack adds to it (`freeWager`, as
+    // Genki's), and apart (`wagerUnpaid`) for what reads Ki spent on it or Divine Ki wagered (chat.mjs halfWagerParts, divineWoundParts).
+    if (declaring?.slots?.["attack.freeWager"] === true) {
+      const free = Math.max(0, maneuverKiCost(maneuver, { ...declared, kiWager: 0 }, actor));
+      if (free) declared = { ...declared, freeWager: (Number(declared.freeWager) || 0) + free, wagerUnpaid: (Number(declared.wagerUnpaid) || 0) + free };
+    }
+  }
+
+  return { declared, declaring, momentCharges, poolsBefore };
+}
+
 /** Every Profile an attack is of as it is declared: its own, a Multi-Profile's second, those applied to it. */
 function profilesOf(maneuver, declared) {
   return [declared?.profile, declared?.secondProfile, maneuver?.secondProfile, ...(declared?.appliedProfiles ?? [])].filter(Boolean);
@@ -8708,80 +8792,10 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 
   // Declared, now that it is certain to happen. An effect answering this reads the
   // Maneuver and who it is aimed at.
-  // What answers it offered in a window first - God of Judgment's (chat.mjs answerDeclare).
-  // Whether it is of the Glass Profile, its own or applied (askGlassApply) - Glass Genes' (`glassAttack`).
-  const glassDeclared = Boolean(declared) && [declared.profile, declared.secondProfile, maneuver.secondProfile,
-    ...(declared.appliedProfiles ?? [])].includes("glass");
-  // An attack's Ki Wager, and that it is one (Limitless's, Full Power's "an Attacking Maneuver that has a Ki Wager ...").
-  const wagerContext = declared ? { attackingManeuver: true, kiWager: Number(declared.kiWager) || 0,
-    // Its Ki Point Cost paid in Divine Ki Points (not a Ki Wager in them alone), of a Favored Element - True God of an Element (5)'s.
-    divinePaid: (await import("./maneuvers.mjs")).divineCostPaid(declared),
-    favoredProfile: (await import("./maneuvers.mjs")).favoredElement(actor, declared.profile),
-    // Every Profile it is of (`ofProfile`, `profileChosenBy`).
-    profiles: profilesOf(maneuver, declared) } : {};
-  // The Advantages on it as declared - those this use added in its window, and Energy Control's Homing (advantageRanksAtLeast).
-  const declaredAdvantages = declared ? [...(declared.advantages ?? []), ...(declared.energyHoming ? ["homing"] : [])] : null;
-  await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [], ...wagerContext,
-    // Its Triggered effects ticked in the attack window (the user's, 2026-12-03).
-    ...(declared?.windowPicks?.asked ? { answers: declared.windowPicks.asked } : {}),
-    ...(declaredAdvantages ? { advantages: declaredAdvantages } : {}),
-    ...(glassDeclared ? { glass: true } : {}), ...(declared?.glassForced ? { glassForced: true } : {}) });
-  // What its effects give back is said on its own card, each source on hover (chat.mjs gainsHtml) - not on cards of their own.
-  const poolsBefore = { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
-  const declaring = await fireMoment(actor, "declare-maneuver", {
-    maneuver,
-    // What it was given, where it asked - Combat Recovery's Actions (`actionsSpent`).
-    actionsSpent,
-    targets: targetActor ? [targetActor] : [],
-    ...wagerContext,
-    // Automatic ones read them too - Refined Control (5)'s Wound with what the window added.
-    ...(declaredAdvantages ? { advantages: declaredAdvantages } : {}),
-    ...(glassDeclared ? { glass: true } : {}), ...(declared?.glassForced ? { glassForced: true } : {})
-  }, { quiet: true });
-  // What answering it put on the attack - God of Judgment's Energy Charge - within the Profile's ceiling, as any Charge.
-  // Biological Weapon (4): ticked - Adaptation Points spent, asked; half as many Energy Charges.
-  const bioCharges = (declared && (declaring?.slots?.["bioWeapon.charges"] === true))
-    ? await (await import("./chat.mjs")).bioWeaponCharges(actor, declared.windowPicks?.asked?.bioWeapon) : 0;
-  // Saiyans Are a True Warrior Race (7): ticked - how many Energy Charges for stacks of Battle Born, asked (chat.mjs battleBornCharges).
-  const bornCharges = (declared && declaring?.slots?.["battleBornCharges.per"])
-    ? await (await import("./chat.mjs")).battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn,
-      declared.windowPicks?.asked?.battleBornPays) : 0;
-  // Energy Charges for Counter Actions, up to so many (`counterCharges.max`): ticked - how many, asked (chat.mjs counterCharges).
-  const counterPaid = (declared && declaring?.slots?.["counterCharges.max"])
-    ? await (await import("./chat.mjs")).counterCharges(actor, declaring.slots, declared.windowPicks?.asked?.counterCharges) : 0;
-  // Genetic Focus: Glass (4): Glass Genes (5)'s Energy Charge, its 2 Adaptation Points paid as it was applied.
-  const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + counterPaid + bioCharges + bornCharges
-    + (declared.glassForced ? 1 : 0) : 0;
-  // Law-Defying Battle (5): "enter the Determined State for the duration of that Attacking Maneuver" - it hits automatically; no turn lost.
-  if (declared && (declaring?.slots?.["attack.determined"] === true)) declared = { ...declared, autoHit: true, determinedNow: true };
-  // Godly Training (2): its Divine Ki Points on its Wound (chat.mjs divineWoundParts).
-  if (declared && (declaring?.slots?.["attack.divineWound"] === true)) declared = { ...declared, divineWound: true };
-  // A Damage Category more for this attack alone, or Wound where it is Lethal already (chat.mjs momentCategoryOf).
-  if (declared) {
-    const momentCategory = (await import("./chat.mjs")).momentCategoryOf(declaring?.slots);
-    if (momentCategory) declared = { ...declared, momentCategory };
-  }
-  // Crimson Sacrifice (5): dice on its Strike and Wound, and Wound, for this attack alone.
-  if (declared && maneuver.attacking) {
-    const dice = key => (declaring?.slots?.[key] ?? []).map(die => ({ formula: die.formula, source: die.source ?? "" })).filter(die => die.formula);
-    const strikeDice = dice("attack.strikeDice");
-    const woundDice = dice("attack.woundDice");
-    const woundAdd = Number(declaring?.slots?.["attack.woundAdd"]?.add) || 0;
-    if (strikeDice.length || woundDice.length) declared = { ...declared, momentDice: { strike: strikeDice, wound: woundDice } };
-    if (woundAdd) declared = { ...declared, momentWound: { value: woundAdd, source: (declaring.slots["attack.woundAdd"].parts ?? [])
-      .map(part => part.source).find(Boolean) ?? "" } };
-    const strikeAdd = Number(declaring?.slots?.["attack.strikeAdd"]?.add) || 0;
-    if (strikeAdd) declared = { ...declared, momentStrike: { value: strikeAdd, source: (declaring.slots["attack.strikeAdd"].parts ?? [])
-      .map(part => part.source).find(Boolean) ?? "" } };
-    // Blue Flame of Power (4): half the Divine Ki Points wagered on its Wound Roll (chat.mjs halfWagerParts).
-    if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };
-    // Blazing God (2): a Ki Wager as large as its Ki Point Cost, not paid for - the unpaid Ki Wager postAttack adds to it (`freeWager`, as
-    // Genki's), and apart (`wagerUnpaid`) for what reads Ki spent on it or Divine Ki wagered (chat.mjs halfWagerParts, divineWoundParts).
-    if (declaring?.slots?.["attack.freeWager"] === true) {
-      const free = Math.max(0, maneuverKiCost(maneuver, { ...declared, kiWager: 0 }, actor));
-      if (free) declared = { ...declared, freeWager: (Number(declared.freeWager) || 0) + free, wagerUnpaid: (Number(declared.wagerUnpaid) || 0) + free };
-    }
-  }
+  // What answers it, and what that puts on the attack - as out of sequence too (declarationTaken).
+  const taken = await declarationTaken(actor, maneuver, targetActor, declared, { actionsSpent });
+  declared = taken.declared;
+  const { declaring, momentCharges, poolsBefore } = taken;
 
   // A Magical Unique Ability used: this Combat Round's, for True God of Magic (5).
   if (magicalUnique(maneuver) && game.combat?.started) {

@@ -5396,6 +5396,7 @@ check("index.json names every file under transformations/ and aspects/, and no o
   {
     const CHM = await import(modUrl("chat.mjs"));
     const { reactiveFor: answersOf } = await import(modUrl("effects/registry.mjs"));
+    const CHO2 = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
     const had = { game: globalThis.game, uuid: globalThis.fromUuidSync, chat: globalThis.ChatMessage };
     const made = (option, traits, { below = 0 } = {}) => {
       const actor = heir(option, { below });
@@ -5457,6 +5458,21 @@ check("index.json names every file under transformations/ and aspects/, and no o
         [first.damageCategory, first.beingHitAsked, lifeAfter > 50, [...own.system.talentUses.round].sort(), own.system.armedTalents, again.damageCategory,
          own.system.life.value === lifeAfter, await CHM.becomesHit(second.attack, { ...second.attack.result.targets[0], ...first, hit: false }, own)],
         ["standard", true, true, [...armed].sort(), [], "direct", true, {}]);
+      // Declared out of sequence as in it (use-maneuver.mjs declarationTaken, one for both): Inherited Resolve ticked in the window of a Cross
+      // Counter's Basic Attack, Kaioken's Crimson Sacrifice (4) by itself - none of it was, but in sequence.
+      const UMM = await import(modUrl("use-maneuver.mjs"));
+      const fighter = made("inherited-resolve", [["kaioken", "kaioken-crimson-sacrifice"]], { below: 2 });
+      cardFor(fighter);
+      const resolveId = answersOf(fighter).find(entry => (entry.program.blocks[0].moment === "declare-maneuver") && (entry.sourceName === NAME))?.blockId;
+      const basic = { id: "basic-attack", name: "Basic Attack", attacking: true, tags: [] };
+      const taken = await UMM.declarationTaken(fighter, basic, fighter, { profile: "simple", foundation: "physical", advantages: [], kiWager: 0,
+        windowPicks: { asked: { [`trigger-${resolveId}`]: true } } });
+      check("an Attacking Maneuver's declaration, whichever way it is made: Inherited Resolve's Strike and Wound, Crimson Sacrifice (4)'s Life Points lost",
+        [taken.declared.momentStrike, taken.declared.momentWound?.value, fighter.system.life.value < 50, fighter.system.talentUses.round.includes(resolveId)],
+        [{ value: 2 * t, source: NAME }, 2 * t, true, true]);
+      check("wired: the attack an offer makes takes it - not a Reflect's, and once",
+        [CHO2.includes("const attackDeclared = Boolean(declared && maneuver.attacking && !reflecting);"), CHO2.includes(".declarationTaken(actor, maneuver, target, declared, { actionsSpent: heldActions });"),
+         CHO2.includes("const declaredSlots = attackDeclared ? gainedSlots[0] : (await fireMoment(")], [true, true, true]);
       const prone = made("inherited-fury", []);
       prone.system.conditions = { ...(prone.system.conditions ?? {}), prone: 1 };
       prone.system.prepareDerivedData();

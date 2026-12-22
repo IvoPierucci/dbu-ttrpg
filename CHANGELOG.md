@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- An attack made out of sequence (a Cross Counter's or an Exploit's Basic Attack) is declared as any: Kaioken's Life Points, Back to Basics
+  (4), Inherited Resolve... - what was ticked in its window did nothing.
 - What you tick in Apply effects as you are hit is for that attack (King's Stature, Golden Power (2), Radiant God (3), Miniature Warrior...): it
   waited for the next hit. Majin Mania (6) and Stand Out Saibaman (5) give their Life Points. A Strike rolled again to a hit brings all of it,
   Prone's Damage Category too; Radiant God (3) counts for a Duel's loser.

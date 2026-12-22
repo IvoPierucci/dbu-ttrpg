@@ -34128,13 +34128,22 @@ async function takeOffer(message, actor, offer) {
   const own = actor.items?.find(item =>
     (item.type === "maneuver") && ((item.system.maneuverId || item.id) === maneuver.id));
   // What its effects give back, said on its own card (gainsHtml) - not on cards of their own.
-  const poolsBefore = { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
+  let poolsBefore = { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
   let gainedSlots = [];
+  // An attack made: what answers its declaration, as in sequence (use-maneuver.mjs declarationTaken) - a Cross Counter's or an Exploit's Basic
+  // Attack is an Attacking Maneuver as any (Crimson Sacrifice (4)'s Life Points, what was ticked in its window). Not a Reflect's: made by another.
+  const attackDeclared = Boolean(declared && maneuver.attacking && !reflecting);
+  if (attackDeclared) {
+    const taken = await (await import("./use-maneuver.mjs")).declarationTaken(actor, maneuver, target, declared, { actionsSpent: heldActions });
+    declared = { ...taken.declared, charges: (Number(taken.declared.charges) || 0) + taken.momentCharges };
+    poolsBefore = taken.poolsBefore;
+    gainedSlots = [taken.declaring?.slots];
+  }
   if (own) {
     const { fireMoment } = await import("./effects/moments-runtime.mjs");
     // Declared, as in sequence - what answers a Maneuver being used hears this one too (Cosmic Efficiency's Combat
     // Recovery).
-    const declaredSlots = (await fireMoment(actor, "declare-maneuver", { maneuver, targets: target ? [target] : [] },
+    const declaredSlots = attackDeclared ? gainedSlots[0] : (await fireMoment(actor, "declare-maneuver", { maneuver, targets: target ? [target] : [] },
       { quiet: true }))?.slots;
     const usedSlots = (await fireMoment(actor, "on-used", {
       maneuver: { ...maneuver, itemId: own.id },

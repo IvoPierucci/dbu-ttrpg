@@ -241,6 +241,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-21 (Ivo's Claude):** `declarationTaken` (use-maneuver.mjs): what answers an Attacking Maneuver's declaration, one function in
+  sequence and out of it (chat.mjs takeOffer) - about 35 effects were left out of an offer's Basic Attack. Untested in Foundry.
 - **2026-12-21 (Ivo's Claude):** `[triggered/being-hit]` ticked in Apply effects settled for that hit (chat.mjs settleTickedHit), its verbs and Life
   Points carried out; `becomesHit` for a Strike rolled again to a hit. Untested in Foundry.
 - **2026-12-21 (Ivo's Claude):** Mastery of the Self (awakenings/mastery-of-the-self, the owner's link), Tempered Fury's twin: the Mindful
