@@ -492,6 +492,10 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
     Battle Born's own (Full Power of the Super Saiyan (3)(4), Saiyans Are a True Warrior Race (7), Back to Basics (4), every "spend a stack of
     Battle Born"). chat.mjs `battleBornPays`. Divine Battle Born may pay for a stack of itself (Ignited Crimson Flame (4),
     Ignited Divine Embers (4)) - but at 3, its most, neither is offered: the stacks would go for nothing.
+  - **An Out-of-Sequence Maneuver happens during the one it answers** (the owner's, 2026-12-21): what you took "for the duration of that
+    Attacking Maneuver" holds on the Cross Counter you answer it with - Inherited Freedom's and Zen Counter's Combat Rolls, Power of the
+    Weak's Strike, the Defense and Soak (Balanced Defender, Combat Observation) - and on any other you make off that attack's card. Not on
+    its maker's follow-ups, made after it. chat.mjs `duringAttack`, `carriedMarks`.
   - **No limits of our own** (the owner's, 2026-12-21: "no se que querra hacer la gente, mejor no pongas trabas por buenas que parezcan"): what the
     text allows is offered, however little it would be worth to the player. Ask first rather than hide it.
   - Blue Flame of Power (4) is a box in the attack window, as every Triggered effect of a declared attack is - no window of its own.

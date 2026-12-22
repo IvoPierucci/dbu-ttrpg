@@ -29209,7 +29209,7 @@ function dissipatingButtons(message, attack, container) {
   for (const { uuid } of attackTargets(attack)) {
     const target = fromUuidSync(uuid);
     if (!target?.isOwner || (uuid === attack.attackerUuid) || (target.system?.effects?.slots?.["dissipating.nano"] !== true)) continue;
-    if ((attack.balanced ?? []).some(entry => (entry.uuid === uuid) && (entry.source === "Dissipating Dodge"))) continue;
+    if ((attack.balanced ?? []).some(entry => (entry.uuid === uuid) && !entry.carried && (entry.source === "Dissipating Dodge"))) continue;
     if (((Number(target.system.conditions?.["guard-down"]) || 0) > 0) || ((Number(target.system.conditions?.impediment) || 0) > 0)) continue;
     const { SIZES } = DBUCharacterData;
     const tier = Math.max(1, Number(target.system.tierOfPower) || 1);
@@ -30153,7 +30153,7 @@ function fleetButtons(message, attack, container) {
  * step a target who has it can pay, before it is settled; kept on the attack (`weak`) - on their Dodge, or a Parry's Strike.
  */
 function weakButtons(message, attack, container) {
-  const done = (attack.weak ?? []).map(entry => entry.uuid);
+  const done = (attack.weak ?? []).filter(entry => !entry.carried).map(entry => entry.uuid);
   for (const { uuid } of attackTargets(attack)) {
     const target = fromUuidSync(uuid);
     if (!target?.isOwner || done.includes(uuid) || (uuid === attack.attackerUuid)
@@ -30172,7 +30172,7 @@ function weakButtons(message, attack, container) {
       button.addEventListener("click", async () => {
         group.forEach(each => { each.disabled = true; });
         const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
-        if ((fresh.weak ?? []).some(entry => entry.uuid === uuid)) return;
+        if ((fresh.weak ?? []).some(entry => (entry.uuid === uuid) && !entry.carried)) return;
         if (!canPayKi(target, cost)) return ui.notifications.warn(`${target.name} cannot pay ${cost} Ki Points.`);
         if (!await payEffectKi(target, cost, { reason: "Power of the Weak" })) { group.forEach(each => { each.disabled = false; }); return; }
         // Spiritual Warrior (2): "increase your Soak Value by 1(T) for every 2(bT) Ki Points spent through that effect".
@@ -30199,7 +30199,7 @@ function balancedCost(actor) {
 /** Its row in the Respond window's Effects - for a target still to answer who has it; greyed, with why, once used or short of Ki. */
 function balancedOption(actor, attack, answering) {
   if (!answering || !attack || (actor.uuid === attack.attackerUuid) || (actor.system?.effects?.slots?.["balanced.defender"] !== true)
-    || (attack.balanced ?? []).some(entry => (entry.uuid === actor.uuid) && !entry.source)) return "";
+    || (attack.balanced ?? []).some(entry => (entry.uuid === actor.uuid) && !entry.source && !entry.carried)) return "";
   const { cost, tier, used } = balancedCost(actor);
   const short = Math.min(Number(actor.system.ki?.value) || 0, Number(actor.system.capacity?.remaining) || 0) < cost;
   const blocked = used ? "once a Combat Round - used" : short ? `${cost} Ki Points needed` : "";
@@ -30218,7 +30218,8 @@ function balancedOption(actor, attack, answering) {
 function counterGuardOf(actor, attack) {
   const slot = actor?.system?.effects?.slots?.["targeted.counterGuard"];
   return { value: Math.max(0, Number(slot?.add) || 0), source: (slot?.parts ?? []).map(part => part.source).find(Boolean) ?? "Targeted",
-    taken: (attack?.balanced ?? []).some(entry => (entry.uuid === actor?.uuid) && entry.combat) };
+    taken: (attack?.balanced ?? []).some(entry => (entry.uuid === actor?.uuid) && entry.combat && !entry.carried
+      && (entry.source === ((slot?.parts ?? []).map(part => part.source).find(Boolean) ?? "Targeted"))) };
 }
 
 /** Its row in the Declare Defense window's Effects, for a target still to answer: a Counter Action - beside the one a Counter Maneuver costs. */
@@ -30251,7 +30252,7 @@ async function payCounterGuard(message, actor) {
 async function payBalanced(message, actor) {
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG);
   const { cost, tier, used } = balancedCost(actor);
-  if (!fresh || fresh.result || used || (fresh.balanced ?? []).some(entry => (entry.uuid === actor.uuid) && !entry.source)) return;
+  if (!fresh || fresh.result || used || (fresh.balanced ?? []).some(entry => (entry.uuid === actor.uuid) && !entry.source && !entry.carried)) return;
   if (!canPayKi(actor, cost)) return ui.notifications.warn(`${actor.name} cannot pay ${cost} Ki Points.`);
   if (!await payEffectKi(actor, cost, { reason: "Balanced Defender", extra: { [`flags.${SCOPE}.balancedRound`]: roundKey() } })) return;
   await requestEdit(message, { type: "attack", attack: { ...fresh, balanced: [...(fresh.balanced ?? []), { uuid: actor.uuid, value: tier }] } });
@@ -30297,7 +30298,7 @@ function observationButtons(message, attack, container) {
     strikeExtra: [...(fresh.strikeExtra ?? []), { label: `${source} (${holder.name})`, written: "+1(T)", value, by: holder.uuid, source }],
     woundExtra: [...(fresh.woundExtra ?? []), { label: `${source} (${holder.name})`, written: "+1(T)", value, by: holder.uuid, source }] });
   const gave = (holder, source) => (attack.strikeExtra ?? []).some(part => (part.by === holder.uuid) && (part.source === source));
-  const guarded = (uuid, source) => (attack.balanced ?? []).some(entry => (entry.uuid === uuid) && (entry.source === source));
+  const guarded = (uuid, source) => (attack.balanced ?? []).some(entry => (entry.uuid === uuid) && (entry.source === source) && !entry.carried);
   const slot = (holder, key) => holder.system?.effects?.slots?.[key] === true;
   const spectating = holder => (Number(holder.system?.states?.spectator) || 0) > 0;
 
@@ -30334,6 +30335,37 @@ function observationButtons(message, attack, container) {
   }
 }
 
+/**
+ * What a target took "for the duration of that Attacking Maneuver" holds on the Out-of-Sequence Maneuver they answer it with - a Cross
+ * Counter's Basic Attack, a Wild Counter's: that one is made while the first is still going (the owner's, 2026-12-21). Set while such an
+ * offer is taken off the attack's card (takeOutOfSequence); read as the attack it makes is posted, and shown in its window.
+ */
+let duringAttack = null;
+
+/** The attack an offer on this card is answered in, for one of its targets taking it - null for its maker, whose follow-ups come after it. */
+function attackAnsweredBy(message, actor) {
+  const attack = message?.getFlag?.(SCOPE, ATTACK_FLAG);
+  return (attack && actor && (actor.uuid !== attack.attackerUuid) && attackTargets(attack).some(entry => entry.uuid === actor.uuid)) ? attack : null;
+}
+
+/** Those of them kept on that attack, everyone's, as the new one carries them (`carried`): taken there, they may be taken again on this one. */
+function carriedMarks(attack) {
+  if (!attack) return {};
+  const balanced = [...(attack.balanced ?? []),
+    // Zen Counter (2)'s 1(T) on the Combat Rolls, kept with its defence.
+    ...(attack.defences ?? []).filter(entry => Number(entry.zenCounter)).map(entry => ({ uuid: entry.uuid, value: Number(entry.zenCounter),
+      source: "Zen Counter", only: "Combat Rolls", combat: true }))].map(entry => ({ ...entry, carried: true }));
+  const weak = (attack.weak ?? []).map(entry => ({ ...entry, carried: true }));
+  return { ...(balanced.length ? { balanced } : {}), ...(weak.length ? { weak } : {}) };
+}
+
+/** And what they put on the rolls of the attack its taker makes: its Strike, and its Wound - Power of the Weak's on the Strike alone. */
+function carriedRolls(actor, attack) {
+  const marks = carriedMarks(attack);
+  const guard = counterGuardParts(actor, marks);
+  return { strike: [...guard, ...weakParts(actor, marks)], wound: guard };
+}
+
 /** What a Counter Action put on every Combat Roll that answers this attack (payCounterGuard) - its Soak is balancedParts'. */
 function counterGuardParts(actor, attack) {
   return (attack?.balanced ?? []).filter(entry => (entry.uuid === actor?.uuid) && entry.combat)
@@ -30342,8 +30374,8 @@ function counterGuardParts(actor, attack) {
 
 /** Power of the Weak (3)'s, on this one's Dodge or Parry. */
 function weakParts(actor, attack) {
-  const entry = (attack?.weak ?? []).find(each => each.uuid === actor?.uuid);
-  return entry ? [{ label: "Power of the Weak", written: `+${entry.steps}(T)`, value: Number(entry.value) || 0 }] : [];
+  return (attack?.weak ?? []).filter(each => each.uuid === actor?.uuid)
+    .map(entry => ({ label: "Power of the Weak", written: `+${entry.steps}(T)`, value: Number(entry.value) || 0 }));
 }
 
 /**
@@ -33176,6 +33208,17 @@ async function takeTechniqueOffer(message, actor, offer) {
  * the back of an Instant does not count as a Maneuver in its place.
  */
 async function takeOutOfSequence(message, actor, offer) {
+  const before = duringAttack;
+  const attack = attackAnsweredBy(message, actor);
+  duringAttack = attack ? { uuid: actor.uuid, attack } : null;
+  try {
+    return await takeOffer(message, actor, offer);
+  } finally {
+    duringAttack = before;
+  }
+}
+
+async function takeOffer(message, actor, offer) {
   // Time Freeze: no Out-of-Sequence Maneuver in a Frozen Turn - another's but Surges, or your own.
   if (frozenTurnOf(actor) || (frozenBy(actor) && !offer.surge)) {
     ui.notifications.warn("Time is frozen: no Out-of-Sequence Maneuvers.");
@@ -34368,6 +34411,13 @@ export async function postAttack(actor, target, maneuver,
     await actor.setFlag(SCOPE, "wildSwings", { round: roundKey(), count: count + 1 });
     return true;
   };
+  // Made in answer to an attack still going: what its maker took for that one's duration (duringAttack).
+  const answeredAttack = (duringAttack?.uuid === actor.uuid) ? duringAttack.attack : null;
+  if (answeredAttack) {
+    const carried = carriedRolls(actor, answeredAttack);
+    strikeExtra = [...strikeExtra, ...carried.strike];
+    woundExtra = [...woundExtra, ...carried.wound];
+  }
   // Combat Mode (2): "you can add an Energy Charge to that Attacking Maneuver for each stack of Power you possess. After using this effect,
   // remove all stacks of Power you possess and gain an equal amount of stacks for the Fatigued Combat Condition" - asked, once an Encounter.
   const powerHeld = Number(actor.system.resources?.power?.stacks) || 0;
@@ -34734,6 +34784,8 @@ export async function postAttack(actor, target, maneuver,
           ...(woundExtra.length ? { woundExtra } : {}),
           // What was added to the Strike as it was declared - Injuring Wound's 1(bT) off it.
           ...(strikeExtra.length ? { strikeExtra } : {}),
+          // And everyone's marks of the attack it answers (carriedMarks): their Defense, Soak and answering rolls on this one too.
+          ...carriedMarks(answeredAttack),
           // Claws (2): whom it carries the Clash at, as it hits them.
           ...(clawsAt ? { claws: clawsAt } : {}),
           // Neo-Tuffle-Raised (3)'s Greater Dice; Oni-Raised (3)'s price, paid as it is done.
@@ -36998,6 +37050,12 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
   const everyone = [target, ...extraTargets.map(entry => fromUuidSync(entry.uuid))].filter(Boolean);
   let strikeExtra = [...(declared.strikeExtra ?? [])];
   let woundExtra = [...(declared.woundExtra ?? [])];
+  // Out of sequence, in answer to an attack still going (duringAttack) - as postAttack adds them.
+  if (duringAttack?.uuid === actor.uuid) {
+    const carried = carriedRolls(actor, duringAttack.attack);
+    strikeExtra.push(...carried.strike);
+    woundExtra.push(...carried.wound);
+  }
   let charges = (Number(declared.charges) || 0) + (Number(held) || 0);
   let uncappedCharges = Number(declared.uncappedCharges) || 0;
   // What it asks once it is made, as the window's rows answered it (declareQuestion, `dry`).

@@ -5380,7 +5380,27 @@ check("index.json names every file under transformations/ and aspects/, and no o
   const broke = { attack: { attackerUuid: "Actor.foe" }, getFlag() { return this.attack; } };
   await payCounterGuard(broke, free);
   check("no Counter Action left: nothing put on it", broke.attack.balanced ?? null, null);
+  // Kept on the Cross Counter made in answer, which is Out-of-Sequence: the attack it answers is still going (the owner's, 2026-12-21).
+  const { attackAnsweredBy, carriedMarks, carriedRolls } = new Function("SCOPE", "ATTACK_FLAG", "attackTargets",
+    `${["attackAnsweredBy", "carriedMarks", "carriedRolls", "counterGuardParts", "weakParts"].map(cut).join("\n")}
+     return { attackAnsweredBy, carriedMarks, carriedRolls };`)("dbu-ttrpg", "attack", attack => attack.targets ?? []);
+  const answered = { ...card.attack, targets: [{ uuid: "Actor.heir" }], weak: [{ uuid: "Actor.heir", steps: 2, value: 6 }],
+    defences: [{ uuid: "Actor.heir", defence: "crossCounter", zenCounter: 3 }] };
+  const totals = rolls => [rolls.strike.map(part => [part.label, part.value]), rolls.wound.map(part => [part.label, part.value])];
+  check("Cross Counter's attack: Inherited Freedom's and Zen Counter's on its Strike and Wound, Power of the Weak's on its Strike; its Opponent's rolls, none",
+    [totals(carriedRolls(free, answered)), totals(carriedRolls({ uuid: "Actor.foe" }, answered)), carriedMarks(null)],
+    [[[[NAME, 2 * t], ["Zen Counter", 3], ["Power of the Weak", 6]], [[NAME, 2 * t], ["Zen Counter", 3]]], [[], []], {}]);
+  const onIt = { attackerUuid: "Actor.heir", ...carriedMarks(answered) };
+  check("and their Soak and Defense on it still; taken again if they are targeted anew",
+    [balancedParts(free, onIt, "Soak").map(part => part.value), balancedParts(free, onIt, "Defense Value").map(part => part.value),
+     Boolean(counterGuardOption(free, { ...onIt, attackerUuid: "Actor.foe" }, true))], [[3, 2 * t], [3], true]);
+  const onCard = { getFlag: () => answered };
+  check("only what one of its targets makes in answer - not its maker's follow-up, nor off a card that is no attack",
+    [attackAnsweredBy(onCard, free) === answered, attackAnsweredBy(onCard, { uuid: "Actor.foe" }), attackAnsweredBy({ getFlag: () => null }, free)], [true, null, null]);
   const UM = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
+  check("wired: carried onto the attack as it is posted and shown in its window, while its offer is taken alone",
+    [CH.includes("          ...carriedMarks(answeredAttack),"), CH.includes("    strikeExtra = [...strikeExtra, ...carried.strike];\n    woundExtra = [...woundExtra, ...carried.wound];"),
+     CH.includes("    strikeExtra.push(...carried.strike);\n    woundExtra.push(...carried.wound);"), CH.includes("    duringAttack = before;\n")], [true, true, true, true]);
   check("wired: in every roll that responds (respondingParts), carried out after the Counter; the Strike's declared bonus from the window to the roll",
     [CH.includes("const guard = counterGuardParts(actor, attack);"), CH.includes("if (choice.counterGuard) await payCounterGuard(message, choice.actor);"),
      CH.includes('join("")}${guarded}${karmic}`,'), UM.includes("momentStrike: { value: strikeAdd,"), CH.includes("...((momentStrike && !reflecting) ? { momentStrike } : {}),"),
