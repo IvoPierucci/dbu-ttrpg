@@ -15,7 +15,7 @@ text: >
 [passive]
 # (1) L: the Mindful State's Level held (Calm Mind (1)).
 if (inState("mindful")) {
-  attack.kiCost -= states.mindful * 1(T);
+  attack.kiCost -= mindfulTalentLevel * 1(T);
 }
 
 # (2) A Counter Maneuver used in the Mindful State: Damage Reduction 1(T), held as Skill of the Watcher's is - till what it

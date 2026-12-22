@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage 2026-12-21)", files.length, 122);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self 2026-12-21)", files.length, 123);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -4861,10 +4861,45 @@ allow counter.free;`).program.blocks[0].requires;
   check("the three, each its kind, Origin and Tier", ["tempered-fury", "grappler-awakening", "energy-poacher"]
     .map(id => { const f = T.transformationFile(id); return [f?.name, f?.subtype, f?.origin, f?.tier].join(" "); }),
   ["Tempered Fury lesser mind 1+", "Grappler lesser mind 1+", "Energy Poacher greater mind 1+"]);
+  const CG0 = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const tempered = raging => held("tempered-fury", { extra: { states: { raging } } });
   check("Tempered Fury: Wound and Soak in the Raging State alone, and its Raging Talents' L one higher there - nothing out of it",
     [0, 1, 2].map(level => [sum(tempered(level), "wound") - sum(held("grappler-awakening", { extra: { states: { raging: level } } }), "wound"), sum(tempered(level), "ragingTalent.level"),
       tempered(level).system.ragingTalentLevel]), [[0, 1, 0], [T4, 1, 2], [T4, 1, 3]]);
+  // Mastery of the Self (the owner's link, 2026-12-21): Tempered Fury's twin for the Mindful State.
+  {
+    const file = T.transformationFile("mastery-of-the-self"), TRAIT = getTrait("mastery-of-the-self-internal-and-external-control");
+    check("Mastery of the Self: a Lesser Mind Awakening for any race, Tier 1+, one Stack, Calm Mind its Prerequisite; AG +1, IN +1",
+      [file.subtype, file.origin, file.racial, file.tier, String(file.maxStacks), file.prerequisites, String(file.bonuses).replace(/\s*,\s*/g, ", ")],
+      ["lesser", "mind", "Any", "1+", "1", "Calm Mind Talent", "AG +1, IN +1"]);
+    const calm = mindful => held("mastery-of-the-self", { extra: { states: { mindful } } });
+    const beside = mindful => held("grappler-awakening", { extra: { states: { mindful } } });
+    check("(1) Strike and Dodge 1(T) in the Mindful State alone; (2) its Mindful Talents' L one higher there - the State's own Level not; (3) once a Round there",
+      [0, 1, 2].map(level => [sum(calm(level), "strike") - sum(beside(level), "strike"), sum(calm(level), "dodge") - sum(beside(level), "dodge"),
+        calm(level).system.mindfulTalentLevel, beside(level).system.mindfulTalentLevel, calm(level).system.states.mindful, sum(calm(level), "combatRoll.naturalUp")]),
+      [[0, 0, 0, 0, 0, 0], [T4, T4, 2, 1, 1, 1], [T4, T4, 3, 2, 2, 1]]);
+    check("every Mindful Talent reads that L: Calm Mind (2), Combat Zen (1), Tranquil Warrior (1), Zen Counter (2)'s uses a Round",
+      [["calm-mind", "combat-zen", "tranquil-warrior"].map(id => [getTrait(id).script.includes("mindfulTalentLevel * 1(T);"), /^[^#]*states\.mindful/m.test(getTrait(id).script)]),
+       CG0.includes("const level = (held > 0) ? Math.max(held, Number(target.system.mindfulTalentLevel) || 0) : 0;")], [Array(3).fill([true, false]), true]);
+    const { compile: compileEffects } = await import(modUrl("effects/parser.mjs"));
+    const { program, errors } = compileEffects(TRAIT.script);
+    const { collectReactive: collect } = await import(modUrl("effects/interpreter.mjs"));
+    const run = (actor, moment, context = {}) => {
+      const block = program.blocks.find(each => String(each.moment ?? "").startsWith(moment));
+      const scope = { data: actor.system, errors: [], context, queue: [] };
+      const { slots } = collect([{ program: { ...program, blocks: [block] }, priority: 4, sourceId: TRAIT.id, sourceName: TRAIT.name, level: 0, stacks: 1, armed: true,
+        available: true }], block.moment, scope, { mode: "triggered" });
+      return [block.budget, slots["counter.free"] === true, scope.queue.map(call => [call.verb, call.args])];
+    };
+    const defend = option => ({ maneuverId: "defend", defence: option });
+    check("(4) Mindful, once an Encounter: the Parry free - not another Option, nor out of the State",
+      [errors, run(calm(1), "counter-maneuver", defend("parry")), run(calm(1), "counter-maneuver", defend("directHit"))[1], run(calm(0), "counter-maneuver", defend("parry"))[1]],
+      [[], [{ encounter: 1 }, true, []], false, false]);
+    const suffering = conditions => { const actor = calm(1); actor.system.conditions = conditions; return run(actor, "state")[2]; };
+    check("(5) entering it: Combat Conditions off but Pinned, Suffocating, Transfigured - its use kept with none other to remove",
+      [suffering({ impediment: 1, pinned: 1 }), suffering({ pinned: 1, suffocating: 1, transfigured: 1 }), suffering({})],
+      [[["clearConditions", ["pinned", "suffocating", "transfigured"]]], [], []]);
+  }
   const grabbing = partner => held("grappler-awakening", { extra: { grapple: { partner, role: partner ? "grappler" : "" } } });
   check("Grappler: Grapple Checks always, Soak and Wound in a Grapple alone, and its three permissions",
     [["", "Actor.x"].map(partner => ["grapple.all", "soakValue", "wound"].map(key => sum(grabbing(partner), key))),

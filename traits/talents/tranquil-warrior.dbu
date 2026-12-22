@@ -15,7 +15,7 @@ text: >
 [passive]
 # (1) L: the Mindful State's Level held (Calm Mind (1)).
 if (inState("mindful")) {
-  surgency += states.mindful * 1(T);
+  surgency += mindfulTalentLevel * 1(T);
 }
 
 # (2) An Attacking Maneuver declared, or a Counter Maneuver used, out of the Mindful State: asked, twice a Round between the two

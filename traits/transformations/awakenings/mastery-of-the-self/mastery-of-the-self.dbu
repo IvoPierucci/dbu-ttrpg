@@ -1,0 +1,28 @@
+id: mastery-of-the-self
+name: Mastery of the Self
+type: awakening
+subtype: lesser
+origin: mind
+racial: Any
+prerequisites: Calm Mind Talent
+tier: 1+
+maxStacks: 1
+bonuses: AG +1, IN +1
+description: >
+  You’ve looked inward toward your self, and gained better understanding of who you are and greater control over your emotions. You fight with a surprising calm that allows you to weave between blows and recover from weaknesses that leave others reeling.
+text: >
+  You’ve looked inward toward your self, and gained better understanding of who you are and greater control over your emotions. You fight with a surprising calm that allows you to weave between blows and recover from weaknesses that leave others reeling.
+
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Mind / Prerequisite(s): Calm Mind Talent / Maximum No of Stacks: 1 / Tier of Power Requirement. 1+
+  AG +1 · FO – · TE – · SC – · IN +1 · MA – · PE –
+
+  Internal and External Control: Through mastery over your mind, you have mastered your body, allowing you to achieve equilibrium and inner peace.
+  (1)-[Passive]: While in the Mindful State, increase your Strike and Dodge Rolls by 1(T).
+  (2)-[Passive]: Treat L as if it was 1 higher for the effects of your Mindful Talents.
+  (3)-[Triggered, 1/Round]: While in the Mindful State, upon rolling a Combat Roll, you may increase the Natural Result of that Combat Roll by 1.
+  (4)-[1/Encounter]: If you are in the Mindful State, you may use the Parry option of the Defend Maneuver without paying the Action Cost.
+  (5)-[Triggered/Mindful, 1/Encounter]: Remove all Combat Conditions you are suffering from (except Pinned, Suffocating, or Transfigured).
+
+---
+
+# Its own effects are its Trait's (traits/); its numbers are read from the header above (transformations.mjs).

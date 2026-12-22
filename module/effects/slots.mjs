@@ -297,6 +297,8 @@ const TABLE = [
     doc: "Answering botch: the attack whose Strike Roll it was becomes an Absolute Attack (chat.mjs outcomeTurn, resolveAttackWork)." },
   { key: "ragingTalent.level", phase: PHASES.MODS, kind: N, ops: NUMERIC,
     doc: "The L of their Raging Talents, over the Raging State's Level (actor-character.mjs ragingTalentLevel)." },
+  { key: "mindfulTalent.level", phase: PHASES.MODS, kind: N, ops: NUMERIC,
+    doc: "The L of their Mindful Talents, over the Mindful State's Level (actor-character.mjs mindfulTalentLevel)." },
   { key: "brawler.grappleUnlimited", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Brawler (2)'s Grapple neither held to the Maneuver's [1/Round] nor counted towards it (chat.mjs brawlerGrapple)." },
   { key: "exploit.grapple", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],

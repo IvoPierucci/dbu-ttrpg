@@ -13,13 +13,14 @@ text: >
 
 ---
 
-# (1) Read as `states.mindful` - the Level of the Mindful State held - wherever a Mindful Talent says L.
+# (1) Read as `mindfulTalentLevel` - the Level of the Mindful State held, or higher where an effect says so (actor-character.mjs) -
+# wherever a Mindful Talent says L.
 
 # (2) A Combat Roll's Critical Result in the Mindful State: L(T) more on it. No limit, so its Triggered/Automatic button
 # (the user's); set Triggered, offered in the window as it Crits.
 [triggered/critical, toggle, effect 2]
 requires inState("mindful");
-roll.total += states.mindful * 1(T);
+roll.total += mindfulTalentLevel * 1(T);
 
 # (3) Offered in a window as the Power Up Maneuver is used: the Mindful State, at Level 1, till the end of your next turn.
 [triggered/power, 2/encounter, effect 3]

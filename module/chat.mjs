@@ -46394,7 +46394,9 @@ async function defendAgainst(message, target, attack, then = chooseDefence, pres
   // 1(T) for the duration of that Maneuver" - asked, L a Round.
   const zenUsed = target.getFlag?.(SCOPE, "zenCounterRound");
   const zenCount = (zenUsed?.round === roundKey()) ? (Number(zenUsed.n) || 0) : 0;
-  const level = Number(target.system.states?.mindful) || 0;
+  // L, as their Mindful Talents read it (Mastery of the Self (2)).
+  const held = Number(target.system.states?.mindful) || 0;
+  const level = (held > 0) ? Math.max(held, Number(target.system.mindfulTalentLevel) || 0) : 0;
   if ((target.system?.effects?.slots?.["zenCounter.rolls"] === true) && (level > 0) && (zenCount < level)
     && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${target.name} - Zen Counter` },
       content: `<p data-tooltip="${level} a Round (L); ${zenCount} used">Your Combat Rolls +1(T) against this attack?</p>`,

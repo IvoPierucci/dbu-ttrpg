@@ -2728,6 +2728,9 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // The L of their Raging Talents (Angry Warrior (1)): the Raging State's Level held, and what raises it for them alone - nothing out of it.
     const raging = Number(this.states?.raging) || 0;
     this.ragingTalentLevel = (raging > 0) ? withEffects(this, "ragingTalent.level", raging) : 0;
+    // And of their Mindful Talents (Calm Mind (1)), the same.
+    const mindful = Number(this.states?.mindful) || 0;
+    this.mindfulTalentLevel = (mindful > 0) ? withEffects(this, "mindfulTalent.level", mindful) : 0;
 
     // The bulk of the pass. Everything an amount could read is settled by now, so this
     // is where most effects land.

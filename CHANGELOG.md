@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Mastery of the Self: a Lesser Awakening for the Mindful State - Strike and Dodge, the L of your Mindful Talents 1 higher, a Natural Result 1
+  higher once a Round, a free Parry, Combat Conditions off as you enter it.
 - Half-Saiyan Heritage: a Greater Awakening of the Half-Saiyan Factor - Battle Born on the Power Up, Surgency, the replaced Racial Trait back,
   and an effect by Warrior of Two Worlds' Option (Inherited Freedom's Counter Action a box in Declare Defense).
 - What you take for the duration of an attack against you holds on your Cross Counter: Inherited Freedom, Zen Counter, Power of the Weak.
