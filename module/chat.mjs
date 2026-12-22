@@ -8940,7 +8940,7 @@ function isSwapRow(line) {
   return (line?.kind === "part") && / → /.test(String(line.written ?? "")) && !line.outcome;
 }
 
-async function rerollBaseDie(actor, side, { forced = false, label = "Karmic Chance", shift = 0 } = {}) {
+export async function rerollBaseDie(actor, side, { forced = false, label = "Karmic Chance", shift = 0 } = {}) {
   // The same rules the first roll was made under. What moved the first die's Natural
   // Result - a Skill's own, the Eyeglasses' - moves this one too: it is still a Natural
   // Result of the same Check. The roll's `beforeOutcome` carries the first one's move.
@@ -8995,8 +8995,9 @@ async function rerollBaseDie(actor, side, { forced = false, label = "Karmic Chan
   // And whether falling short of it is a Botch by itself, which is Cutting's whole
   // Strike: "if you do not score a Critical Result, then you score a Botch Result
   // regardless of the Natural Result". Regardless of it, so the Botch Range is not asked.
+  // The additional Base Die's own Critical Result stands (Barrier Blow).
   const botch = rules.plain ? false
-    : rules.botchUnlessCritical ? !critical
+    : rules.botchUnlessCritical ? !(critical || rules.againCritical)
     : (natural <= (rules.botchRange ?? actor.system.botchRange ?? 1));
 
   if (rules.botchUnlessCritical && botch) {
@@ -9022,12 +9023,23 @@ async function rerollBaseDie(actor, side, { forced = false, label = "Karmic Chan
     const extra = new Roll(formula);
     await extra.evaluate();
     total += extra.total;
-    outcome = "critical";
     lines.push(fromOutcome(diceLine(extra, `${label} - Critical`)));
+  }
+  if (!botch && (critical || rules.againCritical)) {
+    outcome = "critical";
+    if (rules.onCritical) {
+      total += rules.onCritical;
+      lines.push(onCriticalLine(rules.onCritical));
+    }
   }
 
   // Floored like every finished roll: a Botch takes what it takes, never past zero.
   return { total: Math.max(0, total), outcome, lines, natural, beforeOutcome };
+}
+
+/** What a Critical Result brings besides its dice, as a row - gone with the Critical Result where the Base Die is replaced. */
+function onCriticalLine(value) {
+  return fromOutcome(partLine({ label: "On a Critical Result", value }));
 }
 
 /**
@@ -9040,11 +9052,14 @@ async function shiftNatural(actor, side, moved, label) {
   const before = side.natural ?? 0;
   const natural = Math.max(0, moved);
   const critical = !rules.plain && (natural >= (rules.criticalTarget ?? actor.system.criticalTarget ?? 10));
-  const botch = rules.plain ? false : rules.botchUnlessCritical ? !critical : (natural <= (rules.botchRange ?? actor.system.botchRange ?? 1));
-  const now = botch ? "botch" : critical ? "critical" : "";
+  const again = Boolean(rules.againCritical);
+  const botch = rules.plain ? false : rules.botchUnlessCritical ? !(critical || again) : (natural <= (rules.botchRange ?? actor.system.botchRange ?? 1));
+  const now = botch ? "botch" : (critical || again) ? "critical" : "";
+  // The additional Base Die's Critical Result alone, before or now: this one scoring one, or no longer, changes what it comes to all the same.
+  const wasCritical = !rules.plain && (before >= (rules.criticalTarget ?? actor.system.criticalTarget ?? 10));
   const row = partLine({ label, written: `${before} → ${natural}`, value: natural - before });
   const beforeOutcome = (side.beforeOutcome ?? side.total) - before + natural;
-  if (now === (side.outcome ?? "")) {
+  if ((now === (side.outcome ?? "")) && (!again || (critical === wasCritical))) {
     return { kept: true, total: Math.max(0, (Number(side.total) || 0) + natural - before), outcome: side.outcome ?? "", natural,
       beforeOutcome, lines: [row] };
   }
@@ -9060,6 +9075,10 @@ async function shiftNatural(actor, side, moved, label) {
     await extra.evaluate();
     total += extra.total;
     lines.push(fromOutcome(diceLine(extra, `${label} - Critical`)));
+  }
+  if ((now === "critical") && rules.onCritical) {
+    total += rules.onCritical;
+    lines.push(onCriticalLine(rules.onCritical));
   }
   return { total: Math.max(0, total), outcome: now, lines, natural, beforeOutcome };
 }
@@ -14681,6 +14700,10 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   const againNatural = (againRolled === null) ? 0
     : Math.max(0, Math.min(Math.max(10, againRolled), againRolled + (Number(naturalAdd) || 0) + (Number(ownNatural) || 0) + (Number(baseDie?.add) || 0)));
   const againCritical = (againRolled !== null) && (againNatural >= (aimed ?? (Number(actor.system.criticalTarget) || 10)));
+  // What a Critical Result brings besides its dice, once - Critical Perfection (1): "Increase the Dice Score of any Combat Roll that you score a
+  // Critical Result on by 1(T)."; and an Armed Attack's Wound Roll's own. Kept with the roll, for a Base Die replaced later (rerollBaseDie).
+  const onCritical = (combatRoll ? (Number(actor.system.effects?.slots?.["critical.rollBonus"]?.add) || 0) : 0)
+    + (((slot === "wound") && armedRoll) ? (Number(actor.system.effects?.slots?.["critical.woundArmed"]?.add) || 0) : 0);
   // Profile Focus (2): "you score a Critical Result on both Combat Rolls regardless of your Natural Result".
   if (forceCritical) {
     critical = true;
@@ -14848,30 +14871,30 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
       total += turned;
       lines.push(partLine({ label: "Critical, more", value: turned }));
     }
-    // Critical Perfection (1): "Increase the Dice Score of any Combat Roll that you score a Critical Result on by 1(T)."
-    const onCritical = (combatRoll ? (Number(actor.system.effects?.slots?.["critical.rollBonus"]?.add) || 0) : 0)
-      // And an Armed Attack's Wound Roll's own.
-      + (((slot === "wound") && armedRoll) ? (Number(actor.system.effects?.slots?.["critical.woundArmed"]?.add) || 0) : 0);
     if (onCritical) {
       total += onCritical;
-      lines.push(partLine({ label: "On a Critical Result", value: onCritical }));
+      lines.push(onCriticalLine(onCritical));
     }
   }
 
   // The additional Base Die's own Critical Result: its Critical Extra Dice - and, the first die scoring none, what a Critical Result brings, once.
+  let againDice = 0;
   if (againCritical) {
     const more = new Roll(criticalDice);
     await more.evaluate();
     total += more.total;
+    againDice = more.total;
     const line = extraDiceLine(more.dice, "Critical (Base Die again)");
     if (line) lines.push(line);
     if (!outcome) {
       outcome = "critical";
-      const brought = turned + (combatRoll ? (Number(actor.system.effects?.slots?.["critical.rollBonus"]?.add) || 0) : 0)
-        + (((slot === "wound") && armedRoll) ? (Number(actor.system.effects?.slots?.["critical.woundArmed"]?.add) || 0) : 0);
-      if (brought) {
-        total += brought;
-        lines.push(partLine({ label: "On a Critical Result", value: brought }));
+      if (turned) {
+        total += turned;
+        lines.push(partLine({ label: "Critical, more", value: turned }));
+      }
+      if (onCritical) {
+        total += onCritical;
+        lines.push(onCriticalLine(onCritical));
       }
     }
   }
@@ -14926,13 +14949,15 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     //
     // With the Skill's own move to the Natural Result in it, where there was one, because
     // Karmic Chance moves the new die the same way and takes the old one out whole.
-    beforeOutcome: roll.total + (naturalAdd ? naturalShift : 0),
+    // The additional Base Die is no part of what is replaced: its own move and its own Critical Extra Dice are in it.
+    beforeOutcome: roll.total + (naturalAdd ? naturalShift : 0) + ((againRolled === null) ? 0 : againNatural - againRolled) + againDice,
     // What this particular roll does that the character's own sheet does not say, kept
     // with it because Karmic Chance replaces the Base Die and settles the outcome again
     // from scratch. Read off the sheet alone, that second reading loses whatever the
     // Profile brought - a Cutting attack rerolled into a 9 stopped being a Botch, which
     // is the one thing Cutting says it always is.
     rules: { minimumNatural, criticalTarget: aimed, botchUnlessCritical, naturalAdd,
+             ...(onCritical ? { onCritical } : {}), ...(againCritical ? { againCritical: true } : {}),
              // The range this roll was measured against, so Karmic Chance rolls the
              // replacement under it rather than under whichever one it guesses at.
              botchRange: botchRangeFor(actor, true) },

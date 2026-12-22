@@ -185,6 +185,11 @@ check("a Quality with none has its colour alone", FX.effectLayers(effectOf("glas
     check("a Large Sphere: one 3 Squares away is, one 9 away is not; an attacker within it goes past it",
       [(await B.bubbleTakes(beside.actor, 9, far.actor)).left, left(maker), (await B.bubbleTakes(far.actor, 9, null)).left, (await B.bubbleTakes(maker.actor, 9, beside.actor)).left, left(maker)],
       [0, 21, 9, 9, 21]);
+    beside.token.document.x = 400;
+    const edge = (await B.bubbleTakes(beside.actor, 9, far.actor)).left;
+    beside.token.document.x = 500;
+    check("its edge: 4 Squares away the last within it", [edge, left(maker), (await B.bubbleTakes(beside.actor, 9, far.actor)).left], [0, 12, 9]);
+    beside.token.document.x = 300; maker.actor.system.resources = { protectivebubble: { stacks: 21 } };
     // Two over one: their own first, what is over to the next.
     beside.actor.system.resources = { protectivebubble: { stacks: 4 } };
     check("in two of them: their own first, then the other's", [(await B.bubbleTakes(beside.actor, 10, far.actor)).left, left(beside), left(maker)], [0, 0, 15]);

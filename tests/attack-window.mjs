@@ -519,6 +519,22 @@ const basic = M.getManeuver("basic-attack");
       + "Botch and the second Critical, both; what raises the Natural Result raises it too, never past 10",
       [await wound([4, 6]), await wound([4, 10, 3]), await wound([10, 4, 3]), await wound([10, 10, 3, 5]), await wound([4, 1]), await wound([1, 10, 3]), await wound([4, 9, 3], 2)],
       [[15, ""], [22, "critical"], [22, "critical"], [33, "critical"], [10, ""], [17, "botch"], [24, "critical"]]);
+    // Its first Base Die replaced, or moved, once rolled (Karmic Chance, Experienced Drunk): the second's Critical Result stands, the first's comes and
+    // goes with it, and what one brings once (Critical Perfection's 4).
+    const judged = async (dice, then, how = {}, slots = {}) => { faces = [...dice]; const who = fighter(); Object.assign(who.system.effects.slots, slots);
+      const side = await CH.rollSide(who, [{ label: "Wound", value: 5 }], { extraDice: [{ label: "Base Die again", baseAgain: true, formula: "1d10" }], criticalDice: "1d8", combatRoll: true, collect: false, slot: "wound", ...(how.unless ? { botchUnlessCritical: true } : {}) });
+      faces = [...then];
+      const next = await CH.rerollBaseDie(who, side, { forced: true, ...(how.shift ? { shift: how.shift } : {}) });
+      return [side.total, next.total, next.outcome]; };
+    const perfection = { "critical.rollBonus": { add: 4, parts: [] } };
+    check("the first Base Die replaced: to a common one, to a Critical Result, to a Botch; both Critical and the first replaced; moved up, and up to a Critical Result",
+      [await judged([4, 10, 3], [6]), await judged([4, 10, 3], [10, 5]), await judged([4, 10, 3], [1]), await judged([10, 10, 3, 5], [6]), await judged([4, 10, 3], [], { shift: 1 }), await judged([9, 10, 3], [5], { shift: 1 })],
+      [[22, 24, "critical"], [22, 33, "critical"], [22, 17, "botch"], [33, 26, "critical"], [22, 23, "critical"], [27, 33, "critical"]]);
+    check("what a Critical Result brings: once, with either; none left once neither is, and with the one a new Base Die scores",
+      [await judged([4, 10, 3], [6], {}, perfection), await judged([4, 10, 3], [10, 5], {}, perfection), await judged([10, 4, 3], [6], {}, perfection), await judged([6, 4], [10, 3], {}, perfection)],
+      [[26, 28, "critical"], [26, 37, "critical"], [26, 15, ""], [15, 26, "critical"]]);
+    check("a Profile whose anything short of a Critical Result is a Botch: the second's is one", [await judged([4, 10, 3], [6], { unless: true }), await judged([4, 6], [7], { unless: true })],
+      [[22, 24, "critical"], [13, 16, "botch"]]);
     globalThis.Roll = was.roll; globalThis.ChatMessage = was.chat; globalThis.game.users = was.users;
     const might = Math.ceil(model.might / 4);
     const blow = CH.attackPreview(parent, { maneuverId: "basic-attack", profile: "barrierBlow", foundation: "energy", kiWager: 0 });

@@ -351,7 +351,7 @@ check("and the Damage Categories",
     /natural >= \(rules\.criticalTarget \?\? actor\.system\.criticalTarget \?\? 10\)/.test(CHAT),
     true);
   check("and the all-or-nothing rule among them",
-    /rules\.botchUnlessCritical \? !critical/.test(CHAT), true);
+    /rules\.botchUnlessCritical \? !\(critical \|\| rules\.againCritical\)/.test(CHAT), true);
 
   // The swap row shows what the die became, floor included - not the raw die, which is
   // not what the roll is using.

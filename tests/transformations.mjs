@@ -1586,7 +1586,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const CB = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
   check("wired: the Critical's 1(T), the Natural Result up (NUDGERS), Perfect Offense on the Wound, Perfect Defense on the card, "
     + "the Damage an attack dealt, defeat-escaped (both places), the Healing Surge as the turn starts",
-    [CH.includes('label: "On a Critical Result", value: onCritical'), CH.includes('slot: "combatRoll.naturalUp", roll: "Combat Roll", steps: [1],'),
+    [(CH.includes('label: "On a Critical Result", value }') && CH.includes("lines.push(onCriticalLine(onCritical));")), CH.includes('slot: "combatRoll.naturalUp", roll: "Combat Roll", steps: [1],'),
      CH.includes('label: "Energy Charge (Perfect Offense)", formula: oneCharge'), CH.includes("ultimateRoll: Boolean(attack.technique?.ultimate"),
      CH.includes('add("perfectDefense", "Perfect Defense", `Spend ${Number(resourceLimits(actor).adaptation) || 0} Adaptation Points (your maximum): dodge this `'),
      CH.includes("[`flags.${SCOPE}.lastAttackDamage`]: { damage: Number(damage) || 0, round: roundKey() },"),
@@ -4957,6 +4957,8 @@ allow counter.free;`).program.blocks[0].requires;
     const grandName = getTrait("endless-zenkai-this-pain-will-make-me-stronger").name;
     check("Grand (3) Combat Rolls and Damage Reduction 1(T), active alone; (4) the Full Awakening's Life Points doubled",
       [healthy, closed].map(actor => [mine(actor, "strike", grandName), mine(actor, "damageReduction", grandName), allows(actor, "fullAwakening.doubleLife")]), [[T4z, T4z, true], [0, 0, false]]);
+    check("a Minion's only Health Threshold the Injured, for its effects too", [["bruised", false], ["injured", false], ["healthy", true]].map(([key, alwaysCritical]) =>
+      effectDepth({ typicalMinion: true, alwaysCritical, threshold: { key } })), [0, 1, 1]);
     // (4), run: who is asked, what is written.
     const CHZ = await import(modUrl("chat.mjs"));
     const posted = []; globalThis.ChatMessage = { create: async data => { posted.push(data); return data; }, getSpeaker: () => ({}) };
@@ -4981,6 +4983,12 @@ allow counter.free;`).program.blocks[0].requires;
     check("(4) up to half the Maximum Life Points, as many Ki Points - past the Maximum; through a Health Threshold, the Opponent asked and no Reduced Momentum; none crossed, nobody asked; Nobody may be picked; as before without it, the Ki held and Reduced Momentum",
       [await spend(1, most, "knocked"), await spend(1, 5, "knocked"), await spend(1, most, "knocked", "none"), (await spend(1, most, "")).slice(0, 2), (await spend(1, most, "")).at(-1)],
       [[most, most, true, "Actor.foe", 2, 1, false], [5, 5, true, "", 1, 1, false], [most, most, true, "", 2, 1, false], [most, 0], true]);
+    const savedFind = globalThis.fromUuidSync; globalThis.fromUuidSync = () => null;
+    const full = async grand => { asks.length = 0; const actor = made(0.2, { grand }), own = actor.items.find(each => each.system?.transformationId === "endless-zenkai"); let back = 0;
+      own.update = async () => {}; actor.update = async changes => { if (changes["system.life.value"] !== undefined) back = changes["system.life.value"] - actor.system.life.value; };
+      await T.fullAwakening(actor); return [back / Math.ceil(actor.system.life.max / 4), asks.length]; };
+    check("the Full Awakening Maneuver: a quarter of the Maximum Life Points back, twice that with the Grand Awakening's - whose Tier of Power, the player's, is asked", [await full(false), await full(true)], [[1, 0], [2, 1]]);
+    globalThis.fromUuidSync = savedFind;
     const rich = made(1); rich.system.ki.value = rich.system.ki.max + 40; const kiMax = rich.system.ki.max; rich.flagsHeld.kiPastMax = kiMax + 60;
     rich.system.prepareBaseData?.(); rich.system.prepareDerivedData();
     check("Ki Points past the Maximum: nothing regained takes them down; a price given back goes up to where they were", [rich.system.ki.max, rich.system.ki.ceiling, rich.system.ki.refund], [kiMax, kiMax + 40, kiMax + 60]);
@@ -5016,7 +5024,8 @@ allow counter.free;`).program.blocks[0].requires;
       [await spare({ surging: 1 }, true), await spare({}, false)], [[true, { surgingSpared: true }], [false, { surgingSparedPreset: false }]]);
     const CMZ = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
     check("wired: an Opponent chosen answers nothing of theirs; the Ki's mark gone with the Encounter; the Instant once an Encounter; the Tier of Power till the start of your next turn",
-      [CMZ.includes("const knocker = (knockedBy && !ownOnly) ? fromUuidSync(knockedBy) : null;"), CMZ.includes('await actor.unsetFlag("dbu-ttrpg", "kiPastMax");'),
+      [CMZ.includes("const knocker = (knockedBy && !ownOnly) ? fromUuidSync(knockedBy) : null;") && CMZ.includes("Boolean(!options.dbuKnockedBy && options.dbuKnockedAs));")
+         && fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes("|| (!price && !actionCostOf(maneuver).amount && doesOneThing(maneuver.id)))) {"), CMZ.includes('await actor.unsetFlag("dbu-ttrpg", "kiPastMax");'),
        [getTrait("endless-zenkai-life-for-ki").type, String(getTrait("endless-zenkai-life-for-ki").usageLimit)], getTrait("endless-zenkai-this-pain-will-make-me-stronger").script.includes("expires(endlesszenkai, start-of-next-turn);")],
       [true, true, ["instant", "1/encounter"], true]);
     globalThis.game = savedGame; globalThis.canvas = savedCanvas; globalThis.ChatMessage = savedChat; globalThis.ui = savedUi; globalThis.foundry.applications = savedApps;
@@ -5098,9 +5107,17 @@ allow counter.free;`).program.blocks[0].requires;
        /Energy Foundation/.test(TQ.turnTechniqueProblem({ ...priced([]), foundation: "magic" })), TQ.turnTechniqueProblem(sigOf("T1"))],
       [[{ level: "super", foundation: "energy" }, { foundation: "energy", cap: 26 }], true, 0, "", true, true, ""]);
     dedicated.items.push(turn);
+    const letGo = []; dedicated.system.charging = { maneuverId: "NEW", charges: 2 };
+    dedicated.update = async changes => { letGo.push(...Object.keys(changes).filter(key => key.includes("charging"))); };
     await CBD.turnTechniquesEnd(dedicated); await CBD.turnTechniquesEnd(plain);
     const CMB = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
-    check("gone at the end of the turn, it alone - and with the Encounter", [gone, CMB.includes("await turnTechniquesEnd(leaving);"), CMB.includes("await turnTechniquesEnd(actor);\n")], [["NEW"], true, true]);
+    check("gone at the end of the turn, it alone, what was charged for it let go - and with the Encounter", [letGo.length > 0, gone, CMB.includes("await turnTechniquesEnd(leaving);"), CMB.includes("await turnTechniquesEnd(actor);\n")], [true, ["NEW"], true, true]);
+    // Flexible Technique on a Variant: (2)'s Profile, not (1)'s ranks.
+    const flexing = async itemId => { const slots = dedicated.system.effects.slots, was = slots["flexible.technique"]; slots["flexible.technique"] = true;
+      const drawn = await UMD.askTechniqueDeclaration(dedicated, { itemId, id: itemId, name: itemId, advantages: [], featureChoices: {} }, { profile: "beam", foundation: "energy", advantages: [] }, null, { build: true });
+      if (was === undefined) delete slots["flexible.technique"]; else slots["flexible.technique"] = was;
+      return ["flexEfficiency", "flexProfile"].map(name => String(drawn?.html ?? "").includes(`name="${name}"`)); };
+    check("Flexible Technique: its Advantages traded on the Favored Technique alone, its Profile changed on a Variant too", [await flexing("T1"), await flexing("T2"), await flexing("T4")], [[true, true], [false, true], [false, false]]);
     globalThis.ui = savedUi; globalThis.game = savedGame;
   }
   // Perfected Technique (the owner's link, 2026-12-21).
@@ -5184,6 +5201,17 @@ allow counter.free;`).program.blocks[0].requires;
       [await declared(costly, { ignoreDisadvantage: "inefficiency" }), await declared(costly, { ignoreDisadvantage: "" }), await declared(costly, { ignoreDisadvantage: "power-shot" }),
        (await declared(TU.ignoringDisadvantage(use(["restricted-state"]), "restricted-state"), {}))[2]],
       [[["power-shot"], ["inefficiency", "inefficiency"], "fight:1"], [null, null, ""], [null, null, ""], "fight:1"]);
+    const freed = async () => { const slots = well.system.effects.slots; slots["technician.charge"] = slots["technician.free"] = true;
+      const got = await UMP.askTechniqueDeclaration(well, costly, { profile: "beam", foundation: "energy", advantages: costly.advantages }, null, { preset: { technicianFree: true } });
+      delete slots["technician.charge"]; delete slots["technician.free"]; return [got.advantages, got.trimmed]; };
+    check("Technician (5), every Disadvantage ignored: Inefficiency's Ki off too", await freed(), [["power-shot"], ["inefficiency", "inefficiency"]]);
+    // A row's list, wired: what is picked ticks its Technique - never one that cannot be used - and says its Ki.
+    const rowOf = disabled => { const radio = { checked: false, disabled }, note = { textContent: "60 KP" }, heard = {};
+      const select = { dataset: { ignore: "T1" }, value: "inefficiency", selectedOptions: [{ dataset: { ki: "20" } }], addEventListener: (type, answer) => { heard[type] = answer; },
+        closest: () => ({ querySelector: what => what.startsWith("input") ? radio : note }) };
+      const root = { querySelectorAll: () => [select] };
+      IG.wireIgnorePicks(root); heard.change(); return [radio.checked, note.textContent, IG.ignorePicked(root, "T1"), IG.ignorePicked(root, "T2")]; };
+    check("its row's list, picked", [rowOf(false), rowOf(true)], [[true, "20 KP", "inefficiency", ""], [false, "20 KP", "inefficiency", ""]]);
     flags.ignoredDisadvantageRound = "fight:1";
     check("once a Round", [TU.mayIgnoreDisadvantage(well, use([])), Boolean(TU.whyNotTechnique(well, use(["restricted-state"])))], [false, true]);
     delete flags.ignoredDisadvantageRound;
@@ -5203,6 +5231,9 @@ allow counter.free;`).program.blocks[0].requires;
       return [JSON.stringify(edits).includes('"itemIds":["T1"]'), flags.favoredCharges ?? null]; };
     check("(5) your turn ended with 3 uses of Energy Charge on it: the Favored Technique offered on your latest card - not with 2, nor again this Encounter; the count forgotten",
       [await ended(3), await ended(2), await ended(3, "fight")], [[true, null], [false, null], [false, null]]);
+    const CHP2 = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+    check("taken: one of those offered alone, its once an Encounter counted then - and refused once it is", [CHP2.includes("? offer.technique.itemIds.includes(item.id)"),
+      CHP2.includes("if (used && offer.grants?.encounterFlag) await requestActorUpdate("), CHP2.includes("if (offer.grants?.encounterFlag && (actor.getFlag?.(SCOPE, offer.grants.encounterFlag) === (game.combat?.id ?? \"none\"))) {")], [true, true, true]);
     const MNP = await import(modUrl("maneuvers.mjs"));
     const counted = async (maneuverId, theirs = true) => { delete flags.favoredCharges; well.system.charging = { maneuverId, charges: 1 };
       globalThis.game.combat.combatant = { actor: theirs ? well : { uuid: "Actor.foe" } };
@@ -5256,7 +5287,7 @@ allow counter.free;`).program.blocks[0].requires;
       globalThis.fromUuidSync, () => true);
     const offers = (actor, extra = {}, uuid = "Actor.me") => { now = actor; return offered({ ...clash, ...extra }, uuid); };
     check("(3) the Cognitive Save beside the one asked for, Superior alone, of the one it was opened against",
-      [offers(proud), offers(plain), offers(proud, {}, "Actor.foe"), offers(proud, { saves: ["cognitive"] })], [["morale", "cognitive"], ["morale"], ["morale"], ["cognitive"]]);
+      [offers(proud), offers(plain), offers(proud, {}, "Actor.foe"), offers(proud, { saves: ["cognitive"] }), offers(proud, { challengerUuid: "Actor.me" })], [["morale", "cognitive"], ["morale"], ["morale"], ["cognitive"], ["morale"]]);
     const lost = { challenger: { total: 20, succeeded: true }, defender: { total: 10, succeeded: false } }, won = { challenger: { total: 5 }, defender: { total: 10 } };
     const winning = async (actor, extra, result = lost) => { now = actor; asked = []; return [await CHS.lostSaveWon({ ...clash, ...extra }, foe, actor, result), asked.length]; };
     const cognitive = { defenderSave: "cognitive" };
@@ -5282,6 +5313,10 @@ allow counter.free;`).program.blocks[0].requires;
     check("(5) asked only as your turn's end takes you out of Superior: not a turn early, at a turn's start, nor of another State; left, its use kept; kept to the end of your next - once an Encounter",
       five, [[0, 0, [["end", 1]]], [0, 1, []], [0, 1, []], [1, 1, []], [1, 0, [["end", 1]]], [0, 1, []]]);
 
+    flags["stateKept-superior"] = null; flags.stateSums = { superior: 2 };
+    const deeper = await end(1, [clock], "keep"); flags.stateSums = null;
+    check("in it by two effects, one running out leaves them in it: not asked; another's Superior on a clock of theirs: not theirs to keep",
+      [deeper, await end(1, [{ ...clock, on: "Actor.foe" }], "keep")], [[0, 1, []], [0, 1, []]]);
     // (4): the line, the window, and the Life Points left.
     const at = value => { const actor = sadala(0); actor.system.life.value = value; return actor; };
     const max = proud.system.life.max, half = Math.floor(max / 2), bT = proud.system.baseTierOfPower;
@@ -5309,7 +5344,7 @@ allow counter.free;`).program.blocks[0].requires;
       [await dropped(half + 3), await dropped(half + 5 * bT + 1)], [[half - 1, ["system.life.value"]], [half + 5 * bT + 1, []]]);
     const { default: Data } = { default: proud.system.constructor };
     check("the next line: Healthy's half, Bruised's quarter, Injured's tenth, none in Critical; a Minion's a quarter, then none",
-      [100, 50, 25, 10].map(value => Data.nextThresholdLine(value, 100)).concat([100, 25].map(value => Data.nextThresholdLine(value, 100, true))), [50, 25, 10, null, 25, null]);
+      [100, 50, 25, 10].map(value => Data.nextThresholdLine(value, 100)).concat([100, 25].map(value => Data.nextThresholdLine(value, 100, true)), Data.nextThresholdLine(107, 107)), [50, 25, 10, null, 25, null, 53]);
     check("wired: after the Damage and its Threshold, whoever made it; let go where the Damage came to leave them elsewhere; the Clash's bonus on its hover",
       [CHT.includes('if ((damage > 0) && struck && !target.system.defeated) await answerFor(target, "attack-damage", { attackerUuid: attack.attackerUuid ?? "" });'),
        CHT.includes("const over = (chosen.left ?? []).filter(id => (target.system.armedTalents ?? []).includes(id));"),
@@ -5347,6 +5382,22 @@ allow counter.free;`).program.blocks[0].requires;
       [await UB.askBubble(bubbler([]), { itemId: "i", name: "B" }), await UB.askBubble(bubbler(["airtight-bubble"]), { itemId: "i", name: "B" })],
       [{ extraKi: 0, magnitude: "", airtight: false }, { extraKi: 0, magnitude: "", airtight: true }]);
     check("its Barrier Life Points 5x the Might at the most", resourceCeiling(resourceDefinitions().protectivebubble, { system: { might: 7, effects: { slots: {} } } }), 35);
+    // (5) Barrier without its Ki Point Cost, once an Encounter: asked, and not asked again.
+    const MNF = await import(modUrl("maneuvers.mjs"));
+    const beforeFree = { game: globalThis.game, apps: globalThis.foundry.applications };
+    let offeredFree = 0, sayFree = "free"; const freed = {};
+    globalThis.game = { ...(beforeFree.game ?? {}), combat: { id: "bf", round: 1, started: true } }; globalThis.game.user = { id: "gm", active: true, isGM: true };
+    globalThis.game.users = Object.assign([globalThis.game.user], { activeGM: globalThis.game.user });
+    globalThis.foundry.applications = { ...(beforeFree.apps ?? {}), api: { ...(beforeFree.apps?.api ?? {}), DialogV2: { wait: async () => { offeredFree++; return sayFree; } } } };
+    const caster = { name: "Kid", uuid: "Actor.k", isOwner: true, testUserPermission: () => false, getFlag: (scope, key) => freed[key], items: { get: () => ({ system: { unique: { libraryId: "barrier" } } }) },
+      system: { effects: { slots: { "unique.freeOf.barrier": true } }, ki: { value: 0 }, capacity: { left: 0, max: 0, spent: 0 } },
+      update: async changes => { for (const [key, value] of Object.entries(changes)) freed[key.split(".").at(-1)] = value; } };
+    const barrierUse = { name: "Barrier", itemId: "b", tags: ["uniqueAbility"] };
+    const taken = await MNF.spendManeuverCost(caster, barrierUse, 10), mark = freed["freeUnique-barrier"];
+    const second = await MNF.spendManeuverCost(caster, barrierUse, 10).catch(() => "asked no more"), times = offeredFree;
+    globalThis.game.combat.id = "next"; const third = await MNF.spendManeuverCost(caster, barrierUse, 10);
+    check("(5) had for nothing once an Encounter, asked - not again in it, and again in the next", [taken, mark, second === true, times, third], [true, "bf", false, 1, true]);
+    globalThis.game = beforeFree.game; globalThis.foundry.applications = beforeFree.apps;
     const CB2 = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8"), UB2 = fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8");
     check("wired: the Sphere's Ki with the cost and asked before anything is paid; the Damage and the Collision Damage at it; Barrier's Wound in its window and its roll; a free use given back",
       [UB2.includes("+ (Number(bubbling?.extraKi) || 0)"), UB2.indexOf("bubbling = await askBubble(actor, maneuver);") < UB2.indexOf("(Number(bubbling?.extraKi) || 0)"),
