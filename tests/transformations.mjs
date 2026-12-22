@@ -3783,6 +3783,8 @@ allow counter.free;`).program.blocks[0].requires;
       system: { race: "majin", racialTraits: [], effects: { slots: {} }, attributes: {}, skills: {}, talents: [] } });
     actor.createEmbeddedDocuments = async (kind, data) => data.map(each => {
       const doc = flagged({ ...globalThis.foundry.utils.deepClone(each), id: `i${++made}`, actor, parent: actor });
+      // A sheet opened by itself is a window too.
+      doc.sheet = { render: () => windows.push(`${gaining}: ${doc.name}'s sheet`) };
       doc.system ??= {};
       list.push(doc);
       return doc;
@@ -3816,7 +3818,7 @@ allow counter.free;`).program.blocks[0].requires;
     tried++;
     try { await RACW.addRacialTrait(await owning(), trait); } catch (error) { failures.push(`${trait.id}: ${error.message}`); }
   }
-  check("every Racial, Factor and Other Trait gained: a window for the Dragon Ball and the Past Life alone, none failing",
+  check("every Racial, Factor and Other Trait gained: a window for the Dragon Ball and the Past Life alone, no sheet opened, none failing",
     [tried > 400, windows.splice(0).map(each => each.split(":")[0]).sort(), failures.splice(0)], [true, ["lingering-power", "personified-dragon-ball"], []]);
 
   // Their Options tab: marked, chosen there, changed there, None where the text allows it.

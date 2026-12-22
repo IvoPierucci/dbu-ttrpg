@@ -671,7 +671,8 @@ async function grantSignature(actor, item, name) {
   const [made] = await actor.createEmbeddedDocuments("Item", [{ name, type: "maneuver", img: "icons/magic/lightning/bolt-strike-blue.webp",
     flags: { "dbu-ttrpg": { grantedSignature: item.id } },
     system: { type: "standard", attacking: true, requiresTarget: true, tags: ["signature"], signature: { level: "super", freeTP: cap } } }]);
-  if (made) await (await import("./chat.mjs")).openForPlayer(actor, made, `${item.name}: build its Signature Technique - up to ${cap} TP, none of yours spent.`);
+  // Said, its sheet not opened: nothing opens by itself as a Trait is gained (the owner's, 2026-12-22).
+  if (made) ui.notifications.info(`${item.name}: ${made.name} is on your Techniques, to build - up to ${cap} TP, none of yours spent.`);
 }
 
 export function replacedTraitOf(file, race) {
