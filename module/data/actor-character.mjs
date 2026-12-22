@@ -67,9 +67,16 @@ function heldDefinitions(parent) {
  * not settled yet - that check is what makes the arrangement honest rather than hopeful.
  */
 function runPhase(data, phase) {
-  const scope = {
+  const { slots, active } = applyPassives(data.effects.programs, phase, passiveScope(data, data.effects.errors));
+  Object.assign(data.effects.slots, slots);
+  data.effects.active.push(...active);
+}
+
+/** What a passive's conditions are asked with. */
+function passiveScope(data, errors) {
+  return {
     data,
-    errors: data.effects.errors,
+    errors,
     // The rulebook asks this as a Trait's name ("while you are not benefiting from
     // Balanced Warrior"), so it is answered by looking for that Trait among the ones
     // whose conditions currently hold. The visited set arrives through the scope, so
@@ -79,10 +86,6 @@ function runPhase(data, phase) {
       && (entry.program.blocks ?? []).some(b => blockApplies(b, inner))
     )
   };
-
-  const { slots, active } = applyPassives(data.effects.programs, phase, scope);
-  Object.assign(data.effects.slots, slots);
-  data.effects.active.push(...active);
 }
 
 /** Whether a block would do anything right now, which is what "benefiting" means. */
@@ -2156,6 +2159,39 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     return multiplier * this.baseTierOfPower;
   }
 
+  /** The Health Thresholds one at that one is below - a Minion's only one is Injured. */
+  thresholdsReached(at) {
+    const keys = Object.keys(DBUCharacterData.THRESHOLDS);
+    return keys.filter((key, index) => (index <= keys.indexOf(at)) && DBUCharacterData.THRESHOLDS[key].counts
+      && (!this.typicalMinion || (key === "injured")));
+  }
+
+  /**
+   * The Health Threshold Penalties suffered, for an effect asking of them (`thresholdUnpenalized`, `penalizedBy`): which Steadfast Checks failed
+   * and what they come to, after what ignores or changes them (the Raging State's Apoplectic Level, Mindful's...). Asked while the character is
+   * being prepared, they are worked out there and then: the Soak and the Defense Value are folded before the Thresholds are settled, the
+   * Strike and the Wound before what ignores them - each got an answer of its own (the owner's Saiyan, 2026-12-22). What changes the
+   * penalties and asks of them itself is told of the failures as they are.
+   */
+  thresholdPenalties() {
+    if (!this.thresholdSettling) return { failedKeys: this.threshold?.failedKeys ?? [], penalty: Number(this.threshold?.penalty) || 0 };
+    const failed = this.thresholdsReached(this.threshold?.key ?? "healthy").filter(key => this.thresholdChecks?.[key] === "fail");
+    const base = Math.max(1, Number(this.baseTierOfPower) || 1);
+    if (!failed.length || this.thresholdAsking) return { failedKeys: failed, penalty: failed.length * base };
+    this.thresholdAsking = true;
+    try {
+      const scope = passiveScope(this, []);
+      const slots = { ...this.effects.slots, ...applyPassives(this.effects.programs, "core", scope).slots,
+        ...applyPassives(this.effects.programs, "late", scope).slots };
+      const failedKeys = failed.filter(key => slots[`steadfast.autoPass.${key}`] !== true);
+      const failures = failedKeys.reduce((sum, key) => sum + ((slots[`threshold.ignore.${key}`] === true) ? 0
+        : (slots[`threshold.double.${key}`] === true) ? 2 : 1), 0);
+      return { failedKeys, penalty: Math.max(0, applySlot(slots, "threshold.penalty", failures * base)) };
+    } finally {
+      this.thresholdAsking = false;
+    }
+  }
+
   /**
    * The Racial Skill Ranks counted: as many as the race grants - a Minion made through Minion Creation half (up); a Duplicate, a
    * copy of its Master, all of them.
@@ -2370,6 +2406,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Before the effects are gathered: a Trait's Z may count it (transformations.mjs lettersRaised).
     const lastLifeMax = Number(this.parent?._dbuLifeMax) || 0;
     this.threshold = { key: lastLifeMax ? DBUCharacterData.thresholdKey(this.life.value, lastLifeMax, this.typicalMinion) : "healthy" };
+    this.thresholdSettling = true;
     // "You are always considered to be under the Critical Health Threshold for your effects" (custom-buffs.mjs customBuffThresholdFor).
     this.alwaysCritical = transformationQuestion("alwaysCritical", this.parent) === true;
     // Built after the bag exists: the report callback writes into it, and calling
@@ -3393,13 +3430,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // Where the character sits is read from Life, so it follows damage and healing on
     // its own. What it costs comes from the Steadfast Checks failed at or below that
     // point; results recorded above it are ignored, since rising back up clears them.
-    const keys = Object.keys(DBUCharacterData.THRESHOLDS);
     const current = DBUCharacterData.thresholdKey(this.life.value, this.life.max, this.typicalMinion);
-    const currentIndex = keys.indexOf(current);
-
-    // A Minion's only one is Injured.
-    const reached = keys
-      .filter((key, index) => (index <= currentIndex) && DBUCharacterData.THRESHOLDS[key].counts && (!this.typicalMinion || (key === "injured")));
+    const reached = this.thresholdsReached(current);
 
     // One an effect passes - Saiyan Heritage's Bruised - is passed, and no failure for it counts.
     const passes = key => this.effects?.slots?.[`steadfast.autoPass.${key}`] === true;
@@ -3481,6 +3513,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
 
     this.threshold.penalty = Math.max(0,
       withEffects(this, "threshold.penalty", this.threshold.penalty));
+    this.thresholdSettling = false;
 
     // Steady Momentum (1): "while your Life Points are below the Bruised Health Threshold and you are not suffering from any Health
     // Threshold Penalties" - now both are known: the Soak Value raised here, its line on the hover; the Wound below.

@@ -456,10 +456,10 @@ const PREDICATES = {
   kiBelowQuarter: scope => (Number(scope.data?.ki?.value) || 0) < ((Number(scope.data?.parent?._dbuKiMax ?? scope.data?.ki?.max) || 0) / 4),
 
   /**
-   * "While you are not suffering from any Health Threshold Penalties" (Instinctual Movement's): no penalty from a Health Threshold - the
-   * last preparation's, after what effects did to it (Tranquil's), as penalizedBy reads it.
+   * "While you are not suffering from any Health Threshold Penalties" (Instinctual Movement's): no penalty from a Health Threshold, after what
+   * effects did to it (Tranquil's) - whatever is being worked out as it is asked (actor-character.mjs thresholdPenalties).
    */
-  thresholdUnpenalized: scope => !((Number(scope.data?.threshold?.penalty) || 0) > 0),
+  thresholdUnpenalized: scope => !((Number(scope.data?.thresholdPenalties?.().penalty ?? scope.data?.threshold?.penalty) || 0) > 0),
 
   /** No Ki Points regained through a Ki Surge or Combat Recovery (Power Battery's). */
   kiLocked: scope => scope.data?.effects?.slots?.["ki.noRegain"] === true,
@@ -590,7 +590,7 @@ const PREDICATES = {
   },
 
   /** A Health Threshold whose penalties are suffered: reached, its Steadfast Check failed (Parasite-Drained's). */
-  penalizedBy: (scope, key) => (scope.data?.threshold?.failedKeys ?? []).includes(String(key).toLowerCase()),
+  penalizedBy: (scope, key) => (scope.data?.thresholdPenalties?.().failedKeys ?? scope.data?.threshold?.failedKeys ?? []).includes(String(key).toLowerCase()),
 
   /** Personified Dragon Ball: in your Ball Form - taken by its (4), or Defeated. */
   inBallForm: scope => ((Number(scope.data?.conditions?.["ball-form"]) || 0) > 0)

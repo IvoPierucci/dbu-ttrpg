@@ -784,8 +784,6 @@ const TABLE = [
     doc: "Your Size Category so many larger for Punching Down (chat.mjs) - Compressed Oozaru (2)'s G." },
   { key: "conditions.guardDownHidden", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "Your Guard Down no Combat Condition for your Opponents' effects (chat.mjs conditioned) - Directed Anger (1)." },
-  { key: "attack.damageCategory.all", phase: PHASES.CORE, kind: N, ops: ["add"],
-    doc: "Every Attacking Maneuver's Damage Category so many higher (chat.mjs postAttack) - Frenzied Assault (3), That Actually Hurt! (3)." },
   { key: "superProfileOffer.favored", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "The Favored Technique, once an Encounter: All Out or Complete Annihilation offered on it - its KP paid, its Prerequisite still "
        + "applying (use-maneuver.mjs grantedSuperProfile) - Sign of Mastery (6)." },

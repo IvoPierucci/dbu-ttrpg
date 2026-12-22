@@ -3510,7 +3510,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("wired: stacks spent on a roll, Toppling carried to the Wound, every attack's Damage Category, Punching Down's Size",
     [CH.includes("const stacked = (collect && combatRoll) ? await stacksOnRoll(actor, slot, attackingManeuver) : null;"),
-     CH.includes("strikeToppled: Number(attack.result?.strike?.toppled) || 0,"), CH.includes('slots?.["attack.damageCategory.all"]?.add'),
+     CH.includes("strikeToppled: Number(attack.result?.strike?.toppled) || 0,"), !CH.includes("attack.damageCategory.all"),
      CH.includes('slots?.["punchingDown.sizeSteps"]?.add')], [true, true, true, true]);
 }
 
@@ -5419,6 +5419,38 @@ allow counter.free;`).program.blocks[0].requires;
       [three("zenkai", "zenkai-saiyan-spirit", "steadfast.dice"), three("oozaru", "oozaru-furious-beast", "damageReduction"), three("wrathful", "wrathful-empowering-fury", "damageReduction"),
        three(null, "adaptive-toughness", "damageReduction"), three(null, "three-eyes", "wound.signature"), three(null, "genetic-focus-earthling", "surgency"),
        three("seething-fury", "seething-fury-that-actually-hurt", "wound")], Array(7).fill(3));
+  }
+  // The owner's Saiyan checked figure by figure (2026-12-22). Explosive Fury (3): 1(T) on the Soak Value and the Wound while no Health Threshold
+  // Penalty is suffered - it was left to the table; ignored ones (the Furious Level's) are none.
+  {
+    const fury = (raging, failed, main = "enraged", id = "enraged-explosive-fury", keys = ["soakValue", "wound"]) => {
+      const own = transformation(main, { active: true }), item = traitItem(own, id);
+      const parent = new ActorStub({}, { strict: false });
+      Object.assign(parent, { items: [own, item], uuid: "Actor.f", type: "character", name: "X", getFlag: () => undefined });
+      for (const each of parent.items) each.parent = parent;
+      const model = new DBUCharacterData({ powerLevel: 20, progression: progressionTo(20), life: { value: failed ? 1 : 99999 }, states: { raging },
+        thresholdChecks: failed ? { bruised: "fail", injured: "fail", critical: "fail" } : {} }, { parent, strict: false });
+      parent.system = model;
+      for (let pass = 0; pass < 3; pass++) { model.prepareBaseData?.(); model.prepareDerivedData(); }
+      const of = key => partsOf(parent, key).filter(([source]) => source === getTrait(id).name).reduce((total, [, value]) => total + value, 0) / model.tierOfPower;
+      return [...keys.map(of), model.threshold.penalty > 0];
+    };
+    // Asked while the character is prepared, one answer for all: the Defense and the Soak Value (folded before the Thresholds were known) had it
+    // whatever was suffered.
+    check("Instinctual Movement (2): Defense and Soak Value - neither while penalized; both with the Raging State's 3rd Level ignoring it",
+      [[0, false], [0, true], [3, true]].map(([raging, failed]) => fury(raging, failed, "ultra-instinct-sign", "ultra-instinct-sign-instinctual-movement", ["defenseValue", "soakValue"])),
+      [[1, 1, false], [0, 0, true], [1, 1, false]]);
+    check("Explosive Fury (3): unpenalized; penalized; its penalties ignored at Furious", [fury(1, false), fury(1, true), fury(2, true)],
+      [[1, 1, false], [0, 0, true], [1, 1, false]]);
+    // "An Attacking Maneuver ... increase the Damage Category of that Attacking Maneuver": on the declaration, where it is read (attack.categoryUp).
+    // Two were a [Passive] on every attack, their 1/Round not kept; two wrote a Slot nobody read there.
+    const { compile: compileOf } = await import(modUrl("effects/parser.mjs"));
+    const block = (id, moment) => (compileOf(getTrait(id).script).program.blocks ?? []).filter(each => String(each.moment ?? "").startsWith(moment)
+      && JSON.stringify(each.statements).includes("attack.categoryUp"));
+    check("Frenzied Assault (3), That Actually Hurt! (3): chosen, once a Round; Playing with Food (2), Superior Being (3): as the attack is declared",
+      ["enraged-frenzied-assault", "seething-fury-that-actually-hurt", "sadistic-villain-playing-with-food", "weak-slayer-superior-being"]
+        .map(id => block(id, "declare-maneuver").map(each => [each.mode, each.limit?.per ?? each.budget?.per ?? (/1\/round/.test(getTrait(id).script.split("attack.categoryUp")[0].split("[").at(-1)) ? "round" : "")])),
+      [[["triggered", "round"]], [["triggered", "round"]], [["triggered", ""]], [["automatic", ""]]]);
   }
   // Endless Zenkai (the owner's link, 2026-12-21).
   {

@@ -35238,8 +35238,6 @@ export async function postAttack(actor, target, maneuver,
             + ((!reflecting && heavyWager(actor, { kiWager }))
               ? (Number(actor.system.effects?.slots?.["attack.damageCategory.heavyWager"]?.add) || 0) : 0)
             // Overwhelming Strike (1): "increase the Damage Category of all of your Signature Techniques by 1 Category".
-            // Frenzied Assault (3), That Actually Hurt! (3): every one's, at the Raging State's 2nd Level.
-            + (!reflecting ? (Number(actor.system.effects?.slots?.["attack.damageCategory.all"]?.add) || 0) : 0)
             + ((!reflecting && technique) ? (Number(actor.system.effects?.slots?.["attack.damageCategory.signature"]?.add) || 0) : 0),
           // Made through another Maneuver - Coup de Grace (2)'s Basic Attack (Unending Pressure (3)).
           ...((maneuver.madeThrough && !reflecting) ? { madeThrough: maneuver.madeThrough } : {}),
@@ -37492,7 +37490,7 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
       + (Number(slots["attack.damageCategory"]?.add) || 0) + (declared.overwhelm?.category ? 1 : 0) + ((experienced?.kind === "punish") ? 1 : 0)
       + ((await asked("arcosianShift")) ? 1 : 0) + (declared.warriorTension ? 1 : 0)
       + (heavyWager(actor, { kiWager: declared.kiWager }) ? (Number(slots["attack.damageCategory.heavyWager"]?.add) || 0) : 0)
-      + (Number(slots["attack.damageCategory.all"]?.add) || 0) + (technique ? (Number(slots["attack.damageCategory.signature"]?.add) || 0) : 0),
+      + (technique ? (Number(slots["attack.damageCategory.signature"]?.add) || 0) : 0),
     chargeCategories: (technique?.chargeCategories ?? 0) + gambitDice(actor) + ((slots["technician.chargeDie"] === true) ? 1 : 0)
       + (Number(slots["charges.category"]?.add) || 0)
       + (((maneuver.tags ?? []).includes("signature") || customBuffBasicIsSignature(actor.system, maneuver.id))

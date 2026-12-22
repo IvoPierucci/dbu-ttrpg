@@ -21,7 +21,7 @@ wound += 1(T);
 # (2) A Signature Technique at an Opponent below Injured: its Damage Category 1 higher - ticked as it is declared.
 [triggered/declare-maneuver, toggle, effect 2]
 requires usingSignature && targetBelowThreshold("injured");
-attack.damageCategory.all += 1;
+attack.categoryUp += 1;
 
 # (3) Once a Round, knocking an Opponent through a Health Threshold: their Life Points 1 below its line, PCC*2(bT) Narrative Stamina
 # regained, and that Opponent Shaken until the start of your next turn.

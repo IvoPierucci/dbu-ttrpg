@@ -28,7 +28,7 @@ damage.vsMinions.multiplier *= 2;
 # (3) An Attacking Maneuver at none but lower-Tier characters: its Damage Category 1 higher - as it is declared, Automatic.
 [automatic/declare-maneuver, effect 3]
 requires attackingManeuver && targetsAllLowerTier;
-attack.damageCategory.all += 1;
+attack.categoryUp += 1;
 
 # (4) Villainous Boast, opened.
 [passive, effect 4]

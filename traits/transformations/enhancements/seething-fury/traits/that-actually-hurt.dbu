@@ -28,11 +28,10 @@ if (life.value < 0) {
     magic.mod += 1(T);
 }
 
-# (3) In the Raging State's 2nd Level or higher: your Attacking Maneuvers' Damage Category 1 higher (its once a Round not counted).
-[passive, effect 3]
-if (states.raging >= 2) {
-    attack.damageCategory.all += 1;
-}
+# (3) An Attacking Maneuver in the Raging State's 2nd Level or higher, once a Round: its Damage Category 1 higher - ticked as it is declared.
+[triggered/declare-maneuver, 1/round, effect 3]
+requires attackingManeuver && (states.raging >= 2);
+attack.categoryUp += 1;
 
 # (4) Below the Critical Health Threshold, once an Encounter: All Out or Complete Annihilation offered on an attack (use-maneuver.mjs
 # grantedSuperProfile).
