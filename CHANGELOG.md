@@ -9,7 +9,7 @@ What each version brought, in broad strokes. Every change is described in its co
   for Pure Form, Majin Genes and Genetic Focus: Majins, and for every Bestial, Monstrous or Factor Trait a Trait gives by choice; and for Were-Beast's Normal Trait,
   Majin Style's Default Costume (where you have Apparel already) and Psychic's Unique Ability in place of Telekinesis. Biological Weapon says its
   Technique is there to build, and no longer opens its sheet.
-- What a choice gives is given as you choose it on the pencil: Tailed the Oozaru, Integrated Weapon its Weapon, Awoken Embers its Transformation -
+- What a choice gives is given as you choose it on the pencil: Tailed the Oozaru, Heart of Evil's Option the Evil Saiyan, Integrated Weapon its Weapon, Awoken Embers its Transformation -
   they gave nothing since nothing is asked as a Trait is gained. A character left without: choose another and that one again.
 - A Unique Ability a Trait lets you choose "of X TP or less" (Denizen of the Demon Realm, Unique Monstrosity, Riches of Mysticism, Marvelous Magic,
   Psychic) no longer lists those with no TP Cost, their Transformation's alone to give (Barrier Bubble, Time Skip...). Chosen on the pencil,
