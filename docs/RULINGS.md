@@ -472,6 +472,9 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
   - Specialized Transformation (2) is also for keeping it: the Stress Tests to remain in what you are in (Straining, a Health
     Threshold's) are rolled twice too. Desperate Transformation (2) is offered there as well (confirmed by the owner,
     2026-12-03).
+- **"[1/Encounter]: Use a Surge of your choice as an Instant Maneuver"** (Ideal Condition (4); the owner, 2026-12-22) is an effect with its own use,
+  not another use of the Surge Maneuver: a Maneuver of its own (`surge: true`, `special: true`). "You may use the Surge Maneuver an additional
+  time" (Second Wind) is `surge.uses`. Neko Majin-Dama (6) and Genetic Focus: Neko Majins (8), the same words, the same way.
 - **"A Form or Enhancement with the Transcendent Aspect"** (Master of Ki (8)): any Form, or an Enhancement with that Aspect - it is an
   Enhancement's alone (a "Transcended Enhancement"). *My reading*, after the owner's report (2026-12-22).
 - **Ultra Instinct "Sign" and "Complete" (the owner's, 2026-12-19):**

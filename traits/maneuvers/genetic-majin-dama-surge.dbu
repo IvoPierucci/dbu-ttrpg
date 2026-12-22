@@ -1,0 +1,22 @@
+id: genetic-majin-dama-surge
+name: Genetic Focus: Neko Majins
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+surge: true
+# Genetic Focus: Neko Majins (8)'s, open with one Integrated: an effect of its own, not one more use of the Surge Maneuver (the owner's, 2026-12-22).
+special: true
+source: Core Rule
+description: >
+  A Surge of your choice, as an Instant Maneuver, with an Integrated Majin-Dama.
+text: >
+  (8)-[1/Encounter]: If you have an Integrated Majin Dama, use a Surge of your choice as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Use either a Healing Surge or a Ki Surge.
+
+---

@@ -4204,11 +4204,30 @@ allow counter.free;`).program.blocks[0].requires;
   const withIt = holding([pc, traitItem(pc, "peak-condition-ideal-condition")]);
   const slots = withIt.system.effects?.slots ?? {};
   const bT = Math.max(1, Number(withIt.system.baseTierOfPower) || 1), tier = Math.max(1, Number(withIt.system.tierOfPower) || 1);
-  check("Peak Condition: AG/FO/TE/MA +1; Surgency 2(bT); Healthy Soak and Defense Value 1(T); 2 Life and Ki a Power Level; the Surge Maneuver a use more",
-    [Object.values(T.bonusesOf(pc)).map(T.bonusWritten), slots["life.perLevel"]?.add, slots["ki.perLevel"]?.add, slots["surge.uses"]?.add,
+  check("Peak Condition: AG/FO/TE/MA +1; Surgency 2(bT); Healthy Soak and Defense Value 1(T); 2 Life and Ki a Power Level; a Surge of its own as an Instant, the Surge Maneuver's uses as they were",
+    [Object.values(T.bonusesOf(pc)).map(T.bonusWritten), slots["life.perLevel"]?.add, slots["ki.perLevel"]?.add, slots["surge.uses"]?.add ?? 0, slots["maneuver.ideal-condition-surge"] === true,
      (Number(slots["surgency"]?.add) || 0) >= 2 * bT, getTrait("peak-condition-ideal-condition").script.includes("soakValue += 1(T);")
        && getTrait("peak-condition-ideal-condition").script.includes("defenseValue += 1(T);"), Boolean(without && tier)],
-    [["1", "1", "1", "1"], 2, 2, 1, true, true, true]);
+    [["1", "1", "1", "1"], 2, 2, 0, true, true, true, true]);
+  // "Use a Surge of your choice as an Instant Maneuver" (the owner's, 2026-12-22: no other use of the Surge Maneuver) - Ideal Condition (4),
+  // Neko Majin-Dama (6), Genetic Focus: Neko Majins (8): each a Maneuver of its own, either Surge, with its own uses.
+  const { allTraits: every, getTrait: file } = await import(modUrl("effects/traits.mjs"));
+  const saying = every().filter(trait => /\]: (?:If you have an Integrated Majin Dama, u|U)se a Surge of your choice as an Instant Maneuver/.test(String(trait.text ?? ""))
+    && (["races", "factors"].includes(trait.kind) || trait.slot));
+  const own = ["ideal-condition-surge", "majin-dama-surge", "genetic-majin-dama-surge"];
+  check("those that say it, none adding a use to the Surge Maneuver; their own Maneuvers Instant, once an Encounter, a Surge, open by the Trait alone",
+    [saying.map(trait => trait.id).sort(), saying.filter(trait => String(trait.script).replace(/^#.*$/gm, "").includes("surge.uses += ") && !String(trait.script).includes("majin-dama-surge.uses")).map(trait => trait.id),
+     own.map(id => [file(id)?.type, file(id)?.usageLimit, file(id)?.surge, file(id)?.special])],
+    [["genetic-focus-neko-majins", "neko-majin-dama", "peak-condition-ideal-condition"], [], own.map(() => ["instant", "1/encounter", true, true])]);
+  const { maneuverUsesLeft, maneuverUseRecord } = await import(modUrl("maneuvers.mjs"));
+  const once = id => ({ id, usageLimit: { amount: 1, per: "encounter" } });
+  const left = used => {
+    const actor = holding([pc, traitItem(pc, "peak-condition-ideal-condition")]);
+    actor.system.usedManeuvers = used.flatMap(id => maneuverUseRecord(once(id)).entries);
+    return ["surge", "ideal-condition-surge"].map(id => maneuverUsesLeft(actor, once(id)));
+  };
+  check("the Surge Maneuver used, Ideal Condition's is left; and the other way", [[], ["surge"], ["ideal-condition-surge"]].map(left),
+    [[1, 1], [0, 1], [1, 0]]);
 }
 
 // --- Whimsical Majin (the user's link, 2026-11-28): an Enhancement of the Majins, its Wild Cards --------------------------------------

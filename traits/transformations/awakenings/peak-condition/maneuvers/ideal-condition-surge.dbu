@@ -1,0 +1,22 @@
+id: ideal-condition-surge
+name: Ideal Condition
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+surge: true
+# Ideal Condition (4)'s, open while it applies: an effect of its own, with its own use - not one more of the Surge Maneuver (the owner's, 2026-12-22).
+special: true
+source: Core Rule
+description: >
+  A Surge of your choice, as an Instant Maneuver.
+text: >
+  (4)-[1/Encounter]: Use a Surge of your choice as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Use either a Healing Surge or a Ki Surge.
+
+---

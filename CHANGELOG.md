@@ -9,6 +9,8 @@ What each version brought, in broad strokes. Every change is described in its co
   Attire for Cooking the one for Bluff. Pieces left so are mended as the world opens with this version.
 - Godly Powers, Majin Power and Power Boost are entered with what their Mastery gives for good: Natural (no Stress Test), Scaling, no Draining nor
   Exhausting. It was read only while in them.
+- "Use a Surge of your choice as an Instant Maneuver" (Ideal Condition (4), Neko Majin-Dama (6), Genetic Focus: Neko Majins (8)) is a Maneuver of its
+  own among your Special ones, with its own uses: it added a use to the Surge Maneuver.
 - A Unique Ability's Ki Point Cost on hover: a discount past nothing no longer shows as the next one adding Ki.
 
 ## 0.3.66

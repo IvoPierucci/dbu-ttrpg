@@ -1,0 +1,23 @@
+id: majin-dama-surge
+name: Neko Majin-Dama
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+surge: true
+# Neko Majin-Dama (6)'s, open with one Integrated; its uses after the first are the Trait's `majin-dama-surge.uses` (maneuvers.mjs maneuverUsesLeft).
+# An effect of its own, not more uses of the Surge Maneuver (the owner's, 2026-12-22).
+special: true
+source: Core Rule
+description: >
+  A Surge of your choice, as an Instant Maneuver - once an Encounter for each Integrated Majin-Dama.
+text: >
+  (6)-[x/Encounter]: Use a Surge of your choice as an Instant Maneuver. x, for this effect, is equal to your number of Integrated Majin-Dama (even if they are Inactive).
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: Use either a Healing Surge or a Ki Surge.
+
+---

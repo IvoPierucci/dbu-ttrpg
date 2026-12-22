@@ -806,11 +806,11 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   const ids = ["genetic-focus-neko-majins-fourth-effect", "genetic-focus-neko-majins-fifth-effect"];
   const MD = read("module", "majin-dama.mjs");
   check("Genetic Focus: Neko Majins - Primary, compiling; its Majin-Dama made; (4), (5) Neko Majin-Dama's Maneuvers copied; (6) -2(T) with none "
-    + "Integrated; (8) a Surge use more; (7) in Neko Majin Genes' (4)",
+    + "Integrated; (8) a Surge of its own; (7) in Neko Majin Genes' (4)",
     [t.importance, compile(t.script).errors.length, t.grantsGear,
      ids.map(id => [getTrait(id)?.fromTrait, getTrait(id)?.type, compile(getTrait(id)?.script ?? "x").errors.length]),
      MD.includes('const EXPEL_IDS = [EXPEL_DAMA, "genetic-focus-neko-majins-fifth-effect"];'),
-     t.script.includes("if (majinDama.integrated >= 1) {\n  surge.uses += 1;"),
+     t.script.includes("if (majinDama.integrated >= 1) {\n  allow maneuver.genetic-majin-dama-surge;") && !t.script.includes("surge.uses"),
      getTrait("neko-majin-genes").script.includes('if (holdsTrait("genetic-focus-neko-majins") && (majinDama.integrated >= 1)) {')],
     ["primary", 0, "majin-dama", [["genetic-focus-neko-majins", "standard", 0], ["genetic-focus-neko-majins", "instant", 0]], true, true, true]);
 }

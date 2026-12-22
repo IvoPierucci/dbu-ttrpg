@@ -29,7 +29,7 @@ if (!belowThreshold("bruised")) {
 life.perLevel += 2;
 ki.perLevel += 2;
 
-# (4) A Surge of your choice as an Instant Maneuver, once an Encounter - the Surge Maneuver is one (an Instant, either Surge): a use more on
-# it, as Neko Majin-Dama (8)'s.
+# (4) A Surge of your choice as an Instant Maneuver, once an Encounter: its own Instant Maneuver (maneuvers/ideal-condition-surge.dbu), its use its
+# own - the Surge Maneuver's are not touched (the owner's, 2026-12-22).
 [passive, effect 4]
-surge.uses += 1;
+allow maneuver.ideal-condition-surge;

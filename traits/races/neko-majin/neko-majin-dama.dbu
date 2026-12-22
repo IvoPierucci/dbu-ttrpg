@@ -41,8 +41,12 @@ if (majinDama.integrated == 0) {
   forbid transformations;
 }
 allow nekoDama.renew;
-# (6) A Surge of your choice as an Instant Maneuver - the Surge Maneuver is one: uses more on it, x an Encounter.
-surge.uses += majinDama.integrated;
+# (6) A Surge of your choice as an Instant Maneuver, x an Encounter: its own Instant Maneuver (maneuvers/majin-dama-surge.dbu), not more uses of
+# the Surge Maneuver (the owner's, 2026-12-22).
+if (majinDama.integrated >= 1) {
+  allow maneuver.majin-dama-surge;
+}
+majin-dama-surge.uses += max(0, majinDama.integrated - 1);
 # (7) Offered in the roll's after-the-fact window beside the Karmic Effects, x an Encounter: the Base Die rerolled, the
 # second result taken (chat.mjs majinRerollOption).
 allow nekoDama.reroll;

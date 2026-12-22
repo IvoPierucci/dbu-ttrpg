@@ -32,7 +32,8 @@ if (majinDama.integrated == 0) {
   combatRolls -= 2(T);
   soakValue -= 2(T);
 }
-# (8) A Surge of your choice as an Instant Maneuver - the Surge Maneuver is one: a use more on it, once an Encounter, with one Integrated.
+# (8) A Surge of your choice as an Instant Maneuver, once an Encounter, with one Integrated: its own Instant Maneuver
+# (maneuvers/genetic-majin-dama-surge.dbu), not a use more of the Surge Maneuver (the owner's, 2026-12-22).
 if (majinDama.integrated >= 1) {
-  surge.uses += 1;
+  allow maneuver.genetic-majin-dama-surge;
 }
