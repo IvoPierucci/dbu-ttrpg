@@ -10322,7 +10322,10 @@ export async function answerDeclare(actor, context) {
           max: Math.min(most, Math.max(0, actionsWithin(actor, "counter"))), none: 1, text: "Counter Actions - an Energy Charge for each" });
       }
       if (written.includes("battleBornCharges.per")) {
-        amount("battleBorn", "Battle Born", battleBornTotal(actor));
+        // As many Charges as they may be (battleBornCharges) - not the stacks held: 6 are 3 of Saiyans Are a True Warrior Race (7)'s.
+        const said = slot => Number(entry.program.blocks?.flatMap(block => block.statements ?? []).find(each => each?.slot === slot)?.amount?.value) || 0;
+        amount("battleBorn", "Battle Born", Math.min(said("battleBornCharges.max") || 7,
+          Math.floor(battleBornTotal(actor) / Math.max(1, said("battleBornCharges.per")))));
         // What they are paid with first, where more than one kind could pay.
         const pays = battleBornPays(actor);
         if (pays.length > 1) {

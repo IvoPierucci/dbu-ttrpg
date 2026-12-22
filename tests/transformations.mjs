@@ -5511,7 +5511,8 @@ check("index.json names every file under transformations/ and aspects/, and no o
       };
       check("Battle Born's Energy Charges in the attack window: counted with Divine Battle Born, and what pays first where more than one kind could",
         [await probed({ battlebornstrike: 2, divinebattleborn: 3 }), await probed({ battlebornstrike: 2 })],
-        [[["battleBorn", "amount", 5], ["battleBornPays", "choice", ["battlebornstrike", "divinebattleborn"]]], [["battleBorn", "amount", 2]]]);
+        [[["battleBorn", "amount", 2], ["battleBornPays", "choice", ["battlebornstrike", "divinebattleborn"]]], [["battleBorn", "amount", 1]]]);
+      check("its number the Charges there may be, 3 at the most - not the stacks held", (await probed({ battlebornstrike: 9 }))[0], ["battleBorn", "amount", 3]);
       await probed({ battlebornstrike: 2, divinebattleborn: 3 });
       let owedNow = null;
       elite.update = async changes => { owedNow = changes["flags.dbu-ttrpg.battleBornOwed"] ?? owedNow; return elite; };
