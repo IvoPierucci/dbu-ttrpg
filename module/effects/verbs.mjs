@@ -828,10 +828,11 @@ export const VERBS = Object.freeze({
        + "Modifier of yours - `highest` for your highest (Archetypal Trickster (5)'s)."
   },
   lifeBelowNextThreshold: {
-    args: [0, 1],
-    names: [0],
+    args: [0, 2],
+    names: [0, 1],
     doc: "Your Life Points set to 1 lower than the line of the next Health Threshold down - or, already below the Health Threshold "
-       + "named (Injured unless one is), to their lowest, Defeated (moments-runtime.mjs) - Desolated's at the end of your turn."
+       + "named (Injured unless one is), to their lowest, Defeated (moments-runtime.mjs) - Desolated's at the end of your turn. A second word, `knocked`: as being knocked "
+       + "through it, the Apparel's Break Value 1 lower too (Pride of Sadala (4)'s). No Reduced Momentum either way."
   },
   enterStateWhileLine: {
     args: [2, 2],

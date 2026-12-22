@@ -241,6 +241,10 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-21 (Ivo's Claude):** Warrior of Sadala (awakenings/warrior-of-sadala, the owner's link). New: the `attack-damage` Moment (Damage from
+  anyone's attack, offered in Deal Damage by the Life Points it leaves), `lifeOverNextThreshold`, `lifeBelowNextThreshold(.., knocked)`,
+  `clash.cognitiveForAny`, `clash.otherOpenedSave.<save>`, `clash.winLost.<save>`, `state.keep.<state>`. Desolated on a Minion uses a Minion's
+  Health Thresholds now. Untested in Foundry.
 - **2026-12-21 (Ivo's Claude):** Barrier Focus (awakenings/barrier-focus, the owner's link). New: `module/bubble.mjs` (Protective Bubbles), a zone that
   moves with a token (`follows`, zones.mjs), `unique.freeOf.<id>`, `multiProfile.<profile>`, `woundBaseDieAgain` and `mightOnWound` on a Profile.
   The table's: with several in one Bubble as an attack destroys it, the excess on those already dealt it; Solid Bubble's movement. Untested in

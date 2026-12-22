@@ -846,13 +846,17 @@ async function runVerb(actor, call, context) {
       const at = keys.indexOf(String(actor.system.threshold?.key ?? "healthy"));
       const below = keys.indexOf(String(args[0] ?? "injured").toLowerCase());
       const max = Number(life.max) || 0;
-      const line = Number(DBUCharacterData.THRESHOLDS[keys[at]]?.above);
-      const set = ((below >= 0) && (at > below)) || !Number.isFinite(line)
+      const line = DBUCharacterData.nextThresholdLine(Number(life.value) || 0, max, Boolean(actor.system.typicalMinion));
+      const set = ((below >= 0) && (at > below)) || (line === null)
         ? (Number(life.min) || 0)
-        : Math.min(Number(life.value) || 0, Math.floor(max * line) - 1);
+        : Math.min(Number(life.value) || 0, line - 1);
       if (set === (Number(life.value) || 0)) return;
-      const { requestActorUpdate } = await import("../chat.mjs");
-      return requestActorUpdate(actor, { "system.life.value": set });
+      const { requestActorUpdate, sayApparelBreak } = await import("../chat.mjs");
+      const written = await requestActorUpdate(actor, { "system.life.value": set });
+      // `knocked` - "trigger any effects that would occur for being knocked through a Health Threshold": the Steadfast Check and what answers
+      // it come of the Life Points written (combat.mjs announceThreshold); the Apparel's Break Value is taken here.
+      if ((String(args[1] ?? "").toLowerCase() === "knocked") && (line !== null)) await sayApparelBreak(actor);
+      return written;
     }
 
     case "lifeJustBelow": {

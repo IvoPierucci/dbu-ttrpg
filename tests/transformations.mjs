@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus 2026-12-21)", files.length, 124);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus and Warrior of Sadala 2026-12-21)", files.length, 125);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -4901,6 +4901,114 @@ allow counter.free;`).program.blocks[0].requires;
     check("(5) entering it: Combat Conditions off but Pinned, Suffocating, Transfigured - its use kept with none other to remove",
       [suffering({ impediment: 1, pinned: 1 }), suffering({ pinned: 1, suffocating: 1, transfigured: 1 }), suffering({})],
       [[["clearConditions", ["pinned", "suffocating", "transfigured"]]], [], []]);
+  }
+  // Warrior of Sadala (the owner's link, 2026-12-21).
+  {
+    const file = T.transformationFile("warrior-of-sadala"), TRAIT = getTrait("warrior-of-sadala-pride-of-sadala");
+    check("Warrior of Sadala: a Lesser Mind Awakening for any race, Tier 1+, one Stack; FO, TE and MA +1",
+      [file.subtype, file.origin, file.racial, file.tier, String(file.maxStacks), String(file.bonuses).replace(/\s*,\s*/g, ", ")],
+      ["lesser", "mind", "Any", "1+", "1", "FO +1, TE +1, MA +1"]);
+    const having = id => ({ type: "character", system: { skills: {} }, items: id ? [{ name: getTrait(id).name, type: "racial", system: {}, flags: {} }] : [] });
+    check("its Prerequisite: Warrior's Pride or Saiyan-Raised, either", ["warriors-pride", "saiyan-raised", ""].map(id => T.prerequisiteMet(having(id), file.prerequisites)), [true, true, false]);
+    const sadala = (superior = 1, extra = {}) => held("warrior-of-sadala", { extra: { states: superior ? { superior } : {}, ...extra } });
+    const slot = (actor, key) => Number(actor.system.effects.slots[key]?.add) || 0;
+    check("(1) a Steadfast Check's Dice Score 1 higher; (2) 1(T) on the Cognitive Save; (3), (6) in the Superior State alone; (5) once an Encounter",
+      [0, 1].map(level => { const actor = sadala(level); return [sum(actor, "steadfast.dice") - sum(held("grappler-awakening", { extra: { states: level ? { superior: 1 } : {} } }), "steadfast.dice"),
+        slot(actor, "clash.otherOpenedSave.cognitive"), allows(actor, "clash.cognitiveForAny"), slot(actor, "clash.winLost.cognitive"), slot(actor, "state.keep.superior")]; }),
+      [[1, T4, false, 0, 1], [1, T4, true, 1, 1]]);
+
+    // The Clash itself, run: who opened it, the Save it is answered with, and a lost one won.
+    const CHS = await import(modUrl("chat.mjs"));
+    const CHT = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
+    const saved = { game: globalThis.game, find: globalThis.fromUuidSync, dialog: globalThis.foundry.applications?.api?.DialogV2 };
+    const proud = sadala(1), plain = sadala(0), foe = { uuid: "Actor.foe", name: "Foe", type: "character", system: {}, flags: {} };
+    const flags = {};
+    for (const actor of [proud, plain]) Object.assign(actor, { name: "Cabba", isOwner: true, type: "character", getFlag: (scope, key) => flags[key], testUserPermission: () => false,
+      setFlag: async (scope, key, value) => { flags[key] = value; },
+      update: async changes => { for (const [key, value] of Object.entries(changes)) {
+        const flag = /^flags\.dbu-ttrpg\.([^.]+)$/.exec(key);
+        if (flag) flags[flag[1]] = value; else if (!key.startsWith("flags.")) foundry.utils.setProperty(actor, key, value);
+      } } });
+    let answer = "win", asked = [];
+    const me = { id: "gm", active: true, isGM: true };
+    const users = [me]; users.activeGM = me;
+    globalThis.game = { ...(saved.game ?? {}), user: me, users, combat: { id: "fight", round: 1, started: true, combatant: null } };
+    globalThis.foundry.applications = { ...(globalThis.foundry.applications ?? {}), api: { ...(globalThis.foundry.applications?.api ?? {}),
+      DialogV2: { wait: async options => { asked.push(options.window.title); return answer; } } } };
+    let now = proud;
+    globalThis.fromUuidSync = uuid => (uuid === "Actor.me") ? now : foe;
+    const clash = { category: "save", challengerUuid: "Actor.foe", defenderUuid: "Actor.me", saves: ["morale"], maneuverName: "Terrify" };
+    const bonus = (actor, extra = {}, uuid = "Actor.me") => { now = actor; return CHS.otherOpenedClashBonus(actor, { ...clash, ...extra }, uuid).map(part => part.value); };
+    check("(2) on the Cognitive Save it is answered with, another's Clash alone - not on another Save, a Might Clash, nor one of your own",
+      [bonus(plain, { saves: ["cognitive"] }), bonus(plain), bonus(proud, { defenderSave: "cognitive" }), bonus(plain, { category: "might" }),
+       bonus(plain, { saves: ["cognitive"], challengerUuid: "Actor.me" }), bonus(plain, { saves: ["cognitive"], challengerUuid: "Actor.me", defenderUuid: "Actor.foe" })],
+      [[T4], [], [T4], [], [], []]);
+    const offered = new Function("fromUuidSync", "areOpponents", `${CHT.slice(CHT.indexOf("function savesOffered("), CHT.indexOf("/** Willpower (1)"))}\nreturn savesOffered;`)(
+      globalThis.fromUuidSync, () => true);
+    const offers = (actor, extra = {}, uuid = "Actor.me") => { now = actor; return offered({ ...clash, ...extra }, uuid); };
+    check("(3) the Cognitive Save beside the one asked for, Superior alone, of the one it was opened against",
+      [offers(proud), offers(plain), offers(proud, {}, "Actor.foe"), offers(proud, { saves: ["cognitive"] })], [["morale", "cognitive"], ["morale"], ["morale"], ["cognitive"]]);
+    const lost = { challenger: { total: 20, succeeded: true }, defender: { total: 10, succeeded: false } }, won = { challenger: { total: 5 }, defender: { total: 10 } };
+    const winning = async (actor, extra, result = lost) => { now = actor; asked = []; return [await CHS.lostSaveWon({ ...clash, ...extra }, foe, actor, result), asked.length]; };
+    const cognitive = { defenderSave: "cognitive" };
+    const six = [await winning(proud, {}), await winning(proud, cognitive, won), await winning(plain, { saves: ["cognitive"] })];
+    answer = "no"; six.push(await winning(proud, cognitive));
+    answer = "win"; six.push(await winning(proud, cognitive), await winning(proud, cognitive));
+    check("(6) not with another Save, nor won, nor out of Superior; left, its use kept; won instead, by the Trait's name - and once an Encounter", six,
+      [["", 0], ["", 0], ["", 0], ["", 1], ["Pride of Sadala", 1], ["", 0]]);
+
+    // (5): its clock at the end of your turn.
+    const D = await import(modUrl("durations.mjs"));
+    const end = async (level, timed, reply, edge = "end") => {
+      const actor = sadala(level); asked = [];
+      Object.assign(actor, { name: "Cabba", isOwner: true, getFlag: proud.getFlag, setFlag: proud.setFlag, testUserPermission: () => false,
+        update: async changes => { if (changes["system.timed"]) actor.system.timed = changes["system.timed"]; if (changes["system.states"]) actor.system.states = changes["system.states"].get?.() ?? changes["system.states"]; } });
+      actor.system.timed = timed; answer = reply;
+      const ran = await D.edgeReached(actor, edge);
+      return [asked.length, ran.length, actor.system.timed.map(entry => [entry.edge, entry.edges])];
+    };
+    const clock = { kind: "state", key: "superior", edge: "end", edges: 1, source: "Warrior's Pride", levels: 1 };
+    const five = [await end(1, [{ ...clock, edges: 2 }], "keep"), await end(1, [{ ...clock, edge: "start" }], "keep", "start"), await end(1, [{ ...clock, key: "raging" }], "keep"),
+      await end(1, [clock], "leave"), await end(1, [clock], "keep"), await end(1, [clock], "keep")];
+    check("(5) asked only as your turn's end takes you out of Superior: not a turn early, at a turn's start, nor of another State; left, its use kept; kept to the end of your next - once an Encounter",
+      five, [[0, 0, [["end", 1]]], [0, 1, []], [0, 1, []], [1, 1, []], [1, 0, [["end", 1]]], [0, 1, []]]);
+
+    // (4): the line, the window, and the Life Points left.
+    const at = value => { const actor = sadala(0); actor.system.life.value = value; return actor; };
+    const max = proud.system.life.max, half = Math.floor(max / 2), bT = proud.system.baseTierOfPower;
+    Object.assign(proud, { getFlag: () => undefined });
+    const block = CHS.dealDamageChoices(proud, { uuid: "Actor.me", hit: true, damage: 10 }, { attackerUuid: "Actor.foe" }).left[0];
+    check("(4) once a Round, never Automatic", [block?.program.blocks[0].budget?.round, block?.program.blocks[0].modifiers?.chosen], [1, true]);
+    const choices = value => { const actor = at(value); Object.assign(actor, { type: "character", name: "Cabba", getFlag: () => undefined, isOwner: true });
+      const choice = CHS.dealDamageChoices(actor, { uuid: "Actor.me", hit: true, damage: 10 }, { attackerUuid: "Actor.foe" });
+      return [choice.left.length, choice.any, choice.left.map(entry => choice.meets(entry, 10))[0]]; };
+    check("offered in Deal Damage by the Life Points the Damage leaves: within 5(bT) over the next line - further, at the line or in Critical, not",
+      [half + 10 + 5 * bT, half + 11, half + 11 + 5 * bT, half + 10 + 5 * bT + 40, 12].map(value => choices(value)),
+      [[1, true, true], [1, true, true], [1, false, false], [1, false, false], [1, false, false]]);
+    const { fireMoment: fires } = await import(modUrl("effects/moments-runtime.mjs"));
+    const dropped = async value => {
+      const actor = at(value), written = [];
+      Object.assign(actor, { type: "character", name: "Cabba", isOwner: true, getFlag: () => undefined, testUserPermission: () => false,
+        update: async changes => { written.push(...Object.keys(changes).filter(key => /life|momentum/.test(key))); for (const [key, to] of Object.entries(changes)) if (key === "system.life.value") actor.system.life.value = to; } });
+      // A block's id is its own character's Item's.
+      const mine = CHS.dealDamageChoices(actor, { uuid: "Actor.me", hit: true, damage: 1 }, { attackerUuid: "Actor.foe" }).left[0].blockId;
+      actor.system.armedTalents = [mine];
+      await fires(actor, "attack-damage", {}, { blocks: [mine] });
+      return [actor.system.life.value, written];
+    };
+    check("taken: 1 below the line, its Life Points alone written - no Reduced Momentum; further from it, nothing",
+      [await dropped(half + 3), await dropped(half + 5 * bT + 1)], [[half - 1, ["system.life.value"]], [half + 5 * bT + 1, []]]);
+    const { default: Data } = { default: proud.system.constructor };
+    check("the next line: Healthy's half, Bruised's quarter, Injured's tenth, none in Critical; a Minion's a quarter, then none",
+      [100, 50, 25, 10].map(value => Data.nextThresholdLine(value, 100)).concat([100, 25].map(value => Data.nextThresholdLine(value, 100, true))), [50, 25, 10, null, 25, null]);
+    check("wired: after the Damage and its Threshold, whoever made it; let go where the Damage came to leave them elsewhere; the Clash's bonus on its hover",
+      [CHT.includes('if ((damage > 0) && struck && !target.system.defeated) await answerFor(target, "attack-damage", { attackerUuid: attack.attackerUuid ?? "" });'),
+       CHT.includes("const over = (chosen.left ?? []).filter(id => (target.system.armedTalents ?? []).includes(id));"),
+       CHT.includes("const pride = await lostSaveWon(clash, challenger, defender,"),
+       fs.readFileSync(path.join(ROOT, "module", "breakdown.mjs"), "utf8").includes("add(`clash.otherOpenedSave.${key}`"), TRAIT.script.includes("lifeBelowNextThreshold(injured, knocked);")],
+      [true, true, true, true, true]);
+    globalThis.game = saved.game; globalThis.fromUuidSync = saved.find;
+    if (saved.dialog) globalThis.foundry.applications.api.DialogV2 = saved.dialog;
   }
   // Barrier Focus (the owner's link, 2026-12-21): Barrier's own Awakening, its Barrier Bubble and the Barrier Blow Profile.
   {

@@ -1,0 +1,29 @@
+id: warrior-of-sadala
+name: Warrior of Sadala
+type: awakening
+subtype: lesser
+origin: mind
+racial: Any
+prerequisites: Warrior’s Pride Racial Trait or Saiyan-Raised Factor Trait
+tier: 1+
+maxStacks: 1
+bonuses: FO +1, TE +1, MA +1
+description: >
+  Born- or raised- on the Saiyan home world, you have been instilled with the battle lust and arrogance of the Saiyan people. Eschewing the use of the mighty Oozaru, you have discovered the trick to keeping up with your contemporaries without transforming. Through pride and passion, you charge onto the battlefield as a Warrior of Sadala.
+text: >
+  Born- or raised- on the Saiyan home world, you have been instilled with the battle lust and arrogance of the Saiyan people. Eschewing the use of the mighty Oozaru, you have discovered the trick to keeping up with your contemporaries without transforming. Through pride and passion, you charge onto the battlefield as a Warrior of Sadala.
+
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Mind / Prerequisite(s): Warrior’s Pride Racial Trait or Saiyan-Raised Factor Trait / Maximum No of Stacks: 1 / Tier of Power Requirement. 1+
+  AG – · FO +1 · TE +1 · SC – · IN – · MA +1 · PE –
+
+  Pride of Sadala: Your immense pride as a warrior prevents enemies from manipulating your mind and keeps you fighting longer and harder.
+  (1)-[Passive]: Increase the Dice Score of your Steadfast Checks by 1.
+  (2)-[Passive]: Increase your Cognitive Save by 1(T) for any Clashes that use your Cognitive Save and are initiated by another Character.
+  (3)-[Passive]: While in the Superior State, if you are targeted by an effect that includes a Clash that uses one of your Saving Throws, you may use your Cognitive Save instead.
+  (4)-[Triggered, 1/Round]: After taking Damage from an Attacking Maneuver, if your Life Points are within 5(bT) of the next Health Threshold, you may reduce your Life Points to be 1 below the next Health Threshold. If you do, trigger any effects that would occur for being knocked through a Health Threshold and ignore Reduced Momentum for this effect.
+  (5)-[Triggered, 1/Encounter]: If you would leave the Superior State at the end of your turn, remain in the Superior State until the end of your next turn instead.
+  (6)-[Triggered, 1/Encounter]: While in the Superior State, if you lose a Clash that uses your Cognitive Save and was initiated by another Character, you may choose to instead win that Clash.
+
+---
+
+# Its own effects are its Trait's (traits/); its numbers are read from the header above (transformations.mjs).

@@ -23,7 +23,7 @@
  * from keeping every buff on them for the rest of the Encounter.
  */
 
-import { lowerState, setCondition, replaceObject } from "./conditions.mjs";
+import { lowerState, setCondition, replaceObject, stateSumOf } from "./conditions.mjs";
 
 /** The edges a duration can end on. */
 export const EDGES = Object.freeze({
@@ -205,6 +205,18 @@ export async function edgeReached(actor, edge) {
     done.splice(0, done.length, ...done.filter(entry => !lifeDone.includes(entry)));
   }
 
+  // Pride of Sadala (5): "If you would leave the Superior State at the end of your turn, remain in the Superior State until the end of your
+  // next turn instead" - asked, only where what runs out now takes them out of it; kept on a clock to the end of the next.
+  if (edge === EDGES.END) {
+    const states = done.filter(entry => (entry.kind === KINDS.STATE) && !entry.on);
+    for (const key of new Set(states.map(entry => entry.key))) {
+      const ending = states.filter(entry => entry.key === key);
+      if (!(await stateKept(actor, key, ending.reduce((sum, entry) => sum + Math.max(1, Number(entry.levels) || 1), 0)))) continue;
+      await actor.update({ "system.timed": [...(actor.system.timed ?? []), ...ending.map(entry => ({ ...entry, edge: EDGES.END, edges: 1 }))] });
+      done.splice(0, done.length, ...done.filter(entry => !ending.includes(entry)));
+    }
+  }
+
   const ran = [];
   for (const entry of done) {
     await takeOff(actor, entry);
@@ -266,6 +278,25 @@ async function powerKeptForLife(actor, count) {
     { value: "lose", label: "Lose them" }]);
   if (picked !== "keep") return false;
   await reduceLifePoints(actor, cost, { reason: "Withdrawn Aura - stacks of Power kept", own: true });
+  return true;
+}
+
+/** A State about to be left at the end of your turn, kept till the end of your next (`state.keep.<state>`) - asked, so many times an Encounter. */
+async function stateKept(actor, key, levels) {
+  const slot = actor.system?.effects?.slots?.[`state.keep.${key}`];
+  const most = Math.max(0, Math.trunc(Number(slot?.add) || 0));
+  if (!most || !((Number(actor.system.states?.[key]) || 0) > 0) || (stateSumOf(actor, key) > levels)) return false;
+  const encounter = globalThis.game?.combat?.id ?? "none";
+  const used = actor.getFlag?.("dbu-ttrpg", `stateKept-${key}`) ?? {};
+  const spent = (used.encounter === encounter) ? (Number(used.count) || 0) : 0;
+  if (spent >= most) return false;
+  const label = `${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+  const { askPlayerChoice } = await import("./chat.mjs");
+  const picked = await askPlayerChoice(actor, `${actor.name}: ${(slot.parts ?? []).map(part => part.source).find(Boolean) ?? label}`, [
+    { value: "keep", label: `Stay in the ${label} State until the end of your next turn (${most - spent} left this Encounter)` },
+    { value: "leave", label: "Leave it" }]);
+  if (picked !== "keep") return false;
+  await actor.setFlag("dbu-ttrpg", `stateKept-${key}`, { encounter, count: spent + 1 });
   return true;
 }
 

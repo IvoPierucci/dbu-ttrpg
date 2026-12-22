@@ -147,9 +147,10 @@ function source(name) {
     [["impulsive"], ["impulsive", "corporeal"], true]);
 
   // Which side is offered what, run.
-  const savesOffered = new Function(`${source("savesOffered")}\nreturn savesOffered;`)();
-  const savePicked = new Function(
-    `${source("savesOffered")}\n${source("savePicked")}\nreturn savePicked;`)();
+  // Nobody here holds what offers another Save (Hard as Steel (4), Pride of Sadala (3)).
+  const savesOffered = new Function("fromUuidSync", `${source("savesOffered")}\nreturn savesOffered;`)(() => null);
+  const savePicked = new Function("fromUuidSync",
+    `${source("savesOffered")}\n${source("savePicked")}\nreturn savePicked;`)(() => null);
 
   const clash = { challengerUuid: "Actor.a", defenderUuid: "Actor.b",
                   saves: ["impulsive"], defenderSaves: ["impulsive", "corporeal"],

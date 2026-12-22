@@ -5622,7 +5622,7 @@ export async function postGearHazard(actor, item) {
 }
 
 /** Lower the Break Value of what they wear on top, and say what it came to. */
-async function sayApparelBreak(target, amount = 1) {
+export async function sayApparelBreak(target, amount = 1) {
   const { breakApparel } = await import("./gear.mjs");
   const said = await breakApparel(target, getTrait, { amount });
   if (!said) return;
@@ -10139,16 +10139,21 @@ async function payCounterCosts(actor, offered) {
  * What answers this Moment, parameter and all (`state/raging`), and is not already set to answer it by itself - the
  * player's to choose now.
  */
-function unarmedTriggers(actor, moment, context = {}) {
+function unarmedTriggers(actor, moment, context = {}, { unmet = false } = {}) {
   const bare = String(moment).split(/[(/]/)[0];
   return triggersFor(actor, [bare]).filter(entry => !entry.armed
     && ((bare === moment) || (String(entry.program.blocks?.[0]?.moment ?? "") === moment))
-    // Only what may answer it now - Majin Style's, with a Default Costume to mend.
-    && (!entry.program.blocks?.[0]?.requires
-      || evaluateCondition(entry.program.blocks[0].requires, { data: actor.system, context, errors: [] }))
+    // Only what may answer it now - Majin Style's, with a Default Costume to mend. `unmet`: all of it, for a window that asks as it goes.
+    && (unmet || requiresMet(actor, entry, context))
     // And what costs Counter Actions only where they can be had - an Action to convert counting (Divine Physique's).
     && (!game.combat?.started
       || (actionsWithin(actor, "counter") >= (Number(entry.program.blocks?.[0]?.budget?.counter) || 0))));
+}
+
+/** Whether what a Triggered effect `requires` is so, for this character and what the Moment tells. */
+function requiresMet(actor, entry, context = {}) {
+  const requires = entry.program.blocks?.[0]?.requires;
+  return !requires || evaluateCondition(requires, { data: actor.system, context, errors: [] });
 }
 
 /** Who answers for a character: an active player who owns it, or else the active GM. */
@@ -12896,6 +12901,12 @@ export function dealDamageChoices(target, own, attack = null) {
   const cut = ((Number(own?.damage) || 0) > 0) ? unarmedTriggers(target, "damage-cut").filter(entry => entry.available !== false) : [];
   const taken = DAMAGE_MOMENTS.taken.flatMap(moment => unarmedTriggers(target, moment));
   const none = DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment));
+  // What answers taking Damage by where it leaves their Life Points (attack-damage - Pride of Sadala (4)): each read again as the window's
+  // ticks change the Damage (`meets`).
+  const left = ((Number(own?.damage) || 0) > 0) ? unarmedTriggers(target, "attack-damage", {}, { unmet: true }) : [];
+  const meets = (entry, lost) => (lost > 0)
+    && requiresMet(target, entry, { lifeAfter: Math.max(Number(target.system?.life?.min) || 0, (Number(target.system?.life?.value) || 0) - lost) });
+  const leaves = left.some(entry => meets(entry, Number(own?.damage) || 0));
   const unique = list => [...new Map(list.map(entry => [entry.blockId, entry])).values()];
   // An Adversary's Narrative Stamina, against a hit that costs Life Points: how much of it to spend is theirs to choose.
   const stamina = ((Number(own?.damage) || 0) > 0) ? staminaLeft(target) : 0;
@@ -12905,8 +12916,8 @@ export function dealDamageChoices(target, own, attack = null) {
   // Divine Healing (the user's, 2026-12-10): its own section, only where it is theirs - and only from an Opponent's attack.
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
   const healing = ((Number(own?.damage) || 0) > 0) && attacker && areOpponents(attacker, target) && divineHealingOpen(target);
-  return { before, overkill, incorporeal, cut: unique(cut), taken: unique(taken), none: unique(none), stamina, chaosHalf, healing,
-    any: Boolean(before.length || overkill.length || cut.length || taken.length || none.length || stamina) || incorporeal || chaosHalf || healing };
+  return { before, overkill, incorporeal, cut: unique(cut), taken: unique(taken), none: unique(none), stamina, chaosHalf, healing, left, meets,
+    any: Boolean(before.length || overkill.length || cut.length || taken.length || none.length || stamina) || leaves || incorporeal || chaosHalf || healing };
 }
 
 /**
@@ -12926,7 +12937,7 @@ async function dealDamageWindow(message, target, attack) {
   // Narrative Stamina and the Health Thresholds are shown for.
   const halver = ((Number(own.damage) || 0) > 0) ? await halvingResourceOf(target) : null;
   const taken = halver ? Math.floor((Number(own.damage) || 0) / 2) : (Number(own.damage) || 0);
-  const row = (entry, name) => `<label class="dbu-respond-option"${triggerTip(entry)}>
+  const row = (entry, name, at = "") => `<label class="dbu-respond-option"${at}${triggerTip(entry)}>
       <input type="checkbox" name="${name}" value="${entry.blockId}"${automaticTicked(entry)}/>
       <span class="dbu-respond-name">${esc(entry.sourceName)}</span>
       <span class="dbu-respond-source">${esc(triggerText(entry))}</span></label>`;
@@ -12968,7 +12979,8 @@ async function dealDamageWindow(message, target, attack) {
   const body = `${staminaSection}${choices.chaosHalf ? rollSection("Channeled Chaos", `<label class="dbu-respond-option"><input type="checkbox" name="chaoshalf"/>
       <span class="dbu-respond-name">Pure Chaos</span><span class="dbu-respond-source">Half the Damage (${Math.floor(taken / 2)}) - a stack of Channeled Chaos</span></label>`) : ""}${
     beforeRows ? rollSection("Before the Damage", beforeRows) : ""}${
-    choices.taken.length ? `<div data-taken>${rollSection("On taking Damage", choices.taken.map(entry => row(entry, "taken")).join(""))}</div>` : ""}${
+    (choices.taken.length || choices.left.length) ? `<div data-taken>${rollSection("On taking Damage", [...choices.taken.map(entry => row(entry, "taken")),
+      ...choices.left.map(entry => row(entry, "taken", ` data-left="${entry.blockId}"`))].join(""))}</div>` : ""}${
     choices.none.length ? `<div data-none>${rollSection("On taking no Damage", choices.none.map(entry => row(entry, "none")).join(""))}</div>` : ""}${
     // Divine Healing (the user's, 2026-12-10): a section of its own, apart from the ordinary Effects - there only where it is theirs.
     healingSection}`;
@@ -13020,6 +13032,16 @@ async function dealDamageWindow(message, target, attack) {
     if (takenBox) {
       takenBox.classList.toggle("dbu-respond-blocked", !damage);
       takenBox.querySelectorAll("input").forEach(input => { input.disabled = !damage; if (!damage) input.checked = false; });
+      // By where it leaves their Life Points: there only while the Damage as it stands does - with one ticked whose cut is not on the box
+      // above, asked once it is dealt instead.
+      const other = Boolean(element.querySelector('input[name="chaoshalf"]:checked, input[name="cut"]:checked'));
+      for (const label of takenBox.querySelectorAll("[data-left]")) {
+        const entry = choices.left.find(each => each.blockId === label.dataset.left);
+        const met = Boolean(entry) && !other && choices.meets(entry, lost);
+        label.style.display = met ? "" : "none";
+        if (!met) label.querySelector("input").checked = false;
+      }
+      takenBox.hidden = ![...takenBox.querySelectorAll("label")].some(label => label.style.display !== "none");
     }
     const noneBox = element.querySelector("[data-none]");
     if (noneBox) noneBox.hidden = Boolean(damage);
@@ -13054,6 +13076,8 @@ async function dealDamageWindow(message, target, attack) {
         overkill: [...dialog.element.querySelectorAll('input[name="overkill"]:checked')].map(input => input.value),
         cut: [...dialog.element.querySelectorAll('input[name="cut"]:checked')].map(input => input.value),
         after: [...dialog.element.querySelectorAll('input[name="taken"]:checked, input[name="none"]:checked')].map(input => input.value),
+        // Those by where it leaves their Life Points, shown: asked no second time once it is applied.
+        left: [...dialog.element.querySelectorAll("[data-left]")].filter(label => label.style.display !== "none").map(label => label.dataset.left),
         divineHealing: Boolean(dialog.element.querySelector('input[name="divinehealing"]:checked')) }) },
       { action: "cancel", label: "Close" }
     ],
@@ -13106,8 +13130,13 @@ async function dealDamageWindow(message, target, attack) {
   // Narrative Stamina spent on it: gone, and that many Life Points fewer lost - nothing of it where the Damage was cancelled.
   const absorbed = cancelled ? 0 : Math.min(Number(chosen.stamina) || 0, staminaLeft(target));
   if (absorbed) await target.update({ "system.narrativeStamina.value": staminaLeft(target) - absorbed });
-  return dealAttackDamage(message, target, attack, { damageOverride: chaosOverride, absorbed,
-    answered: [...DAMAGE_MOMENTS.taken, ...DAMAGE_MOMENTS.none, "light-damage", "overkill-damage"], divineHealing: chosen.divineHealing, lineMarks });
+  const dealt = await dealAttackDamage(message, target, attack, { damageOverride: chaosOverride, absorbed,
+    answered: [...DAMAGE_MOMENTS.taken, ...DAMAGE_MOMENTS.none, "light-damage", "overkill-damage", ...(chosen.left?.length ? ["attack-damage"] : [])],
+    divineHealing: chosen.divineHealing, lineMarks });
+  // Ticked for where the Damage would leave them, and it did not (a Bubble took it): let go, or it would answer a later hit.
+  const over = (chosen.left ?? []).filter(id => (target.system.armedTalents ?? []).includes(id));
+  if (over.length) await target.update({ "system.armedTalents": (target.system.armedTalents ?? []).filter(id => !over.includes(id)) });
+  return dealt;
 }
 
 /**
@@ -15166,11 +15195,14 @@ function defendingClashBonus(actor, clash, uuid) {
  */
 export function otherOpenedClashBonus(actor, clash, uuid) {
   if (!["might", "save"].includes(clash?.category ?? "") || (uuid !== clash.defenderUuid)) return [];
-  const value = applySlot(actor?.system?.effects?.slots, "clash.otherOpenedMightOrSave", 0);
   const challenger = clash.challengerUuid ?? "";
-  if (!value || !challenger || (challenger === actor.uuid)) return [];
-  const named = (actor.system.effects.slots["clash.otherOpenedMightOrSave"]?.parts ?? []).map(part => part.source).find(Boolean);
-  return [{ label: named || "Effects", value }];
+  if (!challenger || (challenger === actor?.uuid)) return [];
+  const slots = actor?.system?.effects?.slots;
+  // Pride of Sadala (2): "Increase your Cognitive Save by 1(T) for any Clashes that use your Cognitive Save and are initiated by another
+  // Character" - `clash.otherOpenedSave.<save>`, the Saving Throw it is answered with.
+  return ["clash.otherOpenedMightOrSave", ...((clash.category === "save") ? [`clash.otherOpenedSave.${savePicked(clash, uuid)}`] : [])]
+    .map(slot => ({ label: (slots?.[slot]?.parts ?? []).map(part => part.source).find(Boolean) || "Effects", value: applySlot(slots, slot, 0) }))
+    .filter(part => part.value);
 }
 
 /**
@@ -15648,7 +15680,11 @@ function skillLabel(actor, key) {
  */
 function savesOffered(clash, uuid) {
   const theirs = clash.defenderSaves ?? [];
-  const offered = ((uuid === clash.defenderUuid) && theirs.length) ? theirs : (clash.saves ?? []);
+  let offered = ((uuid === clash.defenderUuid) && theirs.length) ? theirs : (clash.saves ?? []);
+  // Pride of Sadala (3): "if you are targeted by an effect that includes a Clash that uses one of your Saving Throws, you may use your
+  // Cognitive Save instead" - offered beside what it asks for, whoever opened it.
+  if ((uuid === clash.defenderUuid) && offered.length && !offered.includes("cognitive") && clash.challengerUuid && (clash.challengerUuid !== uuid)
+    && (fromUuidSync(uuid)?.system?.effects?.slots?.["clash.cognitiveForAny"] === true)) offered = [...offered, "cognitive"];
   // Hard as Steel (4): "If you would use your Cognitive Save for a Clash initiated by an Opponent, you may use your Corporeal Save
   // instead" - offered beside it, the one answering it chooses.
   if ((uuid === clash.defenderUuid) && offered.includes("cognitive") && !offered.includes("corporeal")) {
@@ -16537,6 +16573,14 @@ async function resolveSkillClash(message, clash) {
     defenderSide = { ...defenderSide, succeeded: true, automatic: "Among Gods",
       lines: [...(defenderSide.lines ?? []), noteLine("Among Gods - succeeded")] };
   }
+  // Pride of Sadala (6): the same, of one made with the Cognitive Save - whoever opened it.
+  else {
+    const pride = await lostSaveWon(clash, challenger, defender, { challenger: challengerResult, defender: defenderSide });
+    if (pride) {
+      challengerResult = { ...challengerResult, succeeded: false };
+      defenderSide = { ...defenderSide, succeeded: true, automatic: pride, lines: [...(defenderSide.lines ?? []), noteLine(`${pride} - won instead`)] };
+    }
+  }
 
   requestEdit(message, {
     type: "clash",
@@ -16581,6 +16625,29 @@ async function godlyWins(clash, challenger, defender, result) {
   if (answer !== "win") return false;
   await requestActorUpdate(defender, { [`flags.${SCOPE}.godlyWin`]: { encounter, round: roundKey(), count: count + 1 } });
   return true;
+}
+
+/**
+ * Pride of Sadala (6): "if you lose a Clash that uses your Cognitive Save and was initiated by another Character, you may choose to instead
+ * win that Clash" - `clash.winLost.<save>`, asked as it is lost, so many times an Encounter. The name of what won it, or "".
+ */
+export async function lostSaveWon(clash, challenger, defender, result) {
+  if ((clash?.category !== "save") || (whoWonClash(result) !== "challenger")) return "";
+  if (!challenger || !defender || (challenger.uuid === defender.uuid)) return "";
+  const key = savePicked(clash, clash.defenderUuid);
+  const slot = defender.system?.effects?.slots?.[`clash.winLost.${key}`];
+  const most = Math.max(0, Math.trunc(Number(slot?.add) || 0));
+  if (!most) return "";
+  const encounter = game.combat?.id ?? "none";
+  const used = defender.getFlag?.(SCOPE, `winLost-${key}`) ?? {};
+  const count = (used.encounter === encounter) ? (Number(used.count) || 0) : 0;
+  if (count >= most) return "";
+  const named = (slot.parts ?? []).map(part => part.source).find(Boolean) ?? saveLabel(defender, key);
+  const answer = await askPlayerChoice(defender, `${defender.name}: ${named} - ${clash.maneuverName ?? "a Clash"} lost`,
+    [{ value: "win", label: `Win it instead (${most - count} left this Encounter)` }, { value: "no", label: "No" }]);
+  if (answer !== "win") return "";
+  await requestActorUpdate(defender, { [`flags.${SCOPE}.winLost-${key}`]: { encounter, count: count + 1 } });
+  return named;
 }
 
 /**
@@ -44133,6 +44200,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   const breaks = attack.weapon?.breaker ? 2 : 1;
   if (knockedThrough) await sayApparelBreak(target, breaks);
   if (atApparel) await sayApparelBreak(target, breaks);
+  // Any Damage from an Attacking Maneuver, whoever made it, their Life Points where it leaves them - Pride of Sadala (4)'s.
+  if ((damage > 0) && struck && !target.system.defeated) await answerFor(target, "attack-damage", { attackerUuid: attack.attackerUuid ?? "" });
   // What the Life Points lost wear down - Armor Points (`resourceDrainedByDamage`).
   if (struck) await drainOnDamage(target, Math.max(0, damage - Math.max(0, Number(absorbed) || 0)));
   // An Ally of the attacker's answering their Damage with a Basic Attack at the same Opponent (`allyDamage.basicAttack`).

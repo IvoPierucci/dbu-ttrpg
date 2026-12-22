@@ -441,6 +441,7 @@ export function saveClashBonuses(system, key) {
   add("clash.saveDefending", "Attentive Warrior", opened);
   add("clash.defendingMightOrSave", "Battle Tension", opened);
   add("clash.otherOpenedMightOrSave", "Instinctual", "if another Character opened it");
+  add(`clash.otherOpenedSave.${key}`, "Pride", "if another Character opened it");
   add("clash.defending", "Warding Weapon", opened);
   flag("angelRaised.clash", "Angel-Raised", `${opened}, with no Counter Actions`);
   flag("arboreal.rootedClash", "Rooted (Arboreal)", "if it would move you, while Rooted", 2 * tier, "+2(T)");

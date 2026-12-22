@@ -875,6 +875,16 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       .find(key => ratio > DBUCharacterData.THRESHOLDS[key].above);
   }
 
+  /**
+   * The Life Points at which the next Health Threshold down begins, from where these Life Points are - a Minion's only one the Injured -, or
+   * null at the last: at it or under it they are in that one, over it they are not.
+   */
+  static nextThresholdLine(value, max, minion = false) {
+    const key = DBUCharacterData.thresholdKey(value, max, minion);
+    const share = minion ? ((key === "healthy") ? DBUCharacterData.THRESHOLDS.bruised.above : -Infinity) : DBUCharacterData.THRESHOLDS[key]?.above;
+    return (Number(max) > 0) && Number.isFinite(share) ? Math.floor(max * share) : null;
+  }
+
   /** Thresholds deeper than the given one, whose recorded checks no longer apply. */
   static thresholdsAbove(key) {
     const keys = Object.keys(DBUCharacterData.THRESHOLDS);

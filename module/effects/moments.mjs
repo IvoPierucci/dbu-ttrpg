@@ -233,6 +233,9 @@ const TABLE = [
   { key: "opponent-damage", label: "An Opponent's Attacking Maneuver deals you Damage", provides: [],
     doc: "Fired for whoever an Opponent's Attacking Maneuver dealt Damage to, once it is applied (chat.mjs applyAttackDamage) - "
        + "Energy of Revenge's. What is the player's is asked in a window first." },
+  { key: "attack-damage", label: "An Attacking Maneuver deals you Damage", provides: [],
+    doc: "Fired for whoever an Attacking Maneuver dealt Damage to, whoever made it, once it is applied and its Health Threshold crossed "
+       + "(chat.mjs applyAttackDamage) - Pride of Sadala's. Ticked in Deal Damage, its `requires` read for the Life Points the Damage leaves." },
   { key: "draining-ki", label: "Your Draining Attack gives back more than 5(bT) Ki Points from one of your Tier of Power or higher", provides: [],
     doc: "Fired for whoever made a Draining Attack that gave them back more than 5(bT) Ki Points - their base Tier - from an Opponent of their "
        + "Tier of Power or higher (chat.mjs applyAttackDamage) - Uncanny Monster's." },

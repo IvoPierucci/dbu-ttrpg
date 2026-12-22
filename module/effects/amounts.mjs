@@ -224,6 +224,15 @@ export function resolvePath(p, scope) {
     return attacker ? Math.max(0, depth(attacker.system) - depth(scope.data)) : 0;
   }
 
+  // How many Life Points you are above the line of the next Health Threshold down (Pride of Sadala (4)'s "within 5(bT) of") - endless at the
+  // last. Deal Damage's window asks it for the Life Points its Damage would leave (`lifeAfter`).
+  if (p === "lifeOverNextThreshold") {
+    const system = scope.data ?? {};
+    const value = Number(scope.context?.lifeAfter ?? system.life?.value) || 0;
+    const line = system.constructor?.nextThresholdLine?.(value, Number(system.life?.max) || 0, Boolean(system.typicalMinion)) ?? null;
+    return (line === null) ? Infinity : (value - line);
+  }
+
   // Bio-Berserker (2): the Opponents in your Field of Aggression - a Large Sphere around you - as the scene stands.
   if (p === "fieldOfAggression") return opponentsWithin(scope.data?.parent, SPHERE_RADIUS.large - 1).length;
 

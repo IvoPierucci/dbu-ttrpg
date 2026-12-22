@@ -202,7 +202,7 @@ function stateSumChange(key, sum) {
   return (sum > 0) ? { [`flags.dbu-ttrpg.stateSums.${key}`]: sum } : { ...unset(`flags.dbu-ttrpg.stateSums.${key}`) };
 }
 
-function stateSumOf(actor, key) {
+export function stateSumOf(actor, key) {
   return Math.max(Number(actor.getFlag?.("dbu-ttrpg", "stateSums")?.[key]) || 0, Number(actor.system.states?.[key]) || 0);
 }
 

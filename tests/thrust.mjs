@@ -104,9 +104,9 @@ const check = (label, actual, expected) => {
   // Down to the question-asker, so the alias, the freeze and the two helpers the save
   // pair leans on all come with it.
   const to = CHAT.indexOf(" * Two buttons and a question") - 4;
-  const table = new Function("DBUCharacterData", "musclePenalty", "thresholdPenalty", "pick", "uniqueNatural",
+  const table = new Function("DBUCharacterData", "musclePenalty", "thresholdPenalty", "pick", "uniqueNatural", "fromUuidSync",
     `${CHAT.slice(from, to)}\nreturn CLASH_ROLLS;`)(
-      {}, () => [], () => [], async () => null, () => 0);
+      {}, () => [], () => [], async () => null, () => 0, () => null);
 
   check("every pair says which of the four it is",
     Object.fromEntries(Object.keys(table).map(key => [key, table[key].family])),
@@ -137,10 +137,10 @@ const check = (label, actual, expected) => {
   // pair leans on all come with it.
   const to = CHAT.indexOf(" * Two buttons and a question") - 4;
   let asked = null;
-  const table = new Function("DBUCharacterData", "musclePenalty", "thresholdPenalty", "pick", "uniqueNatural",
+  const table = new Function("DBUCharacterData", "musclePenalty", "thresholdPenalty", "pick", "uniqueNatural", "fromUuidSync",
     `${CHAT.slice(from, to)}\nreturn CLASH_ROLLS;`)(
       {}, () => [], () => [],
-      async (title, question, buttons) => { asked = { title, question, buttons }; return "corporeal"; }, () => 0);
+      async (title, question, buttons) => { asked = { title, question, buttons }; return "corporeal"; }, () => 0, () => null);
 
   const save = table.save;
   const actor = uuid => ({

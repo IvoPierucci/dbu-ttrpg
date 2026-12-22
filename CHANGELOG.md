@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Warrior of Sadala: a Lesser Awakening for Warrior's Pride or Saiyan-Raised - the Cognitive Save in place of any other while Superior, a lost
+  one won, Superior kept a turn more, and your Life Points dropped through the next Health Threshold once an attack leaves you near it.
 - Barrier Focus: a Lesser Awakening of the Barrier Unique Ability - the Barrier Blow Profile (the Base Die twice on the Wound), Multi-Profile with
   it, a Barrier without its Ki, and Barrier Bubble: a Protective Bubble whose Barrier Life Points take the Damage in place of your Life Points, on
   the map with Massive Bubble and moving with you.

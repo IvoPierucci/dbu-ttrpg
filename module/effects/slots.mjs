@@ -336,6 +336,9 @@ const TABLE = [
     doc: "Times more a Round Stealth Strike (2) may be used (Master Assassin's; chat.mjs stealthStrikeClashes)." },
   { key: "clash.corporealForCognitive", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "In a Clash an Opponent initiated, the Corporeal Save offered where the Cognitive is (Hard as Steel (4)'s; chat.mjs savesOffered)." },
+  { key: "clash.cognitiveForAny", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "In a Saving Throw Clash another Character initiated, the Cognitive Save offered whatever it asks for (Pride of Sadala (3)'s; "
+       + "chat.mjs savesOffered)." },
   { key: "wound.vsObscured", phase: PHASES.CORE, kind: N, ops: NUMERIC,
     doc: "Added to the Wound against each one hit suffering from the Obscured Environmental Quality's effects (Scalding Assault (3)'s; "
        + "chat.mjs)." },
@@ -1380,6 +1383,15 @@ const PATTERNS = [
     doc: "Written at declare-maneuver: the Divine Ki Points spent on this attack's Ki Point Cost and its Strike Roll on its Wound (Godly Training (2))." },
   { match: /^clash\.godlyWin$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "Times an Encounter (once a Round) a Might or Saving Throw Clash an Opponent out of God Ki opened is won, asked (chat.mjs godlyWins)." },
+  { match: /^clash\.otherOpenedSave\.(corporeal|impulsive|cognitive|morale)$/, phase: PHASES.CORE, kind: N, ops: NUMERIC, valid: () => true,
+    doc: "Added to that Saving Throw in a Clash another Character opened against you, an Ally too (chat.mjs otherOpenedClashBonus) - "
+       + "Pride of Sadala (2)'s." },
+  { match: /^clash\.winLost\.(corporeal|impulsive|cognitive|morale)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "Times an Encounter a lost Clash made with that Saving Throw, opened by another Character, is won instead, asked (chat.mjs "
+       + "lostSaveWon) - Pride of Sadala (6)'s." },
+  { match: /^state\.keep\.([a-z0-9-]+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "Times an Encounter that State, about to be left at the end of your turn, is kept until the end of your next, asked (durations.mjs "
+       + "edgeReached) - Pride of Sadala (5)'s." },
   // Majin Power: Paranormal Power (3)'s Power on a Healing Surge; Initial Majin Power (4)'s dice a Category larger for 2+; Maximum Majin
   // Power (3)'s Basic Attack or Signature Technique after one (chat.mjs takeSurge).
   { match: /^surge\.(powerSpend|powerCategory|powerAttack)$/, phase: PHASES.CORE, kind: F, ops: ["allow", "forbid", "set"], valid: () => true,

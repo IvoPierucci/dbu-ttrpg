@@ -1,0 +1,46 @@
+id: warrior-of-sadala-pride-of-sadala
+name: Pride of Sadala
+order: 1
+slot: trait
+description: >
+  Your immense pride as a warrior prevents enemies from manipulating your mind and keeps you fighting longer and harder.
+text: >
+  Pride of Sadala: Your immense pride as a warrior prevents enemies from manipulating your mind and keeps you fighting longer and harder.
+  (1)-[Passive]: Increase the Dice Score of your Steadfast Checks by 1.
+  (2)-[Passive]: Increase your Cognitive Save by 1(T) for any Clashes that use your Cognitive Save and are initiated by another Character.
+  (3)-[Passive]: While in the Superior State, if you are targeted by an effect that includes a Clash that uses one of your Saving Throws, you may use your Cognitive Save instead.
+  (4)-[Triggered, 1/Round]: After taking Damage from an Attacking Maneuver, if your Life Points are within 5(bT) of the next Health Threshold, you may reduce your Life Points to be 1 below the next Health Threshold. If you do, trigger any effects that would occur for being knocked through a Health Threshold and ignore Reduced Momentum for this effect.
+  (5)-[Triggered, 1/Encounter]: If you would leave the Superior State at the end of your turn, remain in the Superior State until the end of your next turn instead.
+  (6)-[Triggered, 1/Encounter]: While in the Superior State, if you lose a Clash that uses your Cognitive Save and was initiated by another Character, you may choose to instead win that Clash.
+
+---
+
+# (1)
+[passive, effect 1]
+steadfast.dice += 1;
+
+# (2) A Clash anyone but you opened, an Ally too, answered with the Cognitive Save (chat.mjs otherOpenedClashBonus).
+[passive, effect 2]
+clash.otherOpenedSave.cognitive += 1(T);
+
+# (3) Superior: the Cognitive Save offered beside whatever Saving Throw another Character's Clash asks for (chat.mjs savesOffered).
+[passive, effect 3]
+if (inState("superior")) {
+    allow clash.cognitiveForAny;
+}
+
+# (4) Damage from anyone's Attacking Maneuver leaving you within 5(bT) Life Points of the next Health Threshold's line: ticked in Deal
+# Damage, once a Round, never Automatic - 1 below it, its Steadfast Check and all that answers it as ever, no Reduced Momentum.
+[triggered/attack-damage, 1/round, chosen, effect 4]
+requires lifeOverNextThreshold <= 5(bT);
+lifeBelowNextThreshold(injured, knocked);
+
+# (5) Its clock running out at the end of your turn: asked, once an Encounter - to the end of your next (durations.mjs stateKept).
+[passive, effect 5]
+state.keep.superior += 1;
+
+# (6) Superior, a Clash another Character opened lost with the Cognitive Save: asked as it is settled, once an Encounter (chat.mjs lostSaveWon).
+[passive, effect 6]
+if (inState("superior")) {
+    clash.winLost.cognitive += 1;
+}
