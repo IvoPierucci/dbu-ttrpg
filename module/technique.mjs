@@ -13,6 +13,7 @@
  */
 
 import { getSignatureFeature, getTrait, traitsOfKind } from "./effects/traits.mjs";
+import { favoredGifts } from "./favored.mjs";
 import { PROFILES, SUPER_PROFILES, areaMagnitude, magnitudeIndex, MAGNITUDES, profileOpen } from "./maneuvers.mjs";
 
 /** "Super, Ultimate or Dramatic Finisher." A Dramatic Finisher is an Ultimate. */
@@ -96,17 +97,11 @@ export function signatureOf(item) {
  * Technique" - on the build as any of its features, so all it does is read (its KP: Efficiency's 4(T); its area; its ranks), no TP
  * for it (`tpCost: 0`) and marked `given`: never written back with the stored ones (item-maneuver-sheet.mjs). Where the Technique
  * has it already, the Talent gives it nothing more (the user's report, 2026-11-16: Efficiency taken through it took no KP off).
+ * An Advantage a Trait chooses for it (favored.mjs) is given the same way.
  */
 function givenFeatures(item, stored = []) {
-  const actor = item?.parent;
-  if (!actor?.items || !item?.id) return [];
-  const talent = Array.from(actor.items).find(each => (each.type === "talent") && (each.flags?.["dbu-ttrpg"]?.sourceId === "favored-technique"));
-  const chosen = talent?.system?.chosen ?? [];
-  if ((chosen.find(entry => entry.key === "favored-technique")?.value ?? "") !== item.id) return [];
-  const id = chosen.find(entry => entry.key === "favored-technique#2")?.value ?? "";
-  if (!id || Array.from(stored ?? []).some(entry => entry?.id === id)) return [];
-  const choice = chosen.find(entry => entry.key === "favored-technique#3")?.value ?? "";
-  return [{ id, ranks: 1, choice, tpCost: 0, given: "Favored Technique" }];
+  return favoredGifts(item).filter(gift => !Array.from(stored ?? []).some(entry => entry?.id === gift.id))
+    .map(({ id, choice, given }) => ({ id, ranks: 1, choice, tpCost: 0, given }));
 }
 
 /** Whether an Item is a Technique built through the builder rather than a bare tagged one. */

@@ -6476,6 +6476,16 @@ export async function noteEnergyCharge(actor) {
   // Declared, as any Maneuver is - its own way past the rest of the use flow, which said so to nobody: what answers the
   // Energy Charge Maneuver being used is offered and fired here (Overwhelming Assault's stack of Overwhelm, the user's
   // report). Every door to it - in sequence, out of it, Cyclone's - comes through here.
+  // Sign of Mastery (5): how many this turn, yours, with the Favored Technique declared - read as it ends (chat.mjs favoredTurnEnd).
+  if (actor?.system?.effects?.slots?.["favoredTechnique.afterCharges"] === true) {
+    const { isTheirTurnNow } = await import("./durations.mjs");
+    const { isFavoredTechnique } = await import("./favored.mjs");
+    if (isTheirTurnNow(actor) && isFavoredTechnique(actor, actor.system.charging?.maneuverId ?? "")) {
+      const held = actor.getFlag?.("dbu-ttrpg", "favoredCharges");
+      const combat = game.combat?.id ?? "none";
+      await actor.setFlag("dbu-ttrpg", "favoredCharges", { combat, n: ((held?.combat === combat) ? (Number(held.n) || 0) : 0) + 1 });
+    }
+  }
   const maneuver = { id: "energy-charge", name: "Energy Charge", tags: [] };
   const { answerDeclare } = await import("./chat.mjs");
   await answerDeclare(actor, { maneuver, targets: [] });

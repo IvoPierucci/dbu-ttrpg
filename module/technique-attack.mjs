@@ -15,6 +15,7 @@
 import { PROFILES, SUPER_PROFILES, atLongRange, flatSquaresAway, LONG_RANGE_SQUARES,
   heightRanksBetween } from "./maneuvers.mjs";
 import { featureRanks } from "./signature.mjs";
+import { isFavoredTechnique } from "./favored.mjs";
 import { buildArea, connectedWeather, featureDef, requirementHolds } from "./technique.mjs";
 
 const tierOf = actor => Math.max(1, Number(actor?.system?.tierOfPower) || 1);
@@ -106,6 +107,8 @@ export function techniqueAttack(actor, maneuver, declared, { targets = [], shake
   // Controlled Blast: "this Attacking Maneuver's Target Square is any Square you select on the
   // Battlefield that is not at Long Range, pointing in any direction you wish."
   if (area && active.includes("controlled-blast")) area.anySquare = true;
+  // The Favored Technique, but as another Technique (Flexible Technique (2)'s other Profile): what is its own alone.
+  const favored = !declared.flexibleProfile && isFavoredTechnique(actor, maneuver.itemId ?? "");
   const lead = [];
   if (off.length) lead.push(`${off.map(entry => entry.name).join(", ")}: Requirement not met`);
   if (superEntry && !superHolds) lead.push(`${superEntry.label}: Prerequisite not met`);
@@ -127,7 +130,10 @@ export function techniqueAttack(actor, maneuver, declared, { targets = [], shake
     // Character's usual limit."
     chargeCeilingBonus: ultimate ? 1 : 0,
     // Charged Up is the Technique's own; these are on top: Maximum Charge, Super Beam.
-    chargeCategories: (has("maximum-charge") ? 1 : 0) + ((superHolds && superId === "super-beam") ? 1 : 0),
+    chargeCategories: (has("maximum-charge") ? 1 : 0) + ((superHolds && superId === "super-beam") ? 1 : 0)
+      // The Favored Technique's (Sign of Mastery (2)).
+      + (favored ? (Number(actor?.system?.effects?.slots?.["favoredTechnique.chargeCategory"]?.add) || 0) : 0),
+    ...(favored ? { favored: true } : {}),
     absolute: has("intense-blast"),
     attacksCounted: 1 + ranks("shoot-and-pray"),
     diminishingDefenseTimes: 1 + ranks("peppering-blows") + (Number(declared.superCombination) || 0),
@@ -189,7 +195,15 @@ export function techniqueStrikeParts(attacker, attack) {
   // A Signature Technique's Strike Roll, from the character's own effects - 3D Scan Mode (4).
   const own = tech.borrowed ? 0 : (Number(attacker?.system?.effects?.slots?.["strike.signature"]?.add) || 0);
   if (own) parts.push({ label: "Signature Technique", value: own });
+  parts.push(...favoredParts(attacker, tech, "favoredTechnique.strike"));
   return parts;
+}
+
+/** What an effect of theirs adds to their Favored Technique's roll alone - Sign of Mastery (1)'s Strike and Wound Rolls. */
+function favoredParts(attacker, tech, key) {
+  const slot = tech.favored ? attacker?.system?.effects?.slots?.[key] : null;
+  const value = Number(slot?.add) || 0;
+  return value ? [{ label: (slot.parts ?? []).map(part => part.source).find(Boolean) ?? "Favored Technique", value }] : [];
 }
 
 /** Whether both Elemental (Dark) and Elemental (Light) are on this attack - Multi-Profile's pair. */
@@ -275,6 +289,7 @@ export function techniqueWoundParts(attacker, attack) {
     const shot = Math.min(ranks("power-shot"), 3);
     if (shot) parts.push({ label: "Super Advantage (Power Shot)", written: `+${2 * shot}(T)`, value: 2 * shot * tier });
   }
+  parts.push(...favoredParts(attacker, tech, "favoredTechnique.wound"));
   return parts;
 }
 

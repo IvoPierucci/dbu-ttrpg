@@ -1,5 +1,6 @@
 import { getTrait, traitsOfKind } from "../effects/traits.mjs";
 import { withLibrary } from "../unique.mjs";
+import { favoredGifts, isFavoredTechnique } from "../favored.mjs";
 
 const { fields } = foundry.data;
 
@@ -957,8 +958,10 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
         Array(Math.max(1, Number(entry.ranks) || 1)).fill(entry.id));
     }
     // Favored Technique (2): "Apply that Advantage to your Favored Technique" - no TP for it, a rank where it has none.
-    const favored = favoredAdvantage(this.parent);
-    if (favored && !(this.advantages ?? []).includes(favored)) this.advantages = [...(this.advantages ?? []), favored];
+    // And any other a Trait gives it (favored.mjs).
+    for (const { id } of (this.parent?.type === "maneuver") ? favoredGifts(this.parent) : []) {
+      if (!(this.advantages ?? []).includes(id)) this.advantages = [...(this.advantages ?? []), id];
+    }
     // Powerful Technique (3): Ascended Signature on a Super, Maximum Charge on an Ultimate.
     const powerful = powerfulAdvantage(this.parent);
     if (powerful && !(this.advantages ?? []).includes(powerful)) this.advantages = [...(this.advantages ?? []), powerful];
@@ -972,35 +975,13 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
   }
 }
 
-/**
- * Favored Technique (1), (2): the Advantage its Talent chose, where this Item is the Technique it chose - the character's own,
- * never another's copy. "" where none.
- */
-export function favoredAdvantage(item) {
-  const actor = item?.parent;
-  if (!actor || (item.type !== "maneuver")) return "";
-  const talent = Array.from(actor.items ?? []).find(each => (each.type === "talent")
-    && (each.flags?.["dbu-ttrpg"]?.sourceId === "favored-technique"));
-  const chosen = talent?.system?.chosen ?? [];
-  if ((chosen.find(entry => entry.key === "favored-technique")?.value ?? "") !== item.id) return "";
-  return chosen.find(entry => entry.key === "favored-technique#2")?.value ?? "";
-}
+/** Favored Technique (1): whether this Item is the character's Favored Technique (favored.mjs). */
+export { isFavoredTechnique };
 
-/** Favored Technique (1): whether this Item is the character's Favored Technique. */
-export function isFavoredTechnique(actor, itemId) {
-  const talent = Array.from(actor?.items ?? []).find(each => (each.type === "talent")
-    && (each.flags?.["dbu-ttrpg"]?.sourceId === "favored-technique"));
-  return Boolean(itemId) && ((talent?.system?.chosen ?? []).find(entry => entry.key === "favored-technique")?.value === itemId);
-}
-
-/** Favored Technique (2): its Advantage's own choice, as the Technique's feature choices read it - {} where none. */
+/** The own choice of each Advantage given to the Favored Technique, as the Technique's feature choices read it - {} where none. */
 export function favoredChoiceOf(item) {
-  const advantage = favoredAdvantage(item);
-  if (!advantage) return {};
-  const talent = Array.from(item.parent?.items ?? []).find(each => (each.type === "talent")
-    && (each.flags?.["dbu-ttrpg"]?.sourceId === "favored-technique"));
-  const choice = (talent?.system?.chosen ?? []).find(entry => entry.key === "favored-technique#3")?.value ?? "";
-  return choice ? { [advantage]: choice } : {};
+  if (item?.type !== "maneuver") return {};
+  return Object.fromEntries(favoredGifts(item).filter(gift => gift.choice).map(gift => [gift.id, gift.choice]));
 }
 
 /**

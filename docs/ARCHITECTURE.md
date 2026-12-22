@@ -80,7 +80,7 @@ show those parts.
   6. Posts the attack (`postAttack` in `chat.mjs`).
 - `module/maneuvers.mjs` (~5,400) holds Maneuver definitions and costs, the Profiles (`PROFILES`), the Super Profiles, the
   attack window, the Ki Wager and its Life/Divine Ki variants.
-- `module/technique.mjs`, `technique-use.mjs`, `technique-attack.mjs` and `signature.mjs` cover Signature Techniques: how
+- `module/technique.mjs`, `technique-use.mjs`, `favored.mjs`, `technique-attack.mjs` and `signature.mjs` cover Signature Techniques: how
   they are built, when they may be used (Ultimates, Ascended), and what their Advantages do to an attack.
 - `module/unique.mjs` covers Unique Abilities and Advancements.
 

@@ -15,7 +15,8 @@ import { environmentIdOf } from "./environments.mjs";
 import { inNormalState, inTransformationOf, traitStanding } from "./transformations.mjs";
 import { getTrait } from "./effects/traits.mjs";
 import { featureRanks } from "./signature.mjs";
-import { ULTIMATES_PER_ENCOUNTER } from "./technique.mjs";
+import { ULTIMATES_PER_ENCOUNTER, featureDef } from "./technique.mjs";
+import { isFavoredTechnique } from "./favored.mjs";
 
 /** The entry that counts one Ultimate used this Combat Encounter, across every Technique. */
 export const ULTIMATE_USE = "encounter:ultimate-technique";
@@ -44,6 +45,55 @@ export function thresholdRank(actor) {
 }
 
 /**
+ * Sign of Mastery (4): "If you use your Favored Technique, you may choose one of its Disadvantages. Ignore that Disadvantage for the duration
+ * of that Attacking Maneuver" (`favoredTechnique.ignoreDisadvantage`) - whether it is open for this use: once a Round, none ignored on it yet.
+ */
+export function mayIgnoreDisadvantage(actor, technique) {
+  if ((actor?.system?.effects?.slots?.["favoredTechnique.ignoreDisadvantage"] !== true) || technique?.ignoredDisadvantage) return false;
+  if (!isFavoredTechnique(actor, technique?.itemId ?? "")) return false;
+  return actor.getFlag?.("dbu-ttrpg", "ignoredDisadvantageRound") !== `${globalThis.game?.combat?.id ?? "none"}:${globalThis.game?.combat?.round ?? 0}`;
+}
+
+/** Its Disadvantages, each once. */
+export function disadvantagesOf(technique) {
+  return [...new Set(technique?.advantages ?? [])].filter(id => featureDef(id)?.owner === "disadvantages");
+}
+
+/** The Technique with that Disadvantage ignored, every rank of it, for this use - as it is where none is named. */
+export function ignoringDisadvantage(technique, id) {
+  return id ? { ...technique, advantages: (technique.advantages ?? []).filter(each => each !== id), ignoredDisadvantage: id } : technique;
+}
+
+/** The one Disadvantage that keeps it from being used and may be ignored: without it nothing refuses it. "" where none does. */
+function waived(actor, technique, refusal) {
+  if (!refusal(technique) || !mayIgnoreDisadvantage(actor, technique)) return "";
+  return disadvantagesOf(technique).find(id => !refusal(ignoringDisadvantage(technique, id))) ?? "";
+}
+
+/** Not where the Technique is no Maneuver of its own - a Duel's Initiating Attack, a United Attack: its use has nowhere to say it. */
+const WAIVES_NOT = ["duel", "united"];
+
+export function waivedDisadvantage(actor, technique, options = {}) {
+  return WAIVES_NOT.includes(options.via ?? "") ? "" : waived(actor, technique, each => techniqueRefusal(actor, each, options));
+}
+
+export function waivedAgainst(actor, technique, target, options = {}) {
+  return waived(actor, technique, each => refusalAgainst(actor, each, target, options));
+}
+
+/** Why this Technique cannot be used now, or "" - nothing, too, where the one Disadvantage that refuses it may be ignored (waivedDisadvantage). */
+export function whyNotTechnique(actor, technique, options = {}) {
+  const why = techniqueRefusal(actor, technique, options);
+  return (why && waivedDisadvantage(actor, technique, options)) ? "" : why;
+}
+
+/** The same of a target. */
+export function whyNotTechniqueAgainst(actor, technique, target, options = {}) {
+  const why = refusalAgainst(actor, technique, target, options);
+  return (why && waivedAgainst(actor, technique, target, options)) ? "" : why;
+}
+
+/**
  * Why this Technique cannot be used now, whoever it is aimed at, or "".
  *
  * @param {object} technique  its definition (definitionOf, through the door or not)
@@ -51,7 +101,7 @@ export function thresholdRank(actor) {
  *   `via` is how it is being reached: "counter" (Cross Counter), "exploit", "throw", or "" for
  *   the Signature Technique Maneuver itself.
  */
-export function whyNotTechnique(actor, technique, { via = "", ascended = false } = {}) {
+function techniqueRefusal(actor, technique, { via = "", ascended = false } = {}) {
   if (!actor || !technique) return "";
   const name = technique.name;
 
@@ -189,7 +239,7 @@ export function whyNotTechnique(actor, technique, { via = "", ascended = false }
  * it is aimed at: Grappling, Drop Down, Skyward Strike, Short Range at two ranks, Lead Up, and
  * the Restricted - Weapon one never, since that is about what is in hand.
  */
-export function whyNotTechniqueAgainst(actor, technique, target, { reach = null } = {}) {
+function refusalAgainst(actor, technique, target, { reach = null } = {}) {
   if (!actor || !technique || !target) return "";
   const name = technique.name;
   const rank = who => Math.max(0, Number(who?.system?.battlefield?.highEnvironment) || 0);

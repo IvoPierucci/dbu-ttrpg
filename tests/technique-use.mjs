@@ -118,7 +118,7 @@ check("the door's 1/Round waits for the Technique, and Low Stakes neither needs 
 check("the Technique's own refusals, then its targets', then the table's questions",
   [USE.includes("const refused = whyNotTechnique(actor, technique, { via });"),
    USE.includes("const refused = whyNotTechniqueAgainst(actor, maneuver, target, { reach });"),
-   USE.includes("if (!await techniqueTableQuestions(actor, maneuver)) return false;")], [true, true, true]);
+   USE.includes("const minded = await techniqueTableQuestions(actor, maneuver);\n    if (minded === false) return false;")], [true, true, true]);
 check("a use writes its entries, and the last Maneuver is recorded with its Profile",
   [USE.includes("const entries = techniqueUseEntries(ownItem ? { ...maneuver, id: definitionOf(ownItem).id } : maneuver, { ascended: Boolean(maneuver.ascended) })"),
    USE.includes("maneuverId: maneuver.through?.id ?? maneuver.id, profile: declared?.profile ?? \"\" });")], [true, true]);

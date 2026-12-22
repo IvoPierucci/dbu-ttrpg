@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus and Warrior of Sadala 2026-12-21)", files.length, 125);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala and Perfected Technique 2026-12-21)", files.length, 126);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -4901,6 +4901,97 @@ allow counter.free;`).program.blocks[0].requires;
     check("(5) entering it: Combat Conditions off but Pinned, Suffocating, Transfigured - its use kept with none other to remove",
       [suffering({ impediment: 1, pinned: 1 }), suffering({ pinned: 1, suffocating: 1, transfigured: 1 }), suffering({})],
       [[["clearConditions", ["pinned", "suffocating", "transfigured"]]], [], []]);
+  }
+  // Perfected Technique (the owner's link, 2026-12-21).
+  {
+    const file = T.transformationFile("perfected-technique"), TRAIT = getTrait("perfected-technique-sign-of-mastery");
+    check("Perfected Technique: a Lesser Mind Awakening for any race, Tier 1+, one Stack, Favored Technique its Prerequisite; FO, IN and MA +1",
+      [file.subtype, file.origin, file.racial, file.tier, String(file.maxStacks), file.prerequisites, String(file.bonuses).replace(/\s*,\s*/g, ", ")],
+      ["lesser", "mind", "Any", "1+", "1", "Favored Technique Talent", "FO +1, IN +1, MA +1"]);
+    const F = await import(modUrl("favored.mjs")), TQ = await import(modUrl("technique.mjs")), TA = await import(modUrl("technique-attack.mjs"));
+    const TU = await import(modUrl("technique-use.mjs")), UMP = await import(modUrl("use-maneuver.mjs")), CHP = await import(modUrl("chat.mjs"));
+    const RC = await import(modUrl("racial.mjs"));
+    const flags = {};
+    const made = (value, features = [{ id: "power-shot", ranks: 3, choice: "" }], given = "efficiency") => {
+      const actor = held("perfected-technique", { extra: value ? { life: { value } } : {} });
+      if (value) { actor.system.prepareBaseData?.(); actor.system.prepareDerivedData(); }
+      const talent = { id: "tal", type: "talent", name: "Favored Technique", flags: { "dbu-ttrpg": { sourceId: "favored-technique" } }, system: { chosen: [
+        { key: "favored-technique", value: "T1" }, { key: "favored-technique#2", value: "homing" }] } };
+      const technique = id => ({ id, type: "maneuver", name: id, flags: {}, parent: actor, system: { tags: ["signature"], signature: { level: "super", foundation: "energy", profile: "beam", features } } });
+      const items = [...Array.from(actor.items), talent, technique("T1"), technique("T2")];
+      items.get = id => items.find(each => each.id === id);
+      items.contents = items;
+      items.find(each => each.flags?.["dbu-ttrpg"]?.sourceId === TRAIT.id).system.chosen = given ? [{ key: TRAIT.id, value: given }, { key: `${TRAIT.id}#3`, value: "x" }] : [];
+      Object.assign(actor, { name: "Tien", type: "character", id: "tien", uuid: "Actor.me", isOwner: true, items, getFlag: (scope, key) => flags[key], testUserPermission: () => false,
+        setFlag: async (scope, key, value) => { flags[key] = value; }, unsetFlag: async (scope, key) => { delete flags[key]; },
+        update: async changes => { for (const [key, value] of Object.entries(changes)) { const flag = /^flags\.dbu-ttrpg\.([^.]+)$/.exec(key); if (flag) flags[flag[1]] = value; } } });
+      return actor;
+    };
+    const well = made(0), hurt = made(1);
+    check("(3) its Advantage given beside the Talent's, no TP, on the Favored Technique alone; its own choice with it; one it has already given nothing more",
+      [F.favoredGifts(well.items.get("T1")), F.favoredGifts(well.items.get("T2")).length,
+       TQ.signatureOf(well.items.get("T1")).features.map(entry => [entry.id, entry.given ?? "", entry.tpCost ?? null]),
+       TQ.signatureOf(made(0, [{ id: "efficiency", ranks: 1, choice: "" }]).items.get("T1")).features.map(entry => entry.id), F.favoredGifts(made(0, [], "").items.get("T1")).map(gift => gift.id)],
+      [[{ id: "homing", choice: "", given: "Favored Technique" }, { id: "efficiency", choice: "x", given: "Sign of Mastery" }], 0,
+       [["power-shot", "", null], ["homing", "Favored Technique", 0], ["efficiency", "Sign of Mastery", 0]], ["efficiency", "homing"], ["homing"]]);
+    const listed = await RC.choicesFor("favoredAdvantage", TRAIT, { actor: well });
+    const plain = await RC.choicesFor("advantageUpTo10", TRAIT, { actor: well });
+    const marked = listed.map(([, label]) => /\((already on it|Requirement not met)\)$/.test(label));
+    check("offered: every Advantage of up to 10 TP, those not applicable or on it already last and said - the one chosen here not",
+      [listed.length === plain.length, marked.includes(true) && !marked.slice(marked.indexOf(true)).includes(false), listed.find(([id]) => id === "power-shot")[1].endsWith("(already on it)"),
+       listed.find(([id]) => id === "homing")[1].endsWith("(already on it)"), /already/.test(listed.find(([id]) => id === "efficiency")[1])], [true, true, true, true, false]);
+    // (1), (2): the attack itself.
+    const attackOf = (actor, itemId, declared = {}) => ({ technique: TA.techniqueAttack(actor, { itemId, name: itemId, advantages: [], level: "super" }, { profile: "beam", foundation: "energy", charges: 2, ...declared },
+      { targets: [{}], shaken: [] }) });
+    const from = (actor, attack) => [TA.techniqueStrikeParts(actor, attack), TA.techniqueWoundParts(actor, attack)].map(parts => parts.filter(part => part.label === "Sign of Mastery").map(part => part.value))
+      .concat(attack.technique.chargeCategories);
+    check("(1) Strike and Wound 1(T), (2) its Energy Charges a Category up below Injured - the Favored Technique's alone, and not as another through Flexible Technique (2)",
+      [from(well, attackOf(well, "T1")), from(hurt, attackOf(hurt, "T1")), from(hurt, attackOf(hurt, "T2")), from(hurt, attackOf(hurt, "T1", { flexibleProfile: true }))],
+      [[[T4], [T4], 0], [[hurt.system.tierOfPower], [hurt.system.tierOfPower], 1], [[], [], 0], [[], [], 0]]);
+    // (4): what refuses it, and what is picked.
+    const savedGame = globalThis.game, savedCanvas = globalThis.canvas;
+    globalThis.canvas = { tokens: { placeables: [] } };
+    globalThis.game = { ...(savedGame ?? {}), combat: { id: "fight", round: 1, started: true, combatant: { actor: well } }, user: { targets: new Set() } };
+    const use = (advantages, itemId = "T1") => ({ id: itemId, itemId, name: "Tri-Beam", advantages, featureChoices: { "restricted-state": "raging" }, level: "super" });
+    const both = ["power-shot", "restricted-state", "climax-attack", "climax-attack", "climax-attack"];
+    check("(4) the one Disadvantage that keeps it from being used ignored by using it: not two, not another Technique, not a Duel's or a United Attack's, nor an Advantage's",
+      [TU.whyNotTechnique(well, use(["restricted-state", "inefficiency"])), TU.waivedDisadvantage(well, use(["restricted-state", "inefficiency"])), Boolean(TU.whyNotTechnique(well, use(both))),
+       Boolean(TU.whyNotTechnique(well, use(["restricted-state"], "T2"))), Boolean(TU.whyNotTechnique(well, use(["restricted-state"]), { via: "duel" })),
+       TU.ignoringDisadvantage(use(["short-range", "power-shot", "short-range"]), "short-range").advantages, TU.waivedAgainst(well, use(["grappling"]), { uuid: "Actor.foe", name: "Foe", system: {} })],
+      ["", "restricted-state", true, true, true, ["power-shot"], "grappling"]);
+    const declared = async (technique, preset) => { const got = await UMP.askTechniqueDeclaration(well, technique, { profile: "beam", foundation: "energy", advantages: technique.advantages }, null, { preset });
+      const round = flags.ignoredDisadvantageRound ?? ""; delete flags.ignoredDisadvantageRound; return [got?.advantages ?? null, got?.trimmed ?? null, round]; };
+    const costly = use(["power-shot", "inefficiency", "inefficiency"]);
+    check("picked in its window: every rank of it off, Inefficiency's Ki with it, the Round's use spent; none picked, nothing; one ignored already, its use spent",
+      [await declared(costly, { ignoreDisadvantage: "inefficiency" }), await declared(costly, { ignoreDisadvantage: "" }), await declared(costly, { ignoreDisadvantage: "power-shot" }),
+       (await declared(TU.ignoringDisadvantage(use(["restricted-state"]), "restricted-state"), {}))[2]],
+      [[["power-shot"], ["inefficiency", "inefficiency"], "fight:1"], [null, null, ""], [null, null, ""], "fight:1"]);
+    flags.ignoredDisadvantageRound = "fight:1";
+    check("once a Round", [TU.mayIgnoreDisadvantage(well, use([])), Boolean(TU.whyNotTechnique(well, use(["restricted-state"])))], [false, true]);
+    delete flags.ignoredDisadvantageRound;
+    // (6).
+    const granted = (actor, itemId, superProfile = "") => UMP.grantedSuperProfiles(actor, { itemId, signature: true, superProfile }, {}).map(entry => entry.id);
+    const six = [granted(hurt, "T1"), granted(well, "T1"), granted(hurt, "T2")];
+    flags.favoredProfileEncounter = "fight"; six.push(granted(hurt, "T1")); delete flags.favoredProfileEncounter;
+    check("(6) All Out or Complete Annihilation: the Favored Technique, below Injured, once an Encounter", six, [["all-out", "complete-annihilation"], [], [], []]);
+    // (5).
+    const edits = [];
+    const card = { id: "m1", speaker: { actor: "tien" }, isAuthor: true, isOwner: true, getFlag: () => undefined, setFlag: async (scope, key, value) => { edits.push(value); }, update: async changes => { edits.push(changes); } };
+    globalThis.game.messages = { contents: [card], get: () => card };
+    globalThis.game.user = { id: "gm", isGM: true, targets: new Set() };
+    globalThis.game.users = Object.assign([globalThis.game.user], { activeGM: globalThis.game.user });
+    const ended = async (n, spent = "") => { edits.length = 0; flags.favoredCharges = { combat: "fight", n }; if (spent) flags.favoredChargesEncounter = spent;
+      await CHP.favoredTurnEnd(well); for (let at = 0; at < 20; at++) await null; delete flags.favoredChargesEncounter;
+      return [JSON.stringify(edits).includes('"itemId":"T1"'), flags.favoredCharges ?? null]; };
+    check("(5) your turn ended with 3 uses of Energy Charge on it: the Favored Technique offered on your latest card - not with 2, nor again this Encounter; the count forgotten",
+      [await ended(3), await ended(2), await ended(3, "fight")], [[true, null], [false, null], [false, null]]);
+    const MNP = await import(modUrl("maneuvers.mjs"));
+    const counted = async (maneuverId, theirs = true) => { delete flags.favoredCharges; well.system.charging = { maneuverId, charges: 1 };
+      globalThis.game.combat.combatant = { actor: theirs ? well : { uuid: "Actor.foe" } };
+      for (let at = 0; at < 2; at++) await MNP.noteEnergyCharge(well);
+      return flags.favoredCharges?.n ?? 0; };
+    check("each use in your own turn counted, the Favored Technique's alone", [await counted("T1"), await counted("T2"), await counted("T1", false)], [2, 0, 0]);
+    globalThis.game = savedGame; globalThis.canvas = savedCanvas;
   }
   // Warrior of Sadala (the owner's link, 2026-12-21).
   {

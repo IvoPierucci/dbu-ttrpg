@@ -245,7 +245,7 @@ check("and a charge's dice past d10 are each multiplied",
   check("the box between its TP and its cross, blank showing what it lists; Favored Technique's Advantage on the list, no TP, no box nor cross; the field kept on the entry",
     [HB.includes('data-feature-tp="{{row.index}}" value="{{row.tpCost}}" placeholder="{{row.listedTp}}"'), HB.includes("{{#if row.given}}"),
      SHEET.includes('const tpCost = (written === "") || !Number.isFinite(Number(written)) ? null : Math.trunc(Number(written));'),
-     fs.readFileSync(path.join(ROOT, "module", "technique.mjs"), "utf8").includes('given: "Favored Technique"'), DATA.includes("tpCost: new fields.NumberField({ required: false, nullable: true, integer: true, initial: null })")],
+     fs.readFileSync(path.join(ROOT, "module", "favored.mjs"), "utf8").includes('given: "Favored Technique"'), DATA.includes("tpCost: new fields.NumberField({ required: false, nullable: true, integer: true, initial: null })")],
     [true, true, true, true, true]);
 
   // Favored Technique (2)'s Efficiency, on the build: its KP 4(T) off, no TP; the stored list written without it.

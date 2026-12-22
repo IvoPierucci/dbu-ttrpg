@@ -34,6 +34,7 @@ import { loadManeuvers } from "./maneuvers.mjs";
 import { contentLoading } from "./content-ready.mjs";
 import { registerRaceTraitHooks, resetRaceTraits } from "./race-traits.mjs";
 import { getTrait, loadTraits } from "./effects/traits.mjs";
+import { shapesFavored } from "./favored.mjs";
 import { payKiWithStamina } from "./adversary.mjs";
 import { registerCombatHooks, registerBreathHooks, registerDefeatHooks, registerWornBreathHooks, registerRacialLifeHooks }
   from "./combat.mjs";
@@ -562,7 +563,7 @@ Hooks.on("createToken", () => conduitRefresh());
 // Favored Technique (2): its Advantage read by the Technique itself - read again as the Talent comes, goes or is chosen anew.
 for (const hook of ["createItem", "updateItem", "deleteItem"]) {
   Hooks.on(hook, item => {
-    if (["favored-technique", "powerful-technique"].includes(item.flags?.["dbu-ttrpg"]?.sourceId)) item.parent?.reset?.();
+    if ((item.flags?.["dbu-ttrpg"]?.sourceId === "powerful-technique") || shapesFavored(item)) item.parent?.reset?.();
   });
 }
 Hooks.on("deleteToken", () => conduitRefresh());

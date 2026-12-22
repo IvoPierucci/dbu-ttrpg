@@ -241,6 +241,10 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-21 (Ivo's Claude):** Perfected Technique (awakenings/perfected-technique, the owner's link). New: `module/favored.mjs` (which Technique is
+  the Favored one and the Advantages given to it - `choose: favoredAdvantage` on any Trait), the `favoredTechnique.*` slots, `whyNotTechnique` letting
+  through what one ignorable Disadvantage alone refuses, `grants.encounterFlag` on a Technique's offer. The Technique Variant Advantage is not in the
+  system. Untested in Foundry.
 - **2026-12-21 (Ivo's Claude):** Warrior of Sadala (awakenings/warrior-of-sadala, the owner's link). New: the `attack-damage` Moment (Damage from
   anyone's attack, offered in Deal Damage by the Life Points it leaves), `lifeOverNextThreshold`, `lifeBelowNextThreshold(.., knocked)`,
   `clash.cognitiveForAny`, `clash.otherOpenedSave.<save>`, `clash.winLost.<save>`, `state.keep.<state>`. Desolated on a Minion uses a Minion's

@@ -966,10 +966,21 @@ export async function choicesFor(kind, source = null, { actor = null, earlier = 
       && !item.system.signatureTechnique).sort((a, b) => a.name.localeCompare(b.name)).map(item => [item.id, item.name]);
   }
   // And its "an Advantage with a Technique Point Cost of 10 or less" - its first rank's.
-  if (kind === "advantageUpTo10") {
+  // `favoredAdvantage`: such a one for the Favored Technique, chosen by a Trait (favored.mjs) - "applicable to your Favored Technique": those
+  // whose Requirement it does not meet, or that it has already, last and saying so, none left out.
+  if ((kind === "advantageUpTo10") || (kind === "favoredAdvantage")) {
     const { traitsOfKind } = await import("./effects/traits.mjs");
-    return traitsOfKind("signature", "advantages").filter(each => (Number(each.tpCost) || 0) && (Number(each.tpCost) <= 10))
-      .sort((a, b) => a.name.localeCompare(b.name)).map(each => [each.id, each.name]);
+    const offered = traitsOfKind("signature", "advantages").filter(each => (Number(each.tpCost) || 0) && (Number(each.tpCost) <= 10))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const { favoredTechniqueId } = await import("./favored.mjs");
+    const technique = (kind === "favoredAdvantage") ? actor?.items?.get?.(favoredTechniqueId(actor)) : null;
+    if (!technique) return offered.map(each => [each.id, each.name]);
+    const { featureProblem, signatureOf } = await import("./technique.mjs");
+    const sig = signatureOf(technique);
+    const had = new Set((sig.features ?? []).filter(entry => entry.given !== source?.name).map(entry => entry.id));
+    const said = each => had.has(each.id) ? "already on it" : (featureProblem(each.id, sig, { actor }) ? "Requirement not met" : "");
+    return offered.map(each => [each.id, each.name, said(each)]).sort((a, b) => Boolean(a[2]) - Boolean(b[2]))
+      .map(([id, name, why]) => [id, why ? `${name} (${why})` : name]);
   }
   // Synchronized Combatants' "Choose a Character": any in the world but yourself.
   // Chosen Rival's "(except a Minion)".
@@ -1278,6 +1289,13 @@ export async function changeChoice(item, which, value) {
     if (third === null) return false;
     chosen = [...chosen.filter(entry => entry.key !== `${file.id}#3`), ...(third ? [third] : [])];
   }
+  // A Trait's Advantage for the Favored Technique, the same.
+  else if (file.choose === "favoredAdvantage") {
+    const { favoredTechniqueId } = await import("./favored.mjs");
+    const own = await favoredFeatureChoice(file, item.actor ?? null, favoredTechniqueId(item.actor), first);
+    if (own === null) return false;
+    chosen = [...chosen.filter(entry => entry.key !== `${file.id}#3`), ...(own ? [own] : [])];
+  }
   // Its own part: the file's script with both answers written in - a list's flags too; none while one is still unanswered (a race's
   // Trait whose window was closed, answered a choice at a time).
   const has = each => chosen.some(entry => entry.key === each);
@@ -1328,7 +1346,7 @@ async function changeTalentChoice(item, file, value) {
  * that choice, of the Technique chosen: its row (`<id>#3`), "" where it asks none, or null when backed out of.
  */
 async function favoredFeatureChoice(source, actor, techniqueId, advantageId) {
-  if ((source?.choose2 !== "advantageUpTo10") || !advantageId) return "";
+  if (((source?.choose2 !== "advantageUpTo10") && (source?.choose !== "favoredAdvantage")) || !advantageId) return "";
   const { featureDef, featureChoiceOptions } = await import("./technique.mjs");
   const def = featureDef(advantageId);
   if (!def?.choose) return "";
@@ -1377,6 +1395,12 @@ export async function answered(source, chosen, actor = null, preset = "", preset
   const choice = (first !== undefined) ? first : await asked(1, source.choose, { actor });
   if (!choice) return null;
   chosen.push({ key: source.id, value: choice.value, label: `${source.name}: ${choice.label}` });
+  if (source.choose === "favoredAdvantage") {
+    const { favoredTechniqueId } = await import("./favored.mjs");
+    const own = await favoredFeatureChoice(source, actor, favoredTechniqueId(actor), choice.value);
+    if (own === null) return null;
+    if (own) chosen.push(own);
+  }
   // A second choice after it - `choose2:`, `$choice2` - asked with the first known (Functional Purpose's).
   if (source.choose2) {
     const preset2 = await given(2, source.choose2, [choice.value]);

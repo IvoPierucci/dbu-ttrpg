@@ -784,6 +784,21 @@ const TABLE = [
     doc: "Your Guard Down no Combat Condition for your Opponents' effects (chat.mjs conditioned) - Directed Anger (1)." },
   { key: "attack.damageCategory.all", phase: PHASES.CORE, kind: N, ops: ["add"],
     doc: "Every Attacking Maneuver's Damage Category so many higher (chat.mjs postAttack) - Frenzied Assault (3), That Actually Hurt! (3)." },
+  { key: "superProfileOffer.favored", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "The Favored Technique, once an Encounter: All Out or Complete Annihilation offered on it - its KP paid, its Prerequisite still "
+       + "applying (use-maneuver.mjs grantedSuperProfile) - Sign of Mastery (6)." },
+  { key: "favoredTechnique.strike", phase: PHASES.CORE, kind: N, ops: NUMERIC,
+    doc: "Added to the Favored Technique's Strike Roll (technique-attack.mjs) - Sign of Mastery (1)." },
+  { key: "favoredTechnique.wound", phase: PHASES.CORE, kind: N, ops: NUMERIC,
+    doc: "Added to the Favored Technique's Wound Roll (technique-attack.mjs) - Sign of Mastery (1)." },
+  { key: "favoredTechnique.chargeCategory", phase: PHASES.CORE, kind: N, ops: ["add"],
+    doc: "Dice Categories the Favored Technique's Energy Charges are raised by (technique-attack.mjs techniqueAttack) - Sign of Mastery (2)." },
+  { key: "favoredTechnique.ignoreDisadvantage", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "One of the Favored Technique's Disadvantages ignored for an attack, chosen, once a Round (technique-use.mjs, use-maneuver.mjs "
+       + "askTechniqueDeclaration) - Sign of Mastery (4)." },
+  { key: "favoredTechnique.afterCharges", phase: PHASES.CORE, kind: F, ops: ["allow"],
+    doc: "Your turn ended with 3+ uses of Energy Charge on the Favored Technique: that Technique out of sequence, once an Encounter (chat.mjs "
+       + "favoredTurnEnd) - Sign of Mastery (5)." },
   { key: "superProfileOffer.desperate", phase: PHASES.CORE, kind: F, ops: ["allow"],
     doc: "An Attacking Maneuver, once an Encounter: All Out or Complete Annihilation offered on it - its KP paid, its Prerequisite still "
        + "applying (use-maneuver.mjs grantedSuperProfile) - That Actually Hurt! (4)." },

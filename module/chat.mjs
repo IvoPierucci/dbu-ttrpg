@@ -33336,6 +33336,11 @@ async function takeTechniqueOffer(message, actor, offer) {
     ui.notifications.warn(`${actor.name}: Cat's Paw - already used this Combat Encounter.`);
     return;
   }
+  // Any other once an Encounter by its flag (`grants.encounterFlag`) - Sign of Mastery (5)'s.
+  if (offer.grants?.encounterFlag && (actor.getFlag?.(SCOPE, offer.grants.encounterFlag) === (game.combat?.id ?? "none"))) {
+    ui.notifications.warn(`${actor.name}: already used this Combat Encounter.`);
+    return;
+  }
   // Perfect Mimicry (2)'s, once an Encounter.
   if (offer.grants?.perfectMimicry && (actor.getFlag?.(SCOPE, "perfectMimicryEncounter") === (game.combat?.id ?? "none"))) {
     ui.notifications.warn(`${actor.name}: Perfect Mimicry - already used this Combat Encounter.`);
@@ -33373,6 +33378,7 @@ async function takeTechniqueOffer(message, actor, offer) {
   if (used) requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
   if (used && offer.grants?.feline) await requestActorUpdate(actor, { [`flags.${SCOPE}.felineRound`]: roundKey() });
   if (used && offer.grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.roundFlag}`]: roundKey() });
+  if (used && offer.grants?.encounterFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.encounterFlag}`]: game.combat?.id ?? "none" });
   if (used && offer.grants?.perfectMimicry) await actor.setFlag(SCOPE, "perfectMimicryEncounter", game.combat?.id ?? "none");
   if (used && offer.grants?.catsPawTechnique) await actor.setFlag(SCOPE, "catsPawTechniqueEncounter", game.combat?.id ?? "none");
   return used;
@@ -34539,7 +34545,7 @@ export async function postAttack(actor, target, maneuver,
                                    unstudy = [], mimicry = null, revengeSpent = 0, revengeCharge = false, areaAdded = false,
                                    rapidFist = false, angryNatural = 0, profileCritical = false, adamantineHeal = false, piloting = null,
                                    energyHoming = false, zoonerExposed = 0, niceFatigue = 0, sparedAllies = [], borrowedSuper = "",
-                                   divineWound = false, windowPicks = null, pendingUse = null },
+                                   divineWound = false, windowPicks = null, pendingUse = null, flexibleProfile = false },
                                  { asOutOfSequence = false, provokedBy = null, viaExploit = false,
                                    reflecting = null, modifiers = [],
                                    defencesAllowed = [], declarationCard = null } = {}) {
@@ -34826,7 +34832,7 @@ export async function postAttack(actor, target, maneuver,
           squaresCharged, transformed, gigaFlare, superCombination, powerbomb, powerbombDouble, areaFrom, volleyball,
           // Earthling-Raised's, asked at declaration - it was dropped here, so its Energy Charge never landed - and the choice
           // of an Advantage it added.
-          earthlingCharge, featureChoices, angelicAbove },
+          earthlingCharge, featureChoices, angelicAbove, flexibleProfile },
         { targets: everyone, shaken: everyone.filter(who => (Number(who?.system?.conditions?.shaken) || 0) > 0) })
       // Angelic Technique (2): the Basic Attack's one Advantage, carried as a Technique's would be - borrowed, it is no Signature
       // Technique for anything asking that.
@@ -38384,6 +38390,31 @@ export function personalSpaceTurnEnd(leaving) {
     if (whyNotWithinMelee(other, leaving, "")) continue;
     offerPersonalSpace(card, other);
   }
+}
+
+/**
+ * Sign of Mastery (5): "If you end your turn and have used the Energy Charge Maneuver 3+ times during that turn with the declared Attacking
+ * Maneuver being your Favored Technique, you may use the Signature Technique Maneuver as an Out-of-Sequence Maneuver to use your Favored
+ * Technique" (`favoredTechnique.afterCharges`) - offered on their latest card, once an Encounter, counted when taken. The uses this turn
+ * (maneuvers.mjs noteEnergyCharge) forgotten with it.
+ */
+export async function favoredTurnEnd(actor) {
+  const held = actor?.getFlag?.(SCOPE, "favoredCharges");
+  if (!held) return;
+  await actor.unsetFlag(SCOPE, "favoredCharges");
+  const slot = actor.system?.effects?.slots?.["favoredTechnique.afterCharges"];
+  const encounter = game.combat?.id ?? "none";
+  if ((slot !== true) || (held.combat !== encounter) || ((Number(held.n) || 0) < 3)
+    || (actor.getFlag?.(SCOPE, "favoredChargesEncounter") === encounter)) return;
+  const { favoredTechniqueId } = await import("./favored.mjs");
+  const technique = actor.items?.get?.(favoredTechniqueId(actor));
+  if (!technique) return;
+  const offer = { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "signature-technique", maneuverName: technique.name,
+    reason: "Your turn ended, 3+ Energy Charges on it - once an Encounter", technique: { via: "", itemId: technique.id },
+    grants: { encounterFlag: "favoredChargesEncounter" } };
+  const card = (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor.id);
+  if (card) requestEdit(card, { type: "offer", offer });
+  else await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: "", flags: { [SCOPE]: { [OOS_OFFERS_FLAG]: [offer] } } });
 }
 
 /**

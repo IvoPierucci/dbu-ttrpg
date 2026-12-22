@@ -12,6 +12,7 @@ import { areAllies, areOpponents } from "./allies.mjs";
 import { isCharacter } from "./actor-types.mjs";
 import { karmaAvailable } from "./fusion.mjs";
 import { favoredChoiceOf } from "./data/item-maneuver.mjs";
+import { isFavoredTechnique as favoredOf } from "./favored.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
 import {
   MANEUVER_TYPES,
@@ -86,7 +87,8 @@ import { emptiesCapacity } from "./signature.mjs";
 import { ULTIMATES_PER_ENCOUNTER, buildArea, choicesOf, isBuilt, isUltimate, signatureOf,
   techniqueKiPerTier, techniqueKiSplit, techniqueKiParts } from "./technique.mjs";
 import { MAGNITUDES, atLongRange, desperationLifeOf, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
-import { techniqueUseEntries, ultimatesUsed, whyNotTechnique, whyNotTechniqueAgainst }
+import { disadvantagesOf, ignoringDisadvantage, mayIgnoreDisadvantage, techniqueUseEntries, ultimatesUsed, waivedAgainst, waivedDisadvantage,
+  whyNotTechnique, whyNotTechniqueAgainst }
   from "./technique-use.mjs";
 // Imported as a bag rather than by name: `soarNote` is not async and cannot wait for a
 // dynamic import, and use-maneuver.mjs already imports enough at the top.
@@ -851,7 +853,7 @@ function earthlingPicked(form) {
     .find(option => String(option.dataset.name ?? "").toLowerCase().startsWith(typed))?.dataset.featureOption ?? "";
 }
 
-async function askTechniqueDeclaration(actor, technique, declared, target, { joining = false, build = false, preset = undefined,
+export async function askTechniqueDeclaration(actor, technique, declared, target, { joining = false, build = false, preset = undefined,
                                                                          maybeUltimate = false } = {}) {
   // `build` (the attack window, the user's 2026-12-03): its fields drawn into the window's Effects instead of a window of their own -
   // {html, render(root), read(form)}, or null where there are none. `preset`: what the window's fields answered, nothing asked.
@@ -1273,6 +1275,24 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   if (technicianCharge) charge("technicianCharge", "Technician: an Energy Charge", "Once a Round", "Once a Round");
   if (technicianFreeOffered) charge("technicianFree", "Technician: every Disadvantage on it ignored", "Once an Encounter",
     "Once an Encounter. Its 4th effect's Energy Charge with it.");
+  // Sign of Mastery (4): one of the Favored Technique's Disadvantages ignored on this attack, once a Round - the one that would have kept it
+  // from being used already is (ignoredDisadvantage), said; else picked here.
+  const ignorable = mayIgnoreDisadvantage(actor, technique)
+    ? disadvantagesOf({ advantages: declared.advantages ?? technique.advantages }) : [];
+  if (ignorable.length || technique.ignoredDisadvantage) {
+    const { featureDef } = await import("./technique.mjs");
+    const { slotEffectLine } = await import("./racial.mjs");
+    const esc = Handlebars.escapeExpression;
+    const line = ` data-tooltip="${esc(slotEffectLine(actor, "favoredTechnique.ignoreDisadvantage"))}"`;
+    fields.push(technique.ignoredDisadvantage
+      ? `<label class="dbu-respond-option"${line}><input type="checkbox" checked disabled/>
+        <span class="dbu-respond-name">${esc(featureDef(technique.ignoredDisadvantage)?.name ?? technique.ignoredDisadvantage)} ignored</span>
+        <span class="dbu-respond-source">It could not be used otherwise - once a Round</span></label>`
+      : `<label class="dbu-respond-option"${line}><span class="dbu-respond-name">Ignore a Disadvantage</span>
+        <select name="ignoreDisadvantage"><option value="">None</option>${ignorable.map(id =>
+          `<option value="${esc(id)}">${esc(featureDef(id)?.name ?? id)}</option>`).join("")}</select>
+        <span class="dbu-respond-source">Once a Round</span></label>`);
+  }
   const amplified = ["physical", "energy"].includes(declared.foundation ?? technique.foundation ?? "");
   // Signature Amplifier (2): once an Encounter (the site's update, 2026-12-17).
   const amplifierEncounter = game.combat?.id ?? "none";
@@ -1413,6 +1433,7 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
             areaFrom: form.querySelector('[name="areaFrom"]')?.value ?? "",
             zoonerCharge: zoonerOffered && box("zoonerCharge"), niceShooting: niceOffered && box("niceShooting"),
             technicianCharge: technicianCharge && box("technicianCharge"), technicianFree: technicianFreeOffered && box("technicianFree"),
+            ignoreDisadvantage: ignorable.length ? (field("ignoreDisadvantage")?.value ?? "") : "",
             amplifierCharge: amplifierOffered && box("amplifierCharge"), combatCat: field("combatCat")?.value ?? "",
             // An Advantage's own choice, where one was drawn beside it.
             choices: Object.fromEntries([...(form.querySelectorAll?.("[data-choice-of]") ?? [])].filter(select => !select.hidden)
@@ -1644,9 +1665,20 @@ async function askTechniqueDeclaration(actor, technique, declared, target, { joi
   if (technicianFree) {
     await actor.setFlag("dbu-ttrpg", "technicianFreeEncounter", technicianEncounter);
     const { featureDef } = await import("./technique.mjs");
-    answers.advantages = (answers.advantages ?? declared.advantages ?? technique.advantages ?? [])
-      .filter(id => featureDef(id)?.owner !== "disadvantages");
+    const had = answers.advantages ?? declared.advantages ?? technique.advantages ?? [];
+    answers.advantages = had.filter(id => featureDef(id)?.owner !== "disadvantages");
+    // Inefficiency's Ki among them (maneuvers.mjs withUseEfficiency).
+    answers.trimmed = [...(declared.trimmed ?? []), ...had.filter(id => id === "inefficiency")];
   }
+  // Sign of Mastery (4)'s: gone from this attack with every rank of it, its Ki too - not on another Technique (Flexible Technique (2)).
+  const ignoring = ignorable.includes(answers.ignoreDisadvantage) && !answers.flexibleProfile ? answers.ignoreDisadvantage : "";
+  if (ignoring) {
+    const had = answers.advantages ?? declared.advantages ?? technique.advantages ?? [];
+    answers.advantages = had.filter(id => id !== ignoring);
+    answers.trimmed = [...(answers.trimmed ?? declared.trimmed ?? []), ...had.filter(id => id === ignoring)];
+  }
+  if (ignoring || technique.ignoredDisadvantage) await actor.setFlag("dbu-ttrpg", "ignoredDisadvantageRound", round);
+  delete answers.ignoreDisadvantage;
   if (technicianFree || (technicianCharge && answers.technicianCharge)) {
     await actor.setFlag("dbu-ttrpg", "technicianChargeRound", round);
     answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Technician");
@@ -1828,8 +1860,13 @@ export function signatureTechniquesOf(actor) {
  */
 async function techniqueTableQuestions(actor, technique) {
   const has = id => (technique.advantages ?? []).includes(id);
-  const ask = async (title, content) => foundry.applications.api.DialogV2.confirm({
-    classes: ["dbu-dialog"], window: { title }, content, rejectClose: false });
+  // Ignored instead (Sign of Mastery (4)), where it may be and the other has not been. Answered: false refused, "" nothing, or which.
+  let ignored = "";
+  const letGo = id => {
+    if (ignored || !mayIgnoreDisadvantage(actor, technique)) return false;
+    ignored = id;
+    return true;
+  };
   if (has("concentration")) {
     // An Opponent - not on either Allies list - with you in their Melee Range: not usable.
     const near = [...new Map((canvas?.tokens?.placeables ?? [])
@@ -1837,7 +1874,7 @@ async function techniqueTableQuestions(actor, technique) {
       .filter(other => other && (other.uuid !== actor.uuid) && (isCharacter(other)) && areOpponents(other, actor)
         && (squaresAway(other, actor) !== null) && !whyNotWithinMelee(other, actor, ""))
       .map(other => [other.uuid, other])).values()];
-    if (near.length) {
+    if (near.length && !letGo("concentration")) {
       ui.notifications.warn(`${technique.name}: Concentration - ${near.map(other => other.name).join(", ")} `
         + `${(near.length === 1) ? "has" : "have"} you in Melee Range.`);
       return false;
@@ -1849,13 +1886,13 @@ async function techniqueTableQuestions(actor, technique) {
     const { isHiddenFrom } = await import("./hidden.mjs");
     const aimed = Array.from(game.user.targets ?? []).map(token => token.actor).filter(Boolean);
     const seen = aimed.filter(target => !isHiddenFrom(actor, target));
-    if (!aimed.length || seen.length) {
+    if ((!aimed.length || seen.length) && !letGo("sneak-attack")) {
       ui.notifications.warn(`${technique.name}: Sneak Attack - ${actor.name} is not Hidden from ${
         seen.map(target => target.name).join(", ") || "anyone targeted"}.`);
       return false;
     }
   }
-  return true;
+  return ignored;
 }
 
 /**
@@ -6646,7 +6683,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       ui.notifications.warn(refused);
       return false;
     }
-    maneuver = { ...throughSignatureTechnique(maneuver, technique), godManeuver: true, godFinisher: true, via: "god-finisher" };
+    maneuver = { ...throughSignatureTechnique(maneuver, ignoringDisadvantage(technique, waivedDisadvantage(actor, technique, { via: "god-finisher" }))), godManeuver: true, godFinisher: true, via: "god-finisher" };
     if (presetThrown) maneuver = { ...maneuver, throws: true };
   }
 
@@ -6657,7 +6694,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   if (maneuver.signatureTechnique) {
     // Which one: the one last thrown, or the first that can be - another picked in the attack window opens it again on that one (the
     // user's, 2026-12-03: no window of its own).
-    const technique = techniqueId
+    let technique = techniqueId
       ? signatureTechniquesOf(actor).find(entry => entry.itemId === techniqueId) ?? null
       : defaultTechnique(actor);
     if (!technique) return false;
@@ -6678,6 +6715,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       ui.notifications.warn(refused);
       return false;
     }
+    // One Disadvantage alone kept it from being used, and it may be ignored (Sign of Mastery (4)): without it from here on.
+    technique = ignoringDisadvantage(technique, waivedDisadvantage(actor, technique, { via }));
     // Ascended Signature: "At Attack Declaration, this Signature Technique can become an Ultimate
     // Signature Technique" - offered while one of the three Ultimates is left.
     // Legacy of the Scholars (2): "If you would use a Super Signature, you may spend 2 Revenge Points to apply the Ascended
@@ -7192,8 +7231,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
         ui.notifications.warn(refused);
         return false;
       }
+      maneuver = ignoringDisadvantage(maneuver, waivedAgainst(actor, maneuver, target, { reach }));
     }
-    if (!await techniqueTableQuestions(actor, maneuver)) return false;
+    const minded = await techniqueTableQuestions(actor, maneuver);
+    if (minded === false) return false;
+    maneuver = ignoringDisadvantage(maneuver, minded);
 
     // Two-Step Strike: "If you would use this Attacking Maneuver with an Opponent within your Melee
     // Range, before Attack Declaration, you may target that Opponent with the Push Back option of the
@@ -10255,7 +10297,12 @@ export function grantedSuperProfiles(actor, maneuver, declared) {
       ? [{ id: "complete-annihilation", flag: "annihilationRound", when: roundNow, said: "once a Round" }] : []),
     ...((slots["superProfileOffer.desperate"] === true) && (actor.getFlag?.("dbu-ttrpg", "desperateProfileEncounter") !== encounterNow)
       ? [{ id: "all-out", flag: "desperateProfileEncounter", when: encounterNow, said: "once an Encounter" },
-        { id: "complete-annihilation", flag: "desperateProfileEncounter", when: encounterNow, said: "once an Encounter" }] : [])
+        { id: "complete-annihilation", flag: "desperateProfileEncounter", when: encounterNow, said: "once an Encounter" }] : []),
+    // Sign of Mastery (6): the same two, on the Favored Technique.
+    ...((slots["superProfileOffer.favored"] === true) && (actor.getFlag?.("dbu-ttrpg", "favoredProfileEncounter") !== encounterNow)
+      && favoredOf(actor, maneuver.itemId)
+      ? [{ id: "all-out", flag: "favoredProfileEncounter", when: encounterNow, said: "once an Encounter" },
+        { id: "complete-annihilation", flag: "favoredProfileEncounter", when: encounterNow, said: "once an Encounter" }] : [])
   ];
   return sources;
 }

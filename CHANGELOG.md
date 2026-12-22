@@ -5,6 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Perfected Technique: a Lesser Awakening of your Favored Technique - its Strike and Wound, an Advantage of up to 10 TP for free, one of its
+  Disadvantages ignored once a Round (the one that keeps you from using it too), the Technique out of sequence after 3 Energy Charges, and All Out
+  or Complete Annihilation on it below Injured. Technician (5) takes Inefficiency's Ki off with the rest.
 - Warrior of Sadala: a Lesser Awakening for Warrior's Pride or Saiyan-Raised - the Cognitive Save in place of any other while Superior, a lost
   one won, Superior kept a turn more, and your Life Points dropped through the next Health Threshold once an attack leaves you near it.
 - Barrier Focus: a Lesser Awakening of the Barrier Unique Ability - the Barrier Blow Profile (the Base Die twice on the Wound), Multi-Profile with

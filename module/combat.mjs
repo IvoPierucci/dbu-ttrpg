@@ -851,6 +851,8 @@ export function registerCombatHooks() {
       await offerSurpriseStrikes(leaving, combat);
       // Personal Space (3): whoever has them within their Melee Range as the turn ends - the Movement, out of sequence.
       (await import("./chat.mjs")).personalSpaceTurnEnd(leaving);
+      // Sign of Mastery (5): 3+ Energy Charges this turn on the Favored Technique - that Technique, out of sequence.
+      await (await import("./chat.mjs")).favoredTurnEnd(leaving);
 
       // Dead Zone, open: its Might Clash against everyone, at the end of each of its user's turns.
       const { pullAtEndOfTurn } = await import("./chat.mjs");
