@@ -5,6 +5,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- Paragon's and Renegade's button pressed on an older card, its use spent, left it unusable for the rest of the Encounter. A character split in the middle of a fight
+  makes copies in no Grapple, Possession or Fusion of Ki. Writing a planet's notes no longer works every character out again.
 - Progression: the Racial Life Modifier's box is short (RLM), and beside it the Life Points (LP per PL) and Ki Points (KP per PL) effects give for each Power Level, each with
   what gives it on hover.
 

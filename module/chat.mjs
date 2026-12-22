@@ -8416,9 +8416,16 @@ function doesOfItself(block) {
  * Damage's cut ticked in Take Damage lowered nothing for want of it (found building Fission, 2026-12-22) - and spent as they fire.
  */
 export async function fireChosen(actor, moment, context, blocks) {
-  await actor.update({ "system.armedTalents": [...new Set([...(actor.system.armedTalents ?? []), ...blocks])] });
+  // Only what may still be used: one spent since - pressed on an older card - would be left armed, and offered no more this Encounter.
+  const open = reactiveFor(actor).filter(entry => blocks.includes(entry.blockId) && entry.available).map(entry => entry.blockId);
+  if (!open.length) return { slots: {}, fired: 0 };
+  await actor.update({ "system.armedTalents": [...new Set([...(actor.system.armedTalents ?? []), ...open])] });
   const { fireMoment } = await import("./effects/moments-runtime.mjs");
-  return fireMoment(actor, moment, context, { blocks });
+  const answered = await fireMoment(actor, moment, context, { blocks: open });
+  // Nor one that did not answer after all.
+  const left = (actor.system.armedTalents ?? []).filter(id => !open.includes(id));
+  if (left.length !== (actor.system.armedTalents ?? []).length) await actor.update({ "system.armedTalents": left });
+  return answered;
 }
 
 /** Those blocks answering a Moment, carried out for this character - by whoever may, the GM where this client does not own them. */
@@ -43865,7 +43872,7 @@ export async function takeNearDamage(message, { holder, target, entry, moment, r
   if (!line() || line().applied) return ui.notifications.warn(`${target.name}'s Damage is dealt already.`);
   const { slots } = await fireChosen(holder, moment, { targetUuid: target.uuid }, [entry.blockId]);
   const by = Math.max(0, Math.floor(applySlot(slots ?? {}, raise ? "damage.raise" : "damage.cut", 0)));
-  if (!by) return;
+  if (!by) return ui.notifications.warn(`${holder.name}: ${entry.sourceName} is used already this Combat Round.`);
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   const own = line();
   const nearDamage = [...(own.nearDamage ?? []), { name: `${entry.sourceName} (${holder.name})`, value: raise ? by : -by }];

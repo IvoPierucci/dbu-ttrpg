@@ -9,6 +9,9 @@
 import { CHARACTER_TYPES } from "./actor-types.mjs";
 import { tiesKept } from "./character-file.mjs";
 
+/** What ties a character to another as it is played - Possessed, a Fusion of Ki, counted on its Master's Unique Ability: the original's alone. */
+const TIES = Object.freeze(["possessedBy", "kiLink", "fusionOfKi", "countedOn"]);
+
 export const FISSION_GROUP = "fission";
 /** The two halves: what is written after the name, the Trait, the Alignment (data/actor-character.mjs ALIGNMENTS). */
 export const HALVES = Object.freeze([
@@ -26,9 +29,12 @@ export function halfData(actor, half) {
   const source = actor.toObject();
   for (const key of ["_id", "sort"]) delete source[key];
   const name = `${actor.name} ${half.suffix}`;
+  const flags = { ...(source.flags ?? {}), "dbu-ttrpg": Object.fromEntries(Object.entries(source.flags?.["dbu-ttrpg"] ?? {}).filter(([key]) => !TIES.includes(key))) };
+  // Split in the middle of a fight: held by nobody and holding nobody, whoever the original grapples - and in no Fusion of Ki.
+  const played = { grapple: { partner: "", role: "" }, states: Object.fromEntries(Object.entries(source.system?.states ?? {}).filter(([key]) => key !== "fusion-of-ki")) };
   const fission = item => (item.type === "racial") && ((item.system?.other === FISSION_GROUP) || HALVES.some(each => each.trait === item.flags?.["dbu-ttrpg"]?.sourceId));
-  return { ...source, name, prototypeToken: { ...(source.prototypeToken ?? {}), name, actorLink: true },
-    system: { ...tiesKept(source.system, () => true, { fresh: true }), alignment: half.alignment },
+  return { ...source, name, flags, prototypeToken: { ...(source.prototypeToken ?? {}), name, actorLink: true },
+    system: { ...tiesKept(source.system, () => true, { fresh: true }), ...played, alignment: half.alignment },
     items: (source.items ?? []).filter(item => !fission(item)) };
 }
 

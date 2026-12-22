@@ -338,6 +338,21 @@ actors.push(old);
   const line = message.attack.result.targets[0], half = Math.floor(good.system.might / 2);
   check("pressed: the Damage half their Might lower, said by its name; not again this Round", [half > 0, line.damage, line.nearDamage, offers(attackOf(foe, friend), good)],
     [true, 50 - half, [{ name: "Paragon (paragon)", value: -half }], []]);
+  // Pressed again on an older card, its use spent: nothing changed, and not left armed - it was offered no more that Encounter.
+  message.attack = attackOf(foe, friend);
+  const spent = reactiveFor(good).find(entry => entry.program.blocks[0].moment === "near-damage-cut");
+  await CHAT.takeNearDamage(message, { holder: good, target: friend, entry: spent, moment: "near-damage-cut", raise: false });
+  await good.update({ "system.talentUses.round": [] });
+  check("pressed again with its use spent: said, nothing changed; the next Round offered as ever", [message.attack.result.targets[0].damage, good.system.armedTalents.length, /already/.test(said.at(-1)),
+    offers(attackOf(foe, friend), good).length], [50, 0, true, 1]);
+
+  // Split in the middle of a fight: the original's ties to others are its own.
+  const tied = new TestActor({ _id: F.utils.randomID(), name: "Tied", type: "character", system: { race: "saiyan", grapple: { partner: foe.uuid, role: "grappler" }, states: { superior: 1, "fusion-of-ki": 1 } },
+    flags: { "dbu-ttrpg": { possessedBy: { uuid: foe.uuid }, kiLink: "x", fusionOfKi: { max: 9 }, countedOn: { itemId: "x" }, automatic: ["a#1"] } } });
+  const freed = FI.halfData(tied, FI.HALVES[0]);
+  check("a copy holds nobody, is held by nobody, possessed by nobody, in no Fusion of Ki - its own choices and States kept", [freed.system.grapple, freed.system.states["fusion-of-ki"] ?? 0, freed.system.states.superior,
+    Object.keys(freed.flags["dbu-ttrpg"])], [{ partner: "", role: "" }, 0, 1, ["automatic"]]);
+
   // What Take Damage's Before the Damage ticks the same way: it lowered nothing (found here) - Refined Control (7), 1/2 of the Surgency.
   const refined = worked(new TestActor({ _id: F.utils.randomID(), name: "Refined", type: "character", system: { race: "saiyan", powerLevel: 12 }, items: [racial("x", "master-of-ki-refined-control")] }));
   const cut = reactiveFor(refined).find(entry => entry.program.blocks[0].moment === "damage-cut");

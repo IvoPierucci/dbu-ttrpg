@@ -91,6 +91,18 @@ check("each view by itself; the Battlefield as it was", ["battlefield", "planets
 await P.removePlace("planet", first.id);
 check("deleted while on it: on none", [P.planetHere(), P.places().planets.length], [null, 1]);
 
+// Everybody worked out again only where what they feel of the place changed: not for its notes, nor another planet's.
+{
+  const { placesChanged } = await import(pathToFileURL(path.join(ROOT, "module", "gravity.mjs")).href);
+  let resets = 0, drawn = 0;
+  game.actors = [{ hasPlayerOwner: true, reset: () => { resets++; }, sheet: { rendered: true, render: () => { drawn++; } } }];
+  game.users = {};
+  const at = async work => { await work(); await placesChanged(); return [resets, drawn]; };
+  const [only] = P.places().planets;
+  check("a planet gone to, its notes written, its size: worked out again for the first and the last; the sheet drawn each time",
+    [await at(() => P.goTo("planet", only.id)), await at(() => P.writePlace("planet", only.id, "notes", "x")), await at(() => P.writePlace("planet", only.id, "size", 1))], [[1, 1], [1, 2], [2, 3]]);
+}
+
 // --- What asks them -----------------------------------------------------------------------------------------------------------------
 const UM = read("module", "use-maneuver.mjs"), CB = read("module", "combat.mjs"), CH = read("module", "chat.mjs"), CO = read("module", "conditions.mjs");
 check("Energy Gathering draws from the planet, no more than it has left; a player's through the GM; Distant Energy Gatherer asks where",

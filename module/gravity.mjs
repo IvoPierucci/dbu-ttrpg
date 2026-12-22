@@ -133,16 +133,22 @@ const hasNoAir = () => airless(null);
  * The places changed: every character worked out again, their open sheets drawn again; and, by the active GM, the breath of those there - the
  * players' characters and whoever has a token on the scene or stands in the Encounter - as walking into or out of an Unbreathable Environment.
  */
+let felt = null;
 export async function placesChanged() {
+  // What a character feels of the place: where only a name or the GM's notes changed, nobody is worked out again - the sheets drawn alone.
+  const here = planetHere();
+  const now = JSON.stringify([planetGravity(here), here?.name ?? "", airless(null)]);
+  const same = now === felt;
+  felt = now;
   const actors = new Set(Array.from(game.actors ?? []));
   const present = new Set(Array.from(game.actors ?? []).filter(actor => actor.hasPlayerOwner));
   for (const token of (globalThis.canvas?.tokens?.placeables ?? [])) if (token.actor) { actors.add(token.actor); present.add(token.actor); }
   for (const combatant of (game.combat?.combatants ?? [])) if (combatant.actor) { actors.add(combatant.actor); present.add(combatant.actor); }
   for (const actor of actors) {
-    try { actor.reset?.(); } catch (error) { console.error("DBU TTRPG | Planets: a character could not be worked out again", error); }
+    try { if (!same) actor.reset?.(); } catch (error) { console.error("DBU TTRPG | Planets: a character could not be worked out again", error); }
     if (actor.sheet?.rendered) actor.sheet.render();
   }
-  if (!game.users?.activeGM || (game.users.activeGM !== game.user)) return;
+  if (same || !game.users?.activeGM || (game.users.activeGM !== game.user)) return;
   const { breathWhereTheyAre } = await import("./breath.mjs");
   for (const actor of actors) await breathWhereTheyAre(actor, { present: present.has(actor) });
 }
