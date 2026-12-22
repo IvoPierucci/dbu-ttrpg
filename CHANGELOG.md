@@ -8,6 +8,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - Super Majin no longer opens a window as you gain it: its Majin Secondary Trait is chosen on Majin Mania's pencil (Options), marked till then. The same
   for Pure Form, Majin Genes and Genetic Focus: Majins, and for every Bestial, Monstrous or Factor Trait a Trait gives by choice; and for Were-Beast's Normal Trait,
   Majin Style's Default Costume (where you have Apparel already) and Psychic's Unique Ability in place of Telekinesis.
+- A Secondary Racial Trait exchanged for Were-Beast is kept as its Normal Trait, as Were-Beast (2) says, its choices with it: it was taken off, and
+  (4) had nothing to give back. One exchanged before gets it back with Settings' Refresh Racial Traits.
 
 ## 0.3.64
 

@@ -121,6 +121,56 @@ check("an exchanged Factor Trait stands for what it replaced: exchangeable again
      RTS.includes("const userId = rest.at(-1);")], [true, true, true, true]);
 }
 
+// Were-Beast (2): the race Trait exchanged for it is its Normal Trait - kept, marked, its choices with it (the review's, 2026-12-22: the exchange
+// took it off, and (4) had nothing to give back).
+{
+  const RAC = await import(modUrl("racial.mjs"));
+  const earthling = () => {
+    let made = 0;
+    const list = [];
+    list.get = id => list.find(each => each.id === id);
+    const flagged = doc => Object.assign(doc, {
+      getFlag: (scope, key) => doc.flags?.[scope]?.[key],
+      setFlag: async (scope, key, value) => { doc.flags = { ...(doc.flags ?? {}), [scope]: { ...(doc.flags?.[scope] ?? {}), [key]: value } }; return doc; },
+      unsetFlag: async (scope, key) => { delete doc.flags?.[scope]?.[key]; return doc; },
+      update: async changes => { for (const [key, value] of Object.entries(changes)) globalThis.foundry.utils.setProperty(doc, key, value); return doc; } });
+    const it = flagged({ id: "e", uuid: "Actor.e", name: "E", type: "character", flags: {}, items: list,
+      system: { race: "earthling", subrace: "", racialPicks: [], racialTraits: [], effects: { slots: {} } } });
+    it.createEmbeddedDocuments = async (kind, data) => data.map(each => {
+      const doc = flagged({ ...globalThis.foundry.utils.deepClone(each), id: `e${++made}`, actor: it, parent: it });
+      list.push(doc);
+      return doc;
+    });
+    it.deleteEmbeddedDocuments = async (kind, gone) => { for (const id of gone) list.splice(list.findIndex(each => each.id === id), 1); };
+    return it;
+  };
+  const who = earthling();
+  await RT.syncRaceTraits(who);
+  const sourceOf = each => each.flags?.["dbu-ttrpg"]?.sourceId;
+  const row = id => who.items.find(each => sourceOf(each) === id);
+  const slot = RT.raceTraitPlan(who).auto.find(file => file.importance === "secondary").id;
+  const marks = () => who.items.filter(each => each.flags["dbu-ttrpg"].normalTrait).map(sourceOf);
+  const steady = () => { const changes = RT.raceTraitChanges(who); return changes.remove.length + changes.add.length; };
+  const first = row(slot).id;
+  await row(slot).setFlag("dbu-ttrpg", "marked", "as it was");
+  await RT.exchangeRaceTrait(who, first, "were-beast");
+  const kept = [row(slot)?.id === first, row(slot)?.flags["dbu-ttrpg"].marked, marks(), row("were-beast").flags["dbu-ttrpg"].exchangedFor === slot, steady(),
+    (await RAC.choiceRowsOf(row("were-beast"))).some(each => each.which === "normal"), RAC.pendingOf(row("were-beast")).label.includes("Normal Trait")];
+  await RT.exchangeRaceTrait(who, row("were-beast").id, "part-beast");
+  const other = [Boolean(row(slot)), Boolean(row("were-beast")), row("part-beast").flags["dbu-ttrpg"].exchangedFor === slot, marks(), steady()];
+  await RT.exchangeRaceTrait(who, row("part-beast").id, "were-beast");
+  const again = [Boolean(row(slot)), Boolean(row("part-beast")), marks(), steady()];
+  // One exchanged before this: the race Trait given back as its Traits are put right, and marked.
+  who.items.splice(who.items.indexOf(row(slot)), 1);
+  await RT.syncRaceTraits(who);
+  const old = [Boolean(row(slot)), marks(), steady()];
+  await RT.exchangeRaceTrait(who, row("were-beast").id, "");
+  const restored = [Boolean(row(slot)), Boolean(row("were-beast")), marks(), steady()];
+  check("exchanged for Were-Beast: the race Trait kept as it was, marked, nothing to choose; another Factor Trait after it takes it off; back again; one made before mended; restored, a Trait as any",
+    [kept, other, again, old, restored],
+    [[true, "as it was", [slot], true, 0, false, false], [false, false, true, [], 0], [true, false, [slot], 0], [true, [slot], 0], [true, false, [], 0]]);
+}
+
 // An exchanged Factor Trait listed where the race Trait it replaced stood, not last (the user's, 2026-11-27).
 {
   const RAC = await import(modUrl("racial.mjs"));

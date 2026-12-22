@@ -3856,6 +3856,9 @@ allow counter.free;`).program.blocks[0].requires;
   check("Majin Style with Apparel had: its Default Costume marked till chosen, none made", [styleFirst, gi.flags["dbu-ttrpg"].defaultCostume, RACW.pendingOf(style)],
     [["Choose a Default Costume", 1], true, null]);
   globalThis.game.users = users;
+  // What a choice gives or marks is another Item: the Trait's own sheet is drawn again whatever it was.
+  check("a choice made on the Options tab: its sheet drawn again", /await changeChoice\(this\.item, which, event\.target\.value\);\s*this\.render\(\);/
+    .test(fs.readFileSync(path.join(ROOT, "module", "sheets", "item-talent-sheet.mjs"), "utf8")), true);
 
   gaining = "super-majin";
   const majin = gainer();

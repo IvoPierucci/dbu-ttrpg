@@ -211,8 +211,9 @@ export default class DBUTalentSheet extends HandlebarsApplicationMixin(ItemSheet
         const { changeChoice } = await import("../racial.mjs");
         // A numbered choice, or the Talent a `grantsTalentChoiceFrom` gave ("talent").
         const which = Number(event.target.dataset.choice) || event.target.dataset.choice;
-        const changed = await changeChoice(this.item, which, event.target.value);
-        if (!changed) this.render();
+        // Drawn again whatever changed: a Unique Ability given or a Normal Trait marked changes another Item, not this one.
+        await changeChoice(this.item, which, event.target.value);
+        this.render();
       });
     }
     // An Other Trait grant's box (Monstrous Ascension's Monstrous and Bestial Trait): its window over this sheet, set as it closes.

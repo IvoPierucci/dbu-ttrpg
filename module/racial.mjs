@@ -1799,12 +1799,15 @@ const answeredNone = (item, key) => (item?.system?.chosen ?? []).some(entry => (
 
 /**
  * Were-Beast (2)'s Normal Trait (`asksNormalTrait`), "the Secondary Racial Trait you exchanged for this Factor Trait": `{current, options}` -
- * which of the character's own Racial Traits, or None, the one exchanged not kept. Null for any other Trait.
+ * which of the character's own Racial Traits, or None, the one exchanged not kept. Null for any other Trait; and where it was exchanged on
+ * the Trait's row, the Normal Trait that one, marked (race-traits.mjs markNormalTraits) - nothing to choose.
  */
 function normalTraitChoice(actor, item, file) {
   if (!file?.asksNormalTrait) return null;
   const own = ownedRacialTraits(actor).filter(each => (each.id !== item.id) && !each.system?.factor);
   const marked = own.find(each => each.flags?.["dbu-ttrpg"]?.normalTrait);
+  const exchanged = String(item.flags?.["dbu-ttrpg"]?.exchangedFor ?? "");
+  if (exchanged && (marked?.flags?.["dbu-ttrpg"]?.sourceId === exchanged)) return null;
   return { current: marked?.id ?? (answeredNone(item, `${file.id}#normal`) ? NONE : ""),
     options: [...own.map(each => ({ value: each.id, label: each.name })), { value: NONE, label: "None" }] };
 }
@@ -3186,6 +3189,10 @@ async function dropGrantedPerks(actor, item) {
  */
 export async function removeRacialTrait(actor, itemId) {
   const given = Array.from(actor.items).filter(each => each.flags?.["dbu-ttrpg"]?.grantedBy === itemId).map(each => each.id);
+  // Were-Beast's Normal Trait a Trait as any other again.
+  if (getTrait(actor.items.get(itemId)?.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.asksNormalTrait) {
+    for (const each of Array.from(actor.items).filter(other => other.flags?.["dbu-ttrpg"]?.normalTrait)) await each.unsetFlag("dbu-ttrpg", "normalTrait");
+  }
   // Its toggles forgotten with it.
   const automatic = actor.getFlag("dbu-ttrpg", "automatic") ?? [];
   if (automatic.some(id => id.startsWith(`${itemId}#`))) {

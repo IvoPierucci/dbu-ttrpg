@@ -104,6 +104,7 @@ async function syncNow(actor, { raceChanged = false } = {}) {
     const file = getTrait(id);
     if (file) await addRacialTrait(actor, file);
   }
+  await markNormalTraits(actor);
   await actor.setFlag(SCOPE, "raceTraitsSet", actor.system.race);
   return true;
 }
@@ -255,13 +256,32 @@ export async function addRaceTraitFiles(actor, files) {
  * `restoreReplaced.mutation`).
  */
 /**
+ * The race Traits kept beside the Factor Trait they were exchanged for, as its Normal Trait (`asksNormalTrait` - Were-Beast (2): "the Secondary
+ * Racial Trait you exchanged for this Factor Trait becomes known as your 'Normal Trait'", had again by (4)): their ids.
+ */
+export function normalSlots(actor) {
+  return new Set(Array.from(actor?.items ?? []).filter(item => isFactorTraitItem(item)
+    && getTrait(item.flags?.[SCOPE]?.sourceId ?? "")?.asksNormalTrait).map(item => String(item.flags?.[SCOPE]?.exchangedFor ?? "")).filter(Boolean));
+}
+
+/** Each of them marked the Normal Trait, and it alone. */
+async function markNormalTraits(actor, slots = normalSlots(actor)) {
+  if (!slots.size) return;
+  for (const item of Array.from(actor.items)) {
+    const normal = isRaceTraitItem(item) && slots.has(String(item.flags?.[SCOPE]?.sourceId ?? ""));
+    if (normal && !item.flags?.[SCOPE]?.normalTrait) await item.setFlag(SCOPE, "normalTrait", true);
+    if (!normal && item.flags?.[SCOPE]?.normalTrait) await item.unsetFlag(SCOPE, "normalTrait");
+  }
+}
+
+/**
  * The race Traits a Transformation has given back, one a Stack (`regainsExchanged: true` - Factor Restoration's, an Optional Rule: "For each
  * stack of this Awakening, regain access to a Secondary Racial Trait you exchanged for a Factor Trait"): chosen as each Stack was gained
  * on its row or its Trait's Options tab (transformations.mjs stackChoicesOf), one a Stack it has. Had again beside the Factor Trait, as
- * restoredFactors' are.
+ * restoredFactors' are. And the Normal Traits (normalSlots).
  */
 export function regainedTraits(actor) {
-  const ids = new Set();
+  const ids = normalSlots(actor);
   for (const item of actor?.items ?? []) {
     if ((item.type !== "transformation") || !getTrait(item.system?.transformationId ?? "")?.regainsExchanged) continue;
     const stacks = Math.max(0, Number(item.system?.stacks) || 0);
@@ -377,11 +397,20 @@ export async function exchangeRaceTrait(actor, itemId, choice) {
   if (!original) return null;
   const file = choice ? getTrait(choice) : original;
   if (!file) return null;
-  await removeRacialTrait(actor, item.id);
-  // Restored with the race Trait already had again beside it (restoredFactors): only the Factor Trait goes.
-  if (!choice && Array.from(actor.items).some(each => isRaceTraitItem(each) && (String(each.flags?.[SCOPE]?.sourceId ?? "") === slot))) return null;
+  const beside = () => Array.from(actor.items).find(each => isRaceTraitItem(each) && (String(each.flags?.[SCOPE]?.sourceId ?? "") === slot));
+  // Were-Beast: the race Trait is kept as its Normal Trait, its Options and choices with it ("remain as such") - given again where another
+  // Factor Trait stood for it.
+  const keeps = Boolean(choice && file.asksNormalTrait);
+  const wasKept = normalSlots(actor).has(slot);
+  if (!keeps || (beside()?.id !== item.id)) await removeRacialTrait(actor, item.id);
+  // Restored with the race Trait already had again beside it (restoredFactors, normalSlots): only the Factor Trait goes.
+  if (!choice && beside()) return null;
+  // Were-Beast's exchanged for another: what it kept goes.
+  if (wasKept && !keeps && beside()) await removeRacialTrait(actor, beside().id);
+  if (keeps && !beside()) await addRacialTrait(actor, original);
   const made = await addRacialTrait(actor, file);
   if (made && choice) await made.setFlag(SCOPE, "exchangedFor", slot);
+  if (keeps) await markNormalTraits(actor);
   return made;
 }
 

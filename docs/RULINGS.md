@@ -118,7 +118,8 @@ the rule and how it is applied in the code.
   Trait (the owner, 2026-12-22); tests/transformations.mjs gains every Transformation and fails if one opens a window. Still asked as gained, having nowhere on a sheet to be set: Lingering Power's Past Life, Personified
   Dragon Ball's Dragon Ball, Dynamic Hype's two extra Options. Were-Beast's Normal Trait, Majin Style's Default Costume (with Apparel
   already on the Gear tab; with none, a new one is made) and Psychic's other Unique Ability (with Telekinesis already had) are on their
-  Options tabs too (the owner, 2026-12-22: "sacalas").
+  Options tabs too (the owner, 2026-12-22: "sacalas"). *My reading:* a race Trait exchanged for Were-Beast on its row is the Normal Trait by the
+  text - kept beside it, marked, nothing to choose (race-traits.mjs `normalSlots`).
 
 ## States, Thresholds, Critical
 
