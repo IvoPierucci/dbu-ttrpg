@@ -1,0 +1,29 @@
+id: results-of-intense-training
+name: Results of Intense Training
+type: awakening
+subtype: greater
+origin: body
+racial: Any
+prerequisites: N/A
+tier: 1+
+maxStacks: 4
+aspects: 
+bonuses: AG +1, FO +1, TE +1, IN +1, MA +1
+# (2) Two Character Perks as each Stack is gained, on the Progression tab at the Power Level of then; gone with their Stack.
+perkPerStack: 2
+description: >
+  You’ve trained harder than anyone else, spending years honing your body into a perfect weapon. You’ve already claimed success- all that remains is to prove it to everyone else. It’s time to show your enemies the fruits of your labor, the Results of Intense Training.
+text: >
+  You’ve trained harder than anyone else, spending years honing your body into a perfect weapon. You’ve already claimed success- all that remains is to prove it to everyone else. It’s time to show your enemies the fruits of your labor, the Results of Intense Training.
+
+  Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Greater / Awakening Origin: Body / Prerequisite(s): N/A / Maximum No of Stacks: 4 / Tier of Power Requirement. 1+
+  AG +1 · FO +1 · TE +1 · SC – · IN +1 · MA +1 · PE –
+
+  Sudden Leap in Strength: Your power has evolved by leaps and bounds.
+  (1)-[Passive]: Increase your Combat Rolls by Z(T).
+  (2)-[Passive]: Upon gaining a stack of this Awakening, gain 2 Character Perks to spend immediately.
+  (3)-[Passive]: Increase your Maximum Life Points by Z for each Power Level reached.
+
+---
+
+# Its own effects are its Trait's (traits/); its numbers are read from the header above (transformations.mjs).

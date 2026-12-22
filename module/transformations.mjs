@@ -1338,24 +1338,26 @@ export async function addTransformation(actor, id) {
 }
 
 /**
- * "Upon gaining a stack of this Awakening, gain a Character Perk to spend immediately" (`perkPerStack: true` - Results of Training (2)): one on the
- * Progression tab for each Stack gained, at the Power Level of then, its kind the player's; a Stack lost, its own gone with it. Nothing opened.
+ * "Upon gaining a stack of this Awakening, gain a Character Perk to spend immediately" (`perkPerStack: true`, or how many - Results of Training
+ * (2), Results of Intense Training (2)'s 2): on the Progression tab for each Stack gained, at the Power Level of then, its kind the player's; a Stack lost, its own gone with it. Nothing opened.
  */
 async function stackPerks(actor, file, before, after) {
-  if (!actor || (file?.perkPerStack !== true) || (before === after)) return;
+  const each = (file?.perkPerStack === true) ? 1 : Math.max(0, Math.floor(Number(file?.perkPerStack) || 0));
+  if (!actor || !each || (before === after)) return;
   const { default: DBUCharacterData } = await import("./data/actor-character.mjs");
   const source = stack => `${file.name} (Stack ${stack})`;
   const perks = foundry.utils.deepClone(actor._source?.system?.characterPerks ?? []);
   const stackOf = perk => (String(perk.source ?? "").startsWith(`${file.name} (Stack `) ? Number.parseInt(String(perk.source).slice(file.name.length + 8), 10) || 0 : 0);
   const next = perks.filter(perk => stackOf(perk) <= after);
   for (let stack = before + 1; stack <= after; stack++) {
-    if (next.some(perk => perk.source === source(stack))) continue;
-    next.push({ source: source(stack), lvl: Math.max(1, Number(actor.system?.powerLevel) || 1), choice: "", talent: "",
-      attributes: Object.fromEntries(Object.keys(DBUCharacterData.ATTRIBUTE_ABBREVIATIONS).map(key => [key, 0])),
-      technique: 0, skillRanks: Array(DBUCharacterData.SKILL_RANK_SLOTS).fill("") });
+    for (let held = next.filter(perk => perk.source === source(stack)).length; held < each; held++) {
+      next.push({ source: source(stack), lvl: Math.max(1, Number(actor.system?.powerLevel) || 1), choice: "", talent: "",
+        attributes: Object.fromEntries(Object.keys(DBUCharacterData.ATTRIBUTE_ABBREVIATIONS).map(key => [key, 0])),
+        technique: 0, skillRanks: Array(DBUCharacterData.SKILL_RANK_SLOTS).fill("") });
+    }
   }
   await actor.update({ "system.characterPerks": next });
-  const gained = after - before;
+  const gained = (after - before) * each;
   if (gained > 0) ui.notifications.info(`${file.name}: ${(gained > 1) ? `${gained} Character Perks` : "a Character Perk"} to choose on the Progression tab.`);
 }
 
@@ -3178,7 +3180,7 @@ export function registerAspectHooks() {
       && ((Number(changes.system.stacks) || 0) > (Number(options?.dbuStacksBefore) || 0))) {
       await (await import("./chat.mjs")).freeUniqueOfTransformation(item.parent, fileOf(item).id);
     }
-    // A Character Perk each, gained or lost with it (`perkPerStack: true`).
+    // A Character Perk each, gained or lost with it (`perkPerStack:`).
     if (foundry.utils.hasProperty(changes, "system.stacks") && fileOf(item)?.perkPerStack) {
       await stackPerks(item.parent, fileOf(item), Number(options?.dbuStacksBefore) || 0, stacksOf(item));
     }

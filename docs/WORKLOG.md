@@ -240,7 +240,7 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
 
 - **2026-12-22 (Ivo's Claude):** Results of Training (awakenings/results-of-training, the owner's link) and with it Limit-Breaking Training, the last of
   the Minor Optional Rules. New and generic: `choicePerStack:` counted with `$count.<key>.<value>`, `perkPerStack:`, `outsideLimitRule:` and
-  `outsideLimitMax:`. Untested in Foundry.
+  `outsideLimitMax:`. Results of Intense Training after it, the Greater one (`perkPerStack: 2`). Untested in Foundry.
 - **2026-12-22 (Ivo's Claude):** Super Saiyan Blue Evolved (evolved/super-saiyan-blue-evolved, the owner's link). New and generic: a charge's mark
   (`chargeMark:`, `system.charging.mark`, chat.mjs chargeMarkOf / answersDenied), the verb `markedEnergyCharge`, `<maneuver>.everyRound`, `mark.<name>`,
   `handsOver: all`, `grantedOnly:`. A new button or window for being targeted or hit is to ask answersDenied - on the card, draw it from

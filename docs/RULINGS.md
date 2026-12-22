@@ -337,7 +337,7 @@ From the page the owner gave (dbu-rpg.com/minor-optional-rules/), gone through o
 - **Overkill:** Damage from one Attacking Maneuver over 1/3 (rounded up) of Max Life Points - the on-Defeated effects' buttons for it do
   not appear, and Automatic ones do not answer. Nothing more on the card.
 - **Limit-Breaking Training:** while it is in play, no Stack of Results of Training counts toward the Transformations tab's Lesser Awakening
-  count; more than 1(bT) Stacks, a warning of its own. *My reading:* Results of Training (4)'s "you cannot select a Combat Roll that you
+  count; more than 1(bT) Stacks, a warning of its own. *Confirmed by the owner (2026-12-22):* Results of Training (4)'s "you cannot select a Combat Roll that you
   selected for the last stack" is said on the option and not refused; its Character Perk is at the Power Level its Stack is gained at, and
   goes with that Stack.
 - **Greater Enhancement:** a button in the list: pick one of your Enhancements; it gets the Transcendent Aspect, Dedicated Power its

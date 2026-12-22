@@ -1,0 +1,23 @@
+id: results-of-intense-training-sudden-leap-in-strength
+name: Sudden Leap in Strength
+order: 1
+slot: trait
+description: >
+  Your power has evolved by leaps and bounds.
+text: >
+  Sudden Leap in Strength: Your power has evolved by leaps and bounds.
+  (1)-[Passive]: Increase your Combat Rolls by Z(T).
+  (2)-[Passive]: Upon gaining a stack of this Awakening, gain 2 Character Perks to spend immediately.
+  (3)-[Passive]: Increase your Maximum Life Points by Z for each Power Level reached.
+
+---
+
+# (1) Combat Rolls Z(T).
+[passive, effect 1]
+combatRolls += $Z * 1(T);
+
+# (2) Two Character Perks a Stack: its Awakening's header (`perkPerStack`).
+
+# (3) Life Points its Stacks for each Power Level.
+[passive, effect 3]
+life.perLevel += $Z;
