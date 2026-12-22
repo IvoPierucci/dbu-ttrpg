@@ -3908,6 +3908,16 @@ allow counter.free;`).program.blocks[0].requires;
      devil.actor.items.some(each => sourceOf(each) === dear), devilPage.html.includes("Unique Ability of any TP Cost."),
      (await insteadRow(await RACW.addRacialTrait(await owning(), getTrait("psychic")))).options.some(each => each.value === "barrier-bubble")],
     [true, true, true, 20, false, false, true, true, false]);
+  // The one it gave listed though it would not be offered now (Devil gone); one of either Type of the Type asked; answered on its race's window.
+  devil.actor.system.effects.slots = {};
+  const stillListed = (await RACW.choiceRowsOf(devil.item)).find(each => each.which === "unique").options.filter(each => each.selected).map(each => each.value);
+  const either = magic.offered.find(id => (getTrait(id).uaType === "both") && (id !== cheap));
+  await RACW.changeChoice(magic.item, "unique", either);
+  const windowed = gainer();
+  await RACW.addRacialTrait(windowed, getTrait("unique-monstrosity"), { grants: { unique: odd.offered[0] } });
+  check("a Unique Ability given: listed still where its limit went, of the Type asked, or answered on its race's window",
+    [stillListed, magic.actor.items.filter(each => each.system.unique).map(each => [sourceOf(each), each.system.unique.chosenType]),
+     windowed.items.filter(each => each.system.unique).map(sourceOf)], [[dear], [[either, "magical"]], [odd.offered[0]]]);
   // What a choice makes is made as it is chosen, there being no asking as it is gained: for every Trait that asks, chosen on its pencil it
   // gives what it would have given answered as it was gained (the review's, 2026-12-22: Tailed gave no Oozaru, Integrated Weapon no Weapon, Awoken
   // Embers no Transformation).
@@ -3945,6 +3955,10 @@ allow counter.free;`).program.blocks[0].requires;
   await RACW.changeRacialOption(heritage, "tailed");
   const grew = oozaru();
   await RACW.changeRacialOption(heritage, "tailless", "tailed");
+  const ape = gainer();
+  await T.addTransformation(ape, "oozaru");
+  await RACW.changeRacialOption(await RACW.addRacialTrait(ape, getTrait("saiyan-heritage")), "tailed");
+  check("the Oozaru had already: not given twice", ape.items.filter(each => each.system?.transformationId === "oozaru").length, 1);
   const armed = gainer();
   const arm = await RACW.addRacialTrait(armed, getTrait("integrated-weapon"));
   const weapons = () => armed.items.filter(each => each.type === "gear").map(each => [each.name, each.system.crafted.category, each.system.crafted.grade]);
