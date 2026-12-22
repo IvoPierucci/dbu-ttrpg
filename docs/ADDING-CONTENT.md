@@ -52,6 +52,10 @@ Add the smallest **general** piece, named for what it does, never for one Trait.
 | A **Moment** (a trigger) | `module/effects/moments.mjs`, plus a `fireMoment(actor, "<id>", context)` where it happens. If the player chooses, also an `offerTriggers(...)` or an Apply effects button on the card of that moment. |
 | A **header field** | Read it where it is used, through `getTrait(id).<field>`. Document it in that folder's README. |
 
+**An effect in code that asks which Health Threshold its own holder is in** reads `effectThreshold(actor)` or `effectDepth(actor.system)`
+(`module/custom-buffs.mjs`), never `actor.system.threshold.key`: an effect may have theirs find them in another (`alwaysCritical`, a Custom
+Buff). Another's effect about them, and the rules (Penalties, Steadfast Checks, Stress Tests, crossing one), read the real one.
+
 ## Recipes
 
 ### A Talent
@@ -152,6 +156,24 @@ Special Maneuver.
   - **"Instead of entering the X State, use the Transformation Maneuver to enter this Transformation":** the header
     `insteadOfState: <state>` (with `from:<gear id>` where only that Gear's use counts - Power of the Bottle's Sake Bottle). Any effect
     entering that State asks first (chat.mjs `stateTakenInstead`).
+- **"Always considered to be under the Critical Health Threshold for your effects":** the header `alwaysCritical: true`; on a Grand
+  Awakening's Trait, while it is active. **"Increase Z for the effects of the Traits for the X Awakening by 1 for each Health Threshold
+  below":** `raisesZ: <awakening id>`. Both Endless Zenkai's.
+- **"Instead of gaining a stack of X as a Temporary Awakening, enter the Y State until the end of your next turn":**
+  `temporaryInstead: <awakening id> = <state>` (On the Brink). What answers a Temporary Awakening: the Moment `temporary-awakening/<id>`.
+- **"After taking Damage from an Attacking Maneuver"**, whoever made it: the Moment `attack-damage` (`opponent-damage` is an Opponent's
+  alone). Its `requires` is read for the Life Points the Damage leaves: `lifeOverNextThreshold <= 5(bT)`.
+- **Your Favored Technique** (`module/favored.mjs`): an effect of it asks `countsAsFavored` (a Technique with Technique Variant counts too);
+  one that changes its Advantages, or reads its TP Cost, `isFavoredTechnique`. Slots: `favoredTechnique.strike`, `.wound`,
+  `.chargeCategory`... "Select an Advantage ... apply it to your Favored Technique" on any Trait: `choose: favoredAdvantage`.
+- **An Advantage only an effect gives access to:** `access: effect` in its file (`traits/signature/advantages/`), and
+  `allow advantage.access.<id>;` on what gives it.
+- **"Create a Signature Technique ... until the end of your turn":** the verb `turnTechnique()`; for the Combat Encounter,
+  `encounterTechnique()`.
+- **A free Maneuver of an effect that does one thing alone** gives its use back by itself when what it hands over is not taken - its verb
+  must return `UNSPENT` then. One that costs something or does more: `handsOver: true` gives its use back all the
+  same - not its Ki nor its Actions.
+- **The Surging State entered "ignoring its second effect":** `enterSurgingSpared(actor, enter)` (chat.mjs), not `surgingSpare` after it.
 
 ### Gear, Qualities and Environments
 `traits/gear/`, `traits/crafting/` (Apparel and Weapon Qualities), `traits/qualities/` (Environmental Qualities) and
