@@ -1121,7 +1121,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     {
       const kiMax = Number(this.actor.system.ki?.max) || 0;
       context.kiLines = (context.stamina && kiMax) ? context.stamina.rows.map(row => ({ label: row.label, at: row.at,
-        percent: Math.min(100, (row.at / kiMax) * 100), low: row.key === "dire" })) : [];
+        percent: Math.min(100, (row.at / kiMax) * 100) })) : [];
     }
     context.divineKiPercent = DBUCharacterSheet.#percentFull(this.actor.system.divineKi ?? {});
     // Wound is per Foundation, so the labels come from the same config the values do.

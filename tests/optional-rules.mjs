@@ -174,12 +174,13 @@ check("an Optional Rule's Maneuver: read from its file, hidden while its rule is
       off.includes("Stamina Threshold"), off.includes("dbu-stamina-row")], [true, true, false, false]);
   const header = Handlebars.compile(read("templates", "parts", "actor-header.hbs"));
   const bar = header({ actor: { name: "A", img: "" }, system: { life: {}, ki: {}, divineKi: {} }, capacity: {},
-    kiLines: [{ label: "Worn", at: 50, percent: 25 }, { label: "Dire", at: 5, percent: 2.5, low: true }] });
-  check("the header's Ki bar: a dashed line where each Stamina Threshold begins, Dire's name under it",
-    [bar.includes('<span class="dbu-pool-line" style="left: 25%"'), bar.includes('<span class="dbu-pool-line low" style="left: 2.5%"'),
-      bar.includes("<em>Worn 50</em>")], [true, true, true]);
+    kiLines: [{ label: "Worn", at: 50, percent: 25 }, { label: "Dire", at: 5, percent: 2.5 }] });
+  check("the header's Ki bar: a mark where each Stamina Threshold begins, as tall as the bar, its name on hover alone (the owner's, 2026-12-22)",
+    [bar.includes('<span class="dbu-pool-line bare" style="left: 25%"'), bar.includes('<span class="dbu-pool-line bare" style="left: 2.5%"'),
+      bar.includes('data-tooltip="Worn below 50 Ki Points"'), /<em>(Worn|Dire)/.test(bar),
+      /\.dbu-pool-line\.bare \{\s*top: 0;\s*bottom: 0;\s*width: 9px;/.test(read("styles", "dbu-ttrpg.css"))], [true, true, true, false, true]);
   check("the sheet: the Ki lines against the Maximum as it is (doubled or not), the Penalties cell's sum",
-    [SHEET.includes("percent: Math.min(100, (row.at / kiMax) * 100), low: row.key === \"dire\" })) : [];"),
+    [SHEET.includes("percent: Math.min(100, (row.at / kiMax) * 100) })) : [];"),
       SHEET.includes("context.penaltyCell = { total: health + (stamina?.combat ?? 0), stress: stamina?.stress ?? 0, tip: tips.join(\"<br>\") };")],
     [true, true]);
 }

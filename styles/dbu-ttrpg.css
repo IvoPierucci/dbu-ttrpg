@@ -826,6 +826,24 @@
 .dbu-ttrpg .dbu-pool-line.low { top: -3px; bottom: -15px; }
 .dbu-ttrpg .dbu-pool-line.low em { top: auto; bottom: 0; }
 
+/* A Stamina Threshold's, on the Ki bar: no name, as tall as the bar - and wider than it is drawn, for the mouse to find it. */
+.dbu-ttrpg .dbu-pool-line.bare {
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  margin-left: -4px;
+  border: 0;
+  cursor: help;
+}
+.dbu-ttrpg .dbu-pool-line.bare::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  border-left: 1px dashed currentColor;
+}
+
 /* Chosen or derived here; the header only reports them. */
 .dbu-ttrpg .character-fields {
   display: flex;
