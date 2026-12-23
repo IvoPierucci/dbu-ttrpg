@@ -900,5 +900,28 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
     CH.includes('slotForStacks(actor.system.effects?.slots, "nekoDama.rerollFor")'), CH.includes("givenWithPossession === true"), CH.includes('each.getFlag?.(SCOPE, "withPossession")')], [true, true, true, true, true]);
 }
 
+// --- The Add window (transformation-menu.mjs): where each is listed, as the site's Transformation Catalog menu lists them -------------------------
+{
+  const MENU = await import(modUrl("transformation-menu.mjs"));
+  const files = T.transformationFiles(), types = MENU.MENU_TYPES.map(([key]) => key);
+  const at = id => (file => [MENU.menuType(file), MENU.menuRace(file)])(T.transformationFile(id));
+  check("every one of them has a section", files.filter(file => !types.includes(MENU.menuType(file))).map(file => file.id), []);
+  check("by type: an Awakening by its own, an Enhancement by its Aspect, a Form by its Form Type", ["zenkai", "saiyan-elite", "endless-zenkai", "kaioken", "lightspeed-mode", "super-saiyan-1", "demon-god"].map(id => at(id)),
+    [["lesser", "Saiyan"], ["greater", "Saiyan"], ["super", "Saiyan"], ["standard", ""], ["transcendent", ""], ["alternate", "Saiyan"], ["legendary", ""]]);
+  check("a later Stage by its Line's Race; an Evolved Stage by its one Form's, by a Race, a Factor or a Transformation it asks, by its own word, or Any Race",
+    ["super-saiyan-3", "golden-oozaru", "true-brilliant-evolution", "namekian-glare", "legendary-evolved", "super-saiyan-resurgence", "tuffleized-form", "superior-demon-god", "path-of-might"].map(id => at(id)[1]),
+    ["Saiyan", "Saiyan", "Arcosian", "Namekian", "Saiyan", "Saiyan", "Neo-Tuffle", "", ""]);
+  const listed = (type, race) => MENU.menuNames(files.filter(file => (MENU.menuType(file) === type) && (MENU.menuRace(file) === race))).map(each => `${each.under ? ">" : ""}${each.file.id}`);
+  check("Variants and later Stages beneath the one they go with, the Variant of a later Stage with them", [listed("alternate", "Saiyan"), listed("legendary", "Saiyan").slice(0, 3)],
+    [["oozaru", "super-saiyan-1", ">ancestral-super-saiyan", ">future-super-saiyan", ">superior-super-saiyan", ">xeno-super-saiyan", ">super-saiyan-2", ">super-saiyan-3"],
+      ["full-power-super-saiyan", "super-saiyan-god", ">true-super-saiyan-god"]]);
+  const hero = being([], {}, "saiyan");
+  check("an Adversary's own not offered to a Character", MENU.menuEntries(hero).filter(({ file }) => T.adversaryOnly(file)).length, 0);
+  const SHEET = read("module", "sheets", "actor-character-sheet.mjs"), OWN = read("module", "transformation-menu.mjs"), CSS = read("styles", "dbu-ttrpg.css");
+  check("wired: opened by Add on the section shown, that tab gone to what is added; what is had not added twice; each column scrolls by itself",
+    [SHEET.includes("return openTransformationMenu(this.actor, { kind: this.#transformationSection, onAdded: kind => {"), OWN.includes("if (!this.actor.isOwner || this.adding.has(id) || transformationItems(this.actor)"),
+      /\.dbu-tfm-column \{[^}]*overflow-y: auto/.test(CSS)], [true, true, true]);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

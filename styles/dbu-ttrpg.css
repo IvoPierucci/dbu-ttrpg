@@ -6677,26 +6677,25 @@
    size of text for values, small labels, chips and the sheet's own caret and trash - nothing stray. */
 .dbu-ttrpg .dbu-tf-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 6px; padding: 5px 8px;
   border: 1px solid var(--dbu-border); border-radius: 4px; background: var(--dbu-panel-raised); }
-.dbu-ttrpg .dbu-tf-dim, .dbu-tf-add .dbu-tf-dim { color: var(--dbu-text-dim); font-size: 12px; }
-.dbu-ttrpg .dbu-tf-dim.warn, .dbu-tf-add .dbu-tf-dim.warn { color: #e0b04a; }
-.dbu-ttrpg .dbu-tf-chip, .dbu-tf-add .dbu-tf-chip { padding: 0 6px; border: 1px solid var(--dbu-border); border-radius: 3px; font-size: 12px;
+.dbu-ttrpg .dbu-tf-dim { color: var(--dbu-text-dim); font-size: 12px; }
+.dbu-ttrpg .dbu-tf-dim.warn { color: #e0b04a; }
+.dbu-ttrpg .dbu-tf-chip { padding: 0 6px; border: 1px solid var(--dbu-border); border-radius: 3px; font-size: 12px;
   white-space: nowrap; line-height: 18px; }
 .dbu-ttrpg .dbu-tf-chip.active { border-color: var(--dbu-accent); }
 .dbu-ttrpg .dbu-tf-chip.ext { border-style: dashed; }
-.dbu-ttrpg .dbu-tf-chip.warn, .dbu-tf-add .dbu-tf-chip.warn { border-color: #e0b04a; color: #e0b04a; }
+.dbu-ttrpg .dbu-tf-chip.warn { border-color: #e0b04a; color: #e0b04a; }
 /* The Transformation Traits' "Choices remaining" sublist head: in the pending yellow. */
 .dbu-ttrpg .dbu-tf-subhead.dbu-tf-remaining { color: #e0b04a; }
 /* A Transformation's Prerequisite on its row: a yellow "!", what it asks on hover. */
 .dbu-ttrpg .dbu-tf-prereq { color: #e0b04a; font-size: 13px; line-height: 1; cursor: help; }
 .dbu-ttrpg .dbu-tf-prereq.unmet { color: #e06c6c; }
-.dbu-ttrpg .dbu-tf-push, .dbu-tf-add .dbu-tf-push { margin-left: auto; }
-.dbu-ttrpg .dbu-tf-sections, .dbu-tf-add .dbu-tf-sections { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0; }
-.dbu-ttrpg .dbu-tf-section, .dbu-tf-add .dbu-tf-section { flex: 0 0 auto; width: auto; height: 24px; line-height: 22px; padding: 0 10px;
+.dbu-ttrpg .dbu-tf-push { margin-left: auto; }
+.dbu-ttrpg .dbu-tf-sections { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0; }
+.dbu-ttrpg .dbu-tf-section { flex: 0 0 auto; width: auto; height: 24px; line-height: 22px; padding: 0 10px;
   font-size: 12px; border: 1px solid var(--dbu-border); border-radius: 4px; background: transparent; color: var(--dbu-text-dim); }
 .dbu-ttrpg .dbu-tf-section b { margin-left: 5px; font-weight: 600; color: var(--dbu-text); }
-.dbu-ttrpg .dbu-tf-section.active, .dbu-tf-add .dbu-tf-section.active { border-color: var(--dbu-accent); color: var(--dbu-text);
+.dbu-ttrpg .dbu-tf-section.active { border-color: var(--dbu-accent); color: var(--dbu-text);
   background: rgba(245, 166, 35, 0.11); }
-.dbu-tf-add .dbu-tf-section.off { border-style: dashed; opacity: 0.7; }
 .dbu-ttrpg .dbu-tf-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--dbu-border); border-radius: 4px; }
 .dbu-ttrpg .dbu-tf-line { padding: 4px 8px; font-size: 12px; color: var(--dbu-text-dim); background: var(--dbu-panel-raised);
   border-bottom: 1px solid var(--dbu-border); }
@@ -6708,7 +6707,7 @@
 .dbu-ttrpg .dbu-tf-open { flex: 0 0 auto; width: 16px; height: 16px; padding: 0; border: 0; background: none; line-height: 1; }
 .dbu-ttrpg .dbu-tf-name { color: #dfe288; }
 .dbu-ttrpg .dbu-tf-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-left: auto; }
-.dbu-ttrpg .dbu-tf-in, .dbu-tf-add .dbu-tf-in { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; }
+.dbu-ttrpg .dbu-tf-in { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; }
 .dbu-ttrpg .dbu-tf-n { width: 24px; height: 22px; padding: 0; text-align: center; font-size: 12px; -moz-appearance: textfield; appearance: textfield; }
 .dbu-ttrpg .dbu-tf-n::-webkit-inner-spin-button, .dbu-ttrpg .dbu-tf-n::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .dbu-ttrpg .dbu-tf-delete { color: var(--dbu-text-dim); font-size: 12px; }
@@ -6730,16 +6729,38 @@
 .dbu-ttrpg .dbu-tf-subhead { margin: 6px 0 4px; }
 .dbu-ttrpg .dbu-tf-constant { margin: 4px 0 4px 22px; padding: 5px 8px; border-left: 2px solid #e0b04a; background: rgba(224, 176, 74, 0.12);
   color: #e0b04a; font-size: 12px; }
-.dbu-tf-add .dbu-tf-catalogue input[type="text"] { width: 100%; }
-.dbu-tf-add .dbu-tf-picks { list-style: none; margin: 4px 0 0; padding: 0; max-height: 360px; overflow-y: auto;
-  border: 1px solid var(--dbu-border, #4a4a4a); border-radius: 4px; }
-.dbu-tf-add .dbu-tf-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; cursor: pointer;
-  border-bottom: 1px dashed var(--dbu-border, #4a4a4a); }
-.dbu-tf-add .dbu-tf-pick[hidden] { display: none; }
-.dbu-tf-add .dbu-tf-pick.selected { background: rgba(245, 166, 35, 0.18); }
-.dbu-tf-add .dbu-tf-pick.unfit .dbu-tf-name { opacity: 0.6; }
-.dbu-tf-add .dbu-tf-pick.blocked { cursor: default; opacity: 0.6; }
-.dbu-tf-add .dbu-tf-name { color: #dfe288; }
+/* Add a Transformation (the owner's design, 2026-12-23; transformation-menu.mjs): the site's Transformation Catalog menu - three columns, each
+   scrolling by itself, rows no taller than their text, in the site's own colours. */
+.application.dbu-tf-menu { min-width: 380px; min-height: 160px; }
+.application.dbu-tf-menu .window-content { padding: 0; background: #282828; color: #cccccc; overflow: hidden; }
+.dbu-tfm { display: flex; flex-direction: column; height: 100%; min-height: 0; font: 13px/1.2 "Open Sans", "Signika", sans-serif; }
+.dbu-tfm input.dbu-tfm-search { flex: 0 0 auto; width: 100%; height: 26px; padding: 0 8px; border: 0; border-bottom: 1px solid #3b3b3b; border-radius: 0;
+  background: #1b1b1b; color: #cccccc; box-shadow: none; outline: 0; }
+.dbu-tfm input.dbu-tfm-search:focus { border-bottom-color: #dfe288; }
+.dbu-tfm-columns { flex: 1; display: flex; min-height: 0; }
+.dbu-tfm-column { flex: 0 0 auto; overflow-x: hidden; overflow-y: auto; border-right: 1px solid #3b3b3b; scrollbar-width: thin; scrollbar-color: #666 transparent; }
+.dbu-tfm-column.types, .dbu-tfm-column.races { white-space: nowrap; }
+.dbu-tfm-column.names, .dbu-tfm-column.found { flex: 1 1 0; min-width: 0; border-right: 0; }
+.dbu-tfm button.dbu-tfm-row { display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; height: auto; min-height: 25px; margin: 0;
+  padding: 3px 7px 3px 9px; border: 0; border-bottom: 1px solid #333333; border-radius: 0; background: none; box-shadow: none; color: #cccccc; font: inherit;
+  text-align: left; cursor: pointer; }
+.dbu-tfm button.dbu-tfm-row.under { padding-left: 21px; font-size: 12px; }
+.dbu-tfm button.dbu-tfm-row.other { color: #8a8a8a; }
+.dbu-tfm button.dbu-tfm-row.mine { color: #dfe288; }
+.dbu-tfm button.dbu-tfm-row:hover, .dbu-tfm button.dbu-tfm-row.open { background: #363636; }
+.dbu-tfm button.dbu-tfm-row.open:not(.mine) { color: #ffffff; }
+.dbu-tfm button.dbu-tfm-row:focus-visible { outline: 1px solid #dfe288; outline-offset: -1px; }
+.dbu-tfm button.dbu-tfm-row.had { cursor: default; }
+.dbu-tfm-row i { flex: 0 0 auto; margin: 0; }
+.dbu-tfm-arrow { margin-left: auto !important; color: #8f8f8f; font-size: 9px; }
+.dbu-tfm-asks { color: #e0b04a; font-size: 11px; cursor: help; }
+.dbu-tfm-asks.unmet { color: #e06c6c; }
+.dbu-tfm-row em { margin-left: auto; color: #8f8f8f; font-size: 11px; font-style: normal; white-space: nowrap; }
+.dbu-tfm-add { visibility: hidden; margin-left: auto !important; color: #dfe288; font-size: 11px; }
+.dbu-tfm-row em + .dbu-tfm-add { margin-left: 0 !important; }
+.dbu-tfm-row:hover .dbu-tfm-add, .dbu-tfm-row:focus-visible .dbu-tfm-add, .dbu-tfm-row.had .dbu-tfm-add { visibility: visible; }
+.dbu-tfm-row.had .dbu-tfm-add { color: #7fd69c; }
+.dbu-tfm-none { margin: 0; padding: 10px; color: #8f8f8f; }
 
 /* A Transformation's own choices, on its row (Monster Form's). */
 .dbu-ttrpg .dbu-tf-choices { display: flex; flex-wrap: wrap; gap: 6px 14px; }

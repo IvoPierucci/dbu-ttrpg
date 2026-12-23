@@ -9,9 +9,9 @@ import { answerRaceTraitQuestions, exchangeChoices, exchangeRaceTrait, exchangea
 import { portalsMaxOf } from "../chat.mjs";
 import { isAdversary, isCharacter, isFusion, mayBeMaster, typicalMinion } from "../actor-types.mjs";
 import { fusionContext, racesOf } from "../fusion.mjs";
-import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, addTransformation, aspectFile, aspectsOf, bonusesOf, bonusShown,
-  adversaryOnly, combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
-  releaseStates, removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationFiles, transformationItems,
+import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, aspectFile, aspectsOf, bonusesOf, bonusShown,
+  combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
+  releaseStates, removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationItems,
   lettersOf, awakeningCount, keepTemporary, endTemporary, isMastered, mostScalesUnearned, maxStacksOf, outsideLimitMost, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
   rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, groupPickerOf, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
@@ -8065,99 +8065,16 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   }
 
   /**
-   * Add a Transformation (the user's): a window with the four sections and a search; a name typed searches every type, the section
-   * chosen set aside. One whose Racial Requirement the character does not meet is greyed with why - and added all the same; one
-   * already had is said so.
+   * Add a Transformation: the owner's small window in the shape of the site's Transformation Catalog menu (transformation-menu.mjs), opened on the
+   * section shown here; this tab goes to the section of what is added.
    */
   static async _onAddTransformation() {
     if (!this.isEditable) return;
-    // An Adversary Transformation offered to an Adversary only (the user's, 2026-11-28) - one already had stays on the sheet.
-    // An Optional Rule's (`optionalRule:` - Factor Restoration's Awakening) offered only while that rule is in play.
-    const files = transformationFiles().filter(file => (isAdversary(this.actor) || !adversaryOnly(file))
-      && (!file.optionalRule || optionalRule(file.optionalRule)))
-      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    if (!files.length) {
-      ui.notifications.info("There are no Transformations to add yet.");
-      return;
-    }
-    const escape = Handlebars.escapeExpression;
-    const had = new Set(transformationItems(this.actor).map(item => item.system.transformationId));
-    const races = racesOf(this.actor).length ? racesOf(this.actor) : [this.actor.system.race].filter(Boolean);
-    const rows = files.map(file => {
-      const kind = kindOf(file);
-      const unmet = racialUnmet(file, races, this.actor.items);
-      const prerequisite = String(file.prerequisites ?? "").trim();
-      return `<li class="dbu-tf-pick${unmet ? " unfit" : ""}${had.has(file.id) ? " blocked" : ""}" data-pick="${escape(file.id)}"
-        data-kind="${escape(kind)}" data-name="${escape(String(file.name).toLowerCase())}">
-        <span class="dbu-tf-name">${escape(file.name)}</span>
-        <span class="dbu-tf-chip dbu-tf-kind">${escape(TRANSFORMATION_KINDS[kind] ?? "")}</span>
-        <span class="dbu-tf-dim">${escape(racialRequirementOf(file, this.actor.items))}</span>
-        ${unmet ? `<span class="dbu-tf-chip warn">${escape(unmet)}</span>` : ""}
-        ${(!/^(n\/a|none)?$/i.test(prerequisite)) ? `<span class="dbu-tf-chip warn" data-tooltip="${escape(prerequisite)}">Prerequisite</span>` : ""}
-        ${had.has(file.id) ? '<span class="dbu-tf-dim dbu-tf-push">Already added</span>' : ""}</li>`;
-    }).join("");
-    const picked = await foundry.applications.api.DialogV2.wait({
-      classes: ["dbu-dialog", "dbu-tf-add"],
-      window: { title: `${this.actor.name} - Add a Transformation` },
-      position: { width: 520 },
-      content: `<div class="dbu-tf-catalogue">
-        <input type="text" data-tf-search autocomplete="off" autofocus placeholder="Search by name"/>
-        <nav class="dbu-tf-sections">${Object.entries(TRANSFORMATION_KINDS).map(([key, label], at) =>
-          `<button type="button" class="dbu-tf-section${at ? "" : " active"}" data-tf-kind="${key}">${escape(label)}</button>`).join("")}</nav>
-        <div class="dbu-tf-dim" data-tf-hint></div>
-        <ol class="dbu-tf-picks">${rows}<li class="dbu-tf-dim" data-tf-none hidden>Nothing by that name.</li></ol>
-        <p class="dbu-tf-dim">Greyed: its Racial Requirement is not met - said, and it can still be added. Its Prerequisites are the table's.</p>
-      </div>`,
-      buttons: [
-        { action: "add", label: "Add", default: true, callback: (event, button, dialog) =>
-          dialog.element.querySelector(".dbu-tf-pick.selected")?.dataset.pick ?? null },
-        { action: "cancel", label: "Cancel" }
-      ],
-      render: (event, dialog) => {
-        const root = dialog.element;
-        let kind = "awakening";
-        const search = root.querySelector("[data-tf-search]");
-        const apply = () => {
-          const query = String(search.value ?? "").trim().toLowerCase();
-          for (const button of root.querySelectorAll("[data-tf-kind]")) {
-            button.classList.toggle("active", !query && (button.dataset.tfKind === kind));
-            button.classList.toggle("off", Boolean(query));
-          }
-          root.querySelector("[data-tf-hint]").textContent = query ? "Searching every type (the section chosen is set aside)" : "";
-          let shown = 0;
-          for (const row of root.querySelectorAll("[data-pick]")) {
-            const show = query ? row.dataset.name.includes(query) : (row.dataset.kind === kind);
-            row.hidden = !show;
-            row.querySelector(".dbu-tf-kind").hidden = !query;
-            if (show) shown++;
-          }
-          root.querySelector("[data-tf-none]").hidden = Boolean(shown);
-        };
-        for (const button of root.querySelectorAll("[data-tf-kind]")) {
-          button.addEventListener("click", () => { kind = button.dataset.tfKind; search.value = ""; apply(); });
-        }
-        search.addEventListener("input", apply);
-        for (const row of root.querySelectorAll("[data-pick]")) {
-          row.addEventListener("click", () => {
-            if (row.classList.contains("blocked")) return;
-            for (const other of root.querySelectorAll(".dbu-tf-pick.selected")) other.classList.remove("selected");
-            row.classList.add("selected");
-          });
-          row.addEventListener("dblclick", () => {
-            if (row.classList.contains("blocked")) return;
-            row.click();
-            root.querySelector('button[data-action="add"]')?.click();
-          });
-        }
-        apply();
-      },
-      rejectClose: false
-    });
-    if (!picked) return;
-    if (had.has(picked)) return ui.notifications.warn(`${this.actor.name} already has it.`);
-    const item = await addTransformation(this.actor, picked);
-    if (item) this.#transformationSection = kindOf(fileOf(item));
-    return this.render();
+    const { openTransformationMenu } = await import("../transformation-menu.mjs");
+    return openTransformationMenu(this.actor, { kind: this.#transformationSection, onAdded: kind => {
+      this.#transformationSection = kind;
+      if (this.rendered) this.render();
+    } });
   }
 
   /** A Racial Trait taken off - and the Unique Abilities it gave with it (racial.mjs removeRacialTrait). */

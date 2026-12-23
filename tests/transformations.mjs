@@ -4835,7 +4835,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("the 16 whose Prerequisite is \"This character is an Adversary\" are an Adversary's alone, no other; the Add window offers them to an Adversary only",
     [only.length, only.includes("raid-boss"), only.includes("terrifying-teamwork"), only.includes("adversary-burst"), only.includes("kaioken"),
      // An Optional Rule's offered only while that rule is in play (tests/optional-rules.mjs).
-     SH.includes("const files = transformationFiles().filter(file => (isAdversary(this.actor) || !adversaryOnly(file))")],
+     fs.readFileSync(path.join(ROOT, "module", "transformation-menu.mjs"), "utf8").includes("transformationFiles().filter(file => (isAdversary(actor) || !adversaryOnly(file))")],
     [16, true, true, true, false, true]);
 }
 

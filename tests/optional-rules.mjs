@@ -419,7 +419,7 @@ check("none in play: said", none.includes("None in play."), true);
     [maxStacksOf({ maxStacks: "1(bT)" }, { system: { baseTierOfPower: 3, tierOfPower: 5 } }), maxStacksOf({ maxStacks: "1(T)" }, { system: { baseTierOfPower: 3, tierOfPower: 5 } }),
       maxStacksOf({ maxStacks: 3 }), maxStacksOf({}), maxStacksOf({ maxStacks: "1(bT)" }, null)], [3, 5, 3, 1, 1]);
   check("the Transformations tab's list: an Optional Rule's Awakening only while that rule is in play",
-    SHEET.includes("&& (!file.optionalRule || optionalRule(file.optionalRule)))"), true);
+    fs.readFileSync(path.join(ROOT, "module", "transformation-menu.mjs"), "utf8").includes("&& (!file.optionalRule || optionalRule(file.optionalRule)))"), true);
 }
 
 // --- Awakening Points (a Variant Rule) ------------------------------------------------------------------------------------------

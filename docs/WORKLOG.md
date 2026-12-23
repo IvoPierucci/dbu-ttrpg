@@ -274,6 +274,8 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-23 (Ivo's Claude):** the Add a Transformation window, from the owner's pick of the mockups (the site's Transformation Catalog menu, small, no description, no images): transformation-menu.mjs. An
+  Evolved Stage is listed under the Race its type or Prerequisites name; where they name none and the site says one, `menuRace:` in its file. Tried in the simulator; untested in Foundry.
 - **2026-12-23 (Ivo's Claude):** the Tier of Power Limit on the Extra Dice (docs/RULINGS.md): `dice.extra.times` is held to one additional time between all that adds to it; `dice.extra.timesOver` is what ignores it.
 - **2026-12-23 (Ivo's Claude):** the seven Transformations the Evolved Stages waited on (above; its readings confirmed by the owner). In ADDING-CONTENT: Moments `stacks-gained/<resource>` and `steadfast-made/<what>`, `lifeForStacks`,
   `upkeepWhileIn`, `through-<name>`, `wound.copied`, `usingCopied`, `chargedThrough`, `targetsInferior`, `grantsRacialOf: possessor`, `givenWithPossession`; a Surge priced with `stacksCost` takes it.

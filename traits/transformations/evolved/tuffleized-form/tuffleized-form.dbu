@@ -5,6 +5,8 @@ subtype: same
 # Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
 evolvedType: Generic
 racial:
+# Where the Add window lists it: neither its Prerequisites nor its type name a Race.
+menuRace: Neo-Tuffle
 prerequisites: Overtaken and Tuffleization Awakenings
 tier: Equal to Original Form
 stress: +4
