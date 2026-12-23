@@ -450,6 +450,11 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   Majin (1) - my reading for the rest), and a higher Stage has the Traits it inherits. Unstoppable Legend (3) says any with an Aspect.
 - **A Null Stage counts for Stress Tests** (the owner's, 2026-12-22): Divine Acclimation adds its Stress to an Enhancement's Stress Test and gives Step-by-Step
   into a Form, as any other.
+- **Formation** (the owner's, 2026-12-23):
+  - Storm of Love (6): "cannot be larger than the Attribute Modifier Bonus of this Transformation" is the highest one it gives, its Higher Scales with it - 1(T) with none, whatever the Love.
+  - "An amount of Ki Points that matches or exceeds your Personality Modifier" is all the Ally sent through the Empower, even what did not fit under your Maximum.
+  - Striking Love (3)'s stack of Love is in place of the Called Shot's Action alone: its Ki Point Cost is paid.
+  - Style of Formation's Battle Uniform is as your Formation's stands: with Faith in Love, Craftsmanship Grade 5 and Resolute Belief too.
 - **Resplendent Energy (2)** (Brilliant Evolution; the owner's, 2026-12-23): an Instant of its own, 2d10(T) Ki Points with no Power Level added. "Considered a Legend Realized for all of your
   effects" is both what raises one and what one sets off: Survivor's Plating, Emperor's Overwhelm, Fiendish Power's Pressure Check (Moment `legend-realized`).
 - **The Evolved Stages menu's** (the owner's, 2026-12-23):

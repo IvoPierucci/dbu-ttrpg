@@ -198,15 +198,11 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   access are the owner's (docs/RULINGS.md, Transformations), and down to Sign by the Transformation Maneuver. Mine: (1) - Instinctual
   Combat's effects written in the Trait, applied only where Complete's is not had.
 
-### Formation: to confirm (2026-12-23, Ivo's Claude)
-Built from dbu-rpg.com/formation/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry.
+### Formation: what is left (2026-12-23, Ivo's Claude)
+Built from dbu-rpg.com/formation/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry. The owner's rulings: docs/RULINGS.md, Transformations.
 - **Wait on other pages:** its Variants, Lovely Formation and Super Formation.
 - **Readings, mine:**
-  - Storm of Love (6) is held to the highest Attribute Modifier Bonus Formation gives, its Higher Scales with it: 1(T) with none.
-  - "If an Ally gives an amount of Ki Points that matches or exceeds" is what they sent, whole - not what fitted under your Maximum.
   - Source of Love (4) counts in every effect that names the Personality Modifier, the Damage Attribute among them; not in Hyped's own bonus. Style of Formation, never Mastered, has none of it.
-  - Style of Formation's Battle Uniform is as Formation's stands: Grade 5 and Resolute Belief where Formation has Faith in Love.
-  - Striking Love (3) pays the Called Shot's Action; its Ki Point Cost is still paid, as with every other effect that does this.
   - Love-Struck and Power of Love (6)'s mark keep the amount worked out as they are given.
 - **The table's:** Storm of Love (4) for anything but a Counter Maneuver; (2) in your own turn; Wild Love (3) on a Signature Technique made through the Exploit.
 
