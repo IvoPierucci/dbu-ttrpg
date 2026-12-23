@@ -6,10 +6,10 @@ maxStacks: 1
 combatCondition: no
 source: Core Rule
 description: >
-  Your rage at its peak: Explosive Fury (5) does not bring you back to the Angry Level until the end of your next turn.
+  Your rage at its peak: Explosive Fury (6) does not bring you back to the Angry Level until the end of your next turn.
 text: >
-  Unleashed Rage (1), Vigorous Boil (1): Enter the Apoplectic Level of the Raging State until the end of your next turn (ignoring the 5th effect of Explosive Fury).
+  Unleashed Rage (1), Vigorous Boil (1): Enter the Apoplectic Level of the Raging State until the end of your next turn (ignoring the 6th effect of Explosive Fury).
 
 ---
 
-# Read by Explosive Fury (5).
+# Read by Explosive Fury (6).

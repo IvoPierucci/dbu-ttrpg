@@ -409,13 +409,13 @@ actors.push(old);
   const asks = (actor, entry, context = {}) => { const need = entry.program.blocks[0].requires;
     return !need || Boolean(holds(need, { data: actor.system, context, errors: [], use: { sourceId: entry.sourceId, block: entry.program.blocks[0].index } })); };
   globalThis.ChatMessage ??= { create: async () => null, getSpeaker: () => ({}) };
-  // Explosive Fury (5): the turn begun without (1), back to Angry - not with it, nor under a Burst Limit's mark.
+  // Explosive Fury (6): the turn begun without (1), back to Angry - not with it, nor under a Burst Limit's mark.
   const fury = (more = {}) => one({ states: { raging: 2 }, ...more }, [racial("x", "enraged-explosive-fury")]);
   const calm = fury(), again = fury(), held = fury({ conditions: { "burst-rage-mark": 1 } });
   const furyId = blocksOf(again, "turn-begun")[0].sourceId;
   await again.update({ "system.talentUses.round": [`${furyId}#2`] });
   for (const each of [calm, again, held]) await RT.fireMoment(each, "turn-begun", {}, { quiet: true });
-  check("Explosive Fury (5): back to Angry where (1) was not used at the turn's start - used, or in a Burst Limit, not", [calm, again, held].map(each => each.system.states.raging), [1, 2, 2]);
+  check("Explosive Fury (6): back to Angry where (1) was not used at the turn's start - used, or in a Burst Limit, not", [calm, again, held].map(each => each.system.states.raging), [1, 2, 2]);
   // Used for real: (1) armed as the turn starts, then the turn begun.
   const real = fury();
   await real.update({ "system.armedTalents": [blocksOf(real, "start-of-turn")[0].blockId] });

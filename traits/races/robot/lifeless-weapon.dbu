@@ -3,13 +3,17 @@ name: Lifeless Weapon
 order: 1
 category: body
 importance: primary
+# (3) Chosen on its pencil (one box, a window) - in the Other Traits list, gone with it; as Cyborg (1)'s.
+grantsOther: cybernetic
+grantsOtherCount: 2
 description: >
   Lacking the awareness and self-preservation of sentient species, you are closer to a tool than a person.
 text: >
   Lifeless Weapon (Body): Lacking the awareness and self-preservation of sentient species, you are closer to a tool than a person.
   (1)-[Passive]: You do not suffer from the penalties of Health Thresholds. Additionally, you are Unnatural and you automatically succeed at all Cognitive Clashes that an Opponent has initiated.
   (2)-[Passive]: Increase your Damage Reduction by 1(T) while you are above the Injured Health Threshold.
-  (3)-[Triggered, 1/Encounter]: When making an Attacking Maneuver while below the Injured Health Threshold, you can reduce your Life Points to 0 (you are not Defeated until after concluding the Attacking Maneuver) to increase the Wound Roll of that Attacking Maneuver by an amount equal to 1/2 of the Life Points lost.
+  (3)-[Passive]: At Character Creation, select and gain access to 2 Cybernetic Traits.
+  (4)-[Triggered, 1/Encounter]: When making an Attacking Maneuver while below the Injured Health Threshold, you can reduce your Life Points to 0 (you are not Defeated until after concluding the Attacking Maneuver) to increase the Wound Roll of that Attacking Maneuver by an amount equal to 1/2 of the Life Points lost.
 
 ---
 
@@ -23,5 +27,5 @@ allow lifeless.cognitive;
 if (!belowThreshold("injured")) {
     damageReduction += 1(T);
 }
-# (3) Asked as an Attacking Maneuver is declared, Injured or worse, once an Encounter (maneuvers.mjs askLifelessWeapon).
+# (4) Asked as an Attacking Maneuver is declared, Injured or worse, once an Encounter (maneuvers.mjs askLifelessWeapon).
 allow lifeless.lifeToZero;

@@ -1858,10 +1858,11 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const absMuscleRow = CHM.woundLeftHtml(aoeMessage, absMuscleAttack, striker, []).split("Wound &divide; 2").at(-1);
   check("an Absolute miss's row: Divine Muscle's Soak and its Direct Hit half again named, the Barrier off",
     [absMuscleRow.includes("Divine Muscle"), absMuscleRow.includes("Direct Hit: Soak half again"), absMuscleRow.includes("Barrier 5</span>")], [true, true, true]);
-  // Full Metal Body's cut in the hit's preview, inside Guard's halving.
-  const metalLine = CHM.hitDamagePreview(ironHolder, { ...ironAttack, metalCut: [{ uuid: "IG", value: 6 }] }, { ...ironLine, defense: "guard" }).line;
-  check("the hit's preview: Full Metal Body's cut off the Wound, inside Guard's halving",
-    [metalLine.includes("(Wound Roll</span>"), metalLine.includes("&minus; 6)</span>"), metalLine.indexOf("&minus; 6)") < metalLine.indexOf("&divide; 2")], [true, true, true]);
+  // Full Metal Body's Damage Reduction in the hit's preview, by its own name; Party Tactics' beside it.
+  const metalLine = CHM.hitDamagePreview(ironHolder, { ...ironAttack, partyReduction: [{ uuid: "IG", value: 6, label: "Full Metal Body" }, { uuid: "IG", value: 3 },
+    { uuid: "x", value: 9 }] }, { ...ironLine, defense: "guard" }).line;
+  check("the hit's preview: Full Metal Body's Damage Reduction and Party Tactics', each named",
+    [/Full Metal Body[^+]*\+6/.test(metalLine), /Party Tactics[^+]*\+3/.test(metalLine), metalLine.includes("+9")], [true, true, false]);
   // One list (the user's, 2026-12-11): a hit's Damage, an Absolute miss's half and both previews read beingHitParts, and nothing else sums them.
   check("what comes with being hit is one list: a hit's Soak and DR, an Absolute's half and both previews take beingHitParts; no second copy",
     [(CHAT.match(/beingHitParts\(/g) ?? []).length, CHAT.includes("const base = target.system.soakValue + soakBonus + muscleSoak + partsTotal(hitParts.soak);"),

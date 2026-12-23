@@ -89,8 +89,8 @@ there without being on the list is here too. Each is pinned in tests/rules-updat
 - [x] Giant Form's Growth, Absorption's "(except a Subrace Trait)", Throwing Technique: words alone, already so here
 - [x] Not on the list, changed on the site: Treatment, Sudden Blast, Weapon Seal, Cerealian Genes (2), Ferocious Assault (2), Need for Revenge (1), the Torch, the
   Saibamen's Techniques; From Goop (2), Power Burst, Limited Line, Extension Attack: words alone
-- [ ] Enraged leaves the Raging State
-- [ ] Robots: Lifeless Weapon, Full Metal Body
+- [x] Enraged leaves the Raging State - its header `leavesStates: raging`; Boiling Rage and Seething Fury with it, inheriting Explosive Fury
+- [x] Robots: Lifeless Weapon's 2 Cybernetic Traits (`grantsOther: cybernetic`), Full Metal Body (4)'s Damage Reduction (chat.mjs metalButtons)
 - [ ] Greater Enhancement gone; Full Power Start; the Minor Optional Rules in the site's order; Big Life Pool
 - [ ] Mecha Mimicry, moved to the Homebrew Zone
 - [ ] Stress Test rules

@@ -11,6 +11,9 @@ The site's rules update of December 2026, its texts taken from the site:
 - **Arboreal**: the Ki Surge takes 2 stacks of Sunlight.
 - **Companion** and **Researcher** (Functional Purpose) no longer apply together: each asks its Attribute Score to be higher than the other's.
 - **Counter Elemental**: its 3(T) is for the Favored Element chosen through Elemental Assault, no other one.
+- Leaving **Enraged** (Boiling Rage, Seething Fury) leaves the Raging State, every level of it.
+- **Robots**: Lifeless Weapon gives 2 Cybernetic Traits, chosen on its pencil (a Robot already made has them to choose). Full Metal Body (4): once a Round, half your Might, rounded up, as Damage
+  Reduction against an attack that hit you, with no Power spent.
 - **Possess** cannot be used by whoever has the Overtaken Awakening.
 - **Treatment**: half the Life Points takes the Poisoned Combat Condition off, with no Clash nor Skill Check.
 - **Sudden Blast**: Deflect and Distant Deflect cannot be used against it. **Weapon Seal**: no Integrated Weapon. **Cerealian Genes**: the Short Range Disadvantage may be taken.

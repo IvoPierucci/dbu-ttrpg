@@ -847,7 +847,7 @@ const PREDICATES = {
     return Boolean(kept && combat && scope.use) && (kept.combat === combat.id) && (kept.round === ((Number(combat.round) || 0) - 1))
       && (kept.ids ?? []).includes(`${scope.use.sourceId}#${scope.use.block}`);
   },
-  /** That block of this same Trait - by its place, from 1 - used this Combat Round: Explosive Fury (5)'s "If you do not trigger the 1st effect". */
+  /** That block of this same Trait - by its place, from 1 - used this Combat Round: Explosive Fury (6)'s "If you do not trigger the 1st effect". */
   blockUsed: (scope, block) => Boolean(scope.use) && Array.from(scope.data?.talentUses?.round ?? []).includes(`${scope.use.sourceId}#${Number(block?.value ?? block)}`),
   /** No other Character has taken their turn yet this Combat Round (Sparking Limit Break (5)) - a Defeated one's is passed over, not taken. */
   noOneActedYet: scope => {

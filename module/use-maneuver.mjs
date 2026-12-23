@@ -8716,7 +8716,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }
   if (!crossing) await spendLifeWager(actor, declared);
   if (!crossing && declared) declared = { ...declared, paid: paidSince(actor, before) };
-  // Lifeless Weapon (3): its Life Points to 0 as it is paid for - "not Defeated until after concluding the Attacking Maneuver", held as
+  // Lifeless Weapon (4): its Life Points to 0 as it is paid for - "not Defeated until after concluding the Attacking Maneuver", held as
   // Final Chance's.
   if (declared?.lifelessLife) {
     await actor.update({ "system.life.value": 0, "flags.dbu-ttrpg.ownDefeat": true }, { dbuDefeatHeld: true });

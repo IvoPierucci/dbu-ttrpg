@@ -8937,7 +8937,7 @@ async function settleWoundAgain(message, attack, result, wound, branches, { isAt
     if (own.weaponHit) {
       const item = target?.items?.get(own.weaponHit.itemId);
       const blow = own.hit
-        ? (DEFENCES[own.defense] ?? DEFENCES.dodge).wound(wound.total + (Number(own.woundBonus) || 0)) : absoluteHalf(wound, attack, target);
+        ? (DEFENCES[own.defense] ?? DEFENCES.dodge).wound(wound.total + (Number(own.woundBonus) || 0)) : absoluteHalf(wound);
       const landed = item ? weaponHit(item, target, blow, { getTrait, breaker: Boolean(attack.weapon?.breaker) }) : null;
       settledTargets = settledTargets.map(line => (line.uuid === entry.uuid) ? { ...own, effectiveWound: blow,
         weaponHit: landed ?? { ...own.weaponHit, damage: 0 } } : line);
@@ -12472,17 +12472,14 @@ export function hitDamagePreview(actor, attack, own, { muscle = 0, directHit = f
       ...(fullCounterReduction ? [["Full Counter", `+${fullCounterReduction}`]] : []),
       ...hitParts.reduction.map(part => [part.label, `+${part.value}`])])];
   const guardHalves = (defence === "guard");
-  const metalCut = -metalParts(attack, actor).reduce((sum, part) => sum + part.value, 0);
   const tip = `<table class="dbu-hw-tip">${lines.map(([label, value]) => `<tr><td>${esc(label)}</td><td>${value}</td></tr>`).join("")}${
     guardHalves ? `<tr><td>${esc("Guard: their Wound Roll halved first")}</td><td>&divide; 2</td></tr>` : ""}<tr class="dbu-hw-total"><td>taken off their Wound Roll</td>`
     + `<td>${soak + reduction}</td></tr></table>`;
   return {
     what: `Damage if hit &middot; ${moved ? `${esc(declared.label)} &rarr; <span class="dbu-roll-up">${esc(category.label)}</span>${
       (own?.defense === "guard") ? " (Guard)" : ""}` : esc(category?.label ?? "")} Category`,
-    // Full Metal Body (4): its cut off the Wound against them (metalParts), inside Guard's halving as the Wound has it.
     line: `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="${esc("Their Wound Roll - rolled once everyone hit has applied their effects")}">`
-      + `${metalCut ? "(" : ""}Wound Roll</span>${metalCut ? ` <span class="dbu-formula-piece" data-tooltip="${esc(`Full Metal Body: ${metalCut} off the Wound Roll`)}">`
-        + `&minus; ${metalCut})</span>` : ""}${guardHalves ? ' <span class="dbu-formula-piece" data-tooltip="Guard: their Wound Roll halved">&divide; 2</span>' : ""}`
+      + `Wound Roll</span>${guardHalves ? ' <span class="dbu-formula-piece" data-tooltip="Guard: their Wound Roll halved">&divide; 2</span>' : ""}`
       + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${esc(tip)}">${soak + reduction}</span>`
   };
 }
@@ -28062,9 +28059,6 @@ async function attackDurationEnds(attack) {
   const { setCondition } = await import("./conditions.mjs");
   for (const { uuid } of attackTargets(attack ?? {})) {
     const target = fromUuidSync(uuid);
-    // Full Metal Body (4): "You do not lose this stack of Power until after the Attacking Maneuver is completed."
-    const pledged = (attack?.metalCut ?? []).filter(entry => entry.uuid === uuid).length;
-    if (pledged && target?.isOwner) await setResource(target, "power", Math.max(0, (Number(target.system.resources?.power?.stacks) || 0) - pledged));
     if (target?.isOwner && ((Number(target.system?.conditions?.["shinjin-counter-mark"]) || 0) > 0)) await setCondition(target, "shinjin-counter-mark", 0);
     // And any other mark of a Counter Maneuver's duration (`counterMark.<id>` - its file says `counterMark: true`).
     for (const [key, stacks] of Object.entries(target?.isOwner ? (target.system?.conditions ?? {}) : {})) {
@@ -28429,44 +28423,31 @@ function plateButtons(message, attack, container) {
       await setResource(target, "plate", Math.max(0, (Number(target.system.resources?.plate?.stacks) || 0) - 1));
       const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
       requestEdit(message, { type: "attack", attack: { ...fresh, partyReduction: [...(fresh.partyReduction ?? []),
-        { uuid: entry.uuid, value, by: entry.uuid, plate: true }] } });
+        { uuid: entry.uuid, value, by: entry.uuid, label: "Petrification Plating" }] } });
     });
   }
 }
 
 /**
- * Full Metal Body (4): "[Triggered, 2/Round]: If you are hit by an Opponent's Attacking Maneuver, you may spend a stack of Power to reduce the
- * Wound Roll by 1/2 of your Damage Reduction. You do not lose this stack of Power until after the Attacking Maneuver is completed." A button
- * for each one hit holding Power not yet spent on it, twice a Round - half the Damage Reduction, rounded down, off the Wound against them
- * (metalParts); the stack taken as the attack is concluded (attackDurationEnds).
+ * Full Metal Body (4): "[Triggered, 1/Round]: If you are hit by an Opponent's Attacking Maneuver, you may increase your Damage Reduction by
+ * 1/2 (rounded up) of your Might for the duration of that Attacking Maneuver." A button for each one hit.
  */
 function metalButtons(message, attack, container) {
   const attacker = fromUuidSync(attack.attackerUuid ?? "");
   for (const entry of targetResults(attack).filter(each => hitCounts(attack, each.own))) {
     const target = fromUuidSync(entry.uuid);
-    if (!target?.isOwner || (entry.uuid === attack.attackerUuid) || (target.system?.effects?.slots?.["fullMetal.spend"] !== true)) continue;
-    if (attacker && !areOpponents(attacker, target)) continue;
-    const pledged = (attack.metalCut ?? []).filter(each => each.uuid === entry.uuid).length;
-    const used = target.getFlag?.(SCOPE, "metalRound");
-    const usedNow = (used?.round === roundKey()) ? (Number(used.n) || 0) : 0;
-    if ((usedNow >= 2) || ((Number(target.system.resources?.power?.stacks) || 0) <= pledged)) continue;
-    const value = Math.floor((Number(target.system.damageReduction) || 0) / 2);
+    if (!target?.isOwner || (entry.uuid === attack.attackerUuid) || (target.system?.effects?.slots?.["fullMetal.reduction"] !== true)) continue;
+    if ((attacker && !areOpponents(attacker, target)) || (target.getFlag?.(SCOPE, "metalRound") === roundKey())) continue;
+    const value = Math.ceil(Math.max(0, Number(target.system.might) || 0) / 2);
     if (!value) continue;
-    cardButton(container, `Full Metal Body - ${target.name}`, `A stack of Power, twice a Round: ${value} off the Wound Roll against you - the stack lost once the attack is done.`, async () => {
-      const now = target.getFlag?.(SCOPE, "metalRound");
-      const n = (now?.round === roundKey()) ? (Number(now.n) || 0) : 0;
-      if (n >= 2) return;
-      await target.setFlag(SCOPE, "metalRound", { round: roundKey(), n: n + 1 });
+    cardButton(container, `Full Metal Body - ${target.name}`, `Once a Round: Damage Reduction ${value} more for this attack - half your Might.`, async () => {
+      if (target.getFlag?.(SCOPE, "metalRound") === roundKey()) return;
+      await target.setFlag(SCOPE, "metalRound", roundKey());
       const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
-      requestEdit(message, { type: "attack", attack: { ...fresh, metalCut: [...(fresh.metalCut ?? []), { uuid: entry.uuid, value }] } });
+      requestEdit(message, { type: "attack", attack: { ...fresh, partyReduction: [...(fresh.partyReduction ?? []),
+        { uuid: entry.uuid, value, by: entry.uuid, label: "Full Metal Body" }] } });
     });
   }
-}
-
-/** Full Metal Body (4)'s, against the one who spent it. */
-function metalParts(attack, target) {
-  const cut = (attack.metalCut ?? []).filter(entry => entry.uuid === target?.uuid).reduce((sum, entry) => sum + (Number(entry.value) || 0), 0);
-  return cut ? [{ label: "Full Metal Body", value: -cut }] : [];
 }
 
 /** Petrification Plating (4): "remove all of your Plates. Increase your Combat Rolls by 1(T) for every Plate removed until the start of your next turn." */
@@ -28731,7 +28712,7 @@ function adaptiveButtons(message, attack, container) {
       await target.setFlag(SCOPE, "adaptiveRound", roundKey());
       const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
       requestEdit(message, { type: "attack", attack: { ...fresh, partyReduction: [...(fresh.partyReduction ?? []),
-        { uuid, value, by: uuid, adaptive: true }] } });
+        { uuid, value, by: uuid, adaptive: true, label: "Adaptive Toughness" }] } });
     });
     container.append(button);
   }
@@ -29815,7 +29796,7 @@ function giantButtons(message, attack, container) {
       await target.setFlag(SCOPE, "giantCalledRound", roundKey());
       const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
       requestEdit(message, { type: "attack", attack: { ...fresh, partyReduction: [...(fresh.partyReduction ?? []),
-        { uuid, value, by: uuid, giant: true }] } });
+        { uuid, value, by: uuid, giant: true, label: "Giant Gene" }] } });
     });
   }
 }
@@ -36692,7 +36673,8 @@ export function beingHitParts(target, attacker, attack, own) {
     // Full Power of the Super Saiyan (3)'s Battle Born, Power of Evil (3)'s Evil Points - spent in Apply effects (hitSpends).
     { label: "Full Power of the Super Saiyan", value: Number(own?.battleBornReduction) || 0 },
     { label: "Power of Evil", value: Number(own?.evilReduction) || 0 },
-    { label: "Party Tactics", value: mine(attack?.partyReduction) },
+    // Party Tactics', Petrification Plating's, Full Metal Body's... each by its own name.
+    ...(attack?.partyReduction ?? []).filter(entry => entry.uuid === target.uuid).map(entry => ({ label: entry.label || "Party Tactics", value: Number(entry.value) || 0 })),
     { label: "Genetic Focus: Yardrat", value: mine(attack?.bioBondReduction) },
     // Super Elastic Body (1): "Increase your Damage Reduction against Physical and Energy Attacks by 2(T)."
     { label: "Super Elastic Body", value: ((slots["elastic.reduction"] === true) && ["physical", "energy"].includes(attack?.foundation)) ? 2 * tier : 0 }
@@ -36788,14 +36770,13 @@ function woundExtraParts(attacker, attack, target, own, taken) {
  * reached and everyone else a hit and Damage from an Attacking Maneuver (the owner's
  * ruling B, 2026-12-10).
  */
-/** An Absolute miss's half: of the Wound Roll against them - less Full Metal Body (4)'s cut, theirs (ruling B) - rounded down. */
-function absoluteHalf(wound, attack, target) {
-  const cut = attack ? metalParts(attack, target).reduce((sum, part) => sum + part.value, 0) : 0;
-  return Math.floor(Math.max(0, (Number(wound?.total) || 0) + cut) / 2);
+/** An Absolute miss's half: of the Wound Roll against them, rounded down. */
+function absoluteHalf(wound) {
+  return Math.floor(Math.max(0, Number(wound?.total) || 0) / 2);
 }
 
 function absoluteOutcome(target, wound, attack = null, own = null, extras = null) {
-  const half = absoluteHalf(wound, attack, target);
+  const half = absoluteHalf(wound);
   // What the one it reached answered it with (the owner's ruling B, 2026-12-10): Divine Muscle's Soak - 1(T) a Super Stack, doubled with True
   // God of Power - half again as the Direct Hit it is treated as; a Barrier's Dice Score off what is left.
   const muscle = attack ? defenceFor(attack, target.uuid)?.divineMuscle : null;
@@ -40266,8 +40247,6 @@ function absoluteMissLine(target, own = null, attack = null, { muscle = 0 } = {}
   const reach = attack ? beingHitParts(target, fromUuidSync(attack.attackerUuid ?? ""), attack, ironGuardPreview(target, own)) : { soak: [], reduction: [] };
   // A Called Shot's Vehicle shelter, as the Wound adds it to their Damage Reduction.
   const shelter = attack ? calledShotShelter(target, isCalledShot(attack)) : 0;
-  // Full Metal Body (4): its cut off the Wound before the half (absoluteHalf) - written inside it, as one rounding: "(Wound - 6) / 2".
-  const cut = attack ? -metalParts(attack, target).reduce((sum, part) => sum + part.value, 0) : 0;
   // Divine Muscle ticked (`muscle`, its Super Stacks' Soak): treated as a Direct Hit - the whole Soak, its own in, half again (absoluteOutcome).
   const soakParts = [...reach.soak, ...(muscle ? [{ label: "Divine Muscle", value: muscle }] : [])];
   const allSoak = soak + partsTotal(soakParts);
@@ -40279,9 +40258,7 @@ function absoluteMissLine(target, own = null, attack = null, { muscle = 0 } = {}
     + `<tr><td>Damage Reduction</td><td>+${reduction}</td></tr>${small ? `<tr><td>${esc("Size Doesn't Matter")}</td><td>+${small}</td></tr>` : ""}`
     + extra.map(part => `<tr><td>${esc(part.label)}</td><td>+${part.value}</td></tr>`).join("")
     + `<tr class="dbu-hw-total"><td>taken off half the Wound</td><td>${total}</td></tr></table>`;
-  const halfOf = cut ? `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="${esc(`Full Metal Body: ${cut} off the Wound Roll before it is halved`)}">`
-    + `(Wound &minus; ${cut}) &divide; 2</span>` : '<span class="dbu-formula-piece dbu-formula-base">Wound &divide; 2</span>';
-  return `${halfOf} &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${
+  return `<span class="dbu-formula-piece dbu-formula-base">Wound &divide; 2</span> &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${
     esc(tip)}">${total}</span>`;
 }
 
@@ -41537,7 +41514,7 @@ async function rollAttackWoundWork(message, attack) {
       // Blocked (the owner's ruling B, 2026-12-10: an Absolute miss is a hit for the one it reached): the Shield takes the half instead.
       const blocked = own.block?.won ? struckWeapon(attack, uuid, own) : null;
       if (blocked) {
-        const half = absoluteHalf(wound, attack, target);
+        const half = absoluteHalf(wound);
         const item = target.items?.get(blocked.itemId);
         const landed = item ? weaponHit(item, target, half, { getTrait, breaker: Boolean(attack.weapon?.breaker) }) : null;
         settledTargets.push({ ...own, absolute: true, counterWound: null, effectiveWound: half, soak: 0, reduction: 0, damage: 0,
@@ -41660,7 +41637,7 @@ async function rollAttackWoundWork(message, attack) {
       ...refinedParts(attacker, target),
       ...dragonLikeParts(attacker, target),
       { label: "Long Shot", value: grantedLongShot(attacker, attack, target) },
-      ...metalParts(attack, target), ...surpriseParts(attack, target, "wound"),
+      ...surpriseParts(attack, target, "wound"),
       { label: "Tai Chi Expert", value: (taiChiWound && !alliesOnScene(attacker).some(ally => ally.uuid === target.uuid))
         ? Math.ceil(Math.max(0, Number(target.system?.might) || 0) / 4) : 0 },
       { label: attack.technique?.name ?? "Technique",
@@ -45952,7 +45929,7 @@ async function rollWeatherFor(message, card, actor) {
   return strikeLightning(actor);
 }
 
-/** What answers the turn once it has begun and its start's choices are made (`turn-begun`) - Explosive Fury (5)'s. */
+/** What answers the turn once it has begun and its start's choices are made (`turn-begun`) - Explosive Fury (6)'s. */
 function turnBegunBlocks(actor) {
   return reactiveFor(actor).filter(entry => (entry.program.blocks ?? []).some(block => String(block.moment ?? "") === "turn-begun")).map(entry => entry.blockId);
 }

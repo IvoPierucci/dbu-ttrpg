@@ -10,8 +10,8 @@ text: >
 
 ---
 
-# Burst Limit, ticked with Apply effects on the entering card: Apoplectic till the end of your next turn (Explosive Fury (5) does not
-# take it back: a State entered with a clock of its own), then Steaming Fury (2), its Sphere Destructive: its Squares Obscured till
+# Burst Limit, ticked with Apply effects on the entering card: Apoplectic till the end of your next turn (Explosive Fury (6) - "the 5th effect", as
+# the site still writes it here - does not take it back: a State entered with a clock of its own), then Steaming Fury (2), its Sphere Destructive: its Squares Obscured till
 # the end of your next turn, in place of the smaller one entering the Raging State may have opened (chat.mjs steamCloud).
 [triggered/transform, 1/encounter, effect 1]
 enterStateLevel(raging, 3, next-turn);

@@ -2,6 +2,8 @@ id: enraged-explosive-fury
 name: Explosive Fury
 order: 1
 slot: trait
+# (5) "If you leave this Transformation, leave the Raging State" - every Level of it, whatever gave them (transformations.mjs leftTransformation).
+leavesStates: raging
 description: >
   You've gone straight past frustrated, mad, and angry; you are absolutely livid.
 text: >
@@ -10,8 +12,9 @@ text: >
   (2)-[Passive]: Ignore all Health Threshold Penalties while in the Furious level of the Raging State.
   (3)-[Passive]: Increase your Soak Value and Wound Rolls by 1(T) while you are not suffering from any Health Threshold Penalties.
   (4)-[Automatic]: If you fail a Steadfast Check, return to the Angry level of the Raging State – exiting any higher levels.
-  (5)-[Automatic/Start of Turn]: If you do not trigger the 1st effect of Explosive Fury, return to the Angry level of the Raging State – exiting any higher levels.
-  (6)-[Triggered, 1/Encounter]: If you target only 1 Character with an Attacking Maneuver while below the Injured Health Threshold, enter the Determined State for the duration of that Attacking Maneuver.
+  (5)-[Automatic]: If you leave this Transformation, leave the Raging State.
+  (6)-[Automatic/Start of Turn]: If you do not trigger the 1st effect of Explosive Fury, return to the Angry level of the Raging State – exiting any higher levels.
+  (7)-[Triggered, 1/Encounter]: If you target only 1 Character with an Attacking Maneuver while below the Injured Health Threshold, enter the Determined State for the duration of that Attacking Maneuver.
 
 ---
 
@@ -38,9 +41,9 @@ if (states.raging >= 2) {
 requires inState("raging");
 setStateLevel(raging, 1);
 
-# (6) Below the Injured Health Threshold, an Attacking Maneuver at one Character, once an Encounter: made in the Determined State - it
+# (7) Below the Injured Health Threshold, an Attacking Maneuver at one Character, once an Encounter: made in the Determined State - it
 # hits automatically, no turn lost.
-[triggered/declare-maneuver, 1/encounter, effect 6]
+[triggered/declare-maneuver, 1/encounter, effect 7]
 requires attackingManeuver && belowThreshold("injured");
 allow attack.determined;
 
@@ -51,8 +54,8 @@ if (thresholdUnpenalized) {
     wound += 1(T);
 }
 
-# (5) Your turn begun without (1) (its start-of-turn block, the 2nd here): back to the Angry Level - but where a Burst Limit holds it off
+# (6) Your turn begun without (1) (its start-of-turn block, the 2nd here): back to the Angry Level - but where a Burst Limit holds it off
 # (Unleashed Rage, Vigorous Boil: the mark).
-[automatic/turn-begun, effect 5]
+[automatic/turn-begun, effect 6]
 requires (states.raging >= 2) && !blockUsed(2) && !hasCondition("burst-rage-mark");
 setStateLevel(raging, 1);

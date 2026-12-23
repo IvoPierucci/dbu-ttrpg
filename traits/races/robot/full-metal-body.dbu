@@ -10,7 +10,7 @@ text: >
   (1)-[Passive]: While you possess 2+ stacks of Power, increase your Damage Reduction by 1(T).
   (2)-[Passive]: While you are above the Injured Health Threshold, ignore all Collision Damage.
   (3)-[Passive]: While you are above the Bruised Health Threshold, you automatically succeed at all Corporeal Clashes that an Opponent has initiated.
-  (4)-[Triggered, 2/Round]: If you are hit by an Opponent’s Attacking Maneuver, you may spend a stack of Power to reduce the Wound Roll by 1/2 of your Damage Reduction. You do not lose this stack of Power until after the Attacking Maneuver is completed.
+  (4)-[Triggered, 1/Round]: If you are hit by an Opponent’s Attacking Maneuver, you may increase your Damage Reduction by 1/2 (rounded up) of your Might for the duration of that Attacking Maneuver.
 
 ---
 
@@ -27,6 +27,6 @@ if (!belowThreshold("injured")) {
 if (!belowThreshold("bruised")) {
     allow fullMetal.corporeal;
 }
-# (4) Hit by an Opponent: a button on its card before the Wound, twice a Round - a stack of Power for half your Damage Reduction off the Wound,
-# the stack lost once it is done (chat.mjs metalButtons).
-allow fullMetal.spend;
+# (4) Hit by an Opponent: a button on its card before the Wound, once a Round - half your Might, rounded up, more Damage Reduction for that
+# attack (chat.mjs metalButtons).
+allow fullMetal.reduction;

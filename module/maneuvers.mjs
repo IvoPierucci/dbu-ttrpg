@@ -1971,7 +1971,7 @@ export async function askCasteKing(actor, declared) {
 }
 
 /**
- * Lifeless Weapon (3): "[Triggered, 1/Encounter]: When making an Attacking Maneuver while below the Injured Health Threshold, you can reduce
+ * Lifeless Weapon (4): "[Triggered, 1/Encounter]: When making an Attacking Maneuver while below the Injured Health Threshold, you can reduce
  * your Life Points to 0 (you are not Defeated until after concluding the Attacking Maneuver) to increase the Wound Roll of that Attacking
  * Maneuver by an amount equal to 1/2 of the Life Points lost." Asked as it is declared - half, rounded down; the Life Points taken as it is
  * paid for, its Defeat held as Final Chance's is (use-maneuver.mjs).

@@ -22,8 +22,9 @@ text: >
   (2)-[Passive]: Ignore all Health Threshold Penalties while in the Furious level of the Raging State.
   (3)-[Passive]: Increase your Soak Value and Wound Rolls by 1(T) while you are not suffering from any Health Threshold Penalties.
   (4)-[Automatic]: If you fail a Steadfast Check, return to the Angry level of the Raging State – exiting any higher levels.
-  (5)-[Automatic/Start of Turn]: If you do not trigger the 1st effect of Explosive Fury, return to the Angry level of the Raging State – exiting any higher levels.
-  (6)-[Triggered, 1/Encounter]: If you target only 1 Character with an Attacking Maneuver while below the Injured Health Threshold, enter the Determined State for the duration of that Attacking Maneuver.
+  (5)-[Automatic]: If you leave this Transformation, leave the Raging State.
+  (6)-[Automatic/Start of Turn]: If you do not trigger the 1st effect of Explosive Fury, return to the Angry level of the Raging State – exiting any higher levels.
+  (7)-[Triggered, 1/Encounter]: If you target only 1 Character with an Attacking Maneuver while below the Injured Health Threshold, enter the Determined State for the duration of that Attacking Maneuver.
 
   Frenzied Assault: The force of your fury pushes you to continue attacking your enemies until they stop moving.
   (1)-[Passive]: While in the Determined State, increase the Attribute Modifier Bonus (FO/MA) of this Transformation by 1(T).
@@ -32,7 +33,7 @@ text: >
   (4)-[Triggered, 1/Round]: If you are targeted by an Attacking Maneuver, you may use the Defend Maneuver without spending a Counter Action. If you do, you must select the Cross Counter option of the Defend maneuver.
 
   BURST LIMIT — Unleashed Rage: Your anger explodes, making you stronger than you've ever been.
-  (1)-[Triggered/Transform]: Enter the Apoplectic Level of the Raging State until the end of your next turn (ignoring the 5th effect of Explosive Fury). If you do, use the Basic Attack Maneuver as an Out-of-Sequence Maneuver. Enter the Determined State for the duration of that Maneuver.
+  (1)-[Triggered/Transform]: Enter the Apoplectic Level of the Raging State until the end of your next turn (ignoring the 6th effect of Explosive Fury). If you do, use the Basic Attack Maneuver as an Out-of-Sequence Maneuver. Enter the Determined State for the duration of that Maneuver.
 
   MASTERY TRAIT — Directed Anger: Channeling your titanic rage, you take control of your anger and use it as a weapon against your foes.
   (1)-[Passive]: While you possess the Guard Down Combat Condition, it does not count as a Combat Condition for the effects of your Opponents.

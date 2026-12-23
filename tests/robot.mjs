@@ -160,8 +160,8 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
   const healthy = robot([traitItem("full-metal-body", 0)]);
   const bruised = robot([traitItem("full-metal-body", 0)], { lifeShare: 0.4 });
   const injured = robot([traitItem("full-metal-body", 0)], { lifeShare: 0.2 });
-  check("Full Metal Body: no Collision Damage above Injured; Corporeal Clashes won while Healthy; its Power for the Wound offered",
-    [[healthy.effects.slots["fullMetal.noCollision"], healthy.effects.slots["fullMetal.corporeal"], healthy.effects.slots["fullMetal.spend"]],
+  check("Full Metal Body: no Collision Damage above Injured; Corporeal Clashes won while Healthy; its Damage Reduction offered",
+    [[healthy.effects.slots["fullMetal.noCollision"], healthy.effects.slots["fullMetal.corporeal"], healthy.effects.slots["fullMetal.reduction"]],
      [bruised.threshold.key, bruised.effects.slots["fullMetal.noCollision"], bruised.effects.slots["fullMetal.corporeal"]],
      [injured.effects.slots["fullMetal.noCollision"], injured.effects.slots["fullMetal.corporeal"]]],
     [[true, true, true], ["bruised", true, undefined], [undefined, undefined]]);
@@ -186,7 +186,7 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
   const CH = read("module", "chat.mjs"), UM = read("module", "use-maneuver.mjs");
   check("wired: Lifeless Weapon's Cognitive and Full Metal Body's Corporeal Clashes won, Lifeless (3)'s Life to 0 held; Guard Robot's Compelled, "
     + "Aid Robot's Life and Ki; Friend Robot read again with the Power; Combat Mode's Charges and Fatigued; no Collision; Full Metal Body's "
-    + "button, its Wound and its Power after; Robot Ripoff's Factor Trait",
+    + "button, half the Might; Robot Ripoff's Factor Trait",
     [CH.includes("((answer === \"cognitive\")") || CH.includes("(((answered === \"cognitive\") && (defender.system.effects?.slots?.[\"lifeless.cognitive\"] === true))"),
      CH.includes("|| ((answered === \"corporeal\") && (defender.system.effects?.slots?.[\"fullMetal.corporeal\"] === true)));"),
      UM.includes("if (declared?.lifelessLife) {"),
@@ -196,10 +196,9 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
      CH.includes("await gainCondition(actor, \"fatigued\", powerHeld);"),
      CH.includes("if (target?.system?.effects?.slots?.[\"fullMetal.noCollision\"] === true) return 0;"),
      CH.includes("if (result && !result.wound) metalButtons(message, answering, container);"),
-     CH.includes("...metalParts(attack, target),"),
-     CH.includes("if (pledged && target?.isOwner) await setResource(target, \"power\","),
+     CH.includes("const value = Math.ceil(Math.max(0, Number(target.system.might) || 0) / 2);"),
      read("module", "racial.mjs").includes('if (trait.grantsFactorTraitOf && getTrait(grants?.factor ?? "")) await addRacialTrait(actor, getTrait(grants.factor), { grantedBy: item.id });')],
-    Array(12).fill(true));
+    Array(11).fill(true));
 }
 
 console.log(failed ? `\n${failed} failing` : "\n0 failing");

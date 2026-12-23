@@ -3357,6 +3357,16 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     await other.setFlag("dbu-ttrpg", "statesWhileLine", lineFlag);
     await T.leftTransformation(other, kkLeft);
     const stateOf = actor => Number(actor.system.states?.["blazing-god"]) || 0;
+    // Explosive Fury (5) (the site's, 2026-12-23): Enraged left, no more Raging, every Level of it - and another left takes nothing with it.
+    const enragedLeft = Object.assign(plainItem("enraged", false), { update: async () => {} });
+    const furyOf = owner => ({ id: "fury", type: "racial", flags: { "dbu-ttrpg": { sourceId: "enraged-explosive-fury" } }, system: { transformation: owner.id } });
+    const angry = writing([enragedLeft, furyOf(enragedLeft)], { ...pool(), states: { raging: 3 } });
+    await T.leftTransformation(angry, enragedLeft);
+    const enragedHeld = plainItem("enraged", false), kaiokenLeft = Object.assign(plainItem("kaioken", false), { update: async () => {} });
+    const still = writing([kaiokenLeft, enragedHeld, furyOf(enragedHeld)], { ...pool(), states: { raging: 2 } });
+    await T.leftTransformation(still, kaiokenLeft);
+    check("Explosive Fury (5): Enraged left, the Raging State left whole - not as another Transformation is left",
+      [Number(angry.system.states?.raging) || 0, Number(still.system.states?.raging) || 0], [0, 2]);
     check("a State until the Divine Saiyan Line is left: gone as True Super Saiyan God is left alone; kept into Super Saiyan Blue (not in use yet), "
       + "with another of the Line in use, and as Kaioken is left",
       [[stateOf(out), out.getFlag("dbu-ttrpg", "statesWhileLine")], [stateOf(up), up.getFlag("dbu-ttrpg", "statesWhileLine").length],

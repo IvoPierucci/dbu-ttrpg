@@ -2268,7 +2268,7 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     for (const key of new Set(statesLeft)) if ((Number(actor.system.states?.[key]) || 0) > 0) await runVerbNamed(actor, "leaveState", [key]);
   }
   // And one entered through a lower Stage's Trait this one had (Super Saiyan 2's Stand Against Evil): left where nothing in use has that Trait now.
-  for (const owner of transformationItems(actor).filter(each => (each.id !== item.id) && !traitThrough(actor, each.id))) {
+  for (const owner of transformationItems(actor).filter(each => (each.id !== item.id) && higherStageOf(item, each, items) && !traitThrough(actor, each.id))) {
     const theirs = [fileOf(owner)?.leavesStates, ...Array.from(actor.items ?? []).filter(each => each.system?.transformation === owner.id)
       .map(each => getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.leavesStates)].flatMap(spec => String(spec ?? "").split(","))
       .map(each => each.trim().toLowerCase()).filter(key => key && ((Number(actor.system.states?.[key]) || 0) > 0));
