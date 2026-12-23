@@ -926,6 +926,7 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   check("wired: opened by Add on the section shown, that tab gone to what is added; what is had not added twice; each column scrolls by itself, no bar drawn",
     [SHEET.includes("return openTransformationMenu(this.actor, { kind: this.#transformationSection, onAdded: kind => {"), OWN.includes("if (!this.actor.isOwner || this.adding.has(id) || transformationItems(this.actor)"),
       /\.dbu-tfm-column \{[^}]*overflow-y: auto[^}]*scrollbar-width: none/.test(CSS)], [true, true, true]);
+  check("its \"!\" takes the mouse, which Foundry's own styles take from an icon in a button", /\.dbu-tfm-asks \{[^}]*pointer-events: auto/.test(CSS), true);
 }
 
 console.log(failed ? `${failed} failing` : "all passing");

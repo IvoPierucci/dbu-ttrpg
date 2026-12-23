@@ -155,6 +155,8 @@ function menuApp() {
     async _renderHTML() {
       const root = document.createElement("div");
       root.className = "dbu-tfm";
+      // Beside the row, not over the next one.
+      root.dataset.tooltipDirection = "RIGHT";
       root.innerHTML = `<input type="search" class="dbu-tfm-search" autocomplete="off" placeholder="Search by name" aria-label="Search by name"/>
         <div class="dbu-tfm-columns"></div>`;
       let waiting = null;

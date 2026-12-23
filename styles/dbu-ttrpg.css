@@ -6731,7 +6731,7 @@
   color: #e0b04a; font-size: 12px; }
 /* Add a Transformation (the owner's design, 2026-12-23; transformation-menu.mjs): the site's Transformation Catalog menu - three columns, each
    scrolling by itself, rows no taller than their text, in the site's own colours. */
-.application.dbu-tf-menu { min-width: 380px; min-height: 160px; }
+.application.dbu-tf-menu { min-width: 440px; min-height: 160px; }
 .application.dbu-tf-menu .window-content { padding: 0; background: #282828; color: #cccccc; overflow: hidden; }
 .dbu-tfm { display: flex; flex-direction: column; height: 100%; min-height: 0; font: 13px/1.2 "Open Sans", "Signika", sans-serif; }
 .dbu-tfm input.dbu-tfm-search { flex: 0 0 auto; width: 100%; height: 26px; padding: 0 8px; border: 0; border-bottom: 1px solid #3b3b3b; border-radius: 0;
@@ -6757,8 +6757,9 @@
 .dbu-tfm button.dbu-tfm-row.had { cursor: default; }
 .dbu-tfm-row i { flex: 0 0 auto; margin: 0; }
 .dbu-tfm-arrow { margin-left: auto !important; color: #8f8f8f; font-size: 9px; }
-.dbu-tfm-asks { color: #e0b04a; font-size: 11px; cursor: help; }
-.dbu-tfm-asks.unmet { color: #e06c6c; }
+/* Foundry takes the mouse from an icon in a button: this one's says what is asked. */
+.dbu-tfm button.dbu-tfm-row .dbu-tfm-asks { color: #e0b04a; font-size: 11px; cursor: help; pointer-events: auto; }
+.dbu-tfm button.dbu-tfm-row .dbu-tfm-asks.unmet { color: #e06c6c; }
 .dbu-tfm-add { visibility: hidden; margin-left: auto !important; color: #dfe288; font-size: 11px; }
 .dbu-tfm-row:hover .dbu-tfm-add, .dbu-tfm-row:focus-visible .dbu-tfm-add, .dbu-tfm-row.had .dbu-tfm-add { visibility: visible; }
 .dbu-tfm-row.had .dbu-tfm-add { color: #7fd69c; }
