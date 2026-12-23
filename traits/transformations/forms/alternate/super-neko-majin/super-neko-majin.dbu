@@ -1,0 +1,41 @@
+id: super-neko-majin
+name: Super Neko Majin
+type: form
+subtype: alternate
+racial: Neko Majin
+prerequisites: You have been in a Combat Encounter in which a character has entered the Super Saiyan 1 Transformation (or any of its Variants)
+line: super-saiyan
+stage: 1
+tier: 2+
+stress: 12
+variantOf: super-saiyan-1
+aspects: Variant (Super Saiyan 1), Enhanced Save (Impulsive/Corporeal), Super Saiyan Form, Raging, Glowing, Light Dependent, Draining (LV1), Power High (LV2)
+bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T)
+text: >
+  Racial Requirement: Neko / Transformation Type: Form / Form Type: Alternate / Prerequisite(s): You have been in a Combat Encounter in which a character has entered the Super Saiyan 1 Transformation (or any of its Variants) / Transformation Line: Super Saiyan / Transformation Stage: 1 / Stress Test Requirement: 12 / Tier of Power Requirement. 2+
+  Aspects: Variant (Super Saiyan 1), Enhanced Save (Impulsive/Corporeal), Super Saiyan Form, Raging, Glowing, Light Dependent, Draining (LV1), Power High (LV2)
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN +1(T) · MA +1(T) · PE –
+
+  I’m Shining!! (S-Cells): You’ve copied the golden power of the Super Saiyan, and the flame of power surrounding you shines with that golden gleam.
+  (1)-[Triggered/Transform, Triggered/Start of Combat Round, Resource]: Gain a stack of Dama Charge (max. S+1).
+  (2)-[Passive]: For each stack of Power you possess, increase the Wound Rolls of your Copied Techniques by 1(T).
+  (3)-[Passive]: While you have 2+ stacks of Power, increase the Tier of Power Extra Dice by 1 Category and increase your Soak Value by 1(T).
+  (4)-[Passive]: When you trigger the 6th or 7th effect of Neko Majin-Dama, you may spend 2 Dama Charges (for the 6th effect) or a Dama Charge (for the 7th effect) to apply that effect without counting towards its [x/Encounter] Keyword.
+  (5)-[1/Round]: You may spend a stack of Dama Charge to use the Power Up Maneuver as an Instant Maneuver.
+  (6)-[1/Round]: You may spend a stack of Dama Charge to use the Defend Maneuver without spending a Counter Action.
+  (7)-[Triggered, 1/Round]: If you use a Copied Technique, you may spend up to 2 stacks of Dama Charge to apply an equal amount of Energy Charges.
+  (8)-[Triggered/Power, 1/Encounter]: Set your amount of Dama Charges to their maximum.
+
+  MASTERY TRAIT
+  Mastered Mimicry: Y
+  (1)-[Permanent]: Super Neko Majin loses the Draining Aspect.
+  (2)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  (3)-[Passive]: Increase your Surgency by S(T).
+  (4)-[Triggered]: When you use the 3rd effect of Golden Power, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+  (5)-[Triggered]: Each time you gain a stack of Dama Charge, regain Life and Ki Points equal to 1/4 (rounded up) of your Surgency.
+  (6)-[Triggered/Threshold]: Gain a stack of Dama Charge. Upon gaining a stack of Dama Charge through this effect, double the amount of Life and Ki Points regained through the 5th effect of Mastered Mimicry.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).
+# A Variant of Super Saiyan 1: Golden Power inherited, S-Cells and the Mastery Trait replaced.

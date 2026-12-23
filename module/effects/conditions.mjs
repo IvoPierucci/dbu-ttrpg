@@ -1120,6 +1120,14 @@ const PREDICATES = {
   knockedSuffers: (scope, id) => suffers(globalThis.fromUuidSync?.(scope.context?.knockedUuid ?? ""), id),
   targetsAllSuffer: (scope, id) => (targets => (targets.length > 0) && targets.every(who => areOpponents(who, scope.data?.parent) && suffers(who, id)))(
     targetActors(scope)),
+  /** The Signature Technique used is a Copied one - I'm Shining!! (7)'s. */
+  usingCopied: scope => Boolean(scope.context?.maneuver?.copied),
+  /** An Energy Charge put on it as it is declared by that Trait - "through the second effect of Quick to Master" (Awoken Saiya Power (5)). */
+  chargedThrough: (scope, id) => (name => Boolean(name) && [].concat(scope.context?.chargedBy ?? []).includes(name))(traitLookup(String(id?.value ?? id ?? ""))?.name),
+  /** This Round's Inferior among its targets - Tuffle Hybrid (1)'s. */
+  targetsInferior: scope => (inferior => Boolean(inferior?.uuid)
+    && (inferior.round === `${globalThis.game?.combat?.id ?? "none"}:${globalThis.game?.combat?.round ?? 0}`)
+    && targetActors(scope).some(who => who?.uuid === inferior.uuid))(scope.data?.parent?.getFlag?.("dbu-ttrpg", "inferior")),
   /** One of its targets at least, an Opponent, suffering from it - "that target a Branded Opponent". */
   targetsAnySuffer: (scope, id) => targetActors(scope).some(who => areOpponents(who, scope.data?.parent) && suffers(who, id)),
   /** The Weapon a Trait had you design (`grantsWeaponDesign`), one of it, in hand - by that Trait's id. */

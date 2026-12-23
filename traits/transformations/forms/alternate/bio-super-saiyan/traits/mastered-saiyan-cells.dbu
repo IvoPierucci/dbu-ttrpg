@@ -1,0 +1,32 @@
+id: bio-super-saiyan-mastered-saiyan-cells
+name: Mastered Saiyan Cells
+order: 3
+slot: mastery
+mastery: 1
+# Its [Permanent] effect: it holds outside the Transformation too.
+permanent: 1
+# (1)
+aspects: -Draining, -Power High
+# (2) The Superior State as the Raging State for the Raging Aspect (its file reads superiorAsRaging).
+superiorAsRaging: true
+description: >
+  You’ve acclimated to the surging power, making it wholly your own.
+text: >
+  Mastered Saiyan Cells: You’ve acclimated to the surging power, making it wholly your own.
+  (1)-[Permanent]: Bio Super Saiyan loses both the Draining and Power High Aspects.
+  (2)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  (3)-[Triggered]: When you use the 3rd effect of Golden Power, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+  (4)-[Triggered/Superior, 1/Encounter]: Maximize your Adaptation Points.
+
+---
+
+# (1), (2) Its header.
+
+# (3) Superior in place of Golden Power (3)'s Raging - this block is its Triggered/Automatic button, its Moment never fired: Automatic,
+# Superior; Triggered, asked which (chat.mjs ragingOrSuperior).
+[triggered/superior-instead, effect 3]
+allow raging.superiorInstead;
+
+# (4) Entering the Superior State, once an Encounter: the Adaptation Points to their Maximum.
+[triggered/state/superior, 1/encounter, effect 4]
+fillResource(adaptation);

@@ -3,6 +3,8 @@ name: Golden Blood
 order: 6
 optionOf: super-saiyan-resurgence-golden-resurgence
 optionEffect: 4
+needsTransformation: descended-super-saiyan
+keepsEffect: descended-super-saiyan-awoken-saiya-power 5
 description: >
   You gain access to the 5th effect of Awoken Saiya Power.
 text: >
@@ -10,4 +12,4 @@ text: >
 
 ---
 
-# Awoken Saiya Power (5): Descended Super Saiyan's, not in the system yet.
+# Awoken Saiya Power (5), kept while this applies (its header's `keepsEffect`).

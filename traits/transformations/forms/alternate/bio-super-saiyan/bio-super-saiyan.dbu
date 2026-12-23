@@ -1,0 +1,40 @@
+id: bio-super-saiyan
+name: Bio Super Saiyan
+type: form
+subtype: alternate
+racial: Bio-Android
+prerequisites: Saiyan Genes Factor Trait
+line: super-saiyan
+stage: 1
+tier: 2+
+stress: 12
+variantOf: super-saiyan-1
+aspects: Variant (Super Saiyan 1), Enhanced Save (Impulsive/Corporeal), Super Saiyan Form, Raging, Glowing, Light Dependent, Draining (LV1), Power High (LV1)
+bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T)
+description: >
+  As a hybridized being with the cells of a Saiyan, you’re able to reach deep and tap into the mythical power of the Super Saiyan. You become engulfed in the golden glow, your aura becoming a similar shade as it flares around you, your power surging! You may not be a true blue Saiyan, but that doesn’t mean you can’t become Super in your own right.
+text: >
+  As a hybridized being with the cells of a Saiyan, you’re able to reach deep and tap into the mythical power of the Super Saiyan. You become engulfed in the golden glow, your aura becoming a similar shade as it flares around you, your power surging! You may not be a true blue Saiyan, but that doesn’t mean you can’t become Super in your own right.
+
+  Racial Requirement: Bio-Android / Transformation Type: Form / Form Type: Alternate / Prerequisite(s): Saiyan Genes Factor Trait / Transformation Line: Super Saiyan / Transformation Stage: 1 / Stress Test Requirement: 12 / Tier of Power Requirement. 2+
+  Aspects: Variant (Super Saiyan 1), Enhanced Save (Impulsive/Corporeal), Super Saiyan Form, Raging, Glowing, Light Dependent, Draining (LV1), Power High (LV1)
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN +1(T) · MA +1(T) · PE –
+
+  Mixed S-Cells (S-Cells): The latent power within your DNA surges, granting you greater power.
+  (1)-[Passive]: For each stack of Battle Creation, increase your Surgency by 1(T).
+  (2)-[Passive]: While you possess 2+ stacks of Battle Creation, increase your Tier of Power Extra Dice by 1 Dice Category and increase your Combat Rolls by 1(T).
+  (3)-[1/Round]: While you possess a stack of Battle Creation, you may spend 3 Adaptation Points to use the Power Up Maneuver as an Instant Maneuver.
+  (4)-[Triggered, 1/Round]: If you spend 2+ Adaptation Points on the Strike or Wound Roll of an Attacking Maneuver, apply Tier of Power Extra Dice an additional time to the Wound Roll of that Attacking Maneuver (ignoring the usual limitations).
+  (5)-[Triggered, 1/Encounter]: If you succeed at the Steadfast Check for the 4th effect of Saiyan Genes, enter the Superior State until the end of your next turn.
+
+  MASTERY TRAIT
+  Mastered Saiyan Cells: You’ve acclimated to the surging power, making it wholly your own.
+  (1)-[Permanent]: Bio Super Saiyan loses both the Draining and Power High Aspects.
+  (2)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  (3)-[Triggered]: When you use the 3rd effect of Golden Power, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+  (4)-[Triggered/Superior, 1/Encounter]: Maximize your Adaptation Points.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).
+# A Variant of Super Saiyan 1: Golden Power inherited, S-Cells and the Mastery Trait replaced.

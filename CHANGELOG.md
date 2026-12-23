@@ -6,14 +6,19 @@ What each version brought, in broad strokes. Every change is described in its co
 ## Unreleased
 
 - **Brilliant Evolution** (Arcosian, Legendary Form): Brilliant Plating with its 3 Evolution Traits, Shining Evolution, its two Mastery Traits, Maximum the Overwhelm, and the 19 Brilliant
-  Evolution Traits - the one that goes with the Evolution Trait Overwhelming Fighter gave is chosen by itself. True Brilliant Evolution, its Evolved Stage, waits on its page.
+  Evolution Traits - the one that goes with the Evolution Trait Overwhelming Fighter gave is chosen by itself.
 - **Splendid Evolution** has what waited on it: it is Brilliant Evolution for your effects, with Maximum the Overwhelm and a Brilliant Evolution Trait. One added before this has to be
   added again to get them.
 - **Formation** (any Race, Alternate Form): Power of Love and its Ally's Empower, Storm of Love and Love-Struck, the three Forms of Love, its two Mastery Traits, and its Battle Uniform with the
   Lovely Clothes Quality. **Style of Formation** has what waited on it: a Form of Love and that Battle Uniform.
 - **Demon God** (Demon Race or Demon Clansman Factor, Legendary Form): Terror of the Demon God, Devilish Divinity, Danger of the Demon God with its **Divine Tool** - a Weapon of Grade 5 on the
   Gear tab, built on its own sheet -, its two Mastery Traits, and its Battle Uniform with the Dressed for Violence and Demonic Violence Qualities. Its **Branded** Combat Condition takes 1(bT) off
-  Combat Rolls and Soak Value now, wherever it comes from (Power of a Demon God's too, whose Clash offers only Opponents short of Long Range). Superior Demon God waits on its page.
+  Combat Rolls and Soak Value now, wherever it comes from (Power of a Demon God's too, whose Clash offers only Opponents short of Long Range).
+- **Superior Demon God** and **True Brilliant Evolution**, the Evolved Stages of Demon God and Brilliant Evolution, each given by its last Mastery Trait. One had already: added by hand.
+- **Descended Super Saiyan** (Earthling, Saiyan Ancestry), **Bio Super Saiyan** (Bio-Android, Saiyan Genes) and **Super Neko Majin** (Neko Majin, with its Dama Charges): Variants of Super Saiyan 1.
+  **Super Saiyan Resurgence**'s Golden Blood, Golden Cells and Golden Whiskers work.
+- **Dark Ki** (any Race, Enhancement, a Variant of Evil Aura), its 3 Grades with its two Mastery Traits. **Dark Ki: Unleashed** has what waited on it.
+- **Tuffleization** (Neo-Tuffle, Lesser Awakening): whoever is possessed by one with it has it too while they are, with a Primary Racial Trait of theirs to choose and the Tuffleized Form.
 - Effects that ask what your Opponents suffer from (Chosen by the Mind (1), Demon God's) are worked out again as soon as that changes.
 - Ruler (3), Minion Supporter (2), Risky Bet (2), Desperate Rally, two of Desperate Support's effects and Free Flowing Stance left all but one point of their bonus - or penalty - behind for
   good when they ran out. They end whole now. One already stuck on a character is taken off by hand, among its Conditions.

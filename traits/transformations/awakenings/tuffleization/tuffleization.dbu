@@ -1,0 +1,31 @@
+id: tuffleization
+name: Tuffleization
+type: awakening
+subtype: lesser
+origin: body
+racial: Neo-Tuffle
+prerequisites: Parasite Subrace
+tier: 1+
+maxStacks: 1
+bonuses: FO +1, IN +1, MA +1
+# Tuffle Hybrid (3): whoever is possessed by one with it has it too, a Level 2 Temporary Awakening, while they are (chat.mjs possessCharacter).
+givenWithPossession: true
+description: >
+  Obtaining a strong body is only the first step for a Tuffle. To truly make it theirs, they must mold it into something more. With white hair, and markings resembling your true form, you’ve turned a mighty vessel into the ultimate weapon. You’ve achieved Tuffleization!
+text: >
+  Obtaining a strong body is only the first step for a Tuffle. To truly make it theirs, they must mold it into something more. With white hair, and markings resembling your true form, you’ve turned a mighty vessel into the ultimate weapon. You’ve achieved Tuffleization!
+
+  Racial Requirement: Neo-Tuffle / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Body / Prerequisite(s): Parasite Subrace / Maximum No of Stacks: 1
+  Tier of Power Requirement. 1+
+  AG – · FO +1 · TE – · SC – · IN +1 · MA +1 · PE –
+
+  Tuffle Hybrid: Combining your Neo-Tuffle nature with your host, you draw out more of their power.
+  (1)-[Triggered, 1/Round]: If you target your Inferior with a Signature Technique, apply an Energy Charge to that Attacking Maneuver.
+  (2)-[Passive]: Increase your Wound Rolls against your Inferior by 1(T).
+  (3)-[Passive]: While you are a Possessing Character, the Character who possesses the Overtaken Awakening has access to Tuffleization (ignoring the Racial Requirement) as a Level 2 Temporary Awakening while they have the Overtaken Awakening. They cannot lose access to Tuffleization while they have the Overtaken Awakening with you as the Possessing Character.
+  (4)-[Passive]: If you have a stack of Overtaken, upon gaining access to this Awakening, select and gain access to another Primary Racial Trait from your Possessing Character while you possess Tuffleization. If you do not already have access to it, you must select Tuffle Superiority for this effect.
+  (5)-[Passive]: If you have a stack of Overtaken, upon gaining access to this Awakening, you gain access to the Tuffleized Form Evolved Stage for all of your Forms.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

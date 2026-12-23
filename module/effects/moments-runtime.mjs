@@ -337,7 +337,7 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   const covered = {};
   const resources = resourceUpdates(actor, slots, covered);
   // Gained, where that is a Moment of its own - Comfort's - answered once written.
-  const gained = resources ? GAINED_MOMENTS.filter(name =>
+  const gained = resources ? [...new Set([...GAINED_MOMENTS, ...Object.keys(resources).filter(name => asksStacksGained(actor, name))])].filter(name =>
     (Number(resources[name]?.stacks) || 0) > (Number(actor.system.resources?.[name]?.stacks) || 0)) : [];
   // How many of each, read before they are written.
   const counts = Object.fromEntries(gained.map(name => [name,
@@ -483,6 +483,12 @@ export async function stacksGained(actor, names, counts = {}, through = "") {
     await offerTriggers(actor, moment, context);
     await fireMoment(actor, moment, context);
   }
+  // Any other whose effects ask for it by its name (`stacks-gained/<resource>`).
+  for (const name of names.filter(each => asksStacksGained(actor, each))) {
+    const context = { gained: Math.max(1, Number(counts[name]) || 1), ...(through ? { through } : {}) };
+    await offerTriggers(actor, `stacks-gained/${name}`, context);
+    await fireMoment(actor, `stacks-gained/${name}`, context);
+  }
   // Comfort's - Comfortable Count's "If you gain a stack of Comfort".
   if (names.includes("comfort")) {
     await offerTriggers(actor, "comfort-gained");
@@ -491,6 +497,11 @@ export async function stacksGained(actor, names, counts = {}, through = "") {
   if (!names.some(name => String(name).startsWith("battleborn"))) return;
   await offerTriggers(actor, "battle-born");
   return fireMoment(actor, "battle-born");
+}
+
+/** Whether an effect of theirs answers that Resource gained (`stacks-gained/<resource>`). */
+function asksStacksGained(actor, name) {
+  return reactiveFor(actor).some(entry => String(entry.program.blocks?.[0]?.moment ?? "") === `stacks-gained/${name}`);
 }
 
 /** The Resources whose stacks gained are a Moment where an effect writes them - Comfort's. */
@@ -532,7 +543,11 @@ async function runVerb(actor, call, context) {
         flags: { "dbu-ttrpg": { check: steadfastCheckFlag(actor, roll, natural,
           { target, base, passed, ...((args[1] && !["life", "saiyan-genes"].includes(String(args[1]))) ? { enter: [String(args[1]), args[2] ?? null] } : {}) }) } } });
       // Dormant Saiya Power (2): "If you succeed, set your Life Points to 1."
-      if (passed && (String(args[1]) === "life")) return actor.update({ "system.life.value": 1 });
+      if (passed && (String(args[1]) === "life")) {
+        await actor.update({ "system.life.value": 1 });
+        const { answerFor } = await import("../chat.mjs");
+        return void await answerFor(actor, "steadfast-made/life", {});
+      }
       // Saiyan Genes (4), (5): Life 1 under the Critical Health Threshold, Adaptation Points to their Maximum, Battle Creation to 3 asked.
       if (passed && (String(args[1]) === "saiyan-genes")) return (await import("../chat.mjs")).saiyanGenesPassed(actor);
       if (passed && args[1]) return enterState(actor, args[1], 1, args[2] ?? null);
@@ -1283,6 +1298,8 @@ async function runVerb(actor, call, context) {
     case "timeSkip": return (await import("../chat.mjs")).timeSkip(actor, context);
     case "timeLag": return (await import("../chat.mjs")).timeLag(actor);
     case "thresholdForKi": return (await import("../chat.mjs")).thresholdForKi(actor, Number(args[0]) || 0);
+    case "lifeForStacks": return (await import("../chat.mjs")).lifeForStacks(actor, String(args[0] ?? ""), Number(args[1]) || 0, String(args[2] ?? "") === "all");
+    case "upkeepWhileIn": return (await import("../chat.mjs")).upkeepWhileIn(actor, String(args[0] ?? ""), String(args[1] ?? ""), Math.max(0, Number(args[2]) || 0), call?.use ?? null);
     case "clashForEither": return (await import("../chat.mjs")).clashForCondition(actor, [args[0], ...args.slice(2)], context, call?.use ?? null, 0, String(args[1] ?? ""));
     case "enterStateSpared": return (await import("../chat.mjs")).enterSurgingSpared(actor, () => enterState(actor, args[0], args[1], args[2]));
     case "drawDesign": return (await import("../racial.mjs")).drawDesign(actor, String(args[0] ?? ""));

@@ -1,0 +1,24 @@
+id: im-shining-surge
+name: Neko Majin-Dama (Dama Charges)
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+surge: true
+stacksCost: damacharge 2
+# A Special Maneuver, open while its Trait effect applies (its `allow`).
+special: true
+source: Core Rule
+description: >
+  2 stacks of Dama Charge: a Surge of your choice, not one of Neko Majin-Dama’s uses.
+text: >
+  (4)-[Passive]: When you trigger the 6th or 7th effect of Neko Majin-Dama, you may spend 2 Dama Charges (for the 6th effect) or a Dama Charge (for the 7th effect) to apply that effect without counting towards its [x/Encounter] Keyword.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A (2 stacks of Dama Charge)
+  –Effect: 2 stacks of Dama Charge: a Surge of your choice, not one of Neko Majin-Dama’s uses.
+
+---
+
+# The Surge asked as the Surge Maneuver asks it (`surge: true`).

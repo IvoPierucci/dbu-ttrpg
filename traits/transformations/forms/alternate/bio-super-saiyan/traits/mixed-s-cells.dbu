@@ -1,0 +1,44 @@
+id: bio-super-saiyan-mixed-s-cells
+name: Mixed S-Cells
+order: 1
+slot: trait
+replaces: S-Cells
+description: >
+  The latent power within your DNA surges, granting you greater power.
+text: >
+  Mixed S-Cells (S-Cells): The latent power within your DNA surges, granting you greater power.
+  (1)-[Passive]: For each stack of Battle Creation, increase your Surgency by 1(T).
+  (2)-[Passive]: While you possess 2+ stacks of Battle Creation, increase your Tier of Power Extra Dice by 1 Dice Category and increase your Combat Rolls by 1(T).
+  (3)-[1/Round]: While you possess a stack of Battle Creation, you may spend 3 Adaptation Points to use the Power Up Maneuver as an Instant Maneuver.
+  (4)-[Triggered, 1/Round]: If you spend 2+ Adaptation Points on the Strike or Wound Roll of an Attacking Maneuver, apply Tier of Power Extra Dice an additional time to the Wound Roll of that Attacking Maneuver (ignoring the usual limitations).
+  (5)-[Triggered, 1/Encounter]: If you succeed at the Steadfast Check for the 4th effect of Saiyan Genes, enter the Superior State until the end of your next turn.
+
+---
+
+# (1) A stack of Battle Creation (Saiyan Genes'): Surgency 1(T).
+[passive, effect 1]
+if (hasResource("battlecreation")) {
+    surgency += battlecreation.stacks * 1(T);
+}
+
+# (2) 2+ of them.
+[passive, effect 2]
+if (stacksAtLeast(2, "battlecreation")) {
+    dice.extra.category += 1;
+    combatRolls += 1(T);
+}
+
+# (3) With one, 3 Adaptation Points for the Power Up, once a Round - an Instant of its own (maneuvers/).
+[passive, effect 3]
+if (hasResource("battlecreation")) {
+    allow maneuver.mixed-s-cells-power-up;
+}
+
+# (4) An attack's Wound Roll with 2+ Adaptation Points spent on it or on its Strike Roll, once a Round: the Tier of Power Extra Dice once more on it.
+[triggered/adaptation-on-roll, 1/round, effect 4]
+requires attackWoundRolled && attackSpentAtLeast(2);
+adaptationWound.extraDice = true;
+
+# (5) Saiyan Genes (4)'s Steadfast Check made, once an Encounter: the Superior State till the end of your next turn.
+[triggered/saiyan-genes-passed, 1/encounter, effect 5]
+enterState(superior, 1, next-turn);

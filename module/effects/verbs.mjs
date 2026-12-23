@@ -85,6 +85,19 @@ export const VERBS = Object.freeze({
     doc: "The Opponent the Moment names - who lost the Clash - loses Life Points equal to the named Attribute's Modifier: "
        + "Psychic's \"reduce that Opponent's Life Points by your Insight Modifier\"."
   },
+  lifeForStacks: {
+    args: [2, 3],
+    names: [0, 2],
+    doc: "Life Points spent for as many stacks of a Resource: which, at most how many (bT) - how many, asked; `all`, as many as there is room for "
+       + "(chat.mjs lifeForStacks) - Disorientating Darkness (5)."
+  },
+  upkeepWhileIn: {
+    args: [3, 3],
+    names: [0, 1],
+    wantsUse: true,
+    doc: "A State this effect holds you in while in its Transformation (enterStateWhileIn): so many stacks of a Resource spent, or it is left - asked "
+       + "where they are held, left where they are not (chat.mjs upkeepWhileIn) - Disorientating Darkness (6)."
+  },
   clashForEither: {
     args: [5, 9],
     wantsUse: true,

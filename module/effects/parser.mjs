@@ -552,7 +552,7 @@ const PREDICATE_NAMES = new Set([
   "enteredThrough",
   // One of the same Trait's effects used this Round, by its place; an Aspect had through a Mastered Transformation.
   "blockUsed", "aspectMastered",
-  "clashWith", "attackerSuffers", "struckSuffers", "knockedSuffers", "targetsAllSuffer", "targetsAnySuffer", "opponentSuffers", "wieldsDesign", "studying", "ignoresState", "ignoresCondition",
+  "clashWith", "attackerSuffers", "struckSuffers", "knockedSuffers", "targetsAllSuffer", "targetsAnySuffer", "chargedThrough", "opponentSuffers", "wieldsDesign", "studying", "ignoresState", "ignoresCondition",
   "aspectInUse", "inOriginalOf", "inTransformation", "enteredKind", "aspectLost", "enhancementsAtLeast", "awakeningsNamedAtLeast", "transformedTierAtLeast", "ignoresAspect",
   // The Maneuver declared has that many ranks of an Advantage or more (Refined Control's "the Efficiency Advantage or 2+ ranks of Homing").
   "advantageRanksAtLeast"
@@ -699,7 +699,7 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   // Greed of the Hera's 7th ignored this turn (Galaxy at the Brink's).
   "powerHeld",
   // An Ultimate Signature Technique being declared (Questing Wisdom's).
-  "usingUltimate", "usingSignature",
+  "usingUltimate", "usingSignature", "usingCopied", "targetsInferior",
   // Your Surging Focus Defeated; Surging's second effect ignored (Surging's).
   "defeatedFocus", "surgingSpared",
   // Hit by an Opponent's attack, not an Ally's (Superior's).

@@ -836,7 +836,7 @@ const check = (label, actual, expected) => {
      CH.includes('flavor: `Steadfast Check - ${THRESHOLDS.bruised.label} - passed automatically (Dormant Saiya Power)` });'),
      CH.includes('automatic = automatic.filter(key => key !== "bruised");'),
      dp.script.includes("steadfastEnter(-2, life);"),
-     RT.includes('if (passed && (String(args[1]) === "life")) return actor.update({ "system.life.value": 1 });')],
+     RT.includes('if (passed && (String(args[1]) === "life")) {\n        await actor.update({ "system.life.value": 1 });')],
     [["Earthling", 1], ["saiyan-ancestry", "body", 0, "warriorblood", 3], true, true, true, true]);
 }
 

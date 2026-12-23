@@ -1,0 +1,72 @@
+id: super-neko-majin-im-shining
+name: I’m Shining!!
+order: 1
+slot: trait
+replaces: S-Cells
+resource: damacharge
+resourceLabel: Dama Charge
+# S+1: its S in (1).
+resourceMax: 1
+description: >
+  You’ve copied the golden power of the Super Saiyan, and the flame of power surrounding you shines with that golden gleam.
+text: >
+  I’m Shining!! (S-Cells): You’ve copied the golden power of the Super Saiyan, and the flame of power surrounding you shines with that golden gleam.
+  (1)-[Triggered/Transform, Triggered/Start of Combat Round, Resource]: Gain a stack of Dama Charge (max. S+1).
+  (2)-[Passive]: For each stack of Power you possess, increase the Wound Rolls of your Copied Techniques by 1(T).
+  (3)-[Passive]: While you have 2+ stacks of Power, increase the Tier of Power Extra Dice by 1 Category and increase your Soak Value by 1(T).
+  (4)-[Passive]: When you trigger the 6th or 7th effect of Neko Majin-Dama, you may spend 2 Dama Charges (for the 6th effect) or a Dama Charge (for the 7th effect) to apply that effect without counting towards its [x/Encounter] Keyword.
+  (5)-[1/Round]: You may spend a stack of Dama Charge to use the Power Up Maneuver as an Instant Maneuver.
+  (6)-[1/Round]: You may spend a stack of Dama Charge to use the Defend Maneuver without spending a Counter Action.
+  (7)-[Triggered, 1/Round]: If you use a Copied Technique, you may spend up to 2 stacks of Dama Charge to apply an equal amount of Energy Charges.
+  (8)-[Triggered/Power, 1/Encounter]: Set your amount of Dama Charges to their maximum.
+
+---
+
+# (1) S + 1 stacks of Dama Charge at most: one as it is entered, and at the start of every Combat Round.
+[passive, effect 1]
+damacharge.max += $S;
+
+[triggered/transform, effect 1]
+damacharge.stacks += 1;
+
+[triggered/start-of-round, effect 1]
+damacharge.stacks += 1;
+
+# (2) A stack of Power: 1(T) on the Wound Rolls of your Copied Techniques.
+[passive, effect 2]
+wound.copied += power.stacks * 1(T);
+
+# (3) 2+ of them.
+[passive, effect 3]
+if (power.stacks >= 2) {
+    dice.extra.category += 1;
+    soakValue += 1(T);
+}
+
+# (4) Neko Majin-Dama (6) for 2 Dama Charges - a Maneuver of its own (maneuvers/) - and its (7) for one, offered beside it (chat.mjs damaRerollOption): neither
+# one of its x an Encounter.
+[passive, effect 4]
+if (majinDama.integrated >= 1) {
+    allow maneuver.im-shining-surge;
+}
+nekoDama.rerollFor.damacharge += 1;
+
+# (5) The Power Up for a Dama Charge, once a Round - an Instant of its own (maneuvers/).
+[passive, effect 5]
+allow maneuver.im-shining-power-up;
+
+# (6) The Defend Maneuver, once a Round: a Dama Charge in place of its Counter Action.
+[triggered/counter-maneuver, 1/round, chosen, effect 6]
+requires counterManeuver("defend") && hasResource("damacharge");
+damacharge.stacks -= 1;
+allow counter.free;
+
+# (7) A Copied Technique, once a Round: up to 2 stacks, an Energy Charge each - how many asked under its box.
+[triggered/declare-maneuver, 1/round, chosen, effect 7]
+requires usingCopied && hasResource("damacharge");
+stackCharges.damacharge = 2;
+
+# (8) The Power Up, once an Encounter: the Dama Charges at their most.
+[triggered/power, 1/encounter, effect 8]
+requires roomFor("damacharge");
+damacharge.stacks += $S + 1;

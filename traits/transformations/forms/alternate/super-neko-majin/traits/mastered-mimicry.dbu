@@ -1,0 +1,44 @@
+id: super-neko-majin-mastered-mimicry
+name: Mastered Mimicry
+order: 3
+slot: mastery
+mastery: 1
+# Its [Permanent] effect: it holds outside the Transformation too.
+permanent: 1
+# (1)
+aspects: -Draining
+# (2) The Superior State as the Raging State for the Raging Aspect (its file reads superiorAsRaging).
+superiorAsRaging: true
+text: >
+  Mastered Mimicry: Y
+  (1)-[Permanent]: Super Neko Majin loses the Draining Aspect.
+  (2)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  (3)-[Passive]: Increase your Surgency by S(T).
+  (4)-[Triggered]: When you use the 3rd effect of Golden Power, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+  (5)-[Triggered]: Each time you gain a stack of Dama Charge, regain Life and Ki Points equal to 1/4 (rounded up) of your Surgency.
+  (6)-[Triggered/Threshold]: Gain a stack of Dama Charge. Upon gaining a stack of Dama Charge through this effect, double the amount of Life and Ki Points regained through the 5th effect of Mastered Mimicry.
+
+---
+
+# (1), (2) Its header.
+
+# (3) Surgency S(T).
+[passive, effect 3]
+surgency += $S * 1(T);
+
+# (4) Superior in place of Golden Power (3)'s Raging - this block is its Triggered/Automatic button, its Moment never fired: Automatic,
+# Superior; Triggered, asked which (chat.mjs ragingOrSuperior).
+[triggered/superior-instead, effect 4]
+allow raging.superiorInstead;
+
+# (5) A quarter of your Surgency, rounded up, in Life and Ki Points for each stack of Dama Charge gained.
+[triggered/stacks-gained/damacharge, effect 5]
+life.value += gained * ceil(surgency / 4);
+ki.value += gained * ceil(surgency / 4);
+
+# (6) Knocked through a Health Threshold: a stack of Dama Charge, (5)'s Life and Ki Points for it given twice - once by it, once here.
+[triggered/threshold, effect 6]
+requires roomFor("damacharge");
+damacharge.stacks += 1;
+life.value += ceil(surgency / 4);
+ki.value += ceil(surgency / 4);

@@ -1,0 +1,38 @@
+id: descended-super-saiyan-one-with-saiya-power
+name: One with Saiya Power
+order: 3
+slot: mastery
+mastery: 1
+# Its [Permanent] effect: it holds outside the Transformation too.
+permanent: 1
+# (1)
+aspects: -Draining, -Exhausting
+# (2) The Superior State as the Raging State for the Raging Aspect (its file reads superiorAsRaging).
+superiorAsRaging: true
+description: >
+  You have made the dormant power in your blood your own, awakening deeper levels of hidden strength.
+text: >
+  One with Saiya Power: You have made the dormant power in your blood your own, awakening deeper levels of hidden strength.
+  (1)-[Permanent]: Descended Super Saiyan loses the Draining and Exhausting Aspects.
+  (2)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  (3)-[Passive]: Ignore the 2nd effect of the Surging State if you enter it through the 6th effect of Awoken Saiya Power.
+  (4)-[Triggered]: When you use the 3rd effect of Golden Power, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+  (5)-[Triggered/Threshold]: Use a Ki Surge as an Out-of-Sequence Maneuver. If you do, regain Life Points equal to 1/2 of your Surgency.
+
+---
+
+# (1), (2) Its header.
+
+# (3) Read by Awoken Saiya Power (6).
+[passive, effect 3]
+allow mark.awoken-surging;
+
+# (4) Superior in place of Golden Power (3)'s Raging - this block is its Triggered/Automatic button, its Moment never fired: Automatic,
+# Superior; Triggered, asked which (chat.mjs ragingOrSuperior).
+[triggered/superior-instead, effect 4]
+allow raging.superiorInstead;
+
+# (5) Knocked through a Health Threshold: a Ki Surge out of sequence, and half your Surgency in Life Points.
+[triggered/threshold, outOfSequence, effect 5]
+surge(ki);
+life.value += floor(surgency / 2);

@@ -1,0 +1,34 @@
+id: true-brilliant-evolution-over-the-over
+name: Over the Over
+order: 2
+slot: mastery
+mastery: 1
+# Its [Permanent] effect: it holds outside the Transformation too.
+permanent: 1
+# (1)
+aspects: -Draining
+description: >
+  The staggering difference in strength between you and your enemies leaves even your most hated foes in awe of your power.
+text: >
+  Over the Over: The staggering difference in strength between you and your enemies leaves even your most hated foes in awe of your power.
+  (1)-[Permanent]: True Brilliant Evolution loses the Draining Aspect.
+  (2)-[Passive]: Increase the Dice Category of your Tier of Power Extra Dice by 2 Categories.
+  (3)-[1/Round]: As an Instant Maneuver, convert 2 stacks of Overwhelm into a stack of Over-Maxium. If you do, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver.
+  (4)-[Triggered/Start of Turn, 1/Encounter]: Until the start of your next turn, you have no limit to your number of Overwhelm or Over-Maximum stacks.
+
+---
+
+# (1) Its header.
+
+# (2) The Tier of Power Extra Dice 2 Categories larger.
+[passive, effect 2]
+dice.extra.category += 2;
+
+# (3) 2 stacks of Overwhelm for one of Over-Maximum, and the Basic Attack out of sequence: an Instant of its own, once a Round (maneuvers/).
+[passive, effect 3]
+allow maneuver.over-the-over-conversion;
+
+# (4) The start of your turn, once an Encounter: no limit to either till the start of your next turn (its mark, conditions/).
+[triggered/start-of-turn, 1/encounter, chosen, effect 4]
+gain(over-the-over-mark);
+expires(over-the-over-mark, start-of-next-turn);

@@ -46,4 +46,4 @@ clashForEither(branded, broken, start, near, cognitive);
 
 # (7) Danger of the Demon God (1) at every Opponent, once an Encounter - in its place: ticked, that one left unticked.
 [triggered/start-of-turn, 1/encounter, chosen, effect 7]
-areaClash(cognitive, all, branded);
+areaClash(cognitive, all, branded, through-danger-of-the-demon-god);

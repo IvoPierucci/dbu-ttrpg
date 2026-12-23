@@ -23,7 +23,7 @@ text: >
 
 # (1) The start of your turn: a Clash (Cognitive) at an Opponent not at Long Range, asked - won, Branded till the start of your next turn.
 [triggered/start-of-turn, chosen, effect 1]
-clashForCondition(branded, start, near, cognitive);
+clashForCondition(branded, start, near, cognitive, through-danger-of-the-demon-god);
 
 # (2) Wound Rolls against an Opponent suffering from a Combat Condition.
 [passive, effect 2]

@@ -6394,6 +6394,7 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
       const answered = (await import("./chat.mjs")).declarationMomentPreview(actor, { maneuver, targets: target ? [target] : [],
         attackingManeuver: true, kiWager: Number(declared.kiWager) || 0, divinePaid: declared.costPool === "dkp",
         favoredProfile: M.favoredElement(actor, declared.profile), profiles: profilesOf(maneuver, declared), advantages, ...(glass ? { glass: true } : {}),
+        ...(declared.earthlingCharge ? { chargedBy: declared.earthlingCharge } : {}),
         ...(declared.glassForced ? { glassForced: true } : {}) }, { answers: state.answers ?? {}, glassForced: Boolean(declared.glassForced) });
       const { charges: momentCharges = 0, ...onIt } = answered;
       collected += momentCharges;
@@ -6424,7 +6425,9 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
     // Every Profile it is of (`ofProfile`, `profileChosenBy`).
     profiles: profilesOf(maneuver, declared),
     // Stacks its window put on it already, lost once it is over (Overwhelming Assault (2), Last Resource (3)): not there to spend again (stacksFree).
-    ...(declared.overwhelm?.spent ? { declaredStacks: { overwhelm: declared.overwhelm.spent } } : {}) } : {};
+    ...(declared.overwhelm?.spent ? { declaredStacks: { overwhelm: declared.overwhelm.spent } } : {}),
+    // Whose Energy Charge its window put on it (`chargedThrough`).
+    ...(declared.earthlingCharge ? { chargedBy: declared.earthlingCharge } : {}) } : {};
   // The Advantages on it as declared - those this use added in its window, and Energy Control's Homing (advantageRanksAtLeast).
   const declaredAdvantages = declared ? [...(declared.advantages ?? []), ...(declared.energyHoming ? ["homing"] : [])] : null;
   await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [], ...wagerContext,
@@ -7227,6 +7230,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       if (surgeCost > 0) await refundManeuverCost(actor, maneuver);
       return false;
     }
+    // Its price in stacks (`stacksCost` - I'm Shining!! (4)'s 2 Dama Charges), paid once it is taken.
+    const [stack, many] = String(getTrait(maneuver.id)?.stacksCost ?? "").trim().split(/\s+/);
+    if (stack) await (await import("./chat.mjs")).spendStacks(actor, stack, Number(many) || 1);
     await payActions(actor, maneuver);
     await recordManeuverUse(actor, maneuver);
     await recordManeuverType(actor, maneuver.type);

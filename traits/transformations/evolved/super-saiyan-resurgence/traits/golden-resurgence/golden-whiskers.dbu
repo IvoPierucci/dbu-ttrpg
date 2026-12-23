@@ -3,6 +3,8 @@ name: Golden Whiskers
 order: 8
 optionOf: super-saiyan-resurgence-golden-resurgence
 optionEffect: 4
+needsTransformation: super-neko-majin
+keepsEffect: super-neko-majin-im-shining 1 4
 description: >
   You gain access to the 1st and 4th effects of I’m Shining!!
 text: >
@@ -10,4 +12,4 @@ text: >
 
 ---
 
-# I'm Shining!! (1) and (4): Super Neko Majin's, not in the system yet.
+# I'm Shining!! (1) and (4), kept while this applies (its header's `keepsEffect`).

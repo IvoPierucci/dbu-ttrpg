@@ -1,0 +1,26 @@
+id: mixed-s-cells-power-up
+name: Mixed S-Cells
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+stacksCost: adaptation 3
+makes: power-up
+# A Special Maneuver, open while its Trait effect applies (its `allow`).
+special: true
+source: Core Rule
+description: >
+  3 Adaptation Points: the Power Up Maneuver as an Instant Maneuver.
+text: >
+  (3)-[1/Round]: While you possess a stack of Battle Creation, you may spend 3 Adaptation Points to use the Power Up Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A (3 Adaptation Points)
+  –Effect: 3 Adaptation Points: the Power Up Maneuver as an Instant Maneuver.
+
+---
+
+[on used]
+maneuverOutOfSequence(power-up);

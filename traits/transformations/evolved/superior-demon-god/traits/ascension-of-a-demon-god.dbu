@@ -1,0 +1,38 @@
+id: superior-demon-god-ascension-of-a-demon-god
+name: Ascension of a Demon God
+order: 1
+slot: trait
+description: >
+  Your dark, godly might can lay waste to any challenger who opposes you.
+text: >
+  Ascension of a Demon God: Your dark, godly might can lay waste to any challenger who opposes you.
+  (1)-[Passive]: Increase the Dice Score of your Cognitive Clashes through the 1st effect of Danger of the Demon God by 1(T).
+  (2)-[Passive]: Increase your Damage Reduction by 1(T) while there is a Branded Opponent.
+  (3)-[Passive]: Increase your Greater Dice by 1 Dice Category while there is a Branded Opponent.
+  (4)-[Passive]: Your Armed Attacks made with your Divine Tool have the Natural Result of their Strike and Wound Rolls increased by 1.
+  (5)-[Triggered/Surging]: Enter the Superior State until the start of your next turn.
+
+---
+
+# (1) The Clashes Danger of the Demon God (1) opens - at one Opponent, or at all of them through Terror of the Demon God (7) (chat.mjs throughClashBonus).
+[passive, effect 1]
+clash.through.danger-of-the-demon-god += 1(T);
+
+# (2), (3) A Branded Opponent on the scene, not Defeated.
+[passive, effect 2]
+if (opponentSuffers("branded")) {
+    damageReduction += 1(T);
+}
+
+[passive, effect 3]
+if (opponentSuffers("branded")) {
+    dice.greater.category += 1;
+}
+
+# (4) An Armed Attack with the Divine Tool: 1 on the Natural Result of its Strike and Wound (gear.mjs designNatural).
+[passive, effect 4]
+weapon.designNatural += 1;
+
+# (5) Entering the Surging State: the Superior State till the start of your next turn.
+[triggered/state/surging, effect 5]
+enterState(superior, 1, start-of-next-turn);

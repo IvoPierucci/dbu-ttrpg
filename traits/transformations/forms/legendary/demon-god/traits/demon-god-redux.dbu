@@ -5,6 +5,8 @@ slot: mastery
 mastery: 2
 # Its [Permanent] effects: they hold outside the Transformation too.
 permanent: 1, 2
+# (1)
+grantsTransformation: superior-demon-god
 # (2)
 aspects: +Natural (LV1)
 description: >
@@ -16,6 +18,4 @@ text: >
 
 ---
 
-# (1) The Superior Demon God Evolved Stage: its page not given yet.
-
-# (2) Its header.
+# (1), (2) Its header.

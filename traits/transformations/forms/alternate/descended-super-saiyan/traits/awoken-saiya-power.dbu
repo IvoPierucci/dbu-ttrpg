@@ -1,0 +1,70 @@
+id: descended-super-saiyan-awoken-saiya-power
+name: Awoken Saiya Power
+order: 1
+slot: trait
+replaces: S-Cells
+# Its [Constant] effect: a [Triggered] one that may be used outside the Transformation (the user's).
+constant: 4
+description: >
+  The power of your ancestor’s blood awakens in you, granting you the increased might of a Super Saiyan.
+text: >
+  Awoken Saiya Power (S-Cells): The power of your ancestor’s blood awakens in you, granting you the increased might of a Super Saiyan.
+  (1)-[Passive]: For every stack of Warrior Blood, increase your Surgency by 1(T).
+  (2)-[Passive]: While you possess 2+ stacks of Warrior Blood, increase your Tier of Power Extra Dice by 1 Dice Category and increase your Damage Reduction by 1(T).
+  (3)-[Passive]: While you are below the Injured Health Threshold, increase your Combat Rolls and Soak Value by 1(T).
+  (4)-[Constant]: If you succeed at the Steadfast Check for the second effect of Dormant Saiya Power, use a Healing Surge as an Out-of-Sequence Maneuver. Then, if you are not already in this Transformation, you may use the Transformation Maneuver as an Out-of-Sequence Maneuver to enter this Transformation.
+  (5)-[Triggered, 1/Round]: If you use a Signature Technique and apply an Energy Charge to that Signature Technique through the second effect of Quick to Master, increase its Wound Roll by 1(T) for every stack of Warrior Blood you possess.
+  (6)-[Triggered, 1/Encounter]: Upon succeeding at a Steadfast Check, you may enter the Surging State until the end of your turn.
+
+---
+
+# (1) A stack of Warrior Blood (Dormant Saiya Power's): Surgency 1(T).
+[passive, effect 1]
+if (hasResource("warriorblood")) {
+    surgency += warriorblood.stacks * 1(T);
+}
+
+# (2) 2+ of them.
+[passive, effect 2]
+if (stacksAtLeast(2, "warriorblood")) {
+    dice.extra.category += 1;
+    damageReduction += 1(T);
+}
+
+# (3) Below Injured.
+[passive, effect 3]
+if (belowThreshold("injured")) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}
+
+# (4) Dormant Saiya Power (2)'s Steadfast Check made: a Healing Surge - and, not in it, the Transformation Maneuver out of sequence, its window listing this
+# one alone.
+[triggered/steadfast-made/life, outOfSequence, effect 4]
+surge(healing);
+if (!inTransformation("descended-super-saiyan")) {
+    transformationOutOfSequence("This");
+}
+
+# (5) A Signature Technique with Quick to Master (2)'s Energy Charge on it, once a Round: 1(T) on its Wound for each stack of Warrior Blood.
+[triggered/declare-maneuver, 1/round, effect 5]
+requires usingSignature && chargedThrough("quick-to-master") && hasResource("warriorblood");
+attack.woundAdd += warriorblood.stacks * 1(T);
+
+# (6) A Steadfast Check made - a Health Threshold's, or Dormant Saiya Power (2)'s - once an Encounter: the Surging State till the end of your turn; its 2nd
+# effect ignored with One with Saiya Power (3).
+[triggered/steadfast-passed, 1/encounter, chosen, effect 6]
+if (flagged("mark.awoken-surging")) {
+    enterStateSpared(surging, 1, turn);
+}
+if (!flagged("mark.awoken-surging")) {
+    enterState(surging, 1, turn);
+}
+
+[triggered/steadfast-made/life, 1/encounter, chosen, effect 6]
+if (flagged("mark.awoken-surging")) {
+    enterStateSpared(surging, 1, turn);
+}
+if (!flagged("mark.awoken-surging")) {
+    enterState(surging, 1, turn);
+}

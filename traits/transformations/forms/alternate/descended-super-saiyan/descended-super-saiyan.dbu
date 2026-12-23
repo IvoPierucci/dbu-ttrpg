@@ -1,0 +1,42 @@
+id: descended-super-saiyan
+name: Descended Super Saiyan
+type: form
+subtype: alternate
+racial: Earthling
+prerequisites: Saiyan Ancestry Factor
+line: super-saiyan
+stage: 1
+tier: 2+
+stress: 12
+variantOf: super-saiyan-1
+aspects: Variant (Super Saiyan 1), Enhanced Save (Impulsive/Corporeal), Super Saiyan Form, Raging, Glowing, Light Dependent, Draining (LV1), Exhausting
+bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T)
+description: >
+  One of your ancestors was a glorious warrior of the Saiyan race, and over time, that blood, however diluted, made its way into you. Thanks to your lineage, you are one of the few Earthlings with the ability to unlock the dormant power of your ancestor’s blood, tapping into the coveted golden power of times of yore.
+text: >
+  One of your ancestors was a glorious warrior of the Saiyan race, and over time, that blood, however diluted, made its way into you. Thanks to your lineage, you are one of the few Earthlings with the ability to unlock the dormant power of your ancestor’s blood, tapping into the coveted golden power of times of yore.
+
+  Racial Requirement: Earthling / Transformation Type: Form / Form Type: Alternate / Prerequisite(s): Saiyan Ancestry Factor / Transformation Line: Super Saiyan / Transformation Stage: 1 / Stress Test Requirement: 12 / Tier of Power Requirement. 2+
+  Aspects: Variant (Super Saiyan 1), Enhanced Save (Impulsive/Corporeal), Super Saiyan Form, Raging, Glowing, Light Dependent, Draining (LV1), Exhausting
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN +1(T) · MA +1(T) · PE –
+
+  Awoken Saiya Power (S-Cells): The power of your ancestor’s blood awakens in you, granting you the increased might of a Super Saiyan.
+  (1)-[Passive]: For every stack of Warrior Blood, increase your Surgency by 1(T).
+  (2)-[Passive]: While you possess 2+ stacks of Warrior Blood, increase your Tier of Power Extra Dice by 1 Dice Category and increase your Damage Reduction by 1(T).
+  (3)-[Passive]: While you are below the Injured Health Threshold, increase your Combat Rolls and Soak Value by 1(T).
+  (4)-[Constant]: If you succeed at the Steadfast Check for the second effect of Dormant Saiya Power, use a Healing Surge as an Out-of-Sequence Maneuver. Then, if you are not already in this Transformation, you may use the Transformation Maneuver as an Out-of-Sequence Maneuver to enter this Transformation.
+  (5)-[Triggered, 1/Round]: If you use a Signature Technique and apply an Energy Charge to that Signature Technique through the second effect of Quick to Master, increase its Wound Roll by 1(T) for every stack of Warrior Blood you possess.
+  (6)-[Triggered, 1/Encounter]: Upon succeeding at a Steadfast Check, you may enter the Surging State until the end of your turn.
+
+  MASTERY TRAIT
+  One with Saiya Power: You have made the dormant power in your blood your own, awakening deeper levels of hidden strength.
+  (1)-[Permanent]: Descended Super Saiyan loses the Draining and Exhausting Aspects.
+  (2)-[Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  (3)-[Passive]: Ignore the 2nd effect of the Surging State if you enter it through the 6th effect of Awoken Saiya Power.
+  (4)-[Triggered]: When you use the 3rd effect of Golden Power, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+  (5)-[Triggered/Threshold]: Use a Ki Surge as an Out-of-Sequence Maneuver. If you do, regain Life Points equal to 1/2 of your Surgency.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).
+# A Variant of Super Saiyan 1: Golden Power inherited, S-Cells and the Mastery Trait replaced.

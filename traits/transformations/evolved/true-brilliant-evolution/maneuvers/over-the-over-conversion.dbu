@@ -1,0 +1,28 @@
+id: over-the-over-conversion
+name: Over the Over
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+usableWhen: overwhelm.stacks >= 2 && roomFor("overmaximum")
+usableSaid: needs 2 stacks of Overwhelm and room for one of Over-Maximum.
+# A Special Maneuver, open while its Trait effect applies (its `allow`).
+special: true
+source: Core Rule
+description: >
+  2 stacks of Overwhelm for one of Over-Maximum, then the Basic Attack Maneuver out of sequence.
+text: >
+  (3)-[1/Round]: As an Instant Maneuver, convert 2 stacks of Overwhelm into a stack of Over-Maxium. If you do, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A (2 stacks of Overwhelm)
+  –Effect: 2 stacks of Overwhelm for one of Over-Maximum, then the Basic Attack Maneuver out of sequence.
+
+---
+
+[on used]
+overwhelm.stacks -= 2;
+overmaximum.stacks += 1;
+offerOneOf(basic-attack);

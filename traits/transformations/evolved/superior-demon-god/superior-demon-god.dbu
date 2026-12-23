@@ -1,0 +1,31 @@
+id: superior-demon-god
+name: Superior Demon God
+type: evolved
+subtype: legendary
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Unique (Demon God)
+racial:
+prerequisites: Fully Mastered Demon God
+tier: 5+
+stress: +3
+aspects: Pinnacle (LV1), Scaling (LV1), Peaked
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+description: >
+  You have fully awakened your inner demonic nature, bringing you ever greater power. As your inner darkness grows, so too does your dark, divine might. With towering strength that stands head and shoulders above others of your kind, you are no longer merely an unholy deity; you are a Superior Demon God.
+text: >
+  You have fully awakened your inner demonic nature, bringing you ever greater power. As your inner darkness grows, so too does your dark, divine might. With towering strength that stands head and shoulders above others of your kind, you are no longer merely an unholy deity; you are a Superior Demon God.
+
+  Evolved Stage Type: Unique (Demon God) / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): Fully Mastered Demon God / Stress Test Requirement: +3 / Tier of Power Requirement: 5+
+  Aspects: Pinnacle (LV1), Scaling (LV1), Peaked
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Ascension of a Demon God: Your dark, godly might can lay waste to any challenger who opposes you.
+  (1)-[Passive]: Increase the Dice Score of your Cognitive Clashes through the 1st effect of Danger of the Demon God by 1(T).
+  (2)-[Passive]: Increase your Damage Reduction by 1(T) while there is a Branded Opponent.
+  (3)-[Passive]: Increase your Greater Dice by 1 Dice Category while there is a Branded Opponent.
+  (4)-[Passive]: Your Armed Attacks made with your Divine Tool have the Natural Result of their Strike and Wound Rolls increased by 1.
+  (5)-[Triggered/Surging]: Enter the Superior State until the start of your next turn.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

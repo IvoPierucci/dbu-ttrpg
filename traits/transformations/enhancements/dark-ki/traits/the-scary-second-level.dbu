@@ -1,0 +1,47 @@
+id: dark-ki-the-scary-second-level
+name: The Scary Second Level
+order: 4
+slot: mastery
+mastery: 1
+# Its [Permanent] effect: it holds outside the Transformation too.
+permanent: 1
+# (1)
+aspects: +Graded
+text: >
+  The Scary Second Level (1): Y
+  (1)-[Permanent]: Dark Ki gains the Graded Aspect.
+  (2)-[Passive]: Ignore the 1st effect of Disorientating Darkness.
+  (3)-[Passive]: Reduce the amount of Evil Points you must spend to not leave the Raging State through the 6th effect of Disorientating Darkness by G(bT).
+  (4)-[Triggered, 1/Round]: While in the 2nd (or higher) Grade of Dark Ki, if you target an Opponent below the Injured Health Threshold with a Signature Technique, you may apply an Energy Charge to that Attacking Maneuver.
+  (5)-[Graded]: Dark Ki has 2 Grades. Each Evil Aura Grade:
+  • Sets the AMB (Attribute Modifier Bonus) of Evil Aura for the listed Attribute to the amount listed on the Grades table.
+  • Sets the Stress Test Requirement for this Transformation.
+  • Sets your maximum amount of Evil Points.
+  Grades | AMB (FO/MA) | Stress Test | Evil Point Maximum |
+  1 | 1(T) | 13 | 10(bT) |
+  2 | 2(T) | 15 | 12(bT) |
+
+---
+
+# (1) Its header; (5) its Grades, on the Transformation's.
+
+# (2) Disorientating Darkness (1) ignored: its 1(bT) given back. (5) By Grade: 10, 12, 15(bT) Evil Points at most.
+[passive, effect 2]
+evilpoints.max += 1(bT);
+
+[passive, effect 5]
+if ($G == 2) {
+    evilpoints.max += 2(bT);
+}
+if ($G >= 3) {
+    evilpoints.max += 5(bT);
+}
+
+# (3) Read by Disorientating Darkness (6).
+[passive, effect 3]
+allow mark.darkness-graded;
+
+# (4) In the 2nd Grade or higher, a Signature Technique at an Opponent below Injured, once a Round: an Energy Charge.
+[triggered/declare-maneuver, 1/round, effect 4]
+requires $G >= 2 && usingSignature && targetBelowThreshold("injured");
+attack.energyCharges += 1;

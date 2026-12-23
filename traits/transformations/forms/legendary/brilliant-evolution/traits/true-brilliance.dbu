@@ -7,6 +7,8 @@ mastery: 2
 permanent: 1, 2
 # (1) Weakening, Exhausting and Draining lost, Perfect Ki Control gained.
 aspects: -Weakening, -Exhausting, -Draining, +Perfect Ki Control
+# (2)
+grantsTransformation: true-brilliant-evolution
 description: >
   Shining brightly over the battlefield, you radiate unmatched glory.
 text: >
@@ -16,6 +18,4 @@ text: >
 
 ---
 
-# (1) Its header.
-
-# (2) The True Brilliant Evolution Evolved Stage, given: its page is not in the system yet (`grantsTransformation: true-brilliant-evolution` then).
+# (1), (2) Its header.

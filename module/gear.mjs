@@ -1704,6 +1704,11 @@ function designFree(actor, item) {
   return Boolean(item?.flags?.["dbu-ttrpg"]?.design) && (actor?.system?.effects?.slots?.["weapon.noDesignPenalty"] === true);
 }
 
+/** What is added to the Natural Result of the Strike and Wound Rolls made with it (`weapon.designNatural` - Ascension of a Demon God (4)). */
+function designNatural(actor, item) {
+  return item?.flags?.["dbu-ttrpg"]?.design ? applySlot(actor?.system?.effects?.slots, "weapon.designNatural", 0) : 0;
+}
+
 /**
  * Karmic Edge's Energy Charge, against an Opponent of the Alignment chosen for it: "Good/Pure
  * Good" is 1 and up, "Evil/Pure Evil" -1 and down. Against the one the attack was declared at.
@@ -1788,7 +1793,8 @@ export function weaponAttack(item, attacker, { profile = "", calledShot = false,
       ...((applySlot(data.effects?.slots, "wound.dueling", 0) && (as.size === "standard")
         && (wieldedWeapons(Array.from(attacker?.items ?? [])).length === 1))
         ? [{ label: "Dueling Specialist", value: applySlot(data.effects?.slots, "wound.dueling", 0) }] : [])],
-    strikeNatural: applySlot(slots, "weapon.strikeNatural", 0),
+    strikeNatural: applySlot(slots, "weapon.strikeNatural", 0) + designNatural(attacker, item),
+    woundNatural: designNatural(attacker, item),
     // The Critical Target of its Strike and Wound at an Opponent suffering from what it names (chat.mjs sharpTarget).
     criticalVs: Object.fromEntries(Object.entries(slots).filter(([key]) => key.startsWith("weapon.criticalVs."))
       .map(([key, held]) => [key.slice("weapon.criticalVs.".length), applySlot({ [key]: held }, key, 0)])),

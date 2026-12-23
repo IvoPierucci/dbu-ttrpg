@@ -198,9 +198,23 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   access are the owner's (docs/RULINGS.md, Transformations), and down to Sign by the Transformation Maneuver. Mine: (1) - Instinctual
   Combat's effects written in the Trait, applied only where Complete's is not had.
 
+### The seven the Evolved Stages waited on: what is left (2026-12-23, Ivo's Claude)
+Superior Demon God, True Brilliant Evolution, Descended Super Saiyan, Bio Super Saiyan, Super Neko Majin, Dark Ki, Tuffleization - from their pages on dbu-rpg.com, which the owner told me to look up myself for these.
+tests/evolved.mjs checks them; each played in the simulator; untested in Foundry.
+- **To confirm, mine:**
+  - Awoken Saiya Power (6): any Steadfast Check, a Health Threshold's or Dormant Saiya Power (2)'s; once an Encounter between them.
+  - Mixed S-Cells (4): 2 Adaptation Points on the Strike, or 2 on the Wound - not 1 and 1.
+  - I'm Shining!! (4): with its x uses gone, Neko Majin-Dama's (6) and (7) may still be had for Dama Charges - never without an Integrated Majin-Dama.
+  - Mastered Mimicry (5): once for each stack gained - filled from 0 to 2 by I'm Shining!! (8), twice.
+  - Over the Over (3): the 2 stacks must be of Overwhelm; an Over-Maximum does not count as two there. (4): what is over the usual most as it ends is kept, none gained till below it.
+  - Disorientating Darkness (5) made [Automatic] by Controlled Dark Ki (4): all it can, up to 3(bT) Life Points and never the last one. (6): paying each Combat Round or leaving the Raging State is the player's choice.
+  - Tuffle Hybrid (3): the possessed has Tuffleization as long as the possession lasts. (4): it may be changed on its Options tab.
+- **The table's:** that a character entered Super Saiyan 1 in a Combat Encounter of yours (Super Neko Majin's Prerequisite). Tuffle Hybrid (5) looks for Overtaken as Tuffleization is gained: Overtaken gained later, Tuffleized Form is
+  added by hand. Overtaken's own (3)-(5), (7), as before.
+
 ### Demon God: what is left (2026-12-23, Ivo's Claude)
 Built from dbu-rpg.com/demon-god/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry.
-- **Waits on other pages:** Superior Demon God, the Evolved Stage Demon God Redux (1) gives.
+- **Superior Demon God**, the Evolved Stage Demon God Redux (1) gives, came after (below).
 - **To confirm, mine:**
   - Terror (2): Branded is not taken off by any effect while a Demon God is on the other side, whoever's it is; it goes by its own end, or by the GM's hand on the sheet.
   - Terror (3): your Dodge, Parry and Power Flare against a Branded Opponent have the dice again too. One roll at several with only some of them Branded: those dice are rolled once, apart, for the Branded alone.
@@ -220,14 +234,14 @@ Built from dbu-rpg.com/formation/ (the owner's link). tests/evolved.mjs checks i
 
 ### Brilliant Evolution: what is left (2026-12-23, Ivo's Claude)
 Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry. The owner's rulings: docs/RULINGS.md, Transformations.
-- **Waits on another page:** True Brilliant Evolution, the Evolved Stage True Brilliance (2) gives.
+- **True Brilliant Evolution**, the Evolved Stage True Brilliance (2) gives, came after (above).
 - **Readings, mine:** "Reduce your Overwhelm Stacks by 2" (Furious Onslaught (1)) may be paid with Over-Maximum too; Redirected Energy (2)'s one stack and what goes by how many you hold (Last
   Resource (3)) are Overwhelm's alone. "The reduction from the effects of Draining" is what Draining takes in all. Freezing Tactics (1) is the Unique Abilities tab's mode, as Marvelous Magic.
 
 ### The Evolved Stages menu: to confirm (2026-12-23, Ivo's Claude)
 31 Evolved Stages built from the pages of the site's Evolved Stages menu (the owner's word). tests/evolved.mjs checks them; most were played in the simulator; untested in Foundry.
 - **The owner's answers (2026-12-23):** docs/RULINGS.md, Transformations.
-- **Wait on another page:** Dark Ki: Unleashed (Dark Ki, its Disorientating Darkness: (4) and half of (1)); Super Saiyan Resurgence (Golden Blood, Golden Cells, Golden Whiskers - Descended, Bio, Super Neko Majin); Tuffleized Form's Tuffleization. Sparking Aura and Red-Eyed Namekian are named already (`notBeside`).
+- **What waited on another page** is built (the section above): Dark Ki: Unleashed (4), Super Saiyan Resurgence's Golden Blood, Cells and Whiskers, Tuffleized Form's Tuffleization.
 - **Readings, mine:**
   - Furious Form (6): one Strike Roll answers everyone it targets - the Energy Charge is on the attack as soon as the Botch is taken; missing all, there is no Wound Roll to have it.
   - Supreme Form (3): the base Tier of Power 1 higher for everything that reads it, a Ki Point Cost at the Tier there was before. Supreme Form (1) is said beside an Enhancement alone.
@@ -275,6 +289,8 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-23 (Ivo's Claude):** the seven Transformations the Evolved Stages waited on (above, to confirm). In ADDING-CONTENT: Moments `stacks-gained/<resource>` and `steadfast-made/<what>`, `lifeForStacks`,
+  `upkeepWhileIn`, `through-<name>`, `wound.copied`, `usingCopied`, `chargedThrough`, `targetsInferior`, `grantsRacialOf: possessor`, `givenWithPossession`; a Surge priced with `stacksCost` takes it.
 - **2026-12-23 (Ivo's Claude):** **Demon God** and Branded's own effect (above, to confirm). For whoever writes effects - in ADDING-CONTENT: `dice.extra.timesVs`, `conditionKept`, `weapon.criticalVs`, `attack.natural`,
   `clashForEither`, `enterStateSpared`, `grantsWeaponDesign`, a limit `1 + $M/encounter`. A worn piece's Bonus may depend on its wearer now (craftedReading's `data`).
 - **2026-12-23 (Ivo's Claude):** **Formation**, and what Style of Formation waited on (above, to confirm); marks whose stacks are an amount end whole (`stacksAnAmount`). For whoever writes effects - all in

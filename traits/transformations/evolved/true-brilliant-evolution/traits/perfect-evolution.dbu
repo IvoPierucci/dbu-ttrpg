@@ -1,0 +1,35 @@
+id: true-brilliant-evolution-perfect-evolution
+name: Perfect Evolution
+order: 1
+slot: trait
+description: >
+  You have achieved a level of perfection in your radiance that is truly without equal.
+text: >
+  Perfect Evolution: You have achieved a level of perfection in your radiance that is truly without equal.
+  (1)-[Passive]: Increase your Combat Rolls by 1(T) while you possess at least 1 stack of Over-Maximum.
+  (2)-[Passive]: Double the reduction to your Ki Point Costs from the Perfect Ki Control Aspect when applied to your Signature Techniques.
+  (3)-[Passive]: Increase your maximum number of Over-Maximum stacks by 1.
+  (4)-[Triggered/Power, 1/Round]: Gain a stack of Over-Maximum.
+
+---
+
+# (1) A stack of Over-Maximum.
+[passive, effect 1]
+if (hasResource("overmaximum")) {
+    combatRolls += 1(T);
+}
+
+# (2) Perfect Ki Control's 1(T) once more on a Signature Technique, where the Aspect is had.
+[passive, effect 2]
+if (aspectInUse("perfect-ki-control")) {
+    signature.kiCost -= 1(T);
+}
+
+# (3) A stack of Over-Maximum more at most.
+[passive, effect 3]
+overmaximum.max += 1;
+
+# (4) The Power Up, once a Round: a stack of Over-Maximum.
+[triggered/power, 1/round, effect 4]
+requires roomFor("overmaximum");
+overmaximum.stacks += 1;

@@ -29,6 +29,9 @@
  *                                   (`$pastSkill`, `$pastAttribute` in its script; the Talent given; the Tier on its flag)
  *   grantsWeapon: chosen            the Weapon Category its `choose: weaponCategory` names (Integrated Weapon's); with
  *   grantsWeaponQualities: <ids>    Qualities on it in no Slot
+ *   grantsRacialOf: possessor       a Racial Trait of the Character possessing them (Overtaken's), `grantsRacialFirst: <trait>` alone where that one is not
+ *                                   had yet; none while nobody possesses them (Tuffle Hybrid (4))
+ *   grantsTransformationWith: <awakening> <id>   that Transformation too, where they have that Awakening as this is gained (Tuffle Hybrid (5))
  *   grantsWeaponDesign: true        that Weapon a design of its owner's: not Integrated, built on its Item's sheet as any other, marked with
  *                                   the Trait's id (`flags.design`) - `weapon.noDesignPenalty`, `wieldsDesign("<trait>")`, `drawDesign(<trait>)`
  *                                   read it (Danger of the Demon God's Divine Tool)
@@ -2295,6 +2298,9 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   const chosenTransformation = (item.system?.chosen ?? []).find(entry => entry.key === trait.id)?.value ?? "";
   await giveTransformations(actor, item, trait, listOf(trait.grantsTransformation).map(id => ((id === "chosen") ? chosenTransformation : id)));
   for (const option of chosenOptions(item)) await giveTransformations(actor, item, trait, listOf(option.grantsTransformation), option.id);
+  const [withAwakening, withIt] = String(trait.grantsTransformationWith ?? "").trim().split(/\s+/);
+  if (withIt && Array.from(actor.items).some(each => (each.type === "transformation") && (each.system?.transformationId === withAwakening)
+    && ((Number(each.system?.stacks) || 0) > 0))) await giveTransformations(actor, item, trait, [withIt]);
   return item;
 }
 
@@ -2538,14 +2544,31 @@ export function racialGrantChoices(file, actor, keep = "") {
   const race = String(file?.grantsRacialOf ?? "");
   if (!race) return [];
   const importance = String(file.grantsRacialImportance ?? "");
+  if (race === "possessor") return possessorTraits(file, actor, importance, keep);
   const had = new Set(Array.from(actor?.items ?? []).map(each => each.flags?.["dbu-ttrpg"]?.sourceId));
   return traitsOfKind("races").filter(trait => (trait.owner === race) && !trait.optionOf && !trait.subrace
     && (!importance || (String(trait.importance ?? "") === importance)) && ((trait.id === keep) || !had.has(trait.id)))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** The Racial Traits of whoever possesses them (`grantsRacialOf: possessor`): of that importance, not had - `grantsRacialFirst` alone, not had yet. */
+function possessorTraits(file, actor, importance, keep) {
+  const overtaken = Array.from(actor?.items ?? []).find(item => (item.type === "transformation")
+    && (item.system?.choices ?? []).some(entry => (entry.key === "owner") && entry.value) && getTrait(item.system?.transformationId ?? "")?.ownerChoice);
+  const possessor = fromUuidSync((overtaken?.system?.choices ?? []).find(entry => entry.key === "owner")?.value ?? "");
+  if (!possessor) return [];
+  const had = new Set(Array.from(actor.items).map(each => each.flags?.["dbu-ttrpg"]?.sourceId));
+  const first = String(file.grantsRacialFirst ?? "");
+  const theirs = [...new Set(Array.from(possessor.items ?? []).map(each => each.flags?.["dbu-ttrpg"]?.sourceId).filter(Boolean))].map(id => getTrait(id))
+    .filter(trait => (trait?.kind === "races") && !trait.optionOf && (!importance || (String(trait.importance ?? "") === importance))
+      && ((trait.id === keep) || !had.has(trait.id)));
+  const must = (first && !had.has(first)) ? theirs.filter(trait => (trait.id === first) || (trait.id === keep)) : [];
+  return (must.length ? must : theirs).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** What a `grantsRacialOf` gives, said: "Majin Secondary Trait". */
 function racialGrantLabel(file) {
+  if (file?.grantsRacialOf === "possessor") return "Possessing Character's Primary Racial Trait";
   const race = getRace(String(file?.grantsRacialOf ?? ""))?.name ?? String(file?.grantsRacialOf ?? "");
   const importance = String(file?.grantsRacialImportance ?? "");
   return `${race} ${importance ? `${importance.charAt(0).toUpperCase()}${importance.slice(1)} ` : "Racial "}Trait`;

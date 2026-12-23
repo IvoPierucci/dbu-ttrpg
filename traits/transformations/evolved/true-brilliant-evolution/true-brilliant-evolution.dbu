@@ -1,0 +1,37 @@
+id: true-brilliant-evolution
+name: True Brilliant Evolution
+type: evolved
+subtype: legendary
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Unique (Brilliant Evolution)
+racial:
+prerequisites: Fully Mastered Brilliant Evolution
+tier: 6+
+stress: +4
+aspects: Pinnacle (LV1), Draining (LV2)
+bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T)
+description: >
+  You’ve learned to plumb the true depths of your resplendent glimmering form, harnessing its power far more masterfully than you had when you’d first attained it. The weaknesses it once had? Naught but a horrid memory; not only have you rid yourself of them, but you’ve only strengthened it further. Now, you can truly show everyone the true brilliance in your evolution.
+text: >
+  You’ve learned to plumb the true depths of your resplendent glimmering form, harnessing its power far more masterfully than you had when you’d first attained it. The weaknesses it once had? Naught but a horrid memory; not only have you rid yourself of them, but you’ve only strengthened it further. Now, you can truly show everyone the true brilliance in your evolution.
+
+  Evolved Stage Type: Unique (Brilliant Evolution) / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): Fully Mastered Brilliant Evolution / Stress Test Requirement: +4 / Tier of Power Requirement: 6+
+  Aspects: Pinnacle (LV1), Draining (LV2)
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN +1(T) · MA +1(T) · PE –
+
+  Perfect Evolution: You have achieved a level of perfection in your radiance that is truly without equal.
+  (1)-[Passive]: Increase your Combat Rolls by 1(T) while you possess at least 1 stack of Over-Maximum.
+  (2)-[Passive]: Double the reduction to your Ki Point Costs from the Perfect Ki Control Aspect when applied to your Signature Techniques.
+  (3)-[Passive]: Increase your maximum number of Over-Maximum stacks by 1.
+  (4)-[Triggered/Power, 1/Round]: Gain a stack of Over-Maximum.
+
+  MASTERY TRAIT
+  Over the Over: The staggering difference in strength between you and your enemies leaves even your most hated foes in awe of your power.
+  (1)-[Permanent]: True Brilliant Evolution loses the Draining Aspect.
+  (2)-[Passive]: Increase the Dice Category of your Tier of Power Extra Dice by 2 Categories.
+  (3)-[1/Round]: As an Instant Maneuver, convert 2 stacks of Overwhelm into a stack of Over-Maxium. If you do, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver.
+  (4)-[Triggered/Start of Turn, 1/Encounter]: Until the start of your next turn, you have no limit to your number of Overwhelm or Over-Maximum stacks.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

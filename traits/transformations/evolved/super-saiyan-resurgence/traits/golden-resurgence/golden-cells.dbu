@@ -3,6 +3,8 @@ name: Golden Cells
 order: 7
 optionOf: super-saiyan-resurgence-golden-resurgence
 optionEffect: 4
+needsTransformation: bio-super-saiyan
+keepsEffect: bio-super-saiyan-mixed-s-cells 4
 description: >
   You gain access to the 4th effect of Mixed S-Cells.
 text: >
@@ -10,4 +12,4 @@ text: >
 
 ---
 
-# Mixed S-Cells (4): Bio Super Saiyan's, not in the system yet.
+# Mixed S-Cells (4), kept while this applies (its header's `keepsEffect`).

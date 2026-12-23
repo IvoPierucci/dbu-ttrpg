@@ -1,0 +1,69 @@
+id: dark-ki-disorientating-darkness
+name: Disorientating Darkness
+order: 1
+slot: trait
+replaces: Villainous Form
+description: >
+  Lost in darkness enveloping your heart, you become wild and savage, aggressively lashing out at everyone around you.
+text: >
+  Disorientating Darkness (Villainous Form): Lost in darkness enveloping your heart, you become wild and savage, aggressively lashing out at everyone around you.
+  (1)-[Passive]: Your maximum number of Evil Points is 9(bT).
+  (2)-[Passive]: Increase the Strike and Wound Rolls of your Attacking Maneuvers that have at least 1 targeted Opponent below the Bruised Health Threshold by 1(T) and 2(T) respectively.
+  (3)-[Automatic, 1/Round]: If an Opponent triggers your Exploit Maneuver, spend 3(bT) Evil Points to use the Exploit Maneuver without spending a Counter Action.
+  (4)-[Triggered, 1/Round]: If you Defeat an Opponent or knock them through a Health Threshold with an Attacking Maneuver, regain 6(bT) Evil Points.
+  (5)-[Triggered/Start of Turn]: You may spend up to 3(bT) Life Points to regain an equal amount of Evil Points.
+  (6)-[Triggered/Power, 1/Encounter]: Spend 3(bT) Evil Points to enter the Raging State until you leave this Transformation. At the start of each Combat Round, you must spend 3(bT) Evil Points, or you leave the Raging State.
+
+---
+
+# (1) 9(bT) Evil Points at most, not Power of Evil's 10(bT) - ignored with The Scary Second Level (2), whose Grades set it.
+[passive, effect 1]
+evilpoints.max -= 1(bT);
+
+# (2) An Attacking Maneuver with a target below Bruised: Strike 1(T), Wound 2(T).
+[automatic/declare-maneuver, effect 2]
+requires attackingManeuver && targetBelowThreshold("bruised");
+attack.strikeAdd += 1(T);
+attack.woundAdd += 2(T);
+
+# (3) The Exploit Maneuver, once a Round: 3(bT) Evil Points in place of its Counter Action. [Automatic]; The Terrifying Third Level (3) makes it [Triggered]:
+# the block after it.
+[automatic/counter-maneuver, 1/round, effect 3]
+requires counterManeuver("exploit") && !flagged("mark.darkness-chooses") && evilpoints.stacks >= 3(bT);
+evilpoints.stacks -= 3(bT);
+allow counter.free;
+
+[triggered/counter-maneuver, 1/round, chosen, effect 3]
+requires counterManeuver("exploit") && flagged("mark.darkness-chooses") && evilpoints.stacks >= 3(bT);
+evilpoints.stacks -= 3(bT);
+allow counter.free;
+
+# (4) An Opponent Defeated or knocked through by your attack, once a Round between them: 6(bT) Evil Points.
+[triggered/knock-through, 1/round, effect 4]
+requires knockedOpponent;
+evilpoints.stacks += 6(bT);
+
+[triggered/defeat-opponent, 1/round, effect 4]
+evilpoints.stacks += 6(bT);
+
+# (5) The start of your turn: up to 3(bT) Life Points, as many Evil Points - how many asked. Controlled Dark Ki (4) makes it [Automatic]: the block after it,
+# as many as there is room for.
+[triggered/start-of-turn, chosen, effect 5]
+requires !flagged("mark.darkness-feeds") && roomFor("evilpoints");
+lifeForStacks(evilpoints, 3);
+
+[automatic/start-of-turn, effect 5]
+requires flagged("mark.darkness-feeds") && roomFor("evilpoints");
+lifeForStacks(evilpoints, 3, all);
+
+# (6) The Power Up, once an Encounter: 3(bT) Evil Points for the Raging State until you leave this. At the start of each Combat Round 3(bT) again - G(bT)
+# fewer with The Scary Second Level (3) - or it is left, asked.
+[triggered/power, 1/encounter, chosen, effect 6]
+requires evilpoints.stacks >= 3(bT);
+evilpoints.stacks -= 3(bT);
+enterStateWhileIn(raging);
+
+# Not marked as its 6th: blocks of one effect share its limit, and this would take the Encounter's one.
+[automatic/start-of-round]
+requires inState("raging");
+upkeepWhileIn(raging, evilpoints, (flagged("mark.darkness-graded") ? 3 - $G : 3) * 1(bT));

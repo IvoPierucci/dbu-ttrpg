@@ -1162,8 +1162,8 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   const C = read("module", "chat.mjs");
   const cut = name => { const at = C.indexOf(`function ${name}(`); let depth = 0, i = C.indexOf(") {", at) + 2;
     for (; i < C.length; i++) { if (C[i] === "{") depth++; else if (C[i] === "}" && !--depth) break; } return C.slice(at, i + 1); };
-  const rerollKind = new Function("LUCKY_REROLL", "RESOLVE_REROLL", "DAMA_REROLL", "NEKO_GENES_REROLL", "TAI_CHI_REROLL", "FORTITUDE_REROLL",
-    `${cut("rerollKind")}; return rerollKind;`)("lucky", "earthling-resolve", "neko-majin-dama", "neko-majin-genes", "tai-chi-master", "fortitude");
+  const rerollKind = new Function("LUCKY_REROLL", "RESOLVE_REROLL", "DAMA_REROLL", "NEKO_GENES_REROLL", "TAI_CHI_REROLL", "FORTITUDE_REROLL", "DAMA_PAID",
+    `${cut("rerollKind")}; return rerollKind;`)("lucky", "earthling-resolve", "neko-majin-dama", "neko-majin-genes", "tai-chi-master", "fortitude", "neko-majin-dama-paid");
   const diceSpan = new Function(`${cut("diceSpan")}; return diceSpan;`)();
   check("Reroll kinds: Karmic Chance the Base Die keeping the higher, Lucky's and Earthling Resolve's the Base Die, Boost dice added, a nudge none; 1d10+1d4 is 2 to 14",
     [JSON.stringify(rerollKind("karmic-chance")), JSON.stringify(rerollKind("lucky:Actor.x")), JSON.stringify(rerollKind("earthling-resolve")),

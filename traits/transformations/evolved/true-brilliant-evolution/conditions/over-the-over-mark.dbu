@@ -1,0 +1,17 @@
+id: over-the-over-mark
+name: Over the Over
+kind: conditions
+combatCondition: false
+maxStacks: 1
+source: Core Rule
+description: >
+  No limit to your stacks of Overwhelm or Over-Maximum, until the start of your next turn.
+text: >
+  (4)-[Triggered/Start of Turn, 1/Encounter]: Until the start of your next turn, you have no limit to your number of Overwhelm or Over-Maximum stacks.
+
+---
+
+# "No limit": far past what may be gained in a turn. What is held past the usual most as it ends is kept, and none gained till below it.
+[passive]
+overwhelm.max += 99;
+overmaximum.max += 99;

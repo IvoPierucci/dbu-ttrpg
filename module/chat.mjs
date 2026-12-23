@@ -2835,7 +2835,7 @@ export function requestPossession(actor, target, awakening, control = true) {
  * The Possessing Character out of the Combat Encounter; the target the Awakening as a Level 2 Temporary Awakening, its Possessing
  * Character named on it; controlled - the Possessing Character's players its owners too, what it was kept to give back (`possessedBy`).
  */
-async function possessCharacter(possessorUuid, targetUuid, awakening, control) {
+export async function possessCharacter(possessorUuid, targetUuid, awakening, control) {
   const possessor = fromUuidSync(possessorUuid ?? "");
   const target = fromUuidSync(targetUuid ?? "");
   if (!possessor || !target) return;
@@ -2846,6 +2846,14 @@ async function possessCharacter(possessorUuid, targetUuid, awakening, control) {
     const item = T.transformationItems(target).find(each => each.system?.transformationId === awakening);
     if (item) await item.update({ "system.choices": [...(item.system.choices ?? []).filter(entry => entry.key !== "owner"),
       { key: "owner", value: possessor.uuid }] });
+    // An Awakening of the Possessing Character's the one possessed has with it (`givenWithPossession: true` - Tuffle Hybrid (3)): Level 2, gone as
+    // the possession ends (endPossession).
+    const shared = T.transformationItems(possessor).filter(each => (T.fileOf(each)?.givenWithPossession === true)
+      && !T.transformationItems(target).some(had => had.system?.transformationId === each.system?.transformationId));
+    for (const each of shared) {
+      const given = await T.gainTemporaryAwakening(target, each.system.transformationId, 2);
+      await given?.setFlag?.(SCOPE, "withPossession", true);
+    }
   }
   const changes = { [`flags.${SCOPE}.possessedBy`]: { uuid: possessor.uuid, control: Boolean(control),
     ownership: control ? foundry.utils.deepClone(target.ownership ?? {}) : null } };
@@ -2868,12 +2876,14 @@ export function releasePossession(actor) {
   if (game.users.activeGM) game.socket.emit(CHANNEL, { type: "releasePossession", actorUuid: actor.uuid });
 }
 
-async function endPossession(actorUuid) {
+export async function endPossession(actorUuid) {
   const actor = fromUuidSync(actorUuid ?? "");
   const held = actor?.getFlag?.(SCOPE, "possessedBy");
   if (!held) return;
   if (held.control && held.ownership) await actor.update({ ownership: held.ownership }, { diff: false, recursive: false });
   await actor.unsetFlag(SCOPE, "possessedBy");
+  const { removeTransformation } = await import("./transformations.mjs");
+  for (const item of Array.from(actor.items ?? []).filter(each => each.getFlag?.(SCOPE, "withPossession"))) await removeTransformation(actor, item.id);
   const possessor = fromUuidSync(held.uuid ?? "");
   if (!possessor) return;
   for (const token of possessor.getActiveTokens?.(false, true) ?? []) await token.update({ hidden: false });
@@ -7385,7 +7395,7 @@ function rerollKind(key) {
   const text = String(key);
   if (text === "karmic-chance") return { base: true, keepHigher: true };
   if (text === "karmic-boost") return { boost: true };
-  if (text.startsWith(`${LUCKY_REROLL}:`) || [RESOLVE_REROLL, DAMA_REROLL, NEKO_GENES_REROLL, TAI_CHI_REROLL, FORTITUDE_REROLL].includes(text)) {
+  if (text.startsWith(`${LUCKY_REROLL}:`) || [RESOLVE_REROLL, DAMA_REROLL, DAMA_PAID, NEKO_GENES_REROLL, TAI_CHI_REROLL, FORTITUDE_REROLL].includes(text)) {
     return { base: true };
   }
   return null;
@@ -8177,6 +8187,8 @@ async function takeLuckyOnCheck(message, actor, check, key) {
 const DAMA_REROLL = "neko-majin-dama";
 /** And what it does: "reroll that roll" - the Base Die again, the second result taken. */
 const DAMA_CALL = Object.freeze({ verb: "reroll", forced: true, label: "Neko Majin-Dama" });
+/** The same for stacks of a Resource (`nekoDama.rerollFor`). */
+const DAMA_PAID = "neko-majin-dama-paid";
 /** Each use, kept with the Encounter's (cleared as one begins and ends). */
 const DAMA_USE = "encounter:neko-majin-dama.reroll";
 
@@ -8236,7 +8248,12 @@ function damaRerollOption(actor) {
   const most = Number(actor.system.majinDama?.integrated) || 0;
   if (most <= 0) return [];
   const left = most - (actor.system.usedManeuvers ?? []).filter(entry => entry === DAMA_USE).length;
-  return [{ key: DAMA_REROLL, trait: true, when: "after", name: "Neko Majin-Dama",
+  // For stacks of a Resource, not one of its x (`nekoDama.rerollFor.<resource>` - I'm Shining!! (4)'s Dama Charge).
+  const paid = slotForStacks(actor.system.effects?.slots, "nekoDama.rerollFor");
+  const held = paid ? (Number(actor.system.resources?.[paid.name]?.stacks) || 0) : 0;
+  return [...(paid ? [{ key: DAMA_PAID, trait: true, when: "after", name: "Neko Majin-Dama", text: "After seeing the result, reroll that roll.",
+    costLabel: `Reroll - ${paid.count} ${paid.label} (${held} held)`, available: held >= paid.count,
+    ...((held >= paid.count) ? {} : { blocked: `No ${paid.label}` }) }] : []), { key: DAMA_REROLL, trait: true, when: "after", name: "Neko Majin-Dama",
     text: "After seeing the result, reroll that roll.", costLabel: `Reroll (${Math.max(0, left)}/${most} left)`,
     available: left > 0, ...((left > 0) ? {} : { blocked: `${most}/Combat Encounter` }) }];
 }
@@ -8272,24 +8289,26 @@ async function takeNekoGenesReroll(message, situation) {
   return resettleAttack(message, situation, { spent: [], slots: {}, queue: [NEKO_GENES_CALL] });
 }
 
-/** One of its x spent. */
-function spendDamaReroll(actor) {
+/** One of its x spent - or its stacks (DAMA_PAID). */
+function spendDamaReroll(actor, key = DAMA_REROLL) {
+  const paid = (key === DAMA_PAID) ? slotForStacks(actor.system.effects?.slots, "nekoDama.rerollFor") : null;
+  if (paid) return spendStacks(actor, paid.name, paid.count);
   return requestActorUpdate(actor, { "system.usedManeuvers": [...(actor.system.usedManeuvers ?? []), DAMA_USE] });
 }
 
 /** Neko Majin-Dama (7) taken on a Clash or an attack: one of its x spent, the side worked out again. */
-async function takeDamaReroll(message, situation) {
+async function takeDamaReroll(message, situation, key = DAMA_REROLL) {
   const { actor } = situation;
-  if (!damaRerollOption(actor).some(effect => effect.available)) return;
-  await spendDamaReroll(actor);
+  if (!damaRerollOption(actor).some(effect => (effect.key === key) && effect.available)) return;
+  await spendDamaReroll(actor, key);
   const given = { spent: [], slots: {}, queue: [DAMA_CALL] };
   return (situation.kind === "clash") ? resettleClash(message, situation, given) : resettleAttack(message, situation, given);
 }
 
 /** And on a lone Check. */
-async function takeDamaOnCheck(message, actor, check) {
-  if (!damaRerollOption(actor).some(effect => effect.available)) return;
-  await spendDamaReroll(actor);
+async function takeDamaOnCheck(message, actor, check, key = DAMA_REROLL) {
+  if (!damaRerollOption(actor).some(effect => (effect.key === key) && effect.available)) return;
+  await spendDamaReroll(actor, key);
   return rerolledCheck(message, actor, check, DAMA_CALL);
 }
 
@@ -8614,7 +8633,7 @@ function answersAfterTheFact(effect) {
  */
 export async function takeAfterTheFact(message, situation, key) {
   if (key === RESOLVE_REROLL) return takeResolveReroll(message, situation);
-  if (key === DAMA_REROLL) return takeDamaReroll(message, situation);
+  if ([DAMA_REROLL, DAMA_PAID].includes(key)) return takeDamaReroll(message, situation, key);
   if (key === NEKO_GENES_REROLL) return takeNekoGenesReroll(message, situation);
   if (String(key).startsWith(`${LUCKY_REROLL}:`)) return takeLuckyReroll(message, situation, key);
   if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);
@@ -8650,7 +8669,7 @@ export async function takeAfterTheFact(message, situation, key) {
  */
 async function takeOnCheck(message, actor, check, key) {
   if (key === RESOLVE_REROLL) return takeResolveOnCheck(message, actor, check);
-  if (key === DAMA_REROLL) return takeDamaOnCheck(message, actor, check);
+  if ([DAMA_REROLL, DAMA_PAID].includes(key)) return takeDamaOnCheck(message, actor, check, key);
   if (String(key).startsWith(`${LUCKY_REROLL}:`)) return takeLuckyOnCheck(message, actor, check, key);
   if (key === FORTITUDE_REROLL) return takeFortitudeOnCheck(message, actor, check);
   const effect = allKarmicEffects().find(e => e.key === key);
@@ -14890,6 +14909,8 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     ...asDiceGroups(extraDice),
     ...standing.map(die => ({ label: die.source || "Greater dice", formula: die.formula })),
     ...lent.map(part => ({ label: part.label, formula: part.dice })),
+    // Adaptation Points spent on its Strike or on it (`adaptationWound.extraDice`): the Tier of Power's once more.
+    ...((onRoll?.slots?.["adaptationWound.extraDice"] === true) ? [{ label: "Extra Dice (Adaptation Points)", formula: tierDice(actor, "wound") }] : []),
     // And what this roll alone carries - dice added to a Strike, a Dodge or a Wound, the Tier of Power's or the Greater Dice again.
     ...(combatRoll ? rollOwnDice(actor, combatRollOf(slot), signatureRoll) : []),
     // Enhanced Reflexes: "apply your Greater Dice to this Dodge Roll" - ticked for it.
@@ -15259,8 +15280,16 @@ function clashParts(kind, actor, clash, uuid) {
     ...powerClashBonus(actor, clash, uuid), ...divineMightBonus(actor, clash, uuid),
     ...rootedClashBonus(actor, clash, uuid), ...silkBindingBonus(actor, clash, uuid), ...angelRaisedClashBonus(actor, clash, uuid),
     ...vsOpponentClashBonus(actor, clash, uuid), ...resourceClashBonus(actor, clash, uuid),
-    ...adversaryBumpBonus(actor, clash, uuid),
+    ...throughClashBonus(actor, clash, uuid), ...adversaryBumpBonus(actor, clash, uuid),
     ...fairyClashBonus(actor, clash, uuid), ...ogreClashBonus(actor, clash, uuid)];
+}
+
+/** What an effect adds to the Clashes another opens (`clash.through.<name>`), that one's verb naming itself (`through-<name>`) - Ascension of a Demon God (1). */
+function throughClashBonus(actor, clash, uuid) {
+  if (!clash?.through || (uuid !== clash.challengerUuid)) return [];
+  const slot = actor?.system?.effects?.slots?.[`clash.through.${clash.through}`];
+  const value = Number(slot?.add) || 0;
+  return value ? [{ label: (slot.parts ?? []).map(part => part.source).find(Boolean) ?? "Effects", value }] : [];
 }
 
 /** Ascended Divine Magic (3): "Increase your Might and Saving Throws by 1(T) for the duration of any Clash initiated by an Opponent." */
@@ -29368,6 +29397,40 @@ export async function saiyanGenesPassed(actor) {
   await setResource(actor, "battlecreation", 3);
 }
 
+/** "You may spend up to 3(bT) Life Points to regain an equal amount of" stacks: how many, asked - `all`, as many as there is room for. */
+export async function lifeForStacks(actor, name, perBaseTier, all = false) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const { resourceLimits } = await import("./effects/traits.mjs");
+  const { ownLifeLoss } = await import("./conditions.mjs");
+  const held = Number(actor?.system?.resources?.[name]?.stacks) || 0, max = Number(resourceLimits(actor)[name]) || 0;
+  const life = Number(actor?.system?.life?.value) || 0;
+  // Never the last Life Point.
+  const most = Math.min(perBaseTier * Math.max(1, Number(actor.system.baseTierOfPower) || 1), Math.max(0, life - 1), max ? Math.max(0, max - held) : Infinity);
+  if (most <= 0) return UNSPENT;
+  const spent = all ? most : Math.max(0, Math.min(most, Math.floor(Number(await askPlayerAmount(actor, `${actor.name}: Life Points spent`, most,
+    `Life Points - as many ${resourceLabelOf(actor, name)}`)) || 0)));
+  if (!spent) return UNSPENT;
+  await requestActorUpdate(actor, { "system.life.value": life - ownLifeLoss(actor, spent) });
+  await setResource(actor, name, held + spent);
+}
+
+/** A State held while in a Transformation (`enterStateWhileIn`) by the effect named: its price paid as asked, or left - as it is where it cannot be. */
+export async function upkeepWhileIn(actor, state, name, count, use = null) {
+  const timed = actor?.system?.timed ?? [];
+  const mine = timed.filter(entry => (entry.kind === "state") && (entry.key === state) && entry.transformation && (entry.source === (use?.name ?? "")));
+  if (!mine.length || (count <= 0)) return;
+  const held = Number(actor.system.resources?.[name]?.stacks) || 0;
+  const said = `${getTrait(state)?.name ?? state} State`;
+  if ((held >= count) && ((await askPlayerChoice(actor, `${actor.name}: ${use?.name ?? said}`, [
+    { value: "pay", label: `Spend ${count} ${resourceLabelOf(actor, name)} (${held} held)` }, { value: "leave", label: `Leave the ${said}` }])) !== "leave")) {
+    return spendStacks(actor, name, count);
+  }
+  await actor.update({ "system.timed": timed.filter(entry => !mine.includes(entry)) });
+  const { lowerState } = await import("./conditions.mjs");
+  for (const entry of mine) await lowerState(actor, state, Math.max(1, Number(entry.levels) || 1));
+  if (held < count) ui.notifications.info(`${actor.name} leaves the ${said}: ${count} ${resourceLabelOf(actor, name)} to stay in it.`);
+}
+
 /**
  * Shadow Dragon Genes (2): "You may reduce your Life Points by up to 8(bT) to regain an equal amount of Ki Points." How much, asked; then
  * life-for-ki with it in base Tiers, for its (5) and (6).
@@ -40451,6 +40514,7 @@ function woundParts(attacker, attack) {
     // See, Majin Do ignores it.
     ...((attack.copied && (attacker.system.effects?.slots?.["quickLearner.noPenalty"] !== true))
       ? [{ label: "Copied Technique", written: "-2(T)", value: -2 * Math.max(1, attacker.system.tierOfPower ?? 1) }] : []),
+    ...slotPart(attacker, "wound.copied", Boolean(attack.copied), "Copied Technique"),
     // An Attribute Modifier an effect puts on it - Powerful Physique's Force Modifier.
     ...(attack.woundAttribute ? [{ label: attack.woundAttribute.label,
       value: Number(attacker.system.attributes?.[attack.woundAttribute.attribute]?.mod) || 0 }] : []),
@@ -41360,7 +41424,7 @@ async function rollAttackWoundWork(message, attack) {
     // (3): the Impaired.
     // Weak Point Analysis's, on the attack that claimed it.
     naturalAdd: sniperNatural(attacker, attack) + wrathNatural(attacker, attack, struck) + await weakPointNatural(attacker, [], message)
-      + (Number(attack.naturalUp) || 0),
+      + (Number(attack.naturalUp) || 0) + (Number(attack.weapon?.woundNatural) || 0),
     // One Energy Charge's dice, for a Critical Result that applies one (`attack.energyCharges` answering critical-scored) - none where its
     // Strike did.
     criticalCharge: attack.criticalCharged ? "" : energyChargeDice(attacker, { ...attack, energyCharges: 1 }),
@@ -49647,6 +49711,8 @@ async function evilPointsAsked(actor, slot, what) {
  */
 export async function areaClash(actor, kind, size, outcomes = [], { bySpecial = false, maneuverId = "" } = {}) {
   if (!actor) return;
+  const through = outcomes.find(each => each.startsWith("through-"))?.slice(8) ?? "";
+  outcomes = outcomes.filter(each => !each.startsWith("through-"));
   const gap = (SPHERE_RADIUS[size] ?? SPHERE_RADIUS.standard) - 1;
   // `targets`: a Sphere centered on a Square you target - Guerilla Combat's - which Opponents it takes in the table's, on the map: the
   // Opponents you have targeted.
@@ -49681,7 +49747,7 @@ export async function areaClash(actor, kind, size, outcomes = [], { bySpecial = 
     const leaves = { maneuverName: "Clash", reason: said.length ? `Win and ${other.name} ${said.join(", and ")}.`
       : `Win and ${other.name} may be moved away from ${actor.name} (on the map).`,
       winEffects: { applied: false, conditions, until, lifeLoss, ...(exploitOnLoss ? { exploitOnLoss } : {}), ...(group ? { group } : {}) },
-      ...(bySpecial ? { bySpecial: true } : {}) };
+      ...(bySpecial ? { bySpecial: true } : {}), ...(through ? { through } : {}) };
     if (kind === "might") await postMightClash(actor, other, { ...leaves, clashLabel: "Might Clash" });
     // `strike`: "a Clash (Strike vs Strike/Dodge)" - the Strike Clash, the other side answering with their Strike or their Dodge.
     else if (kind === "strike") await postStrikeClash(actor, other, { ...leaves, clashLabel: "Clash (Strike vs Strike/Dodge)" });
@@ -50308,7 +50374,10 @@ async function settleReversion(message, clash, challenger) {
 // `either`: the Condition gained in its place by one who had the first already (clashForEither - Terror of the Demon God (6)'s Broken).
 export async function clashForCondition(actor, args = [], context = {}, use = null, amount = 0, either = "") {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
-  const [condition, until, reach, ...rest] = args.map(each => String(each ?? "").trim()).filter(Boolean);
+  const written = args.map(each => String(each ?? "").trim()).filter(Boolean);
+  // `through-<name>`: whose effect opens it, for what adds to those Clashes (throughClashBonus).
+  const through = written.find(each => each.startsWith("through-"))?.slice(8) ?? "";
+  const [condition, until, reach, ...rest] = written.filter(each => !each.startsWith("through-"));
   const at = rest.indexOf("vs");
   const saves = (at < 0) ? rest : rest.slice(0, at);
   const theirs = (at < 0) ? rest : rest.slice(at + 1);
@@ -50321,7 +50390,7 @@ export async function clashForCondition(actor, args = [], context = {}, use = nu
   await postSaveClash(actor, target, { maneuverName: source, clashLabel: `Clash (${said(saves)}${(at < 0) ? "" : ` vs ${said(theirs)}`})`,
     reason: `Win: ${target.name} gains ${name}${(until === "start") ? ` until the start of ${actor.name}'s next turn` : (until === "round") ? " until the end of the Combat Round" : ""}${
       either ? ` - ${getTrait(either)?.name ?? either} instead, ${name} already` : ""}.`,
-    saves, defenderSaves: theirs, winEffects: { applied: false, conditions: [condition], until, source, ...(amount ? { amount } : {}),
+    saves, defenderSaves: theirs, ...(through ? { through } : {}), winEffects: { applied: false, conditions: [condition], until, source, ...(amount ? { amount } : {}),
       ...(either ? { either } : {}) } });
 }
 

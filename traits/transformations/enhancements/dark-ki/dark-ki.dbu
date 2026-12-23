@@ -1,0 +1,54 @@
+id: dark-ki
+name: Dark Ki
+type: enhancement
+subtype: standard
+racial: Any
+prerequisites: N/A
+tier: 1+
+stress: 13
+variantOf: evil-aura
+aspects: Variant (Evil Aura), Enhanced Save (Corporeal), Raging, Difficult (LV1), Rampaging (LV1)
+# Graded with its first Mastery Trait: the 2nd Grade needs it, the 3rd its second - said, never refused. Its 1st is what it is with none.
+grades: 3
+grade1: stress 13; FO/MA 1(T); evilMax 10(bT)
+grade2: stress 15; FO/MA 2(T); evilMax 12(bT); needs Mastery 1
+grade3: stress 18; FO/MA 3(T); evilMax 15(bT); needs Mastery 2
+bonuses: AG +1(T), FO *, TE +1(T), MA *
+text: >
+  Racial Requirement: Any / Transformation Type: Enhancement / Enhancement Type: Standard / Prerequisite(s): N/A / Stress Test Requirement: 13 / Tier of Power Requirement. 1+
+  Aspects: Variant (Evil Aura), Enhanced Save (Corporeal), Raging, Difficult (LV1), Rampaging (LV1)
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Disorientating Darkness (Villainous Form): Lost in darkness enveloping your heart, you become wild and savage, aggressively lashing out at everyone around you.
+  (1)-[Passive]: Your maximum number of Evil Points is 9(bT).
+  (2)-[Passive]: Increase the Strike and Wound Rolls of your Attacking Maneuvers that have at least 1 targeted Opponent below the Bruised Health Threshold by 1(T) and 2(T) respectively.
+  (3)-[Automatic, 1/Round]: If an Opponent triggers your Exploit Maneuver, spend 3(bT) Evil Points to use the Exploit Maneuver without spending a Counter Action.
+  (4)-[Triggered, 1/Round]: If you Defeat an Opponent or knock them through a Health Threshold with an Attacking Maneuver, regain 6(bT) Evil Points.
+  (5)-[Triggered/Start of Turn]: You may spend up to 3(bT) Life Points to regain an equal amount of Evil Points.
+  (6)-[Triggered/Power, 1/Encounter]: Spend 3(bT) Evil Points to enter the Raging State until you leave this Transformation. At the start of each Combat Round, you must spend 3(bT) Evil Points, or you leave the Raging State.
+
+  MASTERY TRAIT
+  The Scary Second Level (1): Y
+  (1)-[Permanent]: Dark Ki gains the Graded Aspect.
+  (2)-[Passive]: Ignore the 1st effect of Disorientating Darkness.
+  (3)-[Passive]: Reduce the amount of Evil Points you must spend to not leave the Raging State through the 6th effect of Disorientating Darkness by G(bT).
+  (4)-[Triggered, 1/Round]: While in the 2nd (or higher) Grade of Dark Ki, if you target an Opponent below the Injured Health Threshold with a Signature Technique, you may apply an Energy Charge to that Attacking Maneuver.
+  (5)-[Graded]: Dark Ki has 2 Grades. Each Evil Aura Grade:
+  • Sets the AMB (Attribute Modifier Bonus) of Evil Aura for the listed Attribute to the amount listed on the Grades table.
+  • Sets the Stress Test Requirement for this Transformation.
+  • Sets your maximum amount of Evil Points.
+  | Grades | AMB (FO/MA) | Stress Test | Evil Point Maximum |
+  | 1 | 1(T) | 13 | 10(bT) |
+  | 2 | 2(T) | 15 | 12(bT) |
+
+  The Terrifying Third Level (2): Y
+  (1)-[Permanent]: You gain access to the 3rd Grade of Dark Ki.
+  (2)-[Permanent]: Increase the Attribute Modifier Bonus (IN) of Dark Ki by 1(T).
+  (3)-[Passive]: The 3rd effect of Disorientating Darkness loses the [Automatic] Keyword and gains the [Triggered] Keyword.
+  | Grades | AMB (FO/MA) | Stress Test | Evil Point Maximum |
+  | 3 | 3(T) | 18 | 15(bT) |
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).
+# A Variant of Evil Aura: Power of Evil and its Burst Limit inherited, Villainous Form (with its Evil Techniques and Darkness Mixer) and the Mastery Trait replaced.

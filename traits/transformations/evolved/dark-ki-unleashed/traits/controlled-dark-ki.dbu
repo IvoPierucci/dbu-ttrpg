@@ -18,8 +18,13 @@ text: >
 
 ---
 
-# (1), (2) Its header. (1)'s "ignore ... the 4th effect of Controlled Dark Ki", and (4) - Disorientating Darkness (5) [Automatic] in place of
-# [Triggered] -: Disorientating Darkness is Dark Ki's, not in the system yet.
+# (1), (2) Its header.
+
+# (4) Disorientating Darkness (5) [Automatic] in place of [Triggered] - ignored with the Original Form Fully Mastered (1).
+[passive, effect 4]
+if (!originalFullyMastered) {
+    allow mark.darkness-feeds;
+}
 
 # (3) 3(bT) more Evil Points at most.
 [passive, effect 3]

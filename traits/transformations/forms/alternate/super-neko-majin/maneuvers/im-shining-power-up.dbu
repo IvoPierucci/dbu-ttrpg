@@ -1,0 +1,26 @@
+id: im-shining-power-up
+name: I’m Shining!!
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+stacksCost: damacharge 1
+makes: power-up
+# A Special Maneuver, open while its Trait effect applies (its `allow`).
+special: true
+source: Core Rule
+description: >
+  A stack of Dama Charge: the Power Up Maneuver as an Instant Maneuver.
+text: >
+  (5)-[1/Round]: You may spend a stack of Dama Charge to use the Power Up Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A (a stack of Dama Charge)
+  –Effect: A stack of Dama Charge: the Power Up Maneuver as an Instant Maneuver.
+
+---
+
+[on used]
+maneuverOutOfSequence(power-up);

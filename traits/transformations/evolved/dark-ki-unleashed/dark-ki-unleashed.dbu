@@ -10,7 +10,6 @@ tier: Equal to Original Form or 4+ (whichever is higher)
 stress: +5
 aspects: Linked (Dark Ki), Limited (LV4), Exhausting, Peaked
 bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
-# Linked to Dark Ki, whose page is not in the system yet: entered all the same, said beside it (transformations.mjs linkedBlocked).
 text: >
   Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Fully Mastered Dark Ki / Stress Test Requirement: +5 / Tier of Power Requirement: Equal to Original Form or 4+ (whichever is higher)
   Aspects: Linked (Dark Ki), Limited (LV4), Exhausting, Peaked

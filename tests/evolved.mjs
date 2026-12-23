@@ -722,5 +722,88 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   canvas.tokens.placeables = [];
 }
 
+// --- The seven the Evolved Stages waited on (dbu-rpg.com, read at the owner's word, 2026-12-23) --------------------------------------------------------
+{
+  const res = held => ({ resources: Object.fromEntries(Object.entries(held).map(([key, stacks]) => [key, { stacks, max: 99 }])) });
+  const inIt = (id, { mastery = 0, system = {}, grade = 1, extra = [], race } = {}) => being([...itemsOf(id, { mastery, grade }), ...extra], system, race);
+  const itemOf = (actor, id) => T.transformationItems(actor).find(each => each.system.transformationId === id);
+  const asp = (actor, id) => T.aspectsOf(itemOf(actor, id), actor.items).map(each => `${each.id}${each.level ? ` ${each.level}` : ""}`);
+  const amiss = [];
+  const [neko, blood, cells] = ["neko-majin-dama", "dormant-saiya-power", "saiyan-genes"].map(id => (trait => ({ _id: rid(), name: trait.name, type: "racial",
+    flags: { "dbu-ttrpg": { sourceId: id } }, system: { script: trait.script ?? "" } }))(getTrait(id)));
+  for (const [id, most, extra, held] of [["descended-super-saiyan", 1, [blood], { warriorblood: 2 }], ["bio-super-saiyan", 1, [cells], { battlecreation: 2, adaptation: 4 }],
+    ["super-neko-majin", 1, [neko], { damacharge: 2, power: 2 }], ["dark-ki", 2, [], { evilpoints: 20 }], ["tuffleization", 0, [], {}]])
+    for (let mastery = 0; mastery <= most; mastery++) for (const grade of (id === "dark-ki") ? [1, 2, 3] : [1])
+      for (const error of inIt(id, { mastery, grade, extra, system: res(held) }).system.effects.errors ?? []) amiss.push(`${id} ${mastery}: ${JSON.stringify(error).slice(0, 140)}`);
+  const unique = (stage, form, mastery, held) => being([...itemsOf(form, { mastery: 2 }), ...itemsOf(stage, { mastery })], res(held));
+  for (const mastery of [0, 1]) for (const error of unique("true-brilliant-evolution", "brilliant-evolution", mastery, { overwhelm: 2, overmaximum: 1 }).system.effects.errors ?? []) amiss.push(`true-brilliant-evolution ${mastery}: ${JSON.stringify(error).slice(0, 140)}`);
+  check("each of them, each Mastery and Grade: none of its effects failing", amiss.filter(each => !/not something this character has/.test(each)), []);
+  check("the Masteries' Aspects: Draining gone with each one's own, Dark Ki Graded", [asp(inIt("descended-super-saiyan"), "descended-super-saiyan").filter(each => /drain|exhaust/.test(each)).length,
+    asp(inIt("descended-super-saiyan", { mastery: 1 }), "descended-super-saiyan").filter(each => /drain|exhaust/.test(each)).length, asp(inIt("bio-super-saiyan", { mastery: 1 }), "bio-super-saiyan").filter(each => /drain|power-high/.test(each)).length,
+    asp(inIt("super-neko-majin", { mastery: 1 }), "super-neko-majin").filter(each => /drain|power-high/.test(each)), [0, 1].map(mastery => asp(inIt("dark-ki", { mastery }), "dark-ki").includes("graded"))], [2, 0, 0, ["power-high 2"], [false, true]]);
+  check("each a Variant with what it does not replace", ["descended-super-saiyan", "bio-super-saiyan", "super-neko-majin", "dark-ki"].map(id => T.traitFilesFor(T.transformationFile(id)).map(trait => trait.name)),
+    [["Awoken Saiya Power", "Golden Power", "One with Saiya Power"], ["Mixed S-Cells", "Golden Power", "Mastered Saiyan Cells"],
+      ["I’m Shining!!", "Golden Power", "Mastered Mimicry"], ["Disorientating Darkness", "Power of Evil", "Dark Power Rising", "The Scary Second Level", "The Terrifying Third Level"]]);
+  const { resourceLimits } = await import(modUrl("effects/traits.mjs"));
+  const bt = being().system.baseTierOfPower, tier = being().system.tierOfPower;
+  check("Dark Ki's Evil Points at most: 9(bT), and 10, 12, 15(bT) by Grade once Mastered; Unleashed's 3(bT) more; its Force and Magic by Grade, its Insight with the second Mastery",
+    [[0, 1], [1, 1], [1, 2], [2, 3]].map(([mastery, grade]) => (actor => [resourceLimits(actor).evilpoints / bt, T.bonusesOf(itemOf(actor, "dark-ki")).force.coefficient, T.bonusesOf(itemOf(actor, "dark-ki")).insight?.coefficient ?? 0])(inIt("dark-ki", { mastery, grade }))),
+    [[9, 1, 0], [10, 1, 0], [12, 2, 0], [15, 3, 1]]);
+  const surg = (id, held, extra) => part(inIt(id, { system: res(held), extra }), "surgency", getTrait(id === "bio-super-saiyan" ? "bio-super-saiyan-mixed-s-cells" : "descended-super-saiyan-awoken-saiya-power").name) / tier;
+  check("Surgency 1(T) a stack of Warrior Blood, of Battle Creation", [surg("descended-super-saiyan", { warriorblood: 2 }, [blood]), surg("bio-super-saiyan", { battlecreation: 2 }, [cells])], [2, 2]);
+  check("I'm Shining!!: S + 1 Dama Charges", resourceLimits(inIt("super-neko-majin", { extra: [neko] })).damacharge, 2);
+
+  // --- Gained, and spent
+  const auto = actor => { const ids = REG.reactiveFor(actor).filter(entry => entry.program.blocks[0].mode === "triggered").map(entry => entry.blockId); const flag = actor.getFlag.bind(actor); actor.getFlag = (scope, key) => (key === "automatic") ? ids : flag(scope, key); return actor; };
+  const shining = mastery => auto(inIt("super-neko-majin", { mastery, extra: [neko], system: { life: { value: 50 }, ki: { value: 10 } } }));
+  const back = async (mastery, moment) => { const actor = shining(mastery), quarter = Math.ceil(actor.system.surgency / 4); await RT.fireMoment(actor, moment, {}, { quiet: true });
+    return [actor.system.resources.damacharge?.stacks ?? 0, (actor.system.life.value - 50) / quarter]; };
+  check("a Dama Charge at the start of a Combat Round; Mastered Mimicry (5) a quarter of the Surgency for it, (6) twice that at a Health Threshold", [await back(0, "start-of-round"), await back(1, "start-of-round"), (await back(1, "threshold"))], [[1, 0], [1, 1], [1, 2]]);
+  const fed = inIt("dark-ki", { system: { ...res({ evilpoints: 1 }), life: { value: 100 } } });
+  await CHAT.lifeForStacks(fed, "evilpoints", 3, true);
+  check("Life Points for as many Evil Points", [100 - fed.system.life.value, fed.system.resources.evilpoints.stacks], [3 * bt, 1 + 3 * bt]);
+  const raged = inIt("dark-ki", { mastery: 1, system: { ...res({ evilpoints: 1 }), states: { raging: 1 }, timed: [{ kind: "state", key: "raging", edge: "encounter", source: "Disorientating Darkness", transformation: "x", levels: 1 }] } });
+  await CHAT.upkeepWhileIn(raged, "raging", "evilpoints", 3 * bt, { name: "Disorientating Darkness" });
+  check("the Raging State left where its Evil Points are not there", [raged.system.states.raging ?? 0, raged.system.timed.length], [0, 0]);
+
+  const held = REG.reactiveFor(inIt("dark-ki", { system: { ...res({ evilpoints: 30 }), states: { raging: 1 } } })).filter(entry => /raging/.test(JSON.stringify(entry.program)))
+    .map(entry => [entry.program.blocks[0].moment, entry.program.blocks[0].modifiers?.effect ?? 0]);
+  check("what keeps the Raging State is not one of its uses: no block of that effect", held, [["power", 6], ["start-of-round", 0]]);
+  check("wired: a Surge priced in stacks takes them", read("module", "use-maneuver.mjs").includes("if (stack) await (await import(\"./chat.mjs\")).spendStacks(actor, stack, Number(many) || 1);"), true);
+
+  // --- True Brilliant Evolution, Superior Demon God
+  const over = (mastery, held) => unique("true-brilliant-evolution", "brilliant-evolution", mastery, held);
+  check("True Brilliant Evolution: Over-Maximum 3 at most, Combat Rolls with one, a Signature Technique's Ki; its Mastery 2 Categories", [resourceLimits(over(0, {})).overmaximum, part(over(0, { overmaximum: 1 }), "strike", "Perfect Evolution") / tier,
+    part(over(0, {}), "signature.kiCost", "Perfect Evolution") / tier, [0, 1].map(mastery => part(over(mastery, {}), "dice.extra.category", "Over the Over"))], [3, 1, -1, [0, 2]]);
+  const [foe] = [being([], { conditions: { branded: 1 } })];
+  const demon = being([...itemsOf("demon-god", { mastery: 2 }), ...itemsOf("superior-demon-god")]);
+  canvas.tokens.placeables = [demon, foe].map(actor => ({ id: actor.id, actor, x: 0, y: 0, document: { id: actor.id } }));
+  demon.reset();
+  check("Superior Demon God, an Opponent Branded: Damage Reduction, Greater Dice; Danger of the Demon God's Clashes, the Divine Tool's Natural Result", [part(demon, "damageReduction", "Ascension of a Demon God") / tier, slotOf(demon, "dice.greater.category"),
+    slotOf(demon, "clash.through.danger-of-the-demon-god") / tier, slotOf(demon, "weapon.designNatural")], [1, 1, 1, 1]);
+  canvas.tokens.placeables = [];
+  check("given by the Mastery Trait that says so", ["demon-god-demon-god-redux", "brilliant-evolution-true-brilliance"].map(id => String(getTrait(id).grantsTransformation)), ["superior-demon-god", "true-brilliant-evolution"]);
+
+  // --- What waited on them
+  check("Golden Resurgence's three Options, each keeping its Trait's effect", ["blood", "cells", "whiskers"].map(id => String(getTrait(`golden-resurgence-golden-${id}`).keepsEffect)),
+    ["descended-super-saiyan-awoken-saiya-power 5", "bio-super-saiyan-mixed-s-cells 4", "super-neko-majin-im-shining 1 4"]);
+  const unleashed = mastery => slotOf(being([...itemsOf("monster-form", { mastery }), ...itemsOf("dark-ki-unleashed"), ...itemsOf("dark-ki", { mastery: 2 })]), "mark.darkness-feeds");
+  check("Controlled Dark Ki (4): Disorientating Darkness (5) by itself - not with the Original Form Fully Mastered", [unleashed(0), unleashed(mostOf("monster-form"))], [true, 0]);
+
+  // --- Tuffleization
+  const RA = await import(modUrl("racial.mjs"));
+  const pair = getTraits().filter(trait => (trait.kind === "races") && (trait.owner === "neo-tuffle") && (trait.importance === "primary") && !trait.optionOf);
+  const parasite = being(pair.map(trait => ({ _id: rid(), name: trait.name, type: "racial", flags: { "dbu-ttrpg": { sourceId: trait.id } }, system: { script: trait.script ?? "" } })), {}, "neo-tuffle");
+  const host = withIt => being([...itemsOf("tuffleization"), ...itemsOf("overtaken").map(each => (each.type === "transformation") ? { ...each, system: { ...each.system, stacks: 1, choices: [{ key: "owner", value: parasite.uuid }] } } : each),
+    ...(withIt ? [{ _id: rid(), name: "Tuffle Superiority", type: "racial", flags: { "dbu-ttrpg": { sourceId: "tuffle-superiority" } }, system: {} }] : [])]);
+  const hybrid = getTrait("tuffleization-tuffle-hybrid");
+  check("Tuffle Hybrid (4): Tuffle Superiority alone till it is had, then any other Primary Racial Trait of the one possessing them; nobody's, none", [RA.racialGrantChoices(hybrid, host(false)).map(each => each.id),
+    RA.racialGrantChoices(hybrid, host(true)).map(each => each.id), RA.racialGrantChoices(hybrid, being(itemsOf("tuffleization"))).length], [["tuffle-superiority"], pair.map(each => each.id).filter(id => id !== "tuffle-superiority").sort(), 0]);
+  check("its Attribute Modifier Bonus, flat", (bonuses => ["force", "insight", "magic"].map(key => [bonuses[key].coefficient, bonuses[key].perTier ?? false]))(T.bonusesOf(itemsOf("tuffleization").map(each => each)[0] && itemOf(inIt("tuffleization"), "tuffleization"))).map(each => each[0]), [1, 1, 1]);
+  const CH = read("module", "chat.mjs");
+  check("wired: the Copied Technique's Wound, the Adaptation Points' dice, Majin-Dama's reroll for stacks, an Awakening given with a Possession and gone with it", [CH.includes('slotPart(attacker, "wound.copied", Boolean(attack.copied)'), CH.includes('onRoll?.slots?.["adaptationWound.extraDice"] === true'),
+    CH.includes('slotForStacks(actor.system.effects?.slots, "nekoDama.rerollFor")'), CH.includes("givenWithPossession === true"), CH.includes('each.getFlag?.(SCOPE, "withPossession")')], [true, true, true, true, true]);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

@@ -334,6 +334,12 @@ const TABLE = [
   { key: "dodged-attack", label: "You dodge an Attacking Maneuver", provides: [],
     doc: "Fired for whoever's Dodge Roll beat an Attacking Maneuver's Strike - Angelic Defense's Dodge again among them "
        + "(chat.mjs answerFor) - Aerodynamic's Overwhelm. What is the player's is asked in a window first." },
+  { key: "stacks-gained", label: "You gain a stack of that Resource", provides: [], parameterised: true,
+    doc: "Fired as an effect gives you stacks of the Resource so named - triggered/stacks-gained/damacharge -, how many as `gained` (moments-runtime.mjs "
+       + "stacksGained) - Mastered Mimicry (5)'s. Overwhelm, Power, Adaptation Points... have a Moment of their own." },
+  { key: "steadfast-made", label: "You succeed at the Steadfast Check of one of your effects", provides: [], parameterised: true,
+    doc: "Fired once the Steadfast Check an effect had you make (`steadfastEnter`) is passed and what it gives is given, written with what it named - "
+       + "triggered/steadfast-made/life, Dormant Saiya Power (2)'s - Awoken Saiya Power (4), (6)." },
   { key: "would-gain", label: "You would gain a Combat Condition", provides: [], parameterised: true,
     doc: "Asked as it would be gained, written with the Condition's name - triggered/would-gain/fatigued (conditions.mjs setCondition, chat.mjs "
        + "gainedInstead): taken, what it does is had instead and the Condition is not gained. Sparking Limit Break (4)'s. Always the player's (WINDOW_MOMENTS)." },
