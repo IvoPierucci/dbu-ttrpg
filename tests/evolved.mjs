@@ -912,9 +912,8 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
     ["super-saiyan-3", "golden-oozaru", "true-brilliant-evolution", "namekian-glare", "legendary-evolved", "super-saiyan-resurgence", "tuffleized-form", "superior-demon-god", "path-of-might"].map(id => at(id)[1]),
     ["Saiyan", "Saiyan", "Arcosian", "Namekian", "Saiyan", "Saiyan", "Neo-Tuffle", "", ""]);
   const listed = (type, race) => MENU.menuNames(files.filter(file => (MENU.menuType(file) === type) && (MENU.menuRace(file) === race))).map(each => `${each.under ? ">" : ""}${each.file.id}`);
-  check("Variants and later Stages beneath the one they go with, the Variant of a later Stage with them", [listed("alternate", "Saiyan"), listed("legendary", "Saiyan").slice(0, 3)],
-    [["oozaru", "super-saiyan-1", ">ancestral-super-saiyan", ">future-super-saiyan", ">superior-super-saiyan", ">xeno-super-saiyan", ">super-saiyan-2", ">super-saiyan-3"],
-      ["full-power-super-saiyan", "super-saiyan-god", ">true-super-saiyan-god"]]);
+  check("by name, a Variant among the rest; a later Stage beneath the first of its Line", [listed("alternate", "Saiyan"), listed("standard", "").filter(id => /rage|enraged/.test(id))],
+    [["ancestral-super-saiyan", "future-super-saiyan", "oozaru", "super-saiyan-1", ">super-saiyan-2", ">super-saiyan-3", "superior-super-saiyan", "xeno-super-saiyan"], ["boiling-rage", "enraged"]]);
   const hero = being([], {}, "saiyan");
   check("an Adversary's own not offered to a Character", MENU.menuEntries(hero).filter(({ file }) => T.adversaryOnly(file)).length, 0);
   const SHEET = read("module", "sheets", "actor-character-sheet.mjs"), OWN = read("module", "transformation-menu.mjs"), CSS = read("styles", "dbu-ttrpg.css");

@@ -59,18 +59,17 @@ export function menuRace(file, files = transformationFiles()) {
   return "";
 }
 
-/** A section's names under one Race: by name, a Variant or a later Stage of its Line beneath the one it goes with, where that one is listed there. */
+/**
+ * A section's names under one Race, by name: a later Stage of a Line beneath its first, where that one is listed there. A Variant stands among the
+ * rest, not beneath the one it is a Variant of (the owner's, 2026-12-23).
+ */
 export function menuNames(files) {
   const byName = (a, b) => String(a.name).localeCompare(String(b.name));
-  const above = file => files.find(each => (each !== file) && ((file.variantOf && (each.id === file.variantOf))
-    || ((Number(file.stage) > 1) && file.line && (each.line === file.line) && (Number(each.stage) === 1) && !each.variantOf)));
   const under = new Map();
   const tops = files.filter(file => {
-    let head = above(file);
-    if (!head) return true;
-    // A Variant of a later Stage: beneath the first of the Line, as that Stage is.
-    for (let next = above(head); next && (next !== file); next = above(next)) head = next;
-    under.set(head, [...(under.get(head) ?? []), file]);
+    const first = ((Number(file.stage) > 1) && file.line) ? files.find(each => (each.line === file.line) && (Number(each.stage) === 1) && !each.variantOf) : null;
+    if (!first) return true;
+    under.set(first, [...(under.get(first) ?? []), file]);
     return false;
   });
   return tops.sort(byName).flatMap(file => [{ file, under: false }, ...(under.get(file) ?? [])
