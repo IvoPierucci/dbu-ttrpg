@@ -752,8 +752,9 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Built from what was the table's (2026-12-22) - *my readings*:**
   - Explosive Fury (5) is settled once the turn's card is answered - or at your first Maneuver, or the turn's end, where it is not.
   - "No other Character has taken their turn yet" (Sparking Limit Break (5)): a Defeated Character's place, passed over, is no turn taken.
-  - Desperate Hero (4) leaves you at the Threshold's own line less 1 (Critical at 139: 138), and comes after any other cut of the same Damage.
-  - Directed Anger (4): Determined for your defence too, not only for the attack Cross Counter hands you.
+  - Desperate Hero (4) leaves you at the Threshold's own line less 1 (Critical at 139: 138), and comes after any other cut of the same Damage (this
+    last confirmed by the owner, 2026-12-22).
+  - Directed Anger (4): Determined for your defence too, not only for the attack Cross Counter hands you (confirmed by the owner, 2026-12-22).
   - Rampaging's Karma Point takes off the Compelled it has just given. Who Compelled is against is said, not enforced.
   - Rampaging's "Stress Tests become Urgent" changes nothing here: no Stress Test may be failed on purpose.
 - **Divine Aura (2), Cosmic Flow (3)** - a Ki Point Cost paid in Divine Ki 2(T) lower - never bring an Attacking Maneuver under its Minimum Ki Point Cost (the owner's, 2026-12-22).

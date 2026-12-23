@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.75
+
 - **What was left to the table in Gali's and Sereh's Transformations does itself:**
   - Enraged: Explosive Fury (5) brings you back to Angry where you did not use its (1) as your turn began (not under Unleashed Rage or Vigorous Boil); Frenzied Assault (2) wins
     the Cognitive and Morale Clashes others open; Directed Anger (4) is a box in Declare Defense with Cross Counter.
