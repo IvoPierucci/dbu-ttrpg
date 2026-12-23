@@ -252,7 +252,7 @@ const NEW = ["awakened-potential", "awakened-wings", "barrier-form", "dark-ki-un
 
 // --- Their texts put right by the owner (2026-12-23), where the page names no unit --------------------------------------------------------------
 {
-  const said = [["over-full-power", "power-beyond-the-limit", "by a number of Dice Categories equal to 1/2 (rounded up) of the Tier of Power Requirement"], ["path-of-the-heart", "chosen-by-the-heart", "of your Personality Modifier."],
+  const said = [["over-full-power", "power-beyond-the-limit", "Increase your Tier of Power Extra Dice Category by 1/2 (rounded up) of the Tier of Power Requirement"], ["path-of-the-heart", "chosen-by-the-heart", "of your Personality Modifier."],
     ["path-of-the-scholar", "chosen-by-the-mind", "of your Scholarship Modifier."]];
   check("Over Full Power (1) in Dice Categories, the Heart's and the Scholar's (1) by the Modifier - on the Transformation and on its Trait", said.map(([id, trait, text]) =>
     [getTrait(id).text, getTrait(`${id}-${trait}`).text].map(each => String(each).includes(text))), [[true, true], [true, true], [true, true]]);
