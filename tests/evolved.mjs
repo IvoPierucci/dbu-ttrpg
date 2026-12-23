@@ -918,6 +918,7 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   const found = MENU.menuFound(MENU.menuEntries(hero), " KAIOKEN");
   check("a name typed: only where something of that name is", [found.map(each => `${each.type}/${each.race}/${each.file.id}`).sort(), MENU.menuFound(found, "zzz").length, MENU.menuFound(found).length],
     [["evolved//principles-of-kaioken", "standard//kaioken", "standard//super-kaioken"], 0, 3]);
+  check("accents and curled quotes as they are typed", ["rose", 'instinct "sign"', "hair'"].map(typed => MENU.menuFound(MENU.menuEntries(hero), typed).map(each => each.file.id)), [["super-saiyan-rose"], ["ultra-instinct-sign"], []]);
   check("opened first where a name begins so", [MENU.menuBest(found, "kaioken").map(each => each.file.id), MENU.menuBest(found, "aioke").length], [["kaioken"], 3]);
   check("an Adversary's own not offered to a Character", MENU.menuEntries(hero).filter(({ file }) => T.adversaryOnly(file)).length, 0);
   const SHEET = read("module", "sheets", "actor-character-sheet.mjs"), OWN = read("module", "transformation-menu.mjs"), CSS = read("styles", "dbu-ttrpg.css");

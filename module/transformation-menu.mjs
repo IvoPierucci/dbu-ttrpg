@@ -76,16 +76,19 @@ export function menuNames(files) {
     .sort((a, b) => ((Number(a.stage) || 1) - (Number(b.stage) || 1)) || byName(a, b)).map(each => ({ file: each, under: true }))]);
 }
 
+/** A name as it is looked for: no capitals, accents or curled quotes - "rose" finds Rosé. */
+const plain = text => String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').trim().toLowerCase();
+
 /** Those entries whose name holds what is typed - all of them for nothing typed. */
 export function menuFound(entries, query = "") {
-  const typed = String(query).trim().toLowerCase();
-  return typed ? entries.filter(({ file }) => String(file.name).toLowerCase().includes(typed)) : entries;
+  const typed = plain(query);
+  return typed ? entries.filter(({ file }) => plain(file.name).includes(typed)) : entries;
 }
 
 /** Of those found, the ones whose name begins with what is typed - all of them where none does. */
 export function menuBest(found, query = "") {
-  const typed = String(query).trim().toLowerCase();
-  const begin = found.filter(({ file }) => String(file.name).toLowerCase().startsWith(typed));
+  const typed = plain(query);
+  const begin = found.filter(({ file }) => plain(file.name).startsWith(typed));
   return begin.length ? begin : found;
 }
 
@@ -155,7 +158,7 @@ function menuApp() {
       root.innerHTML = `<input type="search" class="dbu-tfm-search" autocomplete="off" placeholder="Search by name" aria-label="Search by name"/>
         <div class="dbu-tfm-columns"></div>`;
       let waiting = null;
-      const pick = (button, at) => {
+      const pick = (button, after) => {
         clearTimeout(waiting);
         const { tfmType, tfmRace } = button.dataset;
         if ((tfmType !== undefined) ? (tfmType === this.type) : (tfmRace === this.race)) return;
@@ -163,9 +166,14 @@ function menuApp() {
           if (tfmType !== undefined) this.openType(tfmType);
           else this.race = tfmRace;
           this.draw();
-        }, at);
+        }, after);
       };
+      // Opened by the mouse moving onto it alone: at rest while the rows change beneath it - a name typed -, it is told of what comes under it too.
+      let at = "";
+      const moved = event => (where => (where !== at) && Boolean(at = where))(`${event.clientX},${event.clientY}`);
+      root.addEventListener("mousemove", moved);
       root.addEventListener("mouseover", event => {
+        if (!moved(event)) return;
         const button = event.target.closest("[data-tfm-type], [data-tfm-race]");
         if (button) pick(button, HOVER);
         else clearTimeout(waiting);
@@ -177,6 +185,7 @@ function menuApp() {
         else if (button) pick(button, 0);
       });
       root.querySelector("input").addEventListener("input", event => {
+        clearTimeout(waiting);
         this.query = event.target.value;
         // Opened where a name begins so - or, with none, holds it: where it stands if that has one, or the first type that has.
         const best = this.query.trim() ? menuBest(this.listed, this.query) : [];
@@ -199,7 +208,10 @@ function menuApp() {
     _onFirstRender(context, options) {
       super._onFirstRender?.(context, options);
       const mine = item => { if ((item.type === "transformation") && (item.parent === this.actor)) this.draw(); };
-      this.hooks = ["createItem", "deleteItem"].map(name => [name, Hooks.on(name, mine)]);
+      // Their Race, or what a Prerequisite asks of them, changed; the character gone.
+      const theirs = actor => { if (actor === this.actor) this.draw(); };
+      const gone = actor => { if (actor === this.actor) this.close(); };
+      this.hooks = [["createItem", mine], ["deleteItem", mine], ["updateActor", theirs], ["deleteActor", gone]].map(([name, on]) => [name, Hooks.on(name, on)]);
       this.element.querySelector(".dbu-tfm-search")?.focus();
     }
 
@@ -240,6 +252,8 @@ function menuApp() {
         const kind = each.classList[1];
         if ((kind === "types") || (shown === this.shown) || ((kind === "races") && this.shown?.startsWith(`${this.type}|`))) each.scrollTop = scrolled[kind] ?? 0;
       }
+      // What was said of a row that is no longer there.
+      if (game.tooltip?.element && !game.tooltip.element.isConnected) game.tooltip.deactivate();
       this.shown = shown;
       if (focused) [...this.columns.querySelectorAll("button")].find(each => Object.entries(focused).every(([key, value]) => each.dataset[key] === value))?.focus();
     }
@@ -264,10 +278,10 @@ function menuApp() {
 /** The one open for each character. */
 const OPEN = new Map();
 
-/** Open it for a character - or bring theirs forward. `kind`: the section of the sheet it is opened from; `onAdded(kind)`: one added. */
+/** Open it for a character - or bring theirs forward, minimized or not. `kind`: the section of the sheet it is opened from; `onAdded(kind)`: one added. */
 export async function openTransformationMenu(actor, { kind = "", onAdded = null } = {}) {
   const open = OPEN.get(actor.uuid);
-  if (open) return open.bringToFront();
+  if (open) return open.render({ force: true });
   const app = new (menuApp())(actor, { onAdded, window: { title: `${actor.name} - Add a Transformation` } });
   if (!app.entries.length) return ui.notifications.info("There are no Transformations to add yet.");
   const first = FIRST_OF_KIND[kind] ?? "lesser";
