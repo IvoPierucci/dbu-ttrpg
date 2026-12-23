@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.77
+
 - **Add a Transformation** is a small window in the shape of the site's Transformation Catalog menu: its type, its Race and its name, a column each, opened as the mouse goes over it, each with its
   own scroll. Your Race comes first, in yellow; a click on a name adds it and the window stays open for the next. The "!" beside a name says its Prerequisite, red where it or the Race is not met - it
   may be added all the same. Typing a name leaves only the types and Races that have something of that name.

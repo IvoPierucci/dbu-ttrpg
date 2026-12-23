@@ -274,16 +274,19 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-23 (Ivo's Claude):** the Add a Transformation window, from the owner's pick of the mockups (the site's Transformation Catalog menu, small, no description, no images): transformation-menu.mjs. An
-  Evolved Stage is listed under the Race its type or Prerequisites name; where they name none and the site says one, `menuRace:` in its file. Tried in the simulator; untested in Foundry.
-- **2026-12-23 (Ivo's Claude):** the Tier of Power Limit on the Extra Dice (docs/RULINGS.md): `dice.extra.times` is held to one additional time between all that adds to it; `dice.extra.timesOver` is what ignores it.
-- **2026-12-23 (Ivo's Claude):** the seven Transformations the Evolved Stages waited on (above; its readings confirmed by the owner). In ADDING-CONTENT: Moments `stacks-gained/<resource>` and `steadfast-made/<what>`, `lifeForStacks`,
+- **2026-12-23 (Ivo's Claude):** in 0.3.77. A review of everything since 0.3.76 (the commits "Found reviewing"). For whoever writes code: who suffers from a Combat Condition, for whose effect, is asked with
+  `suffers(who, id, by)` (effects/conditions.mjs), which heeds Heart of Courage; Items of a duplicate or a Fission's half have the same ids, so `grantedBy` across characters names a twin's too.
+- **2026-12-23 (Ivo's Claude):** in 0.3.77. the Add a Transformation window, from the owner's pick of the mockups (the site's Transformation Catalog menu, small, no description, no images): transformation-menu.mjs. An
+  Evolved Stage is listed under the Race its type or Prerequisites name; where they name none and the site says one, `menuRace:` in its file.
+  The six Unique ones stay under Evolved Stages, not with their Form as the site has them (the owner's). Tried in the simulator; untested in Foundry.
+- **2026-12-23 (Ivo's Claude):** in 0.3.77. the Tier of Power Limit on the Extra Dice (docs/RULINGS.md): `dice.extra.times` is held to one additional time between all that adds to it; `dice.extra.timesOver` is what ignores it.
+- **2026-12-23 (Ivo's Claude):** in 0.3.77. the seven Transformations the Evolved Stages waited on (above; its readings confirmed by the owner). In ADDING-CONTENT: Moments `stacks-gained/<resource>` and `steadfast-made/<what>`, `lifeForStacks`,
   `upkeepWhileIn`, `through-<name>`, `wound.copied`, `usingCopied`, `chargedThrough`, `targetsInferior`, `grantsRacialOf: possessor`, `givenWithPossession`; a Surge priced with `stacksCost` takes it.
-- **2026-12-23 (Ivo's Claude):** **Demon God** and Branded's own effect (above; its readings confirmed by the owner). For whoever writes effects - in ADDING-CONTENT: `dice.extra.timesVs`, `conditionKept`, `weapon.criticalVs`, `attack.natural`,
+- **2026-12-23 (Ivo's Claude):** in 0.3.77. **Demon God** and Branded's own effect (above; its readings confirmed by the owner). For whoever writes effects - in ADDING-CONTENT: `dice.extra.timesVs`, `conditionKept`, `weapon.criticalVs`, `attack.natural`,
   `clashForEither`, `enterStateSpared`, `grantsWeaponDesign`, a limit `1 + $M/encounter`. A worn piece's Bonus may depend on its wearer now (craftedReading's `data`).
-- **2026-12-23 (Ivo's Claude):** **Formation**, and what Style of Formation waited on (above; its readings confirmed by the owner); marks whose stacks are an amount end whole (`stacksAnAmount`). For whoever writes effects - all in
+- **2026-12-23 (Ivo's Claude):** in 0.3.77. **Formation**, and what Style of Formation waited on (above; its readings confirmed by the owner); marks whose stacks are an amount end whole (`stacksAnAmount`). For whoever writes effects - all in
   ADDING-CONTENT: `longForStacks`, `battleUniform: as <id>`, `$amb`; Slots `stackCharges`, `strike`/`dodge.rerollFor`, `calledShot.forStack`, `exploit.undoneFor`, `empowered.offersAt`; Moment `empowered`.
-- **2026-12-23 (Ivo's Claude):** **Brilliant Evolution**, and what Splendid Evolution waited on (above; its readings confirmed by the owner). For whoever writes effects - all in ADDING-CONTENT: `goesWith`, `bringsGroup`, Slots
+- **2026-12-23 (Ivo's Claude):** in 0.3.77. **Brilliant Evolution**, and what Splendid Evolution waited on (above; its readings confirmed by the owner). For whoever writes effects - all in ADDING-CONTENT: `goesWith`, `bringsGroup`, Slots
   `<resource>.paidWith.<other>`, `soakValue.whileHit`, `attack.damageAttributeHalved`, `strike.vsEnemy`, `wound.vsSuffering.<id>`; Moment `instead-of-stack`; verbs `drainingNow`, `legendForKi`.
 - **2026-12-23 (Ivo's Claude):** in 0.3.76. **The 31 Evolved Stages of the site's menu** (above; its readings confirmed by the owner), with tests/evolved.mjs: Evolved Stages on Foundry's real documents. For whoever writes effects - all in ADDING-CONTENT:
   headers `bonusesAdd`, `bonusesFromOriginal`, `staged...`, `aspectsAcclimatedFully`, `raisesZBy`, `notBeside`, `countsAs`, `overPinnacle`, `choicePerOriginal`, `ignoresState`, `ignoresCondition`,
