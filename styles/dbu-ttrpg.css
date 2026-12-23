@@ -6738,7 +6738,9 @@
   background: #1b1b1b; color: #cccccc; box-shadow: none; outline: 0; }
 .dbu-tfm input.dbu-tfm-search:focus { border-bottom-color: #dfe288; }
 .dbu-tfm-columns { flex: 1; display: flex; min-height: 0; }
-.dbu-tfm-column { flex: 0 0 auto; overflow-x: hidden; overflow-y: auto; border-right: 1px solid #3b3b3b; scrollbar-width: thin; scrollbar-color: #666 transparent; }
+.dbu-tfm-column { flex: 0 0 auto; overflow-x: hidden; overflow-y: auto; border-right: 1px solid #3b3b3b; scrollbar-width: none; }
+/* They scroll with the wheel, no bar drawn (the owner's). */
+.dbu-tfm-column::-webkit-scrollbar { display: none; }
 .dbu-tfm-column.types, .dbu-tfm-column.races { white-space: nowrap; }
 .dbu-tfm-column.names, .dbu-tfm-column.found { flex: 1 1 0; min-width: 0; border-right: 0; }
 .dbu-tfm button.dbu-tfm-row { display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; height: auto; min-height: 25px; margin: 0;

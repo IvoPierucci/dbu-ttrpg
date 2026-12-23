@@ -918,9 +918,9 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   const hero = being([], {}, "saiyan");
   check("an Adversary's own not offered to a Character", MENU.menuEntries(hero).filter(({ file }) => T.adversaryOnly(file)).length, 0);
   const SHEET = read("module", "sheets", "actor-character-sheet.mjs"), OWN = read("module", "transformation-menu.mjs"), CSS = read("styles", "dbu-ttrpg.css");
-  check("wired: opened by Add on the section shown, that tab gone to what is added; what is had not added twice; each column scrolls by itself",
+  check("wired: opened by Add on the section shown, that tab gone to what is added; what is had not added twice; each column scrolls by itself, no bar drawn",
     [SHEET.includes("return openTransformationMenu(this.actor, { kind: this.#transformationSection, onAdded: kind => {"), OWN.includes("if (!this.actor.isOwner || this.adding.has(id) || transformationItems(this.actor)"),
-      /\.dbu-tfm-column \{[^}]*overflow-y: auto/.test(CSS)], [true, true, true]);
+      /\.dbu-tfm-column \{[^}]*overflow-y: auto[^}]*scrollbar-width: none/.test(CSS)], [true, true, true]);
 }
 
 console.log(failed ? `${failed} failing` : "all passing");
