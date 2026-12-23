@@ -417,7 +417,8 @@ const basic = M.getManeuver("basic-attack");
   check("answerDeclare probed with what pays it, its Element and whose Energy Charge it has: what asks after them is a row there, not a window after",
     [MAN.includes('pools: { costPool: poolOf("costPool"), wagerFromLife: wagerPool === "lp", wagerFromDivine: wagerPool === "dkp",'),
      USE.includes("...(state.pools ?? {}), probe: [] };"), USE.includes('divinePaid: (draft.costPool === "dkp") && (price > 0), favoredProfile:'),
-     USE.includes('? { chargedBy: getTrait(raisedByOf(actor)[0])?.name ?? "" } : {}),')], [true, true, true, true]);
+     USE.includes('? { chargedBy: getTrait(raisedByOf(actor)[0])?.name ?? "" } : {}),'),
+     USE.includes('...(profiles.includes("glass") ? { glass: true } : {}),')], [true, true, true, true, true]);
   check("Biological Weapon's and Battle Born's amounts typed there",
     [USE.includes("bioWeaponCharges(actor, declared.windowPicks?.asked?.bioWeapon)"),
      USE.includes("battleBornCharges(actor, declaring.slots, declared.windowPicks?.asked?.battleBorn,") && USE.includes("declared.windowPicks?.asked?.battleBornPays)"),

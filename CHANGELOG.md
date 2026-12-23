@@ -22,13 +22,14 @@ What each version brought, in broad strokes. Every change is described in its co
 - Resplendent Watcher's Prismatic Light (5): the Counter Action it gives as a Combat Round starts no longer takes that Round's one use of it.
 - A Critical Result a Karmic Effect, a nudge or a declaration turns a Combat Roll into sets off what scoring one does (Offensive Design (3), Evolved Right Eye, Devilish Divinity (4)...), as one rolled did.
 - A Strike Roll made again - Homing, Focused Strike, Majin Mishaps, Combination's Additional Strikes - keeps the Critical Target and Natural Result its Weapon, Profile and declaration gave the first.
-- Stacks held past a maximum that something was raising come down to it as that ends: a mark that ran out, a State or a Transformation left.
+- Stacks held past a maximum that something was raising come down to it as that ends: a mark that ran out, a State or a Transformation left, a Trait taken
+  away, healed above the Health Threshold it asked for (Galaxy at the Brink).
 - **The Tier of Power Limit:** the Tier of Power Extra Dice are applied one additional time at most, however many effects or Aspects say so - Super Saiyan Form and Super Tuffle together gave two before.
   What says it ignores the limit still does, and so does a Custom Buff.
 - Effects that ask what your Opponents suffer from (Chosen by the Mind (1), Demon God's) are worked out again as soon as that changes.
 - Ruler (3), Minion Supporter (2), Risky Bet (2), Desperate Rally, two of Desperate Support's effects and Free Flowing Stance left all but one point of their bonus - or penalty - behind for
   good when they ran out. They end whole now. One already stuck on a character is taken off by hand, among its Conditions.
-- What is paid with Divine Ki, or given an Energy Charge by Quick to Master, is asked in the attack window with the rest and counted in its Strike and Wound, not in a window after it.
+- What is paid with Divine Ki, given an Energy Charge by Quick to Master, or of the Glass Profile (Glass Genes (5)) is asked in the attack window with the rest and counted in its Strike and Wound, not in a window after it.
 - A Condition a Clash gave, where it is made again and lost, is taken back even where something keeps it (Branded).
 - An attack cancelled before it was rolled no longer keeps its "Declare Defense" button.
 - Over-Maximum may be spent wherever Overwhelm is, as 2 of it: Overwhelming Assault, Ruler, Furious Onslaught, Emperor's Stress Test, Maneuvers priced in it.

@@ -503,7 +503,8 @@ function conduitRefresh() {
     if (actor.sheet?.rendered) actor.sheet.render();
   }
 }
-// What raised a Resource's most gone with a mark, a State or a Transformation: what is held past it brought down (chat.mjs holdToMost) - a moment
+// What raised a Resource's most gone with a mark, a State, a Transformation, a Trait taken away or a Health Threshold left behind (Galaxy at the
+// Brink's): what is held past it brought down (chat.mjs holdToMost) - a moment
 // after, by whoever made the change, so that leaving one Transformation for another is over first.
 const HOLDING = new Map();
 function holdSoon(actor, userId) {
@@ -515,12 +516,15 @@ function holdSoon(actor, userId) {
   }, 300));
 }
 Hooks.on("updateActor", (actor, changes, options, userId) => {
-  if (changes.system && (("conditions" in changes.system) || ("states" in changes.system))) holdSoon(actor, userId);
+  if (changes.system && ["conditions", "states", "life"].some(key => key in changes.system)) holdSoon(actor, userId);
 });
 Hooks.on("updateItem", (item, changes, options, userId) => {
   if ((item.type === "transformation") && item.parent && ["active", "grade", "mastery", "stacks"].some(key => foundry.utils.hasProperty(changes ?? {}, `system.${key}`))) {
     holdSoon(item.parent, userId);
   }
+});
+Hooks.on("deleteItem", (item, options, userId) => {
+  if (["transformation", "racial", "talent"].includes(item.type) && item.parent) holdSoon(item.parent, userId);
 });
 
 // "While there is a Branded Opponent" (`opponentSuffers`): what a Character on the other side suffers from, or that they are Defeated, is read by

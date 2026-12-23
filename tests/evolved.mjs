@@ -817,7 +817,8 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   await CHAT.lifeForStacks(last, "evilpoints", 3, true);
   check("Disorientating Darkness (5): the last Life Point too - Defeated", [last.system.life.value, last.system.resources.evilpoints.stacks, last.system.defeated], [0, 5, true]);
   const HK = read("module", "dbu-ttrpg.mjs");
-  check("wired: as a mark, a State or a Transformation goes", [HK.includes('("conditions" in changes.system) || ("states" in changes.system))) holdSoon(actor, userId);'), HK.includes('["active", "grade", "mastery", "stacks"].some(')], [true, true]);
+  check("wired: as a mark, a State, a Transformation, a Health Threshold or a Trait goes", [HK.includes('["conditions", "states", "life"].some(key => key in changes.system)) holdSoon(actor, userId);'), HK.includes('["active", "grade", "mastery", "stacks"].some('),
+    HK.includes('if (["transformation", "racial", "talent"].includes(item.type) && item.parent) holdSoon(item.parent, userId);')], [true, true, true]);
 
   // --- The Tier of Power Limit (the owner's, 2026-12-23): the Extra Dice one additional time at most
   const fight = actor => ["strike", "wound"].map(kind => { const shown = CHAT.attackPreview(actor, { foundation: "energy", profile: "simple", targets: [{ uuid: foe.uuid, name: "x" }] })[kind];

@@ -7639,8 +7639,14 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const price = maneuverKiCost(maneuver, draft, actor);
       const control = await (await import("./chat.mjs")).energyControlAsk(actor, maneuver, draft, price);
       await askSpiritualApprentice(actor, maneuver, draft, Math.max(0, price - control.discount));
+      // Every Profile it is of, those the window's Options add with it (Multi-Profile, Unique Technique...); Genetic Focus: Glass's brings its Charge.
+      const glassTaken = state.multi?.glass === "apply";
+      const profiles = [...profilesOf(maneuver, draft), ...Object.values(state.multi ?? {}).filter(id => (typeof id === "string") && PROFILES[id]),
+        ...(glassTaken ? ["glass"] : [])];
       await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [],
-        attackingManeuver: true, kiWager: draft.kiWager, advantages: draft.advantages ?? [], profiles: profilesOf(maneuver, draft),
+        attackingManeuver: true, kiWager: draft.kiWager, advantages: draft.advantages ?? [], profiles,
+        ...(profiles.includes("glass") ? { glass: true } : {}),
+        ...((glassTaken && ((Number(actor.system.resources?.adaptation?.stacks) || 0) >= 2)) ? { glassForced: true } : {}),
         // What pays it and whose Energy Charge is on it, as picked so far: what asks after them (`paidWithDivine`, `chargedThrough`) is a row here
         // too, not a window of its own once it is declared.
         divinePaid: (draft.costPool === "dkp") && (price > 0), favoredProfile: (await import("./maneuvers.mjs")).favoredElement(actor, draft.profile),
