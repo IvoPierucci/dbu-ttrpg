@@ -102,9 +102,9 @@ there without being on the list is here too. Each is pinned in tests/rules-updat
 - [x] Enhancement Swap, the one Talent of the site's page that was missing (the first list's "new Talent in Enhancement Swap")
 - Known and left as they were, said in their files: Seething Fury's Burst Limit (Overwhelm on the Wound again), Elemental Infusion's Multi-Profile outside Signature
   Techniques, Extending Weapon (4), Mystic Attack (3)'s movement
-- [ ] Cross Counter's last sentence ("apply none of the changes ... until the initial Attacking Maneuver is completed"), on the site and not in ours: its words are in
-  the Defend Maneuver now; keeping to it is the table's - deal the Cross Counter's Damage once the first attack is done. Offered to the owner
-- **Absolute Evasion** (the new Dodging Talent): not on the site's Talents page yet (2026-12-23) - waiting on its text
+- [x] Cross Counter's last sentence ("apply none of the changes ... until the initial Attacking Maneuver is completed"), on the site and not in ours: its words are in
+  the Defend Maneuver now; keeping to it is the table's - deal the Cross Counter's Damage once the first attack is done (the owner's, 2026-12-23: not to be automated)
+- **Absolute Evasion** (the new Dodging Talent): not on the site's Talents page yet (2026-12-23), nor found by the owner - waiting on its text
 
 ### Waiting on a rules text from the owners
 Don't read these from the site yourself; ask an owner for the text or link.
