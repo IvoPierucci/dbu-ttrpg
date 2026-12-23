@@ -19,7 +19,7 @@ import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelPar
 import { featureDef } from "./technique.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
 import { answersEntering, automaticIds, burstLimitBlock, chosenAsItHappens, dodgeOnly, momentOf, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
-import { bondOf, evaluate as evaluateCondition, partnerOf as partnerOfSync } from "./effects/conditions.mjs";
+import { bondOf, evaluate as evaluateCondition, partnerOf as partnerOfSync, suffers } from "./effects/conditions.mjs";
 import { permits } from "./effects/interpreter.mjs";
 import { actionsLeft, actionsWithin, convertActions, convertibleActions, frozenBy, frozenTurnOf, refundActions, spendActions, strikeLightning, weatherToRoll }
   from "./combat.mjs";
@@ -15562,7 +15562,7 @@ export function otherOpenedClashBonus(actor, clash, uuid) {
 function disguisedClash(actor, clash, uuid) {
   if (!["might", "save"].includes(clash?.category ?? "") || (actor?.system?.effects?.slots?.["disguised.vsImpaired"] !== true)) return [];
   const other = fromUuidSync(((uuid === clash.challengerUuid) ? clash.defenderUuid : clash.challengerUuid) ?? "");
-  if (!other || (other.uuid === actor.uuid) || !((Number(other.system?.conditions?.impaired) || 0) > 0)) return [];
+  if (!other || (other.uuid === actor.uuid) || !suffers(other, "impaired", actor)) return [];
   if (alliesOnScene(actor).some(ally => ally.uuid === other.uuid)) return [];
   return [{ label: "Disguised Shadow (Impaired)", written: "+1(T)", value: Math.max(1, Number(actor.system.tierOfPower) || 1) }];
 }
@@ -27563,7 +27563,7 @@ function negativeKiButtons(message, attack, container) {
     if (!held) continue;
     const side = new Set([dragon.uuid, ...alliesOnScene(dragon).map(ally => ally.uuid)]);
     for (const other of people) {
-      if (side.has(other.uuid) || !((Number(other.system?.conditions?.impaired) || 0) > 0)) continue;
+      if (side.has(other.uuid) || !suffers(other, "impaired", dragon)) continue;
       if (used.some(entry => (entry.by === dragon.uuid) && (entry.uuid === other.uuid))) continue;
       if (whyNotWithinMelee(dragon, other, "")) continue;
       for (const n of [1, 2].filter(each => each <= held)) {
@@ -32987,12 +32987,12 @@ function tacticianParts(actor, other) {
   if (add && conditioned(other)) parts.push({ label: (slot.parts ?? []).map(part => part.source).find(Boolean) ?? "Against a Combat Condition", value: add });
   // The Frozen Time (1): "Increase your Combat Rolls against Opponents with the Slowed Combat Condition by 1(T)."
   const slowed = actor?.system?.effects?.slots?.["combatRolls.vsSlowed"];
-  if ((Number(slowed?.add) || 0) && ((Number(other.system?.conditions?.slowed) || 0) > 0)) {
+  if ((Number(slowed?.add) || 0) && suffers(other, "slowed", actor)) {
     parts.push({ label: (slowed.parts ?? []).map(part => part.source).find(Boolean) ?? "Against the Slowed", value: Number(slowed.add) || 0 });
   }
   // Any other by its name - Form of Demonic Power (2)'s "against Opponents suffering from the Branded Combat Condition" (`combatRolls.vsSuffering.<id>`).
   for (const [key, held] of Object.entries(actor?.system?.effects?.slots ?? {})) {
-    if (!key.startsWith("combatRolls.vsSuffering.") || !(Number(held?.add) || 0) || !((Number(other.system?.conditions?.[key.slice(24)]) || 0) > 0)) continue;
+    if (!key.startsWith("combatRolls.vsSuffering.") || !(Number(held?.add) || 0) || !suffers(other, key.slice(24), actor)) continue;
     parts.push({ label: (held.parts ?? []).map(part => part.source).find(Boolean) ?? "Against a Combat Condition", value: Number(held.add) || 0 });
   }
   return parts;
@@ -33012,7 +33012,7 @@ function roomForDice(actor, roll) {
 
 /** Whether they are an Opponent of `actor`'s suffering from that Combat Condition. */
 function suffersFrom(actor, other, id) {
-  return Boolean(other) && (other.uuid !== actor?.uuid) && areOpponents(other, actor) && ((Number(other.system?.conditions?.[id]) || 0) > 0);
+  return Boolean(other) && (other.uuid !== actor?.uuid) && areOpponents(other, actor) && suffers(other, id, actor);
 }
 
 /**
@@ -33136,7 +33136,7 @@ export async function impairKnocked(actor, knockedUuid, source = "Draconic Physi
 function wrathNatural(attacker, attack, struck = []) {
   if (attacker?.system?.effects?.slots?.["wrath.impairedNatural"] !== true) return 0;
   const allies = new Set([attacker.uuid, ...alliesOnScene(attacker).map(ally => ally.uuid)]);
-  const impaired = who => Number(who?.system?.conditions?.impaired) || 0;
+  const impaired = who => suffers(who, "impaired", attacker) ? 1 : 0;
   if (attackArea(attack)) {
     return attackTargets(attack).map(entry => fromUuidSync(entry.uuid))
       .filter(who => who && !allies.has(who.uuid) && (impaired(who) > 0)).length;
@@ -33645,7 +33645,7 @@ function enemyStrikeParts(attacker, target) {
 /** "Increase your Wound Rolls against characters with the Shaken Combat Condition" (Terrifying Brilliance (1) - `wound.vsSuffering.<id>`). */
 function sufferingWoundParts(attacker, target) {
   return Object.entries(attacker?.system?.effects?.slots ?? {}).filter(([key, held]) => key.startsWith("wound.vsSuffering.") && (Number(held?.add) || 0)
-    && ((Number(target?.system?.conditions?.[key.slice(18)]) || 0) > 0))
+    && suffers(target, key.slice(18), attacker))
     .map(([, held]) => ({ label: (held.parts ?? []).map(part => part.source).find(Boolean) ?? "Against a Combat Condition", value: Number(held.add) }));
 }
 
@@ -33794,7 +33794,7 @@ function hiddenRollParts(roller, other) {
 function shakenTechniqueParts(attacker, attack, target) {
   const slot = attacker?.system?.effects?.slots?.["wound.signatureVsShaken"];
   if (!(Number(slot?.add) || 0) || !attack?.technique || !target || (attacker.uuid === target.uuid)
-    || !((Number(target.system?.conditions?.shaken) || 0) > 0)) return [];
+    || !suffers(target, "shaken", attacker)) return [];
   return [{ label: (slot.parts ?? []).map(part => part.source).filter(Boolean).join(", ") || "Against the Shaken", value: Number(slot.add), written: slotWritten(slot) }];
 }
 
@@ -35683,7 +35683,7 @@ export async function postAttack(actor, target, maneuver,
           // Earthling-Raised's, asked at declaration - it was dropped here, so its Energy Charge never landed - and the choice
           // of an Advantage it added.
           earthlingCharge, featureChoices, angelicAbove, flexibleProfile },
-        { targets: everyone, shaken: everyone.filter(who => (Number(who?.system?.conditions?.shaken) || 0) > 0) })
+        { targets: everyone, shaken: everyone.filter(who => suffers(who, "shaken", actor)) })
       // Angelic Technique (2): the Basic Attack's one Advantage, carried as a Technique's would be - borrowed, it is no Signature
       // Technique for anything asking that.
       // And Caste Combat's Pawn's - Full Wager, Power Shot's two ranks - the same way.
@@ -35694,7 +35694,7 @@ export async function postAttack(actor, target, maneuver,
               ...(borrowedSuper ? { superProfile: borrowedSuper } : {}) },
             { profile, foundation, advantages: [...new Set([...(advantages ?? []), ...(angelicAdvantage ? [angelicAdvantage] : [])]),
               ...borrowedAdvantages], weapon, thrown, charges, squaresCharged },
-            { targets: everyone, shaken: everyone.filter(who => (Number(who?.system?.conditions?.shaken) || 0) > 0) }),
+            { targets: everyone, shaken: everyone.filter(who => suffers(who, "shaken", actor)) }),
           borrowed: true }
         : null));
 
@@ -38228,7 +38228,7 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
   const zoonerCalled = Boolean(await asked("zoonerCalled")) || Boolean(await asked("mindsetCalled"));
   // Its Technique, as postAttack works it out - a Signature Technique's, or an Advantage borrowed (Angelic Technique's, Caste Combat's,
   // Mighty Magic's Super Profile).
-  const shaken = everyone.filter(who => (Number(who?.system?.conditions?.shaken) || 0) > 0);
+  const shaken = everyone.filter(who => suffers(who, "shaken", actor));
   const borrowed = declared.borrowedAdvantages ?? [];
   const technique = (maneuver.signature && !maneuver.signatureTechnique)
     ? techniqueAttack(actor, maneuver, { ...declared, charges }, { targets: everyone, shaken })

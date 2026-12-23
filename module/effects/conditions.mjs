@@ -1114,11 +1114,11 @@ const PREDICATES = {
   clashWith: (scope, ...kinds) => kinds.map(kind => String(kind?.value ?? kind ?? "")).some(kind => (kind === scope.context?.clashCategory)
     || (Boolean(kind) && (kind === scope.context?.clashSave))),
   /** That Combat Condition on whoever makes the attack this Moment says; on one it hit; on the one it knocked through; on every one it targets; on an Opponent on the scene. */
-  attackerSuffers: (scope, id) => suffers(globalThis.fromUuidSync?.(scope.context?.attackerUuid ?? ""), id),
+  attackerSuffers: (scope, id) => suffers(globalThis.fromUuidSync?.(scope.context?.attackerUuid ?? ""), id, scope.data?.parent),
   struckSuffers: (scope, id) => (scope.context?.struck ?? []).map(uuid => globalThis.fromUuidSync?.(uuid))
-    .some(who => who && areOpponents(who, scope.data?.parent) && suffers(who, id)),
-  knockedSuffers: (scope, id) => suffers(globalThis.fromUuidSync?.(scope.context?.knockedUuid ?? ""), id),
-  targetsAllSuffer: (scope, id) => (targets => (targets.length > 0) && targets.every(who => areOpponents(who, scope.data?.parent) && suffers(who, id)))(
+    .some(who => who && areOpponents(who, scope.data?.parent) && suffers(who, id, scope.data?.parent)),
+  knockedSuffers: (scope, id) => suffers(globalThis.fromUuidSync?.(scope.context?.knockedUuid ?? ""), id, scope.data?.parent),
+  targetsAllSuffer: (scope, id) => (targets => (targets.length > 0) && targets.every(who => areOpponents(who, scope.data?.parent) && suffers(who, id, scope.data?.parent)))(
     targetActors(scope)),
   /** The Signature Technique used is a Copied one - I'm Shining!! (7)'s. */
   usingCopied: scope => Boolean(scope.context?.maneuver?.copied),
@@ -1129,11 +1129,11 @@ const PREDICATES = {
     && (inferior.round === `${globalThis.game?.combat?.id ?? "none"}:${globalThis.game?.combat?.round ?? 0}`)
     && targetActors(scope).some(who => who?.uuid === inferior.uuid))(scope.data?.parent?.getFlag?.("dbu-ttrpg", "inferior")),
   /** One of its targets at least, an Opponent, suffering from it - "that target a Branded Opponent". */
-  targetsAnySuffer: (scope, id) => targetActors(scope).some(who => areOpponents(who, scope.data?.parent) && suffers(who, id)),
+  targetsAnySuffer: (scope, id) => targetActors(scope).some(who => areOpponents(who, scope.data?.parent) && suffers(who, id, scope.data?.parent)),
   /** The Weapon a Trait had you design (`grantsWeaponDesign`), one of it, in hand - by that Trait's id. */
   wieldsDesign: (scope, id) => Array.from(scope.data?.parent?.items ?? []).some(item => (item.type === "gear") && item.system?.equipped
     && !item.system?.crafted?.destroyed && (item.flags?.["dbu-ttrpg"]?.design === String(id?.value ?? id ?? ""))),
-  opponentSuffers: (scope, id) => opponentsOnScene(scope.data?.parent).some(who => suffers(who, id)),
+  opponentSuffers: (scope, id) => opponentsOnScene(scope.data?.parent).some(who => suffers(who, id, scope.data?.parent)),
   /** One you Studied (Intelligent Fighter (2)) at the end of the last Combat Round, on that side - `opponent` or `ally`. */
   studying: (scope, side) => transformationQuestion("studying", scope.data?.parent, String(side?.value ?? side ?? "")) === true,
   /** One entered now was entered from its Original Form (Cha-La Head Cha-La (4)): that Form in use before. */
@@ -1298,8 +1298,19 @@ export function stacksTaken(actor, resource, count, bag = null) {
 }
 
 /** That Combat Condition on a Character, by its id - none, no. */
-function suffers(who, id) {
-  return (Number(who?.system?.conditions?.[String(id?.value ?? id ?? "").toLowerCase()]) || 0) > 0;
+/**
+ * Whether `who` suffers from that Combat Condition, for an effect of `by`'s: none counted for an Opponent's while Heart of Courage (5) lasts ("you are
+ * not considered to be suffering from any Combat Conditions for the effects of your Opponents"), nor Guard Down with Directed Anger (1). A mark, which
+ * is no Combat Condition, is always there.
+ */
+export function suffers(who, id, by = null) {
+  const key = String(id?.value ?? id ?? "").toLowerCase();
+  const held = who?.system?.conditions ?? {};
+  if (!((Number(held[key]) || 0) > 0)) return false;
+  const file = traitLookup?.(key);
+  const combat = (file?.kind === "conditions") && (file.combatCondition !== false);
+  const hidden = ((Number(held["courage-mark"]) || 0) > 0) || ((key === "guard-down") && (who.system.effects?.slots?.["conditions.guardDownHidden"] === true));
+  return !(combat && hidden && by && (by.uuid !== who.uuid) && areOpponents(who, by));
 }
 
 function targetActors(scope) {

@@ -1051,8 +1051,8 @@ const check = (label, actual, expected) => {
   // (4), cut out and run: at an Impaired Opponent in a Save or Might Clash, 1(T); not Impaired, an Ally, a Combat Roll Clash - none.
   const from = CH.indexOf("function disguisedClash(");
   const people = { O: { uuid: "O", system: { conditions: { impaired: 1 } } }, N: { uuid: "N", system: { conditions: {} } }, AL: { uuid: "AL", system: { conditions: { impaired: 1 } } } };
-  const clashOf = new Function("fromUuidSync", "alliesOnScene", `${CH.slice(from, CH.indexOf("\n}\n", from) + 2)}\nreturn disguisedClash;`)(
-    uuid => people[uuid] ?? null, () => [{ uuid: "AL" }]);
+  const clashOf = new Function("fromUuidSync", "alliesOnScene", "suffers", `${CH.slice(from, CH.indexOf("\n}\n", from) + 2)}\nreturn disguisedClash;`)(
+    uuid => people[uuid] ?? null, () => [{ uuid: "AL" }], (await import(modUrl("effects/conditions.mjs"))).suffers);
   const me = { uuid: "M", system: { tierOfPower: 2, effects: { slots: { "disguised.vsImpaired": true } } } };
   check("Disguised Dragon: Shadow Dragon, 1; Disguised Shadow - Body, Secondary, compiling; (2) Personified Dragon Ball's Bestial Trait aside; (3) Negative Ki (4) twice in the Normal State; (4) 1(T) in a Save or Might Clash at an Impaired Opponent; (5) Draconic Physique (3)'s, Hazy's Bog too",
     [[getTrait("disguised-dragon")?.requirement, Number(getTrait("disguised-dragon")?.maximumFactor)], [ds.owner, ds.category, ds.importance, compile(ds.script).errors.length],

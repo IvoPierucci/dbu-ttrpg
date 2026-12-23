@@ -695,6 +695,11 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   const declared = (paid, id = "x") => CHAT.declarationMomentPreview(me, { attackingManeuver: true, divinePaid: paid, targets: [foe], maneuver: { id, attacking: true, tags: (id === "s") ? ["signature"] : [], signature: id === "s" } });
   check("(3) Divine Ki for its Ki Point Cost: 1 on the Natural Result of its Strike and Wound", [declared(true).naturalUp, declared(false).naturalUp ?? 0], [1, 0]);
 
+  // --- Heart of Courage (5): none counted for an Opponent's effects - a mark, no Combat Condition, still
+  const brave = conditions => ({ uuid: "Actor.brave", system: { conditions, effects: { slots: {} } } });
+  check("suffering from it, for an Opponent's effects: not while Heart of Courage lasts; for their own and with nobody asking, yes", [COND.suffers(brave({ branded: 1 }), "branded", me), COND.suffers(brave({ branded: 1, "courage-mark": 1 }), "branded", me),
+    COND.suffers(brave({ branded: 1, "courage-mark": 1 }), "branded"), COND.suffers(brave({ "love-struck": 2, "courage-mark": 1 }), "love-struck", me), COND.suffers(brave({}), "branded", me)], [true, false, true, true, false]);
+
   // --- A Critical Result a roll is turned into, or out of (Devilish Divinity (4))
   const eager = demon(0), scoring = REG.reactiveFor(eager).filter(entry => entry.program.blocks[0].moment === "critical-scored").map(entry => entry.blockId), flagOf = eager.getFlag.bind(eager);
   eager.getFlag = (scope, key) => (key === "automatic") ? scoring : flagOf(scope, key);
