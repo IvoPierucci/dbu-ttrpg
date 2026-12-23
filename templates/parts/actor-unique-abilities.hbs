@@ -19,7 +19,7 @@
       {{#if uniqueAbilities.marvelous}}
       <button type="button" class="edit-toggle technique-summary-right dbu-marvelous{{#if uniqueAbilities.marvelous.on}} on{{/if}}" data-action="marvelousMagic"
               {{#if uniqueAbilities.marvelous.used}}{{#unless uniqueAbilities.marvelous.on}}disabled{{/unless}}{{/if}}
-              data-tooltip="{{#if uniqueAbilities.marvelous.used}}Used this Combat Round{{else}}A Magical Unique Ability of 1 Action as an Instant Maneuver - once a Round{{/if}}">Marvelous Magic{{#if uniqueAbilities.marvelous.used}}{{#unless uniqueAbilities.marvelous.on}} &middot; used this Round{{/unless}}{{/if}}</button>
+              data-tooltip="{{#if uniqueAbilities.marvelous.used}}Used this Combat Round{{else}}A {{uniqueAbilities.marvelous.what}} of 1 Action as an Instant Maneuver - once a Round{{/if}}">{{uniqueAbilities.marvelous.name}}{{#if uniqueAbilities.marvelous.used}}{{#unless uniqueAbilities.marvelous.on}} &middot; used this Round{{/unless}}{{/if}}</button>
       {{/if}}
     </div>
     {{#if uniqueAbilities.warning}}<p class="gear-warning">{{uniqueAbilities.warning}}</p>{{/if}}
@@ -34,7 +34,7 @@
                   data-tooltip="Given by {{row.grantedBy}}, while it is Active">{{row.name}}</button>
           {{else if row.marvelous}}
           <button type="button" class="maneuver-name rollable" data-action="marvelousUse" data-item-id="{{row.itemId}}"
-                  data-tooltip="Marvelous Magic: made as an Instant Maneuver">{{row.name}}</button>
+                  data-tooltip="{{../uniqueAbilities.marvelous.name}}: made as an Instant Maneuver">{{row.name}}</button>
           {{else if row.instantMode}}
           {{! Manage's As Instant on: its name makes it an Instant Maneuver - no Instant button (the owner's, 2026-12-21). }}
           <button type="button" class="maneuver-name rollable" data-action="useAsInstant" data-item-id="{{row.itemId}}"

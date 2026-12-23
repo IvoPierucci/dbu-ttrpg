@@ -686,7 +686,7 @@ const check = (label, actual, expected) => {
      asked, (thick?.data?.system?.chosen ?? []).map(entry => entry.value),
      (plant?.data?.system?.chosen ?? []).map(entry => entry.value).sort(),
      getTrait("mummy").script.includes("steadfastEnter(0, undying, next-turn);"),
-     CH.includes('(gap >= ((attacker.system?.effects?.slots?.["troll.punchDown"] === true) ? 1 : 2))'),
+     CH.includes('(slots["punchingDown.sameSize"] === true) ? 0 : (slots["troll.punchDown"] === true) ? 1 : 2;') && CH.includes("(gap >= punchingLeast(attacker))"),
      read("module", "combat.mjs").includes('if ((!isCharacter(actor)) || (userId !== game.user.id) || options.dbuSurge || options.dbuVampire) return;'),
      CH.includes('await actor.update({ "system.life.value": value + restored }, { dbuSurge: true });'),
      CH.includes("if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) vampireBite(message, armsUser, target);")],

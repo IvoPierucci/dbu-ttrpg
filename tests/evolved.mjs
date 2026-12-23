@@ -114,7 +114,7 @@ actors.fromCompendium = document => {
   return { ...data, ownership: { default: 0, uuuuuuuuuuuuuuuu: 3 } };
 };
 
-const { loadTraits, getTrait } = await import(modUrl("effects/traits.mjs"));
+const { loadTraits, getTrait, allTraits: getTraits } = await import(modUrl("effects/traits.mjs"));
 await loadTraits();
 await (await import(modUrl("races.mjs"))).loadRaces();
 await (await import(modUrl("maneuvers.mjs"))).loadManeuvers();
@@ -419,6 +419,129 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   check("a flag's effect named by its own name (Frenzied Assault's Clash said \"Exploit\"), a Clash lost asked of what wins it, an Ally's place taken on an attack's card, stacks back with what is not taken",
     [CH.includes('if (typeof slot !== "boolean") return "Exploit";'), CH.includes("|| await lostClashWon(clash, challenger, defender,"), CH.includes("    stepInButtons(message, container, attack);\n"),
       UM.includes("const [stack, many] = String(getTrait(maneuver.id)?.stacksCost")], [true, true, true, true]);
+}
+
+// --- Brilliant Evolution, and Splendid Evolution as it (the owner's link, 2026-12-23) ---------------------------------------------------------------
+{
+  const BE = "brilliant-evolution";
+  const pairs = getTraits().filter(trait => trait.group === `${BE}-traits`).map(trait => [trait.id, String(trait.goesWith).split(" ")[1]]);
+  const racial = (id, extra = {}) => ({ _id: rid(), name: getTrait(id).name, type: "racial", flags: { "dbu-ttrpg": { sourceId: id, ...(extra.grantedBy ? { grantedBy: extra.grantedBy } : {}) } },
+    system: { script: getTrait(id).script ?? "", chosen: extra.chosen ?? [], other: getTrait(id).kind === "other" ? getTrait(id).owner : "" } });
+  /** An Arcosian in it, with that Brilliant Evolution Trait and the Evolution Trait it goes with; every toggle of theirs Automatic. */
+  const shining = (trait = "", { mastery = 0, over = 0, overwhelm = 0, system = {}, splendid = false, survivor = "" } = {}) => {
+    const form = splendid ? [...itemsOf("monster-form", { mastery: 9 }), ...itemsOf("splendid-evolution")] : itemsOf(BE, { mastery });
+    const items = form.filter(each => (each.type !== "racial") || (getTrait(each.flags["dbu-ttrpg"].sourceId).group !== `${BE}-traits`) || (each.flags["dbu-ttrpg"].sourceId === trait));
+    const fighter = racial("overwhelming-fighter"), goes = pairs.find(([id]) => id === trait)?.[1];
+    const actor = being([...items, fighter, ...(goes ? [racial(goes, { grantedBy: fighter._id })] : []), ...(survivor ? [racial("survivor", { chosen: [{ key: "option", value: survivor, label: survivor }] })] : [])],
+      { powerLevel: 26, resources: { ...(over ? { overmaximum: { stacks: over, max: 2 } } : {}), ...(overwhelm ? { overwhelm: { stacks: overwhelm, max: 4 } } : {}) }, ...system }, "arcosian");
+    const flag = actor.getFlag.bind(actor);
+    const automatic = REG.reactiveFor(actor).filter(entry => (entry.program.blocks[0].mode === "triggered") && !REG.chosenAsItHappens(entry.program.blocks[0])).map(entry => entry.blockId);
+    actor.getFlag = (scope, key) => (key === "automatic") ? automatic : flag(scope, key);
+    return actor;
+  };
+  const stacks = actor => ["overwhelm", "overmaximum"].map(name => Number(actor.system.resources[name]?.stacks) || 0);
+  const tier = shining().system.tierOfPower, base = shining().system.baseTierOfPower;
+
+  // Force and Magic of one Score: the lower raised on a Character Perk.
+  const even = (({ force, magic }) => ({ characterPerks: [{ source: "x", lvl: 1, choice: "Attribute Addition", attributes: { [(force.score < magic.score) ? "force" : "magic"]: Math.abs(force.score - magic.score) } }] }))(shining().system.attributes);
+  check("a Brilliant Evolution Trait for each Evolution Trait, the one in brackets after its name", [pairs.length, pairs.filter(([id, goes]) =>
+    !getTrait(id).text.includes(`(${getTrait(goes)?.name})`)).map(([id]) => id), getTraits().filter(trait => (trait.owner === "evolution") && !trait.optionOf && !pairs.some(([, goes]) => goes === trait.id)).map(trait => trait.id)], [19, [], []]);
+  const amiss = [];
+  for (const [id] of [[""], ...pairs]) for (const splendid of [false, true]) for (const mastery of splendid ? [0] : [0, 2]) for (const over of [0, 2]) {
+    const actor = shining(id, { splendid, mastery, over, overwhelm: over, survivor: "power-plating", system: { states: over ? { superior: 1, spectator: 1 } : {} } });
+    // Not Stealth's: this harness's model has no Skills.
+    for (const error of (actor.system.effects.errors ?? []).filter(each => !/skill\\."?stealth|skill\.stealth/.test(JSON.stringify(each)))) amiss.push(`${id} ${splendid} ${mastery} ${over}: ${JSON.stringify(error).slice(0, 140)}`);
+  }
+  check("each with it, in Brilliant and in Splendid Evolution, with and without Over-Maximum: none of its effects failing", amiss, []);
+  const gains = (id, key, extra = {}) => slotOf(shining(id, { over: 2, ...extra }), key) - slotOf(shining("", { over: 2, ...extra }), key);
+  check("what they give: Defense and Speeds while Superior, Soak, the Strike of Bestial Brilliance and by the Health Thresholds below, Minions', the PE and SC of its own bonuses",
+    [gains("brilliant-evolution-astounding-speed", "defenseValue", { system: { states: { superior: 1 } } }), gains("brilliant-evolution-astounding-speed", "defenseValue"), gains("brilliant-evolution-balanced-evolution", "soakValue", { system: even }),
+      gains("brilliant-evolution-bestial-brilliance", "strike"), gains("brilliant-evolution-last-brilliance", "strike", { system: { life: { value: 1 } } }), gains("brilliant-evolution-ruling-lord", "minions.soakValue"),
+      ...["majestic-brilliance", "studious-overlord"].map(name => (bonus => [bonus.personality?.coefficient ?? 0, bonus.scholarship?.coefficient ?? 0])(T.bonusesOf(T.transformationItems(shining(`${BE}-${name}`))[0])))],
+    [tier, 0, tier, tier, 3 * tier, tier, [2, 0], [0, 2]]);
+  const plated = survivor => (actor => ["soakValue", "defenseValue", "might", "strike"].map(key => part(actor, key, "Brilliant Plating")))(shining("", { over: 2, survivor }));
+  check("Brilliant Plating (4), by Survivor's Option, with 2 stacks of Over-Maximum - none with 1", [["dense-plating", "sleek-plating", "power-plating", "combat-plating"].map(plated), part(shining("", { over: 1, survivor: "dense-plating" }), "soakValue", "Brilliant Plating")],
+    [[[2 * tier, 0, 0, 0], [0, tier, 0, 0], [0, 0, tier, 0], [0, 0, 0, tier]], 0]);
+
+  // --- Over-Maximum
+  const paid = async (over, overwhelm, count) => { const actor = shining("", { over, overwhelm }); await CHAT.spendStacks(actor, "overwhelm", count); return stacks(actor); };
+  check("Over-Maximum: 1(T) on the Wound a stack; as 2 Overwhelm each where Overwhelm is spent, Overwhelm first, none wasted", [part(shining("", { over: 2 }), "wound", "Maximum the Overwhelm"), COND.freeStacks(shining("", { over: 1, overwhelm: 1 }), "overwhelm"),
+    await paid(2, 4, 2), await paid(1, 1, 2), await paid(2, 0, 4), await paid(2, 0, 2), await paid(2, 1, 4), await paid(1, 1, 3)], [2 * tier, 3, [2, 2], [1, 0], [0, 0], [0, 1], [1, 0], [0, 0]]);
+  const hit = async (actor, moment, context = {}) => RT.fireMoment(actor, moment, context, { quiet: true });
+  const fighter = shining();
+  const steps = [];
+  for (let n = 0; n < 3; n++) { await hit(fighter, "hit-opponent", { hits: 1, maneuver: { id: "basic-attack" } }); steps.push(stacks(fighter)); }
+  check("Maximum the Overwhelm (1): the stack Overwhelming Fighter (1) gives is Over-Maximum, once a Round - Overwhelm after it", steps, [[0, 1], [1, 1], [2, 1]]);
+  const full = shining("", { over: 2 }); await hit(full, "hit-opponent", { hits: 1 });
+  check("and at its most the Overwhelm is gained", stacks(full), [1, 2]);
+  const asked = shining(); asked.getFlag = (scope, key) => null; const seen = [];
+  await RT.stacksGained(asked, ["overwhelm"], { overwhelm: 1 }); check("Triggered, not taken: nothing in its place", [seen, stacks(asked)], [[], [0, 0]]);
+  const swapped = async (id, moment, context = {}, system = {}) => { const actor = shining(`${BE}-${id}`, { system }); await hit(actor, moment, context); return stacks(actor); };
+  check("the same of the Evolution Traits: Aerodynamic (3), Bio-Suit (2), Majestic Grace (2), Perfect Warrior (2), Ruler (2), Studied Lord (2), Terrifying Pressure (2)",
+    [await swapped("astounding-speed", "dodged-attack"), await swapped("brilliant-suit", "hit-unharmed"), await swapped("majestic-brilliance", "declare-maneuver", { maneuver: { id: "hype" } }), await swapped("perfectly-brilliant", "start-of-turn", {}, { life: { value: 9999 } }),
+      await swapped("ruling-lord", "minion-damage"), await swapped("studious-overlord", "declare-maneuver", { maneuver: { id: "analysis" } }), await swapped("terrifying-brilliance", "clash-win", { terrify: true })], Array(7).fill([0, 1]));
+  check("Balanced Evolution (2) with the Power Up, Last Brilliance (2) at a Threshold, Star-Searing Fury (2) Surging; Empowered Tail: a Tail Attack's Overwhelm doubled, and one knocking through",
+    [await (async () => { const actor = shining(`${BE}-balanced-evolution`, { system: even }); await CHAT.fireChosen(actor, "power", {}, REG.reactiveFor(actor).filter(entry => entry.sourceName === "Balanced Evolution").map(entry => entry.blockId)); return stacks(actor)[1]; })(), (await swapped("last-brilliance", "threshold", { threshold: "bruised" }))[1], (await swapped("star-searing-fury", "state/surging"))[1],
+      await swapped("empowered-tail", "hit-opponent", { hits: 1, maneuver: { id: "tail-attack" } }), await swapped("empowered-tail", "hit-opponent", { hits: 1, maneuver: { id: "basic-attack" } }),
+      (await swapped("empowered-tail", "knock-through", { maneuverId: "tail-attack" }))[1], (await swapped("empowered-tail", "knock-through", { maneuverId: "basic-attack" }))[1],
+      (await swapped("kings-standing", "knock-through", { punched: true }))[1], (await swapped("kings-standing", "knock-through", {}))[1]], [1, 1, 1, [1, 1], [0, 1], 1, 0, 1, 0]);
+  const comfort = async (gained, through) => { const actor = shining(`${BE}-comfort-in-brilliance`); await RT.stacksGained(actor, ["overwhelm"], { overwhelm: gained }, through); return stacks(actor)[1]; };
+  check("Comfort in Brilliance (2): 2+ stacks at once through Comfortable Count", [await comfort(2, "comfortable-count"), await comfort(1, "comfortable-count"), await comfort(3, "")], [1, 0, 0]);
+
+  // --- Shining Evolution
+  const declared = { attackingManeuver: true, maneuver: { id: "x", attacking: true, signature: true } };
+  const declare = async (options, context = declared) => { const actor = shining("", options); const ki = actor.system.ki.value; const { slots } = await hit(actor, "declare-maneuver", context);
+    return [slots["attack.woundAdd"]?.add ?? 0, slots["attack.damageAttributeHalved"] === true, slots["attack.energyCharges"]?.add ?? 0, ki - actor.system.ki.value, stacks(actor)]; };
+  const drained = 3 * 2 * 5;
+  check("Shining Evolution (4)(5) on a Signature Technique: 1(bT) Ki a stack on its Wound, 2 Overwhelm for 2 Energy Charges; without them what Draining takes; without the Ki the Damage Attribute halved",
+    [await declare({ over: 2, overwhelm: 2, system: { ki: { value: 300 } } }), await declare({ system: { ki: { value: 300 } } }), (await declare({ over: 2, overwhelm: 2, system: { ki: { value: base } } })).slice(0, 4)],
+    [[2 * base, false, 2, 2 * base, [0, 2]], [0, false, 0, drained, [0, 0]], [0, true, 2, 0]]);
+  check("and Burning Brilliance: nothing by itself", await declare({ mastery: 1, over: 2, overwhelm: 2, system: { ki: { value: 300 } } }), [0, false, 0, 0, [2, 2]]);
+  check("what Overwhelming Assault has put on the attack already is not there to spend again", (await declare({ overwhelm: 2, system: { ki: { value: 300 } } }, { ...declared, declaredStacks: { overwhelm: 2 } })).slice(2), [0, drained, [2, 0]]);
+  const powered = async options => { const actor = shining("", { system: { ki: { value: 300 } }, ...options }); const ki = actor.system.ki.value; await hit(actor, "power"); return [Boolean(actor.system.states.superior), ki - actor.system.ki.value, stacks(actor)]; };
+  check("Shining Evolution (6): the Power Up, Superior for 2 Overwhelm - or a stack of Over-Maximum - and Draining without; none of it by itself with Burning Brilliance",
+    [await powered({ overwhelm: 3 }), await powered({ over: 1 }), await powered({ over: 1, overwhelm: 1 }), await powered({}), await powered({ mastery: 1, overwhelm: 3 })], [[true, 0, [1, 0]], [true, 0, [0, 0]], [true, 0, [1, 0]], [false, drained, [0, 0]], [false, 0, [3, 0]]]);
+  const struck = async (ki, extra = []) => { const actor = shining("", { over: 2, system: { ki: { value: ki } } }); if (extra.length) { await actor.createEmbeddedDocuments("Item", extra); actor.reset(); }
+    const before = actor.system.ki.value, foe = being(), attack = { attackerUuid: foe.uuid, result: { targets: [] }, damageCategoryShift: 0, damageCategory: "standard" };
+    const own = await CHAT.becomesHit(attack, { uuid: actor.uuid }, actor); return [own.whileHitSoak ?? 0, own.categoryShift, before - actor.system.ki.value]; };
+  check("Shining Evolution (3): hit, 1(bT) Ki a stack for as much Soak, Armored on; without the Ki, Armored lost for that attack",
+    [await struck(300), await struck(base)], [[2 * base, -1, 2 * base], [0, 0, 0]]);
+  check("its Soak among what being hit adds, named", CHAT.beingHitParts(shining(), being(), {}, { whileHitSoak: 8, whileHitSoakLabel: "Shining Evolution" }).soak, [{ label: "Shining Evolution", value: 8 }]);
+
+  // --- Mastery, and what it is on
+  const asp = (mastery, trait = "", splendid = false) => (actor => T.aspectsOf(T.transformationItems(actor).find(each => (each.system.transformationId === (splendid ? "splendid-evolution" : BE))), actor.items).map(each => each.id))(shining(trait, { mastery, splendid }));
+  const has = (list, ...ids) => ids.map(id => list.includes(id));
+  const watched = ["power-high", "weakening", "exhausting", "draining", "perfect-ki-control"];
+  check("Mastered once, Power High lost; twice, Weakening, Exhausting and Draining, with Perfect Ki Control", [0, 1, 2].map(mastery => has(asp(mastery), ...watched)),
+    [[true, true, true, true, false], [false, true, true, true, false], [false, false, false, false, true]]);
+  check("Fury Incarnate (1): Raging and Innate State - on Splendid Evolution too, considered to be it", [asp(0, `${BE}-fury-incarnate`), asp(0, `${BE}-fury-incarnate`, true), asp(0)].map(list => has(list, "raging", "innate-state")),
+    [[true, true], [true, true], [false, false]]);
+  const { keywordChangesOf } = await import(modUrl("racial.mjs"));
+  const mastered = shining("", { mastery: 1 }), target = Array.from(mastered.items).find(each => each.name === "Shining Evolution");
+  check("Burning Brilliance's Keywords shown on Shining Evolution (3) to (6)", [...(keywordChangesOf(mastered).get(target.id) ?? new Map())].map(([n, [change]]) => [n, change.lose, change.gain]).sort((a, b) => a[0] - b[0]),
+    [3, 4, 5, 6].map(n => [n, "Automatic", "Triggered"]));
+  check("Splendid Form: Maximum the Overwhelm its Legendary Trait, a Brilliant Evolution Trait to choose; it is Brilliant Evolution for one's effects", [part(shining("", { splendid: true, over: 2 }), "wound", "Maximum the Overwhelm"),
+    T.groupsOf(T.transformationItems(shining("", { splendid: true })).find(each => each.name === "Splendid Evolution")).map(group => [group.group, group.picks, group.offered.length]), T.inTransformationOf(shining("", { splendid: true }), BE)],
+    [2 * tier, [[`${BE}-traits`, 1, 19]], true]);
+  // Picked for it, an Evolution Trait had already: once (Double Dip).
+  const picked = (...ids) => { const fighter = racial("overwhelming-fighter"), form = itemsOf(BE);
+    return slotOf(being([...form, fighter, racial("perfect-warrior", { grantedBy: fighter._id }), ...ids.map(id => racial(id, { grantedBy: form[0]._id }))], { powerLevel: 26, life: { value: 9999 } }, "arcosian"), "defenseValue"); };
+  const evolutions = [picked(), picked("perfect-warrior"), picked("bio-suit", "bio-suit")];
+  check("Brilliant Plating (1): an Evolution Trait had already, picked for it too, counts once", evolutions, [tier, tier, tier]);
+  // Chosen by itself.
+  const chosen = async (...goes) => { const giver = racial("overwhelming-fighter"), actor = being([giver], { powerLevel: 26 }, "arcosian"); actor.createEmbeddedDocuments = (make => async (kind, data) => make(kind, data.map(each => ({ ...each }))))(actor.createEmbeddedDocuments.bind(actor));
+    actor.deleteEmbeddedDocuments = async (kind, ids) => { for (const id of ids) actor.updateSource({ items: [{ _id: id, _delete: true }] }); const kept = actor.toObject().items.filter(each => !ids.includes(each._id)); actor.updateSource({ items: kept }, { recursive: false }); actor.reset(); };
+    const out = []; await actor.createEmbeddedDocuments("Item", [racial(goes[0], { grantedBy: giver._id })]); await T.addTransformation(actor, BE);
+    const now = () => Array.from(actor.items).map(each => each.flags?.["dbu-ttrpg"]?.sourceId).filter(id => getTrait(id ?? "")?.group === `${BE}-traits`); out.push(now()); return out; };
+  check("the Brilliant Evolution Trait of what Overwhelming Fighter gave, chosen by itself as Brilliant Evolution is added", await chosen("ruler"), [[`${BE}-ruling-lord`]]);
+  const legend = shining("", { over: 2, system: { ki: { value: 10 }, life: { value: 10 } } }); globalThis.ChatMessage = { getSpeaker: () => ({}), create: async () => null }; globalThis.Roll = class { constructor(formula) { this.formula = formula; } async evaluate() { this.total = 20; return this; } async toMessage() { said.push(this.formula); } };
+  await CHAT.legendRealized(legend, { kiOnly: true });
+  check("Resplendent Energy (2): 2d10(T) and no Power Level, Ki Points alone - with Maximum the Overwhelm (2)'s 2(bT) a stack", [said.at(-1), legend.system.ki.value - 10, legend.system.life.value], [`${2 * tier}d10`, 20 + 4 * base, 10]);
+  const CH = read("module", "chat.mjs"), CB = read("module", "combat.mjs");
+  check("wired: the Maneuver and Punching Down behind a knock-through or a Defeat, told to what answers it; the Damage Attribute halved; Strike against the Enemy, Wound against the Shaken",
+    [CH.includes('dbuKnockedHow: { maneuverId: attack.maneuverId ?? "", punched: Boolean(own?.punchingDown) },'), (CB.match(/"knock-through", \{ \.\.\.how,/g) ?? []).length, (CB.match(/"defeat-opponent", \{ \.\.\.\(options\.dbuKnockedHow/g) ?? []).length,
+      CH.includes("if (attack.technique?.halfDamageAttribute || attack.halfDamageAttribute) {"), CH.includes("...enemyStrikeParts(attacker, target), ...tacticianParts(attacker, target)"), CH.includes("...enemyParts(attacker, target), ...sufferingWoundParts(attacker, target),")],
+    [true, 2, 2, true, true, true]);
 }
 
 console.log(failed ? `${failed} failing` : "all passing");

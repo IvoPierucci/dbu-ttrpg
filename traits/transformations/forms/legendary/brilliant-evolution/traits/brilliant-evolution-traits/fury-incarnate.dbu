@@ -1,0 +1,25 @@
+id: brilliant-evolution-fury-incarnate
+name: Fury Incarnate
+order: 18
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter furious-onslaught
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Raging, and the Raging State as its Innate State - Brilliant Evolution's, and what is considered to be it.
+grantsAspectTo: brilliant-evolution = Raging, Innate State (Raging)
+description: >
+  The burning fury gleaming in your eyes is a testament to your superiority.
+text: >
+  Fury Incarnate (Furious Onslaught): The burning fury gleaming in your eyes is a testament to your superiority.
+  (1)-[Permanent]: Brilliant Evolution gains the Raging and Innate State (Raging) Aspects.
+  (2)-[Triggered, 1/Round]: If you Defeat an Opponent with an Attacking Maneuver, gain a stack of Over-Maximum.
+
+---
+
+# (1) Its header.
+
+[triggered/defeat-opponent, 1/round, effect 2]
+overmaximum.stacks += 1;

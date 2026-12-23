@@ -11,6 +11,6 @@ check("Punching Down in the window's sum", win.includes("own.punchingDown} Punch
 check("and a Barrier", win.includes("Number(own.barrier.total) || 0} ${esc(own.barrier.name)}</span>"));
 check("as on the card's line", CHAT.includes("const down = own.punchingDown ? ` + Punching Down ${own.punchingDown}` : \"\";"));
 check("Punching Down still rolled 2+ Categories down, on Damage there is",
-  CHAT.includes("const punchingRoll = ((dealt > 0) && (gap >= ((attacker.system?.effects?.slots?.[\"troll.punchDown\"] === true) ? 1 : 2)) && !own.noPunchingDown)"));
+  CHAT.includes("const punchingRoll = ((dealt > 0) && (gap >= punchingLeast(attacker)) && !own.noPunchingDown)"));
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,25 @@
+id: brilliant-evolution-balanced-evolution
+name: Balanced Evolution
+order: 11
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter balance-of-magic-and-might
+description: >
+  Be it physical might or magical strength, you are truly superior, outshining the competition.
+text: >
+  Balanced Evolution (Balance of Magic and Might): Be it physical might or magical strength, you are truly superior, outshining the competition.
+  (1)-[Passive]: While your Attribute Score for your Force and Magic Attributes is equal to one another, increase your Soak Value by 1(T).
+  (2)-[Triggered/Power, 1/Round]: If your Attribute Score for your Force and Magic Attributes is equal to one another, gain a stack of Over-Maximum.
+
+---
+
+[passive, effect 1]
+if (attributes.force.score == attributes.magic.score) {
+    soakValue += 1(T);
+}
+
+[triggered/power, 1/round, effect 2]
+requires attributes.force.score == attributes.magic.score;
+overmaximum.stacks += 1;

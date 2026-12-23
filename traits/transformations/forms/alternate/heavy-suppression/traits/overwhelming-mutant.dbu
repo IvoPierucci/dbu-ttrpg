@@ -22,7 +22,7 @@ if (power.stacks >= 2) {
 
 # (2) The Power Up used, 2 Overwhelm to spend and room for a stack: a stack more from it.
 [triggered/power, effect 2]
-requires stacksAtLeast(2, "overwhelm") && roomFor("power");
+requires stacksFree("overwhelm", 2) && roomFor("power");
 overwhelm.stacks -= 2;
 power.stacks += 1;
 expires(power, next-turn);

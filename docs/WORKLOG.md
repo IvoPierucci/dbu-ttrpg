@@ -198,11 +198,22 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   access are the owner's (docs/RULINGS.md, Transformations), and down to Sign by the Transformation Maneuver. Mine: (1) - Instinctual
   Combat's effects written in the Trait, applied only where Complete's is not had.
 
+### Brilliant Evolution: to confirm (2026-12-23, Ivo's Claude)
+Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry.
+- **Waits on another page:** True Brilliant Evolution, the Evolved Stage True Brilliance (2) gives.
+- **Readings, mine:**
+  - Overwhelm is spent before Over-Maximum, none wasted (1 and 1 held, 2 spent: the Over-Maximum alone). "Reduce your Overwhelm Stacks by 2" (Furious Onslaught (1)) may be paid with it too;
+    Redirected Energy (2)'s one stack and what goes by how many you hold (Last Resource (3)) are Overwhelm's alone.
+  - "Instead of a stack of Overwhelm" is one stack for one, and only while Over-Maximum is under its 2: at its most the Overwhelm is gained. A Tail Attack with Empowered Tail (1) gives
+    one of each. Automatic by default.
+  - Shining Evolution (3) without the Ki Points takes nothing where another Transformation in use has Armored. "The reduction from the effects of Draining" is what Draining takes in all.
+  - Resplendent Energy (2) is an Instant of its own on the Maneuvers tab; its roll adds no Power Level, and what raises or answers Legend Realized reaches it.
+  - Freezing Tactics (1) is the Unique Abilities tab's mode, as Marvelous Magic, for any type.
+
 ### The Evolved Stages menu: to confirm (2026-12-23, Ivo's Claude)
 31 Evolved Stages built from the pages of the site's Evolved Stages menu (the owner's word). tests/evolved.mjs checks them; most were played in the simulator; untested in Foundry.
 - **The owner's answers (2026-12-23):** docs/RULINGS.md, Transformations.
-- **Wait on another page:** Dark Ki: Unleashed (Dark Ki, its Disorientating Darkness: (4) and half of (1)); Style of Formation (Formation's Forms of Love and Battle Uniform: (1)(4)); Splendid Evolution
-  (Brilliant Evolution's Traits and Legendary Trait: (1)(2)(4)); Super Saiyan Resurgence (Golden Blood, Golden Cells, Golden Whiskers - Descended, Bio, Super Neko Majin); Power of a Demon God (what
+- **Wait on another page:** Dark Ki: Unleashed (Dark Ki, its Disorientating Darkness: (4) and half of (1)); Style of Formation (Formation's Forms of Love and Battle Uniform: (1)(4)); Super Saiyan Resurgence (Golden Blood, Golden Cells, Golden Whiskers - Descended, Bio, Super Neko Majin); Power of a Demon God (what
   Branded does by itself - its Condition is there, and everything here that reads it works); Tuffleized Form's Tuffleization. Sparking Aura and Red-Eyed Namekian are named already (`notBeside`).
 - **Readings, mine:**
   - Furious Form (6): one Strike Roll answers everyone it targets - the Energy Charge is on the attack as soon as the Botch is taken; missing all, there is no Wound Roll to have it.
@@ -251,6 +262,8 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-23 (Ivo's Claude):** **Brilliant Evolution**, and what Splendid Evolution waited on (above, to confirm). For whoever writes effects - all in ADDING-CONTENT: `goesWith`, `bringsGroup`, Slots
+  `<resource>.paidWith.<other>`, `soakValue.whileHit`, `attack.damageAttributeHalved`, `strike.vsEnemy`, `wound.vsSuffering.<id>`; Moment `instead-of-stack`; verbs `drainingNow`, `legendForKi`.
 - **2026-12-23 (Ivo's Claude):** in 0.3.76. **The 31 Evolved Stages of the site's menu** (above, to confirm), with tests/evolved.mjs: Evolved Stages on Foundry's real documents. For whoever writes effects - all in ADDING-CONTENT:
   headers `bonusesAdd`, `bonusesFromOriginal`, `staged...`, `aspectsAcclimatedFully`, `raisesZBy`, `notBeside`, `countsAs`, `overPinnacle`, `choicePerOriginal`, `ignoresState`, `ignoresCondition`,
   `baseTierPlus`, `attackMark`; Moment `clash-lost`; `$tierReq`; what a declaration puts on its attack (`attack.hits`, `attack.lethal`, `attack.damageAttribute.<attribute>`...).

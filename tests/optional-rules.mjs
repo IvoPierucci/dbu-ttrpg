@@ -110,7 +110,7 @@ check("Tension: the first 3 Combat Rounds - counted as had, not rolled (after it
   /legendRealized`\]: \{ encounter, names: \[\.\.\.names, key\],\s*kinds: kind \? \[\.\.\.kinds, kind\] : kinds \} \}\);[\s\S]{0,300}if \(tension && encounter && \(\(Number\(game\.combat\?\.round\) \|\| 0\) <= 3\)\) return;/.test(CHAT), true);
 check("Tension: the first Legend Realized of the Encounter below Injured doubles its Life Points, once an Encounter",
   [CHAT.includes('&& (actor.getFlag?.(SCOPE, "tensionLegend") !== game.combat.id);'),
-    CHAT.includes("const lifeGain = (roll.total + extra) * both * (shedding ? 2 : 1) * (tensionFirst ? 2 : 1);"),
+    CHAT.includes("const lifeGain = kiOnly ? 0 : (roll.total + extra) * both * (shedding ? 2 : 1) * (tensionFirst ? 2 : 1);"),
     CHAT.includes("...(tensionFirst ? { [`flags.${SCOPE}.tensionLegend`]: game.combat.id } : {}),")], [true, true, true]);
 check("Tension: no Burst Limit offered for an Unmastered Transformation unless below Injured",
   [CHAT.includes('const held = optionalRule("tension") && !belowInjured(actor.system?.threshold?.key) && !isMastered(actor.items.get(entered) ?? {});'),

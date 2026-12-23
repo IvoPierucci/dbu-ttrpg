@@ -5,7 +5,12 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Brilliant Evolution** (Arcosian, Legendary Form): Brilliant Plating with its 3 Evolution Traits, Shining Evolution, its two Mastery Traits, Maximum the Overwhelm, and the 19 Brilliant
+  Evolution Traits - the one that goes with the Evolution Trait Overwhelming Fighter gave is chosen by itself. True Brilliant Evolution, its Evolved Stage, waits on its page.
+- **Splendid Evolution** has what waited on it: it is Brilliant Evolution for your effects, with Maximum the Overwhelm and a Brilliant Evolution Trait. One added before this has to be
+  added again to get them.
+- Over-Maximum may be spent wherever Overwhelm is, as 2 of it: Overwhelming Assault, Ruler, Furious Onslaught, Emperor's Stress Test, Maneuvers priced in it.
+- An Evolution Trait had already and picked for a Transformation too (a Metamorphosis Stage's) counts once, not twice.
 
 ## 0.3.76
 

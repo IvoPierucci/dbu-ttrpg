@@ -6400,7 +6400,9 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
     divinePaid: (await import("./maneuvers.mjs")).divineCostPaid(declared),
     favoredProfile: (await import("./maneuvers.mjs")).favoredElement(actor, declared.profile),
     // Every Profile it is of (`ofProfile`, `profileChosenBy`).
-    profiles: profilesOf(maneuver, declared) } : {};
+    profiles: profilesOf(maneuver, declared),
+    // Stacks its window put on it already, lost once it is over (Overwhelming Assault (2), Last Resource (3)): not there to spend again (stacksFree).
+    ...(declared.overwhelm?.spent ? { declaredStacks: { overwhelm: declared.overwhelm.spent } } : {}) } : {};
   // The Advantages on it as declared - those this use added in its window, and Energy Control's Homing (advantageRanksAtLeast).
   const declaredAdvantages = declared ? [...(declared.advantages ?? []), ...(declared.energyHoming ? ["homing"] : [])] : null;
   await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [], ...wagerContext,
@@ -8942,11 +8944,13 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     await actor.setFlag("dbu-ttrpg", "magicalUniqueRound", `${game.combat.id}:${game.combat.round ?? 0}`);
   }
   // Its price in stacks, paid now it is certain to happen (`stacksCost`) - spent, as Overwhelm's Moment hears it.
+  let resourcesBefore = null;
   {
     const [costName, costCount] = String(getTrait(maneuver.id)?.stacksCost ?? "").trim().split(/\s+/);
     if (costName) {
-      const { setResource } = await import("./chat.mjs");
-      await setResource(actor, costName, Math.max(0, (Number(actor.system.resources?.[costName]?.stacks) || 0) - (Number(costCount) || 1)));
+      resourcesBefore = foundry.utils.deepClone(actor.system.resources ?? {});
+      const { spendStacks } = await import("./chat.mjs");
+      await spendStacks(actor, costName, Number(costCount) || 1);
     }
   }
 
@@ -8993,7 +8997,13 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       if (!outOfSequence) await refundActions(actor, actionCostOf(maneuver).amount, actionCostOf(maneuver).kind);
       // Its price in stacks too (`stacksCost` - Chosen by the Speed (2)'s Speed Blitz).
       const [stack, many] = String(getTrait(maneuver.id)?.stacksCost ?? "").trim().split(/\s+/);
-      if (stack) await (await import("./chat.mjs")).setResource(actor, stack, (Number(actor.system.resources?.[stack]?.stacks) || 0) + (Number(many) || 1));
+      if (stack) await (await import("./chat.mjs")).setResource(actor, stack, (Number(actor.system.resources?.[stack]?.stacks) || 0)
+        + Math.min(Number(many) || 1, Number(resourcesBefore?.[stack]?.stacks) || 0));
+      // And what else paid for the rest of it (Over-Maximum for Overwhelm).
+      for (const { name } of (stack ? (await import("./effects/conditions.mjs")).payersOf(actor, stack) : [])) {
+        const paid = (Number(resourcesBefore?.[name]?.stacks) || 0) - (Number(actor.system.resources?.[name]?.stacks) || 0);
+        if (paid > 0) await (await import("./chat.mjs")).setResource(actor, name, Number(resourcesBefore[name].stacks) || 0);
+      }
       // And the Life Points its own script took (Sparks of Red (4)'s 4(bT)): no higher than they were.
       const took = -(usedMoment.slots?.["life.value"]?.parts ?? []).filter(part => (part.op === "add") && (Number(part.value) < 0)).reduce((sum, part) => sum + Number(part.value), 0);
       const lifeNow = Number(actor.system.life?.value) || 0;
@@ -10013,15 +10023,21 @@ export const MARVELOUS_MODE = "marvelousMode";
 
 /** The mode as the character holds it: whether it may be had at all, on, and used this Combat Round. */
 export function marvelousMode(actor) {
-  const open = actor?.system?.effects?.slots?.["unique.magicalInstant"] === true;
+  const slots = actor?.system?.effects?.slots ?? {};
+  const magical = slots["unique.magicalInstant"] === true, any = slots["unique.anyInstant"] === true;
+  const open = magical || any;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
+  const spent = key => actor?.getFlag?.("dbu-ttrpg", key) === round;
+  // Freezing Tactics (1)'s, of any type - a use of its own (`unique.anyInstant`, flag anyInstantRound): had with Marvelous Magic, one of each a Round.
+  const magicalLeft = magical && !spent("magicalInstantRound"), anyLeft = any && !spent("anyInstantRound");
   return { open, on: open && (actor?.getFlag?.("dbu-ttrpg", MARVELOUS_MODE)?.on === true),
-    used: actor?.getFlag?.("dbu-ttrpg", "magicalInstantRound") === round, round };
+    used: open ? !(magicalLeft || anyLeft) : spent("magicalInstantRound"), round, magicalLeft, anyLeft,
+    name: magical ? "Marvelous Magic" : "Unique Ability as an Instant", what: any ? "Unique Ability" : "Magical Unique Ability" };
 }
 
-/** A Unique Ability the mode reaches: Magical, a Standard Maneuver of 1 Action. */
-export function fitsMarvelous(item, uniqueType) {
-  return (uniqueType === "magical") && (item?.system?.type === "standard") && ((Number(item?.system?.actionCost) || 0) === 1);
+/** A Unique Ability the mode reaches: Magical - or any, by what is left of it this Round -, a Standard Maneuver of 1 Action. */
+export function fitsMarvelous(item, uniqueType, { anyLeft = false, magicalLeft = true } = {}) {
+  return (anyLeft || (magicalLeft && (uniqueType === "magical"))) && (item?.system?.type === "standard") && ((Number(item?.system?.actionCost) || 0) === 1);
 }
 
 /** The update an effect giving it makes: the toggle on, that many Actions off, and whose it is. */

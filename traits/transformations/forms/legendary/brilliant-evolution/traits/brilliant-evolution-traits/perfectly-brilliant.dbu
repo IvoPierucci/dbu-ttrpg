@@ -1,0 +1,28 @@
+id: brilliant-evolution-perfectly-brilliant
+name: Perfectly Brilliant
+order: 22
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter perfect-warrior
+description: >
+  Your superior splendor is perfectly plain for all to see.
+text: >
+  Perfectly Brilliant (Perfect Warrior): Your superior splendor is perfectly plain for all to see.
+  (1)-[Passive]: While you are in the Healthy Health Threshold, increase your Strike Rolls and Wound Rolls by 1(T).
+  (2)-[Triggered/Start of Turn]: Instead of a stack of Overwhelm, you may gain a stack of Over-Maximum through the 2nd effect of Perfect Warrior.
+
+---
+
+[passive, effect 1]
+if (!belowThreshold("bruised")) {
+    strike += 1(T);
+    wound += 1(T);
+}
+
+# (2) That effect about to give a stack of Overwhelm: a stack of Over-Maximum instead (moments-runtime.mjs gainedInstead) - not at its most. Automatic
+# by default, its Triggered/Automatic button; set Triggered, asked in a window there.
+[triggered/instead-of-stack, effect 2]
+requires insteadOf("perfect-warrior", 2) && roomFor("overmaximum");
+overmaximum.stacks += 1;

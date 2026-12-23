@@ -1,0 +1,28 @@
+id: brilliant-evolution-burning-brilliance
+name: Burning Brilliance
+order: 3
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) Power High lost.
+aspects: -Power High
+description: >
+  You have reined in the massive energy you obtained with this new evolution, allowing you to reach even greater heights of power.
+text: >
+  Burning Brilliance (1): You have reined in the massive energy you obtained with this new evolution, allowing you to reach even greater heights of power.
+  (1)-[Permanent]: Brilliant Evolution loses the Power High Aspect.
+  (2)-[Passive]: The 3rd and 4th effects of Shining Evolution change their [Automatic] Keywords for the [Triggered] Keyword. Additionally, ignore the portions of the effects that begin with ‘If you can’t pay the Ki Point Cost for this effect’.
+  (3)-[Passive]: The 5th and 6th effects of Shining Evolution change their [Automatic] Keywords for the [Triggered] Keyword. Additionally, ignore the portions of the effects that begin with ‘If you cannot spend 2 stacks of Overwhelm’.
+
+---
+
+# (1) Its header.
+
+# (2) Shining Evolution (3) and (4) [Triggered], the Ki Points not there costing nothing: its own blocks read this.
+[passive, effect 2]
+allow mark.shining-pays;
+
+# (3) And (5) and (6), the same of the Overwhelm not there.
+[passive, effect 3]
+allow mark.shining-spends;

@@ -1,0 +1,25 @@
+id: resplendent-energy-recovery
+name: Resplendent Energy
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# Resplendent Energy (2)'s, open while it applies; 2 Overwhelm its price - or a stack of Over-Maximum.
+special: true
+stacksCost: overwhelm 2
+source: Core Rule
+description: >
+  You may spend 2 stacks of Overwhelm to roll 2d10(T). Regain that amount of Ki Points. This roll is considered a Legend Realized for all of your effects.
+text: >
+  (2)-[1/Round]: You may spend 2 stacks of Overwhelm to roll 2d10(T). Regain that amount of Ki Points. This roll is considered a Legend Realized for all of your effects.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A (2 stacks of Overwhelm)
+  –Effect: Regain 2d10(T) Ki Points. This roll is considered a Legend Realized for all of your effects.
+
+---
+
+[on used]
+legendForKi();

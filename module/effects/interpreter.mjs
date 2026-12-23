@@ -363,7 +363,7 @@ function resolveNumber(entries, scope) {
     // Which of these actually bit is not decided here - a `set` that lost on Priority
     // is still a contribution somebody made, and saying so is more use than silently
     // dropping it.
-    parts: entries.map(e => ({ op: e.op, value: e.value, written: e.written ?? "", source: e.source ?? "", sourceId: e.sourceId ?? "" })),
+    parts: entries.map(e => ({ op: e.op, value: e.value, written: e.written ?? "", source: e.source ?? "", sourceId: e.sourceId ?? "", block: e.block })),
     // Dice rolled onto a number - Combat Recovery's `life.value += 1d10(bT)` - are added as what they rolled; a dice Slot
     // keeps its dice as dice (its value is not a number), and is left to whatever rolls them.
     add: entries.filter(e => (e.op === "add") || ((e.op === "add-dice") && (typeof e.value === "number")))

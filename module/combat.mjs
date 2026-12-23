@@ -1610,7 +1610,7 @@ export function registerDefeatHooks() {
     // `dbuKnockedAs`: their own effect, answered by their own alone as if that Opponent's attack had (Cycle of Pain and Power (4)).
     await announceThreshold(actor, options.dbuThreshold, options.dbuKnockedBy || options.dbuKnockedAs, Boolean(options.dbuKnockedPinpoint),
       Boolean(options.dbuKnockedCritical), options.dbuKnockedProfiles ?? [], Boolean(options.dbuKnockedWoundCritical),
-      Boolean(options.dbuKnockerDenied), Boolean(!options.dbuKnockedBy && options.dbuKnockedAs));
+      Boolean(options.dbuKnockerDenied), Boolean(!options.dbuKnockedBy && options.dbuKnockedAs), options.dbuKnockedHow ?? {});
 
     const was = options.dbuWasDefeated;
     const now = actor.system.defeated;
@@ -1657,8 +1657,8 @@ export function registerDefeatHooks() {
       if (knocker && (knocker.uuid !== actor.uuid) && areOpponents(knocker, actor)) {
         const { offerTriggers } = await import("./chat.mjs");
         const critical = Boolean(options.dbuKnockedCritical);
-        await offerTriggers(knocker, "defeat-opponent", { defeatedUuid: actor.uuid, critical });
-        await fireMoment(knocker, "defeat-opponent", { defeatedUuid: actor.uuid, critical });
+        await offerTriggers(knocker, "defeat-opponent", { ...(options.dbuKnockedHow ?? {}), defeatedUuid: actor.uuid, critical });
+        await fireMoment(knocker, "defeat-opponent", { ...(options.dbuKnockedHow ?? {}), defeatedUuid: actor.uuid, critical });
         // Genetic Focus: Arcosian (5): asked, once an Encounter.
         await (await import("./chat.mjs")).focusArcosianSurge(knocker);
       }
@@ -1776,7 +1776,7 @@ export async function releaseFinalChance(actor) {
  * and it clears the Checks recorded below by itself.
  */
 async function announceThreshold(actor, before, knockedBy = "", pinpoint = false, critical = false, profiles = [], woundCritical = false,
-                                  knockerDenied = false, ownOnly = false) {
+                                  knockerDenied = false, ownOnly = false, how = {}) {
   if (!before) return;
 
   const { THRESHOLDS } = DBUCharacterData;
@@ -1836,14 +1836,14 @@ async function announceThreshold(actor, before, knockedBy = "", pinpoint = false
     // And whether a Called Shot or an attack through the Exploit did it - Scarlet Spotter's.
     // And whether its Strike was a Critical Result - Critical Point's.
     // And whether its Wound Roll was, and which Threshold - Critical Wound's.
-    if (theirs) await offerTriggers(knocker, "knock-through", { knockedUuid: actor.uuid, pinpoint, critical, profiles, woundCritical, threshold: now });
+    if (theirs) await offerTriggers(knocker, "knock-through", { ...how, knockedUuid: actor.uuid, pinpoint, critical, profiles, woundCritical, threshold: now });
     // Parasitic Biology (5): this Round's Inferior of theirs - kept on them till its Steadfast Check is made (chat.mjs).
     const inferior = knocker.getFlag?.("dbu-ttrpg", "inferior");
     const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
     if (theirs && (knocker.system?.effects?.slots?.["parasite.drain"] === true) && (inferior?.uuid === actor.uuid) && (inferior.round === round)) {
       await actor.setFlag("dbu-ttrpg", "parasiteKnock", { by: knocker.uuid, threshold: now, round });
     }
-    if (theirs) await fireMoment(knocker, "knock-through", { knockedUuid: actor.uuid, pinpoint, critical, profiles, woundCritical, threshold: now });
+    if (theirs) await fireMoment(knocker, "knock-through", { ...how, knockedUuid: actor.uuid, pinpoint, critical, profiles, woundCritical, threshold: now });
     // Genetic Focus: Arcosian (5): asked, once an Encounter.
     if (theirs) await (await import("./chat.mjs")).focusArcosianSurge(knocker);
     // Whoever answers anybody's knocking through - Wrath of the Dragon's "you or an Ally", Mental Warfare's "by an Attacking

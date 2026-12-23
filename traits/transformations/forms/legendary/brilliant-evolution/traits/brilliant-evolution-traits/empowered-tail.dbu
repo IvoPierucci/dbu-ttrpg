@@ -1,0 +1,30 @@
+id: brilliant-evolution-empowered-tail
+name: Empowered Tail
+order: 16
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter elongated-tail
+description: >
+  Using your elegant extra appendage, you unleash a terrible beating worthy of a glorious conqueror.
+text: >
+  Empowered Tail (Elongated Tail): Using your elegant extra appendage, you unleash a terrible beating worthy of a glorious conqueror.
+  (1)-[Passive]: Double the amount of Overwhelm stacks you gain from the Tail Attack Maneuver.
+  (2)-[Triggered, 1/Round]: If you Defeat an Opponent or knock them through a Health Threshold with your Tail Attack Maneuver, gain a stack of Over-Maximum.
+
+---
+
+# (1) An Opponent hit with your Tail Attack: as many stacks of Overwhelm again as it gave - Overwhelming Fighter (1)'s one.
+[automatic/hit-opponent, effect 1]
+requires using("tail-attack");
+overwhelm.stacks += 1;
+
+# (2) Your Tail Attack knocking an Opponent through a Health Threshold, or Defeating them, once a Round between the two.
+[triggered/knock-through, 1/round, effect 2]
+requires byManeuver("tail-attack");
+overmaximum.stacks += 1;
+
+[triggered/defeat-opponent, 1/round, effect 2]
+requires byManeuver("tail-attack");
+overmaximum.stacks += 1;

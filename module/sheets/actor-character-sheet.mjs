@@ -2778,7 +2778,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         instantMode: !grantedBy && fitsAsInstant(definitionOf(item), instantMode(actor)),
         instantCost: instantActionCost(definitionOf(item), instantMode(actor)),
         // Marvelous Magic (4)'s mode on: a Magical one, a Standard Maneuver of 1 Action - in the yellow box, made as an Instant.
-        marvelous: !grantedBy && marvelous.on && fitsMarvelous(item, uniqueTypeOf(unique)),
+        marvelous: !grantedBy && marvelous.on && fitsMarvelous(item, uniqueTypeOf(unique), marvelous),
         maneuverType: MANEUVER_TYPES[item.system.type]?.label ?? item.system.type,
         type: UNIQUE_TYPES[uniqueTypeOf(unique)]?.label ?? UNIQUE_TYPES[unique.uaType]?.label ?? "",
         kp: maneuverKiCost(definitionOf(item), null, actor),
@@ -9607,7 +9607,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
   static async _onMarvelousMagic() {
     const mode = marvelousMode(this.actor);
     if (!mode.open || !this.isEditable) return;
-    if (!mode.on && mode.used) return ui.notifications.warn(`${this.actor.name}: Marvelous Magic used already this Combat Round.`);
+    if (!mode.on && mode.used) return ui.notifications.warn(`${this.actor.name}: ${mode.name} used already this Combat Round.`);
     return this.actor.setFlag("dbu-ttrpg", MARVELOUS_MODE, { on: !mode.on });
   }
 
@@ -9616,10 +9616,13 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const item = this.actor.items.get(target.dataset.itemId);
     const mode = marvelousMode(this.actor);
     if (!item || !mode.on) return;
-    if (mode.used) return ui.notifications.warn(`${this.actor.name}: a Magical Unique Ability as an Instant already this Combat Round.`);
+    if (mode.used) return ui.notifications.warn(`${this.actor.name}: a ${mode.what} as an Instant already this Combat Round.`);
+    // Marvelous Magic's use for a Magical one, while it is there; else the one of any type.
+    const { uniqueTypeOf } = await import("../unique.mjs");
+    const own = mode.magicalLeft && (uniqueTypeOf(item.system.unique) === "magical");
     const { useManeuver, definitionOf } = await import("../use-maneuver.mjs");
     if (!await useManeuver(this.actor, { ...definitionOf(item), type: "instant" })) return;
-    return this.actor.update({ "flags.dbu-ttrpg.magicalInstantRound": mode.round, [`flags.dbu-ttrpg.${MARVELOUS_MODE}.on`]: false });
+    return this.actor.update({ [`flags.dbu-ttrpg.${own ? "magicalInstantRound" : "anyInstantRound"}`]: mode.round, [`flags.dbu-ttrpg.${MARVELOUS_MODE}.on`]: false });
   }
 
   /** Heran Genes (2): the Power Up as an Instant Maneuver, Injured or Critical, once a Round. */
@@ -9691,16 +9694,12 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     if (this.actor.getFlag("dbu-ttrpg", "signatureInstantRound") === round) {
       return ui.notifications.warn(`${this.actor.name}: already used as an Instant this Combat Round.`);
     }
-    const held = Number(this.actor.system.resources?.overwhelm?.stacks) || 0;
-    if (held < 2) return ui.notifications.warn(`${this.actor.name} needs 2 stacks of Overwhelm for this.`);
+    const { freeStacks, stacksTaken } = await import("../effects/conditions.mjs");
+    if (freeStacks(this.actor, "overwhelm") < 2) return ui.notifications.warn(`${this.actor.name} needs 2 stacks of Overwhelm for this.`);
     const { useManeuver, definitionOf } = await import("../use-maneuver.mjs");
     if (!await useManeuver(this.actor, { ...definitionOf(item), type: "instant" })) return;
-    const resources = { ...(this.actor.system.resources ?? {}) };
-    const left = Math.max(0, (Number(resources.overwhelm?.stacks) || 0) - 2);
-    if (left > 0) resources.overwhelm = { ...resources.overwhelm, stacks: left };
-    else delete resources.overwhelm;
     const { replaceObject } = await import("../conditions.mjs");
-    return this.actor.update({ "system.resources": replaceObject(resources), "flags.dbu-ttrpg.signatureInstantRound": round });
+    return this.actor.update({ "system.resources": replaceObject(stacksTaken(this.actor, "overwhelm", 2)), "flags.dbu-ttrpg.signatureInstantRound": round });
   }
 
   static async _onUseManeuver(event, target) {

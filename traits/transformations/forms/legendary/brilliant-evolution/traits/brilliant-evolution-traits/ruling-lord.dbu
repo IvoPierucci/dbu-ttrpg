@@ -1,0 +1,26 @@
+id: brilliant-evolution-ruling-lord
+name: Ruling Lord
+order: 24
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter ruler
+description: >
+  All who stand before you are in awe of your magnificent presence.
+text: >
+  Ruling Lord (Ruler): All who stand before you are in awe of your magnificent presence.
+  (1)-[Passive]: Increase the Combat Rolls and Soak Value of your Minions by 1(T).
+  (2)-[Triggered, 1/Round]: Instead of a stack of Overwhelm, you may gain a stack of Over-Maximum through the 2nd effect of Ruler.
+
+---
+
+[passive, effect 1]
+minions.combatRolls += 1(T);
+minions.soakValue += 1(T);
+
+# (2) That effect about to give a stack of Overwhelm: a stack of Over-Maximum instead, once a Round (moments-runtime.mjs gainedInstead) - not at its most. Automatic
+# by default, its Triggered/Automatic button; set Triggered, asked in a window there.
+[triggered/instead-of-stack, 1/round, effect 2]
+requires insteadOf("ruler", 2) && roomFor("overmaximum");
+overmaximum.stacks += 1;

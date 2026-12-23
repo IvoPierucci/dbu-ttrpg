@@ -3787,7 +3787,8 @@ const OVERWHELM_EFFECTS = Object.freeze([
  * spent once the attack is done (chat.mjs spendOverwhelm). Closed, none.
  */
 async function withOverwhelm(actor, declared) {
-  const stacks = Number(actor?.system?.resources?.overwhelm?.stacks) || 0;
+  // What else pays for it with them (Over-Maximum, 2 each).
+  const stacks = (await import("./effects/conditions.mjs")).freeStacks(actor, "overwhelm");
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if ((actor?.system?.effects?.slots?.["overwhelm.assault"] !== true) || (stacks < 2)
     || (actor.getFlag?.("dbu-ttrpg", "overwhelmRound") === round)) return declared;

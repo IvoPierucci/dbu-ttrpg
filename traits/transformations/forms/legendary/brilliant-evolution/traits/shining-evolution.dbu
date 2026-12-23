@@ -1,0 +1,92 @@
+id: brilliant-evolution-shining-evolution
+name: Shining Evolution
+order: 2
+slot: trait
+description: >
+  Your masterpiece of a Transformation has increased your power greatly, allowing you to annihilate all who would oppose your grand design.
+text: >
+  Shining Evolution: Your masterpiece of a Transformation has increased your power greatly, allowing you to annihilate all who would oppose your grand design.
+  (1)-[Passive]: Apply your Tier of Power Extra Dice an additional time.
+  (2)-[Passive]: While you are in the Superior State, increase your Wound Rolls and Soak Value by 2(T).
+  (3)-[Automatic]: If you are hit by an Attacking Maneuver, reduce your Ki Points by 1(bT) for each stack of Over-Maximum you possess to increase your Soak Value by an equal amount for the duration of that Attacking Maneuver. If you can’t pay the Ki Point Cost for this effect, this Transformation loses the Armored Aspect for the duration of that Attacking Maneuver.
+  (4)-[Automatic]: If you use an Attacking Maneuver, reduce your Ki Points by 1(bT) for each stack of Over-Maximum you possess to increase your Wound Rolls by an equal amount for the duration of that Attacking Maneuver. If you can’t pay the Ki Point Cost for this effect, halve the Damage Attribute for that Attacking Maneuver.
+  (5)-[Automatic, 1/Round]: If you use a Signature Technique, spend 2 stacks of Overwhelm to apply 2 Energy Charges to that Attacking Maneuver. If you cannot spend 2 stacks of Overwhelm, instead apply the reduction to your Ki Points from the effects of Draining.
+  (6)-[Automatic/Power, 1/Round]: Spend 2 stacks of Overwhelm to enter the Superior State until the end of your turn. If you cannot spend 2 stacks of Overwhelm, instead apply the reduction to your Ki Points from the effects of Draining.
+
+---
+
+# (1) The Tier of Power Extra Dice once more on every Combat Roll.
+[passive, effect 1]
+dice.extra.times += 1;
+
+# (2) In the Superior State: Wound Rolls and Soak Value 2(T).
+[passive, effect 2]
+if (inState("superior")) {
+    wound += 2(T);
+    soakValue += 2(T);
+}
+
+# (3) Hit by an Attacking Maneuver: 1(bT) Ki Points a stack of Over-Maximum, as much Soak Value for that attack (chat.mjs whileHitSoakFor). Not enough
+# Ki Points: Armored lost for it - the Damage Category Armored takes off put back, but where another Transformation in use has it. Not on a Duel's
+# loser who says Not hit, as Armored. [Automatic]; Burning Brilliance (2) makes it [Triggered]: the block after it.
+[automatic/being-hit, effect 3]
+requires hasResource("overmaximum") && !hitUncounted && !flagged("mark.shining-pays");
+if (ki.value >= overmaximum.stacks * 1(bT)) {
+    ki.value -= overmaximum.stacks * 1(bT);
+    soakValue.whileHit += overmaximum.stacks * 1(bT);
+} else {
+    if (aspectOnlyHere("armored")) {
+        incoming.damage.category.shift += 1;
+    }
+}
+
+[triggered/being-hit, chosen, effect 3]
+requires flagged("mark.shining-pays") && hasResource("overmaximum") && !hitUncounted && ki.value >= overmaximum.stacks * 1(bT);
+ki.value -= overmaximum.stacks * 1(bT);
+soakValue.whileHit += overmaximum.stacks * 1(bT);
+
+# (4) An Attacking Maneuver: 1(bT) Ki Points a stack, as much on its Wound Roll. Not enough Ki Points: its Damage Attribute halved (chat.mjs woundBase).
+[automatic/declare-maneuver, effect 4]
+requires attackingManeuver && hasResource("overmaximum") && !flagged("mark.shining-pays");
+if (ki.value >= overmaximum.stacks * 1(bT)) {
+    ki.value -= overmaximum.stacks * 1(bT);
+    attack.woundAdd += overmaximum.stacks * 1(bT);
+} else {
+    attack.damageAttributeHalved = true;
+}
+
+[triggered/declare-maneuver, chosen, effect 4]
+requires flagged("mark.shining-pays") && attackingManeuver && hasResource("overmaximum") && ki.value >= overmaximum.stacks * 1(bT);
+ki.value -= overmaximum.stacks * 1(bT);
+attack.woundAdd += overmaximum.stacks * 1(bT);
+
+# (5) A Signature Technique, once a Round: 2 Overwhelm - or a stack of Over-Maximum - for 2 Energy Charges; without them, what Draining takes.
+# [Automatic]; Burning Brilliance (3) makes it [Triggered], and without the price nothing.
+[automatic/declare-maneuver, 1/round, effect 5]
+requires usingSignature && !flagged("mark.shining-spends");
+if (stacksFree("overwhelm", 2)) {
+    overwhelm.stacks -= 2;
+    attack.energyCharges += 2;
+} else {
+    drainingNow();
+}
+
+[triggered/declare-maneuver, 1/round, chosen, effect 5]
+requires flagged("mark.shining-spends") && usingSignature && stacksFree("overwhelm", 2);
+overwhelm.stacks -= 2;
+attack.energyCharges += 2;
+
+# (6) The Power Up, once a Round: the same price for the Superior State till the end of your turn.
+[automatic/power, 1/round, effect 6]
+requires !flagged("mark.shining-spends");
+if (stacksFree("overwhelm", 2)) {
+    overwhelm.stacks -= 2;
+    enterState(superior, 1, turn);
+} else {
+    drainingNow();
+}
+
+[triggered/power, 1/round, chosen, effect 6]
+requires flagged("mark.shining-spends") && stacksFree("overwhelm", 2);
+overwhelm.stacks -= 2;
+enterState(superior, 1, turn);

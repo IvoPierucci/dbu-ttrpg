@@ -45,6 +45,14 @@ export function traitAside(item, items, actor = item?.parent) {
   if (giver?.system?.transformation && (transformationQuestion("traitApplies", giver, list) !== true)) return "transformation";
   // Given by a Transformation itself - a Metamorphosis Stage's Evolution Traits, "to possess while in that Stage": had while it is in use.
   if ((giver?.type === "transformation") && (transformationQuestion("itemInUse", giver) !== true)) return "transformation";
+  // And counted once (Double Dip) where it is had already - the Evolution Trait Overwhelming Fighter gave picked for a Transformation too, or picked twice.
+  if (giver?.type === "transformation") {
+    const sourceOf = other => other?.flags?.["dbu-ttrpg"]?.sourceId ?? "";
+    const given = other => list.find(each => each.id === other?.flags?.["dbu-ttrpg"]?.grantedBy)?.type === "transformation";
+    const at = list.indexOf(item);
+    if (list.some((other, index) => (other !== item) && (other.type === "racial") && sourceOf(other) && (sourceOf(other) === flags.sourceId)
+      && (given(other) ? ((at >= 0) && (index < at) && !traitAside(other, items, actor)) : !traitAside(other, items, actor)))) return "double";
+  }
   // A Wild Card (Whimsical Majin's Wild and Wondrous): had while it is switched on, not otherwise (chat.mjs wildCards).
   if (flags.wildCard && !flags.wildOn) return "wild";
   // A Villainous Trait switched off - by hand, or by a Weakpoint hit: had, and doing nothing (the user's).

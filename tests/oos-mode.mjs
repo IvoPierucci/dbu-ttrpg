@@ -186,7 +186,14 @@ check("drawn: the row's name makes it an Instant - no Instant button beside it (
       UT.includes('data-action="magicalInstant"'), SH.includes("if (marvelous.on) rows.sort((a, b) => Number(Boolean(b.marvelous)) - Number(Boolean(a.marvelous)));")],
     [true, true, true, false, true]);
   check("Marvelous Magic: used, the mode off and the Combat Round's use written",
-    SH.includes('return this.actor.update({ "flags.dbu-ttrpg.magicalInstantRound": mode.round, [`flags.dbu-ttrpg.${MARVELOUS_MODE}.on`]: false });'), true);
+    SH.includes('return this.actor.update({ [`flags.dbu-ttrpg.${own ? "magicalInstantRound" : "anyInstantRound"}`]: mode.round, [`flags.dbu-ttrpg.${MARVELOUS_MODE}.on`]: false });'), true);
+  // Freezing Tactics (1)'s (Brilliant Evolution, 2026-12-23): the same mode, any Unique Ability - a use of its own.
+  const both = (magicalUsed, anyUsed, magical = true) => ({ system: { effects: { slots: { "unique.magicalInstant": magical, "unique.anyInstant": true } } },
+    getFlag: (scope, key) => ({ marvelousMode: { on: true }, magicalInstantRound: magicalUsed, anyInstantRound: anyUsed })[key] });
+  check("a Unique Ability of any type as an Instant: beside Marvelous Magic one of each a Round, alone named for what it is",
+    [["", ""], ["c1:2", ""], ["", "c1:2"], ["c1:2", "c1:2"]].map(([m, a]) => (mode => [mode.used, fitsMarvelous(ua("standard", 1), "technical", mode), fitsMarvelous(ua("standard", 1), "magical", mode)])(marvelousMode(both(m, a))))
+      .concat([[marvelousMode(both("", "", false)).name, marvelousMode(both("", "", false)).what]]),
+    [[false, true, true], [false, true, true], [false, false, true], [true, false, false], ["Unique Ability as an Instant", "Unique Ability"]]);
 }
 
 console.log(failed ? `${failed} failing` : "all passing");

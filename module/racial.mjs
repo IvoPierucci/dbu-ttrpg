@@ -3302,6 +3302,15 @@ const tip = text => Handlebars.escapeExpression(text);
  * with no condition in front only - Mutualism's "While in Symbiosis, the 9th effect ..." is not read (it is the table's).
  */
 const KEYWORD_CHANGE = /^\((\d+)\)-\[[^\]]*\]:\s*The (\w+) effect (?:of )?(?:the )?(.+?) loses (?:the|its) \[?([^\]]+?)\]? Keywords?(?: and gains the \[?([^\]]+?)\]? Keywords?)?\./i;
+// "The 3rd and 4th effects of Shining Evolution change their [Automatic] Keywords for the [Triggered] Keyword." - two of a Trait's at once.
+const KEYWORDS_CHANGED = /^\((\d+)\)-\[[^\]]*\]:\s*The (\w+) and (\w+) effects of (?:the )?(.+?) change their \[?([^\]]+?)\]? Keywords? for the \[?([^\]]+?)\]? Keywords?\./i;
+/** The changes one printed line says: [its number, which effect, of which Trait, the Keyword lost, the one gained] each. */
+function keywordChangesIn(line) {
+  const one = KEYWORD_CHANGE.exec(line);
+  if (one) return [one.slice(1)];
+  const two = KEYWORDS_CHANGED.exec(line);
+  return two ? [[two[1], two[2], ...two.slice(4)], [two[1], two[3], ...two.slice(4)]] : [];
+}
 const ORDINAL_WORDS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
 
 /**
@@ -3317,14 +3326,11 @@ export function keywordChangesOf(actor) {
   const items = all.filter(item => ["racial", "talent"].includes(item.type));
   for (const item of items) {
     const text = traitTextOf(item);
-    if (!/ Keywords?\b/.test(text) || !/\bloses\b/.test(text)) continue;
+    if (!/ Keywords?\b/.test(text) || !/\bloses\b|\bchange their\b/.test(text)) continue;
     // Not applying now - a Transformation's Trait outside it, a Wild Card switched off - changes nothing.
     if (traitAside(item, all, actor)) continue;
     if (item.system?.transformation && (transformationQuestion("traitApplies", item, all) !== true)) continue;
-    for (const line of printedLines(text)) {
-      const match = KEYWORD_CHANGE.exec(String(line).trim());
-      if (!match) continue;
-      const [, by, ordinal, named, lose, gain = ""] = match;
+    for (const [by, ordinal, named, lose, gain = ""] of printedLines(text).flatMap(line => keywordChangesIn(String(line).trim()))) {
       const n = Number(/^(\d+)/.exec(ordinal)?.[1]) || ORDINAL_WORDS[ordinal.toLowerCase()] || 0;
       const name = named.replace(/\s+(?:Factor\s+)?(?:Trait|Talent)$/i, "").trim().toLowerCase();
       if (!n || !name) continue;

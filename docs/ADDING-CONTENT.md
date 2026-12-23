@@ -216,7 +216,14 @@ Special Maneuver.
 - **What a declaration puts on its attack:** `attack.damageAttributeAgain += 1`, `attack.hits = true`, `attack.lethal = true` (never reduced), `attack.damageAttribute.agility = true`, `attack.advantage.charging-assault = true`.
   Any time another Attribute may be the Damage Attribute: `allow damageAttribute.may.personality`, its Wound with it `damageAttribute.mayWound.personality`.
 - **A stack lost only once the attack is over:** `oweStacks(superpower, 1)` - and what else spends them asks `stacksFree("superpower", 1)`, that one spent already. **A mark of one Attacking Maneuver of yours:** `attackMark: true` in its file (`counterMark: true` for one of a Counter Maneuver of yours).
-- **Against one suffering from a Condition:** `combatRolls.vsSuffering.<id>`; `attackerSuffers`, `struckSuffers`, `knockedSuffers`, `targetsAllSuffer`, `opponentSuffers` ask it. How many Super Stacks: `superStackCount`.
+- **"Can be spent as if they were 2 stacks of X":** `overwhelm.paidWith.overmaximum += 2;` - what spends X then asks `stacksFree("overwhelm", 2)`, never `overwhelm.stacks >= 2`, and in code goes through
+  `spendStacks` / `stacksTaken`. **"Instead of a stack of X, you may gain a stack of Y through the 3rd effect of Z":** `[triggered/instead-of-stack, 1/round]`, `requires insteadOf("z", 3) && roomFor("y");`.
+- **A group's Trait that goes by the one another Trait gave** ("must have the name of the Evolution Trait you selected ... in brackets"): `goesWith: <giving Trait> <Trait given>` on each; chosen by itself.
+  **Another Transformation's group:** `bringsGroup: <transformation id> <group>` on the Trait that says so, as `bringsTrait` for one.
+- **"Loses the [Automatic] Keyword and gains the [Triggered]", by Mastery:** both blocks written in the Trait, each asking `flagged("mark.<name>")` - the Mastery Trait's `allow mark.<name>;` (Shining Evolution).
+- **Hit, so much Soak Value for that attack:** `soakValue.whileHit`, as `damageReduction.whileHit`; an `[automatic/being-hit]` block may take Ki Points. **The Damage Attribute halved:** `attack.damageAttributeHalved = true`.
+  **"Apply the reduction from the effects of Draining":** `drainingNow()`. **A roll "considered a Legend Realized" for Ki Points alone:** `legendForKi()`.
+- **Against one suffering from a Condition:** `combatRolls.vsSuffering.<id>`, `wound.vsSuffering.<id>`; your Enemy (Burning Hatred), `strike.vsEnemy`; `attackerSuffers`, `struckSuffers`, `knockedSuffers`, `targetsAllSuffer`, `opponentSuffers` ask it. How many Super Stacks: `superStackCount`.
 
 ### Gear, Qualities and Environments
 `traits/gear/`, `traits/crafting/` (Apparel and Weapon Qualities), `traits/qualities/` (Environmental Qualities) and

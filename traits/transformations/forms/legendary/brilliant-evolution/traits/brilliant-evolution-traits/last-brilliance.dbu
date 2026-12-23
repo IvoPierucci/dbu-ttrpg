@@ -1,0 +1,23 @@
+id: brilliant-evolution-last-brilliance
+name: Last Brilliance
+order: 20
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter last-resource
+description: >
+  Like a shining star, the closer you get to defeat, the brighter your blazing light.
+text: >
+  Last Brilliance (Last Resource): Like a shining star, the closer you get to defeat, the brighter your blazing light.
+  (1)-[Passive]: Increase your Strike Rolls by 1(T) for each Health Threshold you are below.
+  (2)-[Triggered/Threshold]: Gain a stack of Over-Maximum.
+
+---
+
+# (1) Counted from the Health Threshold you are in (threshold.depth - how many you are below).
+[passive, effect 1]
+strike += threshold.depth * 1(T);
+
+[triggered/threshold, effect 2]
+overmaximum.stacks += 1;

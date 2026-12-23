@@ -24,5 +24,5 @@ overwhelm.stacks += 1;
 # Who is within the Sphere ticked, the stacks spent, and each of them Ruled - 1(T), your Tier - until the start of your
 # next turn (chat.mjs rulerAllies).
 [triggered/power, 1/round, effect 3]
-requires stacksAtLeast(2, "overwhelm");
+requires stacksFree("overwhelm", 2);
 rulerAllies();

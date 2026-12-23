@@ -307,7 +307,7 @@ function applyRequest(request) {
       const who = fromUuidSync(request.actorUuid ?? "");
       return who ? fireChosen(who, request.moment, request.context ?? {}, request.blocks ?? []) : null;
     }
-    case "fireBlocks": return fireBlocks(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {}, request.blocks ?? []);
+    case "fireBlocks": return fireBlocks(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {}, request.blocks ?? [], { quiet: Boolean(request.quiet) });
     // Lifeforce drawn from a planet by a player: the world's setting, the GM's to write (planets.mjs).
     case "lifeforce": return changeLifeforce(String(request.planetId ?? ""), -Math.max(0, Math.floor(Number(request.drawn) || 0)));
     case "forcedStressTest": return forcedStressTest(fromUuidSync(request.actorUuid ?? ""), request.reason, { less: Number(request.less) || 0 });
@@ -1851,6 +1851,20 @@ export function whileHitReductionFor(target, incoming, attack, uuid) {
   if (!value) return { value: 0, label: "" };
   spendWriting(target, incoming, "damageReduction.whileHit");
   return { value, label: (slot?.parts ?? []).map(part => part.source).find(Boolean) ?? "" };
+}
+
+/**
+ * The same of the Soak Value (`soakValue.whileHit` - Shining Evolution (3)'s), as its line on the attack keeps it: what it was before (`own`) with it.
+ */
+export function whileHitSoakFor(target, incoming, attack, uuid, own = null) {
+  const before = (attack?.result?.targets ?? []).find(entry => entry.uuid === uuid);
+  if (reachedBefore(attack, before)) return before.whileHitSoak ? { whileHitSoak: Number(before.whileHitSoak) || 0, whileHitSoakLabel: String(before.whileHitSoakLabel ?? "") } : {};
+  const slot = incoming?.slots?.["soakValue.whileHit"];
+  const value = Math.max(0, Number(slot?.add) || 0);
+  if (!value) return {};
+  spendWriting(target, incoming, "soakValue.whileHit");
+  return { whileHitSoak: (Number(own?.whileHitSoak) || 0) + value,
+    whileHitSoakLabel: [own?.whileHitSoakLabel, (slot?.parts ?? []).map(part => part.source).find(Boolean)].filter(Boolean).join(", ") };
 }
 
 /**
@@ -4578,6 +4592,17 @@ export async function setResource(actor, name, stacks, { lost = false, options =
   if ((name === "overwhelm") && !lost && (capped < before)) await answerFor(actor, "overwhelm-spent", { spent: before - capped });
   // Evil Points spent - Power of Evil (4)'s evil-points-spent.
   if ((name === "evilpoints") && !lost && (capped < before)) await answerFor(actor, "evil-points-spent", { spent: before - capped });
+  return done;
+}
+
+/** So many stacks of a Resource spent: its own first, then what else pays for it (conditions.mjs payersOf - Over-Maximum, as 2 Overwhelm each). */
+export async function spendStacks(actor, name, count) {
+  const { payersOf, stacksTaken } = await import("./effects/conditions.mjs");
+  const held = Number(actor.system.resources?.[name]?.stacks) || 0;
+  if ((held >= count) || !payersOf(actor, name).length) return setResource(actor, name, Math.max(0, held - count));
+  const { replaceObject } = await import("./conditions.mjs");
+  const done = await requestActorUpdate(actor, { "system.resources": replaceObject(stacksTaken(actor, name, count)) });
+  if (name === "overwhelm") await answerFor(actor, "overwhelm-spent", { spent: count });
   return done;
 }
 
@@ -8478,24 +8503,28 @@ export async function fireChosen(actor, moment, context, blocks) {
 }
 
 /** Those blocks answering a Moment, carried out for this character - by whoever may, the GM where this client does not own them. */
-async function fireBlocks(actor, moment, context, blocks) {
+async function fireBlocks(actor, moment, context, blocks, { quiet = false } = {}) {
   if (!actor || !blocks?.length) return null;
   if (!actor.isOwner) {
-    if (game.users.activeGM && !game.user.isGM) game.socket.emit(CHANNEL, { type: "fireBlocks", actorUuid: actor.uuid, moment, context, blocks });
+    if (game.users.activeGM && !game.user.isGM) game.socket.emit(CHANNEL, { type: "fireBlocks", actorUuid: actor.uuid, moment, context, blocks, quiet });
     return null;
   }
   const { fireMoment } = await import("./effects/moments-runtime.mjs");
-  return fireMoment(actor, moment, context, { blocks });
+  return fireMoment(actor, moment, context, { blocks, quiet });
 }
 
 /**
  * What answered being hit as the Strike settled it (`incoming`, atMoment's) - armed already then - spent, and what it does of itself done:
  * Majin Mania (6)'s Life Points, Stand Out Saibaman (5)'s.
  */
-async function beingHitAnswered(target, incoming, context) {
+async function beingHitAnswered(target, incoming, context, { again = false } = {}) {
   const acting = incoming.spent.filter(use => (use.mode === "triggered") && doesOfItself(blockOfUse(target, use)));
   await spendChosen(target, { spent: incoming.spent.filter(use => !acting.includes(use)) });
   await fireBlocks(target, "being-hit", context, acting.map(use => `${use.sourceId}#${use.block}`));
+  // And the Automatic ones that act of themselves - Shining Evolution (3)'s Ki Points - without a card of their own. Not where this hit was settled
+  // before (`again`: its Strike rolled again).
+  const byItself = again ? [] : incoming.spent.filter(use => (use.mode === "automatic") && doesOfItself(blockOfUse(target, use)));
+  await fireBlocks(target, "being-hit", context, byItself.map(use => `${use.sourceId}#${use.block}`), { quiet: true });
 }
 
 /**
@@ -8517,7 +8546,7 @@ export async function becomesHit(attack, own, target) {
   return { hit: true, beingHitAsked: true, incomingDamage: incoming.slots?.["incoming.damage"] ?? null, categoryShift, ...(beingHitStep ? { beingHitStep } : {}),
     damageCategory: defenceFor(attack, own.uuid)?.divineMuscle?.standard ? own.damageCategory : resolveDamageCategory(attack.damageCategory, categoryShift),
     sizeSoak: await sizeSoakFor(target, attacker, incoming), taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid),
-    whileHitReduction: whileHit.value, whileHitLabel: whileHit.label,
+    whileHitReduction: whileHit.value, whileHitLabel: whileHit.label, ...whileHitSoakFor(target, incoming, null, own.uuid),
     ...((incoming.slots?.["miniature.noPunchingDown"] === true) ? { noPunchingDown: true } : {}) };
 }
 
@@ -8545,6 +8574,7 @@ export async function settleTickedHit(message, actor, ids) {
     ...(taiChi ? { taiChiReduction: taiChi } : {}),
     ...(whileHit.value ? { whileHitReduction: (Number(own.whileHitReduction) || 0) + whileHit.value,
       whileHitLabel: [own.whileHitLabel, whileHit.label].filter(Boolean).join(", ") } : {}),
+    ...whileHitSoakFor(actor, answered, null, actor.uuid, own),
     ...((answered.slots["miniature.noPunchingDown"] === true) ? { noPunchingDown: true } : {}) };
   if (Object.keys(values).length) await requestEdit(message, { type: "hitSpend", uuid: actor.uuid, values });
 }
@@ -27597,13 +27627,11 @@ async function spendOverwhelm(attack) {
   const actor = spent ? fromUuidSync(attack.attackerUuid ?? "") : null;
   if (!actor) return;
   const { replaceObject } = await import("./conditions.mjs");
-  const held = { ...(actor.system.resources ?? {}) };
-  const had = Number(held.overwhelm?.stacks) || 0;
-  const left = Math.max(0, had - spent);
-  if (left > 0) held.overwhelm = { ...held.overwhelm, stacks: left };
-  else delete held.overwhelm;
-  await requestActorUpdate(actor, { "system.resources": replaceObject(held) });
-  if (had > left) await answerFor(actor, "overwhelm-spent", { spent: had - left });
+  // With what else pays for it (Over-Maximum).
+  const { freeStacks, stacksTaken } = await import("./effects/conditions.mjs");
+  const had = Math.min(spent, freeStacks(actor, "overwhelm"));
+  await requestActorUpdate(actor, { "system.resources": replaceObject(stacksTaken(actor, "overwhelm", spent)) });
+  if (had > 0) await answerFor(actor, "overwhelm-spent", { spent: had });
 }
 
 /**
@@ -33242,8 +33270,8 @@ export async function askEnemy(actor) {
  * clock. None ticked, nothing spent.
  */
 export async function rulerAllies(actor) {
-  const held = { ...(actor?.system?.resources ?? {}) };
-  if ((Number(held.overwhelm?.stacks) || 0) < 2) return;
+  const { freeStacks, stacksTaken } = await import("./effects/conditions.mjs");
+  if (freeStacks(actor, "overwhelm") < 2) return;
   const pool = [...new Map((game.combat?.started
     ? (game.combat.combatants ?? []).map(combatant => combatant.actor)
     : Array.from(game.user.targets ?? []).map(token => token.actor))
@@ -33262,11 +33290,8 @@ export async function rulerAllies(actor) {
     rejectClose: false
   });
   if (!Array.isArray(chosen) || !chosen.length) return;
-  const left = (Number(held.overwhelm.stacks) || 0) - 2;
-  if (left > 0) held.overwhelm = { ...held.overwhelm, stacks: left };
-  else delete held.overwhelm;
   const { replaceObject, setCondition } = await import("./conditions.mjs");
-  await requestActorUpdate(actor, { "system.resources": replaceObject(held) });
+  await requestActorUpdate(actor, { "system.resources": replaceObject(stacksTaken(actor, "overwhelm", 2)) });
   await answerFor(actor, "overwhelm-spent", { spent: 2 });
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   for (const uuid of chosen) {
@@ -33290,7 +33315,7 @@ export async function comfortForOverwhelm(actor) {
   // Overwhelm gained - Redirected Energy's.
   if (held.overwhelm.stacks > had) {
     const { stacksGained } = await import("./effects/moments-runtime.mjs");
-    await stacksGained(actor, ["overwhelm"], { overwhelm: held.overwhelm.stacks - had });
+    await stacksGained(actor, ["overwhelm"], { overwhelm: held.overwhelm.stacks - had }, "comfortable-count");
   }
   if (comfort <= most) return;
   const offer = (maneuverId, maneuverName) => ({ actorUuid: actor.uuid, actorName: actor.name, maneuverId, maneuverName,
@@ -33305,6 +33330,20 @@ function enemyParts(attacker, target) {
   if (!enemy || !target || (enemy.uuid !== target.uuid)) return [];
   if (!(attacker.items ?? []).some(item => item.flags?.["dbu-ttrpg"]?.sourceId === "burning-hatred")) return [];
   return [{ label: "Burning Hatred", written: "+3(T)", value: 3 * Math.max(1, attacker.system.tierOfPower ?? 1) }];
+}
+
+/** "Increase your Strike Rolls against your Enemy by 1(T)" (Burning Brilliantly (1) - `strike.vsEnemy`). */
+function enemyStrikeParts(attacker, target) {
+  const slot = attacker?.system?.effects?.slots?.["strike.vsEnemy"];
+  if (!(Number(slot?.add) || 0) || !target || (attacker.getFlag?.(SCOPE, "enemy")?.uuid !== target.uuid)) return [];
+  return [{ label: (slot.parts ?? []).map(part => part.source).find(Boolean) ?? "Your Enemy", value: Number(slot.add) }];
+}
+
+/** "Increase your Wound Rolls against characters with the Shaken Combat Condition" (Terrifying Brilliance (1) - `wound.vsSuffering.<id>`). */
+function sufferingWoundParts(attacker, target) {
+  return Object.entries(attacker?.system?.effects?.slots ?? {}).filter(([key, held]) => key.startsWith("wound.vsSuffering.") && (Number(held?.add) || 0)
+    && ((Number(target?.system?.conditions?.[key.slice(18)]) || 0) > 0))
+    .map(([, held]) => ({ label: (held.parts ?? []).map(part => part.source).find(Boolean) ?? "Against a Combat Condition", value: Number(held.add) }));
 }
 
 /**
@@ -33373,7 +33412,7 @@ async function lightDamageAnswer(target, damage) {
 function parryAgainst(actor, attacker) {
   if (!actor || !attacker || (actor.uuid === attacker.uuid)) return [];
   return [...lockOnParts(actor, attacker), ...analysisBonus(actor, attacker), ...foresightBonus(actor, attacker),
-    ...inferiorParts(actor, attacker, "strike")];
+    ...inferiorParts(actor, attacker, "strike"), ...enemyStrikeParts(actor, attacker)];
 }
 
 /** Lock On's "Increase your Strike and Wound Rolls against your Target by 2(T)". */
@@ -35021,7 +35060,7 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
 }
 
 export async function postAttack(actor, target, maneuver,
-                                 { profile, foundation, kiWager = 0, wagerFromLife = false, wagerFromDivine = false, damageAttributeAgain = 0,
+                                 { profile, foundation, kiWager = 0, wagerFromLife = false, wagerFromDivine = false, damageAttributeAgain = 0, halfDamageAttribute = false,
                                    momentDice = null, momentStrike = null, momentWound = null, momentCategory = null, halfDivineWager = false, wagerUnpaid = 0,
                                    charges = 0, damageAttribute = null, autoHit = false, lethalLocked = false,
                                    advantages = [], squaresCharged = 0, thrown = null,
@@ -35621,6 +35660,8 @@ export async function postAttack(actor, target, maneuver,
           wagerFromLife: Boolean(wagerFromLife && kiWager),
           // The Damage Attribute applied so many more times, for this attack alone (profileWoundParts).
           ...((damageAttributeAgain && !reflecting) ? { damageAttributeAgain } : {}),
+          // Or halved (Shining Evolution (4); woundBase).
+          ...((halfDamageAttribute && !reflecting) ? { halfDamageAttribute: true } : {}),
           // Allies left out of its AoE for Ki - Baneful Black Magic (3): never offered as caught (addAreaTargets).
           ...((sparedAllies?.length && !reflecting) ? { sparedAllies } : {}),
           // Made in the Determined State, for its duration: that State left as it is done (attackDurationEnds).
@@ -36410,6 +36451,7 @@ export function beingHitParts(target, attacker, attack, own) {
     { label: "King's Stature", value: Number(own?.sizeSoak) || 0 },
     { label: "Iron Guard", value: Number(own?.ironSoak) || 0 },
     { label: "Konatsian Genes", value: Number(own?.adaptationSoak) || 0 },
+    { label: String(own?.whileHitSoakLabel || "Being hit"), value: Number(own?.whileHitSoak) || 0 },
     ...refinedParts(target, attacker),
     { label: "Refined Combat (Defender)", value: Number(own?.refinedSoak) || 0 },
     // Metallic Exoskeleton (2) / Insect Shell (3), taken in Apply effects (hitSpends).
@@ -37724,6 +37766,7 @@ export function declaredSlots(actor, had, slots) {
   const out = {};
   const again = Math.max(0, Number(slots?.["attack.damageAttributeAgain"]?.add) || 0);
   if (again) out.damageAttributeAgain = (Number(had?.damageAttributeAgain) || 0) + again;
+  if (slots?.["attack.damageAttributeHalved"] === true) out.halfDamageAttribute = true;
   if (slots?.["attack.hits"] === true) out.autoHit = true;
   if (slots?.["attack.lethal"] === true) out.lethalLocked = true;
   const attribute = Object.keys(slots ?? {}).filter(key => key.startsWith("attack.damageAttribute.") && (slots[key] === true)).map(key => key.slice(23))[0];
@@ -38311,7 +38354,7 @@ async function resolveAttackWork(message, attack) {
     const analysisParts = [...analysisBonus(attacker, target), ...foresightBonus(attacker, target),
       ...mindReadBonus(attacker, target), ...secondSightBonus(attacker, target), ...lockOnParts(attacker, target),
       ...brigandParts(attacker, target, "strike"), ...flankerParts(attacker, target, "strike"), ...surpriseParts(attack, target, "strike"), ...studiedParts(attacker, target), ...inferiorParts(attacker, target, "strike"), ...obscuredTargetParts(attacker, target),
-      ...tacticianParts(attacker, target), ...rangeParts(attacker, attack, target, "strike"), ...fleetParts(attacker, target),
+      ...enemyStrikeParts(attacker, target), ...tacticianParts(attacker, target), ...rangeParts(attacker, attack, target, "strike"), ...fleetParts(attacker, target),
       ...smallerParts(attacker, target), ...analyticParts(attacker, target, "strike"), ...obliviousParts(attacker, target),
       ...hiddenRollParts(attacker, target),
       ...markedParts(attacker, target)]
@@ -38380,7 +38423,8 @@ async function resolveAttackWork(message, attack) {
       }
     }
 
-    if (incoming) await beingHitAnswered(target, incoming, { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "" });
+    if (incoming) await beingHitAnswered(target, incoming, { attack: 1, attacker: 1, attackerUuid: attack?.attackerUuid ?? "",
+      ...(duelChoice ? { hitUncounted: 1 } : {}) }, { again: Boolean(hitBefore) });
 
     // A Technique's effects at the hit itself - Penetration's and Pinpoint Precision's Broken. Not a Duel's: its winner does not count it as
     // having hit (Hitting in Duels).
@@ -38538,6 +38582,7 @@ async function resolveAttackWork(message, attack) {
       toughStep: tough.step,
       whileHitReduction: whileHit.value,
       whileHitLabel: whileHit.label,
+      ...((hit || attack.absolute) ? whileHitSoakFor(target, incoming, attack, uuid) : {}),
       // Spent in Apply effects already (hitSpends): settled again, not offered twice.
       ...((attack.result?.targets ?? []).find(entry => (entry.uuid === uuid) && reachedBefore(attack, entry) && entry.spendsAnswered)
         ? { spendsAnswered: true } : {}),
@@ -40418,7 +40463,8 @@ function woundBase(attacker, attack) {
   // Saibabrute (3): the Damage Attribute of a Physical or Energy Attack raised - whichever stands (`damageAttribute.<foundation>`).
   const raised = Number(attacker?.system?.effects?.slots?.[`damageAttribute.${attack?.foundation}`]?.add) || 0;
   // Low-Power Crush: "Halve your Damage Attribute for this Attacking Maneuver" - whichever stands.
-  if (attack.technique?.halfDamageAttribute) {
+  // And Shining Evolution (4)'s, its Ki Points not there to pay (`attack.damageAttributeHalved`).
+  if (attack.technique?.halfDamageAttribute || attack.halfDamageAttribute) {
     const whole = (own ? (Number(own.value) || 0) : theirs) + raised;
     const named = own ? own.label : `${attribute?.charAt(0).toUpperCase() ?? ""}${attribute?.slice(1) ?? ""}`;
     return { label: `Wound (1/2 ${named})`, value: wound - theirs + Math.floor(whole / 2) };
@@ -40973,7 +41019,7 @@ async function settleDuelHits(message, attack) {
       sizeSoak: (Number(own.sizeSoak) || 0) + await sizeSoakFor(target, attacker, incoming),
       taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid) || (Number(own.taiChiReduction) || 0),
       whileHitReduction: (Number(own.whileHitReduction) || 0) + whileHit.value,
-      whileHitLabel: [own.whileHitLabel, whileHit.label].filter(Boolean).join(", "),
+      whileHitLabel: [own.whileHitLabel, whileHit.label].filter(Boolean).join(", "), ...whileHitSoakFor(target, incoming, null, own.uuid, own),
       ...((incoming.slots?.["miniature.noPunchingDown"] === true) ? { noPunchingDown: true } : {}) });
   }
   if (!settled.size) return attack;
@@ -41316,7 +41362,7 @@ async function rollAttackWoundWork(message, attack) {
           .join(", ") || "Assassinate"} (Oblivious)`,
         value: own.oblivious ? (Number(attacker.system.effects?.slots?.["wound.vsOblivious"]?.add) || 0) : 0 },
       ...lockOnParts(attacker, target),
-      ...enemyParts(attacker, target),
+      ...enemyParts(attacker, target), ...sufferingWoundParts(attacker, target),
       ...inferiorParts(attacker, target, "wound"),
       ...brigandParts(attacker, target, "wound"), ...flankerParts(attacker, target, "wound"), ...packFlankParts(attacker, target),
       ...tacticianParts(attacker, target),
@@ -41450,7 +41496,7 @@ async function rollAttackWoundWork(message, attack) {
       + colossalSteps(attacker)
       + (((attacker.system?.effects?.slots?.["giantGene.size"] === true) && (attacker.system.size?.key === "enormous")) ? 1 : 0);
     // Troll (3): "You may apply Punching Down if a target is only 1 Size Category smaller than you."
-    const punchingRoll = ((dealt > 0) && (gap >= ((attacker.system?.effects?.slots?.["troll.punchDown"] === true) ? 1 : 2)) && !own.noPunchingDown)
+    const punchingRoll = ((dealt > 0) && (gap >= punchingLeast(attacker)) && !own.noPunchingDown)
       ? await punchingDownRoll(attacker) : 0;
     // Giant Gene (4): "increase the Wound Roll of that Attacking Maneuver by 2(bT)" - on the Damage Punching Down adds to.
     if (punchingRoll && (giantAnswer === null)) giantAnswer = await giantGeneWound(attacker);
@@ -44666,6 +44712,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
       ...((attack.result?.wound?.outcome === "critical") ? { dbuKnockedWoundCritical: true } : {}),
       // Its Profiles - Draconic Physique's Elemental Dragon reads its Favored Element among them.
       dbuKnockedProfiles: [attack.profile, ...extraProfilesOf(attack)].filter(Boolean),
+      // Through which Maneuver, and whether Punching Down was on it - Empowered Tail (2)'s, King's Standing (2)'s.
+      dbuKnockedHow: { maneuverId: attack.maneuverId ?? "", punched: Boolean(own?.punchingDown) },
       // Pain Resistant (2): none of theirs answers it.
       ...(painDenied ? { dbuKnockerDenied: true } : {}) } : {})
   });
@@ -46244,7 +46292,7 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1, { cho
   // Emperor (3): "spend any amount of Overwhelm Stacks to increase your Stress Bonus by 1 for every 2 stacks of Overwhelm spent".
   // Asked whichever Maneuver is picked in the window; spent only where it rolls.
   const overwhelm = (actor.system.effects?.slots?.["emperor.stress"] === true)
-    ? (Number(actor.system.resources?.overwhelm?.stacks) || 0) : 0;
+    ? (await import("./effects/conditions.mjs")).freeStacks(actor, "overwhelm") : 0;
   const escape = Handlebars.escapeExpression;
   const had = T.enterableItems(actor);
   const optionsOf = item => {
@@ -46338,7 +46386,7 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1, { cho
     offerWilling: false, formula: { base: entering.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE, parts: windowParts(actor, parts) } });
   if (!ready) return null;
   if (spentOverwhelm) {
-    await setResource(actor, "overwhelm", overwhelm - spentOverwhelm);
+    await spendStacks(actor, "overwhelm", spentOverwhelm);
     await answerFor(actor, "overwhelm-transformation", { spent: spentOverwhelm });
   }
   // Heart of Evil (2): what an Opponent near spent on it.
@@ -46491,12 +46539,13 @@ export async function ignoreAspectForKarma(actor, aspect, gave = "") {
  * total Dice Score." The Transformation Maneuver's limits are its own - an effect that grants it (a Talent's) is under
  * none of them (the user's). Then what answers having benefited from it - Survivor's Plating.
  */
-export async function legendRealized(actor, { double = false, entering = false, carried = false } = {}) {
+// `kiOnly`: a roll "considered a Legend Realized for all of your effects" that gives Ki Points alone, no Power Level added (Resplendent Energy (2)).
+export async function legendRealized(actor, { double = false, entering = false, carried = false, kiOnly = false } = {}) {
   if (!actor) return;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   // Suppression of Power (5): "Increase the amount of Life and Ki Points you regain from Legend Realized by 1d6(T)" (`legend.extraD6`).
   const d6 = Math.max(0, Math.floor(Number(actor.system.effects?.slots?.["legend.extraD6"]?.add) || 0));
-  const roll = await new Roll(`${2 * tier}d10 + ${Math.max(0, Number(actor.system.powerLevel) || 0)}${d6 ? ` + ${d6}d6` : ""}`).evaluate();
+  const roll = await new Roll(`${2 * tier}d10${kiOnly ? "" : ` + ${Math.max(0, Number(actor.system.powerLevel) || 0)}`}${d6 ? ` + ${d6}d6` : ""}`).evaluate();
   const { life, ki } = actor.system;
   // New Level of Power's doubling; Narrative Transformation (2)'s - "Double the amount of Life and Ki Points regained through Legend
   // Realized", asked, once an Encounter.
@@ -46513,9 +46562,9 @@ export async function legendRealized(actor, { double = false, entering = false, 
   const shedding = actor.system.effects?.slots?.["shedding.legend"] === true;
   // Tension (an Optional Rule): "The first time you would gain Legend Realized in a Combat Encounter while below the Injured Health
   // Threshold, double the amount of Life Points regained from this use of Legend Realized" - once a Combat Encounter.
-  const tensionFirst = optionalRule("tension") && Boolean(game.combat?.id) && belowInjured(actor.system?.threshold?.key)
+  const tensionFirst = !kiOnly && optionalRule("tension") && Boolean(game.combat?.id) && belowInjured(actor.system?.threshold?.key)
     && (actor.getFlag?.(SCOPE, "tensionLegend") !== game.combat.id);
-  const lifeGain = (roll.total + extra) * both * (shedding ? 2 : 1) * (tensionFirst ? 2 : 1);
+  const lifeGain = kiOnly ? 0 : (roll.total + extra) * both * (shedding ? 2 : 1) * (tensionFirst ? 2 : 1);
   const lifeTo = Math.min(life.ceiling ?? life.max, life.value + lifeGain);
   const kiTo = Math.min(ki.ceiling ?? ki.max, ki.value + kiGain);
   await requestActorUpdate(actor, { "system.life.value": lifeTo, "system.ki.value": kiTo,
@@ -46527,7 +46576,7 @@ export async function legendRealized(actor, { double = false, entering = false, 
   const raised = double ? " (New Level of Power: doubled)" : (narrative ? " (Narrative Transformation: doubled)" : "");
   const why = `${raised}${held ? ` (${carried ? "Unleash Your Power" : "Percentage of Power"}: doubled)` : ""}`;
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
-    flavor: (lifeGain !== kiGain) ? `Legend Realized${why} - ${lifeGain} Life Points (${[shedding ? "Shedding Transformation" : "",
+    flavor: kiOnly ? `Legend Realized${why} - ${kiGain} Ki Points` : (lifeGain !== kiGain) ? `Legend Realized${why} - ${lifeGain} Life Points (${[shedding ? "Shedding Transformation" : "",
       tensionFirst ? "Tension" : ""].filter(Boolean).join(", ")}), ${kiGain} Ki Points`
       : `Legend Realized${why} - ${kiGain} Life and Ki Points` });
   await offerTriggers(actor, "legend-realized");
@@ -50293,6 +50342,12 @@ function colossalSteps(actor) {
   return Math.max(0, colossal - (Number(actor.system.size?.steps) || 0));
 }
 
+/** How many Size Categories smaller they must be for it: 2; 1 (Troll (3)); none, your own Size too (King's Standing (1)). */
+function punchingLeast(attacker) {
+  const slots = attacker?.system?.effects?.slots ?? {};
+  return (slots["punchingDown.sameSize"] === true) ? 0 : (slots["troll.punchDown"] === true) ? 1 : 2;
+}
+
 /** The Size Categories you are larger than another for Punching Down, as it is worked out where the Damage is (its gap). */
 function punchGap(attacker, target) {
   return sizeDifference(attacker, target) + (((attacker.system?.effects?.slots?.["size.soakPunchAsMedium"] === true)
@@ -50310,7 +50365,7 @@ async function punchSizesAsked(attacker, attack) {
   if (attacker?.system?.effects?.slots?.["wound.punchSizes"] !== true) return 0;
   const targets = attackTargets(attack ?? {}).map(entry => fromUuidSync(entry.uuid)).filter(other => other && (other.uuid !== attacker.uuid));
   if (!targets.length) return 0;
-  const least = (attacker.system?.effects?.slots?.["troll.punchDown"] === true) ? 1 : 2;
+  const least = punchingLeast(attacker);
   const gaps = targets.map(other => punchGap(attacker, other));
   if (gaps.some(gap => gap < least)) return 0;
   const value = Math.min(...gaps) * Math.max(1, Number(attacker.system.tierOfPower) || 1);

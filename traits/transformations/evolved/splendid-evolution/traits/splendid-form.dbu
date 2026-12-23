@@ -2,6 +2,11 @@ id: splendid-evolution-splendid-form
 name: Splendid Form
 order: 1
 slot: trait
+# (2) Its Legendary Trait, Brilliant Evolution's Maximum the Overwhelm. (4) One of Brilliant Evolution's Traits, chosen by itself by what Overwhelming
+# Fighter gave - or here, where it gave none.
+bringsTrait: brilliant-evolution-maximum-the-overwhelm
+bringsGroup: brilliant-evolution brilliant-evolution-traits
+picksGroup: brilliant-evolution-traits
 # (3) [Acclimated]: Draining lost with the Original Form Mastered.
 aspectsAcclimated: -Draining
 # (6) The Plating's Apparel Bonus 1(T) higher.
@@ -20,17 +25,15 @@ text: >
 
 ---
 
-# (1), (2), (4) Brilliant Evolution's: considered to be it, its Legendary Trait (Maximum the Overwhelm) and one of its Traits - its page is not in the system yet.
-
-# (3), (6) Its header.
+# (1) Its Transformation's `countsAs`. (2), (3), (4), (6) Its header.
 
 # (5) The Tier of Power Extra Dice once more on every Combat Roll.
 [passive, effect 5]
 dice.extra.times += 1;
 
-# (7) An Ultimate Signature Technique, once an Encounter: 2 stacks of Overwhelm for an Energy Charge for each Health Threshold you are below - ticked as it is
+# (7) An Ultimate Signature Technique, once an Encounter: 2 stacks of Overwhelm - or one of Over-Maximum - for an Energy Charge for each Health Threshold you are below - ticked as it is
 # declared.
 [triggered/declare-maneuver, 1/encounter, effect 7]
-requires usingUltimate && overwhelm.stacks >= 2 && belowThreshold("bruised");
+requires usingUltimate && stacksFree("overwhelm", 2) && belowThreshold("bruised");
 overwhelm.stacks -= 2;
 attack.energyCharges += threshold.depth;

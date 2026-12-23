@@ -85,6 +85,16 @@ export const VERBS = Object.freeze({
     doc: "The Opponent the Moment names - who lost the Clash - loses Life Points equal to the named Attribute's Modifier: "
        + "Psychic's \"reduce that Opponent's Life Points by your Insight Modifier\"."
   },
+  legendForKi: {
+    args: [0, 0],
+    doc: "2d10(T) Ki Points, the roll considered a Legend Realized for every effect of yours - what raises and what answers one - no Power Level "
+       + "added, no Life Points (Resplendent Energy (2); chat.mjs legendRealized)."
+  },
+  drainingNow: {
+    args: [0, 0],
+    doc: "What the Draining Aspect takes from your Ki Points, taken now - \"apply the reduction to your Ki Points from the effects of Draining\" "
+       + "(Shining Evolution (5)(6)). Its own script, by whatever halves or moves it (traits/aspects/draining.dbu)."
+  },
   legendAgain: {
     args: [0, 0],
     doc: "What entering this Form gave through Legend Realized, gained again - Under Pressure (2)'s doubling (chat.mjs legendAgain)."

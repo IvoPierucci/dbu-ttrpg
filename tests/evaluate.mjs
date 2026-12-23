@@ -144,12 +144,12 @@ check("combatRolls fans out to the three", "[passive]\ncombatRolls += 2;",
   };
 
   const one = contributions("[passive]\nsoakValue += 3;", "soakValue");
-  check2("an add is recorded with its source", one, [{ op: "add", value: 3, written: "3", source: "Test Talent", sourceId: "test" }]);
+  check2("an add is recorded with its source", one, [{ op: "add", value: 3, written: "3", source: "Test Talent", sourceId: "test", block: 1 }]);
 
   const two = contributions("[passive]\nsoakValue += 3;\nsoakValue *= 0.5;", "soakValue");
   check2("and so is a multiply, in the order they were gathered", two, [
-    { op: "add", value: 3, written: "3", source: "Test Talent", sourceId: "test" },
-    { op: "multiply", value: 0.5, written: "0.5", source: "Test Talent", sourceId: "test" }
+    { op: "add", value: 3, written: "3", source: "Test Talent", sourceId: "test", block: 1 },
+    { op: "multiply", value: 0.5, written: "0.5", source: "Test Talent", sourceId: "test", block: 1 }
   ]);
 
   // A contradiction that lost on Priority is still something somebody did, and saying so

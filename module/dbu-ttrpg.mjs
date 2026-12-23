@@ -426,6 +426,11 @@ async function taillessTalents(item, userId) {
   ui.notifications.info(`${actor.name} is Tailless: ${names.join(", ")} lost - choose another Talent on its Progression row.`);
 }
 Hooks.on("createItem", (item, options, userId) => taillessTalents(item, userId));
+// A Transformation's Trait that goes by the one another Trait gave (`goesWith:` - Brilliant Evolution's by Overwhelming Fighter's): chosen again as that is.
+Hooks.on("createItem", async (item, options, userId) => {
+  if ((userId !== game.user.id) || (item.type !== "racial") || !item.parent || !item.flags?.["dbu-ttrpg"]?.grantedBy) return;
+  await (await import("./transformations.mjs")).matchGroupTraits(item.parent);
+});
 // The Bestial Limit: a fifth Bestial Trait gained - which stops applying, asked of whoever added it (racial.mjs bestialLimit).
 Hooks.on("createItem", async (item, options, userId) => {
   if ((userId !== game.user.id) || (item.type !== "racial") || !item.parent) return;

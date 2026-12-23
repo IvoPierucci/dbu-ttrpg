@@ -16,6 +16,7 @@ import { answersEntering, goneEntries, reactiveFor, usesRunning } from "./regist
 import { collectReactive, applySlot } from "./interpreter.mjs";
 import { getTrait, resourceLimits } from "./traits.mjs";
 import { getMoment } from "./moments.mjs";
+import { payersOf, stacksTaken } from "./conditions.mjs";
 
 /**
  * Slots that name something stored rather than something derived.
@@ -177,6 +178,9 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
   }
   if (!spent.length) return nothing;
 
+  // A stack it would give gained as another's instead (Maximum the Overwhelm (1)) - before anything is written.
+  if (moment !== "instead-of-stack") await gainedInstead(actor, entries, slots);
+
   // Life and Ki as they were, to say what the effects gave back once it is written (the user's).
   const pools = quiet ? null : { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
   // What a Triggered effect spends of Ki is a price, the player's to pay with what pays Ki (the user's, 2026-11-28): asked in the
@@ -227,6 +231,29 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
 }
 
 /**
+ * "Instead of a stack of Overwhelm, you may gain a stack of Over-Maximum through the 3rd effect of Aerodynamic": each stack a Trait's script is about
+ * to give, asked of what answers it (instead-of-stack, `insteadOf("aerodynamic", 3)`) - answered, one stack less of what was coming.
+ */
+async function gainedInstead(actor, entries, slots) {
+  for (const [key, slot] of Object.entries(slots)) {
+    if (!RESOURCE_STACKS.test(key) || !((Number(slot?.add) || 0) > 0)) continue;
+    for (const part of slot.parts ?? []) {
+      if ((part.op !== "add") || !((Number(part.value) || 0) >= 1)) continue;
+      const through = actor.items?.get?.(part.sourceId)?.flags?.["dbu-ttrpg"]?.sourceId ?? "";
+      const effect = Number(entries.find(entry => entry.blockId === `${part.sourceId}#${part.block}`)?.program?.blocks?.[0]?.modifiers?.effect) || 0;
+      if (!through || !effect) continue;
+      const context = { through, effect, resource: RESOURCE_STACKS.exec(key)[1] };
+      if (!reactiveFor(actor).some(entry => entry.available && (entry.program.blocks?.[0]?.moment === "instead-of-stack"))) return;
+      await (await import("../chat.mjs")).offerTriggers(actor, "instead-of-stack", context);
+      const answered = await fireMoment(actor, "instead-of-stack", context, { quiet: true });
+      if (!answered?.fired) continue;
+      part.value -= 1;
+      slot.add -= 1;
+    }
+  }
+}
+
+/**
  * A Slot named "<name>.stacks" is how an effect raises or lowers a Resource.
  *
  * The only Slot pattern that ends that way, and the only thing that ever put a Resource
@@ -245,7 +272,8 @@ const RESOURCE_STACKS = /^(\w+)\.stacks$/;
  * the character has one at all, and a duration takes one away by deleting its key - so a
  * zero left lying about is a Resource that is still there as far as both are concerned.
  */
-function resourceUpdates(actor, slots) {
+// `covered`: a price past what is held, paid with another Resource too (conditions.mjs payersOf) - the whole of it, for who asks.
+function resourceUpdates(actor, slots, covered = {}) {
   const names = Object.keys(slots)
     .map(key => RESOURCE_STACKS.exec(key))
     .filter(Boolean)
@@ -253,7 +281,7 @@ function resourceUpdates(actor, slots) {
   if (!names.length) return null;
 
   const limits = resourceLimits(actor);
-  const held = { ...(actor.system.resources ?? {}) };
+  let held = { ...(actor.system.resources ?? {}) };
   let changed = false;
 
   for (const name of names) {
@@ -264,11 +292,21 @@ function resourceUpdates(actor, slots) {
     const raw = Math.round(applySlot(slots, `${name}.stacks`, current));
     const stacks = Math.max(0, max ? Math.min(raw, max) : raw);
 
+    // Spent past what is held, with something else to pay for it: the whole price settled below, its own and that together.
+    if ((raw < 0) && payersOf(actor, name).length) {
+      covered[name] = current - raw;
+      continue;
+    }
     if (stacks === current) continue;
     changed = true;
 
     if (stacks > 0) held[name] = { stacks, max };
     else delete held[name];
+  }
+  // Once every one is written: another may be gained by the same script.
+  for (const [name, price] of Object.entries(covered)) {
+    held = stacksTaken(actor, name, price, held);
+    changed = true;
   }
 
   return changed ? held : null;
@@ -296,7 +334,8 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   }
 
   // Resources first, since the rest of this is one update and this is part of it.
-  const resources = resourceUpdates(actor, slots);
+  const covered = {};
+  const resources = resourceUpdates(actor, slots, covered);
   // Gained, where that is a Moment of its own - Comfort's - answered once written.
   const gained = resources ? GAINED_MOMENTS.filter(name =>
     (Number(resources[name]?.stacks) || 0) > (Number(actor.system.resources?.[name]?.stacks) || 0)) : [];
@@ -377,7 +416,7 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   // And Overwhelm spent - taken off, not set to nothing as Overwhelming Fighter (2) loses it: overwhelm-spent (Suppression of Power (6)).
   const overwhelmParts = slots["overwhelm.stacks"]?.parts ?? [];
   const spentOverwhelm = (resources && overwhelmParts.length && !overwhelmParts.some(part => part.op === "set"))
-    ? Math.max(0, (Number(actor.system.resources?.overwhelm?.stacks) || 0) - (Number(resources.overwhelm?.stacks) || 0)) : 0;
+    ? (covered.overwhelm ?? Math.max(0, (Number(actor.system.resources?.overwhelm?.stacks) || 0) - (Number(resources.overwhelm?.stacks) || 0))) : 0;
   // And Evil Points taken off - Power of Evil (4)'s evil-points-spent.
   const evilParts = slots["evilpoints.stacks"]?.parts ?? [];
   const spentEvil = (resources && evilParts.length && !evilParts.some(part => part.op === "set"))
@@ -420,7 +459,8 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
  * Stacks of these Resources just gained: Battle Born's - on any of its three Combat Rolls - is a Moment (`battle-born`),
  * what is the player's asked in a window first (Primitive Durability's "If you gain a stack of Battle Born").
  */
-export async function stacksGained(actor, names, counts = {}) {
+// `through`: the Trait they came through, where who gives them says so (gainedThrough).
+export async function stacksGained(actor, names, counts = {}, through = "") {
   const { offerTriggers } = await import("../chat.mjs");
   // Adaptation Points gained this Combat Round, how many - Biological Weapon (3)'s `adaptationTwiceThisRound`.
   if (names.includes("adaptation") && globalThis.game?.combat?.started) {
@@ -439,7 +479,7 @@ export async function stacksGained(actor, names, counts = {}) {
     // Adaptation Points - Offensive Design's "If you gain an Adaptation Point".
     ["adaptation", "adaptation-gained"]]) {
     if (!names.includes(name)) continue;
-    const context = { gained: Math.max(1, Number(counts[name]) || 1) };
+    const context = { gained: Math.max(1, Number(counts[name]) || 1), ...(through ? { through } : {}) };
     await offerTriggers(actor, moment, context);
     await fireMoment(actor, moment, context);
   }
@@ -507,6 +547,13 @@ async function runVerb(actor, call, context) {
       return reduceLifePoints(opponent, amount, { reason: actor.name });
     }
 
+    case "legendForKi": return (await import("../chat.mjs")).legendRealized(actor, { kiOnly: true });
+    case "drainingNow": {
+      const before = { ki: Number(actor.system.ki?.value) || 0, life: Number(actor.system.life?.value) || 0 };
+      await fireMoment(actor, "start-of-turn", {}, { only: "aspect:draining", quiet: true });
+      const took = [["Ki", before.ki - (Number(actor.system.ki?.value) || 0)], ["Life", before.life - (Number(actor.system.life?.value) || 0)]].filter(([, n]) => n > 0);
+      return took.length ? { says: `Draining: ${took.map(([pool, n]) => `${n} ${pool} Points lost`).join(", ")}` } : undefined;
+    }
     case "legendAgain": return (await import("../chat.mjs")).legendAgain(actor);
     case "legendShared": return (await import("../chat.mjs")).legendShared(actor, String(args[0] ?? "allies"));
     case "ignoreAspectForKarma": return (await import("../chat.mjs")).ignoreAspectForKarma(actor, String(args[0] ?? ""), String(args[1] ?? ""));

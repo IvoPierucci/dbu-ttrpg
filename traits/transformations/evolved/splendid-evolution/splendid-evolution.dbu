@@ -4,6 +4,8 @@ type: evolved
 subtype: legendary
 # Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
 evolvedType: Generic
+# Splendid Form (1): Brilliant Evolution for your effects.
+countsAs: brilliant-evolution
 racial:
 prerequisites: Arcosian Race, Original Form cannot be Brilliant Evolution or any Stages of Metamorphosis
 tier: Equal to Original Form or 4+ (whichever is higher)

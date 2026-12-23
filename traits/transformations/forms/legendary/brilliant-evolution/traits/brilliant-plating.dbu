@@ -1,0 +1,42 @@
+id: brilliant-evolution-brilliant-plating
+name: Brilliant Plating
+order: 1
+slot: trait
+# (2) The Brilliant Evolution Trait, chosen by itself by what Overwhelming Fighter gave (each one's `goesWith`) - or here, where it gave none.
+picksGroup: brilliant-evolution-traits
+# (3) The Plating's Apparel Bonus 1(T) higher.
+platingBonusPerTier: 1
+# (4) By the Option chosen on Survivor.
+choiceOf: survivor
+description: >
+  The golden gleam of your shiny new plating shows the world that all should kneel before your majesty.
+text: >
+  Brilliant Plating: The golden gleam of your shiny new plating shows the world that all should kneel before your majesty.
+  (1)-[Permanent, Passive]: Upon gaining access to this Transformation, select 3 Evolution Traits. You have access to those Evolution Traits while you are in this Transformation.
+  (2)-[Passive]: Gain access to a Brilliant Evolution Trait. The Trait you gain must have the name of the Evolution Trait you selected for the 3rd effect of Overwhelming Fighter in brackets after the name.
+  (3)-[Passive]: Increase the Apparel Bonus of your Plating by 1(T).
+  (4)-[Choice]: Depending on your choice for the Option effect of Survivor, gain the following effects:
+  • Dense Plating [Passive]: While you possess 2+ stacks of Over-Maximum, increase your Soak Value by 2(T).
+  • Sleek Plating [Passive]: While you possess 2+ stacks of Over-Maximum, increase your Defense Value by 1(T).
+  • Power Plating [Passive]: While you possess 2+ stacks of Over-Maximum, increase your Wound Rolls and Might by 1(T).
+  • Combat Plating [Passive]: While you possess 2+ stacks of Over-Maximum, increase your Strike Rolls by 1(T).
+
+---
+
+# (1) Its Transformation's `choice1`..`choice3`. (2), (3) Its header.
+
+# (4) With 2+ stacks of Over-Maximum, by Survivor's Option.
+[passive, effect 4]
+if (stacksAtLeast(2, "overmaximum") && optionChosen("dense-plating")) {
+    soakValue += 2(T);
+}
+if (stacksAtLeast(2, "overmaximum") && optionChosen("sleek-plating")) {
+    defenseValue += 1(T);
+}
+if (stacksAtLeast(2, "overmaximum") && optionChosen("power-plating")) {
+    wound += 1(T);
+    might += 1(T);
+}
+if (stacksAtLeast(2, "overmaximum") && optionChosen("combat-plating")) {
+    strike += 1(T);
+}

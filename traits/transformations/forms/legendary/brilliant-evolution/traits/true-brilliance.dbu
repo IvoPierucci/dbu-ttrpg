@@ -1,0 +1,21 @@
+id: brilliant-evolution-true-brilliance
+name: True Brilliance
+order: 4
+slot: mastery
+mastery: 2
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 2
+# (1) Weakening, Exhausting and Draining lost, Perfect Ki Control gained.
+aspects: -Weakening, -Exhausting, -Draining, +Perfect Ki Control
+description: >
+  Shining brightly over the battlefield, you radiate unmatched glory.
+text: >
+  True Brilliance (2): Shining brightly over the battlefield, you radiate unmatched glory.
+  (1)-[Permanent]: Brilliant Evolution loses the Weakening, Exhausting, and Draining Aspects and gains the Perfect Ki Control Aspect.
+  (2)-[Permanent]: You gain access to the True Brilliant Evolution Evolved Stage for Brilliant Evolution.
+
+---
+
+# (1) Its header.
+
+# (2) The True Brilliant Evolution Evolved Stage, given: its page is not in the system yet (`grantsTransformation: true-brilliant-evolution` then).

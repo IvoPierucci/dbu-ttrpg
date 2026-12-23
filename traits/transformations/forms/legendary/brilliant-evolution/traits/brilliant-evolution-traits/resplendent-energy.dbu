@@ -1,0 +1,24 @@
+id: brilliant-evolution-resplendent-energy
+name: Resplendent Energy
+order: 23
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter redirected-energy
+description: >
+  Your brilliant power surges around you, restoring your stamina.
+text: >
+  Resplendent Energy (Redirected Energy): Your brilliant power surges around you, restoring your stamina.
+  (1)-[Triggered]: Upon gaining a stack of Overwhelm, regain 2(bT) Life Points.
+  (2)-[1/Round]: You may spend 2 stacks of Overwhelm to roll 2d10(T). Regain that amount of Ki Points. This roll is considered a Legend Realized for all of your effects.
+
+---
+
+# (1) Overwhelm gained, wherever it is: 2(bT) Life Points for each stack. Automatic by default, its Triggered/Automatic button.
+[triggered/overwhelm-gained, effect 1]
+life.value += 2(bT) * gained;
+
+# (2) Its own Maneuver, on the Maneuvers tab, once a Round: 2 Overwhelm for 2d10(T) Ki Points, a Legend Realized for your effects (maneuvers/).
+[passive, effect 2]
+allow maneuver.resplendent-energy-recovery;

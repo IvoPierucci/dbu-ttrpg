@@ -1,0 +1,27 @@
+id: brilliant-evolution-stealth-in-sparkles
+name: Stealth in Sparkles
+order: 26
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter stealthy-trick
+description: >
+  Your brilliant gleam blinds enemies to your presence.
+text: >
+  Stealth in Sparkles (Stealthy Trick): Your brilliant gleam blinds enemies to your presence.
+  (1)-[Passive]: Apply an Energy Charge to all Attacking Maneuvers that target only Oblivious Opponents.
+  (2)-[Triggered, 1/Round]: Instead of a stack of Overwhelm, you may gain a stack of Over-Maximum through the 2nd effect of Stealthy Trick.
+
+---
+
+# (1) Every target Oblivious of you: an Energy Charge, as it is declared.
+[automatic/declare-maneuver, effect 1]
+requires attackingManeuver && targetsOblivious;
+attack.energyCharges += 1;
+
+# (2) That effect about to give a stack of Overwhelm: a stack of Over-Maximum instead, once a Round (moments-runtime.mjs gainedInstead) - not at its most. Automatic
+# by default, its Triggered/Automatic button; set Triggered, asked in a window there.
+[triggered/instead-of-stack, 1/round, effect 2]
+requires insteadOf("stealthy-trick", 2) && roomFor("overmaximum");
+overmaximum.stacks += 1;

@@ -1,0 +1,25 @@
+id: brilliant-evolution-kings-standing
+name: King’s Standing
+order: 19
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter kings-stature
+description: >
+  In size and splendor, as in all other things, you have no equal.
+text: >
+  King’s Standing (King’s Stature): In size and splendor, as in all other things, you have no equal.
+  (1)-[Passive]: Apply Punching Down to all Characters that are your Size Category or lower.
+  (2)-[Triggered, 1/Round]: If you knock an Opponent through a Health Threshold with an Attacking Maneuver that was benefiting from Punching Down, gain a stack of Over-Maximum.
+
+---
+
+# (1) Punching Down on every Character of your Size Category or lower (chat.mjs punchingLeast).
+[passive, effect 1]
+allow punchingDown.sameSize;
+
+# (2) An Opponent knocked through a Health Threshold by an Attacking Maneuver that had Punching Down on its Damage, once a Round.
+[triggered/knock-through, 1/round, effect 2]
+requires punchedDown;
+overmaximum.stacks += 1;

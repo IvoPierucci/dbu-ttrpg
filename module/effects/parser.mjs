@@ -509,6 +509,8 @@ const PREDICATE_NAMES = new Set([
   // Is the Maneuver being declared that one - Cosmic Efficiency's Combat Recovery.
   "using", "racialBeside", "counterManeuver", "defendingWith", "hasAdvancement", "powerBeforeAtLeast", "flagged", "alliesNear", "usedThisRound", "counterReached",
   // Resources' stacks between them, and a Health Threshold reached - Blood of the Warrior's.
+  // The stack about to be gained through that effect; those gained, through that Trait; made through that Maneuver; an Aspect had here alone (Brilliant Evolution's).
+  "insteadOf", "gainedThrough", "byManeuver", "aspectOnlyHere",
   "stacksAtLeast", "stacksFree", "ownStacksAtLeast", "belowThreshold",
   // That Attribute's Score the highest (Caste Combat's Queen).
   "highestScore",
@@ -594,6 +596,8 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   "platingMendable", "aoeHitMany",
   // Your Enemy, Defeated or knocked through (Burning Hatred's).
   "fallenEnemy",
+  // An attack that had Punching Down did it; every target Oblivious of you (Brilliant Evolution's).
+  "punchedDown", "targetsOblivious",
   // The Damage from your Inferior's attack (Tuffle Superiority's, on Energy of Revenge); your Inferior hit (Parasitic Biology's).
   "byInferior", "struckInferior",
   // In your Ball Form (Personified Dragon Ball's).

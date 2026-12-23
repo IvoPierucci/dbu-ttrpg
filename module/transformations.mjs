@@ -147,7 +147,11 @@ function withBroughtTraits(list) {
   const ids = new Set(list.map(trait => trait.id));
   const brought = list.flatMap(trait => String(trait.bringsTrait ?? "").split(",").map(id => id.trim()).filter(Boolean))
     .filter(id => !ids.has(id)).map(id => getTrait(id)).filter(Boolean);
-  return [...list, ...brought.filter((trait, index) => brought.findIndex(other => other.id === trait.id) === index)];
+  // And a group of another's, of which some are chosen (`bringsGroup: <transformation id> <group>` - Splendid Form (4): "Gain access to a Brilliant
+  // Evolution Trait (see - Brilliant Evolution)").
+  const grouped = list.flatMap(trait => String(trait.bringsGroup ?? "").split(",").map(each => each.trim().split(/\s+/)).filter(([id, group]) => id && group))
+    .flatMap(([id, group]) => traitFilesOf(transformationFile(id)).filter(trait => trait.group === group)).filter(trait => !ids.has(trait.id));
+  return [...list, ...brought.filter((trait, index) => brought.findIndex(other => other.id === trait.id) === index), ...grouped];
 }
 
 function traitFilesForVariant(file, depth = 0) {
@@ -1423,6 +1427,7 @@ export async function addTransformation(actor, id) {
   if (!item) return null;
   await makeTraits(actor, item, file);
   await stackPerks(actor, file, 0, stacksOf(item, file));
+  await matchGroupTraits(actor);
   return item;
 }
 
@@ -1612,6 +1617,28 @@ export async function chooseGroupTrait(actor, itemId, traitId) {
   if (!actor || !trait?.group || !actor.items.has(itemId)) return null;
   const { addRacialTrait } = await import("./racial.mjs");
   return addRacialTrait(actor, trait, { transformation: itemId });
+}
+
+/**
+ * A group's Trait that goes by what another Trait gave: "The Trait you gain must have the name of the Evolution Trait you selected for the 3rd effect of
+ * Overwhelming Fighter in brackets after the name" (`goesWith: <giving Trait> <Trait given>` on each of the group's): chosen by itself as the
+ * Transformation is added and as that Trait is given or changed (dbu-ttrpg.mjs). None given - no Overwhelming Fighter - it stays as chosen by hand.
+ */
+export async function matchGroupTraits(actor) {
+  const items = Array.from(actor?.items ?? []);
+  const sourceOf = each => each?.flags?.["dbu-ttrpg"]?.sourceId ?? "";
+  const given = (giver, id) => items.some(each => (each.type === "racial") && (sourceOf(each) === id)
+    && (sourceOf(items.find(other => other.id === each.flags["dbu-ttrpg"].grantedBy)) === giver));
+  for (const item of transformationItems(actor)) {
+    const pool = traitFilesFor(fileOf(item)).filter(trait => trait.group && trait.goesWith);
+    const wanted = pool.find(trait => given(...String(trait.goesWith).trim().split(/\s+/)));
+    if (!wanted) continue;
+    const held = items.filter(each => (each.type === "racial") && (each.system?.transformation === item.id) && pool.some(trait => trait.id === sourceOf(each)));
+    if ((held.length === 1) && (sourceOf(held[0]) === wanted.id)) continue;
+    const { removeRacialTrait } = await import("./racial.mjs");
+    for (const each of held.filter(other => sourceOf(other) !== wanted.id)) await removeRacialTrait(actor, each.id);
+    if (!held.some(each => sourceOf(each) === wanted.id)) await chooseGroupTrait(actor, item.id, wanted.id);
+  }
 }
 
 /**
@@ -2583,6 +2610,14 @@ useTransformationQuestion("inOriginalOf", (actor, id) => {
 useTransformationQuestion("suffersWeakening", actor => transformationsInUse(actor).some(item => weakened(item)));
 useTransformationQuestion("aspectInUse", (actor, name) => transformationsInUse(actor)
   .some(item => aspectsWithOriginal(item, actor.items).some(aspect => aspect.id === aspectId(name))));
+
+// - aspectOnlyThrough: that Aspect in use through the Transformation of this Trait (its Item's id) and no other - "this Transformation loses the Armored
+//   Aspect for the duration of that Attacking Maneuver" (Shining Evolution (3)) takes nothing where another in use has it.
+useTransformationQuestion("aspectOnlyThrough", (actor, name, traitId) => {
+  const owner = Array.from(actor?.items ?? []).find(each => each.id === traitId)?.system?.transformation;
+  const having = transformationsInUse(actor).filter(item => aspectsOf(item, actor.items).some(aspect => aspect.id === aspectId(name)));
+  return (having.length > 0) && having.every(item => item.id === owner);
+});
 
 /**
  * The Normal State: "not using an Enhancement or a Form" - a Null Stage "counts as your Normal State" (Restricted - Untransformed's).

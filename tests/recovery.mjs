@@ -211,8 +211,8 @@ check("the whole effect compiles", compile(scriptOf(TRAIT), null).errors.map(e =
   const cut = RUNTIME.slice(
     RUNTIME.indexOf("const RESOURCE_STACKS ="),
     RUNTIME.indexOf("/** Put what the Moment changed onto the character. */"));
-  const resourceUpdates = new Function("applySlot", "resourceLimits",
-    `${cut}\nreturn resourceUpdates;`)(applySlot, resourceLimits);
+  const resourceUpdates = new Function("applySlot", "resourceLimits", "payersOf", "stacksTaken",
+    `${cut}\nreturn resourceUpdates;`)(applySlot, resourceLimits, ...(CO => [CO.payersOf, CO.stacksTaken])(await import(modUrl("effects/conditions.mjs"))));
 
   const slot = add => ({ add, multiply: 1, set: null, min: null, max: null, clamp: null });
   const holding = held => ({ system: { resources: held } });

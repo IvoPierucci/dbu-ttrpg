@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved, Results of Training and Results of Intense Training 2026-12-22)", files.length, 162);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved, Results of Training and Results of Intense Training 2026-12-22, Brilliant Evolution 2026-12-23)", files.length, 163);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -1413,7 +1413,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("wired: Overwhelm spent - by a script, setResource, Overwhelming Assault, Ruler - heard (overwhelm-spent); a set, Overwhelming Fighter's loss, not",
     [MR.includes('!overwhelmParts.some(part => part.op === "set")'), MR.includes('answerFor(actor, "overwhelm-spent", { spent: spentOverwhelm })'),
      CH.includes('if ((name === "overwhelm") && !lost && (capped < before)) await answerFor(actor, "overwhelm-spent", { spent: before - capped });'),
-     CH.includes('if (had > left) await answerFor(actor, "overwhelm-spent", { spent: had - left });'),
+     CH.includes('if (had > 0) await answerFor(actor, "overwhelm-spent", { spent: had });'),
      CH.includes('await answerFor(actor, "overwhelm-spent", { spent: 2 });'),
      CH.includes('await answerFor(actor, "overwhelm-transformation", { spent: spentOverwhelm });')], [true, true, true, true, true, true]);
   check("wired: Overwhelming Mutant (3)(4) asked before the turn's end loses the Overwhelm, what is kept put back after it",
@@ -1421,7 +1421,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [true]);
   check("wired: a Maneuver priced in stacks refused without them and paid as it is used; the Basic Attack made through it carried",
     [UM.includes("spends ${Number(costCount) || 1} stacks of ${costName} - ${actor.name} has not got them."),
-     UM.includes("await setResource(actor, costName, Math.max(0,"),
+     UM.includes("await spendStacks(actor, costName, Number(costCount) || 1);"),
      CH.includes("...((maneuver.madeThrough && !reflecting) ? { madeThrough: maneuver.madeThrough } : {}),"),
      CH.includes("...(attack.madeThrough ? { madeThrough: attack.madeThrough } : {}) });")], [true, true, true, true]);
   check("wired: Coup de Grace (4) asked as the Wound is rolled, every Damage Reduction ignored; Legend Realized's d6",
@@ -5831,7 +5831,7 @@ allow counter.free;`).program.blocks[0].requires;
       [await spare({ surging: 1 }, true), await spare({}, false)], [[true, { surgingSpared: true }], [false, { surgingSparedPreset: false }]]);
     const CMZ = fs.readFileSync(path.join(ROOT, "module", "combat.mjs"), "utf8");
     check("wired: an Opponent chosen answers nothing of theirs; the Ki's mark gone with the Encounter; the Instant once an Encounter; the Tier of Power till the start of your next turn",
-      [CMZ.includes("const knocker = (knockedBy && !ownOnly) ? fromUuidSync(knockedBy) : null;") && CMZ.includes("Boolean(!options.dbuKnockedBy && options.dbuKnockedAs));")
+      [CMZ.includes("const knocker = (knockedBy && !ownOnly) ? fromUuidSync(knockedBy) : null;") && CMZ.includes("Boolean(!options.dbuKnockedBy && options.dbuKnockedAs), options.dbuKnockedHow ?? {});")
          && fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes("|| (!price && !actionCostOf(maneuver).amount && doesOneThing(maneuver.id)))) {"), CMZ.includes('await actor.unsetFlag("dbu-ttrpg", "kiPastMax");'),
        [getTrait("endless-zenkai-life-for-ki").type, String(getTrait("endless-zenkai-life-for-ki").usageLimit)], getTrait("endless-zenkai-this-pain-will-make-me-stronger").script.includes("expires(endlesszenkai, start-of-next-turn);")],
       [true, true, ["instant", "1/encounter"], true]);

@@ -313,8 +313,13 @@ const TABLE = [
   { key: "overwhelm-transformation", label: "You spend Overwhelm on the Transformation Maneuver (Emperor (3))", provides: [],
     doc: "Fired once Emperor (3)'s Overwhelm is spent in the Transformation Maneuver's window, with how many as `spent` (chat.mjs) - "
        + "Mutant's Resilience (3)'s. What is the player's is asked in a window first." },
+  { key: "instead-of-stack", label: "You would gain a stack through an effect", provides: [],
+    doc: "Fired as a Trait's script is about to give a stack of a Resource - `insteadOf(\"aerodynamic\", 3)`: which Trait, which of its effects "
+       + "(moments-runtime.mjs gainedInstead). Answered, what its script gives is gained in that stack's place - \"Instead of a stack of Overwhelm, "
+       + "you may gain a stack of Over-Maximum through the 3rd effect of Aerodynamic\". What is the player's is asked in a window first." },
   { key: "overwhelm-gained", label: "You gain a stack of Overwhelm", provides: [],
-    doc: "Fired as Overwhelm is gained, with how many as `gained` (moments-runtime.mjs stacksGained) - Redirected Energy's. "
+    doc: "Fired as Overwhelm is gained, with how many as `gained` (moments-runtime.mjs stacksGained) - Redirected Energy's - and, where it is said, "
+       + "the Trait it came through (`gainedThrough`) - Comfort in Brilliance (2)'s. "
        + "What is the player's is asked in a window first." },
   { key: "hit-concluded", label: "An Attacking Maneuver of yours that hit an Opponent is concluded", provides: [CTX.ATTACK],
     doc: "Fired once an Attacking Maneuver of yours that hit any number of Opponents has made its Wound Roll (chat.mjs "

@@ -1,0 +1,26 @@
+id: brilliant-evolution-freezing-tactics
+name: Freezing Tactics
+order: 17
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter frigid-tricks
+description: >
+  The myriad of stupendous strategies at your disposal make plain for all who witness your genius that you are worthy of true glory.
+text: >
+  Freezing Tactics (Frigid Tricks): The myriad of stupendous strategies at your disposal make plain for all who witness your genius that you are worthy of true glory.
+  (1)-[1/Round]: You may use a Unique Ability that is a Standard Maneuver with an Action Cost of 1 Action as an Instant Maneuver.
+  (2)-[Triggered, 1/Round]: If you win a Clash against an Opponent through the effects of your Unique Abilities, gain a stack of Over-Maximum.
+
+---
+
+# (1) A Unique Ability, a Standard Maneuver of 1 Action, as an Instant once a Round: the Unique Abilities tab's mode, its button there
+# (use-maneuver.mjs marvelousMode).
+[passive, effect 1]
+allow unique.anyInstant;
+
+# (2) A Clash your own Unique Ability opened won against an Opponent, once a Round.
+[triggered/unique-clash-won, 1/round, effect 2]
+requires ownUniqueWon;
+overmaximum.stacks += 1;

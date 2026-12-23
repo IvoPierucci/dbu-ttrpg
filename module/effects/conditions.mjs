@@ -493,7 +493,20 @@ const PREDICATES = {
    * as one of them: Divine Battle Born, True Power's Power (the owner's, 2026-12-21; amounts.mjs stacksCounted).
    */
   /** So many stacks of a Resource not spent already: one owed till an attack is over (chat.mjs oweStacks) is held, and is not there to spend again. */
-  stacksFree: (scope, name, amount) => freeStacks(scope.data?.parent, String(name?.value ?? name ?? "")) >= Math.max(1, Number(amount) || 1),
+  // Less those the declaration being answered has put on its attack already, lost once it is over (Overwhelming Assault (2)'s - `declaredStacks`).
+  stacksFree: (scope, name, amount) => (key => freeStacks(scope.data?.parent, key) - (Number(scope.context?.declaredStacks?.[key]) || 0)
+    >= Math.max(1, Number(amount) || 1))(String(name?.value ?? name ?? "").toLowerCase()),
+  /** The stack about to be gained is through that effect of that Trait - instead-of-stack's context (Maximum the Overwhelm (1)). */
+  insteadOf: (scope, id, effect) => (scope.context?.through === String(id?.value ?? id ?? "")) && ((Number(scope.context?.effect) || 0) === (Number(effect) || 0)),
+  /** The stacks just gained came through that Trait - overwhelm-gained's context (Comfort in Brilliance (2)). */
+  gainedThrough: (scope, id) => scope.context?.through === String(id?.value ?? id ?? ""),
+  /** Knocked through or Defeated by an attack made through that Maneuver (Empowered Tail (2)) - or one that had Punching Down (King's Standing (2)). */
+  byManeuver: (scope, id) => scope.context?.maneuverId === String(id?.value ?? id ?? ""),
+  punchedDown: scope => Boolean(scope.context?.punched),
+  /** Every target of what is declared Oblivious of you - one you are Hidden from (Stealth in Sparkles (1)). */
+  targetsOblivious: scope => (who => (who.length > 0) && who.every(each => (scope.data?.hiddenFrom ?? []).some(entry => entry?.uuid === each.uuid)))(targetActors(scope)),
+  /** That Aspect had through this effect's own Transformation alone, of those in use: lost there, it is lost (Shining Evolution (3)'s Armored). */
+  aspectOnlyHere: (scope, name) => transformationQuestion("aspectOnlyThrough", scope.data?.parent, String(name?.value ?? name ?? ""), scope.use?.sourceId ?? "") === true,
   stacksAtLeast: (scope, amount, ...names) => stacksCounted(scope.data, names.map(name => String(name).toLowerCase())) >= (Number(amount) || 0),
 
   /** Their own stacks alone, nothing that only counts as them: a maximum reached (Saiyan Soul (2)). */
@@ -1228,7 +1241,44 @@ const PREDICATES = {
 /** The stacks of a Resource somebody may spend: those held, less those owed till an attack is over (`stacksOwed`, chat.mjs oweStacks). */
 export function freeStacks(actor, resource) {
   const key = String(resource ?? "").toLowerCase();
-  return Math.max(0, (Number(actor?.system?.resources?.[key]?.stacks) || 0) - (Number(actor?.getFlag?.("dbu-ttrpg", "stacksOwed")?.[key]) || 0));
+  const own = name => Math.max(0, (Number(actor?.system?.resources?.[name]?.stacks) || 0) - (Number(actor?.getFlag?.("dbu-ttrpg", "stacksOwed")?.[name]) || 0));
+  return own(key) + payersOf(actor, key).reduce((sum, { name, each }) => sum + own(name) * each, 0);
+}
+
+/**
+ * What else pays for stacks of a Resource spent: "can be spent through your effects as if they were 2 stacks of Overwhelm" (Maximum the Overwhelm (1)'s
+ * Over-Maximum - `overwhelm.paidWith.overmaximum += 2;`): each such Resource, and how many of the other each of its stacks is.
+ */
+export function payersOf(actor, resource) {
+  const lead = `${String(resource ?? "").toLowerCase()}.paidWith.`;
+  return Object.entries(actor?.system?.effects?.slots ?? {}).filter(([slot, held]) => slot.startsWith(lead) && ((Number(held?.add) || 0) > 0))
+    .map(([slot, held]) => ({ name: slot.slice(lead.length), each: Number(held.add) }));
+}
+
+/**
+ * The Resources held once so many stacks of one are spent: its own first - they are the ones lost at a turn's end - and what else pays for the rest, as few
+ * of those as it takes; what they cover past it is left of its own (1 Overwhelm and 1 Over-Maximum, 2 spent: the Over-Maximum, the Overwhelm kept).
+ */
+export function stacksTaken(actor, resource, count, bag = null) {
+  const key = String(resource ?? "").toLowerCase();
+  const held = { ...(bag ?? actor?.system?.resources ?? {}) };
+  const take = (name, n) => {
+    const left = (Number(held[name]?.stacks) || 0) - n;
+    if (left > 0) held[name] = { ...held[name], stacks: left };
+    else delete held[name];
+  };
+  const most = Number(held[key]?.stacks) || 0;
+  let due = Math.max(0, (Number(count) || 0) - most), past = 0;
+  for (const { name, each } of payersOf(actor, key)) {
+    const used = Math.min(Math.ceil(due / each), Number(held[name]?.stacks) || 0);
+    if (!used) continue;
+    take(name, used);
+    past = Math.max(0, used * each - due);
+    due = Math.max(0, due - used * each);
+  }
+  const own = Math.max(0, Math.min(Number(count) || 0, most) - past);
+  if (own) take(key, own);
+  return held;
 }
 
 /** That Combat Condition on a Character, by its id - none, no. */

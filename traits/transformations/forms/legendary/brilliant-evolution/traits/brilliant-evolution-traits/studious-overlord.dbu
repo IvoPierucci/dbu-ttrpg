@@ -1,0 +1,26 @@
+id: brilliant-evolution-studious-overlord
+name: Studious Overlord
+order: 27
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter studied-lord
+# (1) This Transformation's Attribute Modifier Bonus (SC) 2(T) higher (transformations.mjs addOwnBonuses).
+bonusesAdd: SC 2(T)
+description: >
+  Your dazzling intellect dominates any who stand against you.
+text: >
+  Studious Overlord (Studied Lord): Your dazzling intellect dominates any who stand against you.
+  (1)-[Passive]: Increase the Attribute Modifier Bonus (SC) for this Transformation by 2(T).
+  (2)-[Triggered, 1/Round]: Instead of a stack of Overwhelm, you may gain a stack of Over-Maximum through the 2nd effect of Studied Lord.
+
+---
+
+# (1) Its header.
+
+# (2) That effect about to give a stack of Overwhelm: a stack of Over-Maximum instead, once a Round (moments-runtime.mjs gainedInstead) - not at its most. Automatic
+# by default, its Triggered/Automatic button; set Triggered, asked in a window there.
+[triggered/instead-of-stack, 1/round, effect 2]
+requires insteadOf("studied-lord", 2) && roomFor("overmaximum");
+overmaximum.stacks += 1;

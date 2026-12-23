@@ -1,0 +1,41 @@
+id: brilliant-evolution-maximum-the-overwhelm
+name: Maximum the Overwhelm
+order: 5
+slot: legendary
+resource: overmaximum
+resourceLabel: Over-Maximum
+resourceMax: 2
+description: >
+  Your overwhelming power permeates the battlefield, and you become truly unstoppable.
+text: >
+  Maximum the Overwhelm: Your overwhelming power permeates the battlefield, and you become truly unstoppable.
+  (1)-[Triggered, 1/Round, Resource]: If you would gain a stack of Overwhelm through the 1st effect of Overwhelming Fighter, gain a stack of ‘Over-Maximum’ (max. 2) instead. Each stack of Over-Maximum increases your Wound Rolls by 1(T) and can be spent through your effects as if they were 2 stacks of Overwhelm.
+  (2)-[Passive]: Increase the amount of Life and Ki Points regained from Legend Realized by 2(bT) for each stack of Over-Maximum you possess.
+  (3)-[Triggered, 1/Encounter]: If you use the Transformation Maneuver to enter Brilliant Evolution, you may spend 2 stacks of Overwhelm to enter the Superior State until the end of your next turn.
+
+---
+
+# (1) Overwhelming Fighter (1) about to give a stack of Overwhelm, once a Round: a stack of Over-Maximum instead (moments-runtime.mjs gainedInstead) - not
+# at its most, where the Overwhelm is gained. Automatic by default, its Triggered/Automatic button; set Triggered, asked in a window there.
+[triggered/instead-of-stack, 1/round, effect 1]
+requires insteadOf("overwhelming-fighter", 1) && roomFor("overmaximum");
+overmaximum.stacks += 1;
+
+# Each stack: 1(T) on the Wound Rolls - and spent as 2 of Overwhelm by your effects, once your Overwhelm is (conditions.mjs payersOf).
+[passive, effect 1]
+if (hasResource("overmaximum")) {
+    wound += overmaximum.stacks * 1(T);
+}
+overwhelm.paidWith.overmaximum += 2;
+
+# (2) Legend Realized: 2(bT) Life and Ki Points more a stack.
+[passive, effect 2]
+if (hasResource("overmaximum")) {
+    legend.extra += overmaximum.stacks * 2(bT);
+}
+
+# (3) Entering it, once an Encounter: 2 Overwhelm for the Superior State till the end of your next turn - ticked with Apply effects.
+[triggered/transform, 1/encounter, effect 3]
+requires stacksFree("overwhelm", 2);
+overwhelm.stacks -= 2;
+enterState(superior, 1, next-turn);

@@ -1,0 +1,25 @@
+id: brilliant-evolution-brilliant-suit
+name: Brilliant Suit
+order: 13
+slot: trait
+# One of these, by the Evolution Trait Overwhelming Fighter (3) gave (transformations.mjs matchGroupTraits).
+group: brilliant-evolution-traits
+groupLabel: Brilliant Evolution Trait
+goesWith: overwhelming-fighter bio-suit
+description: >
+  Your brilliant scales reflect your splendor for all to see.
+text: >
+  Brilliant Suit (Bio-Suit): Your brilliant scales reflect your splendor for all to see.
+  (1)-[Passive]: Increase your Damage Reduction by 1(T).
+  (2)-[Triggered, 1/Round]: Instead of a stack of Overwhelm, you may gain a stack of Over-Maximum through the 2nd effect of Bio-Suit.
+
+---
+
+[passive, effect 1]
+damageReduction += 1(T);
+
+# (2) That effect about to give a stack of Overwhelm: a stack of Over-Maximum instead, once a Round (moments-runtime.mjs gainedInstead) - not at its most. Automatic
+# by default, its Triggered/Automatic button; set Triggered, asked in a window there.
+[triggered/instead-of-stack, 1/round, effect 2]
+requires insteadOf("bio-suit", 2) && roomFor("overmaximum");
+overmaximum.stacks += 1;
