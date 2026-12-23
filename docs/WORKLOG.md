@@ -237,7 +237,7 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-22 (Ivo's Claude): Gali's and Sereh's other Transformations gone over** (Future Super Saiyan, Full Power, Super Saiyan 2, Full Force, True Super Saiyan God, Enraged, Saiyan
+- **2026-12-22 (Ivo's Claude):** in 0.3.74. **Gali's and Sereh's other Transformations gone over** (Future Super Saiyan, Full Power, Super Saiyan 2, Full Force, True Super Saiyan God, Enraged, Saiyan
   Pride, Oozaru, Majin Power, Whimsical Majin, Godly Powers, God-Like State, Kaioken, Super Kaioken, Autonomous Ultra Instinct, "Complete"), fifteen fights in the simulator read
   against their texts. What was wrong is in the CHANGELOG. For whoever writes effects:
   - `[on removed]` is read from the file of what went (registry.mjs goneEntries). Undying's was dropped: its Defeat is combat.mjs's.

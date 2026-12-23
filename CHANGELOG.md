@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.74
+
 - **Effects that never answered, and do now:** those of a Health Threshold by name ([Triggered/Injured] - Will of the Warrior (5), From the Stars (4)...) on its card; Surging's
   Fatigued as you leave it, and whatever else a State or a mark does as it goes; what answers a failed Steadfast Check by itself (Explosive Fury (4), the Flow State (4)).
 - A once-a-Round effect used while another one ran could stay used for the rest of the session.
