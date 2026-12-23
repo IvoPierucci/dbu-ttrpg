@@ -1,0 +1,49 @@
+id: demon-god-terror-of-the-demon-god
+name: Terror of the Demon God
+order: 1
+slot: trait
+description: >
+  You mark a foe with your unholy power, rendering them more susceptible to your attacks.
+text: >
+  Terror of the Demon God: You mark a foe with your unholy power, rendering them more susceptible to your attacks.
+  (1)-[Ruling]: Opponents that are suffering from the Branded Combat Condition are known as ‘Branded Opponents’.
+  (2)-[Passive]: The Branded Combat Condition cannot be removed by the effects of your Opponents.
+  (3)-[Passive]: Apply your Tier of Power Extra Dice an additional time against Branded Opponents.
+  (4)-[Passive]: Increase your Tier of Power Extra Dice by 2 Dice Categories while there is a Branded Opponent.
+  (5)-[Passive]: Increase the Damage Category of your Signature Techniques that target a Branded Opponent by 1 Category.
+  (6)-[Triggered/Power, 1/Round]: Target an Opponent who is not at Long Range and make a Clash (Cognitive) against them. If you win, that Opponent gains the Branded Combat Condition until the start of your next turn. If they already had the Branded Combat Condition, they gain the Broken Combat Condition instead for this effect.
+  (7)-[Triggered/Start of Turn, 1/Encounter]: When you trigger the 1st effect of Danger of the Demon God, you may target all Opponents.
+
+---
+
+# (1) Branded Opponents: those suffering from Branded (conditions/).
+
+# (2) Branded taken off an Opponent by its own end or the GM's hand alone, while you are in it: not by an effect, theirs or an Ally's (conditions.mjs
+# keptByOpponent).
+[passive, effect 2]
+allow conditionKept.branded;
+
+# (3) The Tier of Power Extra Dice once more on every Combat Roll against one - your Strike, Wound, Dodge and Parry (chat.mjs sufferingDice). A Strike or
+# Wound that reaches others as well rolls them apart, for the Branded alone.
+[passive, effect 3]
+dice.extra.timesVs.branded += 1;
+
+# (4) A Branded Opponent on the scene, not Defeated.
+[passive, effect 4]
+if (opponentSuffers("branded")) {
+    dice.extra.category += 2;
+}
+
+# (5) A Signature Technique with a Branded Opponent among its targets: its Damage Category 1 higher.
+[automatic/declare-maneuver, effect 5]
+requires usingSignature && targetsAnySuffer("branded");
+attack.categoryUp += 1;
+
+# (6) The Power Up, once a Round: a Clash (Cognitive) at an Opponent not at Long Range, asked - won, Branded till the start of your next turn; Branded
+# already as it is won, Broken in its place, as long.
+[triggered/power, 1/round, chosen, effect 6]
+clashForEither(branded, broken, start, near, cognitive);
+
+# (7) Danger of the Demon God (1) at every Opponent, once an Encounter - in its place: ticked, that one left unticked.
+[triggered/start-of-turn, 1/encounter, chosen, effect 7]
+areaClash(cognitive, all, branded);

@@ -2400,8 +2400,9 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     };
     const rowOf = item => {
       const applies = categoryApplies(item, top, { getTrait });
-      const reading = craftedReading(item.system.crafted, { getTrait, difficulties: {}, baseTier });
-      const counted = craftedReading(item.system.crafted, { getTrait, difficulties: {}, baseTier, category: applies });
+      const data = this.actor.system;
+      const reading = craftedReading(item.system.crafted, { getTrait, difficulties: {}, data, baseTier });
+      const counted = craftedReading(item.system.crafted, { getTrait, difficulties: {}, data, baseTier, category: applies });
       return {
         itemId: item.id,
         name: item.name,
@@ -8235,7 +8236,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const key = target.dataset.condition;
     const step = Number(target.dataset.step) || 0;
     const current = Number(this.actor.system.conditions?.[key]) || 0;
-    return setCondition(this.actor, key, current + step);
+    return setCondition(this.actor, key, current + step, { ended: game.user.isGM });
   }
 
   /**

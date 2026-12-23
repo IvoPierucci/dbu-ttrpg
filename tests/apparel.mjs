@@ -158,9 +158,9 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
       [trait.id, INDEX.traits.includes(`crafting/apparel-qualities/${trait.id}.dbu`)
         || INDEX.traits.some(file => file.endsWith(`/crafting/apparel-qualities/${trait.id}.dbu`))])
       .sort((x, y) => x[0].localeCompare(y[0])),
-    [["armed", true], ["beautiful-attire", true], ["class-mark", true], ["combat-ready", true], ["dense-armor", true],
+    [["armed", true], ["beautiful-attire", true], ["class-mark", true], ["combat-ready", true], ["demonic-violence", true], ["dense-armor", true],
      ["divine-apparel", true],
-     ["durable", true], ["dynamic-quality", true], ["enchanted", true], ["environmental-protection", true], ["focal", true], ["free-flowing", true],
+     ["dressed-for-violence", true], ["durable", true], ["dynamic-quality", true], ["enchanted", true], ["environmental-protection", true], ["focal", true], ["free-flowing", true],
      ["hefty-plating", true], ["jacket", true], ["joint-protection", true], ["lab-coat", true],
      ["leaders-insignia", true], ["legacy", true], ["lightweight", true], ["loose", true], ["lovely-clothes", true], ["mystical", true],
      ["parrying-armor", true], ["rejuvenating-light", true], ["resolute-belief", true], ["segmented-weight", true], ["sleek-design", true],

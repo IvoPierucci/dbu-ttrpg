@@ -230,6 +230,12 @@ Special Maneuver.
 - **Hit, so much Soak Value for that attack:** `soakValue.whileHit`, as `damageReduction.whileHit`; an `[automatic/being-hit]` block may take Ki Points. **The Damage Attribute halved:** `attack.damageAttributeHalved = true`.
   **"Apply the reduction from the effects of Draining":** `drainingNow()`. **A roll "considered a Legend Realized" for Ki Points alone:** `legendForKi()`.
 - **Against one suffering from a Condition:** `combatRolls.vsSuffering.<id>`, `wound.vsSuffering.<id>`; your Enemy (Burning Hatred), `strike.vsEnemy`; `attackerSuffers`, `struckSuffers`, `knockedSuffers`, `targetsAllSuffer`, `opponentSuffers` ask it. How many Super Stacks: `superStackCount`.
+- **The Extra Dice again against them** (Demon God's Branded): `dice.extra.timesVs.<id> += 1`, on every Combat Roll. One of an attack's targets suffering from it: `targetsAnySuffer("<id>")`. **A Condition your Opponents' effects cannot take
+  off:** `allow conditionKept.<id>`. **"If they already had it, they gain Y instead":** `clashForEither(<id>, <y>, start, near, cognitive)` - `near`, not at Long Range, `clashForCondition`'s too.
+- **"Increase the [x/Encounter] by M":** `[triggered/start-of-turn, 1 + $M/encounter]`. **The Natural Result of an attack's Strike and Wound:** `attack.natural += 1`, answering its declaration. **An Energy Charge on a Critical Result:**
+  `[triggered/critical-scored]`, `requires strikeOrWound; attack.energyCharges += 1;` - one an attack. **A State with its 2nd effect ignored:** `enterStateSpared(surging, 1, start-of-next-turn)`.
+- **A Weapon you design** (the Divine Tool): `grantsWeapon: slashing`, `grantsWeaponDesign: true`, with `grantsWeaponGrade`, `Name` and `Qualities`; `allow weapon.noDesignPenalty`, `wieldsDesign("<trait>")`, `drawDesign(<trait>)` a copy
+  in hand. A Quality in effect while something else is: `allow designQuality.<id>`, asked in its file (`flagged`). A Weapon's Critical Target against one suffering from a Condition: `weapon.criticalVs.<id> = 6`.
 
 ### Gear, Qualities and Environments
 `traits/gear/`, `traits/crafting/` (Apparel and Weapon Qualities), `traits/qualities/` (Environmental Qualities) and

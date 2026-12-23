@@ -1,0 +1,40 @@
+id: demon-god-danger-of-the-demon-god
+name: Danger of the Demon God
+order: 5
+slot: legendary
+# (3) The Divine Tool: a Weapon of Craftsmanship Grade 5 on the Gear tab, its Category, Type, Size and Qualities built on its own sheet - with Spiritual Weapon
+# and Warding Weapon in no Quality Slot, and Devilish Divinity (2)'s Demon Edge.
+grantsWeapon: slashing
+grantsWeaponDesign: true
+grantsWeaponGrade: 5
+grantsWeaponName: Divine Tool
+grantsWeaponQualities: spiritual-weapon, warding-weapon, demon-edge
+description: >
+  Your demonic magic grants you a unique weapon to wield, representing your fiendish power.
+text: >
+  Danger of the Demon God: Your demonic magic grants you a unique weapon to wield, representing your fiendish power.
+  (1)-[Triggered/Start of Turn]: Target an Opponent who is not at Long Range and make a Clash (Cognitive) against them. If you win, that Opponent gains the Branded Combat Condition until the start of your next turn.
+  (2)-[Passive]: Increase the Wound Rolls that target Opponents suffering from a Combat Condition by 1(T).
+  (3)-[Ruling]: Upon gaining access to this Legendary Trait, design a Weapon with a Craftsmanship Grade of 5. This Weapon also gains the Spiritual Weapon and Warding Weapon Weapon Qualities. This Weapon is known as your ‘Divine Tool’.
+  (4)-[Passive]: Ignore the Weapon Penalty for wielding your Divine Tool.
+  (5)-[1/Round]: If you aren’t already wielding your Divine Tool, you can create a copy of your Divine Tool and equip it as an Instant Maneuver. If you use this effect, destroy all other copies of your Divine Tool except the one you’re wielding.
+
+---
+
+# (1) The start of your turn: a Clash (Cognitive) at an Opponent not at Long Range, asked - won, Branded till the start of your next turn.
+[triggered/start-of-turn, chosen, effect 1]
+clashForCondition(branded, start, near, cognitive);
+
+# (2) Wound Rolls against an Opponent suffering from a Combat Condition.
+[passive, effect 2]
+wound.vsConditioned += 1(T);
+
+# (3) Its header.
+
+# (4) No Weapon Penalty with it.
+[passive, effect 4]
+allow weapon.noDesignPenalty;
+
+# (5) Its own Maneuver, once a Round (maneuvers/).
+[passive, effect 5]
+allow maneuver.demon-god-divine-tool;

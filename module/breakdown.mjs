@@ -548,6 +548,8 @@ export function formulaHtml({ base = "1d10", dice = [], parts = [], fixedBase = 
     .replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const piece = (text, tip, html = false, kind = "") =>
     `<span class="dbu-formula-piece${kind ? ` dbu-formula-${kind}` : ""}" ${html ? "data-tooltip-html" : "data-tooltip"}="${attr(tip)}">${esc(text)}</span>`;
+  // A part that is dice (`dice`, its formula - chat.mjs sufferingDice): among them.
+  dice = [...dice, ...parts.filter(part => part?.dice).map(part => ({ label: part.label, formula: part.dice }))];
   const counted = parts.filter(part => Number(part.value) || part.workings);
   const netted = counted.reduce((sum, part) => sum + (Number(part.value) || 0), 0);
   // Penalties cancel bonuses but never take a roll below its dice.

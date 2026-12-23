@@ -29,6 +29,9 @@
  *                                   (`$pastSkill`, `$pastAttribute` in its script; the Talent given; the Tier on its flag)
  *   grantsWeapon: chosen            the Weapon Category its `choose: weaponCategory` names (Integrated Weapon's); with
  *   grantsWeaponQualities: <ids>    Qualities on it in no Slot
+ *   grantsWeaponDesign: true        that Weapon a design of its owner's: not Integrated, built on its Item's sheet as any other, marked with
+ *                                   the Trait's id (`flags.design`) - `weapon.noDesignPenalty`, `wieldsDesign("<trait>")`, `drawDesign(<trait>)`
+ *                                   read it (Danger of the Demon God's Divine Tool)
  *   grantsTalentIfManeuver: a=b     the Talent b, where the Maneuver a is open to them already (Ghost's Frequent Flyer)
  *   grantsOtherOptions: a=b         the Other Trait a granted with its Option b, not asked (Troll's Thick Hide); and
  *   grantsOtherChoices: a=b         with its `choose:` answered b (Plant Monster's Elemental (Plantlife))
@@ -2340,14 +2343,19 @@ async function givenByChoice(item, file, old, value) {
 
 /** A Trait's `grantsWeapon`: that Category's Weapon at `grantsWeaponGrade`, named `grantsWeaponName` - Integrated, Active if room. */
 async function grantWeapon(actor, item, trait) {
+  const data = await grantedWeaponData(actor, item, trait);
+  if (data) await actor.createEmbeddedDocuments("Item", [data]);
+}
+
+async function grantedWeaponData(actor, item, trait) {
   // `grantsWeapon: chosen` - the Weapon Category its `choose: weaponCategory` was answered with (Integrated Weapon's).
   const categoryId = (String(trait.grantsWeapon) === "chosen")
     ? ((item.system?.chosen ?? []).find(entry => entry.key === trait.id)?.value ?? "") : String(trait.grantsWeapon);
   const category = getTrait(categoryId);
-  if (!category) return;
+  if (!category) return null;
   const { craftedItemFrom, composeEffects } = await import("./gear.mjs");
   const data = craftedItemFrom("weapon", actor, getTrait);
-  if (!data) return;
+  if (!data) return null;
   data.name = String(trait.grantsWeaponName ?? category.name);
   Object.assign(data.system.crafted, { category: category.id, weaponType: category.weaponType,
     grade: Number(trait.grantsWeaponGrade) || 1,
@@ -2355,10 +2363,58 @@ async function grantWeapon(actor, item, trait) {
     qualities: listOf(trait.grantsWeaponQualities).map(id => ({ id, slots: 0, choice: "", on: false, name: "", free: true, granted: true })) });
   data.system.crafted.effects = composeEffects(data.system.crafted, "", { getTrait });
   const { activeIntegrated, INTEGRATED_ACTIVE } = await import("./integrated.mjs");
+  data.flags = { "dbu-ttrpg": { grantedBy: item.id } };
+  if (trait.grantsWeaponDesign === true) {
+    data.flags["dbu-ttrpg"].design = trait.id;
+    return data;
+  }
   data.system.integrated = true;
   data.system.equipped = activeIntegrated(actor.items.contents, "weapon").length < INTEGRATED_ACTIVE.weapon;
-  data.flags = { "dbu-ttrpg": { grantedBy: item.id } };
-  await actor.createEmbeddedDocuments("Item", [data]);
+  return data;
+}
+
+/**
+ * "Create a copy of your Divine Tool and equip it ... destroy all other copies of your Divine Tool except the one you're wielding": the Weapon
+ * that Trait had them design (`grantsWeaponDesign`), whole and in hand. The one on their sheet is made whole and wielded - the copy and what is
+ * destroyed being the same Weapon, its sheet kept - or, gone from it, one made as another copy is, or anew; every other copy, whoever has it,
+ * deleted. Unspent where it is in hand already, or both hands are full.
+ */
+export async function drawDesign(actor, traitId) {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const { wieldedWeapons, wieldProblem } = await import("./gear.mjs");
+  const { requestDeleteItem } = await import("./chat.mjs");
+  const trait = getTrait(traitId);
+  const isCopy = item => (item.type === "gear") && (item.flags?.["dbu-ttrpg"]?.design === traitId);
+  const items = actor.items.contents ?? Array.from(actor.items);
+  const mine = items.filter(isCopy);
+  const name = mine[0]?.name ?? trait?.grantsWeaponName ?? "The Weapon";
+  if (wieldedWeapons(items).some(isCopy)) {
+    ui.notifications.info(`${actor.name} is already wielding ${name}.`);
+    return UNSPENT;
+  }
+  const giver = items.find(item => item.flags?.["dbu-ttrpg"]?.sourceId === traitId);
+  // Copies out of their hands: made theirs by the giver it names.
+  const everyone = [...(game.actors?.contents ?? []), ...(canvas?.tokens?.placeables ?? []).map(token => token.actor)].filter(Boolean);
+  const away = [...new Map(everyone.filter(other => other.uuid !== actor.uuid).map(other => [other.uuid, other])).values()]
+    .flatMap(other => Array.from(other.items ?? []).filter(item => isCopy(item) && giver && (item.flags["dbu-ttrpg"].grantedBy === giver.id))
+      .map(item => ({ other, item })));
+  const data = mine[0] ? null : (away[0]?.item.toObject() ?? await grantedWeaponData(actor, giver ?? { id: "", system: {} }, trait));
+  const problem = wieldProblem(items, mine[0] ? { system: { crafted: { ...mine[0].system.crafted, destroyed: false } } } : data, getTrait, actor.system.weaponsWielded);
+  if (problem) {
+    ui.notifications.warn(`${name}: ${problem}`);
+    return UNSPENT;
+  }
+  const whole = { "system.crafted.lifeLost": 0, "system.crafted.destroyed": false, "system.crafted.sheathedIn": "", "system.storedIn": "", "system.equipped": true };
+  if (mine[0]) await mine[0].update(whole);
+  else {
+    delete data._id;
+    for (const [key, value] of Object.entries(whole)) foundry.utils.setProperty(data, key, value);
+    await actor.createEmbeddedDocuments("Item", [data]);
+  }
+  const extra = mine.slice(1).map(item => item.id);
+  if (extra.length) await actor.deleteEmbeddedDocuments("Item", extra);
+  for (const { other, item } of away) await requestDeleteItem(other, item.id);
+  ui.notifications.info(`${actor.name} wields ${name}${(extra.length + away.length) ? " - every other copy of it destroyed" : ""}.`);
 }
 
 /** The Attributes, as the sheet names them. */

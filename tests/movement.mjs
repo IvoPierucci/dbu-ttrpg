@@ -320,7 +320,7 @@ const someone = (tier = 3, normal = 6, boosted = 12) => ({
   const dodgeBonus = new Function("musclePenalty", "thresholdPenalty", "openedAgainst", "rideExploitBonus",
     "flyinDodge", "game", "SCOPE", "RAPID_FLAG",
     // Mind Reading's bonus - nobody here has been read.
-    `${CHAT.slice(from, to)}\nfunction mindReadBonus() { return []; }\nfunction telepathyBonus() { return []; }\nfunction lockOnDodge() { return []; }\nfunction studiedDodge() { return []; }
+    `${CHAT.slice(from, to)}\nfunction sufferingDice() { return []; }\nfunction mindReadBonus() { return []; }\nfunction telepathyBonus() { return []; }\nfunction lockOnDodge() { return []; }\nfunction studiedDodge() { return []; }
 function draconicParts() { return []; }\nfunction telepathicDodge() { return []; }\nfunction guidanceDodgeParts() { return []; }\nfunction partyParts() { return []; }\nfunction bioBondParts() { return []; }\nfunction fleetDodge() { return []; }
 function weakParts() { return []; }
 function balancedParts() { return []; }

@@ -313,7 +313,8 @@ function weapon({ category = "bludgeoning", type = "physical", size = "standard"
 const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
 {
   check("each one in the index", QUALITIES.every(trait =>
-    INDEX.traits.includes(`crafting/weapon-qualities/${trait.id}.dbu`)), true);
+    // A Transformation's own (Demon God's Demon Edge) in its folder.
+    INDEX.traits.some(file => file.endsWith(`crafting/weapon-qualities/${trait.id}.dbu`))), true);
   const flat = text => String(text ?? "").replace(/\s+/g, " ").trim();
   const effectsOf = trait => {
     const text = flat(trait.text);
@@ -335,7 +336,8 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
   check("its Slots as printed",
     QUALITIES.filter(trait => {
       const printed = (flat(trait.text).match(/–Quality Slots: (\S+)/) ?? [])[1];
-      return String(trait.slots) !== printed;
+      // "N/A": it takes none - Demon Edge's.
+      return String(trait.slots) !== ((printed === "N/A") ? "0" : printed);
     }).map(trait => trait.id), []);
   const typesOf = trait => {
     const printed = (flat(trait.text).match(/–Weapon Type: (\S+)/) ?? [])[1] ?? "";

@@ -45,10 +45,9 @@ attack.categoryUp += 1;
 [passive, effect 4]
 allow maneuver.power-of-a-demon-god-strike;
 
-# (5) The Power Up: a Clash (Cognitive) at an Opponent not at Long Range, asked - won, Branded till the start of your next turn. That they are not at Long
-# Range, the table's.
+# (5) The Power Up: a Clash (Cognitive) at an Opponent not at Long Range, asked - won, Branded till the start of your next turn.
 [triggered/power, chosen, effect 5]
-clashForCondition(branded, start, any, cognitive);
+clashForCondition(branded, start, near, cognitive);
 
 # (6) The same at every Opponent, once an Encounter - in (5)'s place: ticked, (5) left unticked.
 [triggered/power, 1/encounter, chosen, effect 6]

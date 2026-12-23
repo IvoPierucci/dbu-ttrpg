@@ -85,6 +85,22 @@ export const VERBS = Object.freeze({
     doc: "The Opponent the Moment names - who lost the Clash - loses Life Points equal to the named Attribute's Modifier: "
        + "Psychic's \"reduce that Opponent's Life Points by your Insight Modifier\"."
   },
+  clashForEither: {
+    args: [5, 9],
+    wantsUse: true,
+    names: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    doc: "clashForCondition with a second Condition after the first: gained in its place by one who had the first already as the Clash is won."
+  },
+  enterStateSpared: {
+    args: [1, 3],
+    names: [0, 2],
+    doc: "enterState, a State's second effect ignored for it - the Surging State's Fatigued (chat.mjs enterSurgingSpared)."
+  },
+  drawDesign: {
+    args: [1, 1],
+    names: [0],
+    doc: "A copy of the Weapon the Trait so named had you design, whole and in hand, every other copy of it destroyed (racial.mjs drawDesign)."
+  },
   allyEmpowers: {
     args: [1, 1],
     wantsUse: true,
@@ -763,7 +779,7 @@ export const VERBS = Object.freeze({
     wantsUse: true,
     names: [0, 1, 2, 3, 4, 5, 6, 7, 8],
     doc: "A Clash of Saving Throws at an Opponent - asked, or the one the Moment names - that leaves a Condition: which, until when (start, end, "
-       + "their-end, none), how far (melee, any), the Saving Throws, and past `vs` the target's (chat.mjs clashForCondition)."
+       + "their-end, none), how far (melee, near - not at Long Range -, any), the Saving Throws, and past `vs` the target's (chat.mjs clashForCondition)."
   },
   clashesToHold: {
     args: [1, 1],

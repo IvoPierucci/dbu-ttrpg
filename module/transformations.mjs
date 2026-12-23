@@ -3325,7 +3325,7 @@ function freeFlowing(piece) {
 /** A piece's Apparel Bonus now. */
 async function apparelBonusOfPiece(piece, actor) {
   const { craftedReading } = await import("./gear.mjs");
-  return Number(craftedReading(piece?.system?.crafted, { getTrait, difficulties: {}, baseTier: actor?.system?.baseTierOfPower ?? 1 })?.bonus) || 0;
+  return Number(craftedReading(piece?.system?.crafted, { getTrait, difficulties: {}, data: actor?.system ?? null, baseTier: actor?.system?.baseTierOfPower ?? 1 })?.bonus) || 0;
 }
 
 /** Bursting: the Top Layer destroyed - not Free Flowing - its Apparel Bonus kept on the row. Said. */

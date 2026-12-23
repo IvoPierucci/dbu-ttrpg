@@ -320,12 +320,12 @@ const who = (tier) => ({
   const listText = CHAT.slice(CHAT.indexOf("[", from), CHAT.indexOf("\n  ];", from) + 4);
   const strikeParts = new Function(
     "attacker", "attack", "profileStrikeParts", "modifierStrikeParts", "musclePenalty",
-    "thresholdPenalty", "techniqueStrikeParts", "strikeOf", "favoredParts", "maneuverStrikeParts", "profileSlotStrike", "unitedStrikeParts", "variableParts", "spotterParts", "partyParts", "bioBondParts", "customBuffBasicIsSignature", "slotPart", "heavyWager", "madeWithForce", `return ${listText};`);
+    "thresholdPenalty", "techniqueStrikeParts", "strikeOf", "favoredParts", "maneuverStrikeParts", "profileSlotStrike", "unitedStrikeParts", "variableParts", "spotterParts", "partyParts", "bioBondParts", "customBuffBasicIsSignature", "slotPart", "heavyWager", "madeWithForce", "sufferingDice", "attackTargets", `return ${listText};`);
   const rows = (outsideDiminishing) => strikeParts(
     { system: { combat: { strike: 7 }, diminishing: { offense: { penalty: 4 } } } },
     { outsideDiminishing },
     () => [], () => [], () => [], () => [], () => [],
-    (actor) => ({ label: "Strike", value: actor.system.combat.strike }), () => [], () => [], () => [], () => [], () => [], () => [], () => [], () => [], () => false, () => [], () => false, () => false).map(part => part.label);
+    (actor) => ({ label: "Strike", value: actor.system.combat.strike }), () => [], () => [], () => [], () => [], () => [], () => [], () => [], () => [], () => false, () => [], () => false, () => false, () => [], () => []).map(part => part.label);
 
   check("an ordinary attack carries the Diminishing Offense row",
     rows(false), ["Strike", "Dim. Offense"]);

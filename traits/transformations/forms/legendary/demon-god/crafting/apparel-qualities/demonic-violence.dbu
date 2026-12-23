@@ -1,0 +1,25 @@
+id: demonic-violence
+name: Demonic Violence
+kind: crafting
+special: true
+categoriesExcept: weights
+slots: 1
+source: Demon God
+description: >
+  Apparel Bonus 1(bT) higher while an Opponent is Branded.
+summary: >
+  [Passive]: If at least 1 Opponent is suffering from the Branded Combat Condition, increase your Apparel Bonus by 1(bT).
+text: >
+  Demonic Violence: Your unholy essence grants you a surge of strength whenever you mark an enemy for death.
+  –Apparel Category: All (except Weights)
+  –Prerequisites: N/A
+  –Quality Slots: 1
+  –Effects: If at least 1 Opponent is suffering from the Branded Combat Condition, increase your Apparel Bonus by 1(bT).
+
+---
+
+# The piece's own Bonus: read so by everything that reads it - Enchanted, Dressed for Violence.
+[passive]
+if (opponentSuffers("branded")) {
+    piece.apparelBonus += 1;
+}

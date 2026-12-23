@@ -1120,6 +1120,11 @@ const PREDICATES = {
   knockedSuffers: (scope, id) => suffers(globalThis.fromUuidSync?.(scope.context?.knockedUuid ?? ""), id),
   targetsAllSuffer: (scope, id) => (targets => (targets.length > 0) && targets.every(who => areOpponents(who, scope.data?.parent) && suffers(who, id)))(
     targetActors(scope)),
+  /** One of its targets at least, an Opponent, suffering from it - "that target a Branded Opponent". */
+  targetsAnySuffer: (scope, id) => targetActors(scope).some(who => areOpponents(who, scope.data?.parent) && suffers(who, id)),
+  /** The Weapon a Trait had you design (`grantsWeaponDesign`), one of it, in hand - by that Trait's id. */
+  wieldsDesign: (scope, id) => Array.from(scope.data?.parent?.items ?? []).some(item => (item.type === "gear") && item.system?.equipped
+    && !item.system?.crafted?.destroyed && (item.flags?.["dbu-ttrpg"]?.design === String(id?.value ?? id ?? ""))),
   opponentSuffers: (scope, id) => opponentsOnScene(scope.data?.parent).some(who => suffers(who, id)),
   /** One you Studied (Intelligent Fighter (2)) at the end of the last Combat Round, on that side - `opponent` or `ally`. */
   studying: (scope, side) => transformationQuestion("studying", scope.data?.parent, String(side?.value ?? side ?? "")) === true,

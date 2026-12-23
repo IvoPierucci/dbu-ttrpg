@@ -704,9 +704,11 @@ async function runVerb(actor, call, context) {
     }
 
     case "shedCondition": {
+      const { keptByOpponent } = await import("../conditions.mjs");
       const besides = args.map(name => String(name).toLowerCase());
       const held = Object.entries(actor.system?.conditions ?? {}).filter(([key, stacks]) => ((Number(stacks) || 0) > 0)
-        && !besides.includes(key) && (getTrait(key)?.kind === "conditions") && (getTrait(key)?.combatCondition !== false));
+        && !besides.includes(key) && (getTrait(key)?.kind === "conditions") && (getTrait(key)?.combatCondition !== false)
+        && !keptByOpponent(actor, key));
       if (!held.length) return UNSPENT;
       const { askPlayerChoice } = await import("../chat.mjs");
       const key = (held.length === 1) ? held[0][0] : await askPlayerChoice(actor, `${actor.name}: a stack off`,
@@ -1281,6 +1283,9 @@ async function runVerb(actor, call, context) {
     case "timeSkip": return (await import("../chat.mjs")).timeSkip(actor, context);
     case "timeLag": return (await import("../chat.mjs")).timeLag(actor);
     case "thresholdForKi": return (await import("../chat.mjs")).thresholdForKi(actor, Number(args[0]) || 0);
+    case "clashForEither": return (await import("../chat.mjs")).clashForCondition(actor, [args[0], ...args.slice(2)], context, call?.use ?? null, 0, String(args[1] ?? ""));
+    case "enterStateSpared": return (await import("../chat.mjs")).enterSurgingSpared(actor, () => enterState(actor, args[0], args[1], args[2]));
+    case "drawDesign": return (await import("../racial.mjs")).drawDesign(actor, String(args[0] ?? ""));
     case "clashForCondition": return (await import("../chat.mjs")).clashForCondition(actor, args, context, call?.use ?? null);
     case "clashesToHold": return (await import("../chat.mjs")).clashesToHold(actor, String(args[0] ?? ""), context?.maneuver ?? call?.use ?? null);
     case "releaseHeld": return (await import("../chat.mjs")).releaseHeld(actor, String(args[0] ?? ""));

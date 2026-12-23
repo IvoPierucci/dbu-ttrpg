@@ -1,0 +1,26 @@
+id: demon-god-divine-tool
+name: Divine Tool
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+special: true
+# Danger of the Demon God (5)'s, open while it applies.
+usableWhen: !wieldsDesign("demon-god-danger-of-the-demon-god")
+usableSaid: your Divine Tool is in hand already.
+source: Core Rule
+description: >
+  A copy of your Divine Tool, whole and in hand; every other copy of it destroyed.
+text: >
+  (5)-[1/Round]: If you aren’t already wielding your Divine Tool, you can create a copy of your Divine Tool and equip it as an Instant Maneuver. If you use this effect, destroy all other copies of your Divine Tool except the one you’re wielding.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: A copy of your Divine Tool, whole and in hand; every other copy of it destroyed.
+
+---
+
+[on used]
+drawDesign(demon-god-danger-of-the-demon-god);

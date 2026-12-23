@@ -623,5 +623,104 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
     [true, true, true, true, true]);
 }
 
+// --- Demon God, and Branded (the owner's link, 2026-12-23) -------------------------------------------------------------------------------------------
+{
+  const DG = "demon-god", TOOL = "demon-god-danger-of-the-demon-god";
+  const G = await import(modUrl("gear.mjs")), R = await import(modUrl("racial.mjs")), K = await import(modUrl("conditions.mjs"));
+  const [foe, other] = [being(), being()];
+  const token = actor => ({ id: actor.id, actor, x: 0, y: 0, document: { id: actor.id } });
+  const demon = (mastery = 0, system = {}) => { const actor = being(itemsOf(DG, { mastery }), system); return actor; };
+  const scene = async (branded, act) => {
+    await K.setCondition(foe, "branded", branded ? 1 : 0, { ended: true });
+    return act();
+  };
+  const amiss = [];
+  const seen = {};
+  for (const mastery of [0, 1, 2]) for (const branded of [false, true]) await scene(branded, () => {
+    const actor = demon(mastery);
+    canvas.tokens.placeables = [actor, foe, other].map(token);
+    actor.reset();
+    for (const error of actor.system.effects.errors ?? []) amiss.push(`${mastery} ${branded}: ${JSON.stringify(error).slice(0, 160)}`);
+    seen[`${mastery} ${branded}`] = [slotOf(actor, "dice.extra.category"), slotOf(actor, "charges.category")];
+  });
+  check("Demon God, each Mastery, with and without a Branded Opponent: none of its effects failing", amiss, []);
+  check("a Branded Opponent: the Extra Dice 2 Categories higher (4), Stabilized Demon God (2)'s Energy Charges M", seen,
+    { "0 false": [0, 0], "0 true": [2, 0], "1 false": [0, 0], "1 true": [2, 1], "2 false": [0, 0], "2 true": [2, 2] });
+  const own = mastery => (actor => T.aspectsOf(T.transformationItems(actor)[0], actor.items).map(each => `${each.id}${each.level ? ` ${each.level}` : ""}`))(demon(mastery));
+  check("its Aspects: Draining gone with the first Mastery Trait, Natural with the second", [0, 1, 2].map(own).map(list => [list.includes("draining 2"), list.some(each => /^draining/.test(each)), list.includes("natural 1"),
+    list.includes("god-ki"), list.includes("difficult 1")]), [[true, true, false, true, true], [false, false, false, true, true], [false, false, true, true, true]]);
+  check("its Battle Uniform", T.battleUniformOf(T.transformationItems(demon())[0], demon().items), "Battle Uniform | combat-clothing | 5 | divine-apparel; enchanted; dressed-for-violence; demonic-violence");
+
+  // --- Branded
+  const base = foe.system.baseTierOfPower;
+  const marked = being([], { conditions: { branded: 1 } });
+  check("Branded: Combat Rolls and Soak Value 1(bT) lower", ["strike", "dodge", "wound", "soakValue"].map(key => part(marked, key, "Branded")), [-base, -base, -base, -base]);
+  const me = demon(2);
+  canvas.tokens.placeables = [me, foe, other].map(token);
+  await scene(true, async () => {
+    check("(2): no effect takes it off an Opponent; its own end does", [await K.setCondition(foe, "branded", 0), foe.system.conditions.branded, await K.setCondition(foe, "branded", 0, { ended: true }), foe.system.conditions.branded ?? 0],
+      [false, 1, true, 0]);
+  });
+
+  // --- Against one
+  await scene(true, () => {
+    me.reset();
+    const at = targets => CHAT.attackPreview(me, { foundation: "energy", profile: "simple", targets: targets.map(actor => ({ uuid: actor.uuid, name: actor.name })) });
+    const dice = shown => ["strike", "wound"].map(kind => shown[kind].parts.filter(part => part.dice).map(part => part.dice === (me.system.dice[kind === "strike" ? "extraStrike" : "extraWound"] ?? me.system.dice.extra).formula));
+    check("(3): the Extra Dice once more on the Strike and the Wound at a Branded Opponent, not at another; at both, rolled apart", [dice(at([foe])), dice(at([other])), dice(at([foe, other]))],
+      [[[true], [true]], [[], []], [[], []]]);
+  });
+  await scene(true, async () => {
+    const roll = globalThis.Roll; globalThis.Roll = class { constructor(formula) { this.formula = formula; } async evaluate() { this.total = 7; return this; } };
+    const apart = others => CHAT.sufferingDiceApart(me, others, "strike");
+    check("rolled once, for the Branded alone - none apart where everyone is, or nobody", [(await apart([foe, other])).map(each => [each.uuids, each.part.value]), await apart([foe]), await apart([other])], [[[[foe.uuid], 7]], [], []]);
+    globalThis.Roll = roll;
+  });
+  const { formulaHtml } = await import(modUrl("breakdown.mjs"));
+  check("shown among the dice, not in the bonus", formulaHtml({ base: "1d10", dice: [], parts: [{ label: "Flat", value: 3 }, { label: "Again", value: 0, dice: "1d8" }] }).replace(/<[^>]*>/g, ""), "1d10 + 1d8 + 3");
+
+  // --- Devilish Divinity
+  const uses = mastery => REG.reactiveFor(demon(mastery)).filter(entry => (entry.program.blocks[0].moment === "start-of-turn") && entry.program.blocks[0].budget?.encounter).map(entry => entry.program.blocks[0].budget.encounter);
+  check("(6) 1 + M times an Encounter; Terror (7) once", [0, 1, 2].map(uses), [[1, 1], [1, 2], [1, 3]]);
+  const paying = async mastery => { const actor = demon(mastery, { divineKi: { value: 40, filled: true } }); const [entry] = REG.reactiveFor(actor).filter(each => (each.program.blocks[0].moment === "start-of-turn") && /enterStateSpared/.test(JSON.stringify(each.program)));
+    const before = actor.system.divineKi.value; await CHAT.fireChosen(actor, "start-of-turn", {}, [entry.blockId]); return [(before - actor.system.divineKi.value) / actor.system.baseTierOfPower, actor.system.states.surging ?? 0]; };
+  check("for 6(bT) Divine Ki Points, M(bT) fewer: the Surging State", [await paying(0), await paying(2)], [[6, 1], [4, 1]]);
+  const declared = (paid, id = "x") => CHAT.declarationMomentPreview(me, { attackingManeuver: true, divinePaid: paid, targets: [foe], maneuver: { id, attacking: true, tags: (id === "s") ? ["signature"] : [], signature: id === "s" } });
+  check("(3) Divine Ki for its Ki Point Cost: 1 on the Natural Result of its Strike and Wound", [declared(true).naturalUp, declared(false).naturalUp ?? 0], [1, 0]);
+
+  // --- The Divine Tool
+  const { UNSPENT } = RT;
+  const file = getTrait(TOOL);
+  check("Danger of the Demon God (3): a design of its own, Grade 5, its Qualities in no Slot", [file.grantsWeaponDesign, Number(file.grantsWeaponGrade), String(file.grantsWeaponQualities)], [true, 5, "spiritual-weapon,warding-weapon,demon-edge"]);
+  me.items.delete ??= () => {};
+  const tools = actor => Array.from(actor.items).filter(item => item.flags?.["dbu-ttrpg"]?.design === TOOL);
+  const first = await R.drawDesign(me, TOOL);
+  const [tool] = tools(me);
+  check("(5) in hand, whole and not Integrated; unspent while it is", [first === UNSPENT, tool.system.equipped, tool.system.integrated, tool.system.crafted.grade, tool.system.crafted.qualities.map(each => [each.id, each.free]), await R.drawDesign(me, TOOL) === UNSPENT],
+    [false, true, false, 5, [["spiritual-weapon", true], ["warding-weapon", true], ["demon-edge", true]], true]);
+  await tool.update({ "system.equipped": false, "system.crafted.lifeLost": 9, "system.crafted.destroyed": true });
+  await R.drawDesign(me, TOOL);
+  check("destroyed: a copy whole again, the one there is", tools(me).map(item => [item.system.equipped, item.system.crafted.lifeLost, item.system.crafted.destroyed]), [[true, 0, false]]);
+  me.reset();
+  const wielded = (actor, item) => G.weaponAttack(item, actor, { profile: "simple", target: foe, getTrait });
+  const [mine, bare] = [wielded(me, tools(me)[0]), wielded(being(), tools(me)[0])];
+  check("(4) no Weapon Penalty; Demon Edge's 6 against the Branded while Devilish Divinity (2) is in effect - neither for another", [mine, bare].map(each => [each.strike.some(part => part.label === "Weapon Penalty"), each.criticalVs]),
+    [[false, { branded: 6 }], [true, {}]]);
+  const CH = read("module", "chat.mjs");
+  check("wired: a Critical Result's Energy Charge on the attack, once; Demon Edge on both rolls; Broken in Branded's place", [CH.includes("criticalCharge: attack.criticalCharged ?"), CH.includes("...(strike.criticalCharged ? { criticalCharged: true, energyCharges:"),
+    (CH.match(/\)\(sharpTarget\(attacker, attack, /g) ?? []).length, CH.includes("? [either] : named;"),
+    (CH.match(/\.\.\.apart\.filter\(each => each\.uuids\.includes\(/g) ?? []).length], [true, true, 2, true, 2]);
+  // --- Demonic Violence: the piece's own Bonus while an Opponent is Branded, and what reads it
+  const dressed = async branded => scene(branded, () => { const { craftedItemFrom, composeEffects } = G; const data = craftedItemFrom("apparel", me, getTrait);
+    Object.assign(data.system.crafted, { category: "combat-clothing", grade: 5, qualities: ["divine-apparel", "enchanted", "dressed-for-violence", "demonic-violence"].map(id => ({ id })) });
+    data.system.crafted.effects = composeEffects(data.system.crafted, "", { getTrait }); data.system.equipped = true; data.system.layer = "top";
+    const actor = being([data]); canvas.tokens.placeables = [actor, foe].map(token); actor.reset();
+    return ["soakValue", "strike", "wound"].map(key => (actor.system.effects.slots[key]?.parts ?? []).filter(each => /Enchanted|Violence/.test(each.source)).reduce((sum, each) => sum + each.value, 0)); });
+  const [quiet, violent] = [await dressed(false), await dressed(true)];
+  check("Demonic Violence: 1(bT) more on the piece's Bonus with a Branded Opponent - Enchanted's Soak, Dressed for Violence's Strike (half, rounded up) and Wound",
+    [quiet, violent], [[4 * base, 2 * base, 4 * base], [5 * base, Math.ceil(5 * base / 2), 5 * base]]);
+  canvas.tokens.placeables = [];
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

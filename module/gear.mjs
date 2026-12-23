@@ -494,7 +494,7 @@ export function spikesOf(items, getTrait, baseTier = 1) {
   const found = [];
   const top = topLayerPiece(items);
   for (const { item } of apparelQualitiesInEffect(items)) {
-    const reading = craftedReading(item.system.crafted, { getTrait, difficulties: {}, baseTier,
+    const reading = craftedReading(item.system.crafted, { getTrait, difficulties: {}, baseTier, data: item.parent?.system ?? null,
       category: categoryApplies(item, top, { getTrait }) });
     if (!reading?.spikes) continue;
     found.push({ item, amount: reading.bonus ?? 0 });
@@ -1086,7 +1086,7 @@ export function categoryApplies(item, top, { getTrait = null } = {}) {
  * this piece of Apparel's Doff Bonus". And the Combat Rounds Segmented Weight adds to how long.
  */
 export function doffBonusFor(item, wearer, { round = 0, getTrait } = {}) {
-  const reading = craftedReading(item?.system?.crafted, { getTrait, difficulties: {},
+  const reading = craftedReading(item?.system?.crafted, { getTrait, difficulties: {}, data: wearer?.system ?? null,
     baseTier: wearer?.system?.baseTierOfPower ?? 1 });
   let amount = reading?.bonus ?? 0;
   if ((item.system.crafted.category === "weights") && (Number(round) > 3)) {
@@ -1699,6 +1699,11 @@ export function weaponSpecialist(actor) {
     || (actor?.system?.effects?.programs ?? []).some(entry => named(entry.sourceName));
 }
 
+/** The Weapon a Trait had them design, its Weapon Penalty ignored (`weapon.noDesignPenalty` - Danger of the Demon God (4)). */
+function designFree(actor, item) {
+  return Boolean(item?.flags?.["dbu-ttrpg"]?.design) && (actor?.system?.effects?.slots?.["weapon.noDesignPenalty"] === true);
+}
+
 /**
  * Karmic Edge's Energy Charge, against an Opponent of the Alignment chosen for it: "Good/Pure
  * Good" is 1 and up, "Evil/Pure Evil" -1 and down. Against the one the attack was declared at.
@@ -1769,7 +1774,7 @@ export function weaponAttack(item, attacker, { profile = "", calledShot = false,
     strike: [
       ...perTier(`${size.label} Weapon`, size.strike),
       // An Integrated Weapon ignores it: "Items that are Integrated ... ignore any initial Penalties".
-      ...((weaponSpecialist(attacker) || isIntegrated(item)) ? [] : perTier("Weapon Penalty", -WEAPON_PENALTY_PER_TIER)),
+      ...((weaponSpecialist(attacker) || isIntegrated(item) || designFree(attacker, item)) ? [] : perTier("Weapon Penalty", -WEAPON_PENALTY_PER_TIER)),
       ...own("weapon.strike"),
       // Category Specialist (2): your Preferred Category's.
       ...(applySlot(data.effects?.slots, `strike.preferred.${as.category}`, 0)
@@ -1784,6 +1789,9 @@ export function weaponAttack(item, attacker, { profile = "", calledShot = false,
         && (wieldedWeapons(Array.from(attacker?.items ?? [])).length === 1))
         ? [{ label: "Dueling Specialist", value: applySlot(data.effects?.slots, "wound.dueling", 0) }] : [])],
     strikeNatural: applySlot(slots, "weapon.strikeNatural", 0),
+    // The Critical Target of its Strike and Wound at an Opponent suffering from what it names (chat.mjs sharpTarget).
+    criticalVs: Object.fromEntries(Object.entries(slots).filter(([key]) => key.startsWith("weapon.criticalVs."))
+      .map(([key, held]) => [key.slice("weapon.criticalVs.".length), applySlot({ [key]: held }, key, 0)])),
     kiCost: applySlot(slots, "weapon.kiCost", 0),
     energyCharges: applySlot(slots, "weapon.energyCharges", 0) + karmicCharge(slots, target),
     damageCategory: applySlot(slots, "weapon.damageCategory", 0),

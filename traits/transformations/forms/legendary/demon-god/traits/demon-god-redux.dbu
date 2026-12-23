@@ -1,0 +1,21 @@
+id: demon-god-demon-god-redux
+name: Demon God Redux
+order: 4
+slot: mastery
+mastery: 2
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1, 2
+# (2)
+aspects: +Natural (LV1)
+description: >
+  You have unleashed your inner demon and become a truly divine powerhouse of dark magic.
+text: >
+  Demon God Redux (2): You have unleashed your inner demon and become a truly divine powerhouse of dark magic.
+  (1)-[Permanent]: Gain access to the Superior Demon God Evolved Stage.
+  (2)-[Permanent]: Demon God gains the Natural (LV1) Aspect.
+
+---
+
+# (1) The Superior Demon God Evolved Stage: its page not given yet.
+
+# (2) Its header.

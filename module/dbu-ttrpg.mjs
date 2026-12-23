@@ -503,6 +503,28 @@ function conduitRefresh() {
     if (actor.sheet?.rendered) actor.sheet.render();
   }
 }
+// "While there is a Branded Opponent" (`opponentSuffers`): what a Character on the other side suffers from, or that they are Defeated, is read by
+// everyone whose effects ask it - read again as it changes, and as a token comes or goes.
+const ASKS_OPPONENTS = new WeakMap();
+function asksOpponents(actor) {
+  return (actor?.system?.effects?.programs ?? []).some(({ program }) => {
+    if (!program) return false;
+    if (!ASKS_OPPONENTS.has(program)) ASKS_OPPONENTS.set(program, JSON.stringify(program).includes('"opponentSuffers"'));
+    return ASKS_OPPONENTS.get(program);
+  }) || Array.from(actor?.items ?? []).some(item => item.system?.equipped && String(item.system?.crafted?.effects ?? "").includes("opponentSuffers("));
+}
+function opponentsRefresh(changed = null) {
+  for (const actor of new Set((canvas?.tokens?.placeables ?? []).map(token => token.actor))) {
+    if (!actor || (actor === changed) || !asksOpponents(actor)) continue;
+    actor.reset();
+    if (actor.sheet?.rendered) actor.sheet.render();
+  }
+}
+Hooks.on("updateActor", (actor, changes) => {
+  if (changes.system && (("conditions" in changes.system) || ("defeated" in changes.system) || ("allies" in changes.system))) opponentsRefresh(actor);
+});
+Hooks.on("createToken", () => opponentsRefresh());
+Hooks.on("deleteToken", () => opponentsRefresh());
 // And its Resources - Friend Robot's 2+ stacks of Power.
 Hooks.on("updateActor", (actor, changes) => { if (changes.system?.life || changes.system?.states || changes.system?.resources) conduitRefresh(); });
 

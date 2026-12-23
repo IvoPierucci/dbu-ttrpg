@@ -9666,17 +9666,19 @@ export async function exploitMark(actor, use = null) {
 }
 
 /** An Opponent on the scene, not Defeated, asked of the player. Null where none is picked. `melee`: within their Melee Range. */
-async function askOpponent(actor, title, { melee = false } = {}) {
+// `near`: "target an Opponent who is not at Long Range".
+async function askOpponent(actor, title, { melee = false, near = false } = {}) {
   const { whyNotWithinMelee } = await import("./maneuvers.mjs");
-  const near = [...new Map((canvas?.tokens?.placeables ?? []).filter(token => token.actor && (token.actor.uuid !== actor.uuid)
-    && areOpponents(token.actor, actor) && !token.actor.system?.defeated && (!melee || !whyNotWithinMelee(actor, token.actor, "")))
+  const open = [...new Map((canvas?.tokens?.placeables ?? []).filter(token => token.actor && (token.actor.uuid !== actor.uuid)
+    && areOpponents(token.actor, actor) && !token.actor.system?.defeated && (!melee || !whyNotWithinMelee(actor, token.actor, ""))
+    && (!near || !atLongRange(actor, token.actor)))
     .map(token => [token.actor.uuid, token.actor])).values()];
-  if (!near.length) {
-    ui.notifications.info(`${actor.name}: no Opponent${melee ? " within your Melee Range" : ""}.`);
+  if (!open.length) {
+    ui.notifications.info(`${actor.name}: no Opponent${melee ? " within your Melee Range" : near ? " short of Long Range" : ""}.`);
     return null;
   }
-  const picked = await askPlayerChoice(actor, title, [...near.map(each => ({ value: each.uuid, label: each.name })), { value: "none", label: "None" }]);
-  return near.find(each => each.uuid === picked) ?? null;
+  const picked = await askPlayerChoice(actor, title, [...open.map(each => ({ value: each.uuid, label: each.name })), { value: "none", label: "None" }]);
+  return open.find(each => each.uuid === picked) ?? null;
 }
 
 /**
@@ -11548,7 +11550,8 @@ function respondRollData(actor, attack) {
     directHit: { ...damage("directHit"), balanced: balancedTier ? damage("directHit", balancedTier) : null },
     guard: { ...damage("guard"), balanced: balancedTier ? damage("guard", balancedTier) : null },
     powerFlare: { base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(actor, null, "wound"), parts: windowParts(actor, [
-      { label: "Wound", value: actor.system.combat?.wound?.energy ?? 0, workingsKey: "wound.energy" }], "wound") }
+      { label: "Wound", value: actor.system.combat?.wound?.energy ?? 0, workingsKey: "wound.energy" },
+      ...sufferingDice(actor, [fromUuidSync(attack?.attackerUuid ?? "")], "wound")], "wound") }
   };
 }
 
@@ -14628,7 +14631,7 @@ function rolledDice(roll, { rolled, natural, forcedNatural }, groups = [], criti
  * grow is not yet a result. Both outcomes are therefore applied here and now.
  */
 export async function rollSide(actor, modifiers, { extraDice = "", criticalDice, combatRoll = false,
-                                           slot = null, collect = true, strikeAdapted = 0, oneCharge = "", signatureRoll = false,
+                                           slot = null, collect = true, strikeAdapted = 0, oneCharge = "", criticalCharge = "", signatureRoll = false,
                                            tailRoll = false, ultimateRoll = false, strikeToppled = 0,
                                            attackingManeuver = false,
                                            minimumNatural = 0, criticalTarget = null,
@@ -14646,6 +14649,9 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
       outcome: "normal", lines: [noteLine(`The recorded Wound Roll: ${fixedTotal}`)],
       breakdown: `Recorded Wound Roll: ${fixedTotal}` };
   }
+  // Parts that are dice, not a number (sufferingDice): with the roll's own dice.
+  const lent = (typeof modifiers === "number") ? [] : modifiers.filter(part => part?.dice);
+  if (lent.length && !linked) modifiers = modifiers.filter(part => !part?.dice);
   // The Tier of Power Extra Dice of this roll alone, where something raises a Strike's, a Dodge's or a Wound's (a Custom
   // Buff's): given as every roll's are, read as its own.
   if (combatRoll && combatRollOf(slot) && (typeof extraDice === "string") && extraDice
@@ -14669,7 +14675,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   // Twin-Linked keeps the higher of two, Dead-Link the lower. The second is made without offering
   // the triggered effects again - they answered the first - and the one set aside is named.
   if (linked) {
-    const again = { extraDice, criticalDice, combatRoll, slot, attackingManeuver, minimumNatural, strikeAdapted, oneCharge, signatureRoll,
+    const again = { extraDice, criticalDice, combatRoll, slot, attackingManeuver, minimumNatural, strikeAdapted, oneCharge, criticalCharge, signatureRoll,
       tailRoll, ultimateRoll, strikeToppled,
       // And which Foundation's it is: what is a Wound Roll's by its Foundation is the second roll's too.
       criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute, skipBlocks };
@@ -14679,6 +14685,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     const { kept, dropped } = linkedPick(first, second, linked);
     // Asked on the first alone: Combat Blueprint's Energy Charge stands whichever is kept.
     if (first.blueprintCharge) kept.blueprintCharge = true;
+    if (first.criticalCharged) kept.criticalCharged = true;
     if (first.madeAbsolute) kept.madeAbsolute = true;
     if (first.adapted) kept.adapted = first.adapted;
     kept.linked = { mode: linked, dropped: dropped?.total ?? null,
@@ -14882,6 +14889,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   const groups = [
     ...asDiceGroups(extraDice),
     ...standing.map(die => ({ label: die.source || "Greater dice", formula: die.formula })),
+    ...lent.map(part => ({ label: part.label, formula: part.dice })),
     // And what this roll alone carries - dice added to a Strike, a Dodge or a Wound, the Tier of Power's or the Greater Dice again.
     ...(combatRoll ? rollOwnDice(actor, combatRollOf(slot), signatureRoll) : []),
     // Enhanced Reflexes: "apply your Greater Dice to this Dodge Roll" - ticked for it.
@@ -15138,11 +15146,20 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   // Drawn now rather than first, so the Critical Extra Dice are among them.
   lines.unshift(...rolledDice(roll, { rolled, natural, forcedNatural }, groups, criticalTerms));
   // "Each time you score a Critical Result on a Combat Roll" - Evolved Right Eye's Critical Eye. Once a roll.
+  let criticalCharged = false;
   if (combatRoll && collect && (outcome === "critical")) {
     // An attack's Strike or Wound: its Foundation, for what answers only one's - Archetype Focus (2).
     // And which roll it was - Offensive Design (3)'s Strike or Wound (`strikeOrWound`).
-    await answerFor(actor, "critical-scored", { ...((attackingManeuver && foundation) ? { foundation } : {}), ...(slot ? { rollKind: slot } : {}),
+    const scored = await answerFor(actor, "critical-scored", { ...((attackingManeuver && foundation) ? { foundation } : {}), ...(slot ? { rollKind: slot } : {}),
       ...(attackingManeuver ? { attackRoll: true } : {}) });
+    // "Apply an Energy Charge to that Attacking Maneuver": a Strike's on the attack (resolveAttackWork), a Wound's own dice rolled now.
+    criticalCharged = attackingManeuver && ((Number(scored?.slots?.["attack.energyCharges"]?.add) || 0) > 0);
+    if (criticalCharged && (slot === "wound") && criticalCharge) {
+      const more = await new Roll(criticalCharge).evaluate();
+      total += more.total;
+      const line = extraDiceLine(more.dice, "Energy Charge (Critical Result)");
+      if (line) lines.push(fromOutcome(line));
+    }
     // "If you or an Ally scores a Critical Result" - Dragon of Light (5)'s.
     for (const ally of alliesOnScene(actor).filter(each => !each.system?.defeated && triggersFor(each, ["ally-critical-scored"]).length)) {
       await answerFor(ally, "ally-critical-scored", {});
@@ -15162,12 +15179,14 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   if (floored) lines.push(floored);
   total = Math.max(0, total);
   if (blueprintCharge) lines.push(noteLine("Combat Blueprint: +1 Energy Charge on this attack"));
+  if (criticalCharged && (slot === "strike")) lines.push(fromOutcome(noteLine("Critical Result: +1 Energy Charge on this attack")));
   if (answeredOutcome.absolute) lines.push(noteLine("The Botch answered: an Absolute Attack"));
 
   return {
     ...(answeredOutcome.absolute ? { madeAbsolute: true } : {}),
     // Combat Blueprint's Genetic Aggressor: an Energy Charge for the attack this Strike Roll is made for (resolveAttackWork).
     ...(blueprintCharge ? { blueprintCharge: true } : {}),
+    ...(criticalCharged ? { criticalCharged: true } : {}),
     // Adaptation Points spent on it - Offensive Design (4) counts an attack's Strike and Wound together.
     ...(adapted ? { adapted } : {}),
     ...(stacked?.spent?.toppling ? { toppled: stacked.spent.toppling } : {}),
@@ -22294,7 +22313,7 @@ async function furiousFlexAsk(attacker) {
   const { brokenChanges, topLayerPiece } = await import("./gear.mjs");
   const top = topLayerPiece(Array.from(attacker.items ?? []));
   if (!top) return null;
-  const bonus = Number(craftedReading(top.system.crafted, { getTrait, difficulties: {},
+  const bonus = Number(craftedReading(top.system.crafted, { getTrait, difficulties: {}, data: attacker.system,
     baseTier: attacker.system?.baseTierOfPower ?? 1 })?.bonus) || 0;
   if (!bonus) return null;
   const yes = (await askPlayerChoice(attacker, `${attacker.name}: Furious Flex`,
@@ -30616,8 +30635,10 @@ async function declareStrikeCritical(message, attacker, { via = "eye" } = {}) {
     settledTargets = settledTargets.map(line =>
       (line.uuid === entry.uuid) ? { ...own, against, ...landed, hit } : line);
   }
-  requestEdit(message, { type: "attack", attack: { ...attack, result: { ...result, strike, targets: settledTargets } } });
-  await answerFor(attacker, "critical-scored", { rollKind: "strike", attackRoll: true });
+  const scored = await answerFor(attacker, "critical-scored", { rollKind: "strike", attackRoll: true });
+  const charged = !attack.criticalCharged && ((Number(scored?.slots?.["attack.energyCharges"]?.add) || 0) > 0);
+  requestEdit(message, { type: "attack", attack: { ...attack, ...(charged ? { criticalCharged: true, energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}),
+    result: { ...result, strike, targets: settledTargets } } });
 }
 
 function angelicOffenseButtons(message, container, attack) {
@@ -32849,6 +32870,64 @@ function tacticianParts(actor, other) {
     parts.push({ label: (held.parts ?? []).map(part => part.source).find(Boolean) ?? "Against a Combat Condition", value: Number(held.add) || 0 });
   }
   return parts;
+}
+
+/** The Combat Conditions `dice.extra.timesVs.<id>` counts, each with how many times and its giver. */
+function sufferingTimes(actor) {
+  return Object.entries(actor?.system?.effects?.slots ?? {}).filter(([key, held]) => key.startsWith("dice.extra.timesVs.") && ((Number(held?.add) || 0) > 0))
+    .map(([key, held]) => ({ id: key.slice("dice.extra.timesVs.".length), times: Number(held.add) || 0,
+      label: `${(held.parts ?? []).map(part => part.source).find(Boolean) ?? "Effects"} (Extra Dice again)` }));
+}
+
+/** Whether they are an Opponent of `actor`'s suffering from that Combat Condition. */
+function suffersFrom(actor, other, id) {
+  return Boolean(other) && (other.uuid !== actor?.uuid) && areOpponents(other, actor) && ((Number(other.system?.conditions?.[id]) || 0) > 0);
+}
+
+/**
+ * "Apply your Tier of Power Extra Dice an additional time against Branded Opponents" (`dice.extra.timesVs.<id>`): parts of a Combat Roll that
+ * are dice, not a number (`dice`, their formula) - lifted out where the roll is made (rollSide) and where its formula is shown (formulaHtml).
+ * Where everyone it is against suffers from it; where only some do, sufferingDiceApart.
+ */
+function sufferingDice(actor, others, roll) {
+  const against = others.filter(Boolean);
+  if (!against.length) return [];
+  return sufferingTimes(actor).filter(({ id }) => against.every(other => suffersFrom(actor, other, id)))
+    .flatMap(({ times, label }) => Array.from({ length: times }, () => ({ label, value: 0, dice: tierDice(actor, roll) }))).filter(part => part.dice);
+}
+
+/**
+ * The same, where the one roll reaches others too: rolled once, apart, and added against those who suffer from it alone - `{ uuids, part }` for
+ * each. A roll already recorded (Delayed's) rolls none.
+ */
+export async function sufferingDiceApart(actor, others, roll) {
+  const against = others.filter(Boolean);
+  const out = [];
+  for (const { id, times, label } of sufferingTimes(actor)) {
+    const some = against.filter(other => suffersFrom(actor, other, id));
+    const formula = Array.from({ length: times }, () => tierDice(actor, roll)).filter(Boolean).join(" + ");
+    if (!formula || !some.length || (some.length === against.length)) continue;
+    const rolled = new Roll(formula);
+    await rolled.evaluate();
+    out.push({ uuids: some.map(other => other.uuid), part: { label: `${label}: ${formula}`, value: rolled.total } });
+  }
+  return out;
+}
+
+/** Whom an attack's Wound Roll is against: those it hit, once that is settled; those it targets, before. */
+function woundedBy(attack) {
+  const hit = (attack?.result?.targets ?? []).filter(entry => entry.hit);
+  return (hit.length ? hit : attackTargets(attack ?? {})).map(entry => fromUuidSync(entry?.uuid ?? ""));
+}
+
+/**
+ * The Critical Target of a Weapon's Strike and Wound Rolls where the attack targets an Opponent suffering from what it names
+ * (`weapon.criticalVs.<id>`), against `otherwise`, what it would be - never a higher one for it. Null where it names none of them.
+ */
+function sharpTarget(attacker, attack, otherwise) {
+  const named = Object.entries(attack?.weapon?.criticalVs ?? {}).filter(([id]) => attackTargets(attack)
+    .some(entry => suffersFrom(attacker, fromUuidSync(entry?.uuid ?? ""), id))).map(([, target]) => Number(target)).filter(Number.isFinite);
+  return named.length ? Math.min(...named, otherwise ?? (Number(attacker.system.criticalTarget) || 10)) : null;
 }
 
 /** Heart of Courage (5)'s mark on them: no Combat Condition counted for an Opponent's effects. */
@@ -35180,7 +35259,7 @@ export async function postAttack(actor, target, maneuver,
                                    shardEnds = "", boughtMagnitude = 0, greedCharges = 0, entrustedAllIn = false,
                                    tensionCharges = 0, warriorTension = false, boom = null, rangerRetreat = "",
                                    unstudy = [], mimicry = null, revengeSpent = 0, revengeCharge = false, areaAdded = false,
-                                   rapidFist = false, angryNatural = 0, profileCritical = false, adamantineHeal = false, piloting = null,
+                                   rapidFist = false, angryNatural = 0, naturalUp = 0, profileCritical = false, adamantineHeal = false, piloting = null,
                                    energyHoming = false, zoonerExposed = 0, niceFatigue = 0, sparedAllies = [], borrowedSuper = "",
                                    divineWound = false, determinedNow = false, windowPicks = null, pendingUse = null, flexibleProfile = false },
                                  { asOutOfSequence = false, provokedBy = null, viaExploit = false, exploitCounter = 0,
@@ -35816,6 +35895,7 @@ export async function postAttack(actor, target, maneuver,
           ...((rapidFist && !reflecting) ? { rapidFist: true } : {}),
           // Angry Warrior (2): off its Strike's Natural Result.
           ...((angryNatural && !reflecting) ? { angryNatural } : {}),
+          ...((naturalUp && !reflecting) ? { naturalUp } : {}),
           // Overwhelming Assault's stacks, and Last Resource's, lost once this is done (spendOverwhelm).
           ...((overwhelm?.spent && !reflecting) ? { overwhelmSpent: overwhelm.spent } : {}),
           // Revenge Bomber's: Self-Explosion given to it, free.
@@ -37870,6 +37950,8 @@ export function declaredSlots(actor, had, slots) {
   const out = {};
   const again = Math.max(0, Number(slots?.["attack.damageAttributeAgain"]?.add) || 0);
   if (again) out.damageAttributeAgain = (Number(had?.damageAttributeAgain) || 0) + again;
+  const natural = Number(slots?.["attack.natural"]?.add) || 0;
+  if (natural) out.naturalUp = (Number(had?.naturalUp) || 0) + natural;
   if (slots?.["attack.damageAttributeHalved"] === true) out.halfDamageAttribute = true;
   if (slots?.["attack.hits"] === true) out.autoHit = true;
   if (slots?.["attack.lethal"] === true) out.lethalLocked = true;
@@ -38090,6 +38172,7 @@ function strikeParts(attacker, attack) {
     ...((attack?.experienced?.kind === "strike") ? [{ label: "Exploitation Strike", written: "+2(T)",
       value: 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1) }] : []),
     strikeOf(attacker, attack?.foundation),
+    ...sufferingDice(attacker, attackTargets(attack ?? {}).map(entry => fromUuidSync(entry?.uuid ?? "")), "strike"),
     // What its declaration put on it (Saiyan Inheritance (4)'s Inherited Resolve).
     ...(attack?.momentStrike?.value ? [{ label: attack.momentStrike.source || "On this attack", value: Number(attack.momentStrike.value) || 0 }] : []),
     // Teamwork (2): a joiner's 1(T).
@@ -38336,6 +38419,9 @@ async function resolveAttackWork(message, attack) {
     forceCritical: Boolean(attack.profileCritical),
     ...(chargedCritical ? { criticalTarget: 5 } : ((ownCritical || tactics) ? { criticalTarget: Math.max(DBUCharacterData.CRITICAL_TARGET_MIN,
       (Number(attacker.system.criticalTarget) || 10) + ownCritical - tactics) } : {})),
+    // A Weapon's own against one suffering from what it names (`weapon.criticalVs`): the lower of the two.
+    ...(sharp => (sharp === null) ? {} : { criticalTarget: sharp })(sharpTarget(attacker, attack, chargedCritical ? 5
+      : Math.max(DBUCharacterData.CRITICAL_TARGET_MIN, (Number(attacker.system.criticalTarget) || 10) + ownCritical - tactics))),
     // Clearing puts a floor under the Natural Result; Cutting makes anything short of a
     // Critical a Botch. Both belong to the Profile rather than to the character, so they
     // travel with the roll instead of being written to a Slot.
@@ -38344,7 +38430,7 @@ async function resolveAttackWork(message, attack) {
     // The Weapon's own - Targeting System's "Increase the Natural Result of any Strike Roll".
     // And Negative Ki (3)'s, taken off an Impaired attacker's.
     naturalAdd: (Number(attack.weapon?.strikeNatural) || 0) + sniperNatural(attacker, attack) + negativeNatural(attack, attacker.uuid)
-      - (Number(attack.angryNatural) || 0) + weakPoint,
+      - (Number(attack.angryNatural) || 0) + weakPoint + (Number(attack.naturalUp) || 0),
     // Twin-Linked or Dead-Link on the Strike: made twice, one kept.
     linked: attack.technique?.linked?.strike ?? "",
     absolute: Boolean(attack.absolute)
@@ -38363,6 +38449,8 @@ async function resolveAttackWork(message, attack) {
   // Critical Specialist (2), (3): an Armed Attack's Critical Strike - asked; settled again, as it was answered.
   const critSpecialist = await criticalSpecialistFor(attacker, attack, strike);
 
+  // Dice against some of them alone, rolled once (sufferingDiceApart).
+  const apart = await sufferingDiceApart(attacker, targets.map(entry => entry.actor), "strike");
   // From here it branches. What each of them did about that Strike is theirs alone, and
   // one of them being missed says nothing about the next.
   const branches = [];
@@ -38461,6 +38549,7 @@ async function resolveAttackWork(message, attack) {
       ...enemyStrikeParts(attacker, target), ...tacticianParts(attacker, target), ...rangeParts(attacker, attack, target, "strike"), ...fleetParts(attacker, target),
       ...smallerParts(attacker, target), ...analyticParts(attacker, target, "strike"), ...obliviousParts(attacker, target),
       ...hiddenRollParts(attacker, target),
+      ...apart.filter(each => each.uuids.includes(uuid)).map(each => each.part),
       ...markedParts(attacker, target)]
       .filter(p => p.value);
     const analysis = analysisParts.reduce((sum, p) => sum + p.value, 0);
@@ -38734,6 +38823,8 @@ async function resolveAttackWork(message, attack) {
     attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
       // Combat Blueprint's Genetic Aggressor: "apply an Energy Charge to that Attacking Maneuver" - one more, as Ki Deception's.
       ...(strike.blueprintCharge ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}),
+      // A Critical Result's (rollSide): one more - and no second one for its Wound Roll's, "you cannot apply more than 1".
+      ...(strike.criticalCharged ? { criticalCharged: true, energyCharges: (Number(attack.energyCharges) || 0) + 1 + (strike.blueprintCharge ? 1 : 0) } : {}),
       result: { strike, targets: branches, wound: null, ...(critSpecialist ? { critSpecialist } : {}) } }
   });
   if (chased) await postHostileChase(attack, attacker);
@@ -40295,6 +40386,7 @@ function woundParts(attacker, attack) {
   // Critical Specialist (2): taken on its Critical Strike.
   const critWound = Boolean(attack.result?.critSpecialist?.wound) && (attack.result?.strike?.outcome === "critical");
   return [
+    ...sufferingDice(attacker, woundedBy(attack), "wound"),
     // Variable Fighter (2).
     ...variableParts(attacker, attack, "wound"),
     // Way of the Champion (1): an Ally in the Spectator State.
@@ -40806,6 +40898,7 @@ async function askFollowUps(attack, attacker, { plan, beatable, line = null }) {
   // The bonus is the first Strike's, so are its parts: each one that moved it, and where it came from - and the
   // Long Range penalty these pay as the first did.
   const formula = formulaHtml({ base: DBUCharacterData.BASE_DIE, dice: groups, parts: [
+    ...sufferingDice(attacker, [fromUuidSync(line?.uuid ?? attackTargets(attack)[0]?.uuid ?? "")], "strike"),
     ...(strike.lines ?? []).filter(entry => (entry.kind === "part") && !entry.outcome && entry.value)
       .map(entry => ({ label: entry.source, value: entry.value })),
     ...distanceRows(line)
@@ -40885,6 +40978,8 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
   const answer = line?.answer ?? null;
   const beatable = answer ? (answer.total ?? 0) : null;
   const longRange = line?.longRange ?? 0;
+  // The dice against whom they are measured, on each of them as on the first.
+  const lent = sufferingDice(attacker, [fromUuidSync(line?.uuid ?? attackTargets(attack)[0]?.uuid ?? "")], "strike");
 
   // The window first: what each Strike rolls, the effects that may join it, and Roll - or Close, to leave them for now.
   // Asked in the Wound window (the user's, 2026-12-10): Multiple Arms ticked there; else its own window.
@@ -40912,10 +41007,12 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
     combatRoll: true,
     slot: null,
     collect: false,
-    attackingManeuver: true
+    attackingManeuver: true,
+    // What its declaration put on the Natural Result of its Strike Rolls (`attack.natural`).
+    naturalAdd: Number(attack.naturalUp) || 0
   };
   for (let i = 0; i < howMany; i++) {
-    const parts = () => [{ label: "Strike", value: attack.result.strike.bonus ?? 0 }];
+    const parts = () => [{ label: "Strike", value: attack.result.strike.bonus ?? 0 }, ...lent];
     const first = await rollSide(attacker, parts(), options);
     rolls.push(deadLink ? linkedPick(first, await rollSide(attacker, parts(), options), "low").kept : first);
   }
@@ -41262,7 +41359,11 @@ async function rollAttackWoundWork(message, attack) {
     // Patient Sniper (3): through the Exploit Maneuver in an Ally's turn, 1 on its Natural Result. Wrath of the Dragon (2),
     // (3): the Impaired.
     // Weak Point Analysis's, on the attack that claimed it.
-    naturalAdd: sniperNatural(attacker, attack) + wrathNatural(attacker, attack, struck) + await weakPointNatural(attacker, [], message),
+    naturalAdd: sniperNatural(attacker, attack) + wrathNatural(attacker, attack, struck) + await weakPointNatural(attacker, [], message)
+      + (Number(attack.naturalUp) || 0),
+    // One Energy Charge's dice, for a Critical Result that applies one (`attack.energyCharges` answering critical-scored) - none where its
+    // Strike did.
+    criticalCharge: attack.criticalCharged ? "" : energyChargeDice(attacker, { ...attack, energyCharges: 1 }),
     urgent: Boolean(attack.urgentWound || attack.urgentRolls),
     // Cutting: "on the Wound Roll, the Critical Target is 5 (ignoring the usual limit)."
     // The usual limit is the floor a character's own Critical Target is held to when it
@@ -41273,6 +41374,9 @@ async function rollAttackWoundWork(message, attack) {
       + (brutal ? 1 : 0))
       ? Math.max(DBUCharacterData.CRITICAL_TARGET_MIN, (Number(attacker.system.criticalTarget) || 10)
         - criticalTactics(struck.map(each => each.actor?.uuid ?? each.uuid)) - (brutal ? 1 : 0)) : null),
+    ...(sharp => (sharp === null) ? {} : { criticalTarget: sharp })(sharpTarget(attacker, attack, profileFor(attack)?.woundCriticalTarget
+      ?? Math.max(DBUCharacterData.CRITICAL_TARGET_MIN, (Number(attacker.system.criticalTarget) || 10)
+        - criticalTactics(struck.map(each => each.actor?.uuid ?? each.uuid)) - (brutal ? 1 : 0)))),
     // Twin-Linked or Dead-Link on the Wound: made twice, one kept.
     linked: attack.technique?.linked?.wound ?? "",
     // Delayed's and Personal Bomb's: the Wound Roll made when it hit, not a new one.
@@ -41323,6 +41427,8 @@ async function rollAttackWoundWork(message, attack) {
   const ignored = profileSoakIgnored(attacker, attack);
 
   const settledTargets = [];
+  // Dice against some of those it hit alone, rolled once (sufferingDiceApart).
+  const apart = Number.isFinite(attack.fixedWound) ? [] : await sufferingDiceApart(attacker, woundedBy(attack), "wound");
 
   // Feral at Unhinged: the Damage Category 1 higher for everyone it reached, where its user takes it.
   const unhinged = await askUnhinged(attacker, attack, wound);
@@ -41412,6 +41518,7 @@ async function rollAttackWoundWork(message, attack) {
       ? await rollSide(target, [
           { label: "Wound", value: target.system.combat.wound[flareFoundation] ?? 0 },
           { label: "Ki Wager", value: own.defenceWager ?? 0 },
+          ...sufferingDice(target, [attacker], "wound"),
           ...respondingParts(target, attack),
           // Concentrated Energy (3): taken in Apply effects (hitSpends), or Automatic.
           ...concentratedFlare(target, own),
@@ -41485,6 +41592,7 @@ async function rollAttackWoundWork(message, attack) {
       ...inferiorParts(attacker, target, "wound"),
       ...brigandParts(attacker, target, "wound"), ...flankerParts(attacker, target, "wound"), ...packFlankParts(attacker, target),
       ...tacticianParts(attacker, target),
+      ...apart.filter(each => each.uuids.includes(target.uuid)).map(each => each.part),
       ...rangeParts(attacker, attack, target, "wound"),
       ...heelParts(attacker, target),
       ...shakenTechniqueParts(attacker, attack, target),
@@ -41774,6 +41882,7 @@ function dodgeBonus(actor, { halved = false, attack = null } = {}) {
   parts.push(...draconicParts(actor, fromUuidSync(attack?.attackerUuid ?? "")));
   // Combat Tactician: the attack of an Opponent suffering from a Combat Condition.
   parts.push(...tacticianParts(actor, fromUuidSync(attack?.attackerUuid ?? "")));
+  parts.push(...sufferingDice(actor, [fromUuidSync(attack?.attackerUuid ?? "")], "dodge"));
   // Intelligent Fighter (5): the attack of one you Studied.
   parts.push(...studiedDodge(actor, attack));
   // Analytic Fighter: Defensive Analysis's, Teamwork Tactics'.
@@ -42200,6 +42309,7 @@ const DEFENCES = {
       ...weakParts(actor, attack),
       // Combat Tactician: a Parry's Strike against an Opponent suffering from a Combat Condition.
       ...tacticianParts(actor, fromUuidSync(attack?.attackerUuid ?? "")),
+      ...sufferingDice(actor, [fromUuidSync(attack?.attackerUuid ?? "")], "strike"),
       // Mind Reading: "the Dice Score of any Strike Roll made through the Parry effect of the Defend Maneuver".
       ...mindReadBonus(actor, fromUuidSync(attack?.attackerUuid ?? ""), { defending: true }),
       // Supporting Defender: an Ally beside the attacker.
@@ -42878,6 +42988,7 @@ async function blockStage(message, attack, target, shields) {
   const withIt = weaponAttack(shield, target, { getTrait, sizes: Object.keys(DBUCharacterData.SIZES) });
   const parts = [
     { label: "Strike", value: target.system.combat.strike, workingsKey: "strike" },
+    ...sufferingDice(target, [fromUuidSync(attack.attackerUuid ?? "")], "strike"),
     ...(withIt?.strike ?? []),
     ...musclePenalty(target),
     ...thresholdPenalty(target)
@@ -48948,10 +49059,10 @@ export async function divineSummoning(actor) {
  */
 export async function cleanseNear(actor) {
   const { alliesNear } = await import("./guidance.mjs");
-  const { conditionsFor, setCondition } = await import("./conditions.mjs");
+  const { conditionsFor, keptByOpponent, setCondition } = await import("./conditions.mjs");
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   const options = [actor, ...alliesNear(actor, 1)].flatMap(who => conditionsFor(who)
-    .filter(each => each.combatCondition && each.active && !["suffocating", "pinned"].includes(each.key))
+    .filter(each => each.combatCondition && each.active && !["suffocating", "pinned"].includes(each.key) && !keptByOpponent(who, each.key))
     .map(each => ({ value: `${who.uuid}|${each.key}`, label: `${who.name}: ${each.name ?? each.key}` })));
   if (!options.length) return UNSPENT;
   const picked = await askPlayerChoice(actor, `${actor.name}: True God of Wisdom - a Combat Condition removed`, options);
@@ -49642,7 +49753,9 @@ export async function settleWinEffects(message, clash) {
   if (clash.winEffects.revert) return settleReversion(message, clash, challenger);
   if (clash.winEffects.backAt) return settleBackAt(message, clash, challenger, target);
   if (clash.winEffects.saviour) return settleSaviour(message, clash, challenger);
-  const { conditions = [], until = "start", lifeLoss = 0, state = "", source = "" } = clash.winEffects;
+  const { conditions: named = [], until = "start", lifeLoss = 0, state = "", source = "", either = "" } = clash.winEffects;
+  // Had already, another in its place (clashForEither).
+  const conditions = (either && named.some(key => (Number(target.system.conditions?.[key]) || 0) > 0)) ? [either] : named;
   const said = [];
   // What it leaves, kept (`done`), to be taken back where a reroll turns the Clash (undoWinEffects).
   const lifeBefore = Number(target.system.life?.value) || 0;
@@ -50192,7 +50305,8 @@ async function settleReversion(message, clash, challenger) {
  * or, past a `vs`, the target's apart. Whom: the one the Moment names as inflicted, else asked.
  */
 // `amount`: the Condition's stacks, where they are one (clashForStacks).
-export async function clashForCondition(actor, args = [], context = {}, use = null, amount = 0) {
+// `either`: the Condition gained in its place by one who had the first already (clashForEither - Terror of the Demon God (6)'s Broken).
+export async function clashForCondition(actor, args = [], context = {}, use = null, amount = 0, either = "") {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   const [condition, until, reach, ...rest] = args.map(each => String(each ?? "").trim()).filter(Boolean);
   const at = rest.indexOf("vs");
@@ -50201,12 +50315,14 @@ export async function clashForCondition(actor, args = [], context = {}, use = nu
   const name = getTrait(condition)?.name ?? condition;
   const source = use?.name ?? "Clash";
   const target = context?.inflictedUuid ? fromUuidSync(context.inflictedUuid)
-    : await askOpponent(actor, `${actor.name}: a Clash - ${name}`, { melee: reach === "melee" });
+    : await askOpponent(actor, `${actor.name}: a Clash - ${name}`, { melee: reach === "melee", near: reach === "near" });
   if (!target) return UNSPENT;
   const said = list => list.map(each => each.charAt(0).toUpperCase() + each.slice(1)).join("/");
   await postSaveClash(actor, target, { maneuverName: source, clashLabel: `Clash (${said(saves)}${(at < 0) ? "" : ` vs ${said(theirs)}`})`,
-    reason: `Win: ${target.name} gains ${name}${(until === "start") ? ` until the start of ${actor.name}'s next turn` : (until === "round") ? " until the end of the Combat Round" : ""}.`,
-    saves, defenderSaves: theirs, winEffects: { applied: false, conditions: [condition], until, source, ...(amount ? { amount } : {}) } });
+    reason: `Win: ${target.name} gains ${name}${(until === "start") ? ` until the start of ${actor.name}'s next turn` : (until === "round") ? " until the end of the Combat Round" : ""}${
+      either ? ` - ${getTrait(either)?.name ?? either} instead, ${name} already` : ""}.`,
+    saves, defenderSaves: theirs, winEffects: { applied: false, conditions: [condition], until, source, ...(amount ? { amount } : {}),
+      ...(either ? { either } : {}) } });
 }
 
 /**

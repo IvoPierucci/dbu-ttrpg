@@ -168,6 +168,15 @@ class Parser {
           continue;
         }
 
+        // `1 + $M/encounter`: a limit a Mastery raises ("Increase the [x/Encounter] Keyword by M").
+        if ((first.type === T.NUMBER) && (rest[0]?.value === "+") && (rest[1]?.type === T.NUMBER) && (rest[2]?.value === "/")) {
+          const per = String(rest[3]?.value ?? "");
+          if ((per === "round") || (per === "encounter")) budget[per] = first.value + rest[1].value;
+          else this.fail(`"${per}" is not a period; use round or encounter.`, first);
+          at += 5;
+          continue;
+        }
+
         switch (word) {
           case "before": modifiers.before = true; break;
           case "first":
@@ -543,7 +552,7 @@ const PREDICATE_NAMES = new Set([
   "enteredThrough",
   // One of the same Trait's effects used this Round, by its place; an Aspect had through a Mastered Transformation.
   "blockUsed", "aspectMastered",
-  "clashWith", "attackerSuffers", "struckSuffers", "knockedSuffers", "targetsAllSuffer", "opponentSuffers", "studying", "ignoresState", "ignoresCondition",
+  "clashWith", "attackerSuffers", "struckSuffers", "knockedSuffers", "targetsAllSuffer", "targetsAnySuffer", "opponentSuffers", "wieldsDesign", "studying", "ignoresState", "ignoresCondition",
   "aspectInUse", "inOriginalOf", "inTransformation", "enteredKind", "aspectLost", "enhancementsAtLeast", "awakeningsNamedAtLeast", "transformedTierAtLeast", "ignoresAspect",
   // The Maneuver declared has that many ranks of an Advantage or more (Refined Control's "the Efficiency Advantage or 2+ ranks of Homing").
   "advantageRanksAtLeast"

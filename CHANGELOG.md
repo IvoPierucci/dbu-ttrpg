@@ -11,6 +11,10 @@ What each version brought, in broad strokes. Every change is described in its co
   added again to get them.
 - **Formation** (any Race, Alternate Form): Power of Love and its Ally's Empower, Storm of Love and Love-Struck, the three Forms of Love, its two Mastery Traits, and its Battle Uniform with the
   Lovely Clothes Quality. **Style of Formation** has what waited on it: a Form of Love and that Battle Uniform.
+- **Demon God** (Demon Race or Demon Clansman Factor, Legendary Form): Terror of the Demon God, Devilish Divinity, Danger of the Demon God with its **Divine Tool** - a Weapon of Grade 5 on the
+  Gear tab, built on its own sheet -, its two Mastery Traits, and its Battle Uniform with the Dressed for Violence and Demonic Violence Qualities. Its **Branded** Combat Condition takes 1(bT) off
+  Combat Rolls and Soak Value now, wherever it comes from (Power of a Demon God's too, whose Clash offers only Opponents short of Long Range). Superior Demon God waits on its page.
+- Effects that ask what your Opponents suffer from (Chosen by the Mind (1), Demon God's) are worked out again as soon as that changes.
 - Ruler (3), Minion Supporter (2), Risky Bet (2), Desperate Rally, two of Desperate Support's effects and Free Flowing Stance left all but one point of their bonus - or penalty - behind for
   good when they ran out. They end whole now. One already stuck on a character is taken off by hand, among its Conditions.
 - An attack cancelled before it was rolled no longer keeps its "Declare Defense" button.

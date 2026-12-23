@@ -1,0 +1,24 @@
+id: demon-edge
+name: Demon Edge
+kind: crafting
+special: true
+slots: 0
+source: Demon God
+description: >
+  Against a Branded Opponent, the Critical Target of its Strike and Wound Rolls is 6.
+summary: >
+  [Passive]: If you target a Branded Opponent with an Attacking Maneuver using this Weapon, your Critical Target for the Strike and Wound Rolls of that Attacking Maneuver become 6.
+text: >
+  Demon Edge: This Weapon has a wicked edge that easily slices through an enemy’s defenses.
+  –Weapon Type: All
+  –Prerequisites: N/A
+  –Quality Slots: N/A
+  –Effects: If you target a Branded Opponent with an Attacking Maneuver using this Weapon, your Critical Target for the Strike and Wound Rolls of that Attacking Maneuver become 6.
+
+---
+
+# In effect while its owner's Devilish Divinity (2) is: "[Passive]: Your Divine Tool gains the Demon Edge Special Quality".
+[passive]
+if (flagged("designQuality.demon-edge")) {
+    weapon.criticalVs.branded = 6;
+}

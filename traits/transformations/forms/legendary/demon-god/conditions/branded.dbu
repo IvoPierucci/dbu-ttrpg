@@ -1,0 +1,16 @@
+id: branded
+name: Branded
+kind: conditions
+maxStacks: 1
+source: Core Rule
+description: >
+  Combat Rolls and Soak Value 1(bT) lower.
+text: >
+  Branded: You have been marked for death by a mighty foe.
+  –Effect: Reduce your Combat Rolls and Soak Value by 1(bT).
+
+---
+
+[passive]
+combatRolls -= 1(bT);
+soakValue -= 1(bT);

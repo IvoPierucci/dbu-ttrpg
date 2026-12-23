@@ -17,6 +17,7 @@ import { traitAside } from "./aside.mjs";
 import { isCharacter } from "./actor-types.mjs";
 import { combatConditionKey, getTrait, traitsOfKind } from "./effects/traits.mjs";
 import { fireMoment } from "./effects/moments-runtime.mjs";
+import { opponentsOnScene } from "./allies.mjs";
 
 /**
  * Write a whole ObjectField, removals included.
@@ -342,7 +343,21 @@ export async function takeOneCondition(actor, keys) {
   }
 }
 
-export async function setCondition(actor, key, stacks) {
+/**
+ * An Opponent on the scene whose effects keep that Combat Condition on them - "cannot be removed by the effects of your Opponents"
+ * (`conditionKept.<id>`, Terror of the Demon God (2)) - or null.
+ */
+export function keptByOpponent(actor, key) {
+  return opponentsOnScene(actor).find(other => other.system?.effects?.slots?.[`conditionKept.${key}`] === true) ?? null;
+}
+
+function keptThere(actor, key, name) {
+  const keeper = keptByOpponent(actor, key);
+  return keeper ? `${name} cannot be taken off ${actor.name}: ${keeper.name}'s effects keep it there.` : "";
+}
+
+// `ended`: its own end - the clock it was put on by - or the GM's hand: what an Opponent keeps on them (keptByOpponent) goes too.
+export async function setCondition(actor, key, stacks, { ended = false } = {}) {
   const definition = allConditions().find(c => c.key === key);
   if (!definition) {
     ui.notifications?.warn(`"${key}" is not a Combat Condition this system knows.`);
@@ -359,7 +374,7 @@ export async function setCondition(actor, key, stacks) {
   // Grapple" - which is not the same as being immune to it, and is the first rule here
   // that stops a Condition being taken off rather than put on.
   if (wanted < current) {
-    const held = heldInPlace(actor, key, wanted);
+    const held = heldInPlace(actor, key, wanted) || (ended ? "" : keptThere(actor, key, definition.name));
     if (held) {
       ui.notifications?.warn(held);
       return false;
@@ -403,7 +418,7 @@ export async function setCondition(actor, key, stacks) {
 /** On or off, keeping whatever stack count it had. */
 export async function toggleCondition(actor, key) {
   const current = Number(actor.system.conditions?.[key]) || 0;
-  return setCondition(actor, key, current > 0 ? 0 : 1);
+  return setCondition(actor, key, current > 0 ? 0 : 1, { ended: Boolean(globalThis.game?.user?.isGM) });
 }
 
 /**

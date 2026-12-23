@@ -333,7 +333,7 @@ const EN_DASH = "\u2013";
   check("and a Grapple holds Guard Down",
     /key === "guard-down"\) && actor\.system\?\.grapple\?\.partner/.test(CONDITIONS), true);
   check("only against taking it off, not against gaining it",
-    /if \(wanted < current\) \{\s*\n\s*const held = heldInPlace\(actor, key, wanted\);/.test(CONDITIONS),
+    /if \(wanted < current\) \{\s*\n\s*const held = heldInPlace\(actor, key, wanted\) \|\| /.test(CONDITIONS),
     true);
   // Said, not silently refused: a toggle that does nothing looks exactly like a bug.
   check("and it says why", /ui\.notifications\?\.warn\(held\);/.test(CONDITIONS), true);

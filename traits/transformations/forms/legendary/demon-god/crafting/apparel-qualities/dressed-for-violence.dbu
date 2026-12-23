@@ -1,0 +1,23 @@
+id: dressed-for-violence
+name: Dressed for Violence
+kind: crafting
+special: true
+categoriesExcept: weights
+slots: 1
+source: Demon God
+description: >
+  Strike Rolls higher by half the Apparel Bonus, Wound Rolls by all of it.
+summary: >
+  [Passive]: Increase your Strike Rolls by 1/2 (rounded up) of your Apparel Bonus, and increase your Wound Rolls by your Apparel Bonus.
+text: >
+  Dressed for Violence: Your dark divine power pierces your enemies’ defenses.
+  –Apparel Category: All (Except Weights)
+  –Prerequisites: N/A
+  –Quality Slots: 1
+  –Effects: Increase your Strike Rolls by 1/2 (rounded up) of your Apparel Bonus, and increase your Wound Rolls by your Apparel Bonus.
+
+---
+
+[passive]
+strike += ceil($apparelBonus(bT) / 2);
+wound += $apparelBonus(bT);

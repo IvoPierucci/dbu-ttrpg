@@ -1,0 +1,54 @@
+id: demon-god-devilish-divinity
+name: Devilish Divinity
+order: 2
+slot: trait
+# (1) Two God Maneuvers, chosen on its Options tab.
+choose: godManeuver
+choose2: godManeuver
+description: >
+  Your unholy powers grow stronger with your newfound divine might.
+text: >
+  Devilish Divinity: Your unholy powers grow stronger with your newfound divine might.
+  (1)-[Permanent, Passive]: Upon gaining access to Demon God, select and gain access to 2 God Maneuvers while you are in this Transformation.
+  (2)-[Passive]: Your Divine Tool gains the Demon Edge Special Quality (detailed below) without taking up any Quality Slots.
+  (3)-[Passive]: If you pay the Ki Point Cost for an Attacking Maneuver with Divine Ki Points, increase the Natural Result of its Strike and Wound Rolls by 1.
+  (4)-[Triggered]: If you score a Critical Result on the Strike or Wound Roll of an Attacking Maneuver, apply an Energy Charge to that Attacking Maneuver. You cannot apply more than 1 Energy Charge to an Attacking Maneuver with this effect.
+  (5)-[Triggered, 1/Round]: If you Defeat an Opponent or knock them through a Health Threshold with an Attacking Maneuver, regain Divine Ki points equal to 1/4 (rounded up) of their maximum.
+  (6)-[Triggered/Start of Turn, 1/Encounter]: You may spend 6(bT) Divine Ki Points to enter the Surging State until the start of your next turn. Ignore the 2nd effect of the Surging State if you enter it through this effect.
+
+---
+
+# (1) The two God Maneuvers chosen: open while in it.
+[passive, effect 1]
+allow maneuver.$choice;
+allow maneuver.$choice2;
+
+# (2) The Divine Tool's Demon Edge, on it in no Quality Slot (Danger of the Demon God's header), in effect with this.
+[passive, effect 2]
+allow designQuality.demon-edge;
+
+# (3) An attack's Ki Point Cost paid in Divine Ki Points: 1 on the Natural Result of its Strike and Wound.
+[automatic/declare-maneuver, effect 3]
+requires attackingManeuver && paidWithDivine;
+attack.natural += 1;
+
+# (4) A Critical Result on its Strike: an Energy Charge on that attack; on its Wound, where its Strike gave none, one's dice on that Wound Roll
+# (chat.mjs rollSide). 1 an attack.
+[triggered/critical-scored, effect 4]
+requires strikeOrWound;
+attack.energyCharges += 1;
+
+# (5) An Opponent Defeated or knocked through by your attack, once a Round between them: a quarter of the Maximum Divine Ki Points, rounded up.
+[triggered/knock-through, 1/round, effect 5]
+requires knockedOpponent;
+divineKi.value += ceil(divineKi.max / 4);
+
+[triggered/defeat-opponent, 1/round, effect 5]
+divineKi.value += ceil(divineKi.max / 4);
+
+# (6) The start of your turn, 1 + M times an Encounter (Stabilized Demon God (4)): 6(bT) Divine Ki Points - M(bT) fewer (its (3)) - for the Surging State
+# till the start of your next turn, no Fatigued as it ends.
+[triggered/start-of-turn, 1 + $M/encounter, chosen, effect 6]
+requires divineKi.value >= (6 - $M) * 1(bT);
+divineKi.value -= (6 - $M) * 1(bT);
+enterStateSpared(surging, 1, start-of-next-turn);

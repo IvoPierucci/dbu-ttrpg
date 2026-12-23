@@ -1,0 +1,29 @@
+id: demon-god-stabilized-demon-god
+name: Stabilized Demon God
+order: 3
+slot: mastery
+mastery: 1
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1)
+aspects: -Draining
+description: >
+  Your divine might has fused with your demonic nature, empowering this Transformation greatly.
+text: >
+  Stabilized Demon God (1): Your divine might has fused with your demonic nature, empowering this Transformation greatly.
+  (1)-[Permanent]: Demon God loses the Draining Aspect.
+  (2)-[Passive]: Increase the Dice Category of your Energy Charges by M Categories while there is a Branded Opponent.
+  (3)-[Passive]: Reduce the amount of Ki Points spent through the 6th effect of Devilish Divinity by M(bT).
+  (4)-[Passive]: Increase the [x/Encounter] Keyword by M for the 6th effect of Devilish Divinity.
+
+---
+
+# (1) Its header.
+
+# (2) A Branded Opponent on the scene.
+[passive, effect 2]
+if (opponentSuffers("branded")) {
+    charges.category += $M;
+}
+
+# (3), (4) In Devilish Divinity (6): its cost and how many times an Encounter, by M.

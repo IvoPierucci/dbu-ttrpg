@@ -2455,7 +2455,6 @@
     "transformations/evolved/path-of-the-scholar/maneuvers/path-of-the-scholar-analysis.dbu",
     "transformations/evolved/path-of-the-scholar/path-of-the-scholar.dbu",
     "transformations/evolved/path-of-the-scholar/traits/chosen-by-the-mind.dbu",
-    "transformations/evolved/power-of-a-demon-god/conditions/branded.dbu",
     "transformations/evolved/power-of-a-demon-god/maneuvers/power-of-a-demon-god-strike.dbu",
     "transformations/evolved/power-of-a-demon-god/power-of-a-demon-god.dbu",
     "transformations/evolved/power-of-a-demon-god/traits/consistent-demonic-power.dbu",
@@ -2545,6 +2544,17 @@
     "transformations/forms/alternate/formation/traits/forms-of-love/wild-love.dbu",
     "transformations/forms/alternate/formation/traits/power-of-love.dbu",
     "transformations/forms/alternate/formation/traits/source-of-love.dbu",
-    "transformations/forms/alternate/formation/traits/storm-of-love.dbu"
+    "transformations/forms/alternate/formation/traits/storm-of-love.dbu",
+    "transformations/forms/legendary/demon-god/conditions/branded.dbu",
+    "transformations/forms/legendary/demon-god/crafting/apparel-qualities/demonic-violence.dbu",
+    "transformations/forms/legendary/demon-god/crafting/apparel-qualities/dressed-for-violence.dbu",
+    "transformations/forms/legendary/demon-god/crafting/weapon-qualities/demon-edge.dbu",
+    "transformations/forms/legendary/demon-god/demon-god.dbu",
+    "transformations/forms/legendary/demon-god/maneuvers/demon-god-divine-tool.dbu",
+    "transformations/forms/legendary/demon-god/traits/danger-of-the-demon-god.dbu",
+    "transformations/forms/legendary/demon-god/traits/demon-god-redux.dbu",
+    "transformations/forms/legendary/demon-god/traits/devilish-divinity.dbu",
+    "transformations/forms/legendary/demon-god/traits/stabilized-demon-god.dbu",
+    "transformations/forms/legendary/demon-god/traits/terror-of-the-demon-god.dbu"
   ]
 }

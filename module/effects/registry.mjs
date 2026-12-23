@@ -315,7 +315,8 @@ function apparelPrograms(actor, report) {
     // The piece's own Effects, and nothing else: what its Category and Qualities wrote there,
     // and whatever has been written since. A part at a time, so each keeps its own name in the
     // workings.
-    const reading = craftedReading(item.system.crafted, { getTrait, difficulties: {},
+    // Its wearer's with it, for a Bonus that depends on more than the piece (Demonic Violence's, while an Opponent is Branded).
+    const reading = craftedReading(item.system.crafted, { getTrait, difficulties: {}, data: actor.system ?? null,
       category: categoryApplies(item, top, { getTrait }) });
     // What its Effects may name about it: the Armor's multiplier, the Rolls its Weights
     // reach, and whether they are waived right now.

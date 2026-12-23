@@ -120,7 +120,7 @@ function slot(data, key) {
 function topApparelBonus(system) {
   const top = topLayerPiece(Array.from(system.parent?.items ?? []));
   if (!top || ["armor", "weights"].includes(top.system?.crafted?.category)) return 0;
-  const reading = craftedReading(top.system.crafted, { getTrait, difficulties: {}, baseTier: system.baseTierOfPower, category: true });
+  const reading = craftedReading(top.system.crafted, { getTrait, difficulties: {}, data: system, baseTier: system.baseTierOfPower, category: true });
   if (!reading || (reading.breakLeft === 0)) return 0;
   return Math.max(0, Number(reading.bonus) || 0);
 }
