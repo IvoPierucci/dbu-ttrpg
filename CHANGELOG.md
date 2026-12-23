@@ -25,6 +25,8 @@ The site's rules update of December 2026, its texts taken from the site:
   Reduction against an attack that hit you, with no Power spent.
 - Blessed by Fate's Chance on a Lucky reroll, the button that destroys an Item somebody was turned into, and Genetic Zenkai's answer to a Defeat escaped by itself did nothing but fail; they work. Free
   Flowing Stance takes all your Actions, as it says.
+- **Instant Transmission: Saviour** lost no longer leaves the attack waiting for good. Life Points reduced by an effect go below 0 for whoever may be there (Survivor). An attack made of another
+  (a Delayed Technique, a Rebound) does not take its Overwhelm again.
 - A **Deflect** or Distant Deflect won stops the Wound Roll; it was rolled all the same, and its Damage offered.
 - What you spend on being hit (Tough Warrior, Greed, Adaptation Points...) is no longer lost to a **Block** that fails, nor to an Ally stepping in.
 - A Delayed Technique going off, or one that Rebounds, asks its target to apply effects again.

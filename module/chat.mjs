@@ -3755,7 +3755,7 @@ async function transfigurationDestroyed(message, clash) {
   //
   // Which leaves dying and being Defeated recorded the same way, because this system has
   // no separate record of being dead. The card says which of the two it was.
-  await reduceLifePoints(target, target.system.life.value,
+  await reduceLifePoints(target, target.system.life.value - Math.min(0, Number(target.system.life.min) || 0),
     { reason: `${item} destroyed - Transfiguration` });
 
   await settledNote(message, (answer === "karma")
@@ -37328,7 +37328,7 @@ export async function detonateTechnique(actor, itemId, { auto = false } = {}) {
     maneuverName: `${attack.maneuverName} (${auto ? "Short Delay" : "Detonated"})`,
     targets: targets.map(target => ({ uuid: target.uuid, name: target.name })),
     fixedWound: record.wound,
-    ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null,
+    ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false,
     result: {
       strike: attack.result?.strike ?? null,
       targets: targets.map(target => ({ uuid: target.uuid, defense: "dodge", defenseLabel: "Imminent",
@@ -37380,7 +37380,7 @@ async function personalBomb(actor, attack, centre, wound) {
       targetName: caught[0].name,
       fixedWound: wound,
       punchingUp: false,
-      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, result: null
+      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false, result: null
     } } } });
 }
 
@@ -41265,7 +41265,7 @@ async function homingRetry(message, attack, uuid) {
           targetUuid: next.uuid, targetName: next.name,
           punchingUp: punchingUp(attacker, next, attack.area ?? null, attack.modifiers),
           homing: { misses, bonus: misses * tier },
-          ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, result: null
+          ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false, result: null
         } } } });
       return;
     }
@@ -41350,7 +41350,7 @@ async function postHostileChase(attack, attacker) {
       targetUuid: attacker.uuid, targetName: attacker.name,
       urgentWound: true,
       punchingUp: false,
-      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null,
+      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false,
       result: { strike: attack.result?.strike ?? null, wound: null,
         targets: [{ uuid: attacker.uuid, defense: "dodge", defenseLabel: "Hostile Chase", answer: null,
           hit: true, automatic: true, forced: "Hostile Chase", longRange: 0, analysis: 0, against: 0,
@@ -42684,9 +42684,11 @@ export async function reduceLifePoints(target, amount, { reason = "Life Point re
   if (target.dbuRehearsal) return { taken, knockedThrough: false };
 
   const settled = target.system.life.value - taken;
+  // The least they can be: 0, or below it (Survivor's).
+  const least = Math.min(0, Number(target.system.life.min) || 0);
   const floor = target.system.effects?.slots?.["life.allowNegative"]
     ? settled
-    : Math.max(0, settled);
+    : Math.max(least, settled);
 
   // Whether it knocked them through a Health Threshold - read off both sides of the one
   // write, as the Wound Roll does - for whoever asked for the reduction and cares: the
@@ -42699,7 +42701,7 @@ export async function reduceLifePoints(target, amount, { reason = "Life Point re
 
   // Of their own doing, and to 0 or below - Revenge Bomber's "Defeated by one of your effects reducing your Life Points to
   // 0". Written with the Life Points, so the defeat it begins already knows.
-  await requestActorUpdate(target, { "system.life.value": floor, "flags.dbu-ttrpg.ownDefeat": Boolean(own) && (floor <= 0) });
+  await requestActorUpdate(target, { "system.life.value": floor, "flags.dbu-ttrpg.ownDefeat": Boolean(own) && (floor <= least) });
 
   // How many is theirs to see, and their watchers' (renderLoss): the number is the way to their Life Points.
   await ChatMessage.create({
@@ -49973,6 +49975,8 @@ export async function settleWinEffects(message, clash) {
   const challenger = fromUuidSync(clash.challengerUuid);
   const target = fromUuidSync(clash.defenderUuid);
   if (!challenger || !target) return;
+  // Won or lost, the attack it answers waits on it (`saviour.pending`); rerolled, it has its own way back.
+  if (clash.winEffects.saviour) return settleSaviour(message, clash, challenger);
   if (undo) await undoWinEffects(message, clash, undo, done, challenger, target);
   if (whoWonClash(clash.result) !== "challenger") {
     // Time Lag's "Exploitable: If you fail the Clash for the effects of Time Lag, that Opponent's Exploit Maneuver is triggered."
@@ -49984,7 +49988,6 @@ export async function settleWinEffects(message, clash) {
   if (clash.winEffects.tally) return settleTally(message, clash, challenger, target);
   if (clash.winEffects.revert) return settleReversion(message, clash, challenger);
   if (clash.winEffects.backAt) return settleBackAt(message, clash, challenger, target);
-  if (clash.winEffects.saviour) return settleSaviour(message, clash, challenger);
   const { conditions: named = [], until = "start", lifeLoss = 0, state = "", source = "", either = "" } = clash.winEffects;
   // Had already, another in its place (clashForEither).
   const conditions = (either && named.some(key => (Number(target.system.conditions?.[key]) || 0) > 0)) ? [either] : named;
@@ -50519,7 +50522,7 @@ async function settleSaviour(message, clash, challenger) {
   const won = whoWonClash(clash.result) === "challenger";
   const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack?.result || attack.result.wound) return settledNote(message, "Too late - the Wound Roll has been made.");
-  await rewriteBranch(card, allyUuid, branch => ({ ...(won ? { hit: false } : {}), saviour: { ...(branch.saviour ?? {}), pending: false, won } }));
+  await rewriteBranch(card, allyUuid, branch => ({ ...(won ? { hit: false } : branch.saviour?.won ? { hit: true } : {}), saviour: { ...(branch.saviour ?? {}), pending: false, won } }));
   return settledNote(message, won ? `${challenger.name} teleports ${ally?.name ?? "them"} out of ${attack.maneuverName ?? "it"}: evaded.`
     : `${ally?.name ?? "They"} is still hit.`);
 }

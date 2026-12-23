@@ -182,6 +182,8 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
   check("its Ki Wager not paid: nothing spent, ticked nor rolled, and free to be answered again", await play({ pays: false }), [false, ["paid 9"], null, false, null]);
   check("answered already, or being answered by whoever else has its window open: nothing paid nor rolled here", [(await play({ line: { flareWagered: true } })).slice(0, 2), (await play({ other: "gm" })).slice(0, 2)],
     [[true, []], [true, []]]);
+  check("Saviour's Clash settles won or lost: the attack waits on it",
+    CHAT.indexOf("if (clash.winEffects.saviour) return settleSaviour(") < CHAT.indexOf("if (clash.winEffects.exploitOnLoss) {"), true);
   check("not by the picker's Done for one nobody chose for", CHAT.includes("&& !entry.duel && !entry.flare && !picks.has(entry.actor.uuid)"), true);
   check("at once as Apply effects is confirmed, before the rest of the answers are kept; its button Roll Wound",
     [CHAT.indexOf("if (!await answerFlare(message, attack, choice)) refused.add(choice);") < CHAT.indexOf('await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid'),
@@ -256,7 +258,7 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
   check("a Block's roll and one who steps in are written onto the card as it stands, not over what was spent before",
     [source(CHAT, "blockStage").includes('requestEdit(message, { type: "attackPart", uuid: target.uuid, changes: { block } });'), CHAT.includes('requestEdit(message, { type: "attackPart", intervention: entry });'),
      CHAT.includes('case "attackPart": {')], [true, true, true]);
-  check("a new attack made of another starts with no answers kept and no Wound confirmed", (CHAT.match(/ready: \[\], defences: \[\], interventions: \[\],(?! hitPending: \[\], woundHeld: false, concluded: false, pendingUse: null)/g) ?? []).length, 0);
+  check("a new attack made of another starts with no answers kept and no Wound confirmed", (CHAT.match(/ready: \[\], defences: \[\], interventions: \[\],(?! hitPending: \[\], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false)/g) ?? []).length, 0);
   const T = await import(modUrl("transformations.mjs"));
   check("a State had until a Line is left comes back with its mark", T.statesTaken({ states: { "blazing-god": 1 }, timed: [], lines: [{ state: "blazing-god", line: "divine-saiyan" }] }, {}, [], "E", []),
     [{ kind: "state", key: "blazing-god", levels: 1, takenWith: "E", whileLine: "divine-saiyan" }]);
