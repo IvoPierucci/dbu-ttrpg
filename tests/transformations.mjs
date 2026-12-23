@@ -4705,7 +4705,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("a Stress Test's roll a lone Check, what it settled recorded on its card, and judged again by resettleCheck - entering and staying in alike",
     [CHR.includes("get stress() { return [STRESS_FLAG, unsettleStress, settleStress]; }"),
      CHR.includes('settles: { kind: "stress", messageId: outcome.id }, against: { tn: Number(requirement) || 0 } });'),
-     (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("if (roll.total >= into.requirement) return record(await entered(), true);"),
+     (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("return record(card, true, { leftIds: usedBefore.filter(id => !usedNow.has(id)) });"),
      CHR.includes('if (made.done.success) {') && CHR.includes("if (!made.done.wasExhausted) await setCondition(actor, \"stress-exhaustion\", 0);"),
      CHR.includes("done: { success, rolled: total, leftIds, leftStates, wasExhausted }")],
     [true, true, 3, true, true, true]);

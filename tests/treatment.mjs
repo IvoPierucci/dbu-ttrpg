@@ -232,7 +232,7 @@ function source(text, name) {
   check("an Ally who is not Poisoned is never asked", await run({ cure: true }, false), ["healed:false"]);
   check("a Poisoned one is, healed in full where they say no", await run({ cure: false }, true), ["asked", "healed:false"]);
   check("halved, the poison off, nothing rolled", [await run({ cure: true }, true), gave], [["asked", "healed:true", "Kuro:poisoned=0"], true]);
-  check("backed out: nobody healed, and false", [await run(null, true), gave], [["asked"], false]);
+  check("the question closed: healed in full, the Maneuver being paid for", [await run(null, true), gave], [["asked", "healed:false"], true]);
   check("no target is refused by name", [await run({ cure: false }, false, false), gave],
     [["warn:Tizi needs an Ally to treat. Target a token first."], false]);
 

@@ -176,9 +176,9 @@ check("Might is still derived, for Might Clashes",
   // Power Flare answers a Wound Roll with a Wound Roll, so it reads the value the
   // model derives, exactly as the attacker does - symmetrical before and symmetrical
   // now, at half the size. Nobody rebuilds it out of parts.
-  // The fourth is Power Flare's formula in Defend, which shows the same value it rolls.
+  // The fourth is Power Flare's formula in Defend, which shows the same value it rolls, the fifth a Barrier's.
   check("everyone who rolls a Wound reads the derived value",
-    (CHAT.match(/system\.combat\.wound\[/g) ?? []).length, 4);
+    (CHAT.match(/system\??\.combat\??\.wound(?:\?\.)?\[/g) ?? []).length, 5);
   check("and nobody adds Might to it on the way",
     /combat\.wound\[[^\]]*\][^;]*might/i.test(CHAT), false);
 

@@ -23,6 +23,11 @@ The site's rules update of December 2026, its texts taken from the site:
 - Leaving **Enraged** (Boiling Rage, Seething Fury) leaves the Raging State, every level of it.
 - **Robots**: Lifeless Weapon gives 2 Cybernetic Traits, chosen on its pencil (a Robot already made has them to choose). Full Metal Body (4): once a Round, half your Might, rounded up, as Damage
   Reduction against an attack that hit you, with no Power spent.
+- A **Deflect** or Distant Deflect won stops the Wound Roll; it was rolled all the same, and its Damage offered.
+- What you spend on being hit (Tough Warrior, Greed, Adaptation Points...) is no longer lost to a **Block** that fails, nor to an Ally stepping in.
+- A Delayed Technique going off, or one that Rebounds, asks its target to apply effects again.
+- The Power Up or Transformation Unleash Your Power and the like offer is taken once. A Stress Test rerolled to just short may still be lifted by Unstoppable Legend or Enhancement Swap.
+- Treatment heals up to a raised maximum (Monstrous Vitality), and closing its question heals in full.
 - **Burst Recovery**: a Burst Limit used in a Transcended Enhancement gives back half your Maximum Ki Points. Transformations used together add half of the other's Stress Test Requirement **rounded
   up**.
 - **Power Burst**: only the Super Stacks it gives bring no Muscle Penalty; those you had keep theirs.

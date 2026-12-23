@@ -171,13 +171,14 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
   const said = log.length;
   check("rolled already, by whoever else had the window open: neither paid nor rolled again", [await flare(true)(card({ D: { flareWagered: true } }), { attackerUuid: "A" }, choice()), log.length - said], [true, 0]);
   check("nor by the picker's Done for one nobody chose for", CHAT.includes("&& !entry.duel && !entry.flare && !picks.has(entry.actor.uuid)"), true);
-  check("its Ki Wager not paid: nothing rolled", [paid, unpaid, log.pop()], [true, false, "paid 9"]);
+  check("its Ki Wager not paid: nothing written", [paid, unpaid, log.splice(3)], [true, false, ["rolled magic 9 true", "paid 9"]]);
   check("Power Flare: the Ki Wager paid, its Wound Roll made with it, then, and written on its line",
-    log, ["paid 9", "rolled magic 9 true", { type: "flareWager", uuid: "D", wager: 9, foundation: "magic", counterWound: { total: 30 } }]);
+    log, ["rolled magic 9 true", "paid 9", { type: "flareWager", uuid: "D", wager: 9, foundation: "magic", counterWound: { total: 30 } }]);
   const rows = CHAT.slice(CHAT.indexOf("    ${followUpRows(attack)}\n"), CHAT.indexOf("    ${absorbRow(attack)}"));
   check("at once as Apply effects is confirmed, not kept till the attacker's Wound; what is left of the answer kept as any",
-    [CHAT.includes("    if (!await rollFlareNow(message, attack, choice)) return;\n    choice.wager = null;"),
-     CHAT.indexOf("if (!await rollFlareNow(message, attack, choice)) return;\n    choice.wager") < CHAT.indexOf('await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid'),
+    [CHAT.includes("    if (!await rollFlareNow(message, attack, { ...choice, spends: choice.spent })) return;\n    choice.wager = null;"),
+     CHAT.indexOf("await armHitTicks(message, choice);\n    choice.spent") < CHAT.indexOf("rollFlareNow(message, attack, { ...choice, spends: choice.spent })")
+       && CHAT.indexOf("rollFlareNow(message, attack, { ...choice, spends: choice.spent })") < CHAT.indexOf('await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid'),
      CHAT.includes('class="dbu-aw-declare">${fromPicker ? "Save" : entry.flare ? "Roll Wound" : "Ready"}</button>')], [true, true, true]);
   check("the attacker's Wound waits on it and takes it as rolled - made then only where nobody answered; its row above theirs",
     [source(CHAT, "hitAwaits").includes('if ((own.defense === "powerFlare") && !own.flareWagered) return true;'),
@@ -232,6 +233,32 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
     [await run(true, { value: 10, max: 101 }), await run(true, { value: 80, max: 100 }), await run(false, { value: 10, max: 100 })], [[50, 60], [20, 100], [0, 10]]);
   check("on any Burst Limit used, never in a window's rehearsal", read("module", "effects", "moments-runtime.mjs")
     .includes("if (!actor.dbuRehearsal && spent.some(use => burstLimitBlock(actor, use.sourceId, use))) await (await import(\"../transformations.mjs\")).burstRecovery(actor);"), true);
+}
+
+// --- Found by the twenty passes (2026-12-23) -----------------------------------------------------------------------------------------
+{
+  // A won Deflect with the Wound Roll confirmed already: nothing rolled, nobody else's answer played.
+  const rolled = [];
+  const run = attack => new Function("owesWound", "fromUuidSync", "playerOf", "game", "targetResults", "woundRoller", "setTimeout", "rollAttackWound", "hitEntries", "applyHitChoice", "requestEdit", "SCOPE", "ATTACK_FLAG",
+    `const hitClaimed = new Set();\n${source(CHAT, "runHitAnswers")}\nreturn runHitAnswers;`)(at => !(at.interventions ?? []).some(entry => entry.deflected), uuid => ({ uuid }), () => "me", { user: "me", users: {} },
+    () => [], () => ({ uuid: "A" }), task => task(), async () => { rolled.push("wound"); }, () => [], async () => {}, async () => { rolled.push("answer"); }, "s", "a")({ id: "m", getFlag: () => attack }, attack);
+  run({ woundHeld: true, result: { targets: [] }, interventions: [{ deflected: true }], hitPending: [{ id: "1", uuid: "B" }] });
+  const none = rolled.length;
+  run({ woundHeld: true, result: { targets: [] }, interventions: [{ deflected: false }], hitPending: [] });
+  check("a Deflect won once the Wound is confirmed: no Wound Roll, no other answer; one lost, the Wound", [none, rolled], [0, ["wound"]]);
+  check("a Block's roll and one who steps in are written onto the card as it stands, not over what was spent before",
+    [source(CHAT, "blockStage").includes('requestEdit(message, { type: "attackPart", uuid: target.uuid, changes: { block } });'), CHAT.includes('requestEdit(message, { type: "attackPart", intervention: entry });'),
+     CHAT.includes('case "attackPart": {')], [true, true, true]);
+  check("a new attack made of another starts with no answers kept and no Wound confirmed", (CHAT.match(/ready: \[\], defences: \[\], interventions: \[\],(?! hitPending: \[\], woundHeld: false)/g) ?? []).length, 0);
+  const T = await import(modUrl("transformations.mjs"));
+  check("a State had until a Line is left comes back with its mark", T.statesTaken({ states: { "blazing-god": 1 }, timed: [], lines: [{ state: "blazing-god", line: "divine-saiyan" }] }, {}, [], "E", []),
+    [{ kind: "state", key: "blazing-god", levels: 1, takenWith: "E", whileLine: "divine-saiyan" }]);
+  // Entering a Form with a Linked Enhancement, or leaving the Form one is used beside alone: the Enhancement in use said to leave - counted still.
+  const mk = (id, more = {}) => ({ id: `t-${id}`, name: T.transformationFile(id).name, type: "transformation", sort: 0, flags: {}, system: { transformationId: id, grade: 1, mastery: 0, choices: [], ...more } });
+  const into = (items, item) => { const actor = { system: {}, items, getFlag: () => undefined }; for (const each of items) each.parent = actor; const worked = T.stressRequirementFor(actor, item); return [worked.requirement, worked.outgoing]; };
+  const sign = mk("ultra-instinct-sign"), linked = mk("autonomous-ultra-instinct"), kaioken = mk("kaioken", { active: true });
+  const alone = into([kaioken, sign], sign), replaced = into([kaioken, sign, linked], sign);
+  check("into a Form with a Linked Enhancement: the one in use leaves, and counts as it did", [alone[1], replaced[1], replaced[0] === alone[0]], [[], ["t-kaioken"], true]);
 }
 
 // --- Mecha Mimicry, Homebrew now ----------------------------------------------------------------------------------------------------

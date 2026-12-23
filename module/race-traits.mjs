@@ -588,7 +588,10 @@ export async function refreshRaceTraits(actor) {
 export async function refreshTraitScripts(actor) {
   const { refreshedTraitScript } = await import("./racial.mjs");
   const retired = Array.from(actor?.items ?? []).filter(item => (item.type === "racial") && RETIRED_TRAITS.includes(item.flags?.[SCOPE]?.sourceId)).map(item => item.id);
+  // The Enhancement it was on, Transcended by it alone: not so any more.
+  const wasOn = new Set(Array.from(actor?.items ?? []).filter(item => retired.includes(item.id)).map(item => item.system?.transformation).filter(id => actor.items.get(id)?.system?.transcended));
   if (retired.length) await actor.deleteEmbeddedDocuments("Item", retired);
+  if (wasOn.size) await actor.updateEmbeddedDocuments("Item", [...wasOn].map(id => ({ _id: id, "system.transcended": false })));
   const changes = [];
   for (const item of Array.from(actor?.items ?? [])) {
     if ((item.type !== "racial") || item.system?.transformation) continue;

@@ -1970,9 +1970,18 @@ export function stressRequirementFor(actor, item, options = {}) {
     && (kindOf(fileOf(each)) !== "awakening"));
   // An Enhancement into another: the one left goes once the new one is in. Not a Transcended one, in a Form's place - Forms change by Step-by-Step.
   const plain = each => (kindOf(fileOf(each)) === "enhancement") && !each.system?.transcended;
-  const outgoing = ((kind === "enhancement") && !(options.transcended ?? item.system?.transcended))
-    ? transformationItems(actor).filter(each => leaving.has(each.id) && inUse(each) && plain(each)) : [];
-  const worked = combinedRequirement([item, ...stages, ...others, ...outgoing], items, item, { ...options, outgoing: outgoing.map(each => each.id) });
+  // And those a Form entered leaves as it comes in (enterTransformation): the Enhancement its Linked one replaces, one used beside the last Form
+  // alone - counted among the others already.
+  if (kind === "form") {
+    const linked = aspectsOf(item, items).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(aspectId);
+    const isLinked = each => linked.includes(each.system?.transformationId) || linked.includes(aspectId(each.name));
+    if (transformationItems(actor).some(each => isLinked(each) && !inUse(each))) for (const each of others) if (plain(each) && !isLinked(each)) leaving.add(each.id);
+    for (const id of alongsideLeaving(actor, [...leaving], item.id)) leaving.add(id);
+  }
+  const outgoing = ((kind === "form") || ((kind === "enhancement") && !(options.transcended ?? item.system?.transcended)))
+    ? transformationItems(actor).filter(each => leaving.has(each.id) && inUse(each) && plain(each)
+      && ((kind === "enhancement") || others.includes(each))) : [];
+  const worked = combinedRequirement([...new Set([item, ...stages, ...others, ...outgoing])], items, item, { ...options, outgoing: outgoing.map(each => each.id) });
   let { requirement } = worked;
   const parts = [...worked.parts];
   const rows = [...worked.rows];
@@ -2133,6 +2142,8 @@ export function linkedBlocked(actor, item) {
  * it may not be (an Evolved Stage in no Form).
  */
 export async function enterTransformation(actor, item, { grade, scales, prelude, transcended, intoTier, beside } = {}) {
+  // Without the Transcendent Aspect, never Transcended - whatever it was last left at, with an Aspect it had then.
+  if (item.system?.transcended && !aspectsOf(item, actor.items).some(aspect => aspect.id === "transcendent")) transcended = false;
   const changes = inUseChanges(Array.from(actor.items), item, true, { transcended, beside });
   if (!changes) return null;
   const own = { _id: item.id, "system.active": true };
@@ -2343,11 +2354,14 @@ export async function releaseStates(actor) {
  * What a State lost past what its Transformations gave (`states`, releaseStates') as they were left - `leavesStates:` takes it whole, Explosive
  * Fury (5)'s Raging: each clock it had, then the levels with none. As restoreStates takes them, `takenWith` one of those left.
  */
-export function statesTaken(before, now, states, itemId) {
-  const out = [];
+export function statesTaken(before, now, states, itemId, lines = []) {
+  // One had until a Line is left (`statesWhileLine`), gone with it: a level each, its mark with it.
+  const byLine = (before?.lines ?? []).filter(entry => !lines.some(left => (left.line === entry.line) && (left.state === entry.state)));
+  const out = byLine.map(entry => ({ kind: "state", key: entry.state, levels: 1, takenWith: itemId, whileLine: entry.line }));
   for (const [key, level] of Object.entries(before?.states ?? {})) {
     let gone = (Number(level) || 0) - (Number(now?.[key]) || 0)
-      - states.filter(entry => entry.key === key).reduce((sum, entry) => sum + Math.max(1, Number(entry.levels) || 1), 0);
+      - [...states, ...byLine.map(entry => ({ key: entry.state }))].filter(entry => entry.key === key)
+        .reduce((sum, entry) => sum + Math.max(1, Number(entry.levels) || 1), 0);
     for (const entry of (before.timed ?? []).filter(each => (each.kind === "state") && (each.key === key) && !each.transformation && !each.on)) {
       if (gone <= 0) break;
       const levels = Math.min(gone, Math.max(1, Number(entry.levels) || 1));
@@ -2364,8 +2378,11 @@ export async function restoreStates(actor, entries) {
   const { raiseState } = await import("./conditions.mjs");
   for (const entry of entries ?? []) {
     const added = await raiseState(actor, entry.key, Math.max(1, Number(entry.levels) || 1));
-    const { takenWith, noClock, ...clock } = entry;
-    if (added && !noClock) await actor.update({ "system.timed": [...(actor.system.timed ?? []), { ...clock, levels: added }] });
+    const { takenWith, noClock, whileLine, ...clock } = entry;
+    if (added && whileLine) {
+      await actor.setFlag("dbu-ttrpg", "statesWhileLine", [...Array.from(actor.getFlag?.("dbu-ttrpg", "statesWhileLine") ?? []), { state: entry.key, line: whileLine }]);
+    }
+    else if (added && !noClock) await actor.update({ "system.timed": [...(actor.system.timed ?? []), { ...clock, levels: added }] });
   }
 }
 
@@ -2380,7 +2397,7 @@ function alongsideOf(actor, item) {
  */
 function alongsideLeaving(actor, leavingIds, enteringId = null) {
   const leaving = new Set(leavingIds);
-  if (!leavingIds.some(id => kindOf(fileOf(actor.items.get(id))) !== "awakening")) return [];
+  if (!transformationItems(actor).some(each => leaving.has(each.id) && (kindOf(fileOf(each)) !== "awakening"))) return [];
   return transformationsInUse(actor).filter(each => fileOf(each)?.onlyAlongside && !leaving.has(each.id) && (each.id !== enteringId))
     .map(each => each.id);
 }

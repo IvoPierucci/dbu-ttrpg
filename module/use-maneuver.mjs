@@ -5729,8 +5729,8 @@ async function treatAlly(actor, ally, maneuver) {
   }
 
   const poisoned = (Number(ally.system.conditions?.poisoned) || 0) > 0;
-  const chosen = poisoned ? await askTreatment(actor, ally) : { cure: false };
-  if (!chosen) return false;
+  // Closed or left unanswered: healed in full - the Maneuver is paid for by now.
+  const chosen = (poisoned ? await askTreatment(actor, ally) : null) ?? { cure: false };
 
   // Battlefield Doctor (2): a Combat Condition off them, asked - said with the healing.
   const removed = await askDoctorRemoval(actor, ally);
@@ -5769,8 +5769,9 @@ async function healAlly(actor, ally, maneuver, halved, removed = "") {
   const rolled = halved ? Math.floor(roll.total / 2) : roll.total;
 
   const { requestActorUpdate } = await import("./chat.mjs");
-  const { value, max } = ally.system.life;
-  const given = Math.min(max, value + rolled) - value;
+  // To as high as theirs may go (Monstrous Vitality (2)'s ceiling), and never less than they have.
+  const { value, max, ceiling } = ally.system.life;
+  const given = Math.max(0, Math.min(ceiling ?? max, value + rolled) - value);
   if (given > 0) await requestActorUpdate(ally, { "system.life.value": value + given });
 
   await roll.toMessage({
@@ -5805,12 +5806,13 @@ async function askDoctorRemoval(actor, target) {
     [...held.map(condition => ({ value: condition.key, label: condition.name })), { value: "none", label: "None" }]);
   const condition = held.find(each => each.key === picked);
   if (!condition) return "";
+  // Held where it is (a Grapple's Guard Down, a Taser's Prone): not taken off, and the use not spent.
+  if ((await setCondition(target, condition.key, 0)) === false) return "";
   await actor.setFlag("dbu-ttrpg", "doctorRound", round);
-  await setCondition(target, condition.key, 0);
   return condition.name;
 }
 
-/** The Treatment's one question, of a Poisoned Ally: heal in full, or halve it and take the poison off. Null if backed out. */
+/** The Treatment's one question, of a Poisoned Ally: heal in full, or halve it and take the poison off. Null if closed. */
 async function askTreatment(actor, ally) {
   const { askPlayerChoice } = await import("./chat.mjs");
   const chosen = await askPlayerChoice(actor, `${actor.name}: Treatment - ${ally.name} is Poisoned`, [
