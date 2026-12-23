@@ -541,7 +541,7 @@ const PREDICATE_NAMES = new Set([
   "enteredThrough",
   // One of the same Trait's effects used this Round, by its place; an Aspect had through a Mastered Transformation.
   "blockUsed", "aspectMastered",
-  "clashWith", "attackerSuffers", "struckSuffers", "targetsAllSuffer", "opponentSuffers", "studying", "ignoresState", "ignoresCondition",
+  "clashWith", "attackerSuffers", "struckSuffers", "knockedSuffers", "targetsAllSuffer", "opponentSuffers", "studying", "ignoresState", "ignoresCondition",
   "aspectInUse", "inOriginalOf", "inTransformation", "enteredKind", "aspectLost", "enhancementsAtLeast", "awakeningsNamedAtLeast", "transformedTierAtLeast", "ignoresAspect",
   // The Maneuver declared has that many ranks of an Advantage or more (Refined Control's "the Efficiency Advantage or 2+ ranks of Homing").
   "advantageRanksAtLeast"

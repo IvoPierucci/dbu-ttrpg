@@ -32,11 +32,11 @@ if (hasResource("revengepoints") && revengepoints.stacks >= 2) {
     allow maneuver.tuffle-supremacy-instant;
 }
 
-# (4) The Energy Charge Maneuver, once a Round: 2 Revenge Points for another Energy Charge from it.
+# (4) The Energy Charge Maneuver, once a Round: 2 Revenge Points for another Energy Charge from it - spent once it is
+# there: an attack that holds no more takes none.
 [triggered/declare-maneuver, 1/round, effect 4]
 requires using("energy-charge") && revengepoints.stacks >= 2;
-spendRevengePoints(2);
-moreEnergyCharge();
+moreEnergyCharge(revengepoints, 2);
 
 # (5) With the Power Up, once an Encounter: the Superior State till the start of your next turn - or, (1), the Surging State, your Inferior its Focus, which asked.
 [triggered/power, 1/encounter, effect 5]

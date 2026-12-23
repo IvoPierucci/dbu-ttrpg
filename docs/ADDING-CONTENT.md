@@ -214,7 +214,7 @@ Special Maneuver.
 - **What a declaration puts on its attack:** `attack.damageAttributeAgain += 1`, `attack.hits = true`, `attack.lethal = true` (never reduced), `attack.damageAttribute.agility = true`, `attack.advantage.charging-assault = true`.
   Any time another Attribute may be the Damage Attribute: `allow damageAttribute.may.personality`, its Wound with it `damageAttribute.mayWound.personality`.
 - **A stack lost only once the attack is over:** `oweStacks(superpower, 1)`. **A mark of one Attacking Maneuver of yours:** `attackMark: true` in its file (`counterMark: true` for one of a Counter Maneuver of yours).
-- **Against one suffering from a Condition:** `combatRolls.vsSuffering.<id>`; `attackerSuffers`, `struckSuffers`, `targetsAllSuffer`, `opponentSuffers` ask it. How many Super Stacks: `superStackCount`.
+- **Against one suffering from a Condition:** `combatRolls.vsSuffering.<id>`; `attackerSuffers`, `struckSuffers`, `knockedSuffers`, `targetsAllSuffer`, `opponentSuffers` ask it. How many Super Stacks: `superStackCount`.
 
 ### Gear, Qualities and Environments
 `traits/gear/`, `traits/crafting/` (Apparel and Weapon Qualities), `traits/qualities/` (Environmental Qualities) and

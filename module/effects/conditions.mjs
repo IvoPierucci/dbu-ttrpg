@@ -1095,10 +1095,11 @@ const PREDICATES = {
   /** The Clash lost was a Might Clash (`might`), or answered with one of those Saving Throws (clash-lost's). */
   clashWith: (scope, ...kinds) => kinds.map(kind => String(kind?.value ?? kind ?? "")).some(kind => (kind === scope.context?.clashCategory)
     || (Boolean(kind) && (kind === scope.context?.clashSave))),
-  /** That Combat Condition on whoever makes the attack this Moment says; on one it hit; on every one it targets; on an Opponent on the scene. */
+  /** That Combat Condition on whoever makes the attack this Moment says; on one it hit; on the one it knocked through; on every one it targets; on an Opponent on the scene. */
   attackerSuffers: (scope, id) => suffers(globalThis.fromUuidSync?.(scope.context?.attackerUuid ?? ""), id),
   struckSuffers: (scope, id) => (scope.context?.struck ?? []).map(uuid => globalThis.fromUuidSync?.(uuid))
     .some(who => who && areOpponents(who, scope.data?.parent) && suffers(who, id)),
+  knockedSuffers: (scope, id) => suffers(globalThis.fromUuidSync?.(scope.context?.knockedUuid ?? ""), id),
   targetsAllSuffer: (scope, id) => (targets => (targets.length > 0) && targets.every(who => areOpponents(who, scope.data?.parent) && suffers(who, id)))(
     targetActors(scope)),
   opponentSuffers: (scope, id) => opponentsOnScene(scope.data?.parent).some(who => suffers(who, id)),

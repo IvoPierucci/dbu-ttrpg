@@ -360,6 +360,27 @@ const part = (actor, slot, source) => (actor.system.effects.slots[slot]?.parts ?
   check("Inherited Love (8): 1(T) for each of 3 stacks of Love", [loving.system.attributes.personality.mod - loved, loving.system.timed.length], [3 * tier, 3]);
 }
 
+// --- A price is spent only on what is had (found reviewing them, 2026-12-23) ----------------------------------------------------------------------
+{
+  const chargeOn = async charges => {
+    const actor = on("super-tuffle", "monster-form", { system: { resources: { revengepoints: { stacks: 4, max: 9 } } } });
+    await actor.createEmbeddedDocuments("Item", [{ _id: rid(), name: "Basic Attack", type: "maneuver", flags: { "dbu-ttrpg": { sourceId: "basic-attack" } }, system: { attacking: true } }]);
+    const held = Array.from(actor.items).find(each => each.name === "Basic Attack");
+    await actor.update({ "system.charging": { maneuverId: held.id, profile: "simple", foundation: "", charges, uses: 1 } });
+    const entry = REG.reactiveFor(actor).find(each => (each.sourceName === "Tuffle Supremacy") && (Number(each.program.blocks[0].modifiers?.effect) === 4));
+    await CHAT.fireChosen(actor, "declare-maneuver", { maneuver: { id: "energy-charge" } }, [entry.blockId]);
+    return [actor.system.charging.charges, actor.system.resources.revengepoints.stacks];
+  };
+  check("Tuffle Supremacy (4): a Charge more for 2 Revenge Points; at the most one can hold, neither", [await chargeOn(1), (([charges, left]) => [charges > 1, left])(await chargeOn(40))], [[2, 2], [true, 4]]);
+  check("Tuffle Supremacy (3): its Revenge Points and its use back where nothing is taken; Sparks of Red (4), Dangerous Amplification: none with no Power Up left",
+    [getTrait("tuffle-supremacy-instant").stacksCost, getTrait("tuffle-supremacy-instant").handsOver, getTrait("principles-of-kaioken-power-up").makes, getTrait("amplified-power-up").makes],
+    ["revengepoints 2", "all", "power-up", "power-up"]);
+  const winged = on("awakened-wings", "monster-form"), slow = on("awakened-potential", "monster-form", { system: { conditions: { slowed: 1 } } }), quick = on("awakened-potential", "monster-form");
+  const { compile } = await import(modUrl("effects/parser.mjs"));
+  const asks = who => COND.evaluate(compile('[automatic/knock-through]\nrequires knockedSuffers("slowed");\nremove(slowed);').program.blocks[0].requires, { data: winged.system, context: { knockedUuid: who.uuid }, errors: [] });
+  check("Temporal Ascension (6): Slowed for the one hit while Slowed alone, not another it knocked through", [asks(slow), asks(quick)], [true, false]);
+}
+
 // --- Pinned: what is drawn on cards, which no harness here reaches ---------------------------------------------------------------------------------
 {
   const CH = read("module", "chat.mjs"), UM = read("module", "use-maneuver.mjs");

@@ -12,12 +12,12 @@ text: >
 
 ---
 
-# Off as the next attack is declared, or once it has done what it does.
+# Off as the next attack is declared, or once it has done what it does - to the one hit while Slowed, not to another it targeted.
 [automatic/declare-maneuver]
 requires attackingManeuver;
 remove(temporal-ascension-mark);
 
 [automatic/knock-through]
-requires knockedOpponent;
+requires knockedOpponent && knockedSuffers("slowed");
 markKnocked(slowed, 1, start);
 remove(temporal-ascension-mark);

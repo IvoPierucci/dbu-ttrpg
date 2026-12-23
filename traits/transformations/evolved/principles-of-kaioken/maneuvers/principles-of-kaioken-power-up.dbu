@@ -8,6 +8,8 @@ requiresTarget: false
 usageLimit: 1/round
 # Sparks of Red (4)'s, open while it applies.
 special: true
+# The Maneuver it makes: with no uses of it left, none of this one, and its Life Points not spent.
+makes: power-up
 source: Core Rule
 description: >
   4(bT) Life Points spent: the Power Up Maneuver as an Instant Maneuver.

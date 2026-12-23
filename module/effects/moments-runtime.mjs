@@ -1242,10 +1242,19 @@ async function runVerb(actor, call, context) {
     case "recoveryForCounters": return (await import("../chat.mjs")).recoveryForCounters(actor, Number(args[0]) || 1, Number(args[1]) || 0, call?.use ?? null);
     case "studiedAllySurging": return (await import("../chat.mjs")).studiedAllySurging(actor, call?.use?.name ?? "");
     case "defeatKnocked": return (await import("../chat.mjs")).defeatKnocked(actor, context?.knockedUuid);
-    case "spendRevengePoints": return (await import("../chat.mjs")).spendRevengePoints(actor, Number(args[0]) || 1);
     case "superiorOrSurgingInferior": return (await import("../chat.mjs")).superiorOrSurgingInferior(actor, String(args[0] ?? "turn"), call?.use?.name ?? "");
     case "oweStacks": return (await import("../chat.mjs")).oweStacks(actor, String(args[0] ?? ""), Number(args[1]) || 1);
-    case "moreEnergyCharge": return (await (await import("../use-maneuver.mjs")).declareCharge(actor)) ? undefined : UNSPENT;
+    case "moreEnergyCharge": {
+      // Its price, a Resource and how many, once the Charge is there: at the most one can hold, or its window closed, none is taken.
+      const [stack, many] = [String(args[0] ?? ""), Math.max(1, Number(args[1]) || 1)];
+      const held = () => Number(actor.system.resources?.[stack]?.stacks) || 0;
+      if (stack && (held() < many)) return UNSPENT;
+      if (!await (await import("../use-maneuver.mjs")).declareCharge(actor)) return UNSPENT;
+      const C = stack ? await import("../chat.mjs") : null;
+      if (stack === "revengepoints") await C.spendRevenge(actor, many);
+      else if (stack) await C.setResource(actor, stack, held() - many);
+      return undefined;
+    }
     case "noteWhileIn": {
       // Kept on the Transformation this effect is of, until it is left (`$row.noted`).
       const T = await import("../transformations.mjs");

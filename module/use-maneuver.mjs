@@ -9000,6 +9000,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (at >= 0) await actor.update({ "system.usedManeuvers": uses.filter((entry, index) => index !== at) });
     return false;
   }
+  // Priced in Revenge Points, and not given back: what answers those spent (Hate Empowerment (2)).
+  {
+    const [costName, costCount] = String(getTrait(maneuver.id)?.stacksCost ?? "").trim().split(/\s+/);
+    if (costName === "revengepoints") await (await import("./chat.mjs")).revengeSpent(actor, Number(costCount) || 1);
+  }
   // The Hype Maneuver used - Show Stopping Performance's Options: Automatic, or asked in a window. Before its card, so what
   // they give back is said on it, and before the last Maneuver is written over (Explosive Performance's).
   // The Brace used - Team Survivalist (3): Automatic, or asked in a window.

@@ -968,10 +968,6 @@ export const VERBS = Object.freeze({
     args: [0, 0],
     doc: "Whoever this Moment says was knocked through: their Life Points to their minimum, and Defeated (Flash of Dominance (3); chat.mjs defeatKnocked)."
   },
-  spendRevengePoints: {
-    args: [1, 1],
-    doc: "So many Revenge Points spent, as any are (Hate Empowerment (2) answering); without that many, nothing (Tuffle Supremacy (3)(4); chat.mjs)."
-  },
   superiorOrSurgingInferior: {
     args: [1, 1], names: [0], wantsUse: true,
     doc: "The Superior State, or the Surging State with this Round's Inferior its Focus, which asked, for that duration (Tuffle Supremacy (1); chat.mjs)."
@@ -981,8 +977,8 @@ export const VERBS = Object.freeze({
     doc: "So many stacks of a Resource lost once the attack being made - yours, or one at you - is over (Chosen by Power (5)(6); chat.mjs oweStacks)."
   },
   moreEnergyCharge: {
-    args: [0, 0],
-    doc: "Another Energy Charge from this use of the Energy Charge Maneuver, on the attack it charges (Tuffle Supremacy (4))."
+    args: [0, 2], names: [0],
+    doc: "Another Energy Charge from this use of the Energy Charge Maneuver, on the attack it charges - for so many stacks of a Resource, spent once it is there (Tuffle Supremacy (4))."
   },
   noteWhileIn: {
     args: [0, 0], wantsUse: true,

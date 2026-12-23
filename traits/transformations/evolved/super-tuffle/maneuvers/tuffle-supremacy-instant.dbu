@@ -8,6 +8,9 @@ requiresTarget: false
 usageLimit: 1/round
 # Tuffle Supremacy (3)'s, open while it applies.
 special: true
+# Its Revenge Points and its use back where none of them is taken.
+stacksCost: revengepoints 2
+handsOver: all
 source: Core Rule
 description: >
   2 Revenge Points: the Movement, the Power Up or the Energy Charge Maneuver as an Instant Maneuver.
@@ -21,5 +24,4 @@ text: >
 ---
 
 [on used]
-spendRevengePoints(2);
 instantOneOf(movement, power-up, energy-charge);

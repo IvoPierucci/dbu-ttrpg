@@ -27438,6 +27438,12 @@ export async function spendRevenge(actor, amount) {
   const spent = Math.min(held, Math.max(0, Number(amount) || 0));
   if (!spent) return 0;
   await setResource(actor, "revengepoints", held - spent);
+  await revengeSpent(actor, spent);
+  return spent;
+}
+
+/** What answers Revenge Points spent - apart, for a Maneuver priced in them (`stacksCost`): asked once it is not given back. */
+export async function revengeSpent(actor, spent) {
   if ((actor.system?.effects?.slots?.["hate.soak"] === true) && (spent >= 2)) {
     const had = Number(actor.system.conditions?.hated) || 0;
     const added = Math.min(Math.floor(spent / 2), 4 - had);
@@ -27447,7 +27453,6 @@ export async function spendRevenge(actor, amount) {
       await expiresAt(actor, "hated", "start-of-next-turn", added);
     }
   }
-  return spent;
 }
 
 /**
@@ -50219,14 +50224,6 @@ export async function defeatKnocked(actor, knockedUuid) {
   if (!knocked?.system?.life || knocked.system.defeated) return UNSPENT;
   await requestActorUpdate(knocked, { "system.life.value": Number(knocked.system.life.min) || 0 });
   return settledNote({ speaker: ChatMessage.getSpeaker({ actor }) }, `${knocked.name}: Life Points to their minimum, and Defeated.`);
-}
-
-/** So many Revenge Points spent for an effect (chat.mjs spendRevenge) - without that many, nothing. */
-export async function spendRevengePoints(actor, amount) {
-  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
-  const n = Math.max(1, Number(amount) || 1);
-  if ((Number(actor?.system?.resources?.revengepoints?.stacks) || 0) < n) return UNSPENT;
-  await spendRevenge(actor, n);
 }
 
 /**
