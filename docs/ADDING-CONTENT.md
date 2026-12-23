@@ -93,6 +93,8 @@ Special Maneuver.
   - `<id>.dbu` holds the header (`type`, `subtype`, `racial`, `prerequisites`, `tier`, `stress`, `aspects`, `bonuses`,
     `maxStacks` for Awakenings, `variantOf`, `initial` (a Special Enhancement's Initial Enhancement), `onlyAlongside`, `line`/`stage`,
     `grades`...) and the whole page's text.
+  - The Add window (transformation-menu.mjs) lists it by its type and Race by itself: an Evolved Stage under the Race its one Form has or its
+    Prerequisites name. `menuRace: Saiyan` where the site's menu has it under another than those say (Warrior of Sadala: Any Race may have it).
   - `traits/<trait>.dbu` holds each Transformation Trait, with `slot: trait|burst|mastery|transcendent|legendary`,
     `mastery: N`, `replaces: <name>` (in a Variant) and `constant: N`. A Super Awakening's Grand Awakening is `slot: grand` with
     `grandTrigger: N` (its Grand Trigger effect, which calls `grandTrigger()` once met; the rest applies only once the Full
