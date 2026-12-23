@@ -377,6 +377,9 @@ export async function setCondition(actor, key, stacks) {
     ui.notifications?.info(`${actor.name} cannot gain Combat Conditions right now (${definition.name}).`);
     return false;
   }
+  // "If you would gain ... you may instead ..." (`triggered/would-gain/<it>`): asked of whoever plays them - on the GM's client where they are not
+  // yours. Taken, nothing is gained.
+  if ((wanted > current) && combatConditionKey(key) && await (await import("./chat.mjs")).gainedInstead(actor, key, wanted)) return false;
   const conditions = { ...actor.system.conditions };
 
   if (wanted <= 0) delete conditions[key];

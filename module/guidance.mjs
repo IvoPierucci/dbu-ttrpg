@@ -59,10 +59,19 @@ export function withinAreaOfRule(actor, test = () => true) {
  * several are (From the Stars (3)'s "the nearest Opponent"). None off a scene.
  */
 export function nearestOpponents(actor) {
+  return nearestOf(actor, other => areOpponents(other, actor));
+}
+
+/** The Characters nearest to them, whatever their side (Rampaging's 2nd level). */
+export function nearestCharacters(actor) {
+  return nearestOf(actor, () => true);
+}
+
+function nearestOf(actor, wanted) {
   const from = tokenOf(actor);
   if (!from) return [];
   const gaps = [...new Map((globalThis.canvas?.tokens?.placeables ?? [])
-    .filter(token => token.actor && (token.actor.uuid !== actor.uuid) && !token.actor.system?.defeated && areOpponents(token.actor, actor))
+    .filter(token => token.actor && (token.actor.uuid !== actor.uuid) && !token.actor.system?.defeated && wanted(token.actor))
     .map(token => [token.actor.uuid, { actor: token.actor, gap: gapBetween(from.document ?? from, token.document ?? token) }])).values()]
     .filter(entry => entry.gap !== null);
   const least = Math.min(...gaps.map(entry => entry.gap));
@@ -79,6 +88,15 @@ export function opponentsWithin(actor, gap) {
   return [...new Map((globalThis.canvas?.tokens?.placeables ?? [])
     .filter(token => token.actor && (token.actor.uuid !== actor.uuid) && !token.actor.system?.defeated
       && areOpponents(token.actor, actor) && ((gapBetween(from.document ?? from, token.document ?? token) ?? 99) <= gap))
+    .map(token => [token.actor.uuid, token.actor])).values()];
+}
+
+/** Every other Character on the scene with `gap` Squares or fewer between them and `actor`, whatever their side - Defeated or not. */
+export function charactersWithin(actor, gap) {
+  const from = tokenOf(actor);
+  if (!from) return [];
+  return [...new Map((globalThis.canvas?.tokens?.placeables ?? [])
+    .filter(token => token.actor && (token.actor.uuid !== actor.uuid) && ((gapBetween(from.document ?? from, token.document ?? token) ?? 99) <= gap))
     .map(token => [token.actor.uuid, token.actor])).values()];
 }
 

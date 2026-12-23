@@ -32,7 +32,7 @@ if ($G >= 4) {
 }
 
 # (5) Ending your turn in its 6th Grade: the Transformation Maneuver out of sequence - a button on your latest card, its window listing only
-# Kaioken, any Grade lower than the 6th (the user's, 2026-12-12). (7) Threshold effects from its own Life Point Cost: the table's.
+# Kaioken, any Grade lower than the 6th (the user's, 2026-12-12).
 [automatic/end-of-turn, effect 5]
 requires $G >= 6;
 offerTransformationInto("This gradeBelow:6");
@@ -40,3 +40,8 @@ offerTransformationInto("This gradeBelow:6");
 # (6) Entering the Entrusted State: the Transformation Maneuver out of sequence, its window listing only Kaioken, held to its 6th Grade.
 [triggered/state/entrusted, outOfSequence, effect 6]
 transformationOutOfSequence("This grade:6");
+
+# (7) Knocked through a Health Threshold by its Life Point Cost, once an Encounter: your effects answer it as if an Opponent's Attacking Maneuver
+# had - whose, asked as it is paid (Crimson Sacrifice's block; moments-runtime.mjs writeStateful).
+[passive, effect 7]
+allow lifeCost.asKnocked;

@@ -298,6 +298,8 @@ function applyRequest(request) {
     case "zone": return applyZone(request.zone);
     // A Feature made, changed or taken off by a player who may not (feature-tokens.mjs).
     case "feature": return applyFeature(request.request ?? {});
+    // A Combat Condition put on a character by a client that may not ask them what it could be instead (gainedInstead).
+    case "setCondition": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? import("./conditions.mjs").then(({ setCondition }) => setCondition(who, request.key, request.stacks)) : null; }
     case "answerFor": return answerFor(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {});
     case "payOwedBattleBorn": { const who = fromUuidSync(request.actorUuid ?? ""); return who ? payOwedBattleBorn(who) : null; }
     case "fireBlocks": return fireBlocks(fromUuidSync(request.actorUuid ?? ""), request.moment, request.context ?? {}, request.blocks ?? []);
@@ -10089,7 +10091,7 @@ export async function answerCounter(actor) {
   // Not what makes one free: that is answered as it is paid (counterFree), with the Maneuver and the Option its `requires` names. Held here too,
   // its use was spent on any Counter Maneuver, before it was paid for, and the Counter Action went all the same.
   const all = triggersFor(actor, ["counter-maneuver"]).filter(entry => !(entry.program.blocks ?? [])
-    .some(block => (block.statements ?? []).some(statement => statement.allow && (statement.what === "counter.free"))));
+    .some(block => (block.statements ?? []).some(statement => statement.allow && ["counter.free", "counter.determined"].includes(statement.what))));
   // A [Passive] "for the duration of your Counter Maneuvers", written `[automatic/counter-maneuver]`: held without asking, no use of it spent.
   const passive = reactiveFor(actor).filter(entry => entry.available && (entry.program.blocks ?? []).some(block => (block.mode === "automatic")
     && (String(block.moment ?? "") === "counter-maneuver"))).map(entry => entry.blockId);
@@ -10217,7 +10219,33 @@ function unarmedTriggers(actor, moment, context = {}, { unmet = false } = {}) {
 /** Whether what a Triggered effect `requires` is so, for this character and what the Moment tells. */
 function requiresMet(actor, entry, context = {}) {
   const requires = entry.program.blocks?.[0]?.requires;
-  return !requires || evaluateCondition(requires, { data: actor.system, context, errors: [] });
+  return !requires || evaluateCondition(requires, { data: actor.system, context, errors: [], use: useOf(entry) });
+}
+
+/**
+ * A Combat Condition about to be gained that an effect may turn into something else (`would-gain/<key>`): which, asked; taken, true - it is not
+ * gained. Another's: the whole of it left to the GM's client (true: nothing to write here).
+ */
+export async function gainedInstead(actor, key, stacks = 1) {
+  const moment = `would-gain/${key}`;
+  const entries = unarmedTriggers(actor, moment).filter(entry => entry.available !== false);
+  if (!entries.length) return false;
+  if (!actor.isOwner) {
+    if (!game.users.activeGM || game.user.isGM) return false;
+    game.socket.emit(CHANNEL, { type: "setCondition", actorUuid: actor.uuid, key, stacks });
+    return true;
+  }
+  const name = getTrait(key)?.name ?? key;
+  const picked = await askPlayerChoice(actor, `${actor.name}: ${name} about to be gained`, [
+    ...entries.map(entry => ({ value: entry.blockId, label: `${entry.sourceName} instead` })), { value: "gain", label: `Gain ${name}` }],
+  { text: entries.map(entry => `${entry.sourceName}: ${entryEffectLine(entry)}`).join(" ") });
+  if (!entries.some(entry => entry.blockId === picked)) return false;
+  return Boolean((await fireChosen(actor, moment, { condition: key }, [picked]))?.fired);
+}
+
+/** Which effect is asking, for what its `requires` asks of itself (usedLastRound). */
+function useOf(entry) {
+  return { sourceId: entry.sourceId, block: entry.program.blocks?.[0]?.index ?? 0, name: entry.sourceName ?? "" };
 }
 
 /** Who answers for a character: an active player who owns it, or else the active GM. */
@@ -10449,7 +10477,7 @@ function hitTriggers(actor, attack, side) {
   const context = { maneuver: { id: attack.maneuverId }, attackerUuid: attack.attackerUuid ?? "" };
   return triggersFor(actor, TRIGGER_STAGES.hit[side] ?? []).filter(entry => {
     const requires = entry.program.blocks?.[0]?.requires;
-    return !requires || evaluateCondition(requires, { data: actor.system, context, errors: [] });
+    return !requires || evaluateCondition(requires, { data: actor.system, context, errors: [], use: useOf(entry) });
   });
 }
 
@@ -12972,7 +13000,7 @@ export function dealDamageChoices(target, own, attack = null) {
   const overkill = (own?.overkillOffer ?? []).map(id => reactiveFor(target).find(entry => entry.blockId === id)).filter(entry => entry?.available);
   const incorporeal = Boolean(own?.incorporealOffer) && ((Number(target.system?.states?.incorporeal) || 0) > 0);
   // What lowers the Damage by an amount (the damage-cut Moment - Unending (3)'s Surgency): ticked, it is taken that much less.
-  const cut = ((Number(own?.damage) || 0) > 0) ? unarmedTriggers(target, "damage-cut").filter(entry => entry.available !== false) : [];
+  const cut = ((Number(own?.damage) || 0) > 0) ? unarmedTriggers(target, "damage-cut", { damage: Number(own.damage) || 0 }).filter(entry => entry.available !== false) : [];
   const taken = DAMAGE_MOMENTS.taken.flatMap(moment => unarmedTriggers(target, moment));
   const none = DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment));
   // What answers taking Damage by where it leaves their Life Points (attack-damage - Pride of Sadala (4)): each read again as the window's
@@ -13196,10 +13224,17 @@ async function dealDamageWindow(message, target, attack) {
   let chaosOverride = chaosHalved ? Math.floor(base / 2) : damageOverride;
   // What lowers it by an amount, ticked (damage-cut): fired now, the Damage that much less - none of it below nothing.
   if (!cancelled && (chosen.cut ?? []).length) {
-    const { slots } = await fireChosen(target, "damage-cut", {}, chosen.cut);
-    const by = Math.max(0, Math.floor(applySlot(slots ?? {}, "damage.cut", 0)));
-    chaosOverride = Math.max(0, (chaosOverride ?? (Number(own.damage) || 0)) - by);
-    if (by) lineMarks.loweredBy = by;
+    // One after another, each of what the ones before left - what looks at the Health Thresholds last (`overDeepestThreshold`).
+    const late = id => JSON.stringify(reactiveFor(target).find(entry => entry.blockId === id)?.program?.blocks?.[0] ?? null).includes("overDeepestThreshold");
+    let lowered = 0;
+    for (const id of [...chosen.cut].sort((a, b) => Number(late(a)) - Number(late(b)))) {
+      const damage = Math.max(0, chaosOverride ?? (Number(own.damage) || 0));
+      const { slots } = await fireChosen(target, "damage-cut", { damage }, [id]);
+      const by = Math.min(damage, Math.max(0, Math.floor(applySlot(slots ?? {}, "damage.cut", 0))));
+      chaosOverride = damage - by;
+      lowered += by;
+    }
+    if (lowered) lineMarks.loweredBy = lowered;
   }
   // What was dealt, on the line: what these answers left of it - the card told the whole of it before.
   if (chaosOverride !== null) lineMarks.damage = chaosOverride;
@@ -16640,14 +16675,16 @@ async function resolveSkillClash(message, clash) {
   const lifeless = !hidden && areOpponents(challenger, defender)
     && (((answered === "cognitive") && (defender.system.effects?.slots?.["lifeless.cognitive"] === true))
       || ((answered === "corporeal") && (defender.system.effects?.slots?.["fullMetal.corporeal"] === true)));
+  // "You automatically win all Clashes initiated by another Character that uses your Cognitive or Morale Saving Throw" (`clash.autoWin.<save>`).
+  const winning = !hidden && !lifeless && Boolean(answered) && (challenger.uuid !== defender.uuid) && (defender.system.effects?.slots?.[`clash.autoWin.${answered}`] === true);
   // Named on the card for what won it (`automatic`) - "God Ki", the Trait's name - not as a Karmic Save (the user's, 2026-12-03).
-  const wonBy = lifeless ? ((answered === "corporeal") ? "Full Metal Body" : "Lifeless Weapon")
+  const wonBy = winning ? slotSource(defender, `clash.autoWin.${answered}`) : lifeless ? ((answered === "corporeal") ? "Full Metal Body" : "Lifeless Weapon")
     : (defender.system.effects?.slots?.["concealment.autoSucceed"] === true) ? "Energy Core" : "God Ki";
-  let defenderSide = (hidden || lifeless)
+  let defenderSide = (hidden || lifeless || winning)
     ? { ...rolledDefence, succeeded: true, automatic: wonBy, lines: [...(rolledDefence.lines ?? []),
       noteLine((wonBy === "God Ki") ? "God Ki - it cannot be sensed" : wonBy)] }
     : rolledDefence;
-  let challengerResult = (hidden || lifeless) ? { ...challengerSide, succeeded: false } : challengerSide;
+  let challengerResult = (hidden || lifeless || winning) ? { ...challengerSide, succeeded: false } : challengerSide;
 
   // Heart of Courage (4): lost, a Might or Saving Throw Clash an Opponent opened - won instead, asked.
   if (await courageWins(clash, challenger, defender, { challenger: challengerResult, defender: defenderSide })) {
@@ -27793,6 +27830,15 @@ export async function determinedForAttack(actor) {
   const { enterState } = await import("./effects/moments-runtime.mjs");
   await enterState(actor, "determined", 1, "turn", DETERMINED_FOR);
 }
+/** Determined for an attack alone: out of it, its clock with it. Its attack done (attackDurationEnds) - or, never made, as a turn changes (combat.mjs). */
+export async function determinedAttackEnds(actor) {
+  const timed = [...(actor?.system?.timed ?? [])];
+  const at = timed.findIndex(determinedClock);
+  if (at < 0) return;
+  const [entry] = timed.splice(at, 1);
+  await actor.update({ "system.timed": timed });
+  await (await import("./conditions.mjs")).lowerState(actor, "determined", Math.max(1, Number(entry.levels) || 1));
+}
 const DETERMINED_FOR = "Determined for an Attacking Maneuver";
 const determinedClock = entry => (entry.kind === "state") && (entry.key === "determined") && (entry.source === DETERMINED_FOR);
 
@@ -27837,15 +27883,7 @@ async function attackDurationEnds(attack) {
     await setResource(attacker, "focusfatigue", (Number(attacker.system.resources?.focusfatigue?.stacks) || 0) + Number(attack.niceFatigue));
   }
   // Determined for it alone (determinedForAttack) - run out with the turn already, nothing more to leave.
-  if (attack.determinedNow) {
-    const timed = [...(attacker.system.timed ?? [])];
-    const at = timed.findIndex(determinedClock);
-    if (at >= 0) {
-      const [entry] = timed.splice(at, 1);
-      await attacker.update({ "system.timed": timed });
-      await (await import("./conditions.mjs")).lowerState(attacker, "determined", Math.max(1, Number(entry.levels) || 1));
-    }
-  }
+  if (attack.determinedNow) await determinedAttackEnds(attacker);
   // Saiyan-Raised (4): Superior "for the duration of this Attacking Maneuver" - Combat Cat (5)'s as well.
   for (const flag of ["saiyanSuperiorAttack", "combatCatSuperiorAttack"]) {
     if (!attacker.getFlag?.(SCOPE, flag)) continue;
@@ -28603,6 +28641,28 @@ export async function threeEyesDrop(actor) {
   if (surge) await useManeuver(actor, { ...surge, surgeKind: "ki" }, { outOfSequence: true });
 }
 
+/** Whose Attacking Maneuver it is as if they had been knocked through those by: an Opponent, asked - "none", or "" with none to name. */
+async function askKnocker(actor, crossed) {
+  const foes = [...new Map([...(canvas?.tokens?.placeables ?? []).map(token => token.actor),
+    ...Array.from(game.combat?.combatants ?? []).map(each => each.actor)]
+    .filter(other => other && (other.uuid !== actor.uuid) && areOpponents(other, actor)).map(other => [other.uuid, other])).values()];
+  return foes.length ? await askPlayerChoice(actor, `${actor.name}: knocked through ${crossed.map(key => DBUCharacterData.THRESHOLDS[key].label).join(", ")
+    } - your effects answer it as if by`, [...foes.map(other => ({ value: other.uuid, label: other.name })), { value: "none", label: "Nobody" }]) : "";
+}
+
+/** Deep Red (7): "Upon being knocked through a Health Threshold by paying the Life Point Cost, you may trigger any effects ... as if it was the result of an
+ * Opponent's Attacking Maneuver" - whose, asked, once an Encounter (`dbuKnockedAs`, combat.mjs announceThreshold); "" where not. `after`: their Life then. */
+export async function knockedAsOnce(actor, after) {
+  if (!game.combat?.started || (actor.getFlag?.(SCOPE, "knockedAsEncounter") === game.combat.id)) return "";
+  const keys = Object.keys(DBUCharacterData.THRESHOLDS), max = Number(actor.system.life?.max) || 0;
+  const at = value => keys.indexOf(DBUCharacterData.thresholdKey(value, max, typicalMinion(actor)));
+  const crossed = keys.slice(at(Number(actor.system.life?.value) || 0) + 1, at(after) + 1);
+  const by = crossed.length ? await askKnocker(actor, crossed) : "";
+  if (!by || (by === "none")) return "";
+  await actor.setFlag(SCOPE, "knockedAsEncounter", game.combat.id);
+  return by;
+}
+
 /**
  * Your Life Points lowered by up to `most`, how many asked, to regain as many Ki Points (`lifeToKi`). `safe` - Future Super Saiyan's Stand
  * Against Evil (3): "If this effect knocks you through a Health Threshold, you automatically succeed at the Steadfast Check for that Health
@@ -28631,11 +28691,7 @@ export async function lifeToKi(actor, most, mode = "", context = {}) {
   const after = keys.indexOf(DBUCharacterData.thresholdKey(value - lost, max, typicalMinion(actor)));
   const crossed = keys.slice(before + 1, after + 1);
   const ki = actor.system.ki ?? {};
-  const foes = (knocked && crossed.length) ? [...new Map([...(canvas?.tokens?.placeables ?? []).map(token => token.actor),
-    ...Array.from(game.combat?.combatants ?? []).map(each => each.actor)]
-    .filter(other => other && (other.uuid !== actor.uuid) && areOpponents(other, actor)).map(other => [other.uuid, other])).values()] : [];
-  const by = foes.length ? await askPlayerChoice(actor, `${actor.name}: knocked through ${crossed.map(key => DBUCharacterData.THRESHOLDS[key].label).join(", ")
-    } - your effects answer it as if by`, [...foes.map(other => ({ value: other.uuid, label: other.name })), { value: "none", label: "Nobody" }]) : "";
+  const by = (knocked && crossed.length) ? await askKnocker(actor, crossed) : "";
   const kiTo = (Number(ki.value) || 0) + lost;
   await actor.update({ "system.life.value": value - lost,
     "system.ki.value": knocked ? kiTo : Math.min(Number(ki.ceiling ?? ki.max) || 0, kiTo),
@@ -33590,7 +33646,7 @@ async function takeTechniqueOffer(message, actor, offer) {
     outOfSequence: true, targetUuid: offer.targetUuid ?? "",
     // Variable Champion (2)'s: Armed or Unarmed, and an Energy Charge.
     armedAs: offer.grants?.armedOnly ? "armed" : offer.grants?.unarmed ? "unarmed" : "",
-    extraCharges: Number(offer.grants?.charges) || 0 });
+    extraCharges: Number(offer.grants?.charges) || 0, determined: Boolean(offer.grants?.determined) });
   if (used) requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
   if (used && offer.grants?.feline) await requestActorUpdate(actor, { [`flags.${SCOPE}.felineRound`]: roundKey() });
   if (used && offer.grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.roundFlag}`]: roundKey() });
@@ -33943,6 +33999,8 @@ async function takeOffer(message, actor, offer) {
   if (offer.grants?.profileFoundation) maneuver = { ...maneuver, profileFoundation: offer.grants.profileFoundation };
   // Or a few of them - Tornado Attack's "Launching, Sweeping, or Elemental (Wind)".
   if (offer.grants?.profileChoices) maneuver = { ...maneuver, profileChoices: offer.grants.profileChoices, profilesGiven: true };
+  // Or the Determined State for its duration - Directed Anger (4)'s (use-maneuver.mjs declarationTaken).
+  if (offer.grants?.determined) maneuver = { ...maneuver, determinedFor: true };
 
   // "You cannot use any Special Maneuvers until you have gained access to them." Asked
   // here as well as at the sheet's door, because being handed a chance to use one is not
@@ -38346,7 +38404,8 @@ async function resolveAttackWork(message, attack) {
       offer: (counters === "signature")
         ? { actorUuid: uuid, actorName: name, maneuverId: "signature-technique",
             maneuverName: "Signature Technique (Counter)", targetUuid: attack.attackerUuid,
-            reason: "Cross Counter", technique: { via: "counter", feature: "counter" } }
+            reason: "Cross Counter", technique: { via: "counter", feature: "counter" },
+            ...(defenceFor(attack, uuid)?.determined ? { grants: { determined: true } } : {}) }
         : { actorUuid: uuid, actorName: name, maneuverId: "basic-attack", maneuverName: "Basic Attack",
             targetUuid: attack.attackerUuid, reason: "Cross Counter", ...crossCounterGrants(fromUuidSync(uuid), defenceFor(attack, uuid)) }
     });
@@ -38428,7 +38487,8 @@ function crossCounterGrants(actor, entry) {
       ...(entry?.fullCounter ? [{ label: "Full Counter (Might)", value: Number(entry.fullCounter) || 0 }] : [])] } : {}),
     ...(entry?.jolt ? { modifiers: [{ id: "jolt-counter", name: "Jolt Counter (Defense Value)", strikePerTier: 0, woundPerTier: 0,
       strikePerBaseTier: 0, woundPerBaseTier: 0, strikeFlat: Number(entry.joltValue) || 0, damageCategoryShift: 1, note: "",
-      atApparel: false, atWeapon: null }] } : {})
+      atApparel: false, atWeapon: null }] } : {}),
+    ...(entry?.determined ? { determined: true } : {})
   };
   return Object.keys(grants).length ? { grants } : {};
 }
@@ -44923,7 +44983,7 @@ function momentTriggers(actor, card) {
     : ((card.moment === "threshold") ? { threshold: card.threshold ?? "", from: card.thresholdFrom ?? "", knockerUuid: card.knockedBy ?? "" } : {});
   const holds = entry => {
     const requires = entry.program.blocks?.[0]?.requires;
-    return !requires || evaluateCondition(requires, { data: actor.system, context: asked, errors: [] });
+    return !requires || evaluateCondition(requires, { data: actor.system, context: asked, errors: [], use: useOf(entry) });
   };
   // Nor what is set Automatic: it answered this by itself already - Warrior's Pride's Battle Born at the Encounter's start
   // is not offered again on its card (the user's).
@@ -45092,7 +45152,12 @@ function renderMoment(message, html) {
       ? `Apply effects - ${actor.name}`
       : "Apply effects";
     apply.dataset.tooltip = "Trigger effects that answer this";
-    apply.addEventListener("click", () => answerMoment(message, card, actor));
+    apply.addEventListener("click", async () => {
+      await answerMoment(message, card, actor);
+      // Their own turn's start answered: what waits on what was chosen at it (turnSettled).
+      if ((card.moment === "start-of-turn") && (card.subjectUuid === actor.uuid)
+        && (message.getFlag(SCOPE, MOMENT_FLAG)?.applied ?? []).includes(actor.uuid)) await turnSettled(actor);
+    });
     buttons.append(apply);
   }
 
@@ -45288,6 +45353,41 @@ async function rollWeatherFor(message, card, actor) {
   });
 
   return strikeLightning(actor);
+}
+
+/** What answers the turn once it has begun and its start's choices are made (`turn-begun`) - Explosive Fury (5)'s. */
+function turnBegunBlocks(actor) {
+  return reactiveFor(actor).filter(entry => (entry.program.blocks ?? []).some(block => String(block.moment ?? "") === "turn-begun")).map(entry => entry.blockId);
+}
+
+/** As their turn begins (combat.mjs beginTurn): fired now where its card has nothing for them to choose - its lines, for that card -, else owed. */
+export async function turnChosen(actor) {
+  if (!turnBegunBlocks(actor).length) return [];
+  if (!momentTriggers(actor, { moment: "start-of-turn", subjectUuid: actor.uuid }).length) return turnBegun(actor);
+  await actor.setFlag(SCOPE, "turnOwes", roundKey());
+  return [];
+}
+
+async function turnBegun(actor) {
+  const { fireMoment, withAnnouncementsHeld } = await import("./effects/moments-runtime.mjs");
+  return withAnnouncementsHeld(["turn-begun"], () => fireMoment(actor, "turn-begun"));
+}
+
+/** The turn's card answered - or left unanswered, its first Maneuver used or the turn over: what was owed, once, said on that card. */
+export async function turnSettled(actor) {
+  if (!actor?.isOwner || !actor.getFlag?.(SCOPE, "turnOwes")) return;
+  const now = actor.getFlag(SCOPE, "turnOwes") === roundKey();
+  await actor.update({ ...unset(`flags.${SCOPE}.turnOwes`) });
+  // The last turn of a Round ends once the next has begun: that one's still.
+  if (!now && (game.combat?.started !== true)) return;
+  const lines = await turnBegun(actor);
+  const message = lines.length ? (game.messages?.contents ?? []).findLast(each => {
+    const card = each.getFlag?.(SCOPE, MOMENT_FLAG);
+    return (card?.moment === "start-of-turn") && (card.subjectUuid === actor.uuid);
+  }) : null;
+  if (!message) return;
+  const card = message.getFlag(SCOPE, MOMENT_FLAG);
+  return requestEdit(message, { type: "moment", moment: { ...card, lines: [...(card.lines ?? []), ...lines] } });
 }
 
 /** Apply what this character brings to a Moment, and note that they have. */
@@ -46085,8 +46185,32 @@ export async function rollToIgnoreAspect(actor, aspect, needed = 7) {
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
     flavor: `${name} (LV${level}): ${roll.total}${held ? ` - ${name} ignored until the start of ${actor.name}'s next turn` : ` - below ${needed}`}` });
   if (!held || !game.combat) return;
+  await ignoreUntilNextTurn(actor, id);
+}
+
+/** An Aspect ignored until the start of their next turn (`ignoredAspects`, transformations.mjs aspectIgnoredForNow) - in this Combat Round where their
+ * turn in it is still to come. */
+async function ignoreUntilNextTurn(actor, id) {
+  const turn = Number(game.combat.turn) || 0, mine = Array.from(game.combat.turns ?? []).findIndex(each => each.actor?.uuid === actor.uuid);
+  const round = Number(game.combat.round) || 0, own = (mine < 0) ? turn : mine;
   await actor.setFlag(SCOPE, "ignoredAspects", { ...(actor.getFlag(SCOPE, "ignoredAspects") ?? {}),
-    [id]: { combat: game.combat.id, round: Number(game.combat.round) || 0, turn: Number(game.combat.turn) || 0 } });
+    [id]: { combat: game.combat.id, round: (own > turn) ? round - 1 : round, turn: own } });
+}
+
+/** Rampaging: "you can spend 1 Karma Point to ignore the effects of the Rampaging Aspect until the start of your next turn" - and what it gave
+ * already, off. Unspent without the Karma. */
+export async function ignoreAspectForKarma(actor, aspect, gave = "") {
+  const { UNSPENT } = await import("./effects/moments-runtime.mjs");
+  const T = await import("./transformations.mjs");
+  const id = T.aspectId(aspect);
+  if (!actor || !game.combat || !await spendKarma(actor, { name: T.aspectFile(id)?.name ?? aspect, cost: 1 })) return UNSPENT;
+  await ignoreUntilNextTurn(actor, id);
+  const held = Number(actor.system.conditions?.[gave]) || 0;
+  if (held <= 0) return;
+  await (await import("./conditions.mjs")).setCondition(actor, gave, held - 1);
+  // With the clock it was on, which would take a later one off.
+  const timed = [...(actor.system.timed ?? [])], at = timed.findIndex(entry => (entry.kind === "condition") && (entry.key === gave) && !entry.on);
+  if (at >= 0) await actor.update({ "system.timed": timed.filter((entry, n) => n !== at) });
 }
 
 /**
@@ -47054,6 +47178,8 @@ async function defendAgainst(message, target, attack, then = chooseDefence, pres
     await target.setFlag(SCOPE, "zenCounterRound", { round: roundKey(), n: zenCount + 1 });
     jolt.zenCounter = Math.max(1, Number(target.system.tierOfPower) || 1);
   }
+  // Directed Anger (4): Determined for this Defend - the attack it hands over with it (crossCounterGrants).
+  if (["crossCounter", "crossCounterSignature"].includes(chosen.defence) && (target.system.timed ?? []).some(determinedClock)) jolt.determined = true;
   return then(message, target, chosen.defence, chosen.kiWager, chosen.foundation, parryWith, jolt);
 }
 
@@ -49353,7 +49479,9 @@ async function counterFree(actor, maneuver, amount = 1, extra = {}) {
     const armed = new Set(actor.system.armedTalents ?? []);
     held = triggersFor(actor, ["counter-maneuver"]).filter(entry => armed.has(entry.blockId)).filter(entry => {
       const scope = { data: actor.system, errors: [], context, queue: [] };
-      return collectReactive([{ ...entry, armed: true }], "counter-maneuver", scope, { mode: "triggered" }).slots?.["counter.free"] !== true;
+      const { slots } = collectReactive([{ ...entry, armed: true }], "counter-maneuver", scope, { mode: "triggered" });
+      // What enters the Determined State for it is settled as it is paid too, its Ki with it.
+      return (slots?.["counter.free"] !== true) && (slots?.["counter.determined"] !== true);
     }).map(entry => entry.blockId);
     if (held.length && actor.isOwner) await actor.update({ "system.armedTalents": [...armed].filter(id => !held.includes(id)) });
   }
@@ -49363,6 +49491,7 @@ async function counterFree(actor, maneuver, amount = 1, extra = {}) {
   } finally {
     if (held.length && actor.isOwner) await actor.update({ "system.armedTalents": [...new Set([...(actor.system.armedTalents ?? []), ...held])] });
   }
+  if (answered?.slots?.["counter.determined"] === true) await determinedForAttack(actor);
   if (answered?.slots?.["counter.free"] !== true) return false;
   ui.notifications.info(`${actor.name}: ${maneuver?.name ?? "the Counter Maneuver"} without its Counter Action${(amount === 1) ? "" : "s"}.`);
   return true;

@@ -15,4 +15,6 @@ text: >
 # the end of your next turn, in place of the smaller one entering the Raging State may have opened (chat.mjs steamCloud).
 [triggered/transform, 1/encounter, effect 1]
 enterStateLevel(raging, 3, next-turn);
+gain(burst-rage-mark);
+expires(burst-rage-mark, next-turn);
 steamCloud("destructive");

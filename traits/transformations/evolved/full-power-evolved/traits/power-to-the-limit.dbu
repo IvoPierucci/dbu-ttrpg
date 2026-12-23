@@ -16,10 +16,10 @@ text: >
 [passive, effect 1]
 power.max += 1;
 
-# (2) The Power Up with 1+ stacks of Power already, once a Round: a stack more (2+ now, the one it gave counted - my reading). "Not if
-# used during the last Combat Round": the table's.
+# (2) The Power Up with 1+ stacks of Power already, once a Round: a stack more (2+ now, the one it gave counted - my reading), but
+# where it was used during the last Combat Round.
 [triggered/power, 1/round, effect 2]
-requires power.stacks >= 2;
+requires power.stacks >= 2 && !usedLastRound;
 power.stacks += 1;
 expires(power, next-turn);
 

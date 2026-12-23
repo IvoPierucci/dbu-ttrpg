@@ -15,4 +15,11 @@ text: >
 ---
 
 [passive]
-superStacks += 1;
+if (!ignoresAspect("bulky")) {
+    superStacks += 1;
+}
+
+# Mastered - an Evolved Stage, its Original Form -: ignored on entering it, ticked on its card, till it is left.
+[triggered/transform, chosen]
+requires aspectMastered("bulky");
+ignoreAspectHere(bulky);

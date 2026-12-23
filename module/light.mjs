@@ -13,6 +13,7 @@
  */
 
 import { traitAside } from "./aside.mjs";
+import { charactersWithin, SPHERE_RADIUS } from "./guidance.mjs";
 
 export const LIGHT_LEVEL_MIN = -2;
 export const LIGHT_LEVEL_MAX = 2;
@@ -43,6 +44,11 @@ export function lightLevelOf(system, getTrait = null, { treated = true } = {}) {
       + (item.system?.chosen ?? []).filter(entry => entry.key === "option").reduce((more, entry) => more + towardOf(entry.value), 0), 0) : 0;
   const treatedLevel = (level > 0) ? Math.max(0, level - toward) : Math.min(0, level + toward);
   // Glowing: "you become a Light Source, increasing the Light Level by 1 Level within a Minor Sphere AoE (centered on you). This cannot increase
-  // the Light Level beyond Normal" - its own Square here; everyone else's in it, the table's (as a Torch's).
-  return ((system?.effects?.slots?.["light.glowing"] === true) && (treatedLevel < 0)) ? treatedLevel + 1 : treatedLevel;
+  // the Light Level beyond Normal" - its own Square's, and that of whoever stands within that Sphere (a Torch's, the table's).
+  return ((treatedLevel < 0) && ((system?.effects?.slots?.["light.glowing"] === true) || besideGlowing(system?.parent))) ? treatedLevel + 1 : treatedLevel;
+}
+
+/** Within the Minor Sphere of a Character who glows - somebody else, on the same scene. */
+function besideGlowing(actor) {
+  return Boolean(actor) && charactersWithin(actor, SPHERE_RADIUS.minor - 1).some(other => other.system?.effects?.slots?.["light.glowing"] === true);
 }

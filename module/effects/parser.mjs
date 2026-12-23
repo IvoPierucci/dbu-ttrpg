@@ -539,6 +539,8 @@ const PREDICATE_NAMES = new Set([
   // One with that Aspect in use (Unstoppable Legend's Super Saiyan Form); that Transformation in use; Enhancements, a Tier of Power asked.
   // The Transformation Maneuver that entered it, granted by the effect so named (chat.mjs leaveForPower) - Unleash It All (5).
   "enteredThrough",
+  // One of the same Trait's effects used this Round, by its place; an Aspect had through a Mastered Transformation.
+  "blockUsed", "aspectMastered",
   "aspectInUse", "inTransformation", "enteredKind", "aspectLost", "enhancementsAtLeast", "awakeningsNamedAtLeast", "transformedTierAtLeast", "ignoresAspect",
   // The Maneuver declared has that many ranks of an Advantage or more (Refined Control's "the Efficiency Advantage or 2+ ranks of Homing").
   "advantageRanksAtLeast"
@@ -616,6 +618,8 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   "defeatedBrood",
   // The Attacking Maneuver dodged an Opponent's (Caste Combat's Knight).
   "dodgedOpponent", "absoluteMiss",
+  // An effect used last Combat Round, one of the same Trait's used this one; the first to act of the Round; an Aspect of a Mastered one.
+  "usedLastRound", "noOneActedYet",
   // An Ally, not a Minion, within your Area of Rule (Afterlife Officials'); any Ally (Skilled Ogre's).
   "allyInAreaOfRule", "allyRuled",
   // On a Square adjacent to your Partner, an Ally (Synchronized Combatants').

@@ -27,8 +27,6 @@ gain(guard-down);
 expires(guard-down, start-of-next-turn);
 enterStateWhileIn(raging);
 
-# (5) Back to Angry without (1): the table's.
-
 # (2) In the Furious Level of the Raging State (or higher): no Health Threshold Penalties.
 [passive, effect 2]
 if (states.raging >= 2) {
@@ -52,3 +50,9 @@ if (thresholdUnpenalized) {
     soakValue += 1(T);
     wound += 1(T);
 }
+
+# (5) Your turn begun without (1) (its start-of-turn block, the 2nd here): back to the Angry Level - but where a Burst Limit holds it off
+# (Unleashed Rage, Vigorous Boil: the mark).
+[automatic/turn-begun, effect 5]
+requires (states.raging >= 2) && !blockUsed(2) && !hasCondition("burst-rage-mark");
+setStateLevel(raging, 1);

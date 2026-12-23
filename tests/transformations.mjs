@@ -265,6 +265,16 @@ check("capped at the Aspect's maximum (Growth 3 + 3)",
   check("Enhanced Save (All) beside another's: All alone - shared, not duplicated", [saves.params, T.aspectScript(saves).split("\n").filter(l => l.startsWith("save.")).length], [["All"], 1]);
   const drained = T.aspectScript(T.combineAspects({ items: [ssj2] }).find(a => a.id === "draining"));
   check("Draining in the God Ki State: Divine Ki Points down half of the Ki Points lost with it", [drained.includes('if (inState("god-ki")) {'), drained.includes("divineKi.value -= floor(min(ki.value, 3 * ")], [true, true]);
+  // Bulky, ignored on entering a Mastered one; Rampaging, for a Karma Point.
+  const bulk = transformation("oozaru", { active: true });
+  const bulked = { items: [bulk] };
+  const { transformationQuestion } = await import(pathToFileURL(path.join(ROOT, "module", "aside.mjs")).href);
+  const ignored = value => { bulk.system.choices = value ? [{ key: "choice:ignoredHere", value }] : []; return transformationQuestion("ignoresAspect", bulked, "bulky"); };
+  check("Bulky ignored where its row says so, another Aspect not", [ignored(""), ignored("bulky"), ignored("rampaging")], [false, true, false]);
+  bulk.system.choices = [];
+  const beast = T.aspectScript(T.combineAspects(bulked).find(a => a.id === "rampaging"));
+  check("Rampaging: whom it is against said, and a Karma Point to ignore it, entering it and at the turn's start", [beast.includes("sayNearest(compelled, "), beast.split("ignoreAspectForKarma(rampaging, compelled);").length - 1,
+    beast.includes("[triggered/start-of-turn, chosen]"), beast.includes("$level")], [true, 2, true, false]);
   const wild = transformation("oozaru", { active: true });
   const compelled = on => ({ system: { conditions: on ? { compelled: 1 } : {} }, items: [wild] });
   check("Rampaging: left while Compelled, said - not otherwise", [true, false].map(on => T.revertLockWarning(compelled(on), [wild.id]).startsWith("Rampaging: ")), [true, false]);
@@ -3571,7 +3581,7 @@ allow counter.free;`).program.blocks[0].requires;
   const CT = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const held = CT.slice(CT.indexOf("export async function answerCounter("), CT.indexOf("export function counterUsed("));
   check("what makes a Counter Maneuver free is not held for its duration: answered as it is paid",
-    [free.allow, free.what, held.includes('statement.allow && (statement.what === "counter.free")')], [true, "counter.free", true]);
+    [free.allow, free.what, held.includes('statement.allow && ["counter.free", "counter.determined"].includes(statement.what)')], [true, "counter.free", true]);
 }
 
 // --- Time Power: what was the table's -------------------------------------------------------------------------------------------
@@ -4266,7 +4276,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("its machinery: a Defeated effect once an Encounter by its Keyword; the Defeated Moment's limit raised by defeated.uses; Take Damage's cut",
     [usesLeft({ system: { talentUses: { round: [], encounter: ["x#0"] } } }, "x", { index: 0, mode: "triggered", moment: "defeated" }).available,
      MR.includes("export function defeatedLeft(actor) {"), CH.includes("if ((moment === \"defeated\") && !defeatedLeftOf(actor)) return false;"),
-     CH.includes('const { slots } = await fireChosen(target, "damage-cut", {}, chosen.cut);')],
+     CH.includes('const { slots } = await fireChosen(target, "damage-cut", { damage }, [id]);')],
     [false, true, true, true]);
 }
 
@@ -4511,7 +4521,7 @@ allow counter.free;`).program.blocks[0].requires;
      CH.includes("|| Boolean(burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0])))"),
      CH.includes('fireMoment(actor, "steadfast-failed", {}, { blocks: byItself });'),
      fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes("if (card) for (const offer of taken.offered ?? []) await") && getTrait("oozaru-rampaging-assault").script.includes("offerOneOf(throw);")
-       && CH.includes("const at = timed.findIndex(determinedClock);") && CH.includes("...(determinedNow ? { determinedNow: true } : {}),") && getTrait("enraged-unleashed-rage").script.includes("offerDeterminedOneOf(basic-attack);")],
+       && CH.includes("if (attack.determinedNow) await determinedAttackEnds(attacker);") && CH.includes("...(determinedNow ? { determinedNow: true } : {}),") && getTrait("enraged-unleashed-rage").script.includes("offerDeterminedOneOf(basic-attack);")],
     [true, true, true, true, true, true, true, true, true, true]);
 }
 
@@ -5358,7 +5368,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("the Transformation card's offers asked with what was entered (enteredKind); the Stress Test window showing it rolled twice; an Instant "
     + "before not holding one out of sequence",
     [CH.includes('const asked = (card.moment === "transform") ? { ...(card.transformContext ?? {}) }')
-      && CH.includes("evaluateCondition(requires, { data: actor.system, context: asked, errors: [] })"),
+      && CH.includes("evaluateCondition(requires, { data: actor.system, context: asked, errors: [], use: useOf(entry) })"),
      CH.includes('formula: { base: entering.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE,'),
      UM.includes('if ((maneuver.type === "instant") && !outOfSequence) {')],
     [true, true, true]);

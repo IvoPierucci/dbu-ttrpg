@@ -16,7 +16,7 @@ text: >
 
 ---
 
-# (4) Determined for a Cross Counter: the table's. (3) Armored in the Apoplectic Level: its header's grantsAspectTo.
+# (3) Armored in the Apoplectic Level: its header's grantsAspectTo.
 
 # (1) Your Guard Down no Combat Condition for your Opponents' effects.
 [passive, effect 1]
@@ -27,3 +27,10 @@ allow conditions.guardDownHidden;
 if (inState("raging")) {
     botchRange.notWound -= states.raging;
 }
+
+# (4) The Defend Maneuver's Cross Counter, once a Round: 5(bT) Ki Points for the Determined State while it lasts - your defence, and the Basic
+# Attack or Signature Technique it hands you (chat.mjs counterFree, crossCounterGrants).
+[triggered/counter-maneuver, 1/round, effect 4]
+requires counterManeuver("defend") && (defendingWith("crossCounter") || defendingWith("crossCounterSignature")) && (ki.value >= 5(bT));
+ki.value -= 5(bT);
+allow counter.determined;

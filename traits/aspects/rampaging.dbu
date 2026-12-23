@@ -21,13 +21,26 @@ text: >
 ---
 
 # Entering it and at the start of each turn: Compelled till the start of your next turn - against the nearest Opponent (Character at
-# level 2), the table's to name; 1 Karma Point to ignore it, the table's. Not where a Trait says to ignore it (Controlled Monster, Overtaken).
+# level 2), said with it. Not where a Trait says to ignore it (Controlled Monster, Overtaken), nor while it is ignored. Its Stress Tests
+# Urgent - never failed on purpose: no Stress Test may be here.
 [automatic/transform]
 requires !ignoresAspect("rampaging");
 gain(compelled);
 expires(compelled, start-of-next-turn);
+sayNearest(compelled, $level);
 
 [automatic/start-of-turn]
 requires !ignoresAspect("rampaging");
 gain(compelled);
 expires(compelled, start-of-next-turn);
+sayNearest(compelled, $level);
+
+# "Upon entering this Transformation, or at the start of your turn, you can spend 1 Karma Point to ignore the effects of the Rampaging Aspect until
+# the start of your next turn" - and the Compelled it just gave with them.
+[triggered/transform, chosen]
+requires inCombat && (karma >= 1) && !ignoresAspect("rampaging");
+ignoreAspectForKarma(rampaging, compelled);
+
+[triggered/start-of-turn, chosen]
+requires (karma >= 1) && !ignoresAspect("rampaging");
+ignoreAspectForKarma(rampaging, compelled);

@@ -128,6 +128,9 @@ async function startRound(combat) {
     // Maneuver during this Combat Round", asked of everyone as the Round ends.
     await actor.setFlag("dbu-ttrpg", "roundAttacks", { combatId: combat.id, round: (combat.round ?? 1) - 1,
       n: Number(actor.system.attacksThisRound) || 0 });
+    // What was used in it, for what may not be used two Combat Rounds running (`usedLastRound`).
+    const lastUses = [...(actor.system.talentUses?.round ?? [])];
+    if (lastUses.length) await actor.setFlag("dbu-ttrpg", "lastRoundUses", { combat: combat.id, round: (combat.round ?? 1) - 1, ids: lastUses });
     await actor.update(newRoundFor(actor));
     if (actor.system.foresight?.opponentUuid) await actor.update({ "system.foresight": FORESEEN_NOTHING });
     // What it says - Lord of Balance's Life and Ki back - on the Round's card, not a card each (the user's, 2026-12-11).
@@ -609,6 +612,9 @@ async function beginTurn(actor) {
   if (waits) await actor.setFlag("dbu-ttrpg", "turnWaits", turnKey());
   const skipped = lost || (Boolean(actor.system.defeated) && !waits);
 
+  // What answers their turn once what they choose at its start is chosen: now, where there is nothing to choose; else as the card is answered.
+  turnLines.push(...await (await import("./chat.mjs")).turnChosen(actor));
+
   const turnCard = await announceTurn(actor, { skipped, ran, notes: [waits ? "Defeated as it began: the turn waits until that is answered or settled." : "",
     ...turnLines] });
   for (const offer of (turnCard ? turnOffers : [])) await (await import("./chat.mjs")).requestEdit(turnCard, { type: "offer", offer });
@@ -852,6 +858,8 @@ export function registerCombatHooks() {
     const spent = combatants(combat).filter(actor => actor.getFlag?.("dbu-ttrpg", "goopIntervened"));
     if (spent.length) await dismissDuplicates(spent);
     // Mirrored Attack's Duplicate, its attack concluded by the time the turn moves on - gone, if nothing took it yet (chat.mjs).
+    // Determined for an attack that was never made, or never settled: not into another turn - it would skip their own (Determined (3)).
+    for (const actor of combatants(combat)) if ((Number(actor.system?.states?.determined) || 0) > 0) await (await import("./chat.mjs")).determinedAttackEnds(actor);
     const mirrored = combatants(combat).filter(actor => actor.getFlag?.("dbu-ttrpg", "mirrorOf"));
     if (mirrored.length) await dismissDuplicates(mirrored);
 
@@ -872,6 +880,8 @@ export function registerCombatHooks() {
       await leaving.setFlag("dbu-ttrpg", "boundBy", { ...bound, turns: (Number(bound.turns) || 0) + 1 });
     }
     if (isCharacter(leaving)) {
+      // The turn's card never answered: what waited on it.
+      await (await import("./chat.mjs")).turnSettled(leaving);
       // Overwhelming Mutant (3)(4): asked before Overwhelming Fighter (2) loses the Overwhelm (chat.mjs overwhelmAtTurnEnd); kept, put back.
       const { overwhelmAtTurnEnd, overwhelmKept } = await import("./chat.mjs");
       const keptOverwhelm = await overwhelmAtTurnEnd(leaving);

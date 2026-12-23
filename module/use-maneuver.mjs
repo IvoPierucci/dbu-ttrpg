@@ -5982,6 +5982,10 @@ async function postTechniqueClashes(actor, maneuver, features, targets, { attack
 }
 
 export async function useManeuver(actor, maneuver, options = {}) {
+  // Their turn's card left unanswered: what waited on it, before their first Maneuver of it.
+  if (!options.outOfSequence && actor?.getFlag?.("dbu-ttrpg", "turnOwes") && (game.combat?.combatant?.actor?.uuid === actor.uuid)) {
+    await (await import("./chat.mjs")).turnSettled(actor);
+  }
   // Only Features targeted: "Features can be targets for any Attacking Maneuver, just like Characters can" - the Maneuver at a Feature,
   // as the sheet's button makes it (feature-tokens.mjs).
   if (!options.atFeature && !options.targetUuid && maneuver?.attacking && onlyFeaturesTargeted()) options = { ...options, atFeature: true };
@@ -10034,7 +10038,7 @@ export async function useAsInstant(actor, itemId) {
 export async function useTechnique(actor, itemId, { atFeature = false, via = "", outOfSequence = false,
                                                   targetUuid = "", presetThrown = null, volleyball = null,
                                                   meteor = "", spiritSword = null, extraTargets = [],
-                                                  armedAs = "", extraCharges = 0, extras = null } = {}) {
+                                                  armedAs = "", extraCharges = 0, extras = null, determined = false } = {}) {
   const door = actor?.items?.find(item => (item.type === "maneuver") && item.system.signatureTechnique);
   if (!door) {
     ui.notifications.warn(`${actor?.name ?? "This character"} has no Signature Technique Maneuver. `
@@ -10043,7 +10047,8 @@ export async function useTechnique(actor, itemId, { atFeature = false, via = "",
   }
   // A Technique at Features only, targeted: at a Feature (feature-tokens.mjs).
   if (!atFeature && !targetUuid && onlyFeaturesTargeted()) atFeature = true;
-  return useManeuver(actor, definitionOf(door), { atFeature, techniqueId: itemId, via, outOfSequence,
+  // Made in the Determined State for its duration (declarationTaken).
+  return useManeuver(actor, determined ? { ...definitionOf(door), determinedFor: true } : definitionOf(door), { atFeature, techniqueId: itemId, via, outOfSequence,
     targetUuid, presetThrown, volleyball, meteor, spiritSword, extraTargets, armedAs, extraCharges, techniqueExtras: extras });
 }
 

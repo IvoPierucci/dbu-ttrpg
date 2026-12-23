@@ -237,6 +237,11 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude): what those Transformations left to the table, built** (the owner's "all but Song of Hope (4)"), played in the simulator (its `my-*` fights are not in the
+  repository). For whoever writes effects:
+  - Moments `would-gain/<condition>` (had instead of it - conditions.mjs setCondition, chat.mjs gainedInstead) and `turn-begun` (once what is chosen at the turn's start is chosen).
+  - `requires` may ask `usedLastRound`, `blockUsed(N)` - the Nth block of the same Trait, from 1 -, `noOneActedYet`, `aspectMastered("...")`. The amount `overDeepestThreshold`, at damage-cut.
+  - Slots `clash.autoWin.<save>`, `counter.determined`, `life.asKnocked`; verbs `ignoreAspectForKarma`, `ignoreAspectHere`, `sayNearest`.
 - **2026-12-22 (Ivo's Claude):** in 0.3.74. **Gali's and Sereh's other Transformations gone over** (Future Super Saiyan, Full Power, Super Saiyan 2, Full Force, True Super Saiyan God, Enraged, Saiyan
   Pride, Oozaru, Majin Power, Whimsical Majin, Godly Powers, God-Like State, Kaioken, Super Kaioken, Autonomous Ultra Instinct, "Complete"), fifteen fights in the simulator read
   against their texts. What was wrong is in the CHANGELOG. For whoever writes effects:
@@ -245,8 +250,7 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   - `offerDeterminedOneOf(...)`; `allow attack.determined;` now enters the State for the attack (chat.mjs determinedForAttack).
   - A price in Ki or Divine Ki is told as spent once the block's verbs have run, and given back where the player chose nothing (moments-runtime.mjs writeStateful).
   - `setStateLevel` keeps the State's sum and only the clocks of the levels left.
-  - Left to the table: Explosive Fury (5), Frenzied Assault (2), Directed Anger (4), Sparking Limit Break (4)(5), Desperate Hero (3)'s target and (4), Song of Hope (4), Full Power (2)'s
-    "not last Round", Rampaging's Karma, its target and its Urgent Stress Tests, Bulky ignored on entering when Mastered.
+  - Left to the table: Song of Hope (4); the rest was built after (above).
 - **2026-12-22 (Ivo's Claude):** in 0.3.73. Divine Ki Points full till touched (`divineKi.filled` "", combat.mjs divineKiTouched), filled as an Encounter begins; Progression's
   RLM, LP per PL and KP per PL; the Stamina marks on the Ki bar; a review of Fission and Planets; Character Creation checked against its page.
 - **2026-12-22 (Ivo's Claude):** in 0.3.72. Fission (fission.mjs, traits/other/fission/; the owner's link), played in the simulator. New Moments near-damage-cut and near-damage-raise

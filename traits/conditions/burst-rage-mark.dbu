@@ -1,0 +1,15 @@
+id: burst-rage-mark
+name: Burst of Rage
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: Unleashed Rage's and Vigorous Boil's, till the end of your next turn.
+combatCondition: no
+source: Core Rule
+description: >
+  Your rage at its peak: Explosive Fury (5) does not bring you back to the Angry Level until the end of your next turn.
+text: >
+  Unleashed Rage (1), Vigorous Boil (1): Enter the Apoplectic Level of the Raging State until the end of your next turn (ignoring the 5th effect of Explosive Fury).
+
+---
+
+# Read by Explosive Fury (5).

@@ -1140,7 +1140,9 @@ export const WINDOW_MOMENTS = Object.freeze(["power", "declare-maneuver", "botch
   // Damage about to be taken, lowered by an amount in Take Damage - Unending (3)'s.
   "damage-cut",
   // And lowered or raised by a button on the attack's card, an Ally's too - Paragon (3)'s, Renegade (3)'s.
-  "near-damage-cut", "near-damage-raise"]);
+  "near-damage-cut", "near-damage-raise",
+  // A Combat Condition about to be gained, something else had instead - Sparking Limit Break (4)'s.
+  "would-gain"]);
 
 /**
  * Chosen as it happens, never set beforehand and never Automatic: what a window offers (WINDOW_MOMENTS), and what hands

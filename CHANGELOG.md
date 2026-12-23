@@ -5,7 +5,13 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **What was left to the table in Gali's and Sereh's Transformations does itself:**
+  - Enraged: Explosive Fury (5) brings you back to Angry where you did not use its (1) as your turn began (not under Unleashed Rage or Vigorous Boil); Frenzied Assault (2) wins
+    the Cognitive and Morale Clashes others open; Directed Anger (4) is a box in Declare Defense with Cross Counter.
+  - Sparking Limit Break: (4) asks, as you would gain Fatigued, whether to have Ki Points instead; (5) is offered only while nobody else has acted this Round.
+  - Desperate Hero: (3)'s Basic Attack goes at whoever hit you; (4) is a box in Take Damage. Power to the Limit (2) is not offered two Rounds running.
+  - Rampaging: whom you are Compelled against is said, and 1 Karma Point ignores it, on the card of entering it and on your turn's. Bulky: ignored on entering a Mastered one.
+  - Kaioken's Deep Red (7): knocked through a Health Threshold by its cost, whose attack it counts as is asked. Glowing lights whoever is beside you too.
 
 ## 0.3.74
 

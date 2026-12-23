@@ -3029,9 +3029,34 @@ export function aspectIgnoredForNow(actor, id) {
   return (round === held.round) || ((round === held.round + 1) && ((Number(combat.turn) || 0) < held.turn));
 }
 
+/** The Transformations in use with that Aspect. */
+function withAspect(actor, id) {
+  const items = Array.from(actor?.items ?? []);
+  return transformationsInUse(actor).filter(item => aspectsOf(item, items).some(aspect => aspect.id === aspectId(id)));
+}
+
+/** Mastered for an Aspect's sake: itself, or - "in the case of an Evolved Stage" - its Original Form. */
+function masteredFor(actor, item) {
+  return (kindOf(fileOf(item)) === "evolved") ? isMastered(originalFormOf(actor?.items)) : isMastered(item);
+}
+useTransformationQuestion("aspectMastered", (actor, id) => withAspect(actor, id).some(item => masteredFor(actor, item)));
+
+/** "You may choose to ignore this effect upon entering a Transformation with this Aspect" (Bulky): kept on its row while it is in use - ignored
+ * where every one in use with it is so. */
+function aspectIgnoredHere(actor, id) {
+  const having = withAspect(actor, id);
+  return having.length > 0 && having.every(item => rowChoice(item, "ignoredHere").split(",").includes(aspectId(id)));
+}
+
+export async function ignoreAspectHere(actor, id, enteredIds = null) {
+  for (const item of withAspect(actor, id).filter(each => (!enteredIds || enteredIds.includes(each.id)) && masteredFor(actor, each))) {
+    await setRowChoice(item, "ignoredHere", [...new Set([...rowChoice(item, "ignoredHere").split(",").filter(Boolean), aspectId(id)])].join(","));
+  }
+}
+
 // A Trait or Talent had whose effects say to "Ignore the effects of the <Aspect>" (`ignoresAspect:` - Controlled Monster's Rampaging,
 // Overtaken's): its Aspect's own file asks (ignoresAspect).
-useTransformationQuestion("ignoresAspect", (actor, id) => aspectIgnoredForNow(actor, id) || Array.from(actor?.items ?? []).some(each => {
+useTransformationQuestion("ignoresAspect", (actor, id) => aspectIgnoredForNow(actor, id) || aspectIgnoredHere(actor, id) || Array.from(actor?.items ?? []).some(each => {
   if (!["racial", "talent"].includes(each.type)) return false;
   const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
   if (!trait?.ignoresAspect) return false;
@@ -3319,6 +3344,8 @@ export function registerAspectHooks() {
     if (!foundry.utils.hasProperty(changes, "system.active")) return;
     const actor = item.parent;
     await syncWhileIn(actor);
+    // Left: what was ignored of it while in it (ignoreAspectHere) is not, the next time.
+    if (!item.system.active && rowChoice(item, "ignoredHere")) await setRowChoice(item, "ignoredHere", "");
     if (item.system.active) {
       if (game.combat?.started) await setRowChoice(item, "enteredRound", `${game.combat.id}:${game.combat.round ?? 0}`);
       await setApparelAside(actor, item);

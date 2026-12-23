@@ -200,6 +200,8 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
       const result = await runVerb(actor, { ...call, alone }, context);
       if (result === UNSPENT) declined.add(call.verb);
       if (result?.unplaced) unplaced.push(result.unplaced);
+      // What a verb has to say - whom a Condition is against (sayNearest) - with the rest of it.
+      if (result?.says && pools) regained.push(`<li>${Handlebars.escapeExpression(result.says)}</li>`);
     }
   } finally {
     const still = [...(usesRunning.get(actor.uuid) ?? [])];
@@ -383,7 +385,10 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   // The pools a price came from, as they were.
   const had = { "system.ki.value": Number(actor.system.ki?.value) || 0, "system.divineKi.value": Number(actor.system.divineKi?.value) || 0,
     "system.narrativeStamina.value": Number(actor.system.narrativeStamina?.value) || 0 };
-  if (!foundry.utils.isEmpty(updates)) await actor.update(updates, (kiPrice > 0) ? { dbuNoStamina: true } : {});
+  // A Life Point Cost that takes you through a Health Threshold, answered as if an Opponent's attack had (`life.asKnocked` - Deep Red (7)).
+  const by = ((slots["life.asKnocked"] === true) && Number.isFinite(updates["system.life.value"]))
+    ? await (await import("../chat.mjs")).knockedAsOnce(actor, updates["system.life.value"]) : "";
+  if (!foundry.utils.isEmpty(updates)) await actor.update(updates, { ...((kiPrice > 0) ? { dbuNoStamina: true } : {}), ...(by ? { dbuKnockedAs: by } : {}) });
   if (gained.length) await stacksGained(actor, gained, counts);
   if (spentAdaptation) await (await import("../chat.mjs")).answerFor(actor, "adaptation-spent", { spent: spentAdaptation });
   if (spentOverwhelm) await (await import("../chat.mjs")).answerFor(actor, "overwhelm-spent", { spent: spentOverwhelm });
@@ -504,6 +509,14 @@ async function runVerb(actor, call, context) {
 
     case "legendAgain": return (await import("../chat.mjs")).legendAgain(actor);
     case "legendShared": return (await import("../chat.mjs")).legendShared(actor, String(args[0] ?? "allies"));
+    case "ignoreAspectForKarma": return (await import("../chat.mjs")).ignoreAspectForKarma(actor, String(args[0] ?? ""), String(args[1] ?? ""));
+    case "ignoreAspectHere": return (await import("../transformations.mjs")).ignoreAspectHere(actor, String(args[0] ?? ""), context?.enteredIds ?? null);
+    case "sayNearest": {
+      if (!((Number(actor.system?.conditions?.[String(args[0])]) || 0) > 0)) return;
+      const { nearestOpponents, nearestCharacters } = await import("../guidance.mjs");
+      const near = ((Number(args[1]) || 1) >= 2) ? nearestCharacters(actor) : nearestOpponents(actor);
+      return near.length ? { says: `${getTrait(String(args[0]))?.name ?? args[0]} against ${near.map(each => each.name).join(" or ")}` } : undefined;
+    }
     case "rollToIgnoreAspect": return (await import("../chat.mjs")).rollToIgnoreAspect(actor, String(args[0] ?? ""), Number(args[1]) || 7);
     case "enteredGains": {
       const item = actor.items?.get?.(String(context?.enteredId ?? ""));

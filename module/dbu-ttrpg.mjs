@@ -481,9 +481,14 @@ const READ_OFF_OTHERS = new Set(["conduit-of-spirit", "synchronized-combatants",
 // Attendant's Focus (2): what it gives is read by everyone else - so with one on the scene, everyone is read again.
 const READ_BY_OTHERS = new Set(["attendants-focus", "way-of-the-champion", "feline-rally", "kindhearted-saiyan", "life-among-the-dead",
   "bureaucratic-beatdown", "purpose", "recolored-saibaman", "team-reliance", "stand-out-oni"]);
+let wasGlowing = false;
 function conduitRefresh() {
   const actors = new Set((canvas?.tokens?.placeables ?? []).map(token => token.actor));
-  const everyone = [...actors].some(actor => Array.from(actor?.items ?? []).some(item => READ_BY_OTHERS.has(item.flags?.["dbu-ttrpg"]?.sourceId)));
+  // Somebody who glows, or did a moment ago: the light around them is everyone's (light.mjs besideGlowing).
+  const glowing = [...actors].some(actor => actor?.system?.effects?.slots?.["light.glowing"] === true);
+  const lit = glowing || wasGlowing;
+  wasGlowing = glowing;
+  const everyone = lit || [...actors].some(actor => Array.from(actor?.items ?? []).some(item => READ_BY_OTHERS.has(item.flags?.["dbu-ttrpg"]?.sourceId)));
   for (const actor of actors) {
     // The Fusion of Ki: beside your Linked Character (4), and their Attribute Scores (3) - read off them too.
     if (!actor || (!everyone && !actor.getFlag?.("dbu-ttrpg", "fusionOfKi")
@@ -588,6 +593,8 @@ Hooks.on("updateToken", async (token, changes, options, userId) => {
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, "rooted", 0);
 });
+// One that may glow, put in use or by.
+Hooks.on("updateItem", (item, changes) => { if ((item.type === "transformation") && foundry.utils.hasProperty(changes ?? {}, "system.active")) conduitRefresh(); });
 Hooks.on("updateItem", item => { if (READ_OFF_OTHERS.has(item.flags?.["dbu-ttrpg"]?.sourceId)) conduitRefresh(); });
 
 /** The content files loaded (setup's): what a "ready" hook reading them waits on - Foundry does not wait on an async hook. */

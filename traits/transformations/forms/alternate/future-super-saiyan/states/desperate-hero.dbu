@@ -28,14 +28,17 @@ text: >
 [triggered/ki-surge, effect 2]
 life.value += surgency;
 
-# (3) Damage from an Opponent's Attacking Maneuver, once a Round: the Basic Attack out of sequence - a button on that card. At the Opponent
-# that used it: the table's to target.
+# (3) Damage from an Opponent's Attacking Maneuver, once a Round: the Basic Attack out of sequence - a button on that card, at the Opponent
+# that used it.
 [triggered/opponent-damage, 1/round, outOfSequence, effect 3]
-offerOneOf(basic-attack);
-
-# (4) The Damage cut to leave you 1 below the lowest Health Threshold it would have taken you through: the table's - nothing offers a cut of
-# the Damage worked out against the Thresholds yet.
+adaptationOffer(basic-attack, 0, atAttacker);
 
 # (5) Entering it, once an Encounter: a stack of Battle Born, put where you say.
 [triggered/state/desperate-hero, 1/encounter, effect 5]
 gainOneOf(battlebornstrike, battleborndodge, battlebornwound);
+
+# (4) An Attacking Maneuver's Damage that would take you through a Health Threshold, once an Encounter: lowered till it leaves you 1 below the
+# lowest it would have taken you through - ticked in Take Damage (`overDeepestThreshold`).
+[triggered/damage-cut, 1/encounter, effect 4]
+requires overDeepestThreshold >= 1;
+damage.cut += overDeepestThreshold;

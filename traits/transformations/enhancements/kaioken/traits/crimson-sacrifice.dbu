@@ -29,6 +29,10 @@ ki.value += $G * 1(bT);
 if (inFormOrTranscended && !aspectInUse("perfect-ki-control")) {
     life.value -= 2(bT);
 }
+# Deep Red (7).
+if (flagged("lifeCost.asKnocked")) {
+    allow life.asKnocked;
+}
 
 # (5) An Ultimate Signature Technique, once an Encounter: the Kaioken Dice again on its Strike and Wound Rolls, and G(T) on its Wound -
 # offered as it is declared (use-maneuver.mjs momentDice).

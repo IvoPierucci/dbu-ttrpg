@@ -20,8 +20,6 @@ if (inState("determined")) {
     magic.mod += 1(T);
 }
 
-# (2) Clashes on Cognitive or Morale won at Raging 3+: the table's.
-
 # (4) Targeted by an Attacking Maneuver, once a Round: the Defend Maneuver without a Counter Action - its Cross Counter Option alone
 # (chat.mjs payCounter).
 [triggered/counter-maneuver, 1/round, effect 4]
@@ -32,3 +30,11 @@ allow counter.free;
 [triggered/declare-maneuver, 1/round, effect 3]
 requires attackingManeuver && (states.raging >= 2);
 attack.categoryUp += 1;
+
+# (2) In the Raging State's 3rd Level or higher: a Clash another Character opens, answered with your Cognitive or Morale, won (chat.mjs
+# resolveClash).
+[passive, effect 2]
+if (states.raging >= 3) {
+    allow clash.autoWin.cognitive;
+    allow clash.autoWin.morale;
+}

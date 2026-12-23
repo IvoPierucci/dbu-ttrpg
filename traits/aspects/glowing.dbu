@@ -14,6 +14,6 @@ text: >
 
 ---
 
-# A Light Source: your Square's Light Level 1 higher, never past Normal (light.mjs lightLevelOf); the Minor Sphere around you, the table's.
+# A Light Source: the Light Level 1 higher, never past Normal, on your Square and for whoever is in the Minor Sphere around you (light.mjs lightLevelOf).
 [passive]
 allow light.glowing;

@@ -326,6 +326,12 @@ const TABLE = [
   { key: "dodged-attack", label: "You dodge an Attacking Maneuver", provides: [],
     doc: "Fired for whoever's Dodge Roll beat an Attacking Maneuver's Strike - Angelic Defense's Dodge again among them "
        + "(chat.mjs answerFor) - Aerodynamic's Overwhelm. What is the player's is asked in a window first." },
+  { key: "would-gain", label: "You would gain a Combat Condition", provides: [], parameterised: true,
+    doc: "Asked as it would be gained, written with the Condition's name - triggered/would-gain/fatigued (conditions.mjs setCondition, chat.mjs "
+       + "gainedInstead): taken, what it does is had instead and the Condition is not gained. Sparking Limit Break (4)'s. Always the player's (WINDOW_MOMENTS)." },
+  { key: "turn-begun", label: "Your turn has begun, what you chose at its start chosen", provides: [],
+    doc: "Fired once a turn, after the turn's card is answered - or, unanswered, as its first Maneuver is used or it ends (chat.mjs turnSettled): for "
+       + "what asks whether something was used at its start (`blockUsed`) - Explosive Fury (5)'s." },
   { key: "not-hit", label: "An Attacking Maneuver that targets you does not hit you", provides: [],
     doc: "Fired for whoever an Attacking Maneuver did not hit, by a Dodge, a Parry or whatever else (chat.mjs notHitBy) - after dodged-attack where it "
        + "was a Dodge Roll - its maker as `attackerUuid` (`dodgedOpponent`), and whether it was an Absolute's half that reached them "

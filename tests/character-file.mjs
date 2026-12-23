@@ -402,6 +402,95 @@ actors.push(old);
   F.applications.api.DialogV2 = { wait: async () => picks.shift() };
   for (let n = 0; n < 2; n++) { await RT.runPassFor(divine, "start-of-turn", [shed]); left.push([divine.system.divineKi.value, divine.system.conditions.shaken ?? 0]); }
   check("Divine Ki paid by an effect: given back where nothing was chosen, spent where something was", left, [[60, 1], [60 - 3 * divine.system.baseTierOfPower, 0]]);
+  // --- What was left to the table, built (the owner's, 2026-12-22) ---------------------------------------------------------------------------
+  {
+  const { evaluate: holds } = await import(modUrl("effects/conditions.mjs")), GU = await import(modUrl("guidance.mjs")), LI = await import(modUrl("light.mjs"));
+  const blocksOf = (actor, moment) => reactiveFor(actor).filter(each => String(each.program.blocks[0].moment) === moment);
+  const asks = (actor, entry, context = {}) => { const need = entry.program.blocks[0].requires;
+    return !need || Boolean(holds(need, { data: actor.system, context, errors: [], use: { sourceId: entry.sourceId, block: entry.program.blocks[0].index } })); };
+  globalThis.ChatMessage ??= { create: async () => null, getSpeaker: () => ({}) };
+  // Explosive Fury (5): the turn begun without (1), back to Angry - not with it, nor under a Burst Limit's mark.
+  const fury = (more = {}) => one({ states: { raging: 2 }, ...more }, [racial("x", "enraged-explosive-fury")]);
+  const calm = fury(), again = fury(), held = fury({ conditions: { "burst-rage-mark": 1 } });
+  const furyId = blocksOf(again, "turn-begun")[0].sourceId;
+  await again.update({ "system.talentUses.round": [`${furyId}#2`] });
+  for (const each of [calm, again, held]) await RT.fireMoment(each, "turn-begun", {}, { quiet: true });
+  check("Explosive Fury (5): back to Angry where (1) was not used at the turn's start - used, or in a Burst Limit, not", [calm, again, held].map(each => each.system.states.raging), [1, 2, 2]);
+  // Used for real: (1) armed as the turn starts, then the turn begun.
+  const real = fury();
+  await real.update({ "system.armedTalents": [blocksOf(real, "start-of-turn")[0].blockId] });
+  await RT.fireMoment(real, "start-of-turn", {}, { quiet: true });
+  const after1 = [real.system.states.raging, real.system.conditions["guard-down"] ?? 0, real.system.talentUses.round.length];
+  await RT.fireMoment(real, "turn-begun", {}, { quiet: true });
+  check("... (1) used as the turn starts: a level up, counted, and kept", [after1, real.system.states.raging], [[3, 1, 1], 3]);
+  check("... owed while the turn's card has something to choose, and settled once", [(await CHAT.turnChosen(calm)).length, Boolean(calm.getFlag("dbu-ttrpg", "turnOwes")), await (async () => {
+    await calm.update({ "system.states.raging": 2 }); await CHAT.turnSettled(calm); const once = calm.system.states.raging; await calm.update({ "system.states.raging": 2 }); await CHAT.turnSettled(calm); return [once, calm.system.states.raging]; })()], [0, true, [1, 2]]);
+  // Frenzied Assault (2).
+  const wins = level => { const slots = one({ states: { raging: level } }, [racial("x", "enraged-frenzied-assault")]).system.effects.slots; return ["cognitive", "morale", "corporeal"].map(save => slots[`clash.autoWin.${save}`] === true); };
+  check("Frenzied Assault (2): Cognitive and Morale Clashes won from the 3rd Level of Raging", [wins(2), wins(3)], [[false, false, false], [true, true, false]]);
+  // Directed Anger (4).
+  const cross = one({}, [racial("x", "enraged-directed-anger")]), anger = blocksOf(cross, "counter-maneuver")[0];
+  const kiThen = cross.system.ki.value;
+  const paidFor = await RT.runPassFor(cross, "counter-maneuver", [{ ...anger, armed: true, available: true }], { maneuverId: "defend", defence: "crossCounter" });
+  check("Directed Anger (4): a Cross Counter, not a Guard: 5(bT) Ki for Determined", [asks(cross, anger, { maneuverId: "defend", defence: "crossCounter" }), asks(cross, anger, { maneuverId: "defend", defence: "guard" }),
+    kiThen - cross.system.ki.value, paidFor.slots["counter.determined"]], [true, false, 5 * cross.system.baseTierOfPower, true]);
+  await CHAT.determinedForAttack(cross);
+  await CHAT.determinedAttackEnds(cross);
+  check("... out of the State as it is done", [cross.system.states.determined ?? 0, cross.system.timed.length], [0, 0]);
+  // Sparking Limit Break (4), (5).
+  const spark = one({ ki: { value: 10 } }, [racial("x", "full-force-super-saiyan-2-sparking-limit-break")]);
+  const answers = ["gain", null];
+  F.applications.api.DialogV2 = { wait: async options => answers.shift() ?? options.buttons[0].action };
+  await ST.setCondition(spark, "fatigued", 1);
+  const gainedIt = spark.system.conditions.fatigued ?? 0;
+  await ST.setCondition(spark, "fatigued", 0);
+  const kiHad = spark.system.ki.value;
+  await ST.setCondition(spark, "fatigued", 1);
+  const instead = [spark.system.conditions.fatigued ?? 0, spark.system.ki.value - kiHad];
+  await ST.setCondition(spark, "fatigued", 1);
+  check("Sparking Limit Break (4): Fatigued, or Ki Points 1/2 of the Surgency - once an Encounter, then nothing asked", [gainedIt, instead, spark.system.conditions.fatigued, answers.length],
+    [1, [0, Math.floor(spark.system.surgency / 2)], 1, 0]);
+  const first = blocksOf(spark, "start-of-turn")[0];
+  const inOrder = (turn, before) => { game.combat.turns = [{ actor: before }, { actor: spark }]; game.combat.turn = turn; return asks(spark, first); };
+  check("... (5) only while nobody else has taken their turn this Round - a Defeated one's is none", [inOrder(1, cross), inOrder(0, cross), inOrder(1, { uuid: "z", system: { defeated: true } })], [false, true, true]);
+  game.combat.turns = [];
+  game.combat.turn = 0;
+  // Power to the Limit (2).
+  const limit = one({ resources: { power: { stacks: 2, max: 3 } } }, [racial("x", "full-power-evolved-power-to-the-limit")]), more = blocksOf(limit, "power")[0];
+  const open = [asks(limit, more)];
+  await limit.setFlag("dbu-ttrpg", "lastRoundUses", { combat: "c1", round: 1, ids: [more.blockId] });
+  open.push(asks(limit, more));
+  game.combat.round = 3;
+  open.push(asks(limit, more));
+  game.combat.round = 2;
+  check("Power to the Limit (2): not the Round after it was used", open, [true, false, true]);
+  // Desperate Hero (4).
+  const cutOf = (value, damage, minion) => character.overDeepestThreshold(value, damage, 100, minion);
+  check("Damage past what leaves them 1 below the lowest Threshold crossed", [cutOf(80, 20), cutOf(80, 45), cutOf(80, 60), cutOf(80, 200), cutOf(80, 31), cutOf(20, 5), cutOf(80, 70, true)], [0, 14, 4, 129, 0, 0, 14]);
+  const hero = one({ states: { "desperate-hero": 1 } }), cutting = blocksOf(hero, "damage-cut")[0], full = hero.system.life.value;
+  const lowered = await CHAT.fireChosen(hero, "damage-cut", { damage: full }, [cutting.blockId]);
+  check("Desperate Hero (4): the Damage lowered by it, once an Encounter; not offered where it crosses none", [full - applySlot(lowered.slots, "damage.cut", 0), asks(hero, cutting, { damage: 1 }), hero.system.talentUses.encounter.includes(cutting.blockId)],
+    [full - (Math.floor(hero.system.life.max * .1) - 1), false, true]);
+  // Deep Red (7).
+  const red = one(), enemy = one();
+  enemy.updateSource({ name: "Foe" });
+  game.combat.combatants = [{ actor: red }, { actor: enemy }];
+  F.applications.api.DialogV2 = { wait: async options => options.buttons[0].action };
+  const lifeMax = red.system.life.max;
+  await red.update({ "system.life.value": lifeMax });
+  check("Deep Red (7): knocked through by its cost, whose attack it is as if by, asked - once an Encounter, and not where nothing is crossed",
+    [await CHAT.knockedAsOnce(red, lifeMax - 1), await CHAT.knockedAsOnce(red, Math.floor(lifeMax * .4)), await CHAT.knockedAsOnce(red, 1)], ["", enemy.uuid, ""]);
+  game.combat.combatants = [];
+  // Glowing, and the nearest: on a scene.
+  const token = (actor, x) => { const made = { actor, document: { x: x * 100, y: 0, width: 1, height: 1, parent: { grid: { size: 100 } } } }; actor.getActiveTokens = () => [made]; return made; };
+  const lamp = one(), near = one({ battlefield: { lightLevel: -2 } }), away = one({ battlefield: { lightLevel: -2 } });
+  lamp.system.effects.slots["light.glowing"] = true;
+  canvas.tokens.placeables = [token(lamp, 0), token(near, 1), token(away, 3)];
+  check("Glowing: a Light Level higher for whoever is beside them, not further; never past Normal", [near, away].map(each => LI.lightLevelOf(each.system, getTrait)), [-1, -2]);
+  check("the nearest Character, whatever their side", GU.nearestCharacters(lamp).map(each => each.uuid), [near.uuid]);
+  canvas.tokens.placeables = [];
+  }
+
   // Paid in Divine Ki, 2(T) lower - never under the attack's Minimum, nor into its wager (the owner's).
   const MAN = await import(modUrl("maneuvers.mjs"));
   const aura = one({ divineKi: { value: 200, filled: "c1" }, states: { "god-ki": 1 } }, [racial("x", "god-like-state-divine-aura")]);

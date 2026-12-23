@@ -2396,6 +2396,7 @@
     "transformations/awakenings/results-of-intense-training/traits/sudden-leap-in-strength.dbu",
     "maneuvers/dimension-shatter.dbu",
     "other/fission/paragon.dbu",
-    "other/fission/renegade.dbu"
+    "other/fission/renegade.dbu",
+    "conditions/burst-rage-mark.dbu"
   ]
 }

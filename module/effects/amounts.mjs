@@ -235,6 +235,14 @@ export function resolvePath(p, scope) {
     return (line === null) ? Infinity : (value - line);
   }
 
+  // The Damage about to be taken past what leaves you 1 below the lowest Health Threshold it takes you through (Desperate Hero (4); the
+  // damage-cut Moment's `damage`).
+  if (p === "overDeepestThreshold") {
+    const system = scope.data ?? {};
+    return system.constructor?.overDeepestThreshold?.(Number(system.life?.value) || 0, Number(scope.context?.damage) || 0, Number(system.life?.max) || 0,
+      Boolean(system.typicalMinion)) ?? 0;
+  }
+
   // Bio-Berserker (2): the Opponents in your Field of Aggression - a Large Sphere around you - as the scene stands.
   if (p === "fieldOfAggression") return opponentsWithin(scope.data?.parent, SPHERE_RADIUS.large - 1).length;
 

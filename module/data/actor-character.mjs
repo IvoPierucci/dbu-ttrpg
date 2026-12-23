@@ -880,6 +880,17 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
   }
 
   /**
+   * How much of that Damage is past what would leave them 1 Life Point below the lowest Health Threshold it would take them through - 0 where it
+   * takes them through none, or no deeper than that.
+   */
+  static overDeepestThreshold(value, damage, max, minion = false) {
+    const T = DBUCharacterData.THRESHOLDS, after = value - damage;
+    const lines = (minion ? [T.bruised.above] : [T.healthy.above, T.bruised.above, T.injured.above]).map(share => Math.floor(max * share));
+    const crossed = lines.filter(line => (value > line) && (after <= line));
+    return crossed.length ? Math.max(0, (Math.min(...crossed) - 1) - after) : 0;
+  }
+
+  /**
    * The Life Points at which the next Health Threshold down begins, from where these Life Points are - a Minion's only one the Injured -, or
    * null at the last: at it or under it they are in that one, over it they are not.
    */

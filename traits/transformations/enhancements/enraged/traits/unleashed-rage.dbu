@@ -14,4 +14,6 @@ text: >
 # there; the Basic Attack out of sequence a button on that card (the user's, 2026-11-21), Determined for its duration.
 [triggered/transform, 1/encounter, outOfSequence, effect 1]
 enterStateLevel(raging, 3, next-turn);
+gain(burst-rage-mark);
+expires(burst-rage-mark, next-turn);
 offerDeterminedOneOf(basic-attack);

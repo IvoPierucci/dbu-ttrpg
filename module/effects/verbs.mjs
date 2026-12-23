@@ -102,6 +102,21 @@ export const VERBS = Object.freeze({
     doc: "The Transformation just entered (the transform Moment's) gains that Aspect until it is left - Bursting acting now (Bursting "
        + "Transformation (3); transformations.mjs giveAspectWhileIn)."
   },
+  ignoreAspectForKarma: {
+    args: [1, 2],
+    names: [0, 1],
+    doc: "1 Karma Point: that Aspect ignored until the start of your next turn, and the Condition it gave (the second name) taken off - Rampaging's own."
+  },
+  ignoreAspectHere: {
+    args: [1, 1],
+    names: [0],
+    doc: "That Aspect ignored on the Mastered Transformations just entered that have it, for as long as they are in use - Bulky's (`ignoresAspect`)."
+  },
+  sayNearest: {
+    args: [2, 2],
+    names: [0],
+    doc: "Says whom that Condition is against: the nearest Opponent - with a 2, the nearest Character (Rampaging). Said alone: the table keeps whom."
+  },
   rollToIgnoreAspect: {
     args: [1, 2],
     names: [0],

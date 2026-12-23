@@ -812,6 +812,24 @@ const PREDICATES = {
     return Boolean(self && uuid && (uuid !== self.uuid)) && areOpponents(self, globalThis.fromUuidSync?.(uuid));
   },
 
+  /** This effect used during the last Combat Round (`lastRoundUses`, combat.mjs) - Power to the Limit (2)'s "You cannot use this effect if ...". */
+  usedLastRound: scope => {
+    const kept = scope.data?.parent?.getFlag?.("dbu-ttrpg", "lastRoundUses"), combat = globalThis.game?.combat;
+    return Boolean(kept && combat && scope.use) && (kept.combat === combat.id) && (kept.round === ((Number(combat.round) || 0) - 1))
+      && (kept.ids ?? []).includes(`${scope.use.sourceId}#${scope.use.block}`);
+  },
+  /** That block of this same Trait - by its place, from 1 - used this Combat Round: Explosive Fury (5)'s "If you do not trigger the 1st effect". */
+  blockUsed: (scope, block) => Boolean(scope.use) && Array.from(scope.data?.talentUses?.round ?? []).includes(`${scope.use.sourceId}#${Number(block?.value ?? block)}`),
+  /** No other Character has taken their turn yet this Combat Round (Sparking Limit Break (5)) - a Defeated one's is passed over, not taken. */
+  noOneActedYet: scope => {
+    const combat = globalThis.game?.combat;
+    if (!combat?.started) return false;
+    return Array.from(combat.turns ?? []).slice(0, Math.max(0, Number(combat.turn) || 0))
+      .every(each => !each.actor || (each.actor.uuid === scope.data?.parent?.uuid) || each.actor.system?.defeated || each.isDefeated);
+  },
+  /** A Transformation in use with that Aspect Mastered - or, an Evolved Stage, its Original Form (Bulky). */
+  aspectMastered: (scope, id) => transformationQuestion("aspectMastered", scope.data?.parent, String(id?.value ?? id ?? "")) === true,
+
   /** What did not hit you an Absolute Attack, whose Damage reaches you all the same (moment not-hit) - Majin Mishaps (3)'s "take no Damage". */
   absoluteMiss: scope => scope.context?.absolute === true,
 
