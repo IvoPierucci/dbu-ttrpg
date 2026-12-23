@@ -8994,6 +8994,10 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       // Its price in stacks too (`stacksCost` - Chosen by the Speed (2)'s Speed Blitz).
       const [stack, many] = String(getTrait(maneuver.id)?.stacksCost ?? "").trim().split(/\s+/);
       if (stack) await (await import("./chat.mjs")).setResource(actor, stack, (Number(actor.system.resources?.[stack]?.stacks) || 0) + (Number(many) || 1));
+      // And the Life Points its own script took (Sparks of Red (4)'s 4(bT)): no higher than they were.
+      const took = -(usedMoment.slots?.["life.value"]?.parts ?? []).filter(part => (part.op === "add") && (Number(part.value) < 0)).reduce((sum, part) => sum + Number(part.value), 0);
+      const lifeNow = Number(actor.system.life?.value) || 0;
+      if ((took > 0) && (lifeNow < poolsBefore.life)) await actor.update({ "system.life.value": Math.min(poolsBefore.life, lifeNow + took) });
     }
     const uses = [...(actor.system.usedManeuvers ?? [])];
     const at = uses.lastIndexOf(`${maneuver.usageLimit?.per}:${maneuver.id}`);

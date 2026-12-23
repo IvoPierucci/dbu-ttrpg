@@ -10,6 +10,8 @@ usageLimit: 1/round
 special: true
 # The Maneuver it makes: with no uses of it left, none of this one, and its Life Points not spent.
 makes: power-up
+# That one put away: its Life Points and its use back.
+handsOver: all
 source: Core Rule
 description: >
   4(bT) Life Points spent: the Power Up Maneuver as an Instant Maneuver.

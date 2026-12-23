@@ -373,8 +373,8 @@ const part = (actor, slot, source) => (actor.system.effects.slots[slot]?.parts ?
   };
   check("Tuffle Supremacy (4): a Charge more for 2 Revenge Points; at the most one can hold, neither", [await chargeOn(1), (([charges, left]) => [charges > 1, left])(await chargeOn(40))], [[2, 2], [true, 4]]);
   check("Tuffle Supremacy (3): its Revenge Points and its use back where nothing is taken; Sparks of Red (4), Dangerous Amplification: none with no Power Up left",
-    [getTrait("tuffle-supremacy-instant").stacksCost, getTrait("tuffle-supremacy-instant").handsOver, getTrait("principles-of-kaioken-power-up").makes, getTrait("amplified-power-up").makes],
-    ["revengepoints 2", "all", "power-up", "power-up"]);
+    [getTrait("tuffle-supremacy-instant").stacksCost, getTrait("tuffle-supremacy-instant").handsOver, ...["principles-of-kaioken-power-up", "amplified-power-up"].flatMap(id => [getTrait(id).makes, getTrait(id).handsOver])],
+    ["revengepoints 2", "all", "power-up", "all", "power-up", "all"]);
   const winged = on("awakened-wings", "monster-form"), slow = on("awakened-potential", "monster-form", { system: { conditions: { slowed: 1 } } }), quick = on("awakened-potential", "monster-form");
   const { compile } = await import(modUrl("effects/parser.mjs"));
   const asks = who => COND.evaluate(compile('[automatic/knock-through]\nrequires knockedSuffers("slowed");\nremove(slowed);').program.blocks[0].requires, { data: winged.system, context: { knockedUuid: who.uuid }, errors: [] });
@@ -392,6 +392,12 @@ const part = (actor, slot, source) => (actor.system.effects.slots[slot]?.parts ?
   globalThis.ui ??= {}; ui.notifications = { ...(ui.notifications ?? {}), info: () => {} };
   game.user.targets = new Set([{ actor }]);
   check("Chosen by Power (4): one Opponent, and nobody to Clash with uses nothing up", [(await CHAT.areaClash(actor, "might", "oneTarget", ["broken", "turn"])) === UNSPENT, getTrait("path-of-might-clash").handsOver], [true, "all"]);
+}
+
+{
+  const spent = [{ "life.value": { parts: [{ op: "add", value: -24, source: "Sparks of Red" }] } }];
+  const line = CHAT.gainsHtml({ system: { life: { value: 76 }, ki: { value: 10 } } }, { life: 100, ki: 10 }, spent);
+  check("a card says the Life Points a Maneuver took as -24", [line.includes(">-24 Life Points<"), line.includes("+-")], [true, false]);
 }
 
 // --- Pinned: what is drawn on cards, which no harness here reaches ---------------------------------------------------------------------------------

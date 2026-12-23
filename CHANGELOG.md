@@ -18,7 +18,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - Directed Anger (4): Determined reaches a Signature Technique made through Cross Counter, and a Defend that was free already.
 - Rampaging: leaving one while Compelled is said for the Transformation Maneuver too, not only Revert.
 - The turn's card could offer its effects again once answered. Glowing reads again only whoever stands in the dark.
-- Dangerous Amplification (3): with no Power Up left this Combat Round, its 4(bT) Life Points are not spent for nothing.
+- Dangerous Amplification (3): with no Power Up left this Combat Round, its 4(bT) Life Points are not spent for nothing - nor where that Power Up is cancelled.
+- A Maneuver's card says the Life Points it took as "-24", not "+-24".
 
 ## 0.3.75
 

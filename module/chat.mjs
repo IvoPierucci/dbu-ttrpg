@@ -9370,7 +9370,7 @@ export function gainsHtml(actor, before, slotsList) {
     const bySource = new Map();
     for (const part of parts) bySource.set(part.source, [...(bySource.get(part.source) ?? []), part.value]);
     const tip = [...bySource].map(([source, values]) => `${escape(source)}: ${values.join(" + ")}`).join("<br>");
-    return `<span data-tooltip="${escape(tip)}">+${gained} ${label}</span>`;
+    return `<span data-tooltip="${escape(tip)}">${(gained < 0) ? "-" : "+"}${Math.abs(gained)} ${label}</span>`;
   }).filter(Boolean).join(" &middot; ");
 }
 
