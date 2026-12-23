@@ -852,6 +852,15 @@ function damageAttributeChoices(actor, maneuver, declared) {
   return offers;
 }
 
+/**
+ * Whose the choice of an Energy Charge or an Advantage on a Signature Technique is: Quick to Master's (2) or Earthling-Raised's (3) - or Genetic
+ * Focus: Earthling's (4), the same for an Adaptation Point, where neither free one is had. Its id and its effect's number.
+ */
+function raisedByOf(actor) {
+  return [["quick-to-master", 2], ["earthling-raised", 3], ["genetic-focus-earthling", 4]].find(([id]) => Array.from(actor?.items ?? [])
+    .some(each => each.flags?.["dbu-ttrpg"]?.sourceId === id)) ?? ["earthling-raised", 3];
+}
+
 /** What Earthling-Raised's search picked - "charge", an Advantage's id - or "" where nothing was. */
 function earthlingPicked(form) {
   const input = form.querySelector("[data-earthling-search]");
@@ -1003,10 +1012,8 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   // it asked once picked (the user's). One it has already, short of its last rank, is offered its next - at that rank's
   // price (the user's).
   let earthlingOffered = [];
-  // Whose it is - Quick to Master's (2) or Earthling-Raised's (3) - for its name and its line.
-  // Or Genetic Focus: Earthling's (4), the same choice for an Adaptation Point - where neither free one is had.
-  const raisedBy = [["quick-to-master", 2], ["earthling-raised", 3], ["genetic-focus-earthling", 4]].find(([id]) => Array.from(actor.items ?? [])
-    .some(each => each.flags?.["dbu-ttrpg"]?.sourceId === id)) ?? ["earthling-raised", 3];
+  // Whose it is, for its name and its line.
+  const raisedBy = raisedByOf(actor);
   const raisedName = getTrait(raisedBy[0])?.name ?? "Earthling-Raised";
   const earthlingFree = actor.system.effects?.slots?.["signature.earthlingRaised"] === true;
   const earthlingPaid = !earthlingFree && (actor.system.effects?.slots?.["focusEarthling.signature"] === true)
@@ -7519,7 +7526,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     };
     // The attack as far as the window knows it: its Profile, Foundation, Weapon, wager and the Advantages' numbers picked so far.
     const windowDraft = async state => {
-      const draft = { ...provisionalDeclared(maneuver), kiWager: Number(state.kiWager) || 0, probe: [] };
+      const draft = { ...provisionalDeclared(maneuver), kiWager: Number(state.kiWager) || 0, ...(state.pools ?? {}), probe: [] };
       if (state.profile && PROFILES[state.profile]) {
         Object.assign(draft, { profile: state.profile, foundation: state.foundation || draft.foundation,
           advantages: withGranted(maneuver.advantages ?? [], PROFILES[state.profile].grantsAdvantage) });
@@ -7634,6 +7641,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       await askSpiritualApprentice(actor, maneuver, draft, Math.max(0, price - control.discount));
       await (await import("./chat.mjs")).answerDeclare(actor, { maneuver, targets: targetActor ? [targetActor] : [],
         attackingManeuver: true, kiWager: draft.kiWager, advantages: draft.advantages ?? [], profiles: profilesOf(maneuver, draft),
+        // What pays it and whose Energy Charge is on it, as picked so far: what asks after them (`paidWithDivine`, `chargedThrough`) is a row here
+        // too, not a window of its own once it is declared.
+        divinePaid: (draft.costPool === "dkp") && (price > 0), favoredProfile: (await import("./maneuvers.mjs")).favoredElement(actor, draft.profile),
+        ...((state.technique?.earthling && ((state.technique.earthling === "charge") || state.technique.eyeBoth))
+          ? { chargedBy: getTrait(raisedByOf(actor)[0])?.name ?? "" } : {}),
         probe: draft.probe });
       // What it asks once made (chat.mjs postAttackOffers) - those only a Called Shot opens, under its box.
       const { postAttackOffers } = await import("./chat.mjs");

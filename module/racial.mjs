@@ -2304,9 +2304,22 @@ export async function addRacialTrait(actor, trait, { grantedBy = "", presetOptio
   return item;
 }
 
+/**
+ * What a Transformation's Mastery Traits give (`grantsTransformation` - Demon God Redux (1)'s Superior Demon God), given once so far Mastered: as its
+ * Mastery is set (registerRacialHooks), not as the Traits are made with it.
+ */
+export async function giveMasteryGrants(actor, transformation) {
+  for (const item of Array.from(actor?.items ?? []).filter(each => (each.type === RACIAL_TYPE) && (each.system?.transformation === transformation?.id))) {
+    const trait = getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+    if (trait?.slot === "mastery") await giveTransformations(actor, item, trait, listOf(trait.grantsTransformation));
+  }
+}
+
 /** The Transformations a Trait - or its Option (`option`, its id) - gives: each where it is not had, given by it, gone with it. */
 async function giveTransformations(actor, item, trait, ids, option = "") {
   if (!ids.some(Boolean)) return;
+  // A Mastery Trait's, not Mastered so far: not yet (giveMasteryGrants).
+  if ((trait?.slot === "mastery") && !((Number(actor.items.get(item.system?.transformation ?? "")?.system?.mastery) || 0) >= (Number(trait.mastery) || 1))) return;
   const T = await import("./transformations.mjs");
   for (const id of ids.filter(Boolean)) {
     const already = T.transformationItems(actor).find(each => each.system?.transformationId === id);
@@ -2579,6 +2592,8 @@ function racialGrantRow(item, file) {
   if (!file?.grantsRacialOf) return null;
   const current = (item.system.chosen ?? []).find(entry => entry.key === `${file.id}#racial`)?.value ?? "";
   const offered = racialGrantChoices(file, item.actor ?? null, current);
+  // Nobody possesses them (`possessor`): nothing to choose, no row.
+  if ((file.grantsRacialOf === "possessor") && !offered.length && !current) return null;
   return { which: "racial", current, label: racialGrantLabel(file),
     options: offered.map(trait => ({ value: trait.id, label: trait.name, selected: trait.id === current })) };
 }
@@ -3341,6 +3356,10 @@ export function registerRacialHooks() {
       if (foundry.utils.hasProperty(changes, `system.crafted.${key}`)) foundry.utils.setProperty(changes, `system.crafted.${key}`, whole);
       if (`system.crafted.${key}` in changes) changes[`system.crafted.${key}`] = whole;
     }
+  });
+  Hooks.on("updateItem", async (item, changes, options, userId) => {
+    if ((userId !== game.user.id) || (item.type !== "transformation") || !item.parent || !foundry.utils.hasProperty(changes ?? {}, "system.mastery")) return;
+    await giveMasteryGrants(item.parent, item);
   });
   Hooks.on("deleteItem", async (item, options, userId) => {
     // A Talent's too - 3D Scan Mode's Scouter.

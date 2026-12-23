@@ -662,6 +662,13 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
       [false, 1, true, 0]);
   });
 
+  await scene(true, async () => {
+    const card = { getFlag: () => null, setFlag: async () => {} };
+    globalThis.ChatMessage ??= { create: async () => ({}), getSpeaker: () => ({}) };
+    await CHAT.undoWinEffects({ ...card, update: async () => {} }, { winEffects: {} }, "challenger", { conditions: { branded: 1 }, clockOn: "", source: "x" }, me, foe).catch(error => said.push(String(error)));
+    check("a Clash won, rerolled and lost: its Branded goes, kept on them or not", foe.system.conditions.branded ?? 0, 0);
+  });
+
   // --- Against one
   await scene(true, () => {
     me.reset();
@@ -822,6 +829,11 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   canvas.tokens.placeables = [];
   check("Instant Kill's 2 ignore the limit", fight(kill), [3, 3]);
 
+  const { giveMasteryGrants } = await import(modUrl("racial.mjs"));
+  const reached = async (form, mastery) => { const actor = being(itemsOf(form, { mastery })); await giveMasteryGrants(actor, T.transformationItems(actor)[0]); await giveMasteryGrants(actor, T.transformationItems(actor)[0]); return T.transformationItems(actor).map(each => each.system.transformationId).slice(1); };
+  check("the Evolved Stage given as that Mastery is reached, once - not before", [await reached("demon-god", 1), await reached("demon-god", 2), await reached("brilliant-evolution", 1), await reached("brilliant-evolution", 2)],
+    [[], ["superior-demon-god"], [], ["true-brilliant-evolution"]]);
+
   // --- What each asks of whoever has it
   const holder = (race, ids, rest = {}) => being(ids.map(id => { const trait = getTrait(id); return { _id: rid(), name: trait.name, type: "racial", flags: { "dbu-ttrpg": { sourceId: id } }, system: { factor: trait.owner && (trait.kind === "factors") ? trait.owner : "" } }; }), rest, race);
   const asks = (id, actor) => T.requirementsUnmet(actor, T.transformationFile(id), [actor.system.race]).replace(/,? ?Tier of Power \d\+/, "");
@@ -856,6 +868,8 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   const hybrid = getTrait("tuffleization-tuffle-hybrid");
   check("Tuffle Hybrid (4): Tuffle Superiority alone till it is had, then any other Primary Racial Trait of the one possessing them; nobody's, none", [RA.racialGrantChoices(hybrid, host(false)).map(each => each.id),
     RA.racialGrantChoices(hybrid, host(true)).map(each => each.id), RA.racialGrantChoices(hybrid, being(itemsOf("tuffleization"))).length], [["tuffle-superiority"], pair.map(each => each.id).filter(id => id !== "tuffle-superiority").sort(), 0]);
+  const rowOf = async actor => (await RA.choiceRowsOf(Array.from(actor.items).find(each => each.name === "Tuffle Hybrid"))).length;
+  check("its row on the Options tab only while possessed", [await rowOf(host(false)), await rowOf(being(itemsOf("tuffleization")))], [1, 0]);
   check("its Attribute Modifier Bonus, flat", (bonuses => ["force", "insight", "magic"].map(key => [bonuses[key].coefficient, bonuses[key].perTier ?? false]))(T.bonusesOf(itemsOf("tuffleization").map(each => each)[0] && itemOf(inIt("tuffleization"), "tuffleization"))).map(each => each[0]), [1, 1, 1]);
   const CH = read("module", "chat.mjs");
   check("wired: the Copied Technique's Wound, the Adaptation Points' dice, Majin-Dama's reroll for stacks, an Awakening given with a Possession and gone with it", [CH.includes('slotPart(attacker, "wound.copied", Boolean(attack.copied)'), CH.includes('onRoll?.slots?.["adaptationWound.extraDice"] === true'),

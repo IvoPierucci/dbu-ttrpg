@@ -5251,7 +5251,12 @@ function bindAttackAsks(root, win = {}) {
   const stateNow = () => {
     const [foundation = "", profile = ""] = String(root.querySelector('input[name="profile"]:checked')?.value ?? "").split("|");
     const weaponSelect = root.querySelector('select[name="awWeapon"]');
+    // What pays its Ki Point Cost and its Ki Wager, by their chips - as declareAttack reads them (a wager's "Life" chip is there only where it may).
+    const poolOf = name => root.querySelector(`input[type="hidden"][name="${name}"]`)?.value ?? "ki";
+    const wagerPool = poolOf("wagerPool");
     return { profile, foundation, kiWager: Number(root.querySelector('input[name="kiWager"]')?.value) || 0,
+      pools: { costPool: poolOf("costPool"), wagerFromLife: wagerPool === "lp", wagerFromDivine: wagerPool === "dkp",
+        ...(["lp", "dkp"].includes(wagerPool) ? {} : { wagerPool }) },
       weapon: (weaponSelect && !weaponSelect.closest("[hidden]")) ? weaponSelect.value : "",
       features: Object.fromEntries([...root.querySelectorAll('input[name^="feature-"]')].filter(input => !input.closest("[hidden]"))
         .map(input => [input.name.slice(8), Math.max(0, Math.floor(Number(input.value)) || 0)])),

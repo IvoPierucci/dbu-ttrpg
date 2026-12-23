@@ -1078,7 +1078,7 @@ async function honorableInstead(by, target, key) {
   if (!instead) return requestActorUpdate(by, { [`flags.${SCOPE}.inflictedEncounter`]: game.combat?.id ?? "none" });
   await requestActorUpdate(by, { [`flags.${SCOPE}.honorableRound`]: roundKey() });
   const { setCondition } = await import("./conditions.mjs");
-  await setCondition(target, key, Math.max(0, (Number(target.system?.conditions?.[key]) || 0) - 1));
+  await setCondition(target, key, Math.max(0, (Number(target.system?.conditions?.[key]) || 0) - 1), { ended: true });
   return ownOutOfSequence(by, "power-up");
 }
 
@@ -49990,7 +49990,8 @@ export async function undoWinEffects(message, clash, undo, done, challenger, tar
   const keeper = done.clockOn ? fromUuidSync(done.clockOn) : null;
   for (const [key, gained] of Object.entries(done.conditions ?? {})) {
     if (!(gained > 0)) continue;
-    await setCondition(target, key, Math.max(0, (Number(target.system.conditions?.[key]) || 0) - gained));
+    // Never won, never gained: what an Opponent's effects would keep on them (keptByOpponent) too.
+    await setCondition(target, key, Math.max(0, (Number(target.system.conditions?.[key]) || 0) - gained), { ended: true });
     if (!keeper) continue;
     // Its clocks, as many as it gave: on the one who kept them, of that Condition, on them, from this source.
     let left = gained;
