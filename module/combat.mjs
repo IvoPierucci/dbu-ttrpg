@@ -332,8 +332,10 @@ export async function stopCharging(actor) {
 }
 
 /** The Signature Techniques made for a turn alone (moments-runtime.mjs turnTechnique) gone with it - and a charge held for one let go. */
-export async function turnTechniquesEnd(actor) {
-  const ids = Array.from(actor?.items ?? []).filter(each => each.flags?.["dbu-ttrpg"]?.turnTechnique).map(each => each.id);
+export async function turnTechniquesEnd(actor, edge = "") {
+  // `edge`: those made until the start of the next turn (`until: "start"` - Prismatic Light (3)) kept as this one ends, and the other way about.
+  const ids = Array.from(actor?.items ?? []).filter(each => each.flags?.["dbu-ttrpg"]?.turnTechnique)
+    .filter(each => !edge || ((each.flags["dbu-ttrpg"].turnTechnique.until || "end") === edge)).map(each => each.id);
   if (!ids.length) return;
   if (ids.includes(actor.system.charging?.maneuverId)) await (await import("./use-maneuver.mjs")).cancelCharge(actor);
   await actor.deleteEmbeddedDocuments("Item", ids);
@@ -529,6 +531,7 @@ async function beginTurn(actor) {
   // through it, so by the time anything answers the start of the turn it is already
   // gone - an effect asking whether you are still Superior has to get the right answer.
   const ran = await edgeReached(actor, EDGES.START);
+  await turnTechniquesEnd(actor, "start");
   // Inherited Freedom's "you cannot use a Counter Maneuver until the start of your next turn" - this one.
   if (actor.getFlag?.("dbu-ttrpg", "noCounterUntilTurn")) await actor.unsetFlag("dbu-ttrpg", "noCounterUntilTurn");
   // Lock On's Target: "until the start of your next turn" - this one; its start may pick another.
@@ -901,7 +904,7 @@ export function registerCombatHooks() {
       // Personal Space (3): whoever has them within their Melee Range as the turn ends - the Movement, out of sequence.
       (await import("./chat.mjs")).personalSpaceTurnEnd(leaving);
       // Technique Dedication (5)'s Technique: "until the end of your turn".
-      await turnTechniquesEnd(leaving);
+      await turnTechniquesEnd(leaving, "end");
       // Sign of Mastery (5): 3+ Energy Charges this turn on the Favored Technique - that Technique, out of sequence.
       await (await import("./chat.mjs")).favoredTurnEnd(leaving);
 

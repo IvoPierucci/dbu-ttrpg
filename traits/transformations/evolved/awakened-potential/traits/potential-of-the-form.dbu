@@ -1,0 +1,31 @@
+id: awakened-potential-potential-of-the-form
+name: Potential of the Form
+order: 1
+slot: trait
+# (1) Z of Unlocked Potential's Traits 1 higher (transformations.mjs lettersRaised).
+raisesZBy: unlocked-potential 1
+description: >
+  You awaken the full sleeping potential within you alongside your existing Transformation.
+text: >
+  Potential of the Form: You awaken the full sleeping potential within you alongside your existing Transformation.
+  (1)-[Passive]: Increase Z by 1 for the effects of Unlocked Potential.
+  (2)-[Passive]: Ignore the 2nd effect of the Surging State.
+  (3)-[Triggered]: If you apply the 5th effect of Potential to a Combat Roll, increase that Combat Roll by 1(T).
+  (4)-[Triggered, 1/Encounter]: If you use a Signature Technique while in the Surging State, apply 2 Energy Charges to that Attacking Maneuver.
+
+---
+
+# (1) Its header's `raisesZBy`: Potential's and Deeper Potential's Z.
+
+# (2) The Surging State's 2nd effect ignored: no Fatigued as it ends.
+[passive, effect 2]
+allow surging.noFatigue;
+
+# (3) Potential (5) used on a Combat Roll - its Natural Result 1 higher after seeing it -: that Combat Roll 1(T) higher too (chat.mjs NUDGERS).
+[passive, effect 3]
+combatRoll.naturalUpBonus += 1(T);
+
+# (4) A Signature Technique in the Surging State, once an Encounter: 2 Energy Charges on it - ticked as it is declared.
+[triggered/declare-maneuver, 1/encounter, effect 4]
+requires usingSignature && inState("surging");
+attack.energyCharges += 2;

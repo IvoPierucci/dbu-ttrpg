@@ -1,0 +1,26 @@
+id: path-of-the-scholar-analysis
+name: Chosen by the Mind: Analysis
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: true
+usageLimit: 1/round
+# Chosen by the Mind (3)'s, open while it applies.
+special: true
+# Its target is whom you have targeted.
+handsOver: true
+source: Core Rule
+description: >
+  The Analysis Maneuver as an Instant Maneuver.
+text: >
+  (3)-[1/Round]: You may use the Analysis Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: The Analysis Maneuver as an Instant Maneuver.
+
+---
+
+[on used]
+instantOneOf(analysis);

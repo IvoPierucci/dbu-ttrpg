@@ -1,0 +1,33 @@
+id: principles-of-kaioken
+name: Principles of Kaioken
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Access to Kaioken
+tier: Same as Original Form
+stress: +4
+aspects: Glowing, High Speed, Light Dependent, Straining, Peaked
+bonuses: 
+# (1), (2) Not with another Transformation with 'Kaioken' in its name: said beside either, never refused.
+notBeside: name:Kaioken
+description: >
+  You’ve come to understand what makes the scarlet blaze of the Kaioken so effective, allowing you to ignite your power and awaken reserves you didn’t know you had. You may not be clad in that signature ruby inferno, but the end result is still the same.
+text: >
+  You’ve come to understand what makes the scarlet blaze of the Kaioken so effective, allowing you to ignite your power and awaken reserves you didn’t know you had. You may not be clad in that signature ruby inferno, but the end result is still the same.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Access to Kaioken / Stress Test Requirement: +4 / Tier of Power Requirement: Same as Original Form
+  Aspects: Glowing, High Speed, Light Dependent, Straining, Peaked
+  AG – · FO – · TE – · SC – · IN – · MA – · PE –
+
+  Sparks of Red: By converting life into power, you emulate the effects of Kaioken’s crimson flames.
+  (1)-[Permanent]: You cannot enter this Evolved Stage if you are in a different Transformation with ‘Kaioken’ in the name.
+  (2)-[Passive]: You cannot enter a different Transformation with ‘Kaioken’ in the name.
+  (3)-[Passive]: For each stack of Power you possess, increase the Attribute Modifier Bonus (AG/FO/MA) of this Evolved Stage by 1(T) (max. 3(T)).
+  (4)-[1/Round]: Spend 4(bT) Life Points to use the Power Up Maneuver as an Instant Maneuver.
+  (5)-[Automatic]: When making an Attacking Maneuver, reduce your Life Points by 2(bT) for each stack of Power you possess (max. 6(bT)).
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

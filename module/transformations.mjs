@@ -372,10 +372,15 @@ export function aspectsOf(item, items = item?.parent?.items) {
       const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
       // [Acclimated] (an Evolved Stage's, the user's 2026-11-16): "If the Original Form is Mastered: Remove the Rampaging Aspect from this
       // Evolved Stage" - `aspectsAcclimated:`, read only while the Form it is on is Mastered.
-      const acclimated = (kindOf(file) === "evolved") && isMastered(originalFormOf(Array.from(items ?? []).filter(other => other.id !== item.id)))
-        ? parseAspects(trait?.aspectsAcclimated) : [];
+      // `aspectsAcclimatedFully:` while it is Fully Mastered (Berserk Controlled (1)) - on top of the other: Barrier Form (1)'s "by 1", then "by 2
+      // instead", is a level in each.
+      const original = (kindOf(file) === "evolved") ? originalFormOf(Array.from(items ?? []).filter(other => other.id !== item.id)) : null;
+      const acclimated = [...(isMastered(original) ? parseAspects(trait?.aspectsAcclimated) : []),
+        ...(isFullyMastered(original) ? parseAspects(trait?.aspectsAcclimatedFully) : [])];
       return [...parseAspects(trait?.aspects), ...acclimated];
     });
+  // On a Form of a Line with Stages, what its file says of its Aspects there (`stagedAspects: -Scaling` - Empowered Staged Forms).
+  if (file.stagedAspects && stagedOn(item, items)) changes.push(...parseAspects(file.stagedAspects));
   // Given by a Trait of another of them in use - Divine Candidate (1): "All of your Transformations with the God Ki Aspect gain the
   // Perfect Ki Control Aspect" (`grantsAspect: Perfect Ki Control`, `grantsAspectIf: God Ki` - what the one given it must have).
   const ownIds = new Set(own.map(aspect => aspect.id));
@@ -492,16 +497,19 @@ export function aspectScript(aspect) {
 export function readBonus(written, letters) {
   const text = String(written ?? "").replace(/\s+/g, "").replace(/^\+/, "");
   if (!text || /^[-–—]$/.test(text) || (text === "N/A")) return null;
-  const match = /^([0-9]+|[GMSZ])(\((?:b)?T\))?$/i.exec(text);
+  // "-1(T)" too - Muscular Form's Agility.
+  const match = /^([-–]?)([0-9]+|[GMSZ])(\((?:b)?T\))?$/i.exec(text);
   if (!match) return null;
-  const coefficient = /^\d+$/.test(match[1]) ? Number(match[1]) : (letters[match[1].toUpperCase()] ?? 0);
-  return { coefficient, unit: (match[2] ?? "").replace(/[()]/g, "") };
+  const amount = /^\d+$/.test(match[2]) ? Number(match[2]) : (letters[match[2].toUpperCase()] ?? 0);
+  return { coefficient: match[1] ? -amount : amount, unit: (match[3] ?? "").replace(/[()]/g, "") };
 }
 
-/** A bonus as the effects language writes it: 2(T), 3(bT), 1 - halved by Weakening, floor(7(T) / 2). */
+/** A bonus as the effects language writes it: 2(T), 3(bT), 1 - halved by Weakening, floor(7(T) / 2); one below nothing, 0 - 1(T). */
 export function bonusWritten(bonus) {
-  const whole = bonus.unit ? `${bonus.coefficient}(${bonus.unit})` : String(bonus.coefficient);
-  return bonus.halved ? `floor(${whole} / 2)` : whole;
+  const size = Math.abs(bonus.coefficient);
+  const whole = bonus.unit ? `${size}(${bonus.unit})` : String(size);
+  const said = bonus.halved ? `floor(${whole} / 2)` : whole;
+  return (bonus.coefficient < 0) ? `0 - ${said}` : said;
 }
 
 /** A bonus as the sheet shows it: 7(T), or 7(T) ÷ 2 where Weakening halves it. */
@@ -550,7 +558,7 @@ export function bonusesOf(item, file = fileOf(item)) {
     if (awakening) bonus.coefficient *= Math.max(0, letters.Z);
     if (bonus.unit === "T") {
       if (scales && !["scholarship", "insight", "personality"].includes(attribute)) bonus.coefficient += scales;
-      if (item?.system?.prelude) bonus.coefficient = Math.max(1, bonus.coefficient - 1);
+      if (item?.system?.prelude && (bonus.coefficient > 0)) bonus.coefficient = Math.max(1, bonus.coefficient - 1);
     }
     if (bonus.coefficient) bonuses[attribute] = bonus;
   }
@@ -562,6 +570,7 @@ export function bonusesOf(item, file = fileOf(item)) {
     const had = bonuses[attribute] ?? { coefficient: 0, unit: "T" };
     bonuses[attribute] = { coefficient: had.coefficient + Number(amount), unit: had.unit || "T" };
   }
+  addOwnBonuses(bonuses, item, file, letters);
   // `bonusPerStack:` (Factor Restoration (2)): "select an Attribute ... Increase the Attribute Modifier Bonus of this Transformation for the
   // selected Attribute by 1 (after calculating stacks)" - one chosen for each Stack it has (stackChoicesOf).
   if (file.bonusPerStack) {
@@ -603,6 +612,51 @@ export function bonusesOf(item, file = fileOf(item)) {
   // effect if you have entered this Transformation through the effects of the Heartbeat Aspect."
   if (weakened(item)) for (const bonus of Object.values(bonuses)) bonus.halved = true;
   return bonuses;
+}
+
+/**
+ * What its own Traits - and the Options chosen on them - put on its Attribute Modifier Bonuses while they apply, `bonusesAdd:` (entries parted by
+ * ";", their conditions as `grantsAspectTo`'s): "AG/TE 1(T)" (Transforming Class Up (2)'s Options), "AG 1(T) if mastered", and "AG/FO/MA 1(T) per
+ * power max 3" - once for each stack of that Resource, 3 at most (Principles of Kaioken (3)). `bonusesFromOriginal: 1(T)`: that much in each
+ * Attribute its Original Form has a bonus to and it has none itself (Cha-La Head Cha-La (2)). And its file's `stagedBonus:`, where its Original
+ * Form is of a Line with Stages (stagedOn). What the sheet's row, High Speed and Weakening read - not a script's `<attribute>.mod`.
+ */
+function addOwnBonuses(bonuses, item, file, letters) {
+  const items = item?.parent?.items;
+  if (!items) return;
+  const put = (attribute, coefficient, unit) => {
+    const had = bonuses[attribute] ?? { coefficient: 0, unit };
+    bonuses[attribute] = { ...had, coefficient: had.coefficient + coefficient, unit: had.unit || unit };
+    if (!bonuses[attribute].coefficient) delete bonuses[attribute];
+  };
+  const add = (written, times = 1) => {
+    const [codes, ...amount] = String(written).trim().split(/\s+/);
+    const read = readBonus(amount.join(""), letters);
+    if (!read || !times) return;
+    for (const code of codes.split("/").map(each => each.toUpperCase()).filter(each => each in BONUS_ATTRIBUTES)) {
+      put(BONUS_ATTRIBUTES[code], read.coefficient * times, read.unit);
+    }
+  };
+  if (file.stagedBonus && stagedOn(item, items)) for (const entry of headerEntries(file.stagedBonus)) add(entry);
+  for (const value of ownTraitHeaders(item, items, "bonusesAdd", { options: true })) {
+    for (const entry of headerEntries(value)) {
+      const [said, when = ""] = entry.split(/\s+if\s+/i);
+      if (when && !headerCondition(item, file, letters, when)) continue;
+      const [amount, per = ""] = said.split(/\s+per\s+/i);
+      const [resource, , most] = per.trim().split(/\s+/);
+      const stacks = resource ? Math.max(0, Number(item.parent.system?.resources?.[resource.toLowerCase()]?.stacks) || 0) : 1;
+      add(amount, resource ? Math.min(stacks, Number(most) || stacks) : 1);
+    }
+  }
+  if (kindOf(file) !== "evolved") return;
+  for (const value of ownTraitHeaders(item, items, "bonusesFromOriginal")) {
+    const on = originalFormOf(Array.from(items).filter(each => each.id !== item.id));
+    const read = readBonus(value, letters);
+    if (!on || !read) continue;
+    for (const [attribute, bonus] of Object.entries(bonusesOf(on))) {
+      if ((bonus.coefficient > 0) && !bonuses[attribute]) put(attribute, read.coefficient, read.unit);
+    }
+  }
 }
 
 /** Whether Weakening halves a Transformation's Attribute Modifier Bonuses now: its Aspect (its Original's too), Ki below 1/4, not by Heartbeat. */
@@ -827,6 +881,9 @@ export function extraEnhancementsOf(list) {
  * one of them is at level 2, its own left aside (my reading). Whether two Evolved Stages may be used together.
  */
 export function evolvedTogether(a, b) {
+  // "applied as the stage above an Evolved Stage with the Pinnacle Aspect, ignoring the limits applied by the Stacking Evolved Stages rules"
+  // (`overPinnacle:` - Supreme Pinnacle).
+  if ([[a, b], [b, a]].some(([one, other]) => fileOf(one)?.overPinnacle && pinnacleOf(other))) return true;
   const [pa, pb] = [pinnacleOf(a), pinnacleOf(b)];
   return Boolean(pa || pb) && !(pa && pb && (pa < 2) && (pb < 2));
 }
@@ -843,6 +900,8 @@ function pinnacleOf(each) {
  * go with it, one entered along with it (`beside`, their ids) first, then the one of the lowest level of Pinnacle - the one beneath (my reading).
  */
 export function stagesKeptWith(entered, stages, beside = []) {
+  // Over one with Pinnacle, whatever that one is on top of stays too (`overPinnacle:`).
+  if (fileOf(entered)?.overPinnacle && Array.from(stages ?? []).some(each => pinnacleOf(each))) return Array.from(stages);
   return Array.from(stages ?? []).filter(each => evolvedTogether(entered, each))
     .sort((a, b) => (Number(beside.includes(b.id)) - Number(beside.includes(a.id))) || (pinnacleOf(a) - pinnacleOf(b))).slice(0, 1);
 }
@@ -1120,7 +1179,12 @@ function lettersRaised(owner, items) {
   if (!id) return 0;
   const raising = Array.from(items ?? []).some(each => (each.type === "racial")
     && [].concat(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.raisesZ ?? []).includes(id) && !transformationTraitAside(each, items));
-  return raising ? effectDepth(owner.parent?.system) : 0;
+  // Or by a number, whatever Threshold: "Increase Z by 1 for the effects of Unlocked Potential" (`raisesZBy: unlocked-potential 1` - Potential
+  // of the Form (1)).
+  const more = Array.from(items ?? []).filter(each => each.type === "racial")
+    .map(each => [each, String(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.raisesZBy ?? "").trim().split(/\s+/)])
+    .filter(([each, [named]]) => (named === id) && !transformationTraitAside(each, items)).reduce((sum, [, [, n]]) => sum + (Number(n) || 1), 0);
+  return (raising ? effectDepth(owner.parent?.system) : 0) + more;
 }
 
 /**
@@ -1158,7 +1222,14 @@ export function transformationTraitScript(item, items = item?.parent?.items) {
   letters.Z += lettersRaised(owner, items);
   // "For each level of the Rampaging Aspect this Transformation possesses" - $aspect.<id>, its level on its Transformation (0 without it).
   const levels = owner ? aspectsOf(owner, items) : [];
-  return rowWritten(owner, fileOf(owner), parts.filter(Boolean).join("\n\n"))
+  // The choice made for the Original Form it is on (originalChoicesOf) - none, the blocks naming it left out.
+  const perOriginal = text => {
+    if (!text.includes("$originalChoice")) return text;
+    const on = originalFormOf(Array.from(items ?? []).filter(each => each.id !== owner?.id));
+    const value = on ? rowChoice(owner, `original-${on.system?.transformationId}`) : "";
+    return value ? text.replaceAll("$originalChoice", value) : text.split(/\n(?=\s*\[)/).filter(block => !block.includes("$originalChoice")).join("\n");
+  };
+  return rowWritten(owner, fileOf(owner), perOriginal(parts.filter(Boolean).join("\n\n")))
     .replace(/\$aspect\.([a-z0-9-]+)/g, (all, id) => String((found => found ? (found.level ?? 1) : 0)(levels.find(aspect => aspect.id === id))))
     .replace(/\$([GZSM])\b/g, (all, letter) => String(letters[letter] ?? 0))
     // An Adversary's PCC - an Adversary Transformation's "PCC(bT)" and "PCC/Encounter" (adversary.mjs adversaryGains); 0 for anyone else.
@@ -1170,6 +1241,8 @@ export function transformationTraitScript(item, items = item?.parent?.items) {
     // conjunction with this Transformation"; 0 alone.
     .replace(/\$besideTier\b/g, String(Math.max(0, ...transformationItems({ items }).filter(inUse)
       .filter(each => (each.id !== owner?.id) && (kindOf(fileOf(each)) !== "awakening")).map(each => tierRequirementOf(each, fileOf(each), items)))))
+    // Its own Tier of Power Requirement - Over Full Power's "1/2 (rounded up) of the Tier of Power Requirement of this Transformation".
+    .replace(/\$tierReq\b/g, () => String(owner ? tierRequirementOf(owner, fileOf(owner), items) : 0))
     // The Transformation the Trait is of - Dark Saiya Power's "this Transformation".
     .replace(/\$self\b/g, String(owner?.system?.transformationId ?? ""));
 }
@@ -1610,6 +1683,8 @@ export function tierRequirementOf(item, file = fileOf(item), items = item?.paren
     const plus = /\+\s*(\d+)/.exec(written);
     if (plus && !own) tier = base + Number(plus[1]);
     else if (/same|equal/i.test(written)) tier = base;
+    // "Equal to Original Form or 4+ (whichever is higher)" - Power of a God's.
+    tier = Math.max(tier, Number(/\bor\s+(\d+)\+/i.exec(written)?.[1]) || 0, stagedValue(file, "stagedTier", stagedOn(item, items, on ?? undefined)));
   }
   const scales = scalesOf(item, items);
   // A Trait put on it raising it (`tierRequirementPlus:` - Dedicated Power's "increase its Tier of Power Requirement by 1"): a Transcendent
@@ -1628,7 +1703,7 @@ export function ownStressRequirement(item, { grade, scales, prelude } = {}, item
   if (kindOf(file) === "evolved") {
     const on = (original !== undefined) ? original : originalFormOf(Array.from(items ?? []).filter(each => each.id !== item?.id));
     // Its Original beneath it at the most Higher Scales it may have (scalesOf).
-    return on ? ownStressRequirement(on, { scales: mostScales(on, items) }, items) + evolvedAdd(item, { grade, scales, prelude }, items) : NaN;
+    return on ? ownStressRequirement(on, { scales: mostScales(on, items) }, items) + evolvedAdd(item, { grade, scales, prelude }, items, on) : NaN;
   }
   const g = Math.max(1, Number(grade ?? item?.system?.grade) || 1);
   const written = String(gradeRow(file, g).values.stress ?? file?.stress ?? "").trim();
@@ -1639,10 +1714,16 @@ export function ownStressRequirement(item, { grade, scales, prelude } = {}, item
   return base + added + (2 * s) - ((prelude ?? item?.system?.prelude) ? 3 : 0) - stressTakenOff(item, items);
 }
 
+/** The files of the Options chosen on a Trait's Item. */
+function optionsChosenOn(item) {
+  return Array.from(item?.system?.chosen ?? []).filter(entry => entry?.key === "option").map(entry => getTrait(entry.value)).filter(Boolean);
+}
+
 /** A header's values on the Transformation Traits of one Transformation that apply now - set aside, not (a Mastery not reached). */
-function ownTraitHeaders(item, items, key) {
+function ownTraitHeaders(item, items, key, { options = false } = {}) {
   return Array.from(items ?? []).filter(each => (each.type === "racial") && (each.system?.transformation === item?.id))
-    .map(each => [each, getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")])
+    // `options`: those of the Options chosen on them too.
+    .flatMap(each => [getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? ""), ...(options ? optionsChosenOn(each) : [])].map(trait => [each, trait]))
     .filter(([each, trait]) => (trait?.[key] !== undefined) && (trait.slot !== "legendary") && !transformationTraitAside(each, items))
     .map(([, trait]) => trait[key]);
 }
@@ -1651,11 +1732,12 @@ function ownTraitHeaders(item, items, key) {
  * An Evolved Stage's own part of a Stress Test Requirement: "Its Stress Test Requirement is a sum over the Original Form's" - its "+N",
  * with its own Higher Scales and Prelude, less what others take off it.
  */
-export function evolvedAdd(item, { grade, scales, prelude } = {}, items = item?.parent?.items) {
+export function evolvedAdd(item, { grade, scales, prelude } = {}, items = item?.parent?.items, original = undefined) {
   const file = fileOf(item);
   const g = Math.max(1, Number(grade ?? item?.system?.grade) || 1);
   const written = String(gradeRow(file, g).values.stress ?? file?.stress ?? "").trim();
-  const add = Number(/\+\s*(\d+)/.exec(written)?.[1]) || 0;
+  // And what it asks on a Form of a Line with Stages, by which it is (`stagedStress:` - Empowered Staged Forms).
+  const add = (Number(/\+\s*(\d+)/.exec(written)?.[1]) || 0) + stagedValue(file, "stagedStress", stagedOn(item, items, original ?? undefined));
   const s = Math.max(0, Number(scales ?? item?.system?.scales) || 0);
   return add + (2 * s) - ((prelude ?? item?.system?.prelude) ? 3 : 0) - stressTakenOff(item, items);
 }
@@ -1695,9 +1777,11 @@ function grantsFor(items, key, file, only = null, item = null) {
   for (const each of Array.from(items ?? [])) {
     if (!["racial", "talent"].includes(each.type) || (only && !only(each))) continue;
     const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
-    if (!trait?.[key]) continue;
+    // Its own file's, and those of the Options chosen on it (Cha-La Head Cha-La (5)'s "Empowered Form gains the Armored Aspect").
+    const said = [trait, ...optionsChosenOn(each)].map(one => one?.[key]).filter(Boolean);
+    if (!said.length) continue;
     if (each.system?.transformation && transformationTraitAside(each, items)) continue;
-    for (const entry of headerEntries(trait[key])) {
+    for (const entry of said.flatMap(headerEntries)) {
       const named = namedEntry(entry);
       if (!named) continue;
       // "$choice": the one its `choose:` was answered with (Refined Control (8)'s Transformation) - none chosen, nothing.
@@ -1754,7 +1838,8 @@ export function namesTransformation(target, file, items = []) {
   // higher Stages (including Evolved Stages)").
   if (wanted.toLowerCase() === "higher-stages") return higherStageOfInUse(file, items);
   if (/^line:/i.test(wanted)) return countsInLine(file, wanted.slice(5), items);
-  return [file.id, aspectId(file.name)].includes(aspectId(wanted));
+  // "Condensed Legend is considered to be the Legendary Evolved Stage for all of your effects" (`countsAs: <id>`).
+  return [file.id, aspectId(file.name), ...[].concat(file.countsAs ?? []).map(aspectId)].includes(aspectId(wanted));
 }
 
 /** Whether this one is a higher Stage of a Form in use - of its Line, a higher Stage; or an Evolved Stage, a Form being in use. */
@@ -1782,21 +1867,50 @@ function aspectsGivenTo(item, file, items) {
   const out = [];
   for (const rest of grantsFor(items, "grantsAspectTo", file, null, item)) {
     const [aspects, when = ""] = rest.split(/\s+if\s+/i);
-    const condition = when.trim();
-    const lower = condition.toLowerCase();
-    if (lower === "mastered") { if (!isMastered(item)) continue; }
-    else if (lower === "fully mastered") { if (!isFullyMastered(item)) continue; }
-    else if (lower.startsWith("has ")) { if (!own.has(aspectId(condition.slice(4)))) continue; }
-    // Anything else, as the effects language reads it - "inState(\"undying\")", "demonicpower.stacks >= 2", "$G >= 3" (its Grade,
-    // Stacks, Stage or Mastery written in). Read as the character's Items are gathered: what is worked out later in the same preparing
-    // - the Size - is not there yet; a State, a Resource, a Condition is.
-    else if (condition) {
-      const written = rowWritten(item, file, condition).replace(/\$([GZSM])\b/g, (all, letter) => String(letters[letter] ?? 0));
-      if (transformationQuestion("scriptCondition", item?.parent, written) !== true) continue;
-    }
+    if (when.trim() && !headerCondition(item, file, letters, when, own)) continue;
     out.push(...parseAspects(aspects));
   }
   return out;
+}
+
+/**
+ * The "if ..." of a header's entry about a Transformation: "mastered", "fully mastered", "original mastered" and "original fully mastered" (the
+ * Form an Evolved Stage is on), "has <Aspect>" - of its own (`own`).
+ */
+function headerCondition(item, file, letters, when, own = null, all = item?.parent?.items) {
+  const condition = when.trim();
+  const lower = condition.toLowerCase();
+  if (lower === "mastered") return isMastered(item);
+  if (lower === "fully mastered") return isFullyMastered(item);
+  const original = () => originalFormOf(Array.from(all ?? []).filter(each => each.id !== item?.id));
+  if (lower === "original mastered") return isMastered(original());
+  if (lower === "original fully mastered") return isFullyMastered(original());
+  if (lower.startsWith("has ")) return Boolean(own?.has(aspectId(condition.slice(4))));
+  // Anything else, as the effects language reads it - "inState(\"undying\")", "demonicpower.stacks >= 2", "$G >= 3" (its Grade,
+  // Stacks, Stage or Mastery written in). Read as the character's Items are gathered: what is worked out later in the same preparing
+  // - the Size - is not there yet; a State, a Resource, a Condition is.
+  const written = rowWritten(item, file, condition).replace(/\$([GZSM])\b/g, (all, letter) => String(letters[letter] ?? 0));
+  return transformationQuestion("scriptCondition", item?.parent, written) === true;
+}
+
+/**
+ * The Stage an Evolved Stage's Original Form is of, where that Form is of a Transformation Line with multiple Stages - "discounting Null Stages and
+ * Evolved Stages" (Empowered Staged Forms); 0 where it is not. `original`: the Form it would go on, where it is not in use yet.
+ */
+function stagedOn(item, items, original = undefined) {
+  if (kindOf(fileOf(item)) !== "evolved") return 0;
+  const on = original ?? originalFormOf(Array.from(items ?? []).filter(each => each.id !== item?.id));
+  const line = on ? lineOf(fileOf(on), items) : "";
+  if (!line) return 0;
+  const stages = new Set(transformationFiles().filter(file => (kindOf(file) === "form") && (lineOf(file, items) === line))
+    .map(file => stageOf(file, items)).filter(stage => stage > 0));
+  return (stages.size > 1) ? stageOf(fileOf(on), items) : 0;
+}
+
+/** What its file says for the Stage its Original Form is of - `stagedStress: 4, 2, 1`, `stagedTier: 0, 5, 6` - the last of them past the end. */
+function stagedValue(file, key, stage) {
+  const list = [].concat(file?.[key] ?? []).join(",").split(",").map(each => Number(each) || 0);
+  return (stage && file?.[key]) ? list[Math.min(stage, list.length) - 1] : 0;
 }
 
 /**
@@ -1921,7 +2035,7 @@ function combinedRequirement(list, items, entered, options) {
     // Beneath an Evolved Stage, the Form at the most Higher Scales it may have (scalesOf) - each of them +2.
     const scales = evolved.length ? mostScales(form, items) : undefined;
     const value = ownStressRequirement(form, (scales === undefined) ? optionsFor(form) : { ...optionsFor(form), scales }, items)
-      + evolved.reduce((sum, each) => sum + evolvedAdd(each, optionsFor(each), items), 0);
+      + evolved.reduce((sum, each) => sum + evolvedAdd(each, optionsFor(each), items, form), 0);
     entries.push({ name: [form, ...evolved].map(each => each.name).join(" + "), value, whole: false, item: form, highest: scales || 0 });
   }
   for (const each of list.filter(one => !["form", "evolved"].includes(kindOf(fileOf(one))))) {
@@ -2413,9 +2527,42 @@ export function evolvedUnmet(item, items = item?.parent?.items, form = undefined
   }
   const prerequisites = String(file.prerequisites ?? "");
   if (/original form is mastered/i.test(prerequisites) && !isMastered(on)) said.push(`${on.name} is not Mastered`);
-  const fully = /fully mastered\s+([^,]+)/i.exec(prerequisites);
+  // "Fully Mastered <Form>" of the one it is Unique to; "Original Form is (a) fully Mastered" of any. Not another's - "Fully Mastered Dark Ki".
+  const fully = /original form is (?:a )?fully mastered/i.test(prerequisites) || (uniqueFormOf(file) && /fully mastered\s+[^,]+/i.test(prerequisites));
   if (fully && !isFullyMastered(on)) said.push(`${on.name} is not Fully Mastered`);
+  said.push(...originalUnmet(prerequisites, on, onFile, items));
   return said.join("; ");
+}
+
+/**
+ * What else a Prerequisite says of the Original Form: "Original Form is a fully Mastered Alternate Form", "has the Glowing Aspect", "does not possess
+ * God Ki Aspect", "does not have a Battle Uniform", "is not Potential Unleashed", "not Restrained Form (or any of its variants)", "cannot be
+ * Brilliant Evolution or any Stages of Metamorphosis" - each part not met, said.
+ */
+function originalUnmet(prerequisites, on, onFile, items) {
+  const said = [];
+  const type = /original form is (?:a )?(?:fully )?mastered (alternate|legendary) form/i.exec(prerequisites);
+  if (type && (formTypeFor(on, items) !== type[1].toLowerCase())) said.push(`${on.name} is not ${/^a/i.test(type[1]) ? "an" : "a"} ${type[1]} Form`);
+  const theirs = new Set(aspectsOf(on, items).map(aspect => aspect.id));
+  // "Original Form (or an Evolved Stage applied to it) has ..." (Legendary's, Condensed Legend's): those of an Evolved Stage in use on it too.
+  const has = /original form\s*(\(or an evolved stage applied to it\))?\s*has (?:the )?(.+?) aspect/i.exec(prerequisites);
+  if (has) {
+    const stages = has[1] ? Array.from(items ?? []).filter(each => (each.type === TRANSFORMATION_TYPE) && each.system?.active && (kindOf(fileOf(each)) === "evolved")) : [];
+    if (![theirs, ...stages.map(each => new Set(aspectsOf(each, items).map(aspect => aspect.id)))].some(set => set.has(aspectId(has[2])))) {
+      said.push(`${on.name} has not the ${has[2]} Aspect`);
+    }
+  }
+  const lacks = /original form does not (?:have|possess) (?:the |a )?(.+?)(?: aspect)?(?:,|$)/i.exec(prerequisites);
+  if (lacks && theirs.has(aspectId(lacks[1]))) said.push(`${on.name} has the ${lacks[1]} Aspect`);
+  // By name - a Variant of it counts as it; "any Stages of <Line>" too.
+  const barred = [/original form is not ([^,(]+)/i, /,\s*not ([^,(]+)/i, /original form cannot be ([^,(]+)/i].map(shape => shape.exec(prerequisites)?.[1])
+    .filter(Boolean).flatMap(each => each.split(/\s+or\s+/i)).map(each => each.replace(/^any stages? of (?:the )?/i, "line:").trim());
+  const names = [onFile?.id, onFile?.name, onFile?.variantOf].map(each => aspectId(String(each ?? ""))).filter(Boolean);
+  for (const each of barred) {
+    const line = each.startsWith("line:");
+    if (line ? (lineOf(onFile, items) === aspectId(each.slice(5))) : names.includes(aspectId(each))) said.push(`not on ${line ? `the ${each.slice(5)} Line` : each}`);
+  }
+  return said;
 }
 
 // What the effects language asks of Transformations (conditions.mjs), through aside.mjs so that it imports nothing of them:
@@ -2424,6 +2571,13 @@ export function evolvedUnmet(item, items = item?.parent?.items, form = undefined
 //   Aspect").
 useTransformationQuestion("originalMastered", actor => isMastered(originalFormOf(actor?.items)));
 useTransformationQuestion("originalFullyMastered", actor => isFullyMastered(originalFormOf(actor?.items)));
+// - inOriginalOf("$self"): in a Form that Evolved Stage may go on - "While in the Original Form for the Power of a God Evolved Stage" - and not in it.
+useTransformationQuestion("inOriginalOf", (actor, id) => {
+  const items = Array.from(actor?.items ?? []);
+  const stage = items.find(each => (each.type === TRANSFORMATION_TYPE) && (each.system?.transformationId === id));
+  const on = originalFormOf(items);
+  return Boolean(stage && on && !inUse(stage) && !evolvedUnmet(stage, items, on));
+});
 // - suffersWeakening: "suffering from the effects of the Weakening Aspect" - one in use it halves now (weakened: not by Heartbeat).
 useTransformationQuestion("suffersWeakening", actor => transformationsInUse(actor).some(item => weakened(item)));
 useTransformationQuestion("aspectInUse", (actor, name) => transformationsInUse(actor)
@@ -2458,7 +2612,7 @@ export function inTransformationOf(actor, wanted) {
   }
   // A Special Enhancement "is treated as its Initial Enhancement for all effects" (`initial:`) - Super Kaioken as Kaioken.
   return using.some(item => (item.system?.transformationId === wanted) || (String(fileOf(item)?.variantOf ?? "") === wanted)
-    || (String(fileOf(item)?.initial ?? "") === wanted));
+    || (String(fileOf(item)?.initial ?? "") === wanted) || [].concat(fileOf(item)?.countsAs ?? []).includes(wanted));
 }
 
 /**
@@ -2703,12 +2857,17 @@ useTransformationQuestion("itemInUse", item => inUse(item));
 // This is a Super Saiyan (3), Deeper into the Depths (3): a Trait of one in use, wholly in use (not by its [Permanent] effects alone), whose
 // file says `superiorAsRaging: true`.
 useTransformationQuestion("superiorAsRaging", actor => Array.from(actor?.items ?? []).some(each => (each.type === "racial") && each.system?.transformation
-  && getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.superiorAsRaging && (traitStanding(each, actor.items) === "in")));
+  // "If the Original Form is Mastered ... Treat the Superior State as the Raging State" (Golden Resurgence (1)): `if original mastered`.
+  && (said => Boolean(said) && (!/^if /i.test(String(said)) || headerCondition(null, null, {}, String(said).slice(3), null, actor.items)))(
+    getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.superiorAsRaging) && (traitStanding(each, actor.items) === "in")));
 
 // - enteredKind(id, kind): the one just entered (the transform Moment's `enteredId`) a Form - an Evolved Stage counting - an Enhancement...
 useTransformationQuestion("enteredKind", (actor, id, kind) => {
   const item = Array.from(actor?.items ?? []).find(each => each.id === String(id ?? ""));
   const of = kindOf(fileOf(item));
+  // "Upon entering an Alternate Form or Empowered Form" (Rock the Dragon (3)): `type:<form type>` a Form of that Form Type; `id:<id>` that one.
+  if (item && String(kind).startsWith("type:")) return ["form", "evolved"].includes(of) && (formTypeFor(item, actor.items) === String(kind).slice(5));
+  if (item && String(kind).startsWith("id:")) return fileOf(item)?.id === String(kind).slice(3);
   if (item && String(kind).startsWith("aspect:")) {
     // An Evolved Stage has its Original Form's Aspects.
     const items = Array.from(actor.items);
@@ -2781,7 +2940,23 @@ export function rowChoicesOf(item, file = fileOf(item)) {
         chosen: rowChoice(item, key) };
     })
     // And one a Stack where its file asks (stackChoicesOf).
-    .concat(stackChoicesOf(item, file));
+    .concat(stackChoicesOf(item, file), originalChoicesOf(item, file));
+}
+
+/**
+ * `choicePerOriginal: God Maneuver` on an Evolved Stage - "Upon entering this Transformation with a fully Mastered Original Form for the first time (for that
+ * Original Form), select a God Maneuver. You gain access to that God Maneuver while in this Evolved Stage with that Original Form" (Power of a God's (1)):
+ * one choice for each Fully Mastered Form had that it may go on, a God Maneuver anybody may have. Written in its Traits' scripts as `$originalChoice` -
+ * the one of the Form it is on now, the block left out where there is none.
+ */
+function originalChoicesOf(item, file) {
+  const label = String(file?.choicePerOriginal ?? "").trim();
+  if (!label || !item?.parent) return [];
+  const items = Array.from(item.parent.items ?? []);
+  const options = traitsOfKind("maneuvers").filter(each => each.godManeuver && !each.fromTrait && !each.ownTransformationOnly && !each.grantedOnly)
+    .sort((a, b) => a.name.localeCompare(b.name)).map(each => ({ value: each.id, label: each.name }));
+  return items.filter(each => (each.type === TRANSFORMATION_TYPE) && (kindOf(fileOf(each)) === "form") && isFullyMastered(each) && !evolvedUnmet(item, items, each))
+    .map(each => { const key = `original-${each.system?.transformationId}`; return { key, label: `${label} (${each.name})`, options, chosen: rowChoice(item, key) }; });
 }
 
 /**
@@ -2811,7 +2986,9 @@ useTransformationQuestion("rowChoicesMissing", (trait, items) => (owner => owner
  * brackets is left out.
  */
 export function prerequisiteMet(actor, text) {
-  const written = String(text ?? "").replace(/\s*\([^)]*\)/g, "").replace(/,\s*or\s+/gi, " or ").trim();
+  const written = String(text ?? "").replace(/\s*\([^)]*\)/g, "").replace(/,\s*or\s+/gi, " or ")
+    // "Force or Magic Score of 10+": the Score of either.
+    .replace(/(\w+) or (\w+) Score of (\d+)\+/gi, "$1 Score of $3+ or $2 Score of $3+").trim();
   if (!written || /^(n\/a|none)$/i.test(written)) return true;
   let unknown = false;
   for (const part of written.split(/\s*,\s*|\s+and its\s+|\s+and\s+/i).filter(Boolean)) {
@@ -2846,7 +3023,17 @@ function prerequisiteClause(actor, clause) {
   let match;
   if (/^this character is an adversary$/i.test(clause)) return actor?.type === "adversary";
   if (/^you are not a minion$/i.test(clause)) return actor?.type !== "minion";
-  if (/^(can only be obtained|original form|access to the god ki)/i.test(clause) || /advancement$/i.test(clause)) return null;
+  if (/^(can only be obtained|(?:the )?original form|access to the god ki|not |possesses no effects)/i.test(clause) || /advancement$/i.test(clause)) return null;
+  // "Insight Score of 10+" (Path of Control); "2 stacks of Unlocked Potential" (Awakened Potential); "access to the Full Power Evolved Stage for the
+  // Original Form" (Over Full Power).
+  if ((match = /^(\w+) score of (\d+)\+$/i.exec(clause))) {
+    const attribute = actor?.system?.attributes?.[low(match[1])];
+    return attribute ? ((Number(attribute.score) || 0) >= Number(match[2])) : null;
+  }
+  if ((match = /^(\d+) stacks of (?:the )?(.+?)(?: awakening)?$/i.exec(clause))) {
+    return transformationsNamed(match[2]).some(held => stacksOf(held) >= Number(match[1]));
+  }
+  if ((match = /^access to (?:the )?(.+?) evolved stage(?: for the original form)?$/i.exec(clause))) return byName(match[1]);
   if ((match = /^(\d+)\+ skill ranks in (?:the )?(.+?)(?: skill)?$/i.exec(clause))) {
     const skill = Object.values(actor?.system?.skills ?? {}).find(each => low(each?.label) === low(match[2]));
     return skill ? ((Number(skill.ranks) || 0) >= Number(match[1])) : null;
@@ -2870,7 +3057,7 @@ function prerequisiteClause(actor, clause) {
   // "Half-Saiyan Factor Trait": the Factor's own Trait, where it is the Factor that is named - else a Trait's name, below (Shinjin-Raised).
   if ((match = /^(.+?) factor trait$/i.exec(clause)) && items.some(item => slug(item.system?.factor) === slug(match[1]))) return true;
   if ((match = /^(?:have )?access to (?:the )?(.+?)(?: unique ability| enhancement| transformation| form| awakening)?$/i.exec(clause))) return byName(match[1]);
-  if ((match = /^(.+?) (?:talent|racial trait|factor trait|mutation trait|trait|(?:lesser |greater |super )?awakening|unique ability)$/i.exec(clause))) {
+  if ((match = /^(.+?) (?:talent|racial trait|factor trait|mutation trait|trait|(?:lesser |greater |super )?awakenings?|unique ability)$/i.exec(clause))) {
     return byName(match[1]);
   }
   return byName(clause);
@@ -3061,8 +3248,30 @@ useTransformationQuestion("ignoresAspect", (actor, id) => aspectIgnoredForNow(ac
   const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
   if (!trait?.ignoresAspect) return false;
   if (each.system?.transformation && (traitStanding(each, actor.items) !== "in")) return false;
-  return headerEntries(trait.ignoresAspect).flatMap(entry => entry.split(",")).map(aspectId).includes(aspectId(id));
+  // "If the Original Form is fully Mastered, ignore the effects of the Rampaging Aspect" (Rampant Beast (1)): "Rampaging if original fully mastered".
+  const owner = actor.items.get?.(each.system?.transformation ?? "") ?? null;
+  return headerEntries(trait.ignoresAspect).some(entry => {
+    const [said, when = ""] = entry.split(/\s+if\s+/i);
+    return said.split(",").map(aspectId).includes(aspectId(id)) && (!when || headerCondition(owner, fileOf(owner), {}, when));
+  });
 }));
+// "Ignore the 2nd effect of the Surging State", "Ignore the effects of the Impaired Combat Condition" - `ignoresState: surging 2, berserk 1`,
+// `ignoresCondition: impaired` on a Trait or Talent that applies (a Trait's [Acclimated] part: "... if original mastered"): the State's and the
+// Condition's own script asks.
+function ignoredBy(actor, key, wanted) {
+  return Array.from(actor?.items ?? []).some(each => {
+    if (!["racial", "talent"].includes(each.type)) return false;
+    const trait = getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "");
+    if (!trait?.[key] || (each.system?.transformation && (traitStanding(each, actor.items) !== "in"))) return false;
+    const owner = actor.items.get?.(each.system?.transformation ?? "") ?? null;
+    return headerEntries(trait[key]).some(entry => {
+      const [said, when = ""] = entry.split(/\s+if\s+/i);
+      return said.split(",").some(one => one.trim().toLowerCase() === wanted) && (!when || headerCondition(owner, fileOf(owner), {}, when));
+    });
+  });
+}
+useTransformationQuestion("ignoresState", (actor, id, effect) => ignoredBy(actor, "ignoresState", `${id} ${effect}`));
+useTransformationQuestion("ignoresCondition", (actor, id) => ignoredBy(actor, "ignoresCondition", id));
 // A Trait given by a Transformation Trait "while you are in this Transformation" (Monstrous Ascension's Monstrous and Bestial Traits):
 // whether that one applies wholly now.
 useTransformationQuestion("traitApplies", (giver, items) => traitStanding(giver, items) === "in");
@@ -3249,6 +3458,11 @@ export function aspectWarnings(actor, item) {
   if (aspects.includes("beyond") && ((Number(actor?.system?.resources?.holdingback?.stacks) || 0) > 0) && !isFullyMastered(item)) {
     said.push("Beyond: not with Holding Back stacks unless Fully Mastered");
   }
+  // "You cannot enter the 2nd Grade of Namekian Glare unless your base Tier of Power is 5+" (`gradeBaseTier: 2 5`).
+  const [graded, tierAsked] = String(fileOf(item)?.gradeBaseTier ?? "").trim().split(/\s+/).map(Number);
+  if (graded && ((Number(item.system?.grade) || 1) >= graded) && ((Number(actor?.system?.baseTierOfPower) || 1) < tierAsked)) {
+    said.push(`${item.name}: its Grade ${graded} asks a base Tier of Power of ${tierAsked}+`);
+  }
   if (aspects.includes("blutz-wave") && actor?.getFlag?.("dbu-ttrpg", "tailLost")) said.push("Blutz Wave: you have no tail");
   // Another left for it, that Rampaging holds while Compelled.
   if (!item.system?.active) {
@@ -3269,8 +3483,24 @@ export function aspectWarnings(actor, item) {
   if (needed && !((Number(actor?.system?.resources?.[needed]?.stacks) || 0) > 0)) {
     said.push(`${item.name}: only with a stack of ${resourceDefinitions()[needed]?.label ?? needed}`);
   }
-  said.push(...lineLockWarnings(actor, item));
+  said.push(...lineLockWarnings(actor, item), ...notBesideWarnings(actor, item));
   return said.join("; ");
+}
+
+/**
+ * "You cannot use this Transformation in conjunction with ..." (`notBeside:`, entries parted by ","): a Transformation by its id or name, "name:<word>"
+ * - any with that word in its name ("a different Transformation with 'Kaioken' in the name") - or "any" (Supreme Form's; its own Original Form
+ * and the Evolved Stage beneath are what it is of, my reading). Either one's file may say it. Those that would stay in use with it; said, never refused.
+ */
+function notBesideWarnings(actor, item) {
+  const items = Array.from(actor?.items ?? []);
+  const bars = (one, other) => [].concat(fileOf(one)?.notBeside ?? []).flatMap(each => String(each).split(",")).map(each => each.trim()).filter(Boolean)
+    .some(each => /^any$/i.test(each) ? (kindOf(fileOf(other)) === "enhancement")
+      : /^name:/i.test(each) ? String(fileOf(other)?.name ?? "").toLowerCase().includes(each.slice(5).trim().toLowerCase())
+        : namesTransformation(each, fileOf(other), items));
+  const leaving = new Set(item.system?.active ? [] : (inUseChanges(items, item, true) ?? []).filter(change => change["system.active"] === false).map(change => change._id));
+  return transformationItems(actor).filter(each => (each.id !== item.id) && inUse(each) && !leaving.has(each.id) && (kindOf(fileOf(each)) !== "awakening")
+    && (bars(item, each) || bars(each, item))).map(each => `${item.name}: not in conjunction with ${each.name}`);
 }
 
 /**
@@ -3365,6 +3595,7 @@ export function registerAspectHooks() {
       if (rowChoice(item, "burstBonus")) await setRowChoice(item, "burstBonus", "");
       if (rowChoice(item, "givenAspects")) await setRowChoice(item, "givenAspects", "");
       if (rowChoice(item, "boost")) await setRowChoice(item, "boost", "");
+      if (rowChoice(item, "noted")) await setRowChoice(item, "noted", "");
     }
   });
   Hooks.on("updateActor", async (actor, changes, options, userId) => {

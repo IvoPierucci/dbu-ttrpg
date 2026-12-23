@@ -1,0 +1,28 @@
+id: berserk-controlled
+name: Berserk Controlled
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Saiyan Race, have previously entered the Berserk State
+tier: Equal to Original Form
+stress: +4
+aspects: Enhanced Save (Cognitive), Innate State (Berserk), Peaked, Exhausting, Straining, Draining (LV1), Fading (LV1)
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+text: >
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Saiyan Race, have previously entered the Berserk State / Stress Test Requirement: +4 / Tier of Power Requirement: Equal to Original Form
+  Aspects: Enhanced Save (Cognitive), Innate State (Berserk), Peaked, Exhausting, Straining, Draining (LV1), Fading (LV1)
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  True Nature of the Saiyans: Your innate lust for battle runs rampant, though it no longer overwhelms your conscious mind.
+  (1)-[Acclimated]: If the Original Form is Fully Mastered, Berserk Controlled loses the Exhausting, Straining, Draining, and Fading Aspects.
+  (2)-[Constant]: If you are in the Berserk State and not in this Transformation, you may use the Transformation Maneuver as an Instant Maneuver to attempt and enter Berserk Controlled.
+  (3)-[Passive]: You cannot gain the Compelled Combat Condition and, upon entering this Transformation, you immediately stop suffering from the Compelled Combat Condition if you were in it previously.
+  (4)-[Passive]: Ignore the 1st and 3rd effects of the Berserk State.
+  (5)-[Passive]: The 2nd effect of the Berserk State increases the relevant Combat Rolls instead of reducing them.
+  (6)-[Triggered/Transform, 1/Encounter]: For the Combat Roll with the lowest number of Battle Born stacks applied to it, set its number of Battle Born stacks to 2. This effect cannot reduce the number of Battle Born stacks applied to a Combat Roll.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

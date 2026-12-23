@@ -1,0 +1,32 @@
+id: rampage-form-rampant-beast
+name: Rampant Beast
+order: 1
+slot: trait
+# (1) [Acclimated]: the Rampaging Aspect ignored with the Original Form Fully Mastered.
+ignoresAspect: Rampaging if original fully mastered
+# (3) The Surging State's 4th effect: Compelled may be had in it, and is not taken off as it is entered.
+ignoresState: surging 4
+description: >
+  The tension inside you releases, driving you into a furious frenzy of combat.
+text: >
+  Rampant Beast: The tension inside you releases, driving you into a furious frenzy of combat.
+  (1)-[Acclimated]: If the Original Form is fully Mastered, ignore the effects of the Rampaging Aspect.
+  (2)-[Passive]: If you have the Compelled Combat Condition, your Focus is whatever Character you are targeting through the Compelled Combat Condition’s effects.
+  (3)-[Passive]: Ignore the 4th effect of the Surging State.
+  (4)-[Passive]: Increase your Strike Rolls by 1(T) against your Focus.
+  (5)-[Passive]: For each Health Threshold you are below, increase your Soak Value and Wound Rolls by 1(T).
+
+---
+
+# (1), (3) Its header.
+
+# (2) Your Focus whoever you are Compelled at: whom one is Compelled at is never kept (Compelled) - asked as Surging is entered, that one is picked.
+
+# (4) Strike Rolls 1(T) at your Focus (chat.mjs focusStrikeParts).
+[passive, effect 4]
+strike.vsFocus += 1(T);
+
+# (5) Soak Value and Wound Rolls 1(T) for each Health Threshold you are below.
+[passive, effect 5]
+soakValue.perThreshold += 1(T);
+wound.perThreshold += 1(T);

@@ -1,0 +1,33 @@
+id: splendid-evolution
+name: Splendid Evolution
+type: evolved
+subtype: legendary
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Arcosian Race, Original Form cannot be Brilliant Evolution or any Stages of Metamorphosis
+tier: Equal to Original Form or 4+ (whichever is higher)
+stress: +5
+aspects: Armored, Draining (LV2), Glowing, Peaked
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+description: >
+  You may not be able to change your form as easily as your mutant cousins, but that doesn’t mean you’re not also capable of evolution. Intense training, life or death scenarios, and a powerful need has seen you take on a similarly brilliant improvement upon your form: a truly Splendid Evolution.
+text: >
+  You may not be able to change your form as easily as your mutant cousins, but that doesn’t mean you’re not also capable of evolution. Intense training, life or death scenarios, and a powerful need has seen you take on a similarly brilliant improvement upon your form: a truly Splendid Evolution.
+
+  Evolved Stage Type: Generic / Transformation Type: Form / Form Type: Legendary / Prerequisite(s): Arcosian Race, Original Form cannot be Brilliant Evolution or any Stages of Metamorphosis / Stress Test Requirement: +5 / Tier of Power Requirement: Equal to Original Form or 4+ (whichever is higher)
+  Aspects: Armored, Draining (LV2), Glowing, Peaked
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Splendid Form: The shining carapace you have wrapped yourself in gleams with your radiant superiority.
+  (1)-[Permanent]: For your effects, Splendid Evolution is also considered to be Brilliant Evolution.
+  (2)-[Permanent]: The Legendary Trait for this Evolved Stage is Maximum the Overwhelm (see — Brilliant Evolution).
+  (3)-[Acclimated]: If the Original Form is Mastered, this Transformation loses the Draining Aspect.
+  (4)-[Passive]: Gain access to a Brilliant Evolution Trait (see — Brilliant Evolution). The Trait you gain must have the name of the Evolution Trait you selected for the 3rd effect of Overwhelming Fighter in brackets after the name.
+  (5)-[Passive]: Apply your Tier of Power Extra Dice an additional time.
+  (6)-[Passive]: Increase the Apparel Bonus of your Plating by 1(T).
+  (7)-[Triggered, 1/Encounter]: If you use an Ultimate Signature Technique, you may spend 2 stacks of Overwhelm to apply an Energy Charge for each Health Threshold you are below to that Attacking Maneuver.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

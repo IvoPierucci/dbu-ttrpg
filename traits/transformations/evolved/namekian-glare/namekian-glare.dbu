@@ -1,0 +1,42 @@
+id: namekian-glare
+name: Namekian Glare
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Namekian Race
+tier: Equal to Original Form or 4+ (whichever is higher)
+stress: +4
+aspects: Graded, Peaked
+bonuses: AG +G(T), FO +G(T), TE +G(T), MA +G(T)
+grades: 2
+grade1: stress +4
+grade2: stress +8
+# Glowing Gaze (1), (2): said beside it, never refused.
+notBeside: red-eyed-namekian
+gradeBaseTier: 2 5
+description: >
+  As your gleaming crimson eyes grow ever brighter, a brilliant azure blaze ignites, awakening a new level of power. Though the difference may seem merely cosmetic to some, it is anything but, and your foes will surely learn the folly of their erroneous assumptions when the sight of your glowing cobalt irises burns itself into the back of their retinas as they take their final breaths.
+text: >
+  As your gleaming crimson eyes grow ever brighter, a brilliant azure blaze ignites, awakening a new level of power. Though the difference may seem merely cosmetic to some, it is anything but, and your foes will surely learn the folly of their erroneous assumptions when the sight of your glowing cobalt irises burns itself into the back of their retinas as they take their final breaths.
+
+  Evolved Stage Type: Generic / Transformation Type: Form / Form Type: Same as Original Form / Prerequisite(s): Namekian Race / Stress Test Requirement: +4(G) / Tier of Power Requirement: Equal to Original Form or 4+ (whichever is higher)
+  Aspects: Graded, Peaked
+  AG +G(T) · FO +G(T) · TE +G(T) · SC – · IN – · MA +G(T) · PE –
+
+  Glowing Gaze: The radiant ruby or shining sapphire glow of your eyes ensure that you miss no details, and that no enemy can stand before you without fear.
+  (1)-[Permanent]: This Transformation cannot be used in conjunction with the Red-Eyed Namekian Transformation.
+  (2)-[Permanent]: You cannot enter the 2nd Grade of Namekian Glare unless your base Tier of Power is 5+.
+  (3)-[Ruling]: If you had selected an Opponent to become Studied through the 2nd effect of Intelligent Fighter at the end of the last Combat Round, you have a ‘Warrior’s Gaze’ for this Combat Round. If you had selected an Ally to become Studied through the 2nd effect of Intelligent Fighter at the end of the last Combat Round, you have a ‘Draconic Gaze’ for this Combat Round.
+  (4)-[Passive]: While you have a Warrior’s Gaze, increase your Wound Rolls and Surgency by G(T).
+  (5)-[Passive]: While you have a Draconic Gaze, increase the Wound Rolls and Surgency of your Studied Allies by G(T).
+  (6)-[Triggered/Power, 1/Round]: If you have a Warrior’s Gaze, enter the Surging State until the end of your turn. If you have a Draconic Gaze, a willing Studied Ally of your choice enters the Surging State until the end of their turn. Any Character who enters the Surging State through this effect ignores the 2nd effect of the Surging State when exiting that State.
+  (7)-[Graded]: Namekian Glare has 2 Grades. Each Grade:
+  • Increases your Tier of Power Extra Dice by 1 Dice Category.
+  • Sets the Stress Test Requirement as shown in the Stress Test Requirement section.
+  • Sets your Attribute Modifier Bonuses as shown on the table above.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

@@ -1,0 +1,17 @@
+id: cha-la-head-cha-la-we-gotta-power
+name: We Gotta Power!
+order: 1
+optionOf: empowered-form-cha-la-head-cha-la
+optionEffect: 5
+description: >
+  While you possess 2+ stacks of Power, increase your Combat Rolls and Soak Value by 1(T).
+text: >
+  We Gotta Power! [Passive]: While you possess 2+ stacks of Power, increase your Combat Rolls and Soak Value by 1(T).
+
+---
+
+[passive]
+if (hasResource("power") && power.stacks >= 2) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}

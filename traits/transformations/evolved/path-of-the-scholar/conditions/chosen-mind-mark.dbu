@@ -1,0 +1,16 @@
+id: chosen-mind-mark
+name: Chosen by the Mind
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: Chosen by the Mind (5)'s, till the end of your next turn.
+combatCondition: no
+source: Core Rule
+description: >
+  Your Scholarship Modifier 2(T) higher until the end of your next turn.
+text: >
+  Chosen by the Mind (5): If you use the Analysis Maneuver, you may increase your Scholarship Modifier by 2(T) until the end of your next turn.
+
+---
+
+[passive]
+scholarship.mod += 2(T);

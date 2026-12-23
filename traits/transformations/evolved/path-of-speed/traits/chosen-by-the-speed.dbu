@@ -1,0 +1,54 @@
+id: path-of-speed-chosen-by-the-speed
+name: Chosen by the Speed
+order: 1
+slot: trait
+resource: speedblitz
+resourceLabel: Speed Blitz
+resourceMax: 2
+description: >
+  By focusing on your swift agility, you can move faster and faster, surpassing even the swiftest of warriors.
+text: >
+  Chosen by the Speed: By focusing on your swift agility, you can move faster and faster, surpassing even the swiftest of warriors.
+  (1)-[Triggered, Resource]: If you use the Movement Maneuver, gain 1 stack of Speed Blitz (max. 2).
+  (2)-[1/Round]: You may spend a stack of Speed Blitz to use the Basic Attack Maneuver or Signature Technique Maneuver as an Instant Maneuver. If you do, Agility is your Damage Attribute for that Attacking Maneuver.
+  (3)-[Triggered]: If you are targeted by an Attacking Maneuver, you may spend a stack of Speed Blitz to increase your Dodge Roll against that Attacking Maneuver by 2(T).
+  (4)-[1/Encounter]: As an Instant Maneuver, you may spend 2 stacks of Speed Blitz to remove the Staggered, Blinded, Impediment, and Guard Down Combat Conditions.
+  (5)-[Triggered, 1/Round]: If you use an Attacking Maneuver, you can spend a stack of Speed Blitz to apply the Charging Assault Advantage to that Attacking Maneuver. If you do, Agility is your Damage Attribute for that Attacking Maneuver.
+  (6)-[Triggered, 1/Encounter]: If you use an Attacking Maneuver that possesses the Charging Assault Advantage, you may increase the Wound Roll of that Attacking Maneuver by 1/2 (rounded up) of your Boosted Speed.
+
+---
+
+# (1) The Movement Maneuver used: a stack of Speed Blitz (max. 2).
+[triggered/declare-maneuver, effect 1]
+requires using("movement");
+speedblitz.stacks += 1;
+
+# (2) A stack for the Basic Attack or the Signature Technique as an Instant, Agility its Damage Attribute, once a Round; (4) 2 stacks to be rid of
+# Staggered, Blinded, Impediment and Guard Down, once an Encounter - their own Maneuvers (maneuvers/).
+[passive, effect 2]
+if (hasResource("speedblitz") && speedblitz.stacks >= 1) {
+    allow maneuver.path-of-speed-strike;
+}
+
+[passive, effect 4]
+if (hasResource("speedblitz") && speedblitz.stacks >= 2) {
+    allow maneuver.path-of-speed-shed;
+}
+
+# (3) A Dodge Roll: a stack for 2(T) on it, asked (chat.mjs stacksOnRoll).
+[passive, effect 3]
+allow stacksOnRoll.speedBlitz;
+
+# (5) An Attacking Maneuver, once a Round: a stack for the Charging Assault Advantage, Agility its Damage Attribute - ticked as it is declared, how many
+# Squares then asked.
+[triggered/declare-maneuver, 1/round, effect 5]
+requires attackingManeuver && speedblitz.stacks >= 1 && !advantageRanksAtLeast("charging-assault", 1);
+speedblitz.stacks -= 1;
+attack.advantage.charging-assault = true;
+attack.damageAttribute.agility = true;
+
+# (6) An Attacking Maneuver with Charging Assault - its own, or (5)'s ticked with it -, once an Encounter: 1/2 (rounded up) of your Boosted Speed on its Wound
+# Roll. Offered with a stack of Speed Blitz held too, for (5)'s: that (5) is ticked then, the table's.
+[triggered/declare-maneuver, 1/encounter, effect 6]
+requires attackingManeuver && (advantageRanksAtLeast("charging-assault", 1) || speedblitz.stacks >= 1);
+attack.woundAdd += ceil(speed.boosted / 2);

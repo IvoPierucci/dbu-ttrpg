@@ -1,0 +1,15 @@
+id: golden-resurgence-golden-superiority
+name: Golden Superiority
+order: 3
+optionOf: super-saiyan-resurgence-golden-resurgence
+optionEffect: 4
+needsTransformation: superior-super-saiyan
+keepsEffect: superior-super-saiyan-crazed-battle-lust 4
+description: >
+  You gain access to the 4th effect of Crazed Battle Lust.
+text: >
+  Golden Superiority (Superior Super Saiyan) [Passive]: You gain access to the 4th effect of Crazed Battle Lust.
+
+---
+
+# Crazed Battle Lust (4), kept while this applies (its header's `keepsEffect`).

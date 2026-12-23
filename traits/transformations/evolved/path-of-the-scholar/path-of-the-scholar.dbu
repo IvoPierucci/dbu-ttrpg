@@ -1,0 +1,31 @@
+id: path-of-the-scholar
+name: Path of the Scholar
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Scholarship Score of 10+
+tier: Same as Original Form
+stress: +4
+aspects: Peaked
+bonuses: SC +1(T)
+description: >
+  There are many tools in the collective arsenal of the mortal races, but you know the most effective one at your disposal is your keen mind. Burdened with unerringly sharp intellect, your assessment of any situation and subsequent decisions on what course of action to take are surprisingly effective. No one can match you in a battle of wits- and every battle is a battle of wits for the smartest in the universe.
+text: >
+  There are many tools in the collective arsenal of the mortal races, but you know the most effective one at your disposal is your keen mind. Burdened with unerringly sharp intellect, your assessment of any situation and subsequent decisions on what course of action to take are surprisingly effective. No one can match you in a battle of wits- and every battle is a battle of wits for the smartest in the universe.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Scholarship Score of 10+ / Stress Test Requirement: +4 / Tier of Power Requirement: Same as Original Form
+  Aspects: Peaked
+  AG – · FO – · TE – · SC +1(T) · IN – · MA – · PE –
+
+  Chosen by the Mind: Knowledge is power, and you know this all too well. Your knowledge surpasses that of all others, allowing you to reign supreme.
+  (1)-[Passive]: If there is an Analyzed Opponent, increase your Combat Rolls by 1/4 (rounded up) of your Scholarship.
+  (2)-[Passive]: You may target an additional Opponent for the effects of the Analysis Maneuver.
+  (3)-[1/Round]: You may use the Analysis Maneuver as an Instant Maneuver.
+  (4)-[Triggered, 1/Round]: If you use your Might or a Saving Throw for a Clash initiated by an Opponent, you may use your Scholarship Modifier instead of your Might or your Scholarship Score instead of the Attribute Score used by that Saving Throw for its calculation respectively.
+  (5)-[Triggered, 1/Encounter]: If you use the Analysis Maneuver, you may increase your Scholarship Modifier by 2(T) until the end of your next turn.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

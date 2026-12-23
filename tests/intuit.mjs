@@ -122,8 +122,8 @@ function source(name) {
   const seen = allConditions().find(c => c.key === "seen");
   check("Seen is in the library", Boolean(seen), true);
   check("and is not a Combat Condition", seen.combatCondition, false);
-  check("so the checklist is still the published eighteen",
-    allConditions().filter(c => c.combatCondition).length, 18);
+  check("so the checklist is still the published eighteen, and Branded (Power of a Demon God's)",
+    allConditions().filter(c => c.combatCondition).length, 19);
   check("it is listed with the marks when somebody has it",
     marksFor({ system: { conditions: { seen: 1 }, timed: [] } }).map(m => m.key), ["seen"]);
   check("and not in the checklist",

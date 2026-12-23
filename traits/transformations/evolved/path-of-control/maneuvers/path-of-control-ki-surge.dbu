@@ -1,0 +1,24 @@
+id: path-of-control-ki-surge
+name: Chosen by Consistency: Ki Surge
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+# Chosen by Consistency (4)'s, open while it applies.
+special: true
+source: Core Rule
+description: >
+  A Ki Surge as an Instant Maneuver.
+text: >
+  (4)-[1/Encounter]: Use a Ki Surge as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: A Ki Surge as an Instant Maneuver.
+
+---
+
+[on used]
+surge(ki);

@@ -1,0 +1,48 @@
+id: supreme-form-standing-at-the-peak
+name: Standing at the Peak
+order: 1
+slot: trait
+# (3) The base Tier of Power 1 higher, a Ki Point Cost's Tier 1 lower (actor-character.mjs).
+baseTierPlus: 1
+kiCostTierLess: 1
+description: >
+  You’ve reached the absolute peak of power; none can surpass your newfound might.
+addendumTitle: Supreme Pinnacle
+addendum: >
+  Supreme Form is a unique Evolved Stage that can be applied as the stage above an Evolved Stage with the Pinnacle Aspect, ignoring the limits applied by the Stacking Evolved Stages rules.
+text: >
+  Standing at the Peak: You’ve reached the absolute peak of power; none can surpass your newfound might.
+  (1)-[Permanent]: You cannot use this Transformation in conjunction with another Transformation.
+  (2)-[Addendum]: Please refer to the ‘Supreme Pinnacle’ text box below.
+  (3)-[Passive]: Increase your base Tier of Power by 1, but treat your Tier of Power as if it was 1 lower for the sake of your Ki Point Costs.
+  (4)-[Passive]: Apply your Greater Dice to your Combat Rolls.
+  (5)-[Passive]: Apply an Energy Charge to all of your Attacking Maneuvers.
+  (6)-[Passive]: Set the Critical Target of your Combat Rolls to 7.
+  (7)-[Passive]: Ignore all Health Threshold Penalties.
+  (8)-[Triggered, 1/Encounter]: If you use a Signature Technique, that Attacking Maneuver automatically hits your target(s), regardless of any Clashes or effects. You may still roll your Strike Roll for the purpose of assessing if you scored a Critical Result.
+
+---
+
+# (1), (2) This Transformation's own header (`notBeside`, `overPinnacle`). (3) Its header.
+
+# (4) The Greater Dice on every Combat Roll.
+[passive, effect 4]
+combatRolls.dice += greaterDice;
+
+# (5) An Energy Charge on every Attacking Maneuver.
+[automatic/declare-maneuver, effect 5]
+requires attackingManeuver;
+attack.energyCharges += 1;
+
+# (6) The Critical Target of Combat Rolls 7 - the least it may be.
+[passive, effect 6]
+criticalTarget.combat -= 3;
+
+# (7) No Health Threshold Penalties.
+[passive, effect 7]
+threshold.penalty = 0;
+
+# (8) A Signature Technique, once an Encounter: it hits, whatever answers it - its Strike still rolled, for a Critical Result.
+[triggered/declare-maneuver, 1/encounter, effect 8]
+requires usingSignature;
+attack.hits = true;

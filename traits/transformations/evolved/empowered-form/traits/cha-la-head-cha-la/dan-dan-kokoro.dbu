@@ -1,0 +1,16 @@
+id: cha-la-head-cha-la-dan-dan-kokoro
+name: Dan Dan Kokoro
+order: 5
+optionOf: empowered-form-cha-la-head-cha-la
+optionEffect: 5
+bonusesAdd: FO/MA 1(T)
+description: >
+  Empowered Form has its Attribute Modifier Bonuses (FO/MA) increased by 1(T) and you increase the Dice Category of your Energy Charges by 1 Category.
+text: >
+  Dan Dan Kokoro [Passive]: Empowered Form has its Attribute Modifier Bonuses (FO/MA) increased by 1(T) and you increase the Dice Category of your Energy Charges by 1 Category.
+
+---
+
+# FO and MA: its header.
+[passive]
+charges.category += 1;

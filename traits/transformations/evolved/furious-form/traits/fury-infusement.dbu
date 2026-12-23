@@ -1,0 +1,39 @@
+id: furious-form-fury-infusement
+name: Fury Infusement
+order: 1
+slot: trait
+# (3) The Armored Aspect in the Raging State's 2nd level or higher.
+grantsAspectTo: This = Armored if states.raging >= 2
+text: >
+  Fury Infusement: B
+  (1)-[Passive]: Increase L by 1 for the effects of your Raging Talents.
+  (2)-[Passive]: Ignore Reduced Momentum.
+  (3)-[Passive]: While in the 2nd or higher level of the Raging State, this Transformation gains the Armored Aspect.
+  (4)-[Triggered]: If you reduce your Life Points through the effects of a Raging Talent, regain an equal amount of Ki Points.
+  (5)-[Triggered, 1/Round]: If you score a Botch Result on a Combat Roll, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver.
+  (6)-[Triggered, 1/Encounter]: After rolling your Strike Roll for an Attacking Maneuver, you may make that Combat Roll a Botch Result regardless of Natural Result. If you do, and still manage to hit that Opponent with that Attacking Maneuver, apply an Energy Charge to that Attacking Maneuver.
+
+---
+
+# (1) The L of your Raging Talents 1 higher.
+[passive, effect 1]
+ragingTalent.level += 1;
+
+# (2) No Reduced Momentum.
+[passive, effect 2]
+allow momentum.noReduced;
+
+# (3) Its header.
+
+# (4) Life Points a Raging Talent took - Apoplectic Beast's, Burning Fury's -: as many Ki Points (chat.mjs ragingLifeAsKi).
+[passive, effect 4]
+allow ragingTalent.lifeAsKi;
+
+# (5) A Botch Result on a Combat Roll, once a Round: the Basic Attack out of sequence.
+[triggered/botch, 1/round, outOfSequence, effect 5]
+basicStrike();
+
+# (6) A Strike Roll made a Botch Result after rolling it, once an Encounter - beside its rerolls -: an Energy Charge on that attack if it still hits
+# (chat.mjs NUDGERS). One roll answers everyone it targets: on the attack where it hits anybody.
+[passive, effect 6]
+allow strike.declareBotch;

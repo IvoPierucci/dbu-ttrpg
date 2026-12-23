@@ -199,6 +199,23 @@ Special Maneuver.
   same - not its Ki nor its Actions.
 - **The Surging State entered "ignoring its second effect":** `enterSurgingSpared(actor, enter)` (chat.mjs), not `surgingSpare` after it.
 
+- **An Evolved Stage's own** (the Evolved Stages menu's, 2026-12-23):
+  - `tier: Equal to Original Form or 4+ (whichever is higher)` is read as written. `aspectsAcclimated:` with its Original Form Mastered, `aspectsAcclimatedFully:` Fully Mastered - on top of the first.
+  - **Its Attribute Modifier Bonuses raised by a Trait or an Option of it:** `bonusesAdd: AG/TE 1(T)`, `... if original mastered`, `... per power max 3` - not a script's `agility.mod`, so that its row, High Speed and
+    Weakening read them. `bonusesFromOriginal: 1(T)` where its Original Form has a bonus and it has none. On a Form of a Line with Stages: `stagedBonus:`, `stagedAspects:`, `stagedStress: 4, 2, 1` and `stagedTier:` by Stage.
+  - `choicePerOriginal: God Maneuver`: one chosen for each Fully Mastered Form it may go on, written in its scripts as `$originalChoice` (Power of a God). `$tierReq`: its Tier of Power Requirement.
+  - "While in the Original Form for this Evolved Stage": `inOriginalOf("$self")`. "If you were in the Original Form before entering it": `requires fromOriginal; noteWhileIn();`, read as `$row.noted` until it is left.
+  - "considered to be X for all of your effects": `countsAs: <id>`. "Cannot be used in conjunction with X": `notBeside: <id>`, `name:<word>` or `any` - said. Over a Pinnacle Stage past the limit: `overPinnacle: true`.
+- **The if of a header** (`grantsAspectTo`, `bonusesAdd`, `ignoresAspect`, `ignoresState`): `mastered`, `fully mastered`, `original mastered`, `original fully mastered`, `has <Aspect>`, or anything the language asks. An Option's
+  file may carry `grantsAspectTo` and `bonusesAdd` too.
+- **"Ignore the 2nd effect of the X State", "the effects of the X Combat Condition":** `ignoresState: surging 2, superior 2`, `ignoresCondition: impaired` - that State's or Condition's own script must ask (`ignoresState("surging", 2)`).
+- **"Increase Z by 1 for the effects of X":** `raisesZBy: <awakening id> 1`. **The base Tier of Power itself:** `baseTierPlus: 1`, and `kiCostTierLess: 1` for what Ki Point Costs are counted at.
+- **A Clash another opened, lost - "you may ... to win that Clash instead":** `[triggered/clash-lost, ..., chosen]`, `requires clashWith("cognitive", "corporeal")` (or `"might"`), its price, `clash.winInstead = true;`.
+- **What a declaration puts on its attack:** `attack.damageAttributeAgain += 1`, `attack.hits = true`, `attack.lethal = true` (never reduced), `attack.damageAttribute.agility = true`, `attack.advantage.charging-assault = true`.
+  Any time another Attribute may be the Damage Attribute: `allow damageAttribute.may.personality`, its Wound with it `damageAttribute.mayWound.personality`.
+- **A stack lost only once the attack is over:** `oweStacks(superpower, 1)`. **A mark of one Attacking Maneuver of yours:** `attackMark: true` in its file (`counterMark: true` for one of a Counter Maneuver of yours).
+- **Against one suffering from a Condition:** `combatRolls.vsSuffering.<id>`; `attackerSuffers`, `struckSuffers`, `targetsAllSuffer`, `opponentSuffers` ask it. How many Super Stacks: `superStackCount`.
+
 ### Gear, Qualities and Environments
 `traits/gear/`, `traits/crafting/` (Apparel and Weapon Qualities), `traits/qualities/` (Environmental Qualities) and
 `traits/battlefields/`. Each folder's README gives its fields.

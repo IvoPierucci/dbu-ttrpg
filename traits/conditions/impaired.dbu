@@ -15,5 +15,7 @@ text: >
 # The Natural Result, not the total - so this can push a roll into its Botch
 # Range, which a penalty to the Combat Roll itself would not.
 
+# Not where a Trait says to ignore it (`ignoresCondition` - Focused State of Mind (2)).
 [automatic/combat-roll]
+requires !ignoresCondition("impaired");
 baseDie -= stacks;

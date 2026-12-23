@@ -22,6 +22,11 @@ power.max += 1;
 requires power.stacks >= 2 && !usedLastRound;
 power.stacks += 1;
 expires(power, next-turn);
+# Power beyond the Limit (4): one more from it.
+if (flagged("mark.power-beyond-the-limit")) {
+    power.stacks += 1;
+    expires(power, next-turn);
+}
 
 # (3) An Attacking Maneuver with a Ki Wager of 1/4 of your Max Capacity or more, once an Encounter: an Energy Charge - offered as it is
 # declared (chat.mjs answerDeclare), not as it hits.

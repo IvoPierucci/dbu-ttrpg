@@ -1,0 +1,30 @@
+id: dark-ki-unleashed
+name: Dark Ki: Unleashed
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Fully Mastered Dark Ki
+tier: Equal to Original Form or 4+ (whichever is higher)
+stress: +5
+aspects: Linked (Dark Ki), Limited (LV4), Exhausting, Peaked
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+# Linked to Dark Ki, whose page is not in the system yet: entered all the same, said beside it (transformations.mjs linkedBlocked).
+text: >
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Fully Mastered Dark Ki / Stress Test Requirement: +5 / Tier of Power Requirement: Equal to Original Form or 4+ (whichever is higher)
+  Aspects: Linked (Dark Ki), Limited (LV4), Exhausting, Peaked
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Controlled Dark Ki: B
+  (1)-[Accilimated]: While the Original Form is Fully Mastered, ignore the effects of the Limited Aspect and the 4th effect of Controlled Dark Ki.
+  (2)-[Passive]: Ignore the effects of the Rampaging Aspect.
+  (3)-[Passive]: Increase your maximum number of Evil Points by 3(bT).
+  (4)-[Passive]: The 5th effect of Disorientating Darkness loses the [Triggered] Keyword and gains the [Automatic] Keyword.
+  (5)-[Triggered, 1/Round]: If you spend 5(bT) Evil Points on the 2nd effect of Power of Evil, you may increase the Damage Category of that Attacking Maneuver by 1 Category.
+  (6)-[Triggered, 1/Round]: If you spend 5(bT) Evil Points on the 3rd effect of Power of Evil, you may reduce the Damage Category of that Attacking Maneuver by 1 Category for the sake of your Damage Calculation.
+  (7)-[Triggered, 1/Encounter]: If you use a Healing Surge to increase your Life Points above a Health Threshold, you may maximize your Evil Points.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

@@ -1,0 +1,38 @@
+id: serene-form-focused-state-of-mind
+name: Focused State of Mind
+order: 1
+slot: trait
+# (2) The Impaired Combat Condition's effects ignored.
+ignoresCondition: impaired
+# (3) Perfect Ki Control in the Mindful State's 2nd level or higher.
+grantsAspectTo: This = Perfect Ki Control if states.mindful >= 2
+text: >
+  Focused State of Mind: B
+  (1)-[Passive]: Increase L by 1 for the effects of your Mindful Talents.
+  (2)-[Passive]: Ignore the effects of the Impaired Combat Condition.
+  (3)-[Passive]: While in the 2nd or higher level of the Mindful State, this Transformation gains the Perfect Ki Control Aspect.
+  (4)-[Triggered, 2/Round]: If you use the Defend Maneuver, you may regain 3(bT) Life Points.
+  (5)-[Triggered, 1/Round]: If you score a Critical Result on a Combat Roll, you may gain 1 Counter Action.
+  (6)-[Triggered, 1/Encounter]: After rolling your Wound Roll for an Attacking Maneuver, you may make that Combat Roll a Critical Result regardless of the Natural Result. If you do, ignore the 2nd effect of the Calm level of the Mindful State for the duration of that Attacking Maneuver.
+
+---
+
+# (1) The L of your Mindful Talents 1 higher.
+[passive, effect 1]
+mindfulTalent.level += 1;
+
+# (2), (3) Its header.
+
+# (4) The Defend Maneuver, twice a Round: 3(bT) Life Points.
+[triggered/counter-maneuver, 2/round, effect 4]
+requires counterManeuver("defend");
+life.value += 3(bT);
+
+# (5) A Critical Result on a Combat Roll, once a Round: a Counter Action.
+[triggered/critical, 1/round, effect 5]
+actions.counterGained += 1;
+
+# (6) A Wound Roll made a Critical Result after rolling it, once an Encounter - beside its rerolls -, the Calm level's 2nd effect ignored for it (chat.mjs
+# NUDGERS).
+[passive, effect 6]
+allow wound.declareCritical;

@@ -1,0 +1,38 @@
+id: dark-ki-unleashed-controlled-dark-ki
+name: Controlled Dark Ki
+order: 1
+slot: trait
+# (1) [Acclimated]: the Limited Aspect ignored with the Original Form Fully Mastered.
+aspectsAcclimatedFully: -Limited
+# (2) The Rampaging Aspect ignored.
+ignoresAspect: Rampaging
+text: >
+  Controlled Dark Ki: B
+  (1)-[Accilimated]: While the Original Form is Fully Mastered, ignore the effects of the Limited Aspect and the 4th effect of Controlled Dark Ki.
+  (2)-[Passive]: Ignore the effects of the Rampaging Aspect.
+  (3)-[Passive]: Increase your maximum number of Evil Points by 3(bT).
+  (4)-[Passive]: The 5th effect of Disorientating Darkness loses the [Triggered] Keyword and gains the [Automatic] Keyword.
+  (5)-[Triggered, 1/Round]: If you spend 5(bT) Evil Points on the 2nd effect of Power of Evil, you may increase the Damage Category of that Attacking Maneuver by 1 Category.
+  (6)-[Triggered, 1/Round]: If you spend 5(bT) Evil Points on the 3rd effect of Power of Evil, you may reduce the Damage Category of that Attacking Maneuver by 1 Category for the sake of your Damage Calculation.
+  (7)-[Triggered, 1/Encounter]: If you use a Healing Surge to increase your Life Points above a Health Threshold, you may maximize your Evil Points.
+
+---
+
+# (1), (2) Its header. (1)'s "ignore ... the 4th effect of Controlled Dark Ki", and (4) - Disorientating Darkness (5) [Automatic] in place of
+# [Triggered] -: Disorientating Darkness is Dark Ki's, not in the system yet.
+
+# (3) 3(bT) more Evil Points at most.
+[passive, effect 3]
+evilpoints.max += 3(bT);
+
+# (5) 5(bT) Evil Points on the Wound Roll through Power of Evil (2): the Damage Category 1 higher, asked with them, once a Round (chat.mjs
+# evilCategoryAsked). (6) 5(bT) through Power of Evil (3): 1 lower for you, taken with them, once a Round (applyHitSpends).
+[passive, effect 5]
+allow evilPoints.woundCategory;
+
+[passive, effect 6]
+allow evilPoints.reductionCategory;
+
+# (7) A Healing Surge that takes you above a Health Threshold, once an Encounter: the Evil Points at their most.
+[triggered/surge-threshold, 1/encounter, effect 7]
+fillResource(evilpoints);

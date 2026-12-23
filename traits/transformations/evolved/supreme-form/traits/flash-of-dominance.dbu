@@ -1,0 +1,37 @@
+id: supreme-form-flash-of-dominance
+name: Flash of Dominance
+order: 2
+slot: legendary
+description: >
+  Your overwhelming aura radiates a foreboding sense of danger for all who oppose you.
+addendumTitle: Instant Kill Modifier Maneuver
+addendum: >
+  Instant Kill [1/Encounter]: Boasting overwhelming strength, you attack with calamitous force.
+  –Action Cost: 1 Action
+  –Base Maneuver: Any Attacking Maneuver.
+  –KP Cost: N/A
+  –Effect: Set the Damage Category of this Attacking Maneuver to Lethal, and it cannot be reduced by any means and you enter the Determined State for the duration of that Attacking Maneuver.
+  If you are in your Normal State when you use this Attacking Maneuver, you may apply the Attribute Modifier Bonuses of Supreme Form and apply your Tier of Power Extra Dice an additional 2 times (ignoring the Tier of Power Limit) for the duration of that Attacking Maneuver. If you were in a Null Stage when you applied this effect, ignore the Attribute Modifier Bonuses of that Null Stage for the duration of that Attacking Maneuver.
+text: >
+  Flash of Dominance: Your overwhelming aura radiates a foreboding sense of danger for all who oppose you.
+  (1)-[Passive]: While you are above the Injured Health Threshold, increase your Combat Rolls and Soak Value by 1(T).
+  (2)-[Passive]: You gain access to the Instant Kill Modifier Maneuver.
+  (3)-[Triggered, 1/Encounter]: If you knock an Opponent through the Critical Health Threshold with an Attacking Maneuver, set their Life Points to their minimum and Defeat them.
+
+---
+
+# (1) Above the Injured Health Threshold - Healthy or Bruised -: Combat Rolls and Soak Value 1(T).
+[passive, effect 1]
+if (!belowThreshold("injured")) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}
+
+# (2) The Instant Kill Modifier Maneuver (maneuvers/), offered on every Attacking Maneuver.
+[passive, effect 2]
+allow maneuver.instant-kill;
+
+# (3) An Opponent knocked through the Critical Health Threshold, once an Encounter: their Life Points to their minimum, and Defeated - ticked in Deal Damage.
+[triggered/knock-through, 1/encounter, chosen, effect 3]
+requires knockedOpponent && knockedThrough("critical");
+defeatKnocked();

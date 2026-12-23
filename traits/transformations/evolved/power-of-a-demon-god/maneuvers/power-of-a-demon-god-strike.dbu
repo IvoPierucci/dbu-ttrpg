@@ -1,0 +1,27 @@
+id: power-of-a-demon-god-strike
+name: Form of Demonic Power: Basic Attack
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: true
+usageLimit: 1/round
+# Form of Demonic Power (4)'s, open while it applies.
+special: true
+handsOver: true
+says: >
+  A Ki Point Cost of at least 4(T), paid in Divine Ki Points.
+source: Core Rule
+description: >
+  The Basic Attack as an Instant Maneuver - a Ki Point Cost of at least 4(T), paid in Divine Ki Points (the table's to keep to).
+text: >
+  (4)-[1/Round]: You may use the Basic Attack Maneuver as an Instant Maneuver, but that Attacking Maneuver must have a Ki Point Cost of at least 4(T). If you do, you must spend Divine Ki Points to pay the Ki Point Cost of that Attacking Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: The Basic Attack as an Instant Maneuver - a Ki Point Cost of at least 4(T), paid in Divine Ki Points (the table's to keep to).
+
+---
+
+[on used]
+instantOneOf(basic-attack);

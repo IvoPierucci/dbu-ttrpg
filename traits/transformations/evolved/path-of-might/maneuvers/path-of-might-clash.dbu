@@ -1,0 +1,28 @@
+id: path-of-might-clash
+name: Chosen by Power
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: true
+usageLimit: 1/round
+# Chosen by Power (4)'s, open while it applies.
+special: true
+# During your turn or an Ally's turn: said, the table's to keep to.
+stacksCost: superpower 1
+says: >
+  Target the Opponent first. During your turn or an Ally's turn.
+source: Core Rule
+description: >
+  A stack of Super Power for a Might Clash at the Opponent targeted: won, Guard Down and Broken until the end of the current turn.
+text: >
+  (4)-[1/Round]: As an Instant Maneuver during your turn or an Ally’s turn, you may spend a stack of Super Power to target an Opponent and make a Might Clash against them. If you win, they gain the Guard Down and Broken Combat Conditions until the end of the current turn.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: A stack of Super Power for a Might Clash at the Opponent targeted: won, Guard Down and Broken until the end of the current turn.
+
+---
+
+[on used]
+areaClash(might, targets, guard-down, broken, turn);

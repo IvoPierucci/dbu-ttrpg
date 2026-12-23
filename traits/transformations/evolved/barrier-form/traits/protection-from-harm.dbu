@@ -1,0 +1,38 @@
+id: barrier-form-protection-from-harm
+name: Protection from Harm
+order: 1
+slot: trait
+# (1) [Acclimated]: a level of Draining less with the Original Form Mastered, another Fully Mastered - "by 2 instead".
+aspectsAcclimated: -Draining (LV1)
+aspectsAcclimatedFully: -Draining (LV1)
+text: >
+  Protection from Harm: Y
+  (1)-[Acclimated]: If the Original Form is Mastered, reduce the level of Barrier Form’s Draining Aspect by 1. If the Original Form is Fully Mastered, reduce the level of Barrier Form’s Draining Aspect by 2 instead.
+  (2)-[Passive]: Increase your Damage Reduction by 1(T)
+  (3)-[Passive]: Reduce the Ki Point Cost of the Barrier Unique Ability by 2(T).
+  (4)-[Triggered, 1/Round]: If you make a Clash that is initiated by another Character and uses either your Cognitive or Corporeal Save, you may spend 5(bT) Ki Points to automatically win that Clash.
+  (5)-[1/Encounter]: You may use the Barrier Unique Ability without paying its Action Cost.
+
+---
+
+# (1) Its header's aspectsAcclimated and aspectsAcclimatedFully.
+
+# (2) Damage Reduction 1(T).
+[passive, effect 2]
+damageReduction += 1(T);
+
+# (3) The Barrier Unique Ability 2(T) cheaper.
+[passive, effect 3]
+barrier.kiCost -= 2(T);
+
+# (4) A Clash another Character opened, answered with your Cognitive or Corporeal Save, once a Round: 5(bT) Ki Points to win it - asked as it is
+# lost, as every other effect that wins a Clash is (chat.mjs lostClashWon).
+[triggered/clash-lost, 1/round, chosen, effect 4]
+requires clashWith("cognitive", "corporeal") && ki.value >= 5(bT);
+ki.value -= 5(bT);
+clash.winInstead = true;
+
+# (5) The Barrier Unique Ability without its Counter Action, once an Encounter - asked as it is paid.
+[triggered/counter-maneuver, 1/encounter, effect 5]
+requires counterManeuver("barrier");
+allow counter.free;

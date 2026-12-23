@@ -114,7 +114,7 @@ function activeOptionsOnly(item, program) {
  * them - which is also what the folder a Trait lives in will say once Traits are files.
  */
 export function programsFor(actor, { report = () => {}, baseTier = 1, skills = {}, minion = false, gifts = null, miniMinions = 0,
-  allyRolls = 0, allyWoundSoak = 0, allyWound = 0, opponentSoak = 0 } = {}) {
+  allyRolls = 0, allyWoundSoak = 0, allyWound = 0, opponentSoak = 0, studiedGaze = 0 } = {}) {
   const entries = [];
 
   // What an Ally's effect gives this one's Combat Rolls, read off them (actor-character.mjs) - Friend Robot's 1(T) within a Large Sphere.
@@ -136,7 +136,8 @@ export function programsFor(actor, { report = () => {}, baseTier = 1, skills = {
 
   // An adjacent Ally's Wound Rolls (Inspiring Transformation (1)) and an adjacent Opponent's Soak Value taken down (Overwhelming
   // Transformation (1)) - read off them (actor-character.mjs).
-  for (const [id, line, name] of [["ally-wound", allyWound ? `wound += ${Number(allyWound) || 0};` : "", "An Ally's effects"],
+  for (const [id, line, name] of [["studied-gaze", studiedGaze ? `wound += ${Number(studiedGaze) || 0};\nsurgency += ${Number(studiedGaze) || 0};` : "",
+    "An Ally's gaze (Studied)"], ["ally-wound", allyWound ? `wound += ${Number(allyWound) || 0};` : "", "An Ally's effects"],
     ["opponent-soak", opponentSoak ? `soakValue -= ${Number(opponentSoak) || 0};` : "", "An Opponent's effects"]]) {
     if (!line) continue;
     const { program, errors } = compile(id, { script: `[passive]

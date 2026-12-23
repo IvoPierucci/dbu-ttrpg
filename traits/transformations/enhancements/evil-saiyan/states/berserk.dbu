@@ -19,11 +19,14 @@ text: >
 
 # (1) Entering it and at the start of each turn: Compelled till the start of your next turn - at the closest Character not Berserk, the
 # table's to name (as the Rampaging Aspect's).
+# (1), (3): not where a Trait says to ignore them (`ignoresState` - True Nature of the Saiyans (4)).
 [on applied]
+requires !ignoresState("berserk", 1);
 gain(compelled);
 expires(compelled, start-of-next-turn);
 
 [automatic/start-of-turn, effect 1]
+requires !ignoresState("berserk", 1);
 gain(compelled);
 expires(compelled, start-of-next-turn);
 
@@ -37,7 +40,9 @@ strike -= 1(bT);
 dodge -= 1(bT);
 
 [passive, effect 3]
-forbid signatureTechniques;
+if (!ignoresState("berserk", 3)) {
+    forbid signatureTechniques;
+}
 
 [passive, effect 4]
 wound += 2(T);

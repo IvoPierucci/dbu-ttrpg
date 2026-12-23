@@ -1,0 +1,47 @@
+id: super-saiyan-resurgence-golden-resurgence
+name: Golden Resurgence
+order: 1
+slot: trait
+# (1) [Acclimated], the Original Form Mastered: Draining and Power High lost; Superior as Raging for the Raging Aspect.
+aspectsAcclimated: -Draining, -Power High
+superiorAsRaging: if original mastered
+# (4) [Permanent, Option]: the Option chosen is kept - its effects, [Passive], only in it. Its own files (golden-resurgence/), each keeping the effect of another
+# Transformation's Trait (`keepsEffect`) and naming the one it needs (`needsTransformation` - said beside it as it is chosen, never refused).
+optionEffect: 4
+description: >
+  A golden blaze of power erupts around you, further strengthening the powers you wield now.
+text: >
+  Golden Resurgence: A golden blaze of power erupts around you, further strengthening the powers you wield now.
+  (1)-[Acclimated]: If the Original Form is Mastered:
+  • [Passive]: Super Saiyan Resurgence loses the Draining and Power High Aspects.
+  • [Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  • [Triggered]: When you use the 3rd effect of Golden Resurgence, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+  (2)-[Passive]: Increase the Dice Score for your Duel Clashes by 1(T).
+  (3)-[Triggered/Transform]: Enter the Raging State until the end of your turn.
+  (4)-[Permanent, Option]: Upon gaining access to this Transformation, select one of the following effects to gain access to. You can only pick an effect if you have access to the Transformation listed in brackets after its name:
+  • Golden Warrior (Super Saiyan 1) [Passive]: You gain access to the Option effect you chose for the 3rd effect of S-Cells.
+  • Golden Defender (Future Super Saiyan) [Passive]: You gain access to the 3rd effect of Stand Against Evil.
+  • Golden Superiority (Superior Super Saiyan) [Passive]: You gain access to the 4th effect of Crazed Battle Lust.
+  • Golden Class (Xeno Super Saiyan) [Passive]: You gain access to the 4th effect of Super Saiyan Class.
+  • Golden Resilience (Ancestral Super Saiyan) [Passive]: You gain access to the 2nd and 4th effects of Origin of the Warrior Race.
+  • Golden Blood (Descended Super Saiyan) [Passive]: You gain access to the 5th effect of Awoken Saiya Power.
+  • Golden Cells (Bio Super Saiyan) [Passive]: You gain access to the 4th effect of Mixed S-Cells.
+  • Golden Whiskers (Super Neko Majin) [Passive]: You gain access to the 1st and 4th effects of I’m Shining!!
+
+---
+
+# (1) Its header; and in place of (3)'s Raging State, Superior till the start of your next turn - this block its Triggered/Automatic button, its Moment never fired:
+# Automatic, Superior; Triggered, asked which (chat.mjs ragingOrSuperior).
+[triggered/superior-instead, effect 1]
+requires originalMastered;
+allow raging.superiorInstead;
+
+# (2) Duel Clashes 1(T).
+[passive, effect 2]
+clash.duel += 1(T);
+
+# (3) Entering it: the Raging State till the end of your turn - or (1).
+[triggered/transform, effect 3]
+ragingOrSuperior();
+
+# (4) Its Option, chosen as it is gained (its own files).

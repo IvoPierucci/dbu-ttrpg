@@ -20,7 +20,7 @@ const fn = name => {
   if (at < 0) throw new Error(`no function ${name}`);
   return CHAT.slice(at, CHAT.indexOf("\n}\n", at) + 3);
 };
-const names = ["parryAgainst", "lockOnParts", "foresightBonus", "inferiorParts", "superiorityParts", "namekianFocusParts", "onboardParts"];
+const names = ["parryAgainst", "lockOnParts", "foresightBonus", "inferiorParts", "superiorityParts", "focusStrikeParts", "isInferiorOf", "slotRow", "namekianFocusParts", "onboardParts"];
 const ROUND = "c1:2";
 const make = new Function("SCOPE", "roundKey", "analysisBonus", "specimenParts",
   `${names.map(fn).join("\n")}; return { parryAgainst, namekianFocusParts };`);

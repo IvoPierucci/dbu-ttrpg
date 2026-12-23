@@ -1,0 +1,55 @@
+id: empowered-form-cha-la-head-cha-la
+name: Cha-La Head Cha-La
+order: 1
+slot: trait
+# (2) 1(T) in each Attribute the Original Form has a bonus to and this has none (transformations.mjs addOwnBonuses).
+bonusesFromOriginal: 1(T)
+# (5) [Permanent, Option]: the Option chosen is kept - its effects, [Passive], only in it. Its own files (cha-la-head-cha-la/).
+optionEffect: 5
+description: >
+  You bring the full force of your Transformation to bear, unleashing the latent power of that Transformation that few ever reach.
+addendumTitle: Empowered Staged Forms
+addendum: >
+  Empowered Form functions differently if it is applied to a Transformation of a Transformation Line with multiple Stages (discounting Null Stages and Evolved Stages), in which case you apply the following rules:
+  Empowered Form loses the Scaling Aspect.
+  Empowered Form has its Attribute Modifier Bonuses (AG/FO/TE/MA) increased by 2(T).
+  Additionally, depending on what Stage of the Transformation Line the Original Form is, apply these rules to the Empowered Form Evolved Stage:
+  Stage 1: Increase the Stress Test Requirement by 4.
+  Stage 2: Increase the Stress Test Requirement by 2 and increase the Tier of Power Requirement to 5+.
+  Stage 3: Increase the Stress Test Requirement by 1, and increase the Tier of Power Requirement to 6+.
+text: >
+  Cha-La Head Cha-La: You bring the full force of your Transformation to bear, unleashing the latent power of that Transformation that few ever reach.
+  (1)-[Addendum]: Please refer to the ‘Empowered Staged Forms’ text box.
+  (2)-[Passive]: If the Original Form of this Transformation has an Attribute Modifier Bonus to any Attribute that is not already increased by Empowered, increase Empowered Form’s Attribute Modifier Bonus for that Attribute by 1(T).
+  (3)-[Triggered/Power, 1/Encounter]: If you are below the Injured Health Threshold, apply the effects of Legend Realized.
+  (4)-[Triggered/Transform]: If you were in the Original Form for this Transformation before entering it, increase your Combat Rolls and Soak Value by 1(T) until you leave this Transformation.
+  (5)-[Permanent, Option]: Upon gaining access to this Transformation, select and gain access to one of the following effects while you’re in this Transformation (this applies regardless of the Original Form):
+  • We Gotta Power! [Passive]: While you possess 2+ stacks of Power, increase your Combat Rolls and Soak Value by 1(T).
+  • Mystical Adventure [Passive]: Empowered Form gains the Perfect Ki Control Aspect and its Attribute Modifier Bonus (IN) is increased by 1(T).
+  • Limit Break x Survivor [Passive]: Empowered Form gains the Armored Aspect and its Attribute Modifier Bonus (TE) is increased by 1(T).
+  • Super Survivor [Passive]: Empowered Form gains the High Speed Aspect and its Attribute Modifier Bonus (AG) is increased by 1(T).
+  • Dan Dan Kokoro [Passive]: Empowered Form has its Attribute Modifier Bonuses (FO/MA) increased by 1(T) and you increase the Dice Category of your Energy Charges by 1 Category.
+  • Dragon Soul [Permanent, Passive]: Upon gaining this effect, select one of the following States: Raging or Mindful. Empowered Form gains the Aspect of the same name and the Innate State Aspect for that State.
+  • Fight It Out!! [Passive]: Empowered Form gains the Bulky Aspect and you reduce your Muscle Penalty by 1(bT).
+
+---
+
+# (1) Its text box: this Transformation's own header (`staged...:`). (2) Its header.
+
+# (3) With the Power Up, below the Injured Health Threshold, once an Encounter: Legend Realized.
+[triggered/power, 1/encounter, effect 3]
+requires belowThreshold("injured");
+legendRealized();
+
+# (4) Entered from its Original Form: Combat Rolls and Soak Value 1(T) until it is left.
+[triggered/transform, effect 4]
+requires fromOriginal;
+noteWhileIn();
+
+[passive, effect 4]
+if ($row.noted >= 1) {
+    combatRolls += 1(T);
+    soakValue += 1(T);
+}
+
+# (5) Its Option, chosen as it is gained.

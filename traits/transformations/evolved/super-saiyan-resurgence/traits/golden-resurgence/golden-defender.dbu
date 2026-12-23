@@ -1,0 +1,15 @@
+id: golden-resurgence-golden-defender
+name: Golden Defender
+order: 2
+optionOf: super-saiyan-resurgence-golden-resurgence
+optionEffect: 4
+needsTransformation: future-super-saiyan
+keepsEffect: future-super-saiyan-stand-against-evil 3
+description: >
+  You gain access to the 3rd effect of Stand Against Evil.
+text: >
+  Golden Defender (Future Super Saiyan) [Passive]: You gain access to the 3rd effect of Stand Against Evil.
+
+---
+
+# Stand Against Evil (3), kept while this applies (its header's `keepsEffect`).

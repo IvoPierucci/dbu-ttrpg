@@ -235,7 +235,7 @@ export function turnTechniqueProblem(sig, slots = null) {
   const said = [];
   if (asked.foundation && sig.foundation && (sig.foundation !== asked.foundation)) said.push(`of the ${asked.foundation[0].toUpperCase()}${asked.foundation.slice(1)} Foundation`);
   if (techniqueTP(sig, slots) > (Number(asked.cap) || 0)) said.push(`worth ${Number(asked.cap) || 0} TP at most`);
-  return said.length ? `Made for this turn: it must be ${said.join(" and ")}, as your Favored Technique.` : "";
+  return said.length ? `Made for this turn: it must be ${said.join(" and ")}${(asked.until === "start") ? "" : ", as your Favored Technique"}.` : "";
 }
 
 /** God Finisher's Technique: "a total TP Cost of 50 or less". */

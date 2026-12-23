@@ -1,0 +1,22 @@
+id: power-stressed-stressed-by-power
+name: Stressed by Power
+order: 1
+slot: trait
+description: >
+  Your body is overwhelmed and distorted by the power you’ve flooded into it.
+text: >
+  Stressed by Power: Your body is overwhelmed and distorted by the power you’ve flooded into it.
+  (1)-[Passive]: If your Original Form is Mastered, reduce the Muscle Penalty by 1(bT).
+  (2)-[Passive]: Increase the Ki Point Cost of all your Attacking Maneuvers by 2(T).
+
+---
+
+# (1) The Original Form Mastered: the Muscle Penalty 1(bT) lower.
+[passive, effect 1]
+if (originalMastered) {
+    superStack.musclePenalty -= 1(bT);
+}
+
+# (2) Every Attacking Maneuver 2(T) dearer.
+[passive, effect 2]
+attack.kiCost += 2(T);

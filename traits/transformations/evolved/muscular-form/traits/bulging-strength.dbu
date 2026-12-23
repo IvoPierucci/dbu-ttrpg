@@ -1,0 +1,31 @@
+id: muscular-form-bulging-strength
+name: Bulging Strength
+order: 1
+slot: trait
+description: >
+  Your muscular bulk grants you greater resilience and output, but at the cost of speed.
+text: >
+  Bulging Strength: Your muscular bulk grants you greater resilience and output, but at the cost of speed.
+  (1)-[Passive]: While you only possess 1 Super Stack, increase the Attribute Modifier Bonus (AG) of this Transformation by 1(T).
+  (2)-[Passive]: For every Super Stack you possess after the first, increase your Soak Value and Wound Rolls by 1(T).
+  (3)-[Triggered, 1/Round]: If you use a Signature Technique, apply your Damage Attribute to that Attacking Maneuver an additional time.
+
+---
+
+# (1) With exactly 1 Super Stack: Agility Attribute Modifier Bonus 1(T).
+[passive, effect 1]
+if (superStackCount == 1) {
+    agility.mod += 1(T);
+}
+
+# (2) Each Super Stack past the first: Soak Value and Wound Rolls 1(T).
+[passive, effect 2]
+if (superStackCount >= 2) {
+    soakValue += (superStackCount - 1) * 1(T);
+    wound += (superStackCount - 1) * 1(T);
+}
+
+# (3) A Signature Technique, once a Round: the Damage Attribute an additional time - ticked as it is declared.
+[triggered/declare-maneuver, 1/round, effect 3]
+requires usingSignature;
+attack.damageAttributeAgain += 1;

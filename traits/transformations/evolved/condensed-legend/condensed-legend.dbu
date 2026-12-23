@@ -1,0 +1,38 @@
+id: condensed-legend
+name: Condensed Legend
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Original Form (or an Evolved Stage applied to it) has Super Saiyan Form Aspect, Original Form is Mastered, Legendary Saiyan Factor Trait
+tier: Same as Original Form
+stress: +5
+aspects: Armored, Bulky, Pinnacle (LV1), Peaked
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+# (1) Considered to be the Legendary Evolved Stage for your effects - Legendary Saiyan (1) still gives Legendary alone -, and not with it.
+countsAs: legendary-evolved
+notBeside: legendary-evolved
+description: >
+  You are no stranger to the unstable power of the Legendary Super Saiyan flowing through you. Indeed, you have struggled with it in the past, but no longer. Bringing that overflowing energy under your control may have been the hardest thing you’ve ever done, but you managed it, condensing that energy into a singular point until it no longer threatened to overwhelm you.
+text: >
+  You are no stranger to the unstable power of the Legendary Super Saiyan flowing through you. Indeed, you have struggled with it in the past, but no longer. Bringing that overflowing energy under your control may have been the hardest thing you’ve ever done, but you managed it, condensing that energy into a singular point until it no longer threatened to overwhelm you.
+
+  Evolved Stage Type: Generic / Transformation Type: Form / Form Type: Same as Original Form / Prerequisite(s): Original Form (or an Evolved Stage applied to it) has Super Saiyan Form Aspect, Original Form is Mastered, Legendary Saiyan Factor Trait / Stress Test Requirement: +5 / Tier of Power Requirement: Same as Original Form
+  Aspects: Armored, Bulky, Pinnacle (LV1), Peaked
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Power Redefined: You redistribute your intense power, bringing it to heel under your control.
+  (1)-[Permanent]: Condensed Legend is considered to be the Legendary Evolved Stage for all of your effects, except the 1st effect of Legendary Saiyan. You cannot use Condensed Legend and Legendary as Evolved Stages of a Transformation simultaneously.
+  (2)-[Passive]: Reduce your Muscle Penalty by 1(bT).
+  (3)-[Passive]: Increase the maximum number of Battle Born stacks for your Strike and Dodge Rolls by 1.
+  (4)-[Passive]: While you possess 4+ stacks of Battle Born, increase your Combat Rolls and Might by 1(T).
+  (5)-[Passive]: While you possess 8+ stacks of Battle Born, increase your Surgency by 1/2 of your Might.
+  (6)-[Passive]: Your Ki Points may exceed your Maximum Ki Points.
+  (7)-[Triggered/Transform]: This Transformation gains the Growth (LV1) Aspect until you leave this Transformation.
+  (8)-[Triggered/Power, 1/Round]: Regain Ki Points equal to your Might.
+  (9)-[Triggered, 1/Encounter]: If you gain a stack of Battle Born, enter the Superior State until the end of your turn.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

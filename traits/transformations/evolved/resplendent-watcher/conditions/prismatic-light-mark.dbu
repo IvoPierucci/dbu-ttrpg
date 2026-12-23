@@ -1,0 +1,15 @@
+id: prismatic-light-mark
+name: Prismatic Light
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: Prismatic Light (5)'s, till the next Combat Round starts.
+combatCondition: no
+source: Core Rule
+description: >
+  As the next Combat Round starts: a Counter Action, and Combat Recovery out of sequence.
+text: >
+  Prismatic Light (5): at the start of the next Combat Round, gain a Counter Action and then you may trigger the 6th effect of Prismatic Light without counting towards its [1/Encounter] limitation (as long as no Opponents are within your Melee Range).
+
+---
+
+# Read by Prismatic Light (5).

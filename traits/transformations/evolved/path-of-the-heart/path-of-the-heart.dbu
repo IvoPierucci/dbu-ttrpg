@@ -1,0 +1,29 @@
+id: path-of-the-heart
+name: Path of the Heart
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Personality Score of 10+
+tier: Same as Original Form
+stress: +4
+aspects: Enhanced Save (Morale), Peaked
+bonuses: PE +1(T)
+description: >
+  Bright and cheery to a fault, you are always the center of attention- exactly how you want it. Thanks to your lively nature, you know that you don’t have to win the battle to win the war: how others see you is more important than your accomplishments in combat. You have nothing to fear because you are the brightest star in the universe.
+text: >
+  Bright and cheery to a fault, you are always the center of attention- exactly how you want it. Thanks to your lively nature, you know that you don’t have to win the battle to win the war: how others see you is more important than your accomplishments in combat. You have nothing to fear because you are the brightest star in the universe.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Personality Score of 10+ / Stress Test Requirement: +4 / Tier of Power Requirement: Same as Original Form
+  Aspects: Enhanced Save (Morale), Peaked
+  AG – · FO – · TE – · SC – · IN – · MA – · PE +1(T)
+
+  Chosen by the Heart: You are a lively, charismatic sort who embraces all kinds of means to survive a combat encounter, and none can match your pep and social acuity.
+  (1)-[Passive]: While you are Hyped, increase your Combat Rolls by 1/4 (rounded up) of your Personality.
+  (2)-[1/Round]: You may use the Hype Maneuver as an Instant Maneuver.
+  (3)-[Triggered, 1/Encounter]: If you use the Hype Maneuver, you may increase your Personality Modifier by 2(T) until the end of your next turn.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

@@ -1,0 +1,39 @@
+id: tuffleized-form-parasitic-transformation
+name: Parasitic Transformation
+order: 1
+slot: trait
+# (1) [Acclimated]: Natural (LV1) with the Original Form Fully Mastered.
+aspectsAcclimatedFully: +Natural (LV1)
+text: >
+  Parasitic Transformation: B
+  (1)-[Acclimated]: If the Original Form is Fully Mastered, this Transformation gains the Natural (LV1) Aspect.
+  (2)-[Passive]: Increase your Tier of Power Extra Dice by 1 Category.
+  (3)-[Passive]: Increase the Wound Rolls of your Attacking Maneuvers that target your Inferior by 1(T).
+  (4)-[Passive]: Increase your Damage Reduction by 1(T) for the duration of Attacking Maneuvers made by your Inferior.
+  (5)-[Triggered, 1/Round]: If you are dealt Damage by an Attacking Maneuver made by your Inferior, and that Damage did not Defeat you or knock you through a Health Threshold, you may use a Basic Attack Maneuver as an Out-of-Sequence Maneuver. If you do, you must target your Inferior with this Attacking Maneuver.
+  (6)-[Triggered/Surging, 1/Round]: You may use the Energy Charge Maneuver as an Out-of-Sequence Maneuver.
+
+---
+
+# (1) Its header.
+
+# (2) The Tier of Power Extra Dice a Category larger.
+[passive, effect 2]
+dice.extra.category += 1;
+
+# (3) Wound Rolls 1(T) against this Round's Inferior, (4) Damage Reduction 1(T) against their attacks (chat.mjs).
+[passive, effect 3]
+wound.vsInferior += 1(T);
+
+[passive, effect 4]
+damageReduction.vsInferior += 1(T);
+
+# (5) Damage from your Inferior's Attacking Maneuver that neither Defeated you nor knocked you through a Health Threshold, once a Round: the Basic Attack out of
+# sequence. That they are its target, the table's.
+[triggered/hit-not-knocked, 1/round, outOfSequence, effect 5]
+requires byInferior && tookDamage;
+basicStrike();
+
+# (6) Entering the Surging State, once a Round: the Energy Charge Maneuver out of sequence.
+[triggered/state/surging, 1/round, outOfSequence, effect 6]
+maneuverOutOfSequence(energy-charge);

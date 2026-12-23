@@ -1,0 +1,25 @@
+id: instant-kill-supreme-mark
+name: Instant Kill (Normal State)
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: The Instant Kill Modifier Maneuver's, used in your Normal State - for that Attacking Maneuver.
+combatCondition: no
+# Off once that attack is over (chat.mjs attackDurationEnds).
+attackMark: true
+source: Core Rule
+description: >
+  Supreme Form's Attribute Modifier Bonuses, and the Tier of Power Extra Dice 2 times more, for this Attacking Maneuver.
+text: >
+  Instant Kill: If you are in your Normal State when you use this Attacking Maneuver, you may apply the Attribute Modifier Bonuses of Supreme Form and apply your Tier of Power Extra Dice an additional 2 times (ignoring the Tier of Power Limit) for the duration of that Attacking Maneuver.
+
+---
+
+[passive]
+agility.mod += 1(T);
+force.mod += 1(T);
+tenacity.mod += 1(T);
+scholarship.mod += 1(T);
+insight.mod += 1(T);
+magic.mod += 1(T);
+personality.mod += 1(T);
+dice.extra.times += 2;

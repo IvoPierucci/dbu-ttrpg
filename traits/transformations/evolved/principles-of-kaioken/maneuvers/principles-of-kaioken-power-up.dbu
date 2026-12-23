@@ -1,0 +1,25 @@
+id: principles-of-kaioken-power-up
+name: Sparks of Red
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# Sparks of Red (4)'s, open while it applies.
+special: true
+source: Core Rule
+description: >
+  4(bT) Life Points spent: the Power Up Maneuver as an Instant Maneuver.
+text: >
+  (4)-[1/Round]: Spend 4(bT) Life Points to use the Power Up Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: 4(bT) Life Points spent: the Power Up Maneuver as an Instant Maneuver.
+
+---
+
+[on used]
+life.value -= 4(bT);
+instantOneOf(power-up);

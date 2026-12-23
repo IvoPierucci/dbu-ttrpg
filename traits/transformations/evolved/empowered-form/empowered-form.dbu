@@ -1,0 +1,59 @@
+id: empowered-form
+name: Empowered Form
+type: evolved
+subtype: legendary
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Original Form is a fully Mastered Alternate Form, not Restrained Form (or any of its variants), and possesses no effects that would make it become a Legendary Form
+tier: 4+
+stress: +9
+aspects: Enhanced Save (All), Peaked, Scaling (LV2), Pinnacle (LV1)
+bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T)
+# Empowered Staged Forms: on a Form of a Transformation Line with several Stages - no Scaling, its four Attributes 2(T) higher, and by the Stage that
+# Form is of, more on the Stress Test Requirement and a higher Tier of Power Requirement (transformations.mjs stagedOn).
+stagedAspects: -Scaling
+stagedBonus: AG/FO/TE/MA 2(T)
+stagedStress: 4, 2, 1
+stagedTier: 0, 5, 6
+description: >
+  Taking your existing power to its extreme, you have discovered a way to make even the mundane feel Legendary. Tapping into new depths of power, you have pushed your old Transformations to such heights, they can terrify even the strongest foes.
+text: >
+  Taking your existing power to its extreme, you have discovered a way to make even the mundane feel Legendary. Tapping into new depths of power, you have pushed your old Transformations to such heights, they can terrify even the strongest foes.
+
+  Evolved Stage Type: Generic / Transformation Type: Legendary Form / Prerequisite(s): Original Form is a fully Mastered Alternate Form, not Restrained Form (or any of its variants), and possesses no effects that would make it become a Legendary Form / Stress Test Requirement: +9 / Tier of Power Requirement: 4+
+  Aspects: Enhanced Save (All), Peaked, Scaling (LV2), Pinnacle (LV1)
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN +1(T) · MA +1(T) · PE –
+
+  Cha-La Head Cha-La: You bring the full force of your Transformation to bear, unleashing the latent power of that Transformation that few ever reach.
+  (1)-[Addendum]: Please refer to the ‘Empowered Staged Forms’ text box.
+  (2)-[Passive]: If the Original Form of this Transformation has an Attribute Modifier Bonus to any Attribute that is not already increased by Empowered, increase Empowered Form’s Attribute Modifier Bonus for that Attribute by 1(T).
+  (3)-[Triggered/Power, 1/Encounter]: If you are below the Injured Health Threshold, apply the effects of Legend Realized.
+  (4)-[Triggered/Transform]: If you were in the Original Form for this Transformation before entering it, increase your Combat Rolls and Soak Value by 1(T) until you leave this Transformation.
+  (5)-[Permanent, Option]: Upon gaining access to this Transformation, select and gain access to one of the following effects while you’re in this Transformation (this applies regardless of the Original Form):
+  • We Gotta Power! [Passive]: While you possess 2+ stacks of Power, increase your Combat Rolls and Soak Value by 1(T).
+  • Mystical Adventure [Passive]: Empowered Form gains the Perfect Ki Control Aspect and its Attribute Modifier Bonus (IN) is increased by 1(T).
+  • Limit Break x Survivor [Passive]: Empowered Form gains the Armored Aspect and its Attribute Modifier Bonus (TE) is increased by 1(T).
+  • Super Survivor [Passive]: Empowered Form gains the High Speed Aspect and its Attribute Modifier Bonus (AG) is increased by 1(T).
+  • Dan Dan Kokoro [Passive]: Empowered Form has its Attribute Modifier Bonuses (FO/MA) increased by 1(T) and you increase the Dice Category of your Energy Charges by 1 Category.
+  • Dragon Soul [Permanent, Passive]: Upon gaining this effect, select one of the following States: Raging or Mindful. Empowered Form gains the Aspect of the same name and the Innate State Aspect for that State.
+  • Fight It Out!! [Passive]: Empowered Form gains the Bulky Aspect and you reduce your Muscle Penalty by 1(bT).
+
+  Empowered Staged Forms
+  Empowered Form functions differently if it is applied to a Transformation of a Transformation Line with multiple Stages (discounting Null Stages and Evolved Stages), in which case you apply the following rules:
+  Empowered Form loses the Scaling Aspect.
+  Empowered Form has its Attribute Modifier Bonuses (AG/FO/TE/MA) increased by 2(T).
+  Additionally, depending on what Stage of the Transformation Line the Original Form is, apply these rules to the Empowered Form Evolved Stage:
+  Stage 1: Increase the Stress Test Requirement by 4.
+  Stage 2: Increase the Stress Test Requirement by 2 and increase the Tier of Power Requirement to 5+.
+  Stage 3: Increase the Stress Test Requirement by 1, and increase the Tier of Power Requirement to 6+.
+
+  LEGENDARY TRAIT
+  Rock the Dragon: You’ve mastered the art of drawing out greater power from your Transformations.
+  (1)-[Passive]: Increase the amount of Life and Ki Points you regain from Legend Realized by 1d6(bT).
+  (2)-[1/Encounter]: While in a Form that is an Original Form for Empowered Form, you may use the Transformation Maneuver as an Instant Maneuver. If you use this effect, you must attempt to enter Empowered Form (with your current Form as the Original Form) through that Transformation Maneuver.
+  (3)-[Triggered, 1/Encounter]: Upon entering an Alternate Form or Empowered Form through the Transformation Maneuver, you may gain 1 Action.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

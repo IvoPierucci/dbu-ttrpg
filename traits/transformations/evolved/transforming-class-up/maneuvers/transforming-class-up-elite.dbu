@@ -1,0 +1,26 @@
+id: transforming-class-up-elite
+name: Transforming Class Up: Elite
+type: standard
+actionCost: 1
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# Power to the Limit (3)'s, open while it applies.
+# 3 an Encounter: counted (maneuvers.mjs countEncounterUse), its Trait's `usedTimesThisEncounter` closing it.
+countsUses: true
+special: true
+source: Core Rule
+description: >
+  A Ki Surge, as a Standard Maneuver of 1 Action.
+text: >
+  Elite [1/Round, 3/Encounter]: If your Ki Points are below 1/4 of your Maximum Ki Points, as a Standard Maneuver with an Action Cost of 1 Action, use a Ki Surge.
+  –Maneuver Type: Standard Maneuver
+  –Action Cost: 1 Action
+  –KP Cost: N/A
+  –Effect: A Ki Surge, as a Standard Maneuver of 1 Action.
+
+---
+
+[on used]
+surge(ki);

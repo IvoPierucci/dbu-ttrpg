@@ -1,0 +1,25 @@
+id: rock-the-dragon-transformation
+name: Rock the Dragon
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+# Rock the Dragon (2)'s, open while it applies.
+special: true
+handsOver: true
+source: Core Rule
+description: >
+  The Transformation Maneuver as an Instant Maneuver, into Empowered Form on the Form you are in.
+text: >
+  (2)-[1/Encounter]: While in a Form that is an Original Form for Empowered Form, you may use the Transformation Maneuver as an Instant Maneuver. If you use this effect, you must attempt to enter Empowered Form (with your current Form as the Original Form) through that Transformation Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: The Transformation Maneuver as an Instant Maneuver, into Empowered Form on the Form you are in.
+
+---
+
+[on used]
+transformationOutOfSequence("empowered-form");

@@ -1,0 +1,15 @@
+id: golden-resurgence-golden-resilience
+name: Golden Resilience
+order: 5
+optionOf: super-saiyan-resurgence-golden-resurgence
+optionEffect: 4
+needsTransformation: ancestral-super-saiyan
+keepsEffect: ancestral-super-saiyan-origin-of-the-warrior-race 2 4
+description: >
+  You gain access to the 2nd and 4th effects of Origin of the Warrior Race.
+text: >
+  Golden Resilience (Ancestral Super Saiyan) [Passive]: You gain access to the 2nd and 4th effects of Origin of the Warrior Race.
+
+---
+
+# Origin of the Warrior Race (2) and (4), kept while this applies (its header's `keepsEffect`).

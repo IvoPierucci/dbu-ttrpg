@@ -1,0 +1,52 @@
+id: power-of-a-god-form-of-divine-power
+name: Form of Divine Power
+order: 1
+slot: trait
+# (1) [Acclimated], the Original Form Fully Mastered: Draining lost.
+aspectsAcclimatedFully: -Draining
+description: >
+  The power of a god flows through you, granting you unrivaled strength befitting a nascent deity.
+text: >
+  Form of Divine Power: The power of a god flows through you, granting you unrivaled strength befitting a nascent deity.
+  (1)-[Acclimated]: If the Original Form is fully Mastered:
+  • [Passive]: Remove the Draining Aspect from this Evolved Stage.
+  • [Permanent, Passive]: Upon entering this Transformation with a fully Mastered Original Form for the first time (for that Original Form), select a God Maneuver. You gain access to that God Maneuver while in this Evolved Stage with that Original Form.
+  • [Triggered]: When you spend Divine Ki Points to pay the Ki Point Cost of an Attacking Maneuver, reduce the Ki Point Cost of that Maneuver by 2(T).
+  (2)-[Passive]: Increase your Combat Rolls by 1(T) while you are in the Healthy Health Threshold.
+  (3)-[1/Round]: You may use the Basic Attack Maneuver as an Instant Maneuver, but that Attacking Maneuver must have a Ki Point Cost (before any modifications) of at least 4(T). If you do, you must spend Divine Ki Points to pay the Ki Point Cost of that Attacking Maneuver.
+  (4)-[Triggered, 1/Round]: If you spend Divine Ki Points to pay the Ki Point Cost of an Attacking Maneuver, increase the Damage Category of that Attacking Maneuver by 1 Category.
+  (5)-[Triggered/Transform, 1/Encounter]: Regain Life Points equal to your Surgency.
+
+---
+
+# (1) Its header's Aspect. With the Original Form Fully Mastered, the God Maneuver chosen for that Original Form - one for each Form it goes on Fully
+# Mastered, chosen on this Trait's Options tab (transformations.mjs originalChoicesOf).
+[passive, effect 1]
+if (originalFullyMastered) {
+    allow maneuver.$originalChoice;
+}
+
+# And an attack's Ki Point Cost paid in Divine Ki Points 2(T) lower - never under the Minimum (maneuvers.mjs spendManeuverCost).
+[passive, effect 1]
+if (originalFullyMastered) {
+    attack.divineKiCost -= 2(T);
+}
+
+# (2) Healthy: Combat Rolls 1(T).
+[passive, effect 2]
+if (!belowThreshold("bruised")) {
+    combatRolls += 1(T);
+}
+
+# (3) The Basic Attack as an Instant, once a Round - its own Maneuver (maneuvers/).
+[passive, effect 3]
+allow maneuver.power-of-a-god-strike;
+
+# (4) An attack's Ki Point Cost paid in Divine Ki Points, once a Round: its Damage Category 1 higher.
+[triggered/declare-maneuver, 1/round, effect 4]
+requires attackingManeuver && paidWithDivine;
+attack.categoryUp += 1;
+
+# (5) Entering it, once an Encounter: Life Points equal to your Surgency.
+[triggered/transform, 1/encounter, effect 5]
+life.value += surgency;

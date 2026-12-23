@@ -1,0 +1,18 @@
+id: super-power-flare-mark
+name: Chosen by Power
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: Chosen by Power (6)'s - for that use of the Power Flare.
+combatCondition: no
+# Off once the attack it answers is over (chat.mjs attackDurationEnds).
+counterMark: true
+source: Core Rule
+description: >
+  Your Might on the Wound Roll of the Power Flare option of the Defend Maneuver, for this use of it.
+text: >
+  Chosen by Power (6): If you do, increase your Dice Score for this usage of the Power Flare Maneuver by your Might.
+
+---
+
+[passive]
+powerFlare.wound += might;

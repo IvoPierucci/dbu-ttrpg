@@ -541,7 +541,8 @@ const PREDICATE_NAMES = new Set([
   "enteredThrough",
   // One of the same Trait's effects used this Round, by its place; an Aspect had through a Mastered Transformation.
   "blockUsed", "aspectMastered",
-  "aspectInUse", "inTransformation", "enteredKind", "aspectLost", "enhancementsAtLeast", "awakeningsNamedAtLeast", "transformedTierAtLeast", "ignoresAspect",
+  "clashWith", "attackerSuffers", "struckSuffers", "targetsAllSuffer", "opponentSuffers", "studying", "ignoresState", "ignoresCondition",
+  "aspectInUse", "inOriginalOf", "inTransformation", "enteredKind", "aspectLost", "enhancementsAtLeast", "awakeningsNamedAtLeast", "transformedTierAtLeast", "ignoresAspect",
   // The Maneuver declared has that many ranks of an Advantage or more (Refined Control's "the Efficiency Advantage or 2+ ranks of Homing").
   "advantageRanksAtLeast"
 ]);
@@ -700,7 +701,7 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   // At Defeat's Life Points (Undying's).
   "atDefeat",
   // The one Defeated was the one you Studied (Intelligent Fighter's).
-  "defeatedStudied",
+  "defeatedStudied", "fromOriginal", "tookDamage", "signatureKnocked",
   // In your Normal State - no Transformation (Disguised Shadow's).
   "normalState",
   // Gigantic, chosen as a stack of the Absorption Awakening was gained, one still held (Natural Dragon's).

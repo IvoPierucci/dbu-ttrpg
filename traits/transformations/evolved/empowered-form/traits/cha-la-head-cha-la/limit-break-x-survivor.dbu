@@ -1,0 +1,15 @@
+id: cha-la-head-cha-la-limit-break-x-survivor
+name: Limit Break x Survivor
+order: 3
+optionOf: empowered-form-cha-la-head-cha-la
+optionEffect: 5
+grantsAspectTo: This = Armored
+bonusesAdd: TE 1(T)
+description: >
+  Empowered Form gains the Armored Aspect and its Attribute Modifier Bonus (TE) is increased by 1(T).
+text: >
+  Limit Break x Survivor [Passive]: Empowered Form gains the Armored Aspect and its Attribute Modifier Bonus (TE) is increased by 1(T).
+
+---
+
+# Its header.

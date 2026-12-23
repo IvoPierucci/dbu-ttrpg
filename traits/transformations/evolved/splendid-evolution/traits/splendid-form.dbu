@@ -1,0 +1,36 @@
+id: splendid-evolution-splendid-form
+name: Splendid Form
+order: 1
+slot: trait
+# (3) [Acclimated]: Draining lost with the Original Form Mastered.
+aspectsAcclimated: -Draining
+# (6) The Plating's Apparel Bonus 1(T) higher.
+platingBonusPerTier: 1
+description: >
+  The shining carapace you have wrapped yourself in gleams with your radiant superiority.
+text: >
+  Splendid Form: The shining carapace you have wrapped yourself in gleams with your radiant superiority.
+  (1)-[Permanent]: For your effects, Splendid Evolution is also considered to be Brilliant Evolution.
+  (2)-[Permanent]: The Legendary Trait for this Evolved Stage is Maximum the Overwhelm (see — Brilliant Evolution).
+  (3)-[Acclimated]: If the Original Form is Mastered, this Transformation loses the Draining Aspect.
+  (4)-[Passive]: Gain access to a Brilliant Evolution Trait (see — Brilliant Evolution). The Trait you gain must have the name of the Evolution Trait you selected for the 3rd effect of Overwhelming Fighter in brackets after the name.
+  (5)-[Passive]: Apply your Tier of Power Extra Dice an additional time.
+  (6)-[Passive]: Increase the Apparel Bonus of your Plating by 1(T).
+  (7)-[Triggered, 1/Encounter]: If you use an Ultimate Signature Technique, you may spend 2 stacks of Overwhelm to apply an Energy Charge for each Health Threshold you are below to that Attacking Maneuver.
+
+---
+
+# (1), (2), (4) Brilliant Evolution's: considered to be it, its Legendary Trait (Maximum the Overwhelm) and one of its Traits - its page is not in the system yet.
+
+# (3), (6) Its header.
+
+# (5) The Tier of Power Extra Dice once more on every Combat Roll.
+[passive, effect 5]
+dice.extra.times += 1;
+
+# (7) An Ultimate Signature Technique, once an Encounter: 2 stacks of Overwhelm for an Energy Charge for each Health Threshold you are below - ticked as it is
+# declared.
+[triggered/declare-maneuver, 1/encounter, effect 7]
+requires usingUltimate && overwhelm.stacks >= 2 && belowThreshold("bruised");
+overwhelm.stacks -= 2;
+attack.energyCharges += threshold.depth;

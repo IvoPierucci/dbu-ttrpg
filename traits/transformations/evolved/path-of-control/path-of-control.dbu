@@ -1,0 +1,30 @@
+id: path-of-control
+name: Path of Control
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Insight Score of 10+
+tier: Same as Original Form
+stress: +4
+aspects: Enhanced Save (Cognitive), Perfect Ki Control, Peaked
+bonuses: IN +1(T)
+description: >
+  Efficiency is key to survival. It’s the smart play- by conserving motion, energy, stamina, you play the long game. While others are tiring themselves out trying to deal with you, you’re still fresh and ready to commit to defeating them while their guard is down. There’s no problem that can’t be solved with patience and efficiency when you’re the shrewdest in the universe.
+text: >
+  Efficiency is key to survival. It’s the smart play- by conserving motion, energy, stamina, you play the long game. While others are tiring themselves out trying to deal with you, you’re still fresh and ready to commit to defeating them while their guard is down. There’s no problem that can’t be solved with patience and efficiency when you’re the shrewdest in the universe.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Insight Score of 10+ / Stress Test Requirement: +4 / Tier of Power Requirement: Same as Original Form
+  Aspects: Enhanced Save (Cognitive), Perfect Ki Control, Peaked
+  AG – · FO – · TE – · SC – · IN +1(T) · MA – · PE –
+
+  Chosen by Consistency: You have mastered the art of controlling your aura, ensuring that you spend less energy to achieve the same results, making you even more efficient in battle.
+  (1)-[Passive]: Increase your Surgency by 2(T).
+  (2)-[Triggered/Start of Turn]: Regain 3(bT) Life and Ki Points.
+  (3)-[1/Encounter]: Use a Healing Surge as an Instant Maneuver.
+  (4)-[1/Encounter]: Use a Ki Surge as an Instant Maneuver.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

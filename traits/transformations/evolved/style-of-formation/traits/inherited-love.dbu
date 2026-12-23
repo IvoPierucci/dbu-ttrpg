@@ -1,0 +1,52 @@
+id: style-of-formation-inherited-love
+name: Inherited Love
+order: 1
+slot: trait
+resource: love
+resourceLabel: Love
+resourceMax: 3
+description: >
+  You have been entrusted with the mighty power that is love itself.
+text: >
+  Inherited Love: You have been entrusted with the mighty power that is love itself.
+  (1)-[Permanent, Passive]: Upon gaining access to this Transformation, select and gain access to a Form of Love (see — Formation). For the effects of your Form of Love, this Transformation is considered to be Formation.
+  (2)-[Passive]: You may use your Personality Modifier as the Damage Attribute for Attacking Maneuvers.
+  (3)-[Passive]: Increase the Wound Rolls of your Attacking Maneuvers that use your Personality Modifier as the Damage Attribute by x(T), where x is equal to the Tier of Power Requirement of this Transformation.
+  (4)-[Passive]: The Battle Uniform of this Transformation is the same as that of Formation.
+  (5)-[Triggered/Transform, Resource]: Gain a stack of Love (max. 3).
+  (6)-[Triggered/Power, 1/Round]: Gain a stack of Love.
+  (7)-[1/Round]: If you would spend a Counter Action for any reason, you may spend a stack of Love instead.
+  (8)-[Triggered/Power, 1/Encounter]: Increase your Personality Modifier by 1(T) for each stack of Love you possess until the start of your next turn.
+
+---
+
+# (1) A Form of Love, and (4) the Battle Uniform of Formation: Formation's, not in the system yet - your Apparel is left on meanwhile.
+
+# (2) Your Personality Modifier as an attack's Damage Attribute - taken where, with (3), it is the higher (maneuvers.mjs favoredDamage). (3) x(T) on the
+# Wound Roll of those made with it, x this Transformation's Tier of Power Requirement.
+[passive, effect 2]
+allow damageAttribute.may.personality;
+
+[passive, effect 3]
+damageAttribute.mayWound.personality += $tierReq * 1(T);
+
+# (5) Entering it, and (6) with the Power Up once a Round: a stack of Love (max. 3).
+[triggered/transform, effect 5]
+love.stacks += 1;
+
+[triggered/power, 1/round, effect 6]
+love.stacks += 1;
+
+# (7) A Counter Action about to be spent, once a Round: a stack of Love instead - for a Counter Maneuver, asked as it is paid. For anything else that costs
+# one, the table's.
+[triggered/counter-maneuver, 1/round, effect 7]
+requires love.stacks >= 1;
+love.stacks -= 1;
+allow counter.free;
+
+# (8) With the Power Up, once an Encounter: the Personality Modifier 1(T) higher for each stack of Love, till the start of your next turn (its mark,
+# conditions/).
+[triggered/power, 1/encounter, effect 8]
+requires love.stacks >= 1;
+gain(inherited-love-mark, love.stacks);
+expires(inherited-love-mark, start-of-next-turn, love.stacks);

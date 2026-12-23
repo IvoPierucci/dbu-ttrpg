@@ -1,0 +1,33 @@
+id: over-full-power
+name: Over Full Power
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Original Form is fully Mastered, access to the Full Power Evolved Stage for the Original Form
+tier: +1 higher than that of Original Form
+stress: +4
+aspects: Pinnacle (LV1), Draining (LV1), Peaked
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+description: >
+  You’ve mastered your transformation to the point that you can push it even further beyond its limits! You’re able to reach deeper than others and draw out a hidden wellspring of power that most wouldn’t think possible, bringing its full power to higher and higher! Some might even call it Over Full Power.
+text: >
+  You’ve mastered your transformation to the point that you can push it even further beyond its limits! You’re able to reach deeper than others and draw out a hidden wellspring of power that most wouldn’t think possible, bringing its full power to higher and higher! Some might even call it Over Full Power.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Original Form is fully Mastered, access to the Full Power Evolved Stage for the Original Form / Stress Test Requirement: +4 / Tier of Power Requirement: +1 higher than that of Original Form
+  Aspects: Pinnacle (LV1), Draining (LV1), Peaked
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Power beyond the Limit: You push your Form’s power beyond its limit.
+  (1)-[Passive]: Increase your Tier of Power Extra Dice by 1/2 (rounded up) of the Tier of Power Requirement of this Transformation.
+  (2)-[Passive]: While you possess a stack of Power, increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Passive]: If a lower Stage of this Transformation is the Full Power Evolved Stage, you may possess 1 stack of Power beyond your maximum.
+  (4)-[Passive]: If a lower Stage of this Transformation is the Full Power Evolved Stage, gain an additional stack of Power from the 2nd effect of Power to the Limit.
+  (5)-[Passive]: If the Full Power Evolved Stage is not a lower Stage of this Transformation, then this Transformation gains the Perfect Ki Control Aspect.
+  (6)-[Passive]: If the Full Power Evolved Stage is not a lower Stage of this Transformation, increase the Dice Category of your Energy Charges by 1 Category.
+  (7)-[Triggered, 1/Round]: If you use a Signature Technique, you may apply an Energy Charge to that Attacking Maneuver.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

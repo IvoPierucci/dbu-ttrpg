@@ -2480,6 +2480,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
         return inspiring.length ? Math.max(1, bestTier(inspiring)) : 0;
       })(),
       // Overwhelming Transformation (1): "adjacent Opponents have their Soak Value reduced by 1(T)" - an adjacent Opponent's, the best Tier.
+      // Glowing Gaze (5): "increase the Wound Rolls and Surgency of your Studied Allies by G(T)" - an Ally's who Studied this one, the most of them.
+      studiedGaze: this.parent ? (Number(transformationQuestion("gazeFrom", this.parent)) || 0) : 0,
       opponentSoak: (() => {
         const dread = this.parent ? opponentsHolding(this.parent, "overwhelming.aura", 0) : [];
         return dread.length ? Math.max(1, bestTier(dread)) : 0;
@@ -2546,10 +2548,22 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       const fixed = Number(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.baseTierBecomes) || 0;
       if (fixed && !traitAside(item, this.parent.items, this.parent)) this.baseTierOfPower = fixed;
     }
+    // Standing at the Peak (3): "Increase your base Tier of Power by 1, but treat your Tier of Power as if it was 1 lower for the sake of your Ki
+    // Point Costs" (`baseTierPlus:`, `kiCostTierLess:`) - a Trait had, not set aside.
+    let kiCostLess = 0;
+    for (const item of Array.from(this.parent?.items ?? [])) {
+      const trait = (item.type === "racial") ? getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "") : null;
+      if ((!trait?.baseTierPlus && !trait?.kiCostTierLess) || traitAside(item, this.parent.items, this.parent)) continue;
+      this.baseTierOfPower += Number(trait.baseTierPlus) || 0;
+      kiCostLess += Number(trait.kiCostTierLess) || 0;
+    }
+    this.kiCostBaseTier = Math.max(1, this.baseTierOfPower - kiCostLess);
 
     // The earliest phase: conditions may read Scores, but amounts may only use (bT),
     // which follows from Power Level alone. (T) is not settled yet.
     runPhase(this, "tier");
+    // The Super Stacks had, 3 at most - read as `superStackCount` by an effect asking how many.
+    this.superStackCount = Math.min(DBUCharacterData.MAX_SUPER_STACKS, Math.max(0, (Number(this.superStacks) || 0) + slot(this, "superStacks")));
     // What an effect adds to an Attribute Score - a Custom Buff's "FO Score", Magical Machine's Racial +2 moved from Force to
     // Magic: written to `<attribute>.score` and read by nothing till now. Its Modifier, its Skills and its Saving Throws are all
     // worked out below, from the Score as it stands here.
@@ -2625,7 +2639,7 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     // The Tier of Power a Ki Point Cost's (T) is counted at. Breakthrough: "When you temporarily increase your Tier of Power, you do
     // not increase your Ki Point Costs" - so never above the Base Tier; lowered, it follows (the user's report: a Custom Buff's
     // "ToP (Breakthrough)" was raising every Maneuver's price).
-    this.kiCostTier = Math.min(this.tierOfPower, this.baseTierOfPower);
+    this.kiCostTier = Math.max(1, Math.min(this.tierOfPower, this.baseTierOfPower) - kiCostLess);
 
     // Natural Armor, as its owner's effects read it - Survivor's Plating's Apparel Bonus: "Effects that refer to Natural
     // Armor will apply only while that Natural Armor is Active" - and not broken, which is as good as not there.
@@ -3604,6 +3618,9 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
         value: Math.max(atts.force.mod, atts.magic.mod)
       }]
     });
+
+    // Power Redefined (5): "increase your Surgency by 1/2 of your Might" (`surgency.halfMight`) - the Might known only now.
+    if (this.effects.slots["surgency.halfMight"] === true) this.surgency += Math.floor(Math.max(0, this.might) / 2);
 
     // Life Points are the stated exception: Undying lets damage take them below zero,
     // and they are settled against that rather than against the general floor.

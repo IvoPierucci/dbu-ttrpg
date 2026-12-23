@@ -1,0 +1,16 @@
+id: chosen-heart-mark
+name: Chosen by the Heart
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: Chosen by the Heart (3)'s, till the end of your next turn.
+combatCondition: no
+source: Core Rule
+description: >
+  Your Personality Modifier 2(T) higher until the end of your next turn.
+text: >
+  Chosen by the Heart (3): If you use the Hype Maneuver, you may increase your Personality Modifier by 2(T) until the end of your next turn.
+
+---
+
+[passive]
+personality.mod += 2(T);

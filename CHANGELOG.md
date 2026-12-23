@@ -5,6 +5,15 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- **Every Evolved Stage of the site's Evolved Stages menu** - 31 new ones: Awakened Potential, Awakened Wings, Barrier Form, Dark Ki: Unleashed, Empowered Form, Furious Form, Muscular
+  Form, Over Full Power, the seven Paths (Control, Might, Resilience, Speed, the Heart, the Scholar), Power of a God and of a Demon God, Power Stressed, Principles of Kaioken, Rampage Form,
+  Serene Form, Style of Formation, Supreme Form, Transforming Class Up, Splendid Evolution, Namekian Glare, Super Tuffle, Tuffleized Form, Berserk Controlled, Condensed Legend, Super Saiyan
+  Resurgence and Resplendent Watcher. (Full Power, Legendary and Perfected Constraint were there already.) Six wait in part on pages not in the system yet: docs/WORKLOG.md.
+  - What a Prerequisite says of the Form an Evolved Stage goes on is read (its Form Type, an Aspect it has or must not have, Fully Mastered), and of the character an Attribute Score or
+    stacks of an Awakening. "Not in conjunction with ..." is said beside either one.
+  - Buttons and boxes of theirs: a Clash another opened, lost, won for its price; Strike made a Botch or a Wound a Critical after rolling it, beside the rerolls; an adjacent Ally's place as
+    the target of an attack; a Scholarship Clash; one Opponent more for the Analysis Maneuver.
+- Frenzied Assault (2) and its like: the Clash they win is named by their own name on its card, not "Exploit".
 - An attack declared and not made, or a Clash rolled again, no longer gives what a State does as it ends (Surging's Fatigued) nor leaves Determined behind.
 - Directed Anger (4): Determined reaches a Signature Technique made through Cross Counter, and a Defend that was free already.
 - Rampaging: leaving one while Compelled is said for the Transformation Maneuver too, not only Revert.

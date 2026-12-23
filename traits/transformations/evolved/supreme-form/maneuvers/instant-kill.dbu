@@ -1,0 +1,30 @@
+id: instant-kill
+name: Instant Kill
+type: modifier
+actionCost: 1
+kiCost: 0
+usageLimit: 1/encounter
+baseManeuver: attacking
+# Flash of Dominance (2)'s, open while it applies, offered on every Attacking Maneuver (use-maneuver.mjs modifiersFor).
+special: true
+source: Core Rule
+description: >
+  This Attacking Maneuver Lethal, never reduced, in the Determined State - and, in your Normal State, with Supreme Form's Attribute Modifier Bonuses and the Tier of Power Extra Dice 2 times more.
+text: >
+  Instant Kill [1/Encounter]: Boasting overwhelming strength, you attack with calamitous force.
+  –Action Cost: 1 Action
+  –Base Maneuver: Any Attacking Maneuver.
+  –KP Cost: N/A
+  –Effect: Set the Damage Category of this Attacking Maneuver to Lethal, and it cannot be reduced by any means and you enter the Determined State for the duration of that Attacking Maneuver.
+  If you are in your Normal State when you use this Attacking Maneuver, you may apply the Attribute Modifier Bonuses of Supreme Form and apply your Tier of Power Extra Dice an additional 2 times (ignoring the Tier of Power Limit) for the duration of that Attacking Maneuver. If you were in a Null Stage when you applied this effect, ignore the Attribute Modifier Bonuses of that Null Stage for the duration of that Attacking Maneuver.
+
+---
+
+# Both held on marks for that attack alone (conditions/). In a Null Stage, that its own Attribute Modifier Bonuses are ignored meanwhile, the table's.
+[on used]
+gain(instant-kill-mark);
+expires(instant-kill-mark, turn);
+if (normalState) {
+    gain(instant-kill-supreme-mark);
+    expires(instant-kill-supreme-mark, turn);
+}

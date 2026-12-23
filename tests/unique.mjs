@@ -343,7 +343,7 @@ const check = (label, actual, expected) => {
      vocationTension({ system: { resources: { tension: { stacks: 2 }, inheritedtension: { stacks: 1 } } } }),
      (CH.match(/spendVocationTension\(/g) ?? []).length >= 9, CH.includes("if (offer.grants?.giverFlag) {"),
      CH.includes("if (clash.majinRaised && clash.result && !clash.majinRaised.applied) await settleMajinRaised(message, clash);"),
-     CH.includes("return [...superiorityParts(attacker, target, roll), ...namekianFocusParts(attacker, target?.uuid),"),
+     CH.includes("return [...superiorityParts(attacker, target, roll),") && CH.includes("...namekianFocusParts(attacker, target?.uuid),"),
      read("module", "maneuvers.mjs").includes('if (unpenalized) await (await import("./chat.mjs")).enterSurgingSpared(actor, enter);')],
     [[["alternate-upbringing", 6, 0], ["alternate-upbringing", 7, 0], ["alternate-upbringing", 8, 0], ["alternate-upbringing", 9, 0], ["alternate-upbringing", 10, 0]],
      ["inheritedtension", 3, "vocation"], 3, true, true, true, true, true]);

@@ -10,6 +10,8 @@ tier: Equal to Original Form
 stress: +4
 aspects: Perfect Ki Control, Draining (LV2), Peaked, Exhausting
 bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+# Withdrawn Aura (1): said beside it, never refused (transformations.mjs notBesideWarnings).
+notBeside: sparking-aura
 description: >
   You’ve learned to do the seemingly impossible: fully contain all of your energy. At the cost of draining your stamina, you can ensure that every ounce of energy gets put to good use. You’ve come to the height of mastery by compressing your power.
 text: >

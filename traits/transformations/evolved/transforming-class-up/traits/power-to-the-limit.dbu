@@ -1,0 +1,56 @@
+id: transforming-class-up-power-to-the-limit
+name: Power to the Limit
+order: 1
+slot: trait
+# Its Choice effects shown with only what goes with the Option chosen on that Trait (racial.mjs choicePicked).
+choiceOf: class-up-class-selection
+# (1) [Acclimated]: Perfect Ki Control with the Original Form Fully Mastered.
+aspectsAcclimatedFully: +Perfect Ki Control
+# (2) The first (2): its Attribute Modifier Bonuses, by the Option.
+bonusesAdd: AG/TE 1(T) if optionChosen("class-up-hero"); IN 1(T) if optionChosen("class-up-elite"); FO/TE/MA 1(T) if optionChosen("class-up-berserker")
+text: >
+  Power to the Limit: Y
+  (1)-[Acclimated]: If the Original Form is Fully Mastered, Transforming Class Up gains the Perfect Ki Control Aspect.
+  (2)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+  • Hero [Passive]: Increase the Attribute Modifier Bonus (AG/TE) of Transforming Class Up by 1(T).
+  • Elite [Passive]: Increase the Attribute Modifier Bonus (IN) of Transforming Class Up by 1(T).
+  • Berserker [Passive]: Increase the Attribute Modifier Bonus (FO/TE/MA) of Transforming Class Up by 1(T).
+  (2)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+  • Hero [Passive]: Increase the Dice Category of your Tier of Power Extra Dice when applied to your Dodge Rolls by 1 Category.
+  • Elite [Passive]: Increase the Dice Category of your Tier of Power Extra Dice when applied to your Strike Rolls by 1 Category.
+  • Berserker [Passive]: Increase the Dice Category of your Tier of Power Extra Dice when applied to your Wound Rolls by 1 Category.
+  (3)-[Choice]: Depending on your choice for the Option effect of Class Selection, gain the following effects:
+  • Hero [1/Round, 3/Encounter]: If you are below the Injured Health Threshold, as a Standard Maneuver with an Action Cost of 1 Action, use a Healing Surge.
+  • Elite [1/Round, 3/Encounter]: If your Ki Points are below 1/4 of your Maximum Ki Points, as a Standard Maneuver with an Action Cost of 1 Action, use a Ki Surge.
+  • Berserker [Triggered, 1/Round, 3/Encounter]: If you are below the Injured Health Threshold and deal Damage to an Opponent with an Attacking Maneuver, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver.
+
+---
+
+# (1), and the first of the two effects the page numbers (2): its header.
+
+# (2) - the second of them. A Dice Category more on the Tier of Power Extra Dice: Hero's Dodge, Elite's Strike, Berserker's Wound Rolls.
+[passive, effect 2]
+if (optionChosen("class-up-hero")) {
+    dice.extra.dodge.category += 1;
+}
+if (optionChosen("class-up-elite")) {
+    dice.extra.strike.category += 1;
+}
+if (optionChosen("class-up-berserker")) {
+    dice.extra.wound.category += 1;
+}
+
+# (3) Hero - below the Injured Health Threshold - a Healing Surge, and Elite - Ki Points below 1/4 of the Maximum - a Ki Surge, as Standard Maneuvers of 1 Action:
+# their own Maneuvers (maneuvers/), once a Round and 3 times an Encounter.
+[passive, effect 3]
+if (optionChosen("class-up-hero") && belowThreshold("injured") && !usedTimesThisEncounter("transforming-class-up-hero", 3)) {
+    allow maneuver.transforming-class-up-hero;
+}
+if (optionChosen("class-up-elite") && kiBelowQuarter && !usedTimesThisEncounter("transforming-class-up-elite", 3)) {
+    allow maneuver.transforming-class-up-elite;
+}
+
+# Berserker - below Injured, Damage dealt to an Opponent by an Attacking Maneuver, once a Round and 3 times an Encounter: the Basic Attack out of sequence.
+[triggered/damaged-opponent, 1/round, 3/encounter, outOfSequence, effect 3]
+requires optionChosen("class-up-berserker") && belowThreshold("injured");
+basicStrike();

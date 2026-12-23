@@ -135,7 +135,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
       : [(kind === "form") ? `${String(T.formTypeFor(item, items) || "").replace(/^\w/, c => c.toUpperCase())} Form${stage ? ` · Stage ${stage}` : ""}`.trim()
         : (gradesOf(file) ? `Grades 1~${gradesOf(file)}` : "Enhancement"), T.isMastered(item) ? "Mastered" : "", `Tier ${needs}+`];
     const own = T.ownStressRequirement(item, {}, items);
-    const num = (kind === "evolved") ? `+${T.evolvedAdd(item, {}, items)}`
+    const num = (kind === "evolved") ? `+${T.evolvedAdd(item, {}, items, form ?? undefined)}`
       : ((kind === "enhancement") && inUse && gradesOf(file)) ? `G${Number(item.system?.grade) || 1}` : (Number.isFinite(own) ? own : "—");
     const fixed = inUse && (kind === "evolved");
     return `<button type="button" class="dbu-tf-row dbu-tf-${kind}${on ? " on" : ""}${child ? " child" : ""}${above ? " above" : ""}${fixed ? " fixed" : ""}"

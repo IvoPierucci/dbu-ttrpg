@@ -1,0 +1,23 @@
+id: temporal-ascension-mark
+name: Temporal Ascension
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: Temporal Ascension (6)'s - on you, till that Attacking Maneuver is done.
+combatCondition: no
+source: Core Rule
+description: >
+  The Opponent hit, knocked through a Health Threshold by this attack: a stack of Slowed until the start of your next turn.
+text: >
+  Temporal Ascension (6): If you knock that Opponent through a Health Threshold with this Attacking Maneuver, they suffer from an additional stack of Slowed until the start of your next turn.
+
+---
+
+# Off as the next attack is declared, or once it has done what it does.
+[automatic/declare-maneuver]
+requires attackingManeuver;
+remove(temporal-ascension-mark);
+
+[automatic/knock-through]
+requires knockedOpponent;
+markKnocked(slowed, 1, start);
+remove(temporal-ascension-mark);

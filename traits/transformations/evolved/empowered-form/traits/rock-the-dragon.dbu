@@ -1,0 +1,29 @@
+id: empowered-form-rock-the-dragon
+name: Rock the Dragon
+order: 2
+slot: legendary
+description: >
+  You’ve mastered the art of drawing out greater power from your Transformations.
+text: >
+  Rock the Dragon: You’ve mastered the art of drawing out greater power from your Transformations.
+  (1)-[Passive]: Increase the amount of Life and Ki Points you regain from Legend Realized by 1d6(bT).
+  (2)-[1/Encounter]: While in a Form that is an Original Form for Empowered Form, you may use the Transformation Maneuver as an Instant Maneuver. If you use this effect, you must attempt to enter Empowered Form (with your current Form as the Original Form) through that Transformation Maneuver.
+  (3)-[Triggered, 1/Encounter]: Upon entering an Alternate Form or Empowered Form through the Transformation Maneuver, you may gain 1 Action.
+
+---
+
+# (1) Legend Realized: 1d6(bT) more Life and Ki Points.
+[passive, effect 1]
+legend.extraD6 += 1(bT);
+
+# (2) In a Form Empowered Form may go on, once an Encounter: the Transformation Maneuver as an Instant, into Empowered Form alone - its own
+# Maneuver (maneuvers/).
+[passive, effect 2]
+if (inOriginalOf("$self")) {
+    allow maneuver.rock-the-dragon-transformation;
+}
+
+# (3) An Alternate Form or Empowered Form entered, once an Encounter: an Action more this Combat Round.
+[triggered/transform, 1/encounter, anyTransformation, effect 3]
+requires enteredKind("type:alternate") || enteredKind("id:empowered-form");
+steadyAction();

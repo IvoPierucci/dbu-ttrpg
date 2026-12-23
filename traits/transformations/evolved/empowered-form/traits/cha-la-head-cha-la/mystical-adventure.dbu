@@ -1,0 +1,15 @@
+id: cha-la-head-cha-la-mystical-adventure
+name: Mystical Adventure
+order: 2
+optionOf: empowered-form-cha-la-head-cha-la
+optionEffect: 5
+grantsAspectTo: This = Perfect Ki Control
+bonusesAdd: IN 1(T)
+description: >
+  Empowered Form gains the Perfect Ki Control Aspect and its Attribute Modifier Bonus (IN) is increased by 1(T).
+text: >
+  Mystical Adventure [Passive]: Empowered Form gains the Perfect Ki Control Aspect and its Attribute Modifier Bonus (IN) is increased by 1(T).
+
+---
+
+# Its header.

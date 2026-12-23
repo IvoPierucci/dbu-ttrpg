@@ -955,6 +955,44 @@ export const VERBS = Object.freeze({
        + "Capacity back as Ki and Capacity) or `divine-battle-born` (a stack of it); nothing more with none named. A number after it: that "
        + "many stacks, each asked, all given back if one is not. What counts as Battle Born pays too (chat.mjs spendBattleBorn, battleBornPays)."
   },
+  recoveryForCounters: {
+    args: [2, 2], wantsUse: true,
+    doc: "Combat Recovery out of sequence, as if so many Actions were spent - the first number - and one more for each Counter Action spent on it, up to the "
+       + "second, how many asked (Prismatic Light (6); chat.mjs recoveryForCounters)."
+  },
+  studiedAllySurging: {
+    args: [0, 0], wantsUse: true,
+    doc: "A willing Ally you Studied, asked: Surging until the end of their turn, no Fatigued as it ends (Glowing Gaze (6); chat.mjs studiedAllySurging)."
+  },
+  defeatKnocked: {
+    args: [0, 0],
+    doc: "Whoever this Moment says was knocked through: their Life Points to their minimum, and Defeated (Flash of Dominance (3); chat.mjs defeatKnocked)."
+  },
+  spendRevengePoints: {
+    args: [1, 1],
+    doc: "So many Revenge Points spent, as any are (Hate Empowerment (2) answering); without that many, nothing (Tuffle Supremacy (3)(4); chat.mjs)."
+  },
+  superiorOrSurgingInferior: {
+    args: [1, 1], names: [0], wantsUse: true,
+    doc: "The Superior State, or the Surging State with this Round's Inferior its Focus, which asked, for that duration (Tuffle Supremacy (1); chat.mjs)."
+  },
+  oweStacks: {
+    args: [1, 2], names: [0],
+    doc: "So many stacks of a Resource lost once the attack being made - yours, or one at you - is over (Chosen by Power (5)(6); chat.mjs oweStacks)."
+  },
+  moreEnergyCharge: {
+    args: [0, 0],
+    doc: "Another Energy Charge from this use of the Energy Charge Maneuver, on the attack it charges (Tuffle Supremacy (4))."
+  },
+  noteWhileIn: {
+    args: [0, 0], wantsUse: true,
+    doc: "Noted on the Transformation this effect is of until it is left: its Traits' scripts read `$row.noted`, 1 meanwhile (Cha-La Head Cha-La (4))."
+  },
+  startTechnique: {
+    args: [1, 1], wantsUse: true,
+    doc: "A Signature Technique made now, of that TP Cost or less, no Technique Points spent - its builder opened, gone at the start of your next turn "
+       + "(Prismatic Light (3); combat.mjs turnTechniquesEnd)."
+  },
   oweBattleBorn: {
     args: [1, 1],
     doc: "So many stacks of Battle Born lost once the attack being made is over (Back to Basics (4); chat.mjs settleOwedBattleBorn)."

@@ -1,0 +1,15 @@
+id: cha-la-head-cha-la-dragon-soul-mindful
+name: Dragon Soul (Mindful)
+order: 7
+optionOf: empowered-form-cha-la-head-cha-la
+optionEffect: 5
+# "Select one of the following States: Raging or Mindful": an Option for each.
+grantsAspectTo: This = Mindful, Innate State (Mindful)
+description: >
+  Upon gaining this effect, select one of the following States: Raging or Mindful. Empowered Form gains the Aspect of the same name and the Innate State Aspect for that State.
+text: >
+  Dragon Soul [Permanent, Passive]: Upon gaining this effect, select one of the following States: Raging or Mindful. Empowered Form gains the Aspect of the same name and the Innate State Aspect for that State.
+
+---
+
+# Its header.

@@ -1239,6 +1239,31 @@ async function runVerb(actor, call, context) {
       args.slice(1).map(each => String(each ?? "")).filter(Boolean), call?.use ?? null);
     case "exploitMark": return (await import("../chat.mjs")).exploitMark(actor, call?.use ?? null);
     case "uniqueAsInstant": return (await import("../chat.mjs")).uniqueAsInstant(actor);
+    case "recoveryForCounters": return (await import("../chat.mjs")).recoveryForCounters(actor, Number(args[0]) || 1, Number(args[1]) || 0, call?.use ?? null);
+    case "studiedAllySurging": return (await import("../chat.mjs")).studiedAllySurging(actor, call?.use?.name ?? "");
+    case "defeatKnocked": return (await import("../chat.mjs")).defeatKnocked(actor, context?.knockedUuid);
+    case "spendRevengePoints": return (await import("../chat.mjs")).spendRevengePoints(actor, Number(args[0]) || 1);
+    case "superiorOrSurgingInferior": return (await import("../chat.mjs")).superiorOrSurgingInferior(actor, String(args[0] ?? "turn"), call?.use?.name ?? "");
+    case "oweStacks": return (await import("../chat.mjs")).oweStacks(actor, String(args[0] ?? ""), Number(args[1]) || 1);
+    case "moreEnergyCharge": return (await (await import("../use-maneuver.mjs")).declareCharge(actor)) ? undefined : UNSPENT;
+    case "noteWhileIn": {
+      // Kept on the Transformation this effect is of, until it is left (`$row.noted`).
+      const T = await import("../transformations.mjs");
+      const trait = actor.items?.get?.(String(call?.use?.sourceId ?? ""));
+      const owner = actor.items?.get?.(trait?.system?.transformation ?? "");
+      return owner ? T.setRowChoice(owner, "noted", "1") : UNSPENT;
+    }
+    case "startTechnique": {
+      const cap = Math.max(1, Number(args[0]) || 1);
+      const named = call?.use?.name || "A Technique till your next turn";
+      const [item] = await actor.createEmbeddedDocuments("Item", [{
+        name: `${named} (until your next turn)`, type: "maneuver", img: "icons/magic/lightning/bolt-strike-blue.webp",
+        flags: { "dbu-ttrpg": { turnTechnique: { foundation: "", cap, until: "start" } } },
+        system: { type: "standard", attacking: true, requiresTarget: true, tags: ["signature"], signature: { level: "super" } }
+      }]);
+      const { openForPlayer } = await import("../chat.mjs");
+      return openForPlayer(actor, item, `${named}: build its Signature Technique - up to ${cap} TP, no Technique Points spent. Gone at the start of your next turn.`);
+    }
     case "recoveryAsIf": return (await import("../chat.mjs")).recoveryAsIf(actor, Math.max(1, Number(args[0]) || 1), call?.use ?? null);
     case "watcherRegain": return (await import("../chat.mjs")).watcherRegain(actor, Number(args[0]) || 0);
     case "timeSeal": return (await import("../chat.mjs")).timeSeal(actor);

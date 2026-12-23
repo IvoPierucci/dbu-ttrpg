@@ -6457,6 +6457,7 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
     if (strikeDice.length || woundDice.length) declared = { ...declared, momentDice: { strike: strikeDice, wound: woundDice } };
     if (woundAdd) declared = { ...declared, momentWound: { value: woundAdd, source: (declaring.slots["attack.woundAdd"].parts ?? [])
       .map(part => part.source).find(Boolean) ?? "" } };
+    declared = await (await import("./chat.mjs")).declaredExtras(actor, declared, declaring?.slots);
     const strikeAdd = Number(declaring?.slots?.["attack.strikeAdd"]?.add) || 0;
     if (strikeAdd) declared = { ...declared, momentStrike: { value: strikeAdd, source: (declaring.slots["attack.strikeAdd"].parts ?? [])
       .map(part => part.source).find(Boolean) ?? "" } };
@@ -8949,6 +8950,13 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     }
   }
 
+  // "Your Signature Techniques are considered Counter Maneuvers for your effects" (`signature.asCounter` - Prismatic Light (2)).
+  if (maneuver.signature && !maneuver.signatureTechnique && (actor.system.effects?.slots?.["signature.asCounter"] === true)) {
+    const { answerCounter, counterUsed } = await import("./chat.mjs");
+    await answerCounter(actor);
+    await counterUsed(actor, maneuver.id);
+  }
+
   // Its price in Counter Actions, paid now; what it hands over "is considered a Counter Maneuver for all of your effects" where its file
   // says so (`countsAsCounter: true`) - those answering one asked, and held while it lasts (chat.mjs answerCounter).
   if (counterPrice) {
@@ -8983,6 +8991,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (getTrait(maneuver.id)?.handsOver === "all") {
       if (price && !fromStore) await refundManeuverCost(actor, { ...maneuver, kiCost: price });
       if (!outOfSequence) await refundActions(actor, actionCostOf(maneuver).amount, actionCostOf(maneuver).kind);
+      // Its price in stacks too (`stacksCost` - Chosen by the Speed (2)'s Speed Blitz).
+      const [stack, many] = String(getTrait(maneuver.id)?.stacksCost ?? "").trim().split(/\s+/);
+      if (stack) await (await import("./chat.mjs")).setResource(actor, stack, (Number(actor.system.resources?.[stack]?.stacks) || 0) + (Number(many) || 1));
     }
     const uses = [...(actor.system.usedManeuvers ?? [])];
     const at = uses.lastIndexOf(`${maneuver.usageLimit?.per}:${maneuver.id}`);

@@ -1,0 +1,51 @@
+id: namekian-glare-glowing-gaze
+name: Glowing Gaze
+order: 1
+slot: trait
+description: >
+  The radiant ruby or shining sapphire glow of your eyes ensure that you miss no details, and that no enemy can stand before you without fear.
+text: >
+  Glowing Gaze: The radiant ruby or shining sapphire glow of your eyes ensure that you miss no details, and that no enemy can stand before you without fear.
+  (1)-[Permanent]: This Transformation cannot be used in conjunction with the Red-Eyed Namekian Transformation.
+  (2)-[Permanent]: You cannot enter the 2nd Grade of Namekian Glare unless your base Tier of Power is 5+.
+  (3)-[Ruling]: If you had selected an Opponent to become Studied through the 2nd effect of Intelligent Fighter at the end of the last Combat Round, you have a ‘Warrior’s Gaze’ for this Combat Round. If you had selected an Ally to become Studied through the 2nd effect of Intelligent Fighter at the end of the last Combat Round, you have a ‘Draconic Gaze’ for this Combat Round.
+  (4)-[Passive]: While you have a Warrior’s Gaze, increase your Wound Rolls and Surgency by G(T).
+  (5)-[Passive]: While you have a Draconic Gaze, increase the Wound Rolls and Surgency of your Studied Allies by G(T).
+  (6)-[Triggered/Power, 1/Round]: If you have a Warrior’s Gaze, enter the Surging State until the end of your turn. If you have a Draconic Gaze, a willing Studied Ally of your choice enters the Surging State until the end of their turn. Any Character who enters the Surging State through this effect ignores the 2nd effect of the Surging State when exiting that State.
+  (7)-[Graded]: Namekian Glare has 2 Grades. Each Grade:
+  • Increases your Tier of Power Extra Dice by 1 Dice Category.
+  • Sets the Stress Test Requirement as shown in the Stress Test Requirement section.
+  • Sets your Attribute Modifier Bonuses as shown on the table above.
+
+---
+
+# (1), (2) This Transformation's own header (`notBeside`, `gradeBaseTier`). (3) Whom you Studied through Intelligent Fighter (2) as the last Combat Round ended: an
+# Opponent, a Warrior's Gaze; an Ally, a Draconic Gaze (`studying`).
+
+# (4) A Warrior's Gaze: Wound Rolls and Surgency G(T).
+[passive, effect 4]
+if (studying("opponent")) {
+    wound += $G * 1(T);
+    surgency += $G * 1(T);
+}
+
+# (5) A Draconic Gaze: your Studied Allies' - read off you by each of them (actor-character.mjs studiedGaze).
+[passive, effect 5]
+if (studying("ally")) {
+    studied.allyGaze += $G * 1(T);
+}
+
+# (6) With the Power Up, once a Round: a Warrior's Gaze, the Surging State till the end of your turn; a Draconic Gaze, a willing Studied Ally's till the end of
+# theirs - no Fatigued as it ends.
+[triggered/power, 1/round, effect 6]
+requires studying("opponent");
+enterState(surging, 1, turn);
+surgingSpare();
+
+[triggered/power, 1/round, effect 6]
+requires studying("ally") && !studying("opponent");
+studiedAllySurging();
+
+# (7) Its Grades: the Tier of Power Extra Dice a Category larger each; the Stress Test Requirement and the Attribute Modifier Bonuses, its header's.
+[passive, effect 7]
+dice.extra.category += $G;

@@ -1,0 +1,59 @@
+id: condensed-legend-power-redefined
+name: Power Redefined
+order: 1
+slot: trait
+description: >
+  You redistribute your intense power, bringing it to heel under your control.
+text: >
+  Power Redefined: You redistribute your intense power, bringing it to heel under your control.
+  (1)-[Permanent]: Condensed Legend is considered to be the Legendary Evolved Stage for all of your effects, except the 1st effect of Legendary Saiyan. You cannot use Condensed Legend and Legendary as Evolved Stages of a Transformation simultaneously.
+  (2)-[Passive]: Reduce your Muscle Penalty by 1(bT).
+  (3)-[Passive]: Increase the maximum number of Battle Born stacks for your Strike and Dodge Rolls by 1.
+  (4)-[Passive]: While you possess 4+ stacks of Battle Born, increase your Combat Rolls and Might by 1(T).
+  (5)-[Passive]: While you possess 8+ stacks of Battle Born, increase your Surgency by 1/2 of your Might.
+  (6)-[Passive]: Your Ki Points may exceed your Maximum Ki Points.
+  (7)-[Triggered/Transform]: This Transformation gains the Growth (LV1) Aspect until you leave this Transformation.
+  (8)-[Triggered/Power, 1/Round]: Regain Ki Points equal to your Might.
+  (9)-[Triggered, 1/Encounter]: If you gain a stack of Battle Born, enter the Superior State until the end of your turn.
+
+---
+
+# (1) This Transformation's own header (`countsAs`, `notBeside`).
+
+# (2) The Muscle Penalty 1(bT) lower.
+[passive, effect 2]
+superStack.musclePenalty -= 1(bT);
+
+# (3) A stack of Battle Born more at most on the Strike and on the Dodge.
+[passive, effect 3]
+battlebornstrike.max += 1;
+battleborndodge.max += 1;
+
+# (4) 4+ stacks of Battle Born: Combat Rolls and Might 1(T).
+[passive, effect 4]
+if (stacksAtLeast(4, "battlebornstrike", "battleborndodge", "battlebornwound")) {
+    combatRolls += 1(T);
+    might += 1(T);
+}
+
+# (5) 8+ stacks of Battle Born: Surgency by 1/2 of your Might (actor-character.mjs).
+[passive, effect 5]
+if (stacksAtLeast(8, "battlebornstrike", "battleborndodge", "battlebornwound")) {
+    allow surgency.halfMight;
+}
+
+# (6) Your Ki Points may exceed your Maximum.
+[passive, effect 6]
+allow ki.overMax;
+
+# (7) Entering it: Growth (LV1) until it is left.
+[triggered/transform, effect 7]
+enteredGains("Growth (LV1)");
+
+# (8) With the Power Up, once a Round: Ki Points equal to your Might.
+[triggered/power, 1/round, effect 8]
+ki.value += might;
+
+# (9) A stack of Battle Born gained, once an Encounter: the Superior State till the end of your turn.
+[triggered/battle-born, 1/encounter, chosen, effect 9]
+enterState(superior, 1, turn);

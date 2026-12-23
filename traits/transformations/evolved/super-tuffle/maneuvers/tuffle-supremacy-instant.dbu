@@ -1,0 +1,25 @@
+id: tuffle-supremacy-instant
+name: Tuffle Supremacy
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# Tuffle Supremacy (3)'s, open while it applies.
+special: true
+source: Core Rule
+description: >
+  2 Revenge Points: the Movement, the Power Up or the Energy Charge Maneuver as an Instant Maneuver.
+text: >
+  (3)-[1/Round]: Spend 2 Revenge Points to use the Movement Maneuver, Power Up Maneuver, or Energy Charge Maneuver as an Instant Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: 2 Revenge Points: the Movement, the Power Up or the Energy Charge Maneuver as an Instant Maneuver.
+
+---
+
+[on used]
+spendRevengePoints(2);
+instantOneOf(movement, power-up, energy-charge);

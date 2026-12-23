@@ -332,6 +332,9 @@ const TABLE = [
   { key: "turn-begun", label: "Your turn has begun, what you chose at its start chosen", provides: [],
     doc: "Fired once a turn, after the turn's card is answered - or, unanswered, as its first Maneuver is used or it ends (chat.mjs turnSettled): for "
        + "what asks whether something was used at its start (`blockUsed`) - Explosive Fury (5)'s." },
+  { key: "clash-lost", label: "You lose a Clash another Character opened", provides: [],
+    doc: "Asked as it is lost, before its card says so (chat.mjs lostClashWon): what answers it with `clash.winInstead` wins it - Protection from Harm (4)'s for "
+       + "5(bT) Ki Points, Chosen by Power (8)'s for a stack of Super Power. Its category and the Saving Throw it was answered with are `clashWith`'s." },
   { key: "not-hit", label: "An Attacking Maneuver that targets you does not hit you", provides: [],
     doc: "Fired for whoever an Attacking Maneuver did not hit, by a Dodge, a Parry or whatever else (chat.mjs notHitBy) - after dodged-attack where it "
        + "was a Dodge Roll - its maker as `attackerUuid` (`dodgedOpponent`), and whether it was an Absolute's half that reached them "

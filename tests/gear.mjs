@@ -1246,7 +1246,7 @@ text: >
      settleT.indexOf("await reduceLifePoints(target, recorded") < settleT.indexOf("await markUntilNextTurn(thrower, target, condition")],
     [true, true, true]);
   check("the second Clash rolls the Recorded Ingenuity for its challenger",
-    CHAT_T.includes("const own = clash?.valueFor?.[uuid];\n      if (own) return { label: own.label, value: Number(own.value) || 0 };"),
+    CHAT_T.includes("const own = clash?.valueFor?.[uuid] ?? (clash?.scholarly ?? []).find(entry => entry.uuid === uuid);\n      if (own) return { label: own.label, value: Number(own.value) || 0 };"),
     true);
   check("and the Expert Taser, not chosen until it is",
     made.system.upgrade, { craftDC: "Expert", reach: 3, chosen: false });

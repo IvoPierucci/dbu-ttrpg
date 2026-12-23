@@ -1,0 +1,30 @@
+id: path-of-control-chosen-by-consistency
+name: Chosen by Consistency
+order: 1
+slot: trait
+description: >
+  You have mastered the art of controlling your aura, ensuring that you spend less energy to achieve the same results, making you even more efficient in battle.
+text: >
+  Chosen by Consistency: You have mastered the art of controlling your aura, ensuring that you spend less energy to achieve the same results, making you even more efficient in battle.
+  (1)-[Passive]: Increase your Surgency by 2(T).
+  (2)-[Triggered/Start of Turn]: Regain 3(bT) Life and Ki Points.
+  (3)-[1/Encounter]: Use a Healing Surge as an Instant Maneuver.
+  (4)-[1/Encounter]: Use a Ki Surge as an Instant Maneuver.
+
+---
+
+# (1) Surgency 2(T).
+[passive, effect 1]
+surgency += 2(T);
+
+# (2) The start of your turn: 3(bT) Life and Ki Points.
+[triggered/start-of-turn, effect 2]
+life.value += 3(bT);
+ki.value += 3(bT);
+
+# (3), (4) A Healing Surge and a Ki Surge as Instant Maneuvers, each once an Encounter - their own Maneuvers (maneuvers/).
+[passive, effect 3]
+allow maneuver.path-of-control-healing-surge;
+
+[passive, effect 4]
+allow maneuver.path-of-control-ki-surge;

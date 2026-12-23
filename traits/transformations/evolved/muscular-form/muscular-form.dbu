@@ -1,0 +1,29 @@
+id: muscular-form
+name: Muscular Form
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Muscular Warrior Talent
+tier: Same as Original Form
+stress: +3
+aspects: Bulky, Peaked
+bonuses: AG -1(T), FO +1(T), TE +1(T)
+description: >
+  You have learned that channeling your energy into your body can grant you greater muscle strength, serving as both protection from assault and a means of finishing off your enemies. With this newfound power, you are able to raise your combat potential significantly- but don’t forget that your increased bulk comes with downsides, or you- like so many others before you- will fall victim to those who prioritize speed over strength. Still, no one can deny the raw might of your Muscular Form.
+text: >
+  You have learned that channeling your energy into your body can grant you greater muscle strength, serving as both protection from assault and a means of finishing off your enemies. With this newfound power, you are able to raise your combat potential significantly- but don’t forget that your increased bulk comes with downsides, or you- like so many others before you- will fall victim to those who prioritize speed over strength. Still, no one can deny the raw might of your Muscular Form.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Muscular Warrior Talent / Stress Test Requirement: +3 / Tier of Power Requirement: Same as Original Form
+  Aspects: Bulky, Peaked
+  AG -1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA – · PE –
+
+  Bulging Strength: Your muscular bulk grants you greater resilience and output, but at the cost of speed.
+  (1)-[Passive]: While you only possess 1 Super Stack, increase the Attribute Modifier Bonus (AG) of this Transformation by 1(T).
+  (2)-[Passive]: For every Super Stack you possess after the first, increase your Soak Value and Wound Rolls by 1(T).
+  (3)-[Triggered, 1/Round]: If you use a Signature Technique, apply your Damage Attribute to that Attacking Maneuver an additional time.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

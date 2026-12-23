@@ -357,7 +357,13 @@ const PREDICATES = {
     return Boolean(self && now && ((now.uuid === self.uuid) || !areOpponents(now, self)));
   },
   /** The Counter Maneuver being paid for, by its id - counter-maneuver's (chat.mjs payCounter). */
-  counterManeuver: (scope, id) => String(scope.context?.maneuverId ?? "") === String(id?.value ?? id ?? ""),
+  counterManeuver: (scope, id) => (wanted => (String(scope.context?.maneuverId ?? "") === wanted)
+    // A Unique Ability's by the file it comes from: its own id is its Item's (Barrier's - Protection from Harm (5)).
+    || (scope.data?.parent?.items?.get?.(scope.context?.maneuverId ?? "")?.system?.unique?.libraryId === wanted))(String(id?.value ?? id ?? "")),
+  /** A Signature Technique of yours whose Damage knocked that Opponent through a Health Threshold (damaged-opponent's) - Prismatic Light (5)'s. */
+  signatureKnocked: scope => Boolean(scope.context?.bySignature && scope.context?.knocked),
+  /** Damage taken from the attack the Moment answers (hit-not-knocked's `damage`). */
+  tookDamage: scope => (Number(scope.context?.damage) || 0) > 0,
   /** The Defend's Option chosen - "Cross Counter", "crossCounter" or "cross-counter" alike (counter-maneuver, defending). */
   defendingWith: (scope, option) => {
     const key = value => String(value ?? "").toLowerCase().replace(/[^a-z]/g, "");
@@ -542,6 +548,8 @@ const PREDICATES = {
   inTransformation: (scope, id) => transformationQuestion("inTransformation", scope.data?.parent, String(id?.value ?? id ?? "")) === true,
   inFormOrTranscended: scope => transformationQuestion("inFormOrTranscended", scope.data?.parent) === true,
   inEnhancement: scope => transformationQuestion("inEnhancement", scope.data?.parent) === true,
+  /** In a Form that Evolved Stage may go on, and not in it - Consistent Divine Power (1)'s (`$self`). */
+  inOriginalOf: (scope, id) => transformationQuestion("inOriginalOf", scope.data?.parent, String(id?.value ?? id ?? "")) === true,
   /** The one just entered (the transform Moment's `enteredId`) of that kind - `form` (an Evolved Stage counting), `enhancement`. */
   enteredKind: (scope, kind) => transformationQuestion("enteredKind", scope.data?.parent, scope.context?.enteredId ?? "",
     String(kind?.value ?? kind ?? "")) === true,
@@ -987,7 +995,8 @@ const PREDICATES = {
     && (((Number(item.system?.crafted?.breakLost) || 0) > 0) || Boolean(item.system?.crafted?.destroyed))),
 
   /** The Superior State's extra Damage not taken - Divine Physique (2). */
-  superiorUnhurt: scope => scope.data?.effects?.slots?.["superior.noExtraDamage"] === true,
+  superiorUnhurt: scope => (scope.data?.effects?.slots?.["superior.noExtraDamage"] === true)
+    || (transformationQuestion("ignoresState", scope.data?.parent, "superior", 2) === true),
 
   /**
    * Majin Style's Default Costume, worn or broken, with Break Value to get back - "while wearing your Default Costume ...
@@ -1083,6 +1092,23 @@ const PREDICATES = {
    */
   hitUncounted: scope => Boolean(scope.context?.hitUncounted),
 
+  /** The Clash lost was a Might Clash (`might`), or answered with one of those Saving Throws (clash-lost's). */
+  clashWith: (scope, ...kinds) => kinds.map(kind => String(kind?.value ?? kind ?? "")).some(kind => (kind === scope.context?.clashCategory)
+    || (Boolean(kind) && (kind === scope.context?.clashSave))),
+  /** That Combat Condition on whoever makes the attack this Moment says; on one it hit; on every one it targets; on an Opponent on the scene. */
+  attackerSuffers: (scope, id) => suffers(globalThis.fromUuidSync?.(scope.context?.attackerUuid ?? ""), id),
+  struckSuffers: (scope, id) => (scope.context?.struck ?? []).map(uuid => globalThis.fromUuidSync?.(uuid))
+    .some(who => who && areOpponents(who, scope.data?.parent) && suffers(who, id)),
+  targetsAllSuffer: (scope, id) => (targets => (targets.length > 0) && targets.every(who => areOpponents(who, scope.data?.parent) && suffers(who, id)))(
+    targetActors(scope)),
+  opponentSuffers: (scope, id) => opponentsOnScene(scope.data?.parent).some(who => suffers(who, id)),
+  /** One you Studied (Intelligent Fighter (2)) at the end of the last Combat Round, on that side - `opponent` or `ally`. */
+  studying: (scope, side) => transformationQuestion("studying", scope.data?.parent, String(side?.value ?? side ?? "")) === true,
+  /** One entered now was entered from its Original Form (Cha-La Head Cha-La (4)): that Form in use before. */
+  fromOriginal: scope => Boolean(scope.context?.fromOriginal),
+  /** An effect of a State, by its number - or of a Combat Condition - a Trait of yours says to ignore (`ignoresState:`, `ignoresCondition:`). */
+  ignoresState: (scope, id, effect) => transformationQuestion("ignoresState", scope.data?.parent, String(id?.value ?? id ?? ""), Number(effect?.value ?? effect) || 0) === true,
+  ignoresCondition: (scope, id) => transformationQuestion("ignoresCondition", scope.data?.parent, String(id?.value ?? id ?? "")) === true,
   byOpponent: scope => {
     const uuid = scope.context?.attackerUuid ?? "";
     const self = scope.data?.parent;
@@ -1196,6 +1222,11 @@ const PREDICATES = {
 };
 
 /** The targets of the Maneuver being resolved (context `targets`, else `target`), as Actors. */
+/** That Combat Condition on a Character, by its id - none, no. */
+function suffers(who, id) {
+  return (Number(who?.system?.conditions?.[String(id?.value ?? id ?? "").toLowerCase()]) || 0) > 0;
+}
+
 function targetActors(scope) {
   const listed = scope.context?.targets ?? (scope.context?.target ? [scope.context.target] : []);
   return listed.map(each => (typeof each === "string") ? globalThis.fromUuidSync?.(each) : (each?.actor ?? each))

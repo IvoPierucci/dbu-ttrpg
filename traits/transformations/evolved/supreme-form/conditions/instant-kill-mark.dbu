@@ -1,0 +1,20 @@
+id: instant-kill-mark
+name: Instant Kill
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: The Instant Kill Modifier Maneuver's - for that Attacking Maneuver.
+combatCondition: no
+# Off once that attack is over (chat.mjs attackDurationEnds).
+attackMark: true
+source: Core Rule
+description: >
+  This Attacking Maneuver is Lethal, never reduced, and made in the Determined State.
+text: >
+  Instant Kill: Set the Damage Category of this Attacking Maneuver to Lethal, and it cannot be reduced by any means and you enter the Determined State for the duration of that Attacking Maneuver.
+
+---
+
+[automatic/declare-maneuver]
+requires attackingManeuver;
+attack.lethal = true;
+allow attack.determined;

@@ -1,0 +1,28 @@
+id: power-stressed
+name: Power Stressed
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: N/A
+tier: Same as Original Form
+stress: Same as Original Form
+aspects: Pinnacle (LV2), Bulky, Draining (LV2), Exhausting, Peaked, Weakening
+bonuses: FO +1(T), MA +1(T)
+description: >
+  Forcing more power than you can handle into your body, your body bulks up from the stress. You’ve pushed this form to its absolute limits, and your body can’t quite keep up.
+text: >
+  Forcing more power than you can handle into your body, your body bulks up from the stress. You’ve pushed this form to its absolute limits, and your body can’t quite keep up.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): N/A / Stress Test Requirement: Same as Original Form / Tier of Power Requirement: Same as Original Form
+  Aspects: Pinnacle (LV2), Bulky, Draining (LV2), Exhausting, Peaked, Weakening
+  AG – · FO +1(T) · TE – · SC – · IN – · MA +1(T) · PE –
+
+  Stressed by Power: Your body is overwhelmed and distorted by the power you’ve flooded into it.
+  (1)-[Passive]: If your Original Form is Mastered, reduce the Muscle Penalty by 1(bT).
+  (2)-[Passive]: Increase the Ki Point Cost of all your Attacking Maneuvers by 2(T).
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

@@ -1,0 +1,28 @@
+id: path-of-speed-shed
+name: Chosen by the Speed
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/encounter
+# Chosen by the Speed (4)'s, open while it applies.
+special: true
+stacksCost: speedblitz 2
+source: Core Rule
+description: >
+  2 stacks of Speed Blitz: Staggered, Blinded, Impediment and Guard Down off you.
+text: >
+  (4)-[1/Encounter]: As an Instant Maneuver, you may spend 2 stacks of Speed Blitz to remove the Staggered, Blinded, Impediment, and Guard Down Combat Conditions.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: 2 stacks of Speed Blitz: Staggered, Blinded, Impediment and Guard Down off you.
+
+---
+
+[on used]
+remove(staggered);
+remove(blinded);
+remove(impediment);
+remove(guard-down);

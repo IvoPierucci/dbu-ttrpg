@@ -1,0 +1,41 @@
+id: super-saiyan-resurgence
+name: Super Saiyan Resurgence
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Super Saiyan 1, Original Form does not have the Super Saiyan Form Aspect
+tier: +1 higher than Original Form
+stress: +5
+aspects: Super Saiyan Form, Raging, Draining (LV1), Power High (LV1), Peaked
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+description: >
+  The golden power of the Super Saiyan form sleeps just under the surface of your accumulated strength, waiting to be awoken at any moment. It’s not easy to wield that flame of shining power alongside the new power you now wield, but you’ve found a way to combine them, allowing you to become the ultimate Super Saiyan.
+text: >
+  The golden power of the Super Saiyan form sleeps just under the surface of your accumulated strength, waiting to be awoken at any moment. It’s not easy to wield that flame of shining power alongside the new power you now wield, but you’ve found a way to combine them, allowing you to become the ultimate Super Saiyan.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Super Saiyan 1, Original Form does not have the Super Saiyan Form Aspect / Stress Test Requirement: +5 / Tier of Power Requirement: +1 higher than Original Form
+  Aspects: Super Saiyan Form, Raging, Draining (LV1), Power High (LV1), Peaked
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Golden Resurgence: A golden blaze of power erupts around you, further strengthening the powers you wield now.
+  (1)-[Acclimated]: If the Original Form is Mastered:
+  • [Passive]: Super Saiyan Resurgence loses the Draining and Power High Aspects.
+  • [Passive]: Treat the Superior State as the Raging State for the effects of the Raging Aspect.
+  • [Triggered]: When you use the 3rd effect of Golden Resurgence, you may enter the Superior State instead of the Raging State. If you do, the effect lasts until the start of your next turn.
+  (2)-[Passive]: Increase the Dice Score for your Duel Clashes by 1(T).
+  (3)-[Triggered/Transform]: Enter the Raging State until the end of your turn.
+  (4)-[Permanent, Option]: Upon gaining access to this Transformation, select one of the following effects to gain access to. You can only pick an effect if you have access to the Transformation listed in brackets after its name:
+  • Golden Warrior (Super Saiyan 1) [Passive]: You gain access to the Option effect you chose for the 3rd effect of S-Cells.
+  • Golden Defender (Future Super Saiyan) [Passive]: You gain access to the 3rd effect of Stand Against Evil.
+  • Golden Superiority (Superior Super Saiyan) [Passive]: You gain access to the 4th effect of Crazed Battle Lust.
+  • Golden Class (Xeno Super Saiyan) [Passive]: You gain access to the 4th effect of Super Saiyan Class.
+  • Golden Resilience (Ancestral Super Saiyan) [Passive]: You gain access to the 2nd and 4th effects of Origin of the Warrior Race.
+  • Golden Blood (Descended Super Saiyan) [Passive]: You gain access to the 5th effect of Awoken Saiya Power.
+  • Golden Cells (Bio Super Saiyan) [Passive]: You gain access to the 4th effect of Mixed S-Cells.
+  • Golden Whiskers (Super Neko Majin) [Passive]: You gain access to the 1st and 4th effects of I’m Shining!!
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

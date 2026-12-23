@@ -1,0 +1,15 @@
+id: golden-resurgence-golden-class-option
+name: Golden Class
+order: 4
+optionOf: super-saiyan-resurgence-golden-resurgence
+optionEffect: 4
+needsTransformation: xeno-super-saiyan
+keepsEffect: xeno-super-saiyan-super-saiyan-class 4
+description: >
+  You gain access to the 4th effect of Super Saiyan Class.
+text: >
+  Golden Class (Xeno Super Saiyan) [Passive]: You gain access to the 4th effect of Super Saiyan Class.
+
+---
+
+# Super Saiyan Class (4), kept while this applies (its header's `keepsEffect`).

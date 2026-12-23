@@ -1,0 +1,56 @@
+id: resplendent-watcher-prismatic-light
+name: Prismatic Light
+order: 1
+slot: trait
+description: >
+  You have reached such a refined mastery of Ki to create weapons on the fly.
+text: >
+  Prismatic Light: You have reached such a refined mastery of Ki to create weapons on the fly.
+  (1)-[Passive]: Increase the amount of Life and Ki Points you regain from Combat Recovery by 1d6(T).
+  (2)-[Passive]: Your Signature Techniques are considered Counter Maneuvers for your effects.
+  (3)-[Triggered/Start of Turn]: You may spend 2 Counter Actions to create a Signature Technique with a TP Cost up to 40. You lose access to this Signature Technique at the start of your next turn.
+  (4)-[Triggered, 1/Round]: If you do not trigger the 1st effect of Energy Control when using a Signature Technique, you may apply an Energy Charge to that Attacking Maneuver.
+  (5)-[Triggered, 1/Round]: If you knock an Opponent through a Health Threshold with the Damage from one of your Signature Techniques, at the start of the next Combat Round, gain a Counter Action and then you may trigger the 6th effect of Prismatic Light without counting towards its [1/Encounter] limitation (as long as no Opponents are within your Melee Range).
+  (6)-[Triggered/Start of Combat Round, 1/Encounter]: If no Opponents are within your Melee Range, you may use Combat Recovery (as if you spent 1 Action) as an Out-of-Sequence Maneuver. You may spend up to 2 Counter Actions to increase the amount of Actions you are considered to have spent through this use of Combat Recovery by an equal amount.
+
+---
+
+# (1) Combat Recovery's Life and Ki Points: 1d6(T) more each use.
+[automatic/declare-maneuver, effect 1]
+requires using("combat-recovery");
+life.value += 1d6(T);
+ki.value += 1d6(T);
+
+# (2) Your Signature Techniques Counter Maneuvers for your effects: what answers one answers them (use-maneuver.mjs).
+[passive, effect 2]
+allow signature.asCounter;
+
+# (3) The start of your turn: 2 Counter Actions for a Signature Technique of up to 40 TP, its builder opened - gone at the start of your next turn.
+[triggered/start-of-turn, costs 2 counter, chosen, effect 3]
+startTechnique(40);
+
+# (4) A Signature Technique, once a Round: an Energy Charge - ticked as it is declared. "If you do not trigger the 1st effect of Energy Control" with it, the table's:
+# that one is asked after, as it is paid.
+[triggered/declare-maneuver, 1/round, effect 4]
+requires usingSignature;
+attack.energyCharges += 1;
+
+# (5) An Opponent knocked through a Health Threshold by a Signature Technique's Damage, once a Round: as the next Combat Round starts, a Counter Action and (6), its once
+# an Encounter not counted (its mark, conditions/).
+[triggered/damaged-opponent, 1/round, effect 5]
+requires signatureKnocked;
+gain(prismatic-light-mark);
+
+[automatic/start-of-round, effect 5]
+requires hasCondition("prismatic-light-mark");
+remove(prismatic-light-mark);
+actions.counterGained += 1;
+if (!opponentInMelee) {
+    recoveryForCounters(1, 2);
+}
+
+# (6) The start of the Combat Round, no Opponent within your Melee Range, once an Encounter: Combat Recovery out of sequence as if 1 Action were spent, one more for
+# each Counter Action spent on it, up to 2 (chat.mjs recoveryForCounters).
+[triggered/start-of-round, 1/encounter, outOfSequence, chosen, effect 6]
+requires !opponentInMelee;
+recoveryForCounters(1, 2);

@@ -1,0 +1,15 @@
+id: cha-la-head-cha-la-fight-it-out
+name: Fight It Out!!
+order: 8
+optionOf: empowered-form-cha-la-head-cha-la
+optionEffect: 5
+grantsAspectTo: This = Bulky
+description: >
+  Empowered Form gains the Bulky Aspect and you reduce your Muscle Penalty by 1(bT).
+text: >
+  Fight It Out!! [Passive]: Empowered Form gains the Bulky Aspect and you reduce your Muscle Penalty by 1(bT).
+
+---
+
+[passive]
+superStack.musclePenalty -= 1(bT);

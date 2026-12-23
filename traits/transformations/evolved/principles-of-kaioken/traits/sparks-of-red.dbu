@@ -1,0 +1,28 @@
+id: principles-of-kaioken-sparks-of-red
+name: Sparks of Red
+order: 1
+slot: trait
+# (3) 1(T) in Agility, Force and Magic for each stack of Power, 3(T) at most (transformations.mjs addOwnBonuses).
+bonusesAdd: AG/FO/MA 1(T) per power max 3
+description: >
+  By converting life into power, you emulate the effects of Kaioken’s crimson flames.
+text: >
+  Sparks of Red: By converting life into power, you emulate the effects of Kaioken’s crimson flames.
+  (1)-[Permanent]: You cannot enter this Evolved Stage if you are in a different Transformation with ‘Kaioken’ in the name.
+  (2)-[Passive]: You cannot enter a different Transformation with ‘Kaioken’ in the name.
+  (3)-[Passive]: For each stack of Power you possess, increase the Attribute Modifier Bonus (AG/FO/MA) of this Evolved Stage by 1(T) (max. 3(T)).
+  (4)-[1/Round]: Spend 4(bT) Life Points to use the Power Up Maneuver as an Instant Maneuver.
+  (5)-[Automatic]: When making an Attacking Maneuver, reduce your Life Points by 2(bT) for each stack of Power you possess (max. 6(bT)).
+
+---
+
+# (1), (2) This Transformation's own header (`notBeside`). (3) Its header.
+
+# (4) 4(bT) Life Points for the Power Up as an Instant, once a Round - its own Maneuver (maneuvers/).
+[passive, effect 4]
+allow maneuver.principles-of-kaioken-power-up;
+
+# (5) An Attacking Maneuver: 2(bT) Life Points for each stack of Power, 6(bT) at most.
+[automatic/declare-maneuver, effect 5]
+requires attackingManeuver && power.stacks >= 1;
+life.value -= min(3, power.stacks) * 2(bT);

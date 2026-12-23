@@ -382,7 +382,7 @@ check("none in play: said", none.includes("None in play."), true);
       FR.includes("Racial Requirement: Any / Transformation Type: Awakening / Awakening Type: Lesser / Awakening Origin: Body / Prerequisite(s): You are missing a Secondary Racial Trait due to exchanging it for a Factor Trait / Maximum No of Stacks: 1(bT) / Tier of Power Requirement. 1+\n")],
     [true, true, true]);
   check("Factor Restoration: its choices on Reclaimed Heritage's Options tab (the owner's, 2026-12-21), one each a Stack; read a Stack each",
-    [/^choicesOn: factor-restoration-reclaimed-heritage$/m.test(FR), TR.includes(".concat(stackChoicesOf(item, file));"),
+    [/^choicesOn: factor-restoration-reclaimed-heritage$/m.test(FR), TR.includes(".concat(stackChoicesOf(item, file), originalChoicesOf(item, file));"),
       TR.includes("const attribute = BONUS_ATTRIBUTES[rowChoice(item, `stackBonus${stack}`)];"), TR.includes("askStackPicks")], [true, true, true, false]);
   // stackChoicesOf, cut out and run on a character with two exchanged Secondary Racial Traits and a Primary one.
   {

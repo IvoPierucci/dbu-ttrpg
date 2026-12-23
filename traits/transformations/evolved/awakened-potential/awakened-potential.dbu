@@ -1,0 +1,30 @@
+id: awakened-potential
+name: Awakened Potential
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: 2 stacks of Unlocked Potential, the Original Form is not Potential Unleashed
+tier: Equal to Original Form or 4+ (whichever is higher)
+stress: +5
+aspects: Perfect Ki Control, Peaked
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+description: >
+  Combining latent potential with the power already awakened at your fingertips, you unleash a Transformation unlike any other before it. Backed by the familiar power of your existing Transformation, your newly Awakened Potential surges to the forefront, aiding you in your time of need.
+text: >
+  Combining latent potential with the power already awakened at your fingertips, you unleash a Transformation unlike any other before it. Backed by the familiar power of your existing Transformation, your newly Awakened Potential surges to the forefront, aiding you in your time of need.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): 2 stacks of Unlocked Potential, the Original Form is not Potential Unleashed / Stress Test Requirement: +5 / Tier of Power Requirement: Equal to Original Form or 4+ (whichever is higher)
+  Aspects: Perfect Ki Control, Peaked
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Potential of the Form: You awaken the full sleeping potential within you alongside your existing Transformation.
+  (1)-[Passive]: Increase Z by 1 for the effects of Unlocked Potential.
+  (2)-[Passive]: Ignore the 2nd effect of the Surging State.
+  (3)-[Triggered]: If you apply the 5th effect of Potential to a Combat Roll, increase that Combat Roll by 1(T).
+  (4)-[Triggered, 1/Encounter]: If you use a Signature Technique while in the Surging State, apply 2 Energy Charges to that Attacking Maneuver.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

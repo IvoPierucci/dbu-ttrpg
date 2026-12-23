@@ -1,0 +1,32 @@
+id: path-of-speed
+name: Path of Speed
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Agility Score of 10+
+tier: Same as Original Form
+stress: +4
+aspects: Enhanced Save (Impulsive), High Speed, Peaked
+bonuses: AG +1(T)
+description: >
+  Your intense focus on always getting faster, pushing the limits of speed itself, has yielded results- your Transformation now pushes your speed to greater and greater heights. You aren’t just the fastest guy around- you’re the fastest in the universe.
+text: >
+  Your intense focus on always getting faster, pushing the limits of speed itself, has yielded results- your Transformation now pushes your speed to greater and greater heights. You aren’t just the fastest guy around- you’re the fastest in the universe.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Agility Score of 10+ / Stress Test Requirement: +4 / Tier of Power Requirement: Same as Original Form
+  Aspects: Enhanced Save (Impulsive), High Speed, Peaked
+  AG +1(T) · FO – · TE – · SC – · IN – · MA – · PE –
+
+  Chosen by the Speed: By focusing on your swift agility, you can move faster and faster, surpassing even the swiftest of warriors.
+  (1)-[Triggered, Resource]: If you use the Movement Maneuver, gain 1 stack of Speed Blitz (max. 2).
+  (2)-[1/Round]: You may spend a stack of Speed Blitz to use the Basic Attack Maneuver or Signature Technique Maneuver as an Instant Maneuver. If you do, Agility is your Damage Attribute for that Attacking Maneuver.
+  (3)-[Triggered]: If you are targeted by an Attacking Maneuver, you may spend a stack of Speed Blitz to increase your Dodge Roll against that Attacking Maneuver by 2(T).
+  (4)-[1/Encounter]: As an Instant Maneuver, you may spend 2 stacks of Speed Blitz to remove the Staggered, Blinded, Impediment, and Guard Down Combat Conditions.
+  (5)-[Triggered, 1/Round]: If you use an Attacking Maneuver, you can spend a stack of Speed Blitz to apply the Charging Assault Advantage to that Attacking Maneuver. If you do, Agility is your Damage Attribute for that Attacking Maneuver.
+  (6)-[Triggered, 1/Encounter]: If you use an Attacking Maneuver that possesses the Charging Assault Advantage, you may increase the Wound Roll of that Attacking Maneuver by 1/2 (rounded up) of your Boosted Speed.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

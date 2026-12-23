@@ -1,0 +1,28 @@
+id: path-of-speed-strike
+name: Chosen by the Speed: Strike
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: true
+usageLimit: 1/round
+# Chosen by the Speed (2)'s, open while it applies.
+special: true
+stacksCost: speedblitz 1
+handsOver: all
+source: Core Rule
+description: >
+  A stack of Speed Blitz: the Basic Attack or the Signature Technique as an Instant Maneuver, Agility its Damage Attribute.
+text: >
+  (2)-[1/Round]: You may spend a stack of Speed Blitz to use the Basic Attack Maneuver or Signature Technique Maneuver as an Instant Maneuver. If you do, Agility is your Damage Attribute for that Attacking Maneuver.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: A stack of Speed Blitz: the Basic Attack or the Signature Technique as an Instant Maneuver, Agility its Damage Attribute.
+
+---
+
+[on used]
+gain(speed-strike-mark);
+expires(speed-strike-mark, turn);
+instantOneOf(basic-attack, signature-technique);

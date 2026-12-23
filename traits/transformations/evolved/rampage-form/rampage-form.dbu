@@ -1,0 +1,31 @@
+id: rampage-form
+name: Rampage Form
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: N/A
+tier: Same as Original Form
+stress: +5
+aspects: Rampaging (LV2), Innate State (Surging), Peaked, Exhausting
+bonuses: AG +1(T), FO +1(T), TE +1(T), MA +1(T)
+description: >
+  A tense pact has formed between you and the feral rage that simmers inside you- until you unleash the savage beast inside you, it paces the confines of its metaphorical cage, waiting for the time to strike. When you finally- accidentally or intentionally- let it out, no one is safe, not even your comrades.
+text: >
+  A tense pact has formed between you and the feral rage that simmers inside you- until you unleash the savage beast inside you, it paces the confines of its metaphorical cage, waiting for the time to strike. When you finally- accidentally or intentionally- let it out, no one is safe, not even your comrades.
+
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): N/A / Stress Test Requirement: +5 / Tier of Power Requirement: Same as Original Form
+  Aspects: Rampaging (LV2), Innate State (Surging), Peaked, Exhausting
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN – · MA +1(T) · PE –
+
+  Rampant Beast: The tension inside you releases, driving you into a furious frenzy of combat.
+  (1)-[Acclimated]: If the Original Form is fully Mastered, ignore the effects of the Rampaging Aspect.
+  (2)-[Passive]: If you have the Compelled Combat Condition, your Focus is whatever Character you are targeting through the Compelled Combat Condition’s effects.
+  (3)-[Passive]: Ignore the 4th effect of the Surging State.
+  (4)-[Passive]: Increase your Strike Rolls by 1(T) against your Focus.
+  (5)-[Passive]: For each Health Threshold you are below, increase your Soak Value and Wound Rolls by 1(T).
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

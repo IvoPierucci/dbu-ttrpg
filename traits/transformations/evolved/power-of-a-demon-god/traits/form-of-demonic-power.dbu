@@ -1,0 +1,55 @@
+id: power-of-a-demon-god-form-of-demonic-power
+name: Form of Demonic Power
+order: 1
+slot: trait
+# (1) [Acclimated], the Original Form Fully Mastered: Draining lost.
+aspectsAcclimatedFully: -Draining
+description: >
+  Your thirst for violence is unquenchable, and your attacks reflect that brutal nature.
+text: >
+  Form of Demonic Power: Your thirst for violence is unquenchable, and your attacks reflect that brutal nature.
+  (1)-[Acclimated]: If the Original Form is fully Mastered:
+  • [Passive]: Remove the Draining Aspect from this Evolved Stage.
+  • [Permanent, Passive]: Upon entering this Transformation with a fully Mastered Original Form for the first time (for that Original Form), select a God Maneuver. You gain access to that God Maneuver while in this Evolved Stage with that Original Form.
+  • [Triggered, 1/Round]: When you spend Divine Ki Points to pay the Ki Point Cost of an Attacking Maneuver, apply an Energy Charge to that Attacking Maneuver.
+  (2)-[Passive]: Increase your Combat Rolls against Opponents suffering from the Branded Combat Condition by 1(T).
+  (3)-[Passive]: Increase the Damage Category of your Signature Techniques whose only target(s) are Opponents suffering from the Branded Combat Condition by 1 Damage Category.
+  (4)-[1/Round]: You may use the Basic Attack Maneuver as an Instant Maneuver, but that Attacking Maneuver must have a Ki Point Cost of at least 4(T). If you do, you must spend Divine Ki Points to pay the Ki Point Cost of that Attacking Maneuver.
+  (5)-[Triggered/Power]: Target an Opponent who is not at Long Range and make a Clash (Cognitive) against them. If you win, that Opponent gains the Branded Combat Condition (see — Demon God) until the start of your next turn.
+  (6)-[Triggered, 1/Encounter]: If you trigger the 5th effect of Form of Demonic Power, you may target all Opponents.
+
+---
+
+# (1) Its header's Aspect. With the Original Form Fully Mastered, the God Maneuver chosen for that Original Form - one for each Form it goes on Fully
+# Mastered, chosen on this Trait's Options tab (transformations.mjs originalChoicesOf).
+[passive, effect 1]
+if (originalFullyMastered) {
+    allow maneuver.$originalChoice;
+}
+
+# And an attack's Ki Point Cost paid in Divine Ki Points, once a Round: an Energy Charge.
+[triggered/declare-maneuver, 1/round, effect 1]
+requires originalFullyMastered && attackingManeuver && paidWithDivine;
+attack.energyCharges += 1;
+
+# (2) Combat Rolls 1(T) against Opponents suffering from Branded (chat.mjs tacticianParts).
+[passive, effect 2]
+combatRolls.vsSuffering.branded += 1(T);
+
+# (3) A Signature Technique whose every target is an Opponent suffering from Branded: its Damage Category 1 higher.
+[automatic/declare-maneuver, effect 3]
+requires usingSignature && targetsAllSuffer("branded");
+attack.categoryUp += 1;
+
+# (4) The Basic Attack as an Instant, once a Round - its own Maneuver (maneuvers/).
+[passive, effect 4]
+allow maneuver.power-of-a-demon-god-strike;
+
+# (5) The Power Up: a Clash (Cognitive) at an Opponent not at Long Range, asked - won, Branded till the start of your next turn. That they are not at Long
+# Range, the table's.
+[triggered/power, chosen, effect 5]
+clashForCondition(branded, start, any, cognitive);
+
+# (6) The same at every Opponent, once an Encounter - in (5)'s place: ticked, (5) left unticked.
+[triggered/power, 1/encounter, chosen, effect 6]
+areaClash(cognitive, all, branded);

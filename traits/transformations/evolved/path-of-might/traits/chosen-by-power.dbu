@@ -1,0 +1,70 @@
+id: path-of-might-chosen-by-power
+name: Chosen by Power
+order: 1
+slot: trait
+resource: superpower
+resourceLabel: Super Power
+resourceMax: 3
+description: >
+  Might makes right, and you possess all the might. None can stand against you.
+text: >
+  Chosen by Power: Might makes right, and you possess all the might. None can stand against you.
+  (1)-[Triggered/Power, Resource]: Gain 1 stack of Super Power (max. 3).
+  (2)-[Passive]: While you possess a stack of Super Power, increase your Wound Rolls and your Might by 1(T).
+  (3)-[Passive]: Double the bonus from the 2nd effect of Chosen by Power if you possess 3 stacks of Super Power.
+  (4)-[1/Round]: As an Instant Maneuver during your turn or an Ally’s turn, you may spend a stack of Super Power to target an Opponent and make a Might Clash against them. If you win, they gain the Guard Down and Broken Combat Conditions until the end of the current turn.
+  (5)-[Triggered, 1/Round]: When making an Attacking Maneuver, you may spend a stack of Super Power to increase the Wound Roll by your Might. You do not lose that stack of Super Power until after concluding that Attacking Maneuver.
+  (6)-[Triggered, 1/Round]: If an Opponent targets you with an Attacking Maneuver, you may spend a stack of Super Power to use the Power Flare option of the Defend Maneuver without spending a Counter Action. If you do, increase your Dice Score for this usage of the Power Flare Maneuver by your Might. You do not lose that stack of Super Power until this Attacking Maneuver is concluded.
+  (7)-[Triggered/Power, 1/Encounter]: Spend 2 stacks of Super Power to remove all Combat Conditions you are suffering from (except Pinned or Suffocating).
+  (8)-[Triggered, 1/Encounter]: If you lose a Might Clash initiated by an Opponent, you may spend a stack of Super Power to win that Might Clash instead.
+
+---
+
+# (1) The Power Up: a stack of Super Power (max. 3).
+[triggered/power, effect 1]
+superpower.stacks += 1;
+
+# (2) With a stack: Wound Rolls and Might 1(T); (3) with 3, twice that.
+[passive, effect 2]
+if (hasResource("superpower") && superpower.stacks >= 1) {
+    wound += 1(T);
+    might += 1(T);
+}
+
+[passive, effect 3]
+if (hasResource("superpower") && superpower.stacks >= 3) {
+    wound += 1(T);
+    might += 1(T);
+}
+
+# (4) A stack for a Might Clash at an Opponent, once a Round: its own Maneuver (maneuvers/).
+[passive, effect 4]
+if (hasResource("superpower") && superpower.stacks >= 1) {
+    allow maneuver.path-of-might-clash;
+}
+
+# (5) An Attacking Maneuver, once a Round: a stack for your Might on its Wound Roll - ticked as it is declared, the stack lost once it is over.
+[triggered/declare-maneuver, 1/round, effect 5]
+requires attackingManeuver && superpower.stacks >= 1;
+attack.woundAdd += might;
+oweStacks(superpower, 1);
+
+# (6) Targeted by an Opponent's Attacking Maneuver, once a Round: a stack for the Defend's Power Flare with no Counter Action, your Might on its Wound
+# Roll (its mark, conditions/) - ticked in Declare Defense, the stack lost once that attack is over.
+[triggered/counter-maneuver, 1/round, effect 6]
+requires counterManeuver("defend") && defendingWith("powerFlare") && byOpponent && superpower.stacks >= 1;
+allow counter.free;
+gain(super-power-flare-mark);
+oweStacks(superpower, 1);
+
+# (7) The Power Up, once an Encounter: 2 stacks for every Combat Condition off but Pinned and Suffocating.
+[triggered/power, 1/encounter, effect 7]
+requires superpower.stacks >= 2 && conditionedBesides("pinned", "suffocating");
+superpower.stacks -= 2;
+clearConditions(pinned, suffocating);
+
+# (8) A Might Clash an Opponent opened, lost, once an Encounter: a stack to win it instead - asked as it is lost (chat.mjs lostClashWon).
+[triggered/clash-lost, 1/encounter, chosen, effect 8]
+requires clashWith("might") && byOpponent && superpower.stacks >= 1;
+superpower.stacks -= 1;
+clash.winInstead = true;

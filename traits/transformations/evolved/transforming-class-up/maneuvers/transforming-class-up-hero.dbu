@@ -1,0 +1,26 @@
+id: transforming-class-up-hero
+name: Transforming Class Up: Hero
+type: standard
+actionCost: 1
+kiCost: 0
+attacking: false
+requiresTarget: false
+usageLimit: 1/round
+# Power to the Limit (3)'s, open while it applies.
+# 3 an Encounter: counted (maneuvers.mjs countEncounterUse), its Trait's `usedTimesThisEncounter` closing it.
+countsUses: true
+special: true
+source: Core Rule
+description: >
+  A Healing Surge, as a Standard Maneuver of 1 Action.
+text: >
+  Hero [1/Round, 3/Encounter]: If you are below the Injured Health Threshold, as a Standard Maneuver with an Action Cost of 1 Action, use a Healing Surge.
+  –Maneuver Type: Standard Maneuver
+  –Action Cost: 1 Action
+  –KP Cost: N/A
+  –Effect: A Healing Surge, as a Standard Maneuver of 1 Action.
+
+---
+
+[on used]
+surge(healing);

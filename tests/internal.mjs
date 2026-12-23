@@ -216,8 +216,8 @@ function source(name) {
   const all = allConditions();
   const mark = all.find(c => c.key === "internalized");
   check("it is not a Combat Condition", mark.combatCondition, false);
-  check("so the checklist is still the published eighteen",
-    all.filter(c => c.combatCondition).length, 18);
+  check("so the checklist is still the published eighteen, and Branded (Power of a Demon God's)",
+    all.filter(c => c.combatCondition).length, 19);
   check("and it is listed with the marks when somebody has it",
     marksFor({ system: { conditions: { internalized: 1 }, timed: [] } }).map(m => m.key),
     ["internalized"]);

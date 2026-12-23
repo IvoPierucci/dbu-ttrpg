@@ -1,0 +1,28 @@
+id: power-of-a-demon-god-consistent-demonic-power
+name: Consistent Demonic Power
+order: 2
+slot: legendary
+description: >
+  Due to your unholy divinity, you have awakened the brutal might of a demon god, able to unleash that strength at-will.
+text: >
+  Consistent Demonic Power: Due to your unholy divinity, you have awakened the brutal might of a demon god, able to unleash that strength at-will.
+  (1)-[Triggered/Power]: While in the Original Form for the Power of a Demon God Evolved Stage, you may enter the God Ki Special State until the end of your turn.
+  (2)-[Triggered]: If you are hit by an Attacking Maneuver while in the Original Form for this Evolved Stage, but before you calculate Damage, you may use the Transformation Maneuver as an Out-of-Sequence Maneuver. If you do, you must attempt to enter this Evolved Stage for that Transformation through this use of the Transformation Maneuver.
+  (3)-[Passive]: Increase your Damage Reduction by 1(T) against Attacking Maneuvers made by Characters suffering from a Combat Condition.
+
+---
+
+# (1) The Power Up in a Form it may go on: the God Ki Special State till the end of your turn.
+[triggered/power, chosen, effect 1]
+requires inOriginalOf("$self") && !inState("god-ki");
+enterState(god-ki, 1, turn);
+
+# (2) Hit by an Attacking Maneuver in such a Form, before the Damage: the Transformation Maneuver out of sequence, its window listing only this one -
+# ticked in Apply effects.
+[triggered/being-hit, outOfSequence, chosen, effect 2]
+requires inOriginalOf("$self");
+transformationOutOfSequence("This");
+
+# (3) Damage Reduction 1(T) against attacks made by one suffering from a Combat Condition.
+[passive, effect 3]
+damageReduction.vsConditioned += 1(T);

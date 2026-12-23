@@ -1,0 +1,27 @@
+id: barrier-form
+name: Barrier Form
+type: evolved
+subtype: same
+# Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
+evolvedType: Generic
+racial:
+prerequisites: Access to the Barrier Unique Ability
+tier: Same as Original Form
+stress: +2
+aspects: Draining (LV2), Peaked
+bonuses: TE +1(T)
+text: >
+  Evolved Stage Type: Generic / Transformation Type: Same as Original Form / Prerequisite(s): Access to the Barrier Unique Ability / Stress Test Requirement: +2 / Tier of Power Requirement: Same as Original Form
+  Aspects: Draining (LV2), Peaked
+  AG – · FO – · TE +1(T) · SC – · IN – · MA – · PE –
+
+  Protection from Harm: Y
+  (1)-[Acclimated]: If the Original Form is Mastered, reduce the level of Barrier Form’s Draining Aspect by 1. If the Original Form is Fully Mastered, reduce the level of Barrier Form’s Draining Aspect by 2 instead.
+  (2)-[Passive]: Increase your Damage Reduction by 1(T)
+  (3)-[Passive]: Reduce the Ki Point Cost of the Barrier Unique Ability by 2(T).
+  (4)-[Triggered, 1/Round]: If you make a Clash that is initiated by another Character and uses either your Cognitive or Corporeal Save, you may spend 5(bT) Ki Points to automatically win that Clash.
+  (5)-[1/Encounter]: You may use the Barrier Unique Ability without paying its Action Cost.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

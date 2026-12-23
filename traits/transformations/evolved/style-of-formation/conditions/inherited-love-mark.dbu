@@ -1,0 +1,16 @@
+id: inherited-love-mark
+name: Inherited Love
+kind: conditions
+maxStacks: 3
+# Not a Combat Condition: Inherited Love (8)'s, till the start of your next turn - a stack for each of Love's then.
+combatCondition: no
+source: Core Rule
+description: >
+  Your Personality Modifier 1(T) higher for each stack until the start of your next turn.
+text: >
+  Inherited Love (8): Increase your Personality Modifier by 1(T) for each stack of Love you possess until the start of your next turn.
+
+---
+
+[passive per stack]
+personality.mod += 1(T);

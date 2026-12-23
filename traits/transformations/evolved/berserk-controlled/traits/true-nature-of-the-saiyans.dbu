@@ -1,0 +1,58 @@
+id: berserk-controlled-true-nature-of-the-saiyans
+name: True Nature of the Saiyans
+order: 1
+slot: trait
+# (1) [Acclimated]: Exhausting, Straining, Draining and Fading lost with the Original Form Fully Mastered.
+aspectsAcclimatedFully: -Exhausting, -Straining, -Draining, -Fading
+# (2) [Constant]: it holds out of this Transformation.
+constant: 2
+# (4) The Berserk State's 1st and 3rd effects.
+ignoresState: berserk 1, berserk 3
+description: >
+  Your innate lust for battle runs rampant, though it no longer overwhelms your conscious mind.
+text: >
+  True Nature of the Saiyans: Your innate lust for battle runs rampant, though it no longer overwhelms your conscious mind.
+  (1)-[Acclimated]: If the Original Form is Fully Mastered, Berserk Controlled loses the Exhausting, Straining, Draining, and Fading Aspects.
+  (2)-[Constant]: If you are in the Berserk State and not in this Transformation, you may use the Transformation Maneuver as an Instant Maneuver to attempt and enter Berserk Controlled.
+  (3)-[Passive]: You cannot gain the Compelled Combat Condition and, upon entering this Transformation, you immediately stop suffering from the Compelled Combat Condition if you were in it previously.
+  (4)-[Passive]: Ignore the 1st and 3rd effects of the Berserk State.
+  (5)-[Passive]: The 2nd effect of the Berserk State increases the relevant Combat Rolls instead of reducing them.
+  (6)-[Triggered/Transform, 1/Encounter]: For the Combat Roll with the lowest number of Battle Born stacks applied to it, set its number of Battle Born stacks to 2. This effect cannot reduce the number of Battle Born stacks applied to a Combat Roll.
+
+---
+
+# (1), (4) Its header.
+
+# (2) In the Berserk State and not in this one, once it is had: the Transformation Maneuver as an Instant, into this one alone - its own Maneuver (maneuvers/).
+[passive, effect 2]
+if (inState("berserk") && !inTransformation("berserk-controlled")) {
+    allow maneuver.berserk-controlled-transformation;
+}
+
+# (3) Compelled neither gained nor kept.
+[passive, effect 3]
+forbid condition.compelled;
+
+[automatic/transform, effect 3]
+requires hasCondition("compelled");
+remove(compelled);
+
+# (5) The Berserk State's 2nd effect raises the Strike and Dodge Rolls instead: its 1(bT) back, and as much again.
+[passive, effect 5]
+if (inState("berserk")) {
+    strike += 2(bT);
+    dodge += 2(bT);
+}
+
+# (6) Entering it, once an Encounter: the Combat Roll with the fewest stacks of Battle Born up to 2 - never lowered. Between two alike, the first of Strike, Dodge
+# and Wound (my reading).
+[triggered/transform, 1/encounter, effect 6]
+if (battlebornstrike.stacks <= battleborndodge.stacks && battlebornstrike.stacks <= battlebornwound.stacks) {
+    raiseTo(2, battlebornstrike);
+}
+if (battleborndodge.stacks < battlebornstrike.stacks && battleborndodge.stacks <= battlebornwound.stacks) {
+    raiseTo(2, battleborndodge);
+}
+if (battlebornwound.stacks < battlebornstrike.stacks && battlebornwound.stacks < battleborndodge.stacks) {
+    raiseTo(2, battlebornwound);
+}

@@ -1,0 +1,19 @@
+id: speed-strike-mark
+name: Chosen by the Speed
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: Chosen by the Speed (2)'s - for that Attacking Maneuver.
+combatCondition: no
+# Off once that attack is over (chat.mjs attackDurationEnds).
+attackMark: true
+source: Core Rule
+description: >
+  Agility is the Damage Attribute of your next Attacking Maneuver.
+text: >
+  Chosen by the Speed (2): If you do, Agility is your Damage Attribute for that Attacking Maneuver.
+
+---
+
+[automatic/declare-maneuver]
+requires attackingManeuver;
+attack.damageAttribute.agility = true;

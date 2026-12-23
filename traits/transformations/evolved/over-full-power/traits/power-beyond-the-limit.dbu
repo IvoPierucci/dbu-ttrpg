@@ -1,0 +1,53 @@
+id: over-full-power-power-beyond-the-limit
+name: Power beyond the Limit
+order: 1
+slot: trait
+# (5) Perfect Ki Control where Full Power is not beneath it.
+grantsAspectTo: This = Perfect Ki Control if !inTransformation("full-power-evolved")
+description: >
+  You push your Form’s power beyond its limit.
+text: >
+  Power beyond the Limit: You push your Form’s power beyond its limit.
+  (1)-[Passive]: Increase your Tier of Power Extra Dice by 1/2 (rounded up) of the Tier of Power Requirement of this Transformation.
+  (2)-[Passive]: While you possess a stack of Power, increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Passive]: If a lower Stage of this Transformation is the Full Power Evolved Stage, you may possess 1 stack of Power beyond your maximum.
+  (4)-[Passive]: If a lower Stage of this Transformation is the Full Power Evolved Stage, gain an additional stack of Power from the 2nd effect of Power to the Limit.
+  (5)-[Passive]: If the Full Power Evolved Stage is not a lower Stage of this Transformation, then this Transformation gains the Perfect Ki Control Aspect.
+  (6)-[Passive]: If the Full Power Evolved Stage is not a lower Stage of this Transformation, increase the Dice Category of your Energy Charges by 1 Category.
+  (7)-[Triggered, 1/Round]: If you use a Signature Technique, you may apply an Energy Charge to that Attacking Maneuver.
+
+---
+
+# (1) The Tier of Power Extra Dice larger by 1/2 (rounded up) of this Transformation's Tier of Power Requirement - in Dice Categories (my reading: the page
+# names no unit), under the ceiling every Dice Category raise is held to.
+[passive, effect 1]
+dice.extra.category += ceil($tierReq / 2);
+
+# (2) With a stack of Power: Wound Rolls and Soak Value 1(T).
+[passive, effect 2]
+if (hasResource("power") && power.stacks >= 1) {
+    wound += 1(T);
+    soakValue += 1(T);
+}
+
+# (3) Full Power beneath it: a stack of Power more at most; (4) and one more from Power to the Limit (2) - that effect reads this mark.
+[passive, effect 3]
+if (inTransformation("full-power-evolved")) {
+    power.max += 1;
+}
+
+[passive, effect 4]
+if (inTransformation("full-power-evolved")) {
+    allow mark.power-beyond-the-limit;
+}
+
+# (5) Its header. (6) Full Power not beneath it: the Energy Charges' Dice a Category larger.
+[passive, effect 6]
+if (!inTransformation("full-power-evolved")) {
+    charges.category += 1;
+}
+
+# (7) A Signature Technique, once a Round: an Energy Charge on it - ticked as it is declared.
+[triggered/declare-maneuver, 1/round, effect 7]
+requires usingSignature;
+attack.energyCharges += 1;

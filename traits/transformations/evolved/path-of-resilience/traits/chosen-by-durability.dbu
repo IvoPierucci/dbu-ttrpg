@@ -1,0 +1,48 @@
+id: path-of-resilience-chosen-by-durability
+name: Chosen by Durability
+order: 1
+slot: trait
+resource: steel
+resourceLabel: Steel
+resourceMax: 3
+description: >
+  Others may be an unstoppable force, but you have become an immovable object. None can overcome your defenses.
+text: >
+  Chosen by Durability: Others may be an unstoppable force, but you have become an immovable object. None can overcome your defenses.
+  (1)-[Triggered, Resource]: If you receive Damage from an Opponent’s Attacking Maneuver, gain a stack of Steel (max. 3).
+  (2)-[Passive]: Increase your Speeds by 1/4 (rounded up) of your Tenacity Modifier.
+  (3)-[Passive]: Increase your Soak Value and Damage Reduction by 1(T).
+  (4)-[Triggered, 1/Round]: If you are targeted by an Attacking Maneuver, you may spend a stack of Steel to use the Direct Hit or Guard option of the Defend Maneuver without spending a Counter Action.
+  (5)-[Triggered, 1/Round]: If an adjacent Ally is targeted by an Attacking Maneuver that does not possess an AoE, you may become the target of that Attacking Maneuver instead of your Ally.
+  (6)-[Triggered/Start of Combat Round]: Target an Opponent. Make a Clash (Corporeal) against that Opponent. If you win, they gain the Compelled Combat Condition until the end of the Combat Round with you as the target.
+
+---
+
+# (1) Damage from an Opponent's Attacking Maneuver: a stack of Steel (max. 3).
+[triggered/opponent-damage, effect 1]
+steel.stacks += 1;
+
+# (2) Speeds by 1/4 (rounded up) of the Tenacity Modifier.
+[passive, effect 2]
+speed.all += ceil(tenacity.mod / 4);
+
+# (3) Soak Value and Damage Reduction 1(T).
+[passive, effect 3]
+soakValue += 1(T);
+damageReduction += 1(T);
+
+# (4) Targeted by an Attacking Maneuver, once a Round: a stack of Steel for the Defend's Direct Hit or Guard with no Counter Action - ticked in Declare
+# Defense.
+[triggered/counter-maneuver, 1/round, effect 4]
+requires counterManeuver("defend") && (defendingWith("directHit") || defendingWith("guard")) && steel.stacks >= 1;
+steel.stacks -= 1;
+allow counter.free;
+
+# (5) An adjacent Ally targeted by an attack with no AoE, once a Round: you its target instead - a button on its card (chat.mjs stepInButtons).
+[passive, effect 5]
+allow attack.takeForAlly;
+
+# (6) The start of the Combat Round: a Clash (Corporeal) at an Opponent, asked - won, Compelled until the Combat Round ends. That you are its target, the
+# table's: whom one is Compelled at is never kept (Compelled).
+[triggered/start-of-round, chosen, effect 6]
+clashForCondition(compelled, round, any, corporeal);

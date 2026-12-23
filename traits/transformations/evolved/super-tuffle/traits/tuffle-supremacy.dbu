@@ -1,0 +1,48 @@
+id: super-tuffle-tuffle-supremacy
+name: Tuffle Supremacy
+order: 1
+slot: trait
+# (1) [Acclimated], the Original Form Mastered: Draining and Power High lost; the 2nd effect of the Surging and Superior States ignored.
+aspectsAcclimated: -Draining, -Power High
+ignoresState: surging 2, superior 2 if original mastered
+description: >
+  Your sense of pride and superiority grants you great strength with which to avenge your forebears.
+text: >
+  Tuffle Supremacy: Your sense of pride and superiority grants you great strength with which to avenge your forebears.
+  (1)-[Acclimated]: If the Original Form is Mastered:
+  • [Passive]: Super Tuffle loses the Draining and Power High Aspects.
+  • [Passive]: Ignore the 2nd effect of the Surging and Superior States.
+  • [Triggered]: When you use the 5th effect of Tuffle Supremacy, you may enter the Surging State instead of the Superior State through its effects. If you do, your Focus must be your Inferior.
+  (2)-[Passive]: Apply your Tier of Power Extra Dice an additional time.
+  (3)-[1/Round]: Spend 2 Revenge Points to use the Movement Maneuver, Power Up Maneuver, or Energy Charge Maneuver as an Instant Maneuver.
+  (4)-[Triggered, 1/Round]: If you use the Energy Charge Maneuver, you may spend 2 Revenge Points to gain an additional Energy Charge from that use of the Energy Charge Maneuver.
+  (5)-[Triggered/Power, 1/Encounter]: Enter the Superior State until the start of your next turn.
+
+---
+
+# (1) Its header; its third is (5)'s.
+
+# (2) The Tier of Power Extra Dice once more on every Combat Roll.
+[passive, effect 2]
+dice.extra.times += 1;
+
+# (3) 2 Revenge Points for the Movement, Power Up or Energy Charge Maneuver as an Instant, once a Round - its own Maneuver (maneuvers/).
+[passive, effect 3]
+if (hasResource("revengepoints") && revengepoints.stacks >= 2) {
+    allow maneuver.tuffle-supremacy-instant;
+}
+
+# (4) The Energy Charge Maneuver, once a Round: 2 Revenge Points for another Energy Charge from it.
+[triggered/declare-maneuver, 1/round, effect 4]
+requires using("energy-charge") && revengepoints.stacks >= 2;
+spendRevengePoints(2);
+moreEnergyCharge();
+
+# (5) With the Power Up, once an Encounter: the Superior State till the start of your next turn - or, (1), the Surging State, your Inferior its Focus, which asked.
+[triggered/power, 1/encounter, effect 5]
+if (originalMastered) {
+    superiorOrSurgingInferior(start-of-next-turn);
+}
+if (!originalMastered) {
+    enterState(superior, 1, start-of-next-turn);
+}

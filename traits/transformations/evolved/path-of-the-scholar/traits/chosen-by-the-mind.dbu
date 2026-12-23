@@ -1,0 +1,39 @@
+id: path-of-the-scholar-chosen-by-the-mind
+name: Chosen by the Mind
+order: 1
+slot: trait
+description: >
+  Knowledge is power, and you know this all too well. Your knowledge surpasses that of all others, allowing you to reign supreme.
+text: >
+  Chosen by the Mind: Knowledge is power, and you know this all too well. Your knowledge surpasses that of all others, allowing you to reign supreme.
+  (1)-[Passive]: If there is an Analyzed Opponent, increase your Combat Rolls by 1/4 (rounded up) of your Scholarship.
+  (2)-[Passive]: You may target an additional Opponent for the effects of the Analysis Maneuver.
+  (3)-[1/Round]: You may use the Analysis Maneuver as an Instant Maneuver.
+  (4)-[Triggered, 1/Round]: If you use your Might or a Saving Throw for a Clash initiated by an Opponent, you may use your Scholarship Modifier instead of your Might or your Scholarship Score instead of the Attribute Score used by that Saving Throw for its calculation respectively.
+  (5)-[Triggered, 1/Encounter]: If you use the Analysis Maneuver, you may increase your Scholarship Modifier by 2(T) until the end of your next turn.
+
+---
+
+# (1) An Opponent on the scene Analyzed: Combat Rolls by 1/4 (rounded up) of the Scholarship Modifier.
+[passive, effect 1]
+if (opponentSuffers("analyzed")) {
+    combatRolls += ceil(scholarship.mod / 4);
+}
+
+# (2) An Opponent more for the Analysis Maneuver, asked as it is used (chat.mjs askAnalysisPlan).
+[passive, effect 2]
+analysis.extraTargets += 1;
+
+# (3) The Analysis Maneuver as an Instant, once a Round - its own Maneuver (maneuvers/).
+[passive, effect 3]
+allow maneuver.path-of-the-scholar-analysis;
+
+# (4) A Might or Saving Throw Clash an Opponent opened, once a Round: the Scholarship Modifier for the Might, or its Score for the Saving Throw's own Attribute
+# Score - asked where it is the higher (chat.mjs scholarshipInstead).
+[passive, effect 4]
+allow clash.scholarshipInstead;
+
+# (5) The Analysis Maneuver used, once an Encounter: the Scholarship Modifier 2(T) higher till the end of your next turn (its mark, conditions/).
+[triggered/analysis, 1/encounter, chosen, effect 5]
+gain(chosen-mind-mark);
+expires(chosen-mind-mark, next-turn);

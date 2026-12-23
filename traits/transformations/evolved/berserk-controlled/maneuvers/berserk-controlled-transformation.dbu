@@ -1,0 +1,24 @@
+id: berserk-controlled-transformation
+name: True Nature of the Saiyans
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: false
+# True Nature of the Saiyans (2)'s, open while it applies.
+special: true
+handsOver: true
+source: Core Rule
+description: >
+  In the Berserk State: the Transformation Maneuver as an Instant Maneuver, into Berserk Controlled.
+text: >
+  (2)-[Constant]: If you are in the Berserk State and not in this Transformation, you may use the Transformation Maneuver as an Instant Maneuver to attempt and enter Berserk Controlled.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: In the Berserk State: the Transformation Maneuver as an Instant Maneuver, into Berserk Controlled.
+
+---
+
+[on used]
+transformationOutOfSequence("berserk-controlled");

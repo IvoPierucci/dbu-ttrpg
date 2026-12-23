@@ -1,0 +1,52 @@
+id: awakened-wings-temporal-ascension
+name: Temporal Ascension
+order: 1
+slot: trait
+text: >
+  Temporal Ascension: T
+  (1)-[Passive]: Reduce the Ki Point Cost of the Time Profile by 2(T).
+  (2)-[Passive]: Reduce the Ki Point Cost of all Unique Abilities with ‘Time’ in the name by 1(T).
+  (3)-[Passive]: Increase your Combat Rolls by 1(T) while this Transformation is used in conjunction with the Time Power Enhancement.
+  (4)-[Triggered, 1/Round]: If you move to a Square adjacent to an Opponent through the 5th effect of Beyond the Time, you may use the Basic Attack Maneuver as an Out-of-Sequence Maneuver. If you do, you must target that Opponent with this Attacking Maneuver.
+  (5)-[Triggered, 1/Round]: If you are targeted by an Attacking Maneuver from an Opponent that is suffering from the Slowed Combat Condition, you may use the Defend Maneuver without spending a Counter Action.
+  (6)-[Triggered, 1/Encounter]: If you hit an Opponent suffering from the Slowed Combat Condition with an Attacking Maneuver, you may apply your Damage Attribute an additional time to that Attacking Maneuver. If you knock that Opponent through a Health Threshold with this Attacking Maneuver, they suffer from an additional stack of Slowed until the start of your next turn.
+
+---
+
+# (1) The Time Profile 2(T) cheaper.
+[passive, effect 1]
+profileKiCost.time -= 2(T);
+
+# (2) Every Unique Ability with 'Time' in its name 1(T) cheaper: Time Freeze, Time Seal, Time Reversion, Time-Skip, Time Labyrinth.
+[passive, effect 2]
+time-freeze.kiCost -= 1(T);
+time-seal.kiCost -= 1(T);
+time-reversion.kiCost -= 1(T);
+time-skip.kiCost -= 1(T);
+time-labyrinth.kiCost -= 1(T);
+
+# (3) With Time Power in use beside it: Combat Rolls 1(T).
+[passive, effect 3]
+if (inTransformation("time-power")) {
+    combatRolls += 1(T);
+}
+
+# (4) Beyond the Time (5)'s move used, once a Round: the Basic Attack out of sequence, a button on its card. That the Square is beside an
+# Opponent, and that they are its target, the table's: the token is moved by hand after it.
+[triggered/declare-maneuver, 1/round, outOfSequence, effect 4]
+requires using("wings-of-time-step");
+offerOneOf(basic-attack);
+
+# (5) Targeted by an attack from an Opponent suffering from Slowed, once a Round: the Defend Maneuver with no Counter Action - ticked in Declare
+# Defense.
+[triggered/counter-maneuver, 1/round, effect 5]
+requires counterManeuver("defend") && attackerSuffers("slowed") && byOpponent;
+allow counter.free;
+
+# (6) An Opponent suffering from Slowed hit, once an Encounter: the Damage Attribute an additional time - asked as it hits. Knocked through a
+# Health Threshold by it, a stack of Slowed till the start of your next turn (its mark, conditions/).
+[triggered/hit-opponent, 1/encounter, chosen, effect 6]
+requires struckSuffers("slowed");
+wound.damageAttributeAgain = true;
+gain(temporal-ascension-mark);
+expires(temporal-ascension-mark, next-turn);

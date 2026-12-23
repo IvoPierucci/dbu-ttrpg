@@ -1,0 +1,15 @@
+id: cha-la-head-cha-la-super-survivor
+name: Super Survivor
+order: 4
+optionOf: empowered-form-cha-la-head-cha-la
+optionEffect: 5
+grantsAspectTo: This = High Speed
+bonusesAdd: AG 1(T)
+description: >
+  Empowered Form gains the High Speed Aspect and its Attribute Modifier Bonus (AG) is increased by 1(T).
+text: >
+  Super Survivor [Passive]: Empowered Form gains the High Speed Aspect and its Attribute Modifier Bonus (AG) is increased by 1(T).
+
+---
+
+# Its header.

@@ -7771,7 +7771,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         heartbeat: aspectsOf(item, all).some(aspect => aspect.id === "heartbeat") ? { on: Boolean(heartbeatOf(item)),
           why: heartbeatRefused(this.actor, item) } : null,
         bonuses: Object.entries(BONUS_ATTRIBUTES).map(([label, attribute]) => ({ label,
-          value: bonuses[attribute] ? `+${bonusShown(bonuses[attribute])}` : "+0", up: Boolean(bonuses[attribute]) })),
+          value: bonuses[attribute] ? `${(bonuses[attribute].coefficient < 0) ? "" : "+"}${bonusShown(bonuses[attribute])}` : "+0", up: Boolean(bonuses[attribute]) })),
         aspects: file ? aspectsOf(item, all).map(aspect => ({ label: aspectLabel(aspect), summary: aspectFile(aspect.id)?.summary ?? "" })) : [],
         // Each Trait's text as its own Item has it - an Option effect showing only what was chosen (S-Cells') - or as written, where none is had.
         traits: own.map(trait => {

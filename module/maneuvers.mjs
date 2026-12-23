@@ -1183,6 +1183,19 @@ export function favoredDamage(actor, declared) {
     const force = Number(actor.system.attributes?.force?.mod) || 0;
     if (magic > force) return { ...declared, damageAttribute: { label: "Magic Modifier (Magic Warrior)", value: magic } };
   }
+  // "You may use your Personality Modifier as the Damage Attribute for Attacking Maneuvers" (`damageAttribute.may.<attribute>`), with what its Wound
+  // Roll gains where it is used (`damageAttribute.mayWound.<attribute>` - Inherited Love (2)(3)): taken where, between them, it is the higher.
+  const mine = Number(actor?.system?.attributes?.[FOUNDATION_ATTRIBUTE[declared.foundation] ?? "magic"]?.mod) || 0;
+  const slotsNow = actor?.system?.effects?.slots ?? {};
+  for (const attribute of Object.keys(slotsNow).filter(key => key.startsWith("damageAttribute.may.") && (slotsNow[key] === true)).map(key => key.slice(20))) {
+    const value = Number(actor.system.attributes?.[attribute]?.mod) || 0;
+    const more = Math.max(0, Number(slotsNow[`damageAttribute.mayWound.${attribute}`]?.add) || 0);
+    if (value + more <= mine) continue;
+    const label = `${attribute.charAt(0).toUpperCase()}${attribute.slice(1)} Modifier`;
+    const named = (slotsNow[`damageAttribute.mayWound.${attribute}`]?.parts ?? []).map(part => part.source).find(Boolean) || label;
+    return { ...declared, damageAttribute: { label, value },
+      ...(more ? { woundExtra: [...(declared.woundExtra ?? []), { label: named, value: more }] } : {}) };
+  }
   if (!favoredElement(actor, declared.profile)) return declared;
   const force = Number(actor?.system?.attributes?.force?.mod) || 0;
   const own = Number(actor?.system?.attributes?.[FOUNDATION_ATTRIBUTE[declared.foundation] ?? "magic"]?.mod) || 0;
@@ -1861,6 +1874,7 @@ export async function askApoplecticBeast(actor, declared) {
   if (!yes) return declared;
   const { reduceLifePoints } = await import("./chat.mjs");
   const { taken } = await reduceLifePoints(actor, amount, { reason: "Apoplectic Beast", own: true });
+  await (await import("./chat.mjs")).ragingLifeAsKi(actor, taken);
   return { ...declared, lifePaid: (Number(declared.lifePaid) || 0) + taken, woundExtra: [...(declared.woundExtra ?? []), { label: "Apoplectic Beast", written: `+${level}(T)`, value: amount }] };
 }
 
@@ -5501,7 +5515,7 @@ function baseKiCost(maneuver, actor) {
   const grown = (Number(maneuver.kiCostGrowsPerBaseTier) || 0) * (actor?.system?.baseTierOfPower ?? 1)
     * (actor?.system?.usedManeuvers ?? []).filter(entry => entry === `encounter:${maneuver.id}.grown`).length;
   if (maneuver.kiCostPerBaseTier) {
-    return (maneuver.kiCostPerBaseTier * (actor?.system?.baseTierOfPower ?? 1)) + grown;
+    return (maneuver.kiCostPerBaseTier * (actor?.system?.kiCostBaseTier ?? actor?.system?.baseTierOfPower ?? 1)) + grown;
   }
   // "2(T)" - at the Tier a Ki Point Cost is counted at: a Breakthrough does not raise it (kiCostTier).
   if (maneuver.kiCostPerTier) {

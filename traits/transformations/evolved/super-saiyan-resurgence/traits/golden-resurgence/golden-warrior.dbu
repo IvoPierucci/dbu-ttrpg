@@ -1,0 +1,15 @@
+id: golden-resurgence-golden-warrior
+name: Golden Warrior
+order: 1
+optionOf: super-saiyan-resurgence-golden-resurgence
+optionEffect: 4
+needsTransformation: super-saiyan-1
+keepsEffect: super-saiyan-1-s-cells 3
+description: >
+  You gain access to the Option effect you chose for the 3rd effect of S-Cells.
+text: >
+  Golden Warrior (Super Saiyan 1) [Passive]: You gain access to the Option effect you chose for the 3rd effect of S-Cells.
+
+---
+
+# S-Cells (3)'s Option chosen, kept while this applies (its header's `keepsEffect`; transformations.mjs effectsOutside).
