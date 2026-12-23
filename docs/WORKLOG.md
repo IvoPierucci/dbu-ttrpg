@@ -210,7 +210,7 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   - Berserk Controlled (6): between two Combat Rolls alike, the first of Strike, Dodge and Wound. Condensed Legend is Legendary for one's effects, both ways of naming it.
   - Power of a Demon God (6) is a box of its own beside (5): one or the other is ticked.
 - **The table's:** Awakened Wings (4)'s Square beside an Opponent and its target; who one is Compelled at (Path of Resilience (6), Rampage Form (2)); 4(T) in Divine Ki for Power of a God (3); Style of Formation
-  (7) for anything but a Counter Maneuver; Resplendent Watcher (4) not with Energy Control (1); Tuffleized Form (5)'s target; a Null Stage's bonuses under Instant Kill.
+  (7) for anything but a Counter Maneuver; Resplendent Watcher (4) not with Energy Control (1); a Null Stage's bonuses under Instant Kill.
 
 ### Known gaps
 - **Absolute Attacks (2026-12-11):** an Ally's Intervene for one an Absolute missed takes the whole Wound, as an Intervene always does,

@@ -400,6 +400,8 @@ const part = (actor, slot, source) => (actor.system.effects.slots[slot]?.parts ?
   check("a card says the Life Points a Maneuver took as -24", [line.includes(">-24 Life Points<"), line.includes("+-")], [true, false]);
 }
 
+check("Parasitic Transformation (5): the Basic Attack offered at the Inferior who hit you, whoever is targeted", getTrait("tuffleized-form-parasitic-transformation").script.includes("adaptationOffer(basic-attack, 0, atAttacker);"), true);
+
 // --- Pinned: what is drawn on cards, which no harness here reaches ---------------------------------------------------------------------------------
 {
   const CH = read("module", "chat.mjs"), UM = read("module", "use-maneuver.mjs");

@@ -927,7 +927,7 @@ export const VERBS = Object.freeze({
     args: [2, 3],
     names: [0, 2],
     doc: "A Maneuver of yours offered out of sequence on the attack's card, by its id, so many Adaptation Points paid as it is taken; "
-       + "`atTarget` at the Opponent of the Moment, `noExploit` with no Exploit from it (chat.mjs adaptationOffer) - Genetic Aggressor's "
+       + "`atTarget` at the Opponent of the Moment, `atAttacker` at whoever attacked you, `noExploit` with no Exploit from it (chat.mjs adaptationOffer) - Genetic Aggressor's "
        + "and Genetic Agility's."
   },
   surgeRevive: {

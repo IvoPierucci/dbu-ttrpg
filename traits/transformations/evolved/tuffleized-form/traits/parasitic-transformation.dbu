@@ -29,10 +29,10 @@ wound.vsInferior += 1(T);
 damageReduction.vsInferior += 1(T);
 
 # (5) Damage from your Inferior's Attacking Maneuver that neither Defeated you nor knocked you through a Health Threshold, once a Round: the Basic Attack out of
-# sequence. That they are its target, the table's.
+# sequence, at them - offered on that attack's card.
 [triggered/hit-not-knocked, 1/round, outOfSequence, effect 5]
 requires byInferior && tookDamage;
-basicStrike();
+adaptationOffer(basic-attack, 0, atAttacker);
 
 # (6) Entering the Surging State, once a Round: the Energy Charge Maneuver out of sequence.
 [triggered/state/surging, 1/round, outOfSequence, effect 6]
