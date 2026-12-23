@@ -8871,6 +8871,31 @@ function offerOnMiss(message, attack, entry, attacker) {
   }
 }
 
+/**
+ * An attack's roll settled again, a Critical Result now or no longer (a Karmic Effect, a nudge, one declared so): scored now, what answers it
+ * (critical-scored), with the Energy Charge that may apply; no longer one, the Charge it had applied to the attack off. What it leaves on the attack.
+ */
+export async function criticalTurned(attack, actor, before, after, rollKind) {
+  const attackRoll = actor.uuid === attack.attackerUuid;
+  if ((after?.outcome === "critical") && (before?.outcome !== "critical")) {
+    const scored = await answerFor(actor, "critical-scored", { rollKind, ...(attackRoll ? { attackRoll: true, ...(attack.foundation ? { foundation: attack.foundation } : {}) } : {}) });
+    const charged = attackRoll && !attack.criticalCharged && ((Number(scored?.slots?.["attack.energyCharges"]?.add) || 0) > 0);
+    if (charged) return { criticalCharged: true, ...((rollKind === "strike") ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}) };
+  }
+  if (attackRoll && (rollKind === "strike") && attack.criticalCharged && (before?.outcome === "critical") && (after?.outcome !== "critical")) {
+    return { criticalCharged: false, energyCharges: Math.max(0, (Number(attack.energyCharges) || 0) - 1) };
+  }
+  return {};
+}
+
+/** The Energy Charge a Critical Result on the Wound Roll applied (criticalTurned): its dice on that roll. */
+async function chargedWound(attacker, attack, wound) {
+  const more = await new Roll(energyChargeDice(attacker, { ...attack, energyCharges: 1 })).evaluate();
+  const line = extraDiceLine(more.dice, "Energy Charge (Critical Result)");
+  const total = wound.total + more.total, lines = [...(wound.lines ?? []), ...(line ? [fromOutcome(line)] : [])];
+  return { ...wound, criticalCharged: true, total, lines, breakdown: breakdownText(lines, total) };
+}
+
 async function resettleAttack(message, situation, given = null) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   const result = attack?.result;
@@ -8927,7 +8952,8 @@ async function resettleAttack(message, situation, given = null) {
       (line.uuid === entry.uuid) ? { ...own, answer, against, ...landed, hit } : line);
   }
 
-  const next = { ...attack, ...(given?.charge ? { energyCharges: (Number(attack.energyCharges) || 0) + given.charge } : {}),
+  const turned = await criticalTurned(attack, situation.actor, mineNow, settled, isAttacker ? "strike" : (branches[0].own.defense === "parry") ? "strike" : "dodge");
+  const next = { ...attack, ...turned, ...(given?.charge ? { energyCharges: (Number(turned.energyCharges ?? attack.energyCharges) || 0) + given.charge } : {}),
     result: { ...result, strike, targets: settledTargets } };
   await requestEdit(message, { type: "attack", attack: next });
 
@@ -8971,8 +8997,10 @@ async function resettleWound(message, situation, attack, result, given = null) {
   const answered = given ?? collectAfterTheFact(situation, mineNow, theirs);
   if (!given && !answered.spent.length) return false;
 
-  const settled = await applyAfterTheFact(situation.actor, mineNow, answered);
+  let settled = await applyAfterTheFact(situation.actor, mineNow, answered);
   spendChosen(situation.actor, answered);
+  const turned = await criticalTurned(attack, situation.actor, mineNow, settled, "wound");
+  if (isAttacker && turned.criticalCharged) settled = await chargedWound(situation.actor, attack, settled);
 
   const wound = isAttacker ? settled : result.wound;
   return settleWoundAgain(message, attack, result, wound, branches, { isAttacker, counterWound: isAttacker ? null : settled });
@@ -14682,6 +14710,8 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
       outcome: "normal", lines: [noteLine(`The recorded Wound Roll: ${fixedTotal}`)],
       breakdown: `Recorded Wound Roll: ${fixedTotal}` };
   }
+  // As the roll was asked for, before anything of this one's moves it (strikeAgain).
+  const askedFor = { criticalTarget, naturalAdd: Number(naturalAdd) || 0 };
   // Parts that are dice, not a number (sufferingDice): with the roll's own dice.
   const lent = (typeof modifiers === "number") ? [] : modifiers.filter(part => part?.dice);
   if (lent.length && !linked) modifiers = modifiers.filter(part => !part?.dice);
@@ -15243,7 +15273,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     // from scratch. Read off the sheet alone, that second reading loses whatever the
     // Profile brought - a Cutting attack rerolled into a 9 stopped being a Botch, which
     // is the one thing Cutting says it always is.
-    rules: { minimumNatural, criticalTarget: aimed, botchUnlessCritical, naturalAdd,
+    rules: { minimumNatural, criticalTarget: aimed, botchUnlessCritical, naturalAdd, askedFor,
              ...(onCritical ? { onCritical } : {}), ...(againCritical ? { againCritical: true } : {}),
              // The range this roll was measured against, so Karmic Chance rolls the
              // replacement under it rather than under whichever one it guesses at.
@@ -26088,17 +26118,29 @@ async function mishapRedodge(message, target) {
   if (!hit) await notHitBy(target, attack, { dodged: !parrying });
 }
 
+/**
+ * A Strike Roll of an attack made again - Homing's, Focused Strike's, the Additional Strikes of Combination - as its first was asked for: the Critical
+ * Target and Natural Result of its Weapon, its Profile and what its declaration put on it. And `lent`, the dice against that one (sufferingDice).
+ */
+function strikeAgain(attacker, attack, uuid) {
+  const rules = attack?.result?.strike?.rules ?? {};
+  return { lent: sufferingDice(attacker, [fromUuidSync(uuid ?? "")], "strike"),
+    rules: { slot: "strike", foundation: attack?.foundation ?? "", signatureRoll: effectSignature(attacker, attack), minimumNatural: Number(rules.minimumNatural) || 0,
+      botchUnlessCritical: Boolean(rules.botchUnlessCritical), criticalTarget: rules.askedFor?.criticalTarget ?? null, naturalAdd: Number(rules.askedFor?.naturalAdd) || 0 } };
+}
+
 async function mishapRestrike(message, attacker, uuid) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   const own = targetResult(attack, uuid);
   if (!attack?.result || attack.result.wound || !own || own.hit || !own.answer || own.mishapStrike) return;
   if (attacker.getFlag?.(SCOPE, "mishapRound") === roundKey()) return ui.notifications.warn(`${attacker.name}: Majin Mishaps - once a Combat Round.`);
   await requestActorUpdate(attacker, { [`flags.${SCOPE}.mishapRound`]: roundKey() });
-  const roll = await rollSide(attacker, [{ label: "Strike", value: attack.result.strike?.bonus ?? 0 },
+  const again = strikeAgain(attacker, attack, uuid);
+  const roll = await rollSide(attacker, [{ label: "Strike", value: attack.result.strike?.bonus ?? 0 }, ...again.lent,
     { label: "Majin Mishaps", written: "+2(T)", value: 2 * Math.max(1, Number(attacker.system.tierOfPower) || 1) }], {
     extraDice: attacker.system.dice.extra.formula,
     criticalDice: attacker.system.dice.critical.formula,
-    combatRoll: true, collect: false, attackingManeuver: true, slot: "strike",
+    combatRoll: true, collect: false, attackingManeuver: true, ...again.rules,
     linked: attack.technique?.linked?.strike ?? ""
   });
   const against = Math.max(0, roll.total - (Number(own.longRange) || 0));
@@ -30643,11 +30685,12 @@ async function declareWoundCritical(message, attacker) {
   await extra.evaluate();
   const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total);
   const lines = [...withoutOutcome(side.lines ?? []), fromOutcome(diceLine(extra, "Critical - Bruising Wound"))];
-  const wound = { ...side, total, outcome: "critical", lines, breakdown: breakdownText(lines, total) };
+  let wound = { ...side, total, outcome: "critical", lines, breakdown: breakdownText(lines, total) };
+  const turned = await criticalTurned(attack, attacker, side, wound, "wound");
+  if (turned.criticalCharged) wound = await chargedWound(attacker, attack, wound);
   // Its Damage worked out again as a Re-do Wound works it out (settleWoundAgain - before, a short copy dropped the answers, the extras, an
   // Absolute's half, a Shield's blow and the Intervene).
   await settleWoundAgain(message, attack, result, wound, woundRedoBranches(attack));
-  await answerFor(attacker, "critical-scored", { rollKind: "wound" });
 }
 
 /**
@@ -30714,10 +30757,14 @@ async function declareStrikeCritical(message, attacker, { via = "eye" } = {}) {
     settledTargets = settledTargets.map(line =>
       (line.uuid === entry.uuid) ? { ...own, against, ...landed, hit } : line);
   }
-  const scored = await answerFor(attacker, "critical-scored", { rollKind: "strike", attackRoll: true });
-  const charged = !attack.criticalCharged && ((Number(scored?.slots?.["attack.energyCharges"]?.add) || 0) > 0);
-  requestEdit(message, { type: "attack", attack: { ...attack, ...(charged ? { criticalCharged: true, energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}),
-    result: { ...result, strike, targets: settledTargets } } });
+  const settled = { ...result, strike, targets: settledTargets };
+  await requestEdit(message, { type: "attack", attack: { ...attack, result: settled } });
+  // Once it is on the card: what answers it may be asked.
+  const turned = await criticalTurned(attack, attacker, side, strike, "strike");
+  if (turned.criticalCharged) {
+    const now = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+    await requestEdit(message, { type: "attack", attack: { ...now, ...turned, result: now.result?.strike?.outcome === "critical" ? now.result : { ...now.result, ...settled } } });
+  }
 }
 
 function angelicOffenseButtons(message, container, attack) {
@@ -41093,7 +41140,7 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
   const beatable = answer ? (answer.total ?? 0) : null;
   const longRange = line?.longRange ?? 0;
   // The dice against whom they are measured, on each of them as on the first.
-  const lent = sufferingDice(attacker, [fromUuidSync(line?.uuid ?? attackTargets(attack)[0]?.uuid ?? "")], "strike");
+  const { lent, rules } = strikeAgain(attacker, attack, line?.uuid ?? attackTargets(attack)[0]?.uuid ?? "");
 
   // The window first: what each Strike rolls, the effects that may join it, and Roll - or Close, to leave them for now.
   // Asked in the Wound window (the user's, 2026-12-10): Multiple Arms ticked there; else its own window.
@@ -41119,11 +41166,9 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
     extraDice: attacker.system.dice.extra.formula,
     criticalDice: attacker.system.dice.critical.formula,
     combatRoll: true,
-    slot: null,
     collect: false,
     attackingManeuver: true,
-    // What its declaration put on the Natural Result of its Strike Rolls (`attack.natural`).
-    naturalAdd: Number(attack.naturalUp) || 0
+    ...rules
   };
   for (let i = 0; i < howMany; i++) {
     const parts = () => [{ label: "Strike", value: attack.result.strike.bonus ?? 0 }, ...lent];
@@ -41206,22 +41251,23 @@ async function homingRetry(message, attack, uuid) {
   }
 
   // From its window: the first Strike's parts, Homing's, and the Long Range it pays as the first did.
+  const again = strikeAgain(attacker, attack, uuid);
   const ready = await prepareRoll(attacker, [], `${attack.maneuverName} - Homing`,
     own.answer ? `Beat ${own.answer.total ?? 0}` : "", { combatRoll: true, attackingManeuver: true, formula: {
       base: DBUCharacterData.BASE_DIE, dice: combatDiceGroups(attacker, null, "strike"), parts: [
         ...(attack.result?.strike?.lines ?? []).filter(entry => (entry.kind === "part") && !entry.outcome && entry.value)
-          .map(entry => ({ label: entry.source, value: entry.value })),
+          .map(entry => ({ label: entry.source, value: entry.value })), ...again.lent,
         { label: `Homing (${misses} missed)`, value: misses * tier },
         ...distanceRows(own)
       ] } });
   if (!ready) return;
   const roll = await rollSide(attacker, [
-    { label: "Strike", value: attack.result?.strike?.bonus ?? 0 },
+    { label: "Strike", value: attack.result?.strike?.bonus ?? 0 }, ...again.lent,
     { label: `Homing (${misses} missed)`, written: `+${misses}(T)`, value: misses * tier }
   ], {
     extraDice: attacker.system.dice.extra.formula,
     criticalDice: attacker.system.dice.critical.formula,
-    combatRoll: true, collect: false, attackingManeuver: true,
+    combatRoll: true, collect: false, attackingManeuver: true, ...again.rules,
     linked: attack.technique?.linked?.strike ?? ""
   });
   const against = Math.max(0, roll.total - (Number(own.longRange) || 0));
@@ -41249,10 +41295,11 @@ async function focusedRetry(message, attacker, uuid, paid = null) {
     await spendStacks(attacker, paid.name, paid.count);
   }
   await requestActorUpdate(attacker, { [`flags.${SCOPE}.${flag}`]: roundKey() });
-  const roll = await rollSide(attacker, [{ label: "Strike", value: attack.result.strike?.bonus ?? 0 }], {
+  const again = strikeAgain(attacker, attack, uuid);
+  const roll = await rollSide(attacker, [{ label: "Strike", value: attack.result.strike?.bonus ?? 0 }, ...again.lent], {
     extraDice: attacker.system.dice.extra.formula,
     criticalDice: attacker.system.dice.critical.formula,
-    combatRoll: true, collect: false, attackingManeuver: true, slot: "strike",
+    combatRoll: true, collect: false, attackingManeuver: true, ...again.rules,
     linked: attack.technique?.linked?.strike ?? ""
   });
   const against = Math.max(0, roll.total - (Number(own.longRange) || 0));

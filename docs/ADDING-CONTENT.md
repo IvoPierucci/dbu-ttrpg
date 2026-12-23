@@ -237,7 +237,7 @@ Special Maneuver.
   `[triggered/critical-scored]`, `requires strikeOrWound; attack.energyCharges += 1;` - one an attack. **A State with its 2nd effect ignored:** `enterStateSpared(surging, 1, start-of-next-turn)`.
 - **Each stack of a Resource gained:** `[triggered/stacks-gained/damacharge]`, how many as `gained`. **The Steadfast Check an effect had you make, passed:** `[triggered/steadfast-made/life]` - what `steadfastEnter` named.
   **Life Points for as many stacks:** `lifeForStacks(evilpoints, 3)`, up to 3(bT), asked; `all`, by itself. **A State held while in it, for a price each Combat Round:** `enterStateWhileIn(raging)`, then `upkeepWhileIn(raging, evilpoints, 3 * 1(bT))`
-  in an `[automatic/start-of-round]` block with no `effect N` - blocks of one effect share its limit, and it would use up the other's.
+  in an `[automatic/start-of-round, effect 6]` block. Blocks of one effect share its limit - those that write one: a block with none, carrying the effect on, takes none of its uses.
 - **Added to the Clashes one effect opens:** its verb says `through-<name>`, and what adds to them is `clash.through.<name> += 1(T)`. **Copied Techniques:** `wound.copied`, `usingCopied`. **An Energy Charge a Trait's window put on the attack:**
   `chargedThrough("quick-to-master")`. **At your Inferior:** `targetsInferior`. **Something else had while possessed:** `givenWithPossession: true` on an Awakening; `grantsRacialOf: possessor`, a Racial Trait of theirs.
 - **A Weapon you design** (the Divine Tool): `grantsWeapon: slashing`, `grantsWeaponDesign: true`, with `grantsWeaponGrade`, `Name` and `Qualities`; `allow weapon.noDesignPenalty`, `wieldsDesign("<trait>")`, `drawDesign(<trait>)` a copy

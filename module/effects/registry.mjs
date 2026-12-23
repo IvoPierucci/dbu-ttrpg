@@ -1310,13 +1310,14 @@ function sharedWith(actor, entry, b, shared) {
 
 /**
  * The other blocks of the same printed effect - `effect 3` on two of them - which share its limit: Warrior's Pride's
- * "[Triggered/Raging, Triggered/Power, 1/Encounter]" is once between the two.
+ * "[Triggered/Raging, Triggered/Power, 1/Encounter]" is once between the two. Not one with no limit written on it: what only carries the effect
+ * on - Prismatic Light (5)'s Counter Action as the next Combat Round starts, what Dark Ki's Raging State costs each - is no use of it.
  */
 function siblings(program, b) {
   const number = b.modifiers?.effect;
   if (!number) return [];
-  return (program.blocks ?? []).filter(other => (other.index !== b.index) && (other.modifiers?.effect === number))
-    .map(other => other.index);
+  return (program.blocks ?? []).filter(other => (other.index !== b.index) && (other.modifiers?.effect === number)
+    && (other.budget?.round || other.budget?.encounter)).map(other => other.index);
 }
 
 /**

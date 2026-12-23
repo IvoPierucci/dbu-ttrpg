@@ -482,6 +482,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
     [MANEUVERS.maneuverKiCost(basic, null, cheap([])), MANEUVERS.maneuverKiCost(basic, null, cheap([buff("basicAsSignature")])),
      MANEUVERS.maneuverKiCost({ ...basic, id: "probe-maneuver" }, null, cheap([buff("basicAsSignature")]))], [6, 4, 6]);
   const conditions = read("module", "effects", "conditions.mjs");
+  // The third, a Strike Roll of it made again (chat.mjs strikeAgain).
   check("asked by every effect that asks - its rolls, its Strike and Wound, its Energy Charges' Category, what it damaged, an effect's own question",
     [(chat.match(/signatureRoll: effectSignature\(attacker, attack\),/g) ?? []).length,
      chat.includes('combatDiceGroups(attacker, null, "strike", effectSignature(attacker, attack)),'),
@@ -492,7 +493,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
      chat.includes('(customBuffBasicIsSignature(attacker.system, attack.maneuverId) && (Number(attacker.system.effects?.slots?.["strike.signature"]?.add) || 0))'),
      chat.includes('|| customBuffBasicIsSignature(actor.system, maneuver.id))'),
      conditions.includes("|| customBuffBasicIsSignature(scope.data, scope.context?.maneuver?.id),")],
-    [2, true, true, true, true, true, true, true, true]);
+    [3, true, true, true, true, true, true, true, true]);
   check("and never by a Signature Technique's own rules: the size of its Energy Charges' dice still asks the attack itself",
     chat.includes("DBUCharacterData.energyChargeDie(attack.signature, attack.chargeCategories ?? 0);"), true);
 }

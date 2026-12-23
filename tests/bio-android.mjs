@@ -243,8 +243,8 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     + "Adaptation Points counted together for the Category, once an Encounter",
     [MO.includes('{ key: "adaptation-gained",'), RT.includes('["adaptation", "adaptation-gained"]'), RT.includes('"sunlight", "adaptation"]'),
      CH.includes('.stacksGained(actor, ["adaptation"], { adaptation: 1 });'), CH.includes("...(slot ? { rollKind: slot } : {})"),
-     CH.includes('await answerFor(attacker, "critical-scored", { rollKind: "wound" });'),
-     CH.includes('await answerFor(attacker, "critical-scored", { rollKind: "strike", attackRoll: true });'),
+     CH.includes('const turned = await criticalTurned(attack, attacker, side, wound, "wound");'),
+     CH.includes('const turned = await criticalTurned(attack, attacker, side, strike, "strike");'),
      CH.includes("const spent = (Number(attack.result?.strike?.adapted) || 0) + (Number(wound?.adapted) || 0);"),
      CH.includes("+ (attack.impaled ? 1 : 0) + (designed ? 1 : 0);")],
     [true, true, true, true, true, true, true, true, true]);

@@ -1568,7 +1568,8 @@ export async function gainTemporaryAwakening(actor, id, level = 1) {
  * may let stay - kept, said on its row with Keep and End (keepTemporary, endTemporary).
  */
 export async function endTemporaryAwakenings(actor) {
-  for (const item of transformationItems(actor).filter(each => (Number(each.system?.temporaryStacks) || 0) > 0)) {
+  // Not one had with a Possession (Tuffle Hybrid (3)): it goes as that ends (chat.mjs endPossession).
+  for (const item of transformationItems(actor).filter(each => ((Number(each.system?.temporaryStacks) || 0) > 0) && !each.getFlag?.("dbu-ttrpg", "withPossession"))) {
     if ((Number(item.system.temporary) || 0) >= 2) await endTemporary(actor, item.id);
   }
 }

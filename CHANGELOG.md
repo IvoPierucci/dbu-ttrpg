@@ -19,6 +19,9 @@ What each version brought, in broad strokes. Every change is described in its co
   **Super Saiyan Resurgence**'s Golden Blood, Golden Cells and Golden Whiskers work.
 - **Dark Ki** (any Race, Enhancement, a Variant of Evil Aura), its 3 Grades with its two Mastery Traits. **Dark Ki: Unleashed** has what waited on it.
 - **Tuffleization** (Neo-Tuffle, Lesser Awakening): whoever is possessed by one with it has it too while they are, with a Primary Racial Trait of theirs to choose and the Tuffleized Form.
+- Resplendent Watcher's Prismatic Light (5): the Counter Action it gives as a Combat Round starts no longer takes that Round's one use of it.
+- A Critical Result a Karmic Effect, a nudge or a declaration turns a Combat Roll into sets off what scoring one does (Offensive Design (3), Evolved Right Eye, Devilish Divinity (4)...), as one rolled did.
+- A Strike Roll made again - Homing, Focused Strike, Majin Mishaps, Combination's Additional Strikes - keeps the Critical Target and Natural Result its Weapon, Profile and declaration gave the first.
 - Stacks held past a maximum that something was raising come down to it as that ends: a mark that ran out, a State or a Transformation left.
 - **The Tier of Power Limit:** the Tier of Power Extra Dice are applied one additional time at most, however many effects or Aspects say so - Super Saiyan Form and Super Tuffle together gave two before.
   What says it ignores the limit still does, and so does a Custom Buff.

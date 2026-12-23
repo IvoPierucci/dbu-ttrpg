@@ -415,7 +415,7 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   check("no button of an attack not rolled yet drawn past where such a card stops", [stops > 0, drawn.indexOf("stepInButtons(") < stops, unseen], [true, true, []]);
   check("a Botch or a Critical Result taken after the roll: once an Encounter each, the Botch offered on a Strike that hit too, its Energy Charge on the attack",
     [CH.includes('slot: "strike.declareBotch", roll: "Strike Roll", verb: "declareBotch", perEncounter: true'), CH.includes('slot: "wound.declareCritical", roll: "Wound Roll", verb: "declareCritical", perEncounter: true'),
-      CH.includes("for (const effect of found.options.filter(each => each.wonToo)) {"), CH.includes("energyCharges: (Number(attack.energyCharges) || 0) + given.charge")], [true, true, true, true]);
+      CH.includes("for (const effect of found.options.filter(each => each.wonToo)) {"), CH.includes("energyCharges: (Number(turned.energyCharges ?? attack.energyCharges) || 0) + given.charge")], [true, true, true, true]);
   check("a flag's effect named by its own name (Frenzied Assault's Clash said \"Exploit\"), a Clash lost asked of what wins it, an Ally's place taken on an attack's card, stacks back with what is not taken",
     [CH.includes('if (typeof slot !== "boolean") return "Exploit";'), CH.includes("|| await lostClashWon(clash, challenger, defender,"), CH.includes("    stepInButtons(message, container, attack);\n"),
       UM.includes("const [stack, many] = String(getTrait(maneuver.id)?.stacksCost")], [true, true, true, true]);
@@ -688,6 +688,14 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   const declared = (paid, id = "x") => CHAT.declarationMomentPreview(me, { attackingManeuver: true, divinePaid: paid, targets: [foe], maneuver: { id, attacking: true, tags: (id === "s") ? ["signature"] : [], signature: id === "s" } });
   check("(3) Divine Ki for its Ki Point Cost: 1 on the Natural Result of its Strike and Wound", [declared(true).naturalUp, declared(false).naturalUp ?? 0], [1, 0]);
 
+  // --- A Critical Result a roll is turned into, or out of (Devilish Divinity (4))
+  const eager = demon(0), scoring = REG.reactiveFor(eager).filter(entry => entry.program.blocks[0].moment === "critical-scored").map(entry => entry.blockId), flagOf = eager.getFlag.bind(eager);
+  eager.getFlag = (scope, key) => (key === "automatic") ? scoring : flagOf(scope, key);
+  const turned = (before, after, kind, more = {}) => CHAT.criticalTurned({ attackerUuid: eager.uuid, energyCharges: 2, foundation: "energy", ...more }, eager, { outcome: before }, { outcome: after }, kind);
+  check("a roll turned into a Critical Result: the Energy Charge, on the attack for a Strike, once; turned out of it, off", [await turned("", "critical", "strike"), await turned("", "critical", "strike", { criticalCharged: true }), await turned("critical", "critical", "strike"),
+    await turned("", "critical", "wound"), await turned("critical", "", "strike", { criticalCharged: true }), await turned("critical", "", "strike"), await turned("", "critical", "strike", { attackerUuid: "Actor.other" })],
+    [{ criticalCharged: true, energyCharges: 3 }, {}, {}, { criticalCharged: true }, { criticalCharged: false, energyCharges: 1 }, {}, {}]);
+
   // --- The Divine Tool
   const { UNSPENT } = RT;
   const file = getTrait(TOOL);
@@ -707,6 +715,8 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   check("(4) no Weapon Penalty; Demon Edge's 6 against the Branded while Devilish Divinity (2) is in effect - neither for another", [mine, bare].map(each => [each.strike.some(part => part.label === "Weapon Penalty"), each.criticalVs]),
     [[false, { branded: 6 }], [true, {}]]);
   const CH = read("module", "chat.mjs");
+  check("wired: a Strike Roll made again as the first was asked for - Homing, Focused Strike, Majin Mishaps, the Additional Strikes", [(CH.match(/strikeAgain\(attacker, attack, /g) ?? []).length, (CH.match(/\.\.\.again\.rules,/g) ?? []).length,
+    (CH.match(/\.\.\.again\.lent/g) ?? []).length, CH.includes("    ...rules\n  };")], [5, 3, 4, true]);
   check("wired: a Critical Result's Energy Charge on the attack, once; Demon Edge on both rolls; Broken in Branded's place", [CH.includes("criticalCharge: attack.criticalCharged ?"), CH.includes("...(strike.criticalCharged ? { criticalCharged: true, energyCharges:"),
     (CH.match(/\)\(sharpTarget\(attacker, attack, /g) ?? []).length, CH.includes("? [either] : named;"),
     (CH.match(/\.\.\.apart\.filter\(each => each\.uuids\.includes\(/g) ?? []).length], [true, true, 2, true, 2]);
@@ -768,7 +778,11 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
 
   const held = REG.reactiveFor(inIt("dark-ki", { system: { ...res({ evilpoints: 30 }), states: { raging: 1 } } })).filter(entry => /raging/.test(JSON.stringify(entry.program)))
     .map(entry => [entry.program.blocks[0].moment, entry.program.blocks[0].modifiers?.effect ?? 0]);
-  check("what keeps the Raging State is not one of its uses: no block of that effect", held, [["power", 6], ["start-of-round", 0]]);
+  check("what keeps the Raging State is a block of the same effect", held, [["power", 6], ["start-of-round", 6]]);
+  const usesAfter = (stage, moment, index, per) => { const actor = stage === "dark-ki" ? inIt("dark-ki") : on(stage); const block = REG.reactiveFor(actor).find(entry => (entry.program.blocks[0].moment === moment) && !entry.program.blocks[0].budget?.[per] && (entry.program.blocks[0].modifiers?.effect === index));
+    actor.updateSource({ system: { talentUses: { [per]: [block.blockId] } } }); actor.reset();
+    return REG.reactiveFor(actor).filter(entry => (entry.program.blocks[0].modifiers?.effect === index) && entry.program.blocks[0].budget?.[per]).every(entry => entry.available); };
+  check("and takes none of its uses: Dark Ki's Raging State each Combat Round, Prismatic Light (5)'s Counter Action", [usesAfter("dark-ki", "start-of-round", 6, "encounter"), usesAfter("resplendent-watcher", "start-of-round", 5, "round")], [true, true]);
   check("wired: a Surge priced in stacks takes them", read("module", "use-maneuver.mjs").includes("if (stack) await (await import(\"./chat.mjs\")).spendStacks(actor, stack, Number(many) || 1);"), true);
 
   // --- True Brilliant Evolution, Superior Demon God

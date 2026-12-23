@@ -63,7 +63,6 @@ requires evilpoints.stacks >= 3(bT);
 evilpoints.stacks -= 3(bT);
 enterStateWhileIn(raging);
 
-# Not marked as its 6th: blocks of one effect share its limit, and this would take the Encounter's one.
-[automatic/start-of-round]
+[automatic/start-of-round, effect 6]
 requires inState("raging");
 upkeepWhileIn(raging, evilpoints, (flagged("mark.darkness-graded") ? 3 - $G : 3) * 1(bT));
