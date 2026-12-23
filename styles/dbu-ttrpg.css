@@ -6742,7 +6742,9 @@
 /* They scroll with the wheel, no bar drawn (the owner's). */
 .dbu-tfm-column::-webkit-scrollbar { display: none; }
 .dbu-tfm-column.types, .dbu-tfm-column.races { white-space: nowrap; }
-.dbu-tfm-column.names, .dbu-tfm-column.found { flex: 1 1 0; min-width: 0; border-right: 0; }
+.dbu-tfm-column.types { min-width: 194px; }
+.dbu-tfm-column.races { min-width: 106px; }
+.dbu-tfm-column.names { flex: 1 1 0; min-width: 0; border-right: 0; }
 .dbu-tfm button.dbu-tfm-row { display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; height: auto; min-height: 25px; margin: 0;
   padding: 3px 7px 3px 9px; border: 0; border-bottom: 1px solid #333333; border-radius: 0; background: none; box-shadow: none; color: #cccccc; font: inherit;
   text-align: left; cursor: pointer; }
@@ -6757,9 +6759,7 @@
 .dbu-tfm-arrow { margin-left: auto !important; color: #8f8f8f; font-size: 9px; }
 .dbu-tfm-asks { color: #e0b04a; font-size: 11px; cursor: help; }
 .dbu-tfm-asks.unmet { color: #e06c6c; }
-.dbu-tfm-row em { margin-left: auto; color: #8f8f8f; font-size: 11px; font-style: normal; white-space: nowrap; }
 .dbu-tfm-add { visibility: hidden; margin-left: auto !important; color: #dfe288; font-size: 11px; }
-.dbu-tfm-row em + .dbu-tfm-add { margin-left: 0 !important; }
 .dbu-tfm-row:hover .dbu-tfm-add, .dbu-tfm-row:focus-visible .dbu-tfm-add, .dbu-tfm-row.had .dbu-tfm-add { visibility: visible; }
 .dbu-tfm-row.had .dbu-tfm-add { color: #7fd69c; }
 .dbu-tfm-none { margin: 0; padding: 10px; color: #8f8f8f; }

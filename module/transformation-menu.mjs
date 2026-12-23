@@ -1,7 +1,7 @@
 /**
  * Add a Transformation (the owner's design, 2026-12-23): a small window in the shape of dbu-rpg.com's Transformation Catalog menu - its type, its
  * Race, its name, a column each, opened as the mouse goes over it; each column scrolls by itself. A name clicked is added there and then, and the
- * window stays for the next. A name typed searches every type, in one list.
+ * window stays for the next. A name typed leaves only the types and Races that have something of that name, and those names in them.
  *
  * Nothing is refused: one whose Racial Requirement the character does not meet is dimmed, its "!" red; its Prerequisite is on the "!" too.
  */
@@ -76,6 +76,19 @@ export function menuNames(files) {
     .sort((a, b) => ((Number(a.stage) || 1) - (Number(b.stage) || 1)) || byName(a, b)).map(each => ({ file: each, under: true }))]);
 }
 
+/** Those entries whose name holds what is typed - all of them for nothing typed. */
+export function menuFound(entries, query = "") {
+  const typed = String(query).trim().toLowerCase();
+  return typed ? entries.filter(({ file }) => String(file.name).toLowerCase().includes(typed)) : entries;
+}
+
+/** Of those found, the ones whose name begins with what is typed - all of them where none does. */
+export function menuBest(found, query = "") {
+  const typed = String(query).trim().toLowerCase();
+  const begin = found.filter(({ file }) => String(file.name).toLowerCase().startsWith(typed));
+  return begin.length ? begin : found;
+}
+
 /** Every Transformation that may be offered to that character, with where it is listed - an Adversary's to one alone, an Optional Rule's in play. */
 export function menuEntries(actor) {
   const files = transformationFiles().filter(file => (isAdversary(actor) || !adversaryOnly(file)) && (!file.optionalRule || optionalRule(file.optionalRule)));
@@ -115,19 +128,24 @@ function menuApp() {
       this.adding = new Set();
     }
 
+    /** What is listed now: every one, or those of the name typed. */
+    get listed() {
+      return menuFound(this.entries, this.query);
+    }
+
     /** The Races of a section: Any Race, the character's own, the others by name. */
     races(type) {
       const mine = racesOf(this.actor).length ? racesOf(this.actor) : [this.actor.system.race];
       const own = new Set(mine.map(aspectId));
       const rank = race => !race ? 0 : own.has(aspectId(race)) ? 1 : 2;
-      return [...new Set(this.entries.filter(each => each.type === type).map(each => each.race))]
+      return [...new Set(this.listed.filter(each => each.type === type).map(each => each.race))]
         .sort((a, b) => (rank(a) - rank(b)) || a.localeCompare(b)).map(race => ({ race, mine: rank(race) === 1, other: rank(race) === 2 }));
     }
 
     /** A section opened, on the character's own Race where it has one. */
-    openType(type) {
+    openType(type, among = null) {
       this.type = type;
-      const races = this.races(type);
+      const races = this.races(type).filter(({ race }) => !among || among.some(each => (each.type === type) && (each.race === race)));
       this.race = (races.find(each => each.mine) ?? races[0])?.race ?? "";
     }
 
@@ -159,7 +177,13 @@ function menuApp() {
         else if (button) pick(button, 0);
       });
       root.querySelector("input").addEventListener("input", event => {
-        this.query = event.target.value.trim().toLowerCase();
+        this.query = event.target.value;
+        // Opened where a name begins so - or, with none, holds it: where it stands if that has one, or the first type that has.
+        const best = this.query.trim() ? menuBest(this.listed, this.query) : [];
+        if (best.length && !best.some(each => (each.type === this.type) && (each.race === this.race))) {
+          const type = [this.type, ...MENU_TYPES.map(([key]) => key)].find(key => best.some(each => each.type === key));
+          this.openType(type, best);
+        }
         this.draw();
       });
       return root;
@@ -191,29 +215,23 @@ function menuApp() {
       const escape = Handlebars.escapeExpression;
       const had = new Set(transformationItems(this.actor).map(item => item.system.transformationId));
       const arrow = '<i class="fa-solid fa-chevron-right dbu-tfm-arrow"></i>';
-      const name = (file, { under = false, type = "" } = {}) => {
+      const name = (file, under = false) => {
         const asked = asks(this.actor, file);
         const own = had.has(file.id);
         return `<button type="button" class="dbu-tfm-row${under ? " under" : ""}${asked?.unfit ? " other" : ""}${own ? " had" : ""}" data-tfm-add="${escape(file.id)}">
           <span>${escape(file.name)}</span>${asked ? `<i class="fa-solid fa-circle-exclamation dbu-tfm-asks${asked.unmet ? " unmet" : ""}"
             data-tooltip="${escape(asked.said).replace(/\n/g, "<br>")}" aria-label="${escape(asked.said)}"></i>` : ""}
-          ${type ? `<em>${escape(type)}</em>` : ""}<i class="fa-solid ${own ? "fa-check" : "fa-plus"} dbu-tfm-add"></i></button>`;
+          <i class="fa-solid ${own ? "fa-check" : "fa-plus"} dbu-tfm-add"></i></button>`;
       };
       const column = (kind, rows) => `<div class="dbu-tfm-column ${kind}">${rows}</div>`;
-      let html;
-      if (this.query) {
-        const found = this.entries.filter(({ file }) => String(file.name).toLowerCase().includes(this.query)).sort((a, b) => a.file.name.localeCompare(b.file.name));
-        const labels = Object.fromEntries(MENU_TYPES.map(([key, label]) => [key, label.replace(/s$/, "")]));
-        html = column("found", found.map(({ file, type }) => name(file, { type: labels[type] ?? "" })).join("") || '<p class="dbu-tfm-none">Nothing by that name.</p>');
-      }
-      else {
-        html = column("types", MENU_TYPES.filter(([key]) => this.entries.some(each => each.type === key)).map(([key, label]) =>
+      const listed = this.listed;
+      const html = !listed.length ? '<p class="dbu-tfm-none">Nothing by that name.</p>'
+        : column("types", MENU_TYPES.filter(([key]) => listed.some(each => each.type === key)).map(([key, label]) =>
           `<button type="button" class="dbu-tfm-row${(key === this.type) ? " open" : ""}" data-tfm-type="${key}"><span>${escape(label)}</span>${arrow}</button>`).join(""))
           + column("races", this.races(this.type).map(({ race, mine, other }) => `<button type="button" class="dbu-tfm-row${(race === this.race) ? " open" : ""}${
             mine ? " mine" : ""}${other ? " other" : ""}" data-tfm-race="${escape(race)}"><span>${escape(plural(race))}</span>${arrow}</button>`).join(""))
-          + column("names", menuNames(this.entries.filter(each => (each.type === this.type) && (each.race === this.race)).map(each => each.file))
-            .map(({ file, under }) => name(file, { under })).join(""));
-      }
+          + column("names", menuNames(listed.filter(each => (each.type === this.type) && (each.race === this.race)).map(each => each.file))
+            .map(({ file, under }) => name(file, under)).join(""));
       const shown = `${this.type}|${this.race}|${this.query}`;
       const scrolled = Object.fromEntries([...this.columns.children].map(each => [each.classList[1], each.scrollTop]));
       const focused = this.columns.contains(document.activeElement) ? { ...document.activeElement.dataset } : null;

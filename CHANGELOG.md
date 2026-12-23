@@ -7,7 +7,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **Add a Transformation** is a small window in the shape of the site's Transformation Catalog menu: its type, its Race and its name, a column each, opened as the mouse goes over it, each with its
   own scroll. Your Race comes first, in yellow; a click on a name adds it and the window stays open for the next. The "!" beside a name says its Prerequisite, red where it or the Race is not met - it
-  may be added all the same. Typing a name searches every type.
+  may be added all the same. Typing a name
+  leaves only the types and Races that have something of that name.
 - **Brilliant Evolution** (Arcosian, Legendary Form): Brilliant Plating with its 3 Evolution Traits, Shining Evolution, its two Mastery Traits, Maximum the Overwhelm, and the 19 Brilliant
   Evolution Traits - the one that goes with the Evolution Trait Overwhelming Fighter gave is chosen by itself.
 - **Splendid Evolution** has what waited on it: it is Brilliant Evolution for your effects, with Maximum the Overwhelm and a Brilliant Evolution Trait. One added before this has to be
