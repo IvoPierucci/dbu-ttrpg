@@ -85,11 +85,12 @@ export function menuFound(entries, query = "") {
   return typed ? entries.filter(({ file }) => plain(file.name).includes(typed)) : entries;
 }
 
-/** Of those found, the ones whose name begins with what is typed - all of them where none does. */
+/** Of those found, the one of that very name; or the ones whose name begins with what is typed; or, where none does, all of them. */
 export function menuBest(found, query = "") {
   const typed = plain(query);
+  const exact = found.filter(({ file }) => plain(file.name) === typed);
   const begin = found.filter(({ file }) => plain(file.name).startsWith(typed));
-  return begin.length ? begin : found;
+  return exact.length ? exact : begin.length ? begin : found;
 }
 
 /** Every Transformation that may be offered to that character, with where it is listed - an Adversary's to one alone, an Optional Rule's in play. */
@@ -189,7 +190,7 @@ function menuApp() {
       root.querySelector("input").addEventListener("input", event => {
         clearTimeout(waiting);
         this.query = event.target.value;
-        // Opened where a name begins so - or, with none, holds it: where it stands if that has one, or the first type that has.
+        // Opened where one is of that name, or begins so, or holds it: where it stands if that has one, or the first type that has.
         const best = this.query.trim() ? menuBest(this.listed, this.query) : [];
         if (best.length && !best.some(each => (each.type === this.type) && (each.race === this.race))) {
           const type = [this.type, ...MENU_TYPES.map(([key]) => key)].find(key => best.some(each => each.type === key));

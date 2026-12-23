@@ -6736,6 +6736,7 @@
 .dbu-tfm { display: flex; flex-direction: column; height: 100%; min-height: 0; font: 13px/1.2 "Open Sans", "Signika", sans-serif; }
 .dbu-tfm input.dbu-tfm-search { flex: 0 0 auto; width: 100%; height: 26px; padding: 0 8px; border: 0; border-bottom: 1px solid #3b3b3b; border-radius: 0;
   background: #1b1b1b; color: #cccccc; box-shadow: none; outline: 0; }
+.dbu-tfm input.dbu-tfm-search::placeholder { color: #8f8f8f; }
 .dbu-tfm input.dbu-tfm-search:focus { border-bottom-color: #dfe288; }
 .dbu-tfm-columns { flex: 1; display: flex; min-height: 0; }
 .dbu-tfm-column { flex: 0 0 auto; overflow-x: hidden; overflow-y: auto; border-right: 1px solid #3b3b3b; scrollbar-width: none; }
