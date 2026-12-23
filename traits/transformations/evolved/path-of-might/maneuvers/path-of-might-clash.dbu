@@ -10,6 +10,8 @@ usageLimit: 1/round
 special: true
 # During your turn or an Ally's turn: said, the table's to keep to.
 stacksCost: superpower 1
+# Nobody to Clash with - an Ally targeted -: the stack and the use back.
+handsOver: all
 says: >
   Target the Opponent first. During your turn or an Ally's turn.
 source: Core Rule
@@ -25,4 +27,4 @@ text: >
 ---
 
 [on used]
-areaClash(might, targets, guard-down, broken, turn);
+areaClash(might, oneTarget, guard-down, broken, turn);

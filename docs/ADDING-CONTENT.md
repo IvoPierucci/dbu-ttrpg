@@ -213,7 +213,7 @@ Special Maneuver.
 - **A Clash another opened, lost - "you may ... to win that Clash instead":** `[triggered/clash-lost, ..., chosen]`, `requires clashWith("cognitive", "corporeal")` (or `"might"`), its price, `clash.winInstead = true;`.
 - **What a declaration puts on its attack:** `attack.damageAttributeAgain += 1`, `attack.hits = true`, `attack.lethal = true` (never reduced), `attack.damageAttribute.agility = true`, `attack.advantage.charging-assault = true`.
   Any time another Attribute may be the Damage Attribute: `allow damageAttribute.may.personality`, its Wound with it `damageAttribute.mayWound.personality`.
-- **A stack lost only once the attack is over:** `oweStacks(superpower, 1)`. **A mark of one Attacking Maneuver of yours:** `attackMark: true` in its file (`counterMark: true` for one of a Counter Maneuver of yours).
+- **A stack lost only once the attack is over:** `oweStacks(superpower, 1)` - and what else spends them asks `stacksFree("superpower", 1)`, that one spent already. **A mark of one Attacking Maneuver of yours:** `attackMark: true` in its file (`counterMark: true` for one of a Counter Maneuver of yours).
 - **Against one suffering from a Condition:** `combatRolls.vsSuffering.<id>`; `attackerSuffers`, `struckSuffers`, `knockedSuffers`, `targetsAllSuffer`, `opponentSuffers` ask it. How many Super Stacks: `superStackCount`.
 
 ### Gear, Qualities and Environments

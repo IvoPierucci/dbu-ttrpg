@@ -49363,12 +49363,15 @@ export async function areaClash(actor, kind, size, outcomes = [], { bySpecial = 
   const gap = (SPHERE_RADIUS[size] ?? SPHERE_RADIUS.standard) - 1;
   // `targets`: a Sphere centered on a Square you target - Guerilla Combat's - which Opponents it takes in the table's, on the map: the
   // Opponents you have targeted.
-  const others = (size === "targets")
-    ? [...new Map(Array.from(game.user?.targets ?? []).map(token => token.actor).filter(other => other && areOpponents(other, actor))
-      .map(other => [other.uuid, other])).values()]
+  // `oneTarget`: one of them alone - "target an Opponent and make a Might Clash against them" (Chosen by Power (4)).
+  const others = ["oneTarget", "targets"].includes(size)
+    ? [...new Map(Array.from(game.user?.targets ?? []).map(token => token.actor).filter(other => other && (other.uuid !== actor.uuid) && areOpponents(other, actor))
+      .map(other => [other.uuid, other])).values()].slice(0, (size === "oneTarget") ? 1 : undefined)
     // `all`: "you may target all Opponents" (Form of Demonic Power (6)).
     : (size === "all") ? opponentsOnScene(actor).filter(other => !other.system?.defeated) : opponentsWithin(actor, gap);
-  if (!others.length) return ui.notifications.info(`${actor.name}: no Opponent ${(size === "targets") ? "targeted" : (size === "all") ? "on the scene" : "within the Sphere"}.`);
+  // Nobody: said, and nothing used up.
+  if (!others.length) ui.notifications.info(`${actor.name}: no Opponent ${["oneTarget", "targets"].includes(size) ? "targeted" : (size === "all") ? "on the scene" : "within the Sphere"}.`);
+  if (!others.length) return (await import("./effects/moments-runtime.mjs")).UNSPENT;
   const halfMight = Math.floor((Number(actor.system.might) || 0) / 2);
   // `fullMight`: "those Opponents have their Life Points reduced by your Might" - the whole of it.
   const fullMight = Math.max(0, Number(actor.system.might) || 0);

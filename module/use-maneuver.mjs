@@ -6641,7 +6641,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Priced in stacks of a Resource - its file's `stacksCost: overwhelm 2` (Coup de Grace (2), Mutant's Resilience (2)): not used without them.
   {
     const [costName, costCount] = String(getTrait(maneuver.id)?.stacksCost ?? "").trim().split(/\s+/);
-    if (costName && ((Number(actor.system.resources?.[costName]?.stacks) || 0) < (Number(costCount) || 1))) {
+    if (costName && ((await import("./effects/conditions.mjs")).freeStacks(actor, costName) < (Number(costCount) || 1))) {
       ui.notifications.warn(`${maneuver.name} spends ${Number(costCount) || 1} stacks of ${costName} - ${actor.name} has not got them.`);
       return false;
     }

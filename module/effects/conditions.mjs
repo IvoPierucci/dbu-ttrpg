@@ -492,6 +492,8 @@ const PREDICATES = {
    * Do these Resources come to at least this many stacks between them - Blood of the Warrior's "6+ stacks of Battle Born" - with what counts
    * as one of them: Divine Battle Born, True Power's Power (the owner's, 2026-12-21; amounts.mjs stacksCounted).
    */
+  /** So many stacks of a Resource not spent already: one owed till an attack is over (chat.mjs oweStacks) is held, and is not there to spend again. */
+  stacksFree: (scope, name, amount) => freeStacks(scope.data?.parent, String(name?.value ?? name ?? "")) >= Math.max(1, Number(amount) || 1),
   stacksAtLeast: (scope, amount, ...names) => stacksCounted(scope.data, names.map(name => String(name).toLowerCase())) >= (Number(amount) || 0),
 
   /** Their own stacks alone, nothing that only counts as them: a maximum reached (Saiyan Soul (2)). */
@@ -1223,6 +1225,12 @@ const PREDICATES = {
 };
 
 /** The targets of the Maneuver being resolved (context `targets`, else `target`), as Actors. */
+/** The stacks of a Resource somebody may spend: those held, less those owed till an attack is over (`stacksOwed`, chat.mjs oweStacks). */
+export function freeStacks(actor, resource) {
+  const key = String(resource ?? "").toLowerCase();
+  return Math.max(0, (Number(actor?.system?.resources?.[key]?.stacks) || 0) - (Number(actor?.getFlag?.("dbu-ttrpg", "stacksOwed")?.[key]) || 0));
+}
+
 /** That Combat Condition on a Character, by its id - none, no. */
 function suffers(who, id) {
   return (Number(who?.system?.conditions?.[String(id?.value ?? id ?? "").toLowerCase()]) || 0) > 0;

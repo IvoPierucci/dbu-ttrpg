@@ -381,6 +381,19 @@ const part = (actor, slot, source) => (actor.system.effects.slots[slot]?.parts ?
   check("Temporal Ascension (6): Slowed for the one hit while Slowed alone, not another it knocked through", [asks(slow), asks(quick)], [true, false]);
 }
 
+{
+  const actor = on("path-of-might", "monster-form", { system: { resources: { superpower: { stacks: 1, max: 3 } } } });
+  const before = [COND.freeStacks(actor, "superpower"), slotOf(actor, "maneuver.path-of-might-clash")];
+  await CHAT.oweStacks(actor, "superpower", 1);
+  actor.reset();
+  check("Chosen by Power (5)(6): a stack spent and not lost yet is held - its (2) with it - and pays for nothing else",
+    [before, [COND.freeStacks(actor, "superpower"), slotOf(actor, "maneuver.path-of-might-clash") || null], Boolean(part(actor, "might", "Chosen by Power"))], [[1, true], [0, null], true]);
+  const { UNSPENT } = RT;
+  globalThis.ui ??= {}; ui.notifications = { ...(ui.notifications ?? {}), info: () => {} };
+  game.user.targets = new Set([{ actor }]);
+  check("Chosen by Power (4): one Opponent, and nobody to Clash with uses nothing up", [(await CHAT.areaClash(actor, "might", "oneTarget", ["broken", "turn"])) === UNSPENT, getTrait("path-of-might-clash").handsOver], [true, "all"]);
+}
+
 // --- Pinned: what is drawn on cards, which no harness here reaches ---------------------------------------------------------------------------------
 {
   const CH = read("module", "chat.mjs"), UM = read("module", "use-maneuver.mjs");

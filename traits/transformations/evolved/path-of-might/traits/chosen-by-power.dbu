@@ -37,34 +37,34 @@ if (hasResource("superpower") && superpower.stacks >= 3) {
     might += 1(T);
 }
 
-# (4) A stack for a Might Clash at an Opponent, once a Round: its own Maneuver (maneuvers/).
+# (4) A stack for a Might Clash at an Opponent, once a Round: its own Maneuver (maneuvers/). One spent through (5) or (6) and not lost yet is spent.
 [passive, effect 4]
-if (hasResource("superpower") && superpower.stacks >= 1) {
+if (stacksFree("superpower", 1)) {
     allow maneuver.path-of-might-clash;
 }
 
 # (5) An Attacking Maneuver, once a Round: a stack for your Might on its Wound Roll - ticked as it is declared, the stack lost once it is over.
 [triggered/declare-maneuver, 1/round, effect 5]
-requires attackingManeuver && superpower.stacks >= 1;
+requires attackingManeuver && stacksFree("superpower", 1);
 attack.woundAdd += might;
 oweStacks(superpower, 1);
 
 # (6) Targeted by an Opponent's Attacking Maneuver, once a Round: a stack for the Defend's Power Flare with no Counter Action, your Might on its Wound
 # Roll (its mark, conditions/) - ticked in Declare Defense, the stack lost once that attack is over.
 [triggered/counter-maneuver, 1/round, effect 6]
-requires counterManeuver("defend") && defendingWith("powerFlare") && byOpponent && superpower.stacks >= 1;
+requires counterManeuver("defend") && defendingWith("powerFlare") && byOpponent && stacksFree("superpower", 1);
 allow counter.free;
 gain(super-power-flare-mark);
 oweStacks(superpower, 1);
 
 # (7) The Power Up, once an Encounter: 2 stacks for every Combat Condition off but Pinned and Suffocating.
 [triggered/power, 1/encounter, effect 7]
-requires superpower.stacks >= 2 && conditionedBesides("pinned", "suffocating");
+requires stacksFree("superpower", 2) && conditionedBesides("pinned", "suffocating");
 superpower.stacks -= 2;
 clearConditions(pinned, suffocating);
 
 # (8) A Might Clash an Opponent opened, lost, once an Encounter: a stack to win it instead - asked as it is lost (chat.mjs lostClashWon).
 [triggered/clash-lost, 1/encounter, chosen, effect 8]
-requires clashWith("might") && byOpponent && superpower.stacks >= 1;
+requires clashWith("might") && byOpponent && stacksFree("superpower", 1);
 superpower.stacks -= 1;
 clash.winInstead = true;
