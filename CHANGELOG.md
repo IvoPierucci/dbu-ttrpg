@@ -31,6 +31,8 @@ What each version brought, in broad strokes. Every change is described in its co
   good when they ran out. They end whole now. One already stuck on a character is taken off by hand, among its Conditions.
 - What is paid with Divine Ki, given an Energy Charge by Quick to Master, or of the Glass Profile (Glass Genes (5)) is asked in the attack window with the rest and counted in its Strike and Wound, not in a window after it.
 - A Condition a Clash gave, where it is made again and lost, is taken back even where something keeps it (Branded).
+- Treated as Healthy "for all of your effects" (Arrogant and Unstoppable (2)): what gives something for each Health Threshold you are below, or asks for one from the code, finds none
+  either, not only what a Trait's file asks.
 - While Heart of Courage (5) lasts, what an Opponent's effects ask for by name - Branded, Shaken, Slowed, Impaired - does not find it on you either; nor Guard Down with Directed Anger (1).
 - Drawing the Divine Tool leaves alone the one of a duplicate, of a Fission's other half or of another token of the same Actor.
 - An attack cancelled before it was rolled no longer keeps its "Declare Defense" button.

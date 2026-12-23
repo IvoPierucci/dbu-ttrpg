@@ -324,6 +324,10 @@ export function customBuffAmounts(actor, id) {
  */
 export function customBuffThresholdFor(system, key) {
   const keys = ["healthy", "bruised", "injured", "critical"];
+  // "You may treat yourself as if you are in the Healthy Health Threshold for all of your effects" (Arrogant and Unstoppable (2)): what counts the
+  // Thresholds they are below finds none, as `belowThreshold` does (conditions.mjs). Not Divine Physique (3)'s "in addition to whatever Health
+  // Threshold you are in": the one they are in is there still - its (2) asks for that one (`trulyHealthy`).
+  if (system?.effects?.slots?.["threshold.asHealthy"] === true) return "healthy";
   // This Pain Will Make Me Stronger...! (2): "You are always considered to be under the Critical Health Threshold for your effects
   // (regardless of your current Life Points and Health Threshold)" - set as the character is read (actor-character.mjs).
   if (system?.alwaysCritical === true) return "critical";

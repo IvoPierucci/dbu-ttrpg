@@ -695,6 +695,15 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   const declared = (paid, id = "x") => CHAT.declarationMomentPreview(me, { attackingManeuver: true, divinePaid: paid, targets: [foe], maneuver: { id, attacking: true, tags: (id === "s") ? ["signature"] : [], signature: id === "s" } });
   check("(3) Divine Ki for its Ki Point Cost: 1 on the Natural Result of its Strike and Wound", [declared(true).naturalUp, declared(false).naturalUp ?? 0], [1, 0]);
 
+  // --- Healthy "for all of your effects": none to count either (Last Brilliance's `threshold.depth`)
+  const { effectDepth: depthOf, effectThreshold: thresholdOf } = await import(modUrl("custom-buffs.mjs"));
+  const { compile: compiled } = await import(modUrl("effects/parser.mjs"));
+  const truly = compiled("[passive]\nif (trulyHealthy) {\n    strike += 1;\n}").program.blocks[0].statements[0];
+  const trulyOf = data => COND.evaluate(truly.test ?? truly.condition ?? truly.when, { data, errors: [] });
+  const hurt = (slots, superior = 0) => ({ threshold: { key: "injured", depth: 2 }, states: { superior }, effects: { slots } });
+  check("the Health Thresholds they are below, for their effects: 2 at Injured; none as Healthy; as Healthy too in Superior (Divine Physique (3)), the 2 still - and not truly Healthy", [[{}], [{ "threshold.asHealthy": true }], [{ "threshold.healthyInSuperior": true }, 1]]
+    .map(args => [depthOf(hurt(...args)), thresholdOf({ system: hurt(...args) }), trulyOf(hurt(...args))]), [[2, "injured", false], [0, "healthy", true], [2, "injured", false]]);
+
   // --- Heart of Courage (5): none counted for an Opponent's effects - a mark, no Combat Condition, still
   const brave = conditions => ({ uuid: "Actor.brave", system: { conditions, effects: { slots: {} } } });
   check("suffering from it, for an Opponent's effects: not while Heart of Courage lasts; for their own and with nobody asking, yes", [COND.suffers(brave({ branded: 1 }), "branded", me), COND.suffers(brave({ branded: 1, "courage-mark": 1 }), "branded", me),
