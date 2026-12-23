@@ -480,7 +480,7 @@ const who = (tier) => ({
     CHAT.includes('      broken.textContent = `${clash.transfiguration.item || "The Item"} is destroyed`;'),
     true);
   check("by whoever is running the fight, or whoever owns the teacup",
-    CHAT.includes("      && (defender?.isOwner || game.user.isGM)) {"), true);
+    CHAT.includes("      && (fromUuidSync(clash.defenderUuid)?.isOwner || game.user.isGM)) {"), true);
 }
 
 // --- What Item they are, kept where it lasts ---------------------------------------------------------

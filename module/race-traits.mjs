@@ -603,6 +603,20 @@ export async function refreshTraitScripts(actor) {
       ...(((text !== undefined) && (String(text) !== String(item.system?.text ?? ""))) ? { "system.text": String(text) } : {}) };
     if (Object.keys(change).length > 1) changes.push(change);
   }
+  // The Signature Techniques one gives as listed (`grantsTechniques:`): built again where the list has changed - the Saibamen's, 2026-12-23.
+  const { grantedTechniqueItems } = await import("./full-power.mjs");
+  const built = sig => JSON.stringify([sig?.level, sig?.foundation, sig?.profile, (sig?.features ?? []).map(each => [each.id, Number(each.ranks) || 1, each.choice ?? ""])]);
+  for (const item of Array.from(actor?.items ?? []).filter(each => each.type === "racial")) {
+    const set = getTrait(item.flags?.[SCOPE]?.sourceId ?? "")?.grantsTechniques;
+    if (!set) continue;
+    for (const listed of grantedTechniqueItems(String(set), item.id)) {
+      const held = Array.from(actor.items).find(each => (each.type === "maneuver") && (each.name === listed.name) && (each.flags?.[SCOPE]?.grantedBy === item.id));
+      if (!held?.system?.signature || (built(held.system.signature) === built(listed.system.signature))) continue;
+      const { level, foundation, profile, features } = listed.system.signature;
+      changes.push({ _id: held.id, "system.signature.level": level, "system.signature.foundation": foundation, "system.signature.profile": profile,
+        "system.signature.features": features, "system.script": listed.system.script });
+    }
+  }
   if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
   return changes.length + retired.length;
 }

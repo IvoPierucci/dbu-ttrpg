@@ -380,14 +380,19 @@ function applyRequest(request) {
     case "desperate": return game.messages.get(request.messageId)?.setFlag(SCOPE, DESPERATE_FLAG,
       { ...(game.messages.get(request.messageId)?.getFlag(SCOPE, DESPERATE_FLAG) ?? {}), [request.exploiterUuid]: request.state });
     case "karmic": return applyKarmicRecord(request.messageId, request.actorId, request.key);
-    // Power Flare's Ki Wager, chosen in the window that opens once it is hit (the user's), and its Wound Roll, made then - on its line of the card.
-    case "flareWager": {
+    // Power Flare, answered in the window that opens once it is hit (the user's): whose client answers it, its Ki Wager, then its Wound Roll - on
+    // its line of the card. One client at a time, and once.
+    case "flareClaim": case "flareWager": case "flareWound": {
       const card = game.messages.get(request.messageId);
       const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
-      if (!attack?.result?.targets || attack.result.wound) return;
-      return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result, targets: attack.result.targets.map(entry =>
-        (((entry.uuid === request.uuid) && !entry.flareWagered) ? { ...entry, defenceWager: request.wager, defenceFoundation: request.foundation || entry.defenceFoundation,
-          flareWagered: true, counterWound: request.counterWound ?? null } : entry)) } });
+      const own = targetResult(attack ?? {}, request.uuid);
+      if (!own || attack.result.wound) return;
+      if (request.type === "flareClaim" && request.by && flareClaimed(own) && (own.flareClaim.by !== request.by)) return;
+      if ((request.type === "flareWager") && own.flareWagered) return;
+      const changes = (request.type === "flareClaim") ? { flareClaim: request.by ? { by: request.by, at: Date.now() } : null }
+        : (request.type === "flareWager") ? { defenceWager: request.wager, defenceFoundation: request.foundation || own.defenceFoundation, flareWagered: true }
+        : { counterWound: request.counterWound ?? null };
+      return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result, targets: replaceTarget(attack, request.uuid, changes) } });
     }
     // One line of an attack, or one who stepped in, written onto the card as it stands - not over it with the attack as somebody read it before.
     case "attackPart": {
@@ -437,6 +442,11 @@ function applyRequest(request) {
     case "hitUnpending": return applyHitUnpending(request.messageId, request.uuid);
     case "hitDone": return applyHitDone(request.messageId, request.id);
     case "duelHit": return applyDuelHit(request.messageId, request.uuid, request.hit);
+    case "attackConcluded": {
+      const card = game.messages.get(request.messageId);
+      const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
+      return attack ? card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, concluded: true }) : undefined;
+    }
     case "woundHeld": {
       const card = game.messages.get(request.messageId);
       const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
@@ -5493,8 +5503,7 @@ export async function postScan(scanner, scanned, item) {
 /**
  * The scan card's two answers, for whoever plays the one scanned - and the GM.
  *
- * The Check is rolled from their own sheet, at the Difficulty named, the way the Treatment
- * Maneuver's is; this is where they say how it went. Whether they were aware of the scan -
+ * The Check is rolled from their own sheet, at the Difficulty named, from the sheet; this is where they say how it went. Whether they were aware of the scan -
  * and so whether they could make it - is the table's.
  */
 function renderGearScan(message, html) {
@@ -5936,14 +5945,6 @@ export async function sufferGearHazard(victim, hazard) {
   return roll.total;
 }
 
-/**
- * The button that takes a poison off once the Medicine Check has been made.
- *
- * Drawn for whoever used the Maneuver, and for the GM. Not for whoever is Poisoned: the
- * Check is the treater's and so is the call about whether they made it.
- *
- * Gone once it has been pressed, like every other button here that is drawn from a flag.
- */
 /** The Repair card's button, for whoever made the Check - and the GM. */
 function renderRepair(message, html) {
   const repair = message.getFlag(SCOPE, REPAIR_FLAG);
@@ -7076,6 +7077,8 @@ async function resettleCheck(settles, total, against) {
   // Tried again already: that Create is its own card now.
   if (!made?.done || made.done.retried) return;
   // A Stress Test: "after seeing the result" - what lifts one that falls just short, of the new result too.
+  // And with what Desperate Transformation (2) added to this one already.
+  if (settles.kind === "stress") total += Number(made.done.lifted) || 0;
   const success = (total >= against.tn) || ((settles.kind === "stress") && await stressLifted(made, total, against.tn));
   // The same outcome, and - where the total itself is read, World Forging's Hardness - the same total: nothing to redo.
   if ((success === made.done.success) && ((made.done.total === undefined) || (made.done.total === total))) return;
@@ -8093,7 +8096,8 @@ async function luckyHigher(call, before, after) {
   if (!call?.lucky || call.noChance || !(after > before)) return false;
   const holder = fromUuidSync(call.lucky);
   if (!holder) return false;
-  const answered = await fire(holder, "lucky-higher", {}, { quiet: false });
+  const { fireMoment } = await import("./effects/moments-runtime.mjs");
+  const answered = await fireMoment(holder, "lucky-higher", {}, { quiet: false });
   return Boolean(answered?.fired);
 }
 
@@ -9435,10 +9439,7 @@ export async function postManeuver(actor, maneuver,
         // A Ride Buddy's movement, and who it carried: each has 2(bT) against an Exploit it
         // provokes.
         ...(ride ? { [RIDE_FLAG]: ride } : {}),
-        // A poison this Maneuver went after without a Clash, waiting on a roll made off
-        // the sheet. The card carries who it is on, because by the time the Check is made
-        // the only thing that still knows is the card.
-        // The Repair Maneuver's Item, waiting on a Check made off the sheet, as the poison above.
+        // The Repair Maneuver's Item, waiting on a Check made off the sheet: the card carries what it is.
         ...(repair ? { [REPAIR_FLAG]: repair } : {}),
         // A Movement is the one Maneuver somebody else can answer without being aimed at,
         // so its card says who moved and what it took.
@@ -12082,7 +12083,7 @@ export function redoOffers(message, attack, actor) {
  * Wager, a Re-do. Read for anyone, whoever plays them.
  */
 function hitAwaits(message, attack, actor, own) {
-  if ((own.defense === "powerFlare") && !own.flareWagered) return true;
+  if ((own.defense === "powerFlare") && (!own.flareWagered || (!own.counterWound && flareClaimed(own)))) return true;
   if ((own.tides === "offered") && tidesOpen(actor)) return true;
   if (divineMuscleOpen(actor, attack)) return true;
   const counterFree = !(game.combat?.started && (actionsWithin(actor, "counter") < 1)) && !timeFrozen(actor);
@@ -12284,21 +12285,16 @@ async function openHitWindows(message, initials = new Map()) {
     await requestEdit(message, { type: "duelHit", uuid: choice.actor.uuid, hit: choice.duelHit });
     await attackSettles(message, now => typeof targetResult(now, choice.actor.uuid)?.duelHit === "boolean");
   }
-  // Power Flare: its Ki Wager and its Wound Roll at once and for good - the attacker answers it with theirs, not the other way round. Not paid,
-  // nothing rolled and nothing kept: Apply effects again.
-  // What was ticked and spent beside it goes first, then and there: a Form entered on being hit (Power of a God (2)) is on this Wound Roll.
+  // Power Flare: its Ki Wager, what is spent and ticked beside it and its Wound Roll at once and for good - the attacker answers it with theirs,
+  // not the other way round. Its wager not paid: nothing done nor kept for it, Apply effects again.
+  const refused = new Set();
   for (const choice of chosen.filter(each => each.entry.flare && (each.wager !== null))) {
-    if (choice.entry.own && Object.values(choice.spends ?? {}).some(Boolean)) await applyHitSpends(message, choice.actor, choice.entry.own, choice.spends);
-    await armHitTicks(message, choice);
-    choice.spent = choice.spends;
-    choice.triggers = [];
-    choice.spends = {};
-    if (!await rollFlareNow(message, attack, { ...choice, spends: choice.spent })) return;
-    choice.wager = null;
+    if (!await answerFlare(message, attack, choice)) refused.add(choice);
+    Object.assign(choice, { wager: null, triggers: [], spends: {} });
   }
   // Kept on the card, nothing spent (the user's): carried out once the Wound Roll is confirmed - till then, Change. Not hit: nothing to carry out.
   for (const choice of chosen) {
-    if (choice.duelHit === false) continue;
+    if ((choice.duelHit === false) || refused.has(choice)) continue;
     await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid, answer: hitAnswerOf(choice) });
   }
 }
@@ -12371,7 +12367,7 @@ const hitClaimed = new Set();
 function runHitAnswers(message, attack) {
   if (!attack?.result || attack.result.wound || !attack.woundHeld) return;
   // Turned aside by one of them (a won Deflect): no Wound Roll to make, and nothing left to answer.
-  if (!owesWound(attack)) return;
+  if (!owesWound(attack)) return concludeTurned(message, attack);
   const pending = attack.hitPending ?? [];
   if (pending.length) {
     const next = pending[0];
@@ -12404,6 +12400,25 @@ function runHitAnswers(message, attack) {
     console.error("DBU TTRPG | Could not roll the Wound", error);
     hitClaimed.delete(key);
   }), 0);
+}
+
+/**
+ * An attack turned aside once its Wound Roll was confirmed (a Deflect won, a Saviour): nothing to roll, and what goes as an attack is concluded
+ * goes now, once - the Maneuver's use, Concentrated Ki, Overwhelm spent, what lasted for its duration, a Frozen Turn's last attack.
+ */
+function concludeTurned(message, attack) {
+  const roller = woundRoller(attack);
+  const key = `wound:${message.id}`;
+  if (attack.concluded || !roller || (playerOf(roller) !== game.user) || hitClaimed.has(key)) return;
+  hitClaimed.add(key);
+  setTimeout(async () => {
+    await requestEdit(message, { type: "attackConcluded" });
+    const now = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+    await settlePendingUse(message, now);
+    await endConcentrated(now);
+    await spendOverwhelm(now);
+    await frozenTurnAfterAttack(now, message);
+  }, 0);
 }
 
 /** Cancel on a hit's answer (the user's): taken back - Apply effects and the Reroll on the card again, no window opened. */
@@ -12833,7 +12848,9 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
         parts: [{ label: save?.label ?? "Impulsive", value: Number(save?.value) || 0 }] }));
     }
     if (entry.flare) {
-      return show("Wound Roll &middot; Power Flare &middot; now, before theirs", `${formulaHtml(roll.flare.formula)} + <span class="dbu-formula-piece" `
+      // Concentrated Energy (3), as it is ticked.
+      const doubled = element.querySelector('[name="hit-spend-flareDouble"]')?.checked ? Number((entry.spends ?? []).find(row => row.key === "flareDouble")?.value) || 0 : 0;
+      return show("Wound Roll &middot; Power Flare &middot; now, before theirs", `${formulaHtml(roll.flare.formula)}${doubled ? ` + <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="Concentrated Energy (3)">${doubled}</span>` : ""} + <span class="dbu-formula-piece" `
         + `data-tooltip="Ki Wager - set beside the Ki Point Cost">${wager} Ki Wager</span>`);
     }
     // Missed by an Absolute Attack: half of it, against their Soak and Damage Reduction.
@@ -13014,37 +13031,48 @@ async function hitPicker(message, attack, entries, initials = new Map()) {
   }).then(result => (redoPicked ? [redoPicked] : Array.isArray(result) ? result : null));
 }
 
-/**
- * Power Flare answered: its Ki Wager paid and its Wound Roll made, both on its line of the card - "Before your Opponent would roll their
- * Wound Roll, roll your own Wound Roll" -, the attacker's waiting on it (hitAwaits). False where the wager was not paid.
- */
-async function rollFlareNow(message, attack, choice) {
-  const { actor, entry } = choice;
-  // As the card stands now, not as the window opened: rolled already, by whoever else had it open - once, and paid once.
-  const now = message.getFlag(SCOPE, ATTACK_FLAG);
-  if (flaring.has(`${message.id}:${actor.uuid}`) || targetResult(now ?? attack, actor.uuid)?.flareWagered) return true;
-  if (now?.result?.wound) return false;
-  flaring.add(`${message.id}:${actor.uuid}`);
-  try {
-    return await rollFlare(message, attack, choice, { actor, entry });
-  } finally {
-    flaring.delete(`${message.id}:${actor.uuid}`);
-  }
+/** Whose client is answering this Power Flare now: claimed, by somebody still here, not three minutes ago - a page closed halfway frees it. */
+function flareClaimed(own) {
+  const claim = own?.flareClaim;
+  return Boolean(claim?.by && game.users?.get?.(claim.by)?.active && ((Date.now() - (Number(claim.at) || 0)) < 180000));
 }
-const flaring = new Set();
 
-async function rollFlare(message, attack, choice, { actor, entry }) {
-  const wager = Math.min(choice.wager, maxKiWager(actor));
-  // As their line stands: what they ticked beside it is on it by now.
-  const own = targetResult(message.getFlag(SCOPE, ATTACK_FLAG) ?? attack, actor.uuid) ?? entry.own;
-  const counterWound = await flareWound(actor, fromUuidSync(attack.attackerUuid ?? ""), attack, { ...own, defenceWager: wager,
-    concentratedFlare: Boolean(own?.concentratedFlare || choice.spends?.flareDouble) });
-  // Paid as it is written, not before what the roll asks: rolled meanwhile by another who had the window open, theirs stands and nothing is paid.
-  if (targetResult(message.getFlag(SCOPE, ATTACK_FLAG) ?? attack, actor.uuid)?.flareWagered) return true;
-  if ((wager > 0) && !await payEffectKi(actor, wager, { reason: "the Ki Wager" })) return false;
-  await requestEdit(message, { type: "flareWager", uuid: actor.uuid, wager, foundation: entry.own?.defenceFoundation ?? "energy", counterWound });
-  await attackSettles(message, now => Boolean(targetResult(now, actor.uuid)?.flareWagered));
-  return true;
+/**
+ * Power Flare answered in Apply effects - "Before your Opponent would roll their Wound Roll, roll your own Wound Roll": claimed, so two who have
+ * its window open answer it once; its Ki Wager paid - refused, nothing spent and nothing rolled: false; what was spent and ticked beside it
+ * done (a Form entered on being hit is on this roll); and its Wound Roll made. The attacker's waits on it (hitAwaits).
+ */
+const flaring = new Set();
+async function answerFlare(message, attack, choice) {
+  const { actor, entry } = choice;
+  const key = `${message.id}:${actor.uuid}`;
+  const now = () => message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+  const line = () => targetResult(now(), actor.uuid);
+  if (flaring.has(key) || line()?.flareWagered) return true;
+  if (now().result?.wound) return false;
+  flaring.add(key);
+  try {
+    await requestEdit(message, { type: "flareClaim", uuid: actor.uuid, by: game.user.id });
+    await attackSettles(message, fresh => (own => (own?.flareClaim?.by === game.user.id) || flareClaimed(own))(targetResult(fresh, actor.uuid)));
+    if (line()?.flareClaim?.by !== game.user.id) return true;
+    const wager = Math.max(0, Math.min(Number(choice.wager) || 0, maxKiWager(actor)));
+    if ((wager > 0) && !await payEffectKi(actor, wager, { reason: "the Ki Wager" })) {
+      await requestEdit(message, { type: "flareClaim", uuid: actor.uuid, by: "" });
+      return false;
+    }
+    await requestEdit(message, { type: "flareWager", uuid: actor.uuid, wager, foundation: entry.own?.defenceFoundation ?? "energy" });
+    await attackSettles(message, fresh => Boolean(targetResult(fresh, actor.uuid)?.flareWagered));
+    if (entry.own && Object.values(choice.spends ?? {}).some(Boolean)) await applyHitSpends(message, actor, entry.own, choice.spends);
+    await armHitTicks(message, choice);
+    const own = line() ?? entry.own;
+    const counterWound = await flareWound(actor, fromUuidSync(attack.attackerUuid ?? ""), attack, { ...own, defenceWager: wager,
+      concentratedFlare: Boolean(own?.concentratedFlare || choice.spends?.flareDouble) });
+    await requestEdit(message, { type: "flareWound", uuid: actor.uuid, counterWound });
+    await attackSettles(message, fresh => Boolean(targetResult(fresh, actor.uuid)?.counterWound));
+    return true;
+  } finally {
+    flaring.delete(key);
+  }
 }
 
 /** The Triggered effects ticked in Apply effects: armed, their Counter Actions paid, what answers being hit done. */
@@ -13059,10 +13087,14 @@ async function armHitTicks(message, { actor, entry, triggers }) {
 async function applyHitChoice(message, attack, choice) {
   const { actor, entry } = choice;
   if (choice.convert > 0) await convertActions(actor, choice.convert);
-  // What being hit let them spend (hitSpends): paid and on their line before the Wound is rolled.
-  if (entry.own && Object.values(choice.spends ?? {}).some(Boolean)) await applyHitSpends(message, actor, entry.own, choice.spends);
-  await armHitTicks(message, choice);
-  if (entry.flare && (choice.wager !== null) && !await rollFlareNow(message, attack, choice)) return;
+  // What being hit let them spend (hitSpends): paid and on their line before the Wound is rolled; what was ticked - a Power Flare's beside its roll.
+  if (entry.flare && (choice.wager !== null)) {
+    if (!await answerFlare(message, attack, choice)) return;
+  }
+  else {
+    if (entry.own && Object.values(choice.spends ?? {}).some(Boolean)) await applyHitSpends(message, actor, entry.own, choice.spends);
+    await armHitTicks(message, choice);
+  }
   // Using a Counter Maneuver's effects were answered in the window (the user's, 2026-12-05, as Declare Defense's): what was ticked, armed
   // above - nothing asked as the Counter is paid (counterFree, answerCounter read `offersAnswered`).
   const answeredBefore = offersAnswered.moments;
@@ -16455,7 +16487,7 @@ function renderSkillClash(message, html) {
     // know that a teacup broke, so it is pressed by whoever is running the fight - which
     // is also who may spend the Karma Point, since the one being spent is the teacup's.
     if (clash.transfiguration && (clash.transfiguration.stage === "might") && wonIt
-      && (defender?.isOwner || game.user.isGM)) {
+      && (fromUuidSync(clash.defenderUuid)?.isOwner || game.user.isGM)) {
       const broken = document.createElement("button");
       broken.type = "button";
       broken.className = "dbu-clash-button";
@@ -23182,7 +23214,7 @@ async function offerPowerOrTransform(actor, reason, which = ["power-up", "transf
   if (!actor) return;
   const offers = [["power-up", "Power Up"], ["transformation", "Transformation"]].filter(([id]) => which.includes(id)).map(([id, name]) => ({ actorUuid: actor.uuid,
     actorName: actor.name, maneuverId: id, maneuverName: getManeuver(id)?.name ?? name, reason,
-    ownOutOfSequence: id, ...((enteringThrough && (id === "transformation")) ? { enteringThrough } : {}) }));
+    ownOutOfSequence: id, grants: { apart: reason }, ...((enteringThrough && (id === "transformation")) ? { enteringThrough } : {}) }));
   const card = (game.messages?.contents ?? []).findLast(message => message.speaker?.actor === actor.id);
   if (card) {
     // One after the other: put on at once, the second took the first off the card.
@@ -23267,7 +23299,7 @@ export async function insectShellDouble(actor) {
 }
 
 /**
- * Ferocious Assault (2): "If you hit an Opponent with an Attacking Maneuver made through the Basic Attack Maneuver while below the Bruised
+ * Ferocious Assault (2): "If you hit an Opponent with an Attacking Maneuver made through the Basic Attack Maneuver while below the Injured
  * Health Threshold, they gain 1 stack of the Broken Combat Condition until the start of your next turn" - every Opponent that attack hit.
  */
 export async function ferociousBreak(actor, context = {}) {
@@ -37296,7 +37328,7 @@ export async function detonateTechnique(actor, itemId, { auto = false } = {}) {
     maneuverName: `${attack.maneuverName} (${auto ? "Short Delay" : "Detonated"})`,
     targets: targets.map(target => ({ uuid: target.uuid, name: target.name })),
     fixedWound: record.wound,
-    ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false,
+    ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null,
     result: {
       strike: attack.result?.strike ?? null,
       targets: targets.map(target => ({ uuid: target.uuid, defense: "dodge", defenseLabel: "Imminent",
@@ -37347,7 +37379,8 @@ async function personalBomb(actor, attack, centre, wound) {
       targetUuid: caught[0].uuid,
       targetName: caught[0].name,
       fixedWound: wound,
-      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, result: null
+      punchingUp: false,
+      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, result: null
     } } } });
 }
 
@@ -41230,8 +41263,9 @@ async function homingRetry(message, attack, uuid) {
           maneuverName: `${attack.maneuverName} (Rebound)`,
           targets: [{ uuid: next.uuid, name: next.name }],
           targetUuid: next.uuid, targetName: next.name,
+          punchingUp: punchingUp(attacker, next, attack.area ?? null, attack.modifiers),
           homing: { misses, bonus: misses * tier },
-          ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, result: null
+          ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, result: null
         } } } });
       return;
     }
@@ -41315,7 +41349,8 @@ async function postHostileChase(attack, attacker) {
       targets: [{ uuid: attacker.uuid, name: attacker.name }],
       targetUuid: attacker.uuid, targetName: attacker.name,
       urgentWound: true,
-      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false,
+      punchingUp: false,
+      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null,
       result: { strike: attack.result?.strike ?? null, wound: null,
         targets: [{ uuid: attacker.uuid, defense: "dodge", defenseLabel: "Hostile Chase", answer: null,
           hit: true, automatic: true, forced: "Hostile Chase", longRange: 0, analysis: 0, against: 0,
@@ -41652,7 +41687,7 @@ async function rollAttackWoundWork(message, attack) {
     const defence = DEFENCES[own.defense];
 
     // Power Flare: "Before your Opponent would roll their Wound Roll, roll your own Wound Roll" - made as its Ki Wager was set in Apply
-    // effects (rollFlareNow), and on their line since; made here only where nobody answered there. It defends the one who flared and
+    // effects (answerFlare), and on their line since; made here only where nobody answered there. It defends the one who flared and
     // nobody else: beating the Wound Roll takes the Damage off them, and everyone else it reached still takes theirs.
     const counterWound = own.counterWound ?? (defence.answersWound ? await flareWound(target, attacker, attack, own) : null);
 
@@ -46190,8 +46225,8 @@ async function settleDefeat(message, card) {
   }
 
   const { fireMoment } = await import("./effects/moments-runtime.mjs");
-  // Settled: every State left; Will to Survive from here on (combat.mjs registerDefeatHooks).
-  await (await import("./conditions.mjs")).leaveStatesOnDefeat(actor);
+  // Settled: every Transformation and State left; Will to Survive from here on (combat.mjs registerDefeatHooks).
+  await (await import("./conditions.mjs")).leaveAllOnDefeat(actor);
   await actor.setFlag(SCOPE, "defeatSettled", true);
   // Duplicated Items: a Duplicate's Apparel, Accessories and Weapons destroyed with its Defeat.
   await (await import("./minion-make.mjs")).destroyDuplicatedItems(actor);
@@ -47025,6 +47060,8 @@ async function desperateHalving(actor, into, total) {
     `Desperate Transformation: ${actor.name} halves their Life Points - the Stress Test ${total + below} against ${into.requirement}`
     + `${makes ? "" : ", still failed"}`
     + (crossed.length ? `; ${crossed.map(key => DBUCharacterData.THRESHOLDS[key].label).join(", ")} passed, no Reduced Momentum.` : "."))}</div>` });
+  // Not enough: kept, for a Reroll of this Stress Test - its Dice Score is still so much higher.
+  if (!makes) into.lifted = below;
   return makes;
 }
 
@@ -47055,7 +47092,9 @@ async function stressTestFailed(actor, failed = null, leftIds = null, leftStates
     && !T.aspectsOf(item, actor.items).some(aspect => aspect.id === "natural") && (item.id !== keepForm?.id));
   const linesOf = () => Array.from(actor.getFlag?.(SCOPE, "statesWhileLine") ?? []);
   const before = { states: { ...(actor.system.states ?? {}) }, timed: [...(actor.system.timed ?? [])], lines: linesOf() };
+  const hindered = Number(actor.system.conditions?.impediment) || 0;
   const states = lost.length ? (await T.leaveTransformations(actor, lost.map(item => item.id)) ?? []) : [];
+  if (Array.isArray(leftStates) && !hindered && ((Number(actor.system.conditions?.impediment) || 0) > 0)) leftStates.push({ condition: "impediment" });
   if (Array.isArray(leftStates)) leftStates.push(...states, ...T.statesTaken(before, actor.system.states ?? {}, states, lost[0]?.id, linesOf()));
   if (Array.isArray(leftIds)) leftIds.push(...lost.map(item => item.id));
   return lost.map(item => item.name);
@@ -47082,9 +47121,15 @@ async function markStressCheck(rollMessage, outcome, actor, roll, requirement, r
 /** One failed by 1 or 2, lifted by what its character has for it (Unstoppable Legend (2), Enhancement Swap (2)). Whether it was. */
 async function stressLifted(made, total, tn) {
   const actor = fromUuidSync(made?.actorUuid ?? "");
-  if (!actor?.isOwner || (made.kind !== "enter") || !made.into?.itemId) return false;
-  if ((total + 2 >= tn) && await stressLifeForTwo(actor, made.into)) return true;
-  return (total + 1 >= tn) && await stressOneMore(actor, made.into);
+  if (!actor?.isOwner) return false;
+  const T = await import("./transformations.mjs");
+  // To remain in them: the Form it is of, in use or left by the failure.
+  const stayed = (made.kind === "enter") ? null : [...T.transformationsInUse(actor), ...(made.done?.leftIds ?? []).map(id => actor.items.get(id)).filter(Boolean)]
+    .find(item => ["form", "evolved"].includes(T.kindOf(T.fileOf(item))));
+  const into = (made.kind === "enter") ? made.into : (stayed ? { itemId: stayed.id, name: made.names ?? stayed.name } : null);
+  if (!into?.itemId) return false;
+  if ((total + 2 >= tn) && await stressLifeForTwo(actor, into)) return true;
+  return (made.kind === "enter") && (total + 1 >= tn) && await stressOneMore(actor, into);
 }
 
 /** What a Stress Test settled, taken back: entered, left again; failed, its Stress Exhaustion off (not one had before) and what it left put back. */
@@ -47093,12 +47138,19 @@ async function unsettleStress(made) {
   if (!actor || !made.done) return;
   const T = await import("./transformations.mjs");
   if (made.done.success) {
-    if ((made.kind === "enter") && made.into?.itemId && actor.items.get(made.into.itemId)) await T.leaveTransformations(actor, [made.into.itemId]);
+    // And what came in with it (its Linked Enhancement). As if never entered: no Impediment for leaving it (Exhausting).
+    const hindered = Number(actor.system.conditions?.impediment) || 0;
+    const came = [...new Set([made.into?.itemId, ...(made.done.cameIds ?? [])])].filter(id => actor.items.get(id));
+    if ((made.kind === "enter") && came.length) await T.leaveTransformations(actor, came);
+    if (!hindered && ((Number(actor.system.conditions?.impediment) || 0) > 0)) await (await import("./conditions.mjs")).setCondition(actor, "impediment", 0);
     // What it took the place of and a failure would not have taken ("Do not leave this Transformation if you are suffering from Stress
     // Exhaustion" - Natural): in use again.
     const kept = (made.done.leftIds ?? []).map(id => actor.items.get(id)).filter(item => item && !item.system?.active
       && T.aspectsOf(item, actor.items).some(aspect => aspect.id === "natural"));
-    if (kept.length) await actor.updateEmbeddedDocuments("Item", kept.map(item => ({ _id: item.id, "system.active": true })));
+    if (kept.length) {
+      await actor.updateEmbeddedDocuments("Item", kept.map(item => ({ _id: item.id, "system.active": true })));
+      await T.restoreStates(actor, (made.done.leftStates ?? []).filter(entry => kept.some(item => item.id === entry.transformation)));
+    }
     return;
   }
   const { setCondition } = await import("./conditions.mjs");
@@ -47106,7 +47158,9 @@ async function unsettleStress(made) {
   const back = (made.done.leftIds ?? []).filter(id => actor.items.get(id));
   if (back.length) await actor.updateEmbeddedDocuments("Item", back.map(id => ({ _id: id, "system.active": true })));
   // And the States had with them (transformations.mjs releaseStates).
-  if (back.length) await T.restoreStates(actor, (made.done.leftStates ?? []).filter(entry => back.includes(entry.transformation || entry.takenWith)));
+  if (back.length) await T.restoreStates(actor, (made.done.leftStates ?? []).filter(entry => entry.key && back.includes(entry.transformation || entry.takenWith)));
+  // Nor the Impediment leaving them gave (Exhausting).
+  if ((made.done.leftStates ?? []).some(entry => entry.condition === "impediment")) await setCondition(actor, "impediment", 0);
 }
 
 /** And the other outcome given: passed, entered (or stayed in); failed, Stress Exhaustion and what it leaves. Said on its card. */
@@ -47164,7 +47218,8 @@ export async function forcedStressTest(actor, reason = "Stress Test", { less = 0
   const lifted = T.transformationsInUse(actor).find(item => ["form", "evolved"].includes(T.kindOf(T.fileOf(item))));
   if ((roll.total + 2 >= worked.requirement) && lifted && await stressLifeForTwo(actor, { itemId: lifted.id, name: names })) return true;
   // Desperate Transformation (2): to remain in them too - "After rolling for your Stress Test".
-  if (await desperateHalving(actor, { name: names, requirement: worked.requirement }, roll.total)) {
+  const staying = { name: names, requirement: worked.requirement };
+  if (await desperateHalving(actor, staying, roll.total)) {
     await said(true, `${reason}: ${actor.name} passes the Stress Test to remain in ${names} (Desperate Transformation).`);
     return true;
   }
@@ -47173,7 +47228,7 @@ export async function forcedStressTest(actor, reason = "Stress Test", { less = 0
   const leftStates = [];
   const lost = await stressTestFailed(actor, null, leftIds, leftStates);
   await said(false, `${reason}: ${actor.name} fails the Stress Test to remain in ${names} - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`,
-    { leftIds, leftStates, wasExhausted });
+    { leftIds, leftStates, wasExhausted, lifted: staying.lifted ?? 0 });
   return false;
 }
 
@@ -47277,10 +47332,13 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   const rescued = !automatic && (roll.total < into.requirement) && await stressRescue(actor, into.name);
   if (automatic || rescued) return entered();
   if (roll.total >= into.requirement) {
+    const T = await import("./transformations.mjs");
     const usedBefore = T.transformationsInUse(actor).map(each => each.id);
+    const clocks = (actor.system.timed ?? []).filter(entry => (entry.kind === "state") && entry.transformation);
     const card = await entered();
-    const usedNow = new Set(T.transformationsInUse(actor).map(each => each.id));
-    return record(card, true, { leftIds: usedBefore.filter(id => !usedNow.has(id)) });
+    const usedNow = T.transformationsInUse(actor).map(each => each.id);
+    const leftIds = usedBefore.filter(id => !usedNow.includes(id));
+    return record(card, true, { leftIds, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates: clocks.filter(entry => leftIds.includes(entry.transformation)) });
   }
   // Unstoppable Legend (2): "after seeing the result, reduce your Life Points by 1/10th of your Maximum Life Points to increase the Dice
   // Score of that Stress Test by 2" - into one with the Super Saiyan Form Aspect; asked where 2 would make it.
@@ -47297,7 +47355,7 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   const lost = await stressTestFailed(actor, into.itemId ? actor.items.get(into.itemId) : null, leftIds, leftStates);
   return record(await ChatMessage.create({ speaker, content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `${maneuver.name}: ${actor.name} fails the Stress Test for ${into.name} - Stress Exhaustion${lost.length
-      ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` }), false, { leftIds, leftStates, wasExhausted });
+      ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` }), false, { leftIds, leftStates, wasExhausted, lifted: into.lifted ?? 0 });
 }
 
 /**
@@ -48582,7 +48640,8 @@ function renderAttack(message, html) {
   // die, so it is offered on a Strike that landed too.
   // The attacker's Reroll, Homing, Focused Strike, Majin Mishaps, a Critical Strike: the Wound window's "Strike again" (the user's,
   // 2026-12-10). With no one hit there is no Wound to roll: a gold "Strike again" opens it for them alone.
-  if (!result.wound && !owesWound(attack)) {
+  // Not of one turned aside after its Wound Roll was confirmed: it is over.
+  if (!result.wound && !owesWound(attack) && !attack.woundHeld && !deflection(attack)) {
     const attacker = fromUuidSync(attack.attackerUuid);
     if (attacker?.isOwner && strikeAgainOffers(message, attack, attacker).some(offer => !offer.blocked)) {
       const again = document.createElement("button");

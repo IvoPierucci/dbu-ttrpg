@@ -14,6 +14,7 @@ a character has):
     maximumFactor: 1         Maximum Factor
     prerequisites: N/A       Prerequisite(s)
     description: >           the Factor's own paragraph
+    homebrew: yes            one the site keeps in its Homebrew Zone - named "(Homebrew)"
 
 A Factor Trait is written exactly as a Racial Trait is (see traits/races/README.txt),
 `order:` as its Factor lists them. "Factor Traits are considered Racial Traits": taken

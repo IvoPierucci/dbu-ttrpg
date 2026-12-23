@@ -244,9 +244,13 @@ export async function lowerState(actor, key, by = 1) {
 
 /**
  * Defeated (Damage & Recovery): "When you become Defeated, you instantly leave any Transformation or State you are currently in at
- * the time of Defeat" - every State but the Dead Special State, which is what being dead is; their clocks with them.
+ * the time of Defeat" - every Form and Enhancement in use, then every State but the Dead Special State, which is what being dead is; their
+ * clocks with them.
  */
-export async function leaveStatesOnDefeat(actor) {
+export async function leaveAllOnDefeat(actor) {
+  const T = await import("./transformations.mjs");
+  const using = T.transformationsInUse(actor).filter(item => T.kindOf(T.fileOf(item)) !== "awakening").map(item => item.id);
+  if (using.length) await T.leaveTransformations(actor, using);
   const held = Object.keys(actor?.system?.states ?? {}).filter(key => (key !== "dead") && ((Number(actor.system.states[key]) || 0) > 0));
   for (const key of held) await setState(actor, key, 0);
 }

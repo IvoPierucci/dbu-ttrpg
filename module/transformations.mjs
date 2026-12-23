@@ -1970,17 +1970,16 @@ export function stressRequirementFor(actor, item, options = {}) {
     && (kindOf(fileOf(each)) !== "awakening"));
   // An Enhancement into another: the one left goes once the new one is in. Not a Transcended one, in a Form's place - Forms change by Step-by-Step.
   const plain = each => (kindOf(fileOf(each)) === "enhancement") && !each.system?.transcended;
-  // And those a Form entered leaves as it comes in (enterTransformation): the Enhancement its Linked one replaces, one used beside the last Form
+  // And those what is entered leaves as it comes in (enterTransformation): the Enhancement its Linked one replaces, one used beside the last Form
   // alone - counted among the others already.
-  if (kind === "form") {
-    const linked = aspectsOf(item, items).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(aspectId);
+  {
+    const linked = [item, ...stages].flatMap(one => aspectsOf(one, items)).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(aspectId);
     const isLinked = each => linked.includes(each.system?.transformationId) || linked.includes(aspectId(each.name));
     if (transformationItems(actor).some(each => isLinked(each) && !inUse(each))) for (const each of others) if (plain(each) && !isLinked(each)) leaving.add(each.id);
     for (const id of alongsideLeaving(actor, [...leaving], item.id)) leaving.add(id);
   }
-  const outgoing = ((kind === "form") || ((kind === "enhancement") && !(options.transcended ?? item.system?.transcended)))
-    ? transformationItems(actor).filter(each => leaving.has(each.id) && inUse(each) && plain(each)
-      && ((kind === "enhancement") || others.includes(each))) : [];
+  const swapping = (kind === "enhancement") && !(options.transcended ?? item.system?.transcended);
+  const outgoing = transformationItems(actor).filter(each => leaving.has(each.id) && inUse(each) && plain(each) && (swapping || others.includes(each)));
   const worked = combinedRequirement([...new Set([item, ...stages, ...others, ...outgoing])], items, item, { ...options, outgoing: outgoing.map(each => each.id) });
   let { requirement } = worked;
   const parts = [...worked.parts];
@@ -2375,9 +2374,10 @@ export function statesTaken(before, now, states, itemId, lines = []) {
 
 /** Those put back, with the Transformations they are had through (chat.mjs unsettleStress). */
 export async function restoreStates(actor, entries) {
-  const { raiseState } = await import("./conditions.mjs");
+  const { raiseState, stateSumOf } = await import("./conditions.mjs");
   for (const entry of entries ?? []) {
-    const added = await raiseState(actor, entry.key, Math.max(1, Number(entry.levels) || 1));
+    // As many levels as were taken - a State already in is raised one at a time otherwise.
+    const added = await raiseState(actor, entry.key, stateSumOf(actor, entry.key) + Math.max(1, Number(entry.levels) || 1), { upTo: true });
     const { takenWith, noClock, whileLine, ...clock } = entry;
     if (added && whileLine) {
       await actor.setFlag("dbu-ttrpg", "statesWhileLine", [...Array.from(actor.getFlag?.("dbu-ttrpg", "statesWhileLine") ?? []), { state: entry.key, line: whileLine }]);
@@ -2777,6 +2777,7 @@ export async function burstRecovery(actor) {
   if (gain <= 0) return 0;
   await actor.update({ "system.ki.value": held + gain });
   ui.notifications?.info(`${actor.name}: Burst Recovery - ${gain} Ki Points regained.`);
+  if (typeof actor.getFlag === "function") await (await import("./chat.mjs")).answerFor(actor, "ki-regained", { regained: gain });
   return gain;
 }
 

@@ -256,7 +256,7 @@ console.log(`\n${failed} failing`);
     [true, true, true, true, true, true, true, false]);
   check("Hitting in Duels: once chosen it stands; Not hit carries nothing out; the card's being-hit buttons wait for Hit", [
     CHAT.includes('  const own = targetResult(attack, uuid);\n  if (typeof own?.duelHit === "boolean") return;'),
-    CHAT.includes("    if (choice.duelHit === false) continue;\n    await requestEdit(message, { type: \"hitPending\""),
+    CHAT.includes("    if ((choice.duelHit === false) || refused.has(choice)) continue;\n    await requestEdit(message, { type: \"hitPending\""),
     CHAT.includes("return reachedBy(attack, own) && (!(attack?.duelLosers ?? []).includes(own?.uuid) || (own?.duelHit === true));"),
     (CHAT.match(/filter\(each => hitCounts\(attack, each\.own\)\)/g) ?? []).length,
     (CHAT.match(/!hitCounts\(attack, targetResult\(attack, uuid\)\)/g) ?? []).length],

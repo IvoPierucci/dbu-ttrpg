@@ -3560,7 +3560,8 @@ function makeDefinition(item) {
     exploit: item.system.exploit,
     empower: item.system.empower,
     dance: Boolean(item.system.dance),
-    spendsAllActions: Boolean(item.system.spendsAllActions),
+    // Its own (Free Flowing Stance), or a Unique Ability's (Cage of Light).
+    spendsAllActions: Boolean(item.system.spendsAllActions) || (item.system.unique?.spendsAllActions === true),
     noAttackThisRound: Boolean(item.system.noAttackThisRound),
     grapple: item.system.grapple,
     launch: item.system.launch,
@@ -3678,7 +3679,6 @@ function makeDefinition(item) {
     kiCostPerBaseTierChange: Number(item.system.unique?.kiCostPerBaseTierChange) || 0,
     requiresState: item.system.unique?.requiresState ?? "",
     // "All of your remaining Actions (Min. 2)" - Cage of Light.
-    spendsAllActions: item.system.unique?.spendsAllActions === true,
     bluffs: item.system.unique?.bluffs === true,
     devilmite: item.system.unique?.devilmite === true,
     manipulates: item.system.unique?.manipulates === true,
@@ -4518,8 +4518,7 @@ async function recordTailVariant(actor, maneuver, variant) {
  * the same way.
  *
  * The choice comes first because it is what the healing is halved for: "you can reduce the
- * amount of Life Points they gain by 1/2 to make a Skill Clash". Asked while the whole
- * thing can still be taken back.
+ * amount of Life Points they gain by 1/2 to remove the Combat Condition".
  */
 /**
  * What the Repair Maneuver can mend: each Weapon and piece of Apparel the character has, with the
@@ -5733,7 +5732,7 @@ async function treatAlly(actor, ally, maneuver) {
   const chosen = (poisoned ? await askTreatment(actor, ally) : null) ?? { cure: false };
 
   // Battlefield Doctor (2): a Combat Condition off them, asked - said with the healing.
-  const removed = await askDoctorRemoval(actor, ally);
+  const removed = await askDoctorRemoval(actor, ally, chosen.cure ? ["poisoned"] : []);
   const healed = await healAlly(actor, ally, maneuver, chosen.cure, removed);
 
   // "Reduce the amount of Life Points they gain by 1/2 to remove the Combat Condition."
@@ -5793,12 +5792,12 @@ const DOCTOR_KEEPS = Object.freeze(["suffocating", "pinned", "transfigured"]);
  * Battlefield Doctor (2): "When you use the Treatment Maneuver, you may remove a Combat Condition from the target (except
  * Suffocating, Pinned, or Transfigured)." Which, asked, once a Round - spent as one is taken off. Its name, or "".
  */
-async function askDoctorRemoval(actor, target) {
+async function askDoctorRemoval(actor, target, gone = []) {
   if (actor.system.effects?.slots?.["treatment.removeCondition"] !== true) return "";
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   if (actor.getFlag?.("dbu-ttrpg", "doctorRound") === round) return "";
   const { allConditions, setCondition } = await import("./conditions.mjs");
-  const held = allConditions().filter(condition => condition.combatCondition && !DOCTOR_KEEPS.includes(condition.key)
+  const held = allConditions().filter(condition => condition.combatCondition && !DOCTOR_KEEPS.includes(condition.key) && !gone.includes(condition.key)
     && ((Number(target.system.conditions?.[condition.key]) || 0) > 0));
   if (!held.length) return "";
   const { askPlayerChoice } = await import("./chat.mjs");

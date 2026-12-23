@@ -434,11 +434,6 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
     //
     // Required, which the entry marks as no "(R)" here but the Skill list does: no Rank, no
     // roll. So Treatment opens one Rank after Medicine becomes rollable.
-    //
-    // Which makes the Treatment's own refusal for an untrained Medicine unreachable down
-    // this road - two Ranks is one more than the roll needs. It is still live on the other
-    // road, where an effect hands the Maneuver to somebody with no Rank at all, and that is
-    // the only way to meet it.
     medicine:         { label: "Medicine",         attribute: "scholarship", required: true,
                         specialManeuver: "treatment" },
 

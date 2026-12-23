@@ -270,7 +270,7 @@ const TABLE = [
        + "applyAttackDamage), with the Minion as `minionUuid` - Ruler's." },
   { key: "ally-defeated", label: "An Ally is Defeated", provides: [],
     doc: "Fired for each Ally on the scene of whoever is Defeated, with them as `defeatedUuid`, whose Attacking Maneuver did it as "
-       + "`knockerUuid` - a Minion's too, told by `defeatedMinion` (combat.mjs) - Battle Tension's, From the Stars'. What is the "
+       + "`knockerUuid` - a Minion's too, told by `defeatedMinion` (combat.mjs); `defeatedFirstTime`, their first Defeat this Combat Encounter (`defeatedFirst`) - Battle Tension's, From the Stars'. What is the "
        + "player's is asked in a window first." },
   { key: "ally-knocked", label: "An Ally is knocked through a Health Threshold", provides: [],
     doc: "Fired for each Ally on the scene of whoever is knocked through a Health Threshold, by anything, with them as `knockedUuid` "

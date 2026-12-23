@@ -1719,7 +1719,7 @@ export async function beginDefeat(actor, { silenced = false, final = false, knoc
       // The rescue counts against the one allowed per Encounter.
       await actor.update({ "system.defeatsEscaped": (actor.system.defeatsEscaped ?? 0) + 1 });
       // Genetic Zenkai (2): a Triggered/Defeated effect used, and not Defeated after it.
-      if (!silenced) await answerFor(actor, "defeat-escaped", {});
+      if (!silenced) await (await import("./chat.mjs")).answerFor(actor, "defeat-escaped", {});
       return;
     }
 
@@ -1733,8 +1733,8 @@ export async function beginDefeat(actor, { silenced = false, final = false, knoc
       : await anybodyAnswers("defeated", who, actor.uuid);
 
     if (!pending) {
-      // Settled: every State left; Will to Survive from here on (registerDefeatHooks).
-      await (await import("./conditions.mjs")).leaveStatesOnDefeat(actor);
+      // Settled: every Transformation and State left; Will to Survive from here on (registerDefeatHooks).
+      await (await import("./conditions.mjs")).leaveAllOnDefeat(actor);
       await actor.setFlag("dbu-ttrpg", "defeatSettled", true);
       // Duplicated Items: a Duplicate's Apparel, Accessories and Weapons destroyed with its Defeat.
       await (await import("./minion-make.mjs")).destroyDuplicatedItems(actor);

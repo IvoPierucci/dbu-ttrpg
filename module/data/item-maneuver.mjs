@@ -505,7 +505,7 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
        */
       transfiguration: new fields.BooleanField({ required: true, initial: false }),
       /**
-       * Puts Life Points on an Ally, and may go after a poison instead of half of them.
+       * Puts Life Points on an Ally, and may take a poison off them for half of those.
        *
        * A flag because both halves are about somebody else - the Life Points and the
        * Condition are theirs - and a script writes onto whoever is running it. The Empower

@@ -24,8 +24,8 @@ text: >
 
 # No script: it changes an Item, which a script cannot reach. `repair: true` hands it to the code
 # (use-maneuver.mjs `askRepair`, chat.mjs `repairGear`). The Item is picked before anything is paid;
-# the card names the Check and its Difficulty, the Check is rolled from the sheet as the Treatment
-# Maneuver's is, and the card's button applies what it restores.
+# the card names the Check and its Difficulty, the Check is rolled from the sheet, and
+# the card's button applies what it restores.
 #
 # The user's rulings: only an Item whose Craft Specialty the character has ticked (Weapons for a
 # Weapon, Apparel for Apparel) - the others are shown refused, with the reason; and a broken one (0

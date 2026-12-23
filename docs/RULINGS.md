@@ -515,7 +515,7 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   Enhancements, neither Transcended (Kaioken and Boiling Rage), do not stack.
   - **Entering one that cannot stack leaves the other** (the owner's, 2026-12-11): Boiling Rage entered in Kaioken - Kaioken left, Boiling
     Rage in; Super Saiyan 2 entered in Power Boost - Power Boost left. Already so (transformations.mjs inUseChanges: a Form puts the Form
-    in use by, an Enhancement the Enhancement in use; stressRequirementFor leaves those out). A Transcended Enhancement counts as a
+    in use by, an Enhancement the Enhancement in use; stressRequirementFor leaves the Form out, and counts the Enhancement: "From one Enhancement into another", below). A Transcended Enhancement counts as a
     Form: entered, it puts the Form by and keeps an Enhancement; an Enhancement entered keeps it; a Form entered puts it by ("Transcended
     takes the Form's place", the user's, 2026-11-12) - inUseChanges, with `transcended` as it is entered.
   - **A Form stacks with one Enhancement only** (the owner's, 2026-12-11): in Super Saiyan 2 with Kaioken, entering Boiling Rage leaves

@@ -1189,9 +1189,9 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      C.includes("return barrierStage(message, attack, entry.barrier, choice.barrier ?? null);")],
     [true, true, true, false, false, true, true, true]);
   check("Power Flare's Ki Wager chosen once it is hit: capped by maxKiWager, paid, written on its line of the card",
-    [C.includes("const wagerMax = entry.flare ? maxKiWager(actor) : 0;"), C.includes("const wager = Math.min(choice.wager, maxKiWager(actor));"),
-     C.includes('await requestEdit(message, { type: "flareWager", uuid: actor.uuid, wager, foundation: entry.own?.defenceFoundation ?? "energy", counterWound });'),
-     C.includes('case "flareWager": {'), C.includes("const flare = Boolean(own && (own.defense === \"powerFlare\") && !own.flareWagered);")],
+    [C.includes("const wagerMax = entry.flare ? maxKiWager(actor) : 0;"), C.includes("const wager = Math.max(0, Math.min(Number(choice.wager) || 0, maxKiWager(actor)));"),
+     C.includes('await requestEdit(message, { type: "flareWager", uuid: actor.uuid, wager, foundation: entry.own?.defenceFoundation ?? "energy" });'),
+     C.includes('case "flareClaim": case "flareWager": case "flareWound": {'), C.includes("const flare = Boolean(own && (own.defense === \"powerFlare\") && !own.flareWagered);")],
     [true, true, true, true, true]);
 }
 

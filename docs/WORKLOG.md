@@ -269,7 +269,7 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 - **Damage previews (Apply effects, the Wound window):** they leave out what is asked or chosen at the Wound itself - the attacker's
   piercing, Damage Inhibitor, Combat Wisdom, a defending Talent's Soak, Energy Shield. (Metallic Exoskeleton, Battle Born and Evil Points
   are spent in Apply effects since 2026-12-12 and counted.)
-- **A Power Flare's own Wound Roll (2026-12-12):** made as the attacker's Wound is, so what any Combat Roll offers its roller - Artificial
+- **A Power Flare's own Wound Roll (2026-12-12; made in Apply effects, before the attacker's, since 2026-12-23):** what any Combat Roll offers its roller - Artificial
   Warrior (2)'s Adaptation Points, Battle Born stacks, a Critical's or Botch's triggers - is asked of the one who flared in a window of its
   own; not yet in their Apply effects beside the Ki Wager.
 - **A Clash rerolled after it settled (2026-12-20):** where the winner turns, every outcome is settled again, the first undone - a Grapple

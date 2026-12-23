@@ -1650,7 +1650,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CH.includes('label: "Energy Charge (Perfect Offense)", formula: oneCharge'), CH.includes("ultimateRoll: Boolean(attack.technique?.ultimate"),
      CH.includes('add("perfectDefense", "Perfect Defense", `Spend ${Number(resourceLimits(actor).adaptation) || 0} Adaptation Points (your maximum): dodge this `'),
      CH.includes("[`flags.${SCOPE}.lastAttackDamage`]: { damage: Number(damage) || 0, round: roundKey() },"),
-     CH.includes('if (keyword.length) await answerFor(actor, "defeat-escaped", {});'), CB.includes('if (!silenced) await answerFor(actor, "defeat-escaped", {});'),
+     CH.includes('if (keyword.length) await answerFor(actor, "defeat-escaped", {});'), CB.includes('if (!silenced) await (await import("./chat.mjs")).answerFor(actor, "defeat-escaped", {});'),
      CB.includes('takeSurge(actor, { source: "Karyon Core", kind: "healing", forceUp: true })')], Array(9).fill(true));
 }
 
@@ -4343,7 +4343,7 @@ allow counter.free;`).program.blocks[0].requires;
     [["1", "1"], ["chance", 3], true, [true, true, true], true]);
   check("its machinery: Lucky again for 2 Chance (no Chance from it); the lucky-higher Moment on a higher reroll (only where whoever's Lucky it was holds Blessed by Fate); the whole Wound Roll twice and the lower; the Natural Result up a Chance",
     [CH.includes("const LUCKY_CHANCE = \":chance\";"), CH.includes("return { verb: \"reroll\", forced: true, label: option.name, lucky: holder.uuid, noChance: byChance };"),
-     CH.includes("const answered = await fire(holder, \"lucky-higher\", {}, { quiet: false });"),
+     CH.includes("const answered = await fireMoment(holder, \"lucky-higher\", {}, { quiet: false });"),
      // Ticked in Apply effects since 2026-12-12 (hitSpends, `blessedByFate`); rolled again here, nothing asked.
      CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,") && CH.includes("if (!own.blessedByFate) return 0;") && CH.includes("() => rollSide(attacker, woundParts(attacker, attack), { ...woundOptions, collect: false }));"),
      CH.includes("if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);"),
@@ -4705,7 +4705,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("a Stress Test's roll a lone Check, what it settled recorded on its card, and judged again by resettleCheck - entering and staying in alike",
     [CHR.includes("get stress() { return [STRESS_FLAG, unsettleStress, settleStress]; }"),
      CHR.includes('settles: { kind: "stress", messageId: outcome.id }, against: { tn: Number(requirement) || 0 } });'),
-     (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("return record(card, true, { leftIds: usedBefore.filter(id => !usedNow.has(id)) });"),
+     (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("return record(card, true, { leftIds, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates:"),
      CHR.includes('if (made.done.success) {') && CHR.includes("if (!made.done.wasExhausted) await setCondition(actor, \"stress-exhaustion\", 0);"),
      CHR.includes("done: { success, rolled: total, leftIds, leftStates, wasExhausted }")],
     [true, true, 3, true, true, true]);
@@ -5412,7 +5412,7 @@ allow counter.free;`).program.blocks[0].requires;
     + "Stress Test's Reroll keeps its kh",
     [!CH.includes("if (total + below < into.requirement) return false;"), CH.includes("const makes = total + below >= into.requirement;"),
      CH.includes("  return makes;\n}") || CH.includes("  return makes;\r\n}"),
-     CH.includes("if (await desperateHalving(actor, { name: names, requirement: worked.requirement }, roll.total)) {"),
+     CH.includes("if (await desperateHalving(actor, staying, roll.total)) {"),
      CH.includes('rules: { die: `${die.number}d${die.faces}${(die.modifiers ?? []).join("")}`')],
     [true, true, true, true, true]);
 }

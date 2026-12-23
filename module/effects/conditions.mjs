@@ -1029,7 +1029,8 @@ const PREDICATES = {
   ownDefeat: scope => Boolean(scope.data?.parent?.getFlag?.("dbu-ttrpg", "ownDefeat")),
 
   /** An even-numbered Combat Round - Genetic Focus: Saiyan (3)'s. In a Combat alone. */
-  evenRound: () => Boolean(globalThis.game?.combat?.started) && (((Number(globalThis.game?.combat?.round) || 0) % 2) === 0),
+  evenRound: () => Boolean(globalThis.game?.combat?.started) && ((Number(globalThis.game?.combat?.round) || 0) > 0)
+    && (((Number(globalThis.game?.combat?.round) || 0) % 2) === 0),
 
   /** The Movement Maneuver used this Combat Round - Terrifying Speed (1)'s. In a Combat alone: no Round, none. */
   movedThisRound: scope => Boolean(globalThis.game?.combat?.started)
@@ -1235,10 +1236,6 @@ const PREDICATES = {
   // gained (chat.mjs absorbCharacter), a stack still held.
   absorbedGigantic: scope => (scope.data?.parent?.flags?.["dbu-ttrpg"]?.absorbedGigantic === true)
     && ((Number(scope.data?.conditions?.["absorption-awakening"]) || 0) > 0),
-  evenRound: () => {
-    const round = Number(globalThis.game?.combat?.started ? globalThis.game.combat.round : 0) || 0;
-    return (round > 0) && ((round % 2) === 0);
-  },
 
   /** Is this character a Minion. */
   isMinion: scope => Boolean(scope.data?.minion),

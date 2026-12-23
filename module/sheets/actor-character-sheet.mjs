@@ -7869,7 +7869,10 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         }
       }
       if (field === "active") {
-        const changes = inUseChanges(transformationItems(this.actor), item, on);
+        // Without the Transcendent Aspect, not Transcended, whatever it was last left at.
+        const transcended = Boolean(item.system.transcended) && aspectsOf(item, this.actor.items).some(aspect => aspect.id === "transcendent");
+        if (on && !transcended && item.system.transcended) updates[0]["system.transcended"] = false;
+        const changes = inUseChanges(transformationItems(this.actor), item, on, { transcended });
         // An Evolved Stage is on the Form you are in (the user's): in none, it may not be entered - a Null Stage is one.
         if (!changes) {
           input.checked = false;

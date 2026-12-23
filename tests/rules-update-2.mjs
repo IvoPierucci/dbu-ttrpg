@@ -160,28 +160,35 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
 
 // --- Power Flare: its Wound Roll before the attacker's -------------------------------------------------------------------------------
 {
-  const log = [];
-  const flare = pays => new Function("maxKiWager", "payEffectKi", "flareWound", "fromUuidSync", "requestEdit", "attackSettles", "targetResult", "SCOPE", "ATTACK_FLAG",
-    `const flaring = new Set();\n${source(CHAT, "rollFlareNow")}\n${source(CHAT, "rollFlare")}\nreturn rollFlareNow;`)(() => 12, async (actor, ki) => { log.push(`paid ${ki}`); return pays; },
-    async (target, attacker, attack, own) => { log.push(`rolled ${own.defenceFoundation} ${own.defenceWager} ${own.concentratedFlare}`); return { total: 30 }; },
-    uuid => ({ uuid }), async (message, edit) => { log.push(edit); }, async () => {}, (attack, uuid) => attack?.lines?.[uuid] ?? null, "x", "y");
-  const card = lines => ({ id: "m", getFlag: () => ({ lines, result: {} }) });
-  const choice = () => ({ actor: { uuid: "D" }, wager: 9, spends: { flareDouble: true }, entry: { flare: true, own: { defense: "powerFlare", defenceFoundation: "magic" } } });
-  const [paid, unpaid] = [await flare(true)(card(), { attackerUuid: "A" }, choice()), await flare(false)(card(), { attackerUuid: "A" }, choice())];
-  const said = log.length;
-  check("rolled already, by whoever else had the window open: neither paid nor rolled again", [await flare(true)(card({ D: { flareWagered: true } }), { attackerUuid: "A" }, choice()), log.length - said], [true, 0]);
-  check("nor by the picker's Done for one nobody chose for", CHAT.includes("&& !entry.duel && !entry.flare && !picks.has(entry.actor.uuid)"), true);
-  check("its Ki Wager not paid: nothing written", [paid, unpaid, log.splice(3)], [true, false, ["rolled magic 9 true", "paid 9"]]);
-  check("Power Flare: the Ki Wager paid, its Wound Roll made with it, then, and written on its line",
-    log, ["rolled magic 9 true", "paid 9", { type: "flareWager", uuid: "D", wager: 9, foundation: "magic", counterWound: { total: 30 } }]);
+  // The card a stub: each relay written on it as chat.mjs writes it.
+  const play = async ({ pays = true, line = {}, other = "" } = {}) => {
+    const log = [], attack = { attackerUuid: "A", result: { targets: [{ uuid: "D", defense: "powerFlare", defenceFoundation: "magic", ...line }] } };
+    const own = () => attack.result.targets[0];
+    const names = ["game", "maxKiWager", "payEffectKi", "applyHitSpends", "armHitTicks", "flareWound", "fromUuidSync", "requestEdit", "attackSettles", "targetResult", "SCOPE", "ATTACK_FLAG"];
+    const answer = new Function(...names, `const flaring = new Set();\n${source(CHAT, "flareClaimed")}\n${source(CHAT, "answerFlare")}\nreturn answerFlare;`)(
+      { user: { id: "me" }, users: { get: () => ({ active: true }) } }, () => 12, async (actor, ki) => { log.push(`paid ${ki}`); return pays; }, async () => { log.push("spent"); }, async () => { log.push("ticked"); },
+      async (target, attacker, at, mine) => { log.push(`rolled ${mine.defenceFoundation} ${mine.defenceWager} ${mine.concentratedFlare}`); return { total: 30 }; }, uuid => ({ uuid }),
+      async (message, edit) => {
+        if (edit.type === "flareClaim") own().flareClaim = edit.by ? { by: other || edit.by, at: Date.now() } : null;
+        if (edit.type === "flareWager") Object.assign(own(), { flareWagered: true, defenceWager: edit.wager });
+        if (edit.type === "flareWound") own().counterWound = edit.counterWound;
+      }, async () => {}, (at, uuid) => at?.result?.targets?.find(each => each.uuid === uuid) ?? null, "x", "y");
+    const done = await answer({ id: "m", getFlag: () => attack }, attack, { actor: { uuid: "D" }, wager: 9, spends: { flareDouble: true }, triggers: ["t"], entry: { flare: true, own: { ...own() } } });
+    return [done, log, own().counterWound?.total ?? null, own().flareWagered ?? false, own().flareClaim ?? null];
+  };
+  const full = await play();
+  check("Power Flare: its Ki Wager paid, what is spent and ticked beside it done, then its Wound Roll made with them",
+    full.slice(0, 4), [true, ["paid 9", "spent", "ticked", "rolled magic 9 true"], 30, true]);
+  check("its Ki Wager not paid: nothing spent, ticked nor rolled, and free to be answered again", await play({ pays: false }), [false, ["paid 9"], null, false, null]);
+  check("answered already, or being answered by whoever else has its window open: nothing paid nor rolled here", [(await play({ line: { flareWagered: true } })).slice(0, 2), (await play({ other: "gm" })).slice(0, 2)],
+    [[true, []], [true, []]]);
+  check("not by the picker's Done for one nobody chose for", CHAT.includes("&& !entry.duel && !entry.flare && !picks.has(entry.actor.uuid)"), true);
+  check("at once as Apply effects is confirmed, before the rest of the answers are kept; its button Roll Wound",
+    [CHAT.indexOf("if (!await answerFlare(message, attack, choice)) refused.add(choice);") < CHAT.indexOf('await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid'),
+     CHAT.includes('class="dbu-aw-declare">${fromPicker ? "Save" : entry.flare ? "Roll Wound" : "Ready"}</button>')], [true, true]);
   const rows = CHAT.slice(CHAT.indexOf("    ${followUpRows(attack)}\n"), CHAT.indexOf("    ${absorbRow(attack)}"));
-  check("at once as Apply effects is confirmed, not kept till the attacker's Wound; what is left of the answer kept as any",
-    [CHAT.includes("    if (!await rollFlareNow(message, attack, { ...choice, spends: choice.spent })) return;\n    choice.wager = null;"),
-     CHAT.indexOf("await armHitTicks(message, choice);\n    choice.spent") < CHAT.indexOf("rollFlareNow(message, attack, { ...choice, spends: choice.spent })")
-       && CHAT.indexOf("rollFlareNow(message, attack, { ...choice, spends: choice.spent })") < CHAT.indexOf('await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid'),
-     CHAT.includes('class="dbu-aw-declare">${fromPicker ? "Save" : entry.flare ? "Roll Wound" : "Ready"}</button>')], [true, true, true]);
   check("the attacker's Wound waits on it and takes it as rolled - made then only where nobody answered; its row above theirs",
-    [source(CHAT, "hitAwaits").includes('if ((own.defense === "powerFlare") && !own.flareWagered) return true;'),
+    [source(CHAT, "hitAwaits").includes('if ((own.defense === "powerFlare") && (!own.flareWagered || (!own.counterWound && flareClaimed(own)))) return true;'),
      CHAT.includes("const counterWound = own.counterWound ?? (defence.answersWound ? await flareWound(target, attacker, attack, own) : null);"),
      rows.indexOf("flareRows") < rows.indexOf('attackSide("Wound"')], [true, true, true]);
 }
@@ -239,17 +246,17 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
 {
   // A won Deflect with the Wound Roll confirmed already: nothing rolled, nobody else's answer played.
   const rolled = [];
-  const run = attack => new Function("owesWound", "fromUuidSync", "playerOf", "game", "targetResults", "woundRoller", "setTimeout", "rollAttackWound", "hitEntries", "applyHitChoice", "requestEdit", "SCOPE", "ATTACK_FLAG",
+  const run = attack => new Function("owesWound", "fromUuidSync", "playerOf", "game", "targetResults", "woundRoller", "setTimeout", "rollAttackWound", "hitEntries", "applyHitChoice", "requestEdit", "SCOPE", "ATTACK_FLAG", "concludeTurned",
     `const hitClaimed = new Set();\n${source(CHAT, "runHitAnswers")}\nreturn runHitAnswers;`)(at => !(at.interventions ?? []).some(entry => entry.deflected), uuid => ({ uuid }), () => "me", { user: "me", users: {} },
-    () => [], () => ({ uuid: "A" }), task => task(), async () => { rolled.push("wound"); }, () => [], async () => {}, async () => { rolled.push("answer"); }, "s", "a")({ id: "m", getFlag: () => attack }, attack);
+    () => [], () => ({ uuid: "A" }), task => task(), async () => { rolled.push("wound"); }, () => [], async () => {}, async () => { rolled.push("answer"); }, "s", "a", () => { rolled.push("concluded"); })({ id: "m", getFlag: () => attack }, attack);
   run({ woundHeld: true, result: { targets: [] }, interventions: [{ deflected: true }], hitPending: [{ id: "1", uuid: "B" }] });
-  const none = rolled.length;
+  const none = [...rolled];
   run({ woundHeld: true, result: { targets: [] }, interventions: [{ deflected: false }], hitPending: [] });
-  check("a Deflect won once the Wound is confirmed: no Wound Roll, no other answer; one lost, the Wound", [none, rolled], [0, ["wound"]]);
+  check("a Deflect won once the Wound is confirmed: no Wound Roll, no other answer, the attack concluded; one lost, the Wound", [none, rolled], [["concluded"], ["concluded", "wound"]]);
   check("a Block's roll and one who steps in are written onto the card as it stands, not over what was spent before",
     [source(CHAT, "blockStage").includes('requestEdit(message, { type: "attackPart", uuid: target.uuid, changes: { block } });'), CHAT.includes('requestEdit(message, { type: "attackPart", intervention: entry });'),
      CHAT.includes('case "attackPart": {')], [true, true, true]);
-  check("a new attack made of another starts with no answers kept and no Wound confirmed", (CHAT.match(/ready: \[\], defences: \[\], interventions: \[\],(?! hitPending: \[\], woundHeld: false)/g) ?? []).length, 0);
+  check("a new attack made of another starts with no answers kept and no Wound confirmed", (CHAT.match(/ready: \[\], defences: \[\], interventions: \[\],(?! hitPending: \[\], woundHeld: false, concluded: false, pendingUse: null)/g) ?? []).length, 0);
   const T = await import(modUrl("transformations.mjs"));
   check("a State had until a Line is left comes back with its mark", T.statesTaken({ states: { "blazing-god": 1 }, timed: [], lines: [{ state: "blazing-god", line: "divine-saiyan" }] }, {}, [], "E", []),
     [{ kind: "state", key: "blazing-god", levels: 1, takenWith: "E", whileLine: "divine-saiyan" }]);

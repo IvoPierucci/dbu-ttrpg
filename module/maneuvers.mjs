@@ -875,8 +875,7 @@ export const PROFILES = Object.freeze({
         become Poisoned (see — Environmental Qualities, Battle Environments) until the
         start of your next turn. If this Attacking Maneuver has an AoE, then all Squares
         within the AoE become Poisoned until the start of your next turn instead.`,
-    // Fire's shape again, with Poisoned and the Poisonous Quality. The clock the attacker
-    // keeps on the Poisoned is also what the Treatment Maneuver reads to find who did it.
+    // Fire's shape again, with Poisoned and the Poisonous Quality.
     onThreshold: { condition: "poisoned", stacks: 1 },
     squareMark: { condition: "tainted", stacks: 1 },
   },

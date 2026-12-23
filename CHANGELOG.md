@@ -23,10 +23,14 @@ The site's rules update of December 2026, its texts taken from the site:
 - Leaving **Enraged** (Boiling Rage, Seething Fury) leaves the Raging State, every level of it.
 - **Robots**: Lifeless Weapon gives 2 Cybernetic Traits, chosen on its pencil (a Robot already made has them to choose). Full Metal Body (4): once a Round, half your Might, rounded up, as Damage
   Reduction against an attack that hit you, with no Power spent.
+- Blessed by Fate's Chance on a Lucky reroll, the button that destroys an Item somebody was turned into, and Genetic Zenkai's answer to a Defeat escaped by itself did nothing but fail; they work. Free
+  Flowing Stance takes all your Actions, as it says.
 - A **Deflect** or Distant Deflect won stops the Wound Roll; it was rolled all the same, and its Damage offered.
 - What you spend on being hit (Tough Warrior, Greed, Adaptation Points...) is no longer lost to a **Block** that fails, nor to an Ally stepping in.
 - A Delayed Technique going off, or one that Rebounds, asks its target to apply effects again.
 - The Power Up or Transformation Unleash Your Power and the like offer is taken once. A Stress Test rerolled to just short may still be lifted by Unstoppable Legend or Enhancement Swap.
+- Being **Defeated** leaves every Form and Enhancement in use, as it did every State. A Stress Test turned round by a Reroll puts back what it had taken: the levels of a State, an Impediment, a
+  Linked Enhancement; Desperate Transformation's bonus stays on it.
 - Treatment heals up to a raised maximum (Monstrous Vitality), and closing its question heals in full.
 - **Burst Recovery**: a Burst Limit used in a Transcended Enhancement gives back half your Maximum Ki Points. Transformations used together add half of the other's Stress Test Requirement **rounded
   up**.
@@ -37,7 +41,7 @@ The site's rules update of December 2026, its texts taken from the site:
 - **Treatment**: half the Life Points takes the Poisoned Combat Condition off, with no Clash nor Skill Check.
 - **Sudden Blast**: Deflect and Distant Deflect cannot be used against it. **Weapon Seal**: no Integrated Weapon. **Cerealian Genes**: the Short Range Disadvantage may be taken.
 - **Ferocious Assault** (2) asks for Life below the Injured Health Threshold. **Need for Revenge** (1): each Ally's first Defeat in a Combat Encounter alone. A **Torch** raises a Light Level lower than 1.
-- The Saibamen's **Acid Spit** and **Saibaman Bomb** are built as the site lists them now (those a Saibaman already has stay as they were: remove and add Seedling Biology for the new ones).
+- The Saibamen's **Acid Spit** and **Saibaman Bomb** are built as the site lists them now (a Saibaman already made gets them at this version).
 
 ## 0.3.77
 
