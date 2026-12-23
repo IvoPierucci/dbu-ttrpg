@@ -402,6 +402,22 @@ actors.push(old);
   F.applications.api.DialogV2 = { wait: async () => picks.shift() };
   for (let n = 0; n < 2; n++) { await RT.runPassFor(divine, "start-of-turn", [shed]); left.push([divine.system.divineKi.value, divine.system.conditions.shaken ?? 0]); }
   check("Divine Ki paid by an effect: given back where nothing was chosen, spent where something was", left, [[60, 1], [60 - 3 * divine.system.baseTierOfPower, 0]]);
+  // Paid in Divine Ki, 2(T) lower - never under the attack's Minimum, nor into its wager (the owner's).
+  const MAN = await import(modUrl("maneuvers.mjs"));
+  const aura = one({ divineKi: { value: 200, filled: "c1" }, states: { "god-ki": 1 } }, [racial("x", "god-like-state-divine-aura")]);
+  const T7 = aura.system.tierOfPower, attackPaid = async (profile, kiWager = 0) => {
+    const maneuver = { id: "basic-attack", name: "Basic Attack", attacking: true, costPool: "dkp" }, declared = { profile, kiWager };
+    const price = Math.max(1, MAN.profileListedKiCost(profile, aura)) + kiWager;
+    const before = aura.system.divineKi.value;
+    await MAN.spendManeuverCost(aura, { ...maneuver, kiFloor: MAN.attackKiFloor(maneuver, declared, aura) }, price);
+    await aura.update({ "system.capacity.spent": 0 });
+    return before - aura.system.divineKi.value;
+  };
+  const least = id => MAN.minimumAttackKiCost(id, aura), listed = id => MAN.profileListedKiCost(id, aura);
+  check("Divine Aura (2): a Powered 2(T) lower; one that costs little at its Minimum; the wager paid whole", [
+    [await attackPaid("powered"), await attackPaid("combination"), await attackPaid("combination", 5)],
+    [listed("powered") - 2 * T7 >= least("powered"), listed("combination") - 2 * T7 < least("combination")]],
+    [[listed("powered") - 2 * T7, least("combination"), least("combination") + 5], [true, true]]);
   delete game.users.activeGM;
   if (owned) Object.defineProperty(TestActor.prototype, "isOwner", owned);
   else delete TestActor.prototype.isOwner;

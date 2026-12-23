@@ -8745,6 +8745,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }
   // An Adversary asked whether its Narrative Stamina pays, and answering no (adversary.mjs asksStamina): paid in Ki alone.
   if (declared && (declared.payStamina === false)) maneuver = { ...maneuver, noStamina: true };
+  // Its Minimum Ki Point Cost, for what is taken off it as it is paid.
+  if (maneuver.attacking && declared) maneuver = { ...maneuver, kiFloor: (await import("./maneuvers.mjs")).attackKiFloor(maneuver, declared, actor) };
   if (!fromStore && !await spendManeuverCost(actor, maneuver, moving.fromSelf)) return false;
   // And God Strike its own price apart: 1/4 of the Profile it applies, in Divine Ki - the attack's given back without it.
   const godPart = crossing ? 0 : godStrikeCost(maneuver, actor);

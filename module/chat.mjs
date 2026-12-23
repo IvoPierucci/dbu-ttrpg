@@ -34355,6 +34355,8 @@ async function takeOffer(message, actor, offer) {
   const before = poolSnapshot(actor);
   const fromStore = (paysLife && price) ? await payFromStore(actor, maneuver, declared, price) : false;
   if (fromStore === null) return;
+  // With its Minimum Ki Point Cost, for what is taken off it as it is paid - a Reflect's price is its own.
+  if (declared && !reflecting) maneuver = { ...maneuver, kiFloor: (await import("./maneuvers.mjs")).attackKiFloor(maneuver, declared, actor) };
   if (price && !fromStore && !await spendManeuverCost(actor, maneuver, price)) return;
   if (paysLife) await spendLifeWager(actor, declared);
   if (declared) declared = { ...declared, paid: paidSince(actor, before) };

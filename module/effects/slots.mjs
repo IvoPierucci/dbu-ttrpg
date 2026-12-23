@@ -675,7 +675,7 @@ const TABLE = [
   { key: "energyCharge.divineExtra", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "The Energy Charge Maneuver paid in Divine Ki Points: an additional Energy Charge, asked (God Class Up's Berserker)." },
   { key: "attack.divineKiCost", phase: PHASES.CORE, kind: N, ops: ["add"],
-    doc: "An Attacking Maneuver's Ki Point Cost, where Divine Ki Points pay it (Cosmic Flow (3): -2(T))." },
+    doc: "An Attacking Maneuver's Ki Point Cost, where Divine Ki Points pay it (Cosmic Flow (3): -2(T)) - never under its Minimum Ki Point Cost." },
   { key: "wound.divineWager", phase: PHASES.LATE, kind: N, ops: ["add"],
     doc: "Added to the Wound Roll of an Attacking Maneuver with a Ki Wager of 2(T) or more in Divine Ki Points (Divine Aura (3); chat.mjs "
        + "divineWoundParts)." },

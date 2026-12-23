@@ -3079,7 +3079,7 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
   if (apart) {
     const wager = { id: `${maneuver.id}.wager`, name: maneuver.name, costPool: maneuver.wagerPool || ((pool === "ns") ? "ns" : "ki") };
     if (!await spendManeuverCost(actor, wager, apart)) return false;
-    const rest = { ...maneuver, wagerApart: 0, wagerPool: "",
+    const rest = { ...maneuver, wagerApart: 0, wagerPool: "", kiFloor: Math.max(0, (Number(maneuver.kiFloor) || 0) - apart),
       ...((capacityCost !== null) ? { capacityCost: Math.max(0, capacityCost - apart) } : {}) };
     if (await spendManeuverCost(actor, rest, cost - apart)) return true;
     await refundManeuverCost(actor, { ...wager, kiCost: apart });
@@ -3097,12 +3097,17 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
   // Round (`maneuver.divineKiCostOnce`).
   const paysDivine = divine?.active && ((pool === "dkp") || maneuver?.godManeuver);
   const onceUsed = (actor.system.talentUses?.round ?? []).includes("divineKiCost:once");
-  const onceCut = (paysDivine && !onceUsed && (cost > 0)) ? Math.max(0, -(Number(actor.system.effects?.slots?.["maneuver.divineKiCostOnce"]?.add) || 0)) : 0;
+  // Neither takes an Attacking Maneuver under its Minimum Ki Point Cost (`kiFloor`, attackKiFloor - the owner's, 2026-12-22), nor any of a Ki Wager
+  // paid with it.
+  const room = Math.max(0, cost - (Number(maneuver?.kiFloor) || 0));
+  const attackCut = (maneuver?.attacking && paysDivine)
+    ? Math.min(room, Math.max(0, -(Number(actor.system.effects?.slots?.["attack.divineKiCost"]?.add) || 0))) : 0;
+  const onceCut = (paysDivine && !onceUsed && (cost > 0))
+    ? Math.min(room - attackCut, Math.max(0, -(Number(actor.system.effects?.slots?.["maneuver.divineKiCostOnce"]?.add) || 0))) : 0;
   const onceOff = (onceCut && ((Number(divine.value) || 0) >= Math.max(0, cost - onceCut))
     && await foundry.applications.api.DialogV2.confirm({ classes: ["dbu-dialog"], window: { title: `${actor.name} - ${maneuver.name}` },
       content: `<p>Paid in Divine Ki Points: ${onceCut} cheaper (God Class Up's Hero - once a Combat Round)?</p>`, rejectClose: false })) ? onceCut : 0;
-  const divineOff = ((maneuver?.attacking && paysDivine)
-    ? Math.max(0, -(Number(actor.system.effects?.slots?.["attack.divineKiCost"]?.add) || 0)) : 0) + onceOff;
+  const divineOff = attackCut + onceOff;
   if (divineOff && ((Number(divine.value) || 0) >= Math.max(0, cost - divineOff))) {
     const paid = Math.max(0, cost - divineOff);
     const halved = Math.ceil(Math.min(fromCapacity, paid) / 2);
@@ -5968,6 +5973,16 @@ export function minimumAttackKiCost(profileId, actor) {
   const listed = profileListedKiCost(profileId, actor);
   const half = Math.floor(listed / 2);
   return Math.max(0, applySlot(actor?.system?.effects?.slots, "attack.kiCost.minimum", half));
+}
+
+/**
+ * What an attack's payment is never brought under, whatever is taken off it as it is paid (Divine Ki's discounts, spendManeuverCost): its Minimum
+ * Ki Point Cost, and the Ki Wager paid in the same go - no part of the cost those lower.
+ */
+export function attackKiFloor(maneuver, declared, actor) {
+  if (!maneuver?.attacking || !declared) return 0;
+  const wager = (declared.wagerFromLife || declared.wagerFromDivine) ? 0 : Math.max(0, (Number(declared.kiWager) || 0) - desperationLifeOf(declared));
+  return minimumAttackKiCost(declared.profile, actor) + wager;
 }
 
 /** What a Maneuver costs in Ki once its declared Profile is taken into account. */

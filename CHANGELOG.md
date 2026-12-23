@@ -16,6 +16,7 @@ What each version brought, in broad strokes. Every change is described in its co
   a God Ki Transformation senses God Ki; a cancelled Maneuver gives back all it took, past the Maximum too.
 - In the Realm of Angels (3) and the Burst Limits of Enraged and Boiling Rage bring you up to the level they name. Determined "for the duration of that Attacking Maneuver" is the
   State itself, gone as the attack is done.
+- Divine Aura (2), Cosmic Flow (3) and God Class Up's Hero, taking off an attack's cost paid in Divine Ki, stop at its Minimum Ki Point Cost, and take nothing off its Ki Wager.
 - Oozaru: Rampaging Assault's Tail Attack may be made, and its Throw is offered once the Feature is lifted. Leaving one with Rampaging while Compelled is said.
 - Full Power (2)'s second stack of Power goes with its clock. Draining counts no Awakening for its Tier of Power. Enhanced Save (All) beside another's no longer gives a Save twice.
   Desperate Hero is left with the last Transformation that has it, inherited too. A Healing Surge says no Life Points where none may be regained.

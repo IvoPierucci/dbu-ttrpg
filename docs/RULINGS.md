@@ -749,6 +749,10 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   - "Enter the Zen / Apoplectic level": up to that level, as every named one.
   - Draining in God Ki: half of the Ki Points really lost, rounded down; none where it takes Life Points instead.
   - Surging left as the Encounter ends: no Fatigued.
+- **Divine Aura (2), Cosmic Flow (3)** - a Ki Point Cost paid in Divine Ki 2(T) lower - never bring an Attacking Maneuver under its Minimum Ki Point Cost (the owner's, 2026-12-22).
+  God Class Up's Hero the same, for an attack - *my reading*.
+- **In the Realm of Angels (2)** "remove a Combat Condition" takes 1 stack of it (the owner's, 2026-12-22).
+- **Completion of Ultra Instinct (2)**: its 1/4 is of the Maximum Life and Ki Points without the Transformation (the owner's, 2026-12-22).
 - **Elite with Godly Training (4)** (Godly Powers): one after the other. Godly Training (4) halves the Ki Surge's Ki for as many Divine
   Ki Points; Elite then gives 1/2 of the Ki Points actually regained - the halved amount. A Ki Surge of 40: 20 Ki, 20 + 10 Divine Ki.
   (chat.mjs takeSurge asks Godly Training before it fires `ki-surge` with what was regained.)
