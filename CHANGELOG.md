@@ -31,6 +31,7 @@ What each version brought, in broad strokes. Every change is described in its co
   good when they ran out. They end whole now. One already stuck on a character is taken off by hand, among its Conditions.
 - What is paid with Divine Ki, given an Energy Charge by Quick to Master, or of the Glass Profile (Glass Genes (5)) is asked in the attack window with the rest and counted in its Strike and Wound, not in a window after it.
 - A Condition a Clash gave, where it is made again and lost, is taken back even where something keeps it (Branded).
+- Drawing the Divine Tool leaves alone the one of a duplicate, of a Fission's other half or of another token of the same Actor.
 - An attack cancelled before it was rolled no longer keeps its "Declare Defense" button.
 - Over-Maximum may be spent wherever Overwhelm is, as 2 of it: Overwhelming Assault, Ruler, Furious Onslaught, Emperor's Stress Test, Maneuvers priced in it.
 - An Evolution Trait had already and picked for a Transformation too (a Metamorphosis Stage's) counts once, not twice.

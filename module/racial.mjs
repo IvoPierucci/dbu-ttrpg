@@ -2412,9 +2412,11 @@ export async function drawDesign(actor, traitId) {
     return UNSPENT;
   }
   const giver = items.find(item => item.flags?.["dbu-ttrpg"]?.sourceId === traitId);
-  // Copies out of their hands: made theirs by the giver it names.
+  // Copies out of their hands: made theirs by the giver it names - not one whose own giver it is (a Fission's other half, a duplicate, another
+  // token of the same Actor: their Items' ids are the same).
   const everyone = [...(game.actors?.contents ?? []), ...(canvas?.tokens?.placeables ?? []).map(token => token.actor)].filter(Boolean);
-  const away = [...new Map(everyone.filter(other => other.uuid !== actor.uuid).map(other => [other.uuid, other])).values()]
+  const away = [...new Map(everyone.filter(other => (other.uuid !== actor.uuid) && !Array.from(other.items ?? []).some(item => item.id === giver?.id))
+    .map(other => [other.uuid, other])).values()]
     .flatMap(other => Array.from(other.items ?? []).filter(item => isCopy(item) && giver && (item.flags["dbu-ttrpg"].grantedBy === giver.id))
       .map(item => ({ other, item })));
   const data = mine[0] ? null : (away[0]?.item.toObject() ?? await grantedWeaponData(actor, giver ?? { id: "", system: {} }, trait));

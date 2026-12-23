@@ -716,6 +716,12 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   await tool.update({ "system.equipped": false, "system.crafted.lifeLost": 9, "system.crafted.destroyed": true });
   await R.drawDesign(me, TOOL);
   check("destroyed: a copy whole again, the one there is", tools(me).map(item => [item.system.equipped, item.system.crafted.lifeLost, item.system.crafted.destroyed]), [[true, 0, false]]);
+  const twin = worked(new TestActor({ ...me.toObject(), _id: rid(), name: "Twin" }));
+  actors.contents = [me, twin];
+  await tools(me)[0].update({ "system.equipped": false });
+  await R.drawDesign(me, TOOL);
+  check("a twin's own left alone - a Fission's other half, a duplicate, another token of it: the same Items' ids", [tools(twin).length, tools(me)[0].system.equipped], [1, true]);
+  delete actors.contents;
   me.reset();
   const wielded = (actor, item) => G.weaponAttack(item, actor, { profile: "simple", target: foe, getTrait });
   const [mine, bare] = [wielded(me, tools(me)[0]), wielded(being(), tools(me)[0])];

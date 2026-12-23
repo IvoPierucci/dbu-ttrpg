@@ -3136,6 +3136,8 @@ export function rowChoice(item, key) {
  * of a Transformation in use, what it replaces while in use put right (syncWhileIn).
  */
 export async function setRowChoice(item, key, value) {
+  // Taken away as it is left: no row any more.
+  if (item?.parent?.items?.has?.(item.id) === false) return null;
   const choices = (item.system.choices ?? []).filter(entry => entry?.key !== `choice:${key}`);
   if (value) choices.push({ key: `choice:${key}`, value: String(value) });
   const done = await item.update({ "system.choices": choices });

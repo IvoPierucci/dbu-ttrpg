@@ -453,8 +453,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **The Tier of Power Limit** (the owner's, 2026-12-23): the current Tier of Power is never more than 2 above the base one through any effects, and the Tier of Power Extra Dice are never applied more than one additional
   time through any effects or Aspects - Super Saiyan Form with Super Tuffle, or with Demon God's against a Branded Opponent, is one additional time, not two. Only what says it ignores the limit goes past it (Instant
   Kill in Supreme Form, Mixed S-Cells (4)). My reading: a Custom Buff, written by hand, is not held to it; Impediment takes an instance off what is left after the limit.
-- **Nothing stays past its most once what allowed it is gone** (the owner's, 2026-12-23, of Over the Over (4)): as a mark runs out, a State or a Transformation is left, stacks held past the maximum are brought down to
-  it - Focused Power, Flow, Evil Points by Grade, Over-Maximum alike (chat.mjs holdToMost).
+- **Nothing stays past its most once what allowed it is gone** (the owner's, 2026-12-23, of Over the Over (4)): as a mark runs out, a State or a Transformation is left, a Health Threshold is healed above or a Trait is
+  taken away, stacks held past the maximum are brought down to it - Focused Power, Flow, Evil Points by Grade, Over-Maximum alike (chat.mjs holdToMost).
 - **Life Points an effect has you spend may be the last ones**, and Defeat you (the owner's, 2026-12-23, of Disorientating Darkness (5)).
 - **The seven the Evolved Stages waited on** (the owner's, 2026-12-23):
   - Awoken Saiya Power (6): any Steadfast Check, a Health Threshold's or Dormant Saiya Power (2)'s; once an Encounter between them.
