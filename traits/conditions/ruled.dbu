@@ -1,6 +1,8 @@
 id: ruled
 name: Ruled
 kind: conditions
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 maxStacks: 10
 # Not a Combat Condition: what Ruler's (3) gives, held somewhere with a clock on it - its stacks the Tier of whoever gave it.
 combatCondition: no

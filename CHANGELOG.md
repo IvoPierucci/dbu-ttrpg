@@ -9,6 +9,11 @@ What each version brought, in broad strokes. Every change is described in its co
   Evolution Traits - the one that goes with the Evolution Trait Overwhelming Fighter gave is chosen by itself. True Brilliant Evolution, its Evolved Stage, waits on its page.
 - **Splendid Evolution** has what waited on it: it is Brilliant Evolution for your effects, with Maximum the Overwhelm and a Brilliant Evolution Trait. One added before this has to be
   added again to get them.
+- **Formation** (any Race, Alternate Form): Power of Love and its Ally's Empower, Storm of Love and Love-Struck, the three Forms of Love, its two Mastery Traits, and its Battle Uniform with the
+  Lovely Clothes Quality. **Style of Formation** has what waited on it: a Form of Love and that Battle Uniform.
+- Ruler (3), Minion Supporter (2), Risky Bet (2), Desperate Rally, two of Desperate Support's effects and Free Flowing Stance left all but one point of their bonus - or penalty - behind for
+  good when they ran out. They end whole now. One already stuck on a character is taken off by hand, among its Conditions.
+- An attack cancelled before it was rolled no longer keeps its "Declare Defense" button.
 - Over-Maximum may be spent wherever Overwhelm is, as 2 of it: Overwhelming Assault, Ruler, Furious Onslaught, Emperor's Stress Test, Maneuvers priced in it.
 - An Evolution Trait had already and picked for a Transformation too (a Metamorphosis Stage's) counts once, not twice.
 

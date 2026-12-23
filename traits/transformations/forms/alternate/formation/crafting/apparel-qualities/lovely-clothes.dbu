@@ -1,0 +1,24 @@
+id: lovely-clothes
+name: Lovely Clothes
+kind: crafting
+# Formation's Battle Uniform's own.
+special: true
+slots: 1
+source: Formation
+description: >
+  Soak Value and Wound Rolls higher by half the Apparel Bonus.
+summary: >
+  [Passive]: Increase your Soak Value and Wound Rolls by 1/2 (rounded up) of your Apparel Bonus.
+text: >
+  Lovely Clothes: Your unique bond with love manifests a unique appearance in your battle outfit.
+  –Apparel Category: All
+  –Prerequisites: N/A
+  –Quality Slots: 1
+  –Effects: Increase your Soak Value and Wound Rolls by 1/2 (rounded up) of your Apparel Bonus.
+
+---
+
+# Half of its own piece's Apparel Bonus, rounded up, on both - while worn.
+[passive]
+soakValue += ceil($apparelBonus(bT) / 2);
+wound += ceil($apparelBonus(bT) / 2);

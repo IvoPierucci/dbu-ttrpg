@@ -1,0 +1,39 @@
+id: formation-powerful-love
+name: Powerful Love
+order: 3
+slot: trait
+# One of these is chosen, on the pencil of the Trait that asks for it.
+group: forms-of-love
+groupLabel: Form of Love
+# (1) This Transformation's - Formation's, or one considered to be it for its Form of Love (Style of Formation).
+grantsAspectTo: This = Armored, Enhanced Save (Corporeal)
+description: >
+  Your love is resilient and endures every trial and tribulation.
+text: >
+  Powerful Love: Your love is resilient and endures every trial and tribulation.
+  (1)-[Passive]: Formation gains the Armored and Enhanced Save (Corporeal) Aspects.
+  (2)-[Passive]: While Hyped, increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Triggered, 1/Round]: If you use an Attacking Maneuver, you may spend up to 3 Love stacks to apply an equal number of Energy Charges to that Attacking Maneuver.
+  (4)-[Triggered, 1/Round]: If you take Damage from an Attacking Maneuver that you did not use a Counter Maneuver in response to, you may spend a stack of Love to reduce the Damage you receive by your Personality Modifier.
+
+---
+
+# (1) Its header.
+
+[passive, effect 2]
+if (hasCondition("hyped")) {
+    wound += 1(T);
+    soakValue += 1(T);
+}
+
+# (3) An Attacking Maneuver, once a Round: up to 3 stacks of Love, an Energy Charge each - ticked as it is declared, how many asked under it.
+[triggered/declare-maneuver, 1/round, effect 3]
+requires attackingManeuver && hasResource("love");
+stackCharges.love = 3;
+
+# (4) Damage from an Attacking Maneuver you used no Counter Maneuver on, once a Round: a stack of Love, that Damage your Personality Modifier less - ticked
+# in Take Damage's Before the Damage.
+[triggered/damage-cut, 1/round, effect 4]
+requires !answeredWithCounter && hasResource("love");
+love.stacks -= 1;
+damage.cut += personality.mod + $M * 1(T);

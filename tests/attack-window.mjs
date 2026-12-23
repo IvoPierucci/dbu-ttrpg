@@ -435,7 +435,7 @@ const basic = M.getManeuver("basic-attack");
     ["awModifier~cs", true]);
   const USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs");
   check("applyModifiers split: its questions (calledShotChoices) each the window's, its payment apart; probed as though it were ticked",
-    [USE.includes("({ applied, byEyes, byAdaptation, lightKi, unreduced } = await calledShotChoices(actor, applied, { maneuver, declared }));"),
+    [USE.includes("({ applied, byEyes, byAdaptation, lightKi, unreduced, byStacks } = await calledShotChoices(actor, applied, { maneuver, declared }));"),
      USE.includes('byEyes = await declareConfirm(actor, declared, "pinpointCalled", {'), USE.includes('byAdaptation = await declareConfirm(actor, declared, "cerealianCalled", {'),
      USE.includes('&& await declareConfirm(actor, declared, "attentiveCalled", {'), USE.includes('if (await declareConfirm(actor, declared, "lightCalled", {'),
      USE.includes('unreduced = await declareConfirm(actor, declared, "scarletUnreduced", {'), USE.includes("probeWhen: `awModifier~${calledBox.id}`"),

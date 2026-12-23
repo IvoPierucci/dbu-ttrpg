@@ -1,0 +1,37 @@
+id: formation-source-of-love
+name: Source of Love
+order: 6
+slot: mastery
+mastery: 1
+# Its [Permanent] effects, and its [Constant] one: they hold outside the Transformation too.
+permanent: 1, 2
+constant: 3
+# (1), (2) M levels of Long Transformation lost, Realization and M levels of Scaling gained.
+aspects: -Long Transformation (LV M), +Realization, +Scaling (LV M)
+# (3) Up to M levels of Long Transformation taken on as you enter it, a stack of Love each once in - chosen in the Transformation Maneuver's window.
+longForStacks: love
+description: >
+  Your love grows stronger, allowing you to tap into more of its power.
+text: >
+  Source of Love (1): Your love grows stronger, allowing you to tap into more of its power.
+  (1)-[Permanent]: Formation loses M Levels of the Long Transformation Aspect.
+  (2)-[Permanent]: Formation gains the Realization Aspect and M levels of the Scaling Aspect.
+  (3)-[Constant]: When you use the Transformation Maneuver to enter this Transformation, this Transformation may gain up to M levels of the Long Transformation Aspect for the duration of that Maneuver. For each level added, upon successfully entering this Transformation, gain an equal amount of Love stacks.
+  (4)-[Passive]: Treat your Personality Modifier as if it was M(T) higher for your effects of this Transformation.
+  (5)-[Passive]: Increase the Wound Rolls of your Attacking Maneuvers that use your Personality Modifier as the Damage Attribute by M(T).
+  (6)-[Triggered/Start of Turn]: Gain a stack of Love.
+
+---
+
+# (1), (2), (3) Its header.
+
+# (4) The Personality Modifier M(T) higher for this Transformation's effects: written in each of them ($M), and here as the Damage Attribute.
+[passive, effect 4]
+damageAttribute.mayMore.personality += $M * 1(T);
+
+# (5) The Wound Rolls of those made with it.
+[passive, effect 5]
+damageAttribute.mayWound.personality += $M * 1(T);
+
+[triggered/start-of-turn, effect 6]
+love.stacks += 1;

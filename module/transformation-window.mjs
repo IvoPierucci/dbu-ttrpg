@@ -255,6 +255,11 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
       <input type="checkbox" data-flag="prelude" ${state.prelude ? "checked" : ""}/></label>`);
     if (!stages.length && (kindOf(pick) === "enhancement") && has(pick, "transcendent") && !into?.untranscended) opts.push(`<label class="dbu-tf-opt" data-tooltip="${esc(aspectText("transcendent"))}"><span>Transcended<small>counts as a Form</small></span>
       <input type="checkbox" data-flag="transcended" ${state.transcended ? "checked" : ""}/></label>`);
+    // Long Transformation taken on for stacks (Source of Love (3)): as many as its Mastery.
+    const longFor = (!rescaling && !onInForm) ? T.longForStacks(target, items) : null;
+    state.long = longFor ? Math.min(Number(state.long) || 0, longFor.most) : 0;
+    if (longFor) opts.push(`<div class="dbu-tf-opt" data-tooltip="${esc(aspectText("long-transformation"))}"><span>Long Transformation<small>${esc(longFor.source)} · 0~${longFor.most} more, a stack of ${esc(longFor.label || longFor.name)} each</small></span>
+      <span class="step"><button type="button" data-step="long:-1">−</button><b>${state.long}</b><button type="button" data-step="long:1">+</button></span></div>`);
     const enhancedHere = enhancedOpen && !rescaling && ["form", "evolved"].includes(kindOf(item));
     if (enhancedHere) opts.push(`<label class="dbu-tf-opt" data-tooltip="${esc(effectLine("enhanced-transformation", 2))}"><span>Enhanced Transformation<small>2 Actions more · once an Encounter</small></span>
       <input type="checkbox" data-flag="enhanced" ${state.enhanced ? "checked" : ""}/></label>`);
@@ -295,7 +300,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     if (state.byName) return `<b>${plural(state.actions)}</b>${cost} · ${esc(state.name || "a Transformation by name")}`;
     if (!now) return `<b>${plural(state.actions)}</b>${cost} · nothing chosen yet.`;
     // Long Transformation: "an additional Action per level to enter".
-    const long = now.rescaling ? 0 : T.longTransformationLevel(actor, now.item);
+    const long = now.rescaling ? 0 : T.longTransformationLevel(actor, now.item) + (Number(state.long) || 0);
     const actions = state.actions + ((state.enhanced && enhancedOpen) ? 2 : 0) + long;
     const count = now.rescaling ? 0 : (now.stages.length ? now.stages.length + (now.onInForm ? 0 : 1) : 1);
     return `<b>${plural(actions)}</b>${long ? ` (Long Transformation ${long})` : ""}${cost} · ${now.rescaling ? `Higher Scales ${T.scalesOf(inForm, items)} → ${state.scales}`
@@ -336,7 +341,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     return { itemId: now.item.id, stageIds: now.extra.map(each => each.id),
       name: [now.onInForm ? null : (now.stages.length ? byId(state.form) : now.item), ...now.stages].filter(Boolean).map(each => each.name).join(" + "),
       grade: state.grade, scales: now.options.scales ?? 0, prelude: state.prelude, transcended: state.transcended,
-      requirement: Number(state.requirement), overwhelm: Number(state.overwhelm) || 0, form: ["form", "evolved"].includes(kindOf(now.item)),
+      requirement: Number(state.requirement), overwhelm: Number(state.overwhelm) || 0, long: Number(state.long) || 0, form: ["form", "evolved"].includes(kindOf(now.item)),
       enhanced: state.enhanced, intoTier: T.enteringTier(now.item, now.options, items), picked: pick?.id ?? "",
       maneuverItemId: state.man, actionsSpent: state.actions };
   };
@@ -414,8 +419,9 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
             state.actions = Math.max(current().least, Math.min(current().most, state.actions + Number(delta)));
           } else {
             const pick = byId(state.pick);
-            const most = (field === "grade") ? (gradeMost(T.fileOf(pick)) || 1) : T.mostScales(pick, items);
-            state[field] = Math.max((field === "grade") ? 1 : 0, Math.min(most, state[field] + Number(delta)));
+            // `long`: held to its most as it is drawn (longForStacks).
+            const most = (field === "grade") ? (gradeMost(T.fileOf(pick)) || 1) : (field === "long") ? 9 : T.mostScales(pick, items);
+            state[field] = Math.max((field === "grade") ? 1 : 0, Math.min(most, (Number(state[field]) || 0) + Number(delta)));
           }
         }
         draw();

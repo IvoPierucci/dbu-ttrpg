@@ -1,6 +1,8 @@
 id: free-flowing-stance-mark
 name: Free Flowing Stance
 kind: conditions
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 maxStacks: 9
 # Not a Combat Condition: Free Flowing Stance's stance, a stack for each Action spent entering it, till the start of your next turn.
 combatCondition: no

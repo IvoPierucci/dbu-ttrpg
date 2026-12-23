@@ -1188,7 +1188,7 @@ export function favoredDamage(actor, declared) {
   const mine = Number(actor?.system?.attributes?.[FOUNDATION_ATTRIBUTE[declared.foundation] ?? "magic"]?.mod) || 0;
   const slotsNow = actor?.system?.effects?.slots ?? {};
   for (const attribute of Object.keys(slotsNow).filter(key => key.startsWith("damageAttribute.may.") && (slotsNow[key] === true)).map(key => key.slice(20))) {
-    const value = Number(actor.system.attributes?.[attribute]?.mod) || 0;
+    const value = (Number(actor.system.attributes?.[attribute]?.mod) || 0) + (Number(slotsNow[`damageAttribute.mayMore.${attribute}`]?.add) || 0);
     const more = Math.max(0, Number(slotsNow[`damageAttribute.mayWound.${attribute}`]?.add) || 0);
     if (value + more <= mine) continue;
     const label = `${attribute.charAt(0).toUpperCase()}${attribute.slice(1)} Modifier`;

@@ -1,0 +1,18 @@
+id: love-struck
+name: Love-Struck
+kind: conditions
+maxStacks: 99
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
+# Not a Combat Condition.
+combatCondition: no
+source: Core Rule
+description: >
+  Combat Rolls lower by a quarter of the Personality Modifier of whoever won the Clash - its stacks - until the start of their next turn.
+text: >
+  (3)-[Passive]: Love-Struck Opponents have their Combat Rolls reduced by 1/4 (rounded up) of your Personality Modifier.
+
+---
+
+[passive]
+combatRolls -= stacks;

@@ -876,11 +876,17 @@ function standingOn(environment) {
   const { KINDS } = await import(modUrl("durations.mjs"));
   let asked = null;
   const takeOff = new Function("KINDS", "setState", "setCondition", "replaceObject",
-    "fromUuidSync", "console",
-    `${DURATIONS.slice(from, to)}\nreturn takeOff;`)(
+    "fromUuidSync", "console", "getTrait",
+    `${DURATIONS.slice(from, to).replace('const { getTrait } = await import("./effects/traits.mjs");', "")}\nreturn takeOff;`)(
       KINDS, async () => true,
       async (actor, key, stacks) => { asked = [key, stacks]; return true; },
-      v => v, () => null, { warn: () => {} });
+      v => v, () => null, { warn: () => {} }, getTrait);
+
+  // One whose stacks are an amount goes whole (found 2026-12-23: Ruler (3)'s left all but one of its Tier behind).
+  await takeOff({ system: { conditions: { ruled: 3 } } }, { kind: KINDS.CONDITION, key: "ruled" });
+  check("a mark whose stacks are an amount - Ruler's Tier - comes off whole", asked, ["ruled", 0]);
+  check("and so do those like it", ["supporter-mark", "cheered", "risky-bet-mark", "desperate-rally-mark", "free-flowing-stance-mark", "life-burned", "dance-for-us-mark",
+    "stand-strong-mark", "shell-burst", "shell-dodge", "love-struck", "power-of-love-mark"].filter(id => getTrait(id)?.stacksAnAmount !== true), []);
 
   const holding = broken => ({ system: { conditions: { broken } } });
 

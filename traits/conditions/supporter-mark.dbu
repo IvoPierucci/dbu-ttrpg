@@ -1,6 +1,8 @@
 id: supporter-mark
 name: Minion Supporter
 kind: conditions
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 maxStacks: 99
 # Not a Combat Condition: Minion Supporter (2)'s - its 1(T), the Master's Tier, as stacks, till the start of the Master's next turn.
 combatCondition: no

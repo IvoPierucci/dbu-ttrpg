@@ -162,7 +162,7 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
      ["divine-apparel", true],
      ["durable", true], ["dynamic-quality", true], ["enchanted", true], ["environmental-protection", true], ["focal", true], ["free-flowing", true],
      ["hefty-plating", true], ["jacket", true], ["joint-protection", true], ["lab-coat", true],
-     ["leaders-insignia", true], ["legacy", true], ["lightweight", true], ["loose", true], ["mystical", true],
+     ["leaders-insignia", true], ["legacy", true], ["lightweight", true], ["loose", true], ["lovely-clothes", true], ["mystical", true],
      ["parrying-armor", true], ["rejuvenating-light", true], ["resolute-belief", true], ["segmented-weight", true], ["sleek-design", true],
      ["spiked", true], ["stretching", true], ["team-outfit", true], ["terrifying-design", true],
      ["training-support", true], ["unbreakable", true], ["weather-resistant", true]]);

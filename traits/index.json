@@ -2531,6 +2531,20 @@
     "transformations/forms/legendary/brilliant-evolution/traits/burning-brilliance.dbu",
     "transformations/forms/legendary/brilliant-evolution/traits/maximum-the-overwhelm.dbu",
     "transformations/forms/legendary/brilliant-evolution/traits/shining-evolution.dbu",
-    "transformations/forms/legendary/brilliant-evolution/traits/true-brilliance.dbu"
+    "transformations/forms/legendary/brilliant-evolution/traits/true-brilliance.dbu",
+    "transformations/forms/alternate/formation/conditions/love-struck.dbu",
+    "transformations/forms/alternate/formation/conditions/power-of-love-mark.dbu",
+    "transformations/forms/alternate/formation/conditions/storm-of-love-mark.dbu",
+    "transformations/forms/alternate/formation/crafting/apparel-qualities/lovely-clothes.dbu",
+    "transformations/forms/alternate/formation/formation.dbu",
+    "transformations/forms/alternate/formation/maneuvers/power-of-love-call.dbu",
+    "transformations/forms/alternate/formation/maneuvers/storm-of-love-clash.dbu",
+    "transformations/forms/alternate/formation/traits/faith-in-love.dbu",
+    "transformations/forms/alternate/formation/traits/forms-of-love/powerful-love.dbu",
+    "transformations/forms/alternate/formation/traits/forms-of-love/striking-love.dbu",
+    "transformations/forms/alternate/formation/traits/forms-of-love/wild-love.dbu",
+    "transformations/forms/alternate/formation/traits/power-of-love.dbu",
+    "transformations/forms/alternate/formation/traits/source-of-love.dbu",
+    "transformations/forms/alternate/formation/traits/storm-of-love.dbu"
   ]
 }

@@ -1,0 +1,97 @@
+id: formation
+name: Formation
+type: form
+subtype: alternate
+racial: Any
+prerequisites: Access to the Hype Maneuver
+tier: 2+
+stress: 12
+aspects: Enhanced Save (Morale), Battle Uniform, Difficult (LV1), Long Transformation (LV2)
+bonuses: AG +1(T), FO +1(T), TE +1(T), IN +1(T), MA +1(T), PE +1(T)
+# Its Battle Uniform (the Battle Uniform Aspect): Name | Category | Craftsmanship Grade | Qualities - Stretching besides. Faith in Love (1) changes it.
+battleUniform: Battle Uniform | standard-clothing | 4 | lovely-clothes; durable; combat-ready
+description: >
+  Harnessing the power of love, you take to the stage! This transformation is a bright performance that can change your entire body or potentially just your attire to fit being a warrior carrying the crest of the one true reason to fight: love. While others may grow sick of your constant prattling, the power born from this transformation is no joke. By sharing and collecting this lovely emotion, your power can only grow until you outshine the evil you transformed to vanquish!
+text: >
+  Harnessing the power of love, you take to the stage! This transformation is a bright performance that can change your entire body or potentially just your attire to fit being a warrior carrying the crest of the one true reason to fight: love. While others may grow sick of your constant prattling, the power born from this transformation is no joke. By sharing and collecting this lovely emotion, your power can only grow until you outshine the evil you transformed to vanquish!
+
+  Racial Requirement: Any / Transformation Type: Form / Form Type: Alternate / Prerequisite(s): Access to the Hype Maneuver / Stress Test Requirement: 12 / Tier of Power Requirement: 2+
+  Aspects: Enhanced Save (Morale), Battle Uniform, Difficult (LV1), Long Transformation (LV2)
+  AG +1(T) · FO +1(T) · TE +1(T) · SC – · IN +1(T) · MA +1(T) · PE +1(T)
+
+  Power of Love: It’s a curious thing; it can make one man weep and another man sing. It’s more than a feeling- it’s the power of love.
+  (1)-[Permanent, Passive]: Upon gaining access to this Transformation, select and gain access to a Form of Love while in this Transformation.
+  (2)-[Passive]: You may use your Personality Modifier as the Damage Attribute for Attacking Maneuvers.
+  (3)-[Passive]: Increase your Surgency by 1/4 (rounded up) of your Personality Modifier.
+  (4)-[Passive]: While you are Hyped, increase your Damage Reduction and Combat Rolls by 1(T).
+  (5)-[1/Round]: As a Standard Maneuver with an Action Cost of 1 Action, target a willing Ally. That Ally may use the Empower Maneuver as an Out-of-Sequence Maneuver as if they spent 2 Actions, but they must target you with this use of the Empower Maneuver.
+  (6)-[Triggered]: If an Ally gives an amount of Ki Points that matches or exceeds your Personality Modifier through the Empower Maneuver, increase that Ally’s Combat Rolls by 1/4 (rounded up) of your Personality Modifier until the end of their turn or start of their next turn (whichever occurs last).
+  (7)-[Triggered, 1/Round]: If you are given a number of Ki Points that match or exceed your Personality Modifier through the Empower Maneuver, you may use the Hype Maneuver or Power Up Maneuver as an Out-of-Sequence Maneuver.
+
+  Storm of Love: You are able to gather pure love within you, much like others do with energy, allowing you to turn it into fighting power.
+  (1)-[Triggered, Resource]: If you are given Ki Points through the Empower Maneuver (except from a Minion), gain stacks of Love based on the amount of Actions spent on that Empower Maneuver (max. 3). Your maximum number of Love stacks is 3.
+  (2)-[1/Round, Ruling]: As an Instant Maneuver during your turn, spend a stack of Love to target an Opponent. Make a Clash (Morale) against that Opponent. If you win, that Opponent becomes ‘Love-Struck’ until the start of your next turn.
+  (3)-[Passive]: Love-Struck Opponents have their Combat Rolls reduced by 1/4 (rounded up) of your Personality Modifier.
+  (4)-[1/Round]: If you would spend a Counter Action for any reason, you may spend a stack of Love instead.
+  (5)-[Triggered/Defeat]: Spend 3 stacks of Love to use a Healing Surge. Increase the amount of Life Points you gain from this Healing Surge by your Personality Modifier.
+  (6)-[Triggered/Power, 1/Encounter]: Increase your Personality Modifier by 1(T) for each stack of Love you possess until the start of your next turn. This increase cannot be larger than the Attribute Modifier Bonus of this Transformation.
+
+  Forms of Love
+  Powerful Love: Your love is resilient and endures every trial and tribulation.
+  (1)-[Passive]: Formation gains the Armored and Enhanced Save (Corporeal) Aspects.
+  (2)-[Passive]: While Hyped, increase your Wound Rolls and Soak Value by 1(T).
+  (3)-[Triggered, 1/Round]: If you use an Attacking Maneuver, you may spend up to 3 Love stacks to apply an equal number of Energy Charges to that Attacking Maneuver.
+  (4)-[Triggered, 1/Round]: If you take Damage from an Attacking Maneuver that you did not use a Counter Maneuver in response to, you may spend a stack of Love to reduce the Damage you receive by your Personality Modifier.
+
+  Wild Love: Flexible and savage, your love knows no restraint.
+  (1)-[Passive]: Formation gains the High Speed and Enhanced Save (Impulsive) Aspects.
+  (2)-[Passive]: While Hyped, increase your Defense Value by 1(T).
+  (3)-[Triggered, 1/Round]: If an Opponent uses the Exploit Maneuver, you may spend a stack of Love to have pre-emptively not triggered that Exploit Maneuver (that Opponent regains any Counter Actions or Ki Points spent on the Exploit Maneuver).
+  (4)-[Triggered, 1/Round]: If you are hit by an Opponent’s Attacking Maneuver that you did not use a Counter Maneuver in response to, before they make their Wound Roll, you may spend a stack of Love to reroll your Dodge Roll against that Attacking Maneuver.
+
+  Striking Love: Methodical and efficient is the name of the game- your love is inescapable.
+  (1)-[Passive]: Formation gains the Perfect Ki Control and Enhanced Save (Cognitive) Aspects.
+  (2)-[Passive]: While Hyped, increase your Awareness by 1(T).
+  (3)-[Triggered, 1/Round]: If you use an Attacking Maneuver, you may spend a stack of Love to make that Attacking Maneuver a Called Shot.
+  (4)-[Triggered, 1/Round]: If you miss an Opponent with an Attacking Maneuver, you may spend a stack of Love to reroll your Strike Roll for that Attacking Maneuver (this reroll only applies for hitting that one Opponent if the Attacking Maneuver had an AoE).
+
+  MASTERY TRAIT
+  Source of Love (1): Your love grows stronger, allowing you to tap into more of its power.
+  (1)-[Permanent]: Formation loses M Levels of the Long Transformation Aspect.
+  (2)-[Permanent]: Formation gains the Realization Aspect and M levels of the Scaling Aspect.
+  (3)-[Constant]: When you use the Transformation Maneuver to enter this Transformation, this Transformation may gain up to M levels of the Long Transformation Aspect for the duration of that Maneuver. For each level added, upon successfully entering this Transformation, gain an equal amount of Love stacks.
+  (4)-[Passive]: Treat your Personality Modifier as if it was M(T) higher for your effects of this Transformation.
+  (5)-[Passive]: Increase the Wound Rolls of your Attacking Maneuvers that use your Personality Modifier as the Damage Attribute by M(T).
+  (6)-[Triggered/Start of Turn]: Gain a stack of Love.
+
+  Faith in Love (2): The depths of your love are boundless, allowing you to draw forth the greatest strength of all.
+  (1)-[Permanent]: The Craftsmanship Grade for this Transformation’s Battle Uniform becomes 5 and it gains the Resolute Belief Apparel Quality.
+  (2)-[Triggered, 1/Round]: If an Ally gives an amount of Ki Points that matches or exceeds your Personality Modifier through the Empower Maneuver, regain Life Points equal to your Personality Modifier.
+  (3)-[Triggered, 1/Encounter]: If an Ally gives an amount of Ki Points that matches or exceeds your Personality Modifier through the Empower Maneuver, gain an Action.
+
+  Battle Uniform
+  Category: Standard Clothing
+  Craftsmanship Grade: 4
+  Accessories: N/A
+
+  Lovely Clothes: Your unique bond with love manifests a unique appearance in your battle outfit.
+  –Apparel Category: All
+  –Prerequisites: N/A
+  –Quality Slots: 1
+  –Effects: Increase your Soak Value and Wound Rolls by 1/2 (rounded up) of your Apparel Bonus.
+
+  Durable: This particular piece of apparel is extremely hard to damage.
+  –Apparel Category: All
+  –Prerequisites: This piece of Apparel does not have the Lightweight Apparel Quality
+  –Quality Slots: 1
+  –Effects: Increase the maximum Break Value for this piece of Apparel by 3.
+
+  Combat Ready: This set of clothing gives you such wonderful freedom of movement, it’s like you’re wearing nothing at all.
+  –Apparel Category: All (Except Weights)
+  –Prerequisites: N/A
+  –Quality Slots: 1
+  –Effects: Increase your Strike and Dodge Rolls by 1/2 (rounded up) of your Apparel Bonus.
+
+---
+
+# Its own effects are its Traits' (traits/); its numbers are read from the header above (transformations.mjs).

@@ -577,6 +577,8 @@ async function transferKi(actor, ally, actionsSpent, { spiritSurge = false } = {
   await requestActorUpdate(ally, {
     "system.ki.value": Math.min(ally.system.ki.ceiling ?? ally.system.ki.max, ally.system.ki.value + sent + lent.total)
   });
+  // And for whoever was given them (Storm of Love (1)) - asked, where it is theirs to choose, on their own client.
+  await answerFor(ally, "empowered", { allyUuid: actor.uuid, given: sent, actionsSpent, minion: Boolean(actor.system.minion) });
   // Yardrat-Raised (5): "If an Ally gains Ki Points through your use of the Empower Maneuver, they may regain Life Points equal to 1/2 of
   // the Ki Points regained" - theirs to take, once an Encounter of yours.
   const encounter = game.combat?.id ?? "none";
@@ -592,9 +594,9 @@ async function transferKi(actor, ally, actionsSpent, { spiritSurge = false } = {
   }
 
   // Questing Wisdom (3): the Ally's Power Up or Transformation, out of sequence, offered on this card.
-  const { questingOffers, trustedAllyOffers, powerGifterOffers } = await import("./chat.mjs");
+  const { questingOffers, empoweredOffers, trustedAllyOffers, powerGifterOffers } = await import("./chat.mjs");
   // And Refined Combat's Trusted Ally, the Empowering one's; and Power Gifter (2)'s, for 3 Actions.
-  const offers = [...questingOffers(ally), ...await trustedAllyOffers(actor, ally), ...powerGifterOffers(actor, ally, actionsSpent),
+  const offers = [...questingOffers(ally), ...empoweredOffers(ally, sent), ...await trustedAllyOffers(actor, ally), ...powerGifterOffers(actor, ally, actionsSpent),
     // People of the Spirit (5): "Your target ... may immediately use a Surge of their choice as an Out-of-Sequence Maneuver."
     ...(spiritSurge ? [{ actorUuid: ally.uuid, actorName: ally.name, maneuverId: "surge", maneuverName: "Surge",
       reason: `People of the Spirit - ${actor.name}'s Empower`, surge: true }] : [])];
@@ -2480,9 +2482,9 @@ async function askModifierNote(modifier, target = null) {
 async function applyModifiers(actor, applied, { maneuver = null, declared = null } = {}) {
   if (!applied.length) return true;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
-  let byEyes, byAdaptation, lightKi, unreduced;
-  ({ applied, byEyes, byAdaptation, lightKi, unreduced } = await calledShotChoices(actor, applied, { maneuver, declared }));
-  return payModifiers(actor, applied, { round, byEyes, byAdaptation, lightKi, unreduced });
+  let byEyes, byAdaptation, lightKi, unreduced, byStacks;
+  ({ applied, byEyes, byAdaptation, lightKi, unreduced, byStacks } = await calledShotChoices(actor, applied, { maneuver, declared }));
+  return payModifiers(actor, applied, { round, byEyes, byAdaptation, lightKi, unreduced, byStacks });
 }
 
 /**
@@ -2569,6 +2571,21 @@ async function calledShotChoices(actor, applied, { maneuver = null, declared = n
       await actor.setFlag("dbu-ttrpg", "lightCalledRound", round);
     }
   }
+  // Striking Love (3): "you may spend a stack of Love to make that Attacking Maneuver a Called Shot" (`calledShot.forStack.<resource>`) - asked, once a Round.
+  let byStacks = null;
+  const forStack = Object.entries(actor.system.effects?.slots ?? {}).find(([key, held]) => key.startsWith("calledShot.forStack.") && ((Number(held?.add) || 0) > 0));
+  if (called && (applied.find(entry => (entry.modifier?.id ?? entry.id) === "called-shot")?.actions > 0) && forStack
+    && (actor.getFlag?.("dbu-ttrpg", "stackCalledRound") !== round)) {
+    const name = forStack[0].slice(20), count = Number(forStack[1].add) || 1;
+    const { freeStacks } = await import("./effects/conditions.mjs");
+    const { resourceDefinitions } = await import("./effects/traits.mjs");
+    const said = (forStack[1].parts ?? []).map(part => part.source).find(Boolean) ?? "Called Shot";
+    if ((freeStacks(actor, name) >= count) && await declareConfirm(actor, declared, "stackCalled", { classes: ["dbu-dialog"], window: { title: `${actor.name} - ${said}` },
+      content: `<p data-tooltip="Once a Round">The Called Shot for ${count} ${Handlebars.escapeExpression(resourceDefinitions()[name]?.label ?? name)} instead of its Action?</p>`, rejectClose: false }, { slot: forStack[0] })) {
+      byStacks = { name, count };
+      applied = applied.map(entry => ((entry.modifier?.id ?? entry.id) === "called-shot") ? { ...entry, actions: 0 } : entry);
+    }
+  }
   // Scarlet Spotter (1): "If you target an Opponent with a Called Shot, you may spend 2 stacks of Critical Eye to ignore that
   // Opponent's Damage Reduction" - asked, with 2 more held than Pinpoint Combat took; marked on the Called Shot itself.
   const aimed = applied.find(entry => (entry.modifier?.id ?? entry.id) === "called-shot");
@@ -2581,11 +2598,11 @@ async function calledShotChoices(actor, applied, { maneuver = null, declared = n
       content: "<p>2 stacks of Critical Eye to ignore their Damage Reduction?</p>", rejectClose: false }, { slot: "calledShot.ignoreDamageReduction" });
     if (unreduced) original.ignoresDamageReduction = true;
   }
-  return { applied, byEyes, byAdaptation, lightKi, unreduced };
+  return { applied, byEyes, byAdaptation, lightKi, unreduced, byStacks };
 }
 
 /** The Modifier Maneuvers paid: their Actions and Ki, what a Called Shot was paid with instead, each one's use recorded (applyModifiers). */
-async function payModifiers(actor, applied, { round, byEyes, byAdaptation, lightKi, unreduced }) {
+async function payModifiers(actor, applied, { round, byEyes, byAdaptation, lightKi, unreduced, byStacks = null }) {
   const actions = { standard: 0, counter: 0 };
   let ki = lightKi;
   for (const entry of applied) {
@@ -2609,6 +2626,11 @@ async function payModifiers(actor, applied, { round, byEyes, byAdaptation, light
 
   for (const [kind, amount] of Object.entries(actions)) {
     if (amount) await spendActions(actor, amount, kind);
+  }
+  // For stacks of a Resource (`calledShot.forStack.<resource>`): spent now, once a Round.
+  if (byStacks) {
+    await (await import("./chat.mjs")).spendStacks(actor, byStacks.name, byStacks.count);
+    await actor.setFlag("dbu-ttrpg", "stackCalledRound", round);
   }
   if (byEyes || unreduced) {
     const { replaceObject } = await import("./conditions.mjs");
@@ -6436,8 +6458,11 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
   // Energy Charges for Counter Actions, up to so many (`counterCharges.max`): ticked - how many, asked (chat.mjs counterCharges).
   const counterPaid = (declared && declaring?.slots?.["counterCharges.max"])
     ? await (await import("./chat.mjs")).counterCharges(actor, declaring.slots, declared.windowPicks?.asked?.counterCharges) : 0;
+  // For stacks of a Resource, up to so many (`stackCharges.<resource>` - Powerful Love (3)): ticked - how many, asked (chat.mjs stackCharges).
+  const stackPaid = (declared && Object.keys(declaring?.slots ?? {}).some(key => key.startsWith("stackCharges.")))
+    ? await (await import("./chat.mjs")).stackCharges(actor, declaring.slots, declared.windowPicks?.asked?.stackCharges) : 0;
   // Genetic Focus: Glass (4): Glass Genes (5)'s Energy Charge, its 2 Adaptation Points paid as it was applied.
-  const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + counterPaid + bioCharges + bornCharges
+  const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + counterPaid + bioCharges + bornCharges + stackPaid
     + (declared.glassForced ? 1 : 0) : 0;
   // Law-Defying Battle (5): "enter the Determined State for the duration of that Attacking Maneuver" - it hits automatically; no turn lost.
   if (declared && ((declaring?.slots?.["attack.determined"] === true) || maneuver.determinedFor)) declared = { ...declared, autoHit: true, determinedNow: true };

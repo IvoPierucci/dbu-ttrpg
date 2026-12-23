@@ -496,6 +496,9 @@ const PREDICATES = {
   // Less those the declaration being answered has put on its attack already, lost once it is over (Overwhelming Assault (2)'s - `declaredStacks`).
   stacksFree: (scope, name, amount) => (key => freeStacks(scope.data?.parent, key) - (Number(scope.context?.declaredStacks?.[key]) || 0)
     >= Math.max(1, Number(amount) || 1))(String(name?.value ?? name ?? "").toLowerCase()),
+  /** Empowered by a Minion (empowered) - and the Damage about to be taken answered with a Counter Maneuver (damage-cut). */
+  givenByMinion: scope => Boolean(scope.context?.minion),
+  answeredWithCounter: scope => Boolean(scope.context?.countered),
   /** The stack about to be gained is through that effect of that Trait - instead-of-stack's context (Maximum the Overwhelm (1)). */
   insteadOf: (scope, id, effect) => (scope.context?.through === String(id?.value ?? id ?? "")) && ((Number(scope.context?.effect) || 0) === (Number(effect) || 0)),
   /** The stacks just gained came through that Trait - overwhelm-gained's context (Comfort in Brilliance (2)). */

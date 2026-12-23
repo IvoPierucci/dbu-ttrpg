@@ -69,7 +69,7 @@ check("an Advancement of it, in its Unique Ability's folder",
 check("any other file is not one", transformationPlace("races/saiyan/saiyan-heritage.dbu".split("/")), null);
 
 const files = T.transformationFiles();
-check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved, Results of Training and Results of Intense Training 2026-12-22, Brilliant Evolution 2026-12-23)", files.length, 163);
+check("the first group, all 76, read (Superior Super Saiyan and Time-Skipper added 2026-11-21, Boiling Rage, Steel Frame and Super Kaioken 2026-11-26, Unkillable Majin, Super Majin, Saiyan Prodigy and Greater Mutation 2026-11-27, Overflowing Power and the 15 other Adversary Transformations 2026-11-27, Super Regeneration, God Class Up, Blessed by Fate, Warlock, Peak Condition, Whimsical Majin, Power Boost, Majin Power, Godly Powers, Perfected Constraint and Master of Ki 2026-11-28, Lone Warrior, Saiyan Elite, Rebellious Spirit and Future Super Saiyan 2026-11-29, Immensely Wrathful 2026-11-29, seven Shinjin Awakenings, Wings of Time and Ruler of Time 2026-12-11, Tempered Fury, Grappler, Energy Poacher, Beyond God's two, Self-Restraint's two and All-Out Form 2026-12-13, Ultra Instinct's two and True Ultra Instinct 2026-12-19, Divine Saiyan's two and True Super Saiyan God 2026-12-19, Super Saiyan Rosé 2026-12-19, Spark of Divinity 2026-12-20, Saiyan Pride 2026-12-20, Factor Restoration - an Optional Rule's - 2026-12-21, Ancestral and Xeno Super Saiyan, Half-Saiyan Heritage, Mastery of the Self, Barrier Focus, Warrior of Sadala, Perfected Technique, Technique Dedication and Endless Zenkai 2026-12-21, Super Saiyan Blue Evolved, Results of Training and Results of Intense Training 2026-12-22, Brilliant Evolution and Formation 2026-12-23)", files.length, 164);
 check("no id defined twice (no Transformation's clashing with another file's)",
   warnings.filter(each => /defined more than once|has no id|folder this system does not know/.test(each)), []);
 check("each one's type from its header or folder",
@@ -4278,7 +4278,7 @@ allow counter.free;`).program.blocks[0].requires;
   check("its machinery: a Defeated effect once an Encounter by its Keyword; the Defeated Moment's limit raised by defeated.uses; Take Damage's cut",
     [usesLeft({ system: { talentUses: { round: [], encounter: ["x#0"] } } }, "x", { index: 0, mode: "triggered", moment: "defeated" }).available,
      MR.includes("export function defeatedLeft(actor) {"), CH.includes("if ((moment === \"defeated\") && !defeatedLeftOf(actor)) return false;"),
-     CH.includes('const { slots } = await fireChosen(target, "damage-cut", { damage }, [id]);')],
+     CH.includes('const { slots } = await fireChosen(target, "damage-cut", { damage, countered: Boolean(attack && answeredWithCounter(attack, target.uuid)) }, [id]);')],
     [false, true, true, true]);
 }
 
@@ -4817,8 +4817,8 @@ allow counter.free;`).program.blocks[0].requires;
   }
   if (scene === undefined) delete globalThis.canvas;
   else globalThis.canvas = scene;
-  check("every Transformation's Aspects the same out of use as in it, at each Mastery - Evil Aura's and Super Demon's [Passive] ones aside, and Over Full Power's (Full Power beneath it or not)",
-    [compared > 100, [...new Set(unlike)].sort()], [true, ["evil-aura", "over-full-power", "super-demon"]]);
+  check("every Transformation's Aspects the same out of use as in it, at each Mastery - Evil Aura's, Super Demon's and the Forms of Love's [Passive] ones aside, and Over Full Power's (Full Power beneath it or not)",
+    [compared > 100, [...new Set(unlike)].sort()], [true, ["evil-aura", "formation", "over-full-power", "style-of-formation", "super-demon"]]);
   const scaling = (id, mastery) => (actor => T.aspectsOf(actor.items[0], actor.items).find(aspect => aspect.id === "scaling")?.level ?? 0)(mastered(id, mastery));
   check("\"M levels of the Scaling Aspect (max. 2)\": Power Boost, Majin Power, and Pure Form - whose Legendary Chaos gives 2 more",
     [["power-boost", 3], ["majin-power", 3], ["pure-form", 1], ["pure-form", 2], ["pure-form", 3], ["pure-form", 4]].map(([id, mastery]) => scaling(id, mastery)),

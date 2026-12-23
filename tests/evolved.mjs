@@ -552,5 +552,76 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
     [true, 2, 2, true, true, true]);
 }
 
+// --- Formation, and Style of Formation with its Forms of Love (the owner's link, 2026-12-23) ---------------------------------------------------------
+{
+  const FO = "formation", LOVES = ["powerful-love", "wild-love", "striking-love"].map(id => `${FO}-${id}`);
+  const loving = (love = "", { mastery = 0, stacks = 0, system = {}, style = false, pe = 0 } = {}) => {
+    const form = style ? [...itemsOf("monster-form", { mastery: 9 }), ...itemsOf("style-of-formation")] : itemsOf(FO, { mastery });
+    const items = form.filter(each => (each.type !== "racial") || !LOVES.includes(each.flags["dbu-ttrpg"].sourceId) || (each.flags["dbu-ttrpg"].sourceId === love));
+    return being(items, { powerLevel: 22, ...(stacks ? { resources: { love: { stacks, max: 3 } } } : {}), ...(pe ? { characterPerks: [{ source: "x", lvl: 1, choice: "Attribute Addition", attributes: { personality: pe } }] } : {}), ...system });
+  };
+  const plain = loving().system, tier = plain.tierOfPower, base = plain.baseTierOfPower;
+  const pe = actor => actor.system.attributes.personality.mod;
+  const amiss = [];
+  for (const love of ["", ...LOVES]) for (const style of [false, true]) for (const mastery of style ? [0] : [0, 1, 2]) for (const stacks of [0, 3])
+    for (const error of loving(love, { style, mastery, stacks, system: stacks ? { conditions: { hyped: 1 } } : {} }).system.effects.errors ?? []) amiss.push(`${love} ${style} ${mastery} ${stacks}: ${JSON.stringify(error).slice(0, 140)}`);
+  check("Formation and Style of Formation, each Form of Love, each Mastery, with and without Love: none of its effects failing", amiss, []);
+  const asp = (love, options = {}) => (actor => T.aspectsOf(T.transformationItems(actor).find(each => each.system.transformationId === (options.style ? "style-of-formation" : FO)), actor.items)
+    .map(each => `${each.id}${each.level ? ` ${each.level}` : ""}${each.params?.length ? ` ${each.params.join("/")}` : ""}`))(loving(love, options));
+  check("a Form of Love's Aspects, on Style of Formation too; Source of Love's: Long Transformation M lower, Realization, Scaling M",
+    [LOVES.map(love => ["armored", "high-speed", "perfect-ki-control"].filter(id => asp(love).includes(id))), ["armored", "high-speed", "perfect-ki-control"].filter(id => asp(LOVES[0], { style: true }).includes(id)),
+      [0, 1, 2].map(mastery => asp("", { mastery }).filter(each => /^(long|real|scal)/.test(each)))],
+    [[["armored"], ["high-speed"], ["perfect-ki-control"]], ["armored"], [["long-transformation 2"], ["long-transformation 1", "realization", "scaling 1"], ["realization", "scaling 2"]]]);
+  const surgency = mastery => (actor => [part(actor, "surgency", "Power of Love"), Math.ceil((pe(actor) + mastery * tier) / 4)])(loving("", { mastery }));
+  check("Power of Love (3): Surgency by a quarter of the Personality Modifier - M(T) higher with Source of Love (4)", [0, 1, 2].map(surgency).map(([got, due]) => got === due), [true, true, true]);
+  const hyped = love => { const [on, off] = [{ conditions: { hyped: 1 } }, {}].map(system => loving(love, { system })); const source = getTrait(love)?.name ?? "Power of Love";
+    return ["combatRolls", "damageReduction", "wound", "soakValue", "defenseValue", "awareness"].filter(key => part(on, key, source) && !part(off, key, source)); };
+  check("while Hyped: Power of Love (4), each Form of Love's (2)", [hyped("").filter(key => key === "damageReduction"), ...LOVES.map(hyped)], [["damageReduction"], ["wound", "soakValue"], ["defenseValue"], ["awareness"]]);
+  const { favoredDamage } = await import(modUrl("maneuvers.mjs"));
+  const struck = mastery => { const actor = loving("", { mastery }); actor.system.attributes.personality.mod = 50; actor.system.attributes.force.mod = 10; const made = favoredDamage(actor, { foundation: "physical", profile: "simple" }); return [made.damageAttribute?.value, made.woundExtra?.[0]?.value ?? 0]; };
+  check("the Personality Modifier as the Damage Attribute: Source of Love (4) M(T) higher, (5) M(T) on its Wound", [struck(0), struck(2)], [[50, 0], [50 + 2 * tier, 2 * tier]]);
+
+  // --- Given Ki through an Empower
+  const armed = (actor, moment) => { const ids = REG.reactiveFor(actor).filter(entry => (String(entry.program.blocks[0].moment) === moment) && (entry.program.blocks[0].mode === "triggered")).map(entry => entry.blockId);
+    const flag = actor.getFlag.bind(actor); actor.getFlag = (scope, key) => (key === "automatic") ? ids : flag(scope, key); return actor; };
+  const giver = being(), given = async (actor, ki, more = {}) => { await RT.fireMoment(armed(actor, "empowered"), "empowered", { allyUuid: giver.uuid, given: ki, actionsSpent: 2, ...more }, { quiet: true }); return actor; };
+  const [enough, short, minion] = [await given(loving("", { mastery: 2, system: { life: { value: 5 } } }), 999), await given(loving("", { mastery: 2, system: { life: { value: 5 } } }), 1), await given(loving(), 999, { minion: true })];
+  check("Storm of Love (1): a stack of Love for each Action spent on it, none from a Minion's; Faith in Love (2): the Personality Modifier in Life Points for one of as many Ki Points",
+    [enough.system.resources.love?.stacks, short.system.resources.love?.stacks, minion.system.resources.love?.stacks ?? 0, enough.system.life.value - 5 === pe(enough) + 2 * tier, short.system.life.value], [2, 2, 0, true, 5]);
+  check("Power of Love (6): the giver's Combat Rolls a quarter of it higher, one clock for all of it", [giver.system.conditions["power-of-love-mark"] > 0, giver.system.timed.filter(each => each.key === "power-of-love-mark").length > 0], [true, true]);
+  const D = await import(modUrl("durations.mjs"));
+  game.combat.combatant = null;
+  await D.edgeReached(giver, D.EDGES.END);
+  check("gone whole as it runs out", giver.system.conditions["power-of-love-mark"] ?? 0, 0);
+  const offered = loving(); check("Power of Love (7): Hype or Power Up on that Empower's card, for as many Ki Points", [CHAT.empoweredOffers(offered, pe(offered)).map(each => each.maneuverId), CHAT.empoweredOffers(offered, pe(offered) - 1)], [["hype", "power-up"], []]);
+
+  // --- Love spent
+  const cut = async (countered, stacks = 2) => { const actor = loving(LOVES[0], { stacks }); const [entry] = REG.reactiveFor(actor).filter(each => String(each.program.blocks[0].moment) === "damage-cut");
+    const made = await CHAT.fireChosen(actor, "damage-cut", { damage: 90, countered }, [entry.blockId]); return [(made?.slots?.["damage.cut"]?.add ?? 0) === (countered ? 0 : pe(actor)), actor.system.resources.love?.stacks ?? 0]; };
+  check("Powerful Love (4): a stack of Love, that Damage the Personality Modifier less - not where a Counter Maneuver answered it", [await cut(false), await cut(true)], [[true, 1], [true, 2]]);
+  const charged = loving(LOVES[0], { stacks: 3 }), attack = { attackingManeuver: true, maneuver: { id: "x", attacking: true } };
+  const [box] = REG.reactiveFor(charged).filter(each => (String(each.program.blocks[0].moment) === "declare-maneuver") && (each.program.blocks[0].mode === "triggered"));
+  check("Powerful Love (3): as many Energy Charges as asked, in the window's preview; spent as it is declared", [CHAT.declarationMomentPreview(charged, attack, { answers: { [`trigger-${box.blockId}`]: true, stackCharges: 2 }, entries: [box] }).charges,
+    await CHAT.stackCharges(charged, { "stackCharges.love": { set: 3, parts: [] } }, 2), charged.system.resources.love.stacks], [2, 2, 1]);
+  const swell = async (stacks, options = {}) => { const actor = loving("", { stacks, ...options }), before = pe(actor); const [entry] = REG.reactiveFor(actor).filter(each => (String(each.program.blocks[0].moment) === "power") && (each.sourceName === "Storm of Love"));
+    await CHAT.fireChosen(actor, "power", {}, [entry.blockId]); actor.reset(); return (pe(actor) - before) / tier; };
+  check("Storm of Love (6): 1(T) for each stack of Love, no more than its Attribute Modifier Bonus", [await swell(3), await swell(1)], [1, 1]);
+
+  // --- The Battle Uniform, and Long Transformation for Love
+  const uniform = (actor, id) => T.battleUniformOf(T.transformationItems(actor).find(each => each.system.transformationId === id), actor.items);
+  const both = mastery => being([...itemsOf(FO, { active: false, mastery }), ...itemsOf("monster-form", { mastery: 9 }), ...itemsOf("style-of-formation")]);
+  check("the Battle Uniform: Grade 5 and Resolute Belief with Faith in Love - Style of Formation's the same as Formation's, had or not",
+    [uniform(loving(), FO), uniform(loving("", { mastery: 2 }), FO).split(" | ").slice(2), uniform(loving("", { style: true }), "style-of-formation") === uniform(loving(), FO), uniform(both(2), "style-of-formation").split(" | ")[2], uniform(both(0), "style-of-formation").split(" | ")[2]],
+    ["Battle Uniform | standard-clothing | 4 | lovely-clothes; durable; combat-ready", ["5", "lovely-clothes; durable; combat-ready; resolute-belief"], true, "5", "4"]);
+  const long = mastery => (actor => T.longForStacks(T.transformationItems(actor)[0], actor.items))(loving("", { mastery }));
+  check("Source of Love (3): up to M levels of Long Transformation taken on, for Love", [long(0), [long(1), long(2)].map(each => [each?.name, each?.label, each?.most])], [null, [["love", "Love", 1], ["love", "Love", 2]]]);
+  const CH = read("module", "chat.mjs"), UM = read("module", "use-maneuver.mjs");
+  check("wired: an Exploit undone gives back the Counter Action it took, and a cancelled attack asks no defence",
+    [CH.includes("offer = { ...offer, exploitCounter: Math.max(0,"), CH.includes("exploitCounter: Number(offer.exploitCounter) || 0,"), CH.includes("...(exploitCounter ? { exploitCounter } : {}),"), CH.includes("if (attack?.icCancelled && !attack.result) return;")], [true, true, true, true]);
+  check("wired: the Exploit undone on its card, the Dodge and the Strike again for Love, the Called Shot for Love, the Ally's Empower",
+    [CH.includes("    exploitUndoneButtons(message, container, attack);\n"), CH.includes('slotForStacks(slots, "dodge.rerollFor")'), CH.includes('slotForStacks(slots, "strike.rerollFor")'), UM.includes('key.startsWith("calledShot.forStack.")'), CH.includes("if (offer.empowerAs) {")],
+    [true, true, true, true, true]);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

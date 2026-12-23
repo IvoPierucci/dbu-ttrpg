@@ -85,6 +85,25 @@ export const VERBS = Object.freeze({
     doc: "The Opponent the Moment names - who lost the Clash - loses Life Points equal to the named Attribute's Modifier: "
        + "Psychic's \"reduce that Opponent's Life Points by your Insight Modifier\"."
   },
+  allyEmpowers: {
+    args: [1, 1],
+    wantsUse: true,
+    doc: "The Ally targeted by the Maneuver being declared may Empower you out of sequence, as if so many Actions were spent - a button for them on its "
+       + "card (Power of Love (5); chat.mjs allyEmpowers)."
+  },
+  markGiver: {
+    args: [2, 2],
+    names: [0],
+    doc: "On the Ally whose Empower this Moment answers (empowered): that mark, so much, until the end of their turn or the start of their next, "
+       + "whichever is last (Power of Love (6); chat.mjs markGiver)."
+  },
+  clashForStacks: {
+    args: [4, 4],
+    names: [0, 1, 2],
+    wantsUse: true,
+    doc: "clashForCondition with one Saving Throw, the Condition's stacks an amount: which, until when, the Saving Throw, how much - Storm of Love (2)'s "
+       + "Love-Struck (chat.mjs clashForCondition)."
+  },
   legendForKi: {
     args: [0, 0],
     doc: "2d10(T) Ki Points, the roll considered a Legend Realized for every effect of yours - what raises and what answers one - no Power Level "

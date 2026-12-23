@@ -1,0 +1,36 @@
+id: formation-wild-love
+name: Wild Love
+order: 4
+slot: trait
+# One of these is chosen, on the pencil of the Trait that asks for it.
+group: forms-of-love
+groupLabel: Form of Love
+# (1) This Transformation's - Formation's, or one considered to be it for its Form of Love (Style of Formation).
+grantsAspectTo: This = High Speed, Enhanced Save (Impulsive)
+description: >
+  Flexible and savage, your love knows no restraint.
+text: >
+  Wild Love: Flexible and savage, your love knows no restraint.
+  (1)-[Passive]: Formation gains the High Speed and Enhanced Save (Impulsive) Aspects.
+  (2)-[Passive]: While Hyped, increase your Defense Value by 1(T).
+  (3)-[Triggered, 1/Round]: If an Opponent uses the Exploit Maneuver, you may spend a stack of Love to have pre-emptively not triggered that Exploit Maneuver (that Opponent regains any Counter Actions or Ki Points spent on the Exploit Maneuver).
+  (4)-[Triggered, 1/Round]: If you are hit by an Opponent’s Attacking Maneuver that you did not use a Counter Maneuver in response to, before they make their Wound Roll, you may spend a stack of Love to reroll your Dodge Roll against that Attacking Maneuver.
+
+---
+
+# (1) Its header.
+
+[passive, effect 2]
+if (hasCondition("hyped")) {
+    defenseValue += 1(T);
+}
+
+# (3) An Opponent's attack through the Exploit at you, once a Round: a stack of Love and it never triggered, what it cost them given back - a button on its
+# card before it is rolled (chat.mjs exploitUndoneButtons).
+[passive, effect 3]
+exploit.undoneFor.love += 1;
+
+# (4) Hit by an Opponent's attack you used no Counter Maneuver on, before the Wound Roll, once a Round: a stack of Love, your Dodge rolled again - among the
+# Re-dos of Apply effects.
+[passive, effect 4]
+dodge.rerollFor.love += 1;

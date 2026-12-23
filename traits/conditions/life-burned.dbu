@@ -1,6 +1,8 @@
 id: life-burned
 name: Life Burned
 kind: conditions
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 maxStacks: 9999
 # Not a Combat Condition: Spirit of Namek's Life Burn - the Maximum Life Points it took, its stacks, for the Encounter.
 combatCondition: no

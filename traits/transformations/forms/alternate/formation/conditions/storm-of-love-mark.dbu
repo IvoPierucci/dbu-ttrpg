@@ -1,0 +1,16 @@
+id: storm-of-love-mark
+name: Storm of Love
+kind: conditions
+maxStacks: 9
+# Not a Combat Condition.
+combatCondition: no
+source: Core Rule
+description: >
+  Your Personality Modifier 1(T) higher for each stack until the start of your next turn.
+text: >
+  (6)-[Triggered/Power, 1/Encounter]: Increase your Personality Modifier by 1(T) for each stack of Love you possess until the start of your next turn. This increase cannot be larger than the Attribute Modifier Bonus of this Transformation.
+
+---
+
+[passive per stack]
+personality.mod += 1(T);

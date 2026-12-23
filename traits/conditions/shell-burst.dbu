@@ -1,6 +1,8 @@
 id: shell-burst
 name: Shell Burst
 kind: conditions
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 # Not a Combat Condition: Difference in Shell's Pawn's - its stacks the Combat Rolls given, till the end of the next turn. Sturdy
 # Shell's, on the Dodge since the site's update, is Shell Dodge (shell-dodge.dbu).
 combatCondition: no

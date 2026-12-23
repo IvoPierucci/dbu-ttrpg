@@ -1,6 +1,8 @@
 id: stand-strong-mark
 name: Stand Strong
 kind: conditions
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 maxStacks: 10
 # Not a Combat Condition: Desperate Support's, on an Ally, held on the supporter's clock.
 combatCondition: no

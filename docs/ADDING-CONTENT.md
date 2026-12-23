@@ -216,6 +216,12 @@ Special Maneuver.
 - **What a declaration puts on its attack:** `attack.damageAttributeAgain += 1`, `attack.hits = true`, `attack.lethal = true` (never reduced), `attack.damageAttribute.agility = true`, `attack.advantage.charging-assault = true`.
   Any time another Attribute may be the Damage Attribute: `allow damageAttribute.may.personality`, its Wound with it `damageAttribute.mayWound.personality`.
 - **A stack lost only once the attack is over:** `oweStacks(superpower, 1)` - and what else spends them asks `stacksFree("superpower", 1)`, that one spent already. **A mark of one Attacking Maneuver of yours:** `attackMark: true` in its file (`counterMark: true` for one of a Counter Maneuver of yours).
+- **For a stack of a Resource** (Formation's Love): `stackCharges.love = 3` answering a declaration, up to 3 Energy Charges; `strike.rerollFor.love += 1`, `dodge.rerollFor.love += 1`, that roll again; `calledShot.forStack.love += 1`, the
+  Called Shot without its Action; `exploit.undoneFor.love += 1`, an Exploit at you never triggered. Each once a Round.
+- **Given Ki through an Empower:** the Moment `empowered` (`given`, `actionsSpent`, `givenByMinion`); `markGiver(<mark>, amount)` on who gave them; `allyEmpowers(2)`, an Ally's Empower at you.
+- **A mark whose stacks are an amount** (a Tier, a quarter of a Modifier): `stacksAnAmount: true` in its file, or its clock takes one off and leaves the rest for good. `clashForStacks(<mark>, start, morale, amount)`.
+- **"No larger than the Attribute Modifier Bonus of this Transformation":** `$amb`. A Maneuver's own script knows none of `$M`, `$amb`: write what reads them in the Trait, answering `using("<maneuver>")`.
+- **A Battle Uniform the same as another's:** `battleUniform: as formation`; a Trait that changes it, `battleUniformGrade: 5`, `battleUniformAdds: <quality>`. **Long Transformation taken on for stacks:** `longForStacks: love`.
 - **"Can be spent as if they were 2 stacks of X":** `overwhelm.paidWith.overmaximum += 2;` - what spends X then asks `stacksFree("overwhelm", 2)`, never `overwhelm.stacks >= 2`, and in code goes through
   `spendStacks` / `stacksTaken`. **"Instead of a stack of X, you may gain a stack of Y through the 3rd effect of Z":** `[triggered/instead-of-stack, 1/round]`, `requires insteadOf("z", 3) && roomFor("y");`.
 - **A group's Trait that goes by the one another Trait gave** ("must have the name of the Evolution Trait you selected ... in brackets"): `goesWith: <giving Trait> <Trait given>` on each; chosen by itself.

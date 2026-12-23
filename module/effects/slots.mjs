@@ -947,6 +947,9 @@ const TABLE = [
     doc: "Answering its declaration: so many Damage Categories more on this Attacking Maneuver (chat.mjs momentCategoryOf)." },
   { key: "attack.lethalWound", phase: PHASES.REACTIVE, kind: N, ops: ["add"],
     doc: "With `attack.categoryUp`: so much on its Wound Roll instead, where it was Lethal already (chat.mjs alreadyLethalParts)." },
+  { key: "empowered.offersAt", phase: PHASES.LATE, kind: N, ops: ["add"],
+    doc: "Given that many Ki Points or more through an Empower: the Hype or the Power Up Maneuver out of sequence, on its card, once a Round (Power of "
+       + "Love (7); chat.mjs empoweredOffers)." },
   { key: "counterCharges.max", phase: PHASES.REACTIVE, kind: N, ops: ["set"],
     doc: "Answering its declaration: Energy Charges for Counter Actions, one each - how many, asked, up to this (chat.mjs counterCharges)." },
   { key: "worldForging.categories", phase: PHASES.CORE, kind: N, ops: ["add"],
@@ -1854,6 +1857,8 @@ const PATTERNS = [
     doc: "Answering its declaration: that Advantage on this Attacking Maneuver, for this use." },
   { match: /^damageAttribute\.may\.(agility|force|tenacity|scholarship|insight|magic|personality)$/, phase: PHASES.CORE, kind: F, ops: ["allow"], valid: () => true,
     doc: "That Attribute's Modifier may be your Damage Attribute: taken where it is the higher (maneuvers.mjs favoredDamage)." },
+  { match: /^damageAttribute\.mayMore\.(agility|force|tenacity|scholarship|insight|magic|personality)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "That Attribute's Modifier so much higher where it is the Damage Attribute through `damageAttribute.may` (Source of Love (4))." },
   { match: /^damageAttribute\.mayWound\.(agility|force|tenacity|scholarship|insight|magic|personality)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "Added to the Wound Roll of an attack made with that Attribute as its Damage Attribute through `damageAttribute.may`." },
   { match: /^wound\.vsSuffering\.([\w-]+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
@@ -1866,6 +1871,17 @@ const PATTERNS = [
   { match: /^threshold\.(\w+)\.at$/, phase: PHASES.CORE, kind: N, ops: NUMERIC,
     valid: () => true,
     doc: "Where one Health Threshold falls." },
+  { match: /^stackCharges\.(\w+)$/, phase: PHASES.REACTIVE, kind: N, ops: ["set"], valid: () => true,
+    doc: "Answering its declaration: Energy Charges for stacks of that Resource, one each - how many, asked, up to this (Powerful Love (3); chat.mjs "
+       + "stackCharges)." },
+  { match: /^(strike|dodge)\.rerollFor\.(\w+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "For so many stacks of that Resource, once a Round: your Strike again at an Opponent it missed (in the Wound's window), your Dodge again against an "
+       + "Opponent's attack that hit you, no Counter Maneuver used on it (Re-do effects) - Striking Love (4)'s, Wild Love (4)'s." },
+  { match: /^calledShot\.forStack\.(\w+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "The Called Shot for so many stacks of that Resource in place of its Action, asked, once a Round (Striking Love (3); use-maneuver.mjs calledShotChoices)." },
+  { match: /^exploit\.undoneFor\.(\w+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "An Opponent's attack through the Exploit at you never triggered, for so many stacks of that Resource, once a Round: a button on its card before it is "
+       + "rolled, what it cost them given back (Wild Love (3); chat.mjs exploitUndoneButtons)." },
   { match: /^(\w+)\.paidWith\.(\w+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "Each stack of the second Resource may be spent as so many of the first - `overwhelm.paidWith.overmaximum += 2` (Maximum the Overwhelm (1); "
        + "conditions.mjs payersOf). What spends asks `stacksFree`, and takes the first's own stacks first." },

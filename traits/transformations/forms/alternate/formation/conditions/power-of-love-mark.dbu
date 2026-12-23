@@ -1,0 +1,18 @@
+id: power-of-love-mark
+name: Power of Love
+kind: conditions
+maxStacks: 99
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
+# Not a Combat Condition.
+combatCondition: no
+source: Core Rule
+description: >
+  Combat Rolls higher by a quarter of the Personality Modifier of the one Empowered - its stacks.
+text: >
+  (6)-[Triggered]: If an Ally gives an amount of Ki Points that matches or exceeds your Personality Modifier through the Empower Maneuver, increase that Ally’s Combat Rolls by 1/4 (rounded up) of your Personality Modifier until the end of their turn or start of their next turn (whichever occurs last).
+
+---
+
+[passive]
+combatRolls += stacks;

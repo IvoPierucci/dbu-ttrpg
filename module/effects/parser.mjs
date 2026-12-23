@@ -598,6 +598,8 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   "fallenEnemy",
   // An attack that had Punching Down did it; every target Oblivious of you (Brilliant Evolution's).
   "punchedDown", "targetsOblivious",
+  // Empowered by a Minion; the Damage's attack answered with a Counter Maneuver (Formation's).
+  "givenByMinion", "answeredWithCounter",
   // The Damage from your Inferior's attack (Tuffle Superiority's, on Energy of Revenge); your Inferior hit (Parasitic Biology's).
   "byInferior", "struckInferior",
   // In your Ball Form (Personified Dragon Ball's).

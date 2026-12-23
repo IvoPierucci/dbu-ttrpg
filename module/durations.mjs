@@ -519,7 +519,10 @@ async function takeOff(owner, entry) {
     // clearing it are the same thing.
     const held = Number(actor.system.conditions?.[entry.key]) || 0;
     if (held <= 0) return false;
-    return setCondition(actor, entry.key, held - 1);
+    // But one whose stacks are an amount - the Tier of whoever gave it, a quarter of a Modifier - not so many of it (`stacksAnAmount: true`): all of it.
+    // Ruler (3)'s 3 left 2 behind for good (found 2026-12-23).
+    const { getTrait } = await import("./effects/traits.mjs");
+    return setCondition(actor, entry.key, (getTrait(entry.key)?.stacksAnAmount === true) ? 0 : held - 1);
   }
 
   if (entry.kind === KINDS.RESOURCE) {

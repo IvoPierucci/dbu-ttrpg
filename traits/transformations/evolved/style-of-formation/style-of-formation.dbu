@@ -4,6 +4,8 @@ type: evolved
 subtype: same
 # Generic: on any Form that meets its Prerequisites; Unique: on the Form in brackets alone.
 evolvedType: Generic
+# Inherited Love (4): Formation's Battle Uniform (transformations.mjs battleUniformOf).
+battleUniform: as formation
 racial:
 prerequisites: Access to the Hype Maneuver, the Original Form does not have a Battle Uniform
 tier: Equal to Original Form

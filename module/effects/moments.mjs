@@ -282,6 +282,9 @@ const TABLE = [
   { key: "opponent-steadfast-failed", label: "An Opponent fails a Steadfast Check", provides: [],
     doc: "Fired for whoever has an effect answering it as anybody fails a Steadfast Check, with `failedUuid` (chat.mjs "
        + "steadfastFailed) - Wrath of the Dragon's. What is the player's is asked in a window first." },
+  { key: "empowered", label: "You are given Ki Points through the Empower Maneuver", provides: [],
+    doc: "Fired for whoever is Empowered, once the Ki Points are theirs (use-maneuver.mjs transferKi): how many as `given`, the Actions spent on it as "
+       + "`actionsSpent`, `givenByMinion` asked (Storm of Love (1), Power of Love (6)). Not where Genki takes them as its Ki Wager." },
   { key: "empowered-ally", label: "You give Ki Points to an Ally through the Empower Maneuver", provides: [],
     doc: "Fired for whoever Empowered, once the Ki is given, with who as `allyUuid` (use-maneuver.mjs transferKi) - Power of "
        + "the Weak's Bond. What is the player's is asked in a window first." },

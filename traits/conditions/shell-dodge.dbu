@@ -1,6 +1,8 @@
 id: shell-dodge
 name: Shell Dodge
 kind: conditions
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 # Not a Combat Condition: Sturdy Shell (4)'s - its stacks the Dodge Rolls given, till the end of the next turn.
 combatCondition: no
 source: Core Rule

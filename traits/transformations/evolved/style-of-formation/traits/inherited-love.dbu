@@ -2,6 +2,9 @@ id: style-of-formation-inherited-love
 name: Inherited Love
 order: 1
 slot: trait
+# (1) One of Formation's Forms of Love, picked on this Trait's pencil - this Transformation Formation for its effects.
+bringsGroup: formation forms-of-love
+picksGroup: forms-of-love
 resource: love
 resourceLabel: Love
 resourceMax: 3
@@ -20,7 +23,7 @@ text: >
 
 ---
 
-# (1) A Form of Love, and (4) the Battle Uniform of Formation: Formation's, not in the system yet - your Apparel is left on meanwhile.
+# (1) Its header. (4) Its Transformation's `battleUniform`.
 
 # (2) Your Personality Modifier as an attack's Damage Attribute - taken where, with (3), it is the higher (maneuvers.mjs favoredDamage). (3) x(T) on the
 # Wound Roll of those made with it, x this Transformation's Tier of Power Requirement.

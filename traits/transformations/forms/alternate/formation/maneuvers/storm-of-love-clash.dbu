@@ -1,0 +1,26 @@
+id: storm-of-love-clash
+name: Storm of Love
+type: instant
+actionCost: 0
+kiCost: 0
+attacking: false
+requiresTarget: true
+usageLimit: 1/round
+special: true
+# Storm of Love (2)'s, open while it applies.
+stacksCost: love 1
+says: >
+  Target the Opponent first. During your turn.
+source: Core Rule
+description: >
+  A stack of Love for a Clash (Morale) at the Opponent targeted: won, Love-Struck until the start of your next turn.
+text: >
+  (2)-[1/Round, Ruling]: As an Instant Maneuver during your turn, spend a stack of Love to target an Opponent. Make a Clash (Morale) against that Opponent. If you win, that Opponent becomes ‘Love-Struck’ until the start of your next turn.
+  –Maneuver Type: Instant Maneuver
+  –Action Cost: N/A
+  –KP Cost: N/A
+  –Effect: A stack of Love for a Clash (Morale) at the Opponent targeted: won, Love-Struck until the start of your next turn.
+
+---
+
+# Its Clash is Storm of Love (2)'s, answering its declaration: only a Trait's script knows its Transformation's Mastery ($M - Source of Love (4)).

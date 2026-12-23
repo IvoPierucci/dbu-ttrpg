@@ -547,6 +547,10 @@ async function runVerb(actor, call, context) {
       return reduceLifePoints(opponent, amount, { reason: actor.name });
     }
 
+    case "allyEmpowers": return (await import("../chat.mjs")).allyEmpowers(actor, Math.max(1, Number(args[0]) || 1), call.use, context);
+    case "markGiver": return (await import("../chat.mjs")).markGiver(actor, String(args[0] ?? ""), Number(args[1]) || 0, context);
+    case "clashForStacks": return (await import("../chat.mjs")).clashForCondition(actor, [args[0], args[1], "any", args[2]], context, call.use,
+      Math.max(1, Math.floor(Number(args[3]) || 1)));
     case "legendForKi": return (await import("../chat.mjs")).legendRealized(actor, { kiOnly: true });
     case "drainingNow": {
       const before = { ki: Number(actor.system.ki?.value) || 0, life: Number(actor.system.life?.value) || 0 };

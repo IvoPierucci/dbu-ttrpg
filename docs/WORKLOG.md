@@ -198,6 +198,18 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   access are the owner's (docs/RULINGS.md, Transformations), and down to Sign by the Transformation Maneuver. Mine: (1) - Instinctual
   Combat's effects written in the Trait, applied only where Complete's is not had.
 
+### Formation: to confirm (2026-12-23, Ivo's Claude)
+Built from dbu-rpg.com/formation/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry.
+- **Wait on other pages:** its Variants, Lovely Formation and Super Formation.
+- **Readings, mine:**
+  - Storm of Love (6) is held to the highest Attribute Modifier Bonus Formation gives, its Higher Scales with it: 1(T) with none.
+  - "If an Ally gives an amount of Ki Points that matches or exceeds" is what they sent, whole - not what fitted under your Maximum.
+  - Source of Love (4) counts in every effect that names the Personality Modifier, the Damage Attribute among them; not in Hyped's own bonus. Style of Formation, never Mastered, has none of it.
+  - Style of Formation's Battle Uniform is as Formation's stands: Grade 5 and Resolute Belief where Formation has Faith in Love.
+  - Striking Love (3) pays the Called Shot's Action; its Ki Point Cost is still paid, as with every other effect that does this.
+  - Love-Struck and Power of Love (6)'s mark keep the amount worked out as they are given.
+- **The table's:** Storm of Love (4) for anything but a Counter Maneuver; (2) in your own turn; Wild Love (3) on a Signature Technique made through the Exploit.
+
 ### Brilliant Evolution: to confirm (2026-12-23, Ivo's Claude)
 Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry.
 - **Waits on another page:** True Brilliant Evolution, the Evolved Stage True Brilliance (2) gives.
@@ -212,7 +224,7 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 ### The Evolved Stages menu: to confirm (2026-12-23, Ivo's Claude)
 31 Evolved Stages built from the pages of the site's Evolved Stages menu (the owner's word). tests/evolved.mjs checks them; most were played in the simulator; untested in Foundry.
 - **The owner's answers (2026-12-23):** docs/RULINGS.md, Transformations.
-- **Wait on another page:** Dark Ki: Unleashed (Dark Ki, its Disorientating Darkness: (4) and half of (1)); Style of Formation (Formation's Forms of Love and Battle Uniform: (1)(4)); Super Saiyan Resurgence (Golden Blood, Golden Cells, Golden Whiskers - Descended, Bio, Super Neko Majin); Power of a Demon God (what
+- **Wait on another page:** Dark Ki: Unleashed (Dark Ki, its Disorientating Darkness: (4) and half of (1)); Super Saiyan Resurgence (Golden Blood, Golden Cells, Golden Whiskers - Descended, Bio, Super Neko Majin); Power of a Demon God (what
   Branded does by itself - its Condition is there, and everything here that reads it works); Tuffleized Form's Tuffleization. Sparking Aura and Red-Eyed Namekian are named already (`notBeside`).
 - **Readings, mine:**
   - Furious Form (6): one Strike Roll answers everyone it targets - the Energy Charge is on the attack as soon as the Botch is taken; missing all, there is no Wound Roll to have it.
@@ -261,6 +273,8 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-23 (Ivo's Claude):** **Formation**, and what Style of Formation waited on (above, to confirm); marks whose stacks are an amount end whole (`stacksAnAmount`). For whoever writes effects - all in
+  ADDING-CONTENT: `longForStacks`, `battleUniform: as <id>`, `$amb`; Slots `stackCharges`, `strike`/`dodge.rerollFor`, `calledShot.forStack`, `exploit.undoneFor`, `empowered.offersAt`; Moment `empowered`.
 - **2026-12-23 (Ivo's Claude):** **Brilliant Evolution**, and what Splendid Evolution waited on (above, to confirm). For whoever writes effects - all in ADDING-CONTENT: `goesWith`, `bringsGroup`, Slots
   `<resource>.paidWith.<other>`, `soakValue.whileHit`, `attack.damageAttributeHalved`, `strike.vsEnemy`, `wound.vsSuffering.<id>`; Moment `instead-of-stack`; verbs `drainingNow`, `legendForKi`.
 - **2026-12-23 (Ivo's Claude):** in 0.3.76. **The 31 Evolved Stages of the site's menu** (above, to confirm), with tests/evolved.mjs: Evolved Stages on Foundry's real documents. For whoever writes effects - all in ADDING-CONTENT:

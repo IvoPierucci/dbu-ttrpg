@@ -1,0 +1,34 @@
+id: formation-striking-love
+name: Striking Love
+order: 5
+slot: trait
+# One of these is chosen, on the pencil of the Trait that asks for it.
+group: forms-of-love
+groupLabel: Form of Love
+# (1) This Transformation's - Formation's, or one considered to be it for its Form of Love (Style of Formation).
+grantsAspectTo: This = Perfect Ki Control, Enhanced Save (Cognitive)
+description: >
+  Methodical and efficient is the name of the game- your love is inescapable.
+text: >
+  Striking Love: Methodical and efficient is the name of the game- your love is inescapable.
+  (1)-[Passive]: Formation gains the Perfect Ki Control and Enhanced Save (Cognitive) Aspects.
+  (2)-[Passive]: While Hyped, increase your Awareness by 1(T).
+  (3)-[Triggered, 1/Round]: If you use an Attacking Maneuver, you may spend a stack of Love to make that Attacking Maneuver a Called Shot.
+  (4)-[Triggered, 1/Round]: If you miss an Opponent with an Attacking Maneuver, you may spend a stack of Love to reroll your Strike Roll for that Attacking Maneuver (this reroll only applies for hitting that one Opponent if the Attacking Maneuver had an AoE).
+
+---
+
+# (1) Its header.
+
+[passive, effect 2]
+if (hasCondition("hyped")) {
+    awareness += 1(T);
+}
+
+# (3) The Called Shot for a stack of Love in place of its Action, asked, once a Round (use-maneuver.mjs calledShotChoices).
+[passive, effect 3]
+calledShot.forStack.love += 1;
+
+# (4) An Opponent your Strike missed, once a Round: a stack of Love, the Strike again at that one alone - "Strike again" in the Wound's window.
+[passive, effect 4]
+strike.rerollFor.love += 1;

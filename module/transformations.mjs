@@ -1233,7 +1233,10 @@ export function transformationTraitScript(item, items = item?.parent?.items) {
     const value = on ? rowChoice(owner, `original-${on.system?.transformationId}`) : "";
     return value ? text.replaceAll("$originalChoice", value) : text.split(/\n(?=\s*\[)/).filter(block => !block.includes("$originalChoice")).join("\n");
   };
+  // "The Attribute Modifier Bonus of this Transformation" (Storm of Love (6)) - `$amb`, the highest it gives, its Higher Scales' with it.
+  const amb = () => Math.max(0, ...Object.values(owner ? bonusesOf(owner) : {}).map(bonus => Number(bonus.coefficient) || 0));
   return rowWritten(owner, fileOf(owner), perOriginal(parts.filter(Boolean).join("\n\n")))
+    .replace(/\$amb\b/g, () => String(amb()))
     .replace(/\$aspect\.([a-z0-9-]+)/g, (all, id) => String((found => found ? (found.level ?? 1) : 0)(levels.find(aspect => aspect.id === id))))
     .replace(/\$([GZSM])\b/g, (all, letter) => String(letters[letter] ?? 0))
     // An Adversary's PCC - an Adversary Transformation's "PCC(bT)" and "PCC/Encounter" (adversary.mjs adversaryGains); 0 for anyone else.
@@ -3346,6 +3349,38 @@ function wornApparel(actor, { uniform = false } = {}) {
 }
 
 /**
+ * Its Battle Uniform's line (`battleUniform:`) - "the same as that of Formation" (`battleUniform: as formation` - Inherited Love (4)) that one's - as the Traits
+ * its Transformation has and that apply, in use or not, leave it: `battleUniformGrade: 5`, `battleUniformAdds: resolute-belief` (Faith in Love (1)).
+ */
+export function battleUniformOf(item, items = item?.parent?.items) {
+  const named = /^as\s+(\S+)$/i.exec(String(fileOf(item)?.battleUniform ?? "").trim())?.[1];
+  const file = named ? transformationFile(named) : fileOf(item);
+  const line = String(file?.battleUniform ?? "");
+  if (!line) return "";
+  const list = Array.from(items ?? []);
+  const owner = named ? list.find(each => (each.type === TRANSFORMATION_TYPE) && (each.system?.transformationId === named)) : item;
+  const [name, category = "", grade = "1", qualities = ""] = line.split("|").map(part => part.trim());
+  const changes = list.filter(each => owner && (each.type === "racial") && (each.system?.transformation === owner.id))
+    .map(each => [each, getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")]).filter(([each, trait]) => (trait?.battleUniformGrade || trait?.battleUniformAdds)
+      && !transformationTraitAside(each, list)).map(([, trait]) => trait);
+  return [name, category, String(Math.max(Number(grade) || 1, ...changes.map(trait => Number(trait.battleUniformGrade) || 0))),
+    [qualities, ...changes.map(trait => String(trait.battleUniformAdds ?? ""))].filter(Boolean).join("; ")].join(" | ");
+}
+
+/**
+ * How many levels of Long Transformation entering it may take on for stacks - "this Transformation may gain up to M levels of the Long Transformation Aspect for
+ * the duration of that Maneuver. For each level added, upon successfully entering this Transformation, gain an equal amount of Love stacks" (Source of Love (3) -
+ * `longForStacks: love`, M its Mastery): `{ name, label, most, source }`, or null.
+ */
+export function longForStacks(item, items = item?.parent?.items) {
+  const giver = Array.from(items ?? []).filter(each => (each.type === "racial") && (each.system?.transformation === item?.id))
+    .map(each => getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")).find(trait => trait?.longForStacks);
+  const most = Number(item?.system?.mastery) || 0;
+  return (giver && (most >= (Number(giver.mastery) || 1))) ? { name: String(giver.longForStacks).trim(), most, source: giver.name,
+    label: resourceDefinitions()[String(giver.longForStacks).trim()]?.label ?? "" } : null;
+}
+
+/**
  * Entered: Absorbed Apparel's "You lose all of your equipped Apparel while in this Transformation (it is returned and equipped upon leaving)",
  * the highest Apparel Bonus of it kept; Battle Uniform's "you lose access to your Apparel ... you are equipped with the Apparel described"
  * (`battleUniform:` - "Name | Category | Grade | Qualities", Stretching besides) - a Free Flowing piece kept on. Each piece remembers its Layer
@@ -3354,7 +3389,7 @@ function wornApparel(actor, { uniform = false } = {}) {
 async function setApparelAside(actor, item) {
   const aspects = aspectsOf(item, actor.items).map(aspect => aspect.id);
   const absorbed = aspects.includes("absorbed-apparel");
-  const uniformLine = aspects.includes("battle-uniform") ? String(fileOf(item)?.battleUniform ?? "") : "";
+  const uniformLine = aspects.includes("battle-uniform") ? battleUniformOf(item, actor.items) : "";
   if (!absorbed && !uniformLine) return;
   const pieces = wornApparel(actor, { uniform: !absorbed });
   if (absorbed && pieces.length) {

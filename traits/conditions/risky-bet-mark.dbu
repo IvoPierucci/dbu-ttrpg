@@ -1,6 +1,8 @@
 id: risky-bet-mark
 name: Risky Bet
 kind: conditions
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 maxStacks: 99
 # Not a Combat Condition: what Risky Bet's (2) took off your Soak Value, a stack a point, till the start of your next turn.
 combatCondition: no

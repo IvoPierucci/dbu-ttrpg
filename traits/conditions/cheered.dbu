@@ -1,6 +1,8 @@
 id: cheered
 name: Cheered
 kind: conditions
+# Its stacks are an amount, gone together as its clock runs out (durations.mjs takeOff).
+stacksAnAmount: true
 maxStacks: 10
 # Not a Combat Condition: what the Spectator State's (1) gives an Ally, held on the Spectator's clock - its stacks the
 # Spectator's base Tier.

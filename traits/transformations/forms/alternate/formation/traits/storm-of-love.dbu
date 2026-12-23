@@ -1,0 +1,53 @@
+id: formation-storm-of-love
+name: Storm of Love
+order: 2
+slot: trait
+resource: love
+resourceLabel: Love
+resourceMax: 3
+description: >
+  You are able to gather pure love within you, much like others do with energy, allowing you to turn it into fighting power.
+text: >
+  Storm of Love: You are able to gather pure love within you, much like others do with energy, allowing you to turn it into fighting power.
+  (1)-[Triggered, Resource]: If you are given Ki Points through the Empower Maneuver (except from a Minion), gain stacks of Love based on the amount of Actions spent on that Empower Maneuver (max. 3). Your maximum number of Love stacks is 3.
+  (2)-[1/Round, Ruling]: As an Instant Maneuver during your turn, spend a stack of Love to target an Opponent. Make a Clash (Morale) against that Opponent. If you win, that Opponent becomes ‘Love-Struck’ until the start of your next turn.
+  (3)-[Passive]: Love-Struck Opponents have their Combat Rolls reduced by 1/4 (rounded up) of your Personality Modifier.
+  (4)-[1/Round]: If you would spend a Counter Action for any reason, you may spend a stack of Love instead.
+  (5)-[Triggered/Defeat]: Spend 3 stacks of Love to use a Healing Surge. Increase the amount of Life Points you gain from this Healing Surge by your Personality Modifier.
+  (6)-[Triggered/Power, 1/Encounter]: Increase your Personality Modifier by 1(T) for each stack of Love you possess until the start of your next turn. This increase cannot be larger than the Attribute Modifier Bonus of this Transformation.
+
+---
+
+# (1) Given Ki Points through an Empower, not a Minion's: a stack of Love for each Action spent on it (max. 3).
+[triggered/empowered, effect 1]
+requires !givenByMinion;
+love.stacks += min(3, actionsSpent);
+
+# (2) Its own Maneuver, once a Round (maneuvers/): a stack of Love for a Clash (Morale) at an Opponent - won, Love-Struck (3) till the start of your next
+# turn: their Combat Rolls lower by a quarter of your Personality Modifier as it was then (conditions/).
+[passive, effect 2]
+allow maneuver.storm-of-love-clash;
+
+[automatic/declare-maneuver, effect 2]
+requires using("storm-of-love-clash");
+clashForStacks(love-struck, start, morale, ceil((personality.mod + $M * 1(T)) / 4));
+
+# (4) A Counter Action about to be spent on a Counter Maneuver, once a Round: a stack of Love instead, asked as it is paid. For anything else that
+# costs one, the table's.
+[triggered/counter-maneuver, 1/round, effect 4]
+requires hasResource("love");
+love.stacks -= 1;
+allow counter.free;
+
+# (5) Defeated, 3 stacks of Love: a Healing Surge, your Personality Modifier more Life Points from it - chosen on the Defeated card.
+[triggered/defeated, effect 5]
+requires stacksAtLeast(3, "love");
+love.stacks -= 3;
+surge(healing, 1, 0, 0, 1, personality.mod + $M * 1(T));
+
+# (6) With the Power Up, once an Encounter: the Personality Modifier 1(T) higher for each stack of Love - no more than this Transformation's Attribute
+# Modifier Bonus ($amb, the highest it gives, its Higher Scales' with it) - till the start of your next turn (its mark, conditions/).
+[triggered/power, 1/encounter, effect 6]
+requires hasResource("love");
+gain(storm-of-love-mark, min(love.stacks, $amb));
+expires(storm-of-love-mark, start-of-next-turn, min(love.stacks, $amb));

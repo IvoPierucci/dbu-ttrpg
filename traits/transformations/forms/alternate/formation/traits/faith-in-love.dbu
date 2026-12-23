@@ -1,0 +1,31 @@
+id: formation-faith-in-love
+name: Faith in Love
+order: 7
+slot: mastery
+mastery: 2
+# Its [Permanent] effects: they hold outside the Transformation too.
+permanent: 1
+# (1) The Battle Uniform's Craftsmanship Grade and Quality (transformations.mjs battleUniformOf) - and Style of Formation's, the same as this one's.
+battleUniformGrade: 5
+battleUniformAdds: resolute-belief
+description: >
+  The depths of your love are boundless, allowing you to draw forth the greatest strength of all.
+text: >
+  Faith in Love (2): The depths of your love are boundless, allowing you to draw forth the greatest strength of all.
+  (1)-[Permanent]: The Craftsmanship Grade for this Transformation’s Battle Uniform becomes 5 and it gains the Resolute Belief Apparel Quality.
+  (2)-[Triggered, 1/Round]: If an Ally gives an amount of Ki Points that matches or exceeds your Personality Modifier through the Empower Maneuver, regain Life Points equal to your Personality Modifier.
+  (3)-[Triggered, 1/Encounter]: If an Ally gives an amount of Ki Points that matches or exceeds your Personality Modifier through the Empower Maneuver, gain an Action.
+
+---
+
+# (1) Its header.
+
+# (2) An Ally's Empower of at least your Personality Modifier in Ki Points, once a Round: as many Life Points.
+[triggered/empowered, 1/round, effect 2]
+requires given >= personality.mod + $M * 1(T);
+life.value += personality.mod + $M * 1(T);
+
+# (3) The same, once an Encounter: an Action.
+[triggered/empowered, 1/encounter, effect 3]
+requires given >= personality.mod + $M * 1(T);
+actions.remaining += 1;

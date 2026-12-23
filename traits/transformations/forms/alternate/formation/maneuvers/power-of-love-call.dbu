@@ -1,0 +1,25 @@
+id: power-of-love-call
+name: Power of Love
+type: standard
+actionCost: 1
+kiCost: 0
+attacking: false
+requiresTarget: true
+usageLimit: 1/round
+special: true
+# Power of Love (5)'s, open while it applies.
+says: >
+  Target the Ally first.
+source: Core Rule
+description: >
+  The Ally targeted may use the Empower Maneuver at you out of sequence, as if they spent 2 Actions.
+text: >
+  (5)-[1/Round]: As a Standard Maneuver with an Action Cost of 1 Action, target a willing Ally. That Ally may use the Empower Maneuver as an Out-of-Sequence Maneuver as if they spent 2 Actions, but they must target you with this use of the Empower Maneuver.
+  –Maneuver Type: Standard Maneuver
+  –Action Cost: 1 Action
+  –KP Cost: N/A
+  –Effect: The Ally targeted may use the Empower Maneuver at you out of sequence, as if they spent 2 Actions.
+
+---
+
+# Its effect is Power of Love (5)'s, answering its declaration: the Ally's button on this card (chat.mjs allyEmpowers).
