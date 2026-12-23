@@ -200,17 +200,13 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 ### The Evolved Stages menu: to confirm (2026-12-23, Ivo's Claude)
 31 Evolved Stages built from the pages of the site's Evolved Stages menu (the owner's word). tests/evolved.mjs checks them; a dozen were played in the simulator; untested in Foundry.
+- **The owner's answers (2026-12-23):** docs/RULINGS.md, Transformations.
 - **Wait on another page:** Dark Ki: Unleashed (Dark Ki, its Disorientating Darkness: (4) and half of (1)); Style of Formation (Formation's Forms of Love and Battle Uniform: (1)(4)); Splendid Evolution
   (Brilliant Evolution's Traits and Legendary Trait: (1)(2)(4)); Super Saiyan Resurgence (Golden Blood, Golden Cells, Golden Whiskers - Descended, Bio, Super Neko Majin); Power of a Demon God (what
   Branded does by itself - its Condition is there, and everything here that reads it works); Tuffleized Form's Tuffleization. Sparking Aura and Red-Eyed Namekian are named already (`notBeside`).
 - **Readings, mine:**
-  - Over Full Power (1): the Tier of Power Extra Dice larger by that many Dice Categories - the page names no unit.
-  - Path of the Heart (1), Path of the Scholar (1): "of your Personality", "of your Scholarship" is the Modifier, as Hyped's.
-  - A Clash won for a price (Barrier Form (4), Path of Might (8)) is asked once it is lost, as every other effect of the kind. Barrier Form (4)'s is paid then.
   - Furious Form (6): one Strike Roll answers everyone it targets - the Energy Charge is on the attack as soon as the Botch is taken; missing all, there is no Wound Roll to have it.
-  - "In the Original Form for this Evolved Stage" (Power of a God's Legendary Trait, Rock the Dragon (2)): in any Form it may go on, and not in it.
-  - Supreme Form (3): the base Tier of Power 1 higher for everything that reads it, a Ki Point Cost at the Tier there was before. Supreme Form (1) is said beside an Enhancement alone. Its Form Type is written
-    Legendary, for it goes on Legendary Forms alone: so Instant Kill is had in the Normal State.
+  - Supreme Form (3): the base Tier of Power 1 higher for everything that reads it, a Ki Point Cost at the Tier there was before. Supreme Form (1) is said beside an Enhancement alone.
   - Berserk Controlled (6): between two Combat Rolls alike, the first of Strike, Dodge and Wound. Condensed Legend is Legendary for one's effects, both ways of naming it.
   - Power of a Demon God (6) is a box of its own beside (5): one or the other is ticked.
 - **The table's:** Awakened Wings (4)'s Square beside an Opponent and its target; who one is Compelled at (Path of Resilience (6), Rampage Form (2)); 4(T) in Divine Ki for Power of a God (3); Style of Formation

@@ -6,13 +6,13 @@ description: >
   You are a lively, charismatic sort who embraces all kinds of means to survive a combat encounter, and none can match your pep and social acuity.
 text: >
   Chosen by the Heart: You are a lively, charismatic sort who embraces all kinds of means to survive a combat encounter, and none can match your pep and social acuity.
-  (1)-[Passive]: While you are Hyped, increase your Combat Rolls by 1/4 (rounded up) of your Personality.
+  (1)-[Passive]: While you are Hyped, increase your Combat Rolls by 1/4 (rounded up) of your Personality Modifier.
   (2)-[1/Round]: You may use the Hype Maneuver as an Instant Maneuver.
   (3)-[Triggered, 1/Encounter]: If you use the Hype Maneuver, you may increase your Personality Modifier by 2(T) until the end of your next turn.
 
 ---
 
-# (1) While Hyped: Combat Rolls by 1/4 (rounded up) of the Personality Modifier.
+# (1) While Hyped: Combat Rolls by 1/4 (rounded up) of the Personality Modifier (the owner's, 2026-12-23: the page says "your Personality", its text put right here).
 [passive, effect 1]
 if (hasCondition("hyped")) {
     combatRolls += ceil(personality.mod / 4);

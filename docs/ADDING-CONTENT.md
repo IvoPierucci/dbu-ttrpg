@@ -204,7 +204,7 @@ Special Maneuver.
   - **Its Attribute Modifier Bonuses raised by a Trait or an Option of it:** `bonusesAdd: AG/TE 1(T)`, `... if original mastered`, `... per power max 3` - not a script's `agility.mod`, so that its row, High Speed and
     Weakening read them. `bonusesFromOriginal: 1(T)` where its Original Form has a bonus and it has none. On a Form of a Line with Stages: `stagedBonus:`, `stagedAspects:`, `stagedStress: 4, 2, 1` and `stagedTier:` by Stage.
   - `choicePerOriginal: God Maneuver`: one chosen for each Fully Mastered Form it may go on, written in its scripts as `$originalChoice` (Power of a God). `$tierReq`: its Tier of Power Requirement.
-  - "While in the Original Form for this Evolved Stage": `inOriginalOf("$self")`. "If you were in the Original Form before entering it": `requires fromOriginal; noteWhileIn();`, read as `$row.noted` until it is left.
+  - "While in the Original Form for this Evolved Stage" - the Form it would be applied on top of, the one they are in: `inOriginalOf("$self")`. "If you were in the Original Form before entering it": `requires fromOriginal; noteWhileIn();`, read as `$row.noted` until it is left.
   - "considered to be X for all of your effects": `countsAs: <id>`. "Cannot be used in conjunction with X": `notBeside: <id>`, `name:<word>` or `any` - said. Over a Pinnacle Stage past the limit: `overPinnacle: true`.
 - **The if of a header** (`grantsAspectTo`, `bonusesAdd`, `ignoresAspect`, `ignoresState`): `mastered`, `fully mastered`, `original mastered`, `original fully mastered`, `has <Aspect>`, or anything the language asks. An Option's
   file may carry `grantsAspectTo` and `bonusesAdd` too.

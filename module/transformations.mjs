@@ -2571,7 +2571,8 @@ function originalUnmet(prerequisites, on, onFile, items) {
 //   Aspect").
 useTransformationQuestion("originalMastered", actor => isMastered(originalFormOf(actor?.items)));
 useTransformationQuestion("originalFullyMastered", actor => isFullyMastered(originalFormOf(actor?.items)));
-// - inOriginalOf("$self"): in a Form that Evolved Stage may go on - "While in the Original Form for the Power of a God Evolved Stage" - and not in it.
+// - inOriginalOf("$self"): "While in the Original Form for the Power of a God Evolved Stage" - the Original Form is the Form that Evolved Stage is applied on
+//   top of (the owner's, 2026-12-23): the one they are in, where it meets what that Stage asks of it, and the Stage not in use yet.
 useTransformationQuestion("inOriginalOf", (actor, id) => {
   const items = Array.from(actor?.items ?? []);
   const stage = items.find(each => (each.type === TRANSFORMATION_TYPE) && (each.system?.transformationId === id));

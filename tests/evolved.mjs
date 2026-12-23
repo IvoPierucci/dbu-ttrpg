@@ -250,6 +250,14 @@ const NEW = ["awakened-potential", "awakened-wings", "barrier-form", "dark-ki-un
     (([bonuses, dice, open]) => [bonuses.force.coefficient, bonuses.magic.coefficient, bonuses.tenacity?.coefficient, dice, open])(classed("berserker"))], [[1, 1, 1, true], [2, 2, 1, 0, 0]]);
 }
 
+// --- Their texts put right by the owner (2026-12-23), where the page names no unit --------------------------------------------------------------
+{
+  const said = [["over-full-power", "power-beyond-the-limit", "by a number of Dice Categories equal to 1/2 (rounded up) of the Tier of Power Requirement"], ["path-of-the-heart", "chosen-by-the-heart", "of your Personality Modifier."],
+    ["path-of-the-scholar", "chosen-by-the-mind", "of your Scholarship Modifier."]];
+  check("Over Full Power (1) in Dice Categories, the Heart's and the Scholar's (1) by the Modifier - on the Transformation and on its Trait", said.map(([id, trait, text]) =>
+    [getTrait(id).text, getTrait(`${id}-${trait}`).text].map(each => String(each).includes(text))), [[true, true], [true, true], [true, true]]);
+}
+
 // --- Numbers --------------------------------------------------------------------------------------------------------------------------------
 const part = (actor, slot, source) => (actor.system.effects.slots[slot]?.parts ?? []).filter(each => each.source === source).reduce((sum, each) => sum + (Number(each.value) || 0), 0);
 {
@@ -276,9 +284,9 @@ const part = (actor, slot, source) => (actor.system.effects.slots[slot]?.parts ?
   check("Style of Formation: the Personality Modifier the Damage Attribute where it is the higher, its Tier of Power Requirement in (T) on the Wound; not where it is not",
     [(made => [made.damageAttribute, made.woundExtra?.[0].value])(asked(love, { foundation: "physical", profile: "simple" })), (love.system.attributes.force.mod = 99, asked(love, { foundation: "physical", profile: "simple" }).damageAttribute ?? null)],
     [[{ label: "Personality Modifier", value: 50 }, T.tierRequirementOf(stageItem(love), undefined, love.items) * tier], null]);
-  // Rock the Dragon: had out of Empowered Form, open only in a Form it may go on.
+  // Rock the Dragon: had out of Empowered Form, open only in its Original Form, the one it would be applied on top of.
   const waiting = form => slotOf(being([...itemsOf(form, { mastery: 9 }), ...itemsOf("empowered-form", { active: false })]), "maneuver.rock-the-dragon-transformation");
-  check("Rock the Dragon (2) and the God Ki of Consistent Divine Power (1): in a Form that one may go on alone", [waiting("super-saiyan-1"), waiting("super-saiyan-blue")], [true, 0]);
+  check("Rock the Dragon (2) and the God Ki of Consistent Divine Power (1): in that Evolved Stage's Original Form alone", [waiting("super-saiyan-1"), waiting("super-saiyan-blue")], [true, 0]);
   const berserk = active => { const actor = being([...itemsOf("monster-form"), ...itemsOf("berserk-controlled", { active })], { states: { berserk: 1 } }); return [slotOf(actor, "maneuver.berserk-controlled-transformation"),
     actor.system.effects.slots.signatureTechniques ?? null, slotOf(actor, "strike")]; };
   check("Berserk Controlled: out of it, the way in open; in it, Signature Techniques not forbidden and the Berserk State's 1(bT) turned round", [berserk(false).slice(0, 2), berserk(true).slice(0, 2), berserk(true)[2] - berserk(false)[2]],

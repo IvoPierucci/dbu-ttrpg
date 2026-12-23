@@ -16,7 +16,7 @@ text: >
 [passive, effect 1]
 legend.extraD6 += 1(bT);
 
-# (2) In a Form Empowered Form may go on, once an Encounter: the Transformation Maneuver as an Instant, into Empowered Form alone - its own
+# (2) In its Original Form - the Form Empowered Form would be applied on top of -, once an Encounter: the Transformation Maneuver as an Instant, into Empowered Form alone - its own
 # Maneuver (maneuvers/).
 [passive, effect 2]
 if (inOriginalOf("$self")) {

@@ -548,7 +548,7 @@ const PREDICATES = {
   inTransformation: (scope, id) => transformationQuestion("inTransformation", scope.data?.parent, String(id?.value ?? id ?? "")) === true,
   inFormOrTranscended: scope => transformationQuestion("inFormOrTranscended", scope.data?.parent) === true,
   inEnhancement: scope => transformationQuestion("inEnhancement", scope.data?.parent) === true,
-  /** In a Form that Evolved Stage may go on, and not in it - Consistent Divine Power (1)'s (`$self`). */
+  /** In that Evolved Stage's Original Form - the Form it would be applied on top of, the one they are in - and not in it: Consistent Divine Power (1)'s (`$self`). */
   inOriginalOf: (scope, id) => transformationQuestion("inOriginalOf", scope.data?.parent, String(id?.value ?? id ?? "")) === true,
   /** The one just entered (the transform Moment's `enteredId`) of that kind - `form` (an Evolved Stage counting), `enhancement`. */
   enteredKind: (scope, kind) => transformationQuestion("enteredKind", scope.data?.parent, scope.context?.enteredId ?? "",

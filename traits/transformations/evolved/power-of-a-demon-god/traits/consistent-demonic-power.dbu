@@ -12,12 +12,12 @@ text: >
 
 ---
 
-# (1) The Power Up in a Form it may go on: the God Ki Special State till the end of your turn.
+# (1) The Power Up in its Original Form - the Form this Evolved Stage would be applied on top of, the one you are in -: the God Ki Special State till the end of your turn.
 [triggered/power, chosen, effect 1]
 requires inOriginalOf("$self") && !inState("god-ki");
 enterState(god-ki, 1, turn);
 
-# (2) Hit by an Attacking Maneuver in such a Form, before the Damage: the Transformation Maneuver out of sequence, its window listing only this one -
+# (2) Hit by an Attacking Maneuver in its Original Form, before the Damage: the Transformation Maneuver out of sequence, its window listing only this one -
 # ticked in Apply effects.
 [triggered/being-hit, outOfSequence, chosen, effect 2]
 requires inOriginalOf("$self");
