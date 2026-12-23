@@ -11,7 +11,7 @@ text: >
 
 ---
 
-# "No limit": far past what may be gained in a turn. What is held past the usual most as it ends is kept, and none gained till below it.
+# "No limit": far past what may be gained in a turn. As it ends, what is held past the usual most is lost (chat.mjs holdToMost).
 [passive]
 overwhelm.max += 99;
 overmaximum.max += 99;

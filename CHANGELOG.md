@@ -19,6 +19,7 @@ What each version brought, in broad strokes. Every change is described in its co
   **Super Saiyan Resurgence**'s Golden Blood, Golden Cells and Golden Whiskers work.
 - **Dark Ki** (any Race, Enhancement, a Variant of Evil Aura), its 3 Grades with its two Mastery Traits. **Dark Ki: Unleashed** has what waited on it.
 - **Tuffleization** (Neo-Tuffle, Lesser Awakening): whoever is possessed by one with it has it too while they are, with a Primary Racial Trait of theirs to choose and the Tuffleized Form.
+- Stacks held past a maximum that something was raising come down to it as that ends: a mark that ran out, a State or a Transformation left.
 - **The Tier of Power Limit:** the Tier of Power Extra Dice are applied one additional time at most, however many effects or Aspects say so - Super Saiyan Form and Super Tuffle together gave two before.
   What says it ignores the limit still does, and so does a Custom Buff.
 - Effects that ask what your Opponents suffer from (Chosen by the Mind (1), Demon God's) are worked out again as soon as that changes.

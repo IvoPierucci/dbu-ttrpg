@@ -31,6 +31,6 @@ progressstrike.max += 20;
 progressdodge.max += 20;
 progresswound.max += 20;
 
-# (4) A Steadfast Check failed: left. Life at 0, Ki below 1/4 and the stacks set back to 2: the table's.
+# (4) A Steadfast Check failed: left. The stacks go back to 2 with it (chat.mjs holdToMost); Life at 0 and Ki below 1/4: the table's.
 [automatic/steadfast-failed, effect 4]
 leaveState(flow);

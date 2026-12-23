@@ -4627,6 +4627,20 @@ export async function setResource(actor, name, stacks, { lost = false, options =
   return done;
 }
 
+/**
+ * What raised a Resource's most is gone - a mark run out, a State or a Transformation left: "with nothing now that actively lets you go past the
+ * maximum, it does not stay past it" (the owner's, 2026-12-23). Each held past its most brought down to it - lost, not spent.
+ */
+export async function holdToMost(actor) {
+  const { resourceLimits } = await import("./effects/traits.mjs");
+  const limits = resourceLimits(actor);
+  for (const [name, held] of Object.entries(actor?.system?.resources ?? {})) {
+    const most = Number(limits[name]) || 0;
+    // None given (0) is no limit. Power's own questions of what is lost not asked: nothing may keep it past its most.
+    if (most && ((Number(held?.stacks) || 0) > most)) await setResource(actor, name, most, { lost: true, options: { dbuPowerClock: true } });
+  }
+}
+
 /** So many stacks of a Resource spent: its own first, then what else pays for it (conditions.mjs payersOf - Over-Maximum, as 2 Overwhelm each). */
 export async function spendStacks(actor, name, count) {
   const { payersOf, stacksTaken } = await import("./effects/conditions.mjs");
@@ -29404,14 +29418,16 @@ export async function lifeForStacks(actor, name, perBaseTier, all = false) {
   const { ownLifeLoss } = await import("./conditions.mjs");
   const held = Number(actor?.system?.resources?.[name]?.stacks) || 0, max = Number(resourceLimits(actor)[name]) || 0;
   const life = Number(actor?.system?.life?.value) || 0;
-  // Never the last Life Point.
-  const most = Math.min(perBaseTier * Math.max(1, Number(actor.system.baseTierOfPower) || 1), Math.max(0, life - 1), max ? Math.max(0, max - held) : Infinity);
+  // All they have, down to the least it may be: spent whole, they are Defeated (the owner's, 2026-12-23).
+  const left = (actor.system.effects?.slots?.["life.allowNegative"] === true) ? Infinity : Math.max(0, life - Math.min(0, Number(actor.system.life?.min) || 0));
+  const most = Math.min(perBaseTier * Math.max(1, Number(actor.system.baseTierOfPower) || 1), left, max ? Math.max(0, max - held) : Infinity);
   if (most <= 0) return UNSPENT;
   const spent = all ? most : Math.max(0, Math.min(most, Math.floor(Number(await askPlayerAmount(actor, `${actor.name}: Life Points spent`, most,
     `Life Points - as many ${resourceLabelOf(actor, name)}`)) || 0)));
   if (!spent) return UNSPENT;
-  await requestActorUpdate(actor, { "system.life.value": life - ownLifeLoss(actor, spent) });
+  const after = life - ownLifeLoss(actor, spent);
   await setResource(actor, name, held + spent);
+  await requestActorUpdate(actor, { "system.life.value": after, [`flags.${SCOPE}.ownDefeat`]: after <= (Number(actor.system.life?.min) || 0) });
 }
 
 /** A State held while in a Transformation (`enterStateWhileIn`) by the effect named: its price paid as asked, or left - as it is where it cannot be. */

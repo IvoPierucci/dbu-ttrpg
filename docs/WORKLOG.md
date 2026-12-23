@@ -200,15 +200,7 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 ### The seven the Evolved Stages waited on: what is left (2026-12-23, Ivo's Claude)
 Superior Demon God, True Brilliant Evolution, Descended Super Saiyan, Bio Super Saiyan, Super Neko Majin, Dark Ki, Tuffleization - from their pages on dbu-rpg.com, which the owner told me to look up myself for these.
-tests/evolved.mjs checks them; each played in the simulator; untested in Foundry.
-- **To confirm, mine:**
-  - Awoken Saiya Power (6): any Steadfast Check, a Health Threshold's or Dormant Saiya Power (2)'s; once an Encounter between them.
-  - Mixed S-Cells (4): 2 Adaptation Points on the Strike, or 2 on the Wound - not 1 and 1.
-  - I'm Shining!! (4): with its x uses gone, Neko Majin-Dama's (6) and (7) may still be had for Dama Charges - never without an Integrated Majin-Dama.
-  - Mastered Mimicry (5): once for each stack gained - filled from 0 to 2 by I'm Shining!! (8), twice.
-  - Over the Over (3): the 2 stacks must be of Overwhelm; an Over-Maximum does not count as two there. (4): what is over the usual most as it ends is kept, none gained till below it.
-  - Disorientating Darkness (5) made [Automatic] by Controlled Dark Ki (4): all it can, up to 3(bT) Life Points and never the last one. (6): paying each Combat Round or leaving the Raging State is the player's choice.
-  - Tuffle Hybrid (3): the possessed has Tuffleization as long as the possession lasts. (4): it may be changed on its Options tab.
+tests/evolved.mjs checks them; each played in the simulator; untested in Foundry. The owner's rulings: docs/RULINGS.md, Transformations.
 - **The table's:** that a character entered Super Saiyan 1 in a Combat Encounter of yours (Super Neko Majin's Prerequisite). Tuffle Hybrid (5) looks for Overtaken as Tuffleization is gained: Overtaken gained later, Tuffleized Form is
   added by hand. Overtaken's own (3)-(5), (7), as before.
 

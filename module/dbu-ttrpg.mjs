@@ -503,6 +503,26 @@ function conduitRefresh() {
     if (actor.sheet?.rendered) actor.sheet.render();
   }
 }
+// What raised a Resource's most gone with a mark, a State or a Transformation: what is held past it brought down (chat.mjs holdToMost) - a moment
+// after, by whoever made the change, so that leaving one Transformation for another is over first.
+const HOLDING = new Map();
+function holdSoon(actor, userId) {
+  if ((userId !== game.user.id) || !isCharacter(actor)) return;
+  clearTimeout(HOLDING.get(actor.uuid));
+  HOLDING.set(actor.uuid, setTimeout(async () => {
+    HOLDING.delete(actor.uuid);
+    await (await import("./chat.mjs")).holdToMost(actor);
+  }, 300));
+}
+Hooks.on("updateActor", (actor, changes, options, userId) => {
+  if (changes.system && (("conditions" in changes.system) || ("states" in changes.system))) holdSoon(actor, userId);
+});
+Hooks.on("updateItem", (item, changes, options, userId) => {
+  if ((item.type === "transformation") && item.parent && ["active", "grade", "mastery", "stacks"].some(key => foundry.utils.hasProperty(changes ?? {}, `system.${key}`))) {
+    holdSoon(item.parent, userId);
+  }
+});
+
 // "While there is a Branded Opponent" (`opponentSuffers`): what a Character on the other side suffers from, or that they are Defeated, is read by
 // everyone whose effects ask it - read again as it changes, and as a token comes or goes.
 const ASKS_OPPONENTS = new WeakMap();

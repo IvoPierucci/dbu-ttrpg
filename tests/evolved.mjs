@@ -784,6 +784,20 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   canvas.tokens.placeables = [];
   check("given by the Mastery Trait that says so", ["demon-god-demon-god-redux", "brilliant-evolution-true-brilliance"].map(id => String(getTrait(id).grantsTransformation)), ["superior-demon-god", "true-brilliant-evolution"]);
 
+  // --- The owner's of 2026-12-23: nothing past its most once what allowed it is gone; Life Points spent to the last
+  const marked = over(1, { overwhelm: 20, overmaximum: 9 }), limitsOf = actor => ["overwhelm", "overmaximum"].map(key => resourceLimits(actor)[key]);
+  await (await import(modUrl("conditions.mjs"))).setCondition(marked, "over-the-over-mark", 1);
+  await CHAT.holdToMost(marked);
+  const during = ["overwhelm", "overmaximum"].map(key => marked.system.resources[key].stacks);
+  await (await import(modUrl("conditions.mjs"))).setCondition(marked, "over-the-over-mark", 0);
+  await CHAT.holdToMost(marked);
+  check("Over the Over (4): no limit while it lasts, then down to the most", [during, ["overwhelm", "overmaximum"].map(key => marked.system.resources[key].stacks)], [[20, 9], limitsOf(marked)]);
+  const last = inIt("dark-ki", { system: { life: { value: 5 } } });
+  await CHAT.lifeForStacks(last, "evilpoints", 3, true);
+  check("Disorientating Darkness (5): the last Life Point too - Defeated", [last.system.life.value, last.system.resources.evilpoints.stacks, last.system.defeated], [0, 5, true]);
+  const HK = read("module", "dbu-ttrpg.mjs");
+  check("wired: as a mark, a State or a Transformation goes", [HK.includes('("conditions" in changes.system) || ("states" in changes.system))) holdSoon(actor, userId);'), HK.includes('["active", "grade", "mastery", "stacks"].some(')], [true, true]);
+
   // --- The Tier of Power Limit (the owner's, 2026-12-23): the Extra Dice one additional time at most
   const fight = actor => ["strike", "wound"].map(kind => { const shown = CHAT.attackPreview(actor, { foundation: "energy", profile: "simple", targets: [{ uuid: foe.uuid, name: "x" }] })[kind];
     return [...shown.dice, ...shown.parts.filter(part => part.dice)].filter(each => /^Extra [Dd]ice|again/.test(each.label) || (each.formula === actor.system.dice.extra.formula)).length; });
