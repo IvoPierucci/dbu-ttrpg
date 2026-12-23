@@ -450,6 +450,15 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   Majin (1) - my reading for the rest), and a higher Stage has the Traits it inherits. Unstoppable Legend (3) says any with an Aspect.
 - **A Null Stage counts for Stress Tests** (the owner's, 2026-12-22): Divine Acclimation adds its Stress to an Enhancement's Stress Test and gives Step-by-Step
   into a Form, as any other.
+- **The Tier of Power Limit** (the owner's, 2026-12-23): the current Tier of Power is never more than 2 above the base one through any effects, and the Tier of Power Extra Dice are never applied more than one additional
+  time through any effects or Aspects - Super Saiyan Form with Super Tuffle, or with Demon God's against a Branded Opponent, is one additional time, not two. Only what says it ignores the limit goes past it (Instant
+  Kill in Supreme Form, Mixed S-Cells (4)). My reading: a Custom Buff, written by hand, is not held to it; Impediment takes an instance off what is left after the limit.
+- **Demon God** (the owner's, 2026-12-23):
+  - Terror (2): no effect takes Branded off while a Demon God is on the other side, whoever's it is; its own end does, or the GM's hand.
+  - Terror (3): the dice again on the Dodge, Parry and Power Flare against a Branded Opponent too, within the Tier of Power Limit; of an attack at several, against the Branded alone.
+  - Terror (6): Broken in Branded's place lasts till the start of your next turn.
+  - Devilish Divinity (4): a Critical Result on the Wound Roll rolls the Energy Charge's dice on that same Wound Roll. (5): once a Round between Defeating and knocking through.
+  - The Divine Tool's copy is the one on your sheet, whole and in hand; copies on other sheets are deleted. Both hands full, a Weapon is put away first.
 - **Formation** (the owner's, 2026-12-23):
   - Storm of Love (6): "cannot be larger than the Attribute Modifier Bonus of this Transformation" is the highest one it gives, its Higher Scales with it - 1(T) with none, whatever the Love.
   - "An amount of Ki Points that matches or exceeds your Personality Modifier" is all the Ally sent through the Empower, even what did not fit under your Maximum.

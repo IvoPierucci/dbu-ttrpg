@@ -1877,6 +1877,9 @@ const PATTERNS = [
     doc: "Added to your Dice Score in the Clashes the effect so named opens - its verb's `through-<name>` (chat.mjs throughClashBonus)." },
   { match: /^nekoDama\.rerollFor\.(\w+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "Neko Majin-Dama (7)'s reroll for so many stacks of that Resource, not one of its x an Encounter (chat.mjs damaRerollOption)." },
+  { match: /^dice\.extra\.timesOver$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
+    doc: "How many more times the Tier of Power Extra Dice are applied to every Combat Roll \"ignoring the Tier of Power Limit\" - `dice.extra.times` is held "
+       + "to one additional time between all that adds to it (chat.mjs limitedTimes)." },
   { match: /^dice\.extra\.timesVs\.([\w-]+)$/, phase: PHASES.CORE, kind: N, ops: ["add"], valid: () => true,
     doc: "How many more times the Tier of Power Extra Dice are applied to your Combat Rolls against an Opponent suffering from that Combat Condition - "
        + "a Strike or Wound that reaches others as well rolls them apart, for that one alone (chat.mjs sufferingDice, sufferingDiceApart)." },

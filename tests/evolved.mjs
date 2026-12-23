@@ -784,6 +784,16 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   canvas.tokens.placeables = [];
   check("given by the Mastery Trait that says so", ["demon-god-demon-god-redux", "brilliant-evolution-true-brilliance"].map(id => String(getTrait(id).grantsTransformation)), ["superior-demon-god", "true-brilliant-evolution"]);
 
+  // --- The Tier of Power Limit (the owner's, 2026-12-23): the Extra Dice one additional time at most
+  const fight = actor => ["strike", "wound"].map(kind => { const shown = CHAT.attackPreview(actor, { foundation: "energy", profile: "simple", targets: [{ uuid: foe.uuid, name: "x" }] })[kind];
+    return [...shown.dice, ...shown.parts.filter(part => part.dice)].filter(each => /^Extra [Dd]ice|again/.test(each.label) || (each.formula === actor.system.dice.extra.formula)).length; });
+  const golden = (...ids) => { const actor = being(ids.flatMap(id => itemsOf(id))); canvas.tokens.placeables = [actor, foe].map(each => ({ id: each.id, actor: each, x: 0, y: 0, document: { id: each.id } })); actor.reset(); return actor; };
+  check("the Tier of Power Extra Dice: once, once more with Super Saiyan Form, no more with Super Tuffle's as well", [fight(golden()), fight(golden("super-saiyan-1")), fight(golden("super-saiyan-1", "super-tuffle"))], [[1, 1], [2, 2], [2, 2]]);
+  check("Demon God's against a Branded Opponent: one of them, not one more past Super Tuffle's", [fight(golden("demon-god")), fight(golden("demon-god", "super-tuffle"))], [[2, 2], [2, 2]]);
+  const kill = being([], { conditions: { "instant-kill-supreme-mark": 1 } });
+  canvas.tokens.placeables = [];
+  check("Instant Kill's 2 ignore the limit", fight(kill), [3, 3]);
+
   // --- What waited on them
   check("Golden Resurgence's three Options, each keeping its Trait's effect", ["blood", "cells", "whiskers"].map(id => String(getTrait(`golden-resurgence-golden-${id}`).keepsEffect)),
     ["descended-super-saiyan-awoken-saiya-power 5", "bio-super-saiyan-mixed-s-cells 4", "super-neko-majin-im-shining 1 4"]);

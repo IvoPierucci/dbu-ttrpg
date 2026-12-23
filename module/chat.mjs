@@ -32942,6 +32942,11 @@ function sufferingTimes(actor) {
       label: `${(held.parts ?? []).map(part => part.source).find(Boolean) ?? "Effects"} (Extra Dice again)` }));
 }
 
+/** Whether the Tier of Power Limit leaves room for one of them: nothing else applies the dice an additional time to that roll (limitedTimes). */
+function roomForDice(actor, roll) {
+  return timesAdded(actor?.system?.effects?.slots ?? {}, ["dice.extra.times", `dice.extra.times.${roll}`]).held < 1;
+}
+
 /** Whether they are an Opponent of `actor`'s suffering from that Combat Condition. */
 function suffersFrom(actor, other, id) {
   return Boolean(other) && (other.uuid !== actor?.uuid) && areOpponents(other, actor) && ((Number(other.system?.conditions?.[id]) || 0) > 0);
@@ -32950,13 +32955,14 @@ function suffersFrom(actor, other, id) {
 /**
  * "Apply your Tier of Power Extra Dice an additional time against Branded Opponents" (`dice.extra.timesVs.<id>`): parts of a Combat Roll that
  * are dice, not a number (`dice`, their formula) - lifted out where the roll is made (rollSide) and where its formula is shown (formulaHtml).
- * Where everyone it is against suffers from it; where only some do, sufferingDiceApart.
+ * Where everyone it is against suffers from it; where only some do, sufferingDiceApart. Once at most, and not where something else applies them an
+ * additional time already: the Tier of Power Limit.
  */
 function sufferingDice(actor, others, roll) {
   const against = others.filter(Boolean);
-  if (!against.length) return [];
-  return sufferingTimes(actor).filter(({ id }) => against.every(other => suffersFrom(actor, other, id)))
-    .flatMap(({ times, label }) => Array.from({ length: times }, () => ({ label, value: 0, dice: tierDice(actor, roll) }))).filter(part => part.dice);
+  if (!against.length || !roomForDice(actor, roll)) return [];
+  return sufferingTimes(actor).filter(({ id }) => against.every(other => suffersFrom(actor, other, id))).slice(0, 1)
+    .map(({ label }) => ({ label, value: 0, dice: tierDice(actor, roll) })).filter(part => part.dice);
 }
 
 /**
@@ -32966,10 +32972,12 @@ function sufferingDice(actor, others, roll) {
 export async function sufferingDiceApart(actor, others, roll) {
   const against = others.filter(Boolean);
   const out = [];
-  for (const { id, times, label } of sufferingTimes(actor)) {
-    const some = against.filter(other => suffersFrom(actor, other, id));
-    const formula = Array.from({ length: times }, () => tierDice(actor, roll)).filter(Boolean).join(" + ");
-    if (!formula || !some.length || (some.length === against.length)) continue;
+  const formula = tierDice(actor, roll);
+  if (!formula || !roomForDice(actor, roll) || sufferingDice(actor, others, roll).length) return out;
+  for (const { id, label } of sufferingTimes(actor)) {
+    // Once against each: not one another of them counted already.
+    const some = against.filter(other => suffersFrom(actor, other, id) && !out.some(each => each.uuids.includes(other.uuid)));
+    if (!some.length) continue;
     const rolled = new Roll(formula);
     await rolled.evaluate();
     out.push({ uuids: some.map(other => other.uuid), part: { label: `${label}: ${formula}`, value: rolled.total } });
@@ -38342,13 +38350,38 @@ function tierDice(actor, roll = null) {
 /**
  * How many more times than once a Combat Roll applies the Tier of Power Extra Dice (`dice.extra.times`, this roll's and a Signature
  * Technique's with it): Super Saiyan Form's 1 - or below none, Impediment's -1, which takes the roll's own instance away (combatDiceGroups,
- * rollSide). Uncapped below; the groups added are never fewer than none.
+ * rollSide). Uncapped below; the groups added are never fewer than none. Above, the Tier of Power Limit (limitedTimes).
  */
 function extraTimes(actor, roll = null, signature = false) {
   const slots = actor?.system?.effects?.slots ?? {};
   const technique = signature && ["strike", "wound"].includes(roll);
-  return ["dice.extra.times", roll ? `dice.extra.times.${roll}` : "", ...(technique ? ["dice.extra.times.signature", `dice.extra.times.signature.${roll}`] : [])]
-    .filter(Boolean).reduce((sum, key) => sum + (Number(slots[key]?.add) || 0), 0);
+  return limitedTimes(slots, ["dice.extra.times", roll ? `dice.extra.times.${roll}` : "",
+    ...(technique ? ["dice.extra.times.signature", `dice.extra.times.signature.${roll}`] : [])].filter(Boolean));
+}
+
+/**
+ * The Tier of Power Limit (the owner's, 2026-12-23): "you cannot apply your Tier of Power Extra Dice more than one additional time through any
+ * effects or Aspects" - what these Slots add, one at most between them; what takes an instance off, off that. Not held to it: what says it ignores
+ * the limit (`dice.extra.timesOver` - Supreme Form's Instant Kill), and a Custom Buff, the table's own word.
+ */
+function limitedTimes(slots, keys) {
+  const { held, free } = timesAdded(slots, keys);
+  return Math.min(1, held) + free + (Number(slots["dice.extra.timesOver"]?.add) || 0);
+}
+
+/** What those Slots add: under the limit (`held`), and what is not - taken off, or a Custom Buff's (`free`). */
+function timesAdded(slots, keys) {
+  let held = 0, free = 0;
+  for (const key of keys) {
+    const slot = slots[key];
+    const parts = (slot?.parts ?? []).filter(part => (part.op ?? "add") === "add");
+    for (const { value, source } of parts.length ? parts : [{ value: slot?.add }]) {
+      const add = Number(value) || 0;
+      if ((add < 0) || String(source ?? "").startsWith("Custom Buff")) free += add;
+      else held += add;
+    }
+  }
+  return { held, free };
 }
 
 function rollOwnDice(actor, roll = null, signature = false) {
@@ -38358,7 +38391,8 @@ function rollOwnDice(actor, roll = null, signature = false) {
   // Every Slot counting for this roll: every Combat Roll's, this roll's, and a Signature Technique's two.
   const counted = kind => [`dice.${kind}.times`, roll ? `dice.${kind}.times.${roll}` : "",
     ...((technique && (kind === "extra")) ? ["dice.extra.times.signature", `dice.extra.times.signature.${roll}`] : [])].filter(Boolean);
-  const times = kind => Math.max(0, counted(kind).reduce((sum, key) => sum + (Number(slots[key]?.add) || 0), 0));
+  const times = kind => Math.max(0, (kind === "extra") ? limitedTimes(slots, counted(kind))
+    : counted(kind).reduce((sum, key) => sum + (Number(slots[key]?.add) || 0), 0));
   const giver = (kind, fallback) => counted(kind).flatMap(key => slots[key]?.parts ?? []).map(part => part.source).find(Boolean) ?? fallback;
   return [
     ...(roll ? (slots[`${roll}.extraDice`] ?? []) : []).map(die => ({ label: die.source || "Extra dice", formula: die.formula })),

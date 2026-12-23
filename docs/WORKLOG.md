@@ -213,15 +213,8 @@ tests/evolved.mjs checks them; each played in the simulator; untested in Foundry
   added by hand. Overtaken's own (3)-(5), (7), as before.
 
 ### Demon God: what is left (2026-12-23, Ivo's Claude)
-Built from dbu-rpg.com/demon-god/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry.
+Built from dbu-rpg.com/demon-god/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry. The owner's rulings: docs/RULINGS.md, Transformations.
 - **Superior Demon God**, the Evolved Stage Demon God Redux (1) gives, came after (below).
-- **To confirm, mine:**
-  - Terror (2): Branded is not taken off by any effect while a Demon God is on the other side, whoever's it is; it goes by its own end, or by the GM's hand on the sheet.
-  - Terror (3): your Dodge, Parry and Power Flare against a Branded Opponent have the dice again too. One roll at several with only some of them Branded: those dice are rolled once, apart, for the Branded alone.
-  - Terror (6): Broken in Branded's place lasts as Branded would, till the start of your next turn.
-  - Devilish Divinity (4) on the Wound Roll's Critical Result: the Energy Charge's dice are rolled then, on that same Wound Roll.
-  - Devilish Divinity (5) is once a Round between Defeating and knocking through.
-  - Divine Tool: "a copy, the others destroyed" is the one on your sheet made whole and in hand, and any copy on another sheet deleted. Both hands full, put a Weapon away first.
 - **The table's:** Terror (7) is a box of its own beside Danger of the Demon God (1): one or the other. Spiritual Weapon's Crystal Ball, as on any Weapon.
 
 ### Formation: what is left (2026-12-23, Ivo's Claude)
@@ -289,6 +282,7 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-23 (Ivo's Claude):** the Tier of Power Limit on the Extra Dice (docs/RULINGS.md): `dice.extra.times` is held to one additional time between all that adds to it; `dice.extra.timesOver` is what ignores it.
 - **2026-12-23 (Ivo's Claude):** the seven Transformations the Evolved Stages waited on (above, to confirm). In ADDING-CONTENT: Moments `stacks-gained/<resource>` and `steadfast-made/<what>`, `lifeForStacks`,
   `upkeepWhileIn`, `through-<name>`, `wound.copied`, `usingCopied`, `chargedThrough`, `targetsInferior`, `grantsRacialOf: possessor`, `givenWithPossession`; a Surge priced with `stacksCost` takes it.
 - **2026-12-23 (Ivo's Claude):** **Demon God** and Branded's own effect (above, to confirm). For whoever writes effects - in ADDING-CONTENT: `dice.extra.timesVs`, `conditionKept`, `weapon.criticalVs`, `attack.natural`,

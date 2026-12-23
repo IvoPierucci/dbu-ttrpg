@@ -180,7 +180,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
     return chat.slice(at, i + 1);
   };
   const { combatRollOf, tierDice, rollOwnDice } = new Function(
-    `${cut("combatRollOf")}\n${cut("tierDice")}\n${cut("rollOwnDice")}\nreturn { combatRollOf, tierDice, rollOwnDice };`)();
+    `${cut("combatRollOf")}\n${cut("tierDice")}\n${cut("timesAdded")}\n${cut("limitedTimes")}\n${cut("rollOwnDice")}\nreturn { combatRollOf, tierDice, rollOwnDice };`)();
   const plain = holding();
   const base = plain.system.dice.extra.formula;
   const greater = plain.system.dice.greater.formula;
@@ -232,7 +232,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
   };
   const { namedDamageAttribute, damageAttributeOf } = await import(modUrl("technique-attack.mjs"));
   const { rollOwnDice, woundBase } = new Function("DBUCharacterData", "namedDamageAttribute",
-    `${cut("tierDice")}\n${cut("rollOwnDice")}\n${cut("woundBase")}\nreturn { rollOwnDice, woundBase };`)(DBUCharacterData, namedDamageAttribute);
+    `${cut("tierDice")}\n${cut("timesAdded")}\n${cut("limitedTimes")}\n${cut("rollOwnDice")}\n${cut("woundBase")}\nreturn { rollOwnDice, woundBase };`)(DBUCharacterData, namedDamageAttribute);
   const plain = holding();
   const base = plain.system.dice.extra.formula;
   const said = (actor, roll, signature) => rollOwnDice(actor, roll, signature).map(group => `${group.label}=${group.formula}`);

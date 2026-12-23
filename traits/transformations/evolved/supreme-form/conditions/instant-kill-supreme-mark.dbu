@@ -22,4 +22,5 @@ scholarship.mod += 1(T);
 insight.mod += 1(T);
 magic.mod += 1(T);
 personality.mod += 1(T);
-dice.extra.times += 2;
+# "Ignoring the Tier of Power Limit".
+dice.extra.timesOver += 2;
