@@ -816,6 +816,9 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   const over = (mastery, held) => unique("true-brilliant-evolution", "brilliant-evolution", mastery, held);
   check("True Brilliant Evolution: Over-Maximum 3 at most, Combat Rolls with one, a Signature Technique's Ki; its Mastery 2 Categories", [resourceLimits(over(0, {})).overmaximum, part(over(0, { overmaximum: 1 }), "strike", "Perfect Evolution") / tier,
     part(over(0, {}), "signature.kiCost", "Perfect Evolution") / tier, [0, 1].map(mastery => part(over(mastery, {}), "dice.extra.category", "Over the Over"))], [3, 1, -1, [0, 2]]);
+  const controlled = more => being([...itemsOf("brilliant-evolution", { mastery: 2 }), ...itemsOf("true-brilliant-evolution"), ...more], {}, "arcosian");
+  check("Perfect Ki Control on a Signature Technique: 2(T) by Perfect Evolution (2), 4(T) with Refined Control (2)'s doubling beside it - 2(T) on any other attack", [[], itemsOf("master-of-ki")].map(controlled)
+    .map(actor => ["attack.kiCost", "signature.kiCost"].map(key => slotOf(actor, key) / actor.system.tierOfPower)), [[-1, -1], [-2, -2]]);
   const [foe] = [being([], { conditions: { branded: 1 } })];
   const demon = being([...itemsOf("demon-god", { mastery: 2 }), ...itemsOf("superior-demon-god")]);
   canvas.tokens.placeables = [demon, foe].map(actor => ({ id: actor.id, actor, x: 0, y: 0, document: { id: actor.id } }));

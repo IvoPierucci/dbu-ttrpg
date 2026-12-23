@@ -19,9 +19,13 @@ if (hasResource("overmaximum")) {
     combatRolls += 1(T);
 }
 
-# (2) Perfect Ki Control's 1(T) once more on a Signature Technique, where the Aspect is had.
+# (2) Perfect Ki Control's 1(T) once more on a Signature Technique, where the Aspect is had - the 2(T) of Refined Control (2), which doubles it too,
+# once more: two doublings of the same multiply, 4(T) in all (docs/RULINGS.md).
 [passive, effect 2]
 if (aspectInUse("perfect-ki-control")) {
+    signature.kiCost -= 1(T);
+}
+if (aspectInUse("perfect-ki-control") && holdsTrait("master-of-ki-refined-control")) {
     signature.kiCost -= 1(T);
 }
 
