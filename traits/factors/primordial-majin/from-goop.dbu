@@ -13,7 +13,7 @@ description: >
 text: >
   From Goop (Body) [Majin Regeneration]: Made entirely out of a magical, chewing gum-esque substance, you can heal and split yourself into multiple pieces with ease.
   (1)-[Passive]: You may use your Magic Modifier instead of your Force Modifier when calculating Surgency (see — Surges).
-  (2)-[Passive]: Upon gaining access to this Factor Trait, select and gain access to a Talent from the Minion Talent Category while you possess this Factor Trait.
+  (2)-[Passive]: Upon gaining access to this Factor Trait, select and gain access to a Talent from the Minion Talent Category (that you meet the Prerequisites for) while you possess this Factor Trait.
   (3)-[1/Round]: As a Standard Maneuver with an Action Cost of 1 Action and a Ki Point Cost of 4(bT), use a Healing Surge.
   (4)-[Triggered/Threshold]: Use a Healing Surge as an Out-of-Sequence Maneuver. Increase the amount of Life Points you regain through this effect by 2(bT) for every Health Threshold you are below upon triggering the effect.
   (5)-[Triggered, 3/Round, Ruling]: When you use a Healing Surge, you may halve the amount of Life Points you regain from that Healing Surge to create a ‘Goop’ in an unoccupied Square within a Large Sphere AoE (centered on you), as an Out of Sequence Maneuver. A Goop is a Duplicate Minion, but does not possess the Apparel, Accessories, or Weapons of their creator. A Goop cannot use any Maneuvers except the Movement Maneuver, but they may always take their Act Phase, even if you do not use the Command Maneuver.

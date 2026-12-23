@@ -4,16 +4,16 @@ order: 3
 optionOf: functional-purpose
 optionEffect: 2
 description: >
-  While Personality has the highest Attribute Score amongst your Attributes, increase your Combat Rolls and Initiative Rolls by 1(bT).
+  While Personality has the highest Attribute Score amongst your Attributes and is higher than your Scholarship Score, increase your Combat Rolls and Initiative Rolls by 1(bT).
 text: >
-  Companion [Passive]: While Personality has the highest Attribute Score amongst your Attributes, increase your Combat Rolls and Initiative Rolls by 1(bT).
+  Companion [Passive]: While Personality has the highest Attribute Score amongst your Attributes and is higher than your Scholarship Score, increase your Combat Rolls and Initiative Rolls by 1(bT).
 
 ---
 
-# The highest - tied counts (the user's): "has the highest Attribute Score".
+# The highest - tied counts (the user's) - but against Scholarship: "and is higher than" it.
 [passive]
 if (personality.score >= max(max(max(agility.score, force.score), max(tenacity.score, insight.score)),
-    max(magic.score, scholarship.score))) {
+    magic.score) && personality.score > scholarship.score) {
     combatRolls += 1(bT);
     initiative += 1(bT);
 }

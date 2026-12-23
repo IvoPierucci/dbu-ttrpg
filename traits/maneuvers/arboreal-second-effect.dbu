@@ -10,12 +10,12 @@ fromTrait: arboreal
 fromEffect: 2
 source: Core Rule
 description: >
-  Arboreal's second effect, as a Maneuver: a stack of Sunlight for a Ki Surge.
+  Arboreal's second effect, as a Maneuver: 2 stacks of Sunlight for a Ki Surge.
 text: >
-  (2)-[1/Round]: As a Standard Action with an Action Cost of 1 Action, you may spend a stack of Sunlight to use a Ki Surge.
+  (2)-[1/Round]: As a Standard Action with an Action Cost of 1 Action, you may spend 2 stacks of Sunlight to use a Ki Surge.
 
 ---
 
-# A stack of Sunlight spent, the Ki Surge (chat.mjs arborealSurge) - none held, nothing done.
+# 2 stacks of Sunlight spent, the Ki Surge (chat.mjs arborealSurge) - fewer held, nothing done.
 [on used]
 arborealSurge();

@@ -1312,7 +1312,7 @@ text: >
     "\u2013Craft DC: Novice",
     "\u2013Details: N/A",
     "\u2013Effects: You can spend 1 Action to turn on a Torch. While you are holding a Torch, you "
-      + "are a Light Source. Increase the Light Level of all Squares within a Sphere AoE "
+      + "are a Light Source. If the Light Level is lower than 1, increase the Light Level of all Squares within a Sphere AoE "
       + "(centered on you) by 1 Level."
   ]);
   check("in the index", INDEX.traits.includes("gear/basic/torch.dbu"), true);
@@ -1333,8 +1333,8 @@ text: >
   const { lightLevelOf } = await import(modUrl("light.mjs"));
   const at = (set, torchlit) => lightLevelOf(
     { battlefield: { lightLevel: set }, conditions: { torchlit } }, getTrait);
-  check("a lit Torch is a Level up, two are two, never past Blinding",
-    [at(-1, 1), at(-2, 2), at(1, 3)], [0, 0, 2]);
+  check("a lit Torch is a Level up where the Level is lower than 1, two are two; Bright and Blinding left as they are",
+    [at(-1, 1), at(-2, 2), at(0, 1), at(0, 3), at(1, 3), at(2, 1)], [0, 0, 1, 1, 1, 2]);
 
   const light = SHEET.slice(SHEET.indexOf("static async _onLightGear("),
     SHEET.indexOf("static async _onBurstGear("));

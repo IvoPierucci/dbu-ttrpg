@@ -383,7 +383,7 @@ const check = (label, actual, expected) => {
      US.includes('if (actor.system.effects?.slots?.["yardratRaised.empower"] === true) actionsSpent += 1;'),
      US.includes('await actor.setFlag("dbu-ttrpg", "yardratHealEncounter", encounter);'),
      US.includes('answers.earthlingCharge = [].concat(answers.earthlingCharge || [], "Zooner-Raised");'),
-     CH.includes("const up = ((Number(attack.punchingUp) || 0) > 0) || Boolean(attack.zoonerCalled);"),
+     CH.includes("const up = Boolean(attack.punchingUp) || Boolean(attack.zoonerCalled);"),
      CH.includes('await markUntilNextTurn(attacker, attacker, "zooner-raised-mark", Number(attack.zoonerExposed), "start", "Zooner-Raised");')],
     [[["alternate-upbringing", 20, 0], ["alternate-upbringing", 21, 0]], 0, true, true, true, true, true]);
 }
@@ -450,7 +450,7 @@ const check = (label, actual, expected) => {
     [ids.map(id => [getTrait(id)?.owner, getTrait(id)?.race, Number(getTrait(id)?.order), compile(getTrait(id).script).errors.length]),
      compile(getTrait("golden-fruit-first-effect").script).errors.length,
      CH.includes('...(spentOverwhelm ? [{ label: `Emperor (${spentOverwhelm} Overwhelm)`, value: spentOverwhelm / 2 }] : [])];'),
-     CH.includes("const larger = target ? (trueSteps(target, true) - trueSteps(attacker)) : 0;"),
+     CH.includes("return Boolean(target) && ((trueSteps(target, true) - trueSteps(attacker)) >= 2);"),
      CH.includes("if (!result?.wound) tremendousLordButtons(message, answering, container);"),
      CH.includes("if (offer.grants?.encounterFlag) await requestActorUpdate(actor,"),
      read("module", "effects", "moments-runtime.mjs").includes('case "fillResource": {')],

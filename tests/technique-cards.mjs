@@ -182,7 +182,10 @@ function source(text, name) {
   check("Counter's option only for one who has such a Technique",
     [Boolean(M.DEFEND_OPTIONS.crossCounterSignature?.needsCounterTechnique),
      dialog.includes("!option.needsCounterTechnique || hasCounterTechnique")], [true, true]);
-  check("Sudden Blast: nothing to Reflect", /sudden-blast/.test(source(CHAT, "offerReflect")), true);
+  const optionsFor = new Function("INTERVENE_OPTIONS", `${source(CHAT, "interveneOptionsFor")}\nreturn interveneOptionsFor;`)(M.INTERVENE_OPTIONS);
+  check("Sudden Blast: no Deflect nor Distant Deflect to Intervene with, both windows asking; every option against another",
+    [optionsFor({ technique: { features: ["sudden-blast"] } }).map(([key]) => key), optionsFor({}).length,
+     CHAT.split("interveneOptionsFor(attack)").length - 1], [["defenseWall"], 3, 3]);
 }
 
 // --- Final Chance: the Defeat held -------------------------------------------------------------------

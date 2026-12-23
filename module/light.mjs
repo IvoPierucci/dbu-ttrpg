@@ -20,7 +20,7 @@ export const LIGHT_LEVEL_MAX = 2;
 
 /**
  * The Level this character is in: the one set, moved a Level per stack of every mark whose
- * file says `lightShift:`, and never past either end of the table.
+ * file says `lightShift:` - below a Level alone, where it says `lightShiftBelow:` - and never past either end of the table.
  *
  * Which marks move it, and which way, is in their files - Darkened is -1, Brightened +1 -
  * so no mark is named here. Handed the Trait lookup, as `qualitiesOf` is; without one there
@@ -28,11 +28,14 @@ export const LIGHT_LEVEL_MAX = 2;
  */
 export function lightLevelOf(system, getTrait = null, { treated = true } = {}) {
   const set = Number(system?.battlefield?.lightLevel) || 0;
-  const shift = getTrait
-    ? Object.entries(system?.conditions ?? {}).reduce((total, [key, stacks]) =>
-      total + (Math.max(0, Number(stacks) || 0) * (Number(getTrait(key)?.lightShift) || 0)), 0)
-    : 0;
-  const level = Math.max(LIGHT_LEVEL_MIN, Math.min(LIGHT_LEVEL_MAX, set + shift));
+  const shifts = getTrait ? Object.entries(system?.conditions ?? {}).map(([key, stacks]) => ({ stacks: Math.max(0, Number(stacks) || 0),
+    by: Number(getTrait(key)?.lightShift) || 0, below: getTrait(key)?.lightShiftBelow })).filter(each => each.stacks && each.by) : [];
+  const shift = shifts.filter(each => each.below === undefined).reduce((total, each) => total + (each.stacks * each.by), 0);
+  let level = Math.max(LIGHT_LEVEL_MIN, Math.min(LIGHT_LEVEL_MAX, set + shift));
+  // A Torch's: "If the Light Level is lower than 1, increase the Light Level" (`lightShiftBelow:`) - the Level the rest leave, one by one.
+  for (const each of shifts.filter(one => one.below !== undefined)) {
+    for (let left = each.stacks; (left > 0) && (level < Number(each.below)); left--) level = Math.min(LIGHT_LEVEL_MAX, level + each.by);
+  }
   // Alternate Sight (1): "Treat the Light Level as if it was 1 level closer to Normal (0)" - its header's `lightTowardNormal`, on
   // a Trait or Talent held and applied (a Bestial Trait the Bestial Limit set aside, not).
   const items = Array.from(system?.parent?.items ?? []);

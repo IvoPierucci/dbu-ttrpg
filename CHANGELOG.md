@@ -5,7 +5,17 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+The site's rules update of December 2026, its texts taken from the site:
+
+- **Punching Up**: the Called Shot's Wound Roll is 2(T) higher, however many Size Categories larger the target is.
+- **Arboreal**: the Ki Surge takes 2 stacks of Sunlight.
+- **Companion** and **Researcher** (Functional Purpose) no longer apply together: each asks its Attribute Score to be higher than the other's.
+- **Counter Elemental**: its 3(T) is for the Favored Element chosen through Elemental Assault, no other one.
+- **Possess** cannot be used by whoever has the Overtaken Awakening.
+- **Treatment**: half the Life Points takes the Poisoned Combat Condition off, with no Clash nor Skill Check.
+- **Sudden Blast**: Deflect and Distant Deflect cannot be used against it. **Weapon Seal**: no Integrated Weapon. **Cerealian Genes**: the Short Range Disadvantage may be taken.
+- **Ferocious Assault** (2) asks for Life below the Injured Health Threshold. **Need for Revenge** (1): each Ally's first Defeat in a Combat Encounter alone. A **Torch** raises a Light Level lower than 1.
+- The Saibamen's **Acid Spit** and **Saibaman Bomb** are built as the site lists them now (those a Saibaman already has stay as they were: remove and add Seedling Biology for the new ones).
 
 ## 0.3.77
 

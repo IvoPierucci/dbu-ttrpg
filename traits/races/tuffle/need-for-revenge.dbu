@@ -11,7 +11,7 @@ description: >
   After near annihilation following an already arduous journey to establish themselves as the dominant species on their planet, Tuffles have grown spiteful towards anyone who tries to harm them.
 text: >
   Need for Revenge (Mind): After near annihilation following an already arduous journey to establish themselves as the dominant species on their planet, Tuffles have grown spiteful towards anyone who tries to harm them.
-  (1)-[Triggered, Resource]: If you are knocked through a Health Threshold, or an Ally (except a Minion) is Defeated, gain a stack of Spite. For the effects of your Tuffle Racial Traits, ‘x’ is equal to your number of Spite stacks.
+  (1)-[Triggered, Resource]: If you are knocked through a Health Threshold for the first time in a Combat Encounter, or an Ally (except a Minion) is Defeated for the first time in a Combat Encounter, gain a stack of Spite. For the effects of your Tuffle Racial Traits, ‘x’ is equal to your number of Spite stacks.
   (2)-[Passive]: Reduce the Ki Point Cost for your Attacking Maneuvers by x(T).
   (3)-[Passive]: Increase your Defense Value by 1/2 of x(T).
   (4)-[Triggered/Defeated]: Target an Ally, they regain 2x(bT) Life and Ki Points and their Combat Rolls are increased by x(bT) until the end of their next turn.
@@ -25,13 +25,13 @@ if (hasResource("spite")) {
     defenseValue += floor(spite.stacks * 1(T) / 2);
 }
 
-# (1) Knocked through a Health Threshold. Automatic by default, its Triggered/Automatic button.
+# (1) Knocked through a Health Threshold - the Moment's own limit, once for each Threshold a Combat Encounter. Automatic by default, its Triggered/Automatic button.
 [triggered/threshold, effect 1]
 spite.stacks += 1;
 
-# (1) An Ally of yours Defeated, not a Minion. Automatic by default, its Triggered/Automatic button.
+# (1) An Ally of yours Defeated, not a Minion - that Ally's first time this Combat Encounter (combat.mjs). Automatic by default, its Triggered/Automatic button.
 [triggered/ally-defeated, effect 1]
-requires !defeatedMinion;
+requires !defeatedMinion && defeatedFirstTime;
 spite.stacks += 1;
 
 # (4) Defeated, with Spite: an Ally, asked - 2x(bT) Life and Ki Points, Combat Rolls x(bT) till the end of their next turn (chat.mjs

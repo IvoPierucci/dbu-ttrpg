@@ -139,7 +139,7 @@ const foe = { documentName: "Actor", uuid: "A.foe", id: "foe", type: "character"
   check("Need for Revenge: Mind, Primary, second - compiling; Spite its Resource; a Threshold and an Ally (not a Minion) Defeated, then "
     + "Defeated's Ally",
     [t.owner, t.category, t.importance, Number(t.order), compile(t.script).errors.length, t.resource, blocks,
-     t.script.includes("requires !defeatedMinion;"), t.script.includes("tuffleLegacy(spite);")],
+     t.script.includes("requires !defeatedMinion && defeatedFirstTime;"), t.script.includes("tuffleLegacy(spite);")],
     ["tuffle", "mind", "primary", 2, 0, "spite", ["triggered/threshold", "triggered/ally-defeated", "triggered/defeated"], true, true]);
   const none = tuffle([traitItem("need-for-revenge", 0)]);
   const three = tuffle([traitItem("need-for-revenge", 0)], { spite: 3 });

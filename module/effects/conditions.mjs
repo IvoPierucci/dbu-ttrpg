@@ -709,6 +709,9 @@ const PREDICATES = {
   /** The one Defeated by your attack (moment defeat-opponent) is a Minion - its Minion box (Bloodlust's). */
   defeatedMinion: scope => Boolean(globalThis.fromUuidSync?.(scope.context?.defeatedUuid ?? "")?.system?.minion),
 
+  /** That Ally Defeated "for the first time in a Combat Encounter" (combat.mjs) - Need for Revenge (1)'s. */
+  defeatedFirstTime: scope => Boolean(scope.context?.defeatedFirst),
+
   /** The one Defeated a Minion of yours made by Brood Parent (1) - Exploiting Minions'. */
   defeatedBrood: scope => {
     const defeated = globalThis.fromUuidSync?.(scope.context?.defeatedUuid ?? "");

@@ -7,12 +7,14 @@ maxStacks: 99
 combatCondition: no
 # A Level up per stack. Read by `lightLevelOf`, which names no mark.
 lightShift: 1
+# "If the Light Level is lower than 1": each one's, asked on the Level as the others leave it.
+lightShiftBelow: 1
 source: Core Rule
 description: >
-  You are holding a lit Torch. Your Light Level is a Level higher.
+  You are holding a lit Torch. Your Light Level is a Level higher, if it is lower than 1.
 text: >
   Torchlit: the Torch's mark. "While you are holding a Torch, you are a Light Source.
-  Increase the Light Level of all Squares within a Sphere AoE (centered on you) by 1 Level."
+  If the Light Level is lower than 1, increase the Light Level of all Squares within a Sphere AoE (centered on you) by 1 Level."
 
 ---
 

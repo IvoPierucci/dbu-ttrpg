@@ -383,16 +383,11 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   const t = getTrait("cerealian-genes");
   const c = bio([traitItem("cerealian-genes", 1)]);
   const { PREDICATES } = await import(modUrl("effects/conditions.mjs"));
-  const TQ = await import(modUrl("technique.mjs"));
-  const holder = { system: { effects: { slots: c.effects.slots } } };
-  check("Cerealian Genes: compiling; Impulsive's Racial Saving Throw Bonus; Strike's Critical Target 1 lower; no Long Range Penalty; Short "
-    + "Range refused in the builder; (3), (5) flags; (4) an attack's Critical Strike",
+  check("Cerealian Genes: compiling; Impulsive's Racial Saving Throw Bonus; Strike's Critical Target 1 lower; no Long Range Penalty; (3), (5) flags; (4) an attack's Critical Strike",
     [compile(t.script).errors.length, c.effects.slots["save.racial.impulsive"], add(c, "criticalTarget.strike"), c.effects.slots["longRange.ignore"],
-     TQ.featureProblem("short-range", { features: [] }, { actor: holder }).startsWith("Cerealian Genes"),
-     TQ.featureProblem("short-range", { features: [] }, { actor: { system: { effects: { slots: {} } } } }).startsWith("Cerealian Genes"),
      c.effects.slots["cerealianGenes.wound"], c.effects.slots["cerealianGenes.calledShot"], blocks(t.script),
      [{ rollKind: "strike", attackRoll: true }, { rollKind: "strike" }, { rollKind: "wound", attackRoll: true }].map(context => PREDICATES.attackStrikeRolled({ context }))],
-    [0, true, -1, true, true, false, true, true, ["triggered/critical-scored"], [true, false, false]]);
+    [0, true, -1, true, true, true, ["triggered/critical-scored"], [true, false, false]]);
   const CH = read("module", "chat.mjs"), UM = read("module", "use-maneuver.mjs");
   check("wired: the Critical Strike's Wound 3(T) for a point, as it hits; the Called Shot for 2 points, paid with the rest, once a Round",
     [CH.includes("if (cerealian) answer.marks.cerealianWound = cerealian;"), CH.includes('label: "Cerealian Genes", written: "+3(T)"'),

@@ -1412,7 +1412,7 @@ export const VERBS = Object.freeze({
   },
   arborealSurge: {
     args: [0, 0],
-    doc: "Arboreal (2): a stack of Sunlight spent for a Ki Surge (chat.mjs arborealSurge)."
+    doc: "Arboreal (2): 2 stacks of Sunlight spent for a Ki Surge (chat.mjs arborealSurge)."
   },
   uproot: {
     args: [0, 0],

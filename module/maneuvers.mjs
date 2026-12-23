@@ -3319,7 +3319,7 @@ export function areaLabel(area) {
   // by 1 Magnitude" turns a Standard Line into a Large one. Nothing here measures an Area,
   // so the name is what a reader checks their ruling against.
   let name = `${finalMagnitude(area)} ${area.shape}`.replace(/(^|\s)\w/g, c => c.toUpperCase());
-  // Limited Line: "your Line AoE ends 8 Squares from you".
+  // Limited Line: "your Line AoE ends 8 Squares from the Target Square".
   if (area.lengthSquares) name += ` (${area.lengthSquares} Squares)`;
   // Cataclysmic Attack: "covers the entire Battlefield". The reach, not the Magnitude.
   if (area.wholeBattlefield) name += " - entire Battlefield";

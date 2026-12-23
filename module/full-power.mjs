@@ -64,16 +64,17 @@ export function isTechniqueData(data) {
 }
 
 /**
- * Seedling Biology (1)'s: "You gain access to ... the Saibaman Bomb and Acid Spit Signature Techniques (see - Signature Examples)" - built as
- * listed, no Technique Points taken for them (the whole of them free).
+ * Seedling Biology (1)'s: "You gain access to ... the 'Saibaman' Signature Techniques (detailed below)" - built as
+ * listed, no Technique Points taken for them (the whole of them free). Their Ki Point Cost is the one the rules make, 11(T) each, not the
+ * listed 13(T) and 9(T) (the user's, of the first list).
  */
 export const SAIBAMAN = Object.freeze([
-  { name: "Acid Spit", level: "super", foundation: "energy", profile: "blast",
-    features: [["sustained", 4], ["inaccurate", 2]] },
-  // "Energy (Explosion)" - the Clearing Profile's former name (the user's). Its Ki Point Cost the 9(T) the rules make of it, not the listed
-  // 10(T) (the user's); "If this Character is a Minion, it may still use the Saibaman Bomb Signature Technique" (technique-use.mjs).
+  { name: "Acid Spit", level: "super", foundation: "energy", profile: "wave",
+    features: [["sustained", 5], ["limited-line", 1], ["inaccurate", 2]] },
+  // "If this Character is a Minion, it may still use the Saibaman Bomb Signature Technique" (technique-use.mjs).
   { name: "Saibaman Bomb", level: "ultimate", foundation: "energy", profile: "clearing", minionUltimate: true,
-    features: [["final-chance", 1], ["power-shot", 3], ["grappling", 1], ["all-or-nothing", 1], ["self-explosion", 1], ["volatile-explosion", 1]] }
+    features: [["final-chance", 1], ["concentrated-strike", 1], ["full-wager", 1], ["intense-blast", 1], ["grappling", 1], ["all-or-nothing", 1],
+      ["self-explosion", 1], ["volatile-explosion", 1], ["small-scale-blast", 1]] }
 ]);
 
 /** The Technique Items a Trait's `grantsTechniques` names, given by its Item: Nameless Horde's 'Full Power' ones, the Saibamen's. */

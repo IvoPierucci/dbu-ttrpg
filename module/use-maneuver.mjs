@@ -5736,45 +5736,12 @@ async function treatAlly(actor, ally, maneuver) {
   const removed = await askDoctorRemoval(actor, ally);
   const healed = await healAlly(actor, ally, maneuver, chosen.cure, removed);
 
-  if (!chosen.cure) return healed;
-
-  // "Against the Character who gave that character the Poisoned Combat Condition." Which
-  // this system does not record, so it was asked - and "nobody did" is one of the answers,
-  // and the one the entry gives a different rule for.
-  const { postSkillClash, postManeuver } = await import("./chat.mjs");
-  const culprit = chosen.byUuid ? fromUuidSync(chosen.byUuid) : null;
-
-  if (culprit) {
-    return postSkillClash(actor, culprit, maneuver, {
-      clashLabel: "Treatment",
-      reason: `${actor.name} works against ${culprit.name}'s poison in ${ally.name}. Win `
-        + "and it comes out. Their side may answer with Medicine or with Craft (Basic Item).",
-      treatment: { applied: false, allyUuid: ally.uuid, allyName: ally.name }
-    });
+  // "Reduce the amount of Life Points they gain by 1/2 to remove the Combat Condition."
+  if (chosen.cure && healed) {
+    const { setCondition } = await import("./conditions.mjs");
+    await setCondition(ally, "poisoned", 0);
   }
-
-  // "Simply make an Medicine Skill Check with the Apprentice Difficulty to remove the
-  // poison." Rolled from the sheet rather than here, where the Base Die, the critical, the
-  // Botch and the Karmic Effects already live - and the sheet's roll window is what offers
-  // the Difficulty, so it can be picked there and the card says whether it was met.
-  //
-  // The two cards stay separate: this one owes a Check, the Check is its own card, and
-  // nothing joins them. So the poison still comes off by the button here, now with the
-  // number it is being judged against stated rather than left to the table.
-  const apprentice = DBUCharacterData.DIFFICULTIES.apprentice;
-  return postManeuver(actor, maneuver, {
-    note: `Nothing gave ${ally.name} that poison, so there is nobody to Clash with: `
-      + `${actor.name} makes a Medicine Skill Check at the ${apprentice.label} Difficulty `
-      + `- Target Number ${apprentice.tn}, matched or exceeded. Roll it from the sheet and `
-      + "pick that Difficulty there; the card will say whether it was met.",
-    curePoison: {
-      allyUuid: ally.uuid,
-      allyName: ally.name,
-      // Whoever is owed the Check, since they are the one whose button it is.
-      treaterUuid: actor.uuid,
-      applied: false
-    }
-  });
+  return healed;
 }
 
 /**
@@ -5786,7 +5753,7 @@ async function treatAlly(actor, ally, maneuver) {
  * The Skill Bonus and not a roll of it, so an untrained Medicine still adds something: the
  * Bonus is half the governing Score plus 2 a Rank, and no Ranks leaves the half Score.
  *
- * Halved when the poison is being gone after. Rounded down, which the entry does not say -
+ * Halved when the poison is taken off with it. Rounded down, which the entry does not say -
  * the halvings here that round up say so.
  *
  * Capped at their maximum like every other regain, and what the card reports is what
@@ -5810,7 +5777,7 @@ async function healAlly(actor, ally, maneuver, halved, removed = "") {
     speaker: ChatMessage.getSpeaker({ actor }),
     flavor: `${maneuver.name} - ${ally.name} regains ${given} Life Point`
       + `${given === 1 ? "" : "s"}`
-      + (halved ? ` (half of ${roll.total}, to go after the poison)` : "")
+      + (halved ? ` (half of ${roll.total}) and is no longer Poisoned` : "")
       + (given < rolled ? " - the rest had nowhere to go" : "")
       + (removed ? `; no longer ${removed} (Battlefield Doctor)` : "")
   });
@@ -5843,87 +5810,13 @@ async function askDoctorRemoval(actor, target) {
   return condition.name;
 }
 
-/**
- * The Treatment's one question: heal in full, or halve it and go after the poison.
- *
- * Both routes are a Medicine roll, and Medicine is a Required Skill - no Rank, no roll. So
- * a character with no Rank in it is told here rather than two steps later, and the healing
- * is offered on its own. This does not fix the wider gap: a Clash still never asks whether
- * the Skill it names can be rolled, which the Sense Maneuver's file records.
- *
- * Who gave them the poison is asked, because nothing records it. Whatever a clock does
- * know is offered first - a Condition given on a clock names whoever keeps it, which is
- * how the Terrify's Shaken works - and "nobody did" is one of the answers, since the entry
- * gives it a rule of its own.
- *
- * @returns {Promise<?{cure: boolean, byUuid: string}>} null if the player backed out
- */
+/** The Treatment's one question, of a Poisoned Ally: heal in full, or halve it and take the poison off. Null if backed out. */
 async function askTreatment(actor, ally) {
-  const untrained = Boolean(actor.system.skills?.medicine?.untrained);
-
-  const { whoInflicted, KINDS } = await import("./durations.mjs");
-  const recorded = whoInflicted(ally, KINDS.CONDITION, "poisoned");
-
-  const others = (canvas?.tokens?.placeables ?? [])
-    .map(token => token.actor)
-    .filter(other => other && (other.uuid !== ally.uuid))
-    .filter((other, at, all) => all.findIndex(o => o.uuid === other.uuid) === at);
-
-  const options = others.map(other => `
-    <option value="${other.uuid}" ${(other.uuid === recorded) ? "selected" : ""}>
-      ${Handlebars.escapeExpression(other.name)}</option>`).join("");
-
-  const chosen = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"],
-    window: { title: `Treatment - ${ally.name}` },
-    content: `
-      <div class="dbu-defend-list">
-        <label class="dbu-defend-option">
-          <input type="radio" name="route" value="heal" checked/>
-          <span class="dbu-defend-body">
-            <span class="dbu-defend-head"><strong>Heal them</strong></span>
-            <span class="dbu-defend-summary">2d10(bT) plus your Medicine Skill Bonus, and
-              leave the poison where it is.</span>
-          </span>
-        </label>
-        <label class="dbu-defend-option">
-          <input type="radio" name="route" value="cure" ${untrained ? "disabled" : ""}/>
-          <span class="dbu-defend-body">
-            <span class="dbu-defend-head"><strong>Halve it and go after the poison</strong></span>
-            <span class="dbu-defend-summary">${untrained
-              ? "Medicine is a Required Skill and cannot be rolled without at least one "
-                + "Rank, and both routes are a Medicine roll."
-              : "Half the Life Points, and a Clash of your Medicine against whoever gave "
-                + "it to them - or a Medicine Check at the Apprentice Difficulty where "
-                + "nobody did."}</span>
-          </span>
-        </label>
-      </div>
-      <label class="dbu-wager">
-        <span>Who poisoned them</span>
-        <select name="by" ${untrained ? "disabled" : ""}>
-          <option value="">Nobody did - a Medicine Check instead</option>
-          ${options}
-        </select>
-        <em>Nothing here records who inflicted a Condition unless it was put on a clock,
-          so this is yours to say.</em>
-      </label>`,
-    buttons: [
-      {
-        action: "confirm",
-        label: "Confirm",
-        callback: (event, button, dialog) => ({
-          route: dialog.element.querySelector('input[name="route"]:checked')?.value ?? "heal",
-          by: dialog.element.querySelector('select[name="by"]').value
-        })
-      },
-      { action: "cancel", label: "Cancel" }
-    ],
-    rejectClose: false
-  });
-
-  if (!chosen || (typeof chosen !== "object")) return null;
-  return { cure: chosen.route === "cure", byUuid: chosen.by || "" };
+  const { askPlayerChoice } = await import("./chat.mjs");
+  const chosen = await askPlayerChoice(actor, `${actor.name}: Treatment - ${ally.name} is Poisoned`, [
+    { value: "heal", label: "Heal in full - still Poisoned" },
+    { value: "cure", label: "Half the Life Points - no longer Poisoned" }]);
+  return chosen ? { cure: chosen === "cure" } : null;
 }
 
 /**
@@ -7029,7 +6922,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 
   // The Possess Maneuver: "Minions: Non-Minion" - a Character targeted within your Melee Range; its Clash.
   if (maneuver.id === "possess") {
+    // "If you have the Overtaken Awakening, you cannot use this Special Maneuver" - the one it would give.
+    const { transformationItems } = await import("./transformations.mjs");
+    const overtaken = transformationItems(actor).find(item => item.flags?.["dbu-ttrpg"]?.sourceId === getTrait(maneuver.id)?.givesAwakening);
     const refused = actor.system?.minion ? `${actor.name} is a Minion: the Possess Maneuver is not theirs.`
+      : overtaken ? `${actor.name} has the ${overtaken.name} Awakening: the Possess Maneuver is not theirs.`
       : !aimedFirst ? "Target a Character first."
       : (aimedFirst.uuid === actor.uuid) ? "Target another Character."
       : whyNotWithinMelee(actor, aimedFirst, maneuver.name);
@@ -9150,8 +9047,6 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     ? await revertTransfiguration(actor, targetActor, maneuver)
     : maneuver.transfiguration
     ? await postTransfiguration(actor, targetActor, maneuver)
-    // Asked above the generic Clash branch: the Clash this Maneuver declares is only ever
-    // opened for the poison half, and every other use of it opens none at all.
     : maneuver.treatment
     ? await treatAlly(actor, targetActor, maneuver)
     : (maneuver.repair && repairing)

@@ -80,6 +80,25 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
   in traits/other/stand-out/ (the owner's link, 2026-12-18), readings in RULINGS; tests/minion-no-more.mjs rewritten
 - [x] Winged Beast (4) nerfed to 1/Encounter - use-maneuver.mjs's flag `wingedEncounter` (was `wingedRound`)
 
+### dbu-rpg.com rules update 2: checklist (2026-12-23, Ivo's Claude)
+
+The owner's list of 31 changes; the texts are the site's (the owner's authorisation). Checked with every text of ours against the site's pages, so what changed
+there without being on the list is here too. Each is pinned in tests/rules-update-2.mjs or its area's harness.
+
+- [x] Arboreal, Punching Up, Counter Elemental, Possess with Overtaken, Companion and Researcher
+- [x] Giant Form's Growth, Absorption's "(except a Subrace Trait)", Throwing Technique: words alone, already so here
+- [x] Not on the list, changed on the site: Treatment, Sudden Blast, Weapon Seal, Cerealian Genes (2), Ferocious Assault (2), Need for Revenge (1), the Torch, the
+  Saibamen's Techniques; From Goop (2), Power Burst, Limited Line, Extension Attack: words alone
+- [ ] Enraged leaves the Raging State
+- [ ] Robots: Lifeless Weapon, Full Metal Body
+- [ ] Greater Enhancement gone; Full Power Start; the Minor Optional Rules in the site's order; Big Life Pool
+- [ ] Mecha Mimicry, moved to the Homebrew Zone
+- [ ] Stress Test rules
+- [ ] Power Flare's Wound Roll before the attacker's
+- Not in the system, nothing to change: Combat Enthusiast (5), Crusher Form, Whimsical, Dragon and Primal Class Up, Xeno Super Saiyan 4 Elites, the Saibaking's Saiba
+  Minions, Mushin, Absorbed Power's Burst Limit, Dragon's Blessing (6), Ajisa Namekians, Pure Resolve, Energy Consumption's Grand Trigger
+- **Absolute Evasion** (the new Dodging Talent): not on the site's Talents page yet (2026-12-23) - waiting on its text
+
 ### Waiting on a rules text from the owners
 Don't read these from the site yourself; ask an owner for the text or link.
 - **Minion Traits:** 15 names known (Specialized Minion, Sentry, Steed, Summonable Minion, Master and Friends, Disposable,

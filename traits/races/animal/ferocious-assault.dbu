@@ -8,7 +8,7 @@ description: >
 text: >
   Ferocious Assault (Mind): Single-minded in their need for survival, even prey animals become fierce opponents when they feel the need to fight.
   (1)-[Passive]: While you are below the Injured Health Threshold, increase your Wound Rolls by 2(T).
-  (2)-[Triggered, 1/Round]: If you hit an Opponent with an Attacking Maneuver made through the Basic Attack Maneuver while below the Bruised Health Threshold, they gain 1 stack of the Broken Combat Condition until the start of your next turn.
+  (2)-[Triggered, 1/Round]: If you hit an Opponent with an Attacking Maneuver made through the Basic Attack Maneuver while below the Injured Health Threshold, they gain 1 stack of the Broken Combat Condition until the start of your next turn.
   (3)-[Triggered, 1/Encounter]: When making an Attacking Maneuver while below the Injured Health Threshold, reduce your Life Points to 1 (you automatically succeed the Steadfast Check for the Critical Health Threshold). Increase the Wound Roll of this Attacking Maneuver by the reduction to your Life Points.
 
 ---
@@ -23,8 +23,8 @@ if (belowThreshold("injured") || (belowThreshold("bruised") && holdsTrait("stand
 # `standOut.animalBruised`.
 allow ferociousAssault.lifeToOne;
 
-# (2) A Basic Attack hit an Opponent, Bruised or worse: every Opponent it hit Broken till the start of your next turn (chat.mjs
-# ferociousBreak). Automatic by default, its Triggered/Automatic button.
+# (2) A Basic Attack hit an Opponent, Injured or worse (Bruised with Stand Out Animal (3)): every Opponent it hit Broken till the start of
+# your next turn (chat.mjs ferociousBreak). Automatic by default, its Triggered/Automatic button.
 [triggered/hit-opponent, 1/round, effect 2]
-requires belowThreshold("bruised") && hitThroughBasicAttack;
+requires (belowThreshold("injured") || (belowThreshold("bruised") && holdsTrait("stand-out-animal"))) && hitThroughBasicAttack;
 ferociousBreak();

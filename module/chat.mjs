@@ -264,7 +264,6 @@ function applyRequest(request) {
       return null;
     }
     case "moment": return applyMoment(request.messageId, request.moment);
-    case "cure": return applyCure(request.messageId, request.cure);
     case "scan": return applyScan(request.messageId, request.scan);
     // A stack left unplaced, placed from its button (renderPlaceStack): marked, and the message gone once every one on it is (the user's).
     case "stackPlaced": {
@@ -799,18 +798,11 @@ function spendTriggeredEffects(actor, blockIds) {
   });
 }
 
-/** Write a cured poison back onto its message, so the button goes. */
 /** Write a settled scan back onto its message, so its buttons go. */
 async function applyScan(messageId, scan) {
   const message = game.messages.get(messageId);
   if (!message) return;
   await message.setFlag(SCOPE, SCAN_FLAG, scan);
-}
-
-async function applyCure(messageId, cure) {
-  const message = game.messages.get(messageId);
-  if (!message) return;
-  await message.setFlag(SCOPE, CURE_FLAG, cure);
 }
 
 /** Write a resolved attack back onto its message. */
@@ -1443,9 +1435,6 @@ async function settleClashEffects(messageId, clash) {
     await settleTransfiguration(message, clash);
   }
 
-  if (clash.treatment && clash.result && !clash.treatment.applied) {
-    await settleTreatment(message, clash);
-  }
 
   if (clash.pickpocket && clash.result && !clash.pickpocket.applied) {
     await settlePickpocket(message, clash);
@@ -3367,50 +3356,6 @@ export async function takeMajinDama(thief, victim, itemId) {
   await requestCreateItem(thief, stolenDamaData(item));
   await requestDeleteItem(victim, item.id);
   return `${thief.name} takes ${item.name} from ${victim.name}. It is no longer Integrated.`;
-}
-
-/**
- * What a settled Treatment Clash leaves: the poison out, or still in.
- *
- * "If you win, remove the Combat Condition." Off the Ally, who is neither side of this
- * Clash - it is rolled against whoever gave them the poison, and the card is what knows
- * who it was for. A tie goes to the Defender, here as everywhere: the poison was theirs
- * and holding on to it needs no effort.
- *
- * The halved Life Points are not handed back on a loss. The entry spends them on the
- * attempt rather than on the result, and says nothing about getting them back.
- */
-async function settleTreatment(message, clash) {
-  const treater = fromUuidSync(clash.challengerUuid);
-  const culprit = fromUuidSync(clash.defenderUuid);
-  const ally = fromUuidSync(clash.treatment.allyUuid);
-  if (!treater || !culprit) return;
-
-  // Marked first, whatever happens below: a failure halfway through must not leave a card
-  // that settles itself again on the next render.
-  await message.setFlag(SCOPE, CLASH_FLAG, {
-    ...clash, treatment: { ...clash.treatment, applied: true }
-  });
-
-  const name = ally?.name ?? clash.treatment.allyName ?? "their patient";
-
-  if (whoWonClash(clash.result) !== "challenger") {
-    await settledNote(message,
-      `The poison holds. ${name} is still Poisoned, and the Life Points that bought the `
-      + "attempt are spent.");
-    return;
-  }
-
-  if (!ally) {
-    await settledNote(message,
-      `${treater.name} wins, but ${name} is no longer here to treat.`);
-    return;
-  }
-
-  const { setCondition } = await import("./conditions.mjs");
-  await setCondition(ally, "poisoned", 0);
-
-  await settledNote(message, `${treater.name} draws it out: ${name} is no longer Poisoned.`);
 }
 
 /**
@@ -5454,7 +5399,6 @@ function onRenderChatMessage(message, html) {
   renderUseTargets(message, html);
   renderOutOfSequence(message, html);
   renderAfterTheFact(message, html);
-  renderCurePoison(message, html);
   renderRepair(message, html);
   renderAdventuring(message, html);
   renderRegulated(message, html);
@@ -7260,47 +7204,6 @@ async function giveBlueprint(maker, create) {
   data.system.blueprint = record;
   await requestCreateItem(maker, data);
   return name;
-}
-
-function renderCurePoison(message, html) {
-  const cure = message.getFlag(SCOPE, CURE_FLAG);
-  if (!cure || cure.applied) return;
-
-  // Named on the card rather than worked out from the speaker: `speaker.actor` is an id
-  // and not a uuid, and an unlinked token's actor has none at all.
-  const treater = fromUuidSync(cure.treaterUuid);
-  if (!game.user.isGM && !treater?.isOwner) return;
-
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "dbu-clash-button";
-  button.textContent = "The Check was made - remove the poison";
-  const apprentice = DBUCharacterData.DIFFICULTIES.apprentice;
-  button.dataset.tooltip = "Roll Medicine from the sheet, picking the "
-    + `${apprentice.label} Difficulty in the roll window - Target Number ${apprentice.tn}, `
-    + "matched or exceeded. That card says whether it was met; this one takes the poison "
-    + "off.";
-  button.addEventListener("click", () => curePoison(message, cure));
-
-  (html.querySelector(".message-content") ?? html).append(button);
-}
-
-/**
- * Take the poison off, and say so.
- *
- * Marked on the card first, so a second press cannot take a second Condition off somebody
- * who only had the one.
- */
-async function curePoison(message, cure) {
-  const ally = fromUuidSync(cure.allyUuid);
-  if (!ally) return;
-
-  await requestEdit(message, { type: "cure", cure: { ...cure, applied: true } });
-
-  const { setCondition } = await import("./conditions.mjs");
-  await setCondition(ally, "poisoned", 0);
-
-  await settledNote(message, `${ally.name} is no longer Poisoned.`);
 }
 
 /**
@@ -9490,7 +9393,7 @@ export function gainsHtml(actor, before, slotsList) {
 export async function postManeuver(actor, maneuver,
                                    { asOutOfSequence = false, foundation = null,
                                      rapidMovement = false, spent = null, note = "", gains = "",
-                                     curePoison = null, ride = null, repair = null, noExploit = false } = {}) {
+                                     ride = null, repair = null, noExploit = false } = {}) {
   // Used out of sequence, however its card is posted - Manage's toggle, an offer (`usedOutOfSequence`, use-maneuver.mjs).
   asOutOfSequence = asOutOfSequence || Boolean(maneuver?.usedOutOfSequence);
   const type = MANEUVER_TYPES[maneuver.type] ?? MANEUVER_TYPES.standard;
@@ -9525,7 +9428,6 @@ export async function postManeuver(actor, maneuver,
         // A poison this Maneuver went after without a Clash, waiting on a roll made off
         // the sheet. The card carries who it is on, because by the time the Check is made
         // the only thing that still knows is the card.
-        ...(curePoison ? { [CURE_FLAG]: curePoison } : {}),
         // The Repair Maneuver's Item, waiting on a Check made off the sheet, as the poison above.
         ...(repair ? { [REPAIR_FLAG]: repair } : {}),
         // A Movement is the one Maneuver somebody else can answer without being aimed at,
@@ -12622,7 +12524,7 @@ export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {
         Number(massive.massiveKiPerTier) || 0}(T)"/> Everyone it hit (+${massiveKi} KP)</label>` : ""}</div>`);
   }
   if (entry.intervene) {
-    bodies.push(`<div data-hw-body="intervene" hidden><label class="dbu-hw-field"><span>Effect</span><select name="hit-effect">${Object.entries(INTERVENE_OPTIONS)
+    bodies.push(`<div data-hw-body="intervene" hidden><label class="dbu-hw-field"><span>Effect</span><select name="hit-effect">${interveneOptionsFor(attack)
       .map(([key, option]) => `<option value="${key}" data-ki="${interveneOptionCost(key, actor)}" data-written="${option.kiCostPerBaseTier
         ? `${option.kiCostPerBaseTier}(bT)` : ""}" title="${esc(option.summary)}">${esc(option.label)} [${
         interveneOptionCost(key, actor)} KP]</option>`).join("")}</select></label>
@@ -14564,17 +14466,6 @@ const TEMPERAMENT_FLAG = "zenTemperament";
  */
 const MOVEMENT_FLAG = "movement";
 
-/**
- * A poison waiting on a Medicine Skill Check that this system cannot judge.
- *
- * The Treatment Maneuver's second route: "if they gained the Poisoned Combat Condition
- * other than through the effects of another Character, simply make an Medicine Skill Check
- * with the Apprentice Difficulty to remove the poison." There are no Difficulty Categories
- * here, so the Check is rolled from the sheet - where the Base Die, the critical, the Botch
- * and the Karmic Effects already live - and this is the button that takes the poison off
- * once the table says it was made.
- */
-const CURE_FLAG = "curePoison";
 const REPAIR_FLAG = "repair";
 /** An Item's Saving Throw on being consumed, waiting on the sheet's roll - Ultra Divine Water. */
 const GAMBLE_FLAG = "gamble";
@@ -18074,11 +17965,11 @@ async function punchingDownRoll(attacker) {
 
 /**
  * Punching Up: "If you target a Character with an Attacking Maneuver that lacks an AoE and that target is 2+ Size
- * Categories larger than you ... if you do" - use the Called Shot Maneuver - how many Categories larger, or 0. Settled
- * once, as the attack is made, and carried on it as `punchingUp`.
+ * Categories larger than you ... if you do" - use the Called Shot Maneuver. Settled once, as the attack is made, and carried on it as
+ * `punchingUp`.
  */
 function punchingUp(attacker, target, area, modifiers) {
-  if (area || !(modifiers ?? []).some(entry => (entry.id ?? entry.modifier?.id) === "called-shot")) return 0;
+  if (area || !(modifiers ?? []).some(entry => (entry.id ?? entry.modifier?.id) === "called-shot")) return false;
   // "Except Punching Up": a Ki Avatar's Gigantic does not count for it - the Size beneath it does. Giant Gene (2): Enormous or larger,
   // Large for it.
   // Tremendous Lord (1): "for the effects of your Opponent's Punching Up" - as its target alone.
@@ -18089,8 +17980,7 @@ function punchingUp(attacker, target, area, modifiers) {
     return (((slots["giantGene.size"] === true) || (slots["employed.sizeAsLarge"] === true) || (targeted && (slots["tremendous.size"] === true)))
       && (steps >= 2)) ? 1 : steps;
   };
-  const larger = target ? (trueSteps(target, true) - trueSteps(attacker)) : 0;
-  return (larger >= 2) ? larger : 0;
+  return Boolean(target) && ((trueSteps(target, true) - trueSteps(attacker)) >= 2);
 }
 
 /**
@@ -19689,12 +19579,12 @@ async function settleSealing(message, clash) {
 
 /**
  * What can hold them: "a Basic Item that can be used for Sealing" - `sealContainer` on its file, the Sake Bottle only with no
- * Alcohol left - or a Weapon with Weapon Seal. "Only a single being can be sealed into any single container."
+ * Alcohol left - or a Weapon with Weapon Seal, "except an Integrated Weapon". "Only a single being can be sealed into any single container."
  */
 function sealContainers(sealer, weapon) {
   return Array.from(sealer.items ?? []).filter(item => {
     if ((item.type !== "gear") || item.getFlag?.(SCOPE, "sealedInside")) return false;
-    if (item.system.crafted?.kind === "weapon") return weapon && !item.system.crafted.destroyed;
+    if (item.system.crafted?.kind === "weapon") return weapon && !item.system.integrated && !item.system.crafted.destroyed;
     const definition = getTrait(item.system.gearId);
     if (definition?.sealContainer !== true) return false;
     return !(definition.sealWhenEmpty === true) || !((Number(item.system.charges) || 0) > 0);
@@ -32049,14 +31939,14 @@ async function settleAlternateSight(message, clash) {
   return settledNote(message, `Alternate Sight: ${actor.name}'s next attack at ${clash.defenderName} this Round - Strike +1(T), Wound +2(T).`);
 }
 
-/** Arboreal (2): "you may spend a stack of Sunlight to use a Ki Surge." */
+/** Arboreal (2): "you may spend 2 stacks of Sunlight to use a Ki Surge." */
 export async function arborealSurge(actor) {
   const held = Number(actor?.system?.resources?.sunlight?.stacks) || 0;
-  if (!held) {
-    ui.notifications.warn(`${actor.name} has no Sunlight to spend.`);
+  if (held < 2) {
+    ui.notifications.warn(`${actor.name} has ${held || "no"} Sunlight: a Ki Surge takes 2.`);
     return (await import("./effects/moments-runtime.mjs")).UNSPENT;
   }
-  await setResource(actor, "sunlight", held - 1);
+  await setResource(actor, "sunlight", held - 2);
   return takeSurge(actor, { source: "Arboreal", kind: "ki" });
 }
 
@@ -36432,6 +36322,12 @@ function shieldableTargets(attack, intervener) {
     && areAllies(intervener, fromUuidSync(entry.uuid)));
 }
 
+/** The Intervene options open against this attack - Sudden Blast: "A Character cannot use the Deflect/Distant Deflect options". */
+function interveneOptionsFor(attack) {
+  const shut = attack?.technique?.features?.includes("sudden-blast") ? ["deflect", "distantDeflect"] : [];
+  return Object.entries(INTERVENE_OPTIONS).filter(([key]) => !shut.includes(key));
+}
+
 /**
  * Step in for somebody: the Intervene Maneuver, played from the attack that threatens
  * them rather than from the sheet.
@@ -36464,7 +36360,7 @@ async function openIntervene(message, attack) {
   // Priced against the first of them, since the cost is per character and the dialog
   // has to show a number before one is picked. Re-read once the choice is made.
   const first = usable[0];
-  const effectRows = Object.entries(INTERVENE_OPTIONS).map(([key, option], index) => `
+  const effectRows = interveneOptionsFor(attack).map(([key, option], index) => `
     <label class="dbu-respond-option" data-tooltip="${
       Handlebars.escapeExpression(`${option.summary}${option.movement ? ` ${option.movement}` : ""}`)}">
       <input type="radio" name="effect" value="${key}" ${index ? "" : "checked"}/>
@@ -37546,7 +37442,7 @@ function modifierStrikeParts(attacker, attack) {
   const tier = attacker.system.tierOfPower ?? 1;
   const baseTier = attacker.system.baseTierOfPower ?? 1;
   // Punching Up: "you suffer no penalties from using the Called Shot Maneuver" - settled as the attack was made. Zooner-Raised (3), taken.
-  const up = ((Number(attack.punchingUp) || 0) > 0) || Boolean(attack.zoonerCalled);
+  const up = Boolean(attack.punchingUp) || Boolean(attack.zoonerCalled);
 
   return [
     ...(attack.modifiers ?? [])
@@ -37895,8 +37791,10 @@ function favoredParts(attacker, attack, roll) {
   // True God of an Element (3): "Double the bonus to your Strike and Wound Rolls from Favored Element."
   const per = ((roll === "strike") ? 1 : 2) * ((attacker.system.effects?.slots?.["favored.double"] === true) ? 2 : 1);
   const tier = Math.max(1, attacker.system.tierOfPower ?? 1);
-  // Elemental Assault's Counter Elemental: "Increase the Wound Rolls of your Favored Element by 3(T)".
-  const counter = (roll !== "strike") && (attacker.system.effects?.slots?.["elementalAssault.counter"] === true);
+  // Elemental Assault's Counter Elemental: "Increase the Wound Rolls of your Favored Element (chosen through the 1st effect of Elemental
+  // Assault) by 3(T)" - that one's alone, no other Favored Element's.
+  const counter = (roll !== "strike") && (attacker.system.effects?.slots?.["elementalAssault.counter"] === true)
+    && (attacker.system.effects.slots[`elementalAssault.chosen.${attack.profile}`] === true);
   return [{ label: "Favored Element", written: `+${per}(T)`, value: per * tier },
     ...(counter ? [{ label: "Counter Elemental", written: "+3(T)", value: 3 * tier }] : [])];
 }
@@ -38250,7 +38148,7 @@ export async function previewAttack(actor, maneuver, declared, { target = null, 
     kiWager: (Number(declared.kiWager) || 0) + (Number(declared.freeWager) || 0),
     ...(experienced ? { experienced } : {}), ...(neoGreater ? { neoGreater: true } : {}), ...(zoonerCalled ? { zoonerCalled: true } : {}),
     ...(maneuver.copied ? { copied: true } : {}),
-    punchingUp: target ? punchingUp(actor, target, sizedArea(actor, target, area, { portal: Boolean(declared.portal) }), modifiers) : 0,
+    punchingUp: target ? punchingUp(actor, target, sizedArea(actor, target, area, { portal: Boolean(declared.portal) }), modifiers) : false,
     baseKiCost: unreducedKiCost(maneuver, { ...declared, weapon, appliedProfiles }, actor),
     damageCategory: maneuver.forcedCategory || (declared.lethalLocked ? "lethal" : "") || profileFor({ profile, technique, secondProfile, appliedProfiles }).damageCategory,
     damageCategoryShift: profileCategoryShift(profile, charges)
@@ -39446,9 +39344,6 @@ function whyNotReflect(attack) {
  * Charges - and the card it came from goes on being edited after this.
  */
 function offerReflect(message, attack, actor, reason) {
-  // Sudden Blast: "A Character cannot use the Reflect Maneuver as a Modifier Maneuver through the
-  // effects of the Parry option ... or the Deflect/Distant Deflect options ... in response to this".
-  if (attack?.technique?.features?.includes("sudden-blast")) return;
   if (!actor || whyNotReflect(attack)) return;
   if (!actor.items?.some(item => (item.type === "maneuver") && item.system.reflect)) return;
 
@@ -40519,7 +40414,6 @@ function woundRoller(attack) {
  * their own step before this one, first; Wagered Ki is added, already paid for when the attack was declared.
  */
 function woundParts(attacker, attack) {
-  const up = Number(attack.punchingUp) || 0;
   // Searing Anger (3): "double the bonus to your Wound Roll from your Overwhelm stacks" - the stacks' 1(T) once more.
   const doubled = attack.overwhelmDouble ? (Number(attacker.system.resources?.overwhelm?.stacks) || 0) : 0;
   // Evolved Right Eye (4): "2(T) for each Critical Eye stack spent".
@@ -40581,8 +40475,8 @@ function woundParts(attacker, attack) {
     ...((Number(attack.furiousWound) || 0) ? [{ label: `Furious Flex (${attack.furiousName || "Top Layer"} destroyed)`, value: Number(attack.furiousWound) }] : []),
     ...(doubled ? [{ label: "Searing Anger (Overwhelm doubled)", written: `+${doubled}(T)`,
       value: doubled * Math.max(1, attacker.system.tierOfPower ?? 1) }] : []),
-    // Punching Up: "increase the Wound Roll of that Attacking Maneuver by 1(T) for every Size Category they are larger".
-    ...(up ? [{ label: "Punching Up", written: `+${up}(T)`, value: up * Math.max(1, attacker.system.tierOfPower ?? 1) }] : []),
+    // Punching Up: "you increase the Wound Roll of that Attacking Maneuver by 2(T)".
+    ...(attack.punchingUp ? [{ label: "Punching Up", written: "+2(T)", value: 2 * Math.max(1, attacker.system.tierOfPower ?? 1) }] : []),
     ...combinationFollowUps(attacker, attack),
     { ...woundBase(attacker, attack), workingsKey: `wound.${attack.foundation}` },
     ...favoredParts(attacker, attack, "wound"),

@@ -1641,9 +1641,13 @@ export function registerDefeatHooks() {
           .filter(token => token.actor && (token.actor.uuid !== actor.uuid) && areAllies(token.actor, actor)
             && !token.actor.system?.defeated)
           .map(token => [token.actor.uuid, token.actor]));
+        // Whether it is their first Defeat this Combat Encounter - Need for Revenge (1)'s.
+        const encounter = game.combat?.id ?? "";
+        const defeatedFirst = !encounter || (actor.getFlag?.("dbu-ttrpg", "defeatedEncounter") !== encounter);
+        if (encounter && defeatedFirst) await actor.setFlag("dbu-ttrpg", "defeatedEncounter", encounter);
         for (const ally of allies.values()) {
           // And whose Attacking Maneuver did it - Tuffle-Raised (2)'s.
-          const by = { defeatedUuid: actor.uuid, knockerUuid: options.dbuKnockedBy ?? "" };
+          const by = { defeatedUuid: actor.uuid, defeatedFirst, knockerUuid: options.dbuKnockedBy ?? "" };
           await offerTriggers(ally, "ally-defeated", by);
           await fireMoment(ally, "ally-defeated", by);
         }

@@ -14,7 +14,7 @@ text: >
   Limited Line: This attack can only travel a certain distance.
   –TP Cost: -4 (First Rank), -2 (Second Rank)
   –Requirement: Line AoE.
-  –Effect: Instead of covering all Squares in a straight line to the end of the Battlefield, your Line AoE ends 8 Squares from you. If you have 2 Ranks in this Disadvantage, the Line AoE only covers 4 Squares in a direct line.
+  –Effect: Instead of covering all Squares in a straight line to the end of the Battlefield, your Line AoE ends 8 Squares from the Target Square. If you have 2 Ranks in this Disadvantage, the Line AoE only covers 4 Squares in a direct line.
 
 ---
 

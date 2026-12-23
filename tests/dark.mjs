@@ -647,19 +647,8 @@ const dark = PROFILES.elementalDark;
     qualitiesOf({ battlefield: { qualities: [] }, conditions: { tainted: 1 } }, null, getTrait),
     ["poisonous"]);
 
-  // Treatment finds whoever Poisoned them by the clock on the other side - the same clock
-  // `markUntilNextTurn` sets, with `on` naming the one it is about.
-  const { whoInflicted } = await import(modUrl("durations.mjs"));
-  const victim = { uuid: "Actor.victim", system: { timed: [] } };
-  const poisoner = { uuid: "Actor.poisoner",
-    system: { timed: [{ kind: "condition", key: "poisoned", edge: "end", edges: 2,
-                        on: "Actor.victim", source: "Elemental (Poison)" }] } };
-  globalThis.canvas = { tokens: { placeables: [{ actor: victim }, { actor: poisoner }] } };
-  check("the Treatment Maneuver can name who Poisoned them",
-    whoInflicted(victim, "condition", "poisoned"), "Actor.poisoner");
-  delete globalThis.canvas;
   const { KINDS: DURATION_KINDS } = await import(modUrl("durations.mjs"));
-  check("which is the kind of clock the rider sets", DURATION_KINDS.CONDITION, "condition");
+  check("the kind of clock the rider sets", DURATION_KINDS.CONDITION, "condition");
 }
 
 // --- Elemental (Water) -------------------------------------------------------------------------------

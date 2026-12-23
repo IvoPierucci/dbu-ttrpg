@@ -10,7 +10,7 @@ text: >
 ---
 
 [passive]
-# The Favored Element's Wound 3(T) (chat.mjs postAttack); the Vulnerability - chosen now, another than the Favored Element (the
+# The Wound 3(T) of the Favored Element Elemental Assault (1) chose, no other's (chat.mjs favoredParts); the Vulnerability - chosen now, another than the Favored Element (the
 # player's to keep so) - a Damage Category higher for you (chat.mjs).
 allow elementalAssault.counter;
 allow vulnerable.$choice;

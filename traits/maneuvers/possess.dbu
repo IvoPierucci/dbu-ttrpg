@@ -26,12 +26,13 @@ text: >
   –Exploitable: If you fail the initial Clash, this triggers the Exploit Maneuver from the target.
   –Effect: Target a Character within your Melee Range. Make a Clash (Strike vs Strike/Dodge) against them. If you win, make a second Clash (Impulsive) against that Character. If you lose this Clash, your Opponent suffers from the Guard Down Combat Condition until the end of the current turn. If you win, your Character is removed from the Combat Encounter. Give the target of this Maneuver the Overtaken Awakening as a Level 2 Temporary Awakening and then gain control of that Character as long as they still possess the Overtaken Awakening with your Character as the Possessing Character.
   If your targeted Character already has the Overtaken Awakening, then before attempting the second Clash for the effects of this Maneuver, make a Clash (Cognitive/Corporeal) against the Possessing Character. If you lose, you automatically fail the next Clash. If you win, the target of this Maneuver loses the Overtaken Awakening, and then you continue the Maneuver.
+  If you have the Overtaken Awakening, you cannot use this Special Maneuver.
 
 ---
 
 # A Special Maneuver: nobody's until an effect gives it (Parasitic Biology and Genes of a Parasite in the Liquid State, the Ball Form).
 #
-# Asked before anything is paid (use-maneuver.mjs): not a Minion yourself, a Character targeted within your Melee Range. Then (chat.mjs
+# Asked before anything is paid (use-maneuver.mjs): not a Minion yourself, nor Overtaken, a Character targeted within your Melee Range. Then (chat.mjs
 # postPossessClash, settlePossessing, settlePossessHold): the Clash, Strike against their Strike or Dodge - lost, their Exploit offered
 # on its card (`exploitOnLoss`); won, the Clash (Impulsive). That one lost: "your Opponent suffers from the Guard Down Combat Condition
 # until the end of the current turn" - as written, the one targeted. Won, by the GM (possessCharacter): you out of the Combat Encounter

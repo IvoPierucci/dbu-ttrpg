@@ -233,16 +233,12 @@ function source(text, name) {
     .map(m => ({ id: m.id,
                  both: [m.clash.skill, ...(m.clash.defenderSkills ?? [])]
                    .every(key => DBUCharacterData.SKILLS[key]?.required) }));
-  check("two Clashes are Required on both sides whatever is chosen",
-    clashes.filter(c => c.both).map(c => c.id).sort(), ["sense", "treatment"]);
+  check("one Clash is Required on both sides whatever is chosen",
+    clashes.filter(c => c.both).map(c => c.id).sort(), ["sense"]);
   check("where the Magic Trick's defender has a way out",
     getManeuver("magic-trick").clashDefenderSkills
       .filter(key => !DBUCharacterData.SKILLS[key].required),
     ["intuition"]);
-  check("and the Treatment asks at its own door before it opens one",
-    fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8")
-      .includes("  const untrained = Boolean(actor.system.skills?.medicine?.untrained);"),
-    true);
 
   // And the gap that turns up behind it, which was here before this Maneuver was: the
   // sheet refuses to roll a Required Skill at no Ranks and a Clash never asks. Pinned as

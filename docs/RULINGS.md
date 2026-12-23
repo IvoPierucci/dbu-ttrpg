@@ -305,6 +305,16 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
   - Left to the table: Friend Robot (paying an Ally's Ki Point Cost). Pack Animal's Teamwork Talent is chosen on Stand Out Animal's
     pencil - an Option may now carry `grantsTalentChoiceFrom` (the owner, 2026-12-18).
 
+## The second dbu-rpg.com rules update (Ivo's Claude's readings, 2026-12-23)
+
+The owner's list, the texts from the site. Not confirmed one by one:
+
+- **Need for Revenge (1)**, "an Ally ... is Defeated for the first time in a Combat Encounter": each Ally's own first time, not one stack for them all; "knocked through a Health
+  Threshold for the first time": each Health Threshold's, as every [Triggered/Threshold] already is.
+- **Companion and Researcher**: tied with another Attribute still counts as the highest (the owner's); tied with each other, neither applies ("is higher than").
+- **The Saibamen's Techniques** cost the Ki the rules make of them, 11(T) each, not the 13(T) and 9(T) listed - the owner's ruling on the first list's Bomb.
+- **The Torch**, "if the Light Level is lower than 1": asked on the Level everything else leaves; a second Torch raises it again only if it is still lower than 1.
+
 ## A Maneuver's Options (the owner's, 2026-12-19)
 
 - A Maneuver that asks a choice once and keeps it (Tail Attack, God Strike, God Finisher) has an Options tab, as a Trait's; one not made

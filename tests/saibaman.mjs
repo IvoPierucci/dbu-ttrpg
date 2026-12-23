@@ -136,12 +136,12 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
   const T = await import(modUrl("technique.mjs"));
   const items = FP.grantedTechniqueItems("saibaman", "r0");
   const sigs = items.map(item => T.signatureOf(item));
-  check("Acid Spit and Saibaman Bomb (the Clearing Profile, once Explosion): their TP, their Ki as the rules make it - the Bomb's 9(T), not its "
-    + "listed 10(T) (the user's) - none taken; the Bomb a Minion's too",
+  check("Acid Spit and Saibaman Bomb, as the site lists them (2026-12-23), 25 and 21 TP - none taken; their Ki as the rules make it, 11(T) each, not the listed 13(T) and "
+    + "9(T) (the user's, of the first list); the Bomb a Minion's too",
     [items.map(item => item.name), sigs.map(sig => T.techniqueTP(sig)), sigs.map(sig => T.profileKiPerTier(sig.profile) + T.techniqueKiPerTier(sig)),
      sigs.map(sig => T.techniqueTPCharged(sig)), items.map(item => Boolean(item.flags["dbu-ttrpg"].minionUltimate)),
      sigs.map(sig => sig.features.filter(entry => T.featureProblem(entry.id, sig)).length)],
-    [["Acid Spit", "Saibaman Bomb"], [23, 12], [10, 9], [0, 0], [false, true], [0, 0]]);
+    [["Acid Spit", "Saibaman Bomb"], [25, 21], [11, 11], [0, 0], [false, true], [0, 0]]);
   check("a Minion may still use the Bomb - no other Ultimate",
     [read("module", "technique-use.mjs").includes("const minionMay = actor.items?.get?.(technique.itemId)?.flags?.[\"dbu-ttrpg\"]?.minionUltimate === true;"),
      read("module", "racial.mjs").includes("const techniques = [...grantedTechniqueItems(String(trait.grantsTechniques ?? \"\"), item.id), ...techniqueItemsFrom(trait, item.id)];")], [true, true]);
