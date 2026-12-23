@@ -277,6 +277,8 @@ check("capped at the Aspect's maximum (Growth 3 + 3)",
     beast.includes("[triggered/start-of-turn, chosen]"), beast.includes("$level")], [true, 2, true, false]);
   const wild = transformation("oozaru", { active: true });
   const compelled = on => ({ system: { conditions: on ? { compelled: 1 } : {} }, items: [wild] });
+  const other = transformation("super-saiyan-2");
+  check("... for another Form through the Transformation Maneuver, too", [true, false].map(on => { const who = compelled(on); who.items.push(other); return T.aspectWarnings(who, other).includes("Rampaging: "); }), [true, false]);
   check("Rampaging: left while Compelled, said - not otherwise", [true, false].map(on => T.revertLockWarning(compelled(on), [wild.id]).startsWith("Rampaging: ")), [true, false]);
 }
 check("none from one not in use", T.combineAspects({ items: [transformation("super-saiyan-1")] }), []);
@@ -4519,7 +4521,9 @@ allow counter.free;`).program.blocks[0].requires;
      getTrait("whimsical-majin-majin-mishaps").script.includes("[triggered/not-hit, 1/round, outOfSequence, effect 3]") && getTrait("autonomous-ultra-instinct-angelic-instinct").script.includes("[triggered/not-hit, effect 2]"),
      CH.includes('threshold: card.threshold ?? "", from: card.thresholdFrom ?? "", knockerUuid: card.knockedBy ?? ""'),
      CH.includes("|| Boolean(burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0])))"),
-     CH.includes('fireMoment(actor, "steadfast-failed", {}, { blocks: byItself });'),
+     CH.includes('fireMoment(actor, "steadfast-failed", {}, { blocks: byItself });')
+       && fs.readFileSync(path.join(ROOT, "module", "conditions.mjs"), "utf8").includes('if (ended) await fireMoment(actor, "on-removed", context,')
+       && fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes("if (determined) extras = { ...(extras ?? {}), determinedFor: true };"),
      fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes("if (card) for (const offer of taken.offered ?? []) await") && getTrait("oozaru-rampaging-assault").script.includes("offerOneOf(throw);")
        && CH.includes("if (attack.determinedNow) await determinedAttackEnds(attacker);") && CH.includes("...(determinedNow ? { determinedNow: true } : {}),") && getTrait("enraged-unleashed-rage").script.includes("offerDeterminedOneOf(basic-attack);")],
     [true, true, true, true, true, true, true, true, true, true]);

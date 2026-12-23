@@ -3250,6 +3250,12 @@ export function aspectWarnings(actor, item) {
     said.push("Beyond: not with Holding Back stacks unless Fully Mastered");
   }
   if (aspects.includes("blutz-wave") && actor?.getFlag?.("dbu-ttrpg", "tailLost")) said.push("Blutz Wave: you have no tail");
+  // Another left for it, that Rampaging holds while Compelled.
+  if (!item.system?.active) {
+    const left = (inUseChanges(Array.from(actor?.items ?? []), item, true) ?? []).filter(change => change["system.active"] === false).map(change => change._id);
+    const held = left.length ? rampagingHold(actor, left) : "";
+    if (held) said.push(held.replace(" - said, never refused", ""));
+  }
   // A Special Enhancement: "you must have Mastered its Initial Enhancement to use it" (`initial:`).
   const initial = String(fileOf(item)?.initial ?? "");
   if (initial) {

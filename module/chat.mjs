@@ -849,7 +849,9 @@ async function applyClash(messageId, clash) {
   if (clash?.turned) {
     // Played back through the relays: the client settling the card (its author, or the GM) may not own either side.
     const back = await revertJournal(clash.journal ?? kept, uuid => fromUuidSync(uuid), {
-      update: (doc, changes) => ((doc.documentName === "Item") ? requestItemUpdate(doc, changes) : requestActorUpdate(doc, changes)),
+      // Put back, not ended (`dbuUndone`, conditions.mjs announceChanges).
+      update: (doc, changes) => ((doc.documentName === "Item") ? requestItemUpdate(doc, changes)
+        : doc.isOwner ? doc.update(changes, { dbuUndone: true }) : requestActorUpdate(doc, changes)),
       create: (parent, data) => requestCreateItem(parent, data, { keepId: true }),
       remove: doc => requestDeleteItem(doc.parent, doc.id),
       // What went through the GM, waited for (3 seconds at most) before the Clash is settled again.
@@ -45153,10 +45155,9 @@ function renderMoment(message, html) {
       : "Apply effects";
     apply.dataset.tooltip = "Trigger effects that answer this";
     apply.addEventListener("click", async () => {
-      await answerMoment(message, card, actor);
+      const answered = await answerMoment(message, card, actor);
       // Their own turn's start answered: what waits on what was chosen at it (turnSettled).
-      if ((card.moment === "start-of-turn") && (card.subjectUuid === actor.uuid)
-        && (message.getFlag(SCOPE, MOMENT_FLAG)?.applied ?? []).includes(actor.uuid)) await turnSettled(actor);
+      if (answered && (card.moment === "start-of-turn") && (card.subjectUuid === actor.uuid)) await turnSettled(actor, { applied: true });
     });
     buttons.append(apply);
   }
@@ -45374,7 +45375,7 @@ async function turnBegun(actor) {
 }
 
 /** The turn's card answered - or left unanswered, its first Maneuver used or the turn over: what was owed, once, said on that card. */
-export async function turnSettled(actor) {
+export async function turnSettled(actor, { applied = false } = {}) {
   if (!actor?.isOwner || !actor.getFlag?.(SCOPE, "turnOwes")) return;
   const now = actor.getFlag(SCOPE, "turnOwes") === roundKey();
   await actor.update({ ...unset(`flags.${SCOPE}.turnOwes`) });
@@ -45387,11 +45388,19 @@ export async function turnSettled(actor) {
   }) : null;
   if (!message) return;
   const card = message.getFlag(SCOPE, MOMENT_FLAG);
-  return requestEdit(message, { type: "moment", moment: { ...card, lines: [...(card.lines ?? []), ...lines] } });
+  return requestEdit(message, { type: "moment", moment: { ...card, lines: [...(card.lines ?? []), ...lines],
+    // Answered a moment ago, and maybe not back from the GM yet: kept, or its button would be there again.
+    ...(applied ? { applied: [...new Set([...(card.applied ?? []), actor.uuid])] } : {}) } });
 }
 
-/** Apply what this character brings to a Moment, and note that they have. */
+/** Apply what this character brings to a Moment, and note that they have. True where the card was answered - with nothing ticked, too. */
 async function answerMoment(message, card, actor) {
+  let answered = false;
+  await answerMomentWork(message, card, actor, () => { answered = true; });
+  return answered;
+}
+
+async function answerMomentWork(message, card, actor, done) {
   const triggers = momentTriggers(actor, card);
   if (!triggers.length) return;
 
@@ -45419,6 +45428,7 @@ async function answerMoment(message, card, actor) {
     return;
   }
 
+  done();
   requestEdit(message, {
     type: "moment",
     moment: { ...card, applied: [...new Set([...(card.applied ?? []), actor.uuid])] }
@@ -47084,6 +47094,8 @@ async function defendAgainst(message, target, attack, then = chooseDefence, pres
   // A Counter Maneuver made free by an effect - by its Option where it names one (Frenzied Assault (4)'s Cross Counter, Mind over Monkey
   // (3)'s Direct Hit): counter-maneuver, asked or Automatic as each says (payCounter).
   const freed = !free && await counterFree(target, defend0(), 1, { defence: chosen.defence });
+  // Free already: what else was ticked for it is had all the same - Directed Anger (4)'s Determined -, nothing that would free it spent.
+  if (free && offersAnswered.moments.has("counter-maneuver")) await counterFree(target, defend0(), 1, { defence: chosen.defence }, { already: true });
   // Legacy of the Scholars (3): the Guard's Ki not raised by the attack's Energy Charges.
   const noSurcharge = answered.slots?.["defend.noSurcharge"] === true;
   // Martial Artist (3): a stack of Tension for it - "the Guard Option of the Defend Maneuver has its Ki Point Cost (before
@@ -49468,7 +49480,7 @@ function defend0() {
  * Whether an effect makes this Counter Maneuver free: counter-maneuver answered - Automatic, or asked as its button says - with
  * `counter.free`, its `requires` naming the Maneuver (counterManeuver) and, for the Defend, the Option (defendingWith). Said.
  */
-async function counterFree(actor, maneuver, amount = 1, extra = {}) {
+async function counterFree(actor, maneuver, amount = 1, extra = {}, { already = false } = {}) {
   if (!actor || !game.combat?.started) return false;
   const context = { maneuverId: String(maneuver?.id ?? ""), ...extra };
   // Answered in Declare Defense (the user's, 2026-12-05): nothing asked (`answeredInWindow`); only what was ticked that frees it fires now -
@@ -49481,7 +49493,7 @@ async function counterFree(actor, maneuver, amount = 1, extra = {}) {
       const scope = { data: actor.system, errors: [], context, queue: [] };
       const { slots } = collectReactive([{ ...entry, armed: true }], "counter-maneuver", scope, { mode: "triggered" });
       // What enters the Determined State for it is settled as it is paid too, its Ki with it.
-      return (slots?.["counter.free"] !== true) && (slots?.["counter.determined"] !== true);
+      return (already || (slots?.["counter.free"] !== true)) && (slots?.["counter.determined"] !== true);
     }).map(entry => entry.blockId);
     if (held.length && actor.isOwner) await actor.update({ "system.armedTalents": [...armed].filter(id => !held.includes(id)) });
   }

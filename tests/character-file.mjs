@@ -437,6 +437,14 @@ actors.push(old);
   await CHAT.determinedForAttack(cross);
   await CHAT.determinedAttackEnds(cross);
   check("... out of the State as it is done", [cross.system.states.determined ?? 0, cross.system.timed.length], [0, 0]);
+  // A declaration not made after all: Determined for it left with its clock - or the next would not enter it.
+  const undone = one();
+  const UMN = await import(modUrl("use-maneuver.mjs")), taken = UMN.declarationSnapshot(undone);
+  await CHAT.determinedForAttack(undone);
+  await UMN.undoDeclaration(undone, taken);
+  const leftBehind = [undone.system.states.determined ?? 0, undone.system.timed.length];
+  await CHAT.determinedForAttack(undone);
+  check("an attack declared and not made: out of Determined, its clock gone, and the next one in it", [leftBehind, undone.system.states.determined, updates.some(each => each.dbuUndone) || undone.system.timed.length === 1], [[0, 0], 1, true]);
   // Sparking Limit Break (4), (5).
   const spark = one({ ki: { value: 10 } }, [racial("x", "full-force-super-saiyan-2-sparking-limit-break")]);
   const answers = ["gain", null];

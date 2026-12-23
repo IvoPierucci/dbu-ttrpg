@@ -470,11 +470,11 @@ export function registerConditionHooks() {
 
     if (options.dbuConditionsBefore) {
       await announceChanges(actor, options.dbuConditionsBefore,
-        actor.system.conditions ?? {}, "condition");
+        actor.system.conditions ?? {}, "condition", options);
     }
     if (options.dbuStatesBefore) {
       await announceChanges(actor, options.dbuStatesBefore,
-        actor.system.states ?? {}, "state");
+        actor.system.states ?? {}, "state", options);
     }
   });
 
@@ -549,7 +549,10 @@ export function registerConditionHooks() {
  * Entering a State also fires the State's own Moment, which is how an effect answers
  * `triggered/raging` by name.
  */
-async function announceChanges(actor, before, after, kind) {
+async function announceChanges(actor, before, after, kind, options = {}) {
+  // Put back as it was (a declaration not made, `dbuUndone`), or another's copied (`dbuMirror`, a character brought from a file): it did not end, so
+  // what its ending does (Surging's Fatigued) is not done.
+  const ended = !options.dbuUndone && !options.dbuMirror && !options.dbuRaceReset;
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
 
   for (const key of keys) {
@@ -580,7 +583,7 @@ async function announceChanges(actor, before, after, kind) {
       }
     }
     else if (now === 0) {
-      await fireMoment(actor, "on-removed", context, { only: source, stacks: was });
+      if (ended) await fireMoment(actor, "on-removed", context, { only: source, stacks: was });
       // And the other end of entering one, which anything may answer. `on-removed` is
       // scoped to the thing being removed, so only Superior's own effects hear that -
       // and "upon leaving the Superior State" is written by things that are not Superior.

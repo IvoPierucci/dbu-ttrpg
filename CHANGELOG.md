@@ -5,7 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- An attack declared and not made, or a Clash rolled again, no longer gives what a State does as it ends (Surging's Fatigued) nor leaves Determined behind.
+- Directed Anger (4): Determined reaches a Signature Technique made through Cross Counter, and a Defend that was free already.
+- Rampaging: leaving one while Compelled is said for the Transformation Maneuver too, not only Revert.
+- The turn's card could offer its effects again once answered. Glowing reads again only whoever stands in the dark.
 
 ## 0.3.75
 

@@ -488,10 +488,11 @@ function conduitRefresh() {
   const glowing = [...actors].some(actor => actor?.system?.effects?.slots?.["light.glowing"] === true);
   const lit = glowing || wasGlowing;
   wasGlowing = glowing;
-  const everyone = lit || [...actors].some(actor => Array.from(actor?.items ?? []).some(item => READ_BY_OTHERS.has(item.flags?.["dbu-ttrpg"]?.sourceId)));
+  const dim = actor => lit && (((Number(actor.system?.battlefield?.lightLevel) || 0) < 0) || ((Number(actor.system?.conditions?.darkened) || 0) > 0));
+  const everyone = [...actors].some(actor => Array.from(actor?.items ?? []).some(item => READ_BY_OTHERS.has(item.flags?.["dbu-ttrpg"]?.sourceId)));
   for (const actor of actors) {
     // The Fusion of Ki: beside your Linked Character (4), and their Attribute Scores (3) - read off them too.
-    if (!actor || (!everyone && !actor.getFlag?.("dbu-ttrpg", "fusionOfKi")
+    if (!actor || (!everyone && !dim(actor) && !actor.getFlag?.("dbu-ttrpg", "fusionOfKi")
       && !Array.from(actor.items ?? []).some(item => READ_OFF_OTHERS.has(item.flags?.["dbu-ttrpg"]?.sourceId)))) continue;
     actor.reset();
     if (actor.sheet?.rendered) actor.sheet.render();

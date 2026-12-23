@@ -291,7 +291,7 @@ function makeDoc(uuid, source, parent = null) {
      // The relays note what they send while a Clash settles here; the play-back goes through them.
      CHAT.includes("  noteRelayed(actor, changes);\n") && CHAT.includes("changes: deletionsAsKeys(relayedChanges(actor, changes)) });"),
      CHAT.includes("  noteRelayedDelete(actor.items?.get?.(itemId));"), CHAT.includes("  noteRelayedCreate(actor);"),
-     CHAT.includes("update: (doc, changes) => ((doc.documentName === \"Item\") ? requestItemUpdate(doc, changes) : requestActorUpdate(doc, changes)),"),
+     CHAT.includes("update: (doc, changes) => ((doc.documentName === \"Item\") ? requestItemUpdate(doc, changes)\n        : doc.isOwner ? doc.update(changes, { dbuUndone: true }) : requestActorUpdate(doc, changes)),"),
      CHAT.includes("create: (parent, data) => requestCreateItem(parent, data, { keepId: true }),"),
      CHAT.includes('case "updateItem": return fromUuidSync(request.itemUuid ?? "")?.update(deletionsAsOperators(request.changes ?? {}));'),
      CHAT.includes("?.createEmbeddedDocuments(\"Item\", [request.data], request.options ?? {});")],

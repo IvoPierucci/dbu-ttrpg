@@ -6126,6 +6126,8 @@ export function declarationSnapshot(actor) {
  */
 export async function undoDeclaration(actor, snapshot, { lifePaid = 0, vehiclePaid = null } = {}) {
   if (!actor || !snapshot) return;
+  // Determined for it: out of it, its clock too - left behind, the next one would not be entered (chat.mjs determinedForAttack).
+  await (await import("./chat.mjs")).determinedAttackEnds(actor);
   // The Vehicle's Life Points Way of the Pilot took, as many back - to its most.
   const vehicle = vehiclePaid?.uuid ? fromUuidSync(vehiclePaid.uuid) : null;
   if (vehicle && (Number(vehiclePaid.amount) > 0)) {
@@ -6163,7 +6165,7 @@ export async function undoDeclaration(actor, snapshot, { lifePaid = 0, vehiclePa
   // Not regained (Protector of the Dragon Ball, Crimson Sacrifice, High Risk Battler, Vampire, Will to Survive), not paid (an Adversary's
   // Narrative Stamina), not a Power lost.
   if (Object.keys(changes).length) await actor.update(changes, { dbuKiRaw: true, dbuNoStamina: true, dbuPowerKept: true,
-    dbuRegainAnyway: true, dbuHighRisk: true, dbuVampire: true, dbuForceUp: true });
+    dbuRegainAnyway: true, dbuHighRisk: true, dbuVampire: true, dbuForceUp: true, dbuUndone: true });
 }
 
 /**
@@ -10048,7 +10050,8 @@ export async function useTechnique(actor, itemId, { atFeature = false, via = "",
   // A Technique at Features only, targeted: at a Feature (feature-tokens.mjs).
   if (!atFeature && !targetUuid && onlyFeaturesTargeted()) atFeature = true;
   // Made in the Determined State for its duration (declarationTaken).
-  return useManeuver(actor, determined ? { ...definitionOf(door), determinedFor: true } : definitionOf(door), { atFeature, techniqueId: itemId, via, outOfSequence,
+  if (determined) extras = { ...(extras ?? {}), determinedFor: true };
+  return useManeuver(actor, definitionOf(door), { atFeature, techniqueId: itemId, via, outOfSequence,
     targetUuid, presetThrown, volleyball, meteor, spiritSword, extraTargets, armedAs, extraCharges, techniqueExtras: extras });
 }
 
