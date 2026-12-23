@@ -455,6 +455,11 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   - "An amount of Ki Points that matches or exceeds your Personality Modifier" is all the Ally sent through the Empower, even what did not fit under your Maximum.
   - Striking Love (3)'s stack of Love is in place of the Called Shot's Action alone: its Ki Point Cost is paid.
   - Style of Formation's Battle Uniform is as your Formation's stands: with Faith in Love, Craftsmanship Grade 5 and Resolute Belief too.
+- **Brilliant Evolution** (the owner's, 2026-12-23):
+  - Overwhelm is spent before Over-Maximum, none wasted: 1 and 1 held, 2 spent, the Over-Maximum alone goes.
+  - "Instead of a stack of Overwhelm" only while Over-Maximum is under its most: at 2, the Overwhelm is gained. Automatic by default.
+  - Empowered Tail (1): a Tail Attack gives a stack of Over-Maximum and one of Overwhelm.
+  - Shining Evolution (3): without the Ki Points, Armored is not lost where another Transformation in use has it.
 - **Resplendent Energy (2)** (Brilliant Evolution; the owner's, 2026-12-23): an Instant of its own, 2d10(T) Ki Points with no Power Level added. "Considered a Legend Realized for all of your
   effects" is both what raises one and what one sets off: Survivor's Plating, Emperor's Overwhelm, Fiendish Power's Pressure Check (Moment `legend-realized`).
 - **The Evolved Stages menu's** (the owner's, 2026-12-23):

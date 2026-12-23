@@ -206,16 +206,11 @@ Built from dbu-rpg.com/formation/ (the owner's link). tests/evolved.mjs checks i
   - Love-Struck and Power of Love (6)'s mark keep the amount worked out as they are given.
 - **The table's:** Storm of Love (4) for anything but a Counter Maneuver; (2) in your own turn; Wild Love (3) on a Signature Technique made through the Exploit.
 
-### Brilliant Evolution: to confirm (2026-12-23, Ivo's Claude)
-Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry.
+### Brilliant Evolution: what is left (2026-12-23, Ivo's Claude)
+Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mjs checks it; played in the simulator; untested in Foundry. The owner's rulings: docs/RULINGS.md, Transformations.
 - **Waits on another page:** True Brilliant Evolution, the Evolved Stage True Brilliance (2) gives.
-- **Readings, mine:**
-  - Overwhelm is spent before Over-Maximum, none wasted (1 and 1 held, 2 spent: the Over-Maximum alone). "Reduce your Overwhelm Stacks by 2" (Furious Onslaught (1)) may be paid with it too;
-    Redirected Energy (2)'s one stack and what goes by how many you hold (Last Resource (3)) are Overwhelm's alone.
-  - "Instead of a stack of Overwhelm" is one stack for one, and only while Over-Maximum is under its 2: at its most the Overwhelm is gained. A Tail Attack with Empowered Tail (1) gives
-    one of each. Automatic by default.
-  - Shining Evolution (3) without the Ki Points takes nothing where another Transformation in use has Armored. "The reduction from the effects of Draining" is what Draining takes in all.
-  - Freezing Tactics (1) is the Unique Abilities tab's mode, as Marvelous Magic, for any type.
+- **Readings, mine:** "Reduce your Overwhelm Stacks by 2" (Furious Onslaught (1)) may be paid with Over-Maximum too; Redirected Energy (2)'s one stack and what goes by how many you hold (Last
+  Resource (3)) are Overwhelm's alone. "The reduction from the effects of Draining" is what Draining takes in all. Freezing Tactics (1) is the Unique Abilities tab's mode, as Marvelous Magic.
 
 ### The Evolved Stages menu: to confirm (2026-12-23, Ivo's Claude)
 31 Evolved Stages built from the pages of the site's Evolved Stages menu (the owner's word). tests/evolved.mjs checks them; most were played in the simulator; untested in Foundry.
