@@ -355,9 +355,10 @@ From the page the owner gave (dbu-rpg.com/minor-optional-rules/), gone through o
   count; more than 1(bT) Stacks, a warning of its own. *Confirmed by the owner (2026-12-22):* Results of Training (4)'s "you cannot select a Combat Roll that you
   selected for the last stack" is said on the option and not refused; its Character Perk is at the Power Level its Stack is gained at, and
   goes with that Stack.
-- **Greater Enhancement:** a button in the list: pick one of your Enhancements; it gets the Transcendent Aspect, Dedicated Power its
-  Transcendent Trait. Once per character - another picked moves it. One that does not qualify is warned of, not refused. Dedicated
-  Power (4), activating the Burst Limit again as a Standard Maneuver, is the table's.
+- **Greater Enhancement:** gone (the site took it off, 2026-12-23) - the rule, its button and Dedicated Power, taken off whoever had it.
+- **Full Power Start** (2026-12-23): a Transformation button for each on the Combat Encounter's card, out of sequence, once. *My readings:* only for whoever has a
+  Form or an Enhancement to enter; that it comes before any other effect is the table's, nothing waits for it.
+- The Minor Optional Rules are listed in the site's order (alphabetical, 2026-12-23).
 - **Factor Restoration:** a Lesser Awakening of its own, in the Transformations list while the rule is on: Body, Any race, 1(bT) stacks,
   Tier of Power 1+, FO +1 MA +1; each stack regains a Secondary Racial Trait exchanged for a Factor Trait and +1 to a chosen Attribute
   (not FO/MA). Its text is the owner's effects in the system's wording (Reclaimed Heritage); each line on one line in the file. Both are
@@ -382,6 +383,8 @@ in the Settings tab's Optional Rules view, with its own Add - the world's, chose
 - **Alternate Life Point Generation:** for everyone. A button beside it in the list opens a table - Level and Life Points Roll, Levels 1-30
   (1 fixed "-": "every Power Level after the first"); a box each, a translucent 12 where nothing is written (the default); a 2d10 dice
   button beside each box writes its roll in the box - nothing in chat. Only the Levels reached count.
+- **Big Life Pool** (the site's, 2026-12-23): 40 Life Points more, and 20 a Power Level after the first. *My reading:* with Alternate Life Point Generation too, the
+  rolls written count and a Level without one gives 20.
 
 ## Character Creation (checked against the owner's link, dbu-rpg.com/character-creation/, 2026-12-22)
 
@@ -427,8 +430,7 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 
 ## Transformations
 
-- **A Transcendent Trait waits for its Mastery (the owner's, 2026-12-21).** A Transformation's own Transcendent Trait - or one put on it,
-  Greater Enhancement's Dedicated Power - is not had until the Mastery it adds is reached (its last: the second, past any Difficult ones),
+- **A Transcendent Trait waits for its Mastery (the owner's, 2026-12-21).** A Transformation's own Transcendent Trait is not had until the Mastery it adds is reached (its last: the second, past any Difficult ones),
   Transcended or not. One another Transformation gives (`transcendentFor:` - Immensely Wrathful's Wrathful one) is had while that one is
   Transcended, no Mastery asked: its effect says so.
 - **Access to a Transformation is added by hand (the owner's, 2026-12-20).** "You gain access to this Alternate Form immediately if

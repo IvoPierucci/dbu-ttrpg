@@ -7,6 +7,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 The site's rules update of December 2026, its texts taken from the site:
 
+- Optional Rules: **Full Power Start**, new - as a Combat Encounter begins, its card offers the Transformation Maneuver to each character with a Form or an Enhancement. **Greater Enhancement** is
+  gone, with the Dedicated Power it gave. The Minor ones are in the site's order.
+- Variant Rules: **Big Life Pool**, new - 40 more Life Points, and 20 each Power Level after the first in place of 12.
 - **Punching Up**: the Called Shot's Wound Roll is 2(T) higher, however many Size Categories larger the target is.
 - **Arboreal**: the Ki Surge takes 2 stacks of Sunlight.
 - **Companion** and **Researcher** (Functional Purpose) no longer apply together: each asks its Attribute Score to be higher than the other's.

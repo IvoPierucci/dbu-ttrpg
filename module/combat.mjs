@@ -20,6 +20,7 @@ import { fireMoment } from "./effects/moments-runtime.mjs";
 import { replaceObject, setCondition } from "./conditions.mjs";
 import { encounterZonesEnd } from "./zones.mjs";
 import { getTrait, keptResources } from "./effects/traits.mjs";
+import { optionalRule } from "./optional-rules.mjs";
 import { airless } from "./planets.mjs";
 import { enteredUnbreathable, isUnbreathable, leftUnbreathable, loseBreath }
   from "./breath.mjs";
@@ -463,6 +464,11 @@ async function startEncounter(combat) {
   // Glass Mastery (6): Glassification out of sequence, on that card.
   const { glassMasteryEncounterStart } = await import("./chat.mjs");
   for (const actor of combatants(combat)) await glassMasteryEncounterStart(actor, encounterCard);
+  // Full Power Start (an Optional Rule): the Transformation Maneuver out of sequence for each, on that card.
+  if (optionalRule("fullPowerStart")) {
+    const { fullPowerStart } = await import("./chat.mjs");
+    for (const actor of combatants(combat)) await fullPowerStart(actor, encounterCard);
+  }
 }
 
 /**

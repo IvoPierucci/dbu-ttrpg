@@ -395,10 +395,6 @@ export function aspectsOf(item, items = item?.parent?.items) {
     .flatMap(trait => parseAspects(trait.grantsAspect).map(aspect => ({ ...aspect, sign: 1 })));
   // Given to this one by any Trait or Talent had - `grantsAspectTo:` (aspectsGivenTo).
   given.push(...aspectsGivenTo(item, file, items).map(aspect => ({ ...aspect, sign: 1 })));
-  // A Trait put on it that gives it Aspects whatever else holds - `ownerAspects:`, an Optional Rule's only while that rule is in play
-  // (`optionalRule:`): Greater Enhancement's Dedicated Power, the Transcendent Aspect (optional-rules.mjs).
-  given.push(...attachedTraits(item, items).filter(trait => trait.ownerAspects && (!trait.optionalRule || optionalRule(trait.optionalRule)))
-    .flatMap(trait => parseAspects(trait.ownerAspects).map(aspect => ({ ...aspect, sign: 1 }))));
   const held = new Map();
   for (const aspect of [...own.map(each => ({ ...each, sign: 1 })), ...changes, ...given]) {
     const said = levelOf(aspect.level, letters);
@@ -1021,8 +1017,6 @@ function traitAsideAlone(item, items = item?.parent?.items) {
   const ownerFile = fileOf(owner);
   if (!ownerFile) return "transformation";
   const trait = getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "");
-  // An Optional Rule's Trait (`optionalRule:` - Greater Enhancement's Dedicated Power): nothing while that rule is out of play.
-  if (trait?.optionalRule && !optionalRule(trait.optionalRule)) return "optional";
   // Carried from a lower Stage (`carriesStage`) while a Form of that Stage is held: that Form's are inherited instead.
   if (carriedTrait(ownerFile, trait)) {
     const line = lineOf(ownerFile, list);
@@ -1033,7 +1027,7 @@ function traitAsideAlone(item, items = item?.parent?.items) {
   const kind = kindOf(ownerFile);
   if (trait?.stacks && (stacksOf(owner, ownerFile) < Number(trait.stacks))) return "stacks";
   if (trait?.mastery && ((Number(owner.system?.mastery) || 0) < Number(trait.mastery))) return "mastery";
-  // Its Transcendent Trait - its own, or one put on it (Dedicated Power): not had till the Mastery it adds is reached, its last (masteryMax:
+  // Its own Transcendent Trait: not had till the Mastery it adds is reached, its last (masteryMax:
   // the second, past any Difficult) - Transcended or not (the owner's, 2026-12-21). One another Transformation gives (`transcendentFor:` -
   // Immensely Wrathful's) is had while that one is Transcended, no Mastery asked (the owner's): below.
   if ((trait?.slot === "transcendent") && !trait.transcendentFor && ((Number(owner.system?.mastery) || 0) < masteryMax(ownerFile, list))) return "mastery";
@@ -1097,20 +1091,7 @@ export function transcendedNow(items, target) {
 function transcendentGiven(file, items) {
   const list = Array.from(items ?? []);
   return list.some(each => (each.type === "racial")
-    && namesTransformation(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.transcendentFor ?? "", file, items))
-    // Or a Transcendent Trait put on it, not of its own files - Greater Enhancement's Dedicated Power.
-    || list.some(owner => (owner.type === TRANSFORMATION_TYPE) && (owner.system?.transformationId === file?.id)
-      && attachedTraits(owner, list).some(trait => trait.slot === "transcendent"));
-}
-
-/**
- * The Traits an Optional Rule puts on a Transformation Item, not of its own files - those whose file names the rule (`optionalRule:`):
- * Greater Enhancement's Dedicated Power.
- */
-function attachedTraits(item, items) {
-  if (!item?.id) return [];
-  return Array.from(items ?? []).filter(each => (each.type === "racial") && (each.system?.transformation === item.id))
-    .map(each => getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")).filter(trait => trait?.optionalRule);
+    && namesTransformation(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.transcendentFor ?? "", file, items));
 }
 
 /**
@@ -1737,11 +1718,7 @@ export function tierRequirementOf(item, file = fileOf(item), items = item?.paren
     tier = Math.max(tier, Number(/\bor\s+(\d+)\+/i.exec(written)?.[1]) || 0, stagedValue(file, "stagedTier", stagedOn(item, items, on ?? undefined)));
   }
   const scales = scalesOf(item, items);
-  // A Trait put on it raising it (`tierRequirementPlus:` - Dedicated Power's "increase its Tier of Power Requirement by 1"): a Transcendent
-  // one only while it is Transcended, as its effects.
-  const plus = attachedTraits(item, items).filter(trait => trait.tierRequirementPlus && ((trait.slot !== "transcendent") || item?.system?.transcended))
-    .reduce((sum, trait) => sum + (Number(trait.tierRequirementPlus) || 0), 0);
-  return Math.max(0, tier + scales + plus - (item?.system?.prelude ? 1 : 0));
+  return Math.max(0, tier + scales - (item?.system?.prelude ? 1 : 0));
 }
 
 /**

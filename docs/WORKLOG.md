@@ -91,7 +91,7 @@ there without being on the list is here too. Each is pinned in tests/rules-updat
   Saibamen's Techniques; From Goop (2), Power Burst, Limited Line, Extension Attack: words alone
 - [x] Enraged leaves the Raging State - its header `leavesStates: raging`; Boiling Rage and Seething Fury with it, inheriting Explosive Fury
 - [x] Robots: Lifeless Weapon's 2 Cybernetic Traits (`grantsOther: cybernetic`), Full Metal Body (4)'s Damage Reduction (chat.mjs metalButtons)
-- [ ] Greater Enhancement gone; Full Power Start; the Minor Optional Rules in the site's order; Big Life Pool
+- [x] Greater Enhancement gone (race-traits.mjs `RETIRED_TRAITS`); Full Power Start; the Minor Optional Rules in the site's order; Big Life Pool
 - [ ] Mecha Mimicry, moved to the Homebrew Zone
 - [ ] Stress Test rules
 - [ ] Power Flare's Wound Roll before the attacker's

@@ -579,6 +579,9 @@ export async function refreshRaceTraits(actor) {
   return removed;
 }
 
+/** Traits the rules no longer have, their files gone: taken off whoever holds one - the Dedicated Power Greater Enhancement gave (2026-12-23). */
+const RETIRED_TRAITS = Object.freeze(["greater-enhancement-dedicated-power"]);
+
 /**
  * Every Racial Trait the character has - its race's, a Factor's, an Other Trait - its script made again from its file (racial.mjs
  * refreshedTraitScript), its Option and choices kept: the Refresh Racial Traits button's second half (the user's, 2026-11-29). Not a
@@ -586,6 +589,8 @@ export async function refreshRaceTraits(actor) {
  */
 export async function refreshTraitScripts(actor) {
   const { refreshedTraitScript } = await import("./racial.mjs");
+  const retired = Array.from(actor?.items ?? []).filter(item => (item.type === "racial") && RETIRED_TRAITS.includes(item.flags?.[SCOPE]?.sourceId)).map(item => item.id);
+  if (retired.length) await actor.deleteEmbeddedDocuments("Item", retired);
   const changes = [];
   for (const item of Array.from(actor?.items ?? [])) {
     if ((item.type !== "racial") || item.system?.transformation) continue;
@@ -598,5 +603,5 @@ export async function refreshTraitScripts(actor) {
     if (Object.keys(change).length > 1) changes.push(change);
   }
   if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
-  return changes.length;
+  return changes.length + retired.length;
 }

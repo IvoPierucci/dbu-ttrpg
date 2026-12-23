@@ -6,7 +6,7 @@
  * read-only for them). Each rule's own code asks `optionalRule(key)`.
  *
  * Groups: one collapsible list each on that view - the Minor Optional Rules first; more pages of them come later (the owner's).
- * Left out by the owner (2026-12-20), easy enough by hand: Style Change Rules, Full Power Mastery, Ping Pong Rules, United Transformation
+ * In the page's own order. Greater Enhancement, taken off the page, is gone (2026-12-23). Left out by the owner (2026-12-20), easy enough by hand: Style Change Rules, Full Power Mastery, Ping Pong Rules, United Transformation
  * Rules.
  */
 
@@ -19,27 +19,26 @@ export const OPTIONAL_RULE_GROUPS = [
     key: "minor",
     label: "Minor Optional Rules",
     rules: [
-      { key: "profileBuyout", name: "Profile Buyout", short: "+10 TP; other Profiles for the Basic Attack bought at 2 TP each",
-        button: { action: "profileBuyout", label: "Buy Profiles", tip: "Which Profiles this character has bought for the Basic Attack" },
-        text: "At Character Creation, you gain an additional 10 TP, but only have access to the Multi-Foundation Profiles for the sake of any Attacking Maneuver made through the Basic Attack Maneuver. To obtain access to other Profiles for use through the Basic Attack Maneuver, you must spend 2 Technique Points for each Profile you wish to obtain.\n\nProfiles gained through effects do not need to be obtained through spending Technique Points.\n\nYou must still meet the Foundation’s Attribute Score Prerequisite to use its corresponding Profiles, and you may still use any Profile you would normally have access to for the creation of Signature Techniques." },
-      { key: "offGuard", name: "Off-Guard Rules", short: "Outside combat, an unseen attack: a Clash, lost = Guard Down and double Damage",
-        text: "When a Character isn’t empowering themselves with Ki, the body is a surprisingly fragile thing. Outside of a Combat Encounter, if your Character did not see an attack coming (narratively, your ARC decides but you may spend 1 Karma Point to overrule their decision), you must make a Clash (Impulsive/Corporeal) against your Attacker. If you win, proceed with the Attacking Maneuver as usual. If they win, you suffer from the Guard Down Combat Condition against this Attacking Maneuver and the amount of Damage you take from this Attacking Maneuver is doubled. If this Attacking Maneuver knocks you through the Injured or Critical Health Thresholds, you are Defeated.\n\nSome ARCs may allow the Attacking Maneuver to outright Defeat an Opponent, regardless of Damage." },
-      { key: "stamina", name: "Stamina Rules", short: "Stamina Thresholds by Ki Points, and Burst of Power",
-        text: "In combat, Characters can tire and not be able to showcase their full abilities. To represent this, keep track of your current Ki Points in comparison to your Maximum Ki Points (before Ki Multiplier is applied). As your Ki Points are reduced, you may pass through Stamina Thresholds, which hinder your abilities. Below are the list of Stamina Thresholds:\n\nEnergetic. If your Ki Points are above 1/2 of your Maximum Ki Points, you are in this Stamina Threshold, which suffers no penalties.\nWorn. If your Ki Points are below 1/2 of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Wound Rolls by 1(bT).\nTired. If your Ki Points are below 1/4 of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Combat Rolls by 1(bT) and your Stress Bonus by 1.\nExhausted. If your Ki Points are below 1/10th of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Combat Rolls by 2(bT) and your Stress Bonus by 1(bT).\nDire. If your Ki Points are below 1/20th of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Combat Rolls by 3(bT) and your Stress Bonus by 2(bT).\n\nBurst of Power [1/Encounter]: You push through your fatigue and operate at full capacity for but a moment in time.\n–Action Cost: Instant\n–KP Cost: N/A\n–Exploitable: N/A\n–Effect: Ignore the effects of your Stamina Threshold until the end of your turn." },
       { key: "desperation", name: "Desperation Rules", short: "Once an Encounter, Life Points added to a Ki Wager",
         text: "If an Opponent’s base Tier of Power is higher than yours, once per Combat Encounter, you may spend your Life Points in addition to your Ki Points for a Ki Wager on an Attacking Maneuver. You cannot spend more than 1/2 of your Capacity Rate in Life Points through this effect." },
-      { key: "overkill", name: "Overkill Rules", short: "Over 1/3 of Max Life Points in one attack: no on-Defeated effects",
-        text: "If an Attacking Maneuver deals Damage more than 1/3 (rounded up) of your Maximum Life Points, you cannot trigger any effects that would occur upon being Defeated by that Attacking Maneuver." },
-      { key: "limitBreakingTraining", name: "Limit-Breaking Training", short: "Results of Training outside the Awakening Limit, up to 1(bT)",
-        text: "When Characters undergo Training, if you wish for their Training to be more effective and the effects lasting longer, you may give them a stack of the Results of Training Lesser Awakening. This stack of Results of Training does not count towards your Awakening Limit.\n\nYou can only gain 1(bT) stacks of Results of Training through this means.\n\nIf this Optional Rule is in play, Results of Training should only be able to be gained through Training, otherwise a Character may be unable to gain these stacks of Results of Training and fall behind other Characters.\n\nThis Optional Rule should be used with caution, as it may dramatically increase the power of Characters. Remember to adjust your Adversaries accordingly." },
-      { key: "greaterEnhancement", name: "Greater Enhancement", short: "One mastered Enhancement made Transcendent, with Dedicated Power",
-        button: { action: "greaterEnhancement", label: "Choose", tip: "Which of this character's Enhancements gains the Transcendent Aspect" },
-        text: "Once per Character, you may select one of your mastered Enhancements that does not possess the Transcendent Aspect and apply the Transcendent Aspect to it. If you do, its Transcendent Trait becomes the one listed below. You cannot select an Enhancement that has the Beyond, Graded, Peaked, Limited, or Fading Aspects." },
-      { key: "factorRestoration", name: "Factor Restoration", short: "The Factor Restoration Lesser Awakening: Secondary Racial Traits back",
-        text: "At Character Creation (with permission from your ARC) or gained when you would otherwise gain an Awakening, you may use up one of your Lesser Awakenings for your Awakening Limit (or 1 Awakening Point if you’re using the Awakening Point Variant Rule) to regain the Racial Trait you exchanged for a Factor’s Factor Trait. You can only apply this effect if you exchanged a Secondary Racial Trait for that Factor Trait.\n\nWhen you regain a Racial Trait through this rule, select an Attribute (except FO/MA). Increase your Attribute Modifiers (FO/MA/your selected Attribute) by 1." },
       { key: "earnedScaling", name: "Earned Scaling", short: "Higher Scales only as the ARC grants them",
         button: { action: "earnedScaling", label: "Higher Scales", tip: "The Higher Scales granted to each of this character's mastered Scaling Transformations" },
         text: "For Forms with the Scaling Aspect, this Optional Rule requires them to be earned. To gain a Higher Scale, you must be granted that through your ARC – typically in a style akin to gaining a level of Mastery or a new Transformation.\n\nThis Optional Rule is done mostly so that progression of Scaling forms falls more in line with that of staged Transformations." },
+      { key: "factorRestoration", name: "Factor Restoration", short: "The Factor Restoration Lesser Awakening: Secondary Racial Traits back",
+        text: "At Character Creation (with permission from your ARC) or gained when you would otherwise gain an Awakening, you may use up one of your Lesser Awakenings for your Awakening Limit (or 1 Awakening Point if you’re using the Awakening Point Variant Rule) to regain the Racial Trait you exchanged for a Factor’s Factor Trait. You can only apply this effect if you exchanged a Secondary Racial Trait for that Factor Trait.\n\nWhen you regain a Racial Trait through this rule, select an Attribute (except FO/MA). Increase your Attribute Modifiers (FO/MA/your selected Attribute) by 1." },
+      { key: "fullPowerStart", name: "Full Power Start", short: "As a Combat Encounter begins, everyone may use the Transformation Maneuver",
+        text: "This Optional Rule exists to ensure all characters start a Combat Encounter at their full power. When a Combat Encounter begins, all characters in the Combat Encounter may use the Transformation Maneuver as an Out-of-Sequence Maneuver before any other effects or Maneuvers occur." },
+      { key: "limitBreakingTraining", name: "Limit-Breaking Training", short: "Results of Training outside the Awakening Limit, up to 1(bT)",
+        text: "When Characters undergo Training, if you wish for their Training to be more effective and the effects lasting longer, you may give them a stack of the Results of Training Lesser Awakening. This stack of Results of Training does not count towards your Awakening Limit.\n\nYou can only gain 1(bT) stacks of Results of Training through this means.\n\nIf this Optional Rule is in play, Results of Training should only be able to be gained through Training, otherwise a Character may be unable to gain these stacks of Results of Training and fall behind other Characters.\n\nThis Optional Rule should be used with caution, as it may dramatically increase the power of Characters. Remember to adjust your Adversaries accordingly." },
+      { key: "offGuard", name: "Off-Guard Rules", short: "Outside combat, an unseen attack: a Clash, lost = Guard Down and double Damage",
+        text: "When a Character isn’t empowering themselves with Ki, the body is a surprisingly fragile thing. Outside of a Combat Encounter, if your Character did not see an attack coming (narratively, your ARC decides but you may spend 1 Karma Point to overrule their decision), you must make a Clash (Impulsive/Corporeal) against your Attacker. If you win, proceed with the Attacking Maneuver as usual. If they win, you suffer from the Guard Down Combat Condition against this Attacking Maneuver and the amount of Damage you take from this Attacking Maneuver is doubled. If this Attacking Maneuver knocks you through the Injured or Critical Health Thresholds, you are Defeated.\n\nSome ARCs may allow the Attacking Maneuver to outright Defeat an Opponent, regardless of Damage." },
+      { key: "overkill", name: "Overkill Rules", short: "Over 1/3 of Max Life Points in one attack: no on-Defeated effects",
+        text: "If an Attacking Maneuver deals Damage more than 1/3 (rounded up) of your Maximum Life Points, you cannot trigger any effects that would occur upon being Defeated by that Attacking Maneuver." },
+      { key: "profileBuyout", name: "Profile Buyout", short: "+10 TP; other Profiles for the Basic Attack bought at 2 TP each",
+        button: { action: "profileBuyout", label: "Buy Profiles", tip: "Which Profiles this character has bought for the Basic Attack" },
+        text: "At Character Creation, you gain an additional 10 TP, but only have access to the Multi-Foundation Profiles for the sake of any Attacking Maneuver made through the Basic Attack Maneuver. To obtain access to other Profiles for use through the Basic Attack Maneuver, you must spend 2 Technique Points for each Profile you wish to obtain.\n\nProfiles gained through effects do not need to be obtained through spending Technique Points.\n\nYou must still meet the Foundation’s Attribute Score Prerequisite to use its corresponding Profiles, and you may still use any Profile you would normally have access to for the creation of Signature Techniques." },
+      { key: "stamina", name: "Stamina Rules", short: "Stamina Thresholds by Ki Points, and Burst of Power",
+        text: "In combat, Characters can tire and not be able to showcase their full abilities. To represent this, keep track of your current Ki Points in comparison to your Maximum Ki Points (before Ki Multiplier is applied). As your Ki Points are reduced, you may pass through Stamina Thresholds, which hinder your abilities. Below are the list of Stamina Thresholds:\n\nEnergetic. If your Ki Points are above 1/2 of your Maximum Ki Points, you are in this Stamina Threshold, which suffers no penalties.\nWorn. If your Ki Points are below 1/2 of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Wound Rolls by 1(bT).\nTired. If your Ki Points are below 1/4 of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Combat Rolls by 1(bT) and your Stress Bonus by 1.\nExhausted. If your Ki Points are below 1/10th of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Combat Rolls by 2(bT) and your Stress Bonus by 1(bT).\nDire. If your Ki Points are below 1/20th of your Maximum Ki Points, you are in this Stamina Threshold. While in this Stamina Threshold, reduce your Combat Rolls by 3(bT) and your Stress Bonus by 2(bT).\n\nBurst of Power [1/Encounter]: You push through your fatigue and operate at full capacity for but a moment in time.\n–Action Cost: Instant\n–KP Cost: N/A\n–Exploitable: N/A\n–Effect: Ignore the effects of your Stamina Threshold until the end of your turn." },
       { key: "tension", name: "Tension", short: "Stress Bonus by Health Threshold; Legend Realized held back",
         text: "These rules exist to help newer ARCs manage a flow of the game at higher Tier of Powers by giving benefits and drawbacks to when players make use of their Transformations to discourage instantly going all out.\n\nBelow are the rules in play with this set of Optional Rules:\n\nReduce your Stress Bonuses by 4, but for each Health Threshold you are below, increase your Stress Bonus by 2.\nWithin the first 3 Combat Rounds, entering a Form does not give Legend Realized, but you still count as having gained Legend Realized for that Transformation.\nYou cannot gain Legend Realized or activate a Burst Limit for an Unmastered Transformation unless you are below the Injured Health Threshold.\nThe first time you would gain Legend Realized in a Combat Encounter while below the Injured Health Threshold, double the amount of Life Points regained from this use of Legend Realized." }
     ]
@@ -53,6 +52,8 @@ OPTIONAL_RULE_GROUPS.push({
   rules: [
     { key: "awakeningPoints", name: "Awakening Points", short: "Awakening Points in place of the Awakening Limit: Lesser 1, Greater 2",
       text: "Instead of following the usual Awakening Limit, you gain Awakening Points based on your base Tier of Power that are spent upon gaining an Awakening. You cannot gain an Awakening if that would reduce your Awakening Points below 0.\n\nAwakening Points only concern your Lesser (worth 1 Awakening Point) and Greater (worth 2 Awakening Points) Awakenings. Your Super Awakening exists outside of Awakening Points, but you can only possess a single Super Awakening.\n\nBase Tier of Power / Awakening Points: 1 - 4, 2 - +1, 3 - +3, 4 - +1, 5 - +3, 6 - +1, 7 - +2" },
+    { key: "bigLifePool", name: "Big Life Pool", short: "40 more Life Points at the start, and 20 each Power Level after, in place of 12",
+      text: "For when you want a long combat that properly brings to mind those long episode-spanning battles of Dragon Ball Z. At Character Creation, you start with 40 more Life Points. Then, at every Power Level after the first, you increase your Life Points by 20 instead of 12." },
     { key: "withoutLimit", name: "Without Limit", short: "No Score Limit, no Signature Technique TP Limits, no Awakening Limit",
       text: "Ignore the Score Limit for your Attributes, the Technique Point Limits for your Signature Techniques, and the Awakening Limit.\n\nThis particular Variant Rule is not recommended for most games, and only those with a very experienced ARC who can plan around removing the usual limiters of the system that exist to control build strength and maintain a degree of balance between different build-styles. This Variant Rule is only for those ARCs and players who want a story of boundless strength, with all attempts at restraint thrown to the wayside." },
     { key: "alternateLife", name: "Alternate Life Point Generation", short: "2d10 Life Points each Power Level after the first, in place of 12",
@@ -74,22 +75,32 @@ export function awakeningPointsLeft(limit) {
 /**
  * Alternate Life Point Generation (a Variant Rule): "For every Power Level after the first, roll a 2d10 and gain that amount of Life Points
  * instead of the usual 12" - what each Level after the first gives, up to the one reached: its roll written (the character's flag
- * `lifeRolls`, by Level), 12 where none is. The rule not in play: null - the usual 12 a Level.
+ * `lifeRolls`, by Level), 12 where none is. Big Life Pool (a Variant Rule): "you start with 40 more Life Points. Then, at every Power Level
+ * after the first, you increase your Life Points by 20 instead of 12" - both in play, 20 where no roll is written. Neither: null - the
+ * usual 12 a Level.
  */
+export const BIG_LIFE_POOL = Object.freeze({ start: 40, perLevel: 20 });
+
+/** What a Level after the first gives where nothing is rolled. */
+export function usualLevelLife() {
+  return optionalRule("bigLifePool") ? BIG_LIFE_POOL.perLevel : 12;
+}
+
 export function levelLifePoints(actor, powerLevel) {
-  if (!optionalRule("alternateLife")) return null;
-  const rolls = actor?.flags?.[SCOPE]?.lifeRolls ?? {};
-  let total = 0;
+  const rolled = optionalRule("alternateLife"), big = optionalRule("bigLifePool");
+  if (!rolled && !big) return null;
+  const rolls = rolled ? (actor?.flags?.[SCOPE]?.lifeRolls ?? {}) : {};
+  let total = big ? BIG_LIFE_POOL.start : 0;
   for (let level = 2; level <= Math.max(1, Number(powerLevel) || 1); level++) {
-    const rolled = Math.floor(Number(rolls[level]));
-    total += (Number.isFinite(rolled) && (rolled > 0)) ? rolled : 12;
+    const roll = Math.floor(Number(rolls[level]));
+    total += (Number.isFinite(roll) && (roll > 0)) ? roll : usualLevelLife();
   }
   return total;
 }
 
 /**
  * Alternate Life Point Generation's window (the owner's design): a table - Level, Life Points Roll - of Levels 1 to 30; Level 1 fixed ("after
- * the first"), each other a box (a translucent 12 where nothing is written, the default) and, beside it, a 2d10 button writing its roll in the
+ * the first"), each other a box (a translucent 12 where nothing is written, the default - 20 with Big Life Pool) and, beside it, a 2d10 button writing its roll in the
  * box - nothing in chat. Written as it changes (`lifeRolls.<Level>`), taken off when emptied.
  */
 export function openLifeRollsWindow(sheet, maxLevel = 30) {
@@ -101,12 +112,12 @@ export function openLifeRollsWindow(sheet, maxLevel = 30) {
   overlay.className = "dbu-benefit-overlay";
   const rows = Array.from({ length: maxLevel }, (_, at) => at + 1).map(level => (level === 1)
     ? `<tr><td>1</td><td class="dbu-life-roll-fixed">-</td><td></td></tr>`
-    : `<tr><td>${level}</td><td><input type="number" min="0" step="1" placeholder="12" data-life-level="${level}"
+    : `<tr><td>${level}</td><td><input type="number" min="0" step="1" placeholder="${usualLevelLife()}" data-life-level="${level}"
         value="${Number(rolls()[level]) > 0 ? Math.floor(Number(rolls()[level])) : ""}"${editable ? "" : " disabled"}/></td>
       <td class="dbu-life-roll-dice">${editable ? `<button type="button" data-life-roll="${level}" data-tooltip="Roll 2d10 for Level ${level}"
         aria-label="Roll 2d10 for Level ${level}"><i class="fa-solid fa-dice-d10"></i><i class="fa-solid fa-dice-d10"></i></button>` : ""}</td></tr>`).join("");
   overlay.innerHTML = `<div class="dbu-benefit-window dbu-life-rolls" role="dialog" aria-modal="true">
-    <header><h3>Alternate Life Point Generation</h3><span class="dbu-benefit-sub">2d10 each Power Level after the first - 12 where nothing is written</span></header>
+    <header><h3>Alternate Life Point Generation</h3><span class="dbu-benefit-sub">2d10 each Power Level after the first - ${usualLevelLife()} where nothing is written</span></header>
     <div class="dbu-benefit-body"><table class="dbu-life-roll-table"><thead><tr><th>Level</th><th>Life Points Roll</th><th></th></tr></thead>
       <tbody>${rows}</tbody></table></div>
     <footer><button type="button" class="dbu-benefit-close">Close</button></footer></div>`;
@@ -305,86 +316,6 @@ export function openProfileBuyoutWindow(sheet, groups) {
       if (bought.has(pressed.dataset.profile)) bought.delete(pressed.dataset.profile);
       else bought.add(pressed.dataset.profile);
       await actor.setFlag(SCOPE, "profilesBought", [...bought]);
-    } finally { busy = false; }
-    if (overlay.isConnected) draw();
-  });
-  const close = () => {
-    overlay.remove();
-    document.removeEventListener("keydown", onKey, true);
-  };
-  const onKey = event => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    event.stopPropagation();
-    close();
-  };
-  document.addEventListener("keydown", onKey, true);
-  overlay.querySelector(".dbu-benefit-close").addEventListener("click", close);
-  overlay.addEventListener("pointerdown", event => { if (event.target === overlay) close(); });
-  draw();
-  return overlay;
-}
-
-/** Greater Enhancement: "its Transcendent Trait becomes the one listed below" - Dedicated Power, a Trait put on the Enhancement chosen. */
-export const DEDICATED_POWER = "greater-enhancement-dedicated-power";
-
-/** The Enhancement Item a character chose for Greater Enhancement - the one holding Dedicated Power - or "". */
-export function greaterEnhancementOf(actor) {
-  const held = Array.from(actor?.items ?? []).find(each => (each.type === "racial") && (each.flags?.[SCOPE]?.sourceId === DEDICATED_POWER));
-  return held?.system?.transformation ?? "";
-}
-
-/**
- * Greater Enhancement chosen: "Once per Character" - Dedicated Power taken off whichever had it and put on this one (none: taken off). Its
- * Transcendent Aspect follows it (transformations.mjs aspectsOf, the Trait's `ownerAspects`).
- */
-export async function setGreaterEnhancement(actor, itemId) {
-  const old = Array.from(actor?.items ?? []).filter(each => (each.type === "racial") && (each.flags?.[SCOPE]?.sourceId === DEDICATED_POWER))
-    .map(each => each.id);
-  if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
-  if (!itemId || !actor.items.get(itemId)) return;
-  const { getTrait } = await import("./effects/traits.mjs");
-  const trait = getTrait(DEDICATED_POWER);
-  if (!trait) return;
-  const { addRacialTrait } = await import("./racial.mjs");
-  await addRacialTrait(actor, trait, { transformation: itemId });
-}
-
-/**
- * Greater Enhancement's window, in the Skill Improvement window's shape: the character's Enhancements, one picked - picked again, none. One
- * that does not qualify (unmastered, Transcendent already, Beyond / Graded / Peaked / Limited / Fading) said in red, chosen all the same
- * (warned, never refused). `rows`: [{ id, label, note, over }], made by the sheet.
- */
-export function openGreaterEnhancementWindow(sheet, rows) {
-  const actor = sheet?.actor;
-  if (!actor || !sheet.element) return null;
-  const editable = Boolean(sheet.isEditable);
-  const escape = text => String(text ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const overlay = document.createElement("div");
-  overlay.className = "dbu-benefit-overlay";
-  overlay.innerHTML = `<div class="dbu-benefit-window" role="dialog" aria-modal="true">
-    <header><h3>Greater Enhancement</h3><span class="dbu-benefit-sub">Once per Character: the Transcendent Aspect, Dedicated Power its Trait</span></header>
-    <div class="dbu-benefit-body"></div>
-    <footer><button type="button" class="dbu-benefit-close">Close</button></footer></div>`;
-  sheet.element.append(overlay);
-  const body = overlay.querySelector(".dbu-benefit-body");
-  let busy = false;
-  const draw = () => {
-    const chosen = greaterEnhancementOf(actor);
-    body.innerHTML = rows.length ? `<div class="dbu-benefit-row skills">${rows.map(row => `<button type="button"
-      class="dbu-benefit-toggle${(row.id === chosen) ? " on" : ""}${row.over ? " over" : ""}" data-enhancement="${escape(row.id)}"
-      aria-pressed="${row.id === chosen}"${editable ? "" : " disabled"}${row.note ? ` data-tooltip="${escape(row.note)}"` : ""}>
-      <span class="name">${escape(row.label)}</span>${row.note ? `<span class="step">${escape(row.note)}</span>` : ""}</button>`).join("")}</div>
-      <div class="dbu-benefit-summary">${chosen ? `<b>${escape(rows.find(row => row.id === chosen)?.label ?? "")}</b> - Transcendent, Dedicated Power its Trait`
-        : "None chosen yet."}</div>`
-      : `<div class="dbu-benefit-summary">No Enhancement on this character yet.</div>`;
-  };
-  body.addEventListener("click", async event => {
-    const pressed = event.target.closest("[data-enhancement]");
-    if (!pressed || pressed.disabled || !editable || busy) return;
-    busy = true;
-    try {
-      await setGreaterEnhancement(actor, (pressed.dataset.enhancement === greaterEnhancementOf(actor)) ? "" : pressed.dataset.enhancement);
     } finally { busy = false; }
     if (overlay.isConnected) draw();
   });

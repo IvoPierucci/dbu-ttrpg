@@ -118,9 +118,8 @@ Special Maneuver.
 - **One that asks a Power Threshold** (Dimension Shatter): `powerThreshold: 8` on a Maneuver hides and refuses it below that (gravity.mjs `powerThresholdOf`).
   `cardNote:` on a Modifier Maneuver is said on its Base Maneuver's card.
 - **An Optional Rule's** (`module/optional-rules.mjs`): `optionalRule: <key>` on a Transformation offers it in the Add list only while that
-  rule is in play; on a Maneuver, lists it only then (Burst of Power); on a Trait an Optional Rule puts on a Transformation (Greater
-  Enhancement's Dedicated Power), it marks that Trait, whose `ownerAspects:` give the Transformation Aspects while the rule is in play and
-  whose `tierRequirementPlus: N` raises its Tier of Power Requirement (a Transcendent one only while Transcended).
+  rule is in play; on a Maneuver, lists it only then (Burst of Power).
+- **A Trait the rules no longer have:** its file deleted and its id in race-traits.mjs `RETIRED_TRAITS` - taken off whoever holds it, at the next version.
 - **Choices a Transformation asks** (Monster Form's Attribute, Aspect, Saves): `choice1: key | Label | value=Label; ...` in its header,
   shown on its row. Where one of its Traits is the one that asks them, `choicesOn: <that Trait's id>` moves them to that Trait's pencil
   (its Options tab), marked there till made.

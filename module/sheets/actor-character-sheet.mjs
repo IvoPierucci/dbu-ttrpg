@@ -145,7 +145,7 @@ import { gearKitIngenuity, isConsumable } from "../gear.mjs";
 import { SHEET_TYPES, changeActorType, sheetTypeLabel } from "../change-type.mjs";
 import { exportCharacter, importCharacter } from "../character-file.mjs";
 import { askFission, maySplit } from "../fission.mjs";
-import { optionalRuleName, awakeningPointsLeft, greaterEnhancementOf, openEarnedScalingWindow, openLifeRollsWindow, openGreaterEnhancementWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
+import { optionalRuleName, awakeningPointsLeft, openEarnedScalingWindow, openLifeRollsWindow, openOptionalRulesWindow, openProfileBuyoutWindow, optionalRule,
   optionalRuleGroupsView,
   profileBuyoutSpent, staminaView } from "../optional-rules.mjs";
 import {
@@ -524,7 +524,6 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       monthPasses: DBUCharacterSheet._onMonthPasses,
       addOptionalRules: DBUCharacterSheet._onAddOptionalRules,
       profileBuyout: DBUCharacterSheet._onProfileBuyout,
-      greaterEnhancement: DBUCharacterSheet._onGreaterEnhancement,
       earnedScaling: DBUCharacterSheet._onEarnedScaling,
       alternateLife: DBUCharacterSheet._onAlternateLife,
       keepTemporaryAwakening: DBUCharacterSheet._onKeepTemporaryAwakening,
@@ -8004,25 +8003,6 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       return { label: foundation.label, note: why ? `${why} Bought, not usable till then.` : "", over: Boolean(why), profiles: of(key) };
     })].filter(group => group.profiles.length);
     openProfileBuyoutWindow(this, groups);
-  }
-
-  /**
-   * Greater Enhancement's window (an Optional Rule): this character's Enhancements - "one of your mastered Enhancements that does not possess
-   * the Transcendent Aspect", "not ... the Beyond, Graded, Peaked, Limited, or Fading Aspects" - one that does not qualify said, not refused.
-   */
-  static _onGreaterEnhancement() {
-    const items = Array.from(this.actor.items);
-    const chosen = greaterEnhancementOf(this.actor);
-    const barred = { transcendent: "Transcendent already", beyond: "Beyond", graded: "Graded", peaked: "Peaked", limited: "Limited", fading: "Fading" };
-    const rows = transformationItems(this.actor).filter(item => kindOf(fileOf(item)) === "enhancement").map(item => {
-      // Its Aspects as its own file and Traits give them - the Transcendent Dedicated Power gives the one chosen not counted against it.
-      const ids = new Set(aspectsOf(item, items).map(aspect => aspect.id));
-      if (item.id === chosen) ids.delete("transcendent");
-      const why = [...(isMastered(item) ? [] : ["not Mastered"]), ...Object.entries(barred).filter(([id]) => ids.has(id))
-        .map(([id, label]) => ((id === "transcendent") ? label : `the ${label} Aspect`))];
-      return { id: item.id, label: item.name, note: why.join(", "), over: why.length > 0 };
-    });
-    openGreaterEnhancementWindow(this, rows);
   }
 
   /**

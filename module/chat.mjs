@@ -28772,6 +28772,19 @@ function tremendousLordButtons(message, attack, container) {
   }
 }
 
+/**
+ * Full Power Start (an Optional Rule): "When a Combat Encounter begins, all characters in the Combat Encounter may use the Transformation
+ * Maneuver as an Out-of-Sequence Maneuver before any other effects or Maneuvers occur" - offered on the Encounter's card to whoever has a
+ * Form or an Enhancement. That it comes before anything else is the table's.
+ */
+export async function fullPowerStart(actor, card) {
+  if (!card || actor?.system?.defeated) return;
+  const { fileOf, kindOf, transformationItems } = await import("./transformations.mjs");
+  if (!transformationItems(actor).some(item => ["form", "enhancement"].includes(kindOf(fileOf(item))))) return;
+  return requestEdit(card, { type: "offer", offer: { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "transformation",
+    maneuverName: "Transformation", reason: "Full Power Start - before anything else happens", grants: { encounterFlag: "fullPowerStart" } } });
+}
+
 /** Tremendous Lord (4): Namekian Biology (3)'s Healing Surge used - "immediately afterwards you may use the Transformation Maneuver". */
 export function tremendousOffer(card, actor) {
   if (!card || (actor?.system?.effects?.slots?.["tremendous.transform"] !== true)

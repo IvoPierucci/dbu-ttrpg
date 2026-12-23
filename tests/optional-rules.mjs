@@ -48,8 +48,8 @@ check("one world setting, not in Foundry's own settings menu, empty by default",
   [config.scope, config.config, config.type === Object, config.default], ["world", false, true, {}]);
 check("every Minor Optional Rule kept, in the page's order, then the Variant Rules (the owner's link, 2026-12-21) - Style Change, Full Power Mastery, Ping Pong and United Transformation left out",
   R.OPTIONAL_RULE_KEYS,
-  ["profileBuyout", "offGuard", "stamina", "desperation", "overkill", "limitBreakingTraining", "greaterEnhancement", "factorRestoration",
-    "earnedScaling", "tension", "awakeningPoints", "withoutLimit", "alternateLife"]);
+  ["desperation", "earnedScaling", "factorRestoration", "fullPowerStart", "limitBreakingTraining", "offGuard", "overkill", "profileBuyout",
+    "stamina", "tension", "awakeningPoints", "bigLifePool", "withoutLimit", "alternateLife"]);
 check("each has its name, its short line and its own words",
   R.OPTIONAL_RULE_GROUPS.flatMap(group => group.rules).every(rule => rule.name && rule.short && (rule.text.length > 100)), true);
 check("the Minor ones are their own group, as the page is", R.OPTIONAL_RULE_GROUPS.map(group => [group.key, group.label]),
@@ -65,7 +65,7 @@ await R.setOptionalRule("stamina", false);
 check("taken out, it is gone from what is stored", R.optionalRules(), { overkill: true });
 check("the view: each group's rules, which are in play, and how many",
   R.optionalRuleGroupsView().map(group => [group.key, group.count, group.active.map(rule => rule.key), group.rules.length]),
-  [["minor", 1, ["overkill"], 10], ["variant", 0, [], 3]]);
+  [["minor", 1, ["overkill"], 10], ["variant", 0, [], 4]]);
 {
   const before = store.get("dbu-ttrpg.optionalRules");
   await R.setOptionalRule("tension", true);
@@ -79,7 +79,7 @@ const SOURCE = read("module", "optional-rules.mjs");
 const SHEET = read("module", "sheets", "actor-character-sheet.mjs");
 check("the Add window: a player's click does nothing; one write at a time", SOURCE.includes("if (!pressed || !gm || busy) return;"), true);
 check("each window of this file writes one click at a time (a second read the value before the first was written)",
-  [SOURCE.includes("if (!pressed || pressed.disabled || !editable || busy) return;"), (SOURCE.match(/finally \{ busy = false; \}/g) ?? []).length], [true, 4]);
+  [SOURCE.includes("if (!pressed || pressed.disabled || !editable || busy) return;"), (SOURCE.match(/finally \{ busy = false; \}/g) ?? []).length], [true, 3]);
 check("the Add window: a player's toggles read-only, not greyed out", SOURCE.includes('${gm ? "" : " readonly"}'), true);
 check("the setting changed: every character re-prepared, the tokens' own too", SOURCE.includes("canvas?.tokens?.placeables"), true);
 
@@ -299,7 +299,7 @@ check("none in play: said", none.includes("None in play."), true);
   await R.setOptionalRule("profileBuyout", true);
   check("Profile Buyout: each Profile once, 2 TP each; the rule gives 10", [R.profilesBought(buyer), R.profileBuyoutSpent(buyer), R.PROFILE_BUYOUT_TP],
     [["blitz", "beam"], 4, 10]);
-  check("Profile Buyout: its button in the Optional Rules list", R.OPTIONAL_RULE_GROUPS[0].rules[0].button.action, "profileBuyout");
+  check("Profile Buyout: its button in the Optional Rules list", R.OPTIONAL_RULE_GROUPS[0].rules.find(rule => rule.key === "profileBuyout").button.action, "profileBuyout");
   const MAN = read("module", "maneuvers.mjs");
   const DATA2 = read("module", "data", "actor-character.mjs");
   check("Profile Buyout: through the Basic Attack, only the Multi-Foundation, an effect's (Glass, Time) and the bought - said on the picker's row",
@@ -322,33 +322,17 @@ check("none in play: said", none.includes("None in play."), true);
   await R.setOptionalRule("profileBuyout", false);
 }
 
-// --- Greater Enhancement ---------------------------------------------------------------------------------------------------------
+// --- Greater Enhancement, off the page (2026-12-23), and Full Power Start ----------------------------------------------------------
 {
-  const TR = read("module", "transformations.mjs");
-  const DP = read("traits", "transformations", "enhancements", "greater-enhancement", "traits", "dedicated-power.dbu");
-  check("Greater Enhancement: Dedicated Power a Transcendent Trait, its Aspect and Tier of Power Requirement for the one it is put on, the rule's",
-    [/^slot: transcendent$/m.test(DP), /^ownerAspects: Transcendent$/m.test(DP), /^optionalRule: greaterEnhancement$/m.test(DP), /^tierRequirementPlus: 1$/m.test(DP),
-      DP.includes("agility.mod += 1(T);\nforce.mod += 1(T);\ntenacity.mod += 1(T);\nmagic.mod += 1(T);"), DP.includes("surgency += 1(T);"),
-      DP.includes("capacity.maxFraction += 0.25;")], [true, true, true, true, true, true, true]);
-  check("Greater Enhancement: its text the page's, a line an effect",
-    DP.includes("  (4)-[1/Encounter]: As a Standard Maneuver with an Action Cost of 1 Action, activate the Burst Limit for this Transformation."), true);
-  check("Greater Enhancement: the Aspect given while the rule is in play; one more Mastery for it; its Tier of Power 1 higher while Transcended",
-    [TR.includes("given.push(...attachedTraits(item, items).filter(trait => trait.ownerAspects && (!trait.optionalRule || optionalRule(trait.optionalRule)))"),
-      TR.includes('&& attachedTraits(owner, list).some(trait => trait.slot === "transcendent"));'),
-      TR.includes('const plus = attachedTraits(item, items).filter(trait => trait.tierRequirementPlus && ((trait.slot !== "transcendent") || item?.system?.transcended))'),
-      TR.includes("return Math.max(0, tier + scales + plus - (item?.system?.prelude ? 1 : 0));")], [true, true, true, true]);
-  check("Greater Enhancement: Dedicated Power set aside while its rule is out of play - Transcended or not",
-    TR.includes('if (trait?.optionalRule && !optionalRule(trait.optionalRule)) return "optional";'), true);
-  check("Greater Enhancement: once per Character - Dedicated Power taken off whichever had it, put on the one chosen",
-    [read("module", "optional-rules.mjs").includes('const old = Array.from(actor?.items ?? []).filter(each => (each.type === "racial") && (each.flags?.[SCOPE]?.sourceId === DEDICATED_POWER))'),
-      read("module", "optional-rules.mjs").includes("await addRacialTrait(actor, trait, { transformation: itemId });"), R.DEDICATED_POWER],
-    [true, true, "greater-enhancement-dedicated-power"]);
-  const holder = { items: [{ type: "racial", flags: { "dbu-ttrpg": { sourceId: R.DEDICATED_POWER } }, system: { transformation: "enh1" } }] };
-  check("Greater Enhancement: the one chosen read from where Dedicated Power is", [R.greaterEnhancementOf(holder), R.greaterEnhancementOf({ items: [] })], ["enh1", ""]);
-  check("Greater Enhancement: the window's rows - the Enhancements, one that does not qualify said (unmastered, Transcendent, Beyond...)",
-    [SHEET.includes('const barred = { transcendent: "Transcendent already", beyond: "Beyond", graded: "Graded", peaked: "Peaked", limited: "Limited", fading: "Fading" };'),
-      SHEET.includes('if (item.id === chosen) ids.delete("transcendent");'), R.OPTIONAL_RULE_GROUPS[0].rules.find(rule => rule.key === "greaterEnhancement").button.action],
-    [true, true, "greaterEnhancement"]);
+  const RT = read("module", "race-traits.mjs"), CB = read("module", "combat.mjs"), CH = read("module", "chat.mjs");
+  check("Greater Enhancement is gone: no rule, no Trait; the Dedicated Power a character held taken off as their Traits are brought up to date",
+    [R.OPTIONAL_RULE_KEYS.includes("greaterEnhancement"), read("traits", "index.json").includes("dedicated-power"),
+      RT.includes('const RETIRED_TRAITS = Object.freeze(["greater-enhancement-dedicated-power"]);'), RT.includes('if (retired.length) await actor.deleteEmbeddedDocuments("Item", retired);')],
+    [false, false, true, true]);
+  check("Full Power Start: the Transformation Maneuver offered on the Encounter's card, once, to whoever has a Form or an Enhancement - while it is in play",
+    [/if \(optionalRule\("fullPowerStart"\)\) \{\n    const \{ fullPowerStart \} = await import\("\.\/chat\.mjs"\);\n    for \(const actor of combatants\(combat\)\) await fullPowerStart\(actor, encounterCard\);/.test(CB),
+      CH.includes('if (!transformationItems(actor).some(item => ["form", "enhancement"].includes(kindOf(fileOf(item))))) return;'),
+      CH.includes('reason: "Full Power Start - before anything else happens", grants: { encounterFlag: "fullPowerStart" } } });')], [true, true, true]);
 }
 
 // --- Earned Scaling ---------------------------------------------------------------------------------------------------------------
@@ -469,14 +453,21 @@ check("none in play: said", none.includes("None in play."), true);
   await R.setOptionalRule("alternateLife", true);
   check("Alternate Life: each Level after the first its roll, 12 where none (or 0) is written, up to the Level reached",
     [R.levelLifePoints(roller, 1), R.levelLifePoints(roller, 3), R.levelLifePoints(roller, 5), R.levelLifePoints({}, 4)], [0, 19, 43, 36]);
+  // Big Life Pool: 40 at the start, 20 a Level after the first - with the rolls too, 20 where none is written.
+  await R.setOptionalRule("bigLifePool", true);
+  const withRolls = [R.levelLifePoints(roller, 1), R.levelLifePoints(roller, 5), R.usualLevelLife()];
   await R.setOptionalRule("alternateLife", false);
+  check("Big Life Pool: 40 more at Level 1, 20 a Level after; beside the rolls, those written and 20 for the rest",
+    [[R.levelLifePoints(roller, 1), R.levelLifePoints(roller, 5)], withRolls], [[40, 120], [40, 99, 20]]);
+  await R.setOptionalRule("bigLifePool", false);
+  check("neither: the usual 12", [R.levelLifePoints(roller, 5), R.usualLevelLife()], [null, 12]);
   const DATA3 = read("module", "data", "actor-character.mjs");
   check("Alternate Life: the Maximum Life Points' Levels after the first from it, the rest as ever",
     [DATA3.includes("+ ((levelLife === null) ? (DBUCharacterData.LIFE_PER_LEVEL * (powerLevel - 1)) : levelLife)"),
       DATA3.includes("levelLife: levelLifePoints(this.parent, this.powerLevel)")], [true, true]);
   const OR = read("module", "optional-rules.mjs");
   check("Alternate Life: its window - Level 1 fixed, a box each other Level with a translucent 12, a 2d10 button beside it, nothing in chat",
-    [OR.includes('? `<tr><td>1</td><td class="dbu-life-roll-fixed">-</td><td></td></tr>`'), OR.includes('placeholder="12" data-life-level="${level}"'),
+    [OR.includes('? `<tr><td>1</td><td class="dbu-life-roll-fixed">-</td><td></td></tr>`'), OR.includes('placeholder="${usualLevelLife()}" data-life-level="${level}"'),
       OR.includes('<i class="fa-solid fa-dice-d10"></i><i class="fa-solid fa-dice-d10"></i>'), OR.includes('const roll = await new Roll("2d10").evaluate();'),
       OR.includes("toMessage"), R.OPTIONAL_RULE_GROUPS[1].rules.find(rule => rule.key === "alternateLife").button.action,
       SHEET.includes("openLifeRollsWindow(this, DBUCharacterData.MAX_POWER_LEVEL);")], [true, true, true, true, false, "alternateLife", true]);

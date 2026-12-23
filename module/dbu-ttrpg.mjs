@@ -43,7 +43,7 @@ import { registerPowerLossHooks } from "./durations.mjs";
 import { registerZoneHooks } from "./zones.mjs";
 import { registerBubbleHooks } from "./bubble.mjs";
 import { registerZoneEffects, zoneEffectsAgain } from "./zone-effects.mjs";
-import { registerOptionalRules } from "./optional-rules.mjs";
+import { levelLifePoints, registerOptionalRules } from "./optional-rules.mjs";
 import { placesChanged } from "./gravity.mjs";
 import { registerPlaces } from "./planets.mjs";
 
@@ -744,7 +744,8 @@ Hooks.on("preCreateActor", (actor, data, options, userId) => {
     tenacityScore: DBUCharacterData.attributeScore(
       progression, "tenacity", powerLevel, racialAttributeIncrease(race, "tenacity")
     ),
-    racialLifeModifier: racialLifeModifier(race)
+    racialLifeModifier: racialLifeModifier(race),
+    levelLife: levelLifePoints(null, powerLevel)
   });
   updates["system.ki.value"] = DBUCharacterData.maxKi({ powerLevel });
 
