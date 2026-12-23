@@ -199,7 +199,7 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
   Combat's effects written in the Trait, applied only where Complete's is not had.
 
 ### The Evolved Stages menu: to confirm (2026-12-23, Ivo's Claude)
-31 Evolved Stages built from the pages of the site's Evolved Stages menu (the owner's word). tests/evolved.mjs checks them; a dozen were played in the simulator; untested in Foundry.
+31 Evolved Stages built from the pages of the site's Evolved Stages menu (the owner's word). tests/evolved.mjs checks them; most were played in the simulator; untested in Foundry.
 - **The owner's answers (2026-12-23):** docs/RULINGS.md, Transformations.
 - **Wait on another page:** Dark Ki: Unleashed (Dark Ki, its Disorientating Darkness: (4) and half of (1)); Style of Formation (Formation's Forms of Love and Battle Uniform: (1)(4)); Splendid Evolution
   (Brilliant Evolution's Traits and Legendary Trait: (1)(2)(4)); Super Saiyan Resurgence (Golden Blood, Golden Cells, Golden Whiskers - Descended, Bio, Super Neko Majin); Power of a Demon God (what
@@ -251,10 +251,10 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-23 (Ivo's Claude): the 31 Evolved Stages of the site's menu** (above, to confirm), with tests/evolved.mjs: Evolved Stages on Foundry's real documents. For whoever writes effects - all in ADDING-CONTENT:
+- **2026-12-23 (Ivo's Claude):** in 0.3.76. **The 31 Evolved Stages of the site's menu** (above, to confirm), with tests/evolved.mjs: Evolved Stages on Foundry's real documents. For whoever writes effects - all in ADDING-CONTENT:
   headers `bonusesAdd`, `bonusesFromOriginal`, `staged...`, `aspectsAcclimatedFully`, `raisesZBy`, `notBeside`, `countsAs`, `overPinnacle`, `choicePerOriginal`, `ignoresState`, `ignoresCondition`,
   `baseTierPlus`, `attackMark`; Moment `clash-lost`; `$tierReq`; what a declaration puts on its attack (`attack.hits`, `attack.lethal`, `attack.damageAttribute.<attribute>`...).
-- **2026-12-22 (Ivo's Claude): a review of 0.3.74 and 0.3.75.** What puts a character back as it was is written with `dbuUndone`: `[on removed]` does not answer it.
+- **2026-12-22 (Ivo's Claude):** in 0.3.76. **A review of 0.3.74 and 0.3.75.** What puts a character back as it was is written with `dbuUndone`: `[on removed]` does not answer it.
 - **2026-12-22 (Ivo's Claude):** in 0.3.75. **What those Transformations left to the table, built** (the owner's "all but Song of Hope (4)"), played in the simulator (its `my-*` fights are not in the
   repository). For whoever writes effects:
   - Moments `would-gain/<condition>` (had instead of it - conditions.mjs setCondition, chat.mjs gainedInstead) and `turn-begun` (once what is chosen at the turn's start is chosen).

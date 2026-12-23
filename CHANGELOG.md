@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.76
+
 - **Every Evolved Stage of the site's Evolved Stages menu** - 31 new ones: Awakened Potential, Awakened Wings, Barrier Form, Dark Ki: Unleashed, Empowered Form, Furious Form, Muscular
   Form, Over Full Power, the seven Paths (Control, Might, Resilience, Speed, the Heart, the Scholar), Power of a God and of a Demon God, Power Stressed, Principles of Kaioken, Rampage Form,
   Serene Form, Style of Formation, Supreme Form, Transforming Class Up, Splendid Evolution, Namekian Glare, Super Tuffle, Tuffleized Form, Berserk Controlled, Condensed Legend, Super Saiyan
