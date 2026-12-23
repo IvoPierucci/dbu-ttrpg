@@ -4,6 +4,8 @@ type: awakening
 subtype: lesser
 origin: mind
 racial: Any
+# Any Race may have it; listed in the Add window where the site lists it.
+menuRace: Shinjin
 prerequisites: Shinjin Race or Shinjin-Raised Factor Trait
 tier: 1+
 maxStacks: 1

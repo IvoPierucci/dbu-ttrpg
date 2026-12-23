@@ -909,8 +909,9 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   check("by type: an Awakening by its own, an Enhancement by its Aspect, a Form by its Form Type", ["zenkai", "saiyan-elite", "endless-zenkai", "kaioken", "lightspeed-mode", "super-saiyan-1", "demon-god"].map(id => at(id)),
     [["lesser", "Saiyan"], ["greater", "Saiyan"], ["super", "Saiyan"], ["standard", ""], ["transcendent", ""], ["alternate", "Saiyan"], ["legendary", ""]]);
   check("a later Stage by its Line's Race; an Evolved Stage by its one Form's, by a Race, a Factor or a Transformation it asks, by its own word, or Any Race",
-    ["super-saiyan-3", "golden-oozaru", "true-brilliant-evolution", "namekian-glare", "legendary-evolved", "super-saiyan-resurgence", "tuffleized-form", "superior-demon-god", "path-of-might"].map(id => at(id)[1]),
-    ["Saiyan", "Saiyan", "Arcosian", "Namekian", "Saiyan", "Saiyan", "Neo-Tuffle", "", ""]);
+    ["super-saiyan-3", "golden-oozaru", "true-brilliant-evolution", "namekian-glare", "legendary-evolved", "super-saiyan-resurgence", "tuffleized-form", "superior-demon-god", "path-of-might", "warrior-of-sadala", "warrior-of-the-core-world"].map(id => at(id)[1]),
+    ["Saiyan", "Saiyan", "Arcosian", "Namekian", "Saiyan", "Saiyan", "Neo-Tuffle", "", "", "Saiyan", "Shinjin"]);
+  check("Any Race may still have those two: nothing said of theirs", ["warrior-of-sadala", "warrior-of-the-core-world"].map(id => T.racialUnmet(T.transformationFile(id), ["Demon"])), ["", ""]);
   const listed = (type, race) => MENU.menuNames(files.filter(file => (MENU.menuType(file) === type) && (MENU.menuRace(file) === race))).map(each => `${each.under ? ">" : ""}${each.file.id}`);
   check("by name, a Variant among the rest; a later Stage beneath the first of its Line", [listed("alternate", "Saiyan"), listed("standard", "").filter(id => /rage|enraged/.test(id))],
     [["ancestral-super-saiyan", "future-super-saiyan", "oozaru", "super-saiyan-1", ">super-saiyan-2", ">super-saiyan-3", "superior-super-saiyan", "xeno-super-saiyan"], ["boiling-rage", "enraged"]]);

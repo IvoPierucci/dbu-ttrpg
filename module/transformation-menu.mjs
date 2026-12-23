@@ -38,8 +38,8 @@ export function menuType(file) {
 }
 
 /**
- * The Race a Transformation is listed under, or "" for Any Race. An Evolved Stage has no Racial Requirement of its own: its `menuRace:` where its
- * file says one, its one Form's (Unique), or what its Prerequisites ask - a Race, a Factor of one, or a Transformation of one by its name.
+ * The Race a Transformation is listed under, or "" for Any Race: its `menuRace:` where its file says one - the site's place for it, where that is not
+ * its Racial Requirement -, or its Racial Requirement. An Evolved Stage has none of its own: its one Form's (Unique), or what its Prerequisites ask - a Race, a Factor of one, or a Transformation of one by its name.
  */
 export function menuRace(file, files = transformationFiles()) {
   const said = String(file?.menuRace ?? "").trim() || racialRequirementOf(file);
