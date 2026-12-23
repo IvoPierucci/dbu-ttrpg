@@ -3412,7 +3412,7 @@ export function keywordChangesOf(actor) {
     for (const [by, ordinal, named, lose, gain = ""] of printedLines(text).flatMap(line => keywordChangesIn(String(line).trim()))) {
       const n = Number(/^(\d+)/.exec(ordinal)?.[1]) || ORDINAL_WORDS[ordinal.toLowerCase()] || 0;
       const name = named.replace(/\s+(?:Factor\s+)?(?:Trait|Talent)$/i, "").trim().toLowerCase();
-      if (!n || !name) continue;
+      if (!n || !name || (transformationQuestion("ownIgnored", item, Number(by), all) === true)) continue;
       for (const target of items) {
         const names = [target.name, getTrait(target.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.name].map(each => String(each ?? "").trim().toLowerCase());
         if ((target.id === item.id) || !names.includes(name)) continue;

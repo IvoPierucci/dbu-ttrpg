@@ -21,7 +21,7 @@ import { gravityOf, gravityScript } from "../gravity.mjs";
 import { shelteredBy } from "../vehicle-crew.mjs";
 import { lightLevelOf } from "../light.mjs";
 import { attributeShareScript } from "../fusion-of-ki.mjs";
-import { traitThrough, aspectScript, aspectsOf, bonusScript, combineAspects, kindOf, fileOf, inUseScript, inAForm, traitFilesFor, transformationsInUse, transformationTraitProgram,
+import { keptThrough, traitThrough, aspectScript, aspectsOf, bonusScript, combineAspects, kindOf, fileOf, inUseScript, inAForm, traitFilesFor, transformationsInUse, transformationTraitProgram,
   transformationTraitScript } from "../transformations.mjs";
 import { accessoriesInEffect, apparelPenaltyPieces, apparelQualitiesInEffect, categoryApplies, craftedReading,
   effectParts, effectsOf, groundIgnored, pieceTokens, scriptWithPiece,
@@ -1195,7 +1195,8 @@ export function answersEntering(actor, entry, entered) {
   if (source.startsWith("aspect:")) return entered.some(id => aspectsOf(actor.items.get(id), actor.items).some(aspect => `aspect:${aspect.id}` === source));
   const owner = transformationOwnerOf(actor, source);
   if (!owner || (kindOf(fileOf(Array.from(actor.items).find(each => each.id === owner))) === "awakening")) return true;
-  return entered.includes(traitThrough(actor, owner));
+  return entered.includes(traitThrough(actor, owner))
+    || keptThrough(actor, source, entry?.program?.blocks?.[0]?.modifiers?.effect).some(id => entered.includes(id));
 }
 
 /** Whether all a block does is change Dodge Rolls. */

@@ -240,6 +240,7 @@ Special Maneuver.
   in an `[automatic/start-of-round, effect 6]` block. Blocks of one effect share its limit - those that write one: a block with none, carrying the effect on, takes none of its uses.
 - **Added to the Clashes one effect opens:** its verb says `through-<name>`, and what adds to them is `clash.through.<name> += 1(T)`. **Copied Techniques:** `wound.copied`, `usingCopied`. **An Energy Charge a Trait's window put on the attack:**
   `chargedThrough("quick-to-master")`. **At your Inferior:** `targetsInferior`. **Something else had while possessed:** `givenWithPossession: true` on an Awakening; `grantsRacialOf: possessor`, a Racial Trait of theirs.
+- **"Ignore the Nth effect of" the Trait itself:** `ownIgnored: 4 if original fully mastered` for what its text says of another's Keywords; its blocks ask the same (`originalFullyMastered`).
 - **A Weapon you design** (the Divine Tool): `grantsWeapon: slashing`, `grantsWeaponDesign: true`, with `grantsWeaponGrade`, `Name` and `Qualities`; `allow weapon.noDesignPenalty`, `wieldsDesign("<trait>")`, `drawDesign(<trait>)` a copy
   in hand. A Quality in effect while something else is: `allow designQuality.<id>`, asked in its file (`flagged`). A Weapon's Critical Target against one suffering from a Condition: `weapon.criticalVs.<id> = 6`.
 

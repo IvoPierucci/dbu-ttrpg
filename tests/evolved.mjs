@@ -822,9 +822,28 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   canvas.tokens.placeables = [];
   check("Instant Kill's 2 ignore the limit", fight(kill), [3, 3]);
 
+  // --- What each asks of whoever has it
+  const holder = (race, ids, rest = {}) => being(ids.map(id => { const trait = getTrait(id); return { _id: rid(), name: trait.name, type: "racial", flags: { "dbu-ttrpg": { sourceId: id } }, system: { factor: trait.owner && (trait.kind === "factors") ? trait.owner : "" } }; }), rest, race);
+  const asks = (id, actor) => T.requirementsUnmet(actor, T.transformationFile(id), [actor.system.race]).replace(/,? ?Tier of Power \d\+/, "");
+  check("what each asks, told as it is: a Demon or a Demon Clansman, an Earthling with Saiyan Ancestry, a Bio-Android with Saiyan Genes, a Neko Majin", [asks("demon-god", holder("demon", [])), asks("demon-god", holder("saiyan", ["heart-of-evil"])), asks("demon-god", holder("saiyan", [])),
+    asks("descended-super-saiyan", holder("earthling", ["dormant-saiya-power"])), asks("descended-super-saiyan", holder("saiyan", [])), asks("bio-super-saiyan", holder("bio-android", ["saiyan-genes"])), asks("super-neko-majin", holder("neko-majin", [])),
+    asks("tuffleization", holder("neo-tuffle", [], { subrace: "parasite" })), asks("power-of-a-demon-god", holder("saiyan", ["heart-of-evil"]))],
+    ["", "", "its Prerequisite not met", "", "not an Earthling, its Prerequisite not met", "", "", "", ""]);
+  const second = (race, first) => T.racialUnmet(T.transformationFile("super-saiyan-2"), [race], being(first ? itemsOf(first) : []).items);
+  check("Super Saiyan 2, \"same as the 1st Stage\": the one had - a Descended Super Saiyan's Earthling; a Saiyan where none is", [second("earthling", "descended-super-saiyan"), second("earthling", "super-saiyan-1"), second("saiyan", "super-saiyan-1"), second("saiyan", ""), second("neko-majin", "super-neko-majin")],
+    ["", "not a Saiyan", "", "", ""]);
+
   // --- What waited on them
   check("Golden Resurgence's three Options, each keeping its Trait's effect", ["blood", "cells", "whiskers"].map(id => String(getTrait(`golden-resurgence-golden-${id}`).keepsEffect)),
     ["descended-super-saiyan-awoken-saiya-power 5", "bio-super-saiyan-mixed-s-cells 4", "super-neko-majin-im-shining 1 4"]);
+  const lent = being([...itemsOf("monster-form"), ...itemsOf("super-saiyan-resurgence", { options: { "super-saiyan-resurgence-golden-resurgence": "golden-resurgence-golden-whiskers" } }), ...itemsOf("super-neko-majin", { active: false })]);
+  const entering = id => REG.reactiveFor(lent).filter(entry => entry.program.blocks[0].moment === "transform" && entry.sourceName === "I’m Shining!!").map(entry => REG.answersEntering(lent, entry, [T.transformationItems(lent).find(each => each.system.transformationId === id).id]));
+  check("Golden Whiskers: entering Super Saiyan Resurgence gives I'm Shining!! (1)'s Dama Charge - not entering another", [entering("super-saiyan-resurgence"), entering("monster-form")], [[true], [false]]);
+  const RK = await import(modUrl("racial.mjs"));
+  const keywords = (actor, name) => [...(RK.keywordChangesOf(actor).get(Array.from(actor.items).find(each => each.name === name)?.id) ?? new Map())].map(([n, changes]) => [n, changes.map(each => each.gain)]);
+  const feeding = mastery => keywords(being([...itemsOf("monster-form", { mastery }), ...itemsOf("dark-ki-unleashed"), ...itemsOf("dark-ki")]), "Disorientating Darkness");
+  check("the Keywords shown on Disorientating Darkness: its 5th's by Controlled Dark Ki, not where that is ignored; its 3rd's by the second Mastery", [feeding(0), feeding(mostOf("monster-form")), keywords(inIt("dark-ki", { mastery: 2 }), "Disorientating Darkness")],
+    [[[5, ["Automatic"]]], [], [[3, ["Triggered"]]]]);
   const unleashed = mastery => slotOf(being([...itemsOf("monster-form", { mastery }), ...itemsOf("dark-ki-unleashed"), ...itemsOf("dark-ki", { mastery: 2 })]), "mark.darkness-feeds");
   check("Controlled Dark Ki (4): Disorientating Darkness (5) by itself - not with the Original Form Fully Mastered", [unleashed(0), unleashed(mostOf("monster-form"))], [true, 0]);
 

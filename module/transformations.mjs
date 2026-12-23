@@ -1150,6 +1150,20 @@ export function effectsOutside(trait, item = null, items = item?.parent?.items) 
 }
 
 /**
+ * The Transformations through which that effect of a Trait is kept for the character (`keepsEffect` - effectsOutside), by the Item that keeps it:
+ * entering one of them is entering it for what answers that (registry.mjs answersEntering) - Golden Whiskers' "1st ... effect of I'm Shining!!".
+ */
+export function keptThrough(actor, itemId, number) {
+  const items = Array.from(actor?.items ?? []);
+  const id = items.find(each => each.id === itemId)?.flags?.["dbu-ttrpg"]?.sourceId ?? "";
+  if (!id || !number) return [];
+  return items.filter(each => (each.type === "racial") && each.system?.transformation && (each.id !== itemId)
+    && [each.flags?.["dbu-ttrpg"]?.sourceId ?? "", ...(each.system?.chosen ?? []).filter(entry => entry?.key === "option").map(entry => entry.value)]
+      .some(giver => (([kept, ...numbers]) => (kept === id) && numbers.map(Number).includes(Number(number)))(String(getTrait(giver)?.keepsEffect ?? "").trim().split(/\s+/)))
+    && !transformationTraitAside(each, items)).map(each => traitThrough(actor, each.system.transformation)).filter(Boolean);
+}
+
+/**
  * A Transformation Trait's program, with only what applies now: all of it in use; outside, only its [Permanent] and [Constant]
  * effects (each block written `effect N`).
  */
@@ -1349,12 +1363,17 @@ export function traitStanding(item, items = item?.parent?.items) {
 
 // --- What the tab shows ------------------------------------------------------------------------------------------------------
 
-/** Its Racial Requirement - "Same as the 1st Stage of this Transformation Line" read off that Stage. */
-export function racialRequirementOf(file) {
+/**
+ * Its Racial Requirement - "Same as the 1st Stage of this Transformation Line" read off that Stage: the one had among `items` (an Earthling's
+ * Descended Super Saiyan under Super Saiyan 2), or else the one that is no Variant.
+ */
+export function racialRequirementOf(file, items = []) {
   const own = String(file?.racial ?? "").trim();
   if (!/^same as/i.test(own) || !file?.line) return own;
-  const first = transformationFiles().find(each => (String(each.line ?? "") === String(file.line)) && ((Number(each.stage) || 0) === 1));
-  return String(first?.racial ?? own).trim();
+  const firsts = files => files.filter(each => each && (String(each.line ?? "") === String(file.line)) && ((Number(each.stage) || 0) === 1));
+  const had = firsts(transformationItems({ items }).map(item => fileOf(item)));
+  const first = (had.length ? had : firsts(transformationFiles()));
+  return String((first.find(each => !each.variantOf) ?? first[0])?.racial ?? own).trim();
 }
 
 /**
@@ -1371,7 +1390,7 @@ export function adversaryOnly(file) {
  */
 export function requirementsUnmet(actor, file, races = [actor?.system?.race ?? ""]) {
   const said = [];
-  const racial = racialUnmet(file, races.filter(Boolean));
+  const racial = racialUnmet(file, races.filter(Boolean), actor?.items);
   if (racial) said.push(racial);
   if (prerequisiteMet(actor, file?.prerequisites) === false) said.push("its Prerequisite not met");
   const tier = parseInt(String(file?.tier ?? ""), 10);
@@ -1380,8 +1399,8 @@ export function requirementsUnmet(actor, file, races = [actor?.system?.race ?? "
 }
 
 /** Why a character's Races do not meet its Racial Requirement - said, never refused (the user's) - or "". */
-export function racialUnmet(file, races = []) {
-  const need = racialRequirementOf(file);
+export function racialUnmet(file, races = [], items = []) {
+  const need = racialRequirementOf(file, items);
   if (!need || /^any\b/i.test(need) || (kindOf(file) === "evolved")) return "";
   const wanted = aspectId(need);
   return races.map(race => aspectId(race)).includes(wanted) ? "" : `not a${/^[aeiou]/i.test(need) ? "n" : ""} ${need}`;
@@ -2752,7 +2771,7 @@ export function lineOf(file, items = []) {
   // Absolute Chaos (4): "Pure Form becomes part of the Pure Majin Transformation Line" (`addsToLine: Pure Form = pure-majin 1`).
   const added = lineAddedTo(file, items);
   if (added) return added.line;
-  const race = aspectId(racialRequirementOf(file));
+  const race = aspectId(racialRequirementOf(file, items));
   for (const each of Array.from(items ?? [])) {
     if (!["racial", "talent"].includes(each.type)) continue;
     const [forRace, line] = String(getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.formsOfRaceInLine ?? "").split(/\s+/);
@@ -2864,7 +2883,7 @@ function racialBeside(items, race, self) {
     const file = fileOf(item);
     if (!file || (item.system?.transformationId === self) || (kindOf(file) === "awakening")) return false;
     const own = (kindOf(file) === "evolved") ? fileOf(originalFormOf(items)) : file;
-    return aspectId(racialRequirementOf(own)) === wanted;
+    return aspectId(racialRequirementOf(own, items)) === wanted;
   });
 }
 
@@ -3027,6 +3046,8 @@ useTransformationQuestion("rowChoicesMissing", (trait, items) => (owner => owner
  */
 export function prerequisiteMet(actor, text) {
   const written = String(text ?? "").replace(/\s*\([^)]*\)/g, "").replace(/,\s*or\s+/gi, " or ")
+    // "Demon Race and/or Demon Clansmen Factor": either.
+    .replace(/\s+and\/or\s+/gi, " or ")
     // "Force or Magic Score of 10+": the Score of either.
     .replace(/(\w+) or (\w+) Score of (\d+)\+/gi, "$1 Score of $3+ or $2 Score of $3+").trim();
   if (!written || /^(n\/a|none)$/i.test(written)) return true;
@@ -3044,7 +3065,8 @@ export function prerequisiteMet(actor, text) {
 function prerequisiteClause(actor, clause) {
   const items = Array.from(actor?.items ?? []);
   const low = value => String(value ?? "").trim().toLowerCase();
-  const slug = value => low(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  // "Demon Clansmen" as "Demon Clansman": one and many of them, the same name.
+  const slug = value => low(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").replace(/(^|[a-z])men$/, "$1man");
   // Had by name - an Item's, its file's - or not: false only where something of that name exists to be had.
   // A Variant's among them: "their name counts as that Transformation's name for any effects and prerequisites" (Variant) - Ancestral Super
   // Saiyan, Fully Mastered, is a Fully Mastered Super Saiyan 1 (Full Power Super Saiyan's); a Variant of a Variant too.
@@ -3056,7 +3078,8 @@ function prerequisiteClause(actor, clause) {
   });
   const byName = name => {
     const wanted = low(name);
-    if (items.some(item => (low(item.name) === wanted) || (low(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.name) === wanted))
+    // A Racial Factor by its name alone - "Demon Clansman" (Power of a Demon God's).
+    if (items.some(item => (item.system?.factor && (slug(item.system.factor) === slug(name))) || (low(item.name) === wanted) || (low(getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.name) === wanted))
       || transformationsNamed(name).length) return true;
     return allTraits().some(trait => low(trait.name) === wanted) ? false : null;
   };
@@ -3312,6 +3335,15 @@ function ignoredBy(actor, key, wanted) {
 }
 useTransformationQuestion("ignoresState", (actor, id, effect) => ignoredBy(actor, "ignoresState", `${id} ${effect}`));
 useTransformationQuestion("ignoresCondition", (actor, id) => ignoredBy(actor, "ignoresCondition", id));
+// An effect of a Trait's own it ignores for now - "ignore ... the 4th effect of Controlled Dark Ki" (`ownIgnored: 4 if original fully mastered`): what
+// it says of another's Keywords is not so then (racial.mjs keywordChangesOf).
+useTransformationQuestion("ownIgnored", (item, number, items) => {
+  const owner = Array.from(items ?? []).find(each => each.id === item?.system?.transformation) ?? null;
+  return headerEntries(getTrait(item?.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.ownIgnored).some(entry => {
+    const [said, when = ""] = entry.split(/\s+if\s+/i);
+    return said.split(",").some(one => Number(one) === Number(number)) && (!when || headerCondition(owner, fileOf(owner), {}, when, null, items));
+  });
+});
 // A Trait given by a Transformation Trait "while you are in this Transformation" (Monstrous Ascension's Monstrous and Bestial Traits):
 // whether that one applies wholly now.
 useTransformationQuestion("traitApplies", (giver, items) => traitStanding(giver, items) === "in");

@@ -4,6 +4,7 @@ order: 1
 slot: trait
 # (1) [Acclimated]: the Limited Aspect ignored with the Original Form Fully Mastered.
 aspectsAcclimatedFully: -Limited
+ownIgnored: 4 if original fully mastered
 # (2) The Rampaging Aspect ignored.
 ignoresAspect: Rampaging
 text: >

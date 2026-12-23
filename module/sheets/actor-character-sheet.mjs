@@ -7722,7 +7722,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         open: Boolean(this.#openSections[`tf-${item.id}`]),
         facts: facts.filter(Boolean),
         variant: original ? `Variant of ${original.name}` : "",
-        racialUnmet: file ? racialUnmet(file, races) : "",
+        racialUnmet: file ? racialUnmet(file, races, this.actor.items) : "",
         prerequisite: (/^(n\/a|none)?$/i.test(prerequisite)) ? "" : prerequisite,
         // Not met, where it can be told: its "!" red - a warning (the user's, 2026-12-14).
         prerequisiteUnmet: prerequisiteMet(this.actor, prerequisite) === false,
@@ -7794,7 +7794,7 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         const members = current.filter(item => lineOf(item) === line)
           .sort((a, b) => (Number(fileOf(a)?.stage) || 0) - (Number(fileOf(b)?.stage) || 0));
         const first = members.map(fileOf).find(Boolean);
-        const head = line ? { line: `${capital(line.replace(/-/g, " "))} Line`, race: racialRequirementOf(first) }
+        const head = line ? { line: `${capital(line.replace(/-/g, " "))} Line`, race: racialRequirementOf(first, this.actor.items) }
           : (lines.length > 1 ? { line: "No Line" } : null);
         return [head, ...members.map(rowOf)].filter(Boolean);
       });
@@ -8085,13 +8085,13 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
     const races = racesOf(this.actor).length ? racesOf(this.actor) : [this.actor.system.race].filter(Boolean);
     const rows = files.map(file => {
       const kind = kindOf(file);
-      const unmet = racialUnmet(file, races);
+      const unmet = racialUnmet(file, races, this.actor.items);
       const prerequisite = String(file.prerequisites ?? "").trim();
       return `<li class="dbu-tf-pick${unmet ? " unfit" : ""}${had.has(file.id) ? " blocked" : ""}" data-pick="${escape(file.id)}"
         data-kind="${escape(kind)}" data-name="${escape(String(file.name).toLowerCase())}">
         <span class="dbu-tf-name">${escape(file.name)}</span>
         <span class="dbu-tf-chip dbu-tf-kind">${escape(TRANSFORMATION_KINDS[kind] ?? "")}</span>
-        <span class="dbu-tf-dim">${escape(racialRequirementOf(file))}</span>
+        <span class="dbu-tf-dim">${escape(racialRequirementOf(file, this.actor.items))}</span>
         ${unmet ? `<span class="dbu-tf-chip warn">${escape(unmet)}</span>` : ""}
         ${(!/^(n\/a|none)?$/i.test(prerequisite)) ? `<span class="dbu-tf-chip warn" data-tooltip="${escape(prerequisite)}">Prerequisite</span>` : ""}
         ${had.has(file.id) ? '<span class="dbu-tf-dim dbu-tf-push">Already added</span>' : ""}</li>`;
