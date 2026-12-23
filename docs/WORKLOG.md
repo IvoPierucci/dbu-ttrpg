@@ -55,7 +55,7 @@ and the Trait's `text:` and every part of the code tied to it change with them. 
 - [x] Super Saiyan Rose and Divine Saiyan as a whole changed - not built in the system: nothing to change
 - [x] Unflinching Resilience changed - (2) not from an attack with an AoE (chat.mjs unflinchingWeapon); pinned in tests/rules-update.mjs,
   the checklist's own harness
-- [x] A new Talent in Enhancement Swap - not built in the system: nothing to change
+- [x] A new Talent in Enhancement Swap - built 2026-12-23 (the second update, below)
 - [x] 3D Scan Mode's Integrated Scouter repaired after combat if it was Destroyed - a Talent's `grantsGearRepaired: yes`
   (talents.mjs repairGrantedGear, from combat.mjs's deleteCombat)
 - [x] Insightful Warrior and Combat Wisdom give Insightful Might, in place of a constant effect - the Resource `insightfulmight`,
@@ -98,6 +98,7 @@ there without being on the list is here too. Each is pinned in tests/rules-updat
 - [x] Power Flare's Wound Roll before the attacker's - made as its Ki Wager is set in Apply effects (chat.mjs rollFlareNow, flareWound), the attacker's waiting on it
 - Not in the system, nothing to change: Combat Enthusiast (5), Crusher Form, Whimsical, Dragon and Primal Class Up, Xeno Super Saiyan 4 Elites, the Saibaking's Saiba
   Minions, Mushin, Absorbed Power's Burst Limit, Dragon's Blessing (6), Ajisa Namekians, Pure Resolve, Energy Consumption's Grand Trigger
+- [x] Enhancement Swap, the one Talent of the site's page that was missing (the first list's "new Talent in Enhancement Swap")
 - **Absolute Evasion** (the new Dodging Talent): not on the site's Talents page yet (2026-12-23) - waiting on its text
 
 ### Waiting on a rules text from the owners

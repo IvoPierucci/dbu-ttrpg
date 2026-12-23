@@ -34279,7 +34279,9 @@ async function takeOffer(message, actor, offer) {
   if (offer.genieSurge) return takeGenieSurge(message, actor);
   if (offer.dragonBallGift) return takeDragonBall(message, actor, offer);
   if (offer.frequentFlyer) return takeFrequentFlyer(message, actor);
-  if (offer.oneOf) return takeOneOf(message, actor, offer.oneOf);
+  // The Transformation Maneuver handed over (Tremendous Lord (4), Switch to a Hero, Full Power Start): through its own door, its window and its
+  // Stress Test - here it was only a card, nothing entered.
+  if (offer.oneOf || getManeuver(offer.maneuverId ?? "")?.transforms) return takeOneOf(message, actor, offer.oneOf ?? { id: offer.maneuverId }, offer.grants);
   // The Empower at whoever called for it, as if so many Actions were spent (allyEmpowers).
   if (offer.empowerAs) {
     const { empowerAs } = await import("./use-maneuver.mjs");
@@ -46908,6 +46910,37 @@ async function stressLifeForTwo(actor, into) {
 }
 
 /**
+ * Enhancement Swap (2): "Upon attempting to enter an Enhancement through the Transformation Maneuver, after seeing the result of the Stress
+ * Test, you may increase your Dice Score of that Stress Test by 1" - asked where 1 makes it, once a Combat Encounter.
+ */
+async function stressOneMore(actor, into) {
+  const encounter = game.combat?.id ?? "none";
+  if ((actor?.system?.effects?.slots?.["stress.oneMore"] !== true) || (actor.getFlag?.(SCOPE, "stressOneMore") === encounter)) return false;
+  const T = await import("./transformations.mjs");
+  const item = into.itemId ? actor.items.get(into.itemId) : null;
+  if (!item || (T.kindOf(T.fileOf(item)) !== "enhancement")) return false;
+  if ((await askPlayerChoice(actor, `${actor.name}: the Stress Test for ${into.name} failed by 1`,
+    [{ value: "add", label: "+1 (Enhancement Swap, 1/Encounter)" }, { value: "keep", label: "Keep the failure" }])) !== "add") return false;
+  await requestActorUpdate(actor, { [`flags.${SCOPE}.stressOneMore`]: encounter });
+  return true;
+}
+
+/**
+ * Enhancement Swap (1): "If you use the Revert Maneuver to leave an Enhancement, you may use the Transformation Maneuver as an Out-of-Sequence
+ * Maneuver. If you do, you must select a different Enhancement" - a button on the Revert's own card, its window with the others alone; once a
+ * Combat Round. `left`: the Transformation Items left.
+ */
+export async function enhancementSwap(card, actor, left = []) {
+  if (!card || (actor?.system?.effects?.slots?.["transform.enhancementSwap"] !== true) || (actor.getFlag?.(SCOPE, "enhancementSwapRound") === roundKey())) return;
+  const T = await import("./transformations.mjs");
+  const was = left.find(item => T.kindOf(T.fileOf(item)) === "enhancement");
+  const into = was ? `enhancement not:${was.system.transformationId}` : "";
+  if (!into || !T.intoOpen(actor, into)) return;
+  return requestEdit(card, { type: "offer", offer: { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "transformation", maneuverName: "Transformation",
+    reason: "Enhancement Swap - into another Enhancement", oneOf: { id: "transformation", into, intoBy: "Enhancement Swap" }, grants: { roundFlag: "enhancementSwapRound" } } });
+}
+
+/**
  * Desperate Transformation (2) (`stress.desperate`): "After rolling for your Stress Test, if you've failed, you can halve your Life Points. If you
  * do, increase your Dice Score by 1 for every Health Threshold you are below after halving ... If you would fall through a Health Threshold
  * through the effects of Desperate Transformation, you automatically succeed the Steadfast Check for that Health Threshold and you may ignore
@@ -47179,6 +47212,8 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   // Unstoppable Legend (2): "after seeing the result, reduce your Life Points by 1/10th of your Maximum Life Points to increase the Dice
   // Score of that Stress Test by 2" - into one with the Super Saiyan Form Aspect; asked where 2 would make it.
   if ((roll.total + 2 >= into.requirement) && await stressLifeForTwo(actor, into)) return entered();
+  // Enhancement Swap (2): 1 on the Dice Score into an Enhancement, asked where it makes it.
+  if ((roll.total + 1 >= into.requirement) && await stressOneMore(actor, into)) return entered();
   // Desperate Transformation (2): the Life Points halved for 1 on the Dice Score for every Health Threshold then below - asked after every
   // failed one; passed only where it makes it.
   if (await desperateHalving(actor, into, roll.total)) return entered();
@@ -50112,11 +50147,21 @@ export async function markGiver(actor, key, amount, context = {}) {
 }
 
 /** One of those taken: the Maneuver out of sequence; made, the rest go. */
-async function takeOneOf(message, actor, oneOf) {
+async function takeOneOf(message, actor, oneOf, grants = {}) {
+  if (grants?.roundFlag && (actor.getFlag?.(SCOPE, grants.roundFlag) === roundKey())) {
+    ui.notifications.warn(`${actor.name}: already used this Combat Round.`);
+    return null;
+  }
+  if (grants?.encounterFlag && (actor.getFlag?.(SCOPE, grants.encounterFlag) === (game.combat?.id ?? "none"))) {
+    ui.notifications.warn(`${actor.name}: already used this Combat Encounter.`);
+    return null;
+  }
   const kind = { "any-special": "special", "any-unique": "unique" }[oneOf.id];
   const used = kind ? (((await domainOutOfSequence(actor, kind)) !== "unspent") || null)
     : await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0, into: oneOf.into ?? "", intoBy: oneOf.intoBy ?? "",
       determined: Boolean(oneOf.determined) });
+  if (used && grants?.encounterFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${grants.encounterFlag}`]: game.combat?.id ?? "none" });
+  if (used && grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${grants.roundFlag}`]: roundKey() });
   if (used) requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
   return used;
 }

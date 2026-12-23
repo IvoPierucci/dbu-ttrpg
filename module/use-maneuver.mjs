@@ -7088,11 +7088,14 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (locked) ui.notifications.warn(locked);
     await payActions(actor, maneuver, actionsSpent);
     await recordManeuverUse(actor, maneuver);
-    const names = picked.map(id => actor.items.get(id)?.name).filter(Boolean);
+    const left = picked.map(id => actor.items.get(id)).filter(Boolean);
+    const names = left.map(item => item.name);
     await T.leaveTransformations(actor, picked);
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${escape(
+    const note = await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${escape(
       `${maneuver.name}: ${actor.name} leaves ${names.join(", ")}.`)}</div>` });
     await recordManeuverType(actor, maneuver.type);
+    // An Enhancement left: another entered, out of sequence (Enhancement Swap (1)).
+    await (await import("./chat.mjs")).enhancementSwap(note, actor, left);
     // Every Form and Enhancement in use left: what answers it (Relax to Recover (3)'s Surge out of sequence).
     if (!T.transformationsInUse(actor).some(item => T.kindOf(T.fileOf(item)) !== "awakening")) {
       await (await import("./chat.mjs")).answerFor(actor, "revert-all");

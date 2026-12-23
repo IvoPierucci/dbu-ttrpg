@@ -88,7 +88,7 @@ const ROSTER = {
   "threshold": ["Vigor", "High Risk Battler", "Battle at the Edge", "Diehard", "Fortitude", "Steadfast Warrior",
     "Undying Determination", "Pain Resistant", "Steady Momentum"],
   "transformation": ["Blinding Transformation", "Bursting Transformation", "Desperate Transformation", "Enhanced Transformation",
-    "Forceful Transformation", "Under Pressure", "Specialized Transformation", "Inspiring Transformation", "Overwhelming Transformation",
+    "Enhancement Swap", "Forceful Transformation", "Under Pressure", "Specialized Transformation", "Inspiring Transformation", "Overwhelming Transformation",
     "Powerful Heartbeat", "Relax to Recover", "Self Control"],
   "weapon": ["Weapon Specialist", "Category Specialist", "Dueling Specialist", "Light Weapons Specialist",
     "Heavy Weapons Specialist", "Iaijutsu Specialist", "Dual Wielding Specialist", "Twin Weapon Specialist", "Critical Specialist",

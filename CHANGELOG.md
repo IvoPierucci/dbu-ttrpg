@@ -10,6 +10,8 @@ The site's rules update of December 2026, its texts taken from the site:
 - Optional Rules: **Full Power Start**, new - as a Combat Encounter begins, its card offers the Transformation Maneuver to each character with a Form or an Enhancement. **Greater Enhancement** is
   gone, with the Dedicated Power it gave. The Minor ones are in the site's order.
 - Variant Rules: **Big Life Pool**, new - 40 more Life Points, and 20 each Power Level after the first in place of 12.
+- A Transformation Maneuver offered on a card (Tremendous Lord, Switch to a Hero, Full Power Start) opens its window and enters what is chosen; it only posted its card before.
+- **Enhancement Swap**, a Transformation Talent of the site this system did not have.
 - **Punching Up**: the Called Shot's Wound Roll is 2(T) higher, however many Size Categories larger the target is.
 - **Power Flare**: your Wound Roll is made before the attacker's - as you set its Ki Wager in Apply effects, which their Roll Wound waits for. Its row stands above theirs on the card, and their Wound
   window says what it has to reach.

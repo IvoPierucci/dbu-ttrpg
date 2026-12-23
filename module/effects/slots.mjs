@@ -1102,6 +1102,12 @@ const TABLE = [
   { key: "stress.lifeForTwo", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "A Stress Test into a Transformation with the Super Saiyan Form Aspect failed by 2 or less: 1/10th of your Maximum Life Points "
        + "for +2, asked after the roll (Unstoppable Legend's)." },
+  { key: "stress.oneMore", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "A Stress Test into an Enhancement through the Transformation Maneuver failed by 1: passed, asked after the roll, once a Combat Encounter "
+       + "(Enhancement Swap (2); chat.mjs stressOneMore)." },
+  { key: "transform.enhancementSwap", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "An Enhancement left through the Revert Maneuver: the Transformation Maneuver out of sequence into another one, offered on its card, once a "
+       + "Combat Round (Enhancement Swap (1); chat.mjs enhancementSwap)." },
   { key: "stress.desperate", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "A Stress Test failed: your Life Points halved for 1 on its Dice Score for every Health Threshold you are then below - the Steadfast "
        + "Checks of those crossed passed, no Reduced Momentum - asked where it makes it, once a Combat Encounter (Desperate Transformation (2); "

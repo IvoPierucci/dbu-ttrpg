@@ -1,0 +1,22 @@
+id: enhancement-swap
+name: Enhancement Swap
+talentCategory: transformation
+prerequisites: Personality Score 4+, access to 2+ Enhancements
+description: >
+  Skilled at utilizing various techniques to increase your power, you’re able to easily switch between them on a dime.
+text: >
+  Enhancement Swap: Skilled at utilizing various techniques to increase your power, you’re able to easily switch between them on a dime.
+  –Prerequisites: Personality Score 4+, access to 2+ Enhancements
+  (1)-[Triggered, 1/Round]: If you use the Revert Maneuver to leave an Enhancement, you may use the Transformation Maneuver as an Out-of-Sequence Maneuver. If you do, you must select a different Enhancement for that effect.
+  (2)-[Triggered, 1/Encounter]: Upon attempting to enter an Enhancement through the Transformation Maneuver, after seeing the result of the Stress Test, you may increase your Dice Score of that Stress Test by 1.
+
+---
+
+# (1) A button on the Revert's own card, once a Round: the Transformation Maneuver out of sequence, its window with the other Enhancements
+# alone (chat.mjs enhancementSwap).
+[passive, effect 1]
+allow transform.enhancementSwap;
+
+# (2) The Stress Test into an Enhancement failed by 1: asked after the roll, once an Encounter (chat.mjs stressOneMore).
+[passive, effect 2]
+allow stress.oneMore;

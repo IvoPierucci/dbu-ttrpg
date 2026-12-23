@@ -172,6 +172,40 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
      card.indexOf("flareRows") < card.indexOf('attackSide("Wound"')], [true, true, true]);
 }
 
+// --- The Transformation Maneuver handed over on a card: its own door ------------------------------------------------------------------
+{
+  const log = [];
+  const take = new Function("domainOutOfSequence", "ownOutOfSequence", "requestEdit", "requestActorUpdate", "ui", "game", "SCOPE", "roundKey",
+    `${source(CHAT, "takeOneOf")}\nreturn takeOneOf;`)(async () => "unspent", async (actor, id) => { log.push(id); return { id: "card" }; },
+    (message, edit) => { log.push(edit.type); }, async (actor, changes) => { log.push(changes); }, { notifications: { warn: () => log.push("warned") } }, { combat: { id: "c1" } }, "dbu-ttrpg", () => "c1:1");
+  await take({}, { uuid: "A", name: "A", getFlag: () => "c0" }, { id: "transformation" }, { encounterFlag: "fullPowerStart" });
+  await take({}, { uuid: "A", name: "A", getFlag: () => "c1" }, { id: "transformation" }, { encounterFlag: "fullPowerStart" });
+  check("offered on a card, the Transformation Maneuver is used - its window, once an Encounter - not merely posted",
+    [log, CHAT.includes('if (offer.oneOf || getManeuver(offer.maneuverId ?? "")?.transforms) return takeOneOf(message, actor, offer.oneOf ?? { id: offer.maneuverId }, offer.grants);')],
+    [["transformation", { "flags.dbu-ttrpg.fullPowerStart": "c1" }, "offerTaken", "warned"], true]);
+}
+
+// --- Enhancement Swap ------------------------------------------------------------------------------------------------------------------
+{
+  const swap = getTrait("enhancement-swap");
+  const model = being("earthling", [{ id: "t", uuid: "A.t", type: "talent", name: swap.name, flags: { "dbu-ttrpg": { sourceId: swap.id } }, system: { script: swap.script } }]);
+  const offers = [];
+  const offer = new Function("requestEdit", "roundKey", "SCOPE", "stub", `${source(CHAT, "enhancementSwap").replace("export ", "")
+    .replace('await import("./transformations.mjs")', "stub")}\nreturn enhancementSwap;`)((card, edit) => { offers.push(edit.offer); }, () => "c:1", "dbu-ttrpg",
+    { kindOf: file => file.kind, fileOf: item => item.file, intoOpen: (actor, into) => into === "enhancement not:kaioken" });
+  const actor = { uuid: "A", name: "A", system: { effects: { slots: model.effects.slots } }, getFlag: () => "c:0" };
+  const item = (kind, id) => ({ file: { kind }, system: { transformationId: id } });
+  await offer({}, actor, [item("form", "super-saiyan-1")]);
+  await offer({}, actor, [item("form", "super-saiyan-1"), item("enhancement", "kaioken")]);
+  await offer({}, { ...actor, getFlag: () => "c:1" }, [item("enhancement", "kaioken")]);
+  check("Enhancement Swap: a Transformation Talent, compiling; an Enhancement left, another offered on the Revert's card - not for a Form, nor twice a Round",
+    [swap.talentCategory, compile(swap.script).errors.length, model.effects.slots["stress.oneMore"], offers.map(each => [each.oneOf.into, each.grants.roundFlag])],
+    ["transformation", 0, true, [["enhancement not:kaioken", "enhancementSwapRound"]]]);
+  check("(2): 1 more on the Stress Test where it makes it, into an Enhancement, once an Encounter",
+    [CHAT.includes("if ((roll.total + 1 >= into.requirement) && await stressOneMore(actor, into)) return entered();"),
+     source(CHAT, "stressOneMore").includes('if (!item || (T.kindOf(T.fileOf(item)) !== "enhancement")) return false;')], [true, true]);
+}
+
 // --- Mecha Mimicry, Homebrew now ----------------------------------------------------------------------------------------------------
 {
   const RAC = await import(modUrl("racial.mjs"));

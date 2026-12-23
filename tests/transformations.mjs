@@ -3512,7 +3512,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
     check("Scarlet Multiplier, ticked on the entering card: 5 x 3(bT) Life and Ki then, and the Power Up, Movement or Basic Attack offered there",
       [regain.verb, regain.args, call.verb, call.args, call.use?.name, CH.includes("if (offer.oneOf && taken.includes(offer.actorUuid)) continue;"),
-       CH.includes("if (offer.oneOf) return takeOneOf(message, actor, offer.oneOf);"), CH.includes('fireMoment(actor, "transform", { ...transformContext, cardId: card.id });')],
+       CH.includes("return takeOneOf(message, actor, offer.oneOf ?? { id: offer.maneuverId }, offer.grants);"), CH.includes('fireMoment(actor, "transform", { ...transformContext, cardId: card.id });')],
       ["regainAnyway", [15 * Math.max(1, who.system.baseTierOfPower), 15 * Math.max(1, who.system.baseTierOfPower)],
        "offerOneOf", ["power-up", "movement", "basic-attack"], "Scarlet Multiplier", true, true, true]);
     // And every other Triggered/Transform that hands over a Maneuver out of sequence: a button on that card, as it is activated.
