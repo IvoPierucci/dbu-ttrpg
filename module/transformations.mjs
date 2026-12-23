@@ -1943,8 +1943,9 @@ function stagedValue(file, key, stage) {
 
 /**
  * The Stress Test Requirement to enter one, as the rules put it together: "the Requirement of the Transformation with the highest Stress
- * Test Requirement is increased by 1/2 (rounded down) of the Requirement of the others used with it" - those still in use once it is
- * entered; Step-by-Step - from a Form into another of a higher Tier of Power Requirement, 1 lower (2 within its Line); none to roll
+ * Test Requirement is increased by 1/2 (rounded up) of the Requirement of the others used with it" - those still in use once it is
+ * entered, and, into an Enhancement, the one in use it takes the place of: left only once this one is entered, so all of them count (the
+ * owner's, 2026-12-23 - what makes reverting first, Enhancement Swap (1), worth it; `outgoing`); Step-by-Step - from a Form into another of a higher Tier of Power Requirement, 1 lower (2 within its Line); none to roll
  * where it and every other in use have the Natural Aspect. Each part said, for its window.
  */
 export function stressRequirementFor(actor, item, options = {}) {
@@ -1967,7 +1968,11 @@ export function stressRequirementFor(actor, item, options = {}) {
   for (const each of stagesInUse) if (!kept.includes(each)) leaving.add(each.id);
   const others = transformationItems(actor).filter(each => (each.id !== item.id) && inUse(each) && !leaving.has(each.id) && !stageIds.has(each.id)
     && (kindOf(fileOf(each)) !== "awakening"));
-  const worked = combinedRequirement([item, ...stages, ...others], items, item, options);
+  // An Enhancement into another: the one left goes once the new one is in. Not a Transcended one, in a Form's place - Forms change by Step-by-Step.
+  const plain = each => (kindOf(fileOf(each)) === "enhancement") && !each.system?.transcended;
+  const outgoing = ((kind === "enhancement") && !(options.transcended ?? item.system?.transcended))
+    ? transformationItems(actor).filter(each => leaving.has(each.id) && inUse(each) && plain(each)) : [];
+  const worked = combinedRequirement([item, ...stages, ...others, ...outgoing], items, item, { ...options, outgoing: outgoing.map(each => each.id) });
   let { requirement } = worked;
   const parts = [...worked.parts];
   const rows = [...worked.rows];
@@ -1999,9 +2004,9 @@ export function stressRequirementFor(actor, item, options = {}) {
   // Natural: every one of them; "an Evolved Stage does not gain ... Natural" from its Original. Narrative Transformation (1): the Form or
   // Line chosen (`naturalForChosen:`) - "You do not need to roll Stress Tests for that Transformation or Transformation Line unless you are
   // using another Transformation in conjunction with them".
-  const natural = [item, ...stages, ...others].every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural"))
-    || (!others.length && !stages.length && narrativeFor(item, items));
-  return { requirement, parts, rows, natural, leaving: [...leaving] };
+  const natural = [item, ...stages, ...others, ...outgoing].every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural"))
+    || (!others.length && !outgoing.length && !stages.length && narrativeFor(item, items));
+  return { requirement, parts, rows, natural, leaving: [...leaving], outgoing: outgoing.map(each => each.id) };
 }
 
 /**
@@ -2086,7 +2091,7 @@ function combinedRequirement(list, items, entered, options) {
   const parts = [];
   // The same, as label and what it adds - for the Transformation window's Stress Test list.
   const rows = [];
-  const named = entry => `${entry.name}${entry.highest ? ` (its highest Higher Scales, ${entry.highest})` : ""}`;
+  const named = entry => `${entry.name}${options?.outgoing?.includes(entry.item?.id) ? ", still in use as you enter" : ""}${entry.highest ? ` (its highest Higher Scales, ${entry.highest})` : ""}`;
   let requirement = halved[0]?.value ?? 0;
   if (halved.length) {
     parts.push(`${halved[0].name} ${halved[0].value}`);

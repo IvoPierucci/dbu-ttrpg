@@ -539,6 +539,10 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   whoever wants to enter it anyway may.
 - **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded up** (the site's text since 2026-12-23; it said nothing before, and was rounded down). Only one Burst Limit per
   Encounter in total.
+- **From one Enhancement into another with the Transformation Maneuver** (the owner's, 2026-12-23): the one in use is left only once the new one is entered, so the Stress Test is of
+  them all - a Form, the old Enhancement and the new one: the highest, and half of each of the others. Leaving it first with the Revert Maneuver takes it out of the sum, which is
+  what Enhancement Swap (1) is for. *My readings:* the same with no Form; not from a Form into another, nor between Transcended Enhancements (in a Form's place), where the one left
+  is not counted, as before (Step-by-Step).
 - **Divine Ki Points start full** (the owner's, 2026-12-22): for everybody, whichever way God Ki is entered or its Transformation put in use, and full again as each Combat
   Encounter begins - not as one ends; what is spent stays spent till then.
 - **What pays Ki** (the user's, 2026-11-28): Ki, Divine Ki (DKP), an Adversary's Narrative Stamina (NS), an Evil Technique's Evil

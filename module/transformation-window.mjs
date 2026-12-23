@@ -216,6 +216,9 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     if (inForm && leaving.has(inForm.id)) hints.push(`One Form at a time: entering ${esc((form ?? item).name)}, you leave ${esc(inForm.name)}.`);
     const enhancementsLeft = [...leaving].map(byId).filter(each => each && (kindOf(each) === "enhancement"));
     if (enhancementsLeft.length) hints.push(`They don't stack: entering it, you leave ${esc(enhancementsLeft.map(each => each.name).join(", "))}.`);
+    // Left only once this one is entered, so in the Stress Test too (the owner's, 2026-12-23).
+    const outgoing = (worked.outgoing ?? []).map(byId).filter(Boolean);
+    if (outgoing.length && !worked.natural) hints.push(`${esc(outgoing.map(each => each.name).join(", "))} counts in this Stress Test - leave it first with the Revert Maneuver and it does not.`);
     const tierIn = T.enteringTier(item, options, items);
     const warns = [];
     const enteredAll = rescaling ? [] : [...(form ? [form] : (onInForm ? [] : [item])), ...stages];

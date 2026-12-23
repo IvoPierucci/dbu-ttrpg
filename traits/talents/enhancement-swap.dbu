@@ -13,7 +13,8 @@ text: >
 ---
 
 # (1) A button on the Revert's own card, once a Round: the Transformation Maneuver out of sequence, its window with the other Enhancements
-# alone (chat.mjs enhancementSwap).
+# alone (chat.mjs enhancementSwap). Reverted first, the Enhancement left is out of the Stress Test - entered straight from it, it counts in it
+# (the owner's; transformations.mjs stressRequirementFor).
 [passive, effect 1]
 allow transform.enhancementSwap;
 

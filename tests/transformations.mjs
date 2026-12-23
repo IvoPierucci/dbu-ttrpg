@@ -586,6 +586,24 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   for (const item of actor.items) item.parent = actor;
   const kaiokenOnSsj1 = T.stressRequirementFor(actor, kaioken, { grade: 1 });
   check("with another in use: the highest, and half of the other (SSJ1 12 + Kaioken 6 / 2)", kaiokenOnSsj1.requirement, 15);
+  // From one Enhancement into another (the owner's, 2026-12-23): the one left counts too - reverted first, it does not.
+  {
+    const into = (items, item, options) => {
+      const who = { system: {}, items };
+      for (const each of items) each.parent = who;
+      const worked = T.stressRequirementFor(who, item, options);
+      return [worked.requirement, worked.natural, worked.outgoing.length];
+    };
+    const form = () => transformation("super-saiyan-1", { active: true });
+    const old = (more = {}) => transformation("kaioken", { grade: 1, active: true, ...more });
+    const next = transformation("enraged");
+    const godly = transformation("super-saiyan-2");
+    check("a Form + an Enhancement into another Enhancement: the three (12 + 10/2 + 6/2); the old one reverted first, two (12 + 10/2); with no Form, the two (10 + 6/2)",
+      [into([form(), old(), next], next), into([form(), old({ active: false }), next], next), into([old(), next], next)], [[20, false, 1], [17, false, 0], [13, false, 1]]);
+    const again = old();
+    check("the Enhancement in use entered again at another Grade: counted once (12 + 6/2); a Form into another: the Form left is not counted",
+      [into([form(), again], again, { grade: 1 }), into([form(), old(), godly], godly)[2]], [[15, false, 0], 0]);
+  }
   const ssj2 = transformation("super-saiyan-2");
   const inSsj1 = { system: {}, items: [ssj1, ssj2] };
   for (const item of inSsj1.items) item.parent = inSsj1;
