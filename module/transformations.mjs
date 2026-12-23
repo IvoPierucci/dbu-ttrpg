@@ -16,7 +16,7 @@
 import { unset } from "./deletions.mjs";
 import { allTraits, getTrait, resourceDefinitions, traitsOfKind } from "./effects/traits.mjs";
 import { effectDepth } from "./custom-buffs.mjs";
-import { optionalRule } from "./optional-rules.mjs";
+import { RETIRED_TRAITS, optionalRule } from "./optional-rules.mjs";
 import { transformationQuestion, useTransformationGate, useTransformationQuestion } from "./aside.mjs";
 import { FUSION_AWAKENINGS, FUSION_MAX_BASE_TIER } from "./fusion.mjs";
 
@@ -1014,6 +1014,7 @@ function traitAsideAlone(item, items = item?.parent?.items) {
   const list = Array.from(items ?? []);
   const owner = list.find(each => each.id === item?.system?.transformation);
   if (!owner) return "transformation";
+  if (RETIRED_TRAITS.includes(item.flags?.["dbu-ttrpg"]?.sourceId)) return "retired";
   const ownerFile = fileOf(owner);
   if (!ownerFile) return "transformation";
   const trait = getTrait(item.flags?.["dbu-ttrpg"]?.sourceId ?? "");
@@ -2047,7 +2048,7 @@ export function stressRequirementInUse(actor) {
 
 /**
  * Those used together as one Requirement: "the Requirement of the Transformation with the highest Stress Test Requirement is increased by
- * 1/2 (rounded down) of the Requirement of the others used with it". A Form and the Evolved Stages on it are one ("counts as its Original
+ * 1/2 (rounded up) of the Requirement of the others used with it" (the site's text, 2026-12-23). A Form and the Evolved Stages on it are one ("counts as its Original
  * Form for all effects") - the Form's and each Evolved Stage's sum on it (Pinnacle: "the two sums", the user's). One whose file says it
  * is added whole (`stressWhole:` - Autonomous Ultra Instinct's "added completely onto any Transformation used in conjunction with it,
  * rather than being halved, even when it has the lower") is added whole, less `stressLessPerTier:` times the highest Tier of Power
@@ -2092,9 +2093,9 @@ function combinedRequirement(list, items, entered, options) {
     rows.push({ label: named(halved[0]), value: halved[0].value, entered: halved[0].item === entered });
   }
   for (const other of halved.slice(1)) {
-    requirement += Math.floor(other.value / 2);
+    requirement += Math.ceil(other.value / 2);
     parts.push(`half of ${other.name}'s ${other.value}`);
-    rows.push({ label: `${named(other)} (half of ${other.value})`, value: Math.floor(other.value / 2), entered: other.item === entered });
+    rows.push({ label: `${named(other)} (half of ${other.value})`, value: Math.ceil(other.value / 2), entered: other.item === entered });
   }
   for (const other of whole) {
     requirement += other.value;
@@ -2333,12 +2334,33 @@ export async function releaseStates(actor) {
   return gone.map(entry => ({ ...entry }));
 }
 
+/**
+ * What a State lost past what its Transformations gave (`states`, releaseStates') as they were left - `leavesStates:` takes it whole, Explosive
+ * Fury (5)'s Raging: each clock it had, then the levels with none. As restoreStates takes them, `takenWith` one of those left.
+ */
+export function statesTaken(before, now, states, itemId) {
+  const out = [];
+  for (const [key, level] of Object.entries(before?.states ?? {})) {
+    let gone = (Number(level) || 0) - (Number(now?.[key]) || 0)
+      - states.filter(entry => entry.key === key).reduce((sum, entry) => sum + Math.max(1, Number(entry.levels) || 1), 0);
+    for (const entry of (before.timed ?? []).filter(each => (each.kind === "state") && (each.key === key) && !each.transformation && !each.on)) {
+      if (gone <= 0) break;
+      const levels = Math.min(gone, Math.max(1, Number(entry.levels) || 1));
+      out.push({ ...entry, levels, takenWith: itemId });
+      gone -= levels;
+    }
+    if (gone > 0) out.push({ kind: "state", key, levels: gone, takenWith: itemId, noClock: true });
+  }
+  return out;
+}
+
 /** Those put back, with the Transformations they are had through (chat.mjs unsettleStress). */
 export async function restoreStates(actor, entries) {
   const { raiseState } = await import("./conditions.mjs");
   for (const entry of entries ?? []) {
     const added = await raiseState(actor, entry.key, Math.max(1, Number(entry.levels) || 1));
-    if (added) await actor.update({ "system.timed": [...(actor.system.timed ?? []), { ...entry, levels: added }] });
+    const { takenWith, noClock, ...clock } = entry;
+    if (added && !noClock) await actor.update({ "system.timed": [...(actor.system.timed ?? []), { ...clock, levels: added }] });
   }
 }
 
@@ -2657,7 +2679,7 @@ export function inTransformationOf(actor, wanted) {
  * Saiyan Form Aspect", Fake Moon's Blutz Wave: terms parted by spaces, every one to hold. A Transformation by its id or name, a Line
  * ("line:<line>") or "any" (one of them); "aspect:<id>"; "enhancement" / "form"; "noLong" (none with a level of Long Transformation). And what
  * the window holds it to: "grade:<n>" (that Grade), "gradeBelow:<n>" (a Grade lower than it - Deep Red (5)'s), "untranscended" (not
- * Transcended), "tierAtLeast:<n>" (a Tier of Power Requirement that high) and "not:<id>" (not that one) - an effect's "tierOfThis", resolveInto -, "keeps:<item id>" (said where entering it would leave that one - "can be used in conjunction with"). The Transformation window lists only what it may enter (transformation-window.mjs).
+ * Transcended), "tierAtLeast:<n>" (a Tier of Power Requirement that high) and "not:<id>" (not that one; several, parted by commas) - an effect's "tierOfThis", resolveInto -, "keeps:<item id>" (said where entering it would leave that one - "can be used in conjunction with"). The Transformation window lists only what it may enter (transformation-window.mjs).
  */
 export function intoTerms(spec) {
   const terms = { names: [], aspects: [], kind: "", noLong: false, grade: 0, gradeBelow: 0, untranscended: false, keeps: "", tier: 0, not: "",
@@ -2693,7 +2715,7 @@ export function intoMatches(actor, item, spec) {
   if (terms.kind && (kindOf(file) !== terms.kind)) return false;
   if (terms.names.length && !terms.names.some(name => namesTransformation(name, file, items))) return false;
   if (terms.aspects.length && !terms.aspects.every(id => aspectsWithOriginal(item, items).some(aspect => aspect.id === id))) return false;
-  if (terms.not && (item.system?.transformationId === terms.not)) return false;
+  if (terms.not && terms.not.split(",").includes(item.system?.transformationId)) return false;
   if (terms.tier && (tierRequirementOf(item, file, items) < terms.tier)) return false;
   if (terms.noLong && (longTransformationLevel(actor, item) > 0)) return false;
   return true;
@@ -2720,6 +2742,25 @@ export async function lendInto(actor, spec) {
 /** Whether they have any it may enter - none, nothing offered. */
 export function intoOpen(actor, spec) {
   return enterableItems(actor).some(item => intoMatches(actor, item, spec));
+}
+
+/**
+ * Burst Recovery: "While in a Transcended Enhancement, or upon entering a Transcended Enhancement, if a Burst Limit Trait is triggered,
+ * immediately regain Ki Points equal to 1/2 of your Maximum Ki Points" - rounded down.
+ */
+export async function burstRecovery(actor) {
+  if (!transformationsInUse(actor).some(item => (kindOf(fileOf(item)) === "enhancement") && item.system?.transcended)) return 0;
+  const ki = actor.system.ki ?? {}, held = Number(ki.value) || 0;
+  const gain = Math.min(Math.floor((Number(ki.max) || 0) / 2), Math.max(0, (Number(ki.ceiling ?? ki.max) || 0) - held));
+  if (gain <= 0) return 0;
+  await actor.update({ "system.ki.value": held + gain });
+  ui.notifications?.info(`${actor.name}: Burst Recovery - ${gain} Ki Points regained.`);
+  return gain;
+}
+
+/** The one of these a character has, by its Transformation's id, or null. */
+export function heldTransformation(actor, id) {
+  return id ? (transformationItems(actor).find(item => item.system?.transformationId === id) ?? null) : null;
 }
 
 /**

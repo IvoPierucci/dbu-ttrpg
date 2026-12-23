@@ -167,7 +167,7 @@ check("postAttack carries the block, its Area, its Charges and their Dice Catego
    "chargeCategories: reflecting ? (reflecting.chargeCategories ?? 0)",
    "const counts = maneuver.outsideDiminishing ? 0 : (technique?.attacksCounted ?? 1);"].every(bit => CHAT.includes(bit)), true);
 check("the Strike and Wound read the rows, Power Burst, Last Legs, Twin/Dead-Link",
-  ["...techniqueStrikeParts(attacker, attack),", "attack.technique?.noMusclePenalty ? [] : musclePenalty(attacker)",
+  ["...techniqueStrikeParts(attacker, attack),", "    ...musclePenalty(attacker),",
    "linked: attack.technique?.linked?.strike", "...techniqueWoundParts(attacker, attack),",
    "linked: attack.technique?.linked?.wound"].every(bit => CHAT.includes(bit)), true);
 check("per target: Long Shot, Short Range, Trick Attack, Sky Assault, Condition, Karmic",

@@ -141,7 +141,6 @@ export function techniqueAttack(actor, maneuver, declared, { targets = [], shake
     diminishingDefenseTimes: 1 + ranks("peppering-blows") + (Number(declared.superCombination) || 0),
     followUpRolls: ranks("alotta-lotta-attacks") + (Number(declared.superCombination) || 0),
     noThresholdPenalty: has("last-legs"),
-    noMusclePenalty: has("power-burst"),
     superStacks: ranks("power-burst"),
     extraDamageAttribute: Boolean(superHolds && superEntry?.extraDamageAttribute),
     halfDamageAttribute: has("low-power-crush"),

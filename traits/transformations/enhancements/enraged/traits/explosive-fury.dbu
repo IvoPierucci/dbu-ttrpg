@@ -42,7 +42,7 @@ requires inState("raging");
 setStateLevel(raging, 1);
 
 # (7) Below the Injured Health Threshold, an Attacking Maneuver at one Character, once an Encounter: made in the Determined State - it
-# hits automatically, no turn lost.
+# hits automatically, no turn lost. "Only 1 Character": the player's to keep, as they tick it - whom an Area reaches is not known yet.
 [triggered/declare-maneuver, 1/encounter, effect 7]
 requires attackingManeuver && belowThreshold("injured");
 allow attack.determined;

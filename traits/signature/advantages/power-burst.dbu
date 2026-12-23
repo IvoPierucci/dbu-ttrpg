@@ -7,7 +7,7 @@ tpCostPerRank: 6, 5, 4
 ranks: 3
 requirement: Ultimate Signature Technique.
 requires: level:ultimate
-summary: +1 Super Stack per rank for this attack (max 3), no Muscle Penalty on its Strike.
+summary: +1 Super Stack per rank for this attack (max 3), those with no Muscle Penalty on its Strike.
 description: >
   Max out your muscles to push out every drop of power!
 text: >

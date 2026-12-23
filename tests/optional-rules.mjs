@@ -327,12 +327,12 @@ check("none in play: said", none.includes("None in play."), true);
   const RT = read("module", "race-traits.mjs"), CB = read("module", "combat.mjs"), CH = read("module", "chat.mjs");
   check("Greater Enhancement is gone: no rule, no Trait; the Dedicated Power a character held taken off as their Traits are brought up to date",
     [R.OPTIONAL_RULE_KEYS.includes("greaterEnhancement"), read("traits", "index.json").includes("dedicated-power"),
-      RT.includes('const RETIRED_TRAITS = Object.freeze(["greater-enhancement-dedicated-power"]);'), RT.includes('if (retired.length) await actor.deleteEmbeddedDocuments("Item", retired);')],
+      R.RETIRED_TRAITS.includes("greater-enhancement-dedicated-power") && read("module", "transformations.mjs").includes('.sourceId)) return "retired";'), RT.includes('if (retired.length) await actor.deleteEmbeddedDocuments("Item", retired);')],
     [false, false, true, true]);
   check("Full Power Start: the Transformation Maneuver offered on the Encounter's card, once, to whoever has a Form or an Enhancement - while it is in play",
     [/if \(optionalRule\("fullPowerStart"\)\) \{\n    const \{ fullPowerStart \} = await import\("\.\/chat\.mjs"\);\n    for \(const actor of combatants\(combat\)\) await fullPowerStart\(actor, encounterCard\);/.test(CB),
       CH.includes('if (!transformationItems(actor).some(item => ["form", "enhancement"].includes(kindOf(fileOf(item))))) return;'),
-      CH.includes('reason: "Full Power Start - before anything else happens", grants: { encounterFlag: "fullPowerStart" } } });')], [true, true, true]);
+      CH.includes('grants: { encounterFlag: "fullPowerStart", apart: "fullPowerStart" } } });')], [true, true, true]);
 }
 
 // --- Earned Scaling ---------------------------------------------------------------------------------------------------------------

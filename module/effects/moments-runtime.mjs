@@ -1864,11 +1864,14 @@ async function recordUses(actor, spent, definition, context, disarmed = spent) {
     else encounter.push(key);
   }
 
-  return actor.update({
+  const recorded = await actor.update({
     "system.talentUses.round": round,
     "system.talentUses.encounter": encounter,
     "system.armedTalents": armed
   });
+  // Burst Recovery: a Burst Limit Trait triggered while in a Transcended Enhancement, or as one is entered.
+  if (!actor.dbuRehearsal && spent.some(use => burstLimitBlock(actor, use.sourceId, use))) await (await import("../transformations.mjs")).burstRecovery(actor);
+  return recorded;
 }
 
 /** Verbs that only put a choice on a card already there - Scarlet Multiplier's buttons. */

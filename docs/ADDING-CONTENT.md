@@ -119,7 +119,7 @@ Special Maneuver.
   `cardNote:` on a Modifier Maneuver is said on its Base Maneuver's card.
 - **An Optional Rule's** (`module/optional-rules.mjs`): `optionalRule: <key>` on a Transformation offers it in the Add list only while that
   rule is in play; on a Maneuver, lists it only then (Burst of Power).
-- **A Trait the rules no longer have:** its file deleted and its id in race-traits.mjs `RETIRED_TRAITS` - taken off whoever holds it, at the next version.
+- **A Trait the rules no longer have:** its file deleted and its id in optional-rules.mjs `RETIRED_TRAITS` - taken off whoever holds it, at the next version.
 - **Choices a Transformation asks** (Monster Form's Attribute, Aspect, Saves): `choice1: key | Label | value=Label; ...` in its header,
   shown on its row. Where one of its Traits is the one that asks them, `choicesOn: <that Trait's id>` moves them to that Trait's pencil
   (its Options tab), marked there till made.

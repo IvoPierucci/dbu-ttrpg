@@ -386,7 +386,7 @@ function applyRequest(request) {
       const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
       if (!attack?.result?.targets || attack.result.wound) return;
       return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result, targets: attack.result.targets.map(entry =>
-        ((entry.uuid === request.uuid) ? { ...entry, defenceWager: request.wager, defenceFoundation: request.foundation || entry.defenceFoundation,
+        (((entry.uuid === request.uuid) && !entry.flareWagered) ? { ...entry, defenceWager: request.wager, defenceFoundation: request.foundation || entry.defenceFoundation,
           flareWagered: true, counterWound: request.counterWound ?? null } : entry)) } });
     }
     // What the one hit spent on being hit, in Apply effects (applyHitSpends): on their line, the Damage Category worked out again.
@@ -12987,8 +12987,9 @@ async function hitPicker(message, attack, entries, initials = new Map()) {
     buttons: [
       // One hit and left at "Nothing": that is their answer - the hit taken - as Ready with nothing picked is. Not a Duel's loser, whose Hit
       // or Not hit is still to be said, nor one answered already on the card.
+      // - nor a Power Flare's, whose Ki Wager and Wound Roll are not taken back.
       { action: "confirm", label: "Done", default: true, callback: () => [...picks.values(), ...entries.filter(entry => entry.isHit && entry.usable
-        && !entry.duel && !picks.has(entry.actor.uuid) && !initials.has(entry.actor.uuid)).map(hitTaken)] },
+        && !entry.duel && !entry.flare && !picks.has(entry.actor.uuid) && !initials.has(entry.actor.uuid)).map(hitTaken)] },
       { action: "cancel", label: "Cancel" }
     ],
     rejectClose: false
@@ -13001,6 +13002,20 @@ async function hitPicker(message, attack, entries, initials = new Map()) {
  */
 async function rollFlareNow(message, attack, choice) {
   const { actor, entry } = choice;
+  // As the card stands now, not as the window opened: rolled already, by whoever else had it open - once, and paid once.
+  const now = message.getFlag(SCOPE, ATTACK_FLAG);
+  if (flaring.has(`${message.id}:${actor.uuid}`) || targetResult(now ?? attack, actor.uuid)?.flareWagered) return true;
+  if (now?.result?.wound) return false;
+  flaring.add(`${message.id}:${actor.uuid}`);
+  try {
+    return await rollFlare(message, attack, choice, { actor, entry });
+  } finally {
+    flaring.delete(`${message.id}:${actor.uuid}`);
+  }
+}
+const flaring = new Set();
+
+async function rollFlare(message, attack, choice, { actor, entry }) {
   const wager = Math.min(choice.wager, maxKiWager(actor));
   if ((wager > 0) && !await payEffectKi(actor, wager, { reason: "the Ki Wager" })) return false;
   const counterWound = await flareWound(actor, fromUuidSync(attack.attackerUuid ?? ""), attack, { ...entry.own, defenceWager: wager,
@@ -14435,6 +14450,11 @@ async function cancelInstant(message, actor, response) {
   const maneuver = getManeuver(response.maneuverId);
   if (maneuver) await refundManeuverCost(actor, maneuver);
   requestEdit(message, { type: "cancel", actorUuid: response.actorUuid });
+}
+
+/** What marks an offer taken: whose it is - and which, one that is no part of another trigger of theirs on the same card (`grants.apart`). */
+function offerMark(offer) {
+  return offer.grants?.apart ? `${offer.actorUuid}|${offer.grants.apart}` : offer.actorUuid;
 }
 
 /** Flag holding a Skill Clash's two sides. */
@@ -17021,8 +17041,8 @@ function renderOutOfSequence(message, html) {
       // One Out-of-Sequence Maneuver per trigger, and each of these is somebody's own
       // trigger: four defenders who each chose Cross Counter each struck back, and an
       // Exploit provoked for every adjacent Opponent is an opening each of them saw.
-      if (!taken.includes(offer.actorUuid) && !dodged) desperateButton(message, offer, item);
-      if (!taken.includes(offer.actorUuid) && actor?.isOwner && !["pending", "won"].includes(dodged)) {
+      if (!taken.includes(offerMark(offer)) && !dodged) desperateButton(message, offer, item);
+      if (!taken.includes(offerMark(offer)) && actor?.isOwner && !["pending", "won"].includes(dodged)) {
         const use = document.createElement("button");
         use.type = "button";
         use.className = "dbu-oos-button";
@@ -17038,9 +17058,7 @@ function renderOutOfSequence(message, html) {
   }
 
   if (taken.length) {
-    const names = taken
-      .map(uuid => fromUuidSync(uuid)?.name)
-      .filter(Boolean);
+    const names = [...new Set(taken.map(mark => fromUuidSync(String(mark).split("|")[0])?.name).filter(Boolean))];
     const note = document.createElement("div");
     note.className = "dbu-settled-note";
     note.textContent = names.length
@@ -28801,7 +28819,8 @@ export async function fullPowerStart(actor, card) {
   const { fileOf, kindOf, transformationItems } = await import("./transformations.mjs");
   if (!transformationItems(actor).some(item => ["form", "enhancement"].includes(kindOf(fileOf(item))))) return;
   return requestEdit(card, { type: "offer", offer: { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "transformation",
-    maneuverName: "Transformation", reason: "Full Power Start - before anything else happens", grants: { encounterFlag: "fullPowerStart" } } });
+    maneuverName: "Transformation", reason: "Full Power Start - before anything else happens",
+    grants: { encounterFlag: "fullPowerStart", apart: "fullPowerStart" } } });
 }
 
 /** Tremendous Lord (4): Namekian Biology (3)'s Healing Surge used - "immediately afterwards you may use the Transformation Maneuver". */
@@ -34281,7 +34300,10 @@ async function takeOffer(message, actor, offer) {
   if (offer.frequentFlyer) return takeFrequentFlyer(message, actor);
   // The Transformation Maneuver handed over (Tremendous Lord (4), Switch to a Hero, Full Power Start): through its own door, its window and its
   // Stress Test - here it was only a card, nothing entered.
-  if (offer.oneOf || getManeuver(offer.maneuverId ?? "")?.transforms) return takeOneOf(message, actor, offer.oneOf ?? { id: offer.maneuverId }, offer.grants);
+  // Not one that carries what granted it (`ownOutOfSequence` - Unleash Your Power (1)'s `enteringThrough`): below, its own way.
+  if (offer.oneOf || (!offer.ownOutOfSequence && getManeuver(offer.maneuverId ?? "")?.transforms)) {
+    return takeOneOf(message, actor, offer.oneOf ?? { id: offer.maneuverId }, offer.grants, offerMark(offer));
+  }
   // The Empower at whoever called for it, as if so many Actions were spent (allyEmpowers).
   if (offer.empowerAs) {
     const { empowerAs } = await import("./use-maneuver.mjs");
@@ -38246,7 +38268,8 @@ function strikeParts(attacker, attack) {
     ...maneuverStrikeParts(attacker, attack),
     ...techniqueStrikeParts(attacker, attack),
     // Power Burst: "ignoring the penalties to your Strike Roll from the Muscle Penalty".
-    ...(attack.technique?.noMusclePenalty ? [] : musclePenalty(attacker)),
+    // Of the stacks held alone: Power Burst's own bring none ("of any Super Stacks gained through this effect").
+    ...musclePenalty(attacker),
     // Left off entirely rather than shown at nothing: a row saying Diminishing Offense
     // took nothing off is a row a reader has to work out the meaning of, and the rule is
     // that it does not apply rather than that it applies and comes to zero.
@@ -40277,7 +40300,8 @@ export function woundLeftHtml(message, attack, attacker, offers) {
     const damage = (actor && maySeeRolls(actor)) ? `${hitDamagePreview(actor, attack, own, muscle ? { muscle: muscleSoak, directHit: true } : {}).line}${barrier}`
       : '<span class="dbu-roll-dim" data-tooltip="Their Soak and Damage Reduction are not yours to see - you are not their Observer">its Damage on their card</span>';
     // Their Power Flare, rolled already: what this Wound Roll has to reach - they win only by beating it.
-    const flared = own.counterWound ? `<div class="dbu-ww-sub">${esc(`Power Flare: ${own.counterWound.total} - below it, no Damage`)}</div>` : "";
+    const flared = own.counterWound ? `<div class="dbu-ww-sub">${esc((actor && maySeeRolls(actor)) ? `Power Flare: ${own.counterWound.total} - below it, no Damage`
+      : "Power Flare: rolled - below it, no Damage")}</div>` : "";
     return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>${flared}
       <div class="dbu-ww-sub"><span class="dbu-ww-cat">${from}${esc(to)}${(from && (own.defense === "guard")) ? " (Guard)" : ""}</span> Category &middot; ${damage}</div></div>`;
   }).join("");
@@ -44683,7 +44707,8 @@ function partyButtons(message, attack, container) {
     }
     if ((slots["party.reduction"] === true) && (holder.getFlag?.(SCOPE, "partyReductionRound") !== roundKey())) {
       for (const target of attackTargets(attack).filter(entry => (entry.uuid !== holder.uuid) && allies.some(ally => ally.uuid === entry.uuid))) {
-        if ((attack.partyReduction ?? []).some(entry => entry.uuid === target.uuid)) continue;
+        // Another's Party Tactics - not what else is kept there, by its own name (Full Metal Body, Petrification Plating...).
+        if ((attack.partyReduction ?? []).some(entry => (entry.uuid === target.uuid) && !entry.label)) continue;
         button(`Party Tactics: ${target.name}'s Damage Reduction 3(T) - ${holder.name}`, "A stack of Tension, once a Round.", async () => {
           await setResource(holder, "tension", (Number(holder.system.resources?.tension?.stacks) || 0) - 1);
           await holder.setFlag(SCOPE, "partyReductionRound", roundKey());
@@ -46933,8 +46958,8 @@ async function stressOneMore(actor, into) {
 export async function enhancementSwap(card, actor, left = []) {
   if (!card || (actor?.system?.effects?.slots?.["transform.enhancementSwap"] !== true) || (actor.getFlag?.(SCOPE, "enhancementSwapRound") === roundKey())) return;
   const T = await import("./transformations.mjs");
-  const was = left.find(item => T.kindOf(T.fileOf(item)) === "enhancement");
-  const into = was ? `enhancement not:${was.system.transformationId}` : "";
+  const was = left.filter(item => T.kindOf(T.fileOf(item)) === "enhancement").map(item => item.system.transformationId);
+  const into = was.length ? `enhancement not:${was.join(",")}` : "";
   if (!into || !T.intoOpen(actor, into)) return;
   return requestEdit(card, { type: "offer", offer: { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "transformation", maneuverName: "Transformation",
     reason: "Enhancement Swap - into another Enhancement", oneOf: { id: "transformation", into, intoBy: "Enhancement Swap" }, grants: { roundFlag: "enhancementSwapRound" } } });
@@ -47000,8 +47025,9 @@ async function stressTestFailed(actor, failed = null, leftIds = null, leftStates
   const keepForm = falling ? T.originalFormOf(actor.items.filter(each => each.id !== falling.id)) : null;
   const lost = T.transformationsInUse(actor).filter(item => (T.kindOf(T.fileOf(item)) !== "awakening")
     && !T.aspectsOf(item, actor.items).some(aspect => aspect.id === "natural") && (item.id !== keepForm?.id));
-  const states = lost.length ? await T.leaveTransformations(actor, lost.map(item => item.id)) : [];
-  if (Array.isArray(leftStates)) leftStates.push(...(states ?? []));
+  const before = { states: { ...(actor.system.states ?? {}) }, timed: [...(actor.system.timed ?? [])] };
+  const states = lost.length ? (await T.leaveTransformations(actor, lost.map(item => item.id)) ?? []) : [];
+  if (Array.isArray(leftStates)) leftStates.push(...states, ...T.statesTaken(before, actor.system.states ?? {}, states, lost[0]?.id));
   if (Array.isArray(leftIds)) leftIds.push(...lost.map(item => item.id));
   return lost.map(item => item.name);
 }
@@ -47038,7 +47064,7 @@ async function unsettleStress(made) {
   const back = (made.done.leftIds ?? []).filter(id => actor.items.get(id));
   if (back.length) await actor.updateEmbeddedDocuments("Item", back.map(id => ({ _id: id, "system.active": true })));
   // And the States had with them (transformations.mjs releaseStates).
-  if (back.length) await T.restoreStates(actor, (made.done.leftStates ?? []).filter(entry => back.includes(entry.transformation)));
+  if (back.length) await T.restoreStates(actor, (made.done.leftStates ?? []).filter(entry => back.includes(entry.transformation || entry.takenWith)));
 }
 
 /** And the other outcome given: passed, entered (or stayed in); failed, Stress Exhaustion and what it leaves. Said on its card. */
@@ -50147,7 +50173,7 @@ export async function markGiver(actor, key, amount, context = {}) {
 }
 
 /** One of those taken: the Maneuver out of sequence; made, the rest go. */
-async function takeOneOf(message, actor, oneOf, grants = {}) {
+async function takeOneOf(message, actor, oneOf, grants = {}, mark = actor.uuid) {
   if (grants?.roundFlag && (actor.getFlag?.(SCOPE, grants.roundFlag) === roundKey())) {
     ui.notifications.warn(`${actor.name}: already used this Combat Round.`);
     return null;
@@ -50162,7 +50188,7 @@ async function takeOneOf(message, actor, oneOf, grants = {}) {
       determined: Boolean(oneOf.determined) });
   if (used && grants?.encounterFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${grants.encounterFlag}`]: game.combat?.id ?? "none" });
   if (used && grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${grants.roundFlag}`]: roundKey() });
-  if (used) requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
+  if (used) requestEdit(message, { type: "offerTaken", actorUuid: mark });
   return used;
 }
 

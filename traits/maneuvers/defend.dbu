@@ -41,7 +41,10 @@ text: >
   * Cross Counter [0]: Your Opponent uses their Attacking Maneuver as usual, but
     your Defense Value is halved. Immediately after the Attacking Maneuver’s Clash
     is resolved, make a Basic Attack Maneuver as an Out-of-Sequence Maneuver against
-    that same Opponent.
+    that same Opponent. If an Opponent is Defeated or knocked through a Health
+    Threshold by your Attacking Maneuver, apply none of the changes (becoming
+    Defeated, doing a Steadfast Check, etc) and trigger no effects in response to this
+    until the initial Attacking Maneuver is completed.
   * Guard [8(bT)]: You forgo your Dodge Roll for the Attacking Maneuver’s Clash.
     When calculating your Damage from this Attacking Maneuver, the Dice Score of the
     Wound Roll is halved and its Damage Category is reduced by 1 Category. Increase

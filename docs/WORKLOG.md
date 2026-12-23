@@ -88,17 +88,22 @@ there without being on the list is here too. Each is pinned in tests/rules-updat
 - [x] Arboreal, Punching Up, Counter Elemental, Possess with Overtaken, Companion and Researcher
 - [x] Giant Form's Growth, Absorption's "(except a Subrace Trait)", Throwing Technique: words alone, already so here
 - [x] Not on the list, changed on the site: Treatment, Sudden Blast, Weapon Seal, Cerealian Genes (2), Ferocious Assault (2), Need for Revenge (1), the Torch, the
-  Saibamen's Techniques; From Goop (2), Power Burst, Limited Line, Extension Attack: words alone
+  Saibamen's Techniques; Power Burst (the Muscle Penalty of the stacks held stays); From Goop (2), Limited Line, Extension Attack: words alone
 - [x] Enraged leaves the Raging State - its header `leavesStates: raging`; Boiling Rage and Seething Fury with it, inheriting Explosive Fury
 - [x] Robots: Lifeless Weapon's 2 Cybernetic Traits (`grantsOther: cybernetic`), Full Metal Body (4)'s Damage Reduction (chat.mjs metalButtons)
-- [x] Greater Enhancement gone (race-traits.mjs `RETIRED_TRAITS`); Full Power Start; the Minor Optional Rules in the site's order; Big Life Pool
+- [x] Greater Enhancement gone (optional-rules.mjs `RETIRED_TRAITS`); Full Power Start; the Minor Optional Rules in the site's order; Big Life Pool
 - [x] Mecha Mimicry, moved to the Homebrew Zone: kept, named "(Homebrew)" (`homebrew: yes` on a Factor)
-- [x] Stress Test rules: checked line by line against the site's Transformation Rules, already so - but "You cannot enter any Form or Enhancement while your Ki Points
+- [x] Stress Test rules, line by line against the site's Transformation Rules: those used together add half the others' Requirement rounded up (it was down); Burst
+  Recovery, which was never built (transformations.mjs burstRecovery); "You cannot enter any Form or Enhancement while your Ki Points
   are 0", said now in the Transformation window
 - [x] Power Flare's Wound Roll before the attacker's - made as its Ki Wager is set in Apply effects (chat.mjs rollFlareNow, flareWound), the attacker's waiting on it
 - Not in the system, nothing to change: Combat Enthusiast (5), Crusher Form, Whimsical, Dragon and Primal Class Up, Xeno Super Saiyan 4 Elites, the Saibaking's Saiba
   Minions, Mushin, Absorbed Power's Burst Limit, Dragon's Blessing (6), Ajisa Namekians, Pure Resolve, Energy Consumption's Grand Trigger
 - [x] Enhancement Swap, the one Talent of the site's page that was missing (the first list's "new Talent in Enhancement Swap")
+- Known and left as they were, said in their files: Seething Fury's Burst Limit (Overwhelm on the Wound again), Elemental Infusion's Multi-Profile outside Signature
+  Techniques, Extending Weapon (4), Mystic Attack (3)'s movement
+- [ ] Cross Counter's last sentence ("apply none of the changes ... until the initial Attacking Maneuver is completed"), on the site and not in ours: its words are in
+  the Defend Maneuver now; keeping to it is the table's - deal the Cross Counter's Damage once the first attack is done. Offered to the owner
 - **Absolute Evasion** (the new Dodging Talent): not on the site's Talents page yet (2026-12-23) - waiting on its text
 
 ### Waiting on a rules text from the owners

@@ -314,6 +314,7 @@ The owner's list, the texts from the site. Not confirmed one by one:
 - **Companion and Researcher**: tied with another Attribute still counts as the highest (the owner's); tied with each other, neither applies ("is higher than").
 - **The Saibamen's Techniques** cost the Ki the rules make of them, 11(T) each, not the 13(T) and 9(T) listed - the owner's ruling on the first list's Bomb.
 - **Mecha Mimicry**, moved to the site's Homebrew Zone: not taken out - listed as "(Homebrew)", allowed or not the table's.
+- **Explosive Fury (5)**, "leave the Raging State": all of it, even what another Transformation still in use gives (Furious Form's Innate State) - as written.
 - **The Torch**, "if the Light Level is lower than 1": asked on the Level everything else leaves; a second Torch raises it again only if it is still lower than 1.
 
 ## A Maneuver's Options (the owner's, 2026-12-19)
@@ -536,7 +537,7 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   of them all, the Form at its most Higher Scales (enteringTier, my reading).
 - **A Transformation above your Tier of Power** (the owner's, 2026-12-11): shown greyed with its warning in the Transformation window -
   whoever wants to enter it anyway may.
-- **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded down**. Only one Burst Limit per
+- **Stacking:** the higher Stress Test Requirement plus half the other's, **rounded up** (the site's text since 2026-12-23; it said nothing before, and was rounded down). Only one Burst Limit per
   Encounter in total.
 - **Divine Ki Points start full** (the owner's, 2026-12-22): for everybody, whichever way God Ki is entered or its Transformation put in use, and full again as each Combat
   Encounter begins - not as one ends; what is spent stays spent till then.
@@ -801,7 +802,7 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   - Draining in God Ki: half of the Ki Points really lost, rounded down; none where it takes Life Points instead.
   - Surging left as the Encounter ends: no Fatigued.
 - **Built from what was the table's (2026-12-22) - *my readings*:**
-  - Explosive Fury (5) is settled once the turn's card is answered - or at your first Maneuver, or the turn's end, where it is not.
+  - Explosive Fury (6) is settled once the turn's card is answered - or at your first Maneuver, or the turn's end, where it is not.
   - "No other Character has taken their turn yet" (Sparking Limit Break (5)): a Defeated Character's place, passed over, is no turn taken.
   - Desperate Hero (4) leaves you at the Threshold's own line less 1 (Critical at 139: 138), and comes after any other cut of the same Damage (this
     last confirmed by the owner, 2026-12-22).

@@ -6923,8 +6923,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // The Possess Maneuver: "Minions: Non-Minion" - a Character targeted within your Melee Range; its Clash.
   if (maneuver.id === "possess") {
     // "If you have the Overtaken Awakening, you cannot use this Special Maneuver" - the one it would give.
-    const { transformationItems } = await import("./transformations.mjs");
-    const overtaken = transformationItems(actor).find(item => item.flags?.["dbu-ttrpg"]?.sourceId === getTrait(maneuver.id)?.givesAwakening);
+    const overtaken = (await import("./transformations.mjs")).heldTransformation(actor, getTrait(maneuver.id)?.givesAwakening ?? "");
     const refused = actor.system?.minion ? `${actor.name} is a Minion: the Possess Maneuver is not theirs.`
       : overtaken ? `${actor.name} has the ${overtaken.name} Awakening: the Possess Maneuver is not theirs.`
       : !aimedFirst ? "Target a Character first."

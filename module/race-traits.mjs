@@ -25,6 +25,7 @@ import { addRacialTrait, answered, changeChoice, changeRacialOption, emptyGrantR
   minionRacialUnfit, optionGroupsOf, ownedRacialTraits, racialFactor, factorName, racialItemFrom, racialTraitFiles, racialTraitUnfit, removeRacialTrait,
   replacedTraitOf, traitPage, traitPageable, unansweredOf } from "./racial.mjs";
 import { askPages } from "./race-window.mjs";
+import { RETIRED_TRAITS } from "./optional-rules.mjs";
 
 const SCOPE = "dbu-ttrpg";
 
@@ -578,9 +579,6 @@ export async function refreshRaceTraits(actor) {
   await syncRaceTraits(actor);
   return removed;
 }
-
-/** Traits the rules no longer have, their files gone: taken off whoever holds one - the Dedicated Power Greater Enhancement gave (2026-12-23). */
-const RETIRED_TRAITS = Object.freeze(["greater-enhancement-dedicated-power"]);
 
 /**
  * Every Racial Trait the character has - its race's, a Factor's, an Other Trait - its script made again from its file (racial.mjs

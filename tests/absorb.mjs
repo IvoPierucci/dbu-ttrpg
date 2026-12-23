@@ -211,7 +211,7 @@ function source(name) {
     CHAT.includes("const taken = takenOffers(message);\n  await message.setFlag(SCOPE, "
       + "OOS_TAKEN_FLAG, [...new Set([...taken, actorUuid])]);"), true);
   check("and an offer is only usable by somebody who has taken none",
-    CHAT.includes("if (!taken.includes(offer.actorUuid) && actor?.isOwner && ![\"pending\", \"won\"].includes(dodged)) {"), true);
+    CHAT.includes("if (!taken.includes(offerMark(offer)) && actor?.isOwner && ![\"pending\", \"won\"].includes(dodged)) {"), true);
   check("taking one marks the card",
     CHAT.includes('requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });'), true);
 }

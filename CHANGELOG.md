@@ -21,6 +21,9 @@ The site's rules update of December 2026, its texts taken from the site:
 - Leaving **Enraged** (Boiling Rage, Seething Fury) leaves the Raging State, every level of it.
 - **Robots**: Lifeless Weapon gives 2 Cybernetic Traits, chosen on its pencil (a Robot already made has them to choose). Full Metal Body (4): once a Round, half your Might, rounded up, as Damage
   Reduction against an attack that hit you, with no Power spent.
+- **Burst Recovery**: a Burst Limit used in a Transcended Enhancement gives back half your Maximum Ki Points. Transformations used together add half of the other's Stress Test Requirement **rounded
+  up**.
+- **Power Burst**: only the Super Stacks it gives bring no Muscle Penalty; those you had keep theirs.
 - The Transformation window says when your Ki Points are 0: no Form nor Enhancement may be entered then.
 - **Mecha Mimicry** is listed as Homebrew, as the site has it now.
 - **Possess** cannot be used by whoever has the Overtaken Awakening.

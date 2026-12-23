@@ -577,7 +577,7 @@ check("Flight Ranks read off the character",
      SHEET.includes("if ((data.system.records === \"ingenuity\") && !made) {"),
      SHEET.includes("return this.giveGear(definition);")], [true, true, true]);
   check("the retry is the same Create - no use counted on it",
-    CHAT.slice(CHAT.indexOf("async function settleCreate("), CHAT.indexOf("function renderCurePoison(")).includes("adventureUses"),
+    CHAT.slice(CHAT.indexOf("async function settleCreate("), CHAT.indexOf("\n}\n", CHAT.indexOf("async function settleCreate("))).includes("adventureUses"),
     false);
   check("in the index", INDEX_A.traits.includes("adventuring/create.dbu"), true);
 

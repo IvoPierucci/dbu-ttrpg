@@ -10,6 +10,10 @@
  * Rules.
  */
 
+/** Traits the rules no longer have, their files gone - the Dedicated Power Greater Enhancement gave (2026-12-23): nothing from one still held
+ * (transformations.mjs), and taken off as its character's Traits are brought up to date (race-traits.mjs). */
+export const RETIRED_TRAITS = Object.freeze(["greater-enhancement-dedicated-power"]);
+
 export const OPTIONAL_RULES_SETTING = "optionalRules";
 const SCOPE = "dbu-ttrpg";
 

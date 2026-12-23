@@ -146,22 +146,35 @@ const blocks = id => compile(getTrait(id).script).program.blocks.filter(b => b.m
 
 // --- Possess: not with what it gives ---------------------------------------------------------------------------------------------
 check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("possess").givesAwakening, getTrait("possess").text.includes("If you have the Overtaken Awakening, you cannot use this Special Maneuver."),
-  USE.includes("const overtaken = transformationItems(actor).find(item => item.flags?.[\"dbu-ttrpg\"]?.sourceId === getTrait(maneuver.id)?.givesAwakening);")],
-  ["overtaken", true, true]);
+  USE.includes('.heldTransformation(actor, getTrait(maneuver.id)?.givesAwakening ?? "");')], ["overtaken", true, true]);
+{
+  const T = await import(modUrl("transformations.mjs"));
+  const has = id => ({ items: [{ id: "t", type: "transformation", sort: 0, system: { transformationId: id } }] });
+  check("whoever has the Overtaken Awakening, told by its Item", [T.heldTransformation(has("overtaken"), "overtaken")?.id, T.heldTransformation(has("zenkai"), "overtaken"), T.heldTransformation(has("zenkai"), "")], ["t", null, null]);
+  // A Stress Test failed in Enraged and passed again: the Raging taken whole comes back - its Transformation's level, a clocked one, one with neither.
+  const clock = { kind: "state", key: "raging", edge: "end", levels: 1 };
+  check("States taken whole as a Transformation was left: what its own clock did not give, kept to be put back",
+    [T.statesTaken({ states: { raging: 3, mindful: 1 }, timed: [clock] }, { mindful: 1 }, [{ key: "raging", levels: 1 }], "E"), T.statesTaken({ states: { raging: 1 }, timed: [] }, {}, [{ key: "raging", levels: 1 }], "E")],
+    [[{ ...clock, takenWith: "E" }, { kind: "state", key: "raging", levels: 1, takenWith: "E", noClock: true }], []]);
+}
 
 // --- Power Flare: its Wound Roll before the attacker's -------------------------------------------------------------------------------
 {
   const log = [];
-  const flare = pays => new Function("maxKiWager", "payEffectKi", "flareWound", "fromUuidSync", "requestEdit", "attackSettles", "targetResult",
-    `${source(CHAT, "rollFlareNow")}\nreturn rollFlareNow;`)(() => 12, async (actor, ki) => { log.push(`paid ${ki}`); return pays; },
+  const flare = pays => new Function("maxKiWager", "payEffectKi", "flareWound", "fromUuidSync", "requestEdit", "attackSettles", "targetResult", "SCOPE", "ATTACK_FLAG",
+    `const flaring = new Set();\n${source(CHAT, "rollFlareNow")}\n${source(CHAT, "rollFlare")}\nreturn rollFlareNow;`)(() => 12, async (actor, ki) => { log.push(`paid ${ki}`); return pays; },
     async (target, attacker, attack, own) => { log.push(`rolled ${own.defenceFoundation} ${own.defenceWager} ${own.concentratedFlare}`); return { total: 30 }; },
-    uuid => ({ uuid }), async (message, edit) => { log.push(edit); }, async () => {}, () => null);
+    uuid => ({ uuid }), async (message, edit) => { log.push(edit); }, async () => {}, (attack, uuid) => attack?.lines?.[uuid] ?? null, "x", "y");
+  const card = lines => ({ id: "m", getFlag: () => ({ lines, result: {} }) });
   const choice = () => ({ actor: { uuid: "D" }, wager: 9, spends: { flareDouble: true }, entry: { flare: true, own: { defense: "powerFlare", defenceFoundation: "magic" } } });
-  const [paid, unpaid] = [await flare(true)({}, { attackerUuid: "A" }, choice()), await flare(false)({}, { attackerUuid: "A" }, choice())];
+  const [paid, unpaid] = [await flare(true)(card(), { attackerUuid: "A" }, choice()), await flare(false)(card(), { attackerUuid: "A" }, choice())];
+  const said = log.length;
+  check("rolled already, by whoever else had the window open: neither paid nor rolled again", [await flare(true)(card({ D: { flareWagered: true } }), { attackerUuid: "A" }, choice()), log.length - said], [true, 0]);
+  check("nor by the picker's Done for one nobody chose for", CHAT.includes("&& !entry.duel && !entry.flare && !picks.has(entry.actor.uuid)"), true);
   check("its Ki Wager not paid: nothing rolled", [paid, unpaid, log.pop()], [true, false, "paid 9"]);
   check("Power Flare: the Ki Wager paid, its Wound Roll made with it, then, and written on its line",
     log, ["paid 9", "rolled magic 9 true", { type: "flareWager", uuid: "D", wager: 9, foundation: "magic", counterWound: { total: 30 } }]);
-  const card = CHAT.slice(CHAT.indexOf("    ${followUpRows(attack)}\n"), CHAT.indexOf("    ${absorbRow(attack)}"));
+  const rows = CHAT.slice(CHAT.indexOf("    ${followUpRows(attack)}\n"), CHAT.indexOf("    ${absorbRow(attack)}"));
   check("at once as Apply effects is confirmed, not kept till the attacker's Wound; what is left of the answer kept as any",
     [CHAT.includes("    if (!await rollFlareNow(message, attack, choice)) return;\n    choice.wager = null;"),
      CHAT.indexOf("if (!await rollFlareNow(message, attack, choice)) return;\n    choice.wager") < CHAT.indexOf('await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid'),
@@ -169,7 +182,7 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
   check("the attacker's Wound waits on it and takes it as rolled - made then only where nobody answered; its row above theirs",
     [source(CHAT, "hitAwaits").includes('if ((own.defense === "powerFlare") && !own.flareWagered) return true;'),
      CHAT.includes("const counterWound = own.counterWound ?? (defence.answersWound ? await flareWound(target, attacker, attack, own) : null);"),
-     card.indexOf("flareRows") < card.indexOf('attackSide("Wound"')], [true, true, true]);
+     rows.indexOf("flareRows") < rows.indexOf('attackSide("Wound"')], [true, true, true]);
 }
 
 // --- The Transformation Maneuver handed over on a card: its own door ------------------------------------------------------------------
@@ -181,7 +194,7 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
   await take({}, { uuid: "A", name: "A", getFlag: () => "c0" }, { id: "transformation" }, { encounterFlag: "fullPowerStart" });
   await take({}, { uuid: "A", name: "A", getFlag: () => "c1" }, { id: "transformation" }, { encounterFlag: "fullPowerStart" });
   check("offered on a card, the Transformation Maneuver is used - its window, once an Encounter - not merely posted",
-    [log, CHAT.includes('if (offer.oneOf || getManeuver(offer.maneuverId ?? "")?.transforms) return takeOneOf(message, actor, offer.oneOf ?? { id: offer.maneuverId }, offer.grants);')],
+    [log, CHAT.includes('if (offer.oneOf || (!offer.ownOutOfSequence && getManeuver(offer.maneuverId ?? "")?.transforms)) {')],
     [["transformation", { "flags.dbu-ttrpg.fullPowerStart": "c1" }, "offerTaken", "warned"], true]);
 }
 
@@ -204,6 +217,21 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
   check("(2): 1 more on the Stress Test where it makes it, into an Enhancement, once an Encounter",
     [CHAT.includes("if ((roll.total + 1 >= into.requirement) && await stressOneMore(actor, into)) return entered();"),
      source(CHAT, "stressOneMore").includes('if (!item || (T.kindOf(T.fileOf(item)) !== "enhancement")) return false;')], [true, true]);
+}
+
+// --- Burst Recovery, stacked Stress Tests rounded up ---------------------------------------------------------------------------------
+{
+  const T = await import(modUrl("transformations.mjs"));
+  const enhancement = getTrait("drunken-fist") ? "drunken-fist" : "enraged";
+  const run = async (transcended, ki) => {
+    const actor = { name: "A", system: { ki }, items: [{ id: "e", type: "transformation", sort: 0, system: { transformationId: enhancement, active: true, transcended } }],
+      update: async changes => { actor.system.ki.value = changes["system.ki.value"]; } };
+    return [await T.burstRecovery(actor), actor.system.ki.value];
+  };
+  check("Burst Recovery: half the Maximum Ki Points in a Transcended Enhancement, none past the Maximum, none out of one",
+    [await run(true, { value: 10, max: 101 }), await run(true, { value: 80, max: 100 }), await run(false, { value: 10, max: 100 })], [[50, 60], [20, 100], [0, 10]]);
+  check("on any Burst Limit used, never in a window's rehearsal", read("module", "effects", "moments-runtime.mjs")
+    .includes("if (!actor.dbuRehearsal && spent.some(use => burstLimitBlock(actor, use.sourceId, use))) await (await import(\"../transformations.mjs\")).burstRecovery(actor);"), true);
 }
 
 // --- Mecha Mimicry, Homebrew now ----------------------------------------------------------------------------------------------------
