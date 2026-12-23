@@ -48073,6 +48073,13 @@ function renderAttack(message, html) {
   spiritualStrikeButtons(message, attack, container);
   // The Duel Clashes: a wager from each who is in it, then the roll.
   if (!result && duelRunning(attack)) duelButtons(message, attack, container);
+  // Somebody else its target, before it is rolled - here, for a card not rolled yet is done with below: Human Shield (2)'s, targeted while holding someone
+  // - them in your place, a Grapple Check first -; Petite's; an adjacent Ally's place taken (Chosen by Durability (5)).
+  if (!result && !duelRunning(attack)) {
+    humanShieldButtons(message, container, attack);
+    petiteSwapButtons(message, container, attack);
+    stepInButtons(message, container, attack);
+  }
 
   // The attacker prepares their Strike before anything is rolled. The button doubles
   // as their confirmation, since the exchange waits on everyone having finished.
@@ -48166,10 +48173,6 @@ function renderAttack(message, html) {
   brawlerButtons(message, container, attack);
   // Suplex (2): a Powered or Crushing attack at the one you hold, on the ground - their Ground Collision.
   suplexButton(message, container, attack);
-  // Human Shield (2): targeted while holding someone - them in your place, a Grapple Check first.
-  humanShieldButtons(message, container, attack);
-  petiteSwapButtons(message, container, attack);
-  stepInButtons(message, container, attack);
   // Tremendous Warrior (2): a miss at one Punching Down would have reached - its dice anyway.
   tremendousButtons(message, container, attack);
   // Power of the Weak (5), (6): a Bonded Ally hitting or hit - Ki on the Wound Roll or their Soak Value, before it is rolled.

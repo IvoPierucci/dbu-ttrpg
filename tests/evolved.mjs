@@ -403,11 +403,19 @@ const part = (actor, slot, source) => (actor.system.effects.slots[slot]?.parts ?
 // --- Pinned: what is drawn on cards, which no harness here reaches ---------------------------------------------------------------------------------
 {
   const CH = read("module", "chat.mjs"), UM = read("module", "use-maneuver.mjs");
+  // A card not rolled yet stops at "The attacker prepares their Strike": what is there only before the roll and drawn after that was never seen
+  // (Human Shield (2)'s, Petite's and an Ally's place taken, 2026-12-23).
+  const drawn = CH.slice(CH.indexOf("\nfunction renderAttack(")), stops = drawn.indexOf("// The attacker prepares their Strike before anything is rolled."), after = drawn.slice(stops, drawn.indexOf("\n}\n"));
+  const unseen = [...new Set([...after.matchAll(/^  (\w+)\(message, /gm)].map(found => found[1]))].filter(name => {
+    const at = CH.search(new RegExp(`^(?:export )?(?:async )?function ${name}\\(`, "m"));
+    return (at >= 0) && /\n  if \((?:!attack \|\| )?attack\??\.result(?: \|\||\))/.test(CH.slice(at, CH.indexOf("\n}\n", at)));
+  });
+  check("no button of an attack not rolled yet drawn past where such a card stops", [stops > 0, drawn.indexOf("stepInButtons(") < stops, unseen], [true, true, []]);
   check("a Botch or a Critical Result taken after the roll: once an Encounter each, the Botch offered on a Strike that hit too, its Energy Charge on the attack",
     [CH.includes('slot: "strike.declareBotch", roll: "Strike Roll", verb: "declareBotch", perEncounter: true'), CH.includes('slot: "wound.declareCritical", roll: "Wound Roll", verb: "declareCritical", perEncounter: true'),
       CH.includes("for (const effect of found.options.filter(each => each.wonToo)) {"), CH.includes("energyCharges: (Number(attack.energyCharges) || 0) + given.charge")], [true, true, true, true]);
   check("a flag's effect named by its own name (Frenzied Assault's Clash said \"Exploit\"), a Clash lost asked of what wins it, an Ally's place taken on an attack's card, stacks back with what is not taken",
-    [CH.includes('if (typeof slot !== "boolean") return "Exploit";'), CH.includes("|| await lostClashWon(clash, challenger, defender,"), CH.includes("  stepInButtons(message, container, attack);\n"),
+    [CH.includes('if (typeof slot !== "boolean") return "Exploit";'), CH.includes("|| await lostClashWon(clash, challenger, defender,"), CH.includes("    stepInButtons(message, container, attack);\n"),
       UM.includes("const [stack, many] = String(getTrait(maneuver.id)?.stacksCost")], [true, true, true, true]);
 }
 

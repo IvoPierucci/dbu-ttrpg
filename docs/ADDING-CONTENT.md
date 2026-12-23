@@ -209,6 +209,8 @@ Special Maneuver.
 - **The if of a header** (`grantsAspectTo`, `bonusesAdd`, `ignoresAspect`, `ignoresState`): `mastered`, `fully mastered`, `original mastered`, `original fully mastered`, `has <Aspect>`, or anything the language asks. An Option's
   file may carry `grantsAspectTo` and `bonusesAdd` too.
 - **"Ignore the 2nd effect of the X State", "the effects of the X Combat Condition":** `ignoresState: surging 2, superior 2`, `ignoresCondition: impaired` - that State's or Condition's own script must ask (`ignoresState("surging", 2)`).
+- **A Grade that asks a base Tier of Power:** `gradeBaseTier: 2 5` (the 2nd, 5+) - said, never refused. **Superior as Raging for the Raging Aspect:** `superiorAsRaging: true`, or `if <condition>`.
+  **The Apparel Bonus of your Plating 1(T) higher:** `platingBonusPerTier: 1`. **An Option chosen for good on a Trait:** `optionEffect: 5` on it (which effect asks), `optionOf: <trait id>` in each Option's file.
 - **"Increase Z by 1 for the effects of X":** `raisesZBy: <awakening id> 1`. **The base Tier of Power itself:** `baseTierPlus: 1`, and `kiCostTierLess: 1` for what Ki Point Costs are counted at.
 - **A Clash another opened, lost - "you may ... to win that Clash instead":** `[triggered/clash-lost, ..., chosen]`, `requires clashWith("cognitive", "corporeal")` (or `"might"`), its price, `clash.winInstead = true;`.
 - **What a declaration puts on its attack:** `attack.damageAttributeAgain += 1`, `attack.hits = true`, `attack.lethal = true` (never reduced), `attack.damageAttribute.agility = true`, `attack.advantage.charging-assault = true`.
