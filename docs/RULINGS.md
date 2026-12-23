@@ -450,6 +450,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   Majin (1) - my reading for the rest), and a higher Stage has the Traits it inherits. Unstoppable Legend (3) says any with an Aspect.
 - **A Null Stage counts for Stress Tests** (the owner's, 2026-12-22): Divine Acclimation adds its Stress to an Enhancement's Stress Test and gives Step-by-Step
   into a Form, as any other.
+- **Resplendent Energy (2)** (Brilliant Evolution; the owner's, 2026-12-23): an Instant of its own, 2d10(T) Ki Points with no Power Level added. "Considered a Legend Realized for all of your
+  effects" is both what raises one and what one sets off: Survivor's Plating, Emperor's Overwhelm, Fiendish Power's Pressure Check (Moment `legend-realized`).
 - **The Evolved Stages menu's** (the owner's, 2026-12-23):
   - **The Original Form is the Form an Evolved Stage is applied on top of.** Which one it is may vary, but it is always that one: "while in the Original Form for this Evolved Stage" (Power of a God,
     Power of a Demon God, Empowered Form) is the Form you are in, that Evolved Stage being one it can take and not in use.

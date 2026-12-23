@@ -537,6 +537,14 @@ check("Parasitic Transformation (5): the Basic Attack offered at the Inferior wh
   const legend = shining("", { over: 2, system: { ki: { value: 10 }, life: { value: 10 } } }); globalThis.ChatMessage = { getSpeaker: () => ({}), create: async () => null }; globalThis.Roll = class { constructor(formula) { this.formula = formula; } async evaluate() { this.total = 20; return this; } async toMessage() { said.push(this.formula); } };
   await CHAT.legendRealized(legend, { kiOnly: true });
   check("Resplendent Energy (2): 2d10(T) and no Power Level, Ki Points alone - with Maximum the Overwhelm (2)'s 2(bT) a stack", [said.at(-1), legend.system.ki.value - 10, legend.system.life.value], [`${2 * tier}d10`, 20 + 4 * base, 10]);
+  // And what a Legend Realized sets off, it does (the owner's, 2026-12-23): Emperor (4)'s Overwhelm, Survivor (3)'s Plating, Fiendish Power (5) - all on its Moment.
+  const setOff = async how => { const actor = shining("", { survivor: "power-plating", system: { ki: { value: 10 } } }), flags = actor.getFlag.bind(actor);
+    await actor.createEmbeddedDocuments("Item", [racial("emperor"), { _id: rid(), name: "Plating", type: "gear", flags: { "dbu-ttrpg": { naturalArmor: true } }, system: { equipped: true, crafted: { kind: "apparel", breakLost: 1 } } }]);
+    const automatic = REG.reactiveFor(actor).filter(entry => String(entry.program.blocks[0].moment) === "legend-realized").map(entry => entry.blockId);
+    actor.getFlag = (scope, key) => (key === "automatic") ? automatic : flags(scope, key);
+    await CHAT.legendRealized(actor, how); return [automatic.length, stacks(actor)[0], Array.from(actor.items).find(each => each.name === "Plating").system.crafted.breakLost]; };
+  check("Resplendent Energy (2) sets off what a Legend Realized does, as one does", [await setOff({ kiOnly: true }), await setOff({})], [[2, 4, 0], [2, 4, 0]]);
+  check("every effect answering Legend Realized does so on that Moment", getTraits().filter(trait => /\[triggered\/legend-realized/.test(trait.script ?? "")).map(trait => trait.id).sort(), ["emperor", "super-demon-fiendish-power", "survivor"]);
   const CH = read("module", "chat.mjs"), CB = read("module", "combat.mjs");
   check("wired: the Maneuver and Punching Down behind a knock-through or a Defeat, told to what answers it; the Damage Attribute halved; Strike against the Enemy, Wound against the Shaken",
     [CH.includes('dbuKnockedHow: { maneuverId: attack.maneuverId ?? "", punched: Boolean(own?.punchingDown) },'), (CB.match(/"knock-through", \{ \.\.\.how,/g) ?? []).length, (CB.match(/"defeat-opponent", \{ \.\.\.\(options\.dbuKnockedHow/g) ?? []).length,

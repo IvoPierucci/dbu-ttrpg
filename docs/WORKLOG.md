@@ -207,7 +207,6 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
   - "Instead of a stack of Overwhelm" is one stack for one, and only while Over-Maximum is under its 2: at its most the Overwhelm is gained. A Tail Attack with Empowered Tail (1) gives
     one of each. Automatic by default.
   - Shining Evolution (3) without the Ki Points takes nothing where another Transformation in use has Armored. "The reduction from the effects of Draining" is what Draining takes in all.
-  - Resplendent Energy (2) is an Instant of its own on the Maneuvers tab; its roll adds no Power Level, and what raises or answers Legend Realized reaches it.
   - Freezing Tactics (1) is the Unique Abilities tab's mode, as Marvelous Magic, for any type.
 
 ### The Evolved Stages menu: to confirm (2026-12-23, Ivo's Claude)
