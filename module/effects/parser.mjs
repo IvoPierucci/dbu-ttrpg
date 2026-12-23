@@ -615,7 +615,7 @@ const BARE_PREDICATES = new Set(["benefitingKiMultiplier", "basicAttackWaiting",
   // The Ally Defeated a Minion of yours made by Brood Parent (Exploiting Minions').
   "defeatedBrood",
   // The Attacking Maneuver dodged an Opponent's (Caste Combat's Knight).
-  "dodgedOpponent",
+  "dodgedOpponent", "absoluteMiss",
   // An Ally, not a Minion, within your Area of Rule (Afterlife Officials'); any Ally (Skilled Ogre's).
   "allyInAreaOfRule", "allyRuled",
   // On a Square adjacent to your Partner, an Ally (Synchronized Combatants').

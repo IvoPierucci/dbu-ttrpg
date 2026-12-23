@@ -237,6 +237,16 @@ Built from dbu-rpg.com/ultra-instinct/, the owner's link. Untested in Foundry.
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-22 (Ivo's Claude): Gali's and Sereh's other Transformations gone over** (Future Super Saiyan, Full Power, Super Saiyan 2, Full Force, True Super Saiyan God, Enraged, Saiyan
+  Pride, Oozaru, Majin Power, Whimsical Majin, Godly Powers, God-Like State, Kaioken, Super Kaioken, Autonomous Ultra Instinct, "Complete"), fifteen fights in the simulator read
+  against their texts. What was wrong is in the CHANGELOG. For whoever writes effects:
+  - `[on removed]` is read from the file of what went (registry.mjs goneEntries). Undying's was dropped: its Defeat is combat.mjs's.
+  - Moment `not-hit` (any attack that did not hit you; `dodgedOpponent`, `absoluteMiss`), after `dodged-attack` (a Dodge Roll's alone, a Cross Counter's with it).
+  - `offerDeterminedOneOf(...)`; `allow attack.determined;` now enters the State for the attack (chat.mjs determinedForAttack).
+  - A price in Ki or Divine Ki is told as spent once the block's verbs have run, and given back where the player chose nothing (moments-runtime.mjs writeStateful).
+  - `setStateLevel` keeps the State's sum and only the clocks of the levels left.
+  - Left to the table: Explosive Fury (5), Frenzied Assault (2), Directed Anger (4), Sparking Limit Break (4)(5), Desperate Hero (3)'s target and (4), Song of Hope (4), Full Power (2)'s
+    "not last Round", Rampaging's Karma, its target and its Urgent Stress Tests, Bulky ignored on entering when Mastered.
 - **2026-12-22 (Ivo's Claude):** in 0.3.73. Divine Ki Points full till touched (`divineKi.filled` "", combat.mjs divineKiTouched), filled as an Encounter begins; Progression's
   RLM, LP per PL and KP per PL; the Stamina marks on the Ki bar; a review of Fission and Planets; Character Creation checked against its page.
 - **2026-12-22 (Ivo's Claude):** in 0.3.72. Fission (fission.mjs, traits/other/fission/; the owner's link), played in the simulator. New Moments near-damage-cut and near-damage-raise

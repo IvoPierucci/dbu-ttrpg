@@ -16,7 +16,7 @@ text: >
 
 ---
 
-# (2) An Opponent's Attacking Maneuver at you dodged - not hit by it: 2(bT) Ki Points.
-[triggered/dodged-attack, effect 2]
+# (2) Not hit by an Opponent's Attacking Maneuver at you - dodged, parried: 2(bT) Ki Points.
+[triggered/not-hit, effect 2]
 requires dodgedOpponent;
 ki.value += 2(bT);

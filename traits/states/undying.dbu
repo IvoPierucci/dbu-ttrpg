@@ -24,7 +24,5 @@ combatRolls -= 1(T);
 requires atDefeat;
 life.value = 1;
 
-# (1) Left below nothing - the stored Life Points, the derived ones floored again - Defeated at once, nothing answering it
-# (chat.mjs undyingFall).
-[on removed]
-undyingFall();
+# (1) Left below nothing - the stored Life Points, the derived ones floored again - Defeated at once, nothing answering it: the Defeat's own
+# hooks (combat.mjs registerDefeatHooks, `undyingOver`).

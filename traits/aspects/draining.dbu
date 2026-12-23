@@ -17,7 +17,8 @@ text: >
 
 # At the start of each of your turns, 3(T) Ki Points a level - T the highest Tier of Power Requirement of those you are in ($topReq). Halved
 # where an effect says (`draining.half` - High Power (1)), rounded down; from the Life Points instead where one says (`draining.toLife` -
-# Withdrawn Aura (2)).
+# Withdrawn Aura (2)). In the God Ki State, half as many Divine Ki Points lost with the Ki Points lost ("you also lose Divine Ki Points equal to
+# 1/2 the amount of Ki Points lost") - rounded down.
 [automatic/start-of-turn]
 if (flagged("draining.toLife")) {
     if (flagged("draining.half")) {
@@ -28,7 +29,13 @@ if (flagged("draining.toLife")) {
 } else {
     if (flagged("draining.half")) {
         ki.value -= floor(3 * $level * $topReq / 2);
+        if (inState("god-ki")) {
+            divineKi.value -= floor(min(ki.value, floor(3 * $level * $topReq / 2)) / 2);
+        }
     } else {
         ki.value -= 3 * $level * $topReq;
+        if (inState("god-ki")) {
+            divineKi.value -= floor(min(ki.value, 3 * $level * $topReq) / 2);
+        }
     }
 }

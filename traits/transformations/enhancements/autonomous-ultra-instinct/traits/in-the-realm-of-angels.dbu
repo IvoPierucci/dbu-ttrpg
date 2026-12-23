@@ -27,8 +27,8 @@ divineKi.value -= 3(bT);
 # Instinct (2).
 [triggered/power, 1/round, effect 3]
 if (flagged("mindful.tranquilInstead")) {
-    enterState(mindful, 3, start-of-next-turn);
+    enterStateLevel(mindful, 3, start-of-next-turn);
 }
 if (!flagged("mindful.tranquilInstead")) {
-    enterState(mindful, 2, start-of-next-turn);
+    enterStateLevel(mindful, 2, start-of-next-turn);
 }

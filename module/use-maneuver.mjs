@@ -6383,7 +6383,7 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
  * and what that puts on the attack. One for a Maneuver in its sequence and an attack out of it (chat.mjs takeOffer), so that neither leaves
  * out what the other has. { declared, declaring, momentCharges, poolsBefore }.
  */
-export async function declarationTaken(actor, maneuver, targetActor, declared, { actionsSpent = 1 } = {}) {
+export async function declarationTaken(actor, maneuver, targetActor, declared, { actionsSpent = 1, holding = false } = {}) {
   // What answers it offered in a window first - God of Judgment's (chat.mjs answerDeclare).
   // Whether it is of the Glass Profile, its own or applied (askGlassApply) - Glass Genes' (`glassAttack`).
   const glassDeclared = Boolean(declared) && [declared.profile, declared.secondProfile, maneuver.secondProfile,
@@ -6404,7 +6404,10 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
     ...(glassDeclared ? { glass: true } : {}), ...(declared?.glassForced ? { glassForced: true } : {}) });
   // What its effects give back is said on its own card, each source on hover (chat.mjs gainsHtml) - not on cards of their own.
   const poolsBefore = { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
-  const declaring = await fireMoment(actor, "declare-maneuver", {
+  // The Maneuvers it offers out of sequence (offerOneOf) wait for its own card, made once it is done (`holding`: useManeuver puts them on it) - Rampaging Assault (4)'s Throw.
+  let declaring = null;
+  const held = holding ? (await import("./effects/moments-runtime.mjs")).withOffersHeld : async run => { await run(); return []; };
+  const offered = await held(async () => { declaring = await fireMoment(actor, "declare-maneuver", {
     maneuver,
     // What it was given, where it asked - Combat Recovery's Actions (`actionsSpent`).
     actionsSpent,
@@ -6413,7 +6416,7 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
     // Automatic ones read them too - Refined Control (5)'s Wound with what the window added.
     ...(declaredAdvantages ? { advantages: declaredAdvantages } : {}),
     ...(glassDeclared ? { glass: true } : {}), ...(declared?.glassForced ? { glassForced: true } : {})
-  }, { quiet: true });
+  }, { quiet: true }); });
   // What answering it put on the attack - God of Judgment's Energy Charge - within the Profile's ceiling, as any Charge.
   // Biological Weapon (4): ticked - Adaptation Points spent, asked; half as many Energy Charges.
   const bioCharges = (declared && (declaring?.slots?.["bioWeapon.charges"] === true))
@@ -6429,7 +6432,9 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
   const momentCharges = declared ? Math.max(0, Number(declaring?.slots?.["attack.energyCharges"]?.add) || 0) + counterPaid + bioCharges + bornCharges
     + (declared.glassForced ? 1 : 0) : 0;
   // Law-Defying Battle (5): "enter the Determined State for the duration of that Attacking Maneuver" - it hits automatically; no turn lost.
-  if (declared && (declaring?.slots?.["attack.determined"] === true)) declared = { ...declared, autoHit: true, determinedNow: true };
+  if (declared && ((declaring?.slots?.["attack.determined"] === true) || maneuver.determinedFor)) declared = { ...declared, autoHit: true, determinedNow: true };
+  // The State itself with it - its ignored penalties, and what reads it (Frenzied Assault (1)) - till the attack is done (chat.mjs attackDurationEnds).
+  if (declared?.determinedNow && !actor.dbuRehearsal) await (await import("./chat.mjs")).determinedForAttack(actor);
   // Godly Training (2): its Divine Ki Points on its Wound (chat.mjs divineWoundParts).
   if (declared && (declaring?.slots?.["attack.divineWound"] === true)) declared = { ...declared, divineWound: true };
   // A Damage Category more for this attack alone, or Wound where it is Lethal already (chat.mjs momentCategoryOf).
@@ -6459,7 +6464,7 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
     }
   }
 
-  return { declared, declaring, momentCharges, poolsBefore };
+  return { declared, declaring, momentCharges, poolsBefore, offered };
 }
 
 /** Every Profile an attack is of as it is declared: its own, a Multi-Profile's second, those applied to it. */
@@ -7314,7 +7319,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     ui.notifications.warn(`${actor.name}'s Tail is held in the Grapple: no Tail Attack while in it.`);
     return false;
   }
-  if (maneuver.tailAttack && !maneuver.tailVariant) {
+  // Its Profile named by what gives it (Rampaging Assault (5)'s Powered): no tail of its own to choose.
+  if (maneuver.tailAttack && !maneuver.tailVariant && !maneuver.profilesGiven) {
     const variant = await askTailVariant(actor, maneuver);
     if (!variant) return false;
     await recordTailVariant(actor, maneuver, variant);
@@ -8918,7 +8924,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // Declared, now that it is certain to happen. An effect answering this reads the
   // Maneuver and who it is aimed at.
   // What answers it, and what that puts on the attack - as out of sequence too (declarationTaken).
-  const taken = await declarationTaken(actor, maneuver, targetActor, declared, { actionsSpent });
+  const taken = await declarationTaken(actor, maneuver, targetActor, declared, { actionsSpent, holding: true });
   declared = taken.declared;
   const { declaring, momentCharges, poolsBefore } = taken;
 
@@ -9296,6 +9302,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   }
   // Neko Mimicry (4): a Standard Maneuver of 1 Action, used in sequence - offered to an Opponent with it, out of sequence.
   if (card && !outOfSequence) await (await import("./chat.mjs")).mimicryOffers(card, actor, maneuver);
+  // What answered its declaring with a Maneuver out of sequence (declarationTaken).
+  if (card) for (const offer of taken.offered ?? []) await (await import("./chat.mjs")).requestEdit(card, { type: "offer", offer });
   // Balanced Mind (3): the Hype or Analysis used - the other offered on its card, out of sequence.
   if (card) (await import("./chat.mjs")).balancedMindOffer(card, actor, maneuver);
   // Terrifying Presence (1): "you can target all Opponents within a Sphere AoE centered on you" - a Clash at every other

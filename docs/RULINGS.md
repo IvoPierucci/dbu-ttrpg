@@ -741,6 +741,14 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 
 - **Hero is [Triggered, 1/Round]**, not the printed [1/Round]: asked as a Maneuver is paid in Divine Ki Points, once a Combat
   Round - not the first one by itself. The file's text says Triggered.
+- **Going over the owner's characters (2026-12-22) - *my readings*:**
+  - An Awakening is had, not a Transformation you are "currently in": Draining's Tier of Power Requirement does not count it.
+  - A Parry is a Strike Roll of yours: Majin Mishaps (2) rolls it again. "Take no Damage from an attack that targets you" ((3)) holds for one that missed you by any defence, not for an
+    Absolute Attack's half.
+  - Enhanced Save (All) and Enhanced Save (Impulsive) in use together: 1(T) to every Save, not 2(T) to Impulsive ("Aspects that are shared are not duplicated").
+  - "Enter the Zen / Apoplectic level": up to that level, as every named one.
+  - Draining in God Ki: half of the Ki Points really lost, rounded down; none where it takes Life Points instead.
+  - Surging left as the Encounter ends: no Fatigued.
 - **Elite with Godly Training (4)** (Godly Powers): one after the other. Godly Training (4) halves the Ki Surge's Ki for as many Divine
   Ki Points; Elite then gives 1/2 of the Ki Points actually regained - the halved amount. A Ki Surge of 40: 20 Ki, 20 + 10 Divine Ki.
   (chat.mjs takeSurge asks Godly Training before it fires `ki-surge` with what was regained.)

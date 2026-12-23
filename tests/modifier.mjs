@@ -436,7 +436,7 @@ function makeItem({ id, name, system = {} }) {
     true);
   check("and before the Maneuver is declared",
     using.indexOf("if (held) return holdManeuver(actor, maneuver, held, actionsSpent);")
-      < using.indexOf("const taken = await declarationTaken(actor, maneuver, targetActor, declared, { actionsSpent });"), true);
+      < using.indexOf("const taken = await declarationTaken(actor, maneuver, targetActor, declared, { actionsSpent, holding: true });"), true);
 
   // One at a time: the character has one place to keep it.
   check("a second holding is refused",

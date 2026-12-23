@@ -1252,6 +1252,20 @@ export function automaticIds(actor) {
   return ids;
 }
 
+/**
+ * What a State or a Combat Condition does as it is taken off (`[on removed]`): read from its file, since what is no longer held is among no
+ * character's programs - asked of those, nothing of the kind ever answered (Surging's Fatigued, found 2026-12-22).
+ */
+export function goneEntries(actor, source, stacks = 1) {
+  const key = String(source ?? "").split(":")[1] ?? "";
+  const trait = getTrait(key);
+  if (!trait) return [];
+  const { program, errors } = compile(String(source), { script: trait.script }, message => console.warn(`DBU TTRPG | ${trait.name}: ${message}`));
+  if (errors.length) return [];
+  return (program.blocks ?? []).filter(b => b.mode === "automatic").map(b => ({ program: { ...program, blocks: [b] }, priority: PRIORITY.state, sourceId: String(source),
+    sourceUuid: null, sourceName: trait.name, level: stacks, stacks, blockId: `${source}#${b.index}`, armed: true, available: true }));
+}
+
 export function reactiveFor(actor, options = {}) {
   const armed = new Set(actor.system?.armedEffects ?? actor.system?.armedTalents ?? []);
   // What the player set to Automatic on a Racial Trait (the user's): answers its moment each time, never spent off. And a

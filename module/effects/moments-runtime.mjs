@@ -12,7 +12,7 @@
  * armed beforehand, which is the player's decision and belongs to the roll dialog.
  */
 
-import { answersEntering, reactiveFor, usesRunning } from "./registry.mjs";
+import { answersEntering, goneEntries, reactiveFor, usesRunning } from "./registry.mjs";
 import { collectReactive, applySlot } from "./interpreter.mjs";
 import { getTrait, resourceLimits } from "./traits.mjs";
 import { getMoment } from "./moments.mjs";
@@ -83,6 +83,12 @@ export async function fireMoment(actor, moment, context = {}, { only = null, sta
   // any effect using it: Threshold fires once per Threshold per Encounter however many
   // effects are waiting on it.
   if (definition.limit && !momentAvailable(actor, definition, context)) return nothing;
+
+  // Taken off, it is held no longer: its own file says what that does (registry.mjs goneEntries). Quiet: the card that says it ran out is another's.
+  if ((moment === "on-removed") && only) {
+    const gone = await runPass(actor, moment, definition, goneEntries(actor, only, stacks ?? 1), context, "automatic", true);
+    return gone.fired ? { slots: gone.slots, fired: gone.fired } : nothing;
+  }
 
   let entries = spectatorHeld(actor, moment, reactiveFor(actor).filter(entry => entry.available && entry.armed));
 
@@ -175,7 +181,7 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
   const pools = quiet ? null : { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
   // What a Triggered effect spends of Ki is a price, the player's to pay with what pays Ki (the user's, 2026-11-28): asked in the
   // chip's window where something besides Ki could (ki-pools.mjs). An Automatic one's Ki taken (the Draining Aspect's) is a loss.
-  await writeStateful(actor, slots, { paying: mode === "triggered" });
+  const price = await writeStateful(actor, slots, { paying: mode === "triggered" });
   const regained = pools ? regainedLines(actor, slots, pools) : [];
   // A verb that did nothing because the player chose nothing - Patient Sniper's "None" - leaves its use unspent.
   const declined = new Set();
@@ -185,8 +191,10 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
   // `alone`: all there was to it - a Surge not to be had then leaves the use; beside something else, had all the same, it does not.
   const alone = (scope.queue.length === 1) && !Object.keys(slots).length;
   // Counted as used while they run (registry.mjs usesLeft), till their uses are written below.
-  const running = [...(usesRunning.get(actor.uuid) ?? [])];
-  usesRunning.set(actor.uuid, [...running, ...spent.map(use => `${use.sourceId}#${use.block}`)]);
+  // Its own taken off after, from what is there then: a pass begun inside another and ended after it (a State entered, its own effects) put the outer
+  // one's back for good, and every 1/Round of it read as used for the rest of the session (found going over the owner's characters, 2026-12-22).
+  const own = spent.map(use => `${use.sourceId}#${use.block}`);
+  usesRunning.set(actor.uuid, [...(usesRunning.get(actor.uuid) ?? []), ...own]);
   try {
     for (const call of scope.queue) {
       const result = await runVerb(actor, { ...call, alone }, context);
@@ -194,7 +202,9 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
       if (result?.unplaced) unplaced.push(result.unplaced);
     }
   } finally {
-    if (running.length) usesRunning.set(actor.uuid, running);
+    const still = [...(usesRunning.get(actor.uuid) ?? [])];
+    for (const id of own) { const at = still.indexOf(id); if (at >= 0) still.splice(at, 1); }
+    if (still.length) usesRunning.set(actor.uuid, still);
     else usesRunning.delete(actor.uuid);
   }
   if (unplaced.length) {
@@ -203,6 +213,9 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
       flags: { "dbu-ttrpg": { unplacedCount: unplaced.length } } });
   }
   const counted = declined.size ? spent.filter(use => !callsAny(entries, use, declined)) : spent;
+  // Nothing chosen of all there was: its price back, not told as spent ("None" cost In the Realm of Angels (2) its Divine Ki).
+  if (counted.length) await price.said();
+  else await price.unpaid();
 
   await recordUses(actor, counted, definition, context, spent);
   // Quiet where the caller says what it did on a card of its own - a Maneuver's Life and Ki, by source (chat.mjs gainsHtml).
@@ -261,8 +274,13 @@ function resourceUpdates(actor, slots) {
 
 /** Put what the Moment changed onto the character. */
 // `paying`: the Ki it takes is a price (a Triggered effect's), paid as the player says (the user's, 2026-11-28).
+// What was spent is told (`said`) once its verbs have run, and given back (`unpaid`) where the player chose nothing.
 async function writeStateful(actor, slots, { paying = false } = {}) {
   const updates = {};
+  const taken = key => (paying && !(slots[key]?.parts ?? []).some(part => part.op === "set"))
+    ? -(slots[key]?.parts ?? []).filter(part => (part.op === "add") && (Number(part.value) < 0)).reduce((sum, part) => sum + Number(part.value), 0) : 0;
+  // Divine Ki its script takes: a price, spent as any (Blue Saiyan (3), In the Realm of Angels (2)).
+  const divinePrice = taken("divineKi.value");
   // A price in Ki: what its script took off, and what pays it - the rest given back to the Ki Points and taken from the pool chosen.
   let kiPrice = 0;
   if (paying && ("ki.value" in slots) && !(slots["ki.value"]?.parts ?? []).some(part => part.op === "set")) {
@@ -362,9 +380,10 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   const evilParts = slots["evilpoints.stacks"]?.parts ?? [];
   const spentEvil = (resources && evilParts.length && !evilParts.some(part => part.op === "set"))
     ? Math.max(0, (Number(actor.system.resources?.evilpoints?.stacks) || 0) - (Number(resources.evilpoints?.stacks) || 0)) : 0;
+  // The pools a price came from, as they were.
+  const had = { "system.ki.value": Number(actor.system.ki?.value) || 0, "system.divineKi.value": Number(actor.system.divineKi?.value) || 0,
+    "system.narrativeStamina.value": Number(actor.system.narrativeStamina?.value) || 0 };
   if (!foundry.utils.isEmpty(updates)) await actor.update(updates, (kiPrice > 0) ? { dbuNoStamina: true } : {});
-  // Divine Ki spent on it, said (chat.mjs divineSpent).
-  if ((kiPrice > 0) && (kiPool === "dkp")) await (await import("../chat.mjs")).divineSpent(actor, kiPrice);
   if (gained.length) await stacksGained(actor, gained, counts);
   if (spentAdaptation) await (await import("../chat.mjs")).answerFor(actor, "adaptation-spent", { spent: spentAdaptation });
   if (spentOverwhelm) await (await import("../chat.mjs")).answerFor(actor, "overwhelm-spent", { spent: spentOverwhelm });
@@ -375,6 +394,16 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   if (Number.isFinite(kiAfter) && Number.isFinite(kiBefore) && (kiAfter > kiBefore)) {
     await (await import("../chat.mjs")).answerFor(actor, "ki-regained", { regained: kiAfter - kiBefore });
   }
+  const divine = divinePrice + (((kiPrice > 0) && (kiPool === "dkp")) ? kiPrice : 0);
+  return {
+    // Divine Ki spent on it, said (chat.mjs divineSpent).
+    said: async () => { if (divine > 0) await (await import("../chat.mjs")).divineSpent(actor, divine); },
+    unpaid: async () => {
+      if (!(divinePrice > 0) && !(kiPrice > 0)) return;
+      const back = Object.fromEntries(Object.entries(had).filter(([path, before]) => Number(updates[path]) < before));
+      if (Object.keys(back).length) await actor.update(back, { dbuNoStamina: true });
+    }
+  };
 }
 
 /**
@@ -578,7 +607,6 @@ async function runVerb(actor, call, context) {
     case "silentFootsteps": return (await import("../chat.mjs")).silentFootsteps(actor);
     case "analyticFighter": return (await import("../chat.mjs")).analyticFighter(actor, args[0], context);
     case "explosivePerformance": return (await import("../chat.mjs")).explosivePerformance(actor);
-    case "undyingFall": return (await import("../chat.mjs")).undyingFall(actor);
     case "rageStrike": return (await import("../chat.mjs")).rageStrike(actor);
     case "judoStrike": return (await import("../chat.mjs")).judoStrike(actor);
     case "speedblitz": return (await import("../chat.mjs")).speedblitz(actor);
@@ -822,7 +850,7 @@ async function runVerb(actor, call, context) {
     case "leaveForPower": return (await import("../chat.mjs")).leaveForPower(actor, String(args[0] ?? ""), call?.use ?? null);
     case "markKnocked": {
       const { markKnocked } = await import("../chat.mjs");
-      return markKnocked(actor, context?.knockedUuid, String(args[0] ?? ""), Number(args[1]) || 1, String(args[2] ?? "end"));
+      return markKnocked(actor, context?.knockedUuid, String(args[0] ?? ""), Number(args[1]) || 1, String(args[2] ?? "end"), call?.use?.name ?? "");
     }
 
     case "knockedJustBelow": {
@@ -1252,6 +1280,8 @@ async function runVerb(actor, call, context) {
     case "offerOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.map(each => String(each ?? "")).filter(Boolean),
       call?.use ?? null, context);
     case "offerTransformationInto": return (await import("../chat.mjs")).offerTransformationInto(actor, String(args[0] ?? ""), call?.use ?? null, context);
+    case "offerDeterminedOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.map(each => String(each ?? "")).filter(Boolean),
+      call?.use ?? null, context, 0, { determined: true });
     case "offerChargedOneOf": return (await import("../chat.mjs")).offerOneOf(actor, args.slice(1).map(each => String(each ?? "")).filter(Boolean),
       call?.use ?? null, context, Number(args[0]) || 0);
     // Opened by a Special Maneuver's script: its Clashes so marked (`bySpecial`) - what Rebellious Spirit (9)'s Rebellion may be spent on.
@@ -1282,8 +1312,25 @@ async function runVerb(actor, call, context) {
     case "setStateLevel": {
       const key = String(args[0] ?? "");
       const level = Math.max(1, Number(args[1]) || 1);
-      if ((Number(actor.system?.states?.[key]) || 0) > level) await actor.update({ [`system.states.${key}`]: level });
-      return;
+      if (!((Number(actor.system?.states?.[key]) || 0) > level)) return;
+      // The sum with it (conditions.mjs setState) - written alone, the next raise or fall brought the old one back - and the clocks of the levels
+      // left: those kept, one a level, what lasts longest first, so that none of the rest takes this one down later.
+      const { setState } = await import("../conditions.mjs");
+      const order = entry => (entry.transformation ? 0 : (entry.edge === "encounter") ? 1 : 2);
+      const mine = (actor.system.timed ?? []).filter(entry => (entry.kind === "state") && (entry.key === key) && !entry.on).sort((a, b) => order(a) - order(b));
+      // Entered by something without a clock - by hand, by a Trait: that one is what is kept.
+      const clocked = mine.reduce((sum, entry) => sum + Math.max(1, Number(entry.levels) || 1), 0);
+      const { stateSumOf } = await import("../conditions.mjs");
+      let room = Math.max(0, level - Math.max(0, stateSumOf(actor, key) - clocked));
+      const kept = new Map();
+      for (const entry of mine) {
+        const levels = Math.min(room, Math.max(1, Number(entry.levels) || 1));
+        room -= levels;
+        if (levels > 0) kept.set(entry, { ...entry, levels });
+      }
+      const timed = (actor.system.timed ?? []).filter(entry => !mine.includes(entry) || kept.has(entry)).map(entry => kept.get(entry) ?? entry);
+      await setState(actor, key, level);
+      return actor.update({ "system.timed": timed });
     }
     case "domainOutOfSequence": return (await import("../chat.mjs")).domainOutOfSequence(actor, String(args[0] ?? ""));
     case "domainStrike": return (await import("../chat.mjs")).domainStrike(actor, String(args[0] ?? ""));

@@ -387,10 +387,10 @@ const who = (tier) => ({
 
   // Asked only while it is unanswered, and before the Profile is declared - the answer
   // decides what the picker offers.
-  check("asked once", USE.includes("  if (maneuver.tailAttack && !maneuver.tailVariant) {"),
+  check("asked once", USE.includes("  if (maneuver.tailAttack && !maneuver.tailVariant && !maneuver.profilesGiven) {"),
     true);
   check("before the Profile is declared",
-    USE.indexOf("if (maneuver.tailAttack && !maneuver.tailVariant)")
+    USE.indexOf("if (maneuver.tailAttack && !maneuver.tailVariant && ")
       < USE.indexOf("    declared = await declareAttack(locked,"), true);
   check("and backing out spends nothing",
     USE.includes("    const variant = await askTailVariant(actor, maneuver);\n"

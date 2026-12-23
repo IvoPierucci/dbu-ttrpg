@@ -21,6 +21,7 @@ power.max += 1;
 [triggered/power, 1/round, effect 2]
 requires power.stacks >= 2;
 power.stacks += 1;
+expires(power, next-turn);
 
 # (3) An Attacking Maneuver with a Ki Wager of 1/4 of your Max Capacity or more, once an Encounter: an Energy Charge - offered as it is
 # declared (chat.mjs answerDeclare), not as it hits.

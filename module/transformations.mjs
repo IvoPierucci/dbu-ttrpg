@@ -433,6 +433,8 @@ export function combineAspects(actor) {
       had.from.push(item.name);
       had.items.push(item);
       had.params = [...new Set([...had.params, ...aspect.params])];
+      // "All" has the others in it: Enhanced Save (All) beside (Impulsive) gave Impulsive twice - "Aspects that are shared are not duplicated".
+      if (had.params.some(param => aspectId(param) === "all")) had.params = had.params.filter(param => aspectId(param) === "all");
       if ((had.level !== null) || (aspect.level !== null)) {
         had.level = file?.solo ? Math.max(had.level ?? 0, aspect.level ?? 0) : (had.level ?? 0) + (aspect.level ?? 0);
       }
@@ -475,7 +477,8 @@ export function aspectScript(aspect) {
   script = script.replaceAll("$agBonus", agility ? bonusWritten(agility) : "0");
   // Draining's T: "the highest Tier of Power Requirement for any Transformation(s) you are currently in".
   const owner = aspect.items?.[0]?.parent;
-  const topReq = Math.max(1, ...transformationsInUse(owner).map(item => tierRequirementOf(item, fileOf(item), owner?.items)));
+  // Not an Awakening's: had, not entered (topTierInUse).
+  const topReq = Math.max(1, topTierInUse(owner));
   script = script.replaceAll("$topReq", String(topReq));
   // Absorbed Apparel: "the Apparel Bonus of the highest piece of Apparel you had equipped" as it was entered (its row's `absorbedBonus`).
   const absorbed = Math.max(0, ...(aspect.items ?? []).map(item => Number(rowChoice(item, "absorbedBonus")) || 0));
@@ -2100,6 +2103,15 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     const { runVerbNamed } = await import("./effects/moments-runtime.mjs");
     for (const key of new Set(statesLeft)) if ((Number(actor.system.states?.[key]) || 0) > 0) await runVerbNamed(actor, "leaveState", [key]);
   }
+  // And one entered through a lower Stage's Trait this one had (Super Saiyan 2's Stand Against Evil): left where nothing in use has that Trait now.
+  for (const owner of transformationItems(actor).filter(each => (each.id !== item.id) && !traitThrough(actor, each.id))) {
+    const theirs = [fileOf(owner)?.leavesStates, ...Array.from(actor.items ?? []).filter(each => each.system?.transformation === owner.id)
+      .map(each => getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? "")?.leavesStates)].flatMap(spec => String(spec ?? "").split(","))
+      .map(each => each.trim().toLowerCase()).filter(key => key && ((Number(actor.system.states?.[key]) || 0) > 0));
+    if (!theirs.length) continue;
+    const { runVerbNamed } = await import("./effects/moments-runtime.mjs");
+    for (const key of new Set(theirs)) await runVerbNamed(actor, "leaveState", [key]);
+  }
   // A Resource had only while this one is used (`leavesResources:` on a Trait of it) - Focused Power: gone with it, its clocks too.
   const resourcesLeft = ownTraits.flatMap(trait => String(trait?.leavesResources ?? "").split(",")).map(each => each.trim().toLowerCase())
     .filter(key => key && ((Number(actor.system.resources?.[key]?.stacks) || 0) > 0));
@@ -3263,12 +3275,23 @@ export function lineLockWarnings(actor, item) {
 
 /** And of leaving one through the Revert Maneuver: those of a locked Line left - "unless you use it to enter one of this Line with Natural (LV2)". */
 export function revertLockWarning(actor, ids) {
+  const rampaging = rampagingHold(actor, ids);
   const lines = lockedLines(actor);
-  if (!lines.length) return "";
+  if (!lines.length) return rampaging;
   const items = Array.from(actor?.items ?? []);
   const leaving = ids.map(id => items.find(each => each.id === id)).filter(item => item && lines.includes(lineOf(fileOf(item), items)));
-  return leaving.length ? `Suppression of Power: ${leaving.map(item => item.name).join(", ")} cannot be left through the Revert Maneuver, unless into a `
-    + "Stage of its Line with Natural (LV2) - said, never refused" : "";
+  return [rampaging, leaving.length ? `Suppression of Power: ${leaving.map(item => item.name).join(", ")} cannot be left through the Revert Maneuver, unless into a `
+    + "Stage of its Line with Natural (LV2) - said, never refused" : ""].filter(Boolean).join("; ");
+}
+
+/** Rampaging: "While you are suffering from the Compelled Combat Condition, you cannot leave this Transformation through the Transformation
+ * Maneuver, effects of the Heartbeat Aspect, or Revert Maneuver" - said of those named, or "". */
+export function rampagingHold(actor, ids) {
+  if (!((Number(actor?.system?.conditions?.compelled) || 0) > 0)) return "";
+  const items = Array.from(actor?.items ?? []);
+  const held = ids.map(id => items.find(each => each.id === id)).filter(item => item && aspectsOf(item, items).some(aspect => aspect.id === "rampaging"));
+  if (!held.length || (transformationQuestion("ignoresAspect", actor, "rampaging") === true)) return "";
+  return `Rampaging: ${held.map(item => item.name).join(", ")} cannot be left while Compelled - said, never refused`;
 }
 
 /** Long Transformation's level of one - the Actions more and the Exploit it brings. */
@@ -3335,7 +3358,9 @@ export function heartbeatOptions(actor) {
     if (inUse(item) && grades) {
       for (let grade = (Number(item.system.grade) || 1) + 1; grade <= grades; grade++) {
         // A Grade a Mastery opens: offered, what it needs said (the user's: never refused).
-        const needs = gradeRow(fileOf(item), grade).values.needs;
+        const asks = gradeRow(fileOf(item), grade).values.needs;
+        const level = Number(/^Mastery\s+(\d+)$/i.exec(String(asks ?? "").trim())?.[1]) || 0;
+        const needs = (level && ((Number(item.system?.mastery) || 0) >= level)) ? "" : asks;
         if (!heartbeatRefused(actor, item, grade)) out.push({ value: `${item.id}:${grade}`, label: `${item.name}, Grade ${grade}${needs ? ` (needs ${needs})` : ""}` });
       }
     }

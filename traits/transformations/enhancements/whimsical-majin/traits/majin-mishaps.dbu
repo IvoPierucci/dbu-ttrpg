@@ -29,8 +29,8 @@ allow mishap.reroll;
 requires dodgedOpponent;
 adaptationOffer(basic-attack, 0, atAttacker);
 
-[triggered/dodged-attack, 1/round, outOfSequence, effect 3]
-requires dodgedOpponent;
+[triggered/not-hit, 1/round, outOfSequence, effect 3]
+requires dodgedOpponent && !absoluteMiss;
 adaptationOffer(basic-attack, 0, atAttacker);
 
 # (4) A Healing Surge, once an Encounter: a Standard Maneuver of 1 Action out of sequence, which asked - Wild Side Awakened (2) writes it

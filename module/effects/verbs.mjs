@@ -413,10 +413,6 @@ export const VERBS = Object.freeze({
     doc: "Explosive Performance: the Opponents your last Maneuver hit - Life Points less your Personality Modifier and half "
        + "your Might (chat.mjs explosivePerformance)."
   },
-  undyingFall: {
-    args: [0, 0],
-    doc: "Undying (1): leaving it below nothing - Defeated at once, nothing answering it (chat.mjs undyingFall)."
-  },
   multiTypeStart: {
     args: [0, 0],
     doc: "Multi-Type Specialist (2): Multi-Type Attacker's stack, any Foundation, outside its limit (chat.mjs multiTypeStart)."
@@ -802,6 +798,12 @@ export const VERBS = Object.freeze({
     wantsUse: true,
     doc: "Buttons on the card of the moment (the Transformation Maneuver's, entering): one of these Maneuvers of yours out of sequence - one "
        + "taken, the others gone (chat.mjs offerOneOf) - Scarlet Multiplier's."
+  },
+  offerDeterminedOneOf: {
+    args: [1, 5],
+    names: [0, 1, 2, 3, 4],
+    wantsUse: true,
+    doc: "offerOneOf's buttons, the Attacking Maneuver taken made in the Determined State for its duration (Unleashed Rage (1)'s)."
   },
   offerChargedOneOf: {
     args: [2, 6],
@@ -1524,6 +1526,7 @@ export const VERBS = Object.freeze({
   markKnocked: {
     args: [2, 3],
     names: [0, 2],
+    wantsUse: true,
     doc: "A Combat Condition's stacks on whoever this Moment says was knocked through - till the end of your next turn, "
        + "on your clock (chat.mjs markKnocked) - Scarlet Spotter's 2 Broken; a third word `start`, till the start of it instead "
        + "(Golden Beast's Broken)."

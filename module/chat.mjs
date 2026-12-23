@@ -4549,7 +4549,14 @@ export async function setResource(actor, name, stacks, { lost = false, options =
   if (capped > 0) held[name] = { stacks: capped, max };
   else delete held[name];
 
-  const done = await actor.update({ "system.resources": replaceObject(held) }, options);
+  // Each stack on a clock of its own, one a stack: those spent take the soonest with them - left behind, they took off stacks gained later
+  // (Power spent on a Healing Surge, 2026-12-22).
+  const timed = [...(actor.system.timed ?? [])];
+  const mine = timed.filter(entry => (entry.kind === "resource") && (entry.key === name) && !entry.on)
+    .sort((a, b) => (Number(a.edges) || 1) - (Number(b.edges) || 1));
+  const orphans = (capped < before) ? mine.slice(0, Math.max(0, mine.length - capped)) : [];
+  const done = await actor.update({ "system.resources": replaceObject(held),
+    ...(orphans.length ? { "system.timed": timed.filter(entry => !orphans.includes(entry)) } : {}) }, options);
   // Adaptation Points spent - not lost (Demon Genes (3)'s `lost`): adaptation-spent, how many (Genetic Focus: Angel's).
   if ((name === "adaptation") && !lost && (capped < before)) await answerFor(actor, "adaptation-spent", { spent: before - capped });
   // Overwhelm spent - Suppression of Power (6)'s overwhelm-spent.
@@ -11895,7 +11902,7 @@ export function redoOffers(message, attack, actor) {
       (game.combat?.started && (actionsWithin(actor, "counter") < 1)) ? "no Counter Action - turn an Action into one" : "");
   }
   if (branch.mishap === "offered") {
-    add("mishap", "Majin Mishaps", `Dodge again +2(T), against a Strike of ${against} (once a Round)`, () => mishapRedodge(message, actor));
+    add("mishap", "Majin Mishaps", `${(branch.defense === "parry") ? "Parry" : "Dodge"} again +2(T), against a Strike of ${against} (once a Round)`, () => mishapRedodge(message, actor));
   }
   if (branch.altWarrior === "offered") {
     const text = `Once an Encounter: a stack of Battle Born, then beat a Strike of ${against}`;
@@ -16618,7 +16625,10 @@ async function resolveSkillClash(message, clash) {
   // God Ki answering with Concealment, at one who is not.
   const divine = who => (Number(who?.system?.states?.["god-ki"]) || 0) > 0;
   // "Unless specified otherwise, no one can sense God Ki" - Skill of the Watcher specifies otherwise.
-  const senses = who => divine(who) || (who?.system?.effects?.slots?.["sense.godKi"] === true);
+  const { aspectsOf } = await import("./transformations.mjs");
+  // "... except those who are in the God Ki State or have access to a Transformation with the God Ki Aspect": had, in use or not.
+  const senses = who => divine(who) || (who?.system?.effects?.slots?.["sense.godKi"] === true)
+    || Array.from(who?.items ?? []).some(item => (item.type === "transformation") && aspectsOf(item, who.items).some(aspect => aspect.id === "god-ki"));
   // Energy Core: "You automatically succeed any Concealment Skill Clashes initiated by another Character, even if you
   // have no Skill Ranks in Concealment."
   const hidden = (clash.category === "skill") && (skillPicked(clash, clash.defenderUuid) === "concealment")
@@ -17497,12 +17507,18 @@ function renderShock(message, html) {
 /** Sparking Momentum (4): "gain an additional Action from Bonus Momentum" - its Action, and one more. */
 export async function extraBonusMomentum(actor) {
   if (!game.combat?.started || !actor) return;
-  await requestActorUpdate(actor, { "system.momentum.bonus": (Number(actor.system.momentum?.bonus) || 0) + 1 });
+  const had = actor.getFlag?.(SCOPE, "extraMomentum");
+  await requestActorUpdate(actor, { "system.momentum.bonus": (Number(actor.system.momentum?.bonus) || 0) + 1,
+    // Told apart from the knock's own (bonusMomentum), which may come after it.
+    [`flags.${SCOPE}.extraMomentum`]: { round: roundKey(), count: ((had?.round === roundKey()) ? (Number(had.count) || 0) : 0) + 1 } });
 }
 
 async function bonusMomentum(attacker, why) {
-  if (!game.combat?.started || ((Number(attacker.system.momentum?.bonus) || 0) > 0)) return;
-  await requestActorUpdate(attacker, { "system.momentum.bonus": 1 });
+  if (!game.combat?.started) return;
+  const extra = attacker.getFlag?.(SCOPE, "extraMomentum");
+  const held = Number(attacker.system.momentum?.bonus) || 0;
+  if (held - ((extra?.round === roundKey()) ? (Number(extra.count) || 0) : 0) > 0) return;
+  await requestActorUpdate(attacker, { "system.momentum.bonus": held + 1 });
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: attacker }),
     content: `<div class="dbu-settled-note">Bonus Momentum: a Standard Action more this Combat Round - `
       + `${Handlebars.escapeExpression(why)}.</div>` });
@@ -23544,13 +23560,15 @@ export async function maneuverOutOfSequence(actor, id) {
   return (await ownOutOfSequence(actor, id)) ? undefined : UNSPENT;
 }
 
-async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, into = "", intoBy = "", enteringThrough = null } = {}) {
+async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, into = "", intoBy = "", enteringThrough = null, determined = false } = {}) {
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
   const own = Array.from(actor?.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === id));
   const found = own ? definitionOf(own) : getManeuver(id);
   // Granted for one thing only (transformations.mjs intoTerms): the window lists only that.
   const granted = (found && into) ? { ...found, into, intoBy } : found;
-  const maneuver = (granted && enteringThrough) ? { ...granted, enteringThrough } : granted;
+  const entering = (granted && enteringThrough) ? { ...granted, enteringThrough } : granted;
+  // Made in the Determined State for its duration (use-maneuver.mjs declarationTaken).
+  const maneuver = (entering && determined) ? { ...entering, determinedFor: true } : entering;
   return maneuver ? useManeuver(actor, through ? { ...maneuver, madeThrough: through } : maneuver,
     { outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;
 }
@@ -24033,17 +24051,6 @@ export async function explosivePerformance(actor) {
   if (!hit.length) return UNSPENT;
   const amount = (Number(actor.system.attributes?.personality?.mod) || 0) + Math.ceil((Number(actor.system.might) || 0) / 2);
   for (const target of hit) await reduceLifePoints(target, amount, { reason: "Explosive Performance" });
-}
-
-/**
- * Undying (1): "If your Life Points are in a negative value when you leave this State, you are immediately Defeated. No
- * effects can prevent you from being Defeated from this effect." Begun at once, nothing answering it.
- */
-export async function undyingFall(actor) {
-  // The stored Life Points: out of the State, the derived ones are floored at nothing again.
-  if (!((Number(actor?._source?.system?.life?.value ?? actor?.system?.life?.value) || 0) < 0)) return;
-  const { beginDefeat } = await import("./combat.mjs");
-  return beginDefeat(actor, { silenced: true });
 }
 
 /**
@@ -25736,7 +25743,15 @@ async function angelicRedodge(message, target) {
   const hit = !(answer && (answer.total > (Number(branch.against) || 0)));
   await rewriteBranch(message, target.uuid, () => ({ answer, hit, angelic: "done" }));
   // Dodged after all: "If you dodge an Attacking Maneuver" - Aerodynamic's.
-  if (!hit) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
+  if (!hit) await notHitBy(target, attack);
+}
+
+/** Not hit by an Attacking Maneuver: what answers a Dodge that beat it (dodged-attack), then what answers not being hit at all (not-hit). */
+async function notHitBy(target, attack, { dodged = true, absolute = false } = {}) {
+  if (!target) return;
+  const attackerUuid = attack?.attackerUuid ?? "";
+  if (dodged) await answerFor(target, "dodged-attack", { attackerUuid });
+  return answerFor(target, "not-hit", { attackerUuid, absolute });
 }
 
 /**
@@ -25748,19 +25763,22 @@ function mishapOpen(target, attacker) {
     && (target.system?.effects?.slots?.["mishap.reroll"] === true) && (target.getFlag?.(SCOPE, "mishapRound") !== roundKey()));
 }
 
-/** Majin Mishaps (2), as the one hit: the Dodge Roll again, 2(T) higher; exceeding the Strike it was measured against, dodged. */
+/** Majin Mishaps (2), as the one hit: the Dodge Roll - or the Parry's Strike - again, 2(T) higher; exceeding the Strike it was measured against, dodged. */
 async function mishapRedodge(message, target) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   const branch = attack?.result?.targets?.find(entry => entry.uuid === target.uuid);
   if (!branch || (branch.mishap !== "offered") || !branch.hit) return;
   await requestActorUpdate(target, { [`flags.${SCOPE}.mishapRound`]: roundKey() });
-  const answer = await rollSide(target, [...DEFENCES.dodge.parts(target, attack),
+  const parrying = branch.defense === "parry";
+  const answer = await rollSide(target, [...(DEFENCES[branch.defense] ?? DEFENCES.dodge).parts(target, attack),
     { label: "Majin Mishaps", written: "+2(T)", value: 2 * Math.max(1, Number(target.system.tierOfPower) || 1) }],
   { extraDice: target.system.dice.extra.formula, criticalDice: target.system.dice.critical.formula, combatRoll: true,
-    slot: "dodge", urgent: Boolean(attack.urgentRolls) });
+    // Zen Counter (1)'s, a Parry's Natural Result (DEFENCES.parry).
+    ...(parrying ? { naturalAdd: Math.round(applySlot(target.system.effects?.slots, "parry.natural", 0)) } : {}),
+    slot: parrying ? "strike" : "dodge", urgent: Boolean(attack.urgentRolls) });
   const hit = !(answer && (answer.total > (Number(branch.against) || 0)));
   await rewriteBranch(message, target.uuid, () => ({ answer, hit, mishap: "done" }));
-  if (!hit) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
+  if (!hit) await notHitBy(target, attack, { dodged: !parrying });
 }
 
 async function mishapRestrike(message, attacker, uuid) {
@@ -25818,7 +25836,7 @@ async function altWarriorRoll(message, target, kind) {
     criticalDice: target.system.dice.critical.formula, combatRoll: true, slot: kind, urgent: Boolean(attack.urgentRolls) });
   const hit = !(answer && (answer.total > (Number(branch.against) || 0)));
   await rewriteBranch(message, target.uuid, () => ({ ...(hit ? {} : { answer }), hit, altWarrior: "done" }));
-  if (!hit && (kind === "dodge")) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
+  if (!hit) await notHitBy(target, attack, { dodged: kind === "dodge" });
 }
 
 /**
@@ -27769,6 +27787,15 @@ export async function shinjinRest(actor) {
   await regainPools(actor, left * each, left * each);
 }
 
+/** "Enter the Determined State for the duration of that Attacking Maneuver": entered now, left as it is done - at the end of the turn, at the latest. */
+export async function determinedForAttack(actor) {
+  if (!actor || (actor.system.timed ?? []).some(determinedClock)) return;
+  const { enterState } = await import("./effects/moments-runtime.mjs");
+  await enterState(actor, "determined", 1, "turn", DETERMINED_FOR);
+}
+const DETERMINED_FOR = "Determined for an Attacking Maneuver";
+const determinedClock = entry => (entry.kind === "state") && (entry.key === "determined") && (entry.source === DETERMINED_FOR);
+
 /** What lasted "for the duration of that Attacking Maneuver" ending with it - Shinjin-Raised's, Oni-Raised's price, Saiyan-Raised's Superior. */
 async function attackDurationEnds(attack) {
   const { setCondition } = await import("./conditions.mjs");
@@ -27808,6 +27835,16 @@ async function attackDurationEnds(attack) {
   // Nice Shooting (1): "gain a stack of Focus Fatigue after you conclude that Attacking Maneuver".
   if ((Number(attack.niceFatigue) || 0) > 0) {
     await setResource(attacker, "focusfatigue", (Number(attacker.system.resources?.focusfatigue?.stacks) || 0) + Number(attack.niceFatigue));
+  }
+  // Determined for it alone (determinedForAttack) - run out with the turn already, nothing more to leave.
+  if (attack.determinedNow) {
+    const timed = [...(attacker.system.timed ?? [])];
+    const at = timed.findIndex(determinedClock);
+    if (at >= 0) {
+      const [entry] = timed.splice(at, 1);
+      await attacker.update({ "system.timed": timed });
+      await (await import("./conditions.mjs")).lowerState(attacker, "determined", Math.max(1, Number(entry.levels) || 1));
+    }
   }
   // Saiyan-Raised (4): Superior "for the duration of this Attacking Maneuver" - Combat Cat (5)'s as well.
   for (const flag of ["saiyanSuperiorAttack", "combatCatSuperiorAttack"]) {
@@ -29890,7 +29927,7 @@ async function cunningDodge(message, target) {
   const hit = (Number(branch.against) || 0) > total;
   await rewriteBranch(message, target.uuid, () => ({ answer, hit }));
   // Dodged after all: "If you dodge an Attacking Maneuver".
-  if (!hit && branch.hit) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
+  if (!hit && branch.hit) await notHitBy(target, attack);
   await answerFor(target, "critical-scored", { rollKind: "dodge" });
 }
 
@@ -29906,7 +29943,7 @@ async function instinctualRedodge(message, target) {
   const hit = !(answer && (answer.total > (Number(branch.against) || 0)));
   await rewriteBranch(message, target.uuid, () => ({ answer, hit }));
   // Dodged after all: "If you dodge an Attacking Maneuver".
-  if (!hit) await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
+  if (!hit) await notHitBy(target, attack);
 }
 
 /**
@@ -32529,11 +32566,11 @@ export async function wrathSteadfast(actor, knockedUuid) {
   return requestActorUpdate(knocked, { [`flags.${SCOPE}.wrathSteadfast`]: (Number(knocked.getFlag?.(SCOPE, "wrathSteadfast")) || 0) + 2 });
 }
 
-export async function markKnocked(actor, knockedUuid, key, stacks, when = "end") {
+export async function markKnocked(actor, knockedUuid, key, stacks, when = "end", source = "") {
   const knocked = fromUuidSync(knockedUuid ?? "");
   if (!actor || !knocked || !key) return;
   // "Until the start of your next turn" (Golden Beast's, Sparking Momentum's Broken) where it says `start`.
-  return markUntilNextTurn(actor, knocked, key, stacks, (when === "start") ? "start" : "end", "Scarlet Spotter");
+  return markUntilNextTurn(actor, knocked, key, stacks, (when === "start") ? "start" : "end", source || "Scarlet Spotter");
 }
 
 /**
@@ -33905,7 +33942,7 @@ async function takeOffer(message, actor, offer) {
   // And its Foundation - Threaded Energy's "Simple Profile (Energy Foundation)".
   if (offer.grants?.profileFoundation) maneuver = { ...maneuver, profileFoundation: offer.grants.profileFoundation };
   // Or a few of them - Tornado Attack's "Launching, Sweeping, or Elemental (Wind)".
-  if (offer.grants?.profileChoices) maneuver = { ...maneuver, profileChoices: offer.grants.profileChoices };
+  if (offer.grants?.profileChoices) maneuver = { ...maneuver, profileChoices: offer.grants.profileChoices, profilesGiven: true };
 
   // "You cannot use any Special Maneuvers until you have gained access to them." Asked
   // here as well as at the sheet's door, because being handed a chance to use one is not
@@ -34725,7 +34762,7 @@ export async function postAttack(actor, target, maneuver,
                                    unstudy = [], mimicry = null, revengeSpent = 0, revengeCharge = false, areaAdded = false,
                                    rapidFist = false, angryNatural = 0, profileCritical = false, adamantineHeal = false, piloting = null,
                                    energyHoming = false, zoonerExposed = 0, niceFatigue = 0, sparedAllies = [], borrowedSuper = "",
-                                   divineWound = false, windowPicks = null, pendingUse = null, flexibleProfile = false },
+                                   divineWound = false, determinedNow = false, windowPicks = null, pendingUse = null, flexibleProfile = false },
                                  { asOutOfSequence = false, provokedBy = null, viaExploit = false,
                                    reflecting = null, modifiers = [],
                                    defencesAllowed = [], declarationCard = null } = {}) {
@@ -35306,6 +35343,8 @@ export async function postAttack(actor, target, maneuver,
           ...((damageAttributeAgain && !reflecting) ? { damageAttributeAgain } : {}),
           // Allies left out of its AoE for Ki - Baneful Black Magic (3): never offered as caught (addAreaTargets).
           ...((sparedAllies?.length && !reflecting) ? { sparedAllies } : {}),
+          // Made in the Determined State, for its duration: that State left as it is done (attackDurationEnds).
+          ...(determinedNow ? { determinedNow: true } : {}),
           // Godly Training (2): its Divine Ki on its Wound, taken as it was declared (divineWoundParts).
           ...((divineWound && !reflecting) ? { divineWound: true } : {}),
           // What its declaration put on it (Crimson Sacrifice (5)).
@@ -38197,8 +38236,8 @@ async function resolveAttackWork(message, attack) {
       disarming: (!denied && hit && !automatic && disarmingOpen(target, attacker)) ? "offered" : null,
       // Angelic Defense (2): hit through a Dodge, and the Dodge again is theirs to take - the Wound Roll waits on it.
       angelic: (!denied && hit && !automatic && (defense === "dodge") && answer && angelicOpen(target, attacker)) ? "offered" : null,
-      // Majin Mishaps (2): hit through a Dodge, and the Dodge again is theirs to take - the Wound Roll waits on it.
-      mishap: (hit && !automatic && (defense === "dodge") && answer && mishapOpen(target, attacker)) ? "offered" : null,
+      // Majin Mishaps (2): hit through a Dodge - or a Parry, a Strike Roll of theirs lost - and that roll again is theirs to take - the Wound Roll waits on it.
+      mishap: (hit && !automatic && ((defense === "parry") || DODGE_DEFENCES.includes(defense)) && answer && mishapOpen(target, attacker)) ? "offered" : null,
       // Alternative Warrior Race (4): hit, and the roll is theirs to make - the Wound Roll waits on it.
       altWarrior: (!denied && hit && !automatic && altWarriorOpen(target, attacker, attack)) ? "offered" : null,
       // Perfect Defense (2): hit by a Basic Attack, the Adaptation Points held - the Wound Roll waits on it.
@@ -38262,8 +38301,9 @@ async function resolveAttackWork(message, attack) {
   }
   // "If you dodge an Attacking Maneuver" - a Dodge Roll that beat it: Aerodynamic's.
   for (const entry of branches) {
-    if (!entry.hit && (entry.defense === "dodge") && entry.answer && (entry.uuid !== attack.attackerUuid)) {
-      await answerFor(fromUuidSync(entry.uuid), "dodged-attack", { attackerUuid: attack.attackerUuid ?? "" });
+    // A Cross Counter's is a Dodge Roll too. Not hit any other way - a Parry - is not-hit alone.
+    if (!entry.hit && (entry.uuid !== attack.attackerUuid)) {
+      await notHitBy(fromUuidSync(entry.uuid), attack, { dodged: Boolean(entry.answer) && DODGE_DEFENCES.includes(entry.defense), absolute: isAbsoluteMiss(entry) });
     }
   }
   for (const entry of branches) {
@@ -44875,7 +44915,10 @@ function momentTriggers(actor, card) {
   if (ownMomentOnly(card.moment) && card.subjectUuid && (card.subjectUuid !== actor?.uuid)) return lethal;
   // Only what may answer it now - Born for Battle's "every even-numbered Combat Round". A Transformation's card asks with what was entered
   // (`enteredKind`, `evolvedEntered`), as Apply effects will.
-  const asked = (card.moment === "transform") ? { ...(card.transformContext ?? {}) } : {};
+  // And a Threshold's with the one crossed, and from where: "[Triggered/Injured]" (`knockedThrough`) was never offered, asked without it (Will of the
+  // Warrior (5), From the Stars (4)... - found going over the owner's characters, 2026-12-22).
+  const asked = (card.moment === "transform") ? { ...(card.transformContext ?? {}) }
+    : ((card.moment === "threshold") ? { threshold: card.threshold ?? "", from: card.thresholdFrom ?? "", knockerUuid: card.knockedBy ?? "" } : {});
   const holds = entry => {
     const requires = entry.program.blocks?.[0]?.requires;
     return !requires || evaluateCondition(requires, { data: actor.system, context: asked, errors: [] });
@@ -44893,7 +44936,8 @@ function momentTriggers(actor, card) {
   const own = triggersFor(actor, [card.moment]).filter(holds)
     // Entering one: its own effects, not those of another in use with it (registry.mjs answersEntering).
     .filter(entry => (card.moment !== "transform") || answersEntering(actor, entry, card.transformContext?.enteredIds))
-    .filter(entry => !automatic.has(entry.blockId) || chosenAsItHappens(entry.program.blocks?.[0]))
+    // A Burst Limit never answers by itself (registry.mjs): offered though an old list names it Automatic - Wild Round was in nobody's reach.
+    .filter(entry => !automatic.has(entry.blockId) || chosenAsItHappens(entry.program.blocks?.[0]) || Boolean(burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0])))
     // Spectator (5): none but the Spectator State's own at a turn's or a Round's start.
     .filter(entry => !((Number(actor.system?.states?.spectator) || 0) > 0)
       || !["start-of-turn", "start-of-round"].includes(card.moment) || (entry.sourceId === "state:spectator"));
@@ -45685,6 +45729,9 @@ async function heartOfGlassFail(actor) {
  * whose Checks these were, where known.
  */
 async function steadfastFailed(actor, failed = []) {
+  // [Automatic] on it - Explosive Fury (4)'s, the Flow State's (4) - which only what passes it instead was ever asked for (rescueSteadfast).
+  const byItself = reactiveFor(actor).filter(entry => (entry.program?.blocks ?? []).some(b => b.mode === "automatic")).map(entry => entry.blockId);
+  if (byItself.length) await (await import("./effects/moments-runtime.mjs")).fireMoment(actor, "steadfast-failed", {}, { blocks: byItself });
   // Time Lag: "If you fail a Steadfast Check or are Defeated, that Lagged Opponent stops being Lagged."
   await releaseTimeHolds(actor, { onFail: true });
   // "If you are knocked through a Health Threshold while in a Form or Enhancement and fail the Steadfast Check, you must immediately make
@@ -46668,7 +46715,10 @@ async function surgeTaken(actor, kind, { source, dicePerBaseTier, lifeMultiplier
     }
     // As high as the Life Points may go - Monstrous Vitality's past the Maximum.
     const { value, max, ceiling } = actor.system.life;
-    const restored = Math.max(0, Math.min(ceiling ?? max, value + total) - value);
+    // None where none may be regained (`life.noRegain`, `regain.none` - Kaioken's, combat.mjs holdRegains): the card said they were.
+    const slotsNow = actor.system.effects?.slots ?? {};
+    const shut = !forceUp && ((slotsNow["life.noRegain"] === true) || (slotsNow["regain.none"] === true));
+    const restored = shut ? 0 : Math.max(0, Math.min(ceiling ?? max, value + total) - value);
     // Through a Surge - what Vampire (5) leaves alone.
     // Karyon Core (2)'s "stop being Defeated": not held by Will to Survive (forceUp).
     if (forceUp) await actor.update({ "system.life.value": value + restored }, { dbuSurge: true, dbuForceUp: true });
@@ -48591,7 +48641,7 @@ export async function ragingAndOrFeral(actor) {
 /** Rampaging Assault (5): "You may use the Tail Attack Maneuver, but your Profile for that Attacking Maneuver is Powered" - offered on a card. */
 export async function offerTail(actor, profile = "powered") {
   return offerOutOfSequence(actor, { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "tail-attack", maneuverName: "Tail Attack",
-    reason: `Rampaging Assault - the ${PROFILES[profile]?.label ?? profile} Profile`, grants: { profileChoices: [profile] } });
+    reason: `Rampaging Assault - the ${PROFILES[profile]?.label ?? profile} Profile`, grants: { profileChoices: [profile] }, grantsAccess: true });
 }
 
 /**
@@ -48817,7 +48867,7 @@ async function adaptationDodge(message, target) {
   await requestActorUpdate(target, { [`flags.${SCOPE}.adaptationDodgeEncounter`]: game.combat?.id ?? "none" });
   await setResource(target, "adaptation", held - most);
   await rewriteBranch(message, target.uuid, () => ({ hit: false, absolute: false, perfectDefense: "done" }));
-  await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
+  await notHitBy(target, attack);
 }
 
 /**
@@ -49107,7 +49157,7 @@ async function autoDodgeTaken(message, target) {
   if (!branch || (branch.autoDodge !== "offered")) return;
   await requestActorUpdate(target, { [`flags.${SCOPE}.autoDodgeEncounter`]: game.combat?.id ?? "none" });
   await rewriteBranch(message, target.uuid, () => ({ hit: false, autoDodge: "done" }));
-  await answerFor(target, "dodged-attack", { attackerUuid: attack?.attackerUuid ?? "" });
+  await notHitBy(target, attack);
 }
 
 /**
@@ -49174,7 +49224,7 @@ async function lifeOnWoundAsked(actor, attack) {
  * your latest: one button each, one taken and the others gone (renderOutOfSequence). The effect is used as it is activated - what it gives
  * comes with that (Scarlet Multiplier's Life and Ki, regainAnyway beside it: the user's, 2026-11-21), the button only the Maneuver.
  */
-export async function offerOneOf(actor, ids, use, context = {}, charges = 0, { into = "", intoBy = "" } = {}) {
+export async function offerOneOf(actor, ids, use, context = {}, charges = 0, { into = "", intoBy = "", determined = false } = {}) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
   if (!actor || !ids.length) return UNSPENT;
   // Energy Charges applied to the Attacking Maneuver taken (offerChargedOneOf - Directed Wrath (4)'s).
@@ -49185,7 +49235,8 @@ export async function offerOneOf(actor, ids, use, context = {}, charges = 0, { i
   const ANY = { "any-special": "A Special Maneuver (1 Action)", "any-unique": "A Unique Ability (1 Action)" };
   const offers = ids.map(id => ({ actorUuid: actor.uuid, actorName: actor.name, maneuverId: id,
     maneuverName: ANY[id] ?? getManeuver(id)?.name ?? id, reason: `${use?.name ?? ""}${said}`,
-    oneOf: { id, ...(extra ? { charges: extra } : {}), ...(into ? { into, intoBy } : {}) },
+    // `determined`: made in the Determined State, for its duration (offerDeterminedOneOf).
+    oneOf: { id, ...(extra ? { charges: extra } : {}), ...(determined ? { determined: true } : {}), ...(into ? { into, intoBy } : {}) },
     ...((id === "signature-technique") ? { technique: { via: "", any: true } } : {}),
     ...((extra && (id === "signature-technique")) ? { grants: { charges: extra } } : {}) }));
   const own = game.messages?.get(context?.cardId ?? "");
@@ -49216,7 +49267,8 @@ export async function offerTransformationInto(actor, spec, use, context = {}) {
 async function takeOneOf(message, actor, oneOf) {
   const kind = { "any-special": "special", "any-unique": "unique" }[oneOf.id];
   const used = kind ? (((await domainOutOfSequence(actor, kind)) !== "unspent") || null)
-    : await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0, into: oneOf.into ?? "", intoBy: oneOf.intoBy ?? "" });
+    : await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0, into: oneOf.into ?? "", intoBy: oneOf.intoBy ?? "",
+      determined: Boolean(oneOf.determined) });
   if (used) requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
   return used;
 }

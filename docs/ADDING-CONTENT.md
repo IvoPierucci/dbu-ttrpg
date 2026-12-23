@@ -130,7 +130,8 @@ Special Maneuver.
   - It answers entering its own Transformation (an Evolved Stage on it, a higher Stage inheriting it, too), not another used beside it. For "upon entering
     a Transformation with ...", add the keyword `anyTransformation` and ask which: `requires enteredKind("aspect:<id>");` (or "form", "enhancement").
   - If it grants Maneuvers out of sequence, add the `outOfSequence` keyword and use `offerOneOf(power-up, movement, ...)`
-    for the buttons; `offerChargedOneOf(N, basic-attack, signature-technique)` puts N Energy Charges on the one taken.
+    for the buttons; `offerChargedOneOf(N, basic-attack, signature-technique)` puts N Energy Charges on the one taken;
+    `offerDeterminedOneOf(basic-attack)` makes it in the Determined State, for its duration.
   - **The Transformation Maneuver granted for one thing only** ("to enter this Transformation", "into one with the X Aspect"): give
     what it may enter as one argument - `offerTransformationInto("...")` for a button on the card, `transformationOutOfSequence("...")`
     to open it at once. Terms parted by spaces, all of them to hold: `This` (the Trait's own Transformation), an id or `line:<line>`,

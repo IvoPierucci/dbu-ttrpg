@@ -27,9 +27,10 @@ forbid attacksOnOthers;
 forbid condition.compelled;
 
 # (2) Fatigued till the end of your next turn - not where it was ignored: (5), Hocus Pocus (9) (`surgingSpared`).
+# Nor where the Encounter ends with it: no next turn to end it.
 # Stand Out Creature (5): "Ignore the 2nd effect of the Surging State."
 [on removed]
-requires !surgingSpared && !holdsTrait("stand-out-creature");
+requires inCombat && !surgingSpared && !holdsTrait("stand-out-creature");
 gain("Fatigued", 1);
 expires(fatigued, next-turn);
 

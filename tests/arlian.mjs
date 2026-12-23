@@ -231,7 +231,8 @@ function arlian(items, { at = null } = {}) {
      read("module", "dbu-ttrpg.mjs").includes("if (![\"sturdy-shell\", \"insect-shell\"].includes(giver?.flags?.[\"dbu-ttrpg\"]?.sourceId)) return;"),
      MAN.includes("return { ...declared, damageAttribute: { label: `${label} + Caste Combat`, value: value + bonus } };"),
      read("module", "use-maneuver.mjs").includes("declared = await (await import(\"./maneuvers.mjs\")).askCasteKing(actor, declared);"),
-     CH.includes("await answerFor(fromUuidSync(entry.uuid), \"dodged-attack\", { attackerUuid: attack.attackerUuid ?? \"\" });"),
+     CH.includes("if (dodged) await answerFor(target, \"dodged-attack\", { attackerUuid });")
+       && CH.includes("await notHitBy(fromUuidSync(entry.uuid), attack, { dodged: Boolean(entry.answer) && DODGE_DEFENCES.includes(entry.defense), absolute: isAbsoluteMiss(entry) });"),
      CH.includes("if (granted?.borrowedAdvantages?.length) declared = { ...declared, borrowedAdvantages: [...granted.borrowedAdvantages] };"),
      CH.includes("...borrowedAdvantages], weapon, thrown, charges, squaresCharged },")],
     Array(13).fill(true));

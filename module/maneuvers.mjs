@@ -3112,7 +3112,7 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
     }
     await actor.update({ "system.divineKi.value": divine.value - paid, "system.capacity.spent": capacity.spent + halved,
       ...(onceOff ? { "system.talentUses.round": [...(actor.system.talentUses?.round ?? []), "divineKiCost:once"] } : {}) });
-    DIVINE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { cost: paid, capacity: halved });
+    DIVINE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { cost: paid, capacity: halved, had: Number(divine.value) || 0 });
     await (await import("./chat.mjs")).divineSpent(actor, paid);
     return true;
   }
@@ -3123,7 +3123,7 @@ export async function spendManeuverCost(actor, maneuver, costOverride = null) {
       return false;
     }
     await actor.update({ "system.divineKi.value": divine.value - cost, "system.capacity.spent": capacity.spent + halved });
-    DIVINE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { cost, capacity: halved });
+    DIVINE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { cost, capacity: halved, had: Number(divine.value) || 0 });
     await (await import("./chat.mjs")).divineSpent(actor, cost);
     return true;
   }
@@ -3194,7 +3194,7 @@ export async function refundManeuverCost(actor, maneuver) {
   if (divine) {
     DIVINE_PAID.delete(`${actor.uuid}:${maneuver.id ?? maneuver.name}`);
     return actor.update({
-      "system.divineKi.value": Math.min(actor.system.divineKi?.max ?? Infinity, (actor.system.divineKi?.value ?? 0) + divine.cost),
+      "system.divineKi.value": Math.min(Math.max(divine.had ?? 0, actor.system.divineKi?.max ?? Infinity), (actor.system.divineKi?.value ?? 0) + divine.cost),
       "system.capacity.spent": Math.max(0, actor.system.capacity.spent - divine.capacity)
     });
   }

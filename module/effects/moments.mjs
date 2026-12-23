@@ -326,6 +326,10 @@ const TABLE = [
   { key: "dodged-attack", label: "You dodge an Attacking Maneuver", provides: [],
     doc: "Fired for whoever's Dodge Roll beat an Attacking Maneuver's Strike - Angelic Defense's Dodge again among them "
        + "(chat.mjs answerFor) - Aerodynamic's Overwhelm. What is the player's is asked in a window first." },
+  { key: "not-hit", label: "An Attacking Maneuver that targets you does not hit you", provides: [],
+    doc: "Fired for whoever an Attacking Maneuver did not hit, by a Dodge, a Parry or whatever else (chat.mjs notHitBy) - after dodged-attack where it "
+       + "was a Dodge Roll - its maker as `attackerUuid` (`dodgedOpponent`), and whether it was an Absolute's half that reached them "
+       + "(`absoluteMiss`). Angelic Instinct (2)'s." },
   { key: "legend-realized", label: "You benefit from Legend Realized", provides: [],
     doc: "Fired once Legend Realized has restored its Life and Ki Points (chat.mjs legendRealized) - Survivor's Plating. "
        + "What is the player's is asked in a window first." },

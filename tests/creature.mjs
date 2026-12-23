@@ -160,7 +160,7 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
 {
   const CH = read("module", "chat.mjs");
   check("wired: the Healing Surge, regaining by effects, the Minions' Recovery and the sheet's healing up to the ceiling; the Power Up offered",
-    [CH.includes("const restored = Math.max(0, Math.min(ceiling ?? max, value + total) - value);"),
+    [CH.includes("const restored = shut ? 0 : Math.max(0, Math.min(ceiling ?? max, value + total) - value);"),
      CH.includes("Math.min(Number(pool.ceiling ?? pool.max) || 0, (Number(pool.value) || 0) + life)"),
      read("module", "effects", "moments-runtime.mjs").includes("cap: a => a.system.life.ceiling ?? a.system.life.max },"),
      read("module", "combat.mjs").includes("Math.min(Number(life.ceiling ?? life.max) || 0, (Number(life.value) || 0) + back)"),

@@ -14,5 +14,5 @@ text: >
 # take it back: a State entered with a clock of its own), then Steaming Fury (2), its Sphere Destructive: its Squares Obscured till
 # the end of your next turn, in place of the smaller one entering the Raging State may have opened (chat.mjs steamCloud).
 [triggered/transform, 1/encounter, effect 1]
-enterState(raging, 3, next-turn);
+enterStateLevel(raging, 3, next-turn);
 steamCloud("destructive");

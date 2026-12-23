@@ -259,6 +259,16 @@ check("a level written G is the Grade (Evil Aura's Rampaging at Grade 2)",
   T.combineAspects({ items: [transformation("evil-aura", { active: true, grade: 2 })] }).find(a => a.id === "rampaging").level, 2);
 check("capped at the Aspect's maximum (Growth 3 + 3)",
   T.combineAspects({ items: [transformation("oozaru", { active: true }), transformation("giant-form", { active: true, grade: 3 })] }).find(a => a.id === "growth").level, 3);
+{
+  // Gali's and Sereh's Transformations gone over (2026-12-22).
+  const saves = T.combineAspects({ items: [ssj1, transformation("god-like-state", { active: true })] }).find(a => a.id === "enhanced-save");
+  check("Enhanced Save (All) beside another's: All alone - shared, not duplicated", [saves.params, T.aspectScript(saves).split("\n").filter(l => l.startsWith("save.")).length], [["All"], 1]);
+  const drained = T.aspectScript(T.combineAspects({ items: [ssj2] }).find(a => a.id === "draining"));
+  check("Draining in the God Ki State: Divine Ki Points down half of the Ki Points lost with it", [drained.includes('if (inState("god-ki")) {'), drained.includes("divineKi.value -= floor(min(ki.value, 3 * ")], [true, true]);
+  const wild = transformation("oozaru", { active: true });
+  const compelled = on => ({ system: { conditions: on ? { compelled: 1 } : {} }, items: [wild] });
+  check("Rampaging: left while Compelled, said - not otherwise", [true, false].map(on => T.revertLockWarning(compelled(on), [wild.id]).startsWith("Rampaging: ")), [true, false]);
+}
 check("none from one not in use", T.combineAspects({ items: [transformation("super-saiyan-1")] }), []);
 check("an Aspect's script with its Saves written in", T.aspectScript(aspect("enhanced-save")).split("\n").filter(l => l.includes("save")),
   ["save.impulsive += 1(T);", "save.corporeal += 1(T);"]);
@@ -1448,7 +1458,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const SRC = name => fs.readFileSync(path.join(ROOT, "module", ...name.split("/")), "utf8");
   check("wired: Counter Actions spent heard; Divine Ki's discount paid; Divine Role (5)'s Combat Recovery shut; True Divinity asked; Ascended Divine Magic's Clash",
     [SRC("combat.mjs").includes('await answerFor(actor, "counter-spent", { spent: amount, counterTotal:'),
-     SRC("maneuvers.mjs").includes('DIVINE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { cost: paid, capacity: halved });'),
+     SRC("maneuvers.mjs").includes('DIVINE_PAID.set(`${actor.uuid}:${maneuver.id ?? maneuver.name}`, { cost: paid, capacity: halved, had: Number(divine.value) || 0 });'),
      SRC("use-maneuver.mjs").includes("used Divine Role's Basic Attack this Round: no Combat Recovery till the next."),
      SRC("use-maneuver.mjs").includes('"Counter Actions spent as Actions (True Divinity)"'),
      SRC("chat.mjs").includes("...vsOpponentClashBonus(actor, clash, uuid),"), SRC("chat.mjs").includes("await guardianOffers(card, actor, [target, ...(extraTargets ?? [])]);")],
@@ -3484,7 +3494,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       ["regainAnyway", [15 * Math.max(1, who.system.baseTierOfPower), 15 * Math.max(1, who.system.baseTierOfPower)],
        "offerOneOf", ["power-up", "movement", "basic-attack"], "Scarlet Multiplier", true, true, true]);
     // And every other Triggered/Transform that hands over a Maneuver out of sequence: a button on that card, as it is activated.
-    const offersOf = id => (getTrait(id)?.script ?? "").match(/offerOneOf\(([^)]*)\)/)?.[1] ?? "";
+    const offersOf = id => (getTrait(id)?.script ?? "").match(/offer(?:Determined)?OneOf\(([^)]*)\)/)?.[1] ?? "";
     check("the other Burst Limits and Transform effects: their out-of-sequence Maneuvers buttons on the entering card",
       ["enraged-unleashed-rage", "evil-aura-dark-power-rising", "lightspeed-mode-lightspeed-assault", "seething-fury-you-must-die-by-my-hand",
        "full-power-super-saiyan-all-out-super-saiyan", "divinity-unleashed-true-god-of-wisdom"].map(offersOf),
@@ -4491,11 +4501,18 @@ allow counter.free;`).program.blocks[0].requires;
      fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes('if (used && cost && game.combat?.started) await spendActions(actor, cost, "standard");')
        && getTrait("whimsical-majin-wild-round").script.includes("instantModeOn(0, wild-round);")
        && getTrait("whimsical-majin-wild-round").script.includes("instantModeOff(wild-round);"),
-     CH.includes("mishap: (hit && !automatic && (defense === \"dodge\") && answer && mishapOpen(target, attacker)) ? \"offered\" : null,")
+     CH.includes("mishap: (hit && !automatic && ((defense === \"parry\") || DODGE_DEFENCES.includes(defense)) && answer && mishapOpen(target, attacker)) ? \"offered\" : null,")
        && CH.includes("add(`mishap:${branch.uuid}`, `Majin Mishaps at ${nameOf(branch.uuid)}`, \"Trait\", "),
      MN.includes('.filter(([key, value]) => key.startsWith("counterMark.") && (value === true))') && CH.includes("(getTrait(key)?.counterMark === true)"),
-     CH.includes('await answerFor(target, "hit-unharmed", { attackerUuid: attack?.attackerUuid ?? "" });')],
-    [true, true, true, true, true]);
+     CH.includes('await answerFor(target, "hit-unharmed", { attackerUuid: attack?.attackerUuid ?? "" });'),
+     // Gone over (2026-12-22): not hit by any defence; the Threshold's card asking with the one crossed; a Burst Limit never left out of reach.
+     getTrait("whimsical-majin-majin-mishaps").script.includes("[triggered/not-hit, 1/round, outOfSequence, effect 3]") && getTrait("autonomous-ultra-instinct-angelic-instinct").script.includes("[triggered/not-hit, effect 2]"),
+     CH.includes('threshold: card.threshold ?? "", from: card.thresholdFrom ?? "", knockerUuid: card.knockedBy ?? ""'),
+     CH.includes("|| Boolean(burstLimitBlock(actor, entry.sourceId, entry.program.blocks?.[0])))"),
+     CH.includes('fireMoment(actor, "steadfast-failed", {}, { blocks: byItself });'),
+     fs.readFileSync(path.join(ROOT, "module", "use-maneuver.mjs"), "utf8").includes("if (card) for (const offer of taken.offered ?? []) await") && getTrait("oozaru-rampaging-assault").script.includes("offerOneOf(throw);")
+       && CH.includes("const at = timed.findIndex(determinedClock);") && CH.includes("...(determinedNow ? { determinedNow: true } : {}),") && getTrait("enraged-unleashed-rage").script.includes("offerDeterminedOneOf(basic-attack);")],
+    [true, true, true, true, true, true, true, true, true, true]);
 }
 
 // --- Power Boost (the user's link, 2026-11-28): an Alternate Form of Power stacks ---------------------------------------------------
@@ -5252,7 +5269,7 @@ allow counter.free;`).program.blocks[0].requires;
     + "knockedJustBelow on your own threshold Moment",
     [CH.includes('await answerFor(target, "hit-below-soak", { attackerUuid: attack?.attackerUuid ?? "", cardId: message?.id ?? "" });'),
      // `into` carried too since 2026-12-12 (a Transformation Maneuver granted for one thing only).
-     CH.includes(': await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0, into: oneOf.into ?? "", intoBy: oneOf.intoBy ?? "" });'),
+     CH.includes(': await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0, into: oneOf.into ?? "", intoBy: oneOf.intoBy ?? "",\n      determined: Boolean(oneOf.determined) });'),
      CH.includes("{ outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;"), PA.includes('"knockedByAttack",'),
      MO.includes('key: "hit-below-soak"'), RT.includes("(context?.threshold ? actor : null);")], Array(6).fill(true));
 }
@@ -5340,7 +5357,7 @@ allow counter.free;`).program.blocks[0].requires;
   // used out of sequence.
   check("the Transformation card's offers asked with what was entered (enteredKind); the Stress Test window showing it rolled twice; an Instant "
     + "before not holding one out of sequence",
-    [CH.includes('const asked = (card.moment === "transform") ? { ...(card.transformContext ?? {}) } : {};')
+    [CH.includes('const asked = (card.moment === "transform") ? { ...(card.transformContext ?? {}) }')
       && CH.includes("evaluateCondition(requires, { data: actor.system, context: asked, errors: [] })"),
      CH.includes('formula: { base: entering.advantage ? "2d10kh" : DBUCharacterData.BASE_DIE,'),
      UM.includes('if ((maneuver.type === "instant") && !outOfSequence) {')],

@@ -359,6 +359,53 @@ actors.push(old);
   const fired = await CHAT.fireChosen(refined, "damage-cut", {}, [cut.blockId]);
   check("a Damage's cut ticked in Take Damage lowers it, and is spent", [applySlot(fired.slots, "damage.cut", 0), refined.system.talentUses.round.includes(cut.blockId), refined.system.armedTalents.length],
     [Math.floor(refined.system.surgency / 2), true, 0]);
+
+  // --- Found going over the owner's characters' Transformations (2026-12-22) ---------------------------------------------------------------
+  const RT = await import(modUrl("effects/moments-runtime.mjs")), ST = await import(modUrl("conditions.mjs")), REG = await import(modUrl("effects/registry.mjs"));
+  const one = (system = {}, items = []) => { const actor = worked(new TestActor({ _id: F.utils.randomID(), name: "One", type: "character", system: { race: "saiyan", powerLevel: 12, ...system }, items })); actors.push(actor); return actor; };
+  game.combat = { id: "c1", started: true, round: 2, turn: 0, turns: [], combatants: [] };
+  // Asked and written on this client: its user the GM, and everybody's owner.
+  game.users.activeGM = game.user;
+  const owned = Object.getOwnPropertyDescriptor(TestActor.prototype, "isOwner");
+  Object.defineProperty(TestActor.prototype, "isOwner", { configurable: true, get: () => true });
+  // [on removed]: what is gone is among nobody's effects, and nothing of the kind ever answered.
+  const surged = one(), over = one();
+  await RT.fireMoment(surged, "on-removed", { state: "surging" }, { only: "state:surging", stacks: 1 });
+  game.combat.started = false;
+  await RT.fireMoment(over, "on-removed", { state: "surging" }, { only: "state:surging", stacks: 1 });
+  game.combat.started = true;
+  check("Surging left: Fatigued till the end of the next turn - not where the Encounter ended with it", [surged.system.conditions.fatigued ?? 0, surged.system.timed.length, over.system.conditions.fatigued ?? 0], [1, 1, 0]);
+  // Two passes at once, the first ended before the second: nothing left counted as used.
+  const twice = one({}, [racial("x", "master-of-ki-refined-control")]);
+  const entry = { ...reactiveFor(twice).find(each => each.program.blocks[0].moment === "damage-cut"), armed: true, available: true };
+  await Promise.all([1, 2].map(() => RT.runPassFor(twice, "damage-cut", [entry])));
+  check("effects run at once leave none of theirs counted as running", REG.usesRunning.get(twice.uuid) ?? [], []);
+  // Stacks spent take their clocks.
+  const clock = edges => ({ kind: "resource", key: "power", edge: "end", edges, source: "power" });
+  const powered = one({ resources: { power: { stacks: 3, max: 3 } }, timed: [clock(2), clock(1), clock(2)] });
+  await CHAT.setResource(powered, "power", 1);
+  check("Power spent: the soonest clocks with it, one a stack", [powered.system.resources.power.stacks, powered.system.timed.map(each => each.edges)], [1, [2]]);
+  // A State put back to a level.
+  const angry = one({ states: { raging: 3 }, timed: [{ kind: "state", key: "raging", edge: "end", edges: 2, levels: 1, source: "x" }, { kind: "state", key: "raging", edge: "encounter", edges: 1, levels: 1, source: "raging", transformation: "t" },
+    { kind: "state", key: "raging", edge: "encounter", edges: 1, levels: 1, source: "Fury", transformation: "t" }] });
+  await RT.runVerbNamed(angry, "setStateLevel", ["raging", 1]);
+  check("back to a State's 1st level: its sum with it, and only the clock of what is left", [angry.system.states.raging, ST.stateSumOf(angry, "raging"), angry.system.timed.map(each => each.source)], [1, 1, ["raging"]]);
+  // Determined for an attack: the State itself, once.
+  const sure = one();
+  await CHAT.determinedForAttack(sure);
+  await CHAT.determinedForAttack(sure);
+  check("Determined for the duration of an Attacking Maneuver: in the State, on the turn's clock at the latest", [sure.system.states.determined, sure.system.timed.length, sure.system.effects.slots["attack.autoHit"] !== undefined], [1, 1, true]);
+  // In the Realm of Angels (2): "None" is no price.
+  const divine = one({ conditions: { shaken: 1, fatigued: 1 }, divineKi: { value: 60, filled: "c1" } }, [racial("x", "autonomous-ultra-instinct-in-the-realm-of-angels")]);
+  const shed = { ...reactiveFor(divine).find(each => each.program.blocks[0].moment === "start-of-turn"), armed: true, available: true };
+  const picks = ["none", "shaken"], left = [];
+  F.applications.api.DialogV2 = { wait: async () => picks.shift() };
+  for (let n = 0; n < 2; n++) { await RT.runPassFor(divine, "start-of-turn", [shed]); left.push([divine.system.divineKi.value, divine.system.conditions.shaken ?? 0]); }
+  check("Divine Ki paid by an effect: given back where nothing was chosen, spent where something was", left, [[60, 1], [60 - 3 * divine.system.baseTierOfPower, 0]]);
+  delete game.users.activeGM;
+  if (owned) Object.defineProperty(TestActor.prototype, "isOwner", owned);
+  else delete TestActor.prototype.isOwner;
+  game.combat = null;
 }
 
 // --- Divine Ki Points full from the start (the owner's, 2026-12-22): "siempre que lo activo, esta vacio" ------------------------------------

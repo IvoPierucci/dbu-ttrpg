@@ -108,7 +108,7 @@ check("an effect's Ki price: payEffectKi at each place that pays one; the amount
    !CH.includes('"system.ki.value": ki.value - cost, "system.capacity.spent": capacity.spent + cost')],
   [true, true, true, true, true]);
 check("a Triggered effect's script spending Ki: its price asked and paid elsewhere where chosen - an Automatic one's a loss",
-  [RT.includes('await writeStateful(actor, slots, { paying: mode === "triggered" });'),
+  [RT.includes('const price = await writeStateful(actor, slots, { paying: mode === "triggered" });'),
    RT.includes("kiPool = (await askKiPool(actor, { amount: kiPrice, capacity: 0 })) || \"ki\";"),
    RT.includes('if (kiPool === "dkp") updates["system.divineKi.value"]')], [true, true, true]);
 check("Energy Control's Homing: its chip beside the toggle, its pool to the payment",

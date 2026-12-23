@@ -49,8 +49,8 @@ text: >
 #     Wager Divine Ki pays it apart (spendLifeWager).
 # (2) Read where a Clash is rolled (chat.mjs): a Concealment answer from one in God Ki, at one who is not, succeeds.
 # (3) Below.
-# Not built: the Draining Aspect and Leaving a Transformation (Transformations are not in the system), and the Empower
-# Maneuver's transfer of DKP.
+#     The Draining Aspect's half is on that Aspect (aspects/draining.dbu).
+# Not built: the Empower Maneuver's transfer of DKP.
 
 [passive]
 wound += 3(T);

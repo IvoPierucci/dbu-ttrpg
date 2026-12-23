@@ -22,10 +22,11 @@ text: >
 [passive, effect 3]
 profileKiCost.beam -= 2(T);
 
-# (4) The Terrain Lift used, once a Round: the Throw out of sequence - the Feature thrown.
+# (4) The Terrain Lift used, once a Round: the Throw out of sequence, a button on its card - the Feature, carried by then,
+# thrown.
 [triggered/declare-maneuver, 1/round, outOfSequence, effect 4]
 requires using("terrain-lift");
-maneuverOutOfSequence(throw);
+offerOneOf(throw);
 
 # (5) Once an Encounter: the Tail Attack Maneuver, its Profile Powered - an Instant of its own (maneuvers/).
 [passive, effect 5]

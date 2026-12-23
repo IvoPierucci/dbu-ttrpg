@@ -812,6 +812,9 @@ const PREDICATES = {
     return Boolean(self && uuid && (uuid !== self.uuid)) && areOpponents(self, globalThis.fromUuidSync?.(uuid));
   },
 
+  /** What did not hit you an Absolute Attack, whose Damage reaches you all the same (moment not-hit) - Majin Mishaps (3)'s "take no Damage". */
+  absoluteMiss: scope => scope.context?.absolute === true,
+
   /** An Ally of yours, not Defeated, on a Square adjacent to you - Difference in Shell's "while you have an adjacent Ally". */
   allyBeside: scope => besideAnAlly(scope.data?.parent),
 

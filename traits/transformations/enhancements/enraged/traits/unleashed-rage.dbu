@@ -10,9 +10,8 @@ text: >
 
 ---
 
-# Burst Limit: ticked with Apply effects on the entering card - Apoplectic till the end of your next turn and Determined for it, then and
-# there; the Basic Attack out of sequence a button on that card (the user's, 2026-11-21).
+# Burst Limit: ticked with Apply effects on the entering card - Apoplectic - up to that Level - till the end of your next turn, then and
+# there; the Basic Attack out of sequence a button on that card (the user's, 2026-11-21), Determined for its duration.
 [triggered/transform, 1/encounter, outOfSequence, effect 1]
-enterState(raging, 3, next-turn);
-enterState(determined, 1, turn);
-offerOneOf(basic-attack);
+enterStateLevel(raging, 3, next-turn);
+offerDeterminedOneOf(basic-attack);

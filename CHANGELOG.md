@@ -5,7 +5,20 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Effects that never answered, and do now:** those of a Health Threshold by name ([Triggered/Injured] - Will of the Warrior (5), From the Stars (4)...) on its card; Surging's
+  Fatigued as you leave it, and whatever else a State or a mark does as it goes; what answers a failed Steadfast Check by itself (Explosive Fury (4), the Flow State (4)).
+- A once-a-Round effect used while another one ran could stay used for the rest of the session.
+- A Burst Limit once set to Automatic (Wild Round) was out of reach.
+- Stacks spent take their clocks with them: Power spent on a Healing Surge took later Power away early.
+- Majin Mishaps: a Parry lost is rolled again as a Dodge is, and one won offers the Basic Attack (not where an Absolute Attack still deals Damage). Angelic Instinct (2) for any
+  attack that does not hit you.
+- Divine Ki: Draining takes half as much of it in the God Ki State; spent by an effect it is spent as any (Godly Training (3)), and given back where you then choose nothing; one with
+  a God Ki Transformation senses God Ki; a cancelled Maneuver gives back all it took, past the Maximum too.
+- In the Realm of Angels (3) and the Burst Limits of Enraged and Boiling Rage bring you up to the level they name. Determined "for the duration of that Attacking Maneuver" is the
+  State itself, gone as the attack is done.
+- Oozaru: Rampaging Assault's Tail Attack may be made, and its Throw is offered once the Feature is lifted. Leaving one with Rampaging while Compelled is said.
+- Full Power (2)'s second stack of Power goes with its clock. Draining counts no Awakening for its Tier of Power. Enhanced Save (All) beside another's no longer gives a Save twice.
+  Desperate Hero is left with the last Transformation that has it, inherited too. A Healing Surge says no Life Points where none may be regained.
 
 ## 0.3.73
 
