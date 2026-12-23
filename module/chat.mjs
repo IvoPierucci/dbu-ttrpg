@@ -380,14 +380,14 @@ function applyRequest(request) {
     case "desperate": return game.messages.get(request.messageId)?.setFlag(SCOPE, DESPERATE_FLAG,
       { ...(game.messages.get(request.messageId)?.getFlag(SCOPE, DESPERATE_FLAG) ?? {}), [request.exploiterUuid]: request.state });
     case "karmic": return applyKarmicRecord(request.messageId, request.actorId, request.key);
-    // Power Flare's Ki Wager, chosen in the window that opens once it is hit (the user's) - on its line of the card.
+    // Power Flare's Ki Wager, chosen in the window that opens once it is hit (the user's), and its Wound Roll, made then - on its line of the card.
     case "flareWager": {
       const card = game.messages.get(request.messageId);
       const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
       if (!attack?.result?.targets || attack.result.wound) return;
       return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result, targets: attack.result.targets.map(entry =>
         ((entry.uuid === request.uuid) ? { ...entry, defenceWager: request.wager, defenceFoundation: request.foundation || entry.defenceFoundation,
-          flareWagered: true } : entry)) } });
+          flareWagered: true, counterWound: request.counterWound ?? null } : entry)) } });
     }
     // What the one hit spent on being hit, in Apply effects (applyHitSpends): on their line, the Damage Category worked out again.
     case "hitSpend": {
@@ -11813,11 +11813,11 @@ async function respondActorWindow(message, entry, { fromPicker = false, initial 
     const formula = roll[key];
     if (!formula) { box.style.visibility = "hidden"; return; }
     const names = { dodge: "Dodge Roll", parry: "Strike Roll &middot; Parry", crossCounter: "Dodge Roll &middot; Cross Counter",
-      crossCounterSignature: "Dodge Roll &middot; Cross Counter", powerFlare: "Wound Roll &middot; Power Flare &middot; after theirs" };
+      crossCounterSignature: "Dodge Roll &middot; Cross Counter", powerFlare: "Wound Roll &middot; Power Flare &middot; before theirs" };
     const willing = element.querySelector(`input[name="willing-${id}"]`)?.checked;
     const formulaShown = formulaHtml(livePreview(actor, formula, true, slot, entry.previews[slot] ?? {}, element, `trigger-${id}`));
     show(`${names[key]}${willing ? " &middot; Willing failure: totals 0" : ""}`, (key === "powerFlare")
-      ? `${formulaShown} + <span class="dbu-formula-piece dbu-roll-dim" data-tooltip="Ki Wager - how much is chosen in the next window: Power Flare is hit whatever the dice, and your Wound Roll's window comes then.">Ki Wager</span>`
+      ? `${formulaShown} + <span class="dbu-formula-piece dbu-roll-dim" data-tooltip="Ki Wager - how much is chosen in the next window: Power Flare is hit whatever the dice, and your Wound Roll is made there, before theirs.">Ki Wager</span>`
       : formulaShown);
   };
 
@@ -12273,6 +12273,13 @@ async function openHitWindows(message, initials = new Map()) {
     await requestEdit(message, { type: "duelHit", uuid: choice.actor.uuid, hit: choice.duelHit });
     await attackSettles(message, now => typeof targetResult(now, choice.actor.uuid)?.duelHit === "boolean");
   }
+  // Power Flare: its Ki Wager and its Wound Roll at once and for good - the attacker answers it with theirs, not the other way round. Not paid,
+  // nothing rolled and nothing kept: Apply effects again.
+  for (const choice of chosen.filter(each => each.entry.flare && (each.wager !== null))) {
+    if (!await rollFlareNow(message, attack, choice)) return;
+    choice.wager = null;
+    delete choice.spends?.flareDouble;
+  }
   // Kept on the card, nothing spent (the user's): carried out once the Wound Roll is confirmed - till then, Change. Not hit: nothing to carry out.
   for (const choice of chosen) {
     if (choice.duelHit === false) continue;
@@ -12417,7 +12424,7 @@ function hitRollData(actor, attack) {
     deflect: { what: "Might Clash &middot; Deflect &middot; against the attacker",
       formula: { base, dice, parts: [{ label: "Might", value: Number(actor.system.might) || 0 },
         ...(charges ? [{ label: "Energy Charges and Power Shot", value: -charges * tier }] : [])] } },
-    flare: { what: "Wound Roll &middot; Power Flare &middot; against their Wound",
+    flare: { what: "Wound Roll &middot; Power Flare &middot; now, before theirs",
       formula: { base, dice: diceOf("wound"),
         parts: windowParts(actor, [{ label: "Wound", value: actor.system.combat?.wound?.energy ?? 0, workingsKey: "wound.energy" }], "wound") } }
   };
@@ -12608,7 +12615,7 @@ export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {
         : ""}</div>
         <div class="dbu-respond-options dbu-aw-asks" data-hw-effects>${effects || '<p class="dbu-aw-none">Nothing to choose here.</p>'}</div>
         <div class="dbu-respond-options dbu-aw-asks" data-hw-redolist hidden>${redoList}</div></div>
-      <div class="dbu-dw-buttons"><button type="submit" data-action="confirm" class="dbu-aw-declare">${fromPicker ? "Save" : "Ready"}</button>
+      <div class="dbu-dw-buttons"><button type="submit" data-action="confirm" class="dbu-aw-declare">${fromPicker ? "Save" : entry.flare ? "Roll Wound" : "Ready"}</button>
         <button type="submit" data-action="cancel">${fromPicker ? "Back" : "Cancel"}</button></div>
     </div>
   </div>`;
@@ -12676,7 +12683,7 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     element.querySelector("[data-hw-hitrows]")?.classList.toggle("dbu-respond-blocked", Boolean(duelMiss));
     const confirm = element.querySelector('.dbu-dw-buttons [data-action="confirm"]');
     if (confirm) {
-      confirm.textContent = redoing ? "Re-do" : (fromPicker ? "Save" : "Ready");
+      confirm.textContent = redoing ? "Re-do" : (fromPicker ? "Save" : entry.flare ? "Roll Wound" : "Ready");
       confirm.classList.toggle("dbu-hw-redoing", redoing);
       confirm.disabled = redoing && !element.querySelector('input[name="hit-redo"]:checked');
     }
@@ -12808,7 +12815,7 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
         parts: [{ label: save?.label ?? "Impulsive", value: Number(save?.value) || 0 }] }));
     }
     if (entry.flare) {
-      return show("Wound Roll &middot; Power Flare &middot; against their Wound", `${formulaHtml(roll.flare.formula)} + <span class="dbu-formula-piece" `
+      return show("Wound Roll &middot; Power Flare &middot; now, before theirs", `${formulaHtml(roll.flare.formula)} + <span class="dbu-formula-piece" `
         + `data-tooltip="Ki Wager - set beside the Ki Point Cost">${wager} Ki Wager</span>`);
     }
     // Missed by an Absolute Attack: half of it, against their Soak and Damage Reduction.
@@ -12923,7 +12930,8 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
       redraw(element);
     },
     buttons: [
-      { action: "confirm", label: fromPicker ? "Save" : "Ready", default: true, callback: (event, button, dialog) => read(dialog.element) },
+      { action: "confirm", label: fromPicker ? "Save" : entry.flare ? "Roll Wound" : "Ready", default: true,
+        callback: (event, button, dialog) => read(dialog.element) },
       { action: "cancel", label: fromPicker ? "Back" : "Cancel" }
     ],
     rejectClose: false
@@ -12987,7 +12995,22 @@ async function hitPicker(message, attack, entries, initials = new Map()) {
   }).then(result => (redoPicked ? [redoPicked] : Array.isArray(result) ? result : null));
 }
 
-/** One character's answer to the hit, carried out: Actions turned, effects armed, Power Flare's wager paid and written, the Maneuver played. */
+/**
+ * Power Flare answered: its Ki Wager paid and its Wound Roll made, both on its line of the card - "Before your Opponent would roll their
+ * Wound Roll, roll your own Wound Roll" -, the attacker's waiting on it (hitAwaits). False where the wager was not paid.
+ */
+async function rollFlareNow(message, attack, choice) {
+  const { actor, entry } = choice;
+  const wager = Math.min(choice.wager, maxKiWager(actor));
+  if ((wager > 0) && !await payEffectKi(actor, wager, { reason: "the Ki Wager" })) return false;
+  const counterWound = await flareWound(actor, fromUuidSync(attack.attackerUuid ?? ""), attack, { ...entry.own, defenceWager: wager,
+    concentratedFlare: Boolean(entry.own?.concentratedFlare || choice.spends?.flareDouble) });
+  await requestEdit(message, { type: "flareWager", uuid: actor.uuid, wager, foundation: entry.own?.defenceFoundation ?? "energy", counterWound });
+  await attackSettles(message, now => Boolean(targetResult(now, actor.uuid)?.flareWagered));
+  return true;
+}
+
+/** One character's answer to the hit, carried out: Actions turned, effects armed, Power Flare's wager paid and its Wound Roll made, the Maneuver played. */
 async function applyHitChoice(message, attack, choice) {
   const { actor, entry } = choice;
   if (choice.convert > 0) await convertActions(actor, choice.convert);
@@ -12998,11 +13021,7 @@ async function applyHitChoice(message, attack, choice) {
     await payTickedCounterCosts(actor, choice.triggers);
     if (entry.own) await settleTickedHit(message, actor, choice.triggers);
   }
-  if (entry.flare && (choice.wager !== null)) {
-    const wager = Math.min(choice.wager, maxKiWager(actor));
-    if ((wager > 0) && !await payEffectKi(actor, wager, { reason: "the Ki Wager" })) return;
-    await requestEdit(message, { type: "flareWager", uuid: actor.uuid, wager, foundation: entry.own?.defenceFoundation ?? "energy" });
-  }
+  if (entry.flare && (choice.wager !== null) && !await rollFlareNow(message, attack, choice)) return;
   // Using a Counter Maneuver's effects were answered in the window (the user's, 2026-12-05, as Declare Defense's): what was ticked, armed
   // above - nothing asked as the Counter is paid (counterFree, answerCounter read `offersAnswered`).
   const answeredBefore = offersAnswered.moments;
@@ -39595,10 +39614,34 @@ function concentratedFlare(actor, own = null) {
   if (!bonus) return [];
   const blocks = triggersFor(actor, ["concentrated-flare"]);
   if (!blocks.length) return [];
-  // Ticked in Apply effects (hitSpends, the user's, 2026-12-12), or set Automatic - nothing asked as the Wound is rolled.
+  // Ticked in Apply effects (hitSpends, the user's, 2026-12-12), or set Automatic - nothing asked as it is rolled.
   const automatic = blocks.some(entry => automaticIds(actor).has(entry.blockId));
   if (!automatic && !own?.concentratedFlare) return [];
   return [{ label: "Concentrated Energy (Power Flare)", value: bonus }];
+}
+
+/**
+ * Power Flare's own Wound Roll, "as if you made an Energy or Magic Attack, including any Ki Wager you wish to spend" - which of the two
+ * was chosen when the defence was declared (Physical, Archetype Defense's). A Wound Roll like any other, so `slot: "wound"` lets an effect
+ * change it; not marked as an Attacking Maneuver, being a defence option that answers somebody else's.
+ */
+async function flareWound(target, attacker, attack, own) {
+  return rollSide(target, [
+    { label: "Wound", value: target.system.combat.wound[own.defenceFoundation ?? "energy"] ?? 0 },
+    { label: "Ki Wager", value: own.defenceWager ?? 0 },
+    ...sufferingDice(target, [attacker], "wound"),
+    ...respondingParts(target, attack),
+    // Concentrated Energy (3): taken in Apply effects (hitSpends), or Automatic.
+    ...concentratedFlare(target, own),
+    // What an effect puts on this use of the Power Flare (`powerFlare.wound` - Chosen by Power (6)'s).
+    ...[target.system.effects?.slots?.["powerFlare.wound"]].filter(slot => Number(slot?.add)).map(slot => ({
+      label: (slot.parts ?? []).map(part => part.source).find(Boolean) ?? "Effects", value: Number(slot.add) }))
+  ], {
+    extraDice: target.system.dice.extra.formula,
+    criticalDice: target.system.dice.critical.formula,
+    combatRoll: true,
+    slot: "wound"
+  });
 }
 
 /**
@@ -39616,7 +39659,7 @@ async function endConcentrated(attack) {
 }
 
 /**
- * Power Flare answers the Wound Roll, and answers it for one person.
+ * Power Flare answers the Wound Roll, and answers it for one person - rolled before it, so its row stands above it.
  *
  * So there is a row per flare rather than one for the attack: two people can both flare
  * against the same Wound Roll, and one of them beating it says nothing about the other.
@@ -40231,7 +40274,9 @@ export function woundLeftHtml(message, attack, attacker, offers) {
     const from = (own.damageCategory && (declared !== own.damageCategory)) ? `${esc(DAMAGE_CATEGORIES[declared]?.label ?? "")} &rarr; ` : "";
     const damage = (actor && maySeeRolls(actor)) ? `${hitDamagePreview(actor, attack, own, muscle ? { muscle: muscleSoak, directHit: true } : {}).line}${barrier}`
       : '<span class="dbu-roll-dim" data-tooltip="Their Soak and Damage Reduction are not yours to see - you are not their Observer">its Damage on their card</span>';
-    return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>
+    // Their Power Flare, rolled already: what this Wound Roll has to reach - they win only by beating it.
+    const flared = own.counterWound ? `<div class="dbu-ww-sub">${esc(`Power Flare: ${own.counterWound.total} - below it, no Damage`)}</div>` : "";
+    return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>${flared}
       <div class="dbu-ww-sub"><span class="dbu-ww-cat">${from}${esc(to)}${(from && (own.defense === "guard")) ? " (Guard)" : ""}</span> Category &middot; ${damage}</div></div>`;
   }).join("");
   const follow = awaitsFollowUps(attack) ? profileFor(attack).followUps : null;
@@ -41548,37 +41593,10 @@ async function rollAttackWoundWork(message, attack) {
 
     const defence = DEFENCES[own.defense];
 
-    // Power Flare answers the Wound Roll rather than the Strike Roll, immediately after
-    // it - so it is rolled here, not left for another round trip.
-    //
-    // It is your own Wound Roll, "as if you made an Energy or Magic Attack", and which
-    // of the two was chosen when the defence was declared. It is a Wound Roll like any
-    // other, which is why it takes a Ki Wager and why `slot: "wound"` lets an effect
-    // change it.
-    //
-    // It defends the one who flared and nobody else: beating the Wound Roll takes the
-    // Damage off them, and everyone else it reached still takes theirs.
-    const flareFoundation = own.defenceFoundation ?? "energy";
-    const counterWound = defence.answersWound
-      ? await rollSide(target, [
-          { label: "Wound", value: target.system.combat.wound[flareFoundation] ?? 0 },
-          { label: "Ki Wager", value: own.defenceWager ?? 0 },
-          ...sufferingDice(target, [attacker], "wound"),
-          ...respondingParts(target, attack),
-          // Concentrated Energy (3): taken in Apply effects (hitSpends), or Automatic.
-          ...concentratedFlare(target, own),
-          // What an effect puts on this use of the Power Flare (`powerFlare.wound` - Chosen by Power (6)'s).
-          ...[target.system.effects?.slots?.["powerFlare.wound"]].filter(slot => Number(slot?.add)).map(slot => ({
-            label: (slot.parts ?? []).map(part => part.source).find(Boolean) ?? "Effects", value: Number(slot.add) }))
-        ], {
-          extraDice: target.system.dice.extra.formula,
-          criticalDice: target.system.dice.critical.formula,
-          combatRoll: true,
-          // Not marked as an Attacking Maneuver: this is a defence option, answering
-          // somebody else's attack with a Wound Roll rather than making one of your own.
-          slot: "wound"
-        })
-      : null;
+    // Power Flare: "Before your Opponent would roll their Wound Roll, roll your own Wound Roll" - made as its Ki Wager was set in Apply
+    // effects (rollFlareNow), and on their line since; made here only where nobody answered there. It defends the one who flared and
+    // nobody else: beating the Wound Roll takes the Damage off them, and everyone else it reached still takes theirs.
+    const counterWound = own.counterWound ?? (defence.answersWound ? await flareWound(target, attacker, attack, own) : null);
 
     // A Talent that raises the Soak Value for defending does so "before any
     // calculations", so it lands on the base value - ahead of the Damage Category and
@@ -48264,10 +48282,10 @@ function renderAttack(message, html) {
     ${duelRows(attack)}
     ${attackTargets(attack).map(target => targetRow(attack, target)).join("")}
     ${followUpRows(attack)}
+    ${flareRows(attack)}
     ${result?.wound
       ? attackSide("Wound", attack.woundByName || attack.attackerName, result.wound)
       : ""}
-    ${flareRows(attack)}
     ${absorbRow(attack)}
     <div class="dbu-clash-result">${endedByDuel(attack)
       ? Handlebars.escapeExpression((attack.duel.outcome === "tie")

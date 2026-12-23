@@ -4,6 +4,8 @@ name: Mecha Mimicry
 requirement: >
   Robot
 maximumFactor: 1
+# Moved to the site's Homebrew Zone (2026-12-23): still to be had, said to be Homebrew - whether it is allowed is the table's.
+homebrew: yes
 prerequisites: N/A
 description: >
   You were created in the image of another being. Whether that’s to act as a sparring partner, or to hunt down and kill that being, your creator gave you a semblance of their likeness.

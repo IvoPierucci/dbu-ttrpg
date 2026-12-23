@@ -313,6 +313,7 @@ The owner's list, the texts from the site. Not confirmed one by one:
   Threshold for the first time": each Health Threshold's, as every [Triggered/Threshold] already is.
 - **Companion and Researcher**: tied with another Attribute still counts as the highest (the owner's); tied with each other, neither applies ("is higher than").
 - **The Saibamen's Techniques** cost the Ki the rules make of them, 11(T) each, not the 13(T) and 9(T) listed - the owner's ruling on the first list's Bomb.
+- **Mecha Mimicry**, moved to the site's Homebrew Zone: not taken out - listed as "(Homebrew)", allowed or not the table's.
 - **The Torch**, "if the Light Level is lower than 1": asked on the Level everything else leaves; a second Torch raises it again only if it is still lower than 1.
 
 ## A Maneuver's Options (the owner's, 2026-12-19)
@@ -748,7 +749,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   Resolve... of the Karmic Effects **only Karmic Boost and Karmic Chance**) and what defends again (Disarming Demeanor, Angelic
   Defense, Majin Mishaps, Alternative Warrior Race, Perfect Defense, Law-Defying Battle, Cunning Dodge, Instinctual Dodge, Artful
   Strike on a Parry - no longer buttons on the card). The window's own button (Ready, "Re-do" in that mode) does it there and then;
-  still hit, the card is as before and Apply effects still there. Power Flare: nothing rolled yet, nothing to reroll. **The Wound Roll
+  still hit, the card is as before and Apply effects still there. Power Flare: its Wound Roll is made there, before the attacker's (the site's text, 2026-12-23) - the window's button says Roll Wound, and it is not taken back; what rerolls
+  it comes with the attacker's Wound, as before. **The Wound Roll
   waits on everyone hit applying effects** (None included), no longer on rerolls - only on those with something there to choose. The
   attacker keeps the card's Reroll; Clash cards and lone Checks keep theirs; the Damage stage's rerolls wait for that stage.
   **No Re-do after a Willing failure** (the owner's, 2026-12-10): a defence failed on purpose is not re-done - no rerolls, no defending

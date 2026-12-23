@@ -11,12 +11,16 @@ The site's rules update of December 2026, its texts taken from the site:
   gone, with the Dedicated Power it gave. The Minor ones are in the site's order.
 - Variant Rules: **Big Life Pool**, new - 40 more Life Points, and 20 each Power Level after the first in place of 12.
 - **Punching Up**: the Called Shot's Wound Roll is 2(T) higher, however many Size Categories larger the target is.
+- **Power Flare**: your Wound Roll is made before the attacker's - as you set its Ki Wager in Apply effects, which their Roll Wound waits for. Its row stands above theirs on the card, and their Wound
+  window says what it has to reach.
 - **Arboreal**: the Ki Surge takes 2 stacks of Sunlight.
 - **Companion** and **Researcher** (Functional Purpose) no longer apply together: each asks its Attribute Score to be higher than the other's.
 - **Counter Elemental**: its 3(T) is for the Favored Element chosen through Elemental Assault, no other one.
 - Leaving **Enraged** (Boiling Rage, Seething Fury) leaves the Raging State, every level of it.
 - **Robots**: Lifeless Weapon gives 2 Cybernetic Traits, chosen on its pencil (a Robot already made has them to choose). Full Metal Body (4): once a Round, half your Might, rounded up, as Damage
   Reduction against an attack that hit you, with no Power spent.
+- The Transformation window says when your Ki Points are 0: no Form nor Enhancement may be entered then.
+- **Mecha Mimicry** is listed as Homebrew, as the site has it now.
 - **Possess** cannot be used by whoever has the Overtaken Awakening.
 - **Treatment**: half the Life Points takes the Poisoned Combat Condition off, with no Clash nor Skill Check.
 - **Sudden Blast**: Deflect and Distant Deflect cannot be used against it. **Weapon Seal**: no Integrated Weapon. **Cerealian Genes**: the Short Range Disadvantage may be taken.

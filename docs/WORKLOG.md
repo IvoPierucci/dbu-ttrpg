@@ -92,9 +92,10 @@ there without being on the list is here too. Each is pinned in tests/rules-updat
 - [x] Enraged leaves the Raging State - its header `leavesStates: raging`; Boiling Rage and Seething Fury with it, inheriting Explosive Fury
 - [x] Robots: Lifeless Weapon's 2 Cybernetic Traits (`grantsOther: cybernetic`), Full Metal Body (4)'s Damage Reduction (chat.mjs metalButtons)
 - [x] Greater Enhancement gone (race-traits.mjs `RETIRED_TRAITS`); Full Power Start; the Minor Optional Rules in the site's order; Big Life Pool
-- [ ] Mecha Mimicry, moved to the Homebrew Zone
-- [ ] Stress Test rules
-- [ ] Power Flare's Wound Roll before the attacker's
+- [x] Mecha Mimicry, moved to the Homebrew Zone: kept, named "(Homebrew)" (`homebrew: yes` on a Factor)
+- [x] Stress Test rules: checked line by line against the site's Transformation Rules, already so - but "You cannot enter any Form or Enhancement while your Ki Points
+  are 0", said now in the Transformation window
+- [x] Power Flare's Wound Roll before the attacker's - made as its Ki Wager is set in Apply effects (chat.mjs rollFlareNow, flareWound), the attacker's waiting on it
 - Not in the system, nothing to change: Combat Enthusiast (5), Crusher Form, Whimsical, Dragon and Primal Class Up, Xeno Super Saiyan 4 Elites, the Saibaking's Saiba
   Minions, Mushin, Absorbed Power's Burst Limit, Dragon's Blessing (6), Ajisa Namekians, Pure Resolve, Energy Consumption's Grand Trigger
 - **Absolute Evasion** (the new Dodging Talent): not on the site's Talents page yet (2026-12-23) - waiting on its text

@@ -217,7 +217,7 @@ for (const key of ["musclePenalty", "solidBulk", "massivePower"]) {
   check("the Wound Roll takes Massive Power",
     CHAT.slice(wound, woundEnd).includes("...superStackWoundParts(attacker, attack),"), true);
 
-  const flare = CHAT.indexOf("const counterWound = defence.answersWound");
+  const flare = CHAT.indexOf("async function flareWound(target, attacker, attack, own) {");
   const flareEnd = CHAT.indexOf('slot: "wound"', flare);
   check("a Power Flare does not, being a defence rather than an attack",
     CHAT.slice(flare, flareEnd).includes("superStackWoundParts"), false);

@@ -222,6 +222,9 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     if (wantedAspect() && enteredAll.length && enteredAll.every(each => lacksWanted(each, onInForm ? inForm : form)))
       warns.push(`${esc(current().name)} enters a Transformation with the ${esc(wantedName())} Aspect - ${esc(enteredAll.map(each => each.name).join(" + "))} has none.`);
     if (tierIn > tier) warns.push(`Tier of Power Requirement ${tierIn}, above yours (${tier}) - you may enter it anyway.`);
+    // "You cannot enter any Form or Enhancement while your Ki Points are 0" - said, never refused.
+    if (enteredAll.length && ((Number(actor.system.ki?.max) || 0) > 0) && ((Number(actor.system.ki?.value) || 0) <= 0))
+      warns.push("0 Ki Points: no Form nor Enhancement may be entered till you regain some.");
     // Linked: not entered where its Enhancement cannot be, or is not had (the site's update, 2026-12-17) - said, never refused.
     for (const each of enteredAll) {
       for (const why of T.linkedBlocked(actor, each)) warns.push(`Linked: ${esc(each.name)} cannot be entered without ${esc(why)}.`);

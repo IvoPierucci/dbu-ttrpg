@@ -149,6 +149,39 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
   USE.includes("const overtaken = transformationItems(actor).find(item => item.flags?.[\"dbu-ttrpg\"]?.sourceId === getTrait(maneuver.id)?.givesAwakening);")],
   ["overtaken", true, true]);
 
+// --- Power Flare: its Wound Roll before the attacker's -------------------------------------------------------------------------------
+{
+  const log = [];
+  const flare = pays => new Function("maxKiWager", "payEffectKi", "flareWound", "fromUuidSync", "requestEdit", "attackSettles", "targetResult",
+    `${source(CHAT, "rollFlareNow")}\nreturn rollFlareNow;`)(() => 12, async (actor, ki) => { log.push(`paid ${ki}`); return pays; },
+    async (target, attacker, attack, own) => { log.push(`rolled ${own.defenceFoundation} ${own.defenceWager} ${own.concentratedFlare}`); return { total: 30 }; },
+    uuid => ({ uuid }), async (message, edit) => { log.push(edit); }, async () => {}, () => null);
+  const choice = () => ({ actor: { uuid: "D" }, wager: 9, spends: { flareDouble: true }, entry: { flare: true, own: { defense: "powerFlare", defenceFoundation: "magic" } } });
+  const [paid, unpaid] = [await flare(true)({}, { attackerUuid: "A" }, choice()), await flare(false)({}, { attackerUuid: "A" }, choice())];
+  check("its Ki Wager not paid: nothing rolled", [paid, unpaid, log.pop()], [true, false, "paid 9"]);
+  check("Power Flare: the Ki Wager paid, its Wound Roll made with it, then, and written on its line",
+    log, ["paid 9", "rolled magic 9 true", { type: "flareWager", uuid: "D", wager: 9, foundation: "magic", counterWound: { total: 30 } }]);
+  const card = CHAT.slice(CHAT.indexOf("    ${followUpRows(attack)}\n"), CHAT.indexOf("    ${absorbRow(attack)}"));
+  check("at once as Apply effects is confirmed, not kept till the attacker's Wound; what is left of the answer kept as any",
+    [CHAT.includes("    if (!await rollFlareNow(message, attack, choice)) return;\n    choice.wager = null;"),
+     CHAT.indexOf("if (!await rollFlareNow(message, attack, choice)) return;\n    choice.wager") < CHAT.indexOf('await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid'),
+     CHAT.includes('class="dbu-aw-declare">${fromPicker ? "Save" : entry.flare ? "Roll Wound" : "Ready"}</button>')], [true, true, true]);
+  check("the attacker's Wound waits on it and takes it as rolled - made then only where nobody answered; its row above theirs",
+    [source(CHAT, "hitAwaits").includes('if ((own.defense === "powerFlare") && !own.flareWagered) return true;'),
+     CHAT.includes("const counterWound = own.counterWound ?? (defence.answersWound ? await flareWound(target, attacker, attack, own) : null);"),
+     card.indexOf("flareRows") < card.indexOf('attackSide("Wound"')], [true, true, true]);
+}
+
+// --- Mecha Mimicry, Homebrew now ----------------------------------------------------------------------------------------------------
+{
+  const RAC = await import(modUrl("racial.mjs"));
+  check("Mecha Mimicry: still there, said to be Homebrew wherever a Factor is named", [RAC.factorName("mecha-mimicry"), RAC.factorName("alternate-upbringing"), RAC.factorName("x")],
+    ["Mecha Mimicry (Homebrew)", "Alternate Upbringing", "x"]);
+}
+
+// --- Stress Tests: nothing entered at 0 Ki Points ------------------------------------------------------------------------------------
+check("the Transformation window: 0 Ki Points said", read("module", "transformation-window.mjs").includes('warns.push("0 Ki Points: no Form nor Enhancement may be entered till you regain some.");'), true);
+
 // --- Cerealian Genes, Weapon Seal --------------------------------------------------------------------------------------------------
 check("Cerealian Genes (2): the Short Range Disadvantage open again", [getTrait("cerealian-genes").script.includes("noShortRange"), read("module", "technique.mjs").includes("noShortRange")], [false, false]);
 check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item.system.integrated && !item.system.crafted.destroyed;"), true);

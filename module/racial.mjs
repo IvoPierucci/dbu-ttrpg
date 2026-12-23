@@ -461,9 +461,10 @@ export function racialFactor(id) {
   return ((factor?.kind === "factors") && !factor.owner) ? factor : null;
 }
 
-/** A Racial Factor's name, from its id. */
+/** A Racial Factor's name, from its id - one the site keeps as Homebrew (`homebrew: yes`), said. */
 export function factorName(id) {
-  return racialFactor(id)?.name ?? id ?? "";
+  const factor = racialFactor(id);
+  return factor ? `${factor.name}${factor.homebrew ? " (Homebrew)" : ""}` : (id ?? "");
 }
 
 /** What a Racial Factor asks for, as its page lists it - shown, never enforced. */

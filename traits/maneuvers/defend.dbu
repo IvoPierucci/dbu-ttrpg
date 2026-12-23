@@ -32,9 +32,9 @@ text: >
   * Power Flare [0]: You automatically fail all clashes against the Strike Roll of
     the incoming Attacking Maneuver, but do not apply any effects from being hit by
     this Attacking Maneuver until after you receive Damage (except those that
-    increase the Wound Roll). When your Opponent rolls their Wound Roll, immediately
-    afterwards, you roll your Wound Roll (as if you made an Energy or Magic Attack,
-    including any Ki Wager you wish to spend). If the Dice Score of your Wound Roll
+    increase the Wound Roll). Before your Opponent would roll their Wound Roll, roll
+    your own Wound Roll (as if you made an Energy or Magic Attack, including any Ki
+    Wager you wish to spend). If the Dice Score of your Wound Roll
     exceeds the Dice Score of your Opponent’s Wound Roll, you receive 0 Damage and
     any effects that would occur upon hitting you with this Attacking Maneuver do
     not apply.

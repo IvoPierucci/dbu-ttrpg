@@ -22,7 +22,7 @@ import { unset } from "./deletions.mjs";
 import { getTrait, traitsOfKind } from "./effects/traits.mjs";
 import { getRace, isMinionRace } from "./races.mjs";
 import { addRacialTrait, answered, changeChoice, changeRacialOption, emptyGrantRows, factorOf, grantAuto, grantPage, grantSpecsOf, grantTitle,
-  minionRacialUnfit, optionGroupsOf, ownedRacialTraits, racialFactor, racialItemFrom, racialTraitFiles, racialTraitUnfit, removeRacialTrait,
+  minionRacialUnfit, optionGroupsOf, ownedRacialTraits, racialFactor, factorName, racialItemFrom, racialTraitFiles, racialTraitUnfit, removeRacialTrait,
   replacedTraitOf, traitPage, traitPageable, unansweredOf } from "./racial.mjs";
 import { askPages } from "./race-window.mjs";
 
@@ -127,7 +127,7 @@ export function forcedExchange(traitId, chosen) {
 function exchangePage(file, factor) {
   const escape = Handlebars.escapeExpression;
   const offered = racialTraitFiles().filter(each => factorOf(each) === factor).sort((a, b) => a.name.localeCompare(b.name));
-  const name = racialFactor(factor)?.name ?? factor;
+  const name = factorName(factor);
   return {
     html: `<p class="dbu-respond-hint">${escape(file.name)} is exchanged for a Factor Trait of ${escape(name)}: which?</p>
       <select name="factor">${offered.map(each => `<option value="${escape(each.id)}">${escape(each.name)}</option>`).join("")}</select>`,
@@ -381,7 +381,7 @@ export function exchangeChoices(actor, item) {
     const why = heldIds.has(file.id) ? "Already had"
       : (racialTraitUnfit(file, race, subrace, slots) || minionRacialUnfit(file, actor, heldFiles)
         || ((Number.isFinite(most) && (most > 0) && (fromFactor >= most)) ? `Its Racial Factor's Maximum Factor is ${most}` : ""));
-    return { id: file.id, name: file.name, factor: factor?.name ?? factorOf(file), why };
+    return { id: file.id, name: file.name, factor: factorName(factorOf(file)), why };
   }).sort((a, b) => (Boolean(a.why) - Boolean(b.why)) || a.factor.localeCompare(b.factor) || a.name.localeCompare(b.name));
   return { original, current, choices };
 }

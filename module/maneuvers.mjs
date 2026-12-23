@@ -2875,8 +2875,8 @@ export const DEFEND_OPTIONS = Object.freeze({
     kiCost: 0,
     // The only option whose own Wound Roll is made, so the only one that can wager.
     allowsKiWager: true,
-    summary: "Be hit automatically, then answer their Wound Roll with your own, as an "
-      + "Energy or Magic Attack. Beat it and take no damage."
+    summary: "Be hit automatically, then make a Wound Roll of your own before theirs, as an "
+      + "Energy or Magic Attack. Beat theirs and take no damage."
   },
   crossCounter: {
     label: "Cross Counter",
