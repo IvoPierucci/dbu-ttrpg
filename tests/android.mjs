@@ -197,10 +197,14 @@ function dbuFiles(folder) {
         "cerealianWoundFor", "monsterSpeedAsk", "punchSizesAsked", "lifeOnWoundAsked", "evilPointsAsked", "evilCategoryAsked", "beyondLethalPierce"];
       const ask = Object.fromEntries(names.map(each => [each, async () => { log.push(each); return ["spendCriticalEye", "lifeOnWoundAsked", "beyondLethalPierce"].includes(each) ? {} : null; }]));
       const body = (name === "hitQuestions") ? source(CHAT, name) : source(CHAT, name).replace(/await \(await import\([^)]*\)\)\.fireMoment/, "await (async () => {})").replace("  if (!struck.length) return answer;", "  return answer;");
-      await new Function(...names, "wonInDuel", "struckBy", `let askScript = null;\n${source(CHAT, "detonatedHit")}\n${body}\nreturn ${name};`)(...names.map(each => ask[each]), () => true, () => [])(...((name === "hitQuestions") ? [{}, attack, struck] : [{}, attack, {}, struck, null, { marks: {} }]));
+      await new Function(...names, "wonInDuel", "struckBy", `let askScript = null;\nconst anyoneHit = attack => !attack.nobody;\n${source(CHAT, "detonatedHit")}\n${body}\nreturn ${name};`)(...names.map(each => ask[each]), () => true, () => [])(...((name === "hitQuestions") ? [{}, attack, struck] : [{}, attack, {}, struck, null, { marks: {} }]));
       return log.sort().join(" ");
     };
     const some = [{ uuid: "O" }], gone = { detonation: true, result: { targets: [{ defenseLabel: "Imminent" }] } };
+    check("... nothing of the Damage Category for an Absolute Attack that hit nobody", [await asked("hitQuestions", [], { nobody: true }), await asked("hitQuestions", [], { nobody: true }) === await asked("answerHitNow", [], { nobody: true })],
+      ["cerealianWoundFor evilPointsAsked lifeOnWoundAsked monsterSpeedAsk punchSizesAsked", true]);
+    check("a detonation keeps what its hit was answered with against each - Overwhelming Pressure - and nothing its recorded Wound Roll has in it",
+      CHAT.includes("hitAnswer: { marks: {}, searing: false, pressure: Boolean(said.pressure), pressureMost: Boolean(said.pressureMost), unseen: Number(said.unseen) || 0 }"), true);
     check("... none at a detonation, either way", [await asked("hitQuestions", some, gone), await asked("answerHitNow", some, gone)], ["", ""]);
     check("the questions a Wound's window gathers are those it then answers, an Opponent hit or not", [await asked("hitQuestions", some) === await asked("answerHitNow", some), await asked("hitQuestions", []) === await asked("answerHitNow", []), await asked("hitQuestions", [])],
       [true, true, "beyondLethalPierce cerealianWoundFor evilCategoryAsked evilPointsAsked lifeOnWoundAsked monsterSpeedAsk punchSizesAsked"]);

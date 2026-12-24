@@ -37471,6 +37471,7 @@ export async function detonateTechnique(actor, itemId, { auto = false } = {}) {
   }
   const source = game.messages?.get(record.messageId);
   const attack = source?.getFlag(SCOPE, ATTACK_FLAG) ?? null;
+  const said = source?.getFlag(SCOPE, "hitAnswer") ?? null;
   const targets = (record.targets ?? []).map(uuid => fromUuidSync(uuid)).filter(Boolean);
 
   // The record and the marks go, whatever is found.
@@ -37502,7 +37503,10 @@ export async function detonateTechnique(actor, itemId, { auto = false } = {}) {
     }
   };
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: "",
-    flags: { [SCOPE]: { [RESPONDABLE_FLAG]: false, [ATTACK_FLAG]: detonated } } });
+    flags: { [SCOPE]: { [RESPONDABLE_FLAG]: false, [ATTACK_FLAG]: detonated,
+      // What its hit was answered with, for what is worked out against each now: Overwhelming Pressure's, Stealthy Trick's. The rest is in the
+      // recorded Wound Roll, or on the attack already.
+      ...(said ? { hitAnswer: { marks: {}, searing: false, pressure: Boolean(said.pressure), pressureMost: Boolean(said.pressureMost), unseen: Number(said.unseen) || 0 } } : {}) } } });
 
   // Personal Bomb's blast, around its one target.
   const bomb = attack.technique?.features?.includes("personal-bomb") && (targets.length === 1)
@@ -40219,8 +40223,11 @@ async function hitQuestions(attacker, attack, struck) {
     await punchSizesAsked(attacker, attack);
     await lifeOnWoundAsked(attacker, attack);
     await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");
-    await evilCategoryAsked(attacker);
-    await beyondLethalPierce(attacker, attack);
+    // The Damage Category and what is beyond it: nothing to an Absolute Attack that hit nobody.
+    if (anyoneHit(attack)) {
+      await evilCategoryAsked(attacker);
+      await beyondLethalPierce(attacker, attack);
+    }
   } catch (error) {
     console.warn("DBU TTRPG | The Wound's questions could not all be gathered", error);
   } finally {
@@ -40347,9 +40354,11 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
   // Power of Evil (2): Evil Points on the Wound, asked.
   const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");
   if (evilWound) answer.marks.evilWound = evilWound;
-  if (await evilCategoryAsked(attacker, evilWound)) answer.marks.evilRaised = true;
-  // Coup de Grace (4): beyond Lethal as declared - every target's Damage Reduction ignored, asked.
-  Object.assign(answer.marks, await beyondLethalPierce(attacker, attack));
+  if (anyoneHit(attack)) {
+    if (await evilCategoryAsked(attacker, evilWound)) answer.marks.evilRaised = true;
+    // Coup de Grace (4): beyond Lethal as declared - every target's Damage Reduction ignored, asked.
+    Object.assign(answer.marks, await beyondLethalPierce(attacker, attack));
+  }
   } finally {
     askScript = null;
   }
