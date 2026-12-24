@@ -441,13 +441,15 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   check("a Strike rolled again is worth what the first was against them: Lock On in, the distance off, a Technique Block nothing",
     [worth({}, 20, { analysis: 4, longRange: 0 }), worth({}, 20, { longRange: 5 }), worth({ techniqueBlocked: true }, 20, {}), worth({}, 3, { longRange: 5 }), (CHAT.match(/\.total - \((?:Number\()?own\.longRange/g) ?? []).length], [24, 15, 0, 0, 0]);
   // One made anew: the first's dice for some of them alone not again; its line its own from then on.
-  const anew = new Function(`${source(CHAT, "strikeAgainst")}\n${source(CHAT, "strikeWorth")}\n${source(CHAT, "struckAgain")}\n${source(CHAT, "keptOff")}\nreturn { strikeWorth, struckAgain, keptOff };`)();
+  const anew = new Function(`${source(CHAT, "strikeAgainst")}\n${source(CHAT, "strikeWorth")}\n${source(CHAT, "struckAgain")}\n${source(CHAT, "keptOff")}\n${source(CHAT, "rowsOnStrike")}\nreturn { strikeWorth, struckAgain, keptOff, rowsOnStrike };`)();
   const branded = { analysis: 9, apartDice: 5, longRange: 2, answer: { total: 25 }, analysisRows: [{ label: "Lock On", value: 4 }, { label: "Terror", value: 5, apart: true }] };
   const struck = anew.struckAgain({}, branded, 24);
   check("a Strike made anew: Lock On on it, Terror's dice not twice; hit, its line keeps it whatever the first is rerolled to",
-    [struck.hit, struck.against, struck.line.analysis, struck.line.analysisRows.length, anew.strikeWorth({}, { total: 3 }, { ...branded, ...struck.line }), anew.strikeWorth({}, { total: 20 }, branded), anew.struckAgain({}, { ...branded, evades: true }, 99).hit],
-    [true, 26, 4, 1, 26, 27, false]);
+    [struck.hit, struck.against, anew.rowsOnStrike({ ...branded, ...struck.line }).length, anew.rowsOnStrike(branded).length, anew.strikeWorth({}, { total: 3 }, { ...branded, ...struck.line }), anew.strikeWorth({}, { total: 20 }, branded), anew.struckAgain({}, { ...branded, evades: true }, 99).hit],
+    [true, 26, 1, 2, 26, 27, false]);
   check("kept off by an effect: no Strike's to undo", [anew.keptOff({ notHit: "done" }), anew.keptOff({ evades: true }), anew.keptOff({ saviour: { won: true } }), anew.keptOff({}), anew.keptOff(undefined)], [true, true, true, false, false]);
+  check("dodged after all, the first Strike is rolled again as any; a defence made again takes no Power Flare with it", [CHAT.includes("if (isAttacker && own.restruck && own.hit) continue;"), CHAT.includes("if (own.restruck && own.hit) continue;"),
+    source(CHAT, "redefendWith").includes("counterWound: null, flareWagered: false, flareClaim: null")], [true, true, true]);
   check("... whoever settles it again", (CHAT.match(/keptOff\(own\) \? false/g) ?? []).length, 2);
   // Desperate Transformation's bonus, then what lifts one just short.
   const help = async (total, two, one) => {

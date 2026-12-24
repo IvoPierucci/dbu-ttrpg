@@ -7373,7 +7373,7 @@ function rerollNeed(message, situation) {
   }
   if (situation.uuid === attack.attackerUuid) {
     // Less what is on it against each, and the distance back (strikeAgainst).
-    const answers = targetResults(attack).filter(entry => Number.isFinite(entry.own?.answer?.total) && !entry.own.restruck)
+    const answers = targetResults(attack).filter(entry => Number.isFinite(entry.own?.answer?.total) && !(entry.own.restruck && entry.own.hit))
       .map(entry => entry.own.answer.total - (Number(entry.own.analysis) || 0) + (Number(entry.own.longRange) || 0));
     const standing = answers.filter(total => total >= (Number(result.strike?.total) || 0));
     return answers.length ? Math.min(...(standing.length ? standing : answers)) + 1 : null;
@@ -7724,8 +7724,7 @@ function strikeWorth(attack, strike, own) {
 /** A Strike made anew at one it missed: whether it hits, and what their line then says of it. */
 function struckAgain(attack, own, total) {
   const against = strikeAgainst(attack, total, own, { again: true });
-  return { against, hit: !own.evades && (against > (Number(own.answer?.total) || 0)), line: { restruck: true, against, strikeBase: total,
-    analysis: (Number(own.analysis) || 0) - (Number(own.apartDice) || 0), apartDice: 0, analysisRows: (own.analysisRows ?? []).filter(row => !row.apart) } };
+  return { against, hit: !own.evades && (against > (Number(own.answer?.total) || 0)), line: { restruck: true, against, strikeBase: total } };
 }
 
 /** Kept off by an effect's say-so - Perfect Defense (2), Law-Defying Battle (4), a Saviour won, Instinctual Combat (2), Angelic Trumpets: no Strike's to undo. */
@@ -8916,8 +8915,9 @@ async function resettleAttack(message, situation, given = null) {
     // so this does not have to find the tokens again - and cannot come to a different
     // answer than the first settling did.
     // Hit by a Strike made anew: that one's, whatever becomes of the first.
-    if (isAttacker && own.restruck) continue;
-    const against = strikeWorth(attack, strike, own);
+    // Dodged after all, the first is what is rolled again.
+    if (isAttacker && own.restruck && own.hit) continue;
+    const against = isAttacker ? strikeAgainst(attack, strike.total, own) : strikeWorth(attack, strike, own);
     const hit = keptOff(own) ? false : (own.automatic || (answer ? (against > answer.total) : true));
 
     // The defender's own answer to being hit was collected when the Clash first
@@ -8930,7 +8930,7 @@ async function resettleAttack(message, situation, given = null) {
     }
 
     settledTargets = settledTargets.map(line =>
-      (line.uuid === entry.uuid) ? { ...own, answer, against, ...(own.restruck ? {} : { strikeBase: strike.total }), ...landed, hit } : line);
+      (line.uuid === entry.uuid) ? { ...own, answer, against, ...(isAttacker ? { restruck: false } : {}), ...((!isAttacker && own.restruck) ? {} : { strikeBase: strike.total }), ...landed, hit } : line);
   }
 
   const turned = await criticalTurned(attack, situation.actor, mineNow, settled, isAttacker ? "strike" : (branches[0].own.defense === "parry") ? "strike" : "dodge");
@@ -26185,7 +26185,9 @@ async function redefendWith(message, target, defence, wager = 0, foundation = "e
   await requestEdit(message, { type: "attack", attack: { ...fresh, defences: withDefence.defences,
     result: { ...fresh.result, targets: fresh.result.targets.map(entry => (entry.uuid !== target.uuid) ? entry : {
       ...entry, defense: defence, defenseLabel: chosen.label, defenceWager: wager, defenceFoundation: foundation, answer, hit,
-      categoryShift: shift, damageCategory: resolveDamageCategory(attack.damageCategory, shift), disarming: "done" }) } } });
+      categoryShift: shift, damageCategory: resolveDamageCategory(attack.damageCategory, shift), disarming: "done",
+      // A Power Flare of the defence before is not this one's.
+      counterWound: null, flareWagered: false, flareClaim: null }) } } });
   // Cross Counter made again strikes back as the first would have.
   if (chosen.counterAttacks === true) {
     requestEdit(message, { type: "offer", offer: { actorUuid: target.uuid, actorName: target.name, maneuverId: "basic-attack",
@@ -30896,14 +30898,14 @@ async function declareStrikeCritical(message, attacker, { via = "eye" } = {}) {
   let settledTargets = result.targets ?? [];
   for (const entry of targetResults(attack).filter(each => each.own && !each.own.applied)) {
     const own = entry.own;
-    if (own.restruck) continue;
-    const against = strikeWorth(attack, strike, own);
+    if (own.restruck && own.hit) continue;
+    const against = strikeAgainst(attack, strike.total, own);
     const hit = keptOff(own) ? false : own.automatic || (own.answer ? (against > own.answer.total) : true);
     // An Absolute's miss had its being-hit answers as it was settled (ruling B) - not again.
     const target = (hit && !own.hit && !attack.absolute) ? fromUuidSync(entry.uuid) : null;
     const landed = target ? await becomesHit(attack, own, target) : {};
     settledTargets = settledTargets.map(line =>
-      (line.uuid === entry.uuid) ? { ...own, against, strikeBase: strike.total, ...landed, hit } : line);
+      (line.uuid === entry.uuid) ? { ...own, against, restruck: false, strikeBase: strike.total, ...landed, hit } : line);
   }
   const settled = { ...result, strike, targets: settledTargets };
   await requestEdit(message, { type: "attack", attack: { ...attack, result: settled } });
@@ -48246,7 +48248,12 @@ function attackerRow(attack) {
 
 /** What the Strike was worth against one target past the roll itself: each part (Analysis, Lock On...) and the distance. */
 function againstLines(own) {
-  return [...(own?.analysisRows ?? []).map(partLine), ...distanceRows(own).map(partLine)];
+  return [...rowsOnStrike(own).map(partLine), ...distanceRows(own).map(partLine)];
+}
+
+/** What was on the Strike against them, but the first's dice for some of them alone where one made anew stands (it rolled its own). */
+function rowsOnStrike(own) {
+  return (own?.analysisRows ?? []).filter(row => !(own.restruck && row.apart));
 }
 
 /**
@@ -48321,7 +48328,7 @@ function targetRowOf(attack, target) {
     // only their Observers see it (the user's: "Higher Strike against them"). Where it came from - Analysis, Lock On, the
     // distance - in its hover, for those Observers. With one target there is nothing to tell apart: it is in the Strike's
     // own total and hover (strikeShown), and nothing is said here.
-    const rows = own.analysisRows;
+    const rows = own.analysisRows ? rowsOnStrike(own) : null;
     if (own.forced) return attackSide(label, target.name, own.answer, own.forced);
     if (strikeFolded(attack)) return attackSide(label, target.name, own.answer);
     if (!rows) {

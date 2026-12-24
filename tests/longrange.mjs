@@ -165,7 +165,7 @@ check("read off the line they are measured against",
 // A Strike of 20 losing to a Dodge of 15 reads as a bug unless the five that went
 // missing are named.
 check("the defence line says the distance was in the way - in the hover of 'Strike N against them' (the user's)",
-  CHAT.includes('return [...(own?.analysisRows ?? []).map(partLine), ...distanceRows(own).map(partLine)];')
+  CHAT.includes('return [...rowsOnStrike(own).map(partLine), ...distanceRows(own).map(partLine)];')
     && CHAT.includes('return [...technique, ...(distance ? [{ label: "Long Range", value: distance }] : [])];')
     && CHAT.includes("...againstLines(own)], own.against)"), true);
 // The Analysis row and its comment sit between the two now, so this allows for what is
