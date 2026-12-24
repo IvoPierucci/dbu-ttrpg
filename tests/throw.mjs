@@ -192,16 +192,18 @@ const ITEM = read("module", "data", "item-maneuver.mjs");
 
   const from = CHAT.indexOf("async function landThrown(");
   const to = CHAT.indexOf("\n}\n", from) + 2;
+  const way = CHAT.indexOf("async function takeCollision(");
   const calls = [];
+  let bubble = 0;
   const landThrown = new Function("hardnessValue", "reduceLifePoints", "ChatMessage", "Handlebars",
-    "postMightClash", "bouncyMovementOffer", "SCOPE", "OOS_OFFERS_FLAG", "collisionHalved", "collisionAmount", "majinCollision", `${CHAT.slice(from, to)}\nreturn landThrown;`)(
+    "postMightClash", "bouncyMovementOffer", "SCOPE", "OOS_OFFERS_FLAG", "collisionHalved", "collisionAmount", "majinCollision", "bubbleTakes", `${CHAT.slice(way, CHAT.indexOf("\n}\n", way) + 2)}\n${CHAT.slice(from, to)}\nreturn landThrown;`)(
       hardnessValue,
       async (target, amount, { reason }) => { calls.push(["life", amount, reason]); },
       { create: async ({ content }) => { calls.push(["card", content]); }, getSpeaker: () => ({}) },
       { escapeExpression: String },
       async (a, t, spec) => { calls.push(["clash", spec.thrownProne, spec.reason]); },
       () => null, "dbu-ttrpg", "oosOffers", who => who?.system?.effects?.slots?.["collision.halved"] === true, (who, amount) => (who?.system?.effects?.slots?.["collision.halved"] === true) ? Math.floor(amount / 2) : amount,
-      async () => false);
+      async () => false, async (who, damage) => ({ left: Math.max(0, damage - bubble), said: bubble ? "the Bubble takes it" : "" }));
   const target = { name: "Raditz", system: { baseTierOfPower: 3 } };
   const thrower = { name: "Kale" };
   const land = async thrown => {
@@ -220,6 +222,10 @@ const ITEM = read("module", "data", "item-maneuver.mjs");
   const heavy = await land({ name: "Heavy Gi", rank: 1, value: 4, mightClash: true });
   check("a piece setting its own Hardness Value: that, whatever the Rank - and its Might Clash",
     [heavy[0][1], heavy[2]], [4, ["clash", { applied: false, itemName: "Heavy Gi" }, "Win and Raditz is knocked Prone."]]);
+  bubble = 4;
+  check("a Protective Bubble takes the Collision Damage of it first", (await land({ name: "Heavy Gi", rank: 1, value: 6, mightClash: false })).slice(0, 2),
+    [["card", '<div class="dbu-settled-note">Heavy Gi (Collision Damage) - the Bubble takes it</div>'], ["life", 2, "Heavy Gi (Collision Damage)"]]);
+  bubble = 0;
   check("no Clash for anything that does not open one", basic.some(([kind]) => kind === "clash"), false);
 }
 

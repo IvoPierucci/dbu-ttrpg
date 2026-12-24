@@ -1654,7 +1654,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     const body = name => { const at = CH.search(new RegExp(`^async function ${name}\\(`, "m")); return CH.slice(at, CH.indexOf("\n}\n", at)); };
     check("nothing asked as the hit is settled - none of the four opens a window there; paid as the Wound is confirmed, before it is rolled",
       [["toughReductionFor", "greedReductionFor", "adaptationReductionFor", "refinedDefenderFor"].map(name => /askPlayer(Amount|Choice)/.test(body(name))),
-       CH.includes("if (entry.own && Object.values(choice.spends ?? {}).some(Boolean)) await applyHitSpends(message, actor, entry.own, choice.spends);")],
+       CH.includes("if (entry.own && !cover && Object.values(choice.spends ?? {}).some(Boolean)) await applyHitSpends(message, actor, entry.own, choice.spends);")],
       [[false, false, false, false], true]);
     for (const key of ["reduction.byKi", "reduction.byKiCategory", "greed.reduction", "adaptationSpend.hit"]) delete slots[key];
   }
@@ -1820,7 +1820,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const readiedIron = CHM.hitDamagePreview(ironHolder, ironAttack, ironLine).line;
   const offOf = html => Number((/data-tooltip="[^"]*">(\d+)<\/span>$/.exec(html) ?? [])[1]);
   check("Iron Guard readied: the hit's preview names it (its Soak, its Category step) - nothing spent",
-    [CHAT.includes("own = ironGuardPreview(actor, own);"), CHAT.includes("ironGuardPreview(target, own)) : { soak: [], reduction: [] };"),
+    [CHAT.includes("own = ironGuardPreview(actor, own, attack);"), CHAT.includes("ironGuardPreview(target, own, attack)) : { soak: [], reduction: [] };"),
      plainIron.includes("Iron Guard"), readiedIron.includes("Iron Guard"), offOf(readiedIron) > offOf(plainIron)], [true, true, false, true, true]);
   // Its Damage Reduction as the Wound has it, what is fixed by now: Bludgeoning's half off, Scarlet Spotter's all of it, Full Counter on a Cross Counter.
   ironHolder.getFlag = () => undefined; ironHolder.system.damageReduction = 8;

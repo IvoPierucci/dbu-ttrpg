@@ -251,7 +251,7 @@ check("only the chosen Ally is shielded",
   check("the intervener's own effects are collected when they step in, as for any hit",
     CHAT.includes("entry.hitLine = { categoryShift, ...await becomesHit(attack, { uuid: actor.uuid, categoryShift }, actor) };"), true);
   check("on their own client, and carried on the entry - only where the Wound Roll is theirs",
-    CHAT.indexOf("if (takesWoundFor(entry)) {\n    const maker") > CHAT.indexOf("entry.deflected = entry.clash.won;"), true);
+    CHAT.indexOf("if (takesWoundFor(entry)) {\n    const categoryShift = stepperShift(attack, actor);") > CHAT.indexOf("entry.deflected = entry.clash.won;"), true);
 
   // And they go through the loops everybody it hit does: one more of those it reached, the attack as it is for them.
   check("their Damage is worked out where everyone's is, not apart",
@@ -285,10 +285,16 @@ check("only the chosen Ally is shielded",
 
   // What being hit lets them spend or tick, theirs too (found by the passes, 2026-12-24: only the attack's own targets were offered it).
   const part = name => { const at = CHAT.indexOf(name), end = CHAT.indexOf("\n}\n", at); return CHAT.slice(at, end + 2); };
-  const spentOn = new Function("defenceFor", "resolveDamageCategory", `${part("function spentOnLine(")}\nreturn spentOnLine;`)(() => null, (category, shift) => steps[Math.max(0, Math.min(2, steps.indexOf(category) + shift))]);
+  const spentOn = new Function("defenceFor", "resolveDamageCategory", `${/const stepsOn = .*/.exec(CHAT)[0]}\n${part("function spentOnLine(")}\nreturn spentOnLine;`)(() => null, (category, shift) => steps[Math.max(0, Math.min(2, steps.indexOf(category) + shift))]);
   const line = spentOn({ damageCategory: "direct" }, { uuid: "B", categoryShift: 1, sizeSoak: 3 }, { toughReduction: 4, toughStep: 1, refinedSoak: 2, unstudyBy: "A" });
   check("what they spend goes on their line as on anyone's: the Reduction, the Soak, the Category down, no longer Studied after",
     [line.toughReduction, line.refinedSoak, line.sizeSoak, line.categoryShift, line.damageCategory, line.unstudy, line.spendsAnswered], [4, 2, 3, -1, "standard", [{ by: "B", uuid: "A" }], true]);
+  const locked = spentOn({ damageCategory: "lethal", categoryLocked: true }, { uuid: "B", categoryShift: 0 }, { toughReduction: 4, toughStep: 1, categoryStep: -1 });
+  check("a Damage Category that cannot be reduced by any means is not, by what is spent on being hit", [locked.damageCategory, locked.categoryShift, locked.toughReduction], ["lethal", 0, 4]);
+  const choose = part("async function applyHitChoice(");
+  check("an Intervene too late turns no Action and arms nothing; one an Ally stood in front of spends nothing; the Intervenes answered first",
+    [choose.indexOf("if (late) return") < choose.indexOf("convertActions("), choose.includes('else if (choice.man !== "intervene") await turnAndArm();'),
+     CHAT.includes("const covered = Boolean(own && interventionFor(attack, actor.uuid));"), CHAT.includes('pending.find(each => each.answer?.man === "intervene") ?? pending[0];')], [true, true, true, true]);
   const stepped = hit(made(), { uuid: "B", allyUuid: "S", effect: "defenseWall", hitLine: line });
   check("and through the Wound with them", [stepped.own.toughReduction, stepped.own.refinedSoak, stepped.own.wallSoak], [4, 2, 4]);
   const stepLine = new Function("targetResult", `${part("function steppingLine(")}\nreturn steppingLine;`)((attack, uuid) => attack.result.targets.find(each => each.uuid === uuid));
@@ -297,7 +303,7 @@ check("only the chosen Ally is shielded",
   check("armed, paid and spent only once the Wound Roll is theirs - a Deflect won costs none of it",
     [play.indexOf("if (triggers.length) {") > play.indexOf("if (takesWoundFor(entry)) {"), play.indexOf("if (triggers.length) {") < play.indexOf("...await becomesHit("),
      play.indexOf("await hitSpendValues(actor, attack, steppingLine(attack, actor.uuid, [ally]), spends)") > play.indexOf("...await becomesHit("),
-     CHAT.includes("(choice.triggers ?? []).filter(id => entry.counterTriggers.some(effect => effect.blockId === id));"), CHAT.includes('stepRows.hidden = redoing || (man !== "intervene");')], [true, true, true, true, true]);
+     CHAT.includes("const now = (choice.triggers ?? []).filter(id => entry.stepping ? entry.counterTriggers.some(effect => effect.blockId === id) : open.has(id));"), CHAT.includes('stepRows.hidden = redoing || (man !== "intervene");')], [true, true, true, true, true]);
   check("the Battle Born they owe, and whom they no longer Study, as the attack is over",
     [CHAT.includes("...[...attackTargets(attack ?? {}), ...interventions(attack ?? {})].map(entry => fromUuidSync(entry.uuid))"), CHAT.includes("...interventions(attack ?? {}).flatMap(entry => entry?.hitLine?.unstudy ?? [])")], [true, true]);
 }

@@ -424,6 +424,11 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   // The Life Points as they were, and what of them their own effects take - not a Condition's, a Quality's, the Battlefield's (below).
   const lifeWas = Number(actor.system.life?.value) || 0;
   const lifeOwn = (slots["life.value"]?.parts ?? []).some(part => (part.op === "add") && (Number(part.value) < 0) && !/^(condition|quality|battlefield|high):/.test(part.sourceId ?? ""));
+  // Whose doing it is, should it leave them at their least (Revenge Bomber (3)) - and not the last attack's (Karyon Core (2)).
+  if (updates["system.life.value"] < lifeWas) {
+    updates["flags.dbu-ttrpg.ownDefeat"] = lifeOwn && (updates["system.life.value"] <= Math.min(0, Number(actor.system.life?.min) || 0));
+    if (actor.getFlag?.("dbu-ttrpg", "lastAttackDamage")) updates["flags.dbu-ttrpg.lastAttackDamage"] = null;
+  }
   // The pools a price came from, as they were.
   const had = { "system.ki.value": Number(actor.system.ki?.value) || 0, "system.divineKi.value": Number(actor.system.divineKi?.value) || 0,
     "system.narrativeStamina.value": Number(actor.system.narrativeStamina?.value) || 0 };

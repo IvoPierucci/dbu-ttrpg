@@ -362,7 +362,7 @@ const check = (label, actual, expected) => {
      CH.includes("if (maneuver.copiedEffects && (slots[\"nekoRaised.copiedWound\"] === true) && (flag(\"nekoWoundRound\") !== roundKey())) {"),
      CH.includes("if (made && (actor.system?.effects?.slots?.[\"nekoRaised.copiedKi\"] === true)"),
      CH.includes("...neoGreaterDice(attacker, attack),"), CH.includes("uncappedCharges = (Number(uncappedCharges) || 0) + 2;"),
-     CH.includes("if (attack.oniDrained) await attacker.update({ \"system.life.value\": Number(attacker.system.life?.min) || 0 });"),
+     CH.includes("if (attack.oniDrained) await setOwnLife(attacker, Number(attacker.system.life?.min) || 0);"),
      CH.includes("await attackDurationEnds(attack);"), CH.includes("if (offer.grants?.saiyanSuperior) {"),
      CH.includes("[\"karmic-reflection\", \"shadow-dragon-raised\"].includes(item.flags?.[\"dbu-ttrpg\"]?.sourceId)"),
      CH.includes("offerShadowRaised(message, dragon, botcher);"),
@@ -520,7 +520,7 @@ const check = (label, actual, expected) => {
     [[["cloaking-system", 1, 0], ["cloaking-system", 1, 0]], [8, ""], ["weaponCategory", "chosen", 5, "regenerating"], ["Metal Exoskeleton", "durable"],
      ["scouter", "master", true], [["robotic-limb", 0], ["robotic-limb", 0]], 0, 0]);
   check("their machinery: the Damage Category step; Onboard 1(T); Synthetic once an Encounter, no Ki; Rocket Sleeves on Rapid Movement; the Amplifier on every Signature, once an Encounter; Mental Supercomputer an Ally; the gone ones gone",
-    [CH.includes("const steps = raised + vulnerable(entry) - ((attack.armorPlated ?? []).includes(entry.uuid) ? 1 : 0)"),
+    [CH.includes("const steps = raised + vulnerable(entry) + stepsOn(attack, -((attack.armorPlated ?? []).includes(entry.uuid) ? 1 : 0)"),
      CH.includes('return [{ label: `Onboard Computer (${focus.name})`, written: "+1(T)", value: Math.max(1, Number(actor.system.tierOfPower) || 1) }];'),
      CH.includes('if (attacker.getFlag?.(SCOPE, "syntheticEncounter") === encounter) return;'), US.includes("if (crossing.rapid && (actor.system.effects?.slots?.[\"rocket.boost\"] === true)"),
      US.includes('if (amplified && (actor.system.effects?.slots?.["amplifier.powerShot"] === true)) {'),
@@ -703,7 +703,7 @@ const check = (label, actual, expected) => {
   check("Machine Mutant: Android, 1; Mutant Core - Body, Primary (Energy Core's place), compiling; its two Maneuvers; Healthy, a Damage Category down; the Corporeal its Racial Save too; Integrate - a tenth of the Ki, the Exploit in a Standard Sphere; destroy - the Power Up or a Surge, three an Encounter, Masterful Integration after",
     [[getTrait("machine-mutant")?.requirement, Number(getTrait("machine-mutant")?.maximumFactor)], [mc.owner, mc.category, mc.importance, compile(mc.script).errors.length],
      ["mutant-core-third-effect", "mutant-core-fourth-effect"].map(id => [getTrait(id)?.fromTrait, getTrait(id)?.type, compile(getTrait(id).script).errors.length]),
-     CH.includes('if ((slots["mutantCore.healthy"] === true) && (effectThreshold(target) === "healthy")) next = resolveDamageCategory(next, -1);'),
+     CH.includes('if ((slots["mutantCore.healthy"] === true) && (effectThreshold(target) === "healthy")) next = resolveDamageCategory(next, stepsOn(attack, -1));'),
      mc.script.includes("allow save.racial.corporeal;"),
      CH.includes("const back = Math.floor((Number(actor.system.ki?.max) || 0) / 10);"),
      CH.includes("if ((squaresBetween(token.document ?? token, from) ?? 99) > SPHERE_RADIUS.standard - 1) continue;"),
@@ -889,7 +889,7 @@ const check = (label, actual, expected) => {
     [[getTrait("diluted-majin")?.requirement, Number(getTrait("diluted-majin")?.maximumFactor)], [tm.owner, tm.category, tm.importance, Number(tm.options), compile(tm.script).errors.length],
      ["racialLifeModifier += 4;", "soakValue.perThreshold += 1(T);", "wound += power.stacks * 1(T);"].every(text => tm.script.includes(text)),
      run("lethal"), run("direct"), run("standard"),
-     CH.includes("- (attack.diluted ?? []).filter(each => each.uuid === entry.uuid).reduce((sum, each) => sum + (Number(each.steps) || 0), 0);"),
+     CH.includes("- (attack.diluted ?? []).filter(each => each.uuid === entry.uuid).reduce((sum, each) => sum + (Number(each.steps) || 0), 0));"),
      [low.optionOf, compile(low.script).errors.length, /\[triggered\/damage-by-attack, 1\/round, effect 5\]/.test(low.script)],
      [high.optionOf, compile(high.script).errors.length, high.script.includes("meleeRange.stretch -= 3;"), high.script.includes("wound.signature += 2(T);")]],
     [["Majin", 1], ["diluted-majin", "body", "primary", 1, 0], true,
@@ -946,7 +946,7 @@ const check = (label, actual, expected) => {
      [0, 1, 2].map(n => [at?.(items(n), 1, "dragon-like"), at?.(items(n), 2, "dragon-like")]),
      CH.includes("...dragonLikeParts(attacker, target),"),
      [fury.optionOf, compile(fury.script).errors.length, rage.optionOf, compile(rage.script).errors.length],
-     CH.includes("!syncFree && !furyFree && !markWall && !shinjinFree\n    && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return;")
+     CH.includes("!syncFree && !furyFree && !markWall && !shinjinFree\n    && !await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return putDown();")
        && CH.includes("isStudiedBy(actor, attack?.attackerUuid ?? \"\")"),
      UA.includes("const noAction = free || synced || raged || relied;") && UA.includes("(await import(\"./chat.mjs\")).isStudiedBy(joiner, leader.uuid);")],
     [["Namekian", 1], ["dark-vassal", "body", "bestial", 2, 1, 0], [[false, false], [true, false], [true, true]], true,
@@ -1090,7 +1090,7 @@ const check = (label, actual, expected) => {
       optionsOf([holder(2)])({ ...situation, kind: "clash" }).length],
      ["life.value += gained * 1(bT);", "[triggered/ally-critical-scored, 1/round, effect 5]", "[triggered/critical-scored, 1/round, effect 5]"].every(text => dl.script.includes(text)),
      MO.includes('key: "ally-critical-scored"') && CH.includes('await answerFor(ally, "ally-critical-scored", {});'),
-     CH.includes("const damage = (struck && (shielded > 0)) ? await lightRescue(target, shielded) : shielded;")
+     CH.includes("const regained = struck ? await lightRescue(target, losing) : 0;\n  const settled = target.system.life.value + regained - losing;")
        && CH.includes('for (const holder of alliesWithin(target, "light.rescue", SPHERE_RADIUS.large - 1)) {')],
     [["Shadow Dragon", 1], ["inverted-shadow", "body", "secondary", 0], true, true,
      [[["dragon-of-light:H", true]], [false], 0, 0, 0], true, true, true]);

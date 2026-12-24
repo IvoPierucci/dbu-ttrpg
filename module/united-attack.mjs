@@ -337,7 +337,7 @@ export async function joinUnitedAttack(attack, joiner, { attacker = null, techni
   // Final Chance, brought: their Life Points to 0 and onto the wager, their Defeat held to the end of
   // their turn at the latest, as the attacker's is.
   if (answers.finalChanceLife) {
-    await joiner.update({ "system.life.value": 0 }, { dbuDefeatHeld: true });
+    await joiner.update({ "system.life.value": 0, "flags.dbu-ttrpg.ownDefeat": true }, { dbuDefeatHeld: true });
     await joiner.setFlag("dbu-ttrpg", "finalChance", "united");
   }
   return {

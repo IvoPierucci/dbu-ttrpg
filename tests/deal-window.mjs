@@ -73,7 +73,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
 {
   const deal = CHAT.slice(CHAT.indexOf("async function applyAttackDamage("), CHAT.indexOf("await techniqueAfterDamage(message, attack, attacker, target"));
   check("Defeated by another since: no Death intent; none dealt is not what Defeated them", deal.includes("if (wasDefeated && (own.downThen ?? (damage > 0)) && armsUser")
-    && deal.includes("...(((damage > 0) || own.goblinDropped) ? { [`flags.${SCOPE}.lastAttackDamage`]"));
+    && deal.includes("...(((damage > 0) || own.goblinDropped)\n      ? { [`flags.${SCOPE}.lastAttackDamage`]"));
   check("a Duel's loser who chose Not hit answers no hit; its winner has hit nobody",
     ["offerSlimy(", "offerTeamReliance(", "unflinchingWeapon(", "offerBouncyMove(", "offerPhysiqueStrike("]
       .every(name => deal.split("\n").some(row => row.includes(name) && row.includes("if (felt")))
@@ -173,7 +173,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2).replace("export ", ""); };
   const paid = async (life, amount, slots = {}, extra = {}) => {
     const said = [], data = { THRESHOLDS: { healthy: 0, bruised: 0 }, thresholdKey: value => ((value > 50) ? "healthy" : "bruised") };
-    const pay = new Function("DBUCharacterData", "typicalMinion", "requestActorUpdate", "sayApparelBreak", "reducedMomentum", `${cut("export function crossesThreshold(")}\n${
+    const pay = new Function("DBUCharacterData", "typicalMinion", "requestActorUpdate", "sayApparelBreak", "reducedMomentum", `${cut("export function crossesThreshold(")}\n${cut("export async function setOwnLife(")}\n${
       cut("export async function payOwnLife(").replace('await import("./conditions.mjs")', "{ ownLifeLoss: (who, n) => (who.system.effects.slots[\"life.ownLossHalved\"] ? Math.floor(n / 2) : n) }")}\nreturn payOwnLife;`)(
       data, () => false, async (who, changes) => said.push(changes["system.life.value"], changes["flags.dbu-ttrpg.ownDefeat"]), async () => said.push("apparel"), async () => said.push("reduced"));
     return [(await pay({ system: { life: { value: life, max: 100, min: 0 }, effects: { slots } } }, amount, {}, extra)).lost, ...said];
@@ -203,7 +203,27 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
 // Blessed by Fate (4)'s second Wound Roll: made with the attacker's parts - a list of the loop's own of the same name hid the function, and the roll threw.
 {
   const from = CHAT.indexOf("async function rollAttackWoundWork("), work = CHAT.slice(from, CHAT.indexOf("\n}\n", from));
-  check("nothing in the Wound's own work hides the functions it calls", !/(?:const|let) (woundParts|woundDice|rollSide|damageAnswers|beingHitParts|damageTaken)\b/.test(work) && work.includes("rollSide(attacker, woundParts(attacker, attack), { ...woundOptions, collect: false })"));
+  check("nothing in the Wound's own work hides the functions it calls", !/(?:const|let) (woundParts|woundDice|rollSide|damageAnswers|beingHitParts|damageTaken)\b/.test(work) && work.includes("() => rollWound({ ...woundOptions, collect: false })"));
+  check("the second is the first made again: the same parts, read before Overwhelm is spent, a Critical Result's own on both", work.indexOf("const madeOf = woundParts(attacker, attack);") < work.indexOf("let wound = await rollWound();")
+    && (work.match(/woundParts\(attacker, attack\)/g) ?? []).length === 1 && work.indexOf("Brutal Kata (Critical)") < work.indexOf("    return wound;\n  };"));
 }
+// Dragon of Light (6): Life Points regained, never Damage prevented (found by the passes, 2026-12-24: the Damage came out lower, or none).
+{
+  const from = CHAT.indexOf("async function lightRescue("), body = CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2);
+  const rescue = (life, damage, held) => new Function("game", "alliesWithin", "SPHERE_RADIUS", "SCOPE", "askPlayerChoice", "requestActorUpdate", `${body}\nreturn lightRescue;`)(
+    { combat: { id: "c" } }, () => [{ name: "Haze", getFlag: () => null, system: { baseTierOfPower: 2, resources: { negativeenergy: { stacks: held } } } }], { large: 4 }, "dbu-ttrpg", async () => "yes", async () => {})(
+      { name: "Trunks", system: { life: { value: life, max: 100, min: 0 }, effects: { slots: {} } } }, damage);
+  check("Dragon of Light: what they regain, the Damage left alone; not asked where they stand; no more than they are missing",
+    (await rescue(10, 30, 10)) === 40 && (await rescue(40, 30, 10)) === 0 && (await rescue(95, 200, 10)) === 5);
+  const deal = CHAT.slice(CHAT.indexOf("async function applyAttackDamage("));
+  check("and it is written with the Damage", deal.includes("const settled = target.system.life.value + regained - losing;") && deal.includes("  const damage = shielded;"));
+  check("the last attack's Damage noted only as it Defeats them, gone with any other loss", deal.includes("(lifeAfter <= least) ? { damage: Number(damage) || 0, round: roundKey() } : null")
+    && (CHAT.match(/"flags\.dbu-ttrpg\.lastAttackDamage": null/g) ?? []).length === 2);
+}
+// One press of a card's loss of Life Points, taken once.
+check("Express Ticket's, the spikes' and the Collision's button: marked, then taken", CHAT.includes('takingOnce(message, "express", async () => {') && CHAT.includes('takingOnce(message, "spikes", async () => {')
+  && CHAT.includes('return takingOnce(message, "collision", async () => {'));
+check("a Defeat held for an attack nobody dealt is theirs as the Combat ends, before anything is regained", (text => text.indexOf("await releaseFinalChance(actor);") < text.indexOf("await endEncounterFor(actor);"))(
+  (all => all.slice(all.indexOf('Hooks.on("deleteCombat"')))(fs.readFileSync(path.join(process.argv[2], "module", "combat.mjs"), "utf8").replace(/\r\n/g, "\n"))));
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

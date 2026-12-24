@@ -216,7 +216,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [UM.includes('if (maneuver.id === "combat-blueprint-first-effect") {'),
      CH.includes("const each = 2 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);"),
      CH.includes("if ((spent >= 2) && resourceLimits(actor).adaptation) {"),
-     CH.includes("categoryShift: shift - tough.step - adapt.step,"),
+     CH.includes("categoryShift: shift + stepsOn(attack, -tough.step - adapt.step),"),
      // Offered in Apply effects since 2026-12-12 (hitSpends), with 2+ Adaptation Points spent there.
      CH.includes('follow: ((slots["blueprint.survivor"] === true) && (actor.getFlag?.(SCOPE, "blueprintSurvivorRound") !== roundKey()))'),
      CH.includes("...(strike.blueprintCharge ? { energyCharges: (Number(attack.energyCharges) || 0) + 1 } : {}),"),
@@ -353,10 +353,10 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   check("wired: targeted-by-attack fired for each one aimed at; Collision ignored for a point, every way it is taken; the Warrior Clan's "
     + "half Surgency once a Round; the Dragon Clan's 4(bT) a point on Healing Hands",
     [CH.includes('await answerFor(other, "targeted-by-attack", { attackerUuid: actor.uuid, answeredInWindow: true });'),
-     (CH.match(/const ignored = await majinCollision\(target, /g) ?? []).length,
+     [(CH.match(/await majinCollision\(target, /g) ?? []).length, (CH.match(/await takeCollision\(target, /g) ?? []).length].join(),
      CH.includes('const clanAdd = ((slot === "wound") && attackingManeuver && (adapted >= 2)'),
      UM.includes("clanLife = spent * 4 * baseTier;"), CH.includes("+ (Number(plan.clanLife) || 0);")],
-    [true, 3, true, true, true]);
+    [true, "1,3", true, true, true]);
 }
 
 // --- Genetic Splicing: Android Cybernetics -----------------------------------------------------------------------------------------

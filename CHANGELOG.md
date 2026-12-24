@@ -54,7 +54,19 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Whoever Intervenes** is offered what being hit lets one spend or tick, in the same window: Tough Warrior, Artificial Warrior, Greed of the Hera, Power of
   Evil, Full Power of the Super Saiyan, Goblin, Blessed by Fate, Refined Combat's Defender and the rest. Paid only if the hit reaches them. The box says what a
   Defense Wall leaves of the Wound Roll as it will be worked out.
-- **Blessed by Fate** (4): the second Wound Roll is rolled - ticking it stopped the Wound Roll altogether.
+- **Blessed by Fate** (4): the second Wound Roll is rolled - ticking it stopped the Wound Roll altogether - and is the same one again.
+- **Dragon of Light** (6) gives Life Points and no longer lowers the Damage: what answers Damage dealt, or none, hears what was dealt.
+- A Damage Category that **cannot be reduced by any means** (Beyond the Time, Instant Kill) is not, by anything done after the Strike either.
+- An Ally somebody **stood in front of** spends nothing of what answers being hit; the Intervenes are answered first. One too late costs nothing.
+- **Collision Damage** from a thrown Item, a Vehicle or a Splintering Feature goes to a Protective Bubble first, as any other's does. Bouncy Physique answers it
+  only where some was received.
+- A Defeat held for a **Final Chance** or a Lifeless Weapon whose Damage nobody dealt is theirs as the Combat ends.
+- **Karyon Core** (2) goes by the attack that Defeated them, not by one before it. **Revenge Bomber** (3) hears a script's cost, Final Chance brought to a United
+  Attack and Oni-Raised (3), and no longer a Poisoned after one.
+- **Minion Mark**'s loss is their Master's doing: no Reduced Momentum for the Minion.
+- Express Ticket's full run, the Spiked Apparel and Collision Damage are taken once however often their button is pressed.
+- Brigand Combat (2) goes by the Damage taken; Wondrous White Magic (6) is offered for each Ally hurt; Refined Combat's Opponent stops being Studied whoever rolled
+  the Wound; an Invisible Character hit in an Ally's place takes the Category up too; "Stay above the line" counts what is ticked above it.
 
 ## 0.3.78
 

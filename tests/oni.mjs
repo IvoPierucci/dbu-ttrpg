@@ -237,7 +237,7 @@ const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
      CH.includes("...(ogre ? [{ name: \"ogre\", label: `Skilled Ogre: ${ogre.lender.name}'s Skill Bonus, +${ogre.value}`,"),
      CH.includes("...championWoundParts(attacker), ...beatdownWoundParts(attacker),"),
      CH.includes("...(beatdownSpent ? { beatdownSpent: true } : {}),"),
-     CH.includes("if ((Number(attacker.system.life?.value) || 0) > 1) await attacker.update({ \"system.life.value\": 1 });")],
+     CH.includes("if ((Number(attacker.system.life?.value) || 0) > 1) await setOwnLife(attacker, 1);")],
     Array(12).fill(true));
 }
 

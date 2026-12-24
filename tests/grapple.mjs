@@ -522,9 +522,9 @@ const EN_DASH = "\u2013";
   check("and it lands on the Character who was thrown",
     APPLY_COLLISION.includes("const target = fromUuidSync(clash.defenderUuid);"), true);
   check("straight off their Life",
-    ASK_COLLISION.includes("await reduceLifePoints(target, ignored ? 0 : bubble.left,"), true);
+    ASK_COLLISION.includes("const { taken } = await takeCollision(target, received, reason);"), true);
   check("and the card marks the Clash so one win buys one collision",
-    APPLY_COLLISION.includes("clash: { ...clash, collisionApplied: true }"), true);
+    APPLY_COLLISION.includes("CLASH_FLAG) ?? clash), collisionApplied: true }"), true);
 }
 
 // --- Collision Damage is not doubled by a Launch -----------------------------------------------

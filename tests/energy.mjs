@@ -283,7 +283,7 @@ check("and the Damage Categories",
   // Summed with the rest before anything is clamped, so a Guard pulling the Category
   // down still meets it in the middle rather than being overridden.
   check("and summed with every other step",
-    /\+ criticalStep\s*\n\s*\+ \(defence\.damageCategoryShift \?\? 0\)/.test(CHAT), true);
+    /\+ criticalStep\s*\n\s*\+ stepsOn\(attack, defence\.damageCategoryShift\)/.test(CHAT), true);
 
   // "On the Wound Roll, the Critical Target is 5 (ignoring the usual limit)."
   check("Cutting's Wound Critical Target is 5", PROFILES.cutting.woundCriticalTarget, 5);

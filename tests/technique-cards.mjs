@@ -71,7 +71,7 @@ function source(text, name) {
   const settle = new Function("value", "doublings", "halvings", "extra", `${lines.join("\n")} return total;`);
   check("Deadly Drop's is added after the halving, not halved with it", settle(7, 0, 1, 10), 13);
   check("and nothing added is the Feature's worth alone", settle(7, 1, 0, 0), 14);
-  check("what comes off is the total", CHAT.includes("await reduceLifePoints(target, ignored ? 0 : received,"), true);
+  check("what comes off is the total", CHAT.includes("const received = collisionAmount(target, total);") && CHAT.includes("await reduceLifePoints(target, bubble.left,"), true);
   check("Deadly Drop: half the Might times the rank, rounded down",
     CHAT.includes("const extra = Math.floor((Number(attacker.system.might) || 0) / 2) * rank;"), true);
   check("both brought to the ground first",

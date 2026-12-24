@@ -1649,7 +1649,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [(CH.includes('label: "On a Critical Result", value }') && CH.includes("lines.push(onCriticalLine(onCritical));")), CH.includes('slot: "combatRoll.naturalUp", roll: "Combat Roll", steps: [1],'),
      CH.includes('label: "Energy Charge (Perfect Offense)", formula: oneCharge'), CH.includes("ultimateRoll: Boolean(attack.technique?.ultimate"),
      CH.includes('add("perfectDefense", "Perfect Defense", `Spend ${Number(resourceLimits(actor).adaptation) || 0} Adaptation Points (your maximum): dodge this `'),
-     CH.includes("[`flags.${SCOPE}.lastAttackDamage`]: { damage: Number(damage) || 0, round: roundKey() } } : {}),"),
+     CH.includes("[`flags.${SCOPE}.lastAttackDamage`]: (lifeAfter <= least) ? { damage: Number(damage) || 0, round: roundKey() } : null } : {}),"),
      CH.includes('if (keyword.length) await answerFor(actor, "defeat-escaped", {});'), CB.includes('if (!silenced) await (await import("./chat.mjs")).answerFor(actor, "defeat-escaped", {});'),
      CB.includes('takeSurge(actor, { source: "Karyon Core", kind: "healing", forceUp: true })')], Array(9).fill(true));
 }
@@ -4345,7 +4345,7 @@ allow counter.free;`).program.blocks[0].requires;
     [CH.includes("const LUCKY_CHANCE = \":chance\";"), CH.includes("return { verb: \"reroll\", forced: true, label: option.name, lucky: holder.uuid, noChance: byChance };"),
      CH.includes("return (await firedFor(holder, \"lucky-higher\")) > 0;"),
      // Ticked in Apply effects since 2026-12-12 (hitSpends, `blessedByFate`); rolled again here, nothing asked.
-     CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,") && CH.includes("if (!own.blessedByFate) return 0;") && CH.includes("() => rollSide(attacker, woundParts(attacker, attack), { ...woundOptions, collect: false }));"),
+     CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,") && CH.includes("if (!own.blessedByFate) return 0;") && CH.includes("() => rollWound({ ...woundOptions, collect: false }));"),
      CH.includes("if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);"),
      MR.includes('case "actionOnRoll": {')],
     [true, true, true, true, true, true]);
@@ -4616,7 +4616,7 @@ allow counter.free;`).program.blocks[0].requires;
   const CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("its machinery: Power spent on a Healing Surge, said as spent; the Intervene's Option to what frees a Counter Maneuver",
     [CH.includes('...(poweredLife ? ["@powered[Paranormal Power]"] : [])].join(" + ");') && CH.includes('await answerFor(actor, "power-spent", { spent });'),
-     CH.includes("!await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return;")],
+     CH.includes("!await payCounter(actor, maneuver, maneuver.actionCost ?? 1, { defence: effect })) return putDown();")],
     [true, true]);
 }
 

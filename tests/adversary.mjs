@@ -293,7 +293,7 @@ const ADV = await import(modUrl("adversary.mjs"));
     // Cancelled by Hyper Resilience or Incorporeal (2026-12-12): none spent.
     [CHAT.includes("const absorbed = cancelled ? 0 : Math.min(Number(chosen.stamina) || 0, staminaLeft(target));"),
      CHAT.includes('if (absorbed) await target.update({ "system.narrativeStamina.value": Math.max(0, staminaLeft(target) - absorbed) });'),
-     CHAT.includes("const settled = target.system.life.value - Math.max(0, damage - Math.max(0, Number(absorbed) || 0));"),
+     CHAT.includes("const losing = Math.max(0, damage - Math.max(0, Number(absorbed) || 0));") && CHAT.includes("const settled = target.system.life.value + regained - losing;"),
      // Divine Healing ticked rides with it (the user's, 2026-12-10).
      // And what Deal Damage answered, kept on the line (lineMarks, 2026-12-12).
      CHAT.includes("return await applyAttackDamage(message, target, attack, { damageOverride, absorbed, divineHealing, lineMarks });")],

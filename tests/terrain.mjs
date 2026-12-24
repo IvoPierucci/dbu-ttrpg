@@ -363,7 +363,7 @@ function behind({ active = false, rank = 0, powerLevel = 10 } = {}) {
   check("with no Tier of Power of anybody else's in it but the thrower's, for the Feature",
     [...WINDOW.matchAll(/[\w?.]*[^e]tierOfPower/g)].map(m => m[0]), ["causer.system?.tierOfPower"]);
   check("and nothing it writes goes anywhere but the Character",
-    WINDOW.includes("await reduceLifePoints(target, ignored ? 0 : bubble.left,")
+    WINDOW.includes("await takeCollision(target, received, reason)")
       && !WINDOW.includes("feature.update"), true);
   check("the Features it names are the one they hit, asked about and not held",
     WINDOW.includes('<p class="dbu-respond-hint dbu-list-label">Feature Qualities</p>'),
