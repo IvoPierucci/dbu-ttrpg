@@ -421,9 +421,23 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   check("... everywhere it is asked", /counterWound\.total > wound\.total\)/.test(CHAT), false);
   // Uses marked with no Combat running.
   const COMBAT = read("module", "combat.mjs").replace(/\r\n/g, "\n");
-  const loose = new Function(`${source(COMBAT, "looseUses")}\nreturn looseUses;`)();
-  const actor = { flags: { "dbu-ttrpg": { a: "none:0", b: { round: "none:0", n: 2 }, c: "none", d: { encounter: "none" }, e: "abc", f: ["none"], g: { until: "none" }, h: "abc:3" } } };
-  check("out of a Combat: New Round gives back once a Round, the Encounter's end that and once an Encounter, nothing else", [loose(actor, ["none:0"]), loose(actor, ["none"])], [["a", "b"], ["a", "b", "c", "d"]]);
+  const loose = new Function("unset", `${source(COMBAT, "looseUses")}\nreturn looseUses;`)(path => ({ [path]: "gone" }));
+  const actor = { flags: { "dbu-ttrpg": { a: "none:0", b: { round: "none:0", n: 2 }, c: "none", d: { encounter: "none", round: "none:0", count: 1 }, e: "abc", f: ["none"], g: { until: "none" }, h: "abc:3",
+    i: { x: "none:0", y: "abc:1", z: { round: "none:0" } }, j: { combatId: "none", uuids: ["A"] }, k: "none-0", l: [{ uuid: "A", combatId: "none" }, { uuid: "B", combatId: "abc" }] } } };
+  const short = changes => Object.entries(changes).map(([path, value]) => `${path.replace("flags.dbu-ttrpg.", "")}${value === "gone" ? "" : "=" + JSON.stringify(value)}`);
+  check("out of a Combat: New Round gives back once a Round and keeps what is counted for the Encounter; the Encounter's end both, nothing else",
+    [short(loose(actor)), short(loose(actor, { encounter: true }))], [["a", "b", 'd.round=""', "i.x", "i.z", "k"], ["a", "b", "c", "d", "i.x", "i.z", "j", "k", 'l=[{"uuid":"B","combatId":"abc"}]']]);
+  check("... after what reads its own", inOrder(source(COMBAT, "endEncounterFor"), '"allOutUntil"', "looseUses(actor, { encounter: true })"), true);
+  // Damage still to come: worked out, some, not applied.
+  const come = new Function(`${source(CHAT, "damageToCome")}\nreturn damageToCome;`)();
+  const line = (uuid, damage, applied = false) => ({ uuid, damage, applied });
+  const of = (...targets) => ({ result: { targets } });
+  check("a held Defeat waits on Damage still to be taken alone: not on one missed, nor hit for none", [come(of(line("A", 9), line("B", null)), "A"), come(of(line("A", 9), line("B", 4)), "A"), come(of(line("A", 0))), come(of(line("A", 9, true)))],
+    [false, true, false, false]);
+  const need = new Function("CLASH_FLAG", "SCOPE", "ATTACK_FLAG", "targetResult", "targetResults", `${source(CHAT, "rerollNeed")}\nreturn rerollNeed;`)("c", "s", "a", (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid),
+    attack => attack.result.targets.map(own => ({ uuid: own.uuid, own })));
+  const card = { getFlag: (scope, key) => (key === "a") ? { attackerUuid: "Z", result: { wound: { total: 25 }, targets: [{ uuid: "A", woundBonus: 10, counterWound: { total: 30 } }] } } : null };
+  check("a Reroll says what it needs with what is on the Wound Roll against them: the one who flared, and the attacker", [need(card, { uuid: "A", stage: "wound" }), need(card, { uuid: "Z", stage: "wound" })], [36, 20]);
   // Grappling: at least one of the targets.
   const { whyNotTechniqueAgainst } = await import(modUrl("technique-use.mjs"));
   const holder = { name: "S", items: [], system: { grapple: { role: "grappler", partner: "A" }, effects: { slots: {} } } }, bomb = { name: "Bomb", advantages: ["grappling"], featureChoices: {} };
@@ -440,11 +454,11 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
 {
   // Concluding an attack charges once: the Strike again concludes it again.
   const seen = [], flags = {};
-  const names = [...new Set([...source(CHAT, "frozenTurnAfterAttack").matchAll(/(?:await |^\s+)([a-zA-Z]+)\(/gm)].map(match => match[1]))].filter(name => !["if", "import", "frozenTurnAfterAttack", "owesWound"].includes(name));
+  const names = [...new Set([...source(CHAT, "frozenTurnAfterAttack").matchAll(/(?:await |^\s+)([a-zA-Z]+)\(/gm)].map(match => match[1]))].filter(name => !["if", "import", "frozenTurnAfterAttack", "owesWound", "damageToCome", "strikeAgainOffers"].includes(name));
   const stubs = Object.fromEntries(names.map(name => [name, name === "requestEdit" ? async (card, edit) => { flags[edit.key] = true; }
     : name === "attackDurationEnds" ? async attack => { seen.push(attack.niceFatigue); } : name === "multiTypeSwitch" ? async () => { seen.push("switch"); } : async () => {}]));
-  const run = new Function(...names, "fromUuidSync", "SCOPE", "ATTACK_FLAG", "frozenTurnOf", "attackTargets", "owesWound", `const CHARGED = new Set();\n${source(CHAT, "frozenTurnAfterAttack")}\nreturn frozenTurnAfterAttack;`)(
-    ...names.map(name => stubs[name]), () => null, "s", "attack", () => null, () => [], () => true);
+  const run = new Function(...names, "fromUuidSync", "SCOPE", "ATTACK_FLAG", "frozenTurnOf", "attackTargets", "owesWound", "damageToCome", "strikeAgainOffers", "game", `const CHARGED = new Set();\n${source(CHAT, "frozenTurnAfterAttack")}\nreturn frozenTurnAfterAttack;`)(
+    ...names.map(name => stubs[name]), () => ({ isOwner: true }), "s", "attack", () => null, () => [], () => true, () => false, () => [], {});
   const card = { id: "m", getFlag: (scope, key) => flags[key] };
   await run({ niceFatigue: 1 }, card);
   await run({ niceFatigue: 1 }, card);

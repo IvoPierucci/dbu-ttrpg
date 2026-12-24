@@ -5909,8 +5909,6 @@ export async function useManeuver(actor, maneuver, options = {}) {
   if (!options.outOfSequence && actor?.getFlag?.("dbu-ttrpg", "turnOwes") && (game.combat?.combatant?.actor?.uuid === actor.uuid)) {
     await (await import("./chat.mjs")).turnSettled(actor);
   }
-  // An attack of theirs turned aside, left waiting on a Strike again: over, now they attack again.
-  if (maneuver?.attacking && game.combat?.started) await (await import("./chat.mjs")).concludeLeftOf(actor);
   // Only Features targeted: "Features can be targets for any Attacking Maneuver, just like Characters can" - the Maneuver at a Feature,
   // as the sheet's button makes it (feature-tokens.mjs).
   if (!options.atFeature && !options.targetUuid && maneuver?.attacking && onlyFeaturesTargeted()) options = { ...options, atFeature: true };
@@ -6584,6 +6582,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     ui.notifications.warn(notNow);
     return false;
   }
+  // An attack of theirs turned aside, left waiting on a Strike again: over, now they declare another - what lasted for it is not on this one.
+  if (maneuver?.attacking && game.combat?.started) await (await import("./chat.mjs")).concludeLeftOf(actor);
   // Priced in Counter Actions though no Counter Maneuver - its file's `counterActionCost: 2` ("you may spend 2 Counter Actions to use ...
   // as an Instant Maneuver"): not used without them.
   const counterPrice = game.combat?.started ? Math.max(0, Number(getTrait(maneuver.id)?.counterActionCost) || 0) : 0;

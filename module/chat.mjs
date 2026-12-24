@@ -7362,8 +7362,10 @@ function rerollNeed(message, situation) {
   const result = attack?.result;
   if (!result) return null;
   if (situation.stage === "wound") {
-    if (situation.uuid !== attack.attackerUuid) return (Number(result.wound?.total) || 0) + 1;
-    const flares = targetResults(attack).map(entry => entry.own?.counterWound?.total).filter(Number.isFinite);
+    // With what is on the Wound Roll against the one who flared alone (flareBeats).
+    const against = uuid => Number(targetResult(attack, uuid)?.woundBonus) || 0;
+    if (situation.uuid !== attack.attackerUuid) return (Number(result.wound?.total) || 0) + against(situation.uuid) + 1;
+    const flares = targetResults(attack).filter(entry => Number.isFinite(entry.own?.counterWound?.total)).map(entry => entry.own.counterWound.total - against(entry.uuid));
     return flares.length ? Math.min(...flares) : null;
   }
   if (situation.uuid === attack.attackerUuid) {
@@ -20977,6 +20979,11 @@ export async function frozenTurnAfterManeuver(actor, card) {
 }
 
 /** An attack made in its user's closing Frozen Turn, done: the Frozen Turn with it. */
+/** Whether an attack's Damage is still to be taken by somebody - but `except`: worked out, some, and not applied. */
+function damageToCome(attack, except = "") {
+  return (attack?.result?.targets ?? []).some(entry => (entry.uuid !== except) && !entry.applied && ((Number(entry.damage) || 0) > 0));
+}
+
 /** The Defeat an attack held for whoever made it, begun as it is concluded. */
 async function releaseHeldDefeat(attacker, message) {
   if (!attacker?.isOwner || !message?.id || (attacker.getFlag?.(SCOPE, "finalChance") !== message.id)) return;
@@ -20988,7 +20995,8 @@ async function frozenTurnAfterAttack(attack, message = null) {
   // What concluding it charges, once an attack: its Strike missed everybody, a Strike again that hits concludes it again; and one made of
   // another (Rebound, a Delayed Technique's) brings none of what that one paid (`chargesTaken`).
   const charged = Boolean(attack?.chargesTaken || (message?.id && (CHARGED.has(message.id) || message.getFlag(SCOPE, "chargesTaken"))));
-  if (!charged && message?.id) {
+  // Taken on this client, so marked: not by one that may not write its maker.
+  if (!charged && message?.id && fromUuidSync(attack?.attackerUuid ?? "")?.isOwner) {
     CHARGED.add(message.id);
     await requestEdit(message, { type: "cardMark", key: "chargesTaken" });
   }
@@ -21025,8 +21033,11 @@ async function frozenTurnAfterAttack(attack, message = null) {
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
   if (frozenTurnOf(attacker)?.closing) await endFrozenTurn(attacker);
   await mirrorEnds(attack, message);
-  // With no Damage to come of it - nobody hit: its held Defeat now. Else as the last Damage is taken (applyAttackDamage).
-  if (!owesWound(attack) && !message?.getFlag?.(SCOPE, ATTACK_FLAG)?.result?.wound) await releaseHeldDefeat(attacker, message);
+  // With no Damage to come of it - nobody hit and no Strike again (the turn's end then), or its Wound Roll dealing none: its held Defeat now.
+  // Else as the last Damage is taken (applyAttackDamage).
+  const now = message?.getFlag?.(SCOPE, ATTACK_FLAG) ?? attack;
+  if (attacker && (now?.result?.wound ? !damageToCome(now)
+    : (!owesWound(attack) && !(game.combat?.started && strikeAgainOffers(message, now, attacker).some(offer => !offer.blocked))))) await releaseHeldDefeat(attacker, message);
 }
 
 /**
@@ -35373,7 +35384,8 @@ export async function postAttackOffers(actor, maneuver, { reflecting = null, eve
   }
   if (((maneuver.id === "bite-attack") || (modifiers ?? []).some(entry => (entry.id === "draining-attack") || (entry.modifier?.id === "draining-attack")))
     && (slots["feast.lifeWound"] === true)) {
-    const most = Math.min(3 * Math.max(1, Number(actor.system.baseTierOfPower) || 1), Math.max(0, (Number(actor.system.life?.value) || 0) - 1));
+    // The last ones too (the owner's: Life Points an effect has you spend may be the last, and Defeat you).
+    const most = Math.min(3 * Math.max(1, Number(actor.system.baseTierOfPower) || 1), lifeToDefeat(actor));
     if (most) offers.push({ key: "feast", slot: "feast.lifeWound", kind: "amount", max: most, title: `${actor.name}: Feast`, text: "Life Points - twice as much on the Wound" });
   }
   if ((slots["pseudoFangs.pierce"] === true) && (flag("pseudoFangsRound") !== roundKey()) && atOpponent) {
@@ -39130,7 +39142,8 @@ async function resolveAttackWork(message, attack) {
   // Its Strike rolled and every defence against it: the Maneuver used now (the user's, 2026-12-03).
   await settlePendingUse(message, attack);
   // Time Freeze: the Frozen Turn's last attack, answered and owing no Wound Roll - done.
-  if (!owesWound({ ...attack, result: { strike, targets: branches, wound: null } })) await frozenTurnAfterAttack(attack, message);
+  // By a client that may not write its maker (the last to answer it): left to theirs, as one turned aside is (runHitAnswers).
+  if (!owesWound({ ...attack, result: { strike, targets: branches, wound: null } }) && (attacker?.isOwner !== false)) await frozenTurnAfterAttack(attack, message);
   else await requestEdit(message, { type: "cardMark", key: "woundOwed" });
   // Trap Attack: its Guard Down, "for the duration of that Attacking Maneuver" - rolled, and gone.
   if ([attack.trapGuardOn ?? []].flat().length) await trapGuardOff(attack);
@@ -40468,8 +40481,8 @@ export function woundLeftHtml(message, attack, attacker, offers) {
     const damage = (actor && maySeeRolls(actor)) ? `${hitDamagePreview(actor, attack, own, muscle ? { muscle: muscleSoak, directHit: true } : {}).line}${barrier}`
       : '<span class="dbu-roll-dim" data-tooltip="Their Soak and Damage Reduction are not yours to see - you are not their Observer">its Damage on their card</span>';
     // Their Power Flare, rolled already: what this Wound Roll has to reach - they win only by beating it.
-    const flared = own.counterWound ? `<div class="dbu-ww-sub">${esc((actor && maySeeRolls(actor)) ? `Power Flare: ${own.counterWound.total} - below it, no Damage`
-      : "Power Flare: rolled - below it, no Damage")}</div>` : "";
+    const flared = own.counterWound ? `<div class="dbu-ww-sub">${esc((actor && maySeeRolls(actor)) ? `Power Flare: ${own.counterWound.total} - a Wound Roll against them below it, no Damage`
+      : "Power Flare: rolled - a Wound Roll against them below it, no Damage")}</div>` : "";
     return `<div class="dbu-ww-hit"><div class="dbu-ww-who"><b>${label}</b><em>${esc(own.defenseLabel ?? "Dodge")}</em></div>${flared}
       <div class="dbu-ww-sub"><span class="dbu-ww-cat">${from}${esc(to)}${(from && (own.defense === "guard")) ? " (Guard)" : ""}</span> Category &middot; ${damage}</div></div>`;
   }).join("");
@@ -45598,7 +45611,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     if (attack.powerDuel) await powerDuelShaken(attacker, target);
   }
   // A Defeat held for the attack (Final Chance's, Lifeless Weapon (4)'s on a Basic Attack too), once the last of its targets has taken what it did.
-  if (attacker && !(attack.result?.targets ?? []).some(entry => (entry.uuid !== target.uuid) && !entry.applied)) await releaseHeldDefeat(attacker, message);
+  if (attacker && !damageToCome(attack, target.uuid)) await releaseHeldDefeat(attacker, message);
 
   requestEdit(message, {
     type: "attack",

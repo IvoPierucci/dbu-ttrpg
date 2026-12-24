@@ -468,7 +468,10 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   Kill in Supreme Form, Mixed S-Cells (4)). My reading: a Custom Buff, written by hand, is not held to it; Impediment takes an instance off what is left after the limit.
 - **Nothing stays past its most once what allowed it is gone** (the owner's, 2026-12-23, of Over the Over (4)): as a mark runs out, a State or a Transformation is left, a Health Threshold is healed above or a Trait is
   taken away, stacks held past the maximum are brought down to it - Focused Power, Flow, Evil Points by Grade, Over-Maximum alike (chat.mjs holdToMost).
-- **Life Points an effect has you spend may be the last ones**, and Defeat you (the owner's, 2026-12-23, of Disorientating Darkness (5)).
+- **Life Points an effect has you spend may be the last ones**, and Defeat you (the owner's, 2026-12-23, of Disorientating Darkness (5)) - Feast (3)'s too.
+- **When an attack that hit nobody is over** (*my reading*, 2026-12-23): what lasts or is paid "after concluding that Attacking Maneuver" goes at once where its Strike missed; one that hit and was
+  turned aside waits while its maker may Strike again - till they declare another attack or the turn passes. With no Combat Encounter running no turn passes: at once. Its costs are taken once.
+- **Power Flare against the Wound Roll** (*my reading*, 2026-12-23): what raises or lowers the Wound Roll against the one who flared alone (Analysis, Tai Chi, Blessed by Fate) counts in the comparison.
 - **The seven the Evolved Stages waited on** (the owner's, 2026-12-23):
   - Awoken Saiya Power (6): any Steadfast Check, a Health Threshold's or Dormant Saiya Power (2)'s; once an Encounter between them.
   - Mixed S-Cells (4): 2 Adaptation Points on the Strike, or 2 on the Wound - not 1 and 1.

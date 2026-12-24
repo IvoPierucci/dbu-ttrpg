@@ -359,18 +359,32 @@ async function foresee(combat, actor, arriving) {
 }
 
 /**
- * What was marked used with no Combat Encounter running - "none:0" for a Combat Round, "none" for an Encounter, by itself or under `round`,
- * `encounter` or `combat`: no id turns over there, so the Settings' New Round and Encounter's end take the marks off.
+ * What was marked used with no Combat Encounter running - "none:0" for a Combat Round, "none" for an Encounter; by itself, under `round`,
+ * `encounter`, `combat` or `combatId`, in a list or one of several kept under one flag: no id turns over there, so the Settings' New Round and Encounter's end take
+ * the marks off. The changes that do; a New Round leaves what is counted for the Encounter beside it.
  */
-function looseUses(actor, keys) {
-  const loose = value => (typeof value === "string") && keys.some(key => (value === key) || value.startsWith(`${key}:`));
-  return Object.entries(actor.flags?.["dbu-ttrpg"] ?? {}).filter(([, value]) => loose(value)
-    || (value && (typeof value === "object") && !Array.isArray(value) && [value.round, value.encounter, value.combat].some(loose))).map(([key]) => key);
+function looseUses(actor, { encounter = false } = {}) {
+  const roundMark = value => (typeof value === "string") && (/^none[:-]0(:|$)/.test(value));
+  const encounterMark = value => encounter && (value === "none");
+  const object = value => Boolean(value) && (typeof value === "object") && !Array.isArray(value);
+  const markedBy = value => object(value) && (roundMark(value.round) || [value.encounter, value.combat, value.combatId].some(encounterMark));
+  const changes = {};
+  const off = (path, value) => {
+    if (!encounter && object(value) && [value.encounter, value.combat, value.combatId].some(each => each !== undefined)) changes[`${path}.round`] = "";
+    else Object.assign(changes, unset(path));
+  };
+  for (const [key, value] of Object.entries(actor.flags?.["dbu-ttrpg"] ?? {})) {
+    const path = `flags.dbu-ttrpg.${key}`;
+    if (roundMark(value) || encounterMark(value) || markedBy(value)) off(path, value);
+    else if (encounter && Array.isArray(value) && value.some(markedBy)) changes[path] = value.filter(each => !markedBy(each));
+    else if (object(value)) for (const [inner, each] of Object.entries(value)) if (roundMark(each) || markedBy(each)) off(`${path}.${inner}`, each);
+  }
+  return changes;
 }
 
 export function newRoundFor(actor) {
   return {
-    ...Object.assign({}, ...looseUses(actor, ["none:0"]).map(key => unset(`flags.dbu-ttrpg.${key}`))),
+    ...looseUses(actor),
     "system.attacksThisRound": 0,
     // "You can't do more than 2 Absolute Attacks during a single Combat Round", so the
     // count belongs to the round exactly as the Diminishing ones do.
@@ -1108,8 +1122,6 @@ function followerSkips(actor) {
 export async function endEncounterFor(actor) {
   // "Adversaries lose all remaining Karma Points at the end of each Combat Encounter" - and what was its Rounds' with them.
   if (isAdversary(actor)) await actor.update(adversaryEncounterEnd());
-  const loose = looseUses(actor, ["none"]);
-  if (loose.length) await actor.update(Object.assign({}, ...loose.map(key => unset(`flags.dbu-ttrpg.${key}`))));
   // Temporary Awakenings (transformations.mjs): a Level 2's Stacks gone; a Level 1's the ARC's to keep or end on its row.
   await (await import("./transformations.mjs")).endTemporaryAwakenings(actor);
   // A False Moon stands no longer than the Combat Encounter it was made in - Lasting Moon's included.
@@ -1240,6 +1252,9 @@ export async function endEncounterFor(actor) {
   await clearDelayed(actor);
   // And Volleyball Time!, which paused it.
   if (actor.getFlag?.("dbu-ttrpg", "volleyball")) await endVolleyball(actor, { quiet: true });
+  // Last, once everything above has read its own (All-Out Start's).
+  const loose = looseUses(actor, { encounter: true });
+  if (Object.keys(loose).length) await actor.update(loose);
 }
 
 /**
