@@ -359,6 +359,9 @@ const TABLE = [
   { key: "hit-opponent", label: "You hit an Opponent with an Attacking Maneuver", provides: [],
     doc: "Fired once an Attacking Maneuver of yours has hit any number of Opponents, as its Wound Roll is about to be made "
        + "(chat.mjs rollAttackWound) - Overwhelming Fighter's Overwhelm. What is the player's is asked in a window first." },
+  { key: "hit-character", label: "You hit any Character with an Attacking Maneuver", provides: [],
+    doc: "As hit-opponent, an Ally hit too: `struck`, everyone it hit (chat.mjs answerHit). Not the winner of a Duel's - Forced Spirit "
+       + "Fission's Ki Points lost." },
   { key: "knock-through", label: "You knock an Opponent through a Health Threshold", provides: [],
     doc: "Fired for whoever made the Attacking Maneuver whose Damage knocked them through (combat.mjs announceThreshold) - "
        + "Inherited Aggression's. What is the player's is asked in a window first." },

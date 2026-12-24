@@ -22,8 +22,9 @@ attack.kiCost -= 2(T);
 # Only Combat Recovery answers it - `requires`, not an `if`, or every Maneuver declared would count as it answering.
 [automatic/declare-maneuver, effect 3]
 requires using("combat-recovery");
-life.value += 1d6(T);
+# Doubled and halved with the rest of it (Cosmic Flow (6), Limitless (3)).
+life.value += 1d6(T) * (hasCondition("recovery-doubled") ? 2 : 1);
 # No Ki Points through Combat Recovery with Power Battery (`kiLocked`).
 if (!kiLocked) {
-    ki.value += 1d6(T);
+    ki.value += floor(1d6(T) * (hasCondition("recovery-doubled") ? 2 : 1) / (kiRegainHalved ? 2 : 1));
 }

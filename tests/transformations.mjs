@@ -1484,7 +1484,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   const CR = getTrait("combat-recovery").script;
   check("Combat Recovery: Cosmic Flow (5)'s Divine Ki, (6)'s doubling and its mark spent",
     [CR.includes('divineKi.value += (flagged("cosmicFlow.whole") ? surgency : floor(surgency / 2)) * (hasCondition("recovery-doubled") ? 2 : 1);'),
-     (CR.match(/\* \(hasCondition\("recovery-doubled"\) \? 2 : 1\);/g) ?? []).length, CR.includes("remove(recovery-doubled);")], [true, 4, true]);
+     (CR.match(/\* \(hasCondition\("recovery-doubled"\) \? 2 : 1\);/g) ?? []).length, CR.includes("remove(recovery-doubled);")], [true, 5, true]);
   const SRC = name => fs.readFileSync(path.join(ROOT, "module", ...name.split("/")), "utf8");
   check("wired: Counter Actions spent heard; Divine Ki's discount paid; Divine Role (5)'s Combat Recovery shut; True Divinity asked; Ascended Divine Magic's Clash",
     [SRC("combat.mjs").includes('await answerFor(actor, "counter-spent", { spent: amount, counterTotal:'),

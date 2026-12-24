@@ -31,9 +31,10 @@ surgency += 1(T);
 # (2) Combat Recovery's Life and Ki Points 2(bT) more - no Ki where none comes back this way.
 [automatic/declare-maneuver, effect 2]
 requires using("combat-recovery");
-life.value += 2(bT);
+# Doubled and halved with the rest of it (Cosmic Flow (6), Limitless (3)).
+life.value += 2(bT) * (hasCondition("recovery-doubled") ? 2 : 1);
 if (!kiLocked) {
-    ki.value += 2(bT);
+    ki.value += floor(2(bT) * (hasCondition("recovery-doubled") ? 2 : 1) / (kiRegainHalved ? 2 : 1));
 }
 
 # (3) As Class Up's Class Selection chose (its Option on that Trait - `optionChosen`):

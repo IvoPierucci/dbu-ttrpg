@@ -26,7 +26,8 @@ The site's rules update of December 2026, its texts taken from the site:
 - Blessed by Fate's Chance on a Lucky reroll, the button that destroys an Item somebody was turned into, and Genetic Zenkai's answer to a Defeat escaped by itself did nothing but fail; they work. Free
   Flowing Stance takes all your Actions, as it says.
 - **Energy Core** (1) (Androids) and **Super Regeneration**'s Untiring (1): Parasitic Biology (3), Genes of a Parasite, Weird Dance and Tricky Foe (5) took the Ki Points nobody else can take; they do not
-  now. **Forced Spirit Fission**: whoever your attacks hit till the end of the turn loses Ki Points, 1/4 of your Might, as it says; nothing did it. **Power Battery**: in a Form, the Combat Rolls 1(bT) higher it gives in place of a second Ki Multiplier.
+  now. **Forced Spirit Fission**: whoever your attacks hit till the end of the turn loses Ki Points, 1/4 of your Might, as it says; nothing did it. The winner of a Duel, and an attack that hit only an Ally, no longer answer as having hit an Opponent (Overwhelming Fighter). What adds to a **Combat Recovery** is doubled
+  by Cosmic Flow (6) and halved by Limitless (3) with the rest. **Power Battery**: in a Form, the Combat Rolls 1(bT) higher it gives in place of a second Ki Multiplier.
 - **Power Flare** is compared with the Wound Roll as it is against the one who flared (Analysis, Tai Chi, Blessed by Fate), and a Custom Buff of its Foundation's Wound counts on it.
 - **Lifeless Weapon** (4) on a Basic Attack: the Defeat it holds back begins as the attack is concluded, whoever's turn it is; Allies answer it then, not before (Final Chance's too). **Grappling** needs one of the targets Grappled, not all.
 - With no Combat Encounter running, the Settings' New Round and Encounter's end give back what was used once a Round or an Encounter. **Feast** (3) may spend the last Life Points. With 0 Ki Points the Transformation window opens and says so.

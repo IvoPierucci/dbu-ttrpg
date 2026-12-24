@@ -445,6 +445,8 @@ function applyRequest(request) {
     // Marked on the card, apart from the attack itself: its Overwhelm gone, what concluding it charges taken; that its
     // Strike left a Wound Roll to make (runHitAnswers).
     case "cardMark": return ["overwhelmGone", "woundOwed", "missedOver", "chargesTaken"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
+    // What its maker said to having hit (answerHit): asked and spent once, whoever's client rolls the Wound.
+    case "hitAnswer": return game.messages.get(request.messageId)?.setFlag(SCOPE, "hitAnswer", request.answer);
     case "releaseHeldDefeat": return import("./combat.mjs").then(({ releaseFinalChance }) => releaseFinalChance(fromUuidSync(request.actorUuid)));
     case "attackConcluded": {
       const card = game.messages.get(request.messageId);
@@ -40174,9 +40176,12 @@ async function attackerStage(message, attack, attacker) {
  * its Wound Roll's window is opened, so what it gives is on the Wound shown and rolled (the user's: Overwhelming
  * Fighter's stack counted on the Wound of the attack that hit). Critical Eye spent on it, asked; the hit-opponent Moment,
  * the player's asked first; and what it says about the Wound kept for the roll - Overwhelming Pressure's, Stealthy
- * Trick's, Searing Anger's. Once an attack, on this client.
+ * Trick's, Searing Anger's. Once an attack: kept on this client, and on its card for the one whose client rolls the Wound (`hitAnswer`).
  */
 const HIT_ANSWERS = new Map();
+function hitAnswered(message) {
+  return HIT_ANSWERS.has(message.id) || Boolean(message.getFlag?.(SCOPE, "hitAnswer"));
+}
 
 /**
  * What the questions asked as an attack hits are answered by while the Wound's window is open (the user's: one section of it,
@@ -40277,8 +40282,18 @@ async function monsterSpeedAsk(attacker) {
 
 async function answerHit(message, attack, attacker, struck, script = null) {
   if (HIT_ANSWERS.has(message.id)) return HIT_ANSWERS.get(message.id);
+  const kept = message.getFlag?.(SCOPE, "hitAnswer");
+  if (kept) return kept;
   const answer = { marks: {}, pressure: false, pressureMost: false, unseen: 0, searing: false };
   HIT_ANSWERS.set(message.id, answer);
+  await answerHitNow(message, attack, attacker, struck, script, answer);
+  if (struckBy(attack, attacker).length) await requestEdit(message, { type: "hitAnswer", answer });
+  return answer;
+}
+async function answerHitNow(message, attack, attacker, struck, script, answer) {
+  // Every Character it hit, an Ally too - what answers hitting "any Character" (Forced Spirit Fission).
+  const everyone = wonInDuel(attack) ? [] : struckBy(attack, attacker);
+  if (everyone.length) await (await import("./effects/moments-runtime.mjs")).fireMoment(attacker, "hit-character", { struck: everyone.map(entry => entry.uuid) });
   if (!struck.length) return answer;
   // Answered from the Wound's window where it asked them (hitAnswerScript) - these questions only, never what answers the hit
   // after them.
@@ -40397,6 +40412,16 @@ async function answerHit(message, attack, attacker, struck, script = null) {
     }
   }
   return answer;
+}
+
+/** Hitting in Duels: "the winner of a Duel does not count this Attacking Maneuver as having hit an Opponent". */
+function wonInDuel(attack) {
+  return Boolean(attack?.fromDuel || attack?.duelLosers?.length);
+}
+
+/** Of the ones it hit, the Opponents - what answers hitting "an Opponent" leaves an Ally hit out (allies.mjs); none for the winner of a Duel. */
+function opponentsStruck(attack, attacker) {
+  return wonInDuel(attack) ? [] : struckBy(attack, attacker).filter(({ actor: hit }) => areOpponents(hit, attacker));
 }
 
 /** The ones an attack hit, but its maker. */
@@ -40616,8 +40641,8 @@ async function woundStage(message, attack, { missed = false } = {}) {
   }
   // What the hit asks - Critical Eye, Blaster Master, Furious Flex... - gathered into the window's "Spend on this roll" (the user's),
   // answered from it once the window is confirmed; nothing spent before that.
-  const struck = struckBy(attack, attacker);
-  const questions = HIT_ANSWERS.has(message.id) ? [] : await hitQuestions(attacker, attack, struck);
+  const struck = opponentsStruck(attack, attacker);
+  const questions = hitAnswered(message) ? [] : await hitQuestions(attacker, attack, struck);
 
   // An Absolute Attack that hit no one rolls its Wound all the same - but "does not count as hitting a Character with an Attacking Maneuver
   // ... for any of the attacking Character's effects" (the owner's text, 2026-12-10): its maker's answers to hitting are not offered;
@@ -40651,7 +40676,7 @@ async function woundStage(message, attack, { missed = false } = {}) {
     });
   if (!ready) return;
   // What the window said to the hit's questions, spent now - rollAttackWound reads the answer kept for this attack.
-  if (!HIT_ANSWERS.has(message.id)) {
+  if (!hitAnswered(message)) {
     await answerHit(message, attack, attacker, struck, questions.length ? hitAnswerScript(questions, ready?.spent ?? {}) : null);
   }
   // Combination's Additional Strikes (the user's, 2026-12-10: rolled inside it, as Roll Wound is pressed): first, Multiple Arms as ticked -
@@ -41639,7 +41664,7 @@ async function rollAttackWoundWork(message, attack) {
   // Wound against each one hit - Overwhelming Pressure's - kept for the loop below.
   // Hitting in Duels: "the winner of a Duel does not count this Attacking Maneuver as having hit an Opponent" - none struck, for
   // what answers hitting (the Wound itself is rolled and dealt as any).
-  const duelWon = Boolean(attack.fromDuel || attack.duelLosers?.length);
+  const duelWon = wonInDuel(attack);
   const struck = duelWon ? [] : targets.filter(({ uuid, own }) => own.hit && (uuid !== attacker.uuid));
   // Of them, the Opponents - what answers hitting "an Opponent" leaves an Ally hit out (allies.mjs).
   const struckOpponents = struck.filter(({ actor: hit }) => areOpponents(hit, attacker));

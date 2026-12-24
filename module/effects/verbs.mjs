@@ -1672,7 +1672,7 @@ export const VERBS = Object.freeze({
   struckLoseKi: {
     args: [1, 1],
     wantsUse: true,
-    doc: "Every Character the attack just hit (the `hit-opponent` Moment's `struck`) loses that many Ki Points (chat.mjs reduceKiPoints) - "
+    doc: "Every Character the attack just hit (the `hit-character` Moment's `struck`) loses that many Ki Points (chat.mjs reduceKiPoints) - "
        + "Forced Spirit Fission's."
   },
   parasiteDrain: {

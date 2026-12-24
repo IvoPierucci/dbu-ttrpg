@@ -90,6 +90,11 @@ const awakening = (id, stacks) => [transformation(id, { stacks }), ...T.traitFil
   flags: { "dbu-ttrpg": { sourceId: each.id } }, system: { transformation: `t-${id}`, script: each.script, chosen: [] } }))];
 const core = option => traitItem("energy-core", 1, { option });
 
+/** Every .dbu under a folder. */
+function dbuFiles(folder) {
+  return fs.readdirSync(folder, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? dbuFiles(path.join(folder, entry.name)) : entry.name.endsWith(".dbu") ? [path.join(folder, entry.name)] : []);
+}
+
 // --- Power Battery ---------------------------------------------------------------------------------------------------------------------
 {
   const of = (items, ki) => being("android", items, { ki: { value: ki } });
@@ -98,8 +103,7 @@ const core = option => traitItem("energy-core", 1, { option });
   const bT = none.baseTierOfPower;
   check("Power Battery: Ki Multiplier always - the Maximum twice, the Max Capacity half more", [low.ki.max / none.ki.max, low.capacity.max / none.capacity.max], [2, 1.5]);
   check("(4): Attacking Maneuvers 2(T) cheaper; no Ki Points through a Ki Surge nor Combat Recovery", [add(low, "attack.kiCost"), low.effects.slots["ki.noRegain"] === true, add(none, "attack.kiCost")], [-2 * none.tierOfPower, true, 0]);
-  const dbu = folder => fs.readdirSync(folder, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? dbu(path.join(folder, entry.name)) : entry.name.endsWith(".dbu") ? [path.join(folder, entry.name)] : []);
-  const free = dbu(TRAITS).filter(file => { const text = fs.readFileSync(file, "utf8"); const script = text.slice(text.indexOf("\n---"));
+  const free = dbuFiles(TRAITS).filter(file => { const text = fs.readFileSync(file, "utf8"); const script = text.slice(text.indexOf("\n---"));
     return /using\("combat-recovery"\)/.test(script) && /ki\.value \+=/.test(script) && !script.includes("kiLocked"); });
   check("... nor what another effect adds to a Combat Recovery's", free.map(file => path.basename(file)), []);
   check("(5): Ki Points past the Max Capacity, Combat Rolls and Soak Value 1(bT)", [low.combat.strike - none.combat.strike, high.combat.strike - low.combat.strike, high.combat.dodge - low.combat.dodge, high.soakValue - low.soakValue],
@@ -169,10 +173,40 @@ const core = option => traitItem("energy-core", 1, { option });
     await new Function("actor", "args", "context", "call", "chat", "fromUuidSync", "UNSPENT", `return (async () => ${body})();`)({ uuid: "U", name: "U" }, [3], { struck: ["T", "P", "U"] }, null, env,
       uuid => ({ T: hit[0], P: hit[1], U: { uuid: "U", system: { ki: { value: 9 } } } })[uuid], "unspent");
     check("Forced Spirit Fission: Ki Points off everybody hit, none off one protected", hit.map(who => who.system.ki.value), [27, 30]);
+    // Whom a hit is told of: everybody but its maker; the Opponents for what says so; nobody for the winner of a Duel. Once, whichever client.
+    const people = { A: { uuid: "A" }, O: { uuid: "O", foe: true }, F: { uuid: "F" } };
+    const told = async (attack, { kept = null } = {}) => {
+      const log = [], flags = kept ? { hitAnswer: kept } : {};
+      const env2 = { HIT_ANSWERS: new Map(), SCOPE: "s", attackTargets: each => each.targets, targetResult: (each, uuid) => each.hits.includes(uuid) ? { hit: true } : {}, fromUuidSync: uuid => people[uuid], areOpponents: who => Boolean(who.foe),
+        requestEdit: async (card, edit) => { flags[edit.type] = edit.answer; }, runtime: { fireMoment: async (actor, moment, context) => { log.push([moment, context.struck.join("")]); } } };
+      const body = ["wonInDuel", "opponentsStruck", "struckBy", "answerHit"].map(name => source(CHAT, name)).join("\n") + `\nasync function answerHitNow(message, attack, attacker, struck, script, answer) {${source(CHAT, "answerHitNow").split("if (!struck.length) return answer;")[0]
+        .replace(/^[^{]*\{/, "").replace(/await import\([^)]*\)/, "runtime")} answers.push(struck.map(each => each.uuid).join("")); return answer; }`;
+      const answers = [];
+      const { answerHit, opponentsStruck } = new Function(...Object.keys(env2), "answers", `${body}\nreturn { answerHit, opponentsStruck };`)(...Object.values(env2), answers);
+      const card = { id: "m", getFlag: (scope, key) => flags[key] };
+      await answerHit(card, attack, people.A, opponentsStruck(attack, people.A)); await answerHit(card, attack, people.A, opponentsStruck(attack, people.A));
+      return [log, answers, Boolean(flags.hitAnswer)];
+    };
+    const hitting = (...hits) => ({ targets: ["A", "O", "F"].map(uuid => ({ uuid })), hits });
+    check("a hit is answered once: everybody hit for what says any Character, the Opponents for the rest", [await told(hitting("O", "F")), await told(hitting("F"))], [[[["hit-character", "OF"]], ["O"], true], [[["hit-character", "F"]], [""], true]]);
+    check("... not again on another client, nor for the winner of a Duel", [await told(hitting("O"), { kept: { marks: {} } }), (await told({ ...hitting("O"), fromDuel: true })).slice(0, 2), (await told({ ...hitting("O"), duelLosers: ["O"] })).slice(0, 2)], [[[], [], true], [[], [""]], [[], [""]]]);
     const fission = getTrait("spirit-fission-mark");
     check("... 1/4 (rounded up) of the Might, till the end of the turn it was used in", [fission?.script.includes("struckLoseKi(ceil(might / 4));"), compile(fission?.script ?? "x").errors.length,
       getTrait("forced-spirit-fission").script.includes("expires(spirit-fission-mark, turn);")], [true, 0, true]);
   }
+  // One bought before its file said more: brought up to it; written over by hand, its player's.
+  {
+    const { refreshTraitScripts } = await import(modUrl("race-traits.mjs"));
+    const refreshed = async script => {
+      const item = { id: "u", type: "maneuver", name: "Forced Spirit Fission", flags: {}, system: { tags: ["uniqueAbility"], unique: { libraryId: "forced-spirit-fission" }, script } }, done = [];
+      await refreshTraitScripts({ items: Object.assign([item], { get: () => item }), system: {}, getFlag: () => null, deleteEmbeddedDocuments: async () => {}, updateEmbeddedDocuments: async (type, changes) => { done.push(...changes); } });
+      return done.find(change => change._id === "u")?.["system.script"]?.includes("spirit-fission-mark") ?? null;
+    };
+    check("a Unique Ability had already: its file's where that only says more", [await refreshed("[passive]\nsave.cognitive += 1(bT);\nwound += 1(bT);\n"), await refreshed("[passive]\nwound += 9(bT);"), await refreshed(getTrait("forced-spirit-fission").script)], [true, null, null]);
+  }
+  // Combat Recovery's Life and Ki Points, whoever adds to them: doubled and halved alike.
+  const adders = dbuFiles(TRAITS).filter(file => { const text = fs.readFileSync(file, "utf8"), script = text.slice(text.indexOf("\n---")); return /using\("combat-recovery"\)/.test(script) && /ki\.value \+=/.test(script); });
+  check("what adds to a Combat Recovery is doubled by Cosmic Flow (6) and halved by Limitless (3) with it", [adders.length, adders.filter(file => { const text = fs.readFileSync(file, "utf8"); return !text.includes("recovery-doubled") || !text.includes("kiRegainHalved"); }).map(file => path.basename(file))], [4, []]);
   // Power Drain: regained is what was lost, not what was asked.
   const drained = async guarded => {
     const who = target(guarded), env = world(who), me = { uuid: "U", name: "U", system: { might: 20, ki: { value: 5, max: 100 } } };

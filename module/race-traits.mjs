@@ -620,6 +620,13 @@ export async function refreshTraitScripts(actor) {
         "system.signature.features": features, "system.script": composeTechniqueEffects(listed.system.signature, held.system.script ?? "") });
     }
   }
+  // A Unique Ability's script, copied onto its Item as it was bought: its file's again where that one only says more after it (Forced Spirit
+  // Fission's Ki Points, 2026-12-24) - one written over by hand is its player's.
+  const said = text => String(text ?? "").split(/\r?\n/).map(line => line.replace(/#.*$/, "").trim()).filter(Boolean).join("\n");
+  for (const item of Array.from(actor?.items ?? []).filter(each => (each.type === "maneuver") && (each.system?.tags ?? []).includes("uniqueAbility"))) {
+    const file = said(getTrait(item.system.unique?.libraryId ?? "")?.script), held = said(item.system.script);
+    if (file && held && (file !== held) && file.startsWith(`${held}\n`)) changes.push({ _id: item.id, "system.script": getTrait(item.system.unique.libraryId).script });
+  }
   if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);
   return changes.length + retired.length;
 }

@@ -107,9 +107,9 @@ if (actionsSpent >= 3) {
 # Raised by 1/2 of your Surgency, Life and Ki alike, once a use (`combatRecovery.halfSurgency` - Dramatic Antagonist (2)'s) - Ki not
 # where none comes back this way.
 if ((actionsSpent >= 1) && flagged("combatRecovery.halfSurgency")) {
-    life.value += floor(surgency / 2);
+    life.value += floor(surgency / 2) * (hasCondition("recovery-doubled") ? 2 : 1);
     if (!kiLocked) {
-        ki.value += floor(surgency / 2);
+        ki.value += floor(floor(surgency / 2) * (hasCondition("recovery-doubled") ? 2 : 1) / (kiRegainHalved ? 2 : 1));
     }
 }
 
