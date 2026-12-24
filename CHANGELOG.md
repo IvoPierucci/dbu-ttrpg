@@ -12,6 +12,9 @@ What each version brought, in broad strokes. Every change is described in its co
 - Two targets of one attack taking their **Damage** at the same time no longer gives one of them the Deal Damage button back.
 - **Duels**: the loser who chose Not hit is offered nothing for being hit once the Damage is dealt, and the winner nothing for hitting (Oni-Raised,
   Heran-Raised, Multiple Arms, Express Ticket, Deadly Drop...), as the rule says.
+- **Time Prison** and **Dark Saiya Power** (4) ask on any hit, not only on one that deals Damage. **Rubbery Body** (8), Namekian Biology (5) and Genetic
+  Focus: Namekians (5) are not offered off an Absolute Attack that missed; **Mimicry of Bestial Resilience** (2) is, to the one it reached. **Spiked**
+  is an Opponent's blow alone.
 
 ## 0.3.78
 

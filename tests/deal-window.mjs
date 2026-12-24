@@ -66,7 +66,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     CHAT.includes("return dealDamageWindow(message, target, fresh);")
     && (CHAT.indexOf("return dealDamageWindow(message, target, fresh);") < CHAT.indexOf("for (const blockId of chosen.before) await spendTriggeredEffect(target, blockId);")));
   check("its Damage not taken by one who has",
-    CHAT.includes("await message.setFlag(SCOPE, ATTACK_FLAG, dealtKept(message.getFlag(SCOPE, ATTACK_FLAG), attack));")
+    CHAT.includes("await message.setFlag(SCOPE, ATTACK_FLAG, dealtKept(attackOn(message), attack));")
     && CHAT.includes("if (!own || own.applied || dealtAlready(message, target.uuid)) return;"));
 }
 // Its button left for later: what was so as the Wound was rolled. And a Duel's: neither its winner's "if you hit" nor, Not hit chosen, its loser's.
@@ -79,7 +79,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
       .every(name => deal.split("\n").some(row => row.includes(name) && row.includes("if (felt")))
     && deal.split("\n").some(row => row.includes("if (hits && ") && row.includes("oniBreak("))
     // Worded on the hit and its Damage both.
-    && ["if (hits) await timePrisonOffer(", "if (felt) await berserkClash(", "if (felt && (revengeGained > 0)", "if ((damage > 0) && hits && armsUser && (armsUser.uuid !== target.uuid) && isCalledShot(attack))",
+    && ["if (hits && armsUser) await timePrisonOffer(", "if (felt && (revengeGained > 0)", "if ((damage > 0) && hits && armsUser && (armsUser.uuid !== target.uuid) && isCalledShot(attack))",
       "if ((damage > 0) && felt && armsUser && (armsUser.uuid !== target.uuid) && areOpponents(armsUser, target))"].every(row => deal.includes(row)));
 }
 // The Moments of a hit go to all: every effect answering one that says "hit" `requires !hitUncounted`, one that says the Damage, or none, does not.
@@ -96,6 +96,22 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     }
   }
   check(`Not hit chosen, by what each effect says: ${seen.hit} on the hit, ${seen.not} on the Damage${wrong.length ? ` - wrong: ${wrong.join(", ")}` : ""}`, !wrong.length && (seen.hit >= 10) && (seen.not >= 6));
+}
+// Worded on the hit alone: outside what asks for Damage. And who took theirs is never lost to another client's write (attackOn).
+{
+  const deal = CHAT.slice(CHAT.indexOf("async function applyAttackDamage("), CHAT.indexOf("await techniqueAfterDamage(message, attack, attacker, target"));
+  check("Time Prison, Dark Saiya Power (4): two spaces in, asked at 0 Damage; Rubbery Body off a hit that landed; Mimicry of Bestial Resilience (2) off an Absolute miss too",
+    ["\n  if (hits && armsUser) await timePrisonOffer(", "\n  if (felt && armsUser && (armsUser.uuid !== target.uuid)) await berserkClash(", '\n  if (hits && (attack.foundation === "physical")) {\n    offerRubberyMove(',
+      "\n  if (struck && armsUser && (armsUser.uuid !== target.uuid)) await pseudoAfterHit("].every(row => deal.includes(row)));
+  const cut = (head, end) => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf(end, from) + end.length).replace("export ", ""); };
+  const { attackOn, dealtKey } = new Function(`const SCOPE = "s", ATTACK_FLAG = "attack", DEALT_FLAG = "dealt";\n${cut("const dealtKey = ", ";\n")}\n${cut("const steppedDealt = ", ";\n")}\n${
+    cut("export function attackOn(", "\n}\n")}\nreturn { attackOn, dealtKey };`)();
+  const card = (attack, dealt) => ({ getFlag: (scope, key) => ({ attack, dealt })[key] });
+  const attack = { result: { wound: {}, targets: [{ uuid: "Actor.a", damage: 9 }, { uuid: "Actor.b", damage: 9 }] }, interventions: [{ uuid: "Actor.c", allyUuid: "Actor.d", outcome: { damage: 3 } }] };
+  const seen = attackOn(card(attack, { [dealtKey("Actor.a")]: { applied: true, damage: 4 }, [dealtKey("Actor.c", "Actor.d")]: { applied: true } }));
+  check("left out of the attack by a write beside theirs, still dealt; nobody else; none noted, the attack itself",
+    JSON.stringify([seen.result.targets, seen.interventions[0].outcome.applied, attackOn(card(attack, undefined)) === attack, attackOn(card(undefined, {}))])
+    === JSON.stringify([[{ uuid: "Actor.a", damage: 4, applied: true }, { uuid: "Actor.b", damage: 9 }], true, true, null]));
 }
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

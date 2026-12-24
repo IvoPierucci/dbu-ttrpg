@@ -205,7 +205,7 @@ const STAND_OUT = ["stand-out-guy", "stand-out-alien", "stand-out-animal", "stan
     + "Basic Attack of the Clearing Profile out of sequence, once a Round",
     [blocks("ruler"), compile(getTrait("ruler").script).errors.length, blocks("exploiting-minions"), compile(getTrait("exploiting-minions").script).errors.length,
      answers, read("module", "effects", "parser.mjs").includes('"defeatedBrood",'),
-     CH.includes('if (ruler && areOpponents(armsUser, target)) await answerFor(ruler, "minion-damage", { minionUuid: armsUser.uuid });'),
+     CH.includes('if (ruler && !duelLoser && areOpponents(armsUser, target)) await answerFor(ruler, "minion-damage", { minionUuid: armsUser.uuid });'),
      CH.includes('return (await useManeuver(actor, { ...basic, profile: "clearing" }, { outOfSequence: true })) ? undefined : UNSPENT;')],
     [["triggered/minion-damage", "triggered/power"], 0, ["triggered/ally-defeated+oos"], 0, [true, false, false], true, true, true]);
 }
