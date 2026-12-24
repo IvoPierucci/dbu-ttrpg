@@ -12,7 +12,7 @@ text: >
 
 ---
 
-# (1) That Form or Line: no Stress Test to enter it alone (transformations.mjs stressRequirementFor, `naturalForChosen`).
+# (1) That Form or Line: no Stress Test to enter it alone nor to remain in it (transformations.mjs stressRequirementFor, stressRequirementInUse, `naturalForChosen`).
 
 # (2) Legend Realized doubled, asked as it is applied, once an Encounter (chat.mjs narrativeDouble).
 [passive]

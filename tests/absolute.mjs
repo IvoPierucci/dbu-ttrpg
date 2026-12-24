@@ -278,7 +278,7 @@ check("a Re-do Wound with only an Intervene left still settles it",
 // A Strike made again does not undo what an effect said is no hit (Perfect Defense, Law-Defying, a Saviour won).
 // Instinctual Combat (2)'s Dodge succeeded on the card is kept off the same way (Ultra Instinct, 2026-12-19).
 check("a Strike made again keeps Perfect Defense's, Law-Defying's, a won Saviour's and Instinctual Combat's no-hit",
-  CHAT.includes('const keptOff = (own.perfectDefense === "done") || (own.notHit === "done") || Boolean(own.saviour?.won) || (own.autoDodge === "done");'), true);
+  CHAT.includes('return (own?.perfectDefense === "done") || (own?.notHit === "done") || Boolean(own?.saviour?.won) || (own?.autoDodge === "done") || Boolean(own?.evades);'), true);
 
 // A Strike rerolled to a hit: an Absolute's miss had its being-hit answers gathered and spent already - not again.
 check("a Strike rerolled to a hit asks being-hit again only where it was not an Absolute's", CHAT.includes("if (hit && !own.hit && !attack.absolute) {"), true);

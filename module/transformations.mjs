@@ -2059,7 +2059,8 @@ export function stressRequirementInUse(actor) {
   const using = transformationsInUse(actor).filter(each => kindOf(fileOf(each)) !== "awakening");
   if (!using.length) return { requirement: NaN, parts: [], natural: true };
   const worked = combinedRequirement(using, items, null, {});
-  const natural = using.every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural"));
+  // Narrative Transformation (1): alone in the one chosen, "you do not need to roll Stress Tests for that Transformation" - to remain in it either.
+  const natural = using.every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural")) || ((using.length === 1) && narrativeFor(using[0], items));
   return { ...worked, natural };
 }
 

@@ -365,7 +365,8 @@ async function foresee(combat, actor, arriving) {
  */
 function looseUses(actor, { encounter = false } = {}) {
   const roundMark = value => (typeof value === "string") && (/^none[:-]0(:|$)/.test(value));
-  const encounterMark = value => encounter && (value === "none");
+  // "none:1": Honorbound (2)'s, by how many Defeats were escaped.
+  const encounterMark = value => encounter && (typeof value === "string") && /^none(:\d+)?$/.test(value);
   const object = value => Boolean(value) && (typeof value === "object") && !Array.isArray(value);
   const markedBy = value => object(value) && (roundMark(value.round) || [value.encounter, value.combat, value.combatId].some(encounterMark));
   const changes = {};

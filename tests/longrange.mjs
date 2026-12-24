@@ -157,9 +157,9 @@ function standing(x, { size = 1, baseTier = 1 } = {}) {
 // They are three more Strike Rolls against the same Character, so the distance costs
 // them what it cost the first one.
 check("the follow-up Strikes take the same penalty",
-  /rolls\.filter\(roll => strikeAgainst\(attack, roll\.total, line\) > beatable\)/.test(CHAT), true);
+  /const worth = rolls\.map\(roll => strikeAgainst\(attack, roll\.total, line, \{ again: true \}\)\);/.test(CHAT), true);
 check("read off the line they are measured against",
-  /function strikeAgainst\(attack, total, own\) \{[\s\S]{0,200}- \(Number\(own\?\.longRange\) \|\| 0\)/.test(CHAT), true);
+  /function strikeAgainst\(attack, total, own, [^\n]*\{\n[\s\S]{0,260}- \(Number\(own\?\.longRange\) \|\| 0\)/.test(CHAT), true);
 
 // --- Said on the card ---------------------------------------------------------------
 // A Strike of 20 losing to a Dodge of 15 reads as a bug unless the five that went

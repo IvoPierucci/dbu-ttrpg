@@ -1787,7 +1787,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
 {
   const C = read("module", "chat.mjs");
   check("Analysis in the hovers: the Dodge line's 'Strike N against them' and the damage line's Wound, rows kept on the target",
-    [C.includes("analysisRows: analysisParts.map(part => ({ label: part.label, value: part.value })),"),
+    [C.includes("analysisRows: analysisParts.map(part => ({ label: part.label, value: part.value, ...(part.apart ? { apart: true } : {}) })),"),
      C.includes("woundRows: woundParts.map(part => ({ label: part.label, value: part.value }))"),
      C.includes("return attackSide(label, target.name, own.answer, strikeAgainstNote(moved), tip);"),
      C.includes("const named = (own.woundNamed?.length && !own.woundRows)"),

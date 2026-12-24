@@ -227,7 +227,7 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
     [swap.talentCategory, compile(swap.script).errors.length, model.effects.slots["stress.oneMore"], offers.map(each => [each.oneOf.into, each.grants.roundFlag])],
     ["transformation", 0, true, [["enhancement not:kaioken", "enhancementSwapRound"]]]);
   check("(2): 1 more on the Stress Test where it makes it, into an Enhancement, once an Encounter",
-    [CHAT.includes("if ((roll.total + 1 >= into.requirement) && await stressOneMore(actor, into)) return entered();"),
+    [CHAT.includes("if (await stressHelped(actor, into, roll.total)) return entered();"),
      source(CHAT, "stressOneMore").includes('if (!item || (T.kindOf(T.fileOf(item)) !== "enhancement")) return false;')], [true, true]);
 }
 
@@ -423,11 +423,11 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   const COMBAT = read("module", "combat.mjs").replace(/\r\n/g, "\n");
   const loose = new Function("unset", `${source(COMBAT, "looseUses")}\nreturn looseUses;`)(path => ({ [path]: "gone" }));
   const actor = { flags: { "dbu-ttrpg": { a: "none:0", b: { round: "none:0", n: 2 }, c: "none", d: { encounter: "none", round: "none:0", count: 1 }, e: "abc", f: ["none"], g: { until: "none" }, h: "abc:3",
-    i: { x: "none:0", y: "abc:1", z: { round: "none:0" } }, j: { combatId: "none", uuids: ["A"] }, k: "none-0", l: [{ uuid: "A", combatId: "none" }, { uuid: "B", combatId: "abc" }], desperation: { die: "none", take: "none:0" }, m: { over: { won: "none:0", lost: "abc:2" }, kind: { until: "none" } } } } };
+    i: { x: "none:0", y: "abc:1", z: { round: "none:0" } }, j: { combatId: "none", uuids: ["A"] }, k: "none-0", honorboundDefeat: "none:1", l: [{ uuid: "A", combatId: "none" }, { uuid: "B", combatId: "abc" }], desperation: { die: "none", take: "none:0" }, m: { over: { won: "none:0", lost: "abc:2" }, kind: { until: "none" } } } } };
   const short = changes => Object.entries(changes).map(([path, value]) => `${path.replace("flags.dbu-ttrpg.", "")}${value === "gone" ? "" : "=" + JSON.stringify(value)}`);
   check("out of a Combat: New Round gives back once a Round and keeps what is counted for the Encounter; the Encounter's end both, nothing else",
     [short(loose({ flags: { "dbu-ttrpg": { ...actor.flags["dbu-ttrpg"], honorboundDefeat: "none:0", angelicGuardDown: "none:0" } } })), short(loose(actor, { encounter: true }))], [["a", "b", 'd.round=""', "i.x", "i.z", "k", "desperation.take", "m.over.won"],
-      ["a", "b", "c", "d", "i.x", "i.z", "j", "k", 'l=[{"uuid":"B","combatId":"abc"}]', "desperation.die", "desperation.take", "m.over.won"]]);
+      ["a", "b", "c", "d", "i.x", "i.z", "j", "k", "honorboundDefeat", 'l=[{"uuid":"B","combatId":"abc"}]', "desperation.die", "desperation.take", "m.over.won"]]);
   check("... after what reads its own", inOrder(source(COMBAT, "endEncounterFor"), '"allOutUntil"', "looseUses(actor, { encounter: true })"), true);
   // Damage still to come: worked out, some, not applied.
   const come = new Function(`${source(CHAT, "damageToCome")}\nreturn damageToCome;`)();
@@ -440,7 +440,25 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   const worth = new Function(`${source(CHAT, "strikeAgainst")}\nreturn strikeAgainst;`)();
   check("a Strike rolled again is worth what the first was against them: Lock On in, the distance off, a Technique Block nothing",
     [worth({}, 20, { analysis: 4, longRange: 0 }), worth({}, 20, { longRange: 5 }), worth({ techniqueBlocked: true }, 20, {}), worth({}, 3, { longRange: 5 }), (CHAT.match(/\.total - \((?:Number\()?own\.longRange/g) ?? []).length], [24, 15, 0, 0, 0]);
-  const need = new Function("CLASH_FLAG", "SCOPE", "ATTACK_FLAG", "targetResult", "targetResults", `${source(CHAT, "strikeAgainst")}\n${source(CHAT, "rerollNeed")}\nreturn rerollNeed;`)("c", "s", "a", (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid),
+  // One made anew: the first's dice for some of them alone not again; its line its own from then on.
+  const anew = new Function(`${source(CHAT, "strikeAgainst")}\n${source(CHAT, "strikeWorth")}\n${source(CHAT, "struckAgain")}\n${source(CHAT, "keptOff")}\nreturn { strikeWorth, struckAgain, keptOff };`)();
+  const branded = { analysis: 9, apartDice: 5, longRange: 2, answer: { total: 25 }, analysisRows: [{ label: "Lock On", value: 4 }, { label: "Terror", value: 5, apart: true }] };
+  const struck = anew.struckAgain({}, branded, 24);
+  check("a Strike made anew: Lock On on it, Terror's dice not twice; hit, its line keeps it whatever the first is rerolled to",
+    [struck.hit, struck.against, struck.line.analysis, struck.line.analysisRows.length, anew.strikeWorth({}, { total: 3 }, { ...branded, ...struck.line }), anew.strikeWorth({}, { total: 20 }, branded), anew.struckAgain({}, { ...branded, evades: true }, 99).hit],
+    [true, 26, 4, 1, 26, 27, false]);
+  check("kept off by an effect: no Strike's to undo", [anew.keptOff({ notHit: "done" }), anew.keptOff({ evades: true }), anew.keptOff({ saviour: { won: true } }), anew.keptOff({}), anew.keptOff(undefined)], [true, true, true, false, false]);
+  check("... whoever settles it again", (CHAT.match(/keptOff\(own\) \? false/g) ?? []).length, 2);
+  // Desperate Transformation's bonus, then what lifts one just short.
+  const help = async (total, two, one) => {
+    const asked = [];
+    const run = new Function("stressLifeForTwo", "stressOneMore", `${source(CHAT, "stressHelped")}\nreturn stressHelped;`)(async () => { asked.push("two"); return two; }, async () => { asked.push("one"); return one; });
+    return [await run({}, { requirement: 20 }, total), asked];
+  };
+  check("a Stress Test just short: Unstoppable Legend's 2 within 2, Enhancement Swap's 1 within 1", [await help(17, true, true), await help(18, false, true), await help(19, false, true)], [[false, []], [false, ["two"]], [true, ["two", "one"]]]);
+  check("... after Desperate Transformation's too", CHAT.includes("if (into.lifted && await stressHelped(actor, into, roll.total + into.lifted)) return entered();"), true);
+  check("a Power Duel's Shaken is not a Signature Technique's alone", CHAT.includes("  if (attacker && attack.powerDuel) await powerDuelShaken(attacker, target);\n"), true);
+  const need = new Function("CLASH_FLAG", "SCOPE", "ATTACK_FLAG", "targetResult", "targetResults", `${source(CHAT, "strikeAgainst")}\n${source(CHAT, "strikeWorth")}\n${source(CHAT, "rerollNeed")}\nreturn rerollNeed;`)("c", "s", "a", (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid),
     attack => attack.result.targets.map(own => ({ uuid: own.uuid, own })));
   const card = { getFlag: (scope, key) => (key === "a") ? { attackerUuid: "Z", result: { wound: { total: 25 }, targets: [{ uuid: "A", woundBonus: 10, counterWound: { total: 30 } }] } } : null };
   check("a Reroll says what it needs with what is on the Wound Roll against them: the one who flared, and the attacker", [need(card, { uuid: "A", stage: "wound" }), need(card, { uuid: "Z", stage: "wound" }),
