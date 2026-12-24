@@ -27,13 +27,20 @@ What each version brought, in broad strokes. Every change is described in its co
   Ally's attack too, as they say.
 - **Pain Resistant** (2) also stops the Poisoned and Staggering Weapons, the Elemental Profiles and Prismatic Light.
 - Narrative Stamina is not spent on Damage a Protective Bubble took.
-- **Intervene**: whoever takes the hit is damaged as anyone is - Bonus Momentum for knocking them through, their Apparel, what answers taking Damage, a Protective Bubble
-  over them; so for the Ally its excess reaches. The attack a Divine Counter or Punisher Guard holds goes on where an Ally, a Weapon or a Buddy took
+- **Intervene**: whoever takes the hit is damaged as anyone is - Bonus Momentum for knocking them through, their Apparel, what answers a hit and taking Damage, a
+  Protective Bubble over them, their Narrative Stamina. The excess on the Ally has a button of its own, for the Ally's player. Against an Absolute Attack
+  that missed the Ally, it is half the Wound Roll. The attack a Divine Counter or Punisher Guard holds goes on where an Ally, a Weapon or a Buddy took
   the Basic Attack.
 - The card says the Damage that was taken, a Bubble's or Numb's part off it, and "Imminent" for a Delayed Technique's hit.
 - **Lead Up** and **Explosive Performance** know whom a Basic Attack hit, not only a Signature Technique.
 - **Backlash** and Holstein Shock with Controlled Shock are your own doing: Reduced Momentum for the first, Revenge Bomber for both.
-- Grippy Grabbers, Treacherous Spikes and Fiendish Power tell how many Life Points were lost only to who may see them.
+- **Life Points you spend or give up yourself** all go the same way: through a Health Threshold, Reduced Momentum and 1 Break Value off your Apparel -
+  Majin Malice, Dangerous Amplification, Scalding Assault, Shadow Dragon Genes, Negative Ki, a Life Wager, a script's cost... - unless the text waives it,
+  as Kaioken's does. Dead halves every one of them.
+- **Dragon of Light**: Negative Ki paid in Ki Points costs no Life Points besides.
+- **Bonus Momentum** is for knocking an Opponent through a Health Threshold, not an Ally.
+- **Re-do Wound** goes once whoever Intervened has taken theirs. What being hit lets you spend is not asked on a Delayed Technique's hit.
+- Grippy Grabbers, Treacherous Spikes, Divine Flex and Fiendish Power tell how many Life Points were lost only to who may see them.
 
 ## 0.3.78
 

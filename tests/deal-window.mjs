@@ -67,7 +67,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     && (CHAT.indexOf("return dealDamageWindow(message, target, fresh);") < CHAT.indexOf("for (const blockId of chosen.before) await spendTriggeredEffect(target, blockId);")));
   check("its Damage not taken by one who has",
     CHAT.includes("await message.setFlag(SCOPE, ATTACK_FLAG, dealtKept(attackOn(message), attack));")
-    && CHAT.includes("if (!own || own.applied || dealtAlready(message, target.uuid)) return;"));
+    && CHAT.includes("if (!own || own.applied || dealtAlready(message, target.uuid, attack)) return;"));
 }
 // Its button left for later: what was so as the Wound was rolled. And a Duel's: neither its winner's "if you hit" nor, Not hit chosen, its loser's.
 {
@@ -104,7 +104,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     ["\n  if (hits && armsUser) await timePrisonOffer(", "\n  if (felt && armsUser && (armsUser.uuid !== target.uuid)) await berserkClash(", '\n  if (hits && (attack.foundation === "physical")) {\n    offerRubberyMove(',
       "\n  if (struck && armsUser && (armsUser.uuid !== target.uuid)) await pseudoAfterHit("].every(row => deal.includes(row)));
   const cut = (head, end) => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf(end, from) + end.length).replace("export ", ""); };
-  const { attackOn, dealtKey } = new Function(`const SCOPE = "s", ATTACK_FLAG = "attack", DEALT_FLAG = "dealt";\n${cut("const dealtKey = ", ";\n")}\n${cut("const steppedDealt = ", ";\n")}\n${
+  const { attackOn, dealtKey } = new Function(`const SCOPE = "s", ATTACK_FLAG = "attack", DEALT_FLAG = "dealt";\n${cut("const dealtKey = ", ";\n")}\n${cut("function steppedDealt(", "\n}\n")}\n${cut("const steppedMark = ", ";\n")}\n${
     cut("export function attackOn(", "\n}\n")}\nreturn { attackOn, dealtKey };`)();
   const card = (attack, dealt) => ({ getFlag: (scope, key) => ({ attack, dealt })[key] });
   const attack = { result: { wound: {}, targets: [{ uuid: "Actor.a", damage: 9 }, { uuid: "Actor.b", damage: 9 }] }, interventions: [{ uuid: "Actor.c", allyUuid: "Actor.d", outcome: { damage: 3 } }] };
@@ -117,7 +117,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
 {
   const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2).replace("export ", ""); };
   const deal = cut("async function applyAttackDamage(");
-  check("noted on the card before anything of it is done", deal.indexOf("await claimDealt(message, target.uuid, { ...lineMarks, dealing: true })") > 0
+  check("noted on the card before anything of it is done", deal.indexOf("await claimDealt(message, target.uuid, { ...lineMarks, dealing: true }, attack.stepped)") > 0
     && ["setCondition(target, \"guard-down\", 0)", "bubbleTakes(", "studiedShield(", '"system.life.value": lifeAfter'].every(each => deal.indexOf(each) > deal.indexOf("await claimDealt(")));
   const run = new Function("console", "ui", `const TAKING = new Set();\n${cut("async function takingOnce(")}\nreturn takingOnce;`)({ error: () => null }, { notifications: { error: () => null } });
   let done = 0; const slow = () => new Promise(end => setTimeout(() => { done++; end(true); }, 5));
@@ -132,17 +132,27 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     cut("export async function damageAnswers(").includes("if (delayedHold(attack, line, target)) return { damage: rolled, workedDamage: worked };")
     && cut("export function dealDamageChoices(").includes("if (attack && (delayedHold(attack, own, target) ||") && !cut("async function takeAsChosen(").includes("narrativeStamina.value"));
   check("Sleeping's end told: an attack's Damage, who stepped in, their Ally's excess, any other's effect - not one's own",
-    [deal, cut("async function struckInstead(")].every(each => each.includes("await lifeTaken(")) && cut("export async function reduceLifePoints(").includes("if (!own) await lifeTaken(target, taken);")
+    deal.includes("await lifeTaken(") && cut("export async function reduceLifePoints(").includes("if (!own) await lifeTaken(target, taken);")
     && cut("async function lifeTaken(").includes('answerFor(target, "damage-applied"'));
-  check("Terrain Slam at those it missed as the attack is concluded, once each", cut("async function frozenTurnAfterAttack(").includes("if (line.shieldedBy || line.weaponHit || line.buddyHit || !(line.hit || isAbsoluteMiss(line))) await terrainSlam(")
+  check("Terrain Slam at those it missed as the attack is concluded, once each", cut("async function frozenTurnAfterAttack(").includes("if (line.weaponHit || line.buddyHit || !(line.hit || isAbsoluteMiss(line))) await terrainSlam(")
     && cut("async function terrainSlam(").includes('?.[dealtKey(target.uuid)]) return;'));
 }
 // Whoever Intervened is damaged as anyone is; every attack's hit is its maker's last Maneuver's; a Condition's Life Points wake, one's own cost does not.
 {
   const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2); };
-  const step = cut("async function struckInstead(");
-  check("one who stepped in: knocked through by its maker, its Bonus Momentum, their Apparel, the Moments of Damage",
-    ["dbuKnockedBy: maker.uuid", "await bonusMomentum(maker", "await sayApparelBreak(who", '"damage-by-attack"', '"opponent-damage"', '"heavy-hit"', '"damaged-opponent"', '"attack-damage"'].every(each => step.includes(each)));
+  // The way of anyone it hit (steppedAttack): theirs the only line of the attack, the Ally's excess theirs, Damage and no hit.
+  const stepped = new Function("targetResult", `${cut("export function steppedAttack(").replace("export ", "")}\nreturn steppedAttack;`)((attack, uuid) => attack.result.targets.find(each => each.uuid === uuid) ?? null);
+  const entry = { uuid: "B", name: "Blue", allyUuid: "S", allyName: "Sereh", outcome: { damage: 30, soak: 4, reduction: 1, category: "lethal", spill: { uuid: "S", name: "Sereh", damage: 6 } } };
+  const made = hit => ({ attackerUuid: "R", absolute: !hit, targetUuid: "S", targets: [{ uuid: "S" }, { uuid: "T" }], modifiers: [{ id: "called-shot", atApparel: true }], result: { wound: { total: 40 }, targets: [{ uuid: "S", hit, shieldedBy: "Blue" }, { uuid: "T", hit: true }] } });
+  const mine = stepped(made(true), entry), over = stepped(made(true), entry, { spill: true }), missed = stepped(made(false), entry);
+  check("one who stepped in: their Damage, Soak and Category, at them alone, no Called Shot at what the Ally wears",
+    JSON.stringify([mine.targetUuid, mine.result.targets.length, mine.result.targets[0].hit, mine.result.targets[0].damage, mine.result.targets[0].damageCategory, mine.modifiers[0].atApparel, mine.result.wound.total])
+    === JSON.stringify(["B", 1, true, 30, "lethal", false, 40]));
+  check("the excess on their Ally, no hit; an Absolute Attack's miss still one", JSON.stringify([over.targetUuid, over.result.targets[0].damage, over.result.targets[0].excess, over.stepped.spill,
+    missed.result.targets[0].hit, missed.result.targets[0].absolute]) === JSON.stringify(["S", 6, true, true, false, true]));
+  const dealtLine = new Function(`${cut("function steppedDealt(")}\nreturn steppedDealt;`)();
+  check("a Bubble's part off the excess; the excess dealt apart", JSON.stringify([dealtLine(entry, { took: 26 }).outcome.spill.damage, dealtLine(entry, { took: 26 }).outcome.applied, Boolean(dealtLine(entry).outcome.spill.applied),
+    dealtLine(entry, { spill: true }).outcome.spill.applied, Boolean(dealtLine(entry, { spill: true }).outcome.applied)]) === "[2,true,false,true,false]");
   check("the last Maneuver's hits, a Basic Attack's too", cut("async function applyAttackDamage(").includes("await lastHit(message, attack, own, target);")
     && !cut("async function techniqueAfterDamage(").includes("lastManeuver"));
   const RT = fs.readFileSync(path.join(process.argv[2], "module", "effects", "moments-runtime.mjs"), "utf8");
@@ -157,6 +167,25 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     come(of({ applied: true, delayed: true })), come(of({ applied: true, dealing: true }), "A")]) === "[true,true,false,false,false]");
   check("what a Punisher Guard's or Divine Counter's Basic Attack held goes on where another took its blow", CHAT.includes("settledTargets.filter(each => each.shieldedBy || each.weaponHit || each.buddyHit)")
     && CHAT.includes("await punishRelease(attack.punish.cardId, false);\n    if (attack.divineCounter?.attackerUuid"));
+}
+// Life Points of one's own: one way to pay them (payOwnLife), whatever effect asks.
+{
+  const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2).replace("export ", ""); };
+  const paid = async (life, amount, slots = {}, extra = {}) => {
+    const said = [], data = { THRESHOLDS: { healthy: 0, bruised: 0 }, thresholdKey: value => ((value > 50) ? "healthy" : "bruised") };
+    const pay = new Function("DBUCharacterData", "typicalMinion", "requestActorUpdate", "sayApparelBreak", "reducedMomentum", `${cut("export function crossesThreshold(")}\n${
+      cut("export async function payOwnLife(").replace('await import("./conditions.mjs")', "{ ownLifeLoss: (who, n) => (who.system.effects.slots[\"life.ownLossHalved\"] ? Math.floor(n / 2) : n) }")}\nreturn payOwnLife;`)(
+      data, () => false, async (who, changes) => said.push(changes["system.life.value"], changes["flags.dbu-ttrpg.ownDefeat"]), async () => said.push("apparel"), async () => said.push("reduced"));
+    return [(await pay({ system: { life: { value: life, max: 100, min: 0 }, effects: { slots } } }, amount, {}, extra)).lost, ...said];
+  };
+  check("paid: through a line, Apparel and Reduced Momentum; not through one, neither; waived, the Apparel alone; Dead's half; no lower than the least, one's own Defeat",
+    JSON.stringify([await paid(60, 20), await paid(90, 20), await paid(60, 20, {}, { momentum: false }), await paid(60, 20, { "life.ownLossHalved": true }), await paid(10, 40)])
+    === JSON.stringify([[20, 40, false, "apparel", "reduced"], [20, 70, false], [20, 40, false, "apparel"], [10, 50, false, "apparel", "reduced"], [10, 0, true]]));
+  const all = ["maneuvers", "use-maneuver", "transformations"].map(name => fs.readFileSync(path.join(process.argv[2], "module", `${name}.mjs`), "utf8")).join("\n") + CHAT;
+  check("no cost in Life Points written by hand", !/"system\.life\.value": [^\n]*(ownLifeLoss|- (cost|spent|wager|lost))\b/.test(all.replace(/await actor\.update\(\{ "system\.life\.value": value - lost,/, "")));
+  const RT = fs.readFileSync(path.join(process.argv[2], "module", "effects", "moments-runtime.mjs"), "utf8");
+  check("a script's too, but Kaioken's", RT.includes('if (lifeOwn && !by && (slots["life.noReduced"] !== true)) await chat.reducedMomentum(actor);')
+    && [["kaioken", "crimson-sacrifice"], ["super-kaioken", "multiplied-power"]].every(([folder, name]) => fs.readFileSync(path.join(process.argv[2], "traits", "transformations", "enhancements", folder, "traits", `${name}.dbu`), "utf8").includes("allow life.noReduced;")));
 }
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

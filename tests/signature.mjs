@@ -301,11 +301,11 @@ check("Launching is what doubles the Collision Damage, not Knockback",
   check("the reduction goes straight to Life",
     /export async function reduceLifePoints/.test(CHAT), true);
   check("and consults no Soak Value on the way",
-    /reduceLifePoints[\s\S]{0,700}soakValue/.test(CHAT), false);
+    /function reduceLifePoints[\s\S]{0,1100}soakValue/.test(CHAT), false);
   check("nor Damage Reduction",
-    /reduceLifePoints[\s\S]{0,700}damageReduction/.test(CHAT), false);
+    /function reduceLifePoints[\s\S]{0,1100}damageReduction/.test(CHAT), false);
   check("but still honours the one exception to the floor",
-    /reduceLifePoints[\s\S]{0,700}life\.allowNegative/.test(CHAT), true);
+    /function reduceLifePoints[\s\S]{0,1100}life\.allowNegative/.test(CHAT), true);
 
   // A Clash is one category on both sides. Might is now one of them, and it does not
   // borrow the Skill's flat critical die.

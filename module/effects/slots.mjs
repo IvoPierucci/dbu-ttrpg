@@ -676,6 +676,8 @@ const TABLE = [
     doc: "The Energy Charge Maneuver paid in Divine Ki Points: an additional Energy Charge, asked (God Class Up's Berserker)." },
   { key: "lifeCost.asKnocked", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     doc: "Knocked through a Health Threshold by paying Kaioken's Life Point Cost: your effects may answer it as an Opponent's Attacking Maneuver, once an Encounter (Deep Red (7))." },
+  { key: "life.noReduced", phase: PHASES.REACTIVE, kind: F, ops: ["allow", "set"],
+    doc: "The Life Points this very block takes give no Reduced Momentum, a Health Threshold passed by them - Kaioken's Life Point Cost." },
   { key: "life.asKnocked", phase: PHASES.REACTIVE, kind: F, ops: ["allow", "set"],
     doc: "The Life Points this same block takes: through a Health Threshold with them, whose attack your effects answer it as is asked, once an Encounter (moments-runtime.mjs)." },
   { key: "counter.determined", phase: PHASES.REACTIVE, kind: F, ops: ["allow", "set"],

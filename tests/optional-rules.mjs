@@ -205,8 +205,8 @@ await R.setOptionalRule("stamina", false);
       MAN.includes("const wageredDivine = declared?.wagerFromDivine ? Math.max(0, (Number(declared?.kiWager) || 0) - desperationLifeOf(declared)) : 0;")],
     [true, true, true, true]);
   check("Desperation: paid out of the Life Points, none of the Capacity; once a Combat Encounter",
-    [MAN.includes('await actor.update({ "system.life.value": Math.max(Math.min(0, Number(actor.system.life?.min) || 0), life - ownLifeLoss(actor, desperate)),'),
-      MAN.includes('...(game.combat?.id ? { "flags.dbu-ttrpg.desperationUsed": game.combat.id } : {}) });'),
+    [MAN.includes('.payOwnLife(actor, desperate, game.combat?.id ? { "flags.dbu-ttrpg.desperationUsed": game.combat.id } : {});'),
+      !/desperate[^]{0,300}capacity\.spent/.test(MAN.slice(MAN.indexOf("const desperate = desperationLifeOf(declared);"), MAN.indexOf("declared = { ...declared, kiWager: Math.max(0, (declared.kiWager"))),
       MAN.includes('return Boolean(game.combat?.id) && (actor?.getFlag?.("dbu-ttrpg", "desperationUsed") === game.combat.id);')],
     [true, true, true]);
   check("Desperation: a second Profile asking the wager again (wagerAgain) holds its Life Points back from the ceiling, and adds them again",

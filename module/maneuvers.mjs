@@ -4462,10 +4462,7 @@ export async function spendLifeWager(actor, declared) {
   // the Capacity (the owner's: "no dicen que cuentan así que no lo hacen"); once a Combat Encounter.
   const desperate = desperationLifeOf(declared);
   if (desperate) {
-    const { ownLifeLoss } = await import("./conditions.mjs");
-    const life = Number(actor.system.life?.value) || 0;
-    await actor.update({ "system.life.value": Math.max(Math.min(0, Number(actor.system.life?.min) || 0), life - ownLifeLoss(actor, desperate)),
-      ...(game.combat?.id ? { "flags.dbu-ttrpg.desperationUsed": game.combat.id } : {}) });
+    await (await import("./chat.mjs")).payOwnLife(actor, desperate, game.combat?.id ? { "flags.dbu-ttrpg.desperationUsed": game.combat.id } : {});
     declared = { ...declared, kiWager: Math.max(0, (declared.kiWager ?? 0) - desperate), desperationLife: 0 };
   }
   // God Ki: "you could use DKP to pay for the Ki Point Cost for an Attacking Maneuver and then Ki Wager with your normal
@@ -4480,20 +4477,8 @@ export async function spendLifeWager(actor, declared) {
   }
   const wager = declared?.wagerFromLife ? (declared.kiWager ?? 0) : 0;
   if (wager <= 0) return;
-  const { capacity, life } = actor.system;
-  // The character's own data model's - this module does not import it.
-  const model = actor.system.constructor;
-  const thresholds = Object.keys(model.THRESHOLDS ?? {});
-  const through = Boolean(model.thresholdKey) && (thresholds.indexOf(model.thresholdKey(life.value - wager, life.max))
-    > thresholds.indexOf(model.thresholdKey(life.value, life.max)));
-  // Dead (2): a Life Wager is your own effect - half of it taken.
-  const { ownLifeLoss } = await import("./conditions.mjs");
-  await actor.update({
-    "system.life.value": life.value - ownLifeLoss(actor, wager),
-    "system.capacity.spent": capacity.spent + wager
-  });
-  // Through a Health Threshold by your own wager: Reduced Momentum.
-  if (through) await (await import("./chat.mjs")).reducedMomentum(actor);
+  // Your own effect: Dead (2)'s half, Reduced Momentum through a Health Threshold.
+  await (await import("./chat.mjs")).payOwnLife(actor, wager, { "system.capacity.spent": actor.system.capacity.spent + wager });
 }
 
 /**

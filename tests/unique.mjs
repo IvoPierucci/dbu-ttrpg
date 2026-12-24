@@ -184,7 +184,7 @@ const check = (label, actual, expected) => {
      [at("start-of-round")?.mode, at("start-of-turn")?.mode, at("negative-energy-gained")?.mode, at("end-of-round")?.mode]],
     ["shadow-dragon", "body", "primary", 1, 0, "negativeenergy", 4, ["triggered", "triggered", "triggered", "automatic"]]);
   check("its readers: (1) Life for Negative Energy, its gain a Moment; (2) a Morale Clash each, Impaired won; (3) an Impaired Opponent's Strike or Dodge lowered",
-    [CH.includes("await reduceLifePoints(actor, n * step, { reason: \"Negative Ki\", own: true, momentum: false });"),
+    [CH.includes("await reduceLifePoints(actor, n * step, { reason: \"Negative Ki\", own: true });"),
      CH.includes("return stacksGained(actor, [\"negativeenergy\"], { negativeenergy: n });"),
      CH.includes("saves: [\"morale\"], defenderSaves: [\"morale\"], negativeImpair: { applied: false } });"),
      CH.includes("if (!result) negativeKiButtons(message, attack, container);"),

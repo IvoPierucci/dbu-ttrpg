@@ -755,9 +755,9 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   0, so nothing that answers taking Damage hears it - nor Undying Determination, Numb's halving), and Deal Damage sets their Life to its
   least as a Life Point reduction (a Health Threshold passed still breaks Apparel). "You are hit and take no Damage" (hit-unharmed) does
   hear it - our reading of "instead of receiving Damage".
-- **Delayed and an Intervene** (Ivo's Claude, 2026-12-24) - my reading, to confirm: whoever takes the Wound Roll in an Ally's place takes no Damage
-  either till it is detonated; the Imminent is theirs. **A Delayed Technique that won a Duel** still holds its Damage, though the winner "does not
-  count this Attacking Maneuver as having hit" - left as it was, to rule on.
+- **Delayed and an Intervene** (the owner's, 2026-12-24): whoever takes the Wound Roll in an Ally's place takes no Damage either till it is
+  detonated; the Imminent is theirs. **A Delayed Technique that won a Duel** holds its Damage all the same, though the winner "does not count this
+  Attacking Maneuver as having hit".
 - **A hit for no Damage is still a hit, with its button** (the owner's, 2026-12-24): "No Damage" on the card, for the one hit to press - not settled
   by itself, since a Re-do Wound may still make it Damage. Not for one an Ally stood in front of, nor a Vehicle.
 - **What answers the Damage is in Deal Damage** (the user's, 2026-12-12: "los efectos del daño aparecen en el apply effects después",

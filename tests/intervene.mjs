@@ -307,9 +307,9 @@ check("only the chosen Ally is shielded",
   check("and it goes through the Ally's Soak and Damage Reduction",
     /function spilloverTo\(ally, excess, attack, previous = null\)[\s\S]{0,700}?Math\.max\(0, excess - soak - reduction\)/
       .test(CHAT), true);
-  // The Ally may well be somebody else's character, so their Life goes through the relay.
-  check("and the Ally's Life is written through the relay",
-    CHAT.includes("if (ally) await struckInstead(message, attack, ally, excess);") && CHAT.includes('await requestActorUpdate(who, { "system.life.value": floor,'), true);
+  // The Ally may well be somebody else's character: the excess is theirs to take, with a button of its own.
+  check("and the Ally's own player takes what is over",
+    CHAT.includes("for (const spill of [false, true]) {") && CHAT.includes("const theirs = steppedAttack(attack, entry, { spill }), who = fromUuidSync(theirs.targetUuid);\n      if (!who?.isOwner) continue;"), true);
 }
 
 // --- Paying for it ----------------------------------------------------------------------

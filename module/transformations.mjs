@@ -2253,7 +2253,7 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     const { setCondition } = await import("./conditions.mjs");
     await setCondition(actor, "drained", Math.max(1, Number(actor.system.conditions?.drained) || 0));
     const lost = Math.ceil((Number(actor.system.life?.max) || 0) / 4);
-    await actor.update({ "system.life.value": (Number(actor.system.life?.value) || 0) - lost });
+    await (await import("./chat.mjs")).payOwnLife(actor, lost);
     ui.notifications?.info(`${actor.name}: ${item.name} left - Drained, and ${lost} Life Points lost.`);
   }
   // A State entered "until you leave the <Line> Transformation Line" (`enterStateWhileLine` - Saiyan God (6)'s Blazing God): a level down as

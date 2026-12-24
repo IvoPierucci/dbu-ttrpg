@@ -1612,11 +1612,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   // The Life Points its own fields took (Way of the Warrior's, Questing Wisdom's) - given back should the attack not be made (useManeuver).
   let lifePaid = 0;
   if (answers.lifeWager > 0) {
-    const { ownLifeLoss } = await import("./conditions.mjs");
-    const lifeBefore = Number(actor.system.life?.value) || 0;
-    const lifeAfter = Math.max(Math.min(0, Number(actor.system.life?.min) || 0), lifeBefore - ownLifeLoss(actor, answers.lifeWager));
-    lifePaid += lifeBefore - lifeAfter;
-    await actor.update({ "system.life.value": lifeAfter });
+    lifePaid += (await (await import("./chat.mjs")).payOwnLife(actor, answers.lifeWager)).lost;
     answers.freeWager = (Number(declared.freeWager) || 0) + answers.lifeWager;
     // Eye of the Dragon's Way of the Warrior: the whole 10(bT) - an Energy Charge, past the most.
     if ((answers.lifeWager >= 10 * Math.max(1, Number(actor.system.baseTierOfPower) || 1))

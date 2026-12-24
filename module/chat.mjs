@@ -402,11 +402,11 @@ function applyRequest(request) {
       const part = { ...attack,
         ...(request.intervention ? { interventions: [...interventions(attack), request.intervention] } : {}),
         // One who stepped in, dealt what they took.
-        ...(request.stepped ? { interventions: interventions(attack).map(line => (((line.uuid === request.stepped.uuid) && (line.allyUuid === request.stepped.allyUuid) && line.outcome)
-          ? steppedDealt(line) : line)) } : {}),
+        ...(request.stepped ? { interventions: interventions(attack).map(line => (((line.uuid === request.stepped.uuid) && (line.allyUuid === request.stepped.allyUuid))
+          ? steppedDealt(line, { spill: request.stepped.spill, took: request.took ?? null }) : line)) } : {}),
         ...(request.changes ? { result: { ...attack.result, targets: replaceTarget(attack, request.uuid, request.changes) } } : {}) };
       // Dealt: noted under their own key too, in the same write (attackOn).
-      const dealt = request.stepped ? { [dealtKey(request.stepped.uuid, request.stepped.allyUuid || "-")]: { applied: true } }
+      const dealt = request.stepped ? { [steppedMark(request.stepped)]: { applied: true } }
         : (request.changes?.applied ? { [dealtKey(request.uuid)]: request.changes } : null);
       return card.update({ flags: { [SCOPE]: { [ATTACK_FLAG]: part, ...(dealt ? { [DEALT_FLAG]: dealt } : {}) } } });
     });
@@ -865,7 +865,7 @@ function delayedHold(attack, own, target, attacker = fromUuidSync(attack?.attack
  */
 async function lastHit(message, attack, own, target) {
   const maker = fromUuidSync(attack?.attackerUuid ?? "");
-  if (!maker || !own?.hit || isAbsoluteMiss(own) || (attack.duelLosers ?? []).includes(target.uuid) || !areOpponents(target, maker)) return;
+  if (!maker || !own?.hit || own.excess || isAbsoluteMiss(own) || (attack.duelLosers ?? []).includes(target.uuid) || !areOpponents(target, maker)) return;
   const last = maker.system?.lastManeuver;
   if (!last || (last.messageId !== message?.id) || (last.hit ?? []).includes(target.uuid)) return;
   await requestActorUpdate(maker, { "system.lastManeuver.hit": [...(last.hit ?? []), target.uuid] });
@@ -881,6 +881,7 @@ export async function lifeTaken(target, taken, attackerUuid = "") {
 }
 
 /** The key of one who took an attack's Damage, or of one who stepped in for an Ally, in the card's `dealt` - an uuid holds dots, a flag's key none. */
+const steppedKey = stepped => `${stepped.uuid}>${stepped.allyUuid}${stepped.spill ? ">excess" : ""}`;
 const dealtKey = (uuid, allyUuid = "") => [uuid, allyUuid].filter(Boolean).join("--").replaceAll(".", "-");
 
 /**
@@ -896,12 +897,24 @@ export function attackOn(message) {
       const mark = dealt[dealtKey(line.uuid)];
       return (mark && !line.applied) ? { ...line, ...mark, applied: true } : line;
     }) } } : {}),
-    ...(attack.interventions ? { interventions: attack.interventions.map(line => ((dealt[dealtKey(line.uuid, line.allyUuid || "-")] && line.outcome && !line.outcome.applied)
-      ? steppedDealt(line) : line)) } : {}) };
+    ...(attack.interventions ? { interventions: attack.interventions.map(line => [false, true].reduce((now, spill) =>
+      (dealt[steppedMark({ uuid: line.uuid, allyUuid: line.allyUuid, spill })] ? steppedDealt(now, { spill }) : now), line)) } : {}) };
 }
 
-/** One who stepped in, dealt what they took. */
-const steppedDealt = line => ({ ...line, outcome: { ...line.outcome, applied: true, spill: line.outcome.spill ? { ...line.outcome.spill, applied: true } : null } });
+/** Its key among what the card has as dealt: one who stepped in, or the excess on the Ally they did it for. */
+const steppedMark = stepped => dealtKey(stepped.uuid, `${stepped.allyUuid || "-"}${stepped.spill ? "--excess" : ""}`);
+
+/**
+ * One who stepped in, dealt what they took - or, `spill`, its excess on their Ally dealt. `took`: what it came to in the end, so much less of the excess
+ * where a Protective Bubble or their Narrative Stamina had part of it.
+ */
+function steppedDealt(line, { spill = false, took = null } = {}) {
+  if (!line.outcome) return line;
+  const less = (!spill && (took !== null)) ? Math.max(0, (Number(line.outcome.damage) || 0) - took) : 0;
+  const excess = line.outcome.spill;
+  return { ...line, outcome: { ...line.outcome, ...(spill ? {} : { applied: true, ...((took !== null) ? { took } : {}) }),
+    spill: excess ? { ...excess, ...(spill ? { applied: true } : {}), damage: Math.max(0, (Number(excess.damage) || 0) - less) } : null } };
+}
 
 /**
  * What was dealt since `attack` was read off its card, kept: a target's line, or one who stepped in, `applied` on the card stays as it is there. The
@@ -927,6 +940,11 @@ export function dealtKept(now, attack) {
 async function applyAttack(messageId, attack) {
   const message = game.messages.get(messageId);
   if (!message) return;
+  // By what answers one who took it in an Ally's place (steppedAttack): the card's own targets and results stand.
+  if (attack?.stepped) {
+    const { stepped, ...rest } = attack, now = attackOn(message) ?? {};
+    attack = { ...rest, ...Object.fromEntries(["targets", "targetUuid", "targetName", "modifiers", "result", "interventions"].filter(key => key in now).map(key => [key, now[key]])) };
+  }
   await message.setFlag(SCOPE, ATTACK_FLAG, dealtKept(attackOn(message), attack));
 }
 
@@ -955,14 +973,49 @@ async function takingOnce(message, who, work) {
 }
 
 /** This one takes the attack's Damage: noted on the card first, before any of it is done (found 2026-12-24: noted last, it could be taken twice). */
-async function claimDealt(message, uuid, changes = {}) {
-  DEALT_HERE.add(`${message?.id}:${uuid}`);
-  await requestEdit(message, { type: "attackPart", uuid, changes: { ...changes, applied: true } });
+async function claimDealt(message, uuid, changes = {}, stepped = null) {
+  DEALT_HERE.add(`${message?.id}:${stepped ? steppedKey(stepped) : uuid}`);
+  await requestEdit(message, stepped ? { type: "attackPart", stepped } : { type: "attackPart", uuid, changes: { ...changes, applied: true } });
+}
+
+/** Done with it: what it came to for them in the end (`took`) - a Bubble, an Ally or Numb took part of it - and no more of theirs to come. */
+async function doneDealt(message, uuid, took, stepped = null) {
+  await requestEdit(message, stepped ? { type: "attackPart", stepped, took } : { type: "attackPart", uuid, changes: { dealing: false, took } });
+}
+
+/**
+ * An attack as it is for one who takes it in an Ally's place - whoever Intervened: "the target changed" - or, `spill`, for that Ally, its excess on them:
+ * theirs the only line of it, everything else as it is, so that it is dealt as to anyone it hit. `stepped`: whose it is among the card's interventions.
+ */
+export function steppedAttack(attack, entry, { spill = false } = {}) {
+  const took = spill ? entry.outcome?.spill : entry.outcome;
+  if (!took) return null;
+  const uuid = spill ? took.uuid : entry.uuid, name = spill ? took.name : entry.name;
+  const ally = targetResult(attack, entry.allyUuid);
+  // An Absolute Attack that missed the Ally: a miss for its maker still.
+  const missed = Boolean(attack.absolute) && Boolean(ally) && !ally.hit;
+  const line = { uuid, hit: !missed, ...(missed ? { absolute: true } : {}), damage: Number(took.damage) || 0, soak: took.soak ?? 0, reduction: took.reduction ?? 0,
+    damageCategory: entry.outcome.category ?? ally?.damageCategory ?? "standard", downThen: false, applied: Boolean(took.applied),
+    // The excess is Damage on the Ally, who was not hit: what is worded on the hit neither theirs nor its maker's.
+    ...(spill ? { excess: true } : {}) };
+  return { ...attack, stepped: { uuid: entry.uuid, allyUuid: entry.allyUuid, ...(spill ? { spill: true } : {}) },
+    targets: [{ uuid, name }], targetUuid: uuid, targetName: name,
+    // A Called Shot was at what the Ally holds.
+    modifiers: (attack.modifiers ?? []).map(entry => ({ ...entry, atApparel: false, atWeapon: null })),
+    result: { ...attack.result, targets: [line] } };
+}
+
+/** The same attack as the card has it now. */
+function attackNow(message, attack) {
+  const now = attackOn(message);
+  if (!now || !attack?.stepped) return now;
+  const entry = interventions(now).find(line => (line.uuid === attack.stepped.uuid) && (line.allyUuid === attack.stepped.allyUuid));
+  return entry ? steppedAttack(now, entry, attack.stepped) : null;
 }
 
 /** Whether this one has taken an attack's Damage by now, whatever the copy of the attack in hand says: dealt from another window or client. */
-function dealtAlready(message, uuid) {
-  return DEALT_HERE.has(`${message?.id}:${uuid}`) || Boolean(targetResult(attackOn(message), uuid)?.applied);
+function dealtAlready(message, uuid, attack = null) {
+  return DEALT_HERE.has(`${message?.id}:${attack?.stepped ? steppedKey(attack.stepped) : uuid}`) || Boolean(targetResult(attack?.stepped ? attackNow(message, attack) : attackOn(message), uuid)?.applied);
 }
 
 /** Write a Moment card's state back onto its message. */
@@ -2073,7 +2126,8 @@ function traitEffectLine(id, n = 0) {
  */
 export function hitSpends(actor, attack, own) {
   const rows = [];
-  if (!actor || !own || attack?.result?.wound || own.spendsAnswered) return rows;
+  // A Delayed Technique's hit: no Damage till it is detonated - asked then.
+  if (!actor || !own || attack?.result?.wound || own.spendsAnswered || delayedHold(attack, own, actor)) return rows;
   if (answersDenied(attack, actor)) return hitSpends(actor, { ...attack, chargeMark: null }, own).filter(row => !row.tip ? false : !answersAttackLine(row.tip));
   const slots = actor.system?.effects?.slots ?? {};
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
@@ -7649,7 +7703,8 @@ const BRUISING_REDO = "bruising-wound";
 function woundRedo(message, attack, attacker) {
   const wound = attack?.result?.wound;
   // Someone it still reaches: hit, or missed by an Absolute Attack (half of it) - the Damage not dealt yet.
-  if (!wound || !(attack.result.targets ?? []).some(entry => (entry.hit || entry.absolute) && !entry.applied)) return null;
+  // An Ally in front of them: theirs, not taken yet.
+  if (!wound || !(woundRedoBranches(attack).length || interventions(attack).some(entry => takesWoundFor(entry) && entry.outcome && !entry.outcome.applied))) return null;
   const found = afterTheFactFor(message, attacker);
   const situation = found?.situation ?? clashSides(message).find(entry => entry.uuid === attacker.uuid) ?? { side: wound, stage: "wound", uuid: attacker.uuid };
   const options = [...(found?.options ?? [])];
@@ -10355,8 +10410,7 @@ async function maliceOutOfSequence(actor, card) {
     rejectClose: false
   });
   if (!choice || (choice === "cancel") || !card) return;
-  const { ownLifeLoss } = await import("./conditions.mjs");
-  await actor.update({ "system.life.value": (Number(actor.system.life.value) || 0) - ownLifeLoss(actor, cost) });
+  await payOwnLife(actor, cost);
   const offer = (choice === "signature")
     ? { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "signature-technique", maneuverName: "Signature Technique",
         reason: "Majin Malice", technique: { via: "", any: true } }
@@ -13418,7 +13472,7 @@ async function divineMuscleOnHit(message, actor, maneuver) {
 }
 
 /** What a Moment of a hit is told where a Duel's loser chose Not hit (Hitting in Duels): not counted, for what is worded "if you are hit". */
-const uncountedHit = own => ((own?.duelHit === false) ? { hitUncounted: 1 } : {});
+const uncountedHit = own => (((own?.duelHit === false) || own?.excess) ? { hitUncounted: 1 } : {});
 
 /** The Moments of taking Damage from an Attacking Maneuver, and of being hit for none, that Deal Damage offers (the user's). */
 const DAMAGE_MOMENTS = Object.freeze({ taken: ["damage-by-attack", "opponent-damage", "heavy-hit", "damage-applied"], none: ["hit-unharmed"] });
@@ -13651,15 +13705,15 @@ async function dealDamageWindow(message, target, attack) {
     rejectClose: false
   });
   if (!chosen || (typeof chosen !== "object")) return;
-  if (dealtAlready(message, target.uuid)) return ui.notifications.info(`${target.name} has taken this Damage already.`);
+  if (dealtAlready(message, target.uuid, attack)) return ui.notifications.info(`${target.name} has taken this Damage already.`);
   // Changed while the window was open - a Re-do Wound, lowered or raised from beside: asked again, on what it is now.
-  const fresh = attackOn(message) ?? attack;
+  const fresh = attackNow(message, attack) ?? attack;
   const now = Number(targetResult(fresh, target.uuid)?.damage) || 0;
   if (now !== (Number(own.damage) || 0)) {
     ui.notifications.warn(`${target.name}: the Damage changed meanwhile - ${Number(own.damage) || 0}, now ${now}.`);
     return dealDamageWindow(message, target, fresh);
   }
-  return takingOnce(message, target.uuid, () => takeAsChosen(message, target, fresh, own, choices, chosen));
+  return takingOnce(message, attack.stepped ? steppedKey(attack.stepped) : target.uuid, () => takeAsChosen(message, target, fresh, own, choices, chosen));
 }
 
 /** Deal Damage confirmed: what was ticked "Before the Damage" spent and worked out, what answers it armed, then the Damage dealt. */
@@ -18667,20 +18721,12 @@ async function playDivineFlex(message, actor, maneuver) {
 
 /**
  * Divine Flex's other half: "If you receive 0 Damage from that Attacking Maneuver, while no other effect took the Damage
- * ..., reduce that Opponent's Life Points by your Soak Value" - the sheet's Soak Value (the user's ruling). The number only
- * to those who may see the flexer's rolls.
+ * ..., reduce that Opponent's Life Points by your Soak Value" - the sheet's Soak Value (the user's ruling).
  */
 async function divineFlexBack(actor, attacker, name) {
   const soak = Math.max(0, Number(actor.system.soakValue) || 0);
   if (!soak) return;
-  const settled = attacker.system.life.value - soak;
-  await requestActorUpdate(attacker, { "system.life.value":
-    attacker.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(Math.min(0, Number(attacker.system.life?.min) || 0), settled) });
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
-    content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${name}: ${attacker.name} loses Life Points equal to ${actor.name}'s Soak Value.`)}</div>` });
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
-    content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${name}: ${soak} Life Points.`)}</div>` });
-  await lifeTaken(attacker, soak);
+  await reduceLifePoints(attacker, soak, { reason: `${name} - ${actor.name}'s Soak Value` });
 }
 
 /** The Basic Attack, rolled: missed, nothing to cancel by; hit, settled once its Damage is applied. */
@@ -21187,7 +21233,8 @@ export async function frozenTurnAfterManeuver(actor, card) {
 /** Whether an attack's Damage is still to be taken by somebody - but `except`: worked out, some, and not applied; by who took it in their place too. */
 function damageToCome(attack, except = "") {
   return (attack?.result?.targets ?? []).some(entry => (entry.uuid !== except) && (!entry.applied || entry.dealing) && ((Number(entry.damage) || 0) > 0))
-    || (attack?.interventions ?? []).some(({ outcome }) => outcome && !outcome.applied && (((Number(outcome.damage) || 0) > 0) || ((Number(outcome.spill?.damage) || 0) > 0)));
+    || (attack?.interventions ?? []).some(({ outcome }) => outcome && ((!outcome.applied && ((Number(outcome.damage) || 0) > 0))
+      || (outcome.spill && !outcome.spill.applied && ((Number(outcome.spill.damage) || 0) > 0))));
 }
 
 /**
@@ -21250,10 +21297,10 @@ async function frozenTurnAfterAttack(attack, message = null, { marked = false, l
   // With no Damage to come of it, its held Defeat now - in a Combat, where nobody was hit and no Strike again is open: a Wound Roll that dealt
   // none may be made again (Re-do Wound), so that waits on the turn's end. Else as the last Damage is taken (applyAttackDamage).
   const now = message?.getFlag?.(SCOPE, ATTACK_FLAG) ?? attack;
-  // Terrain Slam's Clash at those it missed, or an Ally, a Weapon or a Buddy took it for; the others' as their Damage is dealt.
+  // Terrain Slam's Clash at those it missed, or a Weapon or a Buddy took it for; the others', and whoever stepped in for one, as their Damage is dealt.
   // (`lines`: as its Strike was just rolled, before the card has them.)
   if (!charged) for (const line of ((attack?.technique?.features ?? []).includes("terrain-slam") ? lines ?? now?.result?.targets ?? [] : [])) {
-    if (line.shieldedBy || line.weaponHit || line.buddyHit || !(line.hit || isAbsoluteMiss(line))) await terrainSlam(message, attack, attacker, fromUuidSync(line.uuid));
+    if (line.weaponHit || line.buddyHit || !(line.hit || isAbsoluteMiss(line))) await terrainSlam(message, attack, attacker, fromUuidSync(line.uuid));
   }
   const over = now?.result?.wound ? (!game.combat?.started && !damageToCome(now)) : (!owesWound(now) && !(game.combat?.started && strikeAgainOpen(message, now)));
   if (attacker && over) await releaseHeldDefeat(attacker, message);
@@ -27809,8 +27856,11 @@ export async function negativeEnergy(actor) {
   const byKi = String(picked ?? "").startsWith("ki:");
   const n = Number(String(picked ?? "").replace("ki:", "")) || 0;
   if (n <= 0) return;
-  if (byKi && !await payEffectKi(actor, n * step, { reason: energy, capacity: 0 })) return;
-  else await reduceLifePoints(actor, n * step, { reason: "Negative Ki", own: true, momentum: false });
+  // "Instead of reducing your Life Points, you may spend Ki Points": the one or the other.
+  if (byKi) {
+    if (!await payEffectKi(actor, n * step, { reason: energy, capacity: 0 })) return;
+  }
+  else await reduceLifePoints(actor, n * step, { reason: "Negative Ki", own: true });
   const held = Number(actor.system.resources?.negativeenergy?.stacks) || 0;
   await setResource(actor, "negativeenergy", held + n);
   const { stacksGained } = await import("./effects/moments-runtime.mjs");
@@ -29347,6 +29397,7 @@ export async function lifeToKi(actor, most, mode = "", context = {}) {
     ...(safe ? Object.fromEntries(crossed.filter(key => !actor.system.thresholdChecks?.[key])
       .map(key => [`system.thresholdChecks.${key}`, "pass"])) : {}) },
   ((by && (by !== "none")) ? { dbuKnockedAs: by } : {}));
+  if (crossed.length) await sayApparelBreak(actor);
   if (crossed.length && !safe && !knocked) await reducedMomentum(actor);
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `${context?.use?.name || "Life for Ki"}: ${actor.name} loses ${lost} Life Points and regains as many Ki Points`
@@ -29786,9 +29837,8 @@ export async function lifeForStacks(actor, name, perBaseTier, all = false) {
   const spent = all ? most : Math.max(0, Math.min(most, Math.floor(Number(await askPlayerAmount(actor, `${actor.name}: Life Points spent`, most,
     `Life Points - as many ${resourceLabelOf(actor, name)}`)) || 0)));
   if (!spent) return UNSPENT;
-  const after = life - ownLifeLoss(actor, spent);
   await setResource(actor, name, held + spent);
-  await requestActorUpdate(actor, { "system.life.value": after, [`flags.${SCOPE}.ownDefeat`]: after <= (Number(actor.system.life?.min) || 0) });
+  await payOwnLife(actor, spent);
 }
 
 /** A State held while in a Transformation (`enterStateWhileIn`) by the effect named: its price paid as asked, or left - as it is where it cannot be. */
@@ -29819,9 +29869,8 @@ export async function shadowGenesTrade(actor) {
   if (most <= 0) return UNSPENT;
   const lost = Math.min(most, await askPlayerAmount(actor, `${actor.name}: Shadow Dragon Genes`, most, "Life Points - as many Ki Points"));
   if (lost <= 0) return UNSPENT;
-  const { life, ki } = actor.system;
-  await requestActorUpdate(actor, { "system.life.value": (Number(life.value) || 0) - lost,
-    "system.ki.value": Math.min(Number(ki.ceiling ?? ki.max) || 0, (Number(ki.value) || 0) + lost) });
+  const { ki } = actor.system;
+  await payOwnLife(actor, lost, { "system.ki.value": Math.min(Number(ki.ceiling ?? ki.max) || 0, (Number(ki.value) || 0) + lost) });
   await answerFor(actor, "life-for-ki", { lostBT: lost / bT });
   // (6): "If you reduce your Life Points by 8(bT) or more through the second effects of Dragon Genes, gain 2 Adaptation Points" - asked, once
   // an Encounter (no button: its use is the Encounter's one).
@@ -36561,7 +36610,9 @@ async function interventionOutcome(attack, entry, wound, previous = null) {
   const option = INTERVENE_OPTIONS[entry.effect];
   const lost = Boolean(entry.clash && !entry.clash.won);
 
-  const category = resolveDamageCategory(attack.damageCategory,
+  // An Absolute Attack that missed the Ally: half the Wound Roll, no Damage Category, as it was for them.
+  const missed = Boolean(attack.absolute) && !targetResult(attack, entry.allyUuid)?.hit;
+  const category = missed ? "standard" : resolveDamageCategory(attack.damageCategory,
     (attack.damageCategoryShift ?? 0) + (lost ? (option.damageCategoryShiftOnLoss ?? 0) : 0));
 
   const base = actor.system.soakValue ?? 0;
@@ -36572,13 +36623,13 @@ async function interventionOutcome(attack, entry, wound, previous = null) {
     : 0;
 
   const soak = Math.max(0,
-    Math.floor((base + bulwark) * DAMAGE_CATEGORIES[category].soakMultiplier));
+    Math.floor((base + bulwark) * (missed ? 1 : DAMAGE_CATEGORIES[category].soakMultiplier)));
   const reduction = Math.max(0, actor.system.damageReduction ?? 0) + (Number(entry.protector) || 0);
 
   // Their own Soak and Damage Reduction against the whole Wound Roll, and then their own
   // effects on what got through - the same two passes anybody hit takes, because taking a
   // Wound Roll is taking a Wound Roll whether or not it was aimed at you.
-  const raw = Math.max(0, wound.total - soak - reduction);
+  const raw = Math.max(0, (missed ? absoluteHalf(wound) : wound.total) - soak - reduction);
 
   // Settled again (a Re-do Wound, `previous`): what before-wound's answers did then, kept - not asked and spent twice.
   const beforeWound = previous ? null : ((raw > 0)
@@ -36617,6 +36668,7 @@ async function interventionOutcome(attack, entry, wound, previous = null) {
     defeated: excess > 0,
     excess,
     spill,
+    noted: true,
     applied: false
   };
 }
@@ -37504,7 +37556,7 @@ async function techniqueAfterDamage(message, attack, attacker, target, { damage,
   // Each of these names "an Opponent" (Lead Up's chain too): an Ally caught by it is left out (allies.mjs).
   const landed = own.hit && !isAbsoluteMiss(own) && areOpponents(target, attacker);
   // What is worded "when you hit an Opponent": not the winner of a Duel's (Hitting in Duels).
-  const hits = landed && !(attack.duelLosers ?? []).includes(target.uuid);
+  const hits = landed && !(attack.duelLosers ?? []).includes(target.uuid) && !own.excess;
   const said = [];
 
   if ((damage > 0) && landed && has("condition")) {
@@ -37609,9 +37661,8 @@ async function postDeadlyDrop(attack, attacker, target, rank) {
  * Delayed, on a hit: the Wound's Dice Score recorded on the Technique, and an Imminent mark on the
  * target instead of any Damage. Imminent is not a Combat Condition: a flag of its own.
  */
-async function holdDelayed(message, attack, target, { stepped = false } = {}) {
-  // One who stepped in for an Ally: noted as that already (applyInterventionDamage).
-  if (!stepped) await claimDealt(message, target.uuid, { delayed: true });
+async function holdDelayed(message, attack, target) {
+  await claimDealt(message, target.uuid, { delayed: true }, attack.stepped);
   const attacker = fromUuidSync(attack.attackerUuid);
   const item = attacker?.items?.get(attack.technique?.itemId ?? "");
   const wound = attack.result?.wound?.total ?? 0;
@@ -43092,13 +43143,40 @@ function renderLoss(message, html) {
   (html.querySelector(".message-content") ?? html).append(note);
 }
 
+/**
+ * Life Points somebody pays or gives up through an effect of their own, where no card says it (else reduceLifePoints, `own`). ONE way for all of them:
+ * Dead (2)'s half, no lower than their least, their own Defeat told, and - through a Health Threshold - their Apparel's Break Value and Reduced Momentum:
+ * "If you reduce your Life Points below a Health Threshold through your own effects". `changes` go in the same write.
+ *
+ * @returns {Promise<{lost: number, through: boolean}>} what it truly took
+ */
+export async function payOwnLife(actor, amount, changes = {}, { momentum = true } = {}) {
+  const { ownLifeLoss } = await import("./conditions.mjs");
+  const life = Number(actor?.system?.life?.value) || 0, max = Number(actor?.system?.life?.max) || 0;
+  const least = Math.min(0, Number(actor?.system?.life?.min) || 0);
+  const settled = life - ownLifeLoss(actor, Math.floor(Math.max(0, Number(amount) || 0)));
+  const after = (actor.system.effects?.slots?.["life.allowNegative"] === true) ? settled : Math.min(life, Math.max(least, settled));
+  await requestActorUpdate(actor, { "system.life.value": after, "flags.dbu-ttrpg.ownDefeat": (after < life) && (after <= least), ...changes });
+  const through = !actor.dbuRehearsal && crossesThreshold(actor, life, after, max);
+  if (through) await sayApparelBreak(actor);
+  if (through && momentum) await reducedMomentum(actor);
+  return { lost: life - after, through };
+}
+
+/** Whether Life Points going from one value to another pass a Health Threshold. */
+export function crossesThreshold(actor, from, to, max = Number(actor?.system?.life?.max) || 0) {
+  const keys = Object.keys(DBUCharacterData.THRESHOLDS), at = value => keys.indexOf(DBUCharacterData.thresholdKey(value, max, typicalMinion(actor)));
+  return at(to) > at(from);
+}
+
 export async function reduceLifePoints(target, amount, { reason = "Life Point reduction", own = false, momentum = true } = {}) {
   const taken = Math.max(0, Math.floor(amount));
   if (!taken) return { taken: 0, knockedThrough: false };
   // A declaration rehearsed (use-maneuver.mjs rehearsalActor): as much, nothing written nor said.
   if (target.dbuRehearsal) return { taken, knockedThrough: false };
 
-  const settled = target.system.life.value - taken;
+  // Dead (2): "Halve any Life Points you lose through your own effects (this still counts as having lost the full amount for your effects)".
+  const settled = target.system.life.value - ((own && (target.system.effects?.slots?.["life.ownLossHalved"] === true)) ? Math.floor(taken / 2) : taken);
   // The least they can be: 0, or below it (Survivor's).
   const least = Math.min(0, Number(target.system.life.min) || 0);
   const floor = target.system.effects?.slots?.["life.allowNegative"]
@@ -43403,7 +43481,7 @@ export function counterAnsweredWith(attack, uuid) {
  * answered this attack with a Counter Maneuver (Direct Hit and Barrier on one attack were two).
  */
 function possibleBarriers(attack) {
-  const hits = targetResults(attack).filter(({ own }) => reachedBy(attack, own) && !own.barrier);
+  const hits = targetResults(attack).filter(({ own, uuid }) => reachedBy(attack, own) && !own.barrier && !delayedHold(attack, own, fromUuidSync(uuid)));
   if (!hits.length) return [];
   const found = [];
   for (const user of ownedCharacters()) {
@@ -45372,10 +45450,10 @@ async function drainOnDamage(target, lifeLost) {
 
 async function applyAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0, divineHealing = false, lineMarks = {} } = {}) {
   const own = targetResult(attack, target.uuid);
-  if (!own || own.applied || dealtAlready(message, target.uuid)) return;
+  if (!own || own.applied || dealtAlready(message, target.uuid, attack)) return;
   // Delayed: held, as holdDelayed notes it. Else theirs from here on.
   const delays = delayedHold(attack, own, target);
-  if (!delays) await claimDealt(message, target.uuid, { ...lineMarks, dealing: true });
+  if (!delays) await claimDealt(message, target.uuid, { ...lineMarks, dealing: true }, attack.stepped);
   await lastHit(message, attack, own, target);
   // Off-Guard: its Guard Down "against this Attacking Maneuver" - put on by its Clash (settleOffGuard), off once its Damage is dealt.
   const offGuarded = (attack.offGuardLosers ?? []).includes(target.uuid);
@@ -45390,8 +45468,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Hitting in Duels, for what is worded on the hit and not on the Damage: "the winner of a Duel does not count this Attacking Maneuver as having hit
   // an Opponent" (`hits`, its maker's "if you hit"), "but the loser may choose" (`felt`, theirs and their Allies' "if you are hit" - Not hit, chosen).
   const duelLoser = (attack.duelLosers ?? []).includes(target.uuid);
-  const hits = Boolean(own.hit) && !isAbsoluteMiss(own) && !duelLoser;
-  const felt = struck && !(duelLoser && (own.duelHit === false));
+  const hits = Boolean(own.hit) && !isAbsoluteMiss(own) && !duelLoser && !own.excess;
+  const felt = struck && !(duelLoser && (own.duelHit === false)) && !own.excess;
   // The Moments of it are both: those worded on the hit `requires !hitUncounted`, those on the Damage, or on none, answer all the same.
   const uncounted = uncountedHit(own);
   // Delayed: "instead of your Opponent taking any Damage, keep a record of the Dice Score of your
@@ -45534,7 +45612,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // A Vehicle: its Life Points and nothing else - "A Vehicle cannot obtain Combat Conditions", no Health Threshold, nothing of a
   // Character's answering the hit. Destroyed at 0 (vehicles.mjs).
   if (isVehicle(target)) {
-    await requestEdit(message, { type: "attackPart", uuid: target.uuid, changes: { dealing: false, took: Math.max(0, damage) } });
+    await doneDealt(message, target.uuid, Math.max(0, damage), attack.stepped);
     if (armsUser && !damageToCome(attackOn(message) ?? attack, target.uuid)) await releaseHeldDefeat(armsUser, message);
     return;
   }
@@ -45763,7 +45841,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
       if (knockedThrough) await reducedMomentum(target);
     }
     // Dauntless (1): "Characters do not gain Bonus Momentum from knocking you through a Health Threshold".
-    else if (knockedFor && (target.system.effects?.slots?.["dauntless.noBonus"] !== true)) {
+    // "If you knock an Opponent through a Health Threshold": not an Ally.
+    else if (knockedFor && areOpponents(armsUser, target) && (target.system.effects?.slots?.["dauntless.noBonus"] !== true)) {
       await bonusMomentum(armsUser, `${target.name} through a Health Threshold`);
     }
     else if (target.system.minion && (floor <= 0)) await bonusMomentum(armsUser, `${target.name}, a Minion, Defeated`);
@@ -45931,7 +46010,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // One it dealt none to is Shaken already, as the Wound was settled.
   if (attacker && attack.powerDuel && !own.duelShaken) await powerDuelShaken(attacker, target);
   // Done: what it came to, where a Bubble, an Ally or Numb took part of it - no more of theirs to come.
-  await requestEdit(message, { type: "attackPart", uuid: target.uuid, changes: { dealing: false, took: Math.max(0, damage) } });
+  await doneDealt(message, target.uuid, Math.max(0, damage), attack.stepped);
   // A Defeat held for the attack (Final Chance's, Lifeless Weapon (4)'s on a Basic Attack too), once the last of its targets has taken what it did -
   // by the card as it is now.
   if (attacker && !damageToCome(attackOn(message) ?? attack, target.uuid)) await releaseHeldDefeat(attacker, message);
@@ -45979,83 +46058,6 @@ async function interruptDelayed(target, attack) {
         ? `, and they gain ${given} Counter Action${given === 1 ? "" : "s"}`
         : ""}.</div>`
   });
-}
-
-/**
- * Deal the Damage somebody took in another character's place, and whatever it left over.
- *
- * Two characters can lose Life here, so both writes go through the relay: the one who
- * stepped in is the reader's, but the Ally the excess reaches is very often not.
- */
-async function applyInterventionDamage(message, attack, entry) {
-  return takingOnce(message, `${entry.uuid}>${entry.allyUuid}`, () => interventionDealt(message, attack, entry));
-}
-
-/**
- * An attack's Damage on one who takes it in another's place - whoever Intervened, and the Ally the excess reaches: as on anyone it damages. A Protective
- * Bubble they are in first; who knocked them through, its Bonus Momentum, their Apparel, what answers Damage taken, and its maker's dealing it.
- *
- * @returns {Promise<number>} what of it was theirs, past the Bubble
- */
-async function struckInstead(message, attack, who, amount) {
-  const maker = fromUuidSync(attack.attackerUuid ?? "");
-  const bubble = (amount > 0) ? await bubbleTakes(who, amount, maker) : { left: 0, said: "" };
-  if (bubble.said) await settledNote(message, bubble.said);
-  const damage = Math.max(0, Number(bubble.left) || 0);
-  if (!damage) return 0;
-  const settled = who.system.life.value - damage;
-  const floor = who.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(Math.min(0, Number(who.system.life?.min) || 0), settled);
-  const dealt = Boolean(maker) && (maker.uuid !== who.uuid);
-  const lines = Object.keys(DBUCharacterData.THRESHOLDS);
-  const at = value => lines.indexOf(DBUCharacterData.thresholdKey(value, who.system.life.max, typicalMinion(who)));
-  const through = !isVehicle(who) && (at(floor) > at(who.system.life.value));
-  const denied = through && dealt && areOpponents(maker, who) && await painDenies(who, maker);
-  await requestActorUpdate(who, { "system.life.value": floor, [`flags.${SCOPE}.ownDefeat`]: false,
-    [`flags.${SCOPE}.lastAttackDamage`]: { damage, round: roundKey() } },
-  dealt ? { dbuKnockedBy: maker.uuid, ...(isCalledShot(attack) ? { dbuKnockedPinpoint: true } : {}),
-    dbuKnockedProfiles: [attack.profile, ...extraProfilesOf(attack)].filter(Boolean), ...(denied ? { dbuKnockerDenied: true } : {}) } : {});
-  if (isVehicle(who)) return damage;
-  await lifeTaken(who, damage, attack.attackerUuid ?? "");
-  if (through) await sayApparelBreak(who, attack.weapon?.breaker ? 2 : 1);
-  if (!dealt) return damage;
-  if (through && !denied && (who.system.effects?.slots?.["dauntless.noBonus"] !== true)) await bonusMomentum(maker, `${who.name} through a Health Threshold`);
-  await answerFor(who, "damage-by-attack", { attackerUuid: maker.uuid });
-  if (areOpponents(who, maker)) {
-    if (damage >= Math.ceil((Number(who.system.life?.max) || 0) / 4)) await answerFor(who, "heavy-hit");
-    await answerFor(who, "opponent-damage", { attackerUuid: maker.uuid });
-    await answerFor(maker, "damaged-opponent", { targetUuid: who.uuid, ...(effectSignature(maker, attack) ? { bySignature: true } : {}), ...((through && !denied) ? { knocked: true } : {}) });
-  }
-  if (floor > Math.min(0, Number(who.system.life?.min) || 0)) await answerFor(who, "attack-damage", { attackerUuid: maker.uuid });
-  return damage;
-}
-
-async function interventionDealt(message, attack, entry) {
-  const key = `${message.id}:${entry.uuid}>${entry.allyUuid}`;
-  if (DEALT_HERE.has(key)) return;
-  const who = fromUuidSync(entry.uuid);
-  const outcome = entry.outcome;
-  if (!who || !outcome || outcome.applied) return;
-  if (interventions(attackOn(message) ?? {}).some(line => (line.uuid === entry.uuid) && (line.allyUuid === entry.allyUuid) && line.outcome?.applied)) return;
-  // Theirs from here on, before any of it is done.
-  DEALT_HERE.add(key);
-  await requestEdit(message, { type: "attackPart", stepped: { uuid: entry.uuid, allyUuid: entry.allyUuid } });
-  // A Delayed Technique's: no Damage now for the one who takes its Wound Roll either - Imminent, on them.
-  if (delayedHold(attack, { hit: true }, who)) return holdDelayed(message, attack, who, { stepped: true });
-
-  const left = await struckInstead(message, attack, who, outcome.damage);
-
-  // What is left over after they are Defeated, through the Ally's own Soak and Damage
-  // Reduction. Their client is as likely as not to be somebody else's, hence the relay.
-  // Less what a Protective Bubble over them took of it.
-  const spill = outcome.spill;
-  const excess = (Number(spill?.damage) || 0) - ((Number(outcome.damage) || 0) - left);
-  const ally = (excess > 0) ? fromUuidSync(spill.uuid) : null;
-  if (ally) await struckInstead(message, attack, ally, excess);
-
-  const held = fromUuidSync(attack.attackerUuid ?? "");
-  const now = attackOn(message) ?? attack;
-  const rest = { ...now, interventions: interventions(now).filter(line => (line.uuid !== entry.uuid) || (line.allyUuid !== entry.allyUuid)) };
-  if (held && !damageToCome(rest)) await releaseHeldDefeat(held, message);
 }
 
 // --- Moments the table has to answer ------------------------------------------
@@ -46924,9 +46926,7 @@ export async function rollSteadfastCheck(actor) {
     await setResource(actor, "negativeenergy", (Number(actor.system.resources?.negativeenergy?.stacks) || 0) - karmicSpent);
   }
   if (lifeSpent) {
-    const { ownLifeLoss } = await import("./conditions.mjs");
-    await actor.update({ "system.life.value": Math.max(Math.min(0, Number(actor.system.life?.min) || 0), (Number(actor.system.life?.value) || 0) - ownLifeLoss(actor, lifeSpent * lifeStep)),
-      [`flags.${SCOPE}.resolveLifeEncounter`]: game.combat?.id ?? "none" });
+    await payOwnLife(actor, lifeSpent * lifeStep, { [`flags.${SCOPE}.resolveLifeEncounter`]: game.combat?.id ?? "none" });
   }
 
   // The bonus is part of the formula rather than added afterwards, so that the card shows
@@ -47454,7 +47454,7 @@ async function stressLifeForTwo(actor, into) {
   const cost = Math.floor((Number(actor.system.life?.max) || 0) / 10);
   if ((await askPlayerChoice(actor, `${actor.name}: the Stress Test for ${into.name} failed by 2 or less`,
     [{ value: "pay", label: `${cost} Life Points for +2 (Unstoppable Legend)` }, { value: "keep", label: "Keep the failure" }])) !== "pay") return false;
-  await requestActorUpdate(actor, { "system.life.value": (Number(actor.system.life?.value) || 0) - cost });
+  await payOwnLife(actor, cost);
   return true;
 }
 
@@ -48946,6 +48946,39 @@ function outcomeFor(attack, { own, uuid }) {
 }
 
 /** Draw the attack, and offer the target their Dodge while it is still open. */
+/** What was dealt, said under an attack. */
+function appendDealt(container, text) {
+  const note = document.createElement("div");
+  note.className = "dbu-settled-note";
+  note.textContent = text;
+  container.append(note);
+}
+
+/**
+ * Deal Damage (the user's): always its button, never dealt by itself - with something to choose, its window; with nothing, the click deals it to that
+ * target. Hit for none, its button too: what answers a hit, or taking no Damage, is done as it is dealt. `place`: in whose place, for one who stepped in.
+ */
+function drawDealButton(container, message, target, attack, own, place = "") {
+  const label = damageButtonLabel(own, target.name, { vehicle: isVehicle(target) });
+  if (!label) return;
+  const choices = dealDamageChoices(target, own, attack);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "dbu-clash-button dbu-damage-button";
+  button.textContent = label;
+  button.dataset.tooltip = (own.goblinDropped ? `Goblin: ${target.name}'s Life Points to their least - no Damage`
+    : delayedHold(attack, own, target) ? `Delayed: no Damage yet - Imminent, on ${target.name}`
+      : (own.damage <= 0) ? `${target.name} takes none: what answers being hit, or taking no Damage, answers now`
+        : (choices.any ? `${own.damage} Damage, and what answers it` : `${own.damage} Damage to ${target.name}`)) + place;
+  button.addEventListener("click", () => {
+    if (choices.any) return dealDamageWindow(message, target, attack);
+    button.disabled = true;
+    return takingOnce(message, attack.stepped ? steppedKey(attack.stepped) : target.uuid, () => applyAttackDamage(message, target, attack))
+      .then(() => { if (!dealtAlready(message, target.uuid, attack)) button.disabled = false; });
+  });
+  container.append(button);
+}
+
 function renderAttack(message, html) {
   const attack = attackOn(message);
   if (!attack) return;
@@ -49383,25 +49416,18 @@ function renderAttack(message, html) {
   }
 
   // Damage taken in somebody else's place, which belongs to no target line - the one
-  // who stepped in is not a target of the attack, and may not be on the card at all.
+  // who stepped in is not a target of the attack, and may not be on the card at all. Then what is over, on the Ally they did it for: theirs to take.
   for (const entry of interventions(attack)) {
-    if (!entry.outcome || entry.outcome.applied) continue;
-
-    const who = fromUuidSync(entry.uuid);
-    if (!who?.isOwner) continue;
-    const delays = delayedHold(attack, { hit: true }, who);
-    if ((entry.outcome.damage <= 0) && !entry.outcome.spill?.damage && !delays) continue;
-
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "dbu-clash-button";
-    button.textContent = delays ? `Imminent - ${who.name}` : `Apply ${entry.outcome.damage} to ${who.name}`;
-    button.dataset.tooltip = entry.outcome.defeated
-      ? `Taken in ${entry.allyName}'s place. It Defeats them, and ${
-        entry.outcome.spill?.damage ?? 0} reaches ${entry.allyName} through their own defences.`
-      : `Taken in ${entry.allyName}'s place.`;
-    button.addEventListener("click", () => applyInterventionDamage(message, attack, entry));
-    container.append(button);
+    for (const spill of [false, true]) {
+      const took = spill ? entry.outcome?.spill : entry.outcome;
+      // An outcome from before these had a button at no Damage has none.
+      if (!took || (spill && (!entry.outcome.applied || !(took.damage > 0))) || (!(took.damage > 0) && !entry.outcome.noted)) continue;
+      const theirs = steppedAttack(attack, entry, { spill }), who = fromUuidSync(theirs.targetUuid);
+      if (!who?.isOwner) continue;
+      const own = targetResult(theirs, who.uuid);
+      if (own.applied) appendDealt(container, `${who.name}: ${delayedHold(attack, own, who) ? "Imminent" : `${took.took ?? took.damage} damage applied`}`);
+      else drawDealButton(container, message, who, theirs, own, spill ? ` - past ${entry.name ?? "their Ally"}` : ` - in ${entry.allyName}'s place`);
+    }
   }
 
   // One line per person this reader plays: an attack that reached four people is four
@@ -49415,10 +49441,7 @@ function renderAttack(message, html) {
     if (!entry.own?.hit && !isAbsoluteMiss(entry.own)) continue;
 
     if (entry.own.applied) {
-      const note = document.createElement("div");
-      note.className = "dbu-settled-note";
-      note.textContent = entry.own.delayed ? `${target.name}: Imminent` : `${target.name}: ${entry.own.took ?? entry.own.damage} damage applied`;
-      container.append(note);
+      appendDealt(container, entry.own.delayed ? `${target.name}: Imminent` : `${target.name}: ${entry.own.took ?? entry.own.damage} damage applied`);
       continue;
     }
 
@@ -49467,25 +49490,7 @@ function renderAttack(message, html) {
       continue;
     }
 
-    // Deal Damage (the user's): always its button, never dealt by itself - with something to choose, its window; with nothing, the
-    // click deals it to that target. Hit for none, its button too: what answers a hit, or taking no Damage, is done as it is dealt.
-    const label = damageButtonLabel(entry.own, target.name, { vehicle: isVehicle(target) });
-    if (!label) continue;
-    const choices = dealDamageChoices(target, entry.own, attack);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "dbu-clash-button dbu-damage-button";
-    button.textContent = label;
-    button.dataset.tooltip = entry.own.goblinDropped ? `Goblin: ${target.name}'s Life Points to their least - no Damage`
-      : ((entry.own.damage <= 0) ? `${target.name} takes none: what answers being hit, or taking no Damage, answers now`
-        : (choices.any ? `${entry.own.damage} Damage, and what answers it` : `${entry.own.damage} Damage to ${target.name}`));
-    button.addEventListener("click", () => {
-      if (choices.any) return dealDamageWindow(message, target, attack);
-      button.disabled = true;
-      return takingOnce(message, target.uuid, () => applyAttackDamage(message, target, attack))
-        .then(() => { if (!dealtAlready(message, target.uuid)) button.disabled = false; });
-    });
-    container.append(button);
+    drawDealButton(container, message, target, attack, entry.own);
   }
 }
 
@@ -50722,8 +50727,7 @@ async function lifeOnWoundAsked(actor, attack) {
     const spent = Math.max(0, Math.min(most, Number(await askPlayerAmount(actor, `${actor.name}: Scalding Assault`, most,
       "Life Points on the Wound Roll", { note: `Up to your Surgency [${most}] - once a Round` })) || 0));
     if (!spent) return none;
-    await requestActorUpdate(actor, { "system.life.value": (Number(actor.system.life?.value) || 0) - spent,
-      [`flags.${SCOPE}.scaldingLifeRound`]: roundKey() });
+    await payOwnLife(actor, spent, { [`flags.${SCOPE}.scaldingLifeRound`]: roundKey() });
     return { spent, charge: false, label: "Scalding Assault (Life Points)" };
   }
   if (actor?.system?.effects?.slots?.["lifeOnWound.upToKiCost"] !== true) return none;
@@ -50740,7 +50744,7 @@ async function lifeOnWoundAsked(actor, attack) {
   // In the Wound's section (askScript) both are said at once, so the Charge is asked whatever the Life Points come to - taken only past 8(bT).
   const chargeWanted = (askScript && chargeOpen) ? await askCharge() : false;
   if (!spent) return none;
-  await requestActorUpdate(actor, { "system.life.value": (Number(actor.system.life?.value) || 0) - spent });
+  await payOwnLife(actor, spent);
   const charge = (spent > 8 * base) && chargeOpen && (askScript ? chargeWanted : await askCharge());
   if (charge) await requestActorUpdate(actor, { [`flags.${SCOPE}.amplifiedChargeEncounter`]: encounter });
   return { spent, charge };

@@ -421,6 +421,9 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   const evilParts = slots["evilpoints.stacks"]?.parts ?? [];
   const spentEvil = (resources && evilParts.length && !evilParts.some(part => part.op === "set"))
     ? Math.max(0, (Number(actor.system.resources?.evilpoints?.stacks) || 0) - (Number(resources.evilpoints?.stacks) || 0)) : 0;
+  // The Life Points as they were, and what of them their own effects take - not a Condition's, a Quality's, the Battlefield's (below).
+  const lifeWas = Number(actor.system.life?.value) || 0;
+  const lifeOwn = (slots["life.value"]?.parts ?? []).some(part => (part.op === "add") && (Number(part.value) < 0) && !/^(condition|quality|battlefield|high):/.test(part.sourceId ?? ""));
   // The pools a price came from, as they were.
   const had = { "system.ki.value": Number(actor.system.ki?.value) || 0, "system.divineKi.value": Number(actor.system.divineKi?.value) || 0,
     "system.narrativeStamina.value": Number(actor.system.narrativeStamina?.value) || 0 };
@@ -432,6 +435,15 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   const sapped = (Number.isFinite(updates["system.life.value"]) ? slots["life.value"]?.parts ?? [] : [])
     .filter(part => (Number(part.value) < 0) && /^condition:/.test(part.sourceId ?? "")).reduce((sum, part) => sum - Number(part.value), 0);
   if (sapped > 0) await (await import("../chat.mjs")).lifeTaken(actor, sapped);
+  // Through a Health Threshold by it: "Apparel loses 1 Break Value"; and "If you reduce your Life Points below a Health Threshold through your own effects",
+  // Reduced Momentum - but Kaioken's (2), said in its script (`life.noReduced`), and Deep Red (7)'s, answered as an Opponent's.
+  if (!actor.dbuRehearsal && (updates["system.life.value"] < lifeWas)) {
+    const chat = await import("../chat.mjs");
+    if (chat.crossesThreshold(actor, lifeWas, updates["system.life.value"])) {
+      await chat.sayApparelBreak(actor);
+      if (lifeOwn && !by && (slots["life.noReduced"] !== true)) await chat.reducedMomentum(actor);
+    }
+  }
   if (gained.length) await stacksGained(actor, gained, counts);
   if (spentAdaptation) await (await import("../chat.mjs")).answerFor(actor, "adaptation-spent", { spent: spentAdaptation });
   if (spentOverwhelm) await (await import("../chat.mjs")).answerFor(actor, "overwhelm-spent", { spent: spentOverwhelm });

@@ -45,3 +45,5 @@ if (aspectInUse("perfect-ki-control")) {
 if (!aspectInUse("perfect-ki-control")) {
     life.value -= 2 * $G * 1(bT);
 }
+# Power of a Heartbeat (2): no Reduced Momentum from paying it.
+allow life.noReduced;

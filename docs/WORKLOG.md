@@ -305,6 +305,8 @@ Newest first. Keep it to one or two lines per item; the commit message has the d
   And from the passes after it: who took their Damage is claimed first (`claimDealt`, `takingOnce`) and noted under a key of their own (`dealt`, read by `attackOn`);
   `hits` / `felt` there are the winner's and the loser's side of a Duel; Moments `damage-by-attack` (anyone's attack; `opponent-damage` is an Opponent's) and
   `damage-applied` (Life Points lost to an attack or another's effect, `lifeTaken`), told now.
+  A cost in one's own Life Points is `payOwnLife` (no card) or `reduceLifePoints(..., { own: true })`, never written by hand; in a script a waiver of Reduced
+  Momentum is `allow life.noReduced;`. Whoever Intervened is dealt through `applyAttackDamage` with the attack as it is for them (`steppedAttack`).
 - **2026-12-24 (Ivo's Claude):** in 0.3.78. **The site's second rules update** (above; readings in docs/RULINGS.md) and a long review of it, with what it found older. Played in the simulator, untested in Foundry -
   a table with two players and a GM connected is what is left to try, Power Flare above all. For whoever writes code:
   - `tests/scope.mjs` runs ESLint over `module/`: a name used where it is not in reach fails there, not at the table.

@@ -259,10 +259,10 @@ const dark = PROFILES.elementalDark;
 
   // Paid: Life down and Capacity spent, and the Ki left alone.
   let written = null;
-  const payer = { ...actor(30, 50, 40, 4), update: async changes => { written = changes; } };
+  const payer = { ...actor(30, 50, 40, 4), isOwner: true, update: async changes => { written = changes; } };
   await spendLifeWager(payer, declared);
   check("paid out of Life and out of Capacity",
-    written, { "system.life.value": 44, "system.capacity.spent": 10 });
+    written, { "system.life.value": 44, "flags.dbu-ttrpg.ownDefeat": false, "system.capacity.spent": 10 });
   written = null;
   await spendLifeWager(payer, { kiWager: 6 });
   check("and nothing paid for a Ki wager", written, null);
