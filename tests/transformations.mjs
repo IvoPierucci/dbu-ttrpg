@@ -4544,7 +4544,7 @@ allow counter.free;`).program.blocks[0].requires;
      CH.includes("mishap: (hit && !automatic && ((defense === \"parry\") || DODGE_DEFENCES.includes(defense)) && answer && mishapOpen(target, attacker)) ? \"offered\" : null,")
        && CH.includes("add(`mishap:${branch.uuid}`, `Majin Mishaps at ${nameOf(branch.uuid)}`, \"Trait\", "),
      MN.includes('.filter(([key, value]) => key.startsWith("counterMark.") && (value === true))') && CH.includes("(getTrait(key)?.counterMark === true)"),
-     CH.includes('await answerFor(target, "hit-unharmed", { attackerUuid: attack?.attackerUuid ?? "" });'),
+     CH.includes('await answerFor(target, "hit-unharmed", { attackerUuid: attack?.attackerUuid ?? "", ...uncounted });'),
      // Gone over (2026-12-22): not hit by any defence; the Threshold's card asking with the one crossed; a Burst Limit never left out of reach.
      getTrait("whimsical-majin-majin-mishaps").script.includes("[triggered/not-hit, 1/round, outOfSequence, effect 3]") && getTrait("autonomous-ultra-instinct-angelic-instinct").script.includes("[triggered/not-hit, effect 2]"),
      CH.includes('threshold: card.threshold ?? "", from: card.thresholdFrom ?? "", knockerUuid: card.knockedBy ?? ""'),
@@ -5309,7 +5309,7 @@ allow counter.free;`).program.blocks[0].requires;
   const RT = fs.readFileSync(path.join(ROOT, "module", "effects", "moments-runtime.mjs"), "utf8");
   check("wired: hit below the Soak met fired, offers on that card; Energy Charges carried to the Maneuver taken; knockedByAttack registered; "
     + "knockedJustBelow on your own threshold Moment",
-    [CH.includes('await answerFor(target, "hit-below-soak", { attackerUuid: attack?.attackerUuid ?? "", cardId: message?.id ?? "" });'),
+    [CH.includes('await answerFor(target, "hit-below-soak", { attackerUuid: attack?.attackerUuid ?? "", cardId: message?.id ?? "", ...uncounted });'),
      // `into` carried too since 2026-12-12 (a Transformation Maneuver granted for one thing only).
      CH.includes(': await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0, into: oneOf.into ?? "", intoBy: oneOf.intoBy ?? "",\n      determined: Boolean(oneOf.determined) });'),
      CH.includes("{ outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;"), PA.includes('"knockedByAttack",'),

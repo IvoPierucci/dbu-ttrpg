@@ -26,7 +26,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   const held = { "opponent-damage": [], "hit-unharmed": [] };
   const choices = new Function("held", `const DAMAGE_MOMENTS = { taken: ["opponent-damage"], none: ["hit-unharmed"] }, reactiveFor = () => [], answeredWithCounter = () => false,
     requiresMet = () => true, staminaLeft = () => 0, fromUuidSync = () => null, areOpponents = () => false, divineHealingOpen = () => false,
-    unarmedTriggers = (who, moment) => held[moment] ?? [];\n${cut("dealDamageChoices")}\nreturn dealDamageChoices;`)(held);
+    uncountedHit = () => ({}), unarmedTriggers = (who, moment) => held[moment] ?? [];\n${cut("dealDamageChoices")}\nreturn dealDamageChoices;`)(held);
   const any = damage => Boolean(choices({ system: {} }, { damage }).any);
   const seen = [any(0), any(4)]; held["opponent-damage"] = [{ blockId: "a" }]; seen.push(any(0), any(4));
   held["opponent-damage"] = []; held["hit-unharmed"] = [{ blockId: "b" }]; seen.push(any(0));
@@ -58,7 +58,11 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     [kept(of(line("A")), again) === again, kept({ result: { targets: [line("A", { applied: true })] } }, again) === again, kept(undefined, again) === again], [true, true, true]);
   same("one who stepped in, the same", kept({ interventions: [{ uuid: "C", allyUuid: "A", outcome: { applied: true } }] },
     { interventions: [{ uuid: "C", allyUuid: "A", outcome: { damage: 5 } }] }).interventions, [{ uuid: "C", allyUuid: "A", outcome: { applied: true } }]);
-  check("written one after another; its Damage not taken by one who has",
+  // Each deals by its own line alone, on the card as it stands; the whole attack is written at once, never held back behind another (a Strike's
+  // result, and the use it was made through settled beside it: the second, waiting, would have sent the card back without its result).
+  check("nobody's Damage written with the whole attack; the whole attack never queued",
+    !/replaceTarget\(attack, target\.uuid, \{ applied: true/.test(CHAT) && !cut("async function applyAttack(").includes("queuedEdit"));
+  check("its Damage not taken by one who has",
     CHAT.includes("await message.setFlag(SCOPE, ATTACK_FLAG, dealtKept(message.getFlag(SCOPE, ATTACK_FLAG), attack));")
     && CHAT.includes("if (!own || own.applied || dealtAlready(message, target.uuid)) return;"));
 }
@@ -68,9 +72,24 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   check("Defeated by another since: no Death intent; none dealt is not what Defeated them", deal.includes("if (wasDefeated && (own.downThen ?? (damage > 0)) && armsUser")
     && deal.includes("...(((damage > 0) || own.goblinDropped) ? { [`flags.${SCOPE}.lastAttackDamage`]"));
   check("a Duel's loser who chose Not hit answers no hit; its winner has hit nobody",
-    ["offerSlimy(", "offerTeamReliance(", 'answerFor(target, "hit-unharmed"', 'answerFor(target, "hit-not-knocked"', "unflinchingWeapon(", "offerBouncyMove(", "offerPhysiqueStrike("]
+    ["offerSlimy(", "offerTeamReliance(", "unflinchingWeapon(", "offerBouncyMove(", "offerPhysiqueStrike("]
       .every(name => deal.split("\n").some(row => row.includes(name) && row.includes("if (felt")))
     && deal.split("\n").some(row => row.includes("if (hits && ") && row.includes("oniBreak(")));
+}
+// The Moments of a hit go to all: every effect answering one that says "hit" `requires !hitUncounted`, one that says the Damage, or none, does not.
+{
+  const root = path.join(process.argv[2], "traits"), wrong = [], seen = { hit: 0, not: 0 };
+  const files = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(each => each.isDirectory() ? files(path.join(dir, each.name)) : each.name.endsWith(".dbu") ? [path.join(dir, each.name)] : []);
+  for (const file of files(root)) {
+    const [text, script = ""] = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n").split(/\n---+\n/);
+    for (const [, moment, effect, body] of script.matchAll(/^\[triggered\/(hit-unharmed|hit-not-knocked|hit-below-soak|heavy-hit|opponent-damage)[^\]]*?(?:effect (\d+))?\]\n([^[]*)/gm)) {
+      const said = text.split("\n").find(row => effect && row.includes(`(${effect})-[`)) ?? text;
+      const hit = /If you (are|get) hit/.test(said) || (/dangerous-counter/.test(file) && (effect === "4"));
+      seen[hit ? "hit" : "not"]++;
+      if (hit !== body.includes("!hitUncounted")) wrong.push(`${path.basename(file)} (${effect ?? "?"}) ${moment}`);
+    }
+  }
+  check(`Not hit chosen, by what each effect says: ${seen.hit} on the hit, ${seen.not} on the Damage${wrong.length ? ` - wrong: ${wrong.join(", ")}` : ""}`, !wrong.length && (seen.hit >= 10) && (seen.not >= 6));
 }
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

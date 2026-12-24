@@ -17,4 +17,5 @@ soakValue += 1(T);
 
 # (5) Hit, and not knocked through a Health Threshold by it (hit-not-knocked). Automatic by default, its Triggered/Automatic button.
 [triggered/hit-not-knocked, 1/round, effect 5]
+requires !hitUncounted;
 adaptation.stacks += 1;

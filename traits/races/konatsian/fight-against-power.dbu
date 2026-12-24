@@ -27,4 +27,5 @@ allow entrusted.tensionCharges;
 # new moment (chat.mjs applyAttackDamage): a stack of Tension, once a Round. Automatic by default, its Triggered/Automatic
 # button.
 [triggered/heavy-hit, 1/round, effect 2]
+requires !hitUncounted;
 tension.stacks += 1;

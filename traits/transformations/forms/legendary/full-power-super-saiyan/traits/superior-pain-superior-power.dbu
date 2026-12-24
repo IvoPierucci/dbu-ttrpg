@@ -23,9 +23,11 @@ surgency += min(3, floor((battlebornstrike.stacks + battleborndodge.stacks + bat
 
 # (3) Hit by an Attacking Maneuver - Damage taken or not: Ki Points 1/4 (rounded up) of your Surgency.
 [triggered/opponent-damage, effect 3]
+requires !hitUncounted;
 ki.value += ceil(surgency / 4);
 
 [triggered/hit-unharmed, effect 3]
+requires !hitUncounted;
 ki.value += ceil(surgency / 4);
 
 # (4) The Power Up, once a Round: a stack of Battle Born spent - Life Points 1/2 of your Surgency, Superior till the end of your turn.

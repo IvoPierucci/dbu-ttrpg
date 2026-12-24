@@ -35,9 +35,9 @@ allow counter.free;
 # (4) Hit, the Damage below the Soak Value that attack met, once an Encounter: the Basic Attack or a Signature Technique out of sequence,
 # buttons on that attack's card - 1 Energy Charge on it, 2 with 6+ stacks of Battle Born (both blocks one effect: one use between them).
 [triggered/hit-below-soak, 1/encounter, outOfSequence, effect 4]
-requires max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) < 6;
+requires !hitUncounted && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) < 6;
 offerChargedOneOf(1, basic-attack, signature-technique);
 
 [triggered/hit-below-soak, 1/encounter, outOfSequence, effect 4]
-requires max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 6;
+requires !hitUncounted && max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) >= 6;
 offerChargedOneOf(2, basic-attack, signature-technique);

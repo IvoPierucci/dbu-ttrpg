@@ -289,6 +289,8 @@ Read from dbu-rpg.com/battlefields/ (Battle Terrain), which the second contribut
     Damage calculation, not on-hit, and apply either way. **Armored** says "Attacking Maneuvers that hit you": with Not hit it does
     not apply (the owner: "ahi dice explicitamente on hit"). An Automatic being-hit block worded "that hit you" takes
     `requires !hitUncounted;` as Armored's does; a Triggered one waits on Hit by itself.
+    As the Damage is dealt (hit-unharmed, hit-not-knocked, hit-below-soak, heavy-hit, opponent-damage), the Moment is told to all: one worded
+    "if you are hit" takes the same `requires`; one worded on the Damage, or on taking none, does not (tests/deal-window.mjs checks each).
   - Fake Out's limits are refused at the declaration and at the second Energy Charge, as a Frozen Turn's Ki Wager is.
 - **Obscured** (the owner, 2026-12-18): the site's new text gives no amount - **2(bT)**, as before. My readings: at one in it, the
   attacker's own base Tier; once only where the attacker is in it too ("or").

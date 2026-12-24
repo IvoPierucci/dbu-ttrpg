@@ -31,6 +31,7 @@ if (!belowThreshold("injured")) {
 }
 # (5) Hit and Damaged by an Opponent's attack, once a Round: Life Points equal to your Insight Modifier.
 [triggered/opponent-damage, 1/round, effect 5]
+requires !hitUncounted;
 life.value += insight.mod;
 
 # (6) Divine Healing below the Injured Health Threshold, once an Encounter: no Divine Ki, its Life Points doubled (chat.mjs divineHealing).

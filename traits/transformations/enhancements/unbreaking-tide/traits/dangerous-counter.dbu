@@ -27,8 +27,10 @@ if (!ownTurn) {
 
 # (3) Hit and not knocked through: an Adversary Action for a Basic Attack at the attacker, no AoE, after theirs.
 [triggered/hit-not-knocked, costs 1 counter, outOfSequence, effect 3]
+requires !hitUncounted;
 maneuverOutOfSequence(basic-attack);
 
 # (4) Once an Encounter, with (3): the Determined State for that attack.
 [triggered/hit-not-knocked, 1/encounter, effect 4]
+requires !hitUncounted;
 enterState(determined, 1, turn);
