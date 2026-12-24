@@ -449,8 +449,8 @@ const PREDICATES = {
   defeatedLockOn: scope => Boolean(scope.context?.defeatedUuid)
     && (scope.data?.parent?.getFlag?.("dbu-ttrpg", "lockOn")?.uuid === scope.context.defeatedUuid),
 
-  /** Ki Multiplier from somewhere else than an effect that always gives it - the sheet's box, until Forms (Power Battery). */
-  kiMultiplied: scope => scope.data?.debug?.kiMultiplier === true,
+  /** Ki Multiplier from somewhere else than an effect that always gives it (Power Battery): a Form in use, or the sheet's box. */
+  kiMultiplied: scope => (scope.data?.debug?.kiMultiplier === true) || (transformationQuestion("inAForm", scope.data?.parent) === true),
 
   /** "While your Ki Points exceed 1/2 of your Maximum Ki Points" - the Maximum of the last preparation (actor-character.mjs `_dbuKiMax`). */
   kiAboveHalf: scope => (Number(scope.data?.ki?.value) || 0) > ((Number(scope.data?.parent?._dbuKiMax ?? scope.data?.ki?.max) || 0) / 2),

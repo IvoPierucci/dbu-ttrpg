@@ -959,8 +959,8 @@ async function runVerb(actor, call, context) {
       const mods = Object.values(actor.system?.attributes ?? {}).map(attribute => Number(attribute?.mod) || 0);
       const amount = Math.max(0, (named === "highest") ? Math.max(0, ...mods) : (Number(actor.system?.attributes?.[named]?.mod) || 0));
       if (!amount) return UNSPENT;
-      const { requestActorUpdate } = await import("../chat.mjs");
-      return requestActorUpdate(inflicted, { "system.ki.value": Math.max(0, (Number(inflicted.system.ki.value) || 0) - amount) });
+      const { reduceKiPoints } = await import("../chat.mjs");
+      return reduceKiPoints(inflicted, amount, { reason: call?.use?.name || actor.name });
     }
 
     case "lifeBelowNextThreshold": {

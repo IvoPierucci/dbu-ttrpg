@@ -2971,6 +2971,7 @@ export function registerTransformationHooks() {
 useTransformationQuestion("inTransformation", (actor, id) => inTransformationOf(actor, String(id ?? "")));
 // The Lines one is of, for what offers them without importing any of this (technique.mjs).
 useTransformationQuestion("linesFor", (actor, file) => linesFor(file, actor?.items));
+useTransformationQuestion("inAForm", actor => inAForm(actor));
 useTransformationQuestion("inFormOrTranscended", actor => inAFormOrTranscended(actor));
 useTransformationQuestion("inEnhancement", actor => transformationsInUse(actor)
   .some(item => (kindOf(fileOf(item)) === "enhancement") && !item.system?.transcended));

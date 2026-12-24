@@ -905,6 +905,7 @@ export const VERBS = Object.freeze({
   inflictedLosesKi: {
     args: [1, 1],
     names: [0],
+    wantsUse: true,
     doc: "Whoever the Moment says gained the Combat Condition (`inflictedUuid`) loses Ki Points equal to the named Attribute's "
        + "Modifier of yours - `highest` for your highest (Archetypal Trickster (5)'s)."
   },

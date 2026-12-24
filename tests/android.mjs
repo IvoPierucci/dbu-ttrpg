@@ -1,0 +1,163 @@
+/**
+ * The Android's Energy Core and Super Regeneration (the owner's check, 2026-12-24): whose effects may take their Ki Points - nobody else's - and
+ * whose may - their own; Power Battery's numbers.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+
+const ROOT = process.argv[2];
+const APP = (process.env.FOUNDRY_APP || String.raw`C:\Program Files\Foundry Virtual Tabletop\resources\app`);
+const appUrl = p => pathToFileURL(path.join(APP, p)).href;
+const modUrl = p => pathToFileURL(path.join(ROOT, "module", p)).href;
+
+globalThis.CONST = {};
+globalThis.foundry = {};
+await import(appUrl("common/primitives/_module.mjs"));
+globalThis.foundry.utils = { ...await import(appUrl("common/utils/_module.mjs")) };
+globalThis.foundry.data = await import(appUrl("common/data/_module.mjs"));
+const { default: DataModel } = await import(appUrl("common/abstract/data.mjs"));
+globalThis.foundry.abstract = { DataModel, TypeDataModel: DataModel };
+globalThis.Handlebars = createRequire(pathToFileURL(path.join(APP, "main.js")))("handlebars");
+globalThis.game = { combat: null, users: { activeGM: null }, settings: { get: () => undefined } };
+globalThis.ui = { notifications: { warn: () => {}, error: () => {}, info: () => {} } };
+globalThis.canvas = { tokens: { placeables: [] } };
+const TRAITS = path.join(ROOT, "traits");
+globalThis.foundry.utils.fetchJsonWithTimeout = async () => JSON.parse(fs.readFileSync(path.join(TRAITS, "index.json"), "utf8"));
+globalThis.fetch = async url => {
+  const file = path.join(TRAITS, String(url).replace("systems/dbu-ttrpg/traits/", ""));
+  if (!fs.existsSync(file)) return { ok: false, status: 404, statusText: "missing" };
+  return { ok: true, status: 200, text: async () => fs.readFileSync(file, "utf8") };
+};
+const { loadTraits, getTrait } = await import(modUrl("effects/traits.mjs"));
+const { default: DBUCharacterData } = await import(modUrl("data/actor-character.mjs"));
+const { compile } = await import(modUrl("effects/parser.mjs"));
+const { PREDICATES } = await import(modUrl("effects/conditions.mjs"));
+await loadTraits();
+
+let failed = 0;
+const check = (label, actual, expected) => {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  if (!ok) failed++;
+  console.log(`${ok ? "ok  " : "FAIL"}  ${label}`);
+  if (!ok) console.log(`        expected ${JSON.stringify(expected)}\n        got      ${JSON.stringify(actual)}`);
+};
+const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
+const CHAT = read("module", "chat.mjs"), USE = read("module", "use-maneuver.mjs"), COMBAT = read("module", "combat.mjs");
+/** One top-level function out of a module, sliced so it can be run. */
+const source = (text, name) => {
+  let at = text.indexOf(`function ${name}(`);
+  if (at < 0) throw new Error(`no ${name}`);
+  if (text.slice(at - 6, at) === "async ") at -= 6;
+  return text.slice(at, text.indexOf("\n}\n", at) + 2);
+};
+
+class ActorStub extends DataModel { static defineSchema() { return {}; } }
+
+/** A Trait's Item as adding it makes one: its script with what was picked, an Option's added between markers. */
+function traitItem(id, n = 0, { option = "", choice = "", optionChoice = "" } = {}) {
+  const trait = getTrait(id), chosen = option ? getTrait(option) : null;
+  return { id: `r${n}`, uuid: `A.r${n}`, type: "racial", name: trait.name, flags: { "dbu-ttrpg": { sourceId: id } },
+    system: { script: [String(trait.script).replaceAll("$choice", choice || "x"),
+      chosen ? `#@ option ${chosen.id} | ${chosen.name}\n${String(chosen.script).replaceAll("$choice", optionChoice || "x")}\n#@ end` : ""].filter(Boolean).join("\n\n"),
+      chosen: chosen ? [{ key: "option", value: chosen.id, label: chosen.name }] : [] } };
+}
+
+/** A Character with these Items, prepared - with those Attribute Scores set on the way, and that share of its Life Points. */
+function being(race, items, { lifeShare = 1, attributes = null, ...more } = {}) {
+  const parent = new ActorStub({}, { strict: false });
+  Object.assign(parent, { type: "character", items, getFlag: () => undefined, uuid: "Actor.b", name: "B" });
+  const progression = attributes ? [{ lvl: 3, stepType: "Attribute Addition", choice: "Attribute Addition", attributes }] : [];
+  const make = life => {
+    const model = new DBUCharacterData({ powerLevel: 10, race, progression, ...more, ...(life === null ? {} : { life: { value: life } }) },
+      { strict: false, parent });
+    parent.system = model;
+    model.prepareBaseData?.();
+    model.prepareDerivedData();
+    return model;
+  };
+  const first = make(null);
+  return (lifeShare === 1) ? first : make(Math.floor(first.life.max * lifeShare));
+}
+const add = (model, key) => Number(model.effects.slots[key]?.add) || 0;
+const blocks = id => compile(getTrait(id).script).program.blocks.filter(b => b.mode !== "passive").map(b => `${b.mode}/${b.moment}`);
+
+const T = await import(modUrl("transformations.mjs"));
+const transformation = (id, more = {}) => ({ id: `t-${id}`, _id: `t-${id}`, uuid: `A.t-${id}`, type: "transformation", name: T.transformationFile(id).name, flags: {},
+  system: { transformationId: id, active: true, grade: 1, mastery: 0, stacks: 1, choices: [], ...more } });
+const awakening = (id, stacks) => [transformation(id, { stacks }), ...T.traitFilesOf(T.transformationFile(id)).map((each, n) => ({ id: `u${n}`, uuid: `A.u${n}`, type: "racial", name: each.name,
+  flags: { "dbu-ttrpg": { sourceId: each.id } }, system: { transformation: `t-${id}`, script: each.script, chosen: [] } }))];
+const core = option => traitItem("energy-core", 1, { option });
+
+// --- Power Battery ---------------------------------------------------------------------------------------------------------------------
+{
+  const of = (items, ki) => being("android", items, { ki: { value: ki } });
+  const none = of([], 5), low = of([core("power-battery")], 5), high = of([core("power-battery")], 1000);
+  const form = of([transformation("super-saiyan-1")], 5), both = of([core("power-battery"), transformation("super-saiyan-1")], 5);
+  const bT = none.baseTierOfPower;
+  check("Power Battery: Ki Multiplier always - the Maximum twice, the Max Capacity half more", [low.ki.max / none.ki.max, low.capacity.max / none.capacity.max], [2, 1.5]);
+  check("(5): Ki Points past the Max Capacity, Combat Rolls and Soak Value 1(bT)", [low.combat.strike - none.combat.strike, high.combat.strike - low.combat.strike, high.combat.dodge - low.combat.dodge, high.soakValue - low.soakValue],
+    [0, bT, bT, bT]);
+  check("(4): in a Form, Ki Multiplier once and Combat Rolls 1(bT) instead of a second", [both.ki.max === form.ki.max, both.capacity.max === form.capacity.max, both.combat.strike - form.combat.strike, both.combat.dodge - form.combat.dodge],
+    [true, true, bT, bT]);
+}
+
+// --- Super Regeneration ----------------------------------------------------------------------------------------------------------------
+{
+  const of = (stacks, lifeShare = 1) => being("majin", [traitItem("rubbery-body", 5), ...(stacks ? awakening("super-regeneration", stacks) : [])], { lifeShare });
+  const none = of(0), one = of(1), two = of(2), hurt = of(2, .4), T1 = none.tierOfPower;
+  const surgency = model => Number(model.effects.slots.surgency?.add) || 0;
+  check("Untiring (2): Surgency Z(T)", [surgency(one) - surgency(none), surgency(two) - surgency(none)], [T1, 2 * T1]);
+  check("Unending (1): one more Triggered/Defeated effect, at 2 Stacks; (2): Rubbery Body (2) doubled while Healthy alone",
+    [add(one, "defeated.uses"), add(two, "defeated.uses"), two.soakValue - hurt.soakValue, two.defenseValue - hurt.defenseValue], [0, 1, T1, T1]);
+  check("Untiring (3), (4): Ki Points on a Healing Surge, Life and Ki Points at the start of the turn", blocks("super-regeneration-untiring"), ["triggered/healing-surge", "triggered/start-of-turn"]);
+  check("(1), and Energy Core's: their Ki Points nobody else's to take", [one.effects.slots["ki.protected"] === true, none.effects.slots["ki.protected"] === true,
+    being("android", [core("infinite-energy")]).effects.slots["ki.protected"] === true, being("android", []).effects.slots["ki.protected"] === true], [true, false, true, false]);
+}
+
+// --- Another's effects on their Ki Points ------------------------------------------------------------------------------------------------
+{
+  const RUNTIME = read("module", "effects", "moments-runtime.mjs");
+  const target = protectedBy => ({ uuid: "T", name: "T", isOwner: true, system: { ki: { value: 30 }, capacity: { spent: 0 }, effects: { slots: protectedBy ? { "ki.protected": true } : {} } } });
+  const world = who => {
+    const writes = (actor, changes) => { for (const [path, value] of Object.entries(changes)) { const parts = path.split("."), last = parts.pop(); parts.reduce((at, part) => (at[part] ??= {}), actor)[last] = value; } };
+    const game = { ui: { notifications: { info: () => {}, warn: () => {} } }, requestActorUpdate: async (actor, changes) => writes(actor, changes), ChatMessage: { create: async () => {}, getSpeaker: () => ({}) } };
+    const reduce = new Function(...Object.keys(game), `${source(CHAT, "reduceKiPoints")}\nreturn reduceKiPoints;`)(...Object.values(game));
+    return { ...game, reduceKiPoints: reduce, fromUuidSync: () => who, areOpponents: () => true, askPlayerChoice: async () => "yes", roundKey: () => "c:1", SCOPE: "dbu-ttrpg", settledNote: async () => {},
+      reduceLifePoints: async (actor, amount) => ({ taken: amount }), payEffectKi: async () => true, canPayKi: () => true, boughtTraits: () => [{ drainsKi: true }], getTrait: () => null, boundTo: () => who, BIND_FLAG: "bind",
+      whoWonClash: () => "challenger", DANCES: { weird: { label: "Weird Dance" } }, CLASH_FLAG: "clash" };
+  };
+  const run = async (name, protectedBy, ...args) => {
+    const who = target(protectedBy), env = world(who);
+    await new Function(...Object.keys(env), `${source(CHAT, name)}\nreturn ${name};`)(...Object.values(env))(...args);
+    return [who.system.ki.value, who.system.capacity.spent];
+  };
+  const user = { name: "U", system: { baseTierOfPower: 2, attributes: { personality: { mod: 5 } }, effects: { slots: { "neoTuffleGenes.parasite": true } } }, items: { get: () => ({ name: "Binding", system: { unique: {} } }) },
+    getFlag: (scope, key) => (key === "inferior") ? { uuid: "T", round: "c:1" } : null };
+  const both = async (name, ...args) => [await run(name, false, ...args), await run(name, true, ...args)];
+  check("Parasitic Biology (3): 2(bT) off an Inferior, none off one protected", await both("parasiteDrain", user, { struck: ["T"] }), [[26, 0], [30, 0]]);
+  check("Genes of a Parasite: three times the Adaptation Points (bT), none off one protected", await both("parasiteGenesFor", user, { result: { strike: { adapted: 3 } } }, [{ uuid: "T" }]), [[12, 0], [30, 0]]);
+  const danced = { getFlag: () => null, setFlag: async () => {} };
+  const dance = async guarded => {
+    const who = target(guarded), env = world(who);
+    await new Function(...Object.keys({ ...env, fromUuidSync: 0 }), `${source(CHAT, "settleDanceModifier")}\nreturn settleDanceModifier;`)(...Object.values({ ...env, fromUuidSync: uuid => (uuid === "U") ? user : who }))(
+      danced, { challengerUuid: "U", defenderUuid: "T", danceEffect: { effect: "weird" } });
+    return [who.system.ki.value, who.system.capacity.spent];
+  };
+  check("Weird Dance: Ki Points and Capacity, the Capacity alone of one protected", [await dance(false), await dance(true)], [[25, 5], [30, 5]]);
+  const squeeze = async guarded => {
+    const who = target(guarded), env = world(who);
+    await new Function(...Object.keys(env), `${source(CHAT, "squeeze")}\nreturn squeeze;`)(...Object.values({ ...env, fromUuidSync: () => user }))({ getFlag: () => ({ binderUuid: "U", itemId: "i" }), setFlag: async () => {} }, { ki: 1, life: 10, volley: false });
+    return who.system.ki.value;
+  };
+  check("Psycho Thread: half the Life Points lost, none off one protected", [await squeeze(false), await squeeze(true)], [25, 30]);
+  check("Tricky Foe (5), Energy Drain, Power Drain: through the same door", [RUNTIME.slice(RUNTIME.indexOf('case "inflictedLosesKi"')).slice(0, 900).includes("return reduceKiPoints(inflicted, amount,"),
+    source(CHAT, "rollEnergyDrain").includes("await reduceKiPoints(target, total,"), source(USE, "drainFrom").includes("await reduceKiPoints(grappled, total,")], [true, true, true]);
+  // Their own to spend: nothing of a payment asks the protection.
+  check("what they spend themselves is theirs: the protection asked where another takes alone", (CHAT.match(/"ki\.protected"/g) ?? []).length + (USE.match(/"ki\.protected"/g) ?? []).length
+    + (read("module", "ki-pools.mjs").match(/ki\.protected/g) ?? []).length, 1);
+}
+
+console.log(failed ? `\n${failed} failing` : "\nall good");
+process.exit(failed ? 1 : 0);

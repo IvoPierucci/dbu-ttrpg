@@ -2130,9 +2130,7 @@ async function parasiteGenesFor(attacker, attack, struck) {
   if ((await askPlayerChoice(attacker, `${attacker.name}: Genes of a Parasite`, [
     { value: "yes", label: `${hit.map(other => other.name).join(", ")}: ${loss} Ki Points lost (1/Round)` }, { value: "no", label: "No" }])) !== "yes") return;
   await requestActorUpdate(attacker, { [`flags.${SCOPE}.parasiteGenesRound`]: roundKey() });
-  for (const other of hit) {
-    await requestActorUpdate(other, { "system.ki.value": Math.max(0, (Number(other.system.ki?.value) || 0) - loss) });
-  }
+  for (const other of hit) await reduceKiPoints(other, loss, { reason: "Genes of a Parasite" });
 }
 
 /**
@@ -6636,13 +6634,8 @@ async function squeeze(message, { ki, life, volley }) {
   await message.setFlag(SCOPE, BIND_FLAG, { ...bind, used: true, volley });
   const { taken } = await reduceLifePoints(target, life, { reason: item.name });
   // Psycho Thread: "they lose Ki Points equal to 1/2 of the amount of Life Points lost."
-  if (taken && boughtTraits(item.system.unique, getTrait).some(trait => trait.drainsKi)
-    && (target.system.effects?.slots?.["ki.protected"] !== true)) {
-    const drained = Math.min(Number(target.system.ki.value) || 0, Math.floor(taken / 2));
-    if (drained) {
-      await requestActorUpdate(target, { "system.ki.value": target.system.ki.value - drained });
-      await settledNote(message, `${target.name} loses ${drained} Ki Points.`);
-    }
+  if (taken && boughtTraits(item.system.unique, getTrait).some(trait => trait.drainsKi)) {
+    await reduceKiPoints(target, Math.floor(taken / 2), { reason: "Psycho Thread" });
   }
 }
 
@@ -21616,9 +21609,10 @@ async function settleDanceModifier(message, clash) {
     return settledNote(message, `${effect.label}: ${target.name} - ${effect.says}${(effect.condition === "compelled") ? ` (${dancer.name})` : ""}.`);
   }
   if (clash.danceEffect.effect === "weird") {
-    await requestActorUpdate(target, { "system.ki.value": Math.max(0, (Number(target.system.ki?.value) || 0) - personality),
-      "system.capacity.spent": (Number(target.system.capacity?.spent) || 0) + personality });
-    return settledNote(message, `${effect.label}: ${target.name} loses Ki Points and Capacity.`);
+    // The Capacity whether or not their Ki Points may be taken (Energy Core (1), Untiring (1): the Ki Points alone).
+    await requestActorUpdate(target, { "system.capacity.spent": (Number(target.system.capacity?.spent) || 0) + personality });
+    await reduceKiPoints(target, personality, { reason: effect.label });
+    return settledNote(message, `${effect.label}: ${target.name} loses Capacity.`);
   }
   return reduceLifePoints(target, personality, { reason: effect.label });
 }
@@ -27747,10 +27741,7 @@ export async function parasiteDrain(actor, context = {}) {
   const target = fromUuidSync(inferior.uuid);
   if (!target) return;
   const drained = (2 + (Number(context.revengeSpent) || 0)) * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
-  const left = Math.max(0, (Number(target.system.ki?.value) || 0) - drained);
-  await requestActorUpdate(target, { "system.ki.value": left });
-  return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
-    content: `<p>${Handlebars.escapeExpression(`Parasitic Biology: ${target.name} loses ${drained} Ki Points.`)}</p>` });
+  return reduceKiPoints(target, drained, { reason: `Parasitic Biology (${actor.name})` });
 }
 
 /**
@@ -42797,7 +42788,8 @@ function defenceFormula(actor, key, attack) {
  * negative, and nothing else does.
  */
 /**
- * Take Ki Points off somebody, and say how many actually came off.
+ * Take Ki Points off somebody - every effect of another Character's goes through here, never a write of its own: some cannot be taken any
+ * (`ki.protected` - Energy Core (1), Untiring (1)) - and say how many actually came off.
  *
  * `reduceLifePoints`'s companion, and the reason it returns a number where that one does
  * not: a rule that hands the loss to somebody else has to know what the loss was. "Regain
@@ -42812,7 +42804,8 @@ function defenceFormula(actor, key, attack) {
 export async function reduceKiPoints(target, amount, { reason = "Ki Point reduction" } = {}) {
   const wanted = Math.max(0, Math.floor(amount));
   if (!wanted) return 0;
-  // Energy Core: "Any Traits, Maneuvers, or effects used by other Characters cannot reduce your Ki Points."
+  // Energy Core (1): "Any Traits, Maneuvers, or effects used by other Characters cannot reduce your Ki Points"; Super Regeneration's Untiring (1):
+  // "cannot reduce or spend".
   if (target.system.effects?.slots?.["ki.protected"] === true) {
     ui.notifications.info(`${target.name}'s Ki Points cannot be reduced by another (${reason}).`);
     return 0;

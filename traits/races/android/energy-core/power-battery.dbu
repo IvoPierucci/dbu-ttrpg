@@ -11,7 +11,7 @@ text: >
 ---
 
 # (4) Ki Multiplier always (actor-character.mjs); none regained through a Ki Surge or Combat Recovery (`kiLocked`). Ki
-# Multiplier from another source - the sheet's own box, until Forms are built - Combat Rolls +1(bT) instead.
+# Multiplier from another source - a Form in use (conditions.mjs kiMultiplied) - Combat Rolls +1(bT) instead.
 [passive]
 attack.kiCost -= 2(T);
 allow kiMultiplier.always;
