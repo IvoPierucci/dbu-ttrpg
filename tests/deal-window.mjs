@@ -18,10 +18,10 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   const cut = name => { const from = CHAT.indexOf(`export function ${name}(`); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2).replace("export ", ""); };
   const label = new Function(`${cut("damageButtonLabel")}\nreturn damageButtonLabel;`)();
   const same = (what, got, wanted) => check(what, JSON.stringify(got) === JSON.stringify(wanted));
-  same("a button for Damage, for none, and for Goblin's; none for one an Ally stood in front of, nor for a Vehicle dealt none",
-    [label({ damage: 5 }, "Blue"), label({ damage: 0 }, "Blue"), label({ damage: 0, goblinDropped: true }, "Blue"), label({ damage: 0, shieldedBy: "Red" }, "Blue"),
-     label({ damage: 0 }, "Car", { vehicle: true }), label({ damage: 3 }, "Car", { vehicle: true }), label(null, "Blue")],
-    ["Deal Damage - Blue", "No Damage - Blue", "Deal Damage - Blue", "", "", "Deal Damage - Car", ""]);
+  same("a button for Damage, for none, and for Goblin's; none for one an Ally stood in front of, nor for a Vehicle dealt none, nor on a card from before it",
+    [label({ damage: 5 }, "Blue"), label({ damage: 0, downThen: false }, "Blue"), label({ damage: 0, goblinDropped: true }, "Blue"), label({ damage: 0, shieldedBy: "Red" }, "Blue"),
+     label({ damage: 0, downThen: false }, "Car", { vehicle: true }), label({ damage: 3 }, "Car", { vehicle: true }), label(null, "Blue"), label({ damage: 0 }, "Blue")],
+    ["Deal Damage - Blue", "No Damage - Blue", "Deal Damage - Blue", "", "", "Deal Damage - Car", "", ""]);
   // Its window only for a choice there is: at none, what answers taking Damage is no choice.
   const held = { "opponent-damage": [], "hit-unharmed": [] };
   const choices = new Function("held", `const DAMAGE_MOMENTS = { taken: ["opponent-damage"], none: ["hit-unharmed"] }, reactiveFor = () => [], answeredWithCounter = () => false,
@@ -77,7 +77,10 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   check("a Duel's loser who chose Not hit answers no hit; its winner has hit nobody",
     ["offerSlimy(", "offerTeamReliance(", "unflinchingWeapon(", "offerBouncyMove(", "offerPhysiqueStrike("]
       .every(name => deal.split("\n").some(row => row.includes(name) && row.includes("if (felt")))
-    && deal.split("\n").some(row => row.includes("if (hits && ") && row.includes("oniBreak(")));
+    && deal.split("\n").some(row => row.includes("if (hits && ") && row.includes("oniBreak("))
+    // Worded on the hit and its Damage both.
+    && ["if (hits) await timePrisonOffer(", "if (felt) await berserkClash(", "if (felt && (revengeGained > 0)", "if ((damage > 0) && hits && armsUser && (armsUser.uuid !== target.uuid) && isCalledShot(attack))",
+      "if ((damage > 0) && felt && armsUser && (armsUser.uuid !== target.uuid) && areOpponents(armsUser, target))"].every(row => deal.includes(row)));
 }
 // The Moments of a hit go to all: every effect answering one that says "hit" `requires !hitUncounted`, one that says the Damage, or none, does not.
 {

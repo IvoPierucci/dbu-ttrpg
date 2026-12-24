@@ -13362,7 +13362,8 @@ export function dealDamageChoices(target, own, attack = null) {
     && ((Number(target.system?.resources?.channeledchaos?.stacks) || 0) > 0);
   // Divine Healing (the user's, 2026-12-10): its own section, only where it is theirs - and only from an Opponent's attack.
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
-  const healing = ((Number(own?.damage) || 0) > 0) && attacker && areOpponents(attacker, target) && divineHealingOpen(target);
+  // "If you are hit by an Attacking Maneuver and take Damage": not a Duel's loser who chose Not hit.
+  const healing = ((Number(own?.damage) || 0) > 0) && (own?.duelHit !== false) && attacker && areOpponents(attacker, target) && divineHealingOpen(target);
   return { before, overkill, incorporeal, cut: unique(cut), taken: unique(taken), none: unique(none), stamina, chaosHalf, healing, left, meets,
     any: !((Number(own?.damage) || 0) > 0) ? Boolean(none.length)
       : (Boolean(before.length || overkill.length || cut.length || taken.length || none.length || stamina) || leaves || incorporeal || chaosHalf || healing) };
@@ -13372,12 +13373,12 @@ export function dealDamageChoices(target, own, attack = null) {
  * The button of one the attack reached, its Wound rolled: "Deal Damage", or "No Damage" where it came to none - a hit all the same, and what
  * answers it (a Basic Attack back, a Clash, a Delayed Technique held, an attack Divine Counter holds) is done as the Damage is dealt. Till
  * 2026-12-24 there was none at 0 Damage, and none of that was heard. "": no button - an Ally stood in front of them (the Intervene has its
- * own), or a Vehicle, which has nothing answering a hit.
+ * own), a Vehicle, which has nothing answering a hit, or a card from before that (no `downThen`), long over.
  */
 export function damageButtonLabel(own, name, { vehicle = false } = {}) {
   if (!own || own.shieldedBy) return "";
   if (((Number(own.damage) || 0) > 0) || own.goblinDropped) return `Deal Damage - ${name}`;
-  return vehicle ? "" : `No Damage - ${name}`;
+  return (vehicle || (own.downThen === undefined)) ? "" : `No Damage - ${name}`;
 }
 
 /**
@@ -45455,7 +45456,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   }
   // Cerealian-Raised (2): "If you hit an Opponent with a Called Shot and deal Damage, they gain a stack of the Broken Combat Condition until
   // the start of your next turn" - once a Round.
-  if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid) && isCalledShot(attack)) {
+  if ((damage > 0) && hits && armsUser && (armsUser.uuid !== target.uuid) && isCalledShot(attack)) {
     await cerealianBroken(armsUser, target);
   }
   // Vampire (6): Damage dealt - the Bite Attack offered.
@@ -45543,16 +45544,16 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     // Neo-Tuffle Genes (2): the Basic Attack back at them, offered on this card.
     if (areOpponents(target, armsUser)) offerNeoTuffleStrike(message, target, armsUser);
     // Time Prison: a Time-Skipped Signature Technique's hit - its Clash, asked.
-    if (landed) await timePrisonOffer(armsUser, target, attack);
+    if (hits) await timePrisonOffer(armsUser, target, attack);
     // Dark Saiya Power (4): a Saiyan's Physical Attack - the Clash into Berserk, asked.
-    await berserkClash(target, armsUser, attack);
+    if (felt) await berserkClash(target, armsUser, attack);
     // Ruler (2): "If one of your Minions hits an Opponent and deals Damage, gain a stack of Overwhelm" - for its Master.
     const ruler = isMinion(armsUser) ? game.actors?.get(masterOf(armsUser)) : null;
     // Ruler (2) is its Master's, not the Minion's own: any hit, an Absolute miss too.
     if (ruler && areOpponents(armsUser, target)) await answerFor(ruler, "minion-damage", { minionUuid: armsUser.uuid });
     // Parasitic Biology (4): "regain 3(bT) Ki Points for each Revenge Point you gained as a result of that Attacking Maneuver".
     const revengeGained = (Number(target.system.resources?.revengepoints?.stacks) || 0) - revengeBefore;
-    if ((revengeGained > 0) && target.isOwner && (target.system.effects?.slots?.["parasite.kiPerRevenge"] === true)) {
+    if (felt && (revengeGained > 0) && target.isOwner && (target.system.effects?.slots?.["parasite.kiPerRevenge"] === true)) {
       await target.update({ "system.ki.value": Math.min(Number(target.system.ki?.ceiling ?? target.system.ki?.max) || 0,
         (Number(target.system.ki?.value) || 0) + revengeGained * 3 * Math.max(1, Number(target.system.baseTierOfPower) || 1)) });
     }
@@ -45583,7 +45584,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   }
   // Divine Judgement: hit and Damage taken from an Opponent - offered on the card, with the other Out-of-Sequence Maneuvers. Divine Healing:
   // ticked in the Damage window (the user's, 2026-12-10), used now the Damage is taken.
-  if ((damage > 0) && struck && armsUser && (armsUser.uuid !== target.uuid) && areOpponents(armsUser, target)) {
+  if ((damage > 0) && felt && armsUser && (armsUser.uuid !== target.uuid) && areOpponents(armsUser, target)) {
     offerDomainAfterDamage(message, target, armsUser, damage);
     if (divineHealing && divineHealingOpen(target)) await takeOutOfSequence(message, target, divineHealingOffer(target));
   }
