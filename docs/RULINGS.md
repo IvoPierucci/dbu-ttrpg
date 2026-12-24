@@ -529,8 +529,9 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
     reading); on the Form in use, a Stage asking a higher Tier than it still has its 2 lower.
 - **New Level of Power and Evolved Stages** (the owner's, 2026-12-24): an Evolved Stage is the Form as such, joined to it - "not two Transformations at once, a single one with the
   Evolved Stage's effects added". So a Form with its Evolved Stages is not "used in conjunction with another": New Level of Power on either passes their Stress Test by itself, and Narrative
-  Transformation (1) needs none for the Form it chose. *My readings:* the same to remain in it ("any Stress Tests for that Transformation"); entering a Form from another is not in
-  conjunction either, as the one left is not in the sum; Legend Realized is doubled where the Form or a Stage entered with it is the one with New Level of Power.
+  Transformation (1) needs none for the Form it chose. The same to remain in it ("any Stress Tests for that Transformation"), and entering a Form from another, as the
+  one left is not in the sum (both confirmed). Its doubling of Legend Realized "upon entering that Transformation": whichever of them has New Level of Power, entered together or an Evolved
+  Stage on the Form in use (the owner's).
 - **Evolved Stages and Scaling** (the owner's reading of the Evolved Stages page, 2026-12-11): "it is applied atop the Transformation
   accounting for the Scaling Aspect" - beneath an Evolved Stage there are **no Higher Scales to choose**: its Original Form counts at
   the highest it may have (its Scaling level, up to the Tiers of Power you exceed its original Requirement by) - its bonuses, and

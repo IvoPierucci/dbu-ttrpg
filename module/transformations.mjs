@@ -2069,6 +2069,14 @@ function newLevelPasses(list) {
 }
 
 /**
+ * New Level of Power, a Form's: "double any Life and Ki Points regained through Legend Realized upon entering that Transformation" - the Form in use
+ * with its Evolved Stages one Transformation: whichever of them has it, one entered on the Form in use too (the owner's, 2026-12-24).
+ */
+export function formDoubled(actor) {
+  return transformationsInUse(actor).some(each => each.system?.newLevel && ["form", "evolved"].includes(kindOf(fileOf(each))));
+}
+
+/**
  * The Stress Test Requirement of those in use now - for a Stress Test to remain in them (one forced on failing a Steadfast Check, Straining's).
  */
 export function stressRequirementInUse(actor) {
