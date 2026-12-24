@@ -300,6 +300,16 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-24 (Ivo's Claude):** in 0.3.78. **The site's second rules update** (above; readings in docs/RULINGS.md) and a long review of it, with what it found older. Played in the simulator, untested in Foundry -
+  a table with two players and a GM connected is what is left to try, Power Flare above all. For whoever writes code:
+  - `tests/scope.mjs` runs ESLint over `module/`: a name used where it is not in reach fails there, not at the table.
+  - Another's effect on somebody's Ki Points goes through `reduceKiPoints` alone (Energy Core, Untiring); `tests/android.mjs` lists the few other writes and fails on a new one.
+  - Life Points stop at `life.min`, below 0 for Survivor, not at 0; "they are Defeated" takes them there (`lifeToDefeat`).
+  - What a Strike is worth against one of its targets is `strikeWorth` / `strikeAgainst`, never `strike.total`; one made anew that hit is its line's own (`restruck`).
+  - What a hit asks and gives is answered once, on its card (`hitAnswer`): Opponents for `hit-opponent`, everybody for the new Moment `hit-character`. A question added to `hitQuestions` goes in `answerHitNow` too,
+    in the same half: what needs an Opponent hit, or what making the attack is enough for.
+  - What ends or is paid as an attack is concluded goes in `frozenTurnAfterAttack`, once a card (`chargesTaken`); a copy of an attack resets what the four others reset.
+  - A mark of a use out of a Combat ("none:0", "none") is given back by the Settings' buttons (`looseUses`): a flag of that shape that is no use must be named there.
 - **2026-12-23 (Ivo's Claude):** in 0.3.77. A review of everything since 0.3.76 (the commits "Found reviewing"). For whoever writes code: who suffers from a Combat Condition, for whose effect, is asked with
   `suffers(who, id, by)` (effects/conditions.mjs), which heeds Heart of Courage; Items of a duplicate or a Fission's half have the same ids, so `grantedBy` across characters names a twin's too.
 - **2026-12-23 (Ivo's Claude):** in 0.3.77. the Add a Transformation window, from the owner's pick of the mockups (the site's Transformation Catalog menu, small, no description, no images): transformation-menu.mjs. An

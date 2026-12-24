@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.78
+
 The site's rules update of December 2026, its texts taken from the site:
 
 - Optional Rules: **Full Power Start**, new - as a Combat Encounter begins, its card offers the Transformation Maneuver to each character with a Form or an Enhancement. **Greater Enhancement** is
