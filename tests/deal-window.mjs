@@ -32,7 +32,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   held["opponent-damage"] = []; held["hit-unharmed"] = [{ blockId: "b" }]; seen.push(any(0));
   same("dealt at a click, or its window: nothing held; what answers taking Damage, at none and at some; what answers taking none", seen, [false, false, false, true, true]);
   check("a Power Duel's Shaken once: at no Damage as the Wound is settled, else as it is dealt",
-    CHAT.includes("if (attacker && attack.powerDuel && ((Number(own.damage) || 0) > 0)) await powerDuelShaken(attacker, target);"));
+    CHAT.includes("if (attacker && attack.powerDuel && !own.duelShaken) await powerDuelShaken(attacker, target);"));
 }
 // Several offers made at once are all on the card (found the same day): each waits for the one before to be written.
 {
@@ -43,6 +43,34 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     { messages: { get: () => card } });
   await Promise.all(["Flow of Combat", "Slimy Consistency", "Genie"].map(name => offer("card", name)));
   check("three offers at once: all three, in order", JSON.stringify(list) === JSON.stringify(["Flow of Combat", "Slimy Consistency", "Genie"]));
+}
+// What was dealt stays dealt, whatever copy of the attack is written after it - and the Damage is not taken again from it.
+{
+  const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2).replace("export ", ""); };
+  const kept = new Function(`${cut("export function dealtKept(")}\nreturn dealtKept;`)();
+  const of = (...targets) => ({ result: { wound: { total: 9 }, targets } }), line = (uuid, more = {}) => ({ uuid, damage: 10, ...more });
+  const same = (what, got, wanted) => check(what, JSON.stringify(got) === JSON.stringify(wanted));
+  same("two of an area at once: both dealt, each as it left it",
+    kept(of(line("A", { applied: true, damage: 4 }), line("B")), of(line("A"), line("B", { applied: true }))).result.targets,
+    [line("A", { applied: true, damage: 4 }), line("B", { applied: true })]);
+  const again = of(line("A", { damage: 3 }));
+  same("a Re-do Wound changes who has not; an attack not rolled yet, or none on the card, written as it is",
+    [kept(of(line("A")), again) === again, kept({ result: { targets: [line("A", { applied: true })] } }, again) === again, kept(undefined, again) === again], [true, true, true]);
+  same("one who stepped in, the same", kept({ interventions: [{ uuid: "C", allyUuid: "A", outcome: { applied: true } }] },
+    { interventions: [{ uuid: "C", allyUuid: "A", outcome: { damage: 5 } }] }).interventions, [{ uuid: "C", allyUuid: "A", outcome: { applied: true } }]);
+  check("written one after another; its Damage not taken by one who has",
+    CHAT.includes("await message.setFlag(SCOPE, ATTACK_FLAG, dealtKept(message.getFlag(SCOPE, ATTACK_FLAG), attack));")
+    && CHAT.includes("if (!own || own.applied || dealtAlready(message, target.uuid)) return;"));
+}
+// Its button left for later: what was so as the Wound was rolled. And a Duel's: neither its winner's "if you hit" nor, Not hit chosen, its loser's.
+{
+  const deal = CHAT.slice(CHAT.indexOf("async function applyAttackDamage("), CHAT.indexOf("await techniqueAfterDamage(message, attack, attacker, target"));
+  check("Defeated by another since: no Death intent; none dealt is not what Defeated them", deal.includes("if (wasDefeated && (own.downThen ?? (damage > 0)) && armsUser")
+    && deal.includes("...(((damage > 0) || own.goblinDropped) ? { [`flags.${SCOPE}.lastAttackDamage`]"));
+  check("a Duel's loser who chose Not hit answers no hit; its winner has hit nobody",
+    ["offerSlimy(", "offerTeamReliance(", 'answerFor(target, "hit-unharmed"', 'answerFor(target, "hit-not-knocked"', "unflinchingWeapon(", "offerBouncyMove(", "offerPhysiqueStrike("]
+      .every(name => deal.split("\n").some(row => row.includes(name) && row.includes("if (felt")))
+    && deal.split("\n").some(row => row.includes("if (hits && ") && row.includes("oniBreak(")));
 }
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

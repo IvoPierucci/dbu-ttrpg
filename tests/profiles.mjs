@@ -569,7 +569,7 @@ check("Sweeping's doubled Diminishing Defense is applied",
   // Both helpings land in one write off one reading of the character. Two updates each
   // doing their own read-and-add is how a number raised twice ends up raised once.
   check("the second helping rides with the Damage in a single write",
-    /await target\.update\(\{[^]{0,400}"system\.diminishingDefense"/.test(CHAT), true);
+    /await target\.update\(\{[^]{0,800}"system\.diminishingDefense"/.test(CHAT), true);
 
   // The rule is written against the Base Tier, and its own parameter says so. It was
   // being handed the current Tier, so a Transformation inflated it.

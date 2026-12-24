@@ -9,6 +9,9 @@ What each version brought, in broad strokes. Every change is described in its co
   taking no Damage, answers - Genie, Powerful Physique, Slimy Consistency, Bio-Suit, Divine Flex, a Technique's Clashes, a Delayed Technique
   left waiting, the attack Divine Counter or Punisher Guard is holding... Without a button, none of it was heard.
 - **Several Out-of-Sequence offers at once** are all on the card: made in the same moment, only the last one was left.
+- Two targets of one attack taking their **Damage** at the same time no longer gives one of them the Deal Damage button back.
+- **Duels**: the loser who chose Not hit is offered nothing for being hit once the Damage is dealt, and the winner nothing for hitting (Oni-Raised,
+  Heran-Raised, Multiple Arms, Express Ticket, Deadly Drop...), as the rule says.
 
 ## 0.3.78
 

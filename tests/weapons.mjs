@@ -594,7 +594,7 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
   check("a Signature Technique asks no Weapon without Weapon Assisted",
     USE.includes('&& !(declared.advantages ?? []).includes("weapon-assisted");'), true);
   check("Spiked answers only an Unarmed blow",
-    CHAT.includes('if (attacker && struck && (attack.foundation === "physical")\n    && (!attack.weapon || attack.weapon.unarmed)) {'), true);
+    CHAT.includes('if (attacker && felt && (attack.foundation === "physical")\n    && (!attack.weapon || attack.weapon.unarmed)) {'), true);
 }
 
 // --- Flexible, Transforming, Variable ---------------------------------------------------------------

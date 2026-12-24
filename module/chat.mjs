@@ -395,14 +395,14 @@ function applyRequest(request) {
       return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result, targets: replaceTarget(attack, request.uuid, changes) } });
     }
     // One line of an attack, or one who stepped in, written onto the card as it stands - not over it with the attack as somebody read it before.
-    case "attackPart": {
+    case "attackPart": return queuedEdit(`attack:${request.messageId}`, async () => {
       const card = game.messages.get(request.messageId);
       const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
       if (!attack) return;
       return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack,
         ...(request.intervention ? { interventions: [...interventions(attack), request.intervention] } : {}),
         ...(request.changes ? { result: { ...attack.result, targets: replaceTarget(attack, request.uuid, request.changes) } } : {}) });
-    }
+    });
     // What the one hit spent on being hit, in Apply effects (applyHitSpends): on their line, the Damage Category worked out again.
     case "hitSpend": {
       const card = game.messages.get(request.messageId);
@@ -835,11 +835,34 @@ async function applyScan(messageId, scan) {
   await message.setFlag(SCOPE, SCAN_FLAG, scan);
 }
 
-/** Write a resolved attack back onto its message. */
+/**
+ * What was dealt since `attack` was read off its card, kept: a target's line, or one who stepped in, `applied` on the card stays as it is there. The
+ * attack is written whole by whoever changes it, from what they read as they began - a window open, two of an area dealing theirs in the same
+ * seconds, a Re-do Wound - and it gave the other their Deal Damage back, its Damage to be taken twice (found 2026-12-24).
+ */
+export function dealtKept(now, attack) {
+  const dealt = (now?.result?.wound ? (now.result.targets ?? []) : []).filter(line => line.applied);
+  const stepped = (now?.interventions ?? []).filter(line => line.outcome?.applied);
+  if (!attack || (!dealt.length && !stepped.length)) return attack;
+  return { ...attack,
+    ...((dealt.length && attack.result?.targets) ? { result: { ...attack.result,
+      targets: attack.result.targets.map(line => (line.applied ? line : (dealt.find(each => each.uuid === line.uuid) ?? line))) } } : {}),
+    ...((stepped.length && attack.interventions) ? { interventions: attack.interventions.map(line => (line.outcome?.applied ? line
+      : (stepped.find(each => (each.uuid === line.uuid) && (each.allyUuid === line.allyUuid)) ?? line))) } : {}) };
+}
+
+/** Write a resolved attack back onto its message: one write after another, over what was dealt meanwhile (dealtKept). */
 async function applyAttack(messageId, attack) {
-  const message = game.messages.get(messageId);
-  if (!message) return;
-  await message.setFlag(SCOPE, ATTACK_FLAG, attack);
+  return queuedEdit(`attack:${messageId}`, async () => {
+    const message = game.messages.get(messageId);
+    if (!message) return;
+    await message.setFlag(SCOPE, ATTACK_FLAG, dealtKept(message.getFlag(SCOPE, ATTACK_FLAG), attack));
+  });
+}
+
+/** Whether this one has taken an attack's Damage by now, whatever the copy of the attack in hand says: dealt from another window or client. */
+function dealtAlready(message, uuid) {
+  return Boolean(targetResult(message?.getFlag?.(SCOPE, ATTACK_FLAG) ?? null, uuid)?.applied);
 }
 
 /** Write a Moment card's state back onto its message. */
@@ -13516,6 +13539,7 @@ async function dealDamageWindow(message, target, attack) {
     rejectClose: false
   });
   if (!chosen || (typeof chosen !== "object")) return;
+  if (dealtAlready(message, target.uuid)) return ui.notifications.info(`${target.name} has taken this Damage already.`);
   // Before the Damage first: spent, and the Damage nothing - Incorporeal's too; or halved (Undying Determination) - each kept on their line,
   // as it was answered.
   for (const blockId of chosen.before) await spendTriggeredEffect(target, blockId);
@@ -24730,9 +24754,11 @@ function offerTornadoStrike(message, attack, spinner, why) {
   if (!spinningOf(spinner) || (attack.attackerUuid === spinner.uuid)) return;
   // "If an Opponent misses you".
   if (!areOpponents(spinner, fromUuidSync(attack.attackerUuid ?? ""))) return;
+  // Once a card: an Absolute Attack that missed, and then dealt none.
+  if ((message.getFlag(SCOPE, OOS_OFFERS_FLAG) ?? []).some(offer => offer.grants?.spinning && (offer.actorUuid === spinner.uuid))) return;
   requestEdit(message, { type: "offer", offer: { actorUuid: spinner.uuid, actorName: spinner.name, maneuverId: "basic-attack",
     maneuverName: "Basic Attack", targetUuid: attack.attackerUuid, reason: `${spinningOf(spinner).name} - ${why}`,
-    grants: { profileChoices: ["launching", "sweeping", "elementalWind"] } } });
+    grants: { spinning: true, profileChoices: ["launching", "sweeping", "elementalWind"] } } });
 }
 
 /**
@@ -37338,9 +37364,11 @@ async function techniqueAfterDamage(message, attack, attacker, target, { damage,
   const ranks = id => featureRanks(tech.features, id);
   // Each of these names "an Opponent" (Lead Up's chain too): an Ally caught by it is left out (allies.mjs).
   const landed = own.hit && !isAbsoluteMiss(own) && areOpponents(target, attacker);
+  // What is worded "when you hit an Opponent": not the winner of a Duel's (Hitting in Duels).
+  const hits = landed && !(attack.duelLosers ?? []).includes(target.uuid);
   const said = [];
 
-  if (landed && (attacker.system.lastManeuver?.messageId === message.id)) {
+  if (hits && (attacker.system.lastManeuver?.messageId === message.id)) {
     await requestActorUpdate(attacker, { "system.lastManeuver.hit":
       [...new Set([...(attacker.system.lastManeuver.hit ?? []), target.uuid])] });
   }
@@ -37381,7 +37409,7 @@ async function techniqueAfterDamage(message, attack, attacker, target, { damage,
     }
   }
 
-  if (landed && has("express-ticket")) {
+  if (hits && has("express-ticket")) {
     await postMightClash(attacker, target, {
       maneuverName: "Express Ticket",
       reason: `${attack.maneuverName} · win, move up to your Boosted Speed and take ${target.name} with you.`,
@@ -37401,12 +37429,12 @@ async function techniqueAfterDamage(message, attack, attacker, target, { damage,
 
   const grapple = attacker.system.grapple ?? {};
   const up = Math.max(0, Number(attacker.system.battlefield?.highEnvironment) || 0);
-  if (landed && has("deadly-drop") && (grapple.role === "grappler") && up && (up < 4)) {
+  if (hits && has("deadly-drop") && (grapple.role === "grappler") && up && (up < 4)) {
     said.push(`Deadly Drop is open: bring ${target.name} down from the High Environment.`);
     await postDeadlyDrop(attack, attacker, target, up);
   }
 
-  if (landed && tech.weather && (target.uuid === attack.targetUuid)) {
+  if (hits && tech.weather && (target.uuid === attack.targetUuid)) {
     said.push(`Weather Calling: ${tech.weather.name} (${tech.weather.tier}) in a Sphere centred on `
       + `${target.name} - set it on Battlefields.`);
   }
@@ -42154,7 +42182,10 @@ async function rollAttackWoundWork(message, attack) {
       ...attack,
       ...(absorbed ? { absorbed } : {}),
       interventions: settledInterventions,
-      result: { ...attack.result, wound, targets: settledTargets }
+      // As it is worked out, for when the Damage is dealt - maybe long after: who was Defeated already (deathByAttack), and whom a Power Duel that
+      // dealt none has Shaken already (below).
+      result: { ...attack.result, wound, targets: settledTargets.map(line => ({ ...line, downThen: Boolean(fromUuidSync(line.uuid)?.system?.defeated),
+        ...((attack.powerDuel && line.hit && !((Number(line.damage) || 0) > 0)) ? { duelShaken: true } : {}) })) }
     }
   });
 
@@ -45193,7 +45224,7 @@ async function drainOnDamage(target, lifeLost) {
 
 async function applyAttackDamage(message, target, attack, { damageOverride = null, absorbed = 0, divineHealing = false, lineMarks = {} } = {}) {
   const own = targetResult(attack, target.uuid);
-  if (!own || own.applied) return;
+  if (!own || own.applied || dealtAlready(message, target.uuid)) return;
   // Off-Guard: its Guard Down "against this Attacking Maneuver" - put on by its Clash (settleOffGuard), off once its Damage is dealt.
   const offGuarded = (attack.offGuardLosers ?? []).includes(target.uuid);
   if (offGuarded && (attack.offGuardSet ?? []).includes(target.uuid)) await (await import("./conditions.mjs")).setCondition(target, "guard-down", 0);
@@ -45204,6 +45235,11 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // through a Health Threshold with an Absolute Attack, treat it still as if it was done through your Attacking Maneuver": knockedFor reads
   // neither.
   const struck = Boolean(own.hit) || isAbsoluteMiss(own);
+  // Hitting in Duels, for what is worded on the hit and not on the Damage: "the winner of a Duel does not count this Attacking Maneuver as having hit
+  // an Opponent" (`hits`, its maker's "if you hit"), "but the loser may choose" (`felt`, theirs and their Allies' "if you are hit" - Not hit, chosen).
+  const duelLoser = (attack.duelLosers ?? []).includes(target.uuid);
+  const hits = Boolean(own.hit) && !isAbsoluteMiss(own) && !duelLoser;
+  const felt = struck && !(duelLoser && (own.duelHit === false));
   // Delayed: "instead of your Opponent taking any Damage, keep a record of the Dice Score of your
   // Wound Roll and apply a stack of Imminent to the target(s)".
   // Not for an Ally caught by it: "your Opponent".
@@ -45258,7 +45294,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Multiple Arms: "[1/Round, Triggered] If you hit an Opponent with a Physical Attack, apply additional stack(s)
   // of Diminishing Defense ..." - offered, below, for the attacker to apply or keep for a later hit this Round.
   const armsUser = fromUuidSync(attack.attackerUuid);
-  const arms = Boolean(armsUser) && (armsUser.uuid !== target.uuid) && own.hit && !isAbsoluteMiss(own)
+  const arms = Boolean(armsUser) && (armsUser.uuid !== target.uuid) && hits
     && (attack.foundation === "physical") && armsHitOpen(armsUser)
     // "If you hit an Opponent with a Physical Attack" - not an Ally (allies.mjs).
     && areOpponents(target, armsUser);
@@ -45308,8 +45344,9 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     "system.life.value": lifeAfter,
     // An attack's, not their own doing (Revenge Bomber's).
     [`flags.${SCOPE}.ownDefeat`]: false,
-    // What it dealt, and when - Karyon Core (2)'s "dealt Damage exceeding 1/3 of your Maximum Life Points".
-    [`flags.${SCOPE}.lastAttackDamage`]: { damage: Number(damage) || 0, round: roundKey() },
+    // What it dealt, and when - Karyon Core (2)'s "the Attacking Maneuver that Defeated you dealt Damage exceeding 1/3 of your Maximum Life
+    // Points": one that dealt none Defeated nobody, but Goblin's.
+    ...(((damage > 0) || own.goblinDropped) ? { [`flags.${SCOPE}.lastAttackDamage`]: { damage: Number(damage) || 0, round: roundKey() } } : {}),
     ...(doubled
       ? {
         "system.diminishingDefense":
@@ -45377,9 +45414,9 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     offerElasticLaunch(message, attack, target);
   }
   // Slimy Consistency (3): a Physical Attack's hit for no Damage - the Grapple, the Basic Attack, or a Might Clash for their Weapon.
-  if (struck && (damage <= 0) && armsUser && (armsUser.uuid !== target.uuid)) offerSlimy(message, attack, target, armsUser);
+  if (felt && (damage <= 0) && armsUser && (armsUser.uuid !== target.uuid)) offerSlimy(message, attack, target, armsUser);
   // Team Reliance (3): hit - the Basic Attack at its maker for each adjacent Ally of theirs holding it, once a Round.
-  if (struck) offerTeamReliance(message, attack, target);
+  if (felt) offerTeamReliance(message, attack, target);
   // Retractable Limbs (3): an Opponent's Called Shot avoided, or for no Damage - the Basic Attack, out of sequence, once a Round.
   if ((damage <= 0) && armsUser && (armsUser.uuid !== target.uuid) && isCalledShot(attack)
     && (target.system?.effects?.slots?.["retractable.counter"] === true) && (target.getFlag?.(SCOPE, "retractableRound") !== roundKey())
@@ -45424,7 +45461,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Mimicry of Bestial Hunger (2), Resilience (2), Rending Claws (3).
   if (own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) await pseudoAfterHit(message, armsUser, target, damage, knockedFor);
   // Oni-Raised (2): an Opponent hit, Injured or worse - the Might Clash, asked.
-  if (own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) await oniBreak(armsUser, target);
+  if (hits && armsUser && (armsUser.uuid !== target.uuid)) await oniBreak(armsUser, target);
   // Saiyan-Raised (4): Damage from an Opponent's attack - the Basic Attack out of sequence, Superior for it, once an Encounter.
   if ((damage > 0) && struck && armsUser && (armsUser.uuid !== target.uuid)
     && (target.system?.effects?.slots?.["saiyanRaised.strike"] === true) && (target.getFlag?.(SCOPE, "saiyanStrikeEncounter") !== (game.combat?.id ?? "none"))
@@ -45435,7 +45472,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   }
   // Heran-Raised (2), (3): an Opponent hit with an Ally beside them - that Ally's Movement; knocked through - an Ally beside you, the
   // Basic Attack at them.
-  if (struck && armsUser && (armsUser.uuid !== target.uuid)) heranOffers(message, armsUser, target, knockedFor, { landed: Boolean(own.hit) && !isAbsoluteMiss(own) });
+  if (struck && armsUser && (armsUser.uuid !== target.uuid)) heranOffers(message, armsUser, target, knockedFor, { landed: hits });
   // Majin-Raised (4): "If you fail to hit an Opponent with an Attacking Maneuver" - the Clash, asked.
   if ((!own.hit || isAbsoluteMiss(own)) && armsUser && (armsUser.uuid !== target.uuid)) await majinRaisedMiss(armsUser, target);
   // Fangs' Venomous: Damage dealt by the Bite Attack - a Clash (Corporeal), asked, twice an Encounter.
@@ -45445,28 +45482,29 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   if (struck && (damage <= 0) && armsUser && (armsUser.uuid !== target.uuid)) offerAngelicCounter(message, target, armsUser);
   // Raised Gravity (2): hit, the Damage brought to 0.
   if (struck && (damage <= 0) && armsUser && (armsUser.uuid !== target.uuid)) offerGravityTechnique(message, target, armsUser);
-  // Death: "If you are the target of an Attacking Maneuver while Defeated, treat the intent as if it was Death."
-  if (wasDefeated && armsUser && (armsUser.uuid !== target.uuid)) await deathByAttack(target);
+  // Death: "If you are the target of an Attacking Maneuver while Defeated, treat the intent as if it was Death." Not Defeated by another
+  // since its Wound was rolled, its button left for later.
+  if (wasDefeated && (own.downThen ?? (damage > 0)) && armsUser && (armsUser.uuid !== target.uuid)) await deathByAttack(target);
   // "If you are hit by an Attacking Maneuver and take no Damage" - Bio-Suit's.
-  if (struck && (damage <= 0)) await answerFor(target, "hit-unharmed", { attackerUuid: attack?.attackerUuid ?? "" });
+  if (felt && (damage <= 0)) await answerFor(target, "hit-unharmed", { attackerUuid: attack?.attackerUuid ?? "" });
   // Genetic Survivor (Artificial Warrior): hit, and "the Damage from that Attacking Maneuver (if any) does not knock you through a Health
   // Threshold".
-  if (struck && !knockedThrough) await answerFor(target, "hit-not-knocked", { attackerUuid: attack?.attackerUuid ?? "", damage: Math.max(0, Number(damage) || 0) });
+  if (felt && !knockedThrough) await answerFor(target, "hit-not-knocked", { attackerUuid: attack?.attackerUuid ?? "", damage: Math.max(0, Number(damage) || 0) });
   // Hit, and "the amount of Damage you receive (if any) is below your Soak Value (including any modifications that occur during that
   // Maneuver)" - the Soak this attack met (Directed Wrath (4)'s); offers it makes go on this card.
-  if (struck && (damage < (Number(own.soak ?? target.system.soakValue) || 0))) {
+  if (felt && (damage < (Number(own.soak ?? target.system.soakValue) || 0))) {
     await answerFor(target, "hit-below-soak", { attackerUuid: attack?.attackerUuid ?? "", cardId: message?.id ?? "" });
   }
   // Unflinching Resilience (2): by an Armed Attack with a Physical Weapon - that Weapon's Life Points, by their Soak Value.
-  if (struck && (damage <= 0)) await unflinchingWeapon(message, attack, armsUser, target);
+  if (felt && (damage <= 0)) await unflinchingWeapon(message, attack, armsUser, target);
   // Rubbery Body: hit with a Physical Attack, the one hit moved.
-  if (struck && (attack.foundation === "physical")) {
+  if (struck && !duelLoser && (attack.foundation === "physical")) {
     offerRubberyMove(message, armsUser, target, { stretched: Boolean(attack.stretched) });
   }
   // Bouncy Physique: hit, the Damage worked out - moving away.
-  if (struck) offerBouncyMove(message, target, armsUser);
+  if (felt) offerBouncyMove(message, target, armsUser);
   // Powerful Physique: hit by it, the Basic Attack back once it is done.
-  if (struck && armsUser && (armsUser.uuid !== target.uuid)) offerPhysiqueStrike(message, target, armsUser);
+  if (felt && armsUser && (armsUser.uuid !== target.uuid)) offerPhysiqueStrike(message, target, armsUser);
   // Boom: "Apply a stack of Broken to the Character(s) that take Damage from this Attacking Maneuver" - one a stack of
   // Tension spent.
   if ((damage > 0) && !isAbsoluteMiss(own) && attack.boom?.condition && (Number(attack.boom.stacks) > 0)) {
@@ -45706,7 +45744,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Spiked: "When you are struck by an Unarmed Physical Attack from an Opponent on an
   // adjacent Square to you." Struck is hit, whatever it dealt; Physical is its Foundation; and
   // Unarmed is made with no Weapon. The adjacent Square is the table's, so the card asks it.
-  if (attacker && struck && (attack.foundation === "physical")
+  if (attacker && felt && (attack.foundation === "physical")
     && (!attack.weapon || attack.weapon.unarmed)) {
     await postGearSpikes(target, attacker);
   }
@@ -45728,17 +45766,17 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     await techniqueAfterDamage(message, attack, attacker, target, { damage, own, knockedThrough });
   }
   // One it dealt none to is Shaken already, as the Wound was settled.
-  if (attacker && attack.powerDuel && ((Number(own.damage) || 0) > 0)) await powerDuelShaken(attacker, target);
-  // A Defeat held for the attack (Final Chance's, Lifeless Weapon (4)'s on a Basic Attack too), once the last of its targets has taken what it did.
-  if (attacker && !damageToCome(attack, target.uuid)) await releaseHeldDefeat(attacker, message);
-
-  requestEdit(message, {
+  if (attacker && attack.powerDuel && !own.duelShaken) await powerDuelShaken(attacker, target);
+  await requestEdit(message, {
     type: "attack",
     attack: {
       ...attack,
       result: { ...attack.result, targets: replaceTarget(attack, target.uuid, { applied: true, ...lineMarks }) }
     }
   });
+  // A Defeat held for the attack (Final Chance's, Lifeless Weapon (4)'s on a Basic Attack too), once the last of its targets has taken what it did -
+  // by the card as it is now.
+  if (attacker && !damageToCome(message.getFlag?.(SCOPE, ATTACK_FLAG) ?? attack, target.uuid)) await releaseHeldDefeat(attacker, message);
 }
 
 /**
@@ -45795,6 +45833,7 @@ async function applyInterventionDamage(message, attack, entry) {
   const who = fromUuidSync(entry.uuid);
   const outcome = entry.outcome;
   if (!who || !outcome || outcome.applied) return;
+  if (interventions(message.getFlag?.(SCOPE, ATTACK_FLAG) ?? {}).some(line => (line.uuid === entry.uuid) && (line.allyUuid === entry.allyUuid) && line.outcome?.applied)) return;
 
   const settled = who.system.life.value - outcome.damage;
   const floor = who.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(Math.min(0, Number(who.system.life?.min) || 0), settled);

@@ -1649,7 +1649,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     [(CH.includes('label: "On a Critical Result", value }') && CH.includes("lines.push(onCriticalLine(onCritical));")), CH.includes('slot: "combatRoll.naturalUp", roll: "Combat Roll", steps: [1],'),
      CH.includes('label: "Energy Charge (Perfect Offense)", formula: oneCharge'), CH.includes("ultimateRoll: Boolean(attack.technique?.ultimate"),
      CH.includes('add("perfectDefense", "Perfect Defense", `Spend ${Number(resourceLimits(actor).adaptation) || 0} Adaptation Points (your maximum): dodge this `'),
-     CH.includes("[`flags.${SCOPE}.lastAttackDamage`]: { damage: Number(damage) || 0, round: roundKey() },"),
+     CH.includes("[`flags.${SCOPE}.lastAttackDamage`]: { damage: Number(damage) || 0, round: roundKey() } } : {}),"),
      CH.includes('if (keyword.length) await answerFor(actor, "defeat-escaped", {});'), CB.includes('if (!silenced) await (await import("./chat.mjs")).answerFor(actor, "defeat-escaped", {});'),
      CB.includes('takeSurge(actor, { source: "Karyon Core", kind: "healing", forceUp: true })')], Array(9).fill(true));
 }

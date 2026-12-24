@@ -269,7 +269,7 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
   check("a Deflect won once the Wound is confirmed: no Wound Roll, no other answer, the attack concluded; one lost, the Wound", [none, rolled], [["concluded"], ["concluded", "wound"]]);
   check("a Block's roll and one who steps in are written onto the card as it stands, not over what was spent before",
     [source(CHAT, "blockStage").includes('requestEdit(message, { type: "attackPart", uuid: target.uuid, changes: { block } });'), CHAT.includes('requestEdit(message, { type: "attackPart", intervention: entry });'),
-     CHAT.includes('case "attackPart": {')], [true, true, true]);
+     CHAT.includes('case "attackPart": return queuedEdit(')], [true, true, true]);
   check("a new attack made of another starts with no answers kept and no Wound confirmed", (CHAT.match(/ready: \[\], defences: \[\], interventions: \[\],(?! hitPending: \[\], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false, chargesTaken: true)/g) ?? []).length, 0);
   const T = await import(modUrl("transformations.mjs"));
   check("a State had until a Line is left comes back with its mark", T.statesTaken({ states: { "blazing-god": 1 }, timed: [], lines: [{ state: "blazing-god", line: "divine-saiyan" }] }, {}, [], "E", []),
@@ -475,7 +475,7 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   };
   check("a Stress Test just short: Unstoppable Legend's 2 within 2, Enhancement Swap's 1 within 1", [await help(17, true, true), await help(18, false, true), await help(19, false, true)], [[false, []], [false, ["two"]], [true, ["two", "one"]]]);
   check("... after Desperate Transformation's too", CHAT.includes("if (into.lifted && await stressHelped(actor, into, roll.total + into.lifted)) return entered();"), true);
-  check("a Power Duel's Shaken is not a Signature Technique's alone", CHAT.includes("  if (attacker && attack.powerDuel && ((Number(own.damage) || 0) > 0)) await powerDuelShaken(attacker, target);\n"), true);
+  check("a Power Duel's Shaken is not a Signature Technique's alone", CHAT.includes("  if (attacker && attack.powerDuel && !own.duelShaken) await powerDuelShaken(attacker, target);\n"), true);
   const need = new Function("CLASH_FLAG", "SCOPE", "ATTACK_FLAG", "targetResult", "targetResults", `${source(CHAT, "strikeAgainst")}\n${source(CHAT, "strikeWorth")}\n${source(CHAT, "rerollNeed")}\nreturn rerollNeed;`)("c", "s", "a", (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid),
     attack => attack.result.targets.map(own => ({ uuid: own.uuid, own })));
   const card = { getFlag: (scope, key) => (key === "a") ? { attackerUuid: "Z", result: { wound: { total: 25 }, targets: [{ uuid: "A", woundBonus: 10, counterWound: { total: 30 } }] } } : null };

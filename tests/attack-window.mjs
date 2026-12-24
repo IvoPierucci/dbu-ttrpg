@@ -1888,7 +1888,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [reachOffers({ notHit: "offered", perfectDefense: "offered", disarming: "offered" }), reachOffers({ notHit: "offered", absolute: false })],
     [["perfectDefense", "notHit"], []]);
   check("Heran-Raised: (2) its maker's hit, not off an Absolute miss; (3)'s knock-through counts one; resourceLimits imported (Perfect Defense)",
-    [CHAT.includes("heranOffers(message, armsUser, target, knockedFor, { landed: Boolean(own.hit) && !isAbsoluteMiss(own) });"),
+    [CHAT.includes("heranOffers(message, armsUser, target, knockedFor, { landed: hits });"),
      CHAT.includes('if (landed && (slots["heranRaised.move"] === true)'),
      CHAT.includes('import { getTrait, resourceDefinitions, resourceLimits, traitsOfKind } from "./effects/traits.mjs";')], [true, true, true]);
   check("its Wound for them: a Block's Shield takes the half; a Barrier's Dice Score and Divine Muscle's Soak off it",
