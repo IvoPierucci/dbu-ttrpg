@@ -97,6 +97,11 @@ const core = option => traitItem("energy-core", 1, { option });
   const form = of([transformation("super-saiyan-1")], 5), both = of([core("power-battery"), transformation("super-saiyan-1")], 5);
   const bT = none.baseTierOfPower;
   check("Power Battery: Ki Multiplier always - the Maximum twice, the Max Capacity half more", [low.ki.max / none.ki.max, low.capacity.max / none.capacity.max], [2, 1.5]);
+  check("(4): Attacking Maneuvers 2(T) cheaper; no Ki Points through a Ki Surge nor Combat Recovery", [add(low, "attack.kiCost"), low.effects.slots["ki.noRegain"] === true, add(none, "attack.kiCost")], [-2 * none.tierOfPower, true, 0]);
+  const dbu = folder => fs.readdirSync(folder, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? dbu(path.join(folder, entry.name)) : entry.name.endsWith(".dbu") ? [path.join(folder, entry.name)] : []);
+  const free = dbu(TRAITS).filter(file => { const text = fs.readFileSync(file, "utf8"); const script = text.slice(text.indexOf("\n---"));
+    return /using\("combat-recovery"\)/.test(script) && /ki\.value \+=/.test(script) && !script.includes("kiLocked"); });
+  check("... nor what another effect adds to a Combat Recovery's", free.map(file => path.basename(file)), []);
   check("(5): Ki Points past the Max Capacity, Combat Rolls and Soak Value 1(bT)", [low.combat.strike - none.combat.strike, high.combat.strike - low.combat.strike, high.combat.dodge - low.combat.dodge, high.soakValue - low.soakValue],
     [0, bT, bT, bT]);
   check("(4): in a Form, Ki Multiplier once and Combat Rolls 1(bT) instead of a second", [both.ki.max === form.ki.max, both.capacity.max === form.capacity.max, both.combat.strike - form.combat.strike, both.combat.dodge - form.combat.dodge],
@@ -111,7 +116,10 @@ const core = option => traitItem("energy-core", 1, { option });
   check("Untiring (2): Surgency Z(T)", [surgency(one) - surgency(none), surgency(two) - surgency(none)], [T1, 2 * T1]);
   check("Unending (1): one more Triggered/Defeated effect, at 2 Stacks; (2): Rubbery Body (2) doubled while Healthy alone",
     [add(one, "defeated.uses"), add(two, "defeated.uses"), two.soakValue - hurt.soakValue, two.defenseValue - hurt.defenseValue], [0, 1, T1, T1]);
-  check("Untiring (3), (4): Ki Points on a Healing Surge, Life and Ki Points at the start of the turn", blocks("super-regeneration-untiring"), ["triggered/healing-surge", "triggered/start-of-turn"]);
+  const untiring = getTrait("super-regeneration-untiring").script;
+  check("Untiring (3), (4): Ki Points on a Healing Surge, once a Round, half the Surgency; Z(bT) Life and Ki Points at the start of the turn", [blocks("super-regeneration-untiring"),
+    /\[triggered\/healing-surge, 1\/round, effect 3\]\nki\.value \+= floor\(surgency \/ 2\);/.test(untiring), /\[triggered\/start-of-turn, effect 4\]\nlife\.value \+= \$Z \* 1\(bT\);\nki\.value \+= \$Z \* 1\(bT\);/.test(untiring)],
+    [["triggered/healing-surge", "triggered/start-of-turn"], true, true]);
   check("(1), and Energy Core's: their Ki Points nobody else's to take", [one.effects.slots["ki.protected"] === true, none.effects.slots["ki.protected"] === true,
     being("android", [core("infinite-energy")]).effects.slots["ki.protected"] === true, being("android", []).effects.slots["ki.protected"] === true], [true, false, true, false]);
 }
@@ -152,11 +160,44 @@ const core = option => traitItem("energy-core", 1, { option });
     return who.system.ki.value;
   };
   check("Psycho Thread: half the Life Points lost, none off one protected", [await squeeze(false), await squeeze(true)], [25, 30]);
+  // Forced Spirit Fission: a quarter (rounded up) of the Might off everybody hit, as the Moment's verb does it.
+  {
+    const at = RUNTIME.indexOf('case "struckLoseKi": {'), body = RUNTIME.slice(at + 'case "struckLoseKi": '.length, RUNTIME.indexOf('case "parasiteDrain"')).replace(/await import\([^)]*\)/, "chat");
+    const hit = [target(false), target(true)];
+    hit[1].uuid = "P";
+    const env = world(null);
+    await new Function("actor", "args", "context", "call", "chat", "fromUuidSync", "UNSPENT", `return (async () => ${body})();`)({ uuid: "U", name: "U" }, [3], { struck: ["T", "P", "U"] }, null, env,
+      uuid => ({ T: hit[0], P: hit[1], U: { uuid: "U", system: { ki: { value: 9 } } } })[uuid], "unspent");
+    check("Forced Spirit Fission: Ki Points off everybody hit, none off one protected", hit.map(who => who.system.ki.value), [27, 30]);
+    const fission = getTrait("spirit-fission-mark");
+    check("... 1/4 (rounded up) of the Might, till the end of the turn it was used in", [fission?.script.includes("struckLoseKi(ceil(might / 4));"), compile(fission?.script ?? "x").errors.length,
+      getTrait("forced-spirit-fission").script.includes("expires(spirit-fission-mark, turn);")], [true, 0, true]);
+  }
+  // Power Drain: regained is what was lost, not what was asked.
+  const drained = async guarded => {
+    const who = target(guarded), env = world(who), me = { uuid: "U", name: "U", system: { might: 20, ki: { value: 5, max: 100 } } };
+    who.system.ki.value = 6;
+    await new Function("env", "actionCostOf", "postManeuver", `${source(USE, "drainFrom").replace("export ", "").replace(/await import\("\.\/chat\.mjs"\)/g, "env")}\nreturn drainFrom;`)(env, () => ({ amount: 1 }), async () => {})(me, who, { name: "Power Drain" }, 1);
+    return [who.system.ki.value, me.system.ki.value];
+  };
+  check("Power Drain: as much back as they lost, nothing off one protected", [await drained(false), await drained(true)], [[0, 11], [6, 5]]);
   check("Tricky Foe (5), Energy Drain, Power Drain: through the same door", [RUNTIME.slice(RUNTIME.indexOf('case "inflictedLosesKi"')).slice(0, 900).includes("return reduceKiPoints(inflicted, amount,"),
     source(CHAT, "rollEnergyDrain").includes("await reduceKiPoints(target, total,"), source(USE, "drainFrom").includes("await reduceKiPoints(grappled, total,")], [true, true, true]);
   // Their own to spend: nothing of a payment asks the protection.
-  check("what they spend themselves is theirs: the protection asked where another takes alone", (CHAT.match(/"ki\.protected"/g) ?? []).length + (USE.match(/"ki\.protected"/g) ?? []).length
-    + (read("module", "ki-pools.mjs").match(/ki\.protected/g) ?? []).length, 1);
+  const modules = folder => fs.readdirSync(folder, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? modules(path.join(folder, entry.name)) : entry.name.endsWith(".mjs") ? [path.join(folder, entry.name)] : []);
+  const files = modules(path.join(ROOT, "module")).map(file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"));
+  check("what they spend themselves is theirs: the protection asked at that one door alone, in all the code", files.reduce((sum, text) => sum + (text.match(/"ki\.protected"/g) ?? []).length, 0), 1);
+  // Every other write that lowers somebody else's: each known - a gift asked of its giver (warriorEmpower, empowerAlliesLend, justTakeIt), a cost raised
+  // (settleCatsPaw, the owner's), an absorption settled again, a Vehicle's. A new drain written on its own fails here: it goes through reduceKiPoints.
+  const lowering = new Set();
+  for (const text of files) {
+    for (const match of text.matchAll(/(\w+(?:\.\w+)*)(?:, |\.update\()\{ ?"system\.ki\.value": ([^\n]*)/g)) {
+      const written = match[2].split('"system.')[0];
+      if (["actor", "this.actor"].includes(match[1]) || !/Math\.max\(0,| - /.test(written)) continue;
+      lowering.add([...text.slice(0, match.index).matchAll(/\n(?:export )?(?:async )?function (\w+)/g)].at(-1)?.[1] ?? "?");
+    }
+  }
+  check("nothing else lowers another's on its own", [...lowering].sort(), ["empowerAlliesLend", "energyShield", "justTakeIt", "reduceKiPoints", "settleCatsPaw", "settleWoundAgain", "spendVehicleCost", "warriorEmpower"]);
 }
 
 console.log(failed ? `\n${failed} failing` : "\nall good");

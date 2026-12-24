@@ -19,7 +19,10 @@ text: >
 [automatic/declare-maneuver, effect 1]
 requires using("combat-recovery");
 life.value += 1d6(T);
-ki.value += 1d6(T);
+# No Ki Points through Combat Recovery with Power Battery (`kiLocked`).
+if (!kiLocked) {
+    ki.value += 1d6(T);
+}
 
 # (2) Your Signature Techniques Counter Maneuvers for your effects: what answers one answers them (use-maneuver.mjs).
 [passive, effect 2]

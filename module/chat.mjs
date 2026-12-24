@@ -47535,7 +47535,7 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     // Enhanced Transformation (2): its Attribute Modifier Bonus (FO/MA) 2(T) higher until it is left - entered, so set.
     if (item && into.enhancedBoost) await T.setRowChoice(actor.items.get(item.id), "boost", JSON.stringify({ force: 2, magic: 2 }));
     // New Level of Power, a Form's: "double the amount of Life and Ki Points regained through Legend Realized upon entering it".
-    if (into.form) await legendRealizedByForm(actor, into.name, item, { double: T.formDoubled(actor),
+    if (into.form) await legendRealizedByForm(actor, into.name, item, { double: Boolean(item) && T.formDoubled(actor),
       carried: Boolean(maneuver.enteringThrough?.legendDouble) });
     // "Stop Wasting My Time": entered this turn, out of sequence as it offered - Legend Realized for the Adversary who used it.
     const wasting = actor.getFlag?.(SCOPE, "stopWastingBy");

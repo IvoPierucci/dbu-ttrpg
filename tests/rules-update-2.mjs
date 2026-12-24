@@ -341,7 +341,7 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   const staying = (level, ...ids) => { const actor = make(...ids); actor.items.get(level).system.newLevel = true; return T.stressRequirementInUse(actor).automatic; };
   const doubled = (level, ...ids) => { const actor = make(...ids); actor.items.get(level).system.newLevel = true; return T.formDoubled(actor); };
   check("... Legend Realized doubled by any of them, a Stage entered on the Form in use too; not by an Enhancement's", [doubled(SS, SS), doubled(SS, SS, UN), doubled(UN, SS, UN), doubled("kaioken", SS, "kaioken"), T.formDoubled(make(SS, UN)),
-    CHAT.includes("await legendRealizedByForm(actor, into.name, item, { double: T.formDoubled(actor),")], [true, true, true, false, false, true]);
+    CHAT.includes("await legendRealizedByForm(actor, into.name, item, { double: Boolean(item) && T.formDoubled(actor),")], [true, true, true, false, false, true]);
   check("... and to remain in it", [staying(SS, SS, UN), staying(SS, SS, "kaioken"), CHAT.includes("worked.natural || worked.automatic) return true;")], [true, false, true]);
 
   // What leaving cost, given back where a Stress Test is rerolled into a pass.

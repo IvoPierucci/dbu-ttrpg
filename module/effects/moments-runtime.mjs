@@ -1026,6 +1026,14 @@ async function runVerb(actor, call, context) {
       const { negativeClash } = await import("../chat.mjs");
       return negativeClash(actor);
     }
+    case "struckLoseKi": {
+      const { reduceKiPoints } = await import("../chat.mjs");
+      const amount = Math.max(0, Math.floor(Number(args[0]) || 0));
+      const struck = [...new Set(context?.struck ?? [])].map(uuid => fromUuidSync(uuid)).filter(who => who?.system?.ki && (who.uuid !== actor.uuid));
+      if (!amount || !struck.length) return UNSPENT;
+      for (const who of struck) await reduceKiPoints(who, amount, { reason: call?.use?.name || actor.name });
+      return;
+    }
     case "parasiteDrain": {
       const { parasiteDrain } = await import("../chat.mjs");
       return parasiteDrain(actor, context);

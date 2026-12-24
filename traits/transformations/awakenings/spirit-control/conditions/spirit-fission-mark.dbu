@@ -1,0 +1,17 @@
+id: spirit-fission-mark
+name: Forced Spirit Fission
+kind: conditions
+maxStacks: 1
+# Not a Combat Condition: Forced Spirit Fission's, till the end of the turn it was used in.
+combatCondition: no
+source: Spirit Control
+description: >
+  Till the end of your turn, whoever your Attacking Maneuvers hit loses Ki Points: 1/4 (rounded up) of your Might.
+text: >
+  Forced Spirit Fission: Until the end of your turn, your Attacking Maneuvers benefit from the following effects:
+  • Reduce the Ki Points of any Character hit by your Attacking Maneuvers by 1/4 (rounded up) of your Might.
+
+---
+
+[automatic/hit-opponent]
+struckLoseKi(ceil(might / 4));

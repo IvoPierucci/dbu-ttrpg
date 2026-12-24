@@ -1669,6 +1669,12 @@ export const VERBS = Object.freeze({
     doc: "Negative Ki (2): Opponents not at Long Range picked, a Negative Energy spent for each - a Morale Clash at each, won, "
        + "Impaired till the start of your next turn (chat.mjs negativeClash)."
   },
+  struckLoseKi: {
+    args: [1, 1],
+    wantsUse: true,
+    doc: "Every Character the attack just hit (the `hit-opponent` Moment's `struck`) loses that many Ki Points (chat.mjs reduceKiPoints) - "
+       + "Forced Spirit Fission's."
+  },
   parasiteDrain: {
     args: [0, 0],
     names: [],

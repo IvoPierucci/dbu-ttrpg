@@ -6,8 +6,8 @@ tpCost: 30
 type: instant
 actionCost: 0
 kiCostPerTier: 6
-# Its five Clashes - a Fusion split, the Fused Ki State, Absorption, Overtaken, Unified - and the Lifeforce taken: said on its card,
-# the table's.
+# The Ki Points its attacks take: its mark, till the end of the turn (conditions/spirit-fission-mark.dbu). Its five Clashes - a Fusion split,
+# the Fused Ki State, Absorption, Overtaken, Unified - and the Lifeforce taken: said on its card, the table's.
 source: Spirit Control
 description: >
   Till the end of your turn your Attacking Maneuvers take Ki, Lifeforce, and may split Fusions and free the Absorbed, Merged and
@@ -36,3 +36,7 @@ text: >
 [passive]
 save.cognitive += 1(bT);
 wound += 1(bT);
+
+[on used]
+gain(spirit-fission-mark);
+expires(spirit-fission-mark, turn);
