@@ -200,7 +200,7 @@ check("and the card carries it, settled at declaration",
   check("and what the one it reached answers being hit with is offered them (ruling B)",
     [CHAT.includes("const hits = new Map(targetResults(attack).filter(({ own }) => reachedBy(attack, own)).map(entry => [entry.uuid, entry]));"),
      // A Duel's loser who said Not hit aside (Hitting in Duels, 2026-12-19).
-     /const triggers = \(own && !notHit\) \? relevantTriggers\(actor, message, "hit"\)/.test(CHAT)], [true, true]);
+     /const triggers = \(\(own && !notHit\) \? relevantTriggers\(actor, message, "hit"\)/.test(CHAT)], [true, true]);
 
   // The rule as the owner gave it (2026-12-10): "for any of the attacking Character's effects" - and their ruling: for everyone else an
 // Absolute miss is a hit and Damage from an Attacking Maneuver (applyAttackDamage `struck`); its maker's effects read `landed`.

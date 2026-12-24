@@ -200,5 +200,10 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   check("a Delayed Technique's hit spends nothing it will lose; its detonation keeps its Category's steps, a Duel's loser their word", CHAT.includes("const kept = (attack.detonation && Number.isFinite(attack.raisedSteps)) ? attack.raisedSteps : null;")
     && CHAT.includes("if (!reachedHere || delayedHold(attack, entry.own, target)") && CHAT.includes('"beingHitStep", "beingHitAsked", "duelHit", "duelSettled", "duelAutoCounted"].filter(key =>') && CHAT.includes("applied: false, ...hitThen(target) })),"));
 }
+// Blessed by Fate (4)'s second Wound Roll: made with the attacker's parts - a list of the loop's own of the same name hid the function, and the roll threw.
+{
+  const from = CHAT.indexOf("async function rollAttackWoundWork("), work = CHAT.slice(from, CHAT.indexOf("\n}\n", from));
+  check("nothing in the Wound's own work hides the functions it calls", !/(?:const|let) (woundParts|woundDice|rollSide|damageAnswers|beingHitParts|damageTaken)\b/.test(work) && work.includes("rollSide(attacker, woundParts(attacker, attack), { ...woundOptions, collect: false })"));
+}
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

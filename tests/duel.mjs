@@ -250,7 +250,7 @@ console.log(`\n${failed} failing`);
     CHAT.includes("const triggersPicked = (duelHit === false) ? []"),
     CHAT.includes("entry.counters = loser ? [] : hitCounters(attack, entry);"),
     CHAT.includes("entry.counterTriggers = loser ? [] : triggersFor(actor, [\"counter-maneuver\"])"),
-    CHAT.includes("entry.spends = (own && !notHit) ? hitSpends(actor, attack, own) : [];"),
+    CHAT.includes("entry.spends = (own && !notHit) ? hitSpends(actor, attack, own)"),
     CHAT.includes('<div class="dbu-aw-box dbu-aw-maneuver"${entry.duelLoser ? " hidden" : ""}>'),
     CHAT.includes("duelHitButtons")],
     [true, true, true, true, true, true, true, false]);

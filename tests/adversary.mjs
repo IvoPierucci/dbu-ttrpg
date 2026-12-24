@@ -719,11 +719,11 @@ const ADV = await import(modUrl("adversary.mjs"));
   const CHAT = read("module", "chat.mjs");
   const RUN = read("module", "effects/moments-runtime.mjs");
   const TR = read("module", "transformations.mjs");
-  check("costs N counter paid in every window: Moment cards, offered windows, a declared Maneuver, Respond and the hit",
+  check("costs N counter paid in every window: Moment cards, offered windows, a declared Maneuver, Respond, the hit and one taken in an Ally's place",
     [CHAT.includes("await payCounterCosts(actor, offered.filter(entry => ids.includes(entry.blockId)));"),
      CHAT.includes("await payCounterCosts(actor, triggers.filter(entry => !before.has(entry.blockId)));"),
      (CHAT.match(/await payTickedCounterCosts\(/g) ?? []).length],
-    [true, true, 2]);
+    [true, true, 3]);
   check("Damage: halved by a Resource held for it (resourceHalvesDamage), a Resource worn down by it (resourceDrainedByDamage) leaving its Transformation at 0",
     // Goblin's Life to its least is not Damage (2026-12-12): its line's Damage 0, nothing to halve.
     [CHAT.includes("await studiedShield(target, fromUuidSync(attack.attackerUuid ?? \"\"), await halveByResource(target, bubble.left))"),

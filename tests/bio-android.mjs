@@ -1184,7 +1184,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [C.includes("  if (!result.wound && !attack.woundHeld) {\n    const entries = hitEntries(message, attack);"), C.includes("apply.addEventListener(\"click\", () => openHitWindows(message));"),
      C.includes("chosen = await hitPicker(message, attack, entries, initials);"), C.includes('step.textContent = "Intervene";'),
      C.includes("block.textContent = `${target.name}: Block`;"),
-     C.includes('return playIntervene(message, attack, { who: actor.uuid, ally: choice.ally, effect: choice.effect });'),
+     C.includes('return playIntervene(message, attack, { who: actor.uuid, ally: choice.ally, effect: choice.effect,'),
      C.includes("return blockStage(message, attack, actor, [shield]);"),
      C.includes("return barrierStage(message, attack, entry.barrier, choice.barrier ?? null);")],
     [true, true, true, false, false, true, true, true]);
@@ -1244,7 +1244,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [!C.includes("function rerollsClosed("),
      C.includes("export function strikeAgainOffers(message, attack, attacker) {"),
      C.includes("  if (!result.wound && !attack.woundHeld) {\n    const entries = hitEntries(message, attack);"),
-     C.includes("const stepping = new Map(interveners.map(actor => [actor.uuid, shieldableTargets(attack, actor)]));")],
+     C.includes("const steppers = new Map(interveners.map(actor => [actor.uuid, shieldableTargets(attack, actor)]));")],
     [true, true, true, true]);
 }
 
@@ -1788,7 +1788,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   const C = read("module", "chat.mjs");
   check("Analysis in the hovers: the Dodge line's 'Strike N against them' and the damage line's Wound, rows kept on the target",
     [C.includes("analysisRows: analysisParts.map(part => ({ label: part.label, value: part.value, ...(part.apart ? { apart: true } : {}) })),"),
-     C.includes("woundRows: woundParts.map(part => ({ label: part.label, value: part.value }))"),
+     C.includes("woundRows: againstParts.map(part => ({ label: part.label, value: part.value }))"),
      C.includes("return attackSide(label, target.name, own.answer, strikeAgainstNote(moved), tip);"),
      C.includes("const named = (own.woundNamed?.length && !own.woundRows)"),
      C.includes('<span class="dbu-wound-against"${woundTip}>Wound ${effectiveWound}</span>')],

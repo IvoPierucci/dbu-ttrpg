@@ -415,19 +415,8 @@ function applyRequest(request) {
       const card = game.messages.get(request.messageId);
       const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
       if (!attack?.result?.targets || attack.result.wound) return;
-      const values = request.values ?? {};
-      const steps = (Number(values.toughStep) || 0) + (Number(values.adaptationStep) || 0) + (values.refinedSoak ? 1 : 0);
-      return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result, targets: attack.result.targets.map(entry => {
-        if (entry.uuid !== request.uuid) return entry;
-        // `categoryStep`: what a ticked being-hit effect moved it by (settleTickedHit) - Golden Power (2)'s one down.
-        const categoryShift = (Number(entry.categoryShift) || 0) - steps + (Number(values.categoryStep) || 0);
-        const { unstudyBy, categoryStep, ...kept } = values;
-        return { ...entry, ...kept, spendsAnswered: true, categoryShift,
-          // Divine Muscle's Standard stands (it sets it).
-          damageCategory: defenceFor(attack, entry.uuid)?.divineMuscle?.standard ? entry.damageCategory
-            : resolveDamageCategory(attack.damageCategory, categoryShift),
-          ...(unstudyBy ? { unstudy: [...(entry.unstudy ?? []), { by: entry.uuid, uuid: unstudyBy }] } : {}) };
-      }) } });
+      return card.setFlag(SCOPE, ATTACK_FLAG, { ...attack, result: { ...attack.result, targets: attack.result.targets.map(entry =>
+        ((entry.uuid === request.uuid) ? spentOnLine(attack, entry, request.values) : entry)) } });
     }
     // United Attack joined on an attack's Declaration (the user's, 2026-12-05): kept there, joined as it is made.
     case "declarationJoined": {
@@ -1005,6 +994,8 @@ export function steppedAttack(attack, entry, { spill = false } = {}) {
   const { spill: over, steppedFor, ...settled } = took;
   const line = { ...settled, uuid, hit: !missed, ...(missed ? { absolute: true } : {}), damage: Number(took.damage) || 0, soak: took.soak ?? 0, reduction: took.reduction ?? 0,
     damageCategory: entry.outcome.category ?? ally?.damageCategory ?? "standard", downThen: false, applied: Boolean(took.applied),
+    // No defence of theirs: no Diminishing Defense for Sweeping to double.
+    defense: undefined,
     // The excess is Damage on the Ally, who was not hit: what is worded on the hit neither theirs nor its maker's.
     ...(spill ? { excess: true } : { excess: false }) };
   return { ...attack, ...duelStepped(attack, entry), stepped: { uuid: entry.uuid, allyUuid: entry.allyUuid, ...(spill ? { spill: true } : {}) },
@@ -2231,14 +2222,28 @@ export function hitSpends(actor, attack, own) {
   return rows;
 }
 
-/**
- * What was spent in Apply effects on being hit (hitSpends), paid - each held to what may still be spent - and written on their line of the
- * card before the Wound is rolled: the Damage Reduction, the Soak, the Category steps (the Damage Category worked out again).
- */
+/** A line with what was spent on being hit on it (hitSpendValues) - the Damage Category worked out again. */
+function spentOnLine(attack, line, values = {}) {
+  const steps = (Number(values.toughStep) || 0) + (Number(values.adaptationStep) || 0) + (values.refinedSoak ? 1 : 0);
+  // `categoryStep`: what a ticked being-hit effect moved it by (settleTickedHit) - Golden Power (2)'s one down.
+  const categoryShift = (Number(line.categoryShift) || 0) - steps + (Number(values.categoryStep) || 0);
+  const { unstudyBy, categoryStep, ...kept } = values;
+  return { ...line, ...kept, spendsAnswered: true, categoryShift,
+    // Divine Muscle's Standard stands (it sets it).
+    damageCategory: defenceFor(attack, line.uuid)?.divineMuscle?.standard ? line.damageCategory : resolveDamageCategory(attack.damageCategory, categoryShift),
+    ...(unstudyBy ? { unstudy: [...(line.unstudy ?? []), { by: line.uuid, uuid: unstudyBy }] } : {}) };
+}
+
+/** What was spent in Apply effects on being hit (hitSpends), paid and written on their line of the card before the Wound is rolled. */
 async function applyHitSpends(message, actor, own, spends = {}) {
-  const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+  const values = await hitSpendValues(actor, message.getFlag(SCOPE, ATTACK_FLAG), own, spends);
+  if (values) await requestEdit(message, { type: "hitSpend", uuid: actor.uuid, values });
+}
+
+/** What of it may still be spent, paid: the Damage Reduction, the Soak, the Category steps it brings their line (spentOnLine) - or null, nothing there. */
+async function hitSpendValues(actor, attack, own, spends = {}) {
   const offered = new Map(hitSpends(actor, attack, own).map(row => [row.key, row]));
-  if (!offered.size) return;
+  if (!offered.size) return null;
   const tier = Math.max(1, Number(actor.system.tierOfPower) || 1);
   const amount = key => Math.max(0, Math.min(offered.get(key)?.max ?? 0, Math.floor(Number(spends[key]) || 0)));
   const values = {};
@@ -2308,7 +2313,7 @@ async function applyHitSpends(message, actor, own, spends = {}) {
     await setResource(actor, "chance", (Number(actor.system.resources?.chance?.stacks) || 0) - 1);
     values.blessedByFate = true;
   }
-  await requestEdit(message, { type: "hitSpend", uuid: actor.uuid, values });
+  return values;
 }
 
 /**
@@ -10825,6 +10830,12 @@ async function payTickedCounterCosts(actor, blockIds) {
   }
 }
 
+/** What answers being hit for one about to take a hit in an Ally's place, no part of the attack yet (hitEntries). */
+function steppingTriggers(actor, attack) {
+  const found = hitTriggers(actor, attack, "target");
+  return answersDenied(attack, actor) ? found.filter(entry => !answersAttackEntry(entry)) : found;
+}
+
 function relevantTriggers(actor, message, stage) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   if (!attack) return [];
@@ -12189,6 +12200,12 @@ async function respondPicker(message, entries, initials = new Map()) {
   }).then(result => (Array.isArray(result) ? result : null));
 }
 
+/** The hit as it would reach whoever stepped in for one of these Allies: an Absolute Attack that missed them, a miss for its maker still. */
+function steppingLine(attack, uuid, allies) {
+  const missed = Boolean(attack.absolute) && !allies.some(ally => targetResult(attack, ally)?.hit);
+  return { uuid, hit: !missed, ...(missed ? { absolute: true } : {}), defense: "dodge" };
+}
+
 /**
  * Who among your characters can answer this hit, and with what (the user's): the one hit - Block with a Shield (having dodged, no
  * other Counter), Barrier, what answers being hit, Power Flare's Ki Wager - and an Ally of theirs - the Intervene, a Barrier that
@@ -12198,12 +12215,12 @@ export function hitEntries(message, attack) {
   const blockers = new Map(possibleBlockers(attack).map(entry => [entry.target.uuid, entry]));
   const barriers = new Map(possibleBarriers(attack).map(entry => [entry.user.uuid, entry]));
   const interveners = !deflection(attack) ? possibleInterveners(attack).filter(who => shieldableTargets(attack, who).length) : [];
-  const stepping = new Map(interveners.map(actor => [actor.uuid, shieldableTargets(attack, actor)]));
+  const steppers = new Map(interveners.map(actor => [actor.uuid, shieldableTargets(attack, actor)]));
   const saviours = new Map(possibleSaviours(attack).map(entry => [entry.user.uuid, entry]));
   // An Absolute miss among them (the owner's ruling B, 2026-12-10): hit, for the one it reached.
   const hits = new Map(targetResults(attack).filter(({ own }) => reachedBy(attack, own)).map(entry => [entry.uuid, entry]));
   const owned = new Map();
-  for (const uuid of [...hits.keys(), ...barriers.keys(), ...stepping.keys(), ...saviours.keys()]) {
+  for (const uuid of [...hits.keys(), ...barriers.keys(), ...steppers.keys(), ...saviours.keys()]) {
     const actor = fromUuidSync(uuid);
     if (actor?.isOwner && isCharacter(actor)) owned.set(uuid, actor);
   }
@@ -12215,10 +12232,13 @@ export function hitEntries(message, attack) {
     // Maneuver, the Duel being theirs for this attack (the owner's, 2026-12-19).
     const loser = Boolean(own) && (attack.duelLosers ?? []).includes(actor.uuid);
     const notHit = loser && (own.duelHit === false);
-    const triggers = (own && !notHit) ? relevantTriggers(actor, message, "hit").filter(effect => !automatic.has(effect.blockId)) : [];
+    // Stepping in for an Ally: what being hit lets them tick and spend, shown with the Intervene picked and theirs as it reaches them (playIntervene).
+    const stepping = own ? null : (steppers.get(actor.uuid) ?? null);
+    const triggers = ((own && !notHit) ? relevantTriggers(actor, message, "hit") : stepping ? steppingTriggers(actor, attack) : [])
+      .filter(effect => !automatic.has(effect.blockId));
     const flare = Boolean(own && (own.defense === "powerFlare") && !own.flareWagered);
     const entry = { actor, isHit: Boolean(own), own, duel: loser && (typeof own.duelHit !== "boolean"), duelLoser: loser, block: blockers.get(actor.uuid) ?? null, barrier: barriers.get(actor.uuid) ?? null,
-      intervene: stepping.get(actor.uuid) ?? null, saviour: saviours.get(actor.uuid) ?? null, triggers, flare,
+      intervene: steppers.get(actor.uuid) ?? null, stepping: Boolean(stepping), saviour: saviours.get(actor.uuid) ?? null, triggers, flare,
       tides: Boolean(own && (own.tides === "offered") && tidesOpen(actor)), muscle: own ? divineMuscleOpen(actor, attack) : null };
     entry.used = counterAnsweredWith(attack, actor.uuid);
     entry.counters = loser ? [] : hitCounters(attack, entry);
@@ -12233,8 +12253,9 @@ export function hitEntries(message, attack) {
     const offers = redoable ? redoOffers(message, attack, actor) : [];
     entry.redo = (rerolls || offers.some(offer => !offer.blocked)) ? { rerolls, offers } : null;
     // What being hit lets them spend on it (the user's, 2026-12-12): in the Effects, not a window each as the hit is settled.
-    entry.spends = (own && !notHit) ? hitSpends(actor, attack, own) : [];
-    entry.usable = Boolean(entry.duel || entry.counters.some(choice => !choice.blocked) || triggers.length || flare || entry.redo || entry.spends.length);
+    entry.spends = (own && !notHit) ? hitSpends(actor, attack, own)
+      : stepping ? hitSpends(actor, attack, steppingLine(attack, actor.uuid, stepping.map(ally => ally.uuid))) : [];
+    entry.usable = Boolean(entry.duel || entry.counters.some(choice => !choice.blocked) || flare || entry.redo || (own && (triggers.length || entry.spends.length)));
     entry.why = entry.usable ? "" : notHit ? "not hit, as they chose (Hitting in Duels)" : "nothing here answers this hit";
     return entry;
   });
@@ -12431,7 +12452,7 @@ function hitCounters(attack, entry) {
   }
   if (entry.intervene) {
     list.push({ value: "intervene", label: "Intervene", defId: "intervene", ki: 0, written: "", tip: "",
-      note: `1 Counter Action - Boosted Speed ${actor.system.speed?.boosted ?? 0} Squares to reach them.` });
+      note: `1 Counter Action - Boosted Speed ${actor.system.speed?.boosted ?? 0} Squares to reach them: whether you do is yours and the Gamemaster's to settle.` });
   }
   if (entry.saviour) {
     list.push({ value: "saviour", label: entry.saviour.item.name, defId: "instant-transmission-saviour", ...costOf(uniqueDefinitionOf(entry.saviour.item)),
@@ -12741,9 +12762,6 @@ function hitRollData(actor, attack) {
   const diceOf = roll => combatDiceGroups(actor, null, roll);
   const base = DBUCharacterData.BASE_DIE;
   const charges = (Number(attack.energyCharges) || 0) + (Number(attack.powerShot) || 0);
-  const soak = Number(actor.system.soakValue) || 0;
-  const category = resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0);
-  const wallSoak = Math.floor(soak * (DAMAGE_CATEGORIES[category]?.soakMultiplier ?? 1)) + Math.ceil(soak / 2);
   return {
     block: { what: `Strike Roll &middot; Block, with your Shield &middot; ${attack.result?.strike ? strikeWorth(attack, attack.result.strike, targetResult(attack, actor.uuid)) : "?"} to beat`,
       formula: { base, dice: diceOf("strike"),
@@ -12751,10 +12769,6 @@ function hitRollData(actor, attack) {
     barrier: { what: "Wound Roll &middot; Barrier &middot; taken off the Damage",
       formula: { base, dice: diceOf("wound"),
         parts: windowParts(actor, barrierParts(actor, "energy"), "wound", "energy") } },
-    wall: { what: `Damage if hit &middot; Defense Wall &middot; ${DAMAGE_CATEGORIES[category]?.label ?? ""} Category`,
-      line: `<span class="dbu-formula-piece dbu-formula-base" data-tooltip="Their Wound Roll, taken in your Ally's place">Wound</span>`
-        + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="${Handlebars.escapeExpression(`Soak Value ${soak}, +1/2 (rounded up) for Defense Wall`)}">${wallSoak} Soak</span>`
-        + ` &minus; <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="Damage Reduction">${Number(actor.system.damageReduction) || 0} DR</span>` },
     deflect: { what: "Might Clash &middot; Deflect &middot; against the attacker",
       formula: { base, dice, parts: [{ label: "Might", value: Number(actor.system.might) || 0 },
         ...(charges ? [{ label: "Energy Charges and Power Shot", value: -charges * tier }] : [])] } },
@@ -12904,8 +12918,10 @@ export function hitWindowHtml(message, attack, entry, { fromPicker = false } = {
         row.pays.map(pay => `<option value="${esc(pay.value)}">${esc(pay.label)}</option>`).join("")}</select>` : ""}
       <span class="dbu-respond-source">${esc(row.label)}</span>
     </label>`;
-  const rows = [...entry.triggers.map(effect => effectRow(effect)), ...(entry.counterTriggers ?? []).map(effect => effectRow(effect, "counter")),
-    ...(entry.spends ?? []).map(spendRow)].join("");
+  const onHit = [...entry.triggers.map(effect => effectRow(effect)), ...(entry.spends ?? []).map(spendRow)].join("");
+  const counterRows = (entry.counterTriggers ?? []).map(effect => effectRow(effect, "counter")).join("");
+  const rows = entry.stepping ? `${counterRows}${onHit ? `<div data-hw-step hidden><div class="dbu-hw-group">On being hit, in their place</div>${onHit}</div>` : ""}`
+    : [...entry.triggers.map(effect => effectRow(effect)), counterRows, ...(entry.spends ?? []).map(spendRow)].join("");
   // Hitting in Duels (the owner's, 2026-12-19): a Duel's loser says whether it hit them - Hit by default; Not hit, the rows below are off. One
   // or the other, never both.
   const effects = entry.duel ? `<div class="dbu-hw-group">Hitting in Duels</div>
@@ -13051,6 +13067,13 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
       if (row.hidden) for (const input of row.querySelectorAll("input:checked")) input.checked = false;
     }
 
+    // Being hit in an Ally's place: with the Intervene picked; hidden, unticked and emptied.
+    const stepRows = element.querySelector("[data-hw-step]");
+    if (stepRows) {
+      stepRows.hidden = redoing || (man !== "intervene");
+      if (stepRows.hidden) for (const input of stepRows.querySelectorAll("input")) (input.type === "checkbox") ? (input.checked = false) : (input.type === "number") && (input.value = "0");
+    }
+
     // What an amount opens at its most (Superior Durability's 4(bT), Genetic Survivor's 2+): shown there, unticked below it.
     for (const row of element.querySelectorAll("[data-hw-follow]")) {
       const spendRow = (entry.spends ?? []).find(each => each.key === row.dataset.hwFollow);
@@ -13062,7 +13085,8 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
       .reduce((sum, row) => sum + number(element, `hit-spend-${row.key}`, row.max), 0);
     // Their line as what is spent here would leave it - its Damage Reduction, Soak and Category - for the box's Wound (as applyHitSpends writes it).
     const ownNow = (() => {
-      const own = entry.own;
+      const own = entry.own ?? ((entry.stepping && (man === "intervene"))
+        ? stepperHit(attack, { uuid: actor.uuid, allyUuid: value(element, "hit-ally"), effect: value(element, "hit-effect") })?.own : null);
       if (!own || !(entry.spends ?? []).length) return own;
       const spent = key => { const row = entry.spends.find(each => each.key === key); return row ? number(element, `hit-spend-${key}`, row.max) * row.each : 0; };
       const ticked = key => Boolean(element.querySelector(`input[name="hit-spend-${key}"]`)?.checked);
@@ -13122,6 +13146,14 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     const line = box?.querySelector(".dbu-roll-line");
     if (!box) return;
     const show = (whatHtml, lineHtml) => { box.style.visibility = "visible"; what.innerHTML = whatHtml; line.innerHTML = lineHtml; };
+    // Goblin ticked: no Damage from it - their Life to its least instead.
+    const goblinBox = () => {
+      const goblinRow = (entry.spends ?? []).find(row => row.key === "goblin");
+      const life = Number(actor.system.life?.value) || 0;
+      return show(`No Damage &middot; Goblin &middot; Life ${life} &rarr; <span class="dbu-roll-bad">${goblinRow?.least ?? 0}</span>`,
+        '<span class="dbu-formula-piece dbu-roll-dim" data-tooltip="Instead of receiving Damage from this attack, your Life Points to their lowest possible value">'
+        + "Life to its least - not Damage</span>");
+    };
     if (man === "block") return show(roll.block.what, formulaHtml(roll.block.formula));
     if (man === "barrier") {
       const key = value(element, "hit-barrier-foundation") || "energy";
@@ -13130,7 +13162,13 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
     }
     if (man === "intervene") {
       const effect = value(element, "hit-effect");
-      if (effect === "defenseWall") return show(roll.wall.what, roll.wall.line);
+      // As the Wound will have it: one more of those it reached (stepperHit), with what is spent here.
+      if ((effect === "defenseWall") && ownNow) {
+        if (element.querySelector('input[name="hit-spend-goblin"]:checked')) return goblinBox();
+        if (!ownNow.hit) return show("Damage &middot; Defense Wall &middot; Absolute: half the Wound", absoluteMissLine(actor, ownNow, attack));
+        const preview = hitDamagePreview(actor, attack, ownNow);
+        return show(`${preview.what} &middot; Defense Wall`, preview.line);
+      }
       return show(roll.deflect.what.replace("Deflect", esc(INTERVENE_OPTIONS[effect]?.label ?? "Deflect")), formulaHtml(roll.deflect.formula));
     }
     if (man === "tides") {
@@ -13154,15 +13192,8 @@ async function hitActorWindow(message, attack, entry, { fromPicker = false, init
       return show("Wound Roll &middot; Power Flare &middot; now, before theirs", `${formulaHtml(roll.flare.formula)}${doubled ? ` + <span class="dbu-formula-piece dbu-formula-bonus" data-tooltip="Concentrated Energy (3)">${doubled}</span>` : ""} + <span class="dbu-formula-piece" `
         + `data-tooltip="Ki Wager - set beside the Ki Point Cost">${wager} Ki Wager</span>`);
     }
+    if (entry.isHit && element.querySelector('input[name="hit-spend-goblin"]:checked')) return goblinBox();
     // Missed by an Absolute Attack: half of it, against their Soak and Damage Reduction.
-    // Goblin ticked: no Damage from it - their Life to its least instead.
-    if (entry.isHit && element.querySelector('input[name="hit-spend-goblin"]:checked')) {
-      const goblinRow = (entry.spends ?? []).find(row => row.key === "goblin");
-      const life = Number(actor.system.life?.value) || 0;
-      return show(`No Damage &middot; Goblin &middot; Life ${life} &rarr; <span class="dbu-roll-bad">${goblinRow?.least ?? 0}</span>`,
-        '<span class="dbu-formula-piece dbu-roll-dim" data-tooltip="Instead of receiving Damage from this attack, your Life Points to their lowest possible value">'
-        + "Life to its least - not Damage</span>");
-    }
     if (entry.isHit && !entry.own?.hit) return show("Damage &middot; Absolute: half the Wound", absoluteMissLine(actor, ownNow, attack));
     if (entry.isHit) {
       const preview = hitDamagePreview(actor, attack, ownNow);
@@ -13290,7 +13321,7 @@ async function hitPicker(message, attack, entries, initials = new Map()) {
       <div class="dbu-respond-who-body">
         <div class="dbu-respond-name">${esc(entry.actor.name)}${entry.isHit ? ' <span class="dbu-respond-who-tag">Hit</span>' : ""}</div>
         <div class="dbu-respond-source">${entry.usable ? [...entry.counters.filter(choice => !choice.blocked).map(choice => choice.label),
-          entry.triggers.length ? `${entry.triggers.length} effect${(entry.triggers.length === 1) ? "" : "s"}` : "",
+          (entry.isHit && entry.triggers.length) ? `${entry.triggers.length} effect${(entry.triggers.length === 1) ? "" : "s"}` : "",
           entry.flare ? "Power Flare's Ki Wager" : ""].filter(Boolean).map(esc).join(" &middot; ") : esc(entry.why)}</div>
         <div class="dbu-respond-who-answer" data-answer>${entry.usable ? "Nothing" : ""}</div>
       </div>
@@ -13410,7 +13441,9 @@ async function applyHitChoice(message, attack, choice) {
   }
   else {
     if (entry.own && Object.values(choice.spends ?? {}).some(Boolean)) await applyHitSpends(message, actor, entry.own, choice.spends);
-    await armHitTicks(message, choice);
+    // Being hit in an Ally's place: as it reaches them, not before (playIntervene).
+    const now = entry.own ? choice.triggers : (choice.triggers ?? []).filter(id => entry.counterTriggers.some(effect => effect.blockId === id));
+    await armHitTicks(message, { ...choice, triggers: now });
   }
   // Using a Counter Maneuver's effects were answered in the window (the user's, 2026-12-05, as Declare Defense's): what was ticked, armed
   // above - nothing asked as the Counter is paid (counterFree, answerCounter read `offersAnswered`).
@@ -13432,7 +13465,8 @@ async function playHitCounter(message, attack, choice) {
   }
   if (choice.man === "barrier" && entry.barrier) return barrierStage(message, attack, entry.barrier, choice.barrier ?? null);
   if (choice.man === "intervene" && entry.intervene && choice.ally && choice.effect) {
-    return playIntervene(message, attack, { who: actor.uuid, ally: choice.ally, effect: choice.effect });
+    return playIntervene(message, attack, { who: actor.uuid, ally: choice.ally, effect: choice.effect,
+      triggers: (choice.triggers ?? []).filter(id => entry.triggers.some(effect => effect.blockId === id)), spends: choice.spends ?? {} });
   }
   // Tides of Time (the user's, 2026-12-05: a Counter of this window, no longer its own buttons): its Counter Action, no Damage received.
   if ((choice.man === "tides") && entry.tides) {
@@ -13581,8 +13615,10 @@ async function dealDamageWindow(message, target, attack) {
   const halver = ((Number(own.damage) || 0) > 0) ? await halvingResourceOf(target) : null;
   // Past what a Protective Bubble they are in takes of it.
   const room = ((Number(own.damage) || 0) > 0) ? bubbleRoom(target, fromUuidSync(attack.attackerUuid ?? "")) : 0;
-  const reaches = Math.max(0, (Number(own.damage) || 0) - room);
-  const taken = halver ? Math.floor(reaches / 2) : reaches;
+  // As it goes when dealt: what is ticked "Before the Damage" first, a Bubble's part off what that leaves, then Numb's half.
+  const reach = damage => { const past = Math.max(0, damage - room); return halver ? Math.floor(past / 2) : past; };
+  const whole = Number(own.damage) || 0;
+  const taken = reach(whole);
   // Tides of Time: "taken from your Ki Points" - what is over them, from the Life Points.
   const kiHeld = own.damageToKi ? Math.max(0, Number(target.system.ki?.value) || 0) : 0;
   const lifeLost = (damage, spent = 0) => Math.max(0, damage - spent - kiHeld);
@@ -13621,14 +13657,14 @@ async function dealDamageWindow(message, target, attack) {
       <input type="checkbox" name="incorporeal"/><span class="dbu-respond-name">Incorporeal</span>
       <span class="dbu-respond-source">Its Wound Roll under a quarter of your Maximum Life Points - take no Damage from it</span></label>` : "";
   // What it does, read off its block: at 1 Life Point (Ancient Secrets of the Super Saiyan (5)), or halved (Undying Determination (1)).
-  const atOne = Math.max(0, Math.min(taken, life - 1));
+  const atOne = Math.max(0, Math.min(whole, life - 1));
   const overkillRows = choices.overkill.map(entry => `<label class="dbu-respond-option"${triggerTip(entry)}>
       <input type="checkbox" name="overkill" value="${entry.blockId}"${automaticTicked(entry)}/><span class="dbu-respond-name">${esc(entry.sourceName)}</span>
-      <span class="dbu-respond-source">More than your Life Points - ${leavesAtOne(entry) ? `left at 1 Life Point (${atOne})` : `halve it (${Math.floor(taken / 2)})`}</span></label>`).join("");
+      <span class="dbu-respond-source">More than your Life Points - ${leavesAtOne(entry) ? `left at 1 Life Point (${reach(atOne)})` : `halve it (${reach(Math.floor(whole / 2))})`}</span></label>`).join("");
   const beforeRows = [...choices.before.map(entry => row(entry, "before")), incorporealRow, overkillRows, ...choices.cut.map(entry => row(entry, "cut"))]
     .filter(Boolean).join("");
   const body = `${staminaSection}${choices.chaosHalf ? rollSection("Channeled Chaos", `<label class="dbu-respond-option"><input type="checkbox" name="chaoshalf"/>
-      <span class="dbu-respond-name">Pure Chaos</span><span class="dbu-respond-source">Half the Damage (${Math.floor(taken / 2)}) - a stack of Channeled Chaos</span></label>`) : ""}${
+      <span class="dbu-respond-name">Pure Chaos</span><span class="dbu-respond-source">Half the Damage (${reach(Math.floor(whole / 2))}) - a stack of Channeled Chaos</span></label>`) : ""}${
     beforeRows ? rollSection("Before the Damage", beforeRows) : ""}${
     (choices.taken.length || choices.left.length) ? `<div data-taken>${rollSection("On taking Damage", [...choices.taken.map(entry => row(entry, "taken")),
       ...choices.left.map(entry => row(entry, "taken", ` data-left="${entry.blockId}"`))].join(""))}</div>` : ""}${
@@ -13640,10 +13676,10 @@ async function dealDamageWindow(message, target, attack) {
   // The Damage as Before the Damage leaves it: none (Hyper Resilience, Incorporeal); halved (Undying Determination).
   const beforeDamage = element => {
     if (element.querySelector('input[name="before"]:checked, input[name="incorporeal"]:checked')) return { damage: 0, cancelled: true };
-    let damage = taken;
+    let damage = whole;
     const overkill = element.querySelector('input[name="overkill"]:checked');
     if (overkill) damage = leavesAtOne(choices.overkill.find(entry => entry.blockId === overkill.value)) ? atOne : Math.floor(damage / 2);
-    return { damage, cancelled: false };
+    return { damage: reach(damage), cancelled: false };
   };
   const redraw = element => {
     const { damage, cancelled } = beforeDamage(element);
@@ -24885,7 +24921,8 @@ export async function boom(actor) {
 
 /** Refined Combat's "that Opponent stops being Studied after you complete this Attacking Maneuver" - once it is. */
 async function studiedSpent(attack) {
-  const all = [...(attack?.unstudy ?? []), ...(attack?.result?.targets ?? []).flatMap(entry => entry?.unstudy ?? [])];
+  const all = [...(attack?.unstudy ?? []), ...(attack?.result?.targets ?? []).flatMap(entry => entry?.unstudy ?? []),
+    ...interventions(attack ?? {}).flatMap(entry => entry?.hitLine?.unstudy ?? [])];
   for (const { by, uuid } of all) {
     const actor = fromUuidSync(by ?? "");
     if (actor?.isOwner) await unstudy(actor, uuid);
@@ -36865,80 +36902,6 @@ function interveneOptionsFor(attack) {
 }
 
 /**
- * Step in for somebody: the Intervene Maneuver, played from the attack that threatens
- * them rather than from the sheet.
- *
- * Everything about who stands where is left to the table. The rule asks for a move "to
- * an unoccupied Square within range of your Boosted Speed, between your Ally and the
- * Character who used the Attacking Maneuver", and the system has no pathing, no notion
- * of which Squares are occupied and no range bands to tell Long Range from anything
- * else. So the requirement is put on the card with the Boosted Speed beside it, and
- * whether it was met is something the players say out loud.
- */
-async function openIntervene(message, attack) {
-  if (attack.result?.wound || deflection(attack)) return;
-
-  const candidates = possibleInterveners(attack);
-  const usable = candidates.filter(actor => shieldableTargets(attack, actor).length);
-
-  if (!usable.length) {
-    ui.notifications.info("Nobody you own can step in for anyone here.");
-    return;
-  }
-
-  const whoRows = usable.map((actor, index) => `
-    <label class="dbu-respond-option">
-      <input type="radio" name="who" value="${actor.uuid}" ${index ? "" : "checked"}/>
-      <span class="dbu-respond-name">${Handlebars.escapeExpression(actor.name)}</span>
-      <span class="dbu-respond-source">Boosted Speed ${actor.system.speed.boosted} Squares</span>
-    </label>`).join("");
-
-  // Priced against the first of them, since the cost is per character and the dialog
-  // has to show a number before one is picked. Re-read once the choice is made.
-  const first = usable[0];
-  const effectRows = interveneOptionsFor(attack).map(([key, option], index) => `
-    <label class="dbu-respond-option" data-tooltip="${
-      Handlebars.escapeExpression(`${option.summary}${option.movement ? ` ${option.movement}` : ""}`)}">
-      <input type="radio" name="effect" value="${key}" ${index ? "" : "checked"}/>
-      <span class="dbu-respond-name">${Handlebars.escapeExpression(option.label)}</span>
-      <span class="dbu-respond-source">${interveneOptionCost(key, first)} KP</span>
-    </label>`).join("");
-
-  const allyRows = shieldableTargets(attack, first).map((entry, index) => `
-    <label class="dbu-respond-option">
-      <input type="radio" name="ally" value="${entry.uuid}" ${index ? "" : "checked"}/>
-      <span class="dbu-respond-name">${Handlebars.escapeExpression(entry.name)}</span>
-    </label>`).join("");
-
-  const chosen = await foundry.applications.api.DialogV2.wait({
-    classes: ["dbu-dialog"],
-    window: { title: `${attack.maneuverName} - Intervene` },
-    content: `<p class="dbu-respond-hint">Step in front of an Ally the attack hit. The
-        Squares you have to cross to do it, and whether they are yours to cross, are
-        yours and the Gamemaster's to settle - this only asks what you are doing.</p>
-      <div class="dbu-respond-group"><em>Who steps in</em>${whoRows}</div>
-      <div class="dbu-respond-group"><em>For whom</em>${allyRows}</div>
-      <div class="dbu-respond-group"><em>How</em>${effectRows}</div>`,
-    buttons: [
-      {
-        action: "confirm",
-        label: "Intervene",
-        callback: (event, button, dialog) => ({
-          who: dialog.element.querySelector('input[name="who"]:checked')?.value,
-          ally: dialog.element.querySelector('input[name="ally"]:checked')?.value,
-          effect: dialog.element.querySelector('input[name="effect"]:checked')?.value
-        })
-      },
-      { action: "cancel", label: "Cancel" }
-    ],
-    rejectClose: false
-  });
-
-  if (!chosen?.who || !chosen?.ally || !chosen?.effect) return;
-  return playIntervene(message, attack, chosen);
-}
-
-/**
  * Protector's waiver, asked: theirs, unused this Round, the Ally within 8 Squares (unmeasured - no tokens - the table's).
  * Taken, the Round's use noted. Whether it was.
  */
@@ -36961,7 +36924,7 @@ async function protectorWaives(actor, ally, attacker = null) {
 }
 
 /** Pay for an Intervene and write it onto the attack. */
-async function playIntervene(message, attack, { who, ally, effect }) {
+async function playIntervene(message, attack, { who, ally, effect, triggers = [], spends = {} }) {
   const actor = fromUuidSync(who);
   const allyActor = fromUuidSync(ally);
   const option = INTERVENE_OPTIONS[effect];
@@ -37089,11 +37052,20 @@ async function playIntervene(message, attack, { who, ally, effect }) {
   if (takesWoundFor(entry)) {
     const maker = fromUuidSync(attack?.attackerUuid ?? "");
     const categoryShift = (Number(attack?.damageCategoryShift) || 0) + (maker ? karmicSteps(maker, attack, actor) : 0)
-      + ((attack?.result?.strike?.outcome === "critical") ? (profileFor(attack)?.categoryUpOnCriticalStrike ?? 0) : 0);
+      + ((attack?.result?.strike?.outcome === "critical") ? (profileFor(attack)?.categoryUpOnCriticalStrike ?? 0) : 0)
+      // Critical Specialist (3), as the Strike was settled.
+      + (attack?.result?.critSpecialist?.step ? 1 : 0);
+    // What they ticked in Apply effects for being hit, armed now that it reaches them; and what they spend on it.
+    if (triggers.length) {
+      await actor.update({ "system.armedTalents": [...new Set([...(actor.system.armedTalents ?? []), ...triggers])] });
+      await payTickedCounterCosts(actor, triggers);
+    }
     entry.hitLine = { categoryShift, ...await becomesHit(attack, { uuid: actor.uuid, categoryShift }, actor) };
+    const spent = Object.values(spends).some(Boolean) ? await hitSpendValues(actor, attack, steppingLine(attack, actor.uuid, [ally]), spends) : null;
+    if (spent) entry.hitLine = spentOnLine(attack, { ...entry.hitLine, uuid: actor.uuid }, spent);
   }
 
-  requestEdit(message, { type: "attackPart", intervention: entry });
+  await requestEdit(message, { type: "attackPart", intervention: entry });
 
   // "Or succeed at the Might Clash for the Deflect or Distant Deflect options of the
   // Intervene Maneuver." Those two are the ones the Intervene table marks as clashing, so
@@ -42232,7 +42204,7 @@ async function rollAttackWoundWork(message, attack) {
     // One Wound Roll serves everyone the attack reached, and this bonus is against one of
     // them - so it is added where what the roll comes to is already worked out per person,
     // which is the same place a Guard halves it.
-    const woundParts = [...analysisBonus(attacker, target), ...mindReadBonus(attacker, target),
+    const againstParts = [...analysisBonus(attacker, target), ...mindReadBonus(attacker, target),
       { label: "God Meteor", value: godMeteorPinned(attacker, target) },
       // Extension Attack's Mystic Attack (4): a Physical Attacking Maneuver at one not on an adjacent Square - 2(T).
       { label: "Mystic Attack", value: mysticReach(attacker, attack, target) },
@@ -42284,12 +42256,12 @@ async function rollAttackWoundWork(message, attack) {
     // Blessed by Fate (4): the Wound Roll twice, the lower - asked of the one hit, once for this attack, kept as it is settled again.
     const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,
       () => rollSide(attacker, woundParts(attacker, attack), { ...woundOptions, collect: false }));
-    if (fated) woundParts.push({ label: "Blessed by Fate (the lower Wound Roll)", value: fated });
+    if (fated) againstParts.push({ label: "Blessed by Fate (the lower Wound Roll)", value: fated });
     own.fatedWound = fated;
-    const analysis = woundParts.reduce((sum, p) => sum + p.value, 0);
+    const analysis = againstParts.reduce((sum, p) => sum + p.value, 0);
     // Kept, so the card names them and a Wound settled again keeps them.
-    const woundAgainst = analysis ? { woundBonus: analysis, woundNamed: woundParts.map(signedPart),
-      woundRows: woundParts.map(part => ({ label: part.label, value: part.value })) } : {};
+    const woundAgainst = analysis ? { woundBonus: analysis, woundNamed: againstParts.map(signedPart),
+      woundRows: againstParts.map(part => ({ label: part.label, value: part.value })) } : {};
     const effectiveWound = defence.wound(wound.total + analysis);
 
     // A blow that lands on one of their Weapons rather than on them - a Called Shot at it, or a
@@ -49993,7 +49965,7 @@ async function battleBornAsked(actor, slot, what) {
 
 /** The Battle Born owed by whoever made or took this attack, lost now it is concluded - each by what pays it (loseBattleBorn). */
 export async function settleOwedBattleBorn(attack) {
-  const people = [fromUuidSync(attack?.attackerUuid ?? ""), ...attackTargets(attack ?? {}).map(entry => fromUuidSync(entry.uuid))].filter(Boolean);
+  const people = [fromUuidSync(attack?.attackerUuid ?? ""), ...[...attackTargets(attack ?? {}), ...interventions(attack ?? {})].map(entry => fromUuidSync(entry.uuid))].filter(Boolean);
   for (const who of [...new Map(people.map(each => [each.uuid, each])).values()]) {
     await payOwedBattleBorn(who);
     await payOwedStacks(who);

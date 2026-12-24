@@ -282,6 +282,24 @@ check("only the chosen Ally is shielded",
   check("a lost Deflect: a Category harder still, no Wall", [lost.own.damageCategory, lost.own.wallSoak], ["lethal", 0]);
   const missed = hit(made({ absolute: true, result: { targets: [{ uuid: "S", hit: false }] } }), { uuid: "B", allyUuid: "S", effect: "defenseWall" });
   check("an Absolute Attack that missed the Ally: a miss still, its half", [missed.own.hit, missed.own.absolute], [false, true]);
+
+  // What being hit lets them spend or tick, theirs too (found by the passes, 2026-12-24: only the attack's own targets were offered it).
+  const part = name => { const at = CHAT.indexOf(name), end = CHAT.indexOf("\n}\n", at); return CHAT.slice(at, end + 2); };
+  const spentOn = new Function("defenceFor", "resolveDamageCategory", `${part("function spentOnLine(")}\nreturn spentOnLine;`)(() => null, (category, shift) => steps[Math.max(0, Math.min(2, steps.indexOf(category) + shift))]);
+  const line = spentOn({ damageCategory: "direct" }, { uuid: "B", categoryShift: 1, sizeSoak: 3 }, { toughReduction: 4, toughStep: 1, refinedSoak: 2, unstudyBy: "A" });
+  check("what they spend goes on their line as on anyone's: the Reduction, the Soak, the Category down, no longer Studied after",
+    [line.toughReduction, line.refinedSoak, line.sizeSoak, line.categoryShift, line.damageCategory, line.unstudy, line.spendsAnswered], [4, 2, 3, -1, "standard", [{ by: "B", uuid: "A" }], true]);
+  const stepped = hit(made(), { uuid: "B", allyUuid: "S", effect: "defenseWall", hitLine: line });
+  check("and through the Wound with them", [stepped.own.toughReduction, stepped.own.refinedSoak, stepped.own.wallSoak], [4, 2, 4]);
+  const stepLine = new Function("targetResult", `${part("function steppingLine(")}\nreturn steppingLine;`)((attack, uuid) => attack.result.targets.find(each => each.uuid === uuid));
+  check("offered as the hit it would be: an Absolute's miss where it missed the Ally", [stepLine(made(), "B", ["S"]).hit, stepLine(made({ absolute: true, result: { targets: [{ uuid: "S", hit: false }] } }), "B", ["S"]).absolute], [true, true]);
+  const play = part("async function playIntervene(");
+  check("armed, paid and spent only once the Wound Roll is theirs - a Deflect won costs none of it",
+    [play.indexOf("if (triggers.length) {") > play.indexOf("if (takesWoundFor(entry)) {"), play.indexOf("if (triggers.length) {") < play.indexOf("...await becomesHit("),
+     play.indexOf("await hitSpendValues(actor, attack, steppingLine(attack, actor.uuid, [ally]), spends)") > play.indexOf("...await becomesHit("),
+     CHAT.includes("(choice.triggers ?? []).filter(id => entry.counterTriggers.some(effect => effect.blockId === id));"), CHAT.includes('stepRows.hidden = redoing || (man !== "intervene");')], [true, true, true, true, true]);
+  check("the Battle Born they owe, and whom they no longer Study, as the attack is over",
+    [CHAT.includes("...[...attackTargets(attack ?? {}), ...interventions(attack ?? {})].map(entry => fromUuidSync(entry.uuid))"), CHAT.includes("...interventions(attack ?? {}).flatMap(entry => entry?.hitLine?.unstudy ?? [])")], [true, true]);
 }
 
 // --- Excess Damage on being Defeated -------------------------------------------------------
@@ -400,8 +418,8 @@ check("each moving option says what the move has to be",
 check("and Distant Deflect asks for none",
   Boolean(INTERVENE_OPTIONS.distantDeflect.movement), false);
 check("the Boosted Speed is put in front of the player",
-  /Boosted Speed \$\{actor\.system\.speed\.boosted\} Squares/.test(CHAT), true);
-check("and the dialog says whose call the Squares are",
+  /Boosted Speed \$\{actor\.system\.speed\?\.boosted \?\? 0\} Squares/.test(CHAT), true);
+check("and the window says whose call the Squares are",
   /yours and the Gamemaster's to settle/.test(CHAT), true);
 check("the table's share is written down where the options are",
   /Where a character stands is the table's to\s+\*?\s*settle/.test(MANEUVERS), true);

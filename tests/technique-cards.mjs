@@ -183,9 +183,9 @@ function source(text, name) {
     [Boolean(M.DEFEND_OPTIONS.crossCounterSignature?.needsCounterTechnique),
      dialog.includes("!option.needsCounterTechnique || hasCounterTechnique")], [true, true]);
   const optionsFor = new Function("INTERVENE_OPTIONS", `${source(CHAT, "interveneOptionsFor")}\nreturn interveneOptionsFor;`)(M.INTERVENE_OPTIONS);
-  check("Sudden Blast: no Deflect nor Distant Deflect to Intervene with, both windows asking; every option against another",
+  check("Sudden Blast: no Deflect nor Distant Deflect to Intervene with, the window asking; every option against another",
     [optionsFor({ technique: { features: ["sudden-blast"] } }).map(([key]) => key), optionsFor({}).length,
-     CHAT.split("interveneOptionsFor(attack)").length - 1], [["defenseWall"], 3, 3]);
+     CHAT.split("interveneOptionsFor(attack)").length - 1], [["defenseWall"], 3, 2]);
 }
 
 // --- Final Chance: the Defeat held -------------------------------------------------------------------

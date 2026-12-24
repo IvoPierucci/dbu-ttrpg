@@ -51,6 +51,10 @@ What each version brought, in broad strokes. Every change is described in its co
 - With no GM connected, a change to somebody else's character that cannot be written is said.
 - **Re-do Wound** goes once whoever Intervened has taken theirs. What being hit lets you spend is not asked on a Delayed Technique's hit.
 - Grippy Grabbers, Treacherous Spikes, Divine Flex and Fiendish Power tell how many Life Points were lost only to who may see them.
+- **Whoever Intervenes** is offered what being hit lets one spend or tick, in the same window: Tough Warrior, Artificial Warrior, Greed of the Hera, Power of
+  Evil, Full Power of the Super Saiyan, Goblin, Blessed by Fate, Refined Combat's Defender and the rest. Paid only if the hit reaches them. The box says what a
+  Defense Wall leaves of the Wound Roll as it will be worked out.
+- **Blessed by Fate** (4): the second Wound Roll is rolled - ticking it stopped the Wound Roll altogether.
 
 ## 0.3.78
 
