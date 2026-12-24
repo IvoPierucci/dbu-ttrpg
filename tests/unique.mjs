@@ -686,7 +686,7 @@ const check = (label, actual, expected) => {
      asked, (thick?.data?.system?.chosen ?? []).map(entry => entry.value),
      (plant?.data?.system?.chosen ?? []).map(entry => entry.value).sort(),
      getTrait("mummy").script.includes("steadfastEnter(0, undying, next-turn);"),
-     CH.includes('(slots["punchingDown.sameSize"] === true) ? 0 : (slots["troll.punchDown"] === true) ? 1 : 2;') && CH.includes("(gap >= punchingLeast(attacker))"),
+     CH.includes('(slots["punchingDown.sameSize"] === true) ? 0 : (slots["troll.punchDown"] === true) ? 1 : 2;') && CH.includes("(punchingGap(attacker, target) < punchingLeast(attacker))"),
      read("module", "combat.mjs").includes('if ((!isCharacter(actor)) || (userId !== game.user.id) || options.dbuSurge || options.dbuVampire) return;'),
      CH.includes('await actor.update({ "system.life.value": value + restored }, { dbuSurge: true });'),
      CH.includes("if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) vampireBite(message, armsUser, target);")],
@@ -788,7 +788,7 @@ const check = (label, actual, expected) => {
      pick({ "size.base.gigantic": true, "size.base.colossal": true }),
      read("module", "data", "actor-character.mjs").includes("const chosenSize = Object.keys(DBUCharacterData.SIZES).filter(key => this.effects?.slots?.[`size.base.${key}`] === true).pop()"),
      CH.includes('{ slot: "colossal.soak", flag: "colossalRound", name: "Colossal Demon", base: false }'),
-     CH.includes("const punchingAgain = (punchingRoll && colossalAnswer) ? await punchingDownRoll(attacker) : 0;")],
+     CH.includes("return roll + (said.colossal ? await punchingDownRoll(attacker) : 0)")],
     [["Demon", 1, true], ["megath", "body", 0], true, "colossal", true, true, true]);
 }
 

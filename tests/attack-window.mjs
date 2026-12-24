@@ -510,7 +510,7 @@ const basic = M.getManeuver("basic-attack");
        (CHAT.match(/\(!denied && /g) ?? []).length, (CHAT.match(/Buttons\(message, answering, container\);/g) ?? []).length,
        USE.includes('const chargeMark = fromCharge ? (actor.system.charging.mark ?? "") : "";\n  const charges ='),
        USE.includes('if (maneuver.chargeMark) await actor.update({ "system.charging.mark": maneuver.chargeMark });')],
-      [true, 4, true, 5, 16, true, true]);
+      [true, 3, true, 5, 16, true, true]);
   }
   // Spiritual Elite (2): 1/4 of the Ki Point Cost before any reductions - at the character's Tier (it was read at Tier 1), what raises it in,
   // what lowers it, its minimum and its Ki Wager out.
@@ -1805,7 +1805,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     [CHAT.includes("const tough = (hit || attack.absolute) ? await toughReductionFor(target, attack, uuid) : { value: 0, step: 0 };"),
      CHAT.includes("greedReduction: (hit || attack.absolute) ? await greedReductionFor(target, attack, uuid) : 0,"),
      (CHAT.match(/if \(reachedBefore\(attack, before\)\)/g) ?? []).length + (CHAT.match(/return \(?reachedBefore\(attack, before\)/g) ?? []).length,
-     CHAT.includes("for (const entry of raisedFor) reached.push(await ironGuarded(entry, attack));"),
+     CHAT.includes("for (const entry of raisedFor) reached.push((!entry.stepper && shielded.has(entry.uuid)) ? entry : await ironGuarded(entry, entry.attack));"),
      // Battle Born's and Evil Points' Damage Reduction spent in Apply effects since 2026-12-12 (hitSpends), in beingHitParts.
      CHAT.includes("+ (isVehicle(target) ? await (await import(\"./vehicles.mjs\")).energyShield(target) : 0);")], [true, true, 7, true, true]);
   // 6 since 2026-12-19: Radiant God (3)'s Damage Reduction while hit (whileHitReductionFor) kept as it is settled again, the same way.
@@ -1867,8 +1867,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("what comes with being hit is one list: a hit's Soak and DR, an Absolute's half and both previews take beingHitParts; no second copy",
     [(CHAT.match(/beingHitParts\(/g) ?? []).length, CHAT.includes("const base = target.system.soakValue + soakBonus + muscleSoak + partsTotal(hitParts.soak);"),
      CHAT.includes("+ partsTotal(hitParts.reduction));"), (CHAT.match(/filter\(entry => entry\.uuid === target\.uuid\)\.reduce|\(Number\(own\.toughReduction\) \|\| 0\)|label: "Iron Body"/g) ?? []).length],
-    // The sixth: whoever Intervened.
-    [6, true, true, 0]);
+    [5, true, true, 0]);
   check("Combination's Strikes rolled as Roll Wound is pressed, Multiple Arms ticked there; the card's Re-do Wound and, with no one hit, Strike again",
     [CHAT.includes("await rollFollowUpStrikes(message, fresh, attacker, { preset: { withArms } });"),
      CHAT.includes("await attackSettles(message, now => Boolean(now?.result?.followUps));"),

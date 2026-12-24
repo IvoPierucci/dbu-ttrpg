@@ -30,7 +30,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Intervene**: whoever takes the hit is damaged as anyone is - Bonus Momentum for knocking them through, their Apparel, what answers a hit and taking Damage, a
   Protective Bubble over them, their Narrative Stamina. The excess on the Ally has a button of its own, for the Ally's player. Against an Absolute Attack
   that missed the Ally, it is half the Wound Roll. Worked out as for anyone hit: Piercing, Concentrated, Bludgeoning, Punching Down, a Category raised at the
-  Wound Roll; Hyper Resilience, Undying Determination, Incorporeal and a Resisted Element answer it. The attack a Divine Counter or Punisher Guard holds goes on where an Ally, a Weapon or a Buddy took
+  Wound Roll, what the attacker adds against them; their own effects on being hit (Prone, Armored, Superior, Iron Guard...); Hyper Resilience, Undying
+  Determination, Incorporeal and a Resisted Element answer it. In front of a Duel's loser, the winner has hit nobody. The attack a Divine Counter or Punisher Guard holds goes on where an Ally, a Weapon or a Buddy took
   the Basic Attack.
 - The card says the Damage that was taken, a Bubble's or Numb's part off it, and "Imminent" for a Delayed Technique's hit.
 - **Lead Up** and **Explosive Performance** know whom a Basic Attack hit, not only a Signature Technique.
@@ -44,6 +45,9 @@ What each version brought, in broad strokes. Every change is described in its co
   leaves 1 Life Point. Undying Determination is offered by the Damage a Resisted Element leaves.
 - **Delayed**: Iron Guard, Punching Down's answers and a Category raised at its Wound Roll are not spent and lost with the hit; a Duel's loser says Hit or Not
   hit once; Redirected Energy (2) answers it once.
+- **A detonated Delayed Technique** keeps what being hit brought as it hit: Superior's more Damage, Prone's and Armored's Category, a Critical Strike's Cutting.
+- **Re-do Wound** that turns no Damage into some rolls Punching Down. **Deal Damage** takes a Protective Bubble's part and Tides of Time's Ki Points into its sum,
+  and asks what answers taking none where a cut leaves none.
 - With no GM connected, a change to somebody else's character that cannot be written is said.
 - **Re-do Wound** goes once whoever Intervened has taken theirs. What being hit lets you spend is not asked on a Delayed Technique's hit.
 - Grippy Grabbers, Treacherous Spikes, Divine Flex and Fiendish Power tell how many Life Points were lost only to who may see them.

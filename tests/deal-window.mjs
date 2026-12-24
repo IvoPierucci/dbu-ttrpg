@@ -11,7 +11,7 @@ check("Punching Down in the window's sum", win.includes("own.punchingDown} Punch
 check("and a Barrier", win.includes("Number(own.barrier.total) || 0} ${esc(own.barrier.name)}</span>"));
 check("as on the card's line", CHAT.includes("const down = own.punchingDown ? ` + Punching Down ${own.punchingDown}` : \"\";"));
 check("Punching Down still rolled 2+ Categories down, on Damage there is",
-  CHAT.includes("const punchingRoll = ((dealt > 0) && (gap >= punchingLeast(attacker)) && !own.noPunchingDown && !delayedHold(attack, own, target))"));
+  CHAT.includes("if (!(dealt > 0) || !attacker || !target || own.noPunchingDown || (punchingGap(attacker, target) < punchingLeast(attacker)) || delayedHold(attack, own, target)) return 0;"));
 // A hit for no Damage has its button (the owner's, 2026-12-24: found by Giuliano's Claude): what answers a hit, or taking none, is done as it is
 // dealt - with no button none of it was heard.
 {
@@ -141,7 +141,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
 {
   const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2); };
   // The way of anyone it hit (steppedAttack): theirs the only line of the attack, the Ally's excess theirs, Damage and no hit.
-  const stepped = new Function("targetResult", `${cut("export function steppedAttack(").replace("export ", "")}\nreturn steppedAttack;`)((attack, uuid) => attack.result.targets.find(each => each.uuid === uuid) ?? null);
+  const stepped = new Function("targetResult", "duelStepped", `${cut("export function steppedAttack(").replace("export ", "")}\nreturn steppedAttack;`)((attack, uuid) => attack.result.targets.find(each => each.uuid === uuid) ?? null, () => ({}));
   const entry = { uuid: "B", name: "Blue", allyUuid: "S", allyName: "Sereh", outcome: { damage: 30, soak: 4, reduction: 1, category: "lethal", spill: { uuid: "S", name: "Sereh", damage: 6 } } };
   const made = hit => ({ attackerUuid: "R", absolute: !hit, targetUuid: "S", targets: [{ uuid: "S" }, { uuid: "T" }], modifiers: [{ id: "called-shot", atApparel: true }], result: { wound: { total: 40 }, targets: [{ uuid: "S", hit, shieldedBy: "Blue" }, { uuid: "T", hit: true }] } });
   const mine = stepped(made(true), entry), over = stepped(made(true), entry, { spill: true }), missed = stepped(made(false), entry);
@@ -197,12 +197,8 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     JSON.stringify([at({}), at({}, { category: "direct" }), at({ weapon: { soakIgnored: 0.25 } }), at({ insight: 6 }), at({}, { pierced: 4 }), at({ concentrated: true }, { pierced: 4 }),
       at({ concentrated: true, weapon: { damageReductionIgnored: 0.5 } }), at({ ignoresDamageReduction: true }, { other: 3 }), at({}, { pierced: 40, other: 3 })])
     === JSON.stringify([[20, 10], [10, 10], [15, 10], [14, 10], [20, 6], [20, 3], [20, 0], [20, 0], [20, 3]]));
-  const step = cut("async function interventionOutcome(");
-  check("worked out as a hit: what comes with it, what is gone through, what the Damage adds, Punching Down, what they answer it with; none over a Delayed one's",
-    ["beingHitParts(actor, attacker, theirs, line)", "pastPiercing(attacker, attack", "woundExtraParts(attacker, theirs, actor, line, taken)", "punchingDownRoll(attacker)",
-      "await damageAnswers(actor, theirs, wound, dealt + punchingDown, previous)", "!delayedHold(attack, line, actor)"].every(each => step.includes(each)));
   check("a Delayed Technique's hit spends nothing it will lose; its detonation keeps its Category's steps, a Duel's loser their word", CHAT.includes("const kept = (attack.detonation && Number.isFinite(attack.raisedSteps)) ? attack.raisedSteps : null;")
-    && CHAT.includes("if (!reachedHere || delayedHold(attack, entry.own, target)") && CHAT.includes('["duelHit", "duelSettled", "duelAutoCounted"].map(key =>'));
+    && CHAT.includes("if (!reachedHere || delayedHold(attack, entry.own, target)") && CHAT.includes('"beingHitStep", "beingHitAsked", "duelHit", "duelSettled", "duelAutoCounted"].filter(key =>') && CHAT.includes("applied: false, ...hitThen(target) })),"));
 }
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

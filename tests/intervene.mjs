@@ -159,7 +159,7 @@ check("and marked as one that steps in", /intervene: true/.test(TRAIT), true);
   check("it is not rounded down like everything else", bulwark(11) !== Math.floor(11 / 2), true);
 
   check("the code rounds it up",
-    /Math\.ceil\(\(actor\.system\.soakValue \?\? 0\) \/ option\.soakBonusFraction\)/.test(CHAT), true);
+    /Math\.ceil\(\(Number\(actor\.system\.soakValue\) \|\| 0\) \/ option\.soakBonusFraction\)/.test(CHAT), true);
   check("and the option says by how much",
     INTERVENE_OPTIONS.defenseWall.soakBonusFraction, 2);
 }
@@ -168,7 +168,7 @@ check("and marked as one that steps in", /intervene: true/.test(TRAIT), true);
 check("a lost Deflect raises the Damage Category by one",
   INTERVENE_OPTIONS.deflect.damageCategoryShiftOnLoss, 1);
 check("only when the Clash was lost",
-  /lost \? \(option\.damageCategoryShiftOnLoss \?\? 0\) : 0/.test(CHAT), true);
+  /\(entry\.clash && !entry\.clash\.won\) \? \(option\.damageCategoryShiftOnLoss \?\? 0\) : 0/.test(CHAT), true);
 check("and Defense Wall never raises it",
   INTERVENE_OPTIONS.defenseWall.damageCategoryShiftOnLoss ?? 0, 0);
 
@@ -229,7 +229,7 @@ check("and every target reads as deflected",
 
 // --- The Ally who was stepped in front of ------------------------------------------------
 check("the shielded Ally takes nothing",
-  /if \(shielded\.has\(uuid\)\) \{[\s\S]{0,300}?damage: 0,\s*\n\s*shieldedBy/.test(CHAT), true);
+  /if \(!stepper && shielded\.has\(uuid\)\) \{[\s\S]{0,300}?damage: 0,\s*\n\s*shieldedBy/.test(CHAT), true);
 check("and the card names who is standing there",
   /if \(own\.shieldedBy\) return `shielded by \$\{own\.shieldedBy\}`;/.test(CHAT), true);
 
@@ -248,33 +248,40 @@ check("only the chosen Ally is shielded",
   // The collection point is the part that did not exist. `incoming.damage` is gathered at
   // `being-hit` for each target of the attack, and somebody stepping in front of one is
   // not a target - nobody had ever received a Wound Roll without being aimed at.
-  check("the intervener's own effects are collected when they step in",
-    /const incoming = atMoment\(actor, "being-hit", \{ attack: 1, attacker: 1, attackerUuid: attack\?.attackerUuid \?\? "" \}, hitAnswering\(attack, actor\)\);/
-      .test(CHAT), true);
-  check("on their own client, and carried on the entry",
-    CHAT.includes('incomingDamage: incoming?.slots?.["incoming.damage"] ?? null,'), true);
+  check("the intervener's own effects are collected when they step in, as for any hit",
+    CHAT.includes("entry.hitLine = { categoryShift, ...await becomesHit(attack, { uuid: actor.uuid, categoryShift }, actor) };"), true);
+  check("on their own client, and carried on the entry - only where the Wound Roll is theirs",
+    CHAT.indexOf("if (takesWoundFor(entry)) {\n    const maker") > CHAT.indexOf("entry.deflected = entry.clash.won;"), true);
 
-  // And both passes reach their Damage, through the same function every other hit uses.
-  check("their Damage takes both passes",
-    // Both passes - before-wound's kept as beforeWoundDamage, so a Re-do Wound does not ask and spend them twice (2026-12-11).
-    /const taken = damageTaken\(raw,\s*\n\s*\{ "incoming\.damage": entry\.incomingDamage \},\s*\n\s*\{ "incoming\.damage": beforeWoundDamage \}\);/
-      .test(CHAT), true);
+  // And they go through the loops everybody it hit does: one more of those it reached, the attack as it is for them.
+  check("their Damage is worked out where everyone's is, not apart",
+    [CHAT.includes("...shields.map(entry => stepperHit(attack, entry)).filter(Boolean)].map(entry => {"), CHAT.includes("for (const { uuid, actor: target, own, stepper = null, attack } of reached) {"),
+     CHAT.includes("for (const entry of [...branches.map(each => ({ ...each, attack })), ...steppers]) {"), /interventionOutcome/.test(CHAT)], [true, true, true, false]);
 
   // Which means the rule about Damage that came to nothing reaches here too: the Soak and
   // the Damage Reduction swallowing the whole Wound Roll leaves nothing to raise.
   check("and nothing is raised when nothing got through",
     /const beforeWound = \(raw > 0\)/.test(CHAT), true);
 
-  // Working one out fires Moments, so the caller waits for it. A map would have handed on
-  // a list of promises and every number on the card would have read as undefined.
-  check("the caller waits for each one",
-    /outcome: await interventionOutcome\(attack, entry, wound, null, \{ pierced, raised \}\)/.test(CHAT), true);
-  // A Re-do Wound (2026-12-11): the Intervene settled again against the new Wound, before-wound's kept; the one stood in front of left alone.
-  check("a Re-do Wound settles the Intervene again, nothing spent twice; one Intervened for or whose Buddy took it is left as it was",
-    [CHAT.includes("? { ...entry, outcome: await interventionOutcome(attack, entry, wound, entry.outcome) } : entry);"),
-     CHAT.includes("&& !entry.own.shieldedBy && !entry.own.buddyHit)"),
-     CHAT.includes("const beforeWound = previous ? null : ((raw > 0)"), CHAT.includes("? await spilloverTo(ally, excess, attack, previous?.spill ?? null, pierced)")],
-    [true, true, true, true]);
+  // A Re-do Wound (2026-12-11): the Intervene settled again against the new Wound, not once it is dealt; the one stood in front of left alone.
+  check("a Re-do Wound settles the Intervene again; one Intervened for or whose Buddy took it is left as it was",
+    [CHAT.includes("takesWoundFor(entry) && entry.outcome && !entry.outcome.applied).map(entry => {"), CHAT.includes("&& !entry.own.shieldedBy && !entry.own.buddyHit)"),
+     CHAT.includes("? await spilloverTo(ally, excess, attack, entry.outcome?.spill ?? null, pierced, allyCategory)")], [true, true, true]);
+
+  // Their line, built.
+  const from = CHAT.indexOf("function stepperHit("), body = CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2);
+  const steps = ["standard", "direct", "lethal"];
+  const hit = new Function("fromUuidSync", "INTERVENE_OPTIONS", "targetResult", "resolveDamageCategory", "duelStepped", `${body}\nreturn stepperHit;`)(
+    () => ({ system: { soakValue: 7 } }), INTERVENE_OPTIONS, (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid), (category, shift) => steps[Math.max(0, Math.min(2, steps.indexOf(category) + shift))], () => ({}));
+  const made = (more = {}) => ({ damageCategory: "standard", damageCategoryShift: 0, modifiers: [{ id: "called-shot", atApparel: true, atWeapon: { id: "w" } }], result: { targets: [{ uuid: "S", hit: true }] }, ...more });
+  const wall = hit(made(), { uuid: "B", allyUuid: "S", effect: "defenseWall", hitLine: { categoryShift: 1, incomingDamage: { add: 2 }, sizeSoak: 3 } });
+  check("Defense Wall: hit, half the Soak rounded up, their own Category step, what being hit brought, no Called Shot at the Ally's gear",
+    [wall.own.hit, wall.own.wallSoak, wall.own.damageCategory, wall.own.sizeSoak, wall.own.incomingDamage.add, wall.attack.modifiers[0].atApparel, wall.attack.modifiers[0].atWeapon, wall.attack.result.targets.length],
+    [true, 4, "direct", 3, 2, false, null, 1]);
+  const lost = hit(made(), { uuid: "B", allyUuid: "S", effect: "deflect", clash: { won: false }, hitLine: { categoryShift: 1 } });
+  check("a lost Deflect: a Category harder still, no Wall", [lost.own.damageCategory, lost.own.wallSoak], ["lethal", 0]);
+  const missed = hit(made({ absolute: true, result: { targets: [{ uuid: "S", hit: false }] } }), { uuid: "B", allyUuid: "S", effect: "defenseWall" });
+  check("an Absolute Attack that missed the Ally: a miss still, its half", [missed.own.hit, missed.own.absolute], [false, true]);
 }
 
 // --- Excess Damage on being Defeated -------------------------------------------------------
@@ -302,10 +309,10 @@ check("only the chosen Ally is shielded",
     /const raw = Math\.max\(0, excess - soak - reduction\);/.test(CHAT), true);
 
   check("only Defense Wall spills",
-    /const excess = \(option\.takesWound && !undying && \(damage > life\) && !delayedHold\(attack, line, actor\)\) \? \(damage - life\) : 0;/.test(CHAT),
+    /const excess = \(INTERVENE_OPTIONS\[entry\.effect\]\.takesWound && !undying && \(damage > life\) && !delayedHold\(attack, line, actor\)\) \? \(damage - life\) : 0;/.test(CHAT),
     true);
   check("and it goes through the Ally's Soak and Damage Reduction",
-    /function spilloverTo\(ally, excess, attack, previous = null, pierced = 0\)[\s\S]{0,900}?Math\.max\(0, excess - soak - reduction\)/
+    /function spilloverTo\(ally, excess, attack, previous = null, pierced = 0, allyCategory = null\)[\s\S]{0,900}?Math\.max\(0, excess - soak - reduction\)/
       .test(CHAT), true);
   // The Ally may well be somebody else's character: the excess is theirs to take, with a button of its own.
   check("and the Ally's own player takes what is over",

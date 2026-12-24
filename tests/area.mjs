@@ -151,13 +151,13 @@ const exchange = (strikeTotal, answers) => ({
           < CHAT.indexOf("for (const { uuid, actor: target } of targets)")), true);
   check("and the Wound Roll likewise",
     CHAT.indexOf("const wound = await rollSide")
-      < CHAT.indexOf("for (const { uuid, actor: target, own } of reached)"), true);
+      < CHAT.indexOf("for (const { uuid, actor: target, own, stepper = null, attack } of reached)"), true);
 
   // The Power Flare is inside the loop, because it answers for one person.
   // Inside the per-target loop, because a Power Flare answers for one person. Asked as
   // "does it come after the loop opens and before the loop's own writes end" rather than
   // "is it within N characters of it" - the loop has grown twice since this was written.
-  const loopStart = CHAT.indexOf("for (const { uuid, actor: target, own } of reached)");
+  const loopStart = CHAT.indexOf("for (const { uuid, actor: target, own, stepper = null, attack } of reached)");
   const loopEnd = CHAT.indexOf("settledTargets.push({ ...own, ...woundAgainst, counterWound, effectiveWound", loopStart);
   check("the Power Flare is rolled per defender",
     (loopStart >= 0) && (CHAT.indexOf("defence.answersWound", loopStart) < loopEnd), true);
