@@ -442,6 +442,8 @@ function applyRequest(request) {
     case "hitUnpending": return applyHitUnpending(request.messageId, request.uuid);
     case "hitDone": return applyHitDone(request.messageId, request.id);
     case "duelHit": return applyDuelHit(request.messageId, request.uuid, request.hit);
+    // Marked on the card, apart from the attack itself: its Overwhelm gone; that its Strike left a Wound Roll to make (runHitAnswers).
+    case "cardMark": return ["overwhelmGone", "woundOwed"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
     case "attackConcluded": {
       const card = game.messages.get(request.messageId);
       const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
@@ -5178,6 +5180,7 @@ export function registerChatHooks() {
   // The chat is drawn before the scene is (the user's: after a restart the card offered only a stray "Dodge - Sereh", no Respond):
   // who is on the scene's tokens decides who answers, so the cards still open are drawn again once it is there - a scene changed too.
   Hooks.on("canvasReady", redrawOpenCards);
+  Hooks.on("userConnected", (user, connected) => { if (!connected) redrawFlaresOf(user.id); });
 }
 
 /** The last cards still waiting on an answer - an attack not yet rolled, one that can be answered, a Feature made - drawn again. */
@@ -8096,9 +8099,22 @@ async function luckyHigher(call, before, after) {
   if (!call?.lucky || call.noChance || !(after > before)) return false;
   const holder = fromUuidSync(call.lucky);
   if (!holder) return false;
-  const { fireMoment } = await import("./effects/moments-runtime.mjs");
-  const answered = await fireMoment(holder, "lucky-higher", {}, { quiet: false });
-  return Boolean(answered?.fired);
+  return (await firedFor(holder, "lucky-higher")) > 0;
+}
+
+/** The query a Moment is answered through where its character may be written: their player's client, or the GM's. */
+export const MOMENT_QUERY = "dbu-ttrpg.fireMoment";
+
+/** A Moment of somebody this client may not write (an Ally's Lucky, taken by the one rolling), answered on theirs: how many effects answered. */
+async function firedFor(actor, moment) {
+  if (actor.isOwner) return (await (await import("./effects/moments-runtime.mjs")).fireMoment(actor, moment, {}, { quiet: false }))?.fired ?? 0;
+  const player = playerOf(actor);
+  if (!player || (player === game.user)) return 0;
+  try { return Number(await player.query(MOMENT_QUERY, { actorUuid: actor.uuid, moment }, { timeout: 60000 })) || 0; }
+  catch (error) {
+    console.warn(`DBU TTRPG | ${actor.name}'s ${moment} could not be answered`, error);
+    return 0;
+  }
 }
 
 async function takeLuckyReroll(message, situation, key) {
@@ -12083,6 +12099,7 @@ export function redoOffers(message, attack, actor) {
  * Wager, a Re-do. Read for anyone, whoever plays them.
  */
 function hitAwaits(message, attack, actor, own) {
+  if (flareClaimed(own)) redrawAsClaimEnds(message, own);
   if ((own.defense === "powerFlare") && (!own.flareWagered || (!own.counterWound && flareClaimed(own)))) return true;
   if ((own.tides === "offered") && tidesOpen(actor)) return true;
   if (divineMuscleOpen(actor, attack)) return true;
@@ -12365,7 +12382,12 @@ async function applyHitDone(messageId, id) {
  */
 const hitClaimed = new Set();
 function runHitAnswers(message, attack) {
-  if (!attack?.result || attack.result.wound || !attack.woundHeld) return;
+  if (!attack?.result || attack.result.wound) return;
+  // Turned aside before its Wound Roll was confirmed (Float Mirror, Law-Defying, a Reroll): one was owed, and is not any more.
+  if (!attack.woundHeld) {
+    if (message.getFlag(SCOPE, "woundOwed") && !owesWound(attack)) concludeTurned(message, attack);
+    return;
+  }
   // Turned aside by one of them (a won Deflect): no Wound Roll to make, and nothing left to answer.
   if (!owesWound(attack)) return concludeTurned(message, attack);
   const pending = attack.hitPending ?? [];
@@ -12403,12 +12425,12 @@ function runHitAnswers(message, attack) {
 }
 
 /**
- * An attack turned aside once its Wound Roll was confirmed (a Deflect won, a Saviour): nothing to roll, and what goes as an attack is concluded
+ * An attack turned aside once it had hit (a Deflect won, a Saviour, Float Mirror): nothing to roll, and what goes as an attack is concluded
  * goes now, once - the Maneuver's use, Concentrated Ki, Overwhelm spent, what lasted for its duration, a Frozen Turn's last attack.
  */
 function concludeTurned(message, attack) {
   const roller = woundRoller(attack);
-  const key = `wound:${message.id}`;
+  const key = `conclude:${message.id}`;
   if (attack.concluded || !roller || (playerOf(roller) !== game.user) || hitClaimed.has(key)) return;
   hitClaimed.add(key);
   setTimeout(async () => {
@@ -12416,7 +12438,7 @@ function concludeTurned(message, attack) {
     const now = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
     await settlePendingUse(message, now);
     await endConcentrated(now);
-    await spendOverwhelm(now);
+    await spendOverwhelm(now, message);
     await frozenTurnAfterAttack(now, message);
   }, 0);
 }
@@ -13029,6 +13051,22 @@ async function hitPicker(message, attack, entries, initials = new Map()) {
     ],
     rejectClose: false
   }).then(result => (redoPicked ? [redoPicked] : Array.isArray(result) ? result : null));
+}
+
+/** The cards with a Power Flare claimed, drawn again as its claim is let go: its three minutes over (hitAwaits), its page closed. */
+const FLARE_REDRAWS = new Set();
+function redrawAsClaimEnds(message, own) {
+  const key = `${message?.id}:${own.flareClaim?.at}`;
+  if (!message?.id || FLARE_REDRAWS.has(key)) return;
+  FLARE_REDRAWS.add(key);
+  const timer = setTimeout(() => ui.chat?.updateMessage?.(message), Math.max(0, 180000 - (Date.now() - (Number(own.flareClaim?.at) || 0))) + 500);
+  timer?.unref?.();
+}
+function redrawFlaresOf(userId) {
+  for (const message of (game.messages?.contents ?? []).slice(-60)) {
+    const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+    if (attack?.result && !attack.result.wound && targetResults(attack).some(({ own }) => own?.flareClaim?.by === userId)) ui.chat?.updateMessage?.(message);
+  }
 }
 
 /** Whose client is answering this Power Flare now: claimed, by somebody still here, not three minutes ago - a page closed halfway frees it. */
@@ -27755,10 +27793,17 @@ function overwhelmedArea(area, overwhelm) {
  * Overwhelming Assault: "you do not lose these stacks of Overwhelm until you have completed the Attacking Maneuver" - lost
  * once it is: its Wound Roll made, or nobody hit. From whoever made it.
  */
-async function spendOverwhelm(attack) {
+const OVERWHELM_GONE = new Set();
+async function spendOverwhelm(attack, message = null) {
   const spent = Number(attack?.overwhelmSpent) || 0;
   const actor = spent ? fromUuidSync(attack.attackerUuid ?? "") : null;
   if (!actor) return;
+  // Once an attack: a Strike that missed everybody took it, and a Strike again that hits comes back here at its Wound Roll.
+  if (message?.id) {
+    if (OVERWHELM_GONE.has(message.id) || message.getFlag(SCOPE, "overwhelmGone")) return;
+    OVERWHELM_GONE.add(message.id);
+    await requestEdit(message, { type: "cardMark", key: "overwhelmGone" });
+  }
   const { replaceObject } = await import("./conditions.mjs");
   // With what else pays for it (Over-Maximum).
   const { freeStacks, stacksTaken } = await import("./effects/conditions.mjs");
@@ -39005,7 +39050,7 @@ async function resolveAttackWork(message, attack) {
   // Nobody hit, nothing more to it: Overwhelming Assault's stacks go now; Concentrated Energy's, the charged attack's.
   if (!branches.some(entry => entry.hit)) {
     await endConcentrated(attack);
-    await spendOverwhelm(attack);
+    await spendOverwhelm(attack, message);
   }
   // "If you dodge an Attacking Maneuver" - a Dodge Roll that beat it: Aerodynamic's.
   for (const entry of branches) {
@@ -39030,6 +39075,7 @@ async function resolveAttackWork(message, attack) {
   await settlePendingUse(message, attack);
   // Time Freeze: the Frozen Turn's last attack, answered and owing no Wound Roll - done.
   if (!owesWound({ ...attack, result: { strike, targets: branches, wound: null } })) await frozenTurnAfterAttack(attack, message);
+  else await requestEdit(message, { type: "cardMark", key: "woundOwed" });
   // Trap Attack: its Guard Down, "for the duration of that Attacking Maneuver" - rolled, and gone.
   if ([attack.trapGuardOn ?? []].flat().length) await trapGuardOff(attack);
   // Tornado Attack: an Opponent's attack that missed the one Spinning - their Basic Attack back, offered.
@@ -41582,7 +41628,7 @@ async function rollAttackWoundWork(message, attack) {
   }
   // Done: Overwhelming Assault's stacks go now - after this Wound Roll counted them; Concentrated Energy's, the charged attack's.
   await endConcentrated(attack);
-  await spendOverwhelm(attack);
+  await spendOverwhelm(attack, message);
   // Searing Anger (3): "After concluding that Attacking Maneuver, reduce your Overwhelm stacks to 1."
   if (searing && ((Number(attacker.system.resources?.overwhelm?.stacks) || 0) > 1)) {
     const { replaceObject } = await import("./conditions.mjs");
@@ -47078,12 +47124,43 @@ async function narrativeDouble(actor) {
   return true;
 }
 
+/** What is owed on leaving a Transformation (transformations.mjs leftTransformation), by flag. */
+const LEAVING_OWED = ["paymentOnLeave", "lossOnLeave", "conditionsOnLeave"];
+
+/** Life, Ki, Conditions and what is owed, as they are written now: read before leaving Transformations, for what it cost (leavingCost). */
+function leavingLedger(actor) {
+  const pool = key => Number(actor._source?.system?.[key]?.value ?? actor.system[key]?.value) || 0;
+  return { life: pool("life"), ki: pool("ki"), conditions: { ...(actor.system.conditions ?? {}) },
+    owed: Object.fromEntries(LEAVING_OWED.map(key => [key, JSON.stringify(Array.from(actor.getFlag?.(SCOPE, key) ?? []))])) };
+}
+
+/** What leaving them cost - Exhausting's Conditions, Life and Ki Points lost, Drained - and what was owed for it, paid by now. */
+function leavingCost(before, actor) {
+  const now = leavingLedger(actor);
+  return { life: Math.max(0, before.life - now.life), ki: Math.max(0, before.ki - now.ki),
+    conditions: Object.keys(now.conditions).map(key => ({ key, count: (Number(now.conditions[key]) || 0) - (Number(before.conditions[key]) || 0) })).filter(entry => entry.count > 0),
+    owed: LEAVING_OWED.filter(key => before.owed[key] !== now.owed[key]).map(key => ({ key, was: before.owed[key] })) };
+}
+
+/** Given back, where they were not left after all (a Stress Test rerolled) - `owed`: owed again, back in them. */
+async function giveBackLeaving(actor, cost, { owed = true } = {}) {
+  if (!cost) return;
+  const changes = {};
+  const now = leavingLedger(actor);
+  if (cost.life > 0) changes["system.life.value"] = now.life + cost.life;
+  if (cost.ki > 0) changes["system.ki.value"] = now.ki + cost.ki;
+  if (owed) for (const entry of cost.owed ?? []) changes[`flags.${SCOPE}.${entry.key}`] = JSON.parse(entry.was);
+  if (Object.keys(changes).length) await actor.update(changes);
+  const { setCondition } = await import("./conditions.mjs");
+  for (const { key, count } of cost.conditions ?? []) await setCondition(actor, key, Math.max(0, (Number(actor.system.conditions?.[key]) || 0) - count));
+}
+
 /**
  * A Stress Test failed: "you suffer from Stress Exhaustion" - and what you were in, left (the user's): every Form and Enhancement but one
  * with the Natural Aspect ("Do not leave this Transformation if you are suffering from Stress Exhaustion"), and the Form an Evolved Stage
  * that fails into it was on (Golden Beast (1), `failsInto: original`). What was left, by name.
  */
-async function stressTestFailed(actor, failed = null, leftIds = null, leftStates = null) {
+async function stressTestFailed(actor, failed = null, leftIds = null, leftStates = null, cost = null) {
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, "stress-exhaustion", 1);
   const T = await import("./transformations.mjs");
@@ -47094,9 +47171,9 @@ async function stressTestFailed(actor, failed = null, leftIds = null, leftStates
     && !T.aspectsOf(item, actor.items).some(aspect => aspect.id === "natural") && (item.id !== keepForm?.id));
   const linesOf = () => Array.from(actor.getFlag?.(SCOPE, "statesWhileLine") ?? []);
   const before = { states: { ...(actor.system.states ?? {}) }, timed: [...(actor.system.timed ?? [])], lines: linesOf() };
-  const hindered = Number(actor.system.conditions?.impediment) || 0;
+  const ledger = leavingLedger(actor);
   const states = lost.length ? (await T.leaveTransformations(actor, lost.map(item => item.id)) ?? []) : [];
-  if (Array.isArray(leftStates) && !hindered && ((Number(actor.system.conditions?.impediment) || 0) > 0)) leftStates.push({ condition: "impediment" });
+  if (cost) Object.assign(cost, leavingCost(ledger, actor));
   if (Array.isArray(leftStates)) leftStates.push(...states, ...T.statesTaken(before, actor.system.states ?? {}, states, lost[0]?.id, linesOf()));
   if (Array.isArray(leftIds)) leftIds.push(...lost.map(item => item.id));
   return lost.map(item => item.name);
@@ -47140,11 +47217,11 @@ async function unsettleStress(made) {
   if (!actor || !made.done) return;
   const T = await import("./transformations.mjs");
   if (made.done.success) {
-    // And what came in with it (its Linked Enhancement). As if never entered: no Impediment for leaving it (Exhausting).
-    const hindered = Number(actor.system.conditions?.impediment) || 0;
+    // And what came in with it (its Linked Enhancement). As if never entered: nothing leaving it does (Exhausting's Conditions, Life lost).
+    const ledger = leavingLedger(actor);
     const came = [...new Set([made.into?.itemId, ...(made.done.cameIds ?? [])])].filter(id => actor.items.get(id));
     if ((made.kind === "enter") && came.length) await T.leaveTransformations(actor, came);
-    if (!hindered && ((Number(actor.system.conditions?.impediment) || 0) > 0)) await (await import("./conditions.mjs")).setCondition(actor, "impediment", 0);
+    await giveBackLeaving(actor, leavingCost(ledger, actor), { owed: false });
     // What it took the place of and a failure would not have taken ("Do not leave this Transformation if you are suffering from Stress
     // Exhaustion" - Natural): in use again.
     const kept = (made.done.leftIds ?? []).map(id => actor.items.get(id)).filter(item => item && !item.system?.active
@@ -47161,8 +47238,19 @@ async function unsettleStress(made) {
   if (back.length) await actor.updateEmbeddedDocuments("Item", back.map(id => ({ _id: id, "system.active": true })));
   // And the States had with them (transformations.mjs releaseStates).
   if (back.length) await T.restoreStates(actor, (made.done.leftStates ?? []).filter(entry => entry.key && back.includes(entry.transformation || entry.takenWith)));
-  // Nor the Impediment leaving them gave (Exhausting).
-  if ((made.done.leftStates ?? []).some(entry => entry.condition === "impediment")) await setCondition(actor, "impediment", 0);
+  // Nor what leaving them cost (Exhausting's Impediment, Completion of Ultra Instinct's Life and Ki Points, Power and Payment).
+  if (back.length) await giveBackLeaving(actor, made.done.cost);
+}
+
+/** One entered with its Stress Test passed: what it took the place of, what came in with it and the States gone, for a Reroll (unsettleStress). */
+async function enteredRecord(actor, enter) {
+  const T = await import("./transformations.mjs");
+  const usedBefore = T.transformationsInUse(actor).map(each => each.id);
+  const clocks = (actor.system.timed ?? []).filter(entry => (entry.kind === "state") && entry.transformation);
+  const card = await enter();
+  const usedNow = T.transformationsInUse(actor).map(each => each.id);
+  const leftIds = usedBefore.filter(id => !usedNow.includes(id));
+  return { card, done: { leftIds, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates: clocks.filter(entry => leftIds.includes(entry.transformation)) } };
 }
 
 /** And the other outcome given: passed, entered (or stayed in); failed, Stress Exhaustion and what it leaves. Said on its card. */
@@ -47170,19 +47258,22 @@ async function settleStress(message, made, success, total) {
   const actor = fromUuidSync(made?.actorUuid ?? "");
   if (!actor) return;
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
-  const leftIds = [];
-  const leftStates = [];
+  let leftIds = [];
+  let leftStates = [];
+  let cameIds = [];
+  const cost = {};
   if (success) {
-    if (made.kind === "enter") await postTransformation(actor, made.maneuver ?? { name: "Transformation Maneuver" }, { ...made.into, roll: false },
-      made.actionsSpent ?? 1);
+    if (made.kind === "enter") ({ leftIds, leftStates, cameIds } = (await enteredRecord(actor, () => postTransformation(actor, made.maneuver ?? { name: "Transformation Maneuver" },
+      { ...made.into, roll: false }, made.actionsSpent ?? 1))).done);
     else await settledNote(message, `Rerolled: ${actor.name} passes the Stress Test (${total}) and stays in ${made.names ?? "it"}.`);
   }
   else {
     const failed = (made.kind === "enter") && made.into?.itemId ? actor.items.get(made.into.itemId) : null;
-    const lost = await stressTestFailed(actor, failed, leftIds, leftStates);
+    const lost = await stressTestFailed(actor, failed, leftIds, leftStates, cost);
     await settledNote(message, `Rerolled: ${actor.name} fails the Stress Test (${total}) - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`);
   }
-  await message.setFlag(SCOPE, STRESS_FLAG, { ...made, done: { success, rolled: total, leftIds, leftStates, wasExhausted } });
+  await message.setFlag(SCOPE, STRESS_FLAG, { ...made, done: { success, rolled: total, leftIds, cameIds, leftStates, wasExhausted,
+    cost: success ? null : cost, lifted: made.done?.lifted ?? 0 } });
 }
 
 /**
@@ -47228,9 +47319,10 @@ export async function forcedStressTest(actor, reason = "Stress Test", { less = 0
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
   const leftIds = [];
   const leftStates = [];
-  const lost = await stressTestFailed(actor, null, leftIds, leftStates);
+  const cost = {};
+  const lost = await stressTestFailed(actor, null, leftIds, leftStates, cost);
   await said(false, `${reason}: ${actor.name} fails the Stress Test to remain in ${names} - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`,
-    { leftIds, leftStates, wasExhausted, lifted: staying.lifted ?? 0 });
+    { leftIds, leftStates, wasExhausted, cost, lifted: staying.lifted ?? 0 });
   return false;
 }
 
@@ -47334,13 +47426,8 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   const rescued = !automatic && (roll.total < into.requirement) && await stressRescue(actor, into.name);
   if (automatic || rescued) return entered();
   if (roll.total >= into.requirement) {
-    const T = await import("./transformations.mjs");
-    const usedBefore = T.transformationsInUse(actor).map(each => each.id);
-    const clocks = (actor.system.timed ?? []).filter(entry => (entry.kind === "state") && entry.transformation);
-    const card = await entered();
-    const usedNow = T.transformationsInUse(actor).map(each => each.id);
-    const leftIds = usedBefore.filter(id => !usedNow.includes(id));
-    return record(card, true, { leftIds, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates: clocks.filter(entry => leftIds.includes(entry.transformation)) });
+    const { card, done } = await enteredRecord(actor, entered);
+    return record(card, true, done);
   }
   // Unstoppable Legend (2): "after seeing the result, reduce your Life Points by 1/10th of your Maximum Life Points to increase the Dice
   // Score of that Stress Test by 2" - into one with the Super Saiyan Form Aspect; asked where 2 would make it.
@@ -47354,10 +47441,11 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
   const leftIds = [];
   const leftStates = [];
-  const lost = await stressTestFailed(actor, into.itemId ? actor.items.get(into.itemId) : null, leftIds, leftStates);
+  const cost = {};
+  const lost = await stressTestFailed(actor, into.itemId ? actor.items.get(into.itemId) : null, leftIds, leftStates, cost);
   return record(await ChatMessage.create({ speaker, content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `${maneuver.name}: ${actor.name} fails the Stress Test for ${into.name} - Stress Exhaustion${lost.length
-      ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` }), false, { leftIds, leftStates, wasExhausted, lifted: into.lifted ?? 0 });
+      ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` }), false, { leftIds, leftStates, wasExhausted, cost, lifted: into.lifted ?? 0 });
 }
 
 /**

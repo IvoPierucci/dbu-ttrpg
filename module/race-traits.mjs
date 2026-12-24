@@ -603,18 +603,21 @@ export async function refreshTraitScripts(actor) {
       ...(((text !== undefined) && (String(text) !== String(item.system?.text ?? ""))) ? { "system.text": String(text) } : {}) };
     if (Object.keys(change).length > 1) changes.push(change);
   }
-  // The Signature Techniques one gives as listed (`grantsTechniques:`): built again where the list has changed - the Saibamen's, 2026-12-23.
-  const { grantedTechniqueItems } = await import("./full-power.mjs");
+  // The Signature Techniques one gives as listed (`grantsTechniques:`): built again where the list has changed and they are still as
+  // it was (FORMER_TECHNIQUES) - the Saibamen's, 2026-12-23. What is written by hand in their Effects stays.
+  const { grantedTechniqueItems, FORMER_TECHNIQUES } = await import("./full-power.mjs");
+  const { composeTechniqueEffects } = await import("./technique.mjs");
   const built = sig => JSON.stringify([sig?.level, sig?.foundation, sig?.profile, (sig?.features ?? []).map(each => [each.id, Number(each.ranks) || 1, each.choice ?? ""])]);
+  const former = FORMER_TECHNIQUES.map(entry => `${entry.name}:${built({ ...entry, features: entry.features.map(([id, ranks, choice = ""]) => ({ id, ranks, choice })) })}`);
   for (const item of Array.from(actor?.items ?? []).filter(each => each.type === "racial")) {
     const set = getTrait(item.flags?.[SCOPE]?.sourceId ?? "")?.grantsTechniques;
     if (!set) continue;
     for (const listed of grantedTechniqueItems(String(set), item.id)) {
       const held = Array.from(actor.items).find(each => (each.type === "maneuver") && (each.name === listed.name) && (each.flags?.[SCOPE]?.grantedBy === item.id));
-      if (!held?.system?.signature || (built(held.system.signature) === built(listed.system.signature))) continue;
+      if (!held?.system?.signature || !former.includes(`${held.name}:${built(held.system.signature)}`)) continue;
       const { level, foundation, profile, features } = listed.system.signature;
       changes.push({ _id: held.id, "system.signature.level": level, "system.signature.foundation": foundation, "system.signature.profile": profile,
-        "system.signature.features": features, "system.script": listed.system.script });
+        "system.signature.features": features, "system.script": composeTechniqueEffects(listed.system.signature, held.system.script ?? "") });
     }
   }
   if (changes.length) await actor.updateEmbeddedDocuments("Item", changes);

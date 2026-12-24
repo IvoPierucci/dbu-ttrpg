@@ -3860,7 +3860,7 @@ allow counter.free;`).program.blocks[0].requires;
      "Special Enhancement: its Initial Enhancement Kaioken is not Mastered; Super Kaioken: only with another Transformation in use"]);
   check("Super Kaioken left with the one beside it (onlyAlongside): the Revert's and one put by as another is entered, not the one entered",
     [TM.includes("for (const id of alongsideLeaving(actor, [...leavingIds])) leavingIds.add(id);"),
-     TM.includes("for (const id of alongsideLeaving(actor, changes.filter(change => change[\"system.active\"] === false).map(change => change._id), item.id)) {"),
+     TM.includes("for (const id of alongsideLeaving(actor, goes(), item.id)) {"),
      getTrait("super-kaioken-multiplied-power").script.includes("requires attackingManeuver && !hasResource(\"vermilion\");"),
      getTrait("super-kaioken-vermilion-explosion").script.includes("expires(vermilion, turn);") && getTrait("super-kaioken-vermilion-explosion").script.includes("offerOneOf(power-up);")],
     [true, true, true, true]);
@@ -4343,7 +4343,7 @@ allow counter.free;`).program.blocks[0].requires;
     [["1", "1"], ["chance", 3], true, [true, true, true], true]);
   check("its machinery: Lucky again for 2 Chance (no Chance from it); the lucky-higher Moment on a higher reroll (only where whoever's Lucky it was holds Blessed by Fate); the whole Wound Roll twice and the lower; the Natural Result up a Chance",
     [CH.includes("const LUCKY_CHANCE = \":chance\";"), CH.includes("return { verb: \"reroll\", forced: true, label: option.name, lucky: holder.uuid, noChance: byChance };"),
-     CH.includes("const answered = await fireMoment(holder, \"lucky-higher\", {}, { quiet: false });"),
+     CH.includes("return (await firedFor(holder, \"lucky-higher\")) > 0;"),
      // Ticked in Apply effects since 2026-12-12 (hitSpends, `blessedByFate`); rolled again here, nothing asked.
      CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,") && CH.includes("if (!own.blessedByFate) return 0;") && CH.includes("() => rollSide(attacker, woundParts(attacker, attack), { ...woundOptions, collect: false }));"),
      CH.includes("if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);"),
@@ -4705,9 +4705,9 @@ allow counter.free;`).program.blocks[0].requires;
   check("a Stress Test's roll a lone Check, what it settled recorded on its card, and judged again by resettleCheck - entering and staying in alike",
     [CHR.includes("get stress() { return [STRESS_FLAG, unsettleStress, settleStress]; }"),
      CHR.includes('settles: { kind: "stress", messageId: outcome.id }, against: { tn: Number(requirement) || 0 } });'),
-     (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("return record(card, true, { leftIds, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates:"),
+     (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("return record(card, true, done);") && CHR.includes("return { card, done: { leftIds, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates:"),
      CHR.includes('if (made.done.success) {') && CHR.includes("if (!made.done.wasExhausted) await setCondition(actor, \"stress-exhaustion\", 0);"),
-     CHR.includes("done: { success, rolled: total, leftIds, leftStates, wasExhausted }")],
+     CHR.includes("done: { success, rolled: total, leftIds, cameIds, leftStates, wasExhausted,")],
     [true, true, 3, true, true, true]);
 }
 
@@ -4947,7 +4947,7 @@ allow counter.free;`).program.blocks[0].requires;
   const TF = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8"), CH = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
   check("however it is left - another entered, reverted, taken away, unticked - and put back by a Stress Test turned round",
-    [(TF.match(/await releaseStates\(actor\);/g) ?? []).length, SH.includes('if (field === "active") await releaseStates(this.actor);'),
+    [(TF.match(/await releaseStates\(actor\);/g) ?? []).length, SH.includes('if ((field === "active") || recast) await releaseStates(this.actor);'),
      CH.includes("await T.restoreStates(actor, (made.done.leftStates ?? [])")], [3, true, true]);
 
   // A Dodge Roll's alone, not on one's own Strike; and a use counted while it runs.

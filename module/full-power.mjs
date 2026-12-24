@@ -77,6 +77,13 @@ export const SAIBAMAN = Object.freeze([
       ["self-explosion", 1], ["volatile-explosion", 1], ["small-scale-blast", 1]] }
 ]);
 
+/** What the list gave before (till 0.3.77): one still so is brought up to the list (race-traits.mjs), one edited by hand is its player's. */
+export const FORMER_TECHNIQUES = Object.freeze([
+  { name: "Acid Spit", level: "super", foundation: "energy", profile: "blast", features: [["sustained", 4], ["inaccurate", 2]] },
+  { name: "Saibaman Bomb", level: "ultimate", foundation: "energy", profile: "clearing",
+    features: [["final-chance", 1], ["power-shot", 3], ["grappling", 1], ["all-or-nothing", 1], ["self-explosion", 1], ["volatile-explosion", 1]] }
+]);
+
 /** The Technique Items a Trait's `grantsTechniques` names, given by its Item: Nameless Horde's 'Full Power' ones, the Saibamen's. */
 export function grantedTechniqueItems(set, grantedBy = "") {
   if (set === "full-power") return fullPowerItems(grantedBy);

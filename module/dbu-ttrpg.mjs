@@ -150,6 +150,14 @@ Hooks.once("init", () => {
     return showAmount(data);
   };
 
+  // A Moment of the character whose player it is, set off by another's roll - an Ally's Lucky (Blessed by Fate).
+  CONFIG.queries["dbu-ttrpg.fireMoment"] = async ({ actorUuid, moment }) => {
+    const actor = fromUuidSync(actorUuid);
+    if (!actor?.isOwner) return 0;
+    const { fireMoment } = await import("./effects/moments-runtime.mjs");
+    return (await fireMoment(actor, moment, {}, { quiet: false }))?.fired ?? 0;
+  };
+
   CONFIG.Combat.initiative = {
     // `@initiativeDie`: the Base Die, or Improved Initiative's twice.
     formula: "@initiativeDie + @initiativeBonus",

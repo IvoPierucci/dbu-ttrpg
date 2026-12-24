@@ -1978,8 +1978,12 @@ export function stressRequirementFor(actor, item, options = {}) {
     if (transformationItems(actor).some(each => isLinked(each) && !inUse(each))) for (const each of others) if (plain(each) && !isLinked(each)) leaving.add(each.id);
     for (const id of alongsideLeaving(actor, [...leaving], item.id)) leaving.add(id);
   }
+  // What was Linked to one of them goes too, once this one is in - so counted, as the Enhancement it was Linked to is.
+  const unlinked = new Set(linkedLeaving(actor, [...leaving], item));
+  for (const id of unlinked) leaving.add(id);
   const swapping = (kind === "enhancement") && !(options.transcended ?? item.system?.transcended);
-  const outgoing = transformationItems(actor).filter(each => leaving.has(each.id) && inUse(each) && plain(each) && (swapping || others.includes(each)));
+  const outgoing = transformationItems(actor).filter(each => leaving.has(each.id) && inUse(each)
+    && ((plain(each) && (swapping || others.includes(each))) || (unlinked.has(each.id) && others.includes(each))));
   const worked = combinedRequirement([...new Set([item, ...stages, ...others, ...outgoing])], items, item, { ...options, outgoing: outgoing.map(each => each.id) });
   let { requirement } = worked;
   const parts = [...worked.parts];
@@ -2014,7 +2018,7 @@ export function stressRequirementFor(actor, item, options = {}) {
   // using another Transformation in conjunction with them".
   const natural = [item, ...stages, ...others, ...outgoing].every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural"))
     || (!others.length && !outgoing.length && !stages.length && narrativeFor(item, items));
-  return { requirement, parts, rows, natural, leaving: [...leaving], outgoing: outgoing.map(each => each.id) };
+  return { requirement, parts, rows, natural, leaving: [...leaving], outgoing: outgoing.map(each => each.id), unlinked: [...unlinked] };
 }
 
 /**
@@ -2162,7 +2166,12 @@ export async function enterTransformation(actor, item, { grade, scales, prelude,
       && (kindOf(fileOf(each)) === "enhancement") && !each.system?.transcended)) changes.push({ _id: other.id, "system.active": false });
   }
   // Left with one of these: what was used beside it only (`onlyAlongside`) - not where the one entered is that.
-  for (const id of alongsideLeaving(actor, changes.filter(change => change["system.active"] === false).map(change => change._id), item.id)) {
+  const goes = () => changes.filter(change => change["system.active"] === false).map(change => change._id);
+  for (const id of alongsideLeaving(actor, goes(), item.id)) {
+    if (!changes.some(change => change._id === id)) changes.push({ _id: id, "system.active": false });
+  }
+  // And what was Linked to one of these.
+  for (const id of linkedLeaving(actor, goes(), item)) {
     if (!changes.some(change => change._id === id)) changes.push({ _id: id, "system.active": false });
   }
   const leaving = changes.filter(change => change["system.active"] === false).map(change => actor.items.get(change._id)).filter(Boolean);
@@ -2408,11 +2417,7 @@ export async function leaveTransformations(actor, ids) {
   for (let size = -1; size !== leavingIds.size;) {
     size = leavingIds.size;
     // Linked: "If you have to leave the Linked Enhancement due to any effects, also leave this Transformation."
-    for (const each of transformationsInUse(actor).filter(one => !leavingIds.has(one.id))) {
-      const links = aspectsOf(each, actor.items).filter(aspect => aspect.id === "linked").flatMap(aspect => aspect.params).map(aspectId);
-      if (links.some(link => [...leavingIds].some(id => { const left = actor.items.get(id); return left && ((left.system?.transformationId === link)
-        || (aspectId(left.name) === link)); }))) leavingIds.add(each.id);
-    }
+    for (const each of linkedTo(actor, leavingIds)) leavingIds.add(each.id);
     // One left that says so (`leavesEnhancements:` - My Ultra Instinct (5)), or an Evolved Stage put by with its Form: every Enhancement too.
     const going = [...leavingIds].map(id => actor.items.get(id)).filter(Boolean);
     const withThem = going.flatMap(left => (inUseChanges(Array.from(actor.items), left, false) ?? []).map(change => actor.items.get(change._id)));
@@ -2430,6 +2435,38 @@ export async function leaveTransformations(actor, ids) {
   const states = await releaseStates(actor);
   for (const item of items) await leftTransformation(actor, actor.items.get(item.id) ?? item);
   return states;
+}
+
+/** Those in use Linked to one of these left ("If you have to leave the Linked Enhancement due to any effects, also leave this Transformation"). */
+function linkedTo(actor, leaving) {
+  const left = [...leaving].map(id => actor.items.get?.(id) ?? Array.from(actor.items ?? []).find(each => each.id === id)).filter(Boolean);
+  return transformationsInUse(actor).filter(each => !leaving.has(each.id) && aspectsOf(each, actor.items).filter(aspect => aspect.id === "linked")
+    .flatMap(aspect => aspect.params).map(aspectId).some(link => left.some(one => (one.system?.transformationId === link) || (aspectId(one.name) === link))));
+}
+
+/**
+ * Another taking a Linked Enhancement's place is having to leave it (the owner's, 2026-12-23: from Ultra Instinct "Sign" and Autonomous Ultra
+ * Instinct into Kaioken, Sign is left): what else goes as `item` is entered - with what each takes along, its Evolved Stages, what is used beside
+ * it alone, the Enhancements one says it leaves (`leavesEnhancements:`). Never the one entered, nor the Form an Evolved Stage entered goes on.
+ */
+function linkedLeaving(actor, leavingIds, item) {
+  const items = Array.from(actor.items ?? []);
+  const stays = new Set([item.id, ...((kindOf(fileOf(item)) === "evolved") ? [originalFormOf(items.filter(each => each.id !== item.id))?.id] : [])].filter(Boolean));
+  const leaving = new Set(leavingIds);
+  const more = new Set();
+  const go = id => { if (id && !stays.has(id) && !leaving.has(id)) { leaving.add(id); more.add(id); } };
+  for (let size = -1; size !== more.size;) {
+    size = more.size;
+    for (const each of linkedTo(actor, leaving)) go(each.id);
+    for (const each of [...more].map(id => items.find(one => one.id === id)).filter(Boolean)) {
+      for (const change of inUseChanges(items, each, false) ?? []) go(change._id);
+    }
+    if ([...more].some(id => fileOf(items.find(one => one.id === id))?.leavesEnhancements)) {
+      for (const each of transformationsInUse(actor)) if (kindOf(fileOf(each)) === "enhancement") go(each.id);
+    }
+    if (more.size) for (const id of alongsideLeaving(actor, [...leaving], item.id)) go(id);
+  }
+  return [...more];
 }
 
 /** Whether Fading 1 shut it for this Combat Encounter. */

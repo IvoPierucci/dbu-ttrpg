@@ -7880,9 +7880,12 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         }
         updates.push(...changes);
       }
+      // Transcended in use, it takes the Form's place; not so any more, an Enhancement's: what that puts by.
+      const recast = (field === "transcended") && Boolean(item.system.active);
+      if (recast) updates.push(...(inUseChanges(transformationItems(this.actor), item, true, { transcended: on }) ?? []));
       await this.actor.updateEmbeddedDocuments("Item", updates);
       // Put by from its row: the States had until it is left, left (transformations.mjs releaseStates).
-      if (field === "active") await releaseStates(this.actor);
+      if ((field === "active") || recast) await releaseStates(this.actor);
       // An Evolved Stage on a Form it does not fit - Unique to another, its Original not Mastered: said, never refused (the user's).
       const unmet = (field === "active") && on ? [evolvedUnmet(this.actor.items.get(item.id)), aspectWarnings(this.actor, item)].filter(Boolean).join("; ") : "";
       if (unmet) ui.notifications.warn(`${item.name}: ${unmet} (said, not refused).`);

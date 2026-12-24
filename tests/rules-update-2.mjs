@@ -240,6 +240,16 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
   };
   check("Burst Recovery: half the Maximum Ki Points in a Transcended Enhancement, none past the Maximum, none out of one",
     [await run(true, { value: 10, max: 101 }), await run(true, { value: 80, max: 100 }), await run(false, { value: 10, max: 100 })], [[50, 60], [20, 100], [0, 10]]);
+  {
+    // Its Ki Points regained answer what regaining them does (`ki-regained`), on whoever is a character of the game.
+    const code = fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8").replace(/\r\n/g, "\n");
+    const told = [];
+    const actor = { system: { ki: { value: 10, max: 100 } }, getFlag: () => null, update: async () => {} };
+    const own = source(code, "burstRecovery").replace(/await import\([^)]*chat\.mjs[^)]*\)/, "({ answerFor: async (who, moment, context) => { told.push([who === actor, moment, context.regained]); } })");
+    await new Function("told", "actor", "transformationsInUse", "transformationItems", "inUse", "kindOf", "fileOf", `${own}\nreturn burstRecovery(actor);`)(told, actor,
+      () => [{ system: { transcended: true, active: true } }], () => [{ system: { transcended: true, active: true } }], () => true, () => "enhancement", () => ({}));
+    check("... and what regaining Ki Points sets off is answered", told, [[true, "ki-regained", 50]]);
+  }
   check("on any Burst Limit used, never in a window's rehearsal", read("module", "effects", "moments-runtime.mjs")
     .includes("if (!actor.dbuRehearsal && spent.some(use => burstLimitBlock(actor, use.sourceId, use))) await (await import(\"../transformations.mjs\")).burstRecovery(actor);"), true);
 }
@@ -283,6 +293,128 @@ check("the Transformation window: 0 Ki Points said", read("module", "transformat
 // --- Cerealian Genes, Weapon Seal --------------------------------------------------------------------------------------------------
 check("Cerealian Genes (2): the Short Range Disadvantage open again", [getTrait("cerealian-genes").script.includes("noShortRange"), read("module", "technique.mjs").includes("noShortRange")], [false, false]);
 check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item.system.integrated && !item.system.crafted.destroyed;"), true);
+
+// --- The third round of passes, and the owner's two answers (2026-12-23) -------------------------------------------------------------
+{
+  const T = await import(modUrl("transformations.mjs"));
+  const make = (...ids) => {
+    const items = ids.map((id, n) => ({ id, _id: id, type: "transformation", sort: n, name: T.transformationFile(id).name, system: { transformationId: id, active: true, grade: 1, scales: 0, mastery: 0, choices: [] } }));
+    const list = Object.assign(items, { get: id => items.find(each => each.id === id) });
+    const set = (target, key, value) => { const parts = key.split("."); const last = parts.pop(); parts.reduce((at, part) => (at[part] ??= {}), target)[last] = value; };
+    const actor = { name: "A", uuid: "A", items: list, system: { tierOfPower: 9, states: {}, conditions: {}, timed: [], life: { value: 50, max: 100 }, ki: { value: 50, max: 100 }, effects: { slots: {} } }, flags: {},
+      getFlag: (scope, key) => actor.flags[key], setFlag: async (scope, key, value) => { actor.flags[key] = value; },
+      update: async changes => { for (const [key, value] of Object.entries(changes)) set(actor, key, value); },
+      updateEmbeddedDocuments: async (type, changes) => { for (const { _id, ...rest } of changes) for (const [key, value] of Object.entries(rest)) set(list.get(_id), key, value); } };
+    return actor;
+  };
+  const off = (actor, ...ids) => { for (const id of ids) actor.items.get(id).system.active = false; return actor; };
+  const inUse = actor => actor.items.filter(each => each.system.active).map(each => each.id).sort();
+  const into = async (actor, id) => {
+    const worked = T.stressRequirementFor(actor, actor.items.get(id), {});
+    await T.enterTransformation(actor, actor.items.get(id), {});
+    return [worked.leaving.slice().sort(), worked.outgoing.slice().sort(), inUse(actor)];
+  };
+  const SIGN = "ultra-instinct-sign", AUI = "autonomous-ultra-instinct";
+  check("another Enhancement in a Linked one's place: the Form Linked to it left too (the owner's), both counted in the Stress Test",
+    await into(off(make(SIGN, AUI, "kaioken"), "kaioken"), "kaioken"), [[AUI, SIGN].sort(), [AUI, SIGN].sort(), ["kaioken"]]);
+  check("an Evolved Stage Linked to it: that alone, its Form stays",
+    await into(off(make("super-saiyan-1", "dark-ki-unleashed", "dark-ki", "kaioken"), "kaioken"), "kaioken"),
+    [["dark-ki", "dark-ki-unleashed"], ["dark-ki", "dark-ki-unleashed"], ["kaioken", "super-saiyan-1"]]);
+  check("not Linked: the Form stays, as ever", await into(off(make("super-saiyan-1", "enraged", "kaioken"), "kaioken"), "kaioken"), [["enraged"], ["enraged"], ["kaioken", "super-saiyan-1"]]);
+  const alone = off(make(SIGN, AUI), SIGN, AUI);
+  check("a Linked Enhancement not yet in use is not counted as its Form is entered (the owner's), and comes in with it",
+    [T.stressRequirementFor(alone, alone.items.get(SIGN), {}).rows.some(row => row.label.includes("Autonomous")), (await into(alone, SIGN))[2]], [false, [AUI, SIGN].sort()]);
+
+  // What leaving cost, given back where a Stress Test is rerolled into a pass.
+  const names = ["SCOPE", "setCondition"];
+  const code = ["leavingLedger", "leavingCost", "giveBackLeaving"].map(name => source(CHAT, name)).join("\n").replace(/const \{ setCondition \} = await import\([^)]*\);/, "");
+  const ledger = new Function(...names, `const LEAVING_OWED = ["paymentOnLeave", "lossOnLeave", "conditionsOnLeave"];\n${code}\nreturn { leavingLedger, leavingCost, giveBackLeaving };`)("dbu-ttrpg",
+    async (actor, key, count) => { actor.system.conditions[key] = count; });
+  const paid = async owed => {
+    const actor = make("kaioken");
+    actor.flags["dbu-ttrpg"] = actor.flags;
+    actor.flags.lossOnLeave = [{ id: "x", part: 4 }];
+    actor.system.conditions = { drained: 1 };
+    const before = ledger.leavingLedger(actor);
+    actor.system.life.value = 25; actor.system.ki.value = 25; actor.flags.lossOnLeave = [];
+    Object.assign(actor.system.conditions, { drained: 2, impediment: 1 });
+    await ledger.giveBackLeaving(actor, ledger.leavingCost(before, actor), { owed });
+    return [actor.system.life.value, actor.system.ki.value, actor.system.conditions, actor.flags.lossOnLeave.length];
+  };
+  check("what leaving a Transformation cost is given back, and owed again where it is in use again - not where it was never entered",
+    [await paid(true), await paid(false)], [[50, 50, { drained: 1, impediment: 0 }, 1], [50, 50, { drained: 1, impediment: 0 }, 0]]);
+  check("each outcome of a Stress Test recorded whole, however many times it turns: what left, what came in, its cost, Desperate Transformation's bonus",
+    [CHAT.includes("({ leftIds, leftStates, cameIds } = (await enteredRecord(actor, () => postTransformation("), source(CHAT, "settleStress").includes("cost: success ? null : cost, lifted: made.done?.lifted ?? 0"),
+     (CHAT.match(/leftIds, leftStates, wasExhausted, cost, lifted:/g) ?? []).length], [true, true, 2]);
+
+  // Overwhelm once an attack, whether its Strike missed first or not.
+  const spends = [];
+  const flags = {};
+  const message = { id: "m", getFlag: (scope, key) => flags[key] };
+  const spend = new Function("fromUuidSync", "requestEdit", "SCOPE", "requestActorUpdate", "answerFor", "load", `const OVERWHELM_GONE = new Set();\n${source(CHAT, "spendOverwhelm").replace(/await import\(([^)]*)\)/g, "load")}\nreturn spendOverwhelm;`)(
+    uuid => ({ uuid }), async (card, edit) => { flags[edit.key] = true; }, "s", async () => { spends.push("spent"); }, async () => {}, { replaceObject: each => each, freeStacks: () => 5, stacksTaken: () => ({}) });
+  const attack = { attackerUuid: "A", overwhelmSpent: 2 };
+  await spend(attack, message);
+  await spend(attack, message);
+  check("Overwhelm: a Strike that missed everybody took it, the Strike again's Wound Roll does not again", [spends.length, flags.overwhelmGone], [1, true]);
+
+  // An attack turned aside before its Wound Roll was confirmed is concluded; one that never hit was already.
+  const turned = (held, owed, mark) => {
+    const log = [];
+    new Function("owesWound", "concludeTurned", "SCOPE", "targetResults", "woundRoller", "playerOf", "game", "hitClaimed", "message", "attack", `${source(CHAT, "runHitAnswers")}\nrunHitAnswers(message, attack);`)(
+      () => owed, () => { log.push("concluded"); }, "s", () => [], () => null, () => null, { user: {} }, new Set(), { id: "m", getFlag: () => mark }, { result: { targets: [] }, woundHeld: held });
+    return log.length;
+  };
+  check("turned aside before it was confirmed: concluded; still owed, or never hit: not", [turned(false, false, true), turned(false, true, true), turned(false, false, undefined), turned(true, false, true)], [1, 0, 0, 1]);
+
+  // A Moment of somebody this client may not write, answered on theirs.
+  const fired = async (isOwner, reply) => {
+    const asked = [];
+    const player = { query: async (name, data) => { asked.push([name, data.moment]); if (reply === "gone") throw new Error("gone"); return reply; } };
+    const run = new Function("playerOf", "game", "MOMENT_QUERY", "console", "load", `${source(CHAT, "firedFor").replace(/await import\([^)]*\)/, "load")}\nreturn firedFor;`)(
+      () => player, { user: {} }, "q", { warn: () => {} }, { fireMoment: async () => { asked.push("here"); return { fired: 1 }; } });
+    return [await run({ isOwner, uuid: "B", name: "B" }, "lucky-higher"), asked];
+  };
+  check("an Ally's Lucky: its Chance on their client, the reroll never lost for it", [await fired(true), await fired(false, 1), await fired(false, "gone")],
+    [[1, ["here"]], [1, [["q", "lucky-higher"]]], [0, [["q", "lucky-higher"]]]]);
+  check("... asked where Foundry asks a client", read("module", "dbu-ttrpg.mjs").includes('CONFIG.queries["dbu-ttrpg.fireMoment"] = async ({ actorUuid, moment }) => {'), true);
+}
+{
+  // The Saibamen's Techniques brought up to the list: as the list was, not as a player left them.
+  const { refreshTraitScripts } = await import(modUrl("race-traits.mjs"));
+  const { grantedTechniqueItems, FORMER_TECHNIQUES } = await import(modUrl("full-power.mjs"));
+  const run = async edit => {
+    const biology = { id: "bio", type: "racial", flags: { "dbu-ttrpg": { sourceId: "seedling-biology" } }, system: { script: getTrait("seedling-biology").script, text: getTrait("seedling-biology").text } };
+    const spit = { id: "spit", ...structuredClone(grantedTechniqueItems("saibaman", "bio").find(each => each.name === "Acid Spit")) };
+    const was = FORMER_TECHNIQUES.find(each => each.name === "Acid Spit");
+    Object.assign(spit.system.signature, { profile: was.profile, features: was.features.map(([id, ranks]) => ({ id, ranks, choice: "" })) });
+    edit(spit);
+    const done = [];
+    const items = Object.assign([biology, spit], { get: id => [biology, spit].find(each => each.id === id) });
+    await refreshTraitScripts({ items, system: {}, getFlag: () => null, deleteEmbeddedDocuments: async () => {}, updateEmbeddedDocuments: async (type, changes) => { done.push(...changes); } });
+    const change = done.find(each => each._id === "spit");
+    return change ? [change["system.signature.profile"], change["system.script"].includes("mine;")] : null;
+  };
+  check("Acid Spit as the former list had it: the new one, what was written by hand in its Effects kept; edited: left alone",
+    [await run(spit => { spit.system.script = "mine;"; }), await run(spit => { spit.system.signature.features.push({ id: "homing", ranks: 1, choice: "" }); })], [["wave", true], null]);
+}
+{
+  // "All of your remaining Actions": Free Flowing Stance's own, and a Unique Ability's.
+  const USE = read("module", "use-maneuver.mjs").replace(/\r\n/g, "\n");
+  const line = USE.match(/spendsAllActions: (Boolean\(item\.system\.spendsAllActions\)[^\n]*),\n/)?.[1] ?? "null";
+  const of = system => new Function("item", `return ${line};`)({ system });
+  check("all your Actions taken: a Maneuver that says so itself, a Unique Ability's, no other", [of({ spendsAllActions: true }), of({ unique: { spendsAllActions: true } }), of({ unique: {} })], [true, true, false]);
+  // Need for Revenge (1): the first Defeat of a Combat Encounter alone, kept on whoever was Defeated.
+  const COMBAT = read("module", "combat.mjs").replace(/\r\n/g, "\n");
+  const at = COMBAT.indexOf('const encounter = game.combat?.id ?? "";', COMBAT.indexOf("Need for Revenge (1)'s."));
+  const lines = COMBAT.slice(at, COMBAT.indexOf("for (const ally of allies.values()) {", at));
+  const kept = {};
+  const actor = { getFlag: (scope, key) => kept[key], setFlag: async (scope, key, value) => { kept[key] = value; } };
+  const defeat = id => new Function("game", "actor", `return (async () => { ${lines} return defeatedFirst; })();`)({ combat: id ? { id } : null }, actor);
+  check("an Ally's first Defeat: once a Combat Encounter, each out of one", [await defeat("e1"), await defeat("e1"), await defeat("e2"), await defeat(""), await defeat("")], [true, false, true, true, true]);
+  check("Transcended ticked on the sheet while in use puts by what it does as it is entered",
+    read("module", "sheets", "actor-character-sheet.mjs").includes("if (recast) updates.push(...(inUseChanges(transformationItems(this.actor), item, true, { transcended: on }) ?? []));"), true);
+}
 
 console.log(failed ? `\n${failed} failing` : "\nall good");
 process.exit(failed ? 1 : 0);

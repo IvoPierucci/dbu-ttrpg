@@ -213,12 +213,14 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
         ? `At ${(state.scales === T.mostScales(inForm, items)) ? "its highest" : "the same"} Higher Scale - choose another number, or one of its Evolved Stages below it.`
         : `In it already: the Transformation Maneuver into another number of its Higher Scales - a Stress Test at ${state.scales}; made, it changes to ${state.scales}.`);
     }
-    if (inForm && leaving.has(inForm.id)) hints.push(`One Form at a time: entering ${esc((form ?? item).name)}, you leave ${esc(inForm.name)}.`);
-    const enhancementsLeft = [...leaving].map(byId).filter(each => each && (kindOf(each) === "enhancement"));
+    const unlinked = (worked.unlinked ?? []).map(byId).filter(Boolean);
+    if (unlinked.length) hints.push(`Linked: its Enhancement left, you leave ${esc(unlinked.map(each => each.name).join(", "))} too.`);
+    if (inForm && leaving.has(inForm.id) && !unlinked.includes(inForm)) hints.push(`One Form at a time: entering ${esc((form ?? item).name)}, you leave ${esc(inForm.name)}.`);
+    const enhancementsLeft = [...leaving].map(byId).filter(each => each && (kindOf(each) === "enhancement") && !unlinked.includes(each));
     if (enhancementsLeft.length) hints.push(`They don't stack: entering it, you leave ${esc(enhancementsLeft.map(each => each.name).join(", "))}.`);
     // Left only once this one is entered, so in the Stress Test too (the owner's, 2026-12-23).
     const outgoing = (worked.outgoing ?? []).map(byId).filter(Boolean);
-    if (outgoing.length && !worked.natural && rollsNow()) hints.push(`${esc(outgoing.map(each => each.name).join(", "))} counts in this Stress Test - leave it first with the Revert Maneuver and it does not.`);
+    if (outgoing.length && !worked.natural && rollsNow()) hints.push(`${esc(outgoing.map(each => each.name).join(", "))} ${(outgoing.length > 1) ? "count in this Stress Test - leave them first with the Revert Maneuver and they do not" : "counts in this Stress Test - leave it first with the Revert Maneuver and it does not"}.`);
     const tierIn = T.enteringTier(item, options, items);
     const warns = [];
     const enteredAll = rescaling ? [] : [...(form ? [form] : (onInForm ? [] : [item])), ...stages];

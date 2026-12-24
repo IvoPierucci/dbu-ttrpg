@@ -542,6 +542,9 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   them all - a Form, the old Enhancement and the new one: the highest, and half of each of the others. Leaving it first with the Revert Maneuver takes it out of the sum, which is
   what Enhancement Swap (1) is for. *My readings:* the same with no Form; not from a Form into another, nor between Transcended Enhancements (in a Form's place), where the one left
   is not counted, as before (Step-by-Step).
+- **Linked Enhancements** (the owner's, 2026-12-23): one not yet in use is **not counted** in the Stress Test on entering its Form, though it comes in with it. Another Enhancement
+  entered in a Linked one's place is having to leave it: the Transformation Linked to it is **left too** (Ultra Instinct "Sign" with Autonomous Ultra Instinct, into Kaioken: Kaioken alone;
+  Dark Ki: Unleashed goes, the Form it was on stays). *My reading:* it is left once the new one is in, so it counts in that Stress Test as the old Enhancement does.
 - **Divine Ki Points start full** (the owner's, 2026-12-22): for everybody, whichever way God Ki is entered or its Transformation put in use, and full again as each Combat
   Encounter begins - not as one ends; what is spent stays spent till then.
 - **What pays Ki** (the user's, 2026-11-28): Ki, Divine Ki (DKP), an Adversary's Narrative Stamina (NS), an Evil Technique's Evil

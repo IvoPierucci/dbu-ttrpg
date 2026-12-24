@@ -25,6 +25,10 @@ The site's rules update of December 2026, its texts taken from the site:
   Reduction against an attack that hit you, with no Power spent.
 - Blessed by Fate's Chance on a Lucky reroll, the button that destroys an Item somebody was turned into, and Genetic Zenkai's answer to a Defeat escaped by itself did nothing but fail; they work. Free
   Flowing Stance takes all your Actions, as it says.
+- **Linked**: another Enhancement entered in place of the Linked one leaves the Transformation Linked to it too (Ultra Instinct "Sign", Dark Ki: Unleashed).
+- A **Stress Test** rerolled more than once ends as its last roll says: Stress Exhaustion, Life and Ki Points lost on leaving and what was left are given back or taken again.
+- **Overwhelm** is taken once an attack, also with Strike again; an attack turned aside before the Wound Roll is confirmed (Float Mirror) ends as any other; an Ally's **Lucky** no longer loses
+  the reroll with Blessed by Fate; ticking **Transcended** on the sheet while in use puts the Form by.
 - **Instant Transmission: Saviour** lost no longer leaves the attack waiting for good. Life Points reduced by an effect go below 0 for whoever may be there (Survivor). An attack made of another
   (a Delayed Technique, a Rebound) does not take its Overwhelm again.
 - A **Deflect** or Distant Deflect won stops the Wound Roll; it was rolled all the same, and its Damage offered.
@@ -43,7 +47,7 @@ The site's rules update of December 2026, its texts taken from the site:
 - **Treatment**: half the Life Points takes the Poisoned Combat Condition off, with no Clash nor Skill Check.
 - **Sudden Blast**: Deflect and Distant Deflect cannot be used against it. **Weapon Seal**: no Integrated Weapon. **Cerealian Genes**: the Short Range Disadvantage may be taken.
 - **Ferocious Assault** (2) asks for Life below the Injured Health Threshold. **Need for Revenge** (1): each Ally's first Defeat in a Combat Encounter alone. A **Torch** raises a Light Level lower than 1.
-- The Saibamen's **Acid Spit** and **Saibaman Bomb** are built as the site lists them now (a Saibaman already made gets them at this version).
+- The Saibamen's **Acid Spit** and **Saibaman Bomb** are built as the site lists them now (a Saibaman already made gets them at this version, unless they were edited by hand).
 
 ## 0.3.77
 

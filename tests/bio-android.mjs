@@ -1254,7 +1254,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   check("Hit answers: kept, nothing spent; the Wound confirmed holds the roll till they are carried out, one at a time; Change till then",
     [C.includes('await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid, answer: hitAnswerOf(choice) });'),
      C.includes('if ((message.getFlag(SCOPE, ATTACK_FLAG)?.hitPending ?? []).length) return requestEdit(message, { type: "woundHeld" });'),
-     C.includes("if (!attack?.result || attack.result.wound || !attack.woundHeld) return;"),
+     C.includes("if (!attack?.result || attack.result.wound) return;") && C.includes("if (!attack.woundHeld) {"),
      C.includes("if (entry) await applyHitChoice(message, fresh, { ...next.answer, actor, entry });"),
      C.includes("setTimeout(() => rollAttackWound(message, message.getFlag(SCOPE, ATTACK_FLAG)).catch(error => {"),
      C.includes("container.append(readyRow(() => changeHitAnswer(message, mine.map(entry => entry.actor))));"),

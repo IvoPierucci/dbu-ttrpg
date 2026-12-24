@@ -18,18 +18,6 @@ need to know: a half-finished feature, a decision taken, something you found bro
 
 ## Open items
 
-- **Review of the second rules update, left halfway (2026-12-23):** the passes in a row were not finished (the count is at 0). Found and confirmed, not fixed yet:
-  - A Stress Test turned round twice by Rerolls (chat.mjs settleStress, unsettleStress): pass-fail-pass leaves Stress Exhaustion on; the second record lacks `leftIds`, `cameIds`, `leftStates`, `lifted`;
-    what leaving cost (`lossOnLeave`, `paymentOnLeave`, transformations.mjs leftTransformation) is not given back.
-  - Overwhelm is taken twice where the Strike missed everybody and Strike again hits (spendOverwhelm has no mark).
-  - An attack turned aside before its Wound Roll is confirmed (Float Mirror, Conduit of Spirit, Law-Defying) is never concluded (concludeTurned asks for `woundHeld`).
-  - Blessed by Fate (1) on an Ally's Lucky: luckyHigher writes on the holder from the roller's client - it needs the holder's client or the GM's, and the answer back.
-  - A Power Flare's claim left by a closed page: free after three minutes, but nothing draws the attacker's card again.
-  - race-traits.mjs refreshTraitScripts puts a granted Technique edited by hand back to its list: it should only touch one that is still the former list's.
-  - Transcended ticked on the sheet on an Enhancement already in use does not put the Form by (actor-character-sheet.mjs #writeTransformation).
-  - One of 764 random characters (a Robot Adversary) has Awareness -2 where 0.3.77 gave 0: not explained yet (lifeless-weapon.dbu is the first to look at).
-  - Weak checks: Burst Recovery's `ki-regained`, `defeatedFirst`, `spendsAllActions` have no check that runs them.
-  - For the owner: is a Linked Enhancement not yet in use counted in the Stress Test on entering its Form? Does entering another Enhancement in place of a Linked one leave its Form too?
 ### Optional Rules: untried in Foundry (Ivo's Claude)
 
 The owner's design is in RULINGS (Optional Rules), all of it built (Limit-Breaking Training, the last, 2026-12-22). Nothing of it tried in Foundry yet.
