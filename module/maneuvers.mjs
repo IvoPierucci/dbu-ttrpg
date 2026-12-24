@@ -4464,7 +4464,7 @@ export async function spendLifeWager(actor, declared) {
   if (desperate) {
     const { ownLifeLoss } = await import("./conditions.mjs");
     const life = Number(actor.system.life?.value) || 0;
-    await actor.update({ "system.life.value": Math.max(0, life - ownLifeLoss(actor, desperate)),
+    await actor.update({ "system.life.value": Math.max(Math.min(0, Number(actor.system.life?.min) || 0), life - ownLifeLoss(actor, desperate)),
       ...(game.combat?.id ? { "flags.dbu-ttrpg.desperationUsed": game.combat.id } : {}) });
     declared = { ...declared, kiWager: Math.max(0, (declared.kiWager ?? 0) - desperate), desperationLife: 0 };
   }

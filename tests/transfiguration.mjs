@@ -459,7 +459,7 @@ const who = (tier) => ({
   check("and there is no field of that name to write",
     /schema\.defeated\s*=/.test(CHARACTER), false);
   check("so what the button writes is the Life",
-    CHAT.includes("  await reduceLifePoints(target, target.system.life.value - Math.min(0, Number(target.system.life.min) || 0),"), true);
+    CHAT.includes("  await reduceLifePoints(target, lifeToDefeat(target),"), true);
   check("in both branches, since they are Defeated either way",
     (source(CHAT, "transfigurationDestroyed").match(/reduceLifePoints/g) ?? []).length, 1);
 

@@ -6,6 +6,7 @@ kiCost: 0
 attacking: false
 requiresTarget: false
 usageLimit: 1/round
+stacksCost: sunlight 2
 fromTrait: arboreal
 fromEffect: 2
 source: Core Rule
@@ -16,6 +17,6 @@ text: >
 
 ---
 
-# 2 stacks of Sunlight spent, the Ki Surge (chat.mjs arborealSurge) - fewer held, nothing done.
+# 2 stacks of Sunlight its price (`stacksCost`: fewer held, not used and nothing paid), the Ki Surge (chat.mjs arborealSurge).
 [on used]
 arborealSurge();

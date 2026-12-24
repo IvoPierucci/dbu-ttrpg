@@ -442,8 +442,9 @@ function applyRequest(request) {
     case "hitUnpending": return applyHitUnpending(request.messageId, request.uuid);
     case "hitDone": return applyHitDone(request.messageId, request.id);
     case "duelHit": return applyDuelHit(request.messageId, request.uuid, request.hit);
-    // Marked on the card, apart from the attack itself: its Overwhelm gone; that its Strike left a Wound Roll to make (runHitAnswers).
-    case "cardMark": return ["overwhelmGone", "woundOwed"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
+    // Marked on the card, apart from the attack itself: its Overwhelm gone, what concluding it charges taken; that its
+    // Strike left a Wound Roll to make (runHitAnswers).
+    case "cardMark": return ["overwhelmGone", "woundOwed", "chargesTaken"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
     case "attackConcluded": {
       const card = game.messages.get(request.messageId);
       const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
@@ -3757,7 +3758,7 @@ async function transfigurationDestroyed(message, clash) {
   //
   // Which leaves dying and being Defeated recorded the same way, because this system has
   // no separate record of being dead. The card says which of the two it was.
-  await reduceLifePoints(target, target.system.life.value - Math.min(0, Number(target.system.life.min) || 0),
+  await reduceLifePoints(target, lifeToDefeat(target),
     { reason: `${item} destroyed - Transfiguration` });
 
   await settledNote(message, (answer === "karma")
@@ -4907,7 +4908,7 @@ async function settleGrapple(message, clash) {
       [{ value: "life", label: `Their Life Points - ${might} (your Might)` }, { value: "launch", label: "The Launch Maneuver, out of sequence" },
         { value: "none", label: "Neither" }]);
     if (how === "life") {
-      await requestActorUpdate(grappled, { "system.life.value": Math.max(0, (Number(grappled.system.life?.value) || 0) - might) });
+      await requestActorUpdate(grappled, { "system.life.value": Math.max(Math.min(0, Number(grappled.system.life?.min) || 0), (Number(grappled.system.life?.value) || 0) - might) });
       return settledNote(message, `Grippy Grabbers: ${grappled.name} loses ${might} Life Points.`);
     }
     if (how === "launch") {
@@ -5180,6 +5181,7 @@ export function registerChatHooks() {
   // The chat is drawn before the scene is (the user's: after a restart the card offered only a stray "Dodge - Sereh", no Respond):
   // who is on the scene's tokens decides who answers, so the cards still open are drawn again once it is there - a scene changed too.
   Hooks.on("canvasReady", redrawOpenCards);
+  Hooks.on("combatTurnChange", concludeLeft);
   Hooks.on("userConnected", (user, connected) => { if (!connected) redrawFlaresOf(user.id); });
 }
 
@@ -6062,7 +6064,7 @@ async function settleGamble(message, gamble, made) {
     }
     await say(`Life and Ki Points to their maximums${gamble.note ? `, and ${actor.name} ${gamble.note}` : ""}.`);
   } else {
-    await reduceLifePoints(actor, Math.max(0, Number(actor.system.life.value) || 0),
+    await reduceLifePoints(actor, lifeToDefeat(actor),
       { reason: `${gamble.itemName}, failed` });
     const fighting = Boolean(game.combat?.combatants?.some(entry => entry.actor?.uuid === actor.uuid));
     await say(fighting ? "Defeated - dies if still Defeated at the end of this Combat Encounter." : "Defeated, and dies.");
@@ -8740,6 +8742,11 @@ export function clashTurned(clash, result) {
     && (typeof value === "object") && !Array.isArray(value) && (value.applied === true));
   return { ...Object.fromEntries(settled.map(([key, value]) => [key, { ...value, applied: false }])), turned: before, winAnswered: false,
     uniqueWon: false };
+}
+
+/** The Life Points between somebody and being Defeated: down to 0, or to their least below it (Survivor (6)) - what "they are Defeated" takes. */
+function lifeToDefeat(actor) {
+  return Math.max(0, (Number(actor?.system?.life?.value) || 0) - Math.min(0, Number(actor?.system?.life?.min) || 0));
 }
 
 /**
@@ -12383,9 +12390,10 @@ async function applyHitDone(messageId, id) {
 const hitClaimed = new Set();
 function runHitAnswers(message, attack) {
   if (!attack?.result || attack.result.wound) return;
-  // Turned aside before its Wound Roll was confirmed (Float Mirror, Law-Defying, a Reroll): one was owed, and is not any more.
+  // Turned aside before its Wound Roll was confirmed (Float Mirror, Law-Defying, a Reroll): one was owed, and is not any more. While its
+  // attacker may still Strike again, not yet: what lasts for the attack is that Strike's too - as the turn passes, then (concludeLeft).
   if (!attack.woundHeld) {
-    if (message.getFlag(SCOPE, "woundOwed") && !owesWound(attack)) concludeTurned(message, attack);
+    if (turnedAside(message, attack) && !strikeAgainOffers(message, attack, fromUuidSync(attack.attackerUuid ?? "")).some(offer => !offer.blocked)) concludeTurned(message, attack);
     return;
   }
   // Turned aside by one of them (a won Deflect): no Wound Roll to make, and nothing left to answer.
@@ -12422,6 +12430,19 @@ function runHitAnswers(message, attack) {
     console.error("DBU TTRPG | Could not roll the Wound", error);
     hitClaimed.delete(key);
   }), 0);
+}
+
+/** One that owed a Wound Roll and does not any more, its Wound Roll not confirmed and nothing concluded. */
+function turnedAside(message, attack) {
+  return Boolean(attack?.result && !attack.result.wound && !attack.woundHeld && !attack.concluded && message.getFlag(SCOPE, "woundOwed") && !owesWound(attack));
+}
+
+/** The turn passed: those turned aside that waited on a Strike again nobody made. */
+function concludeLeft() {
+  for (const message of (game.messages?.contents ?? []).slice(-60)) {
+    const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+    if (turnedAside(message, attack)) concludeTurned(message, attack);
+  }
 }
 
 /**
@@ -17258,7 +17279,7 @@ async function settleDevilmite(message, clash) {
     await settledNote(message, `${target.name} is ${label}: nothing happens.`);
     return;
   }
-  const amount = (alignment <= -2) ? Math.max(0, Number(target.system.life?.value) || 0)
+  const amount = (alignment <= -2) ? lifeToDefeat(target)
     : Math.floor(max / ({ [-1]: 5, 0: 10, 1: 20 }[alignment]));
   await reduceLifePoints(target, amount, { reason: `${clash.maneuverName} (${label})` });
   if (alignment <= -2) await settledNote(message, `${target.name} is ${label}: Defeated.`);
@@ -18429,7 +18450,7 @@ async function divineFlexBack(actor, attacker, name) {
   if (!soak) return;
   const settled = attacker.system.life.value - soak;
   await requestActorUpdate(attacker, { "system.life.value":
-    attacker.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(0, settled) });
+    attacker.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(Math.min(0, Number(attacker.system.life?.min) || 0), settled) });
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
     content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${name}: ${attacker.name} loses Life Points equal to ${actor.name}'s Soak Value.`)}</div>` });
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
@@ -20937,7 +20958,17 @@ export async function frozenTurnAfterManeuver(actor, card) {
 }
 
 /** An attack made in its user's closing Frozen Turn, done: the Frozen Turn with it. */
+const CHARGED = new Set();
 async function frozenTurnAfterAttack(attack, message = null) {
+  // What concluding it charges, once an attack: its Strike missed everybody, a Strike again that hits concludes it again; and one made of
+  // another (Rebound, a Delayed Technique's) brings none of what that one paid (`chargesTaken`).
+  const charged = Boolean(attack?.chargesTaken || (message?.id && (CHARGED.has(message.id) || message.getFlag(SCOPE, "chargesTaken"))));
+  if (!charged && message?.id) {
+    CHARGED.add(message.id);
+    await requestEdit(message, { type: "cardMark", key: "chargesTaken" });
+  }
+  if (charged) attack = { ...attack, niceFatigue: 0, zoonerExposed: 0, warriorTension: false, boom: null, rangerRetreat: "", oniDrained: false, beatdownSpent: false,
+    entrustedAllIn: false };
   // And whatever lasted "for the duration of that Attacking Maneuver" - Heart of Glass's Surging - with it.
   await glassSurgeEnds(attack);
   await attackDurationEnds(attack);
@@ -20945,8 +20976,10 @@ async function frozenTurnAfterAttack(attack, message = null) {
   await settleOwedBattleBorn(attack);
   await combatWisdomEnds(attack);
   await fleetSpent(attack);
-  await multiTypeSwitch(attack);
-  offerMultiTypeMaster(message, attack);
+  if (!charged) {
+    await multiTypeSwitch(attack);
+    offerMultiTypeMaster(message, attack);
+  }
   await tranquilEnds(fromUuidSync(attack?.attackerUuid ?? ""));
   await entrustedAllInEnds(attack);
   await warriorTensionEnds(attack);
@@ -32074,14 +32107,8 @@ async function settleAlternateSight(message, clash) {
   return settledNote(message, `Alternate Sight: ${actor.name}'s next attack at ${clash.defenderName} this Round - Strike +1(T), Wound +2(T).`);
 }
 
-/** Arboreal (2): "you may spend 2 stacks of Sunlight to use a Ki Surge." */
+/** Arboreal (2): "you may spend 2 stacks of Sunlight to use a Ki Surge" - the stacks its Maneuver's price (`stacksCost`). */
 export async function arborealSurge(actor) {
-  const held = Number(actor?.system?.resources?.sunlight?.stacks) || 0;
-  if (held < 2) {
-    ui.notifications.warn(`${actor.name} has ${held || "no"} Sunlight: a Ki Surge takes 2.`);
-    return (await import("./effects/moments-runtime.mjs")).UNSPENT;
-  }
-  await setResource(actor, "sunlight", held - 2);
   return takeSurge(actor, { source: "Arboreal", kind: "ki" });
 }
 
@@ -33905,7 +33932,7 @@ async function settleRoar(message, clash) {
   await markUntilNextTurn(roarer, target, "guard-down", 1, "end", clash.maneuverName);
   await markUntilNextTurn(roarer, target, "impediment", 1, "end", clash.maneuverName);
   if (target.system?.minion) {
-    await reduceLifePoints(target, Math.max(0, Number(target.system.life?.value) || 0), { reason: `${clash.maneuverName}, a Minion` });
+    await reduceLifePoints(target, lifeToDefeat(target), { reason: `${clash.maneuverName}, a Minion` });
     await settledNote(message, `${target.name} is Defeated - unless a Special Minion.`);
   }
 }
@@ -34091,7 +34118,7 @@ async function settleExplosion(message, clash) {
     return;
   }
   if (target.system?.minion) {
-    await reduceLifePoints(target, Math.max(0, Number(target.system.life?.value) || 0), { reason: `${clash.maneuverName}, a Minion` });
+    await reduceLifePoints(target, lifeToDefeat(target), { reason: `${clash.maneuverName}, a Minion` });
     await settledNote(message, `${target.name} is Defeated - unless a Special Minion, who loses ${Math.max(0,
       Number(caster.system.attributes?.magic?.mod) || 0)} Life Points instead.`);
     return;
@@ -36305,7 +36332,8 @@ async function interventionOutcome(attack, entry, wound, previous = null) {
   // Only what is left after their Life runs out, and only for Defense Wall - a lost
   // Deflect says nothing about spilling. Worked out off the Life they hold now, which
   // is what the table is looking at when it decides.
-  const life = actor.system.life?.value ?? 0;
+  // Till they are Defeated: at 0, or below it (Survivor (6)).
+  const life = (actor.system.life?.value ?? 0) - Math.min(0, Number(actor.system.life?.min) || 0);
   const excess = (option.takesWound && (damage > life)) ? (damage - life) : 0;
 
   const spill = (excess && ally)
@@ -37373,7 +37401,7 @@ export async function detonateTechnique(actor, itemId, { auto = false } = {}) {
     maneuverName: `${attack.maneuverName} (${auto ? "Short Delay" : "Detonated"})`,
     targets: targets.map(target => ({ uuid: target.uuid, name: target.name })),
     fixedWound: record.wound,
-    ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false,
+    ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false, chargesTaken: true,
     result: {
       strike: attack.result?.strike ?? null,
       targets: targets.map(target => ({ uuid: target.uuid, defense: "dodge", defenseLabel: "Imminent",
@@ -37425,7 +37453,7 @@ async function personalBomb(actor, attack, centre, wound) {
       targetName: caught[0].name,
       fixedWound: wound,
       punchingUp: false,
-      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false, result: null
+      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false, chargesTaken: true, result: null
     } } } });
 }
 
@@ -41311,7 +41339,7 @@ async function homingRetry(message, attack, uuid) {
           targetUuid: next.uuid, targetName: next.name,
           punchingUp: punchingUp(attacker, next, attack.area ?? null, attack.modifiers),
           homing: { misses, bonus: misses * tier },
-          ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false, result: null
+          ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false, chargesTaken: true, result: null
         } } } });
       return;
     }
@@ -41396,7 +41424,7 @@ async function postHostileChase(attack, attacker) {
       targetUuid: attacker.uuid, targetName: attacker.name,
       urgentWound: true,
       punchingUp: false,
-      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false,
+      ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false, chargesTaken: true,
       result: { strike: attack.result?.strike ?? null, wound: null,
         targets: [{ uuid: attacker.uuid, defense: "dodge", defenseLabel: "Hostile Chase", answer: null,
           hit: true, automatic: true, forced: "Hostile Chase", longRange: 0, analysis: 0, against: 0,
@@ -44407,7 +44435,7 @@ async function settleDuelEscape(message, clash) {
     const who = fromUuidSync(entry.uuid);
     if (!who) continue;
     await requestActorUpdate(who, entry.life
-      ? { "system.life.value": Math.max(0, who.system.life.value - entry.amount),
+      ? { "system.life.value": Math.max(Math.min(0, Number(who.system.life?.min) || 0), who.system.life.value - entry.amount),
           "system.capacity.spent": who.system.capacity.spent + entry.amount }
       : { "system.ki.value": Math.max(0, who.system.ki.value - entry.amount),
           "system.capacity.spent": who.system.capacity.spent + entry.amount });
@@ -45084,11 +45112,13 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   const tidesKi = own?.damageToKi ? Math.min(Math.max(0, Number(target.system.ki?.value) || 0), Math.max(0, damage - Math.max(0, Number(absorbed) || 0))) : 0;
   if (tidesKi) absorbed = (Number(absorbed) || 0) + tidesKi;
   const settled = target.system.life.value - Math.max(0, damage - Math.max(0, Number(absorbed) || 0));
+  // The least they can be: 0, or below it (Survivor (6)) - where they are Defeated.
+  const least = Math.min(0, Number(target.system.life?.min) || 0);
   const wasDefeated = Boolean(target.system.defeated);
   // God of Many (4): a Minion this would Defeat kept at 1 Life Point - asked before it is written, so nothing answers a Defeat that never was.
-  const keptUp = target.system.minion && (settled <= 0) && (damage > 0) && !wasDefeated && armsUser && (armsUser.uuid !== target.uuid)
+  const keptUp = target.system.minion && (settled <= least) && (damage > 0) && !wasDefeated && armsUser && (armsUser.uuid !== target.uuid)
     && await minionKeptAtOne(target);
-  const floor = keptUp ? 1 : (target.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(0, settled));
+  const floor = keptUp ? 1 : (target.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(least, settled));
 
   // Which Health Threshold this leaves them in, against the one they were in. Read off
   // the Life Points on both sides of the one write, because the Threshold is derived and
@@ -45610,7 +45640,7 @@ async function applyInterventionDamage(message, attack, entry) {
   if (!who || !outcome || outcome.applied) return;
 
   const settled = who.system.life.value - outcome.damage;
-  const floor = who.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(0, settled);
+  const floor = who.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(Math.min(0, Number(who.system.life?.min) || 0), settled);
   await who.update({ "system.life.value": floor });
 
   // What is left over after they are Defeated, through the Ally's own Soak and Damage
@@ -45623,7 +45653,7 @@ async function applyInterventionDamage(message, attack, entry) {
       await requestActorUpdate(ally, {
         "system.life.value": ally.system.effects?.slots?.["life.allowNegative"]
           ? left
-          : Math.max(0, left)
+          : Math.max(Math.min(0, Number(ally.system.life?.min) || 0), left)
       });
     }
   }
@@ -46507,7 +46537,7 @@ export async function rollSteadfastCheck(actor) {
   }
   if (lifeSpent) {
     const { ownLifeLoss } = await import("./conditions.mjs");
-    await actor.update({ "system.life.value": Math.max(0, (Number(actor.system.life?.value) || 0) - ownLifeLoss(actor, lifeSpent * lifeStep)),
+    await actor.update({ "system.life.value": Math.max(Math.min(0, Number(actor.system.life?.min) || 0), (Number(actor.system.life?.value) || 0) - ownLifeLoss(actor, lifeSpent * lifeStep)),
       [`flags.${SCOPE}.resolveLifeEncounter`]: game.combat?.id ?? "none" });
   }
 
@@ -47137,19 +47167,48 @@ function leavingLedger(actor) {
 /** What leaving them cost - Exhausting's Conditions, Life and Ki Points lost, Drained - and what was owed for it, paid by now. */
 function leavingCost(before, actor) {
   const now = leavingLedger(actor);
-  return { life: Math.max(0, before.life - now.life), ki: Math.max(0, before.ki - now.ki),
-    conditions: Object.keys(now.conditions).map(key => ({ key, count: (Number(now.conditions[key]) || 0) - (Number(before.conditions[key]) || 0) })).filter(entry => entry.count > 0),
-    owed: LEAVING_OWED.filter(key => before.owed[key] !== now.owed[key]).map(key => ({ key, was: before.owed[key] })) };
+  const owed = LEAVING_OWED.filter(key => before.owed[key] !== now.owed[key]).map(key => ({ key, was: before.owed[key] }));
+  // Points only where some were owed: else their Maximum came down with it (Ki past it), which cost nothing.
+  const paid = owed.some(entry => entry.key !== "conditionsOnLeave");
+  return { life: paid ? Math.max(0, before.life - now.life) : 0, ki: paid ? Math.max(0, before.ki - now.ki) : 0,
+    conditions: Object.keys(now.conditions).map(key => ({ key, count: (Number(now.conditions[key]) || 0) - (Number(before.conditions[key]) || 0) })).filter(entry => entry.count > 0), owed };
+}
+
+/**
+ * Transformations left, and all it did kept for a way back: everything left with them (Linked, `leavesEnhancements:`, Evolved Stages), their
+ * States, their Preludes, what it cost.
+ */
+async function leaveKept(actor, ids) {
+  const T = await import("./transformations.mjs");
+  const linesOf = () => Array.from(actor.getFlag?.(SCOPE, "statesWhileLine") ?? []);
+  const before = { states: { ...(actor.system.states ?? {}) }, timed: [...(actor.system.timed ?? [])], lines: linesOf() };
+  const ledger = leavingLedger(actor);
+  const used = T.transformationsInUse(actor);
+  const preludes = used.filter(item => item.system?.prelude).map(item => item.id);
+  const states = ids.length ? (await T.leaveTransformations(actor, ids) ?? []) : [];
+  const now = new Set(T.transformationsInUse(actor).map(item => item.id));
+  return { ids: used.map(item => item.id).filter(id => !now.has(id)), preludes, cost: leavingCost(ledger, actor),
+    states: [...states, ...T.statesTaken(before, actor.system.states ?? {}, states, ids[0], linesOf())] };
+}
+
+/** In use again, with their States and Preludes. */
+async function putBack(actor, ids, { states = [], preludes = [] } = {}) {
+  const T = await import("./transformations.mjs");
+  const back = ids.filter(id => actor.items.get(id) && !actor.items.get(id).system?.active);
+  if (!back.length) return;
+  await actor.updateEmbeddedDocuments("Item", back.map(id => ({ _id: id, "system.active": true, ...(preludes.includes(id) ? { "system.prelude": true } : {}) })));
+  await T.restoreStates(actor, states.filter(entry => entry.key && back.includes(entry.transformation || entry.takenWith)));
 }
 
 /** Given back, where they were not left after all (a Stress Test rerolled) - `owed`: owed again, back in them. */
-async function giveBackLeaving(actor, cost, { owed = true } = {}) {
+async function giveBackLeaving(actor, cost, { owed = true, except = [] } = {}) {
   if (!cost) return;
   const changes = {};
   const now = leavingLedger(actor);
   if (cost.life > 0) changes["system.life.value"] = now.life + cost.life;
   if (cost.ki > 0) changes["system.ki.value"] = now.ki + cost.ki;
-  if (owed) for (const entry of cost.owed ?? []) changes[`flags.${SCOPE}.${entry.key}`] = JSON.parse(entry.was);
+  // Not what one never entered owed (`except`, their transformationIds).
+  if (owed) for (const entry of cost.owed ?? []) changes[`flags.${SCOPE}.${entry.key}`] = JSON.parse(entry.was).filter(each => !except.includes(each?.id ?? each));
   if (Object.keys(changes).length) await actor.update(changes);
   const { setCondition } = await import("./conditions.mjs");
   for (const { key, count } of cost.conditions ?? []) await setCondition(actor, key, Math.max(0, (Number(actor.system.conditions?.[key]) || 0) - count));
@@ -47160,7 +47219,7 @@ async function giveBackLeaving(actor, cost, { owed = true } = {}) {
  * with the Natural Aspect ("Do not leave this Transformation if you are suffering from Stress Exhaustion"), and the Form an Evolved Stage
  * that fails into it was on (Golden Beast (1), `failsInto: original`). What was left, by name.
  */
-async function stressTestFailed(actor, failed = null, leftIds = null, leftStates = null, cost = null) {
+async function stressTestFailed(actor, failed = null, kept = null) {
   const { setCondition } = await import("./conditions.mjs");
   await setCondition(actor, "stress-exhaustion", 1);
   const T = await import("./transformations.mjs");
@@ -47169,13 +47228,8 @@ async function stressTestFailed(actor, failed = null, leftIds = null, leftStates
   const keepForm = falling ? T.originalFormOf(actor.items.filter(each => each.id !== falling.id)) : null;
   const lost = T.transformationsInUse(actor).filter(item => (T.kindOf(T.fileOf(item)) !== "awakening")
     && !T.aspectsOf(item, actor.items).some(aspect => aspect.id === "natural") && (item.id !== keepForm?.id));
-  const linesOf = () => Array.from(actor.getFlag?.(SCOPE, "statesWhileLine") ?? []);
-  const before = { states: { ...(actor.system.states ?? {}) }, timed: [...(actor.system.timed ?? [])], lines: linesOf() };
-  const ledger = leavingLedger(actor);
-  const states = lost.length ? (await T.leaveTransformations(actor, lost.map(item => item.id)) ?? []) : [];
-  if (cost) Object.assign(cost, leavingCost(ledger, actor));
-  if (Array.isArray(leftStates)) leftStates.push(...states, ...T.statesTaken(before, actor.system.states ?? {}, states, lost[0]?.id, linesOf()));
-  if (Array.isArray(leftIds)) leftIds.push(...lost.map(item => item.id));
+  const gone = await leaveKept(actor, lost.map(item => item.id));
+  if (kept) Object.assign(kept, { leftIds: gone.ids, leftStates: gone.states, preludes: gone.preludes, cost: gone.cost });
   return lost.map(item => item.name);
 }
 
@@ -47217,40 +47271,41 @@ async function unsettleStress(made) {
   if (!actor || !made.done) return;
   const T = await import("./transformations.mjs");
   if (made.done.success) {
-    // And what came in with it (its Linked Enhancement). As if never entered: nothing leaving it does (Exhausting's Conditions, Life lost).
-    const ledger = leavingLedger(actor);
-    const came = [...new Set([made.into?.itemId, ...(made.done.cameIds ?? [])])].filter(id => actor.items.get(id));
-    if ((made.kind === "enter") && came.length) await T.leaveTransformations(actor, came);
-    await giveBackLeaving(actor, leavingCost(ledger, actor), { owed: false });
-    // What it took the place of and a failure would not have taken ("Do not leave this Transformation if you are suffering from Stress
-    // Exhaustion" - Natural): in use again.
-    const kept = (made.done.leftIds ?? []).map(id => actor.items.get(id)).filter(item => item && !item.system?.active
-      && T.aspectsOf(item, actor.items).some(aspect => aspect.id === "natural"));
-    if (kept.length) {
-      await actor.updateEmbeddedDocuments("Item", kept.map(item => ({ _id: item.id, "system.active": true })));
-      await T.restoreStates(actor, (made.done.leftStates ?? []).filter(entry => kept.some(item => item.id === entry.transformation)));
-    }
-    return;
+    if (made.kind !== "enter") return;
+    // As if never entered: it and what came in with it left, all it took the place of in use again - the failure leaves those itself (settleStress).
+    // One in use already, entered at another Higher Scale or Grade: at what it was.
+    const was = made.done.was ?? null;
+    const came = [...new Set([was ? "" : made.into?.itemId, ...(made.done.cameIds ?? [])])].filter(id => actor.items.get(id));
+    if (was && actor.items.get(was.id)) await actor.items.get(was.id).update({ "system.grade": was.grade, "system.scales": was.scales, "system.prelude": was.prelude });
+    const had = [...T.transformationsInUse(actor).map(item => item.id).filter(id => !came.includes(id)), ...(made.done.leftIds ?? [])];
+    const gone = came.length ? await leaveKept(actor, came) : null;
+    await putBack(actor, had, { states: [...(made.done.leftStates ?? []), ...(gone?.states ?? [])], preludes: [...(made.done.preludes ?? []), ...(gone?.preludes ?? [])] });
+    await giveBackLeaving(actor, gone?.cost, { except: came.map(id => actor.items.get(id)?.system?.transformationId) });
+    return giveBackLeaving(actor, made.done.cost);
   }
-  const { setCondition } = await import("./conditions.mjs");
-  if (!made.done.wasExhausted) await setCondition(actor, "stress-exhaustion", 0);
-  const back = (made.done.leftIds ?? []).filter(id => actor.items.get(id));
-  if (back.length) await actor.updateEmbeddedDocuments("Item", back.map(id => ({ _id: id, "system.active": true })));
-  // And the States had with them (transformations.mjs releaseStates).
-  if (back.length) await T.restoreStates(actor, (made.done.leftStates ?? []).filter(entry => entry.key && back.includes(entry.transformation || entry.takenWith)));
+  if (!made.done.wasExhausted) await (await import("./conditions.mjs")).setCondition(actor, "stress-exhaustion", 0);
+  await putBack(actor, made.done.leftIds ?? [], { states: made.done.leftStates ?? [], preludes: made.done.preludes ?? [] });
   // Nor what leaving them cost (Exhausting's Impediment, Completion of Ultra Instinct's Life and Ki Points, Power and Payment).
-  if (back.length) await giveBackLeaving(actor, made.done.cost);
+  if ((made.done.leftIds ?? []).length) await giveBackLeaving(actor, made.done.cost);
 }
 
 /** One entered with its Stress Test passed: what it took the place of, what came in with it and the States gone, for a Reroll (unsettleStress). */
-async function enteredRecord(actor, enter) {
+async function enteredRecord(actor, itemId, enter) {
   const T = await import("./transformations.mjs");
-  const usedBefore = T.transformationsInUse(actor).map(each => each.id);
+  const before = T.transformationsInUse(actor);
+  const usedBefore = before.map(each => each.id);
+  const preludes = before.filter(each => each.system?.prelude).map(each => each.id);
+  const same = before.find(each => each.id === itemId);
+  const was = same ? { id: same.id, grade: Number(same.system?.grade) || 1, scales: Number(same.system?.scales) || 0, prelude: Boolean(same.system?.prelude) } : null;
   const clocks = (actor.system.timed ?? []).filter(entry => (entry.kind === "state") && entry.transformation);
+  const ledger = leavingLedger(actor);
   const card = await enter();
   const usedNow = T.transformationsInUse(actor).map(each => each.id);
   const leftIds = usedBefore.filter(id => !usedNow.includes(id));
-  return { card, done: { leftIds, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates: clocks.filter(entry => leftIds.includes(entry.transformation)) } };
+  // What leaving those cost: Exhausting's two, and Points where some were owed - not what entering itself did.
+  const cost = leavingCost(ledger, actor);
+  cost.conditions = cost.conditions.filter(entry => leftIds.length && ["stress-exhaustion", "impediment"].includes(entry.key));
+  return { card, done: { was, leftIds, preludes, cost, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates: clocks.filter(entry => leftIds.includes(entry.transformation)) } };
 }
 
 /** And the other outcome given: passed, entered (or stayed in); failed, Stress Exhaustion and what it leaves. Said on its card. */
@@ -47258,22 +47313,18 @@ async function settleStress(message, made, success, total) {
   const actor = fromUuidSync(made?.actorUuid ?? "");
   if (!actor) return;
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
-  let leftIds = [];
-  let leftStates = [];
-  let cameIds = [];
-  const cost = {};
+  const kept = { was: null, leftIds: [], cameIds: [], leftStates: [], preludes: [], cost: null };
   if (success) {
-    if (made.kind === "enter") ({ leftIds, leftStates, cameIds } = (await enteredRecord(actor, () => postTransformation(actor, made.maneuver ?? { name: "Transformation Maneuver" },
+    if (made.kind === "enter") Object.assign(kept, (await enteredRecord(actor, made.into?.itemId, () => postTransformation(actor, made.maneuver ?? { name: "Transformation Maneuver" },
       { ...made.into, roll: false }, made.actionsSpent ?? 1))).done);
     else await settledNote(message, `Rerolled: ${actor.name} passes the Stress Test (${total}) and stays in ${made.names ?? "it"}.`);
   }
   else {
     const failed = (made.kind === "enter") && made.into?.itemId ? actor.items.get(made.into.itemId) : null;
-    const lost = await stressTestFailed(actor, failed, leftIds, leftStates, cost);
+    const lost = await stressTestFailed(actor, failed, kept);
     await settledNote(message, `Rerolled: ${actor.name} fails the Stress Test (${total}) - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`);
   }
-  await message.setFlag(SCOPE, STRESS_FLAG, { ...made, done: { success, rolled: total, leftIds, cameIds, leftStates, wasExhausted,
-    cost: success ? null : cost, lifted: made.done?.lifted ?? 0 } });
+  await message.setFlag(SCOPE, STRESS_FLAG, { ...made, done: { success, rolled: total, ...kept, wasExhausted, lifted: made.done?.lifted ?? 0 } });
 }
 
 /**
@@ -47317,12 +47368,10 @@ export async function forcedStressTest(actor, reason = "Stress Test", { less = 0
     return true;
   }
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
-  const leftIds = [];
-  const leftStates = [];
-  const cost = {};
-  const lost = await stressTestFailed(actor, null, leftIds, leftStates, cost);
+  const kept = {};
+  const lost = await stressTestFailed(actor, null, kept);
   await said(false, `${reason}: ${actor.name} fails the Stress Test to remain in ${names} - Stress Exhaustion${lost.length ? `, and ${lost.join(", ")} left` : ""}.`,
-    { leftIds, leftStates, wasExhausted, cost, lifted: staying.lifted ?? 0 });
+    { ...kept, wasExhausted, lifted: staying.lifted ?? 0 });
   return false;
 }
 
@@ -47426,7 +47475,7 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   const rescued = !automatic && (roll.total < into.requirement) && await stressRescue(actor, into.name);
   if (automatic || rescued) return entered();
   if (roll.total >= into.requirement) {
-    const { card, done } = await enteredRecord(actor, entered);
+    const { card, done } = await enteredRecord(actor, into.itemId, entered);
     return record(card, true, done);
   }
   // Unstoppable Legend (2): "after seeing the result, reduce your Life Points by 1/10th of your Maximum Life Points to increase the Dice
@@ -47439,13 +47488,11 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
   if (await desperateHalving(actor, into, roll.total)) return entered();
   // "If you fail ... while transformed, Stress Exhaustion - and the Transformation you had is lost" (the user's): stressTestFailed.
   const wasExhausted = (Number(actor.system.conditions?.["stress-exhaustion"]) || 0) > 0;
-  const leftIds = [];
-  const leftStates = [];
-  const cost = {};
-  const lost = await stressTestFailed(actor, into.itemId ? actor.items.get(into.itemId) : null, leftIds, leftStates, cost);
+  const kept = {};
+  const lost = await stressTestFailed(actor, into.itemId ? actor.items.get(into.itemId) : null, kept);
   return record(await ChatMessage.create({ speaker, content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `${maneuver.name}: ${actor.name} fails the Stress Test for ${into.name} - Stress Exhaustion${lost.length
-      ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` }), false, { leftIds, leftStates, wasExhausted, cost, lifted: into.lifted ?? 0 });
+      ? `, and ${lost.join(", ")} left` : ""}.`)}</div>` }), false, { ...kept, wasExhausted, lifted: into.lifted ?? 0 });
 }
 
 /**

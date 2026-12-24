@@ -1614,7 +1614,7 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   if (answers.lifeWager > 0) {
     const { ownLifeLoss } = await import("./conditions.mjs");
     const lifeBefore = Number(actor.system.life?.value) || 0;
-    const lifeAfter = Math.max(0, lifeBefore - ownLifeLoss(actor, answers.lifeWager));
+    const lifeAfter = Math.max(Math.min(0, Number(actor.system.life?.min) || 0), lifeBefore - ownLifeLoss(actor, answers.lifeWager));
     lifePaid += lifeBefore - lifeAfter;
     await actor.update({ "system.life.value": lifeAfter });
     answers.freeWager = (Number(declared.freeWager) || 0) + answers.lifeWager;

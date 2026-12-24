@@ -25,6 +25,9 @@ The site's rules update of December 2026, its texts taken from the site:
   Reduction against an attack that hit you, with no Power spent.
 - Blessed by Fate's Chance on a Lucky reroll, the button that destroys an Item somebody was turned into, and Genetic Zenkai's answer to a Defeat escaped by itself did nothing but fail; they work. Free
   Flowing Stance takes all your Actions, as it says.
+- **Survivor** (6): an attack's Damage, and every other loss of Life Points, takes an Arcosian below 0 and Defeats them at their least; they stopped at 0 and were never Defeated.
+- **Arboreal** (2): with fewer than 2 Sunlight its Ki Surge is refused before its Action and its use are paid.
+- What concluding an attack costs (Focus Fatigue, Zooner-Raised, Tension) is taken once, also with Strike again, and not again by a Rebound, a Hostile Chase or a Delayed Technique.
 - **Linked**: another Enhancement entered in place of the Linked one leaves the Transformation Linked to it too (Ultra Instinct "Sign", Dark Ki: Unleashed).
 - A **Stress Test** rerolled more than once ends as its last roll says: Stress Exhaustion, Life and Ki Points lost on leaving and what was left are given back or taken again.
 - **Overwhelm** is taken once an attack, also with Strike again; an attack turned aside before the Wound Roll is confirmed (Float Mirror) ends as any other; an Ally's **Lucky** no longer loses

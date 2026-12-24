@@ -2341,9 +2341,9 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
 
   // What lowers it.
   const CHAT = read("module", "chat.mjs");
-  // Its first 32000 characters - applyAttackDamage grows (2026-12-12: Goblin's skip of the halving pushed its Apparel line past 29000).
-  const damageAt = CHAT.slice(CHAT.indexOf("async function applyAttackDamage("),
-    CHAT.indexOf("async function applyAttackDamage(") + 32000);
+  // The whole function, however long it grows.
+  const damageStart = CHAT.indexOf("async function applyAttackDamage(");
+  const damageAt = CHAT.slice(damageStart, CHAT.replace(/\r\n/g, "\n") === CHAT ? CHAT.indexOf("\n}\n", damageStart) : CHAT.indexOf("\r\n}\r\n", damageStart));
   check("knocked through a Health Threshold - by an attack, or by any Life Point reduction",
     [damageAt.includes("if (knockedThrough) await sayApparelBreak(target, breaks);"),
      /if \(knockedThrough\) await sayApparelBreak\(target\);\n[^]{0,200}return \{ taken, knockedThrough \};/.test(CHAT)],

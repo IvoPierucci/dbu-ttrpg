@@ -1898,7 +1898,7 @@ text: >
   const CHAT_U = read("module", "chat.mjs");
   check("made: Life and Ki to their maximums; failed: Life to nothing",
     [CHAT_U.includes('await actor.update({ "system.life.value": actor.system.life.max, "system.ki.value": actor.system.ki.max });'),
-     CHAT_U.includes("await reduceLifePoints(actor, Math.max(0, Number(actor.system.life.value) || 0),"),
+     CHAT_U.includes("await reduceLifePoints(actor, lifeToDefeat(actor),"),
      CHAT_U.includes("await cardRoll(message, { actorUuid: actor.uuid, type: \"save\", key: gamble.save, against: dc,")],
     [true, true, true]);
   check("in the index", INDEX.traits.includes("gear/basic/ultra-divine-water.dbu"), true);

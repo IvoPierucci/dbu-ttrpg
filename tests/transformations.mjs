@@ -4705,9 +4705,9 @@ allow counter.free;`).program.blocks[0].requires;
   check("a Stress Test's roll a lone Check, what it settled recorded on its card, and judged again by resettleCheck - entering and staying in alike",
     [CHR.includes("get stress() { return [STRESS_FLAG, unsettleStress, settleStress]; }"),
      CHR.includes('settles: { kind: "stress", messageId: outcome.id }, against: { tn: Number(requirement) || 0 } });'),
-     (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("return record(card, true, done);") && CHR.includes("return { card, done: { leftIds, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates:"),
-     CHR.includes('if (made.done.success) {') && CHR.includes("if (!made.done.wasExhausted) await setCondition(actor, \"stress-exhaustion\", 0);"),
-     CHR.includes("done: { success, rolled: total, leftIds, cameIds, leftStates, wasExhausted,")],
+     (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("return record(card, true, done);") && CHR.includes("return { card, done: { was, leftIds, preludes, cost, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates:"),
+     CHR.includes('if (made.done.success) {') && CHR.includes("if (!made.done.wasExhausted) await (await import(\"./conditions.mjs\")).setCondition(actor, \"stress-exhaustion\", 0);"),
+     CHR.includes("done: { success, rolled: total, ...kept, wasExhausted, lifted: made.done?.lifted ?? 0 }")],
     [true, true, 3, true, true, true]);
 }
 
@@ -4948,7 +4948,7 @@ allow counter.free;`).program.blocks[0].requires;
   const SH = fs.readFileSync(path.join(ROOT, "module", "sheets", "actor-character-sheet.mjs"), "utf8");
   check("however it is left - another entered, reverted, taken away, unticked - and put back by a Stress Test turned round",
     [(TF.match(/await releaseStates\(actor\);/g) ?? []).length, SH.includes('if ((field === "active") || recast) await releaseStates(this.actor);'),
-     CH.includes("await T.restoreStates(actor, (made.done.leftStates ?? [])")], [3, true, true]);
+     CH.includes("await T.restoreStates(actor, states.filter(entry => entry.key && back.includes(")], [3, true, true]);
 
   // A Dodge Roll's alone, not on one's own Strike; and a use counted while it runs.
   const heart = getTrait("super-kaioken-power-of-a-heartbeat"), reflex = getTrait("lingering-instincts");
