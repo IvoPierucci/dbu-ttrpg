@@ -62,6 +62,9 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   // result, and the use it was made through settled beside it: the second, waiting, would have sent the card back without its result).
   check("nobody's Damage written with the whole attack; the whole attack never queued",
     !/replaceTarget\(attack, target\.uuid, \{ applied: true/.test(CHAT) && !cut("async function applyAttack(").includes("queuedEdit"));
+  check("its Damage changed while the window was open: asked again on what it is now, nothing spent before",
+    CHAT.includes("return dealDamageWindow(message, target, fresh);")
+    && (CHAT.indexOf("return dealDamageWindow(message, target, fresh);") < CHAT.indexOf("for (const blockId of chosen.before) await spendTriggeredEffect(target, blockId);")));
   check("its Damage not taken by one who has",
     CHAT.includes("await message.setFlag(SCOPE, ATTACK_FLAG, dealtKept(message.getFlag(SCOPE, ATTACK_FLAG), attack));")
     && CHAT.includes("if (!own || own.applied || dealtAlready(message, target.uuid)) return;"));

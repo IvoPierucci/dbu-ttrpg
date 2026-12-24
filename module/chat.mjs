@@ -13548,6 +13548,13 @@ async function dealDamageWindow(message, target, attack) {
   });
   if (!chosen || (typeof chosen !== "object")) return;
   if (dealtAlready(message, target.uuid)) return ui.notifications.info(`${target.name} has taken this Damage already.`);
+  // Changed while the window was open - a Re-do Wound, lowered or raised from beside: asked again, on what it is now.
+  const fresh = message.getFlag?.(SCOPE, ATTACK_FLAG) ?? attack;
+  const now = Number(targetResult(fresh, target.uuid)?.damage) || 0;
+  if (now !== (Number(own.damage) || 0)) {
+    ui.notifications.warn(`${target.name}: the Damage changed meanwhile - ${Number(own.damage) || 0}, now ${now}.`);
+    return dealDamageWindow(message, target, fresh);
+  }
   // Before the Damage first: spent, and the Damage nothing - Incorporeal's too; or halved (Undying Determination) - each kept on their line,
   // as it was answered.
   for (const blockId of chosen.before) await spendTriggeredEffect(target, blockId);
