@@ -29,7 +29,8 @@ What each version brought, in broad strokes. Every change is described in its co
 - Narrative Stamina is not spent on Damage a Protective Bubble took.
 - **Intervene**: whoever takes the hit is damaged as anyone is - Bonus Momentum for knocking them through, their Apparel, what answers a hit and taking Damage, a
   Protective Bubble over them, their Narrative Stamina. The excess on the Ally has a button of its own, for the Ally's player. Against an Absolute Attack
-  that missed the Ally, it is half the Wound Roll. The attack a Divine Counter or Punisher Guard holds goes on where an Ally, a Weapon or a Buddy took
+  that missed the Ally, it is half the Wound Roll. Worked out as for anyone hit: Piercing, Concentrated, Bludgeoning, Punching Down, a Category raised at the
+  Wound Roll; Hyper Resilience, Undying Determination, Incorporeal and a Resisted Element answer it. The attack a Divine Counter or Punisher Guard holds goes on where an Ally, a Weapon or a Buddy took
   the Basic Attack.
 - The card says the Damage that was taken, a Bubble's or Numb's part off it, and "Imminent" for a Delayed Technique's hit.
 - **Lead Up** and **Explosive Performance** know whom a Basic Attack hit, not only a Signature Technique.
@@ -38,7 +39,12 @@ What each version brought, in broad strokes. Every change is described in its co
   Majin Malice, Dangerous Amplification, Scalding Assault, Shadow Dragon Genes, Negative Ki, a Life Wager, a script's cost... - unless the text waives it,
   as Kaioken's does. Dead halves every one of them.
 - **Dragon of Light**: Negative Ki paid in Ki Points costs no Life Points besides.
-- **Bonus Momentum** is for knocking an Opponent through a Health Threshold, not an Ally.
+- **Bonus Momentum** is for knocking an Opponent through a Health Threshold, not an Ally; nor for hitting a Minion that was Defeated already.
+- **Adamantine Muscle** (2) heals as the Damage is dealt, not as the Wound is rolled. **Ancient Secrets of the Super Saiyan** (5) says in Deal Damage that it
+  leaves 1 Life Point. Undying Determination is offered by the Damage a Resisted Element leaves.
+- **Delayed**: Iron Guard, Punching Down's answers and a Category raised at its Wound Roll are not spent and lost with the hit; a Duel's loser says Hit or Not
+  hit once; Redirected Energy (2) answers it once.
+- With no GM connected, a change to somebody else's character that cannot be written is said.
 - **Re-do Wound** goes once whoever Intervened has taken theirs. What being hit lets you spend is not asked on a Delayed Technique's hit.
 - Grippy Grabbers, Treacherous Spikes, Divine Flex and Fiendish Power tell how many Life Points were lost only to who may see them.
 

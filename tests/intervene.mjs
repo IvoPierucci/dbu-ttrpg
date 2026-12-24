@@ -159,7 +159,7 @@ check("and marked as one that steps in", /intervene: true/.test(TRAIT), true);
   check("it is not rounded down like everything else", bulwark(11) !== Math.floor(11 / 2), true);
 
   check("the code rounds it up",
-    /Math\.ceil\(base \/ option\.soakBonusFraction\)/.test(CHAT), true);
+    /Math\.ceil\(\(actor\.system\.soakValue \?\? 0\) \/ option\.soakBonusFraction\)/.test(CHAT), true);
   check("and the option says by how much",
     INTERVENE_OPTIONS.defenseWall.soakBonusFraction, 2);
 }
@@ -257,7 +257,7 @@ check("only the chosen Ally is shielded",
   // And both passes reach their Damage, through the same function every other hit uses.
   check("their Damage takes both passes",
     // Both passes - before-wound's kept as beforeWoundDamage, so a Re-do Wound does not ask and spend them twice (2026-12-11).
-    /const damage = damageTaken\(raw,\s*\n\s*\{ "incoming\.damage": entry\.incomingDamage \},\s*\n\s*\{ "incoming\.damage": beforeWoundDamage \}\);/
+    /const taken = damageTaken\(raw,\s*\n\s*\{ "incoming\.damage": entry\.incomingDamage \},\s*\n\s*\{ "incoming\.damage": beforeWoundDamage \}\);/
       .test(CHAT), true);
 
   // Which means the rule about Damage that came to nothing reaches here too: the Soak and
@@ -268,12 +268,12 @@ check("only the chosen Ally is shielded",
   // Working one out fires Moments, so the caller waits for it. A map would have handed on
   // a list of promises and every number on the card would have read as undefined.
   check("the caller waits for each one",
-    /outcome: await interventionOutcome\(attack, entry, wound\)/.test(CHAT), true);
+    /outcome: await interventionOutcome\(attack, entry, wound, null, \{ pierced, raised \}\)/.test(CHAT), true);
   // A Re-do Wound (2026-12-11): the Intervene settled again against the new Wound, before-wound's kept; the one stood in front of left alone.
   check("a Re-do Wound settles the Intervene again, nothing spent twice; one Intervened for or whose Buddy took it is left as it was",
     [CHAT.includes("? { ...entry, outcome: await interventionOutcome(attack, entry, wound, entry.outcome) } : entry);"),
      CHAT.includes("&& !entry.own.shieldedBy && !entry.own.buddyHit)"),
-     CHAT.includes("const beforeWound = previous ? null : ((raw > 0)"), CHAT.includes("? await spilloverTo(ally, excess, attack, previous?.spill ?? null)")],
+     CHAT.includes("const beforeWound = previous ? null : ((raw > 0)"), CHAT.includes("? await spilloverTo(ally, excess, attack, previous?.spill ?? null, pierced)")],
     [true, true, true, true]);
 }
 
@@ -302,10 +302,10 @@ check("only the chosen Ally is shielded",
     /const raw = Math\.max\(0, excess - soak - reduction\);/.test(CHAT), true);
 
   check("only Defense Wall spills",
-    /const excess = \(option\.takesWound && !undying && \(damage > life\)\) \? \(damage - life\) : 0;/.test(CHAT),
+    /const excess = \(option\.takesWound && !undying && \(damage > life\) && !delayedHold\(attack, line, actor\)\) \? \(damage - life\) : 0;/.test(CHAT),
     true);
   check("and it goes through the Ally's Soak and Damage Reduction",
-    /function spilloverTo\(ally, excess, attack, previous = null\)[\s\S]{0,700}?Math\.max\(0, excess - soak - reduction\)/
+    /function spilloverTo\(ally, excess, attack, previous = null, pierced = 0\)[\s\S]{0,900}?Math\.max\(0, excess - soak - reduction\)/
       .test(CHAT), true);
   // The Ally may well be somebody else's character: the excess is theirs to take, with a button of its own.
   check("and the Ally's own player takes what is over",

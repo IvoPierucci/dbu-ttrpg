@@ -241,13 +241,13 @@ check("a Re-do Wound: an Absolute's reached too, against its kept extras; the sa
    (CHAT.match(/woundExtraParts\(attacker, attack, target, own, taken\)/g) ?? []).length, (CHAT.match(/await damageAnswers\(/g) ?? []).length,
    (CHAT.match(/lightDamageAutomatic\(target\)/g) ?? []).length],
   // (each count holds its definition: woundExtraParts's and lightDamageAutomatic's own line)
-  // damageAnswers' fifth: a Damage lowered or raised from beside (takeNearDamage - tests/character-file.mjs).
-  [true, true, true, true, 3, 5, 2]);
+  // damageAnswers' sixth: whoever Intervened (interventionOutcome). Its fifth: a Damage lowered or raised from beside (takeNearDamage - tests/character-file.mjs).
+  [true, true, true, true, 3, 6, 2]);
 
 // A Re-do Wound settles Attack Absorption's Ki and Adamantine Muscle's heal again - their difference (2026-12-11).
 check("a Re-do Wound: Absorption's Ki and Adamantine Muscle's heal settled again, by their difference",
-  [CHAT.includes("if (isAttacker) await adamantineHeal(message, attack, wound, settledTargets, result.wound);"),
-   CHAT.includes("await adamantineHeal(message, attack, wound, settledTargets);"),
+  [CHAT.includes("if (isAttacker) await adamantineHeal(message, attack, wound, result.wound);"),
+   CHAT.includes("if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && areOpponents(armsUser, target)) await adamantineHeal(message, attack, attack.result?.wound);"),
    CHAT.includes("const regained = Math.max(0, Math.min(max, before + Math.floor((wound.total ?? 0) / 2)) - before);")], [true, true, true]);
 
 // Hit for no Damage (Feline Build, Violent Rebuke, Sinister): the target's own, so an Absolute miss that did them none too; a Re-do too.

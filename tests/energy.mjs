@@ -396,7 +396,7 @@ check("and the Damage Categories",
     ["concentrated"]);
   check("the Wound step halves it",
     /const halved = \(profileFor\(attack\)\?\.ignoresHalfDamageReduction/.test(CHAT), true);
-  check("after the piercing", CHAT.indexOf("const afterPierce") < CHAT.indexOf("const halved"), true);
+  check("after the piercing", CHAT.indexOf("const afterPierce") < CHAT.indexOf("const halved = (profileFor(attack)?.ignoresHalfDamageReduction\n"), true);
 }
 
 // --- The Areas ----------------------------------------------------------------------------

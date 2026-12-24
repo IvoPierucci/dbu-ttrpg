@@ -1699,7 +1699,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     check("no window as the Wound is rolled for them; ticked in Deal Damage, none / halved / their Life to its least, kept on the line for its notes",
       [/askPlayer(Choice|Amount)/.test(body("damageAnswers") + body("incorporealOpen")),
        CH.includes("if (element.querySelector('input[name=\"before\"]:checked, input[name=\"incorporeal\"]:checked')) return { damage: 0, cancelled: true };"),
-       CH.includes("if (element.querySelector('input[name=\"overkill\"]:checked')) damage = Math.floor(damage / 2);"),
+       CH.includes("if (overkill) damage = leavesAtOne(choices.overkill.find(entry => entry.blockId === overkill.value)) ? atOne : Math.floor(damage / 2);"),
        !CH.includes('name="goblin"'),
        (CH.match(/await claimDealt\(message, target\.uuid, \{ \.\.\.lineMarks, dealing: true \}, attack\.stepped\)/g) ?? []).length],
       [false, true, true, true, 1]);
@@ -1867,7 +1867,8 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   check("what comes with being hit is one list: a hit's Soak and DR, an Absolute's half and both previews take beingHitParts; no second copy",
     [(CHAT.match(/beingHitParts\(/g) ?? []).length, CHAT.includes("const base = target.system.soakValue + soakBonus + muscleSoak + partsTotal(hitParts.soak);"),
      CHAT.includes("+ partsTotal(hitParts.reduction));"), (CHAT.match(/filter\(entry => entry\.uuid === target\.uuid\)\.reduce|\(Number\(own\.toughReduction\) \|\| 0\)|label: "Iron Body"/g) ?? []).length],
-    [5, true, true, 0]);
+    // The sixth: whoever Intervened.
+    [6, true, true, 0]);
   check("Combination's Strikes rolled as Roll Wound is pressed, Multiple Arms ticked there; the card's Re-do Wound and, with no one hit, Strike again",
     [CHAT.includes("await rollFollowUpStrikes(message, fresh, attacker, { preset: { withArms } });"),
      CHAT.includes("await attackSettles(message, now => Boolean(now?.result?.followUps));"),

@@ -6501,7 +6501,7 @@ check("index.json names every file under transformations/ and aspects/, and no o
     T.prerequisiteMet(who(transformation("super-saiyan-1"), transformation("ancestral-super-saiyan", { mastery: 1 })), "Fully Mastered Super Saiyan 1"), true);
   const CHO = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8");
   check("an overkill effect taken: left at 1 Life Point where its block allows damage.toOneLife, Out of Sequence on where it is one; halved otherwise",
-    [CHO.includes('const toOne = (block?.statements ?? []).some(statement => (statement.type === "forbid") && statement.allow && (statement.what === "damage.toOneLife"));'),
+    [CHO.includes('const leavesAtOne = entry => (entry?.program?.blocks?.[0]?.statements ?? []).some(statement => (statement.type === "forbid") && statement.allow && (statement.what === "damage.toOneLife"));'),
      CHO.includes("base = Math.max(0, Math.min(base, (Number(target.system.life?.value) || 0) - 1));"),
      CHO.includes("await requestActorUpdate(target, outOfSequenceGranted(1));")], [true, true, true]);
 }

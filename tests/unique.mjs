@@ -852,8 +852,8 @@ const check = (label, actual, expected) => {
     .replace('const { UNSPENT } = await import("./effects/moments-runtime.mjs");', 'const UNSPENT = "unspent";')
     .replace('const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");', "");
   let written = null, surged = null;
-  const drop = new Function("DBUCharacterData", "SCOPE", "ui", "getManeuver", "useManeuver", "definitionOf", `${body}\nreturn threeEyesDrop;`)(
-    DBUCharacterData, "dbu-ttrpg", { notifications: { info: () => {} } }, () => ({ id: "surge" }), async (actor, maneuver) => { surged = maneuver.surgeKind; return true; }, item => item);
+  const drop = new Function("DBUCharacterData", "SCOPE", "ui", "getManeuver", "useManeuver", "definitionOf", "sayApparelBreak", `${body}\nreturn threeEyesDrop;`)(
+    DBUCharacterData, "dbu-ttrpg", { notifications: { info: () => {} } }, () => ({ id: "surge" }), async (actor, maneuver) => { surged = maneuver.surgeKind; return true; }, item => item, async () => null);
   const holder = value => ({ name: "T", items: [], system: { life: { value, max: 100 } }, update: async data => { written = data; } });
   await drop(holder(20));
   const first = [written, surged];
@@ -1408,7 +1408,7 @@ const check = (label, actual, expected) => {
   check("Allies, fourth sweep: an Ally hit is not \"an Opponent\" hit (hit-opponent's answers, Overwhelming Pressure, hit-concluded), nor Defeated (defeat-opponent) nor knocked through (knock-through); Fake Death, Flow of Combat, Rubbery Body's move (but a Grapple), Shock Tornado and Tornado Strike not for an Ally's attack",
     [CH.includes("const struckOpponents = struck.filter(({ actor: hit }) => areOpponents(hit, attacker));"),
      CH.includes("await answerHit(message, attack, attacker, struckOpponents);"),
-     CH.includes('if (struckOpponents.length) await answerFor(attacker, "hit-concluded"'),
+     CH.includes('if (struckOpponents.length && !attack.detonation) await answerFor(attacker, "hit-concluded"'),
      CB.includes("if (knocker && (knocker.uuid !== actor.uuid) && areOpponents(knocker, actor)) {"),
      CB.includes("const theirs = !knockerDenied && areOpponents(knocker, actor);"),
      ["offerFakeDeath", "offerFlowExploit", "offerRubberyMove", "offerShockTornado", "offerTornadoStrike"].filter(name => !/areAllies\(|areOpponents\(/.test(cut(name)))],

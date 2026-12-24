@@ -246,7 +246,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      CH.includes('const turned = await criticalTurned(attack, attacker, side, wound, "wound");'),
      CH.includes('const turned = await criticalTurned(attack, attacker, side, strike, "strike");'),
      CH.includes("const spent = (Number(attack.result?.strike?.adapted) || 0) + (Number(wound?.adapted) || 0);"),
-     CH.includes("+ (attack.impaled ? 1 : 0) + (designed ? 1 : 0);")],
+     CH.includes("+ (attack.impaled ? 1 : 0) + (designed ? 1 : 0));")],
     [true, true, true, true, true, true, true, true, true]);
 }
 

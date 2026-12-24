@@ -403,7 +403,7 @@ function applyRequest(request) {
         ...(request.intervention ? { interventions: [...interventions(attack), request.intervention] } : {}),
         // One who stepped in, dealt what they took.
         ...(request.stepped ? { interventions: interventions(attack).map(line => (((line.uuid === request.stepped.uuid) && (line.allyUuid === request.stepped.allyUuid))
-          ? steppedDealt(line, { spill: request.stepped.spill, took: request.took ?? null }) : line)) } : {}),
+          ? steppedDealt(line, { spill: request.stepped.spill, took: request.took ?? null, lost: request.lost ?? request.took ?? null }) : line)) } : {}),
         ...(request.changes ? { result: { ...attack.result, targets: replaceTarget(attack, request.uuid, request.changes) } } : {}) };
       // Dealt: noted under their own key too, in the same write (attackOn).
       const dealt = request.stepped ? { [steppedMark(request.stepped)]: { applied: true } }
@@ -664,13 +664,21 @@ export async function requestZone(zone) {
 
 export function requestActorUpdate(actor, changes, options = {}) {
   if (actor.isOwner) return actor.update(changes, options);
-  if (!game.users.activeGM) return;
+  if (!game.users.activeGM) return changeLost(actor);
   // A Clash being settled here: noted in its journal, as this client's own change would be (clash-journal.mjs).
   noteRelayed(actor, changes);
   // A whole object (a forced replacement) sent as what changes in it: written from this client's copy, it would undo what was relayed a
   // moment before and is not back yet (relayedChanges).
   game.socket.emit(CHANNEL, { type: "actor", actorUuid: actor.uuid, changes: deletionsAsKeys(relayedChanges(actor, changes)),
     ...(Object.keys(options).length ? { options } : {}) });
+}
+
+/** A change to somebody else's character with no GM connected to write it: said, once in a while, so that the table does it by hand. */
+let changeLostAt = 0;
+function changeLost(actor) {
+  if (Date.now() - changeLostAt < 4000) return;
+  changeLostAt = Date.now();
+  ui.notifications.warn(`No GM is connected: what changes on ${actor?.name ?? "another's character"} is not written. Set it by hand.`);
 }
 
 /** Change an Item, whoever owns it - a Clash's journal played back on a client that does not (applyClash). */
@@ -905,12 +913,12 @@ export function attackOn(message) {
 const steppedMark = stepped => dealtKey(stepped.uuid, `${stepped.allyUuid || "-"}${stepped.spill ? "--excess" : ""}`);
 
 /**
- * One who stepped in, dealt what they took - or, `spill`, its excess on their Ally dealt. `took`: what it came to in the end, so much less of the excess
- * where a Protective Bubble or their Narrative Stamina had part of it.
+ * One who stepped in, dealt what they took - or, `spill`, its excess on their Ally dealt. `took`: what it came to in the end; `lost`, the Life Points: so much
+ * less of the excess where a Protective Bubble or their Narrative Stamina had part of it.
  */
-function steppedDealt(line, { spill = false, took = null } = {}) {
+function steppedDealt(line, { spill = false, took = null, lost = took } = {}) {
   if (!line.outcome) return line;
-  const less = (!spill && (took !== null)) ? Math.max(0, (Number(line.outcome.damage) || 0) - took) : 0;
+  const less = (!spill && (lost !== null)) ? Math.max(0, (Number(line.outcome.damage) || 0) - lost) : 0;
   const excess = line.outcome.spill;
   return { ...line, outcome: { ...line.outcome, ...(spill ? {} : { applied: true, ...((took !== null) ? { took } : {}) }),
     spill: excess ? { ...excess, ...(spill ? { applied: true } : {}), damage: Math.max(0, (Number(excess.damage) || 0) - less) } : null } };
@@ -979,8 +987,8 @@ async function claimDealt(message, uuid, changes = {}, stepped = null) {
 }
 
 /** Done with it: what it came to for them in the end (`took`) - a Bubble, an Ally or Numb took part of it - and no more of theirs to come. */
-async function doneDealt(message, uuid, took, stepped = null) {
-  await requestEdit(message, stepped ? { type: "attackPart", stepped, took } : { type: "attackPart", uuid, changes: { dealing: false, took } });
+async function doneDealt(message, uuid, took, stepped = null, lost = took) {
+  await requestEdit(message, stepped ? { type: "attackPart", stepped, took, lost } : { type: "attackPart", uuid, changes: { dealing: false, took } });
 }
 
 /**
@@ -996,6 +1004,8 @@ export function steppedAttack(attack, entry, { spill = false } = {}) {
   const missed = Boolean(attack.absolute) && Boolean(ally) && !ally.hit;
   const line = { uuid, hit: !missed, ...(missed ? { absolute: true } : {}), damage: Number(took.damage) || 0, soak: took.soak ?? 0, reduction: took.reduction ?? 0,
     damageCategory: entry.outcome.category ?? ally?.damageCategory ?? "standard", downThen: false, applied: Boolean(took.applied),
+    ...Object.fromEntries(["effectiveWound", "punchingDown", "techniqueExtra", "workedDamage", "lightOffer", "overkillOffer", "incorporealOffer", "resistedHalved", "undyingHalved", "incorporealNone",
+      "resilientSpent"].filter(key => took[key] !== undefined).map(key => [key, took[key]])),
     // The excess is Damage on the Ally, who was not hit: what is worded on the hit neither theirs nor its maker's.
     ...(spill ? { excess: true } : {}) };
   return { ...attack, stepped: { uuid: entry.uuid, allyUuid: entry.allyUuid, ...(spill ? { spill: true } : {}) },
@@ -9253,7 +9263,7 @@ async function settleWoundAgain(message, attack, result, wound, branches, { isAt
     }
   }
   // Adamantine Muscle (2): its heal's difference.
-  if (isAttacker) await adamantineHeal(message, attack, wound, settledTargets, result.wound);
+  if (isAttacker) await adamantineHeal(message, attack, wound, result.wound);
   // Left at no Damage by it: what answers being hit for none, offered (once each).
   offerUnharmed(message, attack, settledTargets);
 
@@ -13471,6 +13481,9 @@ async function divineMuscleOnHit(message, actor, maneuver) {
     result: { ...fresh.result, targets } } });
 }
 
+/** Whether what answers Damage past one's Life Points leaves them at 1 (`allow damage.toOneLife`), where Undying Determination (1) halves it. */
+const leavesAtOne = entry => (entry?.program?.blocks?.[0]?.statements ?? []).some(statement => (statement.type === "forbid") && statement.allow && (statement.what === "damage.toOneLife"));
+
 /** What a Moment of a hit is told where a Duel's loser chose Not hit (Hitting in Duels): not counted, for what is worded "if you are hit". */
 const uncountedHit = own => (((own?.duelHit === false) || own?.excess) ? { hitUncounted: 1 } : {});
 
@@ -13587,9 +13600,11 @@ async function dealDamageWindow(message, target, attack) {
   const incorporealRow = choices.incorporeal ? `<label class="dbu-respond-option" data-tooltip="${esc(String(getTrait("incorporeal")?.text ?? "").trim())}">
       <input type="checkbox" name="incorporeal"/><span class="dbu-respond-name">Incorporeal</span>
       <span class="dbu-respond-source">Its Wound Roll under a quarter of your Maximum Life Points - take no Damage from it</span></label>` : "";
+  // What it does, read off its block: at 1 Life Point (Ancient Secrets of the Super Saiyan (5)), or halved (Undying Determination (1)).
+  const atOne = Math.max(0, Math.min(taken, life - 1));
   const overkillRows = choices.overkill.map(entry => `<label class="dbu-respond-option"${triggerTip(entry)}>
       <input type="checkbox" name="overkill" value="${entry.blockId}"${automaticTicked(entry)}/><span class="dbu-respond-name">${esc(entry.sourceName)}</span>
-      <span class="dbu-respond-source">More than your Life Points - halve it (${Math.floor(taken / 2)})</span></label>`).join("");
+      <span class="dbu-respond-source">More than your Life Points - ${leavesAtOne(entry) ? `left at 1 Life Point (${atOne})` : `halve it (${Math.floor(taken / 2)})`}</span></label>`).join("");
   const beforeRows = [...choices.before.map(entry => row(entry, "before")), incorporealRow, overkillRows, ...choices.cut.map(entry => row(entry, "cut"))]
     .filter(Boolean).join("");
   const body = `${staminaSection}${choices.chaosHalf ? rollSection("Channeled Chaos", `<label class="dbu-respond-option"><input type="checkbox" name="chaoshalf"/>
@@ -13606,7 +13621,8 @@ async function dealDamageWindow(message, target, attack) {
   const beforeDamage = element => {
     if (element.querySelector('input[name="before"]:checked, input[name="incorporeal"]:checked')) return { damage: 0, cancelled: true };
     let damage = taken;
-    if (element.querySelector('input[name="overkill"]:checked')) damage = Math.floor(damage / 2);
+    const overkill = element.querySelector('input[name="overkill"]:checked');
+    if (overkill) damage = leavesAtOne(choices.overkill.find(entry => entry.blockId === overkill.value)) ? atOne : Math.floor(damage / 2);
     return { damage, cancelled: false };
   };
   const redraw = element => {
@@ -13732,7 +13748,7 @@ async function takeAsChosen(message, target, attack, own, choices, chosen) {
     // Super Saiyan (5)), and an Out-of-Sequence one turns Manage's Out of Sequence on at 1 Action ("you may use the Basic Attack Maneuver as an
     // Out-of-Sequence Maneuver"); otherwise halved (Undying Determination (1), `allow damage.halvedOverkill`).
     const block = overkillPicked.program?.blocks?.[0];
-    const toOne = (block?.statements ?? []).some(statement => (statement.type === "forbid") && statement.allow && (statement.what === "damage.toOneLife"));
+    const toOne = leavesAtOne(overkillPicked);
     if (toOne) {
       base = Math.max(0, Math.min(base, (Number(target.system.life?.value) || 0) - 1));
       lineMarks.overkillToOne = true;
@@ -29332,6 +29348,7 @@ export async function threeEyesDrop(actor) {
   }
   // Written as it is - no Reduced Momentum (reducedMomentum is not asked), the Critical Check passed in the same write.
   await actor.update({ "system.life.value": to, "system.thresholdChecks.critical": "pass" });
+  await sayApparelBreak(actor);
   ui.notifications.info(`${actor.name}: Three-Eyes - ${to} Life Points, the Critical Steadfast Check passed.`);
   const own = Array.from(actor.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === "surge"));
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
@@ -29386,12 +29403,15 @@ export async function lifeToKi(actor, most, mode = "", context = {}) {
   const max = Number(life.max) || 0;
   const keys = Object.keys(DBUCharacterData.THRESHOLDS);
   const before = keys.indexOf(DBUCharacterData.thresholdKey(value, max, typicalMinion(actor)));
-  const after = keys.indexOf(DBUCharacterData.thresholdKey(value - lost, max, typicalMinion(actor)));
+  // Dead (2): half of it lost, all of it regained.
+  const { ownLifeLoss } = await import("./conditions.mjs");
+  const paid = ownLifeLoss(actor, lost);
+  const after = keys.indexOf(DBUCharacterData.thresholdKey(value - paid, max, typicalMinion(actor)));
   const crossed = keys.slice(before + 1, after + 1);
   const ki = actor.system.ki ?? {};
   const by = (knocked && crossed.length) ? await askKnocker(actor, crossed) : "";
   const kiTo = (Number(ki.value) || 0) + lost;
-  await actor.update({ "system.life.value": value - lost,
+  await actor.update({ "system.life.value": value - paid,
     "system.ki.value": knocked ? kiTo : Math.min(Number(ki.ceiling ?? ki.max) || 0, kiTo),
     ...((knocked && (kiTo > (Number(ki.max) || 0))) ? { [`flags.${SCOPE}.kiPastMax`]: kiTo } : {}),
     ...(safe ? Object.fromEntries(crossed.filter(key => !actor.system.thresholdChecks?.[key])
@@ -29400,7 +29420,7 @@ export async function lifeToKi(actor, most, mode = "", context = {}) {
   if (crossed.length) await sayApparelBreak(actor);
   if (crossed.length && !safe && !knocked) await reducedMomentum(actor);
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
-    `${context?.use?.name || "Life for Ki"}: ${actor.name} loses ${lost} Life Points and regains as many Ki Points`
+    `${context?.use?.name || "Life for Ki"}: ${actor.name} loses ${paid} Life Points and regains ${(paid === lost) ? "as many" : lost} Ki Points`
     + (crossed.length && safe ? ` - ${crossed.map(key => DBUCharacterData.THRESHOLDS[key].label).join(", ")} passed, no Reduced Momentum.` : "."))}</div>` });
 }
 
@@ -33627,7 +33647,8 @@ async function ironGuarded(entry, attack = null) {
   // An Absolute miss is a hit for the one it reached (the owner's ruling B, 2026-12-10) - not one Perfect Defense or Law-Defying took off.
   const reachedHere = (entry.own?.hit && !isAbsoluteMiss(entry.own))
     || Boolean(attack?.absolute && entry.own && !entry.own.hit && (entry.own.absolute !== false));
-  if (!reachedHere || (readied?.kind !== "iron") || (readied.round !== roundKey())) return entry;
+  // Nor one a Delayed Technique holds: its Damage is worked out as it is detonated.
+  if (!reachedHere || delayedHold(attack, entry.own, target) || (readied?.kind !== "iron") || (readied.round !== roundKey())) return entry;
   await requestActorUpdate(target, { [`flags.${SCOPE}.readied`]: null });
   return { ...entry, own: { ...entry.own, damageCategory: resolveDamageCategory(entry.own.damageCategory, -1),
     ironSoak: 2 * Math.max(1, Number(target.system?.tierOfPower) || 1) } };
@@ -36587,6 +36608,31 @@ export async function postAttack(actor, target, maneuver,
   return card;
 }
 
+/** By how many Size Categories an attacker is larger than one it hits, for Punching Down. */
+function punchingGap(attacker, target) {
+  return sizeDifference(attacker, target) + (((attacker.system?.effects?.slots?.["size.soakPunchAsMedium"] === true)
+    && ((Number(attacker.system.size?.steps) || 0) < 0)) ? -(Number(attacker.system.size?.steps) || 0) : 0)
+    // Compressed Oozaru (2): "Treat your Size Category as if it was G Size Categories larger for the sake of Punching Down."
+    + (Number(attacker.system?.effects?.slots?.["punchingDown.sizeSteps"]?.add) || 0)
+    // Golden Beast (2): "treat your Size Category as Colossal for your effects and the effects of Punching Down".
+    + colossalSteps(attacker)
+    + (((attacker.system?.effects?.slots?.["giantGene.size"] === true) && (attacker.system.size?.key === "enormous")) ? 1 : 0);
+}
+
+/**
+ * What is left of a Soak Value (`base`, before its Damage Category) and a Damage Reduction (`held`, and `other`, which is not pierced) against an attack
+ * that ignores some of them: Piercing's quarter, a Profile's and Mimicry of Penetrating Fangs' of the Soak; Armor-Piercing's amount (`pierced`), then
+ * Concentrated's and Bludgeoning's half of the Damage Reduction - all of it, a Called Shot by Scarlet Spotter (1). As a hit's own (rollAttackWoundWork).
+ */
+function pastPiercing(attacker, attack, { base, category, held, other = 0, pierced = 0 }) {
+  const quarter = Math.ceil(Math.max(0, base) * ((Number(attack.weapon?.soakIgnored) || 0) + (attack.pierceQuarter ? 0.25 : 0)));
+  const soak = Math.max(0, Math.floor(base * DAMAGE_CATEGORIES[category].soakMultiplier) - (attacker ? (Number(profileSoakIgnored(attacker, attack)) || 0) : 0) - quarter);
+  const after = Math.max(0, held - pierced);
+  const halved = (profileFor(attack)?.ignoresHalfDamageReduction ? Math.floor(after / 2) : 0) + Math.floor(after * (Number(attack.weapon?.damageReductionIgnored) || 0));
+  const none = (attack.modifiers ?? []).some(entry => entry.ignoresDamageReduction) || Boolean(attack.ignoresDamageReduction);
+  return { soak, reduction: none ? 0 : Math.max(0, after - halved) + other };
+}
+
 /**
  * What the Wound Roll comes to for somebody who took it in another character's place.
  *
@@ -36602,7 +36648,7 @@ export async function postAttack(actor, target, maneuver,
  * Attacking Maneuver by 1 Category for the sake of calculating your Damage" - for
  * calculating theirs, and nobody else's.
  */
-async function interventionOutcome(attack, entry, wound, previous = null) {
+async function interventionOutcome(attack, entry, wound, previous = null, { pierced: pierce = 0, raised = Number(attack.raisedSteps) || 0 } = {}) {
   const actor = fromUuidSync(entry.uuid);
   const ally = fromUuidSync(entry.allyUuid);
   if (!actor) return null;
@@ -36613,23 +36659,34 @@ async function interventionOutcome(attack, entry, wound, previous = null) {
   // An Absolute Attack that missed the Ally: half the Wound Roll, no Damage Category, as it was for them.
   const missed = Boolean(attack.absolute) && !targetResult(attack, entry.allyUuid)?.hit;
   const category = missed ? "standard" : resolveDamageCategory(attack.damageCategory,
-    (attack.damageCategoryShift ?? 0) + (lost ? (option.damageCategoryShiftOnLoss ?? 0) : 0));
+    (attack.damageCategoryShift ?? 0) + (lost ? (option.damageCategoryShiftOnLoss ?? 0) : 0) + raised
+      // Counter Elemental's Vulnerability, theirs.
+      + ([attack.profile, ...extraProfilesOf(attack)].some(id => id && (actor.system.effects?.slots?.[`vulnerable.${id}`] === true)) ? 1 : 0));
 
-  const base = actor.system.soakValue ?? 0;
+  // Worked out as for anyone hit: what comes with being hit, theirs; what the attack goes through of their Soak Value and Damage Reduction; what the
+  // Damage adds; what they answer it with. Their own line of the attack, as steppedAttack has it.
+  const attacker = fromUuidSync(attack.attackerUuid ?? "");
+  const line = { uuid: actor.uuid, hit: !missed, ...(missed ? { absolute: true } : {}), incomingDamage: entry.incomingDamage };
+  const theirs = { ...attack, modifiers: (attack.modifiers ?? []).map(each => ({ ...each, atApparel: false, atWeapon: null })), result: { ...attack.result, targets: [line] } };
+  const parts = beingHitParts(actor, attacker, theirs, line);
+  const base = (actor.system.soakValue ?? 0) + partsTotal(parts.soak);
   // Rounded up, unlike every other halving in the system. Written as a ceiling rather
   // than a floor on purpose: the rule says so, and a floor here would be a quiet nerf.
   const bulwark = option.soakBonusFraction
-    ? Math.ceil(base / option.soakBonusFraction)
+    ? Math.ceil((actor.system.soakValue ?? 0) / option.soakBonusFraction)
     : 0;
 
-  const soak = Math.max(0,
-    Math.floor((base + bulwark) * (missed ? 1 : DAMAGE_CATEGORIES[category].soakMultiplier)));
-  const reduction = Math.max(0, actor.system.damageReduction ?? 0) + (Number(entry.protector) || 0);
+  const pierced = previous ? (Number(previous.pierced) || 0) : pierce;
+  const { soak, reduction } = missed
+    ? { soak: Math.max(0, base + bulwark), reduction: Math.max(0, actor.system.damageReduction ?? 0) + (Number(entry.protector) || 0) + partsTotal(parts.reduction) }
+    : pastPiercing(attacker, attack, { base: base + bulwark, category, held: Math.max(0, actor.system.damageReduction ?? 0) + (Number(entry.protector) || 0),
+      other: partsTotal(parts.reduction), pierced });
 
   // Their own Soak and Damage Reduction against the whole Wound Roll, and then their own
   // effects on what got through - the same two passes anybody hit takes, because taking a
   // Wound Roll is taking a Wound Roll whether or not it was aimed at you.
-  const raw = Math.max(0, (missed ? absoluteHalf(wound) : wound.total) - soak - reduction);
+  const effectiveWound = missed ? absoluteHalf(wound) : wound.total;
+  const raw = Math.max(0, effectiveWound - soak - reduction);
 
   // Settled again (a Re-do Wound, `previous`): what before-wound's answers did then, kept - not asked and spent twice.
   const beforeWound = previous ? null : ((raw > 0)
@@ -36638,9 +36695,17 @@ async function interventionOutcome(attack, entry, wound, previous = null) {
   if (beforeWound) spendChosen(actor, beforeWound);
   const beforeWoundDamage = previous ? (previous.beforeWoundDamage ?? null) : (beforeWound?.slots?.["incoming.damage"] ?? null);
 
-  const damage = damageTaken(raw,
+  const taken = damageTaken(raw,
     { "incoming.damage": entry.incomingDamage },
     { "incoming.damage": beforeWoundDamage });
+  // The Technique's, against a Minion...; Punching Down's 1d6(T), as rolled.
+  const extra = (missed || !attacker) ? [] : woundExtraParts(attacker, theirs, actor, line, taken);
+  const dealt = Math.max(0, taken + partsTotal(extra));
+  const punchingDown = (missed || !attacker || !(dealt > 0)) ? 0
+    : previous ? (Number(previous.punchingDown) || 0) : (punchingGap(attacker, actor) >= punchingLeast(attacker)) ? await punchingDownRoll(attacker) : 0;
+  // What they answer it with - Hyper Resilience, Undying Determination, Incorporeal... - standing as answered where it is settled again.
+  const answers = await damageAnswers(actor, theirs, wound, dealt + punchingDown, previous);
+  const damage = answers.damage;
 
   // "If you are Defeated by this Attacking Maneuver, any excess Damage is inflicted to
   // that Ally - but is reduced by their Soak Value and Damage Reduction as usual for
@@ -36652,10 +36717,11 @@ async function interventionOutcome(attack, entry, wound, previous = null) {
   // Till they are Defeated: at 0, or below it (Survivor (6)).
   const life = (actor.system.life?.value ?? 0) - Math.min(0, Number(actor.system.life?.min) || 0);
   const undying = actor.system.effects?.slots?.["life.allowNegative"] === true;
-  const excess = (option.takesWound && !undying && (damage > life)) ? (damage - life) : 0;
+  // A Delayed Technique's: no Damage on anybody till it is detonated, so none over.
+  const excess = (option.takesWound && !undying && (damage > life) && !delayedHold(attack, line, actor)) ? (damage - life) : 0;
 
   const spill = (excess && ally)
-    ? await spilloverTo(ally, excess, attack, previous?.spill ?? null)
+    ? await spilloverTo(ally, excess, attack, previous?.spill ?? null, pierced)
     : null;
 
   return {
@@ -36663,6 +36729,11 @@ async function interventionOutcome(attack, entry, wound, previous = null) {
     bulwark,
     soak,
     reduction,
+    pierced,
+    effectiveWound,
+    ...(punchingDown ? { punchingDown } : {}),
+    ...(extra.length ? { techniqueExtra: extra } : {}),
+    ...answers,
     damage,
     beforeWoundDamage,
     defeated: excess > 0,
@@ -36685,15 +36756,13 @@ async function interventionOutcome(attack, entry, wound, previous = null) {
  * ordinary way and is treated the ordinary way, which is also what stops it when the two
  * swallow it whole.
  */
-async function spilloverTo(ally, excess, attack, previous = null) {
+async function spilloverTo(ally, excess, attack, previous = null, pierced = 0) {
   const own = targetResult(attack, ally.uuid);
   const category = own?.damageCategory ?? attack.damageCategory;
 
-  const soak = Math.max(0, Math.floor(
-    (ally.system.soakValue ?? 0) * DAMAGE_CATEGORIES[category].soakMultiplier));
-  // With what is on it for this attack (Full Metal Body (4), Petrification Plating, Party Tactics).
-  const reduction = Math.max(0, ally.system.damageReduction ?? 0)
-    + (attack.partyReduction ?? []).filter(entry => entry.uuid === ally.uuid).reduce((sum, entry) => sum + (Number(entry.value) || 0), 0);
+  // With what is on it for this attack (Full Metal Body (4), Petrification Plating, Party Tactics) - and what the attack goes through of both.
+  const { soak, reduction } = pastPiercing(fromUuidSync(attack.attackerUuid ?? ""), attack, { base: ally.system.soakValue ?? 0, category, held: Math.max(0, ally.system.damageReduction ?? 0),
+    other: (attack.partyReduction ?? []).filter(entry => entry.uuid === ally.uuid).reduce((sum, entry) => sum + (Number(entry.value) || 0), 0), pierced });
 
   const raw = Math.max(0, excess - soak - reduction);
 
@@ -36707,6 +36776,7 @@ async function spilloverTo(ally, excess, attack, previous = null) {
   return {
     uuid: ally.uuid,
     name: ally.name,
+    effectiveWound: excess,
     soak,
     reduction,
     // Their own, gathered when the attack first landed on them - they were a target of
@@ -37088,18 +37158,18 @@ function damageTaken(raw, ...changes) {
 
 /**
  * Adamantine Muscle (2): "If that Attacking Maneuver deals Damage to an Opponent, regain Life Points equal to 1/4 (rounded up) of the Dice
- * Score for that Attacking Maneuver's Wound Roll." Its Damage, not an Absolute miss's (its maker's effect - ruling B). Once an attack; a Re-do
- * Wound (`previousWound`, as it stood) settles the difference - more or less Life, or the heal it now gives or no longer gives.
+ * Score for that Attacking Maneuver's Wound Roll." Its Damage, not an Absolute miss's (its maker's effect - ruling B): as it is dealt
+ * (applyAttackDamage), so not where Hyper Resilience, a Bubble... left none, and where whoever Intervened took it. Once an attack; a Re-do Wound after that
+ * (`previousWound`, as it stood) settles the difference.
  */
-async function adamantineHeal(message, attack, wound, lines, previousWound = null) {
+async function adamantineHeal(message, attack, wound, previousWound = null) {
   const healer = attack.adamantineHeal ? fromUuidSync(attack.attackerUuid ?? "") : null;
   if (!healer || !wound) return;
   const healedBefore = healer.getFlag?.(SCOPE, "adamantineHealedFor") === message.id;
-  if (healedBefore && !previousWound) return;
-  const allies = new Set(alliesOnScene(healer).map(ally => ally.uuid));
-  const deals = lines.some(line => line.hit && (line.uuid !== healer.uuid) && !allies.has(line.uuid) && ((Number(line.damage) || 0) > 0));
+  // Once an attack, as the first Opponent takes Damage of it; made again after that, its difference.
+  if (healedBefore !== Boolean(previousWound)) return;
   const quarter = roll => Math.ceil(Math.max(0, Number(roll?.total) || 0) / 4);
-  const healed = deals ? quarter(wound) : 0;
+  const healed = quarter(wound);
   const before = healedBefore ? quarter(previousWound) : 0;
   if (healed === before) return;
   const { value, max } = healer.system.life;
@@ -37217,12 +37287,13 @@ export async function damageAnswers(target, attack, wound, rolled, previous = nu
   const untouched = resilient ? 0 : rolled;
   // Undying Determination (1): past their Life Points, halved - chosen in Deal Damage's "Before the Damage" (the user's, 2026-12-12: no
   // window of its own as the Wound is rolled); settled again, as it was answered.
-  const halving = Boolean(previous?.undyingHalved);
-  const overkillOffer = (!halving && (untouched > (Number(target.system.life?.value) || 0)))
-    ? unarmedTriggers(target, "overkill-damage").map(entry => entry.blockId) : [];
-  const unresisted = halving ? Math.floor(untouched / 2) : untouched;
   // Elemental Adaptation (2): "Halve all Damage you receive from Attacking Maneuvers of your Resisted Element."
   const resistedBy = [attack.profile, ...extraProfilesOf(attack)].some(id => id && (target.system.effects?.slots?.[`resisted.${id}`] === true));
+  const halving = Boolean(previous?.undyingHalved);
+  // By what would reach them: a Resisted Element's half.
+  const overkillOffer = (!halving && ((resistedBy ? Math.floor(untouched / 2) : untouched) > (Number(target.system.life?.value) || 0)))
+    ? unarmedTriggers(target, "overkill-damage").map(entry => entry.blockId) : [];
+  const unresisted = halving ? Math.floor(untouched / 2) : untouched;
   // Incorporeal (1): "If any Attacking Maneuver you are targeted by possesses a Wound Roll whose Dice Score is less than 1/4 of your
   // Maximum Life Points, you receive no Damage from that Attacking Maneuver" - set Automatic, by itself; else chosen in Deal Damage.
   const incorporeal = previous?.incorporealNone ? true : incorporealOpen(target, wound, unresisted);
@@ -37745,7 +37816,9 @@ export async function detonateTechnique(actor, itemId, { auto = false } = {}) {
       strike: attack.result?.strike ?? null,
       targets: targets.map(target => ({ uuid: target.uuid, defense: "dodge", defenseLabel: "Imminent",
         answer: null, hit: true, automatic: true, forced: "Imminent", longRange: 0, analysis: 0,
-        against: 0, damageCategory: category, incomingDamage: null, counterWound: null, applied: false })),
+        against: 0, damageCategory: category, incomingDamage: null, counterWound: null, applied: false,
+        // A Duel's loser who said Hit or Not hit: said once.
+        ...Object.fromEntries(["duelHit", "duelSettled", "duelAutoCounted"].map(key => [key, targetResult(attack, target.uuid)?.[key]]).filter(([, value]) => value !== undefined)) })),
       wound: null
     }
   };
@@ -42046,7 +42119,8 @@ async function rollAttackWoundWork(message, attack) {
   }
   // "If you hit an Opponent with an Attacking Maneuver, after concluding that Attacking Maneuver" - Redirected Energy's,
   // with its Ki Point Cost.
-  if (struckOpponents.length) await answerFor(attacker, "hit-concluded", { attack: { kiCost: attackKiCost(attack) } });
+  // (Not a second time as a Delayed Technique's is detonated.)
+  if (struckOpponents.length && !attack.detonation) await answerFor(attacker, "hit-concluded", { attack: { kiCost: attackKiCost(attack) } });
 
   // What an attack can get past of somebody's Damage Reduction, for this attack only.
   // Collected from the attacker once, since it is their effect and their client that
@@ -42068,13 +42142,15 @@ async function rollAttackWoundWork(message, attack) {
   const apart = Number.isFinite(attack.fixedWound) ? [] : await sufferingDiceApart(attacker, woundedBy(attack), "wound");
 
   // Feral at Unhinged: the Damage Category 1 higher for everyone it reached, where its user takes it.
-  const unhinged = await askUnhinged(attacker, attack, wound);
+  // A detonation's: as its hit's Wound Roll was made, asked and spent then (`raisedSteps`).
+  const kept = (attack.detonation && Number.isFinite(attack.raisedSteps)) ? attack.raisedSteps : null;
+  const unhinged = (kept === null) && await askUnhinged(attacker, attack, wound);
   // Dedicated Spotter (2): an Ally in the Spectator State - a Critical Result, a step up.
-  const spotted = await spotterCategory(message, attacker, attack, wound);
+  const spotted = (kept === null) && await spotterCategory(message, attacker, attack, wound);
   // Offensive Design (4): 3+ Adaptation Points on its Combat Rolls, a step up - asked.
-  const designed = await offensiveDesignCategory(message, attacker, attack, wound);
+  const designed = (kept === null) && await offensiveDesignCategory(message, attacker, attack, wound);
   // And Assassinate (2)'s, bought as it hit.
-  const raised = (unhinged ? 1 : 0) + (attack.assassinated ? 1 : 0) + (attack.evilRaised ? 1 : 0) + (spotted ? 1 : 0) + (attack.impaled ? 1 : 0) + (designed ? 1 : 0);
+  const raised = kept ?? ((unhinged ? 1 : 0) + (attack.assassinated ? 1 : 0) + (attack.evilRaised ? 1 : 0) + (spotted ? 1 : 0) + (attack.impaled ? 1 : 0) + (designed ? 1 : 0));
   // Counter Elemental's Vulnerability: "If you are hit by an Attacking Maneuver of your Vulnerability, increase the Damage Category of
   // that Attacking Maneuver by 1 Category for the sake of your Damage Calculation" - theirs alone.
   const vulnerable = entry => [attack.profile, ...extraProfilesOf(attack)].some(id => id
@@ -42325,15 +42401,9 @@ async function rollAttackWoundWork(message, attack) {
     // increase the amount of Damage they receive by 1d6(T)" - Damage there already is (the user's ruling).
     // Giant Gene (3): "While your Size Category is Enormous, treat your Size Category as if it was Gigantic for calculating Punching Down."
     // Erratic Majin (4): smaller than Medium, Medium for Punching Down.
-    const gap = sizeDifference(attacker, target) + (((attacker.system?.effects?.slots?.["size.soakPunchAsMedium"] === true)
-      && ((Number(attacker.system.size?.steps) || 0) < 0)) ? -(Number(attacker.system.size?.steps) || 0) : 0)
-      // Compressed Oozaru (2): "Treat your Size Category as if it was G Size Categories larger for the sake of Punching Down."
-      + (Number(attacker.system?.effects?.slots?.["punchingDown.sizeSteps"]?.add) || 0)
-      // Golden Beast (2): "treat your Size Category as Colossal for your effects and the effects of Punching Down".
-      + colossalSteps(attacker)
-      + (((attacker.system?.effects?.slots?.["giantGene.size"] === true) && (attacker.system.size?.key === "enormous")) ? 1 : 0);
+    const gap = punchingGap(attacker, target);
     // Troll (3): "You may apply Punching Down if a target is only 1 Size Category smaller than you."
-    const punchingRoll = ((dealt > 0) && (gap >= punchingLeast(attacker)) && !own.noPunchingDown)
+    const punchingRoll = ((dealt > 0) && (gap >= punchingLeast(attacker)) && !own.noPunchingDown && !delayedHold(attack, own, target))
       ? await punchingDownRoll(attacker) : 0;
     // Giant Gene (4): "increase the Wound Roll of that Attacking Maneuver by 2(bT)" - on the Damage Punching Down adds to.
     if (punchingRoll && (giantAnswer === null)) giantAnswer = await giantGeneWound(attacker);
@@ -42364,7 +42434,7 @@ async function rollAttackWoundWork(message, attack) {
   const settledInterventions = [];
   for (const entry of interventions(attack)) {
     settledInterventions.push(takesWoundFor(entry)
-      ? { ...entry, outcome: await interventionOutcome(attack, entry, wound) }
+      ? { ...entry, outcome: await interventionOutcome(attack, entry, wound, null, { pierced, raised }) }
       : entry);
   }
 
@@ -42381,6 +42451,7 @@ async function rollAttackWoundWork(message, attack) {
     // step, so the table can rule on it before anyone loses Life.
     attack: {
       ...attack,
+      raisedSteps: raised,
       ...(absorbed ? { absorbed } : {}),
       interventions: settledInterventions,
       // As it is worked out, for when the Damage is dealt - maybe long after: who was Defeated already (deathByAttack), and whom a Power Duel that
@@ -42389,9 +42460,6 @@ async function rollAttackWoundWork(message, attack) {
         ...((attack.powerDuel && line.hit && !((Number(line.damage) || 0) > 0)) ? { duelShaken: true } : {}) })) }
     }
   });
-
-  // Adamantine Muscle (2): once its Damage is worked out (adamantineHeal - a Re-do Wound settles its difference).
-  await adamantineHeal(message, attack, wound, settledTargets);
 
   // Genetic Focus: Arcosian (4): Adaptation Points spent on this Wound Roll, and Damage on a target of it - once an attack.
   const woundSpent = Number(wound?.adapted) || 0;
@@ -45690,6 +45758,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   }
   // Vampire (6): Damage dealt - the Bite Attack offered.
   if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) vampireBite(message, armsUser, target);
+  // Adamantine Muscle (2): "If that Attacking Maneuver deals Damage to an Opponent".
+  if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && areOpponents(armsUser, target)) await adamantineHeal(message, attack, attack.result?.wound);
   // Genie (4): "If you receive no Damage from an Opponent's Attacking Maneuver that targeted you due to any means" - the Surge offered.
   if ((damage <= 0) && armsUser && (armsUser.uuid !== target.uuid)) genieOffer(message, target, armsUser);
   // Heart of Evil (3): an Opponent knocked through - the Might Clash, asked.
@@ -45845,7 +45915,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     else if (knockedFor && areOpponents(armsUser, target) && (target.system.effects?.slots?.["dauntless.noBonus"] !== true)) {
       await bonusMomentum(armsUser, `${target.name} through a Health Threshold`);
     }
-    else if (target.system.minion && (floor <= 0)) await bonusMomentum(armsUser, `${target.name}, a Minion, Defeated`);
+    else if (target.system.minion && (floor <= 0) && !wasDefeated) await bonusMomentum(armsUser, `${target.name}, a Minion, Defeated`);
   }
   // Aggressive Taunt counts the attacks that dealt Damage to an Opponent on their maker's turn.
   if (armsUser && (armsUser.uuid !== target.uuid) && (damage > 0) && !isAbsoluteMiss(own)) {
@@ -46010,7 +46080,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // One it dealt none to is Shaken already, as the Wound was settled.
   if (attacker && attack.powerDuel && !own.duelShaken) await powerDuelShaken(attacker, target);
   // Done: what it came to, where a Bubble, an Ally or Numb took part of it - no more of theirs to come.
-  await doneDealt(message, target.uuid, Math.max(0, damage), attack.stepped);
+  await doneDealt(message, target.uuid, Math.max(0, damage), attack.stepped, Math.max(0, damage - Math.max(0, Number(absorbed) || 0)));
   // A Defeat held for the attack (Final Chance's, Lifeless Weapon (4)'s on a Basic Attack too), once the last of its targets has taken what it did -
   // by the card as it is now.
   if (attacker && !damageToCome(attackOn(message) ?? attack, target.uuid)) await releaseHeldDefeat(attacker, message);
@@ -47523,6 +47593,7 @@ async function desperateHalving(actor, into, total) {
   await actor.setFlag(SCOPE, "desperateStress", encounter);
   await actor.update({ "system.life.value": halved,
     ...Object.fromEntries(crossed.filter(key => !actor.system.thresholdChecks?.[key]).map(key => [`system.thresholdChecks.${key}`, "pass"])) });
+  if (crossed.length) await sayApparelBreak(actor);
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `Desperate Transformation: ${actor.name} halves their Life Points - the Stress Test ${total + below} against ${into.requirement}`
     + `${makes ? "" : ", still failed"}`
@@ -51459,6 +51530,7 @@ export async function thresholdForKi(actor, perBaseTier = 7) {
   const gain = Math.min(reduction, perBaseTier * Math.max(1, Number(actor.system.baseTierOfPower) || 1));
   await actor.update({ "system.life.value": below, "system.ki.value": Math.min(Number(actor.system.ki?.ceiling ?? actor.system.ki?.max) || 0,
     (Number(actor.system.ki?.value) || 0) + gain) });
+  await sayApparelBreak(actor);
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `Realized Superiority: ${actor.name} drops ${reduction} Life Points, to 1 below the next Health Threshold - ${gain} Ki Points regained.`)}</div>` });
 }
