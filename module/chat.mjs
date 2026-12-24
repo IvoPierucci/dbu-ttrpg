@@ -4908,7 +4908,9 @@ async function settleGrapple(message, clash) {
       [{ value: "life", label: `Their Life Points - ${might} (your Might)` }, { value: "launch", label: "The Launch Maneuver, out of sequence" },
         { value: "none", label: "Neither" }]);
     if (how === "life") {
-      await requestActorUpdate(grappled, { "system.life.value": Math.max(Math.min(0, Number(grappled.system.life?.min) || 0), (Number(grappled.system.life?.value) || 0) - might) });
+      const left = (Number(grappled.system.life?.value) || 0) - might;
+      await requestActorUpdate(grappled, { "system.life.value": grappled.system.effects?.slots?.["life.allowNegative"] ? left
+        : Math.max(Math.min(0, Number(grappled.system.life?.min) || 0), left) });
       return settledNote(message, `Grippy Grabbers: ${grappled.name} loses ${might} Life Points.`);
     }
     if (how === "launch") {
@@ -7675,7 +7677,7 @@ function woundSides(attack, result) {
   const sides = [{
     uuid: attack.attackerUuid,
     side: result.wound,
-    lost: flares.some(entry => beaten(result.wound, entry.own.counterWound, true)),
+    lost: flares.some(entry => flareBeats(entry.own.counterWound, result.wound, entry.own.woundBonus)),
     answering: false
   }];
 
@@ -7685,7 +7687,7 @@ function woundSides(attack, result) {
     sides.push({
       uuid: entry.uuid,
       side: entry.own.counterWound,
-      lost: beaten(entry.own.counterWound, result.wound, false),
+      lost: !flareBeats(entry.own.counterWound, result.wound, entry.own.woundBonus),
       answering: true
     });
   }
@@ -7694,6 +7696,11 @@ function woundSides(attack, result) {
   return sides
     .map(entry => ({ ...entry, kind: "attack", stage: "wound", category: "combat" }))
     .flatMap(entry => mine(entry));
+}
+
+/** Whether a Power Flare beats the Wound Roll as it is against the one who flared: with what raises or lowers it against them alone (`woundBonus`). */
+function flareBeats(counterWound, wound, bonus = 0) {
+  return Boolean(counterWound) && (counterWound.total > (wound.total + (Number(bonus) || 0)));
 }
 
 /** Whether this side lost, with ties going to whoever was answering. */
@@ -8993,7 +9000,7 @@ async function settleWoundAgain(message, attack, result, wound, branches, { isAt
     // The same arithmetic the Wound step does, on the numbers it already worked out.
     const defence = DEFENCES[own.defense] ?? DEFENCES.dodge;
     const effectiveWound = defence.wound(wound.total + (Number(own.woundBonus) || 0));
-    const negated = counterWound && (counterWound.total > wound.total);
+    const negated = flareBeats(counterWound, wound, own.woundBonus);
     const raw = negated
       ? 0
       : Math.max(0, effectiveWound - (own.soak ?? 0) - (own.reduction ?? 0));
@@ -11548,7 +11555,7 @@ function respondRollData(actor, attack) {
     guard: { ...damage("guard"), balanced: balancedTier ? damage("guard", balancedTier) : null },
     // By the Foundation it is made as, picked beside it.
     powerFlareAs: Object.fromEntries(["energy", "magic", "physical"].map(foundation => [foundation, { base: DBUCharacterData.BASE_DIE,
-      dice: combatDiceGroups(actor, null, "wound"), parts: windowParts(actor, flareParts(actor, fromUuidSync(attack?.attackerUuid ?? ""), attack, { defenceFoundation: foundation }), "wound") }]))
+      dice: combatDiceGroups(actor, null, "wound"), parts: windowParts(actor, flareParts(actor, fromUuidSync(attack?.attackerUuid ?? ""), attack, { defenceFoundation: foundation }), "wound", foundation) }]))
   };
 }
 
@@ -12393,7 +12400,9 @@ function runHitAnswers(message, attack) {
   // Turned aside before its Wound Roll was confirmed (Float Mirror, Law-Defying, a Reroll): one was owed, and is not any more. While its
   // attacker may still Strike again, not yet: what lasts for the attack is that Strike's too - as the turn passes, then (concludeLeft).
   if (!attack.woundHeld) {
-    if (turnedAside(message, attack) && !strikeAgainOffers(message, attack, fromUuidSync(attack.attackerUuid ?? "")).some(offer => !offer.blocked)) concludeTurned(message, attack);
+    // Out of a Combat no turn passes: at once.
+    if (turnedAside(message, attack) && (!game.combat?.started
+      || !strikeAgainOffers(message, attack, fromUuidSync(attack.attackerUuid ?? "")).some(offer => !offer.blocked))) concludeTurned(message, attack);
     return;
   }
   // Turned aside by one of them (a won Deflect): no Wound Roll to make, and nothing left to answer.
@@ -12445,6 +12454,14 @@ function concludeLeft() {
   }
 }
 
+/** Or its maker attacks again (use-maneuver.mjs): concluded before that one is declared - what lasted for the one before is not on it. */
+export async function concludeLeftOf(actor) {
+  for (const message of (game.messages?.contents ?? []).slice(-60)) {
+    const attack = message.getFlag(SCOPE, ATTACK_FLAG);
+    if (turnedAside(message, attack) && (woundRoller(attack)?.uuid === actor?.uuid)) await concludeTurned(message, attack);
+  }
+}
+
 /**
  * An attack turned aside once it had hit (a Deflect won, a Saviour, Float Mirror): nothing to roll, and what goes as an attack is concluded
  * goes now, once - the Maneuver's use, Concentrated Ki, Overwhelm spent, what lasted for its duration, a Frozen Turn's last attack.
@@ -12454,14 +12471,16 @@ function concludeTurned(message, attack) {
   const key = `conclude:${message.id}`;
   if (attack.concluded || !roller || (playerOf(roller) !== game.user) || hitClaimed.has(key)) return;
   hitClaimed.add(key);
-  setTimeout(async () => {
-    await requestEdit(message, { type: "attackConcluded" });
-    const now = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
-    await settlePendingUse(message, now);
-    await endConcentrated(now);
-    await spendOverwhelm(now, message);
-    await frozenTurnAfterAttack(now, message);
-  }, 0);
+  return new Promise(done => setTimeout(async () => {
+    try {
+      await requestEdit(message, { type: "attackConcluded" });
+      const now = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
+      await settlePendingUse(message, now);
+      await endConcentrated(now);
+      await spendOverwhelm(now, message);
+      await frozenTurnAfterAttack(now, message);
+    } finally { done(); }
+  }, 0));
 }
 
 /** Cancel on a hit's answer (the user's): taken back - Apply effects and the Reroll on the card again, no window opened. */
@@ -12502,7 +12521,7 @@ function hitRollData(actor, attack) {
         ...(charges ? [{ label: "Energy Charges and Power Shot", value: -charges * tier }] : [])] } },
     flare: { what: "Wound Roll &middot; Power Flare &middot; now, before theirs",
       formula: { base, dice: diceOf("wound"),
-        parts: windowParts(actor, flareParts(actor, fromUuidSync(attack.attackerUuid ?? ""), attack, targetResult(attack, actor.uuid)), "wound") } }
+        parts: windowParts(actor, flareParts(actor, fromUuidSync(attack.attackerUuid ?? ""), attack, targetResult(attack, actor.uuid)), "wound", targetResult(attack, actor.uuid)?.defenceFoundation || "energy") } }
   };
 }
 
@@ -13356,7 +13375,7 @@ async function dealDamageWindow(message, target, attack) {
     if (staminaBox) {
       staminaBox.classList.toggle("dbu-respond-blocked", !damage);
       staminaBox.querySelector("[data-lost]").textContent = lost;
-      const after = Math.max(0, life - lost);
+      const after = Math.max(Math.min(0, Number(target.system.life?.min) || 0), life - lost);
       const share = value => `${max ? Math.max(0, Math.min(100, (value / max) * 100)) : 0}%`;
       Object.assign(staminaBox.querySelector("[data-after]").style, { width: share(after) });
       Object.assign(staminaBox.querySelector("[data-loss]").style, { left: share(after), width: share(Math.max(0, life) - after) });
@@ -20958,6 +20977,12 @@ export async function frozenTurnAfterManeuver(actor, card) {
 }
 
 /** An attack made in its user's closing Frozen Turn, done: the Frozen Turn with it. */
+/** The Defeat an attack held for whoever made it, begun as it is concluded. */
+async function releaseHeldDefeat(attacker, message) {
+  if (!attacker?.isOwner || !message?.id || (attacker.getFlag?.(SCOPE, "finalChance") !== message.id)) return;
+  await (await import("./combat.mjs")).releaseFinalChance(attacker);
+}
+
 const CHARGED = new Set();
 async function frozenTurnAfterAttack(attack, message = null) {
   // What concluding it charges, once an attack: its Strike missed everybody, a Strike again that hits concludes it again; and one made of
@@ -21000,6 +21025,8 @@ async function frozenTurnAfterAttack(attack, message = null) {
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
   if (frozenTurnOf(attacker)?.closing) await endFrozenTurn(attacker);
   await mirrorEnds(attack, message);
+  // With no Damage to come of it - nobody hit: its held Defeat now. Else as the last Damage is taken (applyAttackDamage).
+  if (!owesWound(attack) && !message?.getFlag?.(SCOPE, ATTACK_FLAG)?.result?.wound) await releaseHeldDefeat(attacker, message);
 }
 
 /**
@@ -36334,7 +36361,8 @@ async function interventionOutcome(attack, entry, wound, previous = null) {
   // is what the table is looking at when it decides.
   // Till they are Defeated: at 0, or below it (Survivor (6)).
   const life = (actor.system.life?.value ?? 0) - Math.min(0, Number(actor.system.life?.min) || 0);
-  const excess = (option.takesWound && (damage > life)) ? (damage - life) : 0;
+  const undying = actor.system.effects?.slots?.["life.allowNegative"] === true;
+  const excess = (option.takesWound && !undying && (damage > life)) ? (damage - life) : 0;
 
   const spill = (excess && ally)
     ? await spilloverTo(ally, excess, attack, previous?.spill ?? null)
@@ -39804,7 +39832,8 @@ async function flareWound(target, attacker, attack, own) {
     extraDice: target.system.dice.extra.formula,
     criticalDice: target.system.dice.critical.formula,
     combatRoll: true,
-    slot: "wound"
+    slot: "wound",
+    foundation: own?.defenceFoundation || "energy"
   });
 }
 
@@ -41915,7 +41944,7 @@ async function rollAttackWoundWork(message, attack) {
       // What comes with being hit, theirs (beingHitParts) - Tai Chi, Greed, Tough Warrior, Party Tactics, Super Elastic Body...
       + partsTotal(hitParts.reduction));
 
-    const negated = counterWound && (counterWound.total > wound.total);
+    const negated = flareBeats(counterWound, wound, analysis);
     const raw = negated ? 0 : Math.max(0, effectiveWound - soak - reduction);
 
     // What this defender's own effects do to the Damage they take, in two passes
@@ -45116,7 +45145,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   const least = Math.min(0, Number(target.system.life?.min) || 0);
   const wasDefeated = Boolean(target.system.defeated);
   // God of Many (4): a Minion this would Defeat kept at 1 Life Point - asked before it is written, so nothing answers a Defeat that never was.
-  const keptUp = target.system.minion && (settled <= least) && (damage > 0) && !wasDefeated && armsUser && (armsUser.uuid !== target.uuid)
+  const keptUp = target.system.minion && (settled <= least) && !target.system.effects?.slots?.["life.allowNegative"] && (damage > 0) && !wasDefeated && armsUser && (armsUser.uuid !== target.uuid)
     && await minionKeptAtOne(target);
   const floor = keptUp ? 1 : (target.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(least, settled));
 
@@ -45567,13 +45596,9 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   if (attacker && attack.technique) {
     await techniqueAfterDamage(message, attack, attacker, target, { damage, own, knockedThrough });
     if (attack.powerDuel) await powerDuelShaken(attacker, target);
-    // Final Chance's held Defeat, once the last of its targets has taken what it did.
-    const rest = (attack.result?.targets ?? []).filter(entry => (entry.uuid !== target.uuid) && !entry.applied);
-    if (!rest.length && (attacker.getFlag?.(SCOPE, "finalChance") === message.id)) {
-      const { releaseFinalChance } = await import("./combat.mjs");
-      await releaseFinalChance(attacker);
-    }
   }
+  // A Defeat held for the attack (Final Chance's, Lifeless Weapon (4)'s on a Basic Attack too), once the last of its targets has taken what it did.
+  if (attacker && !(attack.result?.targets ?? []).some(entry => (entry.uuid !== target.uuid) && !entry.applied)) await releaseHeldDefeat(attacker, message);
 
   requestEdit(message, {
     type: "attack",
@@ -46745,11 +46770,7 @@ export async function takeDivineMovement(actor, maneuver) {
 export async function askTransformation(actor, maneuver, actionsSpent = 1, { choices = [], vet = null } = {}) {
   const T = await import("./transformations.mjs");
   let rolls = !maneuver.noStressTest;
-  // "you cannot enter a Transformation with 0 Ki Points".
-  if ((Number(actor.system.ki?.value) || 0) <= 0) {
-    ui.notifications.warn(`${actor.name} has no Ki Points: no Transformation can be entered.`);
-    return null;
-  }
+  // "You cannot enter any Form or Enhancement while your Ki Points are 0": said in the window (transformation-window.mjs), never refused.
   // Emperor (3): "spend any amount of Overwhelm Stacks to increase your Stress Bonus by 1 for every 2 stacks of Overwhelm spent".
   // Asked whichever Maneuver is picked in the window; spent only where it rolls.
   const overwhelm = (actor.system.effects?.slots?.["emperor.stress"] === true)
@@ -47304,7 +47325,8 @@ async function enteredRecord(actor, itemId, enter) {
   const leftIds = usedBefore.filter(id => !usedNow.includes(id));
   // What leaving those cost: Exhausting's two, and Points where some were owed - not what entering itself did.
   const cost = leavingCost(ledger, actor);
-  cost.conditions = cost.conditions.filter(entry => leftIds.length && ["stress-exhaustion", "impediment"].includes(entry.key));
+  const owedConditions = cost.owed.filter(entry => entry.key === "conditionsOnLeave").flatMap(entry => JSON.parse(entry.was).map(each => each.key));
+  cost.conditions = cost.conditions.filter(entry => leftIds.length && ["stress-exhaustion", "impediment", ...owedConditions].includes(entry.key));
   return { card, done: { was, leftIds, preludes, cost, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates: clocks.filter(entry => leftIds.includes(entry.transformation)) } };
 }
 
@@ -48510,7 +48532,7 @@ function outcomeFor(attack, { own, uuid }) {
   const { wound } = attack.result;
   const { counterWound, soak, reduction, damage, effectiveWound, damageCategory } = own;
 
-  if (counterWound && (counterWound.total > wound.total)) {
+  if (flareBeats(counterWound, wound, own.woundBonus)) {
     return "Power Flare beats the Wound Roll: no damage";
   }
 

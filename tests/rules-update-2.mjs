@@ -94,13 +94,18 @@ const blocks = id => compile(getTrait(id).script).program.blocks.filter(b => b.m
   check("its Wound 2(T)", CHAT.includes('...(attack.punchingUp ? [{ label: "Punching Up", written: "+2(T)", value: 2 * Math.max(1, attacker.system.tierOfPower ?? 1) }] : []),'), true);
 }
 
+/** Both there, the first before the second - indexOf alone passes with the first gone. */
+function inOrder(text, first, second) {
+  return text.includes(first) && text.includes(second) && (text.indexOf(first) < text.indexOf(second));
+}
+
 // --- Arboreal (2): 2 stacks of Sunlight, its price - asked before anything is paid (use-maneuver.mjs `stacksCost`) ---------------------
 {
   const file = getTrait("arboreal-second-effect");
   const USE = read("module", "use-maneuver.mjs").replace(/\r\n/g, "\n");
   check("Arboreal (2): a Ki Surge for 2 Sunlight, refused with fewer and nothing paid",
     [file.stacksCost, file.script.includes("arborealSurge();"), source(CHAT, "arborealSurge").includes("sunlight"),
-     USE.indexOf("spends ${Number(costCount) || 1} stacks of ${costName} - ${actor.name} has not got them.") < USE.indexOf("await payActions(actor, maneuver", USE.indexOf("const notNow = whyNotUsable(actor, maneuver);"))],
+     inOrder(USE, "spends ${Number(costCount) || 1} stacks of ${costName} - ${actor.name} has not got them.", "const notNow = whyNotUsable(actor, maneuver);")],
     ["sunlight 2", true, false, true]);
 }
 
@@ -180,16 +185,16 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
   check("answered already, or being answered by whoever else has its window open: nothing paid nor rolled here", [(await play({ line: { flareWagered: true } })).slice(0, 2), (await play({ other: "gm" })).slice(0, 2)],
     [[true, []], [true, []]]);
   check("Saviour's Clash settles won or lost: the attack waits on it",
-    CHAT.indexOf("if (clash.winEffects.saviour) return settleSaviour(") < CHAT.indexOf("if (clash.winEffects.exploitOnLoss) {"), true);
+    inOrder(CHAT, "if (clash.winEffects.saviour) return settleSaviour(", "if (clash.winEffects.exploitOnLoss) {"), true);
   check("not by the picker's Done for one nobody chose for", CHAT.includes("&& !entry.duel && !entry.flare && !picks.has(entry.actor.uuid)"), true);
   check("at once as Apply effects is confirmed, before the rest of the answers are kept; its button Roll Wound",
-    [CHAT.indexOf("if (!await answerFlare(message, attack, choice)) refused.add(choice);") < CHAT.indexOf('await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid'),
+    [inOrder(CHAT, "if (!await answerFlare(message, attack, choice)) refused.add(choice);", 'await requestEdit(message, { type: "hitPending", uuid: choice.actor.uuid'),
      CHAT.includes('class="dbu-aw-declare">${fromPicker ? "Save" : entry.flare ? "Roll Wound" : "Ready"}</button>')], [true, true]);
   const rows = CHAT.slice(CHAT.indexOf("    ${followUpRows(attack)}\n"), CHAT.indexOf("    ${absorbRow(attack)}"));
   check("the attacker's Wound waits on it and takes it as rolled - made then only where nobody answered; its row above theirs",
     [source(CHAT, "hitAwaits").includes('if ((own.defense === "powerFlare") && (!own.flareWagered || (!own.counterWound && flareClaimed(own)))) return true;'),
      CHAT.includes("const counterWound = own.counterWound ?? (defence.answersWound ? await flareWound(target, attacker, attack, own) : null);"),
-     rows.indexOf("flareRows") < rows.indexOf('attackSide("Wound"')], [true, true, true]);
+     inOrder(rows, "flareRows", 'attackSide("Wound"')], [true, true, true]);
 }
 
 // --- The Transformation Maneuver handed over on a card: its own door ------------------------------------------------------------------
@@ -285,6 +290,7 @@ check("Possess: whoever has the Awakening it gives cannot use it", [getTrait("po
 }
 
 // --- Stress Tests: nothing entered at 0 Ki Points ------------------------------------------------------------------------------------
+check("the Transformation Maneuver with 0 Ki Points: not refused", source(CHAT, "askTransformation").includes("no Transformation can be entered"), false);
 check("the Transformation window: 0 Ki Points said", read("module", "transformation-window.mjs").includes('warns.push("0 Ki Points: no Form nor Enhancement may be entered till you regain some.");'), true);
 
 // --- Cerealian Genes, Weapon Seal --------------------------------------------------------------------------------------------------
@@ -382,7 +388,7 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   const turned = (held, owed, mark, again = []) => {
     const log = [];
     new Function("owesWound", "concludeTurned", "SCOPE", "targetResults", "woundRoller", "playerOf", "game", "hitClaimed", "message", "attack", "strikeAgainOffers", "fromUuidSync", `${source(CHAT, "turnedAside")}\n${source(CHAT, "runHitAnswers")}\nrunHitAnswers(message, attack);`)(
-      () => owed, () => { log.push("concluded"); }, "s", () => [], () => null, () => null, { user: {} }, new Set(), { id: "m", getFlag: () => mark }, { result: { targets: [] }, woundHeld: held }, () => again, () => null);
+      () => owed, () => { log.push("concluded"); }, "s", () => [], () => null, () => null, { user: {}, combat: { started: true } }, new Set(), { id: "m", getFlag: () => mark }, { result: { targets: [] }, woundHeld: held }, () => again, () => null);
     return log.length;
   };
   check("turned aside before it was confirmed: concluded; still owed, never hit, or its attacker may Strike again: not", [turned(false, false, true), turned(false, false, true, [{ blocked: "used" }]),
@@ -401,6 +407,30 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   check("... asked where Foundry asks a client", read("module", "dbu-ttrpg.mjs").includes('CONFIG.queries["dbu-ttrpg.fireMoment"] = async ({ actorUuid, moment }) => {'), true);
 }
 {
+  // Defeated: every Form and Enhancement left, every State but Dead.
+  const left = [], states = { raging: 2, dead: 1, superior: 0 };
+  const run = new Function("setState", "load", `${source(read("module", "conditions.mjs").replace(/\r\n/g, "\n"), "leaveAllOnDefeat").replace(/await import\([^)]*\)/, "load")}\nreturn leaveAllOnDefeat;`)(
+    async (actor, key) => { left.push(key); }, { transformationsInUse: () => [{ id: "f", kind: "form" }, { id: "e", kind: "enhancement" }, { id: "a", kind: "awakening" }], fileOf: item => item, kindOf: file => file.kind,
+      leaveTransformations: async (actor, ids) => { left.push(...ids); } });
+  await run({ system: { states } });
+  check("Defeated: every Form and Enhancement left, no Awakening, every State but Dead", left, ["f", "e", "raging"]);
+  // Power Flare: against the Wound as it is against them.
+  const beats = new Function(`${source(CHAT, "flareBeats")}\nreturn flareBeats;`)();
+  check("Power Flare beats the Wound Roll with what is on it against them alone", [beats({ total: 35 }, { total: 40 }, -10), beats({ total: 43 }, { total: 40 }, 6), beats({ total: 41 }, { total: 40 }), beats({ total: 40 }, { total: 40 }), beats(null, { total: 1 })],
+    [true, false, true, false, false]);
+  check("... everywhere it is asked", /counterWound\.total > wound\.total\)/.test(CHAT), false);
+  // Uses marked with no Combat running.
+  const COMBAT = read("module", "combat.mjs").replace(/\r\n/g, "\n");
+  const loose = new Function(`${source(COMBAT, "looseUses")}\nreturn looseUses;`)();
+  const actor = { flags: { "dbu-ttrpg": { a: "none:0", b: { round: "none:0", n: 2 }, c: "none", d: { encounter: "none" }, e: "abc", f: ["none"], g: { until: "none" }, h: "abc:3" } } };
+  check("out of a Combat: New Round gives back once a Round, the Encounter's end that and once an Encounter, nothing else", [loose(actor, ["none:0"]), loose(actor, ["none"])], [["a", "b"], ["a", "b", "c", "d"]]);
+  // Grappling: at least one of the targets.
+  const { whyNotTechniqueAgainst } = await import(modUrl("technique-use.mjs"));
+  const holder = { name: "S", items: [], system: { grapple: { role: "grappler", partner: "A" }, effects: { slots: {} } } }, bomb = { name: "Bomb", advantages: ["grappling"], featureChoices: {} };
+  const against = (target, among) => whyNotTechniqueAgainst(holder, bomb, { uuid: target, name: target, system: {} }, { among: among.map(uuid => ({ uuid })) });
+  check("Grappling: one of the targets Grappled is enough, none is not", [against("B", ["A", "B"]), Boolean(against("B", ["B"]))], ["", true]);
+}
+{
   // Survivor (6): below 0, down to its least, and Defeated there - by whatever takes Life Points.
   const down = new Function(`${source(CHAT, "lifeToDefeat")}\nreturn lifeToDefeat;`)();
   const at = (value, min) => down({ system: { life: { value, min } } });
@@ -410,11 +440,11 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
 {
   // Concluding an attack charges once: the Strike again concludes it again.
   const seen = [], flags = {};
-  const names = [...new Set([...source(CHAT, "frozenTurnAfterAttack").matchAll(/(?:await |^\s+)([a-zA-Z]+)\(/gm)].map(match => match[1]))].filter(name => !["if", "import", "frozenTurnAfterAttack"].includes(name));
+  const names = [...new Set([...source(CHAT, "frozenTurnAfterAttack").matchAll(/(?:await |^\s+)([a-zA-Z]+)\(/gm)].map(match => match[1]))].filter(name => !["if", "import", "frozenTurnAfterAttack", "owesWound"].includes(name));
   const stubs = Object.fromEntries(names.map(name => [name, name === "requestEdit" ? async (card, edit) => { flags[edit.key] = true; }
     : name === "attackDurationEnds" ? async attack => { seen.push(attack.niceFatigue); } : name === "multiTypeSwitch" ? async () => { seen.push("switch"); } : async () => {}]));
-  const run = new Function(...names, "fromUuidSync", "SCOPE", "frozenTurnOf", "attackTargets", `const CHARGED = new Set();\n${source(CHAT, "frozenTurnAfterAttack")}\nreturn frozenTurnAfterAttack;`)(
-    ...names.map(name => stubs[name]), () => null, "s", () => null, () => []);
+  const run = new Function(...names, "fromUuidSync", "SCOPE", "ATTACK_FLAG", "frozenTurnOf", "attackTargets", "owesWound", `const CHARGED = new Set();\n${source(CHAT, "frozenTurnAfterAttack")}\nreturn frozenTurnAfterAttack;`)(
+    ...names.map(name => stubs[name]), () => null, "s", "attack", () => null, () => [], () => true);
   const card = { id: "m", getFlag: (scope, key) => flags[key] };
   await run({ niceFatigue: 1 }, card);
   await run({ niceFatigue: 1 }, card);

@@ -2187,6 +2187,17 @@ export async function enterTransformation(actor, item, { grade, scales, prelude,
   return actor.items.get(item.id);
 }
 
+/** The States `leavesStates:` names on its file or on a Trait of it, left with it - its row unticked on the sheet too. */
+export async function leaveItsStates(actor, item) {
+  const ownTraits = Array.from(actor.items ?? []).filter(each => each.system?.transformation === item.id)
+    .map(each => getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? ""));
+  const statesLeft = [fileOf(item)?.leavesStates, ...ownTraits.map(trait => trait?.leavesStates)]
+    .flatMap(spec => String(spec ?? "").split(",")).map(each => each.trim().toLowerCase()).filter(Boolean);
+  if (!statesLeft.some(key => (Number(actor.system.states?.[key]) || 0) > 0)) return;
+  const { runVerbNamed } = await import("./effects/moments-runtime.mjs");
+  for (const key of new Set(statesLeft)) if ((Number(actor.system.states?.[key]) || 0) > 0) await runVerbNamed(actor, "leaveState", [key]);
+}
+
 /**
  * Left - by the Revert Maneuver, a failed Stress Test, or another taking its place: what its Aspects do as it is left. Exhausting:
  * "Stress Exhaustion and Impediment until the end of your next turn" - not into one of a higher Tier of Power Requirement through the
@@ -2261,14 +2272,7 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
   }
   // A State that lasts only while this one is used - `leavesStates:` on its file or on a Trait of it (Future Super Saiyan's Desperate Hero
   // "until ... you leave this Transformation"): left with it.
-  const ownTraits = Array.from(actor.items ?? []).filter(each => each.system?.transformation === item.id)
-    .map(each => getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? ""));
-  const statesLeft = [fileOf(item)?.leavesStates, ...ownTraits.map(trait => trait?.leavesStates)]
-    .flatMap(spec => String(spec ?? "").split(",")).map(each => each.trim().toLowerCase()).filter(Boolean);
-  if (statesLeft.some(key => (Number(actor.system.states?.[key]) || 0) > 0)) {
-    const { runVerbNamed } = await import("./effects/moments-runtime.mjs");
-    for (const key of new Set(statesLeft)) if ((Number(actor.system.states?.[key]) || 0) > 0) await runVerbNamed(actor, "leaveState", [key]);
-  }
+  await leaveItsStates(actor, item);
   // And one entered through a lower Stage's Trait this one had (Super Saiyan 2's Stand Against Evil): left where nothing in use has that Trait now.
   for (const owner of transformationItems(actor).filter(each => (each.id !== item.id) && higherStageOf(item, each, items) && !traitThrough(actor, each.id))) {
     const theirs = [fileOf(owner)?.leavesStates, ...Array.from(actor.items ?? []).filter(each => each.system?.transformation === owner.id)
@@ -2279,6 +2283,8 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     for (const key of new Set(theirs)) await runVerbNamed(actor, "leaveState", [key]);
   }
   // A Resource had only while this one is used (`leavesResources:` on a Trait of it) - Focused Power: gone with it, its clocks too.
+  const ownTraits = Array.from(actor.items ?? []).filter(each => each.system?.transformation === item.id)
+    .map(each => getTrait(each.flags?.["dbu-ttrpg"]?.sourceId ?? ""));
   const resourcesLeft = ownTraits.flatMap(trait => String(trait?.leavesResources ?? "").split(",")).map(each => each.trim().toLowerCase())
     .filter(key => key && ((Number(actor.system.resources?.[key]?.stacks) || 0) > 0));
   if (resourcesLeft.length) {

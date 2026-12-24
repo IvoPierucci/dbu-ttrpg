@@ -5909,6 +5909,8 @@ export async function useManeuver(actor, maneuver, options = {}) {
   if (!options.outOfSequence && actor?.getFlag?.("dbu-ttrpg", "turnOwes") && (game.combat?.combatant?.actor?.uuid === actor.uuid)) {
     await (await import("./chat.mjs")).turnSettled(actor);
   }
+  // An attack of theirs turned aside, left waiting on a Strike again: over, now they attack again.
+  if (maneuver?.attacking && game.combat?.started) await (await import("./chat.mjs")).concludeLeftOf(actor);
   // Only Features targeted: "Features can be targets for any Attacking Maneuver, just like Characters can" - the Maneuver at a Feature,
   // as the sheet's button makes it (feature-tokens.mjs).
   if (!options.atFeature && !options.targetUuid && maneuver?.attacking && onlyFeaturesTargeted()) options = { ...options, atFeature: true };
@@ -7220,12 +7222,12 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       .filter(Boolean))];
     for (const target of aimedAt) {
       const reach = whyNotWithinMelee(actor, target, maneuver.name);
-      const refused = whyNotTechniqueAgainst(actor, maneuver, target, { reach });
+      const refused = whyNotTechniqueAgainst(actor, maneuver, target, { reach, among: aimedAt });
       if (refused) {
         ui.notifications.warn(refused);
         return false;
       }
-      maneuver = ignoringDisadvantage(maneuver, waivedAgainst(actor, maneuver, target, { reach }));
+      maneuver = ignoringDisadvantage(maneuver, waivedAgainst(actor, maneuver, target, { reach, among: aimedAt }));
     }
     const minded = await techniqueTableQuestions(actor, maneuver);
     if (minded === false) return false;

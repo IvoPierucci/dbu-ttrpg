@@ -239,14 +239,15 @@ function techniqueRefusal(actor, technique, { via = "", ascended = false } = {})
  * it is aimed at: Grappling, Drop Down, Skyward Strike, Short Range at two ranks, Lead Up, and
  * the Restricted - Weapon one never, since that is about what is in hand.
  */
-function refusalAgainst(actor, technique, target, { reach = null } = {}) {
+function refusalAgainst(actor, technique, target, { reach = null, among = null } = {}) {
   if (!actor || !technique || !target) return "";
   const name = technique.name;
   const rank = who => Math.max(0, Number(who?.system?.battlefield?.highEnvironment) || 0);
 
   if (has(technique, "grappling")) {
     const grapple = actor.system?.grapple ?? {};
-    if ((grapple.role !== "grappler") || (grapple.partner !== target.uuid)) {
+    // "At least one of the target(s)": `among`, everybody it is aimed at.
+    if ((grapple.role !== "grappler") || !(among ?? [target]).some(each => each?.uuid === grapple.partner)) {
       return `${name} is only used on somebody ${actor.name} is Grappling.`;
     }
   }

@@ -11,7 +11,7 @@ import { isAdversary, isCharacter, isFusion, mayBeMaster, typicalMinion } from "
 import { fusionContext, racesOf } from "../fusion.mjs";
 import { BONUS_ATTRIBUTES, TRANSFORMATION_KINDS, TRANSFORMATION_TYPE, aspectFile, aspectsOf, bonusesOf, bonusShown,
   combineAspects, fileOf, formTypeOf, gradeRow, inUseChanges, gradesOf, inUse, kindOf, masteryMax, racialRequirementOf, transcendedNow, racialUnmet,
-  releaseStates, removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationItems,
+  releaseStates, leaveItsStates, removeTransformation, stressOf, traitFilesFor, traitStanding, transformationFile, transformationItems,
   lettersOf, awakeningCount, keepTemporary, endTemporary, isMastered, mostScalesUnearned, maxStacksOf, outsideLimitMost, groupsOf, chooseGroupTrait, ownersOf, releaseOwner, stacksOf, evolvedUnmet, masteryUnmet,
   rowChoicesOf, setRowChoice, choicesTraitItem, prerequisiteMet, groupPickerOf, heartbeatOf, heartbeatRefused, heartbeatEnter, heartbeatEnd, aspectWarnings, grandOn, grandMet }
   from "../transformations.mjs";
@@ -7883,9 +7883,11 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
       // Transcended in use, it takes the Form's place; not so any more, an Enhancement's: what that puts by.
       const recast = (field === "transcended") && Boolean(item.system.active);
       if (recast) updates.push(...(inUseChanges(transformationItems(this.actor), item, true, { transcended: on }) ?? []));
+      const putBy = updates.filter(change => (change["system.active"] === false) && this.actor.items.get(change._id)?.system?.active).map(change => change._id);
       await this.actor.updateEmbeddedDocuments("Item", updates);
       // Put by from its row: the States had until it is left, left (transformations.mjs releaseStates).
       if ((field === "active") || recast) await releaseStates(this.actor);
+      for (const id of putBy) if (this.actor.items.get(id)) await leaveItsStates(this.actor, this.actor.items.get(id));
       // An Evolved Stage on a Form it does not fit - Unique to another, its Original not Mastered: said, never refused (the user's).
       const unmet = (field === "active") && on ? [evolvedUnmet(this.actor.items.get(item.id)), aspectWarnings(this.actor, item)].filter(Boolean).join("; ") : "";
       if (unmet) ui.notifications.warn(`${item.name}: ${unmet} (said, not refused).`);

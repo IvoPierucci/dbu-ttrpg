@@ -156,6 +156,9 @@ function source(text, name) {
     return { ok, ...took };
   };
 
+  // To as high as theirs may go: a raised maximum (life.ceiling), never less than they have.
+  check("up to a raised maximum, and no Life Points lost by one already past theirs",
+    [(await run(1, 0, { value: 95, max: 99, ceiling: 120 }, 20)).written, (await run(1, 0, { value: 110, max: 99 }, 20)).written], [{ "system.life.value": 115 }, null]);
   // "2d10(bT)" is two dice per Base Tier of Power - the way every (bT) handful is read.
   check("two dice at Base Tier 1", (await run(1, 0, { value: 0, max: 99 }, 7)).formula,
     "2d10 + @bonus");

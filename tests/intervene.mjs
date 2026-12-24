@@ -302,7 +302,7 @@ check("only the chosen Ally is shielded",
     /const raw = Math\.max\(0, excess - soak - reduction\);/.test(CHAT), true);
 
   check("only Defense Wall spills",
-    /const excess = \(option\.takesWound && \(damage > life\)\) \? \(damage - life\) : 0;/.test(CHAT),
+    /const excess = \(option\.takesWound && !undying && \(damage > life\)\) \? \(damage - life\) : 0;/.test(CHAT),
     true);
   check("and it goes through the Ally's Soak and Damage Reduction",
     /function spilloverTo\(ally, excess, attack, previous = null\)[\s\S]{0,700}?Math\.max\(0, excess - soak - reduction\)/

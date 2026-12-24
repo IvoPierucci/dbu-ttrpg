@@ -358,8 +358,19 @@ async function foresee(combat, actor, arriving) {
   }
 }
 
+/**
+ * What was marked used with no Combat Encounter running - "none:0" for a Combat Round, "none" for an Encounter, by itself or under `round`,
+ * `encounter` or `combat`: no id turns over there, so the Settings' New Round and Encounter's end take the marks off.
+ */
+function looseUses(actor, keys) {
+  const loose = value => (typeof value === "string") && keys.some(key => (value === key) || value.startsWith(`${key}:`));
+  return Object.entries(actor.flags?.["dbu-ttrpg"] ?? {}).filter(([, value]) => loose(value)
+    || (value && (typeof value === "object") && !Array.isArray(value) && [value.round, value.encounter, value.combat].some(loose))).map(([key]) => key);
+}
+
 export function newRoundFor(actor) {
   return {
+    ...Object.assign({}, ...looseUses(actor, ["none:0"]).map(key => unset(`flags.dbu-ttrpg.${key}`))),
     "system.attacksThisRound": 0,
     // "You can't do more than 2 Absolute Attacks during a single Combat Round", so the
     // count belongs to the round exactly as the Diminishing ones do.
@@ -918,8 +929,8 @@ export function registerCombatHooks() {
       const { pullAtEndOfTurn } = await import("./chat.mjs");
       await pullAtEndOfTurn(leaving, combat);
 
-      // Final Chance's held Defeat, at the end of the turn at the latest.
-      await releaseFinalChance(leaving);
+      // A Defeat held for an attack (Final Chance's, Lifeless Weapon's), at the end of the turn it was made in at the latest - whoever's turn.
+      for (const each of combatants(combat)) await releaseFinalChance(each);
 
       // Weather Summoning: "until the end of your next turn".
       const { weatherTurnEnd, endCounterBoost } = await import("./chat.mjs");
@@ -1097,6 +1108,8 @@ function followerSkips(actor) {
 export async function endEncounterFor(actor) {
   // "Adversaries lose all remaining Karma Points at the end of each Combat Encounter" - and what was its Rounds' with them.
   if (isAdversary(actor)) await actor.update(adversaryEncounterEnd());
+  const loose = looseUses(actor, ["none"]);
+  if (loose.length) await actor.update(Object.assign({}, ...loose.map(key => unset(`flags.dbu-ttrpg.${key}`))));
   // Temporary Awakenings (transformations.mjs): a Level 2's Stacks gone; a Level 1's the ARC's to keep or end on its row.
   await (await import("./transformations.mjs")).endTemporaryAwakenings(actor);
   // A False Moon stands no longer than the Combat Encounter it was made in - Lasting Moon's included.
