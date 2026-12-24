@@ -179,7 +179,7 @@ function dbuFiles(folder) {
       const log = [], flags = kept ? { hitAnswer: kept } : {};
       const env2 = { HIT_ANSWERS: new Map(), SCOPE: "s", attackTargets: each => each.targets, targetResult: (each, uuid) => each.hits.includes(uuid) ? { hit: true } : {}, fromUuidSync: uuid => people[uuid], areOpponents: who => Boolean(who.foe),
         requestEdit: async (card, edit) => { flags[edit.type] = edit.answer; }, runtime: { fireMoment: async (actor, moment, context) => { log.push([moment, context.struck.join("")]); } } };
-      const body = ["detonatedHit", "wonInDuel", "opponentsStruck", "struckBy", "answerHit"].map(name => source(CHAT, name)).join("\n") + `\nasync function answerHitNow(message, attack, attacker, struck, script, answer) {${source(CHAT, "answerHitNow").split("  // Answered from the Wound's window where")[0]
+      const body = ["wonInDuel", "opponentsStruck", "struckBy", "answerHit"].map(name => source(CHAT, name)).join("\n") + `\nasync function answerHitNow(message, attack, attacker, struck, script, answer) {${source(CHAT, "answerHitNow").split("  // Answered from the Wound's window where")[0]
         .replace(/^[^{]*\{/, "").replace(/await import\([^)]*\)/, "runtime")} answers.push(struck.map(each => each.uuid).join("")); return answer; }`;
       const answers = [];
       const { answerHit, opponentsStruck } = new Function(...Object.keys(env2), "answers", `${body}\nreturn { answerHit, opponentsStruck };`)(...Object.values(env2), answers);
@@ -190,22 +190,21 @@ function dbuFiles(folder) {
     const hitting = (...hits) => ({ targets: ["A", "O", "F"].map(uuid => ({ uuid })), hits });
     check("a hit is answered once: everybody hit for what says any Character, the Opponents for the rest", [await told(hitting("O", "F")), await told(hitting("F"))], [[[["hit-character", "OF"]], ["O"], true], [[["hit-character", "F"]], [""], true]]);
     check("... not again on another client, nor for the winner of a Duel", [await told(hitting("O"), { kept: { marks: {} } }), (await told({ ...hitting("O"), fromDuel: true })).slice(0, 2), (await told({ ...hitting("O"), duelLosers: ["O"] })).slice(0, 2)], [[[], [], true], [[], [""]], [[], [""]]]);
-    check("... nor a Delayed Technique's detonation: its hit was answered as it hit", (await told({ ...hitting("O"), detonation: true, result: { targets: [{ defenseLabel: "Imminent" }] } })).slice(0, 2), [[], []]);
+    check("... nor a Delayed Technique's detonation, which carries its hit's answer", (await told({ ...hitting("O"), detonation: true }, { kept: { marks: {}, pressure: true } })).slice(0, 2), [[], []]);
     // The Wound's questions: what asks for an Opponent hit, and what making the attack is enough for - gathered and answered alike.
     const asked = async (name, struck, attack = {}) => {
       const log = [], names = ["spendCriticalEye", "spendBlasterKi", "geniusWoundKi", "parasiteGenesFor", "burningFuryBreak", "assassinateCategory", "impalingCategory", "styleGreed", "furiousFlexAsk", "battleBornAsked",
         "cerealianWoundFor", "monsterSpeedAsk", "punchSizesAsked", "lifeOnWoundAsked", "evilPointsAsked", "evilCategoryAsked", "beyondLethalPierce"];
       const ask = Object.fromEntries(names.map(each => [each, async () => { log.push(each); return ["spendCriticalEye", "lifeOnWoundAsked", "beyondLethalPierce"].includes(each) ? {} : null; }]));
       const body = (name === "hitQuestions") ? source(CHAT, name) : source(CHAT, name).replace(/await \(await import\([^)]*\)\)\.fireMoment/, "await (async () => {})").replace("  if (!struck.length) return answer;", "  return answer;");
-      await new Function(...names, "wonInDuel", "struckBy", `let askScript = null;\nconst anyoneHit = attack => !attack.nobody;\n${source(CHAT, "detonatedHit")}\n${body}\nreturn ${name};`)(...names.map(each => ask[each]), () => true, () => [])(...((name === "hitQuestions") ? [{}, attack, struck] : [{}, attack, {}, struck, null, { marks: {} }]));
+      await new Function(...names, "wonInDuel", "struckBy", `let askScript = null;\nconst anyoneHit = attack => !attack.nobody;\n${body}\nreturn ${name};`)(...names.map(each => ask[each]), () => true, () => [])(...((name === "hitQuestions") ? [{}, attack, struck] : [{}, attack, {}, struck, null, { marks: {} }]));
       return log.sort().join(" ");
     };
-    const some = [{ uuid: "O" }], gone = { detonation: true, result: { targets: [{ defenseLabel: "Imminent" }] } };
+    const some = [{ uuid: "O" }];
     check("... nothing of the Damage Category for an Absolute Attack that hit nobody", [await asked("hitQuestions", [], { nobody: true }), await asked("hitQuestions", [], { nobody: true }) === await asked("answerHitNow", [], { nobody: true })],
       ["cerealianWoundFor evilPointsAsked lifeOnWoundAsked monsterSpeedAsk punchSizesAsked", true]);
     check("a detonation keeps what its hit was answered with against each - Overwhelming Pressure - and nothing its recorded Wound Roll has in it",
       CHAT.includes("hitAnswer: { marks: {}, searing: false, pressure: Boolean(said.pressure), pressureMost: Boolean(said.pressureMost), unseen: Number(said.unseen) || 0 }"), true);
-    check("... none at a detonation, either way", [await asked("hitQuestions", some, gone), await asked("answerHitNow", some, gone)], ["", ""]);
     check("the questions a Wound's window gathers are those it then answers, an Opponent hit or not", [await asked("hitQuestions", some) === await asked("answerHitNow", some), await asked("hitQuestions", []) === await asked("answerHitNow", []), await asked("hitQuestions", [])],
       [true, true, "beyondLethalPierce cerealianWoundFor evilCategoryAsked evilPointsAsked lifeOnWoundAsked monsterSpeedAsk punchSizesAsked"]);
     const fission = getTrait("spirit-fission-mark");

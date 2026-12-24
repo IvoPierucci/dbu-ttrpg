@@ -37504,8 +37504,8 @@ export async function detonateTechnique(actor, itemId, { auto = false } = {}) {
   };
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: "",
     flags: { [SCOPE]: { [RESPONDABLE_FLAG]: false, [ATTACK_FLAG]: detonated,
-      // What its hit was answered with, for what is worked out against each now: Overwhelming Pressure's, Stealthy Trick's. The rest is in the
-      // recorded Wound Roll, or on the attack already.
+      // What its hit was answered with, so not answered nor asked again (hitAnswered): Overwhelming Pressure's, worked out against each now. The
+      // rest is in the recorded Wound Roll, or on the attack already.
       ...(said ? { hitAnswer: { marks: {}, searing: false, pressure: Boolean(said.pressure), pressureMost: Boolean(said.pressureMost), unseen: Number(said.unseen) || 0 } } : {}) } } });
 
   // Personal Bomb's blast, around its one target.
@@ -40197,7 +40197,6 @@ let askScript = null;
 /** The questions this hit would ask, each declined - nothing spent, nothing marked - for the Wound's window to show. */
 async function hitQuestions(attacker, attack, struck) {
   const questions = [];
-  if (detonatedHit(attack)) return questions;
   askScript = {
     questions,
     amount: question => { if (question.max > 0) questions.push({ kind: "amount", ...question }); return 0; },
@@ -40303,7 +40302,6 @@ async function answerHit(message, attack, attacker, struck, script = null) {
 }
 async function answerHitNow(message, attack, attacker, struck, script, answer) {
   // Every Character it hit, an Ally too - what answers hitting "any Character" (Forced Spirit Fission).
-  if (detonatedHit(attack)) return answer;
   const everyone = wonInDuel(attack) ? [] : struckBy(attack, attacker);
   if (everyone.length) await (await import("./effects/moments-runtime.mjs")).fireMoment(attacker, "hit-character", { struck: everyone.map(entry => entry.uuid) });
   // Answered from the Wound's window where it asked them (hitAnswerScript) - these questions only, never what answers the hit
@@ -40428,11 +40426,6 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
     }
   }
   return answer;
-}
-
-/** A Delayed Technique's detonation: its hit was answered as it hit, its Wound Roll recorded with it - nothing asked nor answered again. */
-function detonatedHit(attack) {
-  return Boolean(attack?.detonation && attack.result?.targets?.length && attack.result.targets.every(line => line.defenseLabel === "Imminent"));
 }
 
 /** Hitting in Duels: "the winner of a Duel does not count this Attacking Maneuver as having hit an Opponent". */
