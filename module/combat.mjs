@@ -381,6 +381,8 @@ function looseUses(actor, { encounter = false } = {}) {
     }
   };
   for (const [key, value] of Object.entries(actor.flags?.["dbu-ttrpg"] ?? {})) {
+    // Not uses of a Round, for all they look it: which Defeat Honorbound (2) paid for, whose Guard Down waits on the next attack.
+    if (!encounter && ["honorboundDefeat", "angelicGuardDown"].includes(key)) continue;
     const path = `flags.dbu-ttrpg.${key}`;
     if (roundMark(value) || encounterMark(value) || markedBy(value)) off(path, value);
     else if (encounter && Array.isArray(value) && value.some(markedBy)) changes[path] = value.filter(each => !markedBy(each));
@@ -1710,7 +1712,7 @@ async function tellDefeat(actor, knockedBy = "") {
   const { leaveState } = await import("./effects/moments-runtime.mjs");
   for (const token of (canvas?.tokens?.placeables ?? [])) {
     const other = token.actor;
-    if (!other || (other.getFlag?.("dbu-ttrpg", "inferiorSurging") !== actor.uuid)) continue;
+    if (!other?.isOwner || (other.getFlag?.("dbu-ttrpg", "inferiorSurging") !== actor.uuid)) continue;
     await other.unsetFlag("dbu-ttrpg", "inferiorSurging");
     if ((Number(other.system?.states?.surging) || 0) > 0) await leaveState(other, "surging");
   }
@@ -1729,6 +1731,8 @@ async function tellDefeat(actor, knockedBy = "") {
   for (const ally of allies.values()) {
     // And whose Attacking Maneuver did it - Tuffle-Raised (2)'s.
     const by = { defeatedUuid: actor.uuid, defeatedFirst, knockerUuid: knockedBy };
+    // With no GM connected, on a client that may not write them: nothing of theirs - and the Defeat goes on.
+    if (!ally.isOwner) continue;
     await offerTriggers(ally, "ally-defeated", by);
     await fireMoment(ally, "ally-defeated", by);
   }

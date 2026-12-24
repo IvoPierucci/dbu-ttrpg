@@ -28,6 +28,8 @@ The site's rules update of December 2026, its texts taken from the site:
 - **Power Flare** is compared with the Wound Roll as it is against the one who flared (Analysis, Tai Chi, Blessed by Fate), and a Custom Buff of its Foundation's Wound counts on it.
 - **Lifeless Weapon** (4) on a Basic Attack: the Defeat it holds back begins as the attack is concluded, whoever's turn it is; Allies answer it then, not before (Final Chance's too). **Grappling** needs one of the targets Grappled, not all.
 - With no Combat Encounter running, the Settings' New Round and Encounter's end give back what was used once a Round or an Encounter. **Feast** (3) may spend the last Life Points. With 0 Ki Points the Transformation window opens and says so.
+- A **Strike or Dodge rerolled**, and every Strike again (Homing, Focused Strike, Combination's), keeps what is on the Strike against that one alone - Lock On, Analyzed Opponents, Studied - as the first
+  roll did; it was dropped, and could turn a hit into a miss. The Reroll window's number counts it, and the distance.
 - **Survivor** (6): an attack's Damage, and every other loss of Life Points, takes an Arcosian below 0 and Defeats them at their least; they stopped at 0 and were never Defeated.
 - **Arboreal** (2): with fewer than 2 Sunlight its Ki Surge is refused before its Action and its use are paid.
 - What concluding an attack costs (Focus Fatigue, Zooner-Raised, Tension) is taken once, also with Strike again, and not again by a Rebound, a Hostile Chase or a Delayed Technique.

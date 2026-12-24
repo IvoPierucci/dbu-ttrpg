@@ -7372,11 +7372,13 @@ function rerollNeed(message, situation) {
     return flares.length ? Math.min(...(standing.length ? standing : flares)) : null;
   }
   if (situation.uuid === attack.attackerUuid) {
-    const answers = targetResults(attack).map(entry => entry.own?.answer?.total).filter(Number.isFinite);
+    // Less what is on it against each, and the distance back (strikeAgainst).
+    const answers = targetResults(attack).filter(entry => Number.isFinite(entry.own?.answer?.total))
+      .map(entry => entry.own.answer.total - (Number(entry.own.analysis) || 0) + (Number(entry.own.longRange) || 0));
     const standing = answers.filter(total => total >= (Number(result.strike?.total) || 0));
     return answers.length ? Math.min(...(standing.length ? standing : answers)) + 1 : null;
   }
-  return Number(result.strike?.total) || null;
+  return strikeAgainst(attack, result.strike?.total, targetResult(attack, situation.uuid)) || null;
 }
 
 /** The lost roll's name: the Strike, the Dodge or a Parry, the Wound, a Clash. */
@@ -7638,7 +7640,7 @@ function strikeSides(attack, result) {
   const sides = [{
     uuid: attack.attackerUuid,
     side: result.strike,
-    lost: answered.some(entry => beaten(result.strike, entry.own.answer, false)),
+    lost: answered.some(entry => beaten({ total: strikeAgainst(attack, result.strike?.total, entry.own) }, entry.own.answer, false)),
     answering: false
   }];
 
@@ -7646,7 +7648,7 @@ function strikeSides(attack, result) {
     sides.push({
       uuid: entry.uuid,
       side: entry.own.answer,
-      lost: beaten(entry.own.answer, result.strike, true),
+      lost: beaten(entry.own.answer, { total: strikeAgainst(attack, result.strike?.total, entry.own) }, true),
       answering: true,
       // Experienced Drunk (2): a Dodge Roll's.
       defense: entry.own.defense ?? ""
@@ -7702,6 +7704,14 @@ function woundSides(attack, result) {
   return sides
     .map(entry => ({ ...entry, kind: "attack", stage: "wound", category: "combat" }))
     .flatMap(entry => mine(entry));
+}
+
+/**
+ * What a Strike Roll is worth against one of those it reaches, by what its first settling kept on their line: with what is on it against them alone
+ * (Lock On, Analyzed Opponents...), less the distance; nothing under a Technique Block.
+ */
+function strikeAgainst(attack, total, own) {
+  return attack?.techniqueBlocked ? 0 : Math.max(0, (Number(total) || 0) + (Number(own?.analysis) || 0) - (Number(own?.longRange) || 0));
 }
 
 /** Whether a Power Flare beats the Wound Roll as it is against the one who flared: with what raises or lowers it against them alone (`woundBonus`). */
@@ -8886,7 +8896,7 @@ async function resettleAttack(message, situation, given = null) {
     // anybody is standing. Worked out when the Clash first settled and kept on the line,
     // so this does not have to find the tokens again - and cannot come to a different
     // answer than the first settling did.
-    const against = Math.max(0, strike.total - (own.longRange ?? 0));
+    const against = strikeAgainst(attack, strike.total, own);
     // Not hit by an effect's say-so - Perfect Defense (2), Law-Defying Battle (4), a Saviour won: not the Strike's to undo.
     // Instinctual Combat (2)'s Dodge succeeded the same way.
     const keptOff = (own.perfectDefense === "done") || (own.notHit === "done") || Boolean(own.saviour?.won) || (own.autoDodge === "done");
@@ -8902,7 +8912,7 @@ async function resettleAttack(message, situation, given = null) {
     }
 
     settledTargets = settledTargets.map(line =>
-      (line.uuid === entry.uuid) ? { ...own, answer, against, ...landed, hit } : line);
+      (line.uuid === entry.uuid) ? { ...own, answer, against, strikeBase: strike.total, ...landed, hit } : line);
   }
 
   const turned = await criticalTurned(attack, situation.actor, mineNow, settled, isAttacker ? "strike" : (branches[0].own.defense === "parry") ? "strike" : "dodge");
@@ -12468,11 +12478,12 @@ function concludeLeft() {
   }
 }
 
-/** Or its maker goes on to another Maneuver (use-maneuver.mjs): concluded before anything of that one - what lasted for the attack is not on it. */
-export async function concludeLeftOf(actor) {
+/** Or its maker goes on to another Maneuver (use-maneuver.mjs): concluded before anything of that one - what lasted for the attack is not on it.
+ * `marked`: that one has put on marks of its own by now (Mystic Power's, Ferocious Fighter's), so those stay. */
+export async function concludeLeftOf(actor, { marked = false } = {}) {
   for (const message of (game.messages?.contents ?? []).slice(-60)) {
     const attack = message.getFlag(SCOPE, ATTACK_FLAG);
-    if (turnedAside(message, attack) && (woundRoller(attack)?.uuid === actor?.uuid)) await concludeTurned(message, attack);
+    if (turnedAside(message, attack) && (woundRoller(attack)?.uuid === actor?.uuid)) await concludeTurned(message, attack, { marked });
   }
 }
 
@@ -12480,7 +12491,7 @@ export async function concludeLeftOf(actor) {
  * An attack turned aside once it had hit (a Deflect won, a Saviour, Float Mirror): nothing to roll, and what goes as an attack is concluded
  * goes now, once - the Maneuver's use, Concentrated Ki, Overwhelm spent, what lasted for its duration, a Frozen Turn's last attack.
  */
-function concludeTurned(message, attack) {
+function concludeTurned(message, attack, { marked = false } = {}) {
   const roller = woundRoller(attack);
   const key = `conclude:${message.id}`;
   if (attack.concluded || !roller || (playerOf(roller) !== game.user) || hitClaimed.has(key)) return;
@@ -12492,7 +12503,7 @@ function concludeTurned(message, attack) {
       await settlePendingUse(message, now);
       await endConcentrated(now);
       await spendOverwhelm(now, message);
-      await frozenTurnAfterAttack(now, message);
+      await frozenTurnAfterAttack(now, message, { marked });
     } finally { done(); }
   }, 0));
 }
@@ -20997,16 +21008,22 @@ function damageToCome(attack, except = "") {
     || (attack?.interventions ?? []).some(({ outcome }) => outcome && !outcome.applied && (((Number(outcome.damage) || 0) > 0) || ((Number(outcome.spill?.damage) || 0) > 0)));
 }
 
-/** The Defeat an attack held for whoever made it, begun as it is concluded. */
+/**
+ * The Defeats an attack held, begun as it is concluded: its maker's, and those who joined it (a United Attack's Final Chance). On the GM's client,
+ * as any Defeat is - what answers it is others' too - whoever's client took the last of its Damage.
+ */
 async function releaseHeldDefeat(attacker, message) {
-  if (!attacker?.isOwner || !message?.id || (attacker.getFlag?.(SCOPE, "finalChance") !== message.id)) return;
-  // On the GM's client, as any Defeat is: what answers it is others' too.
-  if (game.users?.activeGM && (game.users.activeGM !== game.user)) return game.socket.emit(CHANNEL, { type: "releaseHeldDefeat", actorUuid: attacker.uuid });
-  await (await import("./combat.mjs")).releaseFinalChance(attacker);
+  if (!message?.id) return;
+  const joined = (message.getFlag?.(SCOPE, ATTACK_FLAG)?.united ?? []).map(entry => fromUuidSync(entry.uuid ?? "")).filter(who => who?.getFlag?.(SCOPE, "finalChance") === "united");
+  const held = [...((attacker?.getFlag?.(SCOPE, "finalChance") === message.id) ? [attacker] : []), ...joined];
+  for (const who of held) {
+    if (game.users?.activeGM && (game.users.activeGM !== game.user)) game.socket.emit(CHANNEL, { type: "releaseHeldDefeat", actorUuid: who.uuid });
+    else if (who.isOwner) await (await import("./combat.mjs")).releaseFinalChance(who);
+  }
 }
 
 const CHARGED = new Set();
-async function frozenTurnAfterAttack(attack, message = null) {
+async function frozenTurnAfterAttack(attack, message = null, { marked = false } = {}) {
   // What concluding it charges, once an attack: its Strike missed everybody, a Strike again that hits concludes it again; and one made of
   // another (Rebound, a Delayed Technique's) brings none of what that one paid (`chargesTaken`).
   const charged = Boolean(attack?.chargesTaken || (message?.id && (CHARGED.has(message.id) || message.getFlag(SCOPE, "chargesTaken"))));
@@ -21042,7 +21059,7 @@ async function frozenTurnAfterAttack(attack, message = null) {
     await (await import("./hidden.mjs")).revealAfterAttack(concluding,
       attackTargets(attack).map(entry => ({ uuid: entry.uuid, hit: hitNow.has(entry.uuid) })));
   }
-  await reservedEnds(attack);
+  if (!marked) await reservedEnds(attack);
   // Glass Shards (5), (7): "After concluding that Attacking Maneuver, that Character stops being a Shard Carrier."
   if (attack?.shardEnds) await shardsSpent(attack.shardEnds);
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
@@ -26249,7 +26266,7 @@ async function mishapRestrike(message, attacker, uuid) {
     combatRoll: true, collect: false, attackingManeuver: true, ...again.rules,
     linked: attack.technique?.linked?.strike ?? ""
   });
-  const against = Math.max(0, roll.total - (Number(own.longRange) || 0));
+  const against = strikeAgainst(attack, roll.total, own);
   const hit = against > (Number(own.answer.total) || 0);
   const target = hit ? fromUuidSync(uuid) : null;
   const landed = target ? await becomesHit(attack, own, target) : {};
@@ -30860,13 +30877,13 @@ async function declareStrikeCritical(message, attacker, { via = "eye" } = {}) {
   let settledTargets = result.targets ?? [];
   for (const entry of targetResults(attack).filter(each => each.own && !each.own.applied)) {
     const own = entry.own;
-    const against = Math.max(0, strike.total - (own.longRange ?? 0));
+    const against = strikeAgainst(attack, strike.total, own);
     const hit = own.automatic || (own.answer ? (against > own.answer.total) : true);
     // An Absolute's miss had its being-hit answers as it was settled (ruling B) - not again.
     const target = (hit && !own.hit && !attack.absolute) ? fromUuidSync(entry.uuid) : null;
     const landed = target ? await becomesHit(attack, own, target) : {};
     settledTargets = settledTargets.map(line =>
-      (line.uuid === entry.uuid) ? { ...own, against, ...landed, hit } : line);
+      (line.uuid === entry.uuid) ? { ...own, against, strikeBase: strike.total, ...landed, hit } : line);
   }
   const settled = { ...result, strike, targets: settledTargets };
   await requestEdit(message, { type: "attack", attack: { ...attack, result: settled } });
@@ -35202,6 +35219,8 @@ async function takeOffer(message, actor, offer) {
   // An attack made: what answers its declaration, as in sequence (use-maneuver.mjs declarationTaken) - a Cross Counter's or an Exploit's Basic
   // Attack is an Attacking Maneuver as any (Crimson Sacrifice (4)'s Life Points, what was ticked in its window). Not a Reflect's: made by another.
   const attackDeclared = Boolean(declared && maneuver.attacking && !reflecting);
+  // An attack of theirs left waiting on a Strike again: over, now they make another - before anything of this one is taken or marked.
+  if (declared && game.combat?.started) await concludeLeftOf(actor);
   if (attackDeclared) {
     const taken = await (await import("./use-maneuver.mjs")).declarationTaken(actor, maneuver, target, declared, { actionsSpent: heldActions });
     declared = { ...taken.declared, charges: (Number(taken.declared.charges) || 0) + taken.momentCharges };
@@ -35271,8 +35290,6 @@ async function takeOffer(message, actor, offer) {
   // Wound Roll paying for it.
   if (maneuver.absorb) return absorbAttack(message, actor, maneuver);
 
-  // An attack of theirs left waiting on a Strike again: over, now they make another.
-  if (declared && game.combat?.started) await concludeLeftOf(actor);
   return declared
     ? postAttack(actor, target, maneuver, declared, {
         asOutOfSequence: true,
@@ -41291,7 +41308,6 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
   const line = (attack.result?.targets ?? []).find(entry => entry.hit && entry.answer) ?? null;
   const answer = line?.answer ?? null;
   const beatable = answer ? (answer.total ?? 0) : null;
-  const longRange = line?.longRange ?? 0;
   // The dice against whom they are measured, on each of them as on the first.
   const { lent, rules } = strikeAgain(attacker, attack, line?.uuid ?? attackTargets(attack)[0]?.uuid ?? "");
 
@@ -41331,7 +41347,7 @@ async function rollFollowUpStrikes(message, attack, attacker, { preset = null } 
 
   const beat = (beatable === null)
     ? 0
-    : rolls.filter(roll => Math.max(0, roll.total - longRange) > beatable).length;
+    : rolls.filter(roll => strikeAgainst(attack, roll.total, line) > beatable).length;
 
   requestEdit(message, {
     type: "attack",
@@ -41424,7 +41440,7 @@ async function homingRetry(message, attack, uuid) {
     combatRoll: true, collect: false, attackingManeuver: true, ...again.rules,
     linked: attack.technique?.linked?.strike ?? ""
   });
-  const against = Math.max(0, roll.total - (Number(own.longRange) || 0));
+  const against = strikeAgainst(attack, roll.total, own);
   const hit = against > (own.answer?.total ?? 0);
   // A Botch on any Strike Roll of it sets Hostile Chase off, once.
   const chased = (roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase")
@@ -41456,7 +41472,7 @@ async function focusedRetry(message, attacker, uuid, paid = null) {
     combatRoll: true, collect: false, attackingManeuver: true, ...again.rules,
     linked: attack.technique?.linked?.strike ?? ""
   });
-  const against = Math.max(0, roll.total - (Number(own.longRange) || 0));
+  const against = strikeAgainst(attack, roll.total, own);
   const hit = against > (Number(own.answer.total) || 0);
   const target = hit ? fromUuidSync(uuid) : null;
   const landed = target ? await becomesHit(attack, own, target) : {};

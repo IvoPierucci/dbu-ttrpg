@@ -6631,7 +6631,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   if (actionsSpent === null) return false;
   // An attack of theirs turned aside, left waiting on a Strike again: over, now they go on to another Maneuver - before anything this one puts
   // on them (Instant Kill's mark, for the attack to come).
-  if (game.combat?.started) await (await import("./chat.mjs")).concludeLeftOf(actor);
+  if (game.combat?.started) await (await import("./chat.mjs")).concludeLeftOf(actor, { marked: ferocious || (maneuver.tags ?? []).includes("uniqueAbility") });
   // Quick Sleep: "When using the Combat Recovery Maneuver, reduce the Action Cost by 1" - asked, twice an Encounter.
   if (!outOfSequence && (maneuver.id === "combat-recovery")
     && (actor.system.effects?.slots?.["quickSleep.recovery"] === true)) {

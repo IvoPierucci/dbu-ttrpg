@@ -426,7 +426,7 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
     i: { x: "none:0", y: "abc:1", z: { round: "none:0" } }, j: { combatId: "none", uuids: ["A"] }, k: "none-0", l: [{ uuid: "A", combatId: "none" }, { uuid: "B", combatId: "abc" }], desperation: { die: "none", take: "none:0" }, m: { over: { won: "none:0", lost: "abc:2" }, kind: { until: "none" } } } } };
   const short = changes => Object.entries(changes).map(([path, value]) => `${path.replace("flags.dbu-ttrpg.", "")}${value === "gone" ? "" : "=" + JSON.stringify(value)}`);
   check("out of a Combat: New Round gives back once a Round and keeps what is counted for the Encounter; the Encounter's end both, nothing else",
-    [short(loose(actor)), short(loose(actor, { encounter: true }))], [["a", "b", 'd.round=""', "i.x", "i.z", "k", "desperation.take", "m.over.won"],
+    [short(loose({ flags: { "dbu-ttrpg": { ...actor.flags["dbu-ttrpg"], honorboundDefeat: "none:0", angelicGuardDown: "none:0" } } })), short(loose(actor, { encounter: true }))], [["a", "b", 'd.round=""', "i.x", "i.z", "k", "desperation.take", "m.over.won"],
       ["a", "b", "c", "d", "i.x", "i.z", "j", "k", 'l=[{"uuid":"B","combatId":"abc"}]', "desperation.die", "desperation.take", "m.over.won"]]);
   check("... after what reads its own", inOrder(source(COMBAT, "endEncounterFor"), '"allOutUntil"', "looseUses(actor, { encounter: true })"), true);
   // Damage still to come: worked out, some, not applied.
@@ -436,7 +436,11 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   check("a held Defeat waits on Damage still to be taken alone: not on one missed, nor hit for none", [come(of(line("A", 9), line("B", null)), "A"), come(of(line("A", 9), line("B", 4)), "A"), come(of(line("A", 0))), come(of(line("A", 9, true))),
     come({ ...of(line("A", 0)), interventions: [{ outcome: { damage: 12 } }] }), come({ ...of(line("A", 0)), interventions: [{ outcome: { damage: 0, spill: { damage: 3 } } }] }), come({ ...of(line("A", 0)), interventions: [{ outcome: { damage: 12, applied: true } }] })],
     [false, true, false, false, true, true, false]);
-  const need = new Function("CLASH_FLAG", "SCOPE", "ATTACK_FLAG", "targetResult", "targetResults", `${source(CHAT, "rerollNeed")}\nreturn rerollNeed;`)("c", "s", "a", (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid),
+  // A Strike against one of those it reaches: what is on it against them, and the distance, kept whoever rolls again.
+  const worth = new Function(`${source(CHAT, "strikeAgainst")}\nreturn strikeAgainst;`)();
+  check("a Strike rolled again is worth what the first was against them: Lock On in, the distance off, a Technique Block nothing",
+    [worth({}, 20, { analysis: 4, longRange: 0 }), worth({}, 20, { longRange: 5 }), worth({ techniqueBlocked: true }, 20, {}), worth({}, 3, { longRange: 5 }), (CHAT.match(/\.total - \((?:Number\()?own\.longRange/g) ?? []).length], [24, 15, 0, 0, 0]);
+  const need = new Function("CLASH_FLAG", "SCOPE", "ATTACK_FLAG", "targetResult", "targetResults", `${source(CHAT, "strikeAgainst")}\n${source(CHAT, "rerollNeed")}\nreturn rerollNeed;`)("c", "s", "a", (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid),
     attack => attack.result.targets.map(own => ({ uuid: own.uuid, own })));
   const card = { getFlag: (scope, key) => (key === "a") ? { attackerUuid: "Z", result: { wound: { total: 25 }, targets: [{ uuid: "A", woundBonus: 10, counterWound: { total: 30 } }] } } : null };
   check("a Reroll says what it needs with what is on the Wound Roll against them: the one who flared, and the attacker", [need(card, { uuid: "A", stage: "wound" }), need(card, { uuid: "Z", stage: "wound" }),
@@ -509,8 +513,8 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   await release(holder(true));
   await release(holder(false));
   check("a held Defeat: told to their Allies as it begins; back above their least by then, nothing", [told, COMBAT.includes('if (now && !options.dbuDefeatHeld) await tellDefeat(actor, options.dbuKnockedBy ?? "");')], [["freed", "told", "begun", "freed"], true]);
-  check("an attack turned aside is concluded as its maker goes on to a Maneuver they may use", inOrder(USE, "if (!outOfSequence && !canAffordActions(actor, maneuver)) return false;", "concludeLeftOf(actor);")
-    && inOrder(USE, "concludeLeftOf(actor);", "if (maneuver.godFinisher && !maneuver.signature) {"), true);
+  check("an attack turned aside is concluded as its maker goes on to a Maneuver they may use", inOrder(USE, "if (!outOfSequence && !canAffordActions(actor, maneuver)) return false;", "concludeLeftOf(actor, {")
+    && inOrder(USE, "concludeLeftOf(actor, {", "if (maneuver.godFinisher && !maneuver.signature) {"), true);
   check("Transcended ticked on the sheet while in use puts by what it does as it is entered",
     read("module", "sheets", "actor-character-sheet.mjs").includes("if (recast) updates.push(...(inUseChanges(transformationItems(this.actor), item, true, { transcended: on }) ?? []));"), true);
 }
