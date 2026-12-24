@@ -26,7 +26,7 @@ The site's rules update of December 2026, its texts taken from the site:
 - Blessed by Fate's Chance on a Lucky reroll, the button that destroys an Item somebody was turned into, and Genetic Zenkai's answer to a Defeat escaped by itself did nothing but fail; they work. Free
   Flowing Stance takes all your Actions, as it says.
 - **Power Flare** is compared with the Wound Roll as it is against the one who flared (Analysis, Tai Chi, Blessed by Fate), and a Custom Buff of its Foundation's Wound counts on it.
-- **Lifeless Weapon** (4) on a Basic Attack: the Defeat it holds back begins as the attack is concluded, whoever's turn it is. **Grappling** needs one of the targets Grappled, not all.
+- **Lifeless Weapon** (4) on a Basic Attack: the Defeat it holds back begins as the attack is concluded, whoever's turn it is; Allies answer it then, not before (Final Chance's too). **Grappling** needs one of the targets Grappled, not all.
 - With no Combat Encounter running, the Settings' New Round and Encounter's end give back what was used once a Round or an Encounter. **Feast** (3) may spend the last Life Points. With 0 Ki Points the Transformation window opens and says so.
 - **Survivor** (6): an attack's Damage, and every other loss of Life Points, takes an Arcosian below 0 and Defeats them at their least; they stopped at 0 and were never Defeated.
 - **Arboreal** (2): with fewer than 2 Sunlight its Ki Surge is refused before its Action and its use are paid.

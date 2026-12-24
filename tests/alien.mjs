@@ -177,7 +177,7 @@ function build(traits, { powerLevel = 10, lifeShare = 1 } = {}) {
     G.nearestOpponents(me.actor).map(each => each.id).sort(), ["near", "tie"]);
   const CH = read("module", "chat.mjs"), CB = read("module", "combat.mjs");
   check("(3) a Minion's Defeat answers it too - Battle Tension's and Konatsian-Raised's except Minions still; (4) Defeated with nothing answering",
-    [/what answers it \(Battle Tension's\)[^\n]*\n[^\n]*\n    if \(now\) \{/.test(CB),
+    [/if \(now && !options\.dbuDefeatHeld\) await tellDefeat\(actor, /.test(CB) && !/tellDefeat[\s\S]{0,60}minion/i.test(CB),
      read("traits", "races", "konatsian", "battle-tension.dbu").replace(/\r/g, "").includes("[triggered/ally-defeated, effect 3]\nrequires !defeatedMinion;"),
      read("traits", "factors", "alternate-upbringing", "konatsian-raised.dbu").includes("requires !defeatedMinion;"),
      CH.includes('await actor.update({ "system.life.value": Number(actor.system.life?.min) || 0 }, { dbuSilenced: true });'),

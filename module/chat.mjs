@@ -444,7 +444,8 @@ function applyRequest(request) {
     case "duelHit": return applyDuelHit(request.messageId, request.uuid, request.hit);
     // Marked on the card, apart from the attack itself: its Overwhelm gone, what concluding it charges taken; that its
     // Strike left a Wound Roll to make (runHitAnswers).
-    case "cardMark": return ["overwhelmGone", "woundOwed", "chargesTaken"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
+    case "cardMark": return ["overwhelmGone", "woundOwed", "missedOver", "chargesTaken"].includes(request.key) ? game.messages.get(request.messageId)?.setFlag(SCOPE, request.key, true) : undefined;
+    case "releaseHeldDefeat": return import("./combat.mjs").then(({ releaseFinalChance }) => releaseFinalChance(fromUuidSync(request.actorUuid)));
     case "attackConcluded": {
       const card = game.messages.get(request.messageId);
       const attack = card?.getFlag(SCOPE, ATTACK_FLAG);
@@ -7366,11 +7367,14 @@ function rerollNeed(message, situation) {
     const against = uuid => Number(targetResult(attack, uuid)?.woundBonus) || 0;
     if (situation.uuid !== attack.attackerUuid) return (Number(result.wound?.total) || 0) + against(situation.uuid) + 1;
     const flares = targetResults(attack).filter(entry => Number.isFinite(entry.own?.counterWound?.total)).map(entry => entry.own.counterWound.total - against(entry.uuid));
-    return flares.length ? Math.min(...flares) : null;
+    // Of those that beat it - one it beats already is not what it needs.
+    const standing = flares.filter(total => total > (Number(result.wound?.total) || 0));
+    return flares.length ? Math.min(...(standing.length ? standing : flares)) : null;
   }
   if (situation.uuid === attack.attackerUuid) {
     const answers = targetResults(attack).map(entry => entry.own?.answer?.total).filter(Number.isFinite);
-    return answers.length ? Math.min(...answers) + 1 : null;
+    const standing = answers.filter(total => total >= (Number(result.strike?.total) || 0));
+    return answers.length ? Math.min(...(standing.length ? standing : answers)) + 1 : null;
   }
   return Number(result.strike?.total) || null;
 }
@@ -12402,9 +12406,10 @@ function runHitAnswers(message, attack) {
   // Turned aside before its Wound Roll was confirmed (Float Mirror, Law-Defying, a Reroll): one was owed, and is not any more. While its
   // attacker may still Strike again, not yet: what lasts for the attack is that Strike's too - as the turn passes, then (concludeLeft).
   if (!attack.woundHeld) {
-    // Out of a Combat no turn passes: at once.
-    if (turnedAside(message, attack) && (!game.combat?.started
-      || !strikeAgainOffers(message, attack, fromUuidSync(attack.attackerUuid ?? "")).some(offer => !offer.blocked))) concludeTurned(message, attack);
+    // Out of a Combat no turn passes: at once. Nor of one that missed from the first, left here by a client that may not write its maker; nor of
+    // a Frozen Turn's last attack, whose end waits on it.
+    if (turnedAside(message, attack) && (!game.combat?.started || message.getFlag(SCOPE, "missedOver")
+      || frozenTurnOf(fromUuidSync(attack.attackerUuid ?? ""))?.closing || !strikeAgainOpen(message, attack))) concludeTurned(message, attack);
     return;
   }
   // Turned aside by one of them (a won Deflect): no Wound Roll to make, and nothing left to answer.
@@ -12443,9 +12448,16 @@ function runHitAnswers(message, attack) {
   }), 0);
 }
 
+/** Whether its maker may still Strike again at somebody it missed: nobody hit, no Wound Roll made nor confirmed, not deflected. */
+function strikeAgainOpen(message, attack) {
+  const attacker = fromUuidSync(attack?.attackerUuid ?? "");
+  return Boolean(attacker && attack.result && !attack.result.wound && !attack.woundHeld && !owesWound(attack) && !deflection(attack)
+    && strikeAgainOffers(message, attack, attacker).some(offer => !offer.blocked));
+}
+
 /** One that owed a Wound Roll and does not any more, its Wound Roll not confirmed and nothing concluded. */
 function turnedAside(message, attack) {
-  return Boolean(attack?.result && !attack.result.wound && !attack.woundHeld && !attack.concluded && message.getFlag(SCOPE, "woundOwed") && !owesWound(attack));
+  return Boolean(attack?.result && !attack.result.wound && !attack.woundHeld && !attack.concluded && (message.getFlag(SCOPE, "woundOwed") || message.getFlag(SCOPE, "missedOver")) && !owesWound(attack));
 }
 
 /** The turn passed: those turned aside that waited on a Strike again nobody made. */
@@ -12456,7 +12468,7 @@ function concludeLeft() {
   }
 }
 
-/** Or its maker attacks again (use-maneuver.mjs): concluded before that one is declared - what lasted for the one before is not on it. */
+/** Or its maker goes on to another Maneuver (use-maneuver.mjs): concluded before anything of that one - what lasted for the attack is not on it. */
 export async function concludeLeftOf(actor) {
   for (const message of (game.messages?.contents ?? []).slice(-60)) {
     const attack = message.getFlag(SCOPE, ATTACK_FLAG);
@@ -20979,14 +20991,17 @@ export async function frozenTurnAfterManeuver(actor, card) {
 }
 
 /** An attack made in its user's closing Frozen Turn, done: the Frozen Turn with it. */
-/** Whether an attack's Damage is still to be taken by somebody - but `except`: worked out, some, and not applied. */
+/** Whether an attack's Damage is still to be taken by somebody - but `except`: worked out, some, and not applied; by who took it in their place too. */
 function damageToCome(attack, except = "") {
-  return (attack?.result?.targets ?? []).some(entry => (entry.uuid !== except) && !entry.applied && ((Number(entry.damage) || 0) > 0));
+  return (attack?.result?.targets ?? []).some(entry => (entry.uuid !== except) && !entry.applied && ((Number(entry.damage) || 0) > 0))
+    || (attack?.interventions ?? []).some(({ outcome }) => outcome && !outcome.applied && (((Number(outcome.damage) || 0) > 0) || ((Number(outcome.spill?.damage) || 0) > 0)));
 }
 
 /** The Defeat an attack held for whoever made it, begun as it is concluded. */
 async function releaseHeldDefeat(attacker, message) {
   if (!attacker?.isOwner || !message?.id || (attacker.getFlag?.(SCOPE, "finalChance") !== message.id)) return;
+  // On the GM's client, as any Defeat is: what answers it is others' too.
+  if (game.users?.activeGM && (game.users.activeGM !== game.user)) return game.socket.emit(CHANNEL, { type: "releaseHeldDefeat", actorUuid: attacker.uuid });
   await (await import("./combat.mjs")).releaseFinalChance(attacker);
 }
 
@@ -21033,11 +21048,11 @@ async function frozenTurnAfterAttack(attack, message = null) {
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
   if (frozenTurnOf(attacker)?.closing) await endFrozenTurn(attacker);
   await mirrorEnds(attack, message);
-  // With no Damage to come of it - nobody hit and no Strike again (the turn's end then), or its Wound Roll dealing none: its held Defeat now.
-  // Else as the last Damage is taken (applyAttackDamage).
+  // With no Damage to come of it, its held Defeat now - in a Combat, where nobody was hit and no Strike again is open: a Wound Roll that dealt
+  // none may be made again (Re-do Wound), so that waits on the turn's end. Else as the last Damage is taken (applyAttackDamage).
   const now = message?.getFlag?.(SCOPE, ATTACK_FLAG) ?? attack;
-  if (attacker && (now?.result?.wound ? !damageToCome(now)
-    : (!owesWound(attack) && !(game.combat?.started && strikeAgainOffers(message, now, attacker).some(offer => !offer.blocked))))) await releaseHeldDefeat(attacker, message);
+  const over = now?.result?.wound ? (!game.combat?.started && !damageToCome(now)) : (!owesWound(now) && !(game.combat?.started && strikeAgainOpen(message, now)));
+  if (attacker && over) await releaseHeldDefeat(attacker, message);
 }
 
 /**
@@ -35256,6 +35271,8 @@ async function takeOffer(message, actor, offer) {
   // Wound Roll paying for it.
   if (maneuver.absorb) return absorbAttack(message, actor, maneuver);
 
+  // An attack of theirs left waiting on a Strike again: over, now they make another.
+  if (declared && game.combat?.started) await concludeLeftOf(actor);
   return declared
     ? postAttack(actor, target, maneuver, declared, {
         asOutOfSequence: true,
@@ -39144,7 +39161,7 @@ async function resolveAttackWork(message, attack) {
   // Time Freeze: the Frozen Turn's last attack, answered and owing no Wound Roll - done.
   // By a client that may not write its maker (the last to answer it): left to theirs, as one turned aside is (runHitAnswers).
   if (!owesWound({ ...attack, result: { strike, targets: branches, wound: null } }) && (attacker?.isOwner !== false)) await frozenTurnAfterAttack(attack, message);
-  else await requestEdit(message, { type: "cardMark", key: "woundOwed" });
+  else await requestEdit(message, { type: "cardMark", key: owesWound({ ...attack, result: { strike, targets: branches, wound: null } }) ? "woundOwed" : "missedOver" });
   // Trap Attack: its Guard Down, "for the duration of that Attacking Maneuver" - rolled, and gone.
   if ([attack.trapGuardOn ?? []].flat().length) await trapGuardOff(attack);
   // Tornado Attack: an Opponent's attack that missed the one Spinning - their Basic Attack back, offered.
@@ -45706,6 +45723,9 @@ async function applyInterventionDamage(message, attack, entry) {
           : line)
     }
   });
+  const held = fromUuidSync(attack.attackerUuid ?? "");
+  const rest = { ...attack, interventions: interventions(attack).filter(line => (line.uuid !== entry.uuid) || (line.allyUuid !== entry.allyUuid)) };
+  if (held && !damageToCome(rest)) await releaseHeldDefeat(held, message);
 }
 
 // --- Moments the table has to answer ------------------------------------------
@@ -48813,9 +48833,8 @@ function renderAttack(message, html) {
   // The attacker's Reroll, Homing, Focused Strike, Majin Mishaps, a Critical Strike: the Wound window's "Strike again" (the user's,
   // 2026-12-10). With no one hit there is no Wound to roll: a gold "Strike again" opens it for them alone.
   // Not of one turned aside after its Wound Roll was confirmed: it is over.
-  if (!result.wound && !owesWound(attack) && !attack.woundHeld && !deflection(attack)) {
-    const attacker = fromUuidSync(attack.attackerUuid);
-    if (attacker?.isOwner && strikeAgainOffers(message, attack, attacker).some(offer => !offer.blocked)) {
+  if (fromUuidSync(attack.attackerUuid)?.isOwner && strikeAgainOpen(message, attack)) {
+    {
       const again = document.createElement("button");
       again.type = "button";
       again.className = "dbu-clash-button dbu-reroll-button";

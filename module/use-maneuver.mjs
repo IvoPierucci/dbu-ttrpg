@@ -6582,8 +6582,6 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     ui.notifications.warn(notNow);
     return false;
   }
-  // An attack of theirs turned aside, left waiting on a Strike again: over, now they declare another - what lasted for it is not on this one.
-  if (maneuver?.attacking && game.combat?.started) await (await import("./chat.mjs")).concludeLeftOf(actor);
   // Priced in Counter Actions though no Counter Maneuver - its file's `counterActionCost: 2` ("you may spend 2 Counter Actions to use ...
   // as an Instant Maneuver"): not used without them.
   const counterPrice = game.combat?.started ? Math.max(0, Number(getTrait(maneuver.id)?.counterActionCost) || 0) : 0;
@@ -6631,6 +6629,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // what it costs, which is every other one.
   let actionsSpent = await askActionsSpent(actor, maneuver);
   if (actionsSpent === null) return false;
+  // An attack of theirs turned aside, left waiting on a Strike again: over, now they go on to another Maneuver - before anything this one puts
+  // on them (Instant Kill's mark, for the attack to come).
+  if (game.combat?.started) await (await import("./chat.mjs")).concludeLeftOf(actor);
   // Quick Sleep: "When using the Combat Recovery Maneuver, reduce the Action Cost by 1" - asked, twice an Encounter.
   if (!outOfSequence && (maneuver.id === "combat-recovery")
     && (actor.system.effects?.slots?.["quickSleep.recovery"] === true)) {

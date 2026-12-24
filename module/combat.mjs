@@ -373,11 +373,18 @@ function looseUses(actor, { encounter = false } = {}) {
     if (!encounter && object(value) && [value.encounter, value.combat, value.combatId].some(each => each !== undefined)) changes[`${path}.round`] = "";
     else Object.assign(changes, unset(path));
   };
+  // Several under one flag, as deep as they go (Rebellion's by Resource and side); an Encounter's bare "none" only where they are known to be uses.
+  const within = (path, value, uses) => {
+    for (const [inner, each] of Object.entries(value)) {
+      if (roundMark(each) || markedBy(each) || (uses && encounterMark(each))) off(`${path}.${inner}`, each);
+      else if (object(each)) within(`${path}.${inner}`, each, uses);
+    }
+  };
   for (const [key, value] of Object.entries(actor.flags?.["dbu-ttrpg"] ?? {})) {
     const path = `flags.dbu-ttrpg.${key}`;
     if (roundMark(value) || encounterMark(value) || markedBy(value)) off(path, value);
     else if (encounter && Array.isArray(value) && value.some(markedBy)) changes[path] = value.filter(each => !markedBy(each));
-    else if (object(value)) for (const [inner, each] of Object.entries(value)) if (roundMark(each) || markedBy(each)) off(`${path}.${inner}`, each);
+    else if (object(value)) within(path, value, key === "desperation");
   }
   return changes;
 }
@@ -1654,39 +1661,8 @@ export function registerDefeatHooks() {
     // adjacent to you" - Honorbound (3) asked first, where an Opponent's attack did it.
     if (now) await (await import("./chat.mjs")).tamagamiDefeat(actor, options.dbuKnockedBy ?? "");
 
-    // Tuffle Superiority (4): "You immediately leave the Surging State that you entered through this effect if your Inferior is
-    // Defeated."
-    if (now) {
-      const { leaveState } = await import("./effects/moments-runtime.mjs");
-      for (const token of (canvas?.tokens?.placeables ?? [])) {
-        const other = token.actor;
-        if (!other || (other.getFlag?.("dbu-ttrpg", "inferiorSurging") !== actor.uuid)) continue;
-        await other.unsetFlag("dbu-ttrpg", "inferiorSurging");
-        if ((Number(other.system?.states?.surging) || 0) > 0) await leaveState(other, "surging");
-      }
-    }
-
-    // An Ally of theirs Defeated: for each of their Allies on the scene, what answers it (Battle Tension's) - a Minion's too, for what
-    // does not except Minions (From the Stars', Tuffle-Raised's); what does asks `defeatedMinion`.
-    if (now) {
-      {
-        const { offerTriggers } = await import("./chat.mjs");
-        const allies = new Map((canvas?.tokens?.placeables ?? [])
-          .filter(token => token.actor && (token.actor.uuid !== actor.uuid) && areAllies(token.actor, actor)
-            && !token.actor.system?.defeated)
-          .map(token => [token.actor.uuid, token.actor]));
-        // Whether it is their first Defeat this Combat Encounter - Need for Revenge (1)'s.
-        const encounter = game.combat?.id ?? "";
-        const defeatedFirst = !encounter || (actor.getFlag?.("dbu-ttrpg", "defeatedEncounter") !== encounter);
-        if (encounter && defeatedFirst) await actor.setFlag("dbu-ttrpg", "defeatedEncounter", encounter);
-        for (const ally of allies.values()) {
-          // And whose Attacking Maneuver did it - Tuffle-Raised (2)'s.
-          const by = { defeatedUuid: actor.uuid, defeatedFirst, knockerUuid: options.dbuKnockedBy ?? "" };
-          await offerTriggers(ally, "ally-defeated", by);
-          await fireMoment(ally, "ally-defeated", by);
-        }
-      }
-    }
+    // Not yet where their Defeat is held till their attack is concluded: told as it begins (releaseFinalChance).
+    if (now && !options.dbuDefeatHeld) await tellDefeat(actor, options.dbuKnockedBy ?? "");
 
     // Defeated by an Opponent's Attacking Maneuver: for its maker, what answers having done it (Lock On's 2nd).
     if (now && options.dbuKnockedBy) {
@@ -1725,6 +1701,37 @@ export function registerDefeatHooks() {
     defeatsRunning.set(actor.uuid, running);
     return running;
   });
+}
+
+/** Somebody Defeated: what others have that answers it. */
+async function tellDefeat(actor, knockedBy = "") {
+  // Tuffle Superiority (4): "You immediately leave the Surging State that you entered through this effect if your Inferior is
+  // Defeated."
+  const { leaveState } = await import("./effects/moments-runtime.mjs");
+  for (const token of (canvas?.tokens?.placeables ?? [])) {
+    const other = token.actor;
+    if (!other || (other.getFlag?.("dbu-ttrpg", "inferiorSurging") !== actor.uuid)) continue;
+    await other.unsetFlag("dbu-ttrpg", "inferiorSurging");
+    if ((Number(other.system?.states?.surging) || 0) > 0) await leaveState(other, "surging");
+  }
+
+  // An Ally of theirs Defeated: for each of their Allies on the scene, what answers it (Battle Tension's) - a Minion's too, for what
+  // does not except Minions (From the Stars', Tuffle-Raised's); what does asks `defeatedMinion`.
+  const { offerTriggers } = await import("./chat.mjs");
+  const allies = new Map((canvas?.tokens?.placeables ?? [])
+    .filter(token => token.actor && (token.actor.uuid !== actor.uuid) && areAllies(token.actor, actor)
+      && !token.actor.system?.defeated)
+    .map(token => [token.actor.uuid, token.actor]));
+  // Whether it is their first Defeat this Combat Encounter - Need for Revenge (1)'s.
+  const encounter = game.combat?.id ?? "";
+  const defeatedFirst = !encounter || (actor.getFlag?.("dbu-ttrpg", "defeatedEncounter") !== encounter);
+  if (encounter && defeatedFirst) await actor.setFlag("dbu-ttrpg", "defeatedEncounter", encounter);
+  for (const ally of allies.values()) {
+    // And whose Attacking Maneuver did it - Tuffle-Raised (2)'s.
+    const by = { defeatedUuid: actor.uuid, defeatedFirst, knockerUuid: knockedBy };
+    await offerTriggers(ally, "ally-defeated", by);
+    await fireMoment(ally, "ally-defeated", by);
+  }
 }
 
 /**
@@ -1800,7 +1807,9 @@ export async function beginDefeat(actor, { silenced = false, final = false, knoc
 export async function releaseFinalChance(actor) {
   if (!actor?.getFlag?.("dbu-ttrpg", "finalChance")) return;
   await actor.unsetFlag("dbu-ttrpg", "finalChance");
-  if (actor.system.defeated) await beginDefeat(actor);
+  if (!actor.system.defeated) return;
+  await tellDefeat(actor);
+  await beginDefeat(actor);
 }
 
 /**
