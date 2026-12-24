@@ -66,6 +66,11 @@ export async function bubbleTakes(target, damage, attacker = null) {
   return { left, said: said.join(" ") };
 }
 
+/** How much of an attack's Damage the Protective Bubbles they are in would take, its maker outside of them. */
+export function bubbleRoom(target, attacker = null) {
+  return bubblesOver(target).filter(bubble => !(attacker && insideBubble(bubble, attacker))).reduce((sum, bubble) => sum + (Number(bubble.blp) || 0), 0);
+}
+
 /** Its Barrier Life Points written, by whoever may (chat.mjs requestActorUpdate); at 0, the Bubble gone. */
 async function setBarrierLife(owner, blp) {
   const { replaceObject } = await import("./conditions.mjs");

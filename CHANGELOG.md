@@ -15,6 +15,18 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Time Prison** and **Dark Saiya Power** (4) ask on any hit, not only on one that deals Damage. **Rubbery Body** (8), Namekian Biology (5) and Genetic
   Focus: Namekians (5) are not offered off an Absolute Attack that missed; **Mimicry of Bestial Resilience** (2) is, to the one it reached. **Spiked**
   is an Opponent's blow alone.
+- **Sleeping** ends as the Character loses Life Points to an attack's Damage, Collision Damage, Damage Over Time or another's effect: it never did.
+- **Deal Damage** is noted as it is pressed, not as it ends: pressed again while it asked something, the Damage was taken twice. So for a Weapon hit
+  in its holder's place, a Buddy and whoever Intervened.
+- A **Called Shot at a piece of Apparel** halves the Damage as it is worked out: the card and the window say the half, and what lowers it lowers that.
+- **Delayed**: a player can take the hit of a Technique that is not theirs; nothing is asked nor spent till it is detonated; whoever Intervened has the
+  Imminent. Attack Absorption's Ki is not had again as it is detonated.
+- **Terrain Slam** makes its Might Clash on a miss too. The Elemental Profiles' Condition for a Health Threshold and **Lasting Wounds** are an Opponent's
+  alone. A Throw that won its Duel deals no Collision Damage.
+- **Crazed Battle Lust** (4), Superior Pain, Superior Power (3), Low Dilution, This Will Change Everything (4) and True God of Survival (5) answer an
+  Ally's attack too, as they say.
+- **Pain Resistant** (2) also stops the Poisoned and Staggering Weapons, the Elemental Profiles and Prismatic Light.
+- Narrative Stamina is not spent on Damage a Protective Bubble took.
 
 ## 0.3.78
 

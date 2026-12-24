@@ -22,7 +22,7 @@ text: >
 surgency += min(3, floor((battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) / 4)) * 1(T);
 
 # (3) Hit by an Attacking Maneuver - Damage taken or not: Ki Points 1/4 (rounded up) of your Surgency.
-[triggered/opponent-damage, effect 3]
+[triggered/damage-by-attack, effect 3]
 requires !hitUncounted;
 ki.value += ceil(surgency / 4);
 

@@ -1209,7 +1209,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
      C.includes('takenBox.querySelectorAll("input").forEach(input => { input.disabled = !damage; if (!damage) input.checked = false; });'),
      C.includes('if (noneBox) noneBox.hidden = Boolean(damage);'),
      C.includes("if (offersAnswered.moments.has(String(moment).split(/[(/]/)[0])) return;"),
-     C.includes("const settledDamage = (damageOverride !== null) ? damageOverride : (atApparel ? Math.floor(own.damage / 2) : own.damage);")],
+     C.includes("const settledDamage = (damageOverride !== null) ? damageOverride : ((atApparel && !own.apparelHalved) ? Math.floor(own.damage / 2) : own.damage);")],
     [true, true, true, true, true, true]);
 }
 

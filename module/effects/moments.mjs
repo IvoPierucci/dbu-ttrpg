@@ -236,6 +236,9 @@ const TABLE = [
   { key: "opponent-damage", label: "An Opponent's Attacking Maneuver deals you Damage", provides: [],
     doc: "Fired for whoever an Opponent's Attacking Maneuver dealt Damage to, once it is applied (chat.mjs applyAttackDamage) - "
        + "Energy of Revenge's. What is the player's is asked in a window first." },
+  { key: "damage-by-attack", label: "You receive Damage from an Attacking Maneuver, anyone's", provides: [],
+    doc: "Fired for whoever an Attacking Maneuver dealt Damage to, an Ally's too, once it is applied (chat.mjs applyAttackDamage) - Crazed Battle Lust's. "
+       + "\"From an Opponent's Attacking Maneuver\" is opponent-damage. What is the player's is asked in Deal Damage's window." },
   { key: "attack-damage", label: "An Attacking Maneuver deals you Damage", provides: [],
     doc: "Fired for whoever an Attacking Maneuver dealt Damage to, whoever made it, once it is applied and its Health Threshold crossed "
        + "(chat.mjs applyAttackDamage) - Pride of Sadala's. Ticked in Deal Damage, its `requires` read for the Life Points the Damage leaves." },
@@ -463,7 +466,9 @@ const TABLE = [
        + "Intervene is not a miss on the first target - the target changed." },
   { key: "being-hit", label: "An attack connects on you", provides: [CTX.ATTACK, CTX.ATTACKER] },
   { key: "before-wound", label: "Before the Wound Roll", provides: [CTX.ATTACK, CTX.CATEGORY] },
-  { key: "damage-applied", label: "Damage is dealt", provides: [CTX.DAMAGE, CTX.ATTACKER] },
+  { key: "damage-applied", label: "Your Life Points are reduced by Damage, or by another's effect", provides: [CTX.DAMAGE, CTX.ATTACKER],
+    doc: "Fired for whoever loses Life Points to an attack's Damage, Collision Damage, Damage Over Time, Poisoned, Compelled or another's effect - "
+       + "never of their own doing (chat.mjs lifeTaken) - Sleeping's end." },
   { key: "end-of-turn", label: "Your turn ends", provides: [],
     doc: "The other edge of the same turn, and it fires on a skipped turn too." },
   { key: "steadfast-check", label: "You make a Steadfast Check", provides: [CTX.RESULT] },

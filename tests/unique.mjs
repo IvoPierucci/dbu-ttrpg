@@ -890,7 +890,7 @@ const check = (label, actual, expected) => {
      ["racialLifeModifier += 4;", "soakValue.perThreshold += 1(T);", "wound += power.stacks * 1(T);"].every(text => tm.script.includes(text)),
      run("lethal"), run("direct"), run("standard"),
      CH.includes("- (attack.diluted ?? []).filter(each => each.uuid === entry.uuid).reduce((sum, each) => sum + (Number(each.steps) || 0), 0);"),
-     [low.optionOf, compile(low.script).errors.length, /\[triggered\/opponent-damage, 1\/round, effect 5\]/.test(low.script)],
+     [low.optionOf, compile(low.script).errors.length, /\[triggered\/damage-by-attack, 1\/round, effect 5\]/.test(low.script)],
      [high.optionOf, compile(high.script).errors.length, high.script.includes("meleeRange.stretch -= 3;"), high.script.includes("wound.signature += 2(T);")]],
     [["Majin", 1], ["diluted-majin", "body", "primary", 1, 0], true,
      ["Traces of Majin - 8 Ki", "Traces of Majin - 16 Ki"], ["Traces of Majin - 8 Ki"], [], true,
@@ -1462,10 +1462,10 @@ const check = (label, actual, expected) => {
   check("Allies, eighth sweep: an Ally caught by a Technique gains no Penetration or Pinpoint Precision Broken, no Condition, Sustained DOT, Express Ticket, Terrain Slam, Deadly Drop, Weather Calling or Transformation Flare, no Delayed hold, no Knockback or Staggering Attack Clash, no Staggering Weapon's Prone, no Trick Attack Clash; Fake Out still at every target",
     [cut("techniqueOnHit").includes("if (!tech || !areOpponents(target, attacker)) return [];"),
      cut("techniqueAfterDamage").includes("const landed = own.hit && !isAbsoluteMiss(own) && areOpponents(target, attacker);"),
-     cut("techniqueAfterDamage").includes('if (has("terrain-slam") && areOpponents(target, attacker)) {'),
+     cut("terrainSlam").includes('.includes("terrain-slam") || !areOpponents(target, attacker)) return;'),
      CH.includes("const foe = attacker && areOpponents(target, attacker);") && CH.includes("if (foe && staggers(attack)) await openStagger"),
      CH.includes("if (striker && areOpponents(target, striker)) {"),
-     cut("applyAttackDamage").includes('&& areOpponents(target, fromUuidSync(attack.attackerUuid ?? ""))) {'),
+     cut("delayedHold").includes("&& attacker && target && areOpponents(target, attacker));"),
      UM.includes('if (list.includes("trick-attack") && areOpponents(target, actor) && !skip.has(`trick-attack:${target.uuid}`)) {') && UM.includes('    if (list.includes("fake-out") && !skip.has(`fake-out:${target.uuid}`)) {')],
     [true, true, true, true, true, true, true]);
 }

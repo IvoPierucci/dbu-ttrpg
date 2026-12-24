@@ -359,7 +359,7 @@ const dark = PROFILES.elementalDark;
     [apply.includes("DBUCharacterData.thresholdKey(floor, target.system.life.max, typicalMinion(target)))"),
      apply.includes("DBUCharacterData.thresholdKey(target.system.life.value,")], [true, true]);
   check("the Threshold's Condition only for a Threshold crossed, to the end of their next turn",
-    apply.includes("const onThreshold = PROFILES[id]?.onThreshold;\n      if (onThreshold && knockedThrough) {")
+    apply.includes("const onThreshold = PROFILES[id]?.onThreshold;\n      // \"If you knock an Opponent through a Health Threshold\".\n      if (onThreshold && knockedFor && areOpponents(attacker, target)) {")
       && apply.includes('onThreshold.stacks, onThreshold.untimed ? null : "end", PROFILES[id].label);'),
     true);
 

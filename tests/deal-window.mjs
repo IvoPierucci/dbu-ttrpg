@@ -88,7 +88,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   const files = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(each => each.isDirectory() ? files(path.join(dir, each.name)) : each.name.endsWith(".dbu") ? [path.join(dir, each.name)] : []);
   for (const file of files(root)) {
     const [text, script = ""] = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n").split(/\n---+\n/);
-    for (const [, moment, effect, body] of script.matchAll(/^\[triggered\/(hit-unharmed|hit-not-knocked|hit-below-soak|heavy-hit|opponent-damage)[^\]]*?(?:effect (\d+))?\]\n([^[]*)/gm)) {
+    for (const [, moment, effect, body] of script.matchAll(/^\[triggered\/(hit-unharmed|hit-not-knocked|hit-below-soak|heavy-hit|opponent-damage|damage-by-attack)[^\]]*?(?:effect (\d+))?\]\n([^[]*)/gm)) {
       const said = text.split("\n").find(row => effect && row.includes(`(${effect})-[`)) ?? text;
       const hit = /If you (are|get) hit/.test(said) || (/dangerous-counter/.test(file) && (effect === "4"));
       seen[hit ? "hit" : "not"]++;
@@ -112,6 +112,30 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   check("left out of the attack by a write beside theirs, still dealt; nobody else; none noted, the attack itself",
     JSON.stringify([seen.result.targets, seen.interventions[0].outcome.applied, attackOn(card(attack, undefined)) === attack, attackOn(card(undefined, {}))])
     === JSON.stringify([[{ uuid: "Actor.a", damage: 4, applied: true }, { uuid: "Actor.b", damage: 9 }], true, true, null]));
+}
+// Claimed first, taken once; what is not Damage now is not asked for; what an attack's Damage, or another's effect, takes off the Life Points is told.
+{
+  const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2).replace("export ", ""); };
+  const deal = cut("async function applyAttackDamage(");
+  check("noted on the card before anything of it is done", deal.indexOf("await claimDealt(message, target.uuid, lineMarks)") > 0
+    && ["setCondition(target, \"guard-down\", 0)", "bubbleTakes(", "studiedShield(", '"system.life.value": lifeAfter'].every(each => deal.indexOf(each) > deal.indexOf("await claimDealt(")));
+  const run = new Function("console", "ui", `const TAKING = new Set();\n${cut("async function takingOnce(")}\nreturn takingOnce;`)({ error: () => null }, { notifications: { error: () => null } });
+  let done = 0; const slow = () => new Promise(end => setTimeout(() => { done++; end(true); }, 5));
+  await Promise.all([run({ id: "m" }, "A", slow), run({ id: "m" }, "A", slow), run({ id: "m" }, "B", slow)]);
+  await run({ id: "m" }, "A", async () => { throw new Error("no"); }); await run({ id: "m" }, "A", slow);
+  check("two presses at once, taken once; another's own; again after one that failed", done === 3);
+  const held = new Function("fromUuidSync", "isAbsoluteMiss", "areOpponents", `${cut("function delayedHold(")}\nreturn delayedHold;`)(() => ({ side: "a" }), own => Boolean(own?.absolute) && !own.hit, (a, b) => a.side !== b.side);
+  const late = { technique: { features: ["delayed"] } }, foe = { side: "b" };
+  check("Delayed holds an Opponent it hit: not a miss, an Ally, nor as it is detonated", JSON.stringify([held(late, { hit: true }, foe), held(late, { hit: false, absolute: true }, foe),
+    held(late, { hit: true }, { side: "a" }), held({ ...late, detonation: true }, { hit: true }, foe), held({}, { hit: true }, foe)]) === "[true,false,false,false,false]");
+  check("nothing spent on a Damage Delayed holds, or a Protective Bubble takes whole; the Stamina gone only as it is taken",
+    cut("export async function damageAnswers(").includes("if (delayedHold(attack, line, target)) return { damage: rolled, workedDamage: worked };")
+    && cut("export function dealDamageChoices(").includes("if (attack && (delayedHold(attack, own, target) ||") && !cut("async function takeAsChosen(").includes("narrativeStamina.value"));
+  check("Sleeping's end told: an attack's Damage, who stepped in, their Ally's excess, any other's effect - not one's own",
+    [deal, cut("async function interventionDealt(")].every(each => each.includes("await lifeTaken(")) && cut("export async function reduceLifePoints(").includes("if (!own) await lifeTaken(target, taken);")
+    && cut("async function lifeTaken(").includes('answerFor(target, "damage-applied"'));
+  check("Terrain Slam at those it missed as the attack is concluded, once each", cut("async function frozenTurnAfterAttack(").includes("if (line.shieldedBy || !(line.hit || isAbsoluteMiss(line))) await terrainSlam(")
+    && cut("async function terrainSlam(").includes('?.[dealtKey(target.uuid)]) return;'));
 }
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

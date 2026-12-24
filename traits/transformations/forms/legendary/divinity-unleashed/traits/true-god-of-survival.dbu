@@ -30,7 +30,7 @@ if (!belowThreshold("injured")) {
     soakValue += 2(T);
 }
 # (5) Hit and Damaged by an Opponent's attack, once a Round: Life Points equal to your Insight Modifier.
-[triggered/opponent-damage, 1/round, effect 5]
+[triggered/damage-by-attack, 1/round, effect 5]
 requires !hitUncounted;
 life.value += insight.mod;
 

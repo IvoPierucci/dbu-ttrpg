@@ -6183,7 +6183,7 @@ allow counter.free;`).program.blocks[0].requires;
       [100, 50, 25, 10].map(value => Data.nextThresholdLine(value, 100)).concat([100, 25].map(value => Data.nextThresholdLine(value, 100, true)), Data.nextThresholdLine(107, 107)), [50, 25, 10, null, 25, null, 53]);
     check("wired: after the Damage and its Threshold, whoever made it; let go where the Damage came to leave them elsewhere; the Clash's bonus on its hover",
       [CHT.includes('if ((damage > 0) && struck && !target.system.defeated) await answerFor(target, "attack-damage", { attackerUuid: attack.attackerUuid ?? "" });'),
-       CHT.includes("const over = (chosen.left ?? []).filter(id => (target.system.armedTalents ?? []).includes(id));"),
+       CHT.includes("const over = [...(chosen.left ?? []), ...(chosen.after ?? [])].filter(id => (target.system.armedTalents ?? []).includes(id));"),
        CHT.includes("const pride = await lostSaveWon(clash, challenger, defender,"),
        fs.readFileSync(path.join(ROOT, "module", "breakdown.mjs"), "utf8").includes("add(`clash.otherOpenedSave.${key}`"), TRAIT.script.includes("lifeBelowNextThreshold(injured, knocked);")],
       [true, true, true, true, true]);

@@ -187,7 +187,7 @@ const ITEM = read("module", "data", "item-maneuver.mjs");
   const hook = CHAT.slice(CHAT.indexOf("// The Throw Maneuver: \"If you hit another Character"),
     CHAT.indexOf("await landThrown(attack, attacker, target);"));
   check("on a hit - not a miss, not an Absolute Attack's - and on the one it was thrown at alone",
-    [hook.includes("attack.thrown && own.hit && !isAbsoluteMiss(own)"),
+    [hook.includes("attack.thrown && hits"),
      hook.includes("(target.uuid === attack.targetUuid)")], [true, true]);
 
   const from = CHAT.indexOf("async function landThrown(");

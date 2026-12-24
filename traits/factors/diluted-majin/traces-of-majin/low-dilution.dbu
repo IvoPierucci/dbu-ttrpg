@@ -10,5 +10,5 @@ text: >
 ---
 
 # Damage from an Opponent's attack, once a Round. Automatic by default, its Triggered/Automatic button.
-[triggered/opponent-damage, 1/round, effect 5]
+[triggered/damage-by-attack, 1/round, effect 5]
 life.value += surgency;

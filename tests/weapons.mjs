@@ -443,8 +443,8 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
   const USE = read("module", "use-maneuver.mjs");
   check("the attack reads them: Long Range, Staggering, Lasting Wounds, reach, High-Tech",
     [CHAT.includes("- (atLongRange(attacker, target) ? (Number(weapon.longRangeStrike) || 0) : 0)"),
-     CHAT.includes("if (attack.weapon?.staggering && knockedThrough) {"),
-     CHAT.includes("if (attacker && attack.weapon?.lastingWounds) await leaveLastingWound(attack, attacker, target);"),
+     CHAT.includes("if (attack.weapon?.staggering && knockedFor) {"),
+     CHAT.includes("if (foe && attack.weapon?.lastingWounds) await leaveLastingWound(attack, attacker, target);"),
      USE.includes("const unbounded = declared?.weapon?.wholeBattlefield || declared?.weapon?.telekinetic;"),
      USE.includes("if (declared.weapon?.scholarshipDamage) {")], [true, true, true, true, true]);
 }
@@ -528,7 +528,7 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
   check("the Weapon takes the blow, and its holder nothing",
     [CHAT.includes("const struck = struckWeapon(attack, uuid, own);"),
      CHAT.includes("damage: 0, weaponHit: landed ?? { itemId: struck.itemId, name: struck.name, damage: 0 } });"),
-     CHAT.includes("button.addEventListener(\"click\", () => applyWeaponHit(message, target, attack));")], [true, true, true]);
+     CHAT.includes("button.addEventListener(\"click\", () => takingOnce(message, target.uuid, () => applyWeaponHit(message, target, attack)));")], [true, true, true]);
   check("Block: hit, having only Dodged, a Shield in hand and a Counter Action",
     [CHAT.includes('if (!reachedBy(attack, own) || own.block || ((own.defense ?? "dodge") !== "dodge")) continue;'),
      CHAT.includes('if ((game.combat?.started && (actionsWithin(target, "counter") < 1)) || timeFrozen(target)) continue;'),
@@ -794,7 +794,7 @@ const QUALITIES = traitsOfKind("crafting", "weapon-qualities");
   const COMBAT = read("module", "combat.mjs");
   const SHEET = read("module", "sheets", "actor-character-sheet.mjs");
   check("Poisoned off a Health Threshold with it; clean at the Encounter's end; an Action and a Drop",
-    [CHAT.includes('if (attack.weapon?.poisoned && knockedThrough) {'),
+    [CHAT.includes('if (attack.weapon?.poisoned && knockedFor) {'),
      COMBAT.includes('({ _id: item.id, "system.crafted.poisoned": false })));'),
      SHEET.includes('await vial.update({ "system.charges": vial.system.charges - 1 });')], [true, true, true]);
 }

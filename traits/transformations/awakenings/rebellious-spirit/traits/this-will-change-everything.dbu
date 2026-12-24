@@ -50,7 +50,7 @@ allow maneuver.guerilla-combat;
 # Clash came of their Special Maneuver or Unique Ability is the player's to say - the Clash's card does not carry it, and a Triggered effect is
 # theirs to take or not. "Only 1 stack if you lose multiple Clashes for the effects of an Opponent's Special Maneuver/Unique Ability": the
 # table's (each Clash lost is offered on its own).
-[triggered/opponent-damage, effect 4]
+[triggered/damage-by-attack, effect 4]
 rebellion.stacks += 1;
 
 [triggered/clash-lose, effect 4]

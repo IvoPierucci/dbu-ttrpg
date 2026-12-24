@@ -1257,10 +1257,10 @@ function given(id, { equipped = true, storedIn = "" } = {}) {
   const writes = [];
   const broke = [];
   const reduce = new Function("DBUCharacterData", "requestActorUpdate", "ChatMessage", "Handlebars",
-    "sayApparelBreak", `${source(CHAT, "reduceLifePoints")}\nreturn reduceLifePoints;`)(
+    "sayApparelBreak", "lifeTaken", `${source(CHAT, "reduceLifePoints")}\nreturn reduceLifePoints;`)(
       DBUCharacterData, async (actor, changes) => writes.push(changes),
       { create: async () => null, getSpeaker: () => ({}) }, { escapeExpression: String },
-      async target => broke.push(target));
+      async target => broke.push(target), async () => null);
   const max = 300;
   const key = value => DBUCharacterData.thresholdKey(value, max);
   let crossing = null;

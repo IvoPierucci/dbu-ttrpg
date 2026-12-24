@@ -31,7 +31,7 @@ steadfast.dice += min(2, floor(max(0, battlebornstrike.stacks + battleborndodge.
 surgency += min(2, floor(max(0, battlebornstrike.stacks + battleborndodge.stacks + battlebornwound.stacks) / 3)) * 1(T);
 
 # (4) Hit by an Attacking Maneuver - Damage taken or not: Ki Points 1/4 of your Surgency, rounded up.
-[triggered/opponent-damage, effect 4]
+[triggered/damage-by-attack, effect 4]
 requires !hitUncounted;
 ki.value += ceil(surgency / 4);
 
