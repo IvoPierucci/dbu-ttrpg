@@ -187,7 +187,7 @@ Special Maneuver.
 - **"Instead of gaining a stack of X as a Temporary Awakening, enter the Y State until the end of your next turn":**
   `temporaryInstead: <awakening id> = <state>` (On the Brink). What answers a Temporary Awakening: the Moment `temporary-awakening/<id>`.
 - **"After taking Damage from an Attacking Maneuver"**, whoever made it: the Moment `attack-damage` (`opponent-damage` is an Opponent's
-  alone). Its `requires` is read for the Life Points the Damage leaves: `lifeOverNextThreshold <= 5(bT)`.
+  alone; `damage-by-attack`, anyone's, for what does not look at the Life Points left). Its `requires` is read for the Life Points the Damage leaves: `lifeOverNextThreshold <= 5(bT)`.
 - **Your Favored Technique** (`module/favored.mjs`): an effect of it asks `countsAsFavored` (a Technique with Technique Variant counts too);
   one that changes its Advantages, or reads its TP Cost, `isFavoredTechnique`. Slots: `favoredTechnique.strike`, `.wound`,
   `.chargeCategory`... "Select an Advantage ... apply it to your Favored Technique" on any Trait: `choose: favoredAdvantage`.

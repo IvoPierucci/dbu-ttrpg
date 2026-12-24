@@ -1701,7 +1701,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
        CH.includes("if (element.querySelector('input[name=\"before\"]:checked, input[name=\"incorporeal\"]:checked')) return { damage: 0, cancelled: true };"),
        CH.includes("if (element.querySelector('input[name=\"overkill\"]:checked')) damage = Math.floor(damage / 2);"),
        !CH.includes('name="goblin"'),
-       (CH.match(/await claimDealt\(message, target\.uuid, lineMarks\)/g) ?? []).length],
+       (CH.match(/await claimDealt\(message, target\.uuid, \{ \.\.\.lineMarks, dealing: true \}\)/g) ?? []).length],
       [false, true, true, true, 1]);
     check("Goblin dealt: their Life to its least as a reduction, not Damage (no Damage answers, nor halved); its Deal Damage button kept at 0 Damage",
       [CH.includes("  if (own.goblinDropped) {\n    const least = Number(target.system.life?.min) || 0;"),

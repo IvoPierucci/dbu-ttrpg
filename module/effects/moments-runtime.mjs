@@ -428,6 +428,10 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   const by = ((slots["life.asKnocked"] === true) && Number.isFinite(updates["system.life.value"]))
     ? await (await import("../chat.mjs")).knockedAsOnce(actor, updates["system.life.value"]) : "";
   if (!foundry.utils.isEmpty(updates)) await actor.update(updates, { ...((kiPrice > 0) ? { dbuNoStamina: true } : {}), ...(by ? { dbuKnockedAs: by } : {}) });
+  // Life Points a Combat Condition takes - Poisoned's, Compelled's: ends Sleeping (chat.mjs lifeTaken). What a Trait of theirs costs them does not.
+  const sapped = (Number.isFinite(updates["system.life.value"]) ? slots["life.value"]?.parts ?? [] : [])
+    .filter(part => (Number(part.value) < 0) && /^condition:/.test(part.sourceId ?? "")).reduce((sum, part) => sum - Number(part.value), 0);
+  if (sapped > 0) await (await import("../chat.mjs")).lifeTaken(actor, sapped);
   if (gained.length) await stacksGained(actor, gained, counts);
   if (spentAdaptation) await (await import("../chat.mjs")).answerFor(actor, "adaptation-spent", { spent: spentAdaptation });
   if (spentOverwhelm) await (await import("../chat.mjs")).answerFor(actor, "overwhelm-spent", { spent: spentOverwhelm });

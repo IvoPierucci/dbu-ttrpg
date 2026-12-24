@@ -289,7 +289,7 @@ function makeDoc(uuid, source, parent = null) {
      CHAT.includes("await withoutJournal(() => settleWinEffects(message, clash));"),
      CHAT.includes("...grappleTurned(clash, result), ...winEffectsTurned(clash, result),\n    ...clashTurned(clash, result) } });"),
      // The relays note what they send while a Clash settles here; the play-back goes through them.
-     CHAT.includes("  noteRelayed(actor, changes);\n") && CHAT.includes("changes: deletionsAsKeys(relayedChanges(actor, changes)) });"),
+     CHAT.includes("  noteRelayed(actor, changes);\n") && CHAT.includes("changes: deletionsAsKeys(relayedChanges(actor, changes)),"),
      CHAT.includes("  noteRelayedDelete(actor.items?.get?.(itemId));"), CHAT.includes("  noteRelayedCreate(actor);"),
      CHAT.includes("update: (doc, changes) => ((doc.documentName === \"Item\") ? requestItemUpdate(doc, changes)\n        : doc.isOwner ? doc.update(changes, { dbuUndone: true }) : requestActorUpdate(doc, changes)),"),
      CHAT.includes("create: (parent, data) => requestCreateItem(parent, data, { keepId: true }),"),

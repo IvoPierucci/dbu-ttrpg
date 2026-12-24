@@ -309,7 +309,7 @@ check("only the chosen Ally is shielded",
       .test(CHAT), true);
   // The Ally may well be somebody else's character, so their Life goes through the relay.
   check("and the Ally's Life is written through the relay",
-    /requestActorUpdate\(ally, \{\s*\n\s*"system\.life\.value"/.test(CHAT), true);
+    CHAT.includes("if (ally) await struckInstead(message, attack, ally, excess);") && CHAT.includes('await requestActorUpdate(who, { "system.life.value": floor,'), true);
 }
 
 // --- Paying for it ----------------------------------------------------------------------

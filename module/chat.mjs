@@ -343,7 +343,7 @@ function applyRequest(request) {
     case "heroSwitch": return heroSwitchGM(request.heroUuid, request.avatarUuid);
     case "armsHit": return game.messages.get(request.messageId)
       ?.setFlag(SCOPE, ARMS_HIT_FLAG, request.offer);
-    case "actor": return applyActorUpdate(request.actorUuid, request.changes);
+    case "actor": return applyActorUpdate(request.actorUuid, request.changes, request.options);
     case "makeMinion": return import("./minion-make.mjs").then(made => made.makeMinion(fromUuidSync(request.masterUuid ?? ""), request.options ?? {}));
     case "createItem": return fromUuidSync(request.actorUuid)
       ?.createEmbeddedDocuments("Item", [request.data], request.options ?? {});
@@ -542,10 +542,10 @@ async function applyOfferTaken(messageId, actorUuid) {
   await message.setFlag(SCOPE, OOS_TAKEN_FLAG, [...new Set([...taken, actorUuid])]);
 }
 
-async function applyActorUpdate(actorUuid, changes) {
+async function applyActorUpdate(actorUuid, changes, options = {}) {
   const actor = fromUuidSync(actorUuid);
   // Its deletions sent as keys - the operator is no JSON - made the operator again here (deletions.mjs).
-  return actor?.update(deletionsAsOperators(changes));
+  return actor?.update(deletionsAsOperators(changes), options);
 }
 
 /**
@@ -662,14 +662,15 @@ export async function requestZone(zone) {
   return true;
 }
 
-export function requestActorUpdate(actor, changes) {
-  if (actor.isOwner) return actor.update(changes);
+export function requestActorUpdate(actor, changes, options = {}) {
+  if (actor.isOwner) return actor.update(changes, options);
   if (!game.users.activeGM) return;
   // A Clash being settled here: noted in its journal, as this client's own change would be (clash-journal.mjs).
   noteRelayed(actor, changes);
   // A whole object (a forced replacement) sent as what changes in it: written from this client's copy, it would undo what was relayed a
   // moment before and is not back yet (relayedChanges).
-  game.socket.emit(CHANNEL, { type: "actor", actorUuid: actor.uuid, changes: deletionsAsKeys(relayedChanges(actor, changes)) });
+  game.socket.emit(CHANNEL, { type: "actor", actorUuid: actor.uuid, changes: deletionsAsKeys(relayedChanges(actor, changes)),
+    ...(Object.keys(options).length ? { options } : {}) });
 }
 
 /** Change an Item, whoever owns it - a Clash's journal played back on a client that does not (applyClash). */
@@ -859,10 +860,22 @@ function delayedHold(attack, own, target, attacker = fromUuidSync(attack?.attack
 }
 
 /**
+ * Whom its maker's last Maneuver hit, any Attacking Maneuver's: Lead Up's "you must hit an Opponent with an Attacking Maneuver of your selected Profile as
+ * your last Maneuver", Explosive Performance's. Not a Duel's loser (Hitting in Duels).
+ */
+async function lastHit(message, attack, own, target) {
+  const maker = fromUuidSync(attack?.attackerUuid ?? "");
+  if (!maker || !own?.hit || isAbsoluteMiss(own) || (attack.duelLosers ?? []).includes(target.uuid) || !areOpponents(target, maker)) return;
+  const last = maker.system?.lastManeuver;
+  if (!last || (last.messageId !== message?.id) || (last.hit ?? []).includes(target.uuid)) return;
+  await requestActorUpdate(maker, { "system.lastManeuver.hit": [...(last.hit ?? []), target.uuid] });
+}
+
+/**
  * Life Points taken off somebody, by an attack's Damage or another's effect - Collision Damage, Damage Over Time, Poisoned, Compelled; never of their own
  * doing: the `damage-applied` Moment, which ends Sleeping.
  */
-async function lifeTaken(target, taken, attackerUuid = "") {
+export async function lifeTaken(target, taken, attackerUuid = "") {
   if (!target || !(taken > 0)) return;
   await answerFor(target, "damage-applied", { damage: taken, attackerUuid });
 }
@@ -5024,10 +5037,7 @@ async function settleGrapple(message, clash) {
       [{ value: "life", label: `Their Life Points - ${might} (your Might)` }, { value: "launch", label: "The Launch Maneuver, out of sequence" },
         { value: "none", label: "Neither" }]);
     if (how === "life") {
-      const left = (Number(grappled.system.life?.value) || 0) - might;
-      await requestActorUpdate(grappled, { "system.life.value": grappled.system.effects?.slots?.["life.allowNegative"] ? left
-        : Math.max(Math.min(0, Number(grappled.system.life?.min) || 0), left) });
-      return settledNote(message, `Grippy Grabbers: ${grappled.name} loses ${might} Life Points.`);
+      return reduceLifePoints(grappled, might, { reason: "Grippy Grabbers" });
     }
     if (how === "launch") {
       requestEdit(message, { type: "offer", offer: { actorUuid: grappler.uuid, actorName: grappler.name, maneuverId: "launch",
@@ -18059,7 +18069,7 @@ export async function postShock(actor, maneuver, shock) {
   // Controlled Shock: "If you knock yourself through a Health Threshold through the use of the Holstein Shock Unique
   // Ability, do not apply Reduced Momentum."
   const controlled = unique ? boughtTraits(unique, getTrait).some(trait => trait.controlledShock === true) : false;
-  await reduceLifePoints(actor, total, { reason: maneuver.name, own: !controlled });
+  await reduceLifePoints(actor, total, { reason: maneuver.name, own: true, momentum: !controlled });
   if (ki) {
     const now = actor.system.ki;
     await actor.update({ "system.ki.value": Math.min(now.ceiling ?? now.max, now.value + ki) });
@@ -18670,6 +18680,7 @@ async function divineFlexBack(actor, attacker, name) {
     content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${name}: ${attacker.name} loses Life Points equal to ${actor.name}'s Soak Value.`)}</div>` });
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), whisper: whisperTo(actor),
     content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${name}: ${soak} Life Points.`)}</div>` });
+  await lifeTaken(attacker, soak);
 }
 
 /** The Basic Attack, rolled: missed, nothing to cancel by; hit, settled once its Damage is applied. */
@@ -21175,7 +21186,7 @@ export async function frozenTurnAfterManeuver(actor, card) {
 /** An attack made in its user's closing Frozen Turn, done: the Frozen Turn with it. */
 /** Whether an attack's Damage is still to be taken by somebody - but `except`: worked out, some, and not applied; by who took it in their place too. */
 function damageToCome(attack, except = "") {
-  return (attack?.result?.targets ?? []).some(entry => (entry.uuid !== except) && !entry.applied && ((Number(entry.damage) || 0) > 0))
+  return (attack?.result?.targets ?? []).some(entry => (entry.uuid !== except) && (!entry.applied || entry.dealing) && ((Number(entry.damage) || 0) > 0))
     || (attack?.interventions ?? []).some(({ outcome }) => outcome && !outcome.applied && (((Number(outcome.damage) || 0) > 0) || ((Number(outcome.spill?.damage) || 0) > 0)));
 }
 
@@ -21239,10 +21250,10 @@ async function frozenTurnAfterAttack(attack, message = null, { marked = false, l
   // With no Damage to come of it, its held Defeat now - in a Combat, where nobody was hit and no Strike again is open: a Wound Roll that dealt
   // none may be made again (Re-do Wound), so that waits on the turn's end. Else as the last Damage is taken (applyAttackDamage).
   const now = message?.getFlag?.(SCOPE, ATTACK_FLAG) ?? attack;
-  // Terrain Slam's Clash at those it missed, or an Ally stood in front of; the others' as their Damage is dealt.
+  // Terrain Slam's Clash at those it missed, or an Ally, a Weapon or a Buddy took it for; the others' as their Damage is dealt.
   // (`lines`: as its Strike was just rolled, before the card has them.)
   if (!charged) for (const line of ((attack?.technique?.features ?? []).includes("terrain-slam") ? lines ?? now?.result?.targets ?? [] : [])) {
-    if (line.shieldedBy || !(line.hit || isAbsoluteMiss(line))) await terrainSlam(message, attack, attacker, fromUuidSync(line.uuid));
+    if (line.shieldedBy || line.weaponHit || line.buddyHit || !(line.hit || isAbsoluteMiss(line))) await terrainSlam(message, attack, attacker, fromUuidSync(line.uuid));
   }
   const over = now?.result?.wound ? (!game.combat?.started && !damageToCome(now)) : (!owesWound(now) && !(game.combat?.started && strikeAgainOpen(message, now)));
   if (attacker && over) await releaseHeldDefeat(attacker, message);
@@ -30428,10 +30439,10 @@ async function settleQuills(message, clash) {
   const target = fromUuidSync(clash.defenderUuid);
   if (!actor || !target) return;
   const lost = 9 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
-  await requestActorUpdate(target, { "system.life.value": (Number(target.system.life?.value) || 0) - lost });
+  await reduceLifePoints(target, lost, { reason: "Treacherous Spikes" });
   const quillset = grantedArmor(actor, "treacherous-spikes");
   if (quillset) await quillset.update({ "system.crafted.breakLost": (Number(quillset.system.crafted?.breakLost) || 0) + 1 });
-  return settledNote(message, `Treacherous Spikes: ${target.name} loses ${lost} Life Points${quillset ? `; ${quillset.name} 1 Break Value` : ""}.`);
+  if (quillset) return settledNote(message, `Treacherous Spikes: ${quillset.name} loses 1 Break Value.`);
 }
 
 /** Greedy Rabbit (6): "Target an Opponent. Make a Clash (Cognitive/Morale) against that Opponent." */
@@ -37477,7 +37488,6 @@ async function techniqueOnHit(attacker, attack, target) {
 /**
  * What a Signature Technique does once its Damage has been taken off one target.
  *
- *   Lead Up's record     who the last Maneuver hit, for the next one's chain
  *   Condition            its chosen Condition, for its listed time, on Damage
  *   Sustained            a stack of DOT per rank for 3 Combat Rounds; the clock reset if running
  *   Express Ticket       a Might Clash on a hit; win and carry them along
@@ -37496,11 +37506,6 @@ async function techniqueAfterDamage(message, attack, attacker, target, { damage,
   // What is worded "when you hit an Opponent": not the winner of a Duel's (Hitting in Duels).
   const hits = landed && !(attack.duelLosers ?? []).includes(target.uuid);
   const said = [];
-
-  if (hits && (attacker.system.lastManeuver?.messageId === message.id)) {
-    await requestActorUpdate(attacker, { "system.lastManeuver.hit":
-      [...new Set([...(attacker.system.lastManeuver.hit ?? []), target.uuid])] });
-  }
 
   if ((damage > 0) && landed && has("condition")) {
     const key = tech.choices?.condition ?? "";
@@ -37626,6 +37631,7 @@ async function holdDelayed(message, attack, target, { stepped = false } = {}) {
     { attackerUuid: attack.attackerUuid, attackerName: attack.attackerName,
       itemId: attack.technique?.itemId ?? "", name: attack.maneuverName }] });
   await settledNote(message, `${target.name} takes no Damage yet: Imminent (${wound}).`);
+  if (attacker && !damageToCome(attackOn(message) ?? attack, target.uuid)) await releaseHeldDefeat(attacker, message);
 }
 
 /**
@@ -37783,7 +37789,7 @@ export async function techniqueAfterCard(actor, attack) {
   const backlash = ranks("backlash") + (Number(attack.maliceBacklash) || 0);
   if (backlash) {
     const amount = 2 * baseTier * backlash;
-    await reduceLifePoints(actor, amount, { reason: `${attack.maneuverName}, Backlash` });
+    await reduceLifePoints(actor, amount, { reason: `${attack.maneuverName}, Backlash`, own: true });
   }
 
   // Exhaustive: Fatigued stacks equal to the ranks until the end of your next turn; refreshed if
@@ -42345,6 +42351,11 @@ async function rollAttackWoundWork(message, attack) {
 
   // A Power Duel's Shaken, on one it dealt no Damage to: now, not as their No Damage button is pressed.
   if (attack.powerDuel) for (const line of settledTargets.filter(each => each.hit && !((Number(each.damage) || 0) > 0))) await powerDuelShaken(attacker, fromUuidSync(line.uuid));
+  // A Punisher Guard's or a Divine Counter's Basic Attack that an Ally, a Weapon or a Buddy took: nothing it does to them now - what it held goes on.
+  for (const line of settledTargets.filter(each => each.shieldedBy || each.weaponHit || each.buddyHit)) {
+    if (attack.punish?.exploiterUuid === line.uuid) await punishRelease(attack.punish.cardId, false);
+    if (attack.divineCounter?.attackerUuid === line.uuid) await divineCounterRelease(attack.divineCounter.cardId, false);
+  }
   // Hit for no Damage - offered now, before their No Damage button is pressed (offerUnharmed).
   offerUnharmed(message, attack, settledTargets);
 
@@ -42355,7 +42366,7 @@ async function rollAttackWoundWork(message, attack) {
     if (binder) await endVolleyball(binder, { release: true });
   }
   // Time Freeze: the Frozen Turn's last attack, done.
-  await frozenTurnAfterAttack(attack, message);
+  await frozenTurnAfterAttack(attack, message, { lines: settledTargets });
 }
 
 /**
@@ -45364,7 +45375,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   if (!own || own.applied || dealtAlready(message, target.uuid)) return;
   // Delayed: held, as holdDelayed notes it. Else theirs from here on.
   const delays = delayedHold(attack, own, target);
-  if (!delays) await claimDealt(message, target.uuid, lineMarks);
+  if (!delays) await claimDealt(message, target.uuid, { ...lineMarks, dealing: true });
+  await lastHit(message, attack, own, target);
   // Off-Guard: its Guard Down "against this Attacking Maneuver" - put on by its Clash (settleOffGuard), off once its Damage is dealt.
   const offGuarded = (attack.offGuardLosers ?? []).includes(target.uuid);
   if (offGuarded && (attack.offGuardSet ?? []).includes(target.uuid)) await (await import("./conditions.mjs")).setCondition(target, "guard-down", 0);
@@ -45522,6 +45534,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // A Vehicle: its Life Points and nothing else - "A Vehicle cannot obtain Combat Conditions", no Health Threshold, nothing of a
   // Character's answering the hit. Destroyed at 0 (vehicles.mjs).
   if (isVehicle(target)) {
+    await requestEdit(message, { type: "attackPart", uuid: target.uuid, changes: { dealing: false, took: Math.max(0, damage) } });
     if (armsUser && !damageToCome(attackOn(message) ?? attack, target.uuid)) await releaseHeldDefeat(armsUser, message);
     return;
   }
@@ -45917,6 +45930,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   }
   // One it dealt none to is Shaken already, as the Wound was settled.
   if (attacker && attack.powerDuel && !own.duelShaken) await powerDuelShaken(attacker, target);
+  // Done: what it came to, where a Bubble, an Ally or Numb took part of it - no more of theirs to come.
+  await requestEdit(message, { type: "attackPart", uuid: target.uuid, changes: { dealing: false, took: Math.max(0, damage) } });
   // A Defeat held for the attack (Final Chance's, Lifeless Weapon (4)'s on a Basic Attack too), once the last of its targets has taken what it did -
   // by the card as it is now.
   if (attacker && !damageToCome(attackOn(message) ?? attack, target.uuid)) await releaseHeldDefeat(attacker, message);
@@ -45976,6 +45991,44 @@ async function applyInterventionDamage(message, attack, entry) {
   return takingOnce(message, `${entry.uuid}>${entry.allyUuid}`, () => interventionDealt(message, attack, entry));
 }
 
+/**
+ * An attack's Damage on one who takes it in another's place - whoever Intervened, and the Ally the excess reaches: as on anyone it damages. A Protective
+ * Bubble they are in first; who knocked them through, its Bonus Momentum, their Apparel, what answers Damage taken, and its maker's dealing it.
+ *
+ * @returns {Promise<number>} what of it was theirs, past the Bubble
+ */
+async function struckInstead(message, attack, who, amount) {
+  const maker = fromUuidSync(attack.attackerUuid ?? "");
+  const bubble = (amount > 0) ? await bubbleTakes(who, amount, maker) : { left: 0, said: "" };
+  if (bubble.said) await settledNote(message, bubble.said);
+  const damage = Math.max(0, Number(bubble.left) || 0);
+  if (!damage) return 0;
+  const settled = who.system.life.value - damage;
+  const floor = who.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(Math.min(0, Number(who.system.life?.min) || 0), settled);
+  const dealt = Boolean(maker) && (maker.uuid !== who.uuid);
+  const lines = Object.keys(DBUCharacterData.THRESHOLDS);
+  const at = value => lines.indexOf(DBUCharacterData.thresholdKey(value, who.system.life.max, typicalMinion(who)));
+  const through = !isVehicle(who) && (at(floor) > at(who.system.life.value));
+  const denied = through && dealt && areOpponents(maker, who) && await painDenies(who, maker);
+  await requestActorUpdate(who, { "system.life.value": floor, [`flags.${SCOPE}.ownDefeat`]: false,
+    [`flags.${SCOPE}.lastAttackDamage`]: { damage, round: roundKey() } },
+  dealt ? { dbuKnockedBy: maker.uuid, ...(isCalledShot(attack) ? { dbuKnockedPinpoint: true } : {}),
+    dbuKnockedProfiles: [attack.profile, ...extraProfilesOf(attack)].filter(Boolean), ...(denied ? { dbuKnockerDenied: true } : {}) } : {});
+  if (isVehicle(who)) return damage;
+  await lifeTaken(who, damage, attack.attackerUuid ?? "");
+  if (through) await sayApparelBreak(who, attack.weapon?.breaker ? 2 : 1);
+  if (!dealt) return damage;
+  if (through && !denied && (who.system.effects?.slots?.["dauntless.noBonus"] !== true)) await bonusMomentum(maker, `${who.name} through a Health Threshold`);
+  await answerFor(who, "damage-by-attack", { attackerUuid: maker.uuid });
+  if (areOpponents(who, maker)) {
+    if (damage >= Math.ceil((Number(who.system.life?.max) || 0) / 4)) await answerFor(who, "heavy-hit");
+    await answerFor(who, "opponent-damage", { attackerUuid: maker.uuid });
+    await answerFor(maker, "damaged-opponent", { targetUuid: who.uuid, ...(effectSignature(maker, attack) ? { bySignature: true } : {}), ...((through && !denied) ? { knocked: true } : {}) });
+  }
+  if (floor > Math.min(0, Number(who.system.life?.min) || 0)) await answerFor(who, "attack-damage", { attackerUuid: maker.uuid });
+  return damage;
+}
+
 async function interventionDealt(message, attack, entry) {
   const key = `${message.id}:${entry.uuid}>${entry.allyUuid}`;
   if (DEALT_HERE.has(key)) return;
@@ -45989,26 +46042,15 @@ async function interventionDealt(message, attack, entry) {
   // A Delayed Technique's: no Damage now for the one who takes its Wound Roll either - Imminent, on them.
   if (delayedHold(attack, { hit: true }, who)) return holdDelayed(message, attack, who, { stepped: true });
 
-  const settled = who.system.life.value - outcome.damage;
-  const floor = who.system.effects?.slots?.["life.allowNegative"] ? settled : Math.max(Math.min(0, Number(who.system.life?.min) || 0), settled);
-  await who.update({ "system.life.value": floor });
-  await lifeTaken(who, outcome.damage, attack.attackerUuid ?? "");
+  const left = await struckInstead(message, attack, who, outcome.damage);
 
   // What is left over after they are Defeated, through the Ally's own Soak and Damage
   // Reduction. Their client is as likely as not to be somebody else's, hence the relay.
+  // Less what a Protective Bubble over them took of it.
   const spill = outcome.spill;
-  if (spill?.damage > 0) {
-    const ally = fromUuidSync(spill.uuid);
-    if (ally) {
-      const left = ally.system.life.value - spill.damage;
-      await requestActorUpdate(ally, {
-        "system.life.value": ally.system.effects?.slots?.["life.allowNegative"]
-          ? left
-          : Math.max(Math.min(0, Number(ally.system.life?.min) || 0), left)
-      });
-      await lifeTaken(ally, spill.damage, attack.attackerUuid ?? "");
-    }
-  }
+  const excess = (Number(spill?.damage) || 0) - ((Number(outcome.damage) || 0) - left);
+  const ally = (excess > 0) ? fromUuidSync(spill.uuid) : null;
+  if (ally) await struckInstead(message, attack, ally, excess);
 
   const held = fromUuidSync(attack.attackerUuid ?? "");
   const now = attackOn(message) ?? attack;
@@ -49375,7 +49417,7 @@ function renderAttack(message, html) {
     if (entry.own.applied) {
       const note = document.createElement("div");
       note.className = "dbu-settled-note";
-      note.textContent = `${target.name}: ${entry.own.damage} damage applied`;
+      note.textContent = entry.own.delayed ? `${target.name}: Imminent` : `${target.name}: ${entry.own.took ?? entry.own.damage} damage applied`;
       container.append(note);
       continue;
     }
@@ -50139,9 +50181,7 @@ export async function mightToOpponentsNear(actor, gap = 4) {
   const might = Math.max(0, Number(actor?.system?.might) || 0);
   const hit = opponentsWithin(actor, gap);
   if (!might || !hit.length) return;
-  for (const other of hit) await requestActorUpdate(other, { "system.life.value": (Number(other.system.life?.value) || 0) - might });
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
-    `Fiendish Power: ${hit.map(other => other.name).join(", ")} lose ${might} Life Points.`)}</div>` });
+  for (const other of hit) await reduceLifePoints(other, might, { reason: "Fiendish Power" });
 }
 
 /**

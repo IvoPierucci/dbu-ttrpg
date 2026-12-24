@@ -117,7 +117,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
 {
   const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2).replace("export ", ""); };
   const deal = cut("async function applyAttackDamage(");
-  check("noted on the card before anything of it is done", deal.indexOf("await claimDealt(message, target.uuid, lineMarks)") > 0
+  check("noted on the card before anything of it is done", deal.indexOf("await claimDealt(message, target.uuid, { ...lineMarks, dealing: true })") > 0
     && ["setCondition(target, \"guard-down\", 0)", "bubbleTakes(", "studiedShield(", '"system.life.value": lifeAfter'].every(each => deal.indexOf(each) > deal.indexOf("await claimDealt(")));
   const run = new Function("console", "ui", `const TAKING = new Set();\n${cut("async function takingOnce(")}\nreturn takingOnce;`)({ error: () => null }, { notifications: { error: () => null } });
   let done = 0; const slow = () => new Promise(end => setTimeout(() => { done++; end(true); }, 5));
@@ -132,10 +132,31 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     cut("export async function damageAnswers(").includes("if (delayedHold(attack, line, target)) return { damage: rolled, workedDamage: worked };")
     && cut("export function dealDamageChoices(").includes("if (attack && (delayedHold(attack, own, target) ||") && !cut("async function takeAsChosen(").includes("narrativeStamina.value"));
   check("Sleeping's end told: an attack's Damage, who stepped in, their Ally's excess, any other's effect - not one's own",
-    [deal, cut("async function interventionDealt(")].every(each => each.includes("await lifeTaken(")) && cut("export async function reduceLifePoints(").includes("if (!own) await lifeTaken(target, taken);")
+    [deal, cut("async function struckInstead(")].every(each => each.includes("await lifeTaken(")) && cut("export async function reduceLifePoints(").includes("if (!own) await lifeTaken(target, taken);")
     && cut("async function lifeTaken(").includes('answerFor(target, "damage-applied"'));
-  check("Terrain Slam at those it missed as the attack is concluded, once each", cut("async function frozenTurnAfterAttack(").includes("if (line.shieldedBy || !(line.hit || isAbsoluteMiss(line))) await terrainSlam(")
+  check("Terrain Slam at those it missed as the attack is concluded, once each", cut("async function frozenTurnAfterAttack(").includes("if (line.shieldedBy || line.weaponHit || line.buddyHit || !(line.hit || isAbsoluteMiss(line))) await terrainSlam(")
     && cut("async function terrainSlam(").includes('?.[dealtKey(target.uuid)]) return;'));
+}
+// Whoever Intervened is damaged as anyone is; every attack's hit is its maker's last Maneuver's; a Condition's Life Points wake, one's own cost does not.
+{
+  const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2); };
+  const step = cut("async function struckInstead(");
+  check("one who stepped in: knocked through by its maker, its Bonus Momentum, their Apparel, the Moments of Damage",
+    ["dbuKnockedBy: maker.uuid", "await bonusMomentum(maker", "await sayApparelBreak(who", '"damage-by-attack"', '"opponent-damage"', '"heavy-hit"', '"damaged-opponent"', '"attack-damage"'].every(each => step.includes(each)));
+  check("the last Maneuver's hits, a Basic Attack's too", cut("async function applyAttackDamage(").includes("await lastHit(message, attack, own, target);")
+    && !cut("async function techniqueAfterDamage(").includes("lastManeuver"));
+  const RT = fs.readFileSync(path.join(process.argv[2], "module", "effects", "moments-runtime.mjs"), "utf8");
+  check("Poisoned, Compelled wake; a Backlash and Holstein Shock are one's own", RT.includes("if (sapped > 0) await (await import(\"../chat.mjs\")).lifeTaken(actor, sapped);")
+    && CHAT.includes(", Backlash`, own: true });") && CHAT.includes("own: true, momentum: !controlled });"));
+}
+// A Defeat held for the attack waits on whoever is still taking theirs, not on one done.
+{
+  const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2); };
+  const come = new Function(`${cut("function damageToCome(")}\nreturn damageToCome;`)(), of = more => ({ result: { targets: [{ uuid: "A", damage: 5, ...more }] } });
+  check("under way: still to come; done, Delayed, or their own: not", JSON.stringify([come(of({})), come(of({ applied: true, dealing: true })), come(of({ applied: true, dealing: false })),
+    come(of({ applied: true, delayed: true })), come(of({ applied: true, dealing: true }), "A")]) === "[true,true,false,false,false]");
+  check("what a Punisher Guard's or Divine Counter's Basic Attack held goes on where another took its blow", CHAT.includes("settledTargets.filter(each => each.shieldedBy || each.weaponHit || each.buddyHit)")
+    && CHAT.includes("await punishRelease(attack.punish.cardId, false);\n    if (attack.divineCounter?.attackerUuid"));
 }
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

@@ -27,6 +27,13 @@ What each version brought, in broad strokes. Every change is described in its co
   Ally's attack too, as they say.
 - **Pain Resistant** (2) also stops the Poisoned and Staggering Weapons, the Elemental Profiles and Prismatic Light.
 - Narrative Stamina is not spent on Damage a Protective Bubble took.
+- **Intervene**: whoever takes the hit is damaged as anyone is - Bonus Momentum for knocking them through, their Apparel, what answers taking Damage, a Protective Bubble
+  over them; so for the Ally its excess reaches. The attack a Divine Counter or Punisher Guard holds goes on where an Ally, a Weapon or a Buddy took
+  the Basic Attack.
+- The card says the Damage that was taken, a Bubble's or Numb's part off it, and "Imminent" for a Delayed Technique's hit.
+- **Lead Up** and **Explosive Performance** know whom a Basic Attack hit, not only a Signature Technique.
+- **Backlash** and Holstein Shock with Controlled Shock are your own doing: Reduced Momentum for the first, Revenge Bomber for both.
+- Grippy Grabbers, Treacherous Spikes and Fiendish Power tell how many Life Points were lost only to who may see them.
 
 ## 0.3.78
 
