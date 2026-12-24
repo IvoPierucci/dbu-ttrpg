@@ -2016,9 +2016,10 @@ export function stressRequirementFor(actor, item, options = {}) {
   // Natural: every one of them; "an Evolved Stage does not gain ... Natural" from its Original. Narrative Transformation (1): the Form or
   // Line chosen (`naturalForChosen:`) - "You do not need to roll Stress Tests for that Transformation or Transformation Line unless you are
   // using another Transformation in conjunction with them".
-  const natural = [item, ...stages, ...others, ...outgoing].every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural"))
-    || (!others.length && !outgoing.length && !stages.length && narrativeFor(item, items));
-  return { requirement, parts, rows, natural, leaving: [...leaving], outgoing: outgoing.map(each => each.id), unlinked: [...unlinked] };
+  const together = [...new Set([item, ...stages, ...others, ...outgoing])];
+  const natural = together.every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural"))
+    || (oneTransformation(together) && together.some(each => narrativeFor(each, items)));
+  return { requirement, parts, rows, natural, automatic: newLevelPasses(together), leaving: [...leaving], outgoing: outgoing.map(each => each.id), unlinked: [...unlinked] };
 }
 
 /**
@@ -2052,6 +2053,22 @@ export function enteringTier(item, options = {}, items = item?.parent?.items) {
 }
 
 /**
+ * Whether these are one Transformation, none used in conjunction with another: one alone, or a Form and the Evolved Stages on it - "an Evolved Stage
+ * is the Form as such ... not two Transformations at once, a single one with the Evolved Stage's effects added" (the owner's, 2026-12-24).
+ */
+function oneTransformation(list) {
+  return (list.length === 1) || (Boolean(list.length) && list.every(each => ["form", "evolved"].includes(kindOf(fileOf(each)))));
+}
+
+/**
+ * New Level of Power, an Enhancement's or a Form's: "You automatically succeed at any Stress Tests for that Transformation as long as it is not a
+ * Stress Test to be used in conjunction with another Transformation" - to enter it or to remain in it; a Form's or an Evolved Stage's, for both.
+ */
+function newLevelPasses(list) {
+  return oneTransformation(list) && list.some(each => each.system?.newLevel);
+}
+
+/**
  * The Stress Test Requirement of those in use now - for a Stress Test to remain in them (one forced on failing a Steadfast Check, Straining's).
  */
 export function stressRequirementInUse(actor) {
@@ -2060,8 +2077,8 @@ export function stressRequirementInUse(actor) {
   if (!using.length) return { requirement: NaN, parts: [], natural: true };
   const worked = combinedRequirement(using, items, null, {});
   // Narrative Transformation (1): alone in the one chosen, "you do not need to roll Stress Tests for that Transformation" - to remain in it either.
-  const natural = using.every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural")) || ((using.length === 1) && narrativeFor(using[0], items));
-  return { ...worked, natural };
+  const natural = using.every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural")) || (oneTransformation(using) && using.some(each => narrativeFor(each, items)));
+  return { ...worked, natural, automatic: newLevelPasses(using) };
 }
 
 /**

@@ -282,6 +282,7 @@ export async function transformationWindow(actor, maneuver, { rolls = true, over
     const need = Math.max(1, (Number(state.requirement) || 0) - stressBonus - spent + less);
     const stress = !rollsNow() ? `<div class="dbu-tf-hint">${esc(current().name)}: no Stress Test.</div>`
       : worked.natural ? `<div class="dbu-tf-hint">Natural: no Stress Test.</div>`
+      : worked.automatic ? `<div class="dbu-tf-hint">New Level of Power: its Stress Test is passed by itself.</div>`
       : `<div class="dbu-tf-stress"><div class="parts">${rowsOf.map(each => `<div><span>${esc(each.label)}</span><span>${(each.value > 0 && each !== rowsOf[0]) ? "+" : ""}${each.value}</span></div>`).join("")}
           <div class="total"><span>Requirement</span><span>${esc(state.requirement)}</span></div></div>
           <input class="req" type="number" min="0" step="1" data-field="requirement" value="${esc(state.requirement)}" data-tooltip="Worked out - type another if the table says so"/></div>

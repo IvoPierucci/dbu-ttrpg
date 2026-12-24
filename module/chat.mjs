@@ -46925,13 +46925,12 @@ export async function askTransformation(actor, maneuver, actionsSpent = 1, { cho
     await actor.setFlag(SCOPE, "enhancedTransformation", game.combat?.id ?? "none");
     entering.enhancedBoost = true;
   }
-  const natural = item ? T.stressRequirementFor(actor, item, { grade: asked.grade, scales: asked.scales, prelude: asked.prelude,
-    transcended: asked.transcended, stages: stageItems }).natural : false;
-  // New Level of Power: an Enhancement's or a Form's - "automatically succeed on Stress Tests for this Transformation (unless it is
-  // being used in conjunction with another Transformation)": none other in use but Awakenings.
+  const worked = item ? T.stressRequirementFor(actor, item, { grade: asked.grade, scales: asked.scales, prelude: asked.prelude,
+    transcended: asked.transcended, stages: stageItems }) : null;
+  const natural = Boolean(worked?.natural);
+  // New Level of Power: an Enhancement's or a Form's, its Evolved Stages with it (transformations.mjs newLevelPasses).
   // Deeper than Instinct (2): the Transformation Maneuver granted with its Stress Test passed (`autoStress`, transformations.mjs intoTerms).
-  const automatic = (Boolean(item?.system?.newLevel) && !stageItems.length && !T.transformationsInUse(actor)
-    .some(each => (each.id !== item.id) && (T.kindOf(T.fileOf(each)) !== "awakening")))
+  const automatic = Boolean(worked?.automatic)
     || Boolean(item && maneuver.into && T.intoTerms(maneuver.into).autoStress && T.intoMatches(actor, item, maneuver.into));
   // Holy Transformation: "Enter a Transformation with the God Ki Aspect" - one without it said, not refused.
   const entersAspect = String(getTrait(String(maneuver.maneuverId ?? maneuver.id ?? ""))?.entersAspect ?? "");
@@ -47454,7 +47453,7 @@ export async function forcedStressTest(actor, reason = "Stress Test", { less = 0
   }
   const T = await import("./transformations.mjs");
   const worked = T.stressRequirementInUse(actor);
-  if (!Number.isFinite(worked.requirement) || worked.natural) return true;
+  if (!Number.isFinite(worked.requirement) || worked.natural || worked.automatic) return true;
   const names = T.transformationsInUse(actor).filter(item => T.kindOf(T.fileOf(item)) !== "awakening").map(item => item.name).join(" + ");
   const bonus = (Number(actor.system.stressBonus) || 0) - Math.max(0, Number(less) || 0);
   // Specialized Transformation (2): "while in your Specialized Transformation, roll twice and take the highest result".
@@ -47543,7 +47542,7 @@ export async function postTransformation(actor, maneuver, into, actionsSpent = 1
     // Enhanced Transformation (2): its Attribute Modifier Bonus (FO/MA) 2(T) higher until it is left - entered, so set.
     if (item && into.enhancedBoost) await T.setRowChoice(actor.items.get(item.id), "boost", JSON.stringify({ force: 2, magic: 2 }));
     // New Level of Power, a Form's: "double the amount of Life and Ki Points regained through Legend Realized upon entering it".
-    if (into.form) await legendRealizedByForm(actor, into.name, item, { double: Boolean(item?.system?.newLevel),
+    if (into.form) await legendRealizedByForm(actor, into.name, item, { double: [item?.id, ...(into.stageIds ?? [])].some(id => Boolean(actor.items.get(id)?.system?.newLevel)),
       carried: Boolean(maneuver.enteringThrough?.legendDouble) });
     // "Stop Wasting My Time": entered this turn, out of sequence as it offered - Legend Realized for the Adversary who used it.
     const wasting = actor.getFlag?.(SCOPE, "stopWastingBy");

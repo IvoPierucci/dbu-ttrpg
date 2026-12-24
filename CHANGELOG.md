@@ -31,7 +31,8 @@ The site's rules update of December 2026, its texts taken from the site:
 - A **Strike or Dodge rerolled**, and every Strike again (Homing, Focused Strike, Combination's), keeps what is on the Strike against that one alone - Lock On, Analyzed Opponents, Studied - as the first
   roll did; it was dropped, and could turn a hit into a miss. The Reroll window's number counts it, and the distance.
 - **Power Duel** won: the loser gains Shaken, as it says. **Block** is against the Strike as it is against the one Blocking. A Strike made again that hit is not undone by a Reroll of the first.
-- **Narrative Transformation** (1): no Stress Test to remain in the one chosen, alone. Enhancement Swap (2) and Unstoppable Legend (2) also after Desperate Transformation's bonus.
+- **New Level of Power** passes every Stress Test of its Form with its Evolved Stages too - they are one Transformation - to enter it, from another Form as well, and to remain in it.
+- **Narrative Transformation** (1): no Stress Test to remain in the one chosen, alone or with its Evolved Stages, nor to enter them together. Enhancement Swap (2) and Unstoppable Legend (2) also after Desperate Transformation's bonus.
 - **Survivor** (6): an attack's Damage, and every other loss of Life Points, takes an Arcosian below 0 and Defeats them at their least; they stopped at 0 and were never Defeated.
 - **Arboreal** (2): with fewer than 2 Sunlight its Ki Surge is refused before its Action and its use are paid.
 - What concluding an attack costs (Focus Fatigue, Zooner-Raised, Tension) is taken once, also with Strike again, and not again by a Rebound, a Hostile Chase or a Delayed Technique.

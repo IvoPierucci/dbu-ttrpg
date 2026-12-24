@@ -328,6 +328,19 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   check("a Linked Enhancement not yet in use is not counted as its Form is entered (the owner's), and comes in with it",
     [T.stressRequirementFor(alone, alone.items.get(SIGN), {}).rows.some(row => row.label.includes("Autonomous")), (await into(alone, SIGN))[2]], [false, [AUI, SIGN].sort()]);
 
+  // New Level of Power: a Form and its Evolved Stages are one Transformation (the owner's, 2026-12-24).
+  const passes = (level, start, id, stages = []) => {
+    const actor = off(make(...new Set([...start, id, ...stages])), ...[id, ...stages].filter(each => !start.includes(each)));
+    actor.items.get(level).system.newLevel = true;
+    return T.stressRequirementFor(actor, actor.items.get(id), { stages: stages.map(each => actor.items.get(each)) }).automatic;
+  };
+  const SS = "super-saiyan-1", UN = "dark-ki-unleashed";
+  check("New Level of Power passes: its Form alone, with its Evolved Stage at once, the Stage on the Form in use, the Form from another; the Stage's own for both",
+    [passes(SS, [], SS), passes(SS, [], SS, [UN]), passes(SS, [SS], UN), passes(SS, [SIGN], SS), passes(UN, [], SS, [UN])], [true, true, true, true, true]);
+  check("... not in conjunction with an Enhancement, either way", [passes(SS, ["kaioken"], SS), passes("kaioken", [SS], "kaioken"), passes("kaioken", [], "kaioken"), passes("enraged", ["kaioken"], "enraged")], [false, false, true, false]);
+  const staying = (level, ...ids) => { const actor = make(...ids); actor.items.get(level).system.newLevel = true; return T.stressRequirementInUse(actor).automatic; };
+  check("... and to remain in it", [staying(SS, SS, UN), staying(SS, SS, "kaioken"), CHAT.includes("worked.natural || worked.automatic) return true;")], [true, false, true]);
+
   // What leaving cost, given back where a Stress Test is rerolled into a pass.
   const names = ["SCOPE", "setCondition"];
   const code = ["leavingLedger", "leavingCost", "giveBackLeaving"].map(name => source(CHAT, name)).join("\n").replace(/const \{ setCondition \} = await import\([^)]*\);/, "");
