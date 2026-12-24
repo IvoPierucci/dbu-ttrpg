@@ -40193,25 +40193,29 @@ let askScript = null;
 /** The questions this hit would ask, each declined - nothing spent, nothing marked - for the Wound's window to show. */
 async function hitQuestions(attacker, attack, struck) {
   const questions = [];
+  if (detonatedHit(attack)) return questions;
   askScript = {
     questions,
     amount: question => { if (question.max > 0) questions.push({ kind: "amount", ...question }); return 0; },
     choice: question => { questions.push({ kind: "choice", ...question }); return null; }
   };
   try {
-    await spendCriticalEye(attacker, attack);
-    await spendBlasterKi(attacker, attack, struck);
-    await geniusWoundKi(attacker, struck);
+    // "If you hit an Opponent" - none for the winner of a Duel, nor where only an Ally was hit, or nobody (an Absolute Attack).
+    if (struck.length) {
+      await spendCriticalEye(attacker, attack);
+      await spendBlasterKi(attacker, attack, struck);
+      await geniusWoundKi(attacker, struck);
+      await parasiteGenesFor(attacker, attack, struck);
+      await burningFuryBreak(attacker, struck);
+      await assassinateCategory(attacker, struck);
+      await impalingCategory(attacker, attack, struck);
+      await styleGreed(attacker);
+      await furiousFlexAsk(attacker);
+      await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");
+    }
+    // "When you make an Attacking Maneuver": whoever it hit (the user's, 2026-12-11: "other effects in the same situation" - in this section too).
     await cerealianWoundFor(attacker, attack);
-    await parasiteGenesFor(attacker, attack, struck);
-    await burningFuryBreak(attacker, struck);
-    await assassinateCategory(attacker, struck);
-    await impalingCategory(attacker, attack, struck);
-    await styleGreed(attacker);
-    await furiousFlexAsk(attacker);
-    // And those asked after them (the user's, 2026-12-11: "other effects in the same situation") - each in this section too.
     await monsterSpeedAsk(attacker);
-    await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");
     await punchSizesAsked(attacker, attack);
     await lifeOnWoundAsked(attacker, attack);
     await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");
@@ -40287,18 +40291,19 @@ async function answerHit(message, attack, attacker, struck, script = null) {
   const answer = { marks: {}, pressure: false, pressureMost: false, unseen: 0, searing: false };
   HIT_ANSWERS.set(message.id, answer);
   await answerHitNow(message, attack, attacker, struck, script, answer);
-  if (struckBy(attack, attacker).length) await requestEdit(message, { type: "hitAnswer", answer });
+  await requestEdit(message, { type: "hitAnswer", answer });
   return answer;
 }
 async function answerHitNow(message, attack, attacker, struck, script, answer) {
   // Every Character it hit, an Ally too - what answers hitting "any Character" (Forced Spirit Fission).
+  if (detonatedHit(attack)) return answer;
   const everyone = wonInDuel(attack) ? [] : struckBy(attack, attacker);
   if (everyone.length) await (await import("./effects/moments-runtime.mjs")).fireMoment(attacker, "hit-character", { struck: everyone.map(entry => entry.uuid) });
-  if (!struck.length) return answer;
   // Answered from the Wound's window where it asked them (hitAnswerScript) - these questions only, never what answers the hit
-  // after them.
+  // after them. As hitQuestions gathers them: what asks for an Opponent hit, and what an Attacking Maneuver made is enough for.
   askScript = script;
   try {
+  if (struck.length) {
   // Evolved Right Eye (4): Critical Eye spent on it, asked - 2(T) each (woundParts).
   const eyed = await spendCriticalEye(attacker, attack);
   if (eyed.criticalEye) answer.marks.criticalEye = eyed.criticalEye;
@@ -40308,9 +40313,6 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
   // Skills of a Genius (4): with Spite, Ki spent on it, asked once a Round - not out of the Capacity.
   const genius = await geniusWoundKi(attacker, struck);
   if (genius) answer.marks.geniusWound = genius;
-  // Cerealian Genes (3): a Critical Strike - an Adaptation Point for 3(T) on the Wound Roll, asked.
-  const cerealian = await cerealianWoundFor(attacker, attack);
-  if (cerealian) answer.marks.cerealianWound = cerealian;
   // Neo-Tuffle Genes' Genes of a Parasite: 3+ spent on its Strike Roll - each Opponent hit loses 3(bT) Ki a point, asked.
   await parasiteGenesFor(attacker, attack, struck);
   // Burning Fury (2): 4(bT) Life Points for Broken on one hit, asked.
@@ -40324,12 +40326,16 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
   // Furious Flex (2): the Top Layer destroyed, asked - twice its Apparel Bonus on this Wound Roll.
   const flexed = await furiousFlexAsk(attacker);
   if (flexed) Object.assign(answer.marks, { furiousWound: flexed.value, furiousName: flexed.name });
-  // Monstrous Ascension (4), High Speed: moved your Boosted Speed this Round - half of it on the Wound, asked, once a Round.
-  const monsterWound = await monsterSpeedAsk(attacker);
-  if (monsterWound) answer.marks.monsterSpeedWound = monsterWound;
   // Full Power of the Super Saiyan (4): Battle Born on the Wound, asked.
   const bornWound = await battleBornAsked(attacker, "battleBorn.wound", "your Wound Roll");
   if (bornWound) answer.marks.battleBornWound = bornWound;
+  }
+  // Cerealian Genes (3): a Critical Strike - an Adaptation Point for 3(T) on the Wound Roll, asked.
+  const cerealian = await cerealianWoundFor(attacker, attack);
+  if (cerealian) answer.marks.cerealianWound = cerealian;
+  // Monstrous Ascension (4), High Speed: moved your Boosted Speed this Round - half of it on the Wound, asked, once a Round.
+  const monsterWound = await monsterSpeedAsk(attacker);
+  if (monsterWound) answer.marks.monsterSpeedWound = monsterWound;
   // Golden Beast (5): every target small enough for Punching Down - 1(T) for each Size Category larger than the largest, asked.
   const sizeWound = await punchSizesAsked(attacker, attack);
   if (sizeWound) answer.marks.sizeWound = sizeWound;
@@ -40347,6 +40353,7 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
   } finally {
     askScript = null;
   }
+  if (!struck.length) return answer;
   // Variable Fighter (2): whether it was an Armed Attack.
   const armedHit = Boolean(attack.weapon && !attack.weapon.unarmed);
   // Ferocious Assault (2): whether it was made through the Basic Attack Maneuver, and whom it hit.
@@ -40412,6 +40419,11 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
     }
   }
   return answer;
+}
+
+/** A Delayed Technique's detonation: its hit was answered as it hit, its Wound Roll recorded with it - nothing asked nor answered again. */
+function detonatedHit(attack) {
+  return Boolean(attack?.detonation && attack.result?.targets?.length && attack.result.targets.every(line => line.defenseLabel === "Imminent"));
 }
 
 /** Hitting in Duels: "the winner of a Duel does not count this Attacking Maneuver as having hit an Opponent". */
@@ -49417,7 +49429,10 @@ export async function divineHealing(actor, maneuver = null) {
   }
   // "This effect is considered a use of Combat Recovery for all of your effects": what answers Combat Recovery's use first, as it does
   // Combat Recovery's own (declared, then its Life) - Cosmic Flow (6)'s doubling mark in place before the Life is worked out.
+  const lifeBefore = Number(actor.system.life?.value) || 0;
   await answerFor(actor, "declare-maneuver", { maneuver: { id: "combat-recovery", name: "Combat Recovery" } });
+  // What answering it regained (Watcher of Millenia (2), Cosmic Efficiency (3)): among "the amount of Life Points you regain", once more.
+  const besides = survival ? Math.max(0, (Number(actor.system.life?.value) || 0) - lifeBefore) : 0;
   const base = Math.max(1, Number(actor.system.baseTierOfPower) || 1);
   const surgency = Math.max(0, Number(actor.system.surgency) || 0);
   const roll = await new Roll(`${2 * base}d10 + ${surgency}`).evaluate();
@@ -49426,7 +49441,7 @@ export async function divineHealing(actor, maneuver = null) {
   const half = (slots["combatRecovery.halfSurgency"] === true) ? Math.floor(surgency / 2) : 0;
   // Cosmic Flow (6): "double the amount of Life and Ki Points you regain from that use", its mark spent here as Combat Recovery spends it.
   const doubled = (Number(actor.system.conditions?.["recovery-doubled"]) || 0) > 0;
-  const gain = (roll.total + half) * (survival ? 2 : 1) * (doubled ? 2 : 1);
+  const gain = (roll.total + half) * (survival ? 2 : 1) * (doubled ? 2 : 1) + besides;
   const life = actor.system.life ?? {};
   const divine = ((slots["cosmicFlow.recovery"] === true) ? ((slots["cosmicFlow.whole"] === true) ? surgency : Math.floor(surgency / 2)) : 0)
     * (doubled ? 2 : 1);
