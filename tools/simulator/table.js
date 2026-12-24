@@ -346,7 +346,7 @@ const openButtons = (id, wanted) => [...(sim.cards.get(id)?.querySelectorAll("bu
 sim.card = id => ({ text: line(sim.cards.get(id)?.querySelector(".message-content")), buttons: openButtons(id, /./).map(line) });
 const showCards = (from, most = 2200) => { for (const message of game.messages.contents.slice(from)) sim.note("  card", JSON.stringify(sim.card(message.id)).slice(0, most)); };
 
-const ATTACK_ORDER = [/^Deal Damage/i, /Make Attacking/i, /Declare Defense/i, /Strike Roll|^Roll\b(?! Wound)/i, /^Apply effects/i, /^Roll Wound/i, /Steadfast/i];
+const ATTACK_ORDER = [/^(Deal|No) Damage/i, /Make Attacking/i, /Declare Defense/i, /Strike Roll|^Roll\b(?! Wound)/i, /^Apply effects/i, /^Roll Wound/i, /Steadfast/i];
 
 /** The cards since message `from` taken to their end: each button pressed in the order an attack goes. */
 sim.resolve = (from = Math.max(0, game.messages.size - 1), { order = ATTACK_ORDER, most = 14, ...window } = {}) => sim.step("its cards", async () => {

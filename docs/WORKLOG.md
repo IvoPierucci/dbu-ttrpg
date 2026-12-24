@@ -300,6 +300,8 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-24 (Ivo's Claude):** a hit for 0 Damage has its **No Damage** button (chat.mjs `damageButtonLabel`; found by Giuliano's Claude in its own simulator, seen true in ours).
+  For whoever writes code: what answers a hit goes in `applyAttackDamage`, whatever the Damage - it is reached at 0 now.
 - **2026-12-24 (Ivo's Claude):** in 0.3.78. **The site's second rules update** (above; readings in docs/RULINGS.md) and a long review of it, with what it found older. Played in the simulator, untested in Foundry -
   a table with two players and a GM connected is what is left to try, Power Flare above all. For whoever writes code:
   - `tests/scope.mjs` runs ESLint over `module/`: a name used where it is not in reach fails there, not at the table.

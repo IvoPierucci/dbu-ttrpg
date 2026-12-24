@@ -5,7 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **A hit that deals no Damage** has its button on the attack card too, **No Damage**: whoever was hit presses it, and what answers being hit, or
+  taking no Damage, answers - Genie, Powerful Physique, Slimy Consistency, Bio-Suit, Divine Flex, a Technique's Clashes, a Delayed Technique
+  left waiting, the attack Divine Counter or Punisher Guard is holding... Without a button, none of it was heard.
+- **Several Out-of-Sequence offers at once** are all on the card: made in the same moment, only the last one was left.
 
 ## 0.3.78
 

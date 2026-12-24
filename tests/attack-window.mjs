@@ -1706,7 +1706,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     check("Goblin dealt: their Life to its least as a reduction, not Damage (no Damage answers, nor halved); its Deal Damage button kept at 0 Damage",
       [CH.includes("  if (own.goblinDropped) {\n    const least = Number(target.system.life?.min) || 0;"),
        CH.includes('await requestActorUpdate(target, { "system.life.value": least });'),
-       CH.includes("if ((entry.own.damage <= 0) && !choices.any && !entry.own.goblinDropped) continue;"),
+       CH.includes("if (((Number(own.damage) || 0) > 0) || own.goblinDropped) return `Deal Damage - ${name}`;"),
        CH.includes("const goblin = previous?.goblinDropped ? { damage: 0, dropped: true } : { damage: dealt, dropped: false };"),
        /function goblinOpen\(/.test(CH)],
       [true, true, true, true, false]);

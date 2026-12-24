@@ -506,12 +506,17 @@ async function applyCancel(messageId, actorUuid) {
   await message.setFlag(SCOPE, RESPONSES_FLAG, responses);
 }
 
-/** Grant a character the chance to play a Maneuver out of sequence. */
+/**
+ * Grant a character the chance to play a Maneuver out of sequence. One after another on a card, whoever's client makes them: several made at once -
+ * a hit answered by Flow of Combat, Slimy Consistency and Genie - each read the list before the others were in it, and only the last was left.
+ */
 async function applyOffer(messageId, offer) {
-  const message = game.messages.get(messageId);
-  if (!message) return;
-  const offers = message.getFlag(SCOPE, OOS_OFFERS_FLAG) ?? [];
-  await message.setFlag(SCOPE, OOS_OFFERS_FLAG, [...offers, offer]);
+  return queuedEdit(`offers:${messageId}`, async () => {
+    const message = game.messages.get(messageId);
+    if (!message) return;
+    const offers = message.getFlag(SCOPE, OOS_OFFERS_FLAG) ?? [];
+    await message.setFlag(SCOPE, OOS_OFFERS_FLAG, [...offers, offer]);
+  });
 }
 
 /** Record that this trigger's one Out-of-Sequence Maneuver has been used. */
@@ -13297,7 +13302,7 @@ const DAMAGE_MOMENTS = Object.freeze({ taken: ["opponent-damage", "heavy-hit", "
 
 /**
  * What Deal Damage has to offer one hit (the user's): "Before the Damage" - what can lower or cancel it, Hyper Resilience - and what
- * answers taking it, or taking none. `any` false, it is dealt by itself.
+ * answers taking it, or taking none. `any` false, its button deals it with no window - at no Damage, what answers taking some is no choice.
  */
 export function dealDamageChoices(target, own, attack = null) {
   // An Absolute Attack's miss is a hit and Damage from an Attacking Maneuver for the one it reached (the user's ruling, 2026-12-10 - only
@@ -13328,7 +13333,20 @@ export function dealDamageChoices(target, own, attack = null) {
   const attacker = fromUuidSync(attack?.attackerUuid ?? "");
   const healing = ((Number(own?.damage) || 0) > 0) && attacker && areOpponents(attacker, target) && divineHealingOpen(target);
   return { before, overkill, incorporeal, cut: unique(cut), taken: unique(taken), none: unique(none), stamina, chaosHalf, healing, left, meets,
-    any: Boolean(before.length || overkill.length || cut.length || taken.length || none.length || stamina) || leaves || incorporeal || chaosHalf || healing };
+    any: !((Number(own?.damage) || 0) > 0) ? Boolean(none.length)
+      : (Boolean(before.length || overkill.length || cut.length || taken.length || none.length || stamina) || leaves || incorporeal || chaosHalf || healing) };
+}
+
+/**
+ * The button of one the attack reached, its Wound rolled: "Deal Damage", or "No Damage" where it came to none - a hit all the same, and what
+ * answers it (a Basic Attack back, a Clash, a Delayed Technique held, an attack Divine Counter holds) is done as the Damage is dealt. Till
+ * 2026-12-24 there was none at 0 Damage, and none of that was heard. "": no button - an Ally stood in front of them (the Intervene has its
+ * own), or a Vehicle, which has nothing answering a hit.
+ */
+export function damageButtonLabel(own, name, { vehicle = false } = {}) {
+  if (!own || own.shieldedBy) return "";
+  if (((Number(own.damage) || 0) > 0) || own.goblinDropped) return `Deal Damage - ${name}`;
+  return vehicle ? "" : `No Damage - ${name}`;
 }
 
 /**
@@ -36881,7 +36899,7 @@ async function adamantineHeal(message, attack, wound, lines, previousWound = nul
 }
 
 /**
- * Hit for no Damage - there is nothing to apply, so it is said on the card as the Wound is settled, and again as a Re-do Wound leaves
+ * Hit for no Damage - offered on the card as the Wound is settled, not waiting on their No Damage button, and again as a Re-do Wound leaves
  * one at none: Feline Build (4)'s Copied Technique, Violent Rebuke (3)'s Basic Attack, Sinister Dragon's. Their own effects, so one an
  * Absolute miss reached counts as hit (the owner's ruling B). Each offer is made once.
  */
@@ -42150,9 +42168,9 @@ async function rollAttackWoundWork(message, attack) {
     await answerFor(woundMaker, "adaptation-wound-damage", { spent: woundSpent });
   }
 
-  // A Power Duel's Shaken, on one it dealt no Damage to: nothing to apply, so now.
+  // A Power Duel's Shaken, on one it dealt no Damage to: now, not as their No Damage button is pressed.
   if (attack.powerDuel) for (const line of settledTargets.filter(each => each.hit && !((Number(each.damage) || 0) > 0))) await powerDuelShaken(attacker, fromUuidSync(line.uuid));
-  // Hit for no Damage - there is nothing to apply, so it is said now (offerUnharmed).
+  // Hit for no Damage - offered now, before their No Damage button is pressed (offerUnharmed).
   offerUnharmed(message, attack, settledTargets);
 
   // "If you hit the Volleyball with the Spike! Signature Technique, after concluding that Attacking Maneuver, Volleyball
@@ -45709,7 +45727,8 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   if (attacker && attack.technique) {
     await techniqueAfterDamage(message, attack, attacker, target, { damage, own, knockedThrough });
   }
-  if (attacker && attack.powerDuel) await powerDuelShaken(attacker, target);
+  // One it dealt none to is Shaken already, as the Wound was settled.
+  if (attacker && attack.powerDuel && ((Number(own.damage) || 0) > 0)) await powerDuelShaken(attacker, target);
   // A Defeat held for the attack (Final Chance's, Lifeless Weapon (4)'s on a Basic Attack too), once the last of its targets has taken what it did.
   if (attacker && !damageToCome(attack, target.uuid)) await releaseHeldDefeat(attacker, message);
 
@@ -49219,16 +49238,17 @@ function renderAttack(message, html) {
     }
 
     // Deal Damage (the user's): always its button, never dealt by itself - with something to choose, its window; with nothing, the
-    // click deals it to that target. A Wound the Soak Value absorbed entirely, with nothing answering that, is nothing to deal.
+    // click deals it to that target. Hit for none, its button too: what answers a hit, or taking no Damage, is done as it is dealt.
+    const label = damageButtonLabel(entry.own, target.name, { vehicle: isVehicle(target) });
+    if (!label) continue;
     const choices = dealDamageChoices(target, entry.own, attack);
-    // Goblin (3) taken: no Damage, but their Life to its least is dealt with it - the button stays.
-    if ((entry.own.damage <= 0) && !choices.any && !entry.own.goblinDropped) continue;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "dbu-clash-button dbu-damage-button";
-    button.textContent = `Deal Damage - ${target.name}`;
+    button.textContent = label;
     button.dataset.tooltip = entry.own.goblinDropped ? `Goblin: ${target.name}'s Life Points to their least - no Damage`
-      : (choices.any ? `${entry.own.damage} Damage, and what answers it` : `${entry.own.damage} Damage to ${target.name}`);
+      : ((entry.own.damage <= 0) ? `${target.name} takes none: what answers being hit, or taking no Damage, answers now`
+        : (choices.any ? `${entry.own.damage} Damage, and what answers it` : `${entry.own.damage} Damage to ${target.name}`));
     button.addEventListener("click", () => {
       if (choices.any) return dealDamageWindow(message, target, attack);
       button.disabled = true;

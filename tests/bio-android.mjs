@@ -1199,7 +1199,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
 {
   const C = read("module", "chat.mjs");
   check("Deal Damage: always its button for the one hit, never dealt by itself; with nothing to choose its click deals it",
-    [C.includes("button.textContent = `Deal Damage - ${target.name}`;"), C.includes("if (choices.any) return dealDamageWindow(message, target, attack);"), !C.includes("autoDealDamage("),
+    [C.includes("const label = damageButtonLabel(entry.own, target.name, { vehicle: isVehicle(target) });"), C.includes("if (choices.any) return dealDamageWindow(message, target, attack);"), !C.includes("autoDealDamage("),
      C.includes("button.textContent = `Apply ${entry.own.damage} damage to ${target.name}`;")],
     [true, true, true, false]);
   check("Before the Damage: Hyper Resilience left to the window unless Automatic; ticked, the Damage nothing, what answers taking it off, being hit for none on",

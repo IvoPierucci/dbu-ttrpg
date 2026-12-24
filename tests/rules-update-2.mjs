@@ -475,7 +475,7 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   };
   check("a Stress Test just short: Unstoppable Legend's 2 within 2, Enhancement Swap's 1 within 1", [await help(17, true, true), await help(18, false, true), await help(19, false, true)], [[false, []], [false, ["two"]], [true, ["two", "one"]]]);
   check("... after Desperate Transformation's too", CHAT.includes("if (into.lifted && await stressHelped(actor, into, roll.total + into.lifted)) return entered();"), true);
-  check("a Power Duel's Shaken is not a Signature Technique's alone", CHAT.includes("  if (attacker && attack.powerDuel) await powerDuelShaken(attacker, target);\n"), true);
+  check("a Power Duel's Shaken is not a Signature Technique's alone", CHAT.includes("  if (attacker && attack.powerDuel && ((Number(own.damage) || 0) > 0)) await powerDuelShaken(attacker, target);\n"), true);
   const need = new Function("CLASH_FLAG", "SCOPE", "ATTACK_FLAG", "targetResult", "targetResults", `${source(CHAT, "strikeAgainst")}\n${source(CHAT, "strikeWorth")}\n${source(CHAT, "rerollNeed")}\nreturn rerollNeed;`)("c", "s", "a", (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid),
     attack => attack.result.targets.map(own => ({ uuid: own.uuid, own })));
   const card = { getFlag: (scope, key) => (key === "a") ? { attackerUuid: "Z", result: { wound: { total: 25 }, targets: [{ uuid: "A", woundBonus: 10, counterWound: { total: 30 } }] } } : null };
