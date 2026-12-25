@@ -3456,9 +3456,12 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       // Steadfast Warrior (2): "roll your Base Die twice and take the highest result".
       die: (this.effects?.slots?.["steadfast.baseDieTwice"] === true) ? "2d10kh" : DBUCharacterData.STEADFAST_DIE,
       // Compact Muscle (2): with exactly 1 Super Stack, 1 more.
-      bonus: slot(this, "steadfast.dice") + ((this.superStack?.stacks === 1) ? slot(this, "superStack.compactSteadfast") : 0),
+      // Flow (2): nothing that adds, only what takes off.
+      bonus: (this.effects?.slots?.["steadfast.noIncrease"] === true)
+        ? (this.effects.slots["steadfast.dice"]?.parts ?? []).filter(part => (part.op === "add") && (Number(part.value) < 0)).reduce((sum, part) => sum + Number(part.value), 0)
+        : slot(this, "steadfast.dice") + ((this.superStack?.stacks === 1) ? slot(this, "superStack.compactSteadfast") : 0),
       // What moves the die itself - Legacy's 2.
-      natural: slot(this, "steadfast.natural"),
+      natural: (this.effects?.slots?.["steadfast.noIncrease"] === true) ? Math.min(0, slot(this, "steadfast.natural")) : slot(this, "steadfast.natural"),
       target: Math.max(1,
         DBUCharacterData.STEADFAST_TARGET + slot(this, "steadfast.target"))
     };

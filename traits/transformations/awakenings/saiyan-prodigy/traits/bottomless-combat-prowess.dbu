@@ -60,7 +60,7 @@ if (inState("flow")) {
 gainOneOf(battlebornstrike, battleborndodge, battlebornwound);
 
 # (5) Leaving the Flow State: every stack of Bottomless Battle Born lost - as a failed Steadfast Check leaves it (the Flow State (4));
-# left otherwise (Life at 0, Ki under 1/4), they count for nothing outside it (3) and go with the Encounter.
+# left otherwise (Life at 0, Ki under 1/4 - by itself, the State's own file), they count for nothing outside it (3) and go with the Encounter.
 [automatic/steadfast-failed, effect 5]
 requires inState("flow");
 bottomlessstrike.stacks = 0;

@@ -1536,8 +1536,12 @@ async function runVerb(actor, call, context) {
       const held = actor.system.resources ?? {};
       // Its ceiling as an effect leaves it - Legendary Saiyan's 4 on the Wound.
       const ceiling = name => resourceCeiling(definitions[name], actor) || Infinity;
-      const open = args.map(name => String(name).toLowerCase())
-        .filter(name => definitions[name] && ((Number(held[name]?.stacks) || 0) < ceiling(name)));
+      const asking = args.map(name => String(name).toLowerCase()).filter(name => definitions[name]);
+      const stacksOf = name => Number(held[name]?.stacks) || 0;
+      // "Only ... if it has the lowest number of Progress stacks amongst your Combat Rolls" (`resourceLowestWhen`): among all of them, a tie the player's.
+      const fewest = asking.some(name => definitions[name].lowestWhen && (actor.system.effects?.slots?.[definitions[name].lowestWhen] === true))
+        ? Math.min(...asking.map(stacksOf)) : null;
+      const open = asking.filter(name => (stacksOf(name) < ceiling(name)) && ((fewest === null) || (stacksOf(name) === fewest)));
       const { askPlayerChoice } = await import("../chat.mjs");
       if (!open.length) {
         // Every one full: a Resource that takes what these can no longer hold, while its flag Slot is set (`resourceOverflowOf`,

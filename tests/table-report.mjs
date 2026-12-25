@@ -224,5 +224,25 @@ check("Knockback: away from the Target Square where it is an AoE", CHAT.includes
     [[[[100, 0], [100, 0]], false, 1, 1], ["B", "C"], [[76, 1], [96, 1]], [[100, 0], [100, 0]]]);
 }
 
+// --- The Flow State as written (the owner's, 2026-12-25): no limit on Progress, the fewest alone, left by itself.
+{
+  const flow = blocks("transformations", "awakenings", "pure-progress", "states", "flow.dbu");
+  const written = JSON.stringify(flow);
+  check("Flow (2)(3): nothing added to a Steadfast Check, a stack onto the lowest alone, no limit in the way", ["steadfast.noIncrease", "lowest.progress"].map(key => written.includes(`"${key}"`)), [true, true]);
+  const runtime = read("module", "effects", "moments-runtime.mjs");
+  const cut = runtime.slice(runtime.indexOf("const asking = args.map("), runtime.indexOf("const { askPlayerChoice }", runtime.indexOf("const asking = args.map(")));
+  const names = ["progressstrike", "progressdodge", "progresswound"];
+  const open = (stacks, inFlow) => new Function("args", "definitions", "held", "actor", "ceiling", `${cut}\nreturn open;`)(names, Object.fromEntries(names.map(name => [name, { lowestWhen: "lowest.progress" }])),
+    Object.fromEntries(names.map((name, at) => [name, { stacks: stacks[at] }])), { system: { effects: { slots: inFlow ? { "lowest.progress": true } : {} } } }, () => (inFlow ? 99 : 2)).map(name => name.slice(8));
+  check("... whichever is not full outside it; in it the lowest, a tie the player's", [open([2, 1, 0], false), open([5, 4, 4], true), open([3, 3, 3], true), open([2, 2, 3], true)],
+    [["dodge", "wound"], ["dodge", "wound"], ["strike", "dodge", "wound"], ["strike", "dodge"]]);
+  const text = read("module", "conditions.mjs"), at = text.indexOf("export function leavesByItself(");
+  const leaves = new Function("getTrait", `${text.slice(at, text.indexOf("\n}\n", at) + 3).replace("export ", "")}\nreturn leavesByItself;`)(key => (key === "flow" ? { leavesWhen: ["noLife", "kiBelowQuarter"] } : {}));
+  const left = (life, ki, max, before) => leaves({ system: { life: { value: life }, ki: { value: ki, max }, states: { flow: 1, raging: 1 } } }, before);
+  check("Flow (4): left with no Life Points, or as Ki Points go down under 1/4 - not at 1/4, nor as they rise, nor as the Maximum does", [left(0, 100, 100, { life: 9, ki: 100 }), left(50, 24, 100, { life: 50, ki: 60 }),
+    left(50, 25, 100, { life: 50, ki: 60 }), left(50, 20, 100, { life: 50, ki: 10 }), left(50, 40, 200, { life: 50, ki: 40 })], [["flow"], ["flow"], [], [], []]);
+  check("... which its file says", /^leavesWhen: noLife, kiBelowQuarter$/m.test(read("traits", "transformations", "awakenings", "pure-progress", "states", "flow.dbu")), true);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

@@ -468,7 +468,28 @@ export async function offerStatesOnEntering(actor, entered) {
   }
 }
 
+/**
+ * The States held that a change of Life or Ki Points takes away (`leavesWhen:` in a State's file): `noLife`, with none left; `kiBelowQuarter`, Ki Points
+ * gone down to less than 1/4 of the Maximum - gone down, not a Maximum gone up past them (a Form entered). `before`, what they were.
+ */
+export function leavesByItself(actor, before) {
+  const life = Number(actor?.system?.life?.value) || 0, ki = Number(actor?.system?.ki?.value) || 0;
+  const met = { noLife: (life < before.life) && (life <= 0), kiBelowQuarter: (ki < before.ki) && (ki < ((Number(actor.system.ki?.max) || 0) / 4)) };
+  return Object.keys(actor?.system?.states ?? {}).filter(key => ((Number(actor.system.states[key]) || 0) > 0)
+    && [].concat(getTrait(key)?.leavesWhen ?? []).some(when => met[String(when).trim()]));
+}
+
 export function registerConditionHooks() {
+  Hooks.on("preUpdateActor", (actor, changes, options) => {
+    if (!isCharacter(actor) || !["life", "ki"].some(pool => foundry.utils.getProperty(changes, `system.${pool}.value`) !== undefined)) return;
+    options.dbuPoolsBefore = { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
+  });
+  Hooks.on("updateActor", async (actor, changes, options, userId) => {
+    if ((userId !== game.user.id) || !options.dbuPoolsBefore || options.dbuUndone || options.dbuMirror || !isCharacter(actor)) return;
+    for (const key of leavesByItself(actor, options.dbuPoolsBefore)) {
+      if (await setState(actor, key, 0)) ui.notifications?.info(`${actor.name} leaves the ${getTrait(key)?.name ?? key} State.`);
+    }
+  });
   Hooks.on("preUpdateActor", (actor, changes, options) => {
     if (!isCharacter(actor)) return;
     // Stashed before the write, since afterwards there is nothing left to compare with.

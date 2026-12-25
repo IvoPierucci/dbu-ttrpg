@@ -47327,32 +47327,34 @@ export async function rollSteadfastCheck(actor) {
   }
 
   // From its window: each effect that adds to it by name, and what moves the die. Closed, nothing is recorded.
+  // Flow (2): "your effects cannot increase the Dice Score of your Steadfast Checks" - none that adds, given or bought.
+  const noIncrease = actor.system.effects?.slots?.["steadfast.noIncrease"] === true;
   const added = (actor.system.effects?.slots?.["steadfast.dice"]?.parts ?? [])
-    .filter(part => (part.op === "add") && part.value).map(part => ({ label: part.source || "Effects", value: part.value }));
+    .filter(part => (part.op === "add") && part.value && !(noIncrease && (part.value > 0))).map(part => ({ label: part.source || "Effects", value: part.value }));
   // And for this Health Threshold alone - Construct's 3 off at Critical.
   const forThreshold = actor.system.effects?.slots?.[`steadfast.dice.${rolled}`];
-  const thresholdDice = Number(forThreshold?.add) || 0;
+  const thresholdDice = noIncrease ? Math.min(0, Number(forThreshold?.add) || 0) : (Number(forThreshold?.add) || 0);
   // Earthling Resolve (4): "spend up to 6(bT) Life Points. For every 2(bT) Life Points spent, increase the Dice Score of
   // your Steadfast Check by 1." Once an Encounter, asked in its window - as much as the Life Points left allow.
   const lifeStep = 2 * Math.max(1, Number(actor.system.baseTierOfPower) || 1);
-  const lifeSpendable = (actor.system.effects?.slots?.["steadfast.lifeSpend"] === true)
+  const lifeSpendable = !noIncrease && (actor.system.effects?.slots?.["steadfast.lifeSpend"] === true)
     && (actor.getFlag?.(SCOPE, "resolveLifeEncounter") !== (game.combat?.id ?? "none"));
   const lifeSteps = lifeSpendable ? [1, 2, 3].filter(n => (n * lifeStep) <= (Number(actor.system.life?.value) || 0)) : [];
-  const negativeHeld = (actor.system.effects?.slots?.["karmic.steadfast"] === true)
+  const negativeHeld = (!noIncrease && (actor.system.effects?.slots?.["karmic.steadfast"] === true))
     ? Math.min(2, Number(actor.system.resources?.negativeenergy?.stacks) || 0) : 0;
   const karmicBoxes = Array.from({ length: negativeHeld }, (each, index) => ({ name: `karmic${index + 1}`,
     label: "Karmic Reflection: 1 Negative Energy, +1",
     tip: "1 to the Dice Score; passed, 2(T) Ki Points back for it." }));
   // Genetic Focus: Earthling (5): "you can spend up to 3 Adaptation Points. For every Adaptation Point spent, increase the Dice Score of your
   // Steadfast Check by 1" - once an Encounter, a box each.
-  const focusHeld = ((actor.system.effects?.slots?.["focusEarthling.steadfast"] === true)
+  const focusHeld = (!noIncrease && (actor.system.effects?.slots?.["focusEarthling.steadfast"] === true)
     && (actor.getFlag?.(SCOPE, "focusEarthlingEncounter") !== (game.combat?.id ?? "none")))
     ? Math.min(3, Number(actor.system.resources?.adaptation?.stacks) || 0) : 0;
   const focusBoxes = Array.from({ length: focusHeld }, (each, index) => ({ name: `focusEarthling${index + 1}`,
     label: "Genetic Focus: Earthling: 1 Adaptation Point, +1", tip: "1 to the Dice Score. Once an Encounter." }));
   // Stacks of a Resource (`steadfast.spend.<resource>`, so many at most) - Rebellious Spirit (7)'s Rebellion: 1 each, once a Round.
   const spendMarks = actor.getFlag?.(SCOPE, "steadfastSpendRound") ?? {};
-  const steadfastSpendable = Object.entries(actor.system.effects?.slots ?? {})
+  const steadfastSpendable = Object.entries(noIncrease ? {} : (actor.system.effects?.slots ?? {}))
     .map(([key, slot]) => [key.match(/^steadfast\.spend\.([a-z0-9]+)$/)?.[1], slot])
     .filter(([resource, slot]) => resource && ((Number(slot?.add) || 0) > 0) && (spendMarks?.[resource] !== roundKey()))
     .map(([resource, slot]) => ({ resource, label: resourceLabelOf(actor, resource),

@@ -1314,6 +1314,9 @@ const TABLE = [
     doc: "What is added to the Dice Score of your Steadfast Checks. Hot Weather takes "
        + "1(WT) off it." },
 
+  { key: "steadfast.noIncrease", phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    doc: "Nothing of yours increases the Dice Score of your Steadfast Checks - Flow (2)'s; what lowers it still does." },
+
   // --- The piece itself ----------------------------------------------------------------------
   //
   // Written in a built Item's own Effects - a piece of Apparel's - and read off that piece:
@@ -1540,6 +1543,9 @@ const PATTERNS = [
   // gainOneOf) - Bottomless Combat Prowess (3)'s, in the Flow State.
   { match: /^overflow\.[A-Za-z]+$/, phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
     valid: () => true, doc: "A Resource taking what another can no longer hold: read by gainOneOf." },
+  // A Resource's `resourceLowestWhen`: while set, a stack goes onto the lowest of its file's alone (moments-runtime.mjs gainOneOf) - the Flow State's.
+  { match: /^lowest\.[A-Za-z]+$/, phase: PHASES.CORE, kind: F, ops: ["allow", "set"],
+    valid: () => true, doc: "A stack onto the lowest of a file's Resources alone: read by gainOneOf." },
   // A Factor's replaced race Traits had again beside its Factor Traits (race-traits.mjs restoredFactors) - Greater Mutation (3)'s
   // `restoreReplaced.mutation`, Mastered Reincarnated (1)'s `restoreReplaced.reincarnated`.
   { match: /^restoreReplaced\.[a-z][a-z-]*$/, phase: PHASES.CORE, kind: F, ops: ["allow", "set"],

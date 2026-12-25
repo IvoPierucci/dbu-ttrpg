@@ -855,6 +855,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   instead - "it only applies to the Top Layer".
 - **Need for Revenge (1)**: the first time in the Encounter that you are knocked through any Health Threshold, and the first time each Ally is Defeated (the owner's, 2026-12-25).
 - **Mind Power ~ Ki (4)** "for any reason": an Ally's healing through Will to Survive too (the owner's, 2026-12-25).
+- **Flow State** (Pure Progress), as written (the owner's, 2026-12-25). *My reading:* it is left as Ki Points spent or lost go down under 1/4 of the Maximum, not as the
+  Maximum goes up past them (a Form entered); of two or three Combat Rolls tied for the fewest Progress, the player picks.
 - **Character Collision** - *my readings*: what doubles or halves the Damage (Launching, Sudden Stop) is the moved one's alone; gone out of the way, the one moved may still hit something else;
   from the Battlefields tab nobody is taken to be behind it, so the Counter Action stops it with no Clash.
 

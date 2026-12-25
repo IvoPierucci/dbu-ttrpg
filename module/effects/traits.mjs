@@ -234,6 +234,8 @@ export function resourceDefinitions() {
       // (moments-runtime.mjs gainOneOf).
       overflowOf: String([].concat(trait.resourceOverflowOf ?? [])[index] ?? "").trim().toLowerCase(),
       overflowWhen: String(trait.resourceOverflowWhen ?? "").trim(),
+      // A stack of one of its file's goes onto one that has the fewest of them alone, while the flag Slot it names is set - the Flow State's Progress.
+      lowestWhen: String(trait.resourceLowestWhen ?? "").trim(),
       // A stack spent on each Attacking Maneuver that deals you Damage, the Damage halved (`resourceHalvesDamage: true`, chat.mjs
       // halvingResource).
       halvesDamage: Boolean(trait.resourceHalvesDamage),

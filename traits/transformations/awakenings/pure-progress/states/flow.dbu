@@ -3,6 +3,8 @@ name: Flow
 kind: states
 # A Special State of Pure Progress's, entered through Combat Imprinting (6).
 source: Pure Progress
+# (4) Left by itself with no Life Points, or as Ki Points spent or lost leave less than 1/4 of the Maximum (conditions.mjs leavesByItself).
+leavesWhen: noLife, kiBelowQuarter
 description: >
   Attacking Maneuvers at half their Ki Point Cost; no Health Threshold Penalties; Progress past 2 on a Combat Roll, onto the one
   that has the fewest. Left on a failed Steadfast Check, Life at 0, or Ki below 1/4.
@@ -19,18 +21,22 @@ text: >
 [passive, effect 1]
 attack.kiCost *= 0.5;
 
-# (2) No Health Threshold Penalties; that Steadfast is not raised by your effects: the table's.
+# (2) No Health Threshold Penalties; nothing of yours adds to a Steadfast Check, what takes off it still does (actor-character.mjs steadfast, chat.mjs
+# rollSteadfastCheck).
 [passive, effect 2]
 allow threshold.ignore.bruised;
 allow threshold.ignore.injured;
 allow threshold.ignore.critical;
+allow steadfast.noIncrease;
 
-# (3) Past 2 on a Combat Roll - onto the lowest one alone, the table's.
+# (3) No limit on a Combat Roll (99, as no limit is written here) - and a stack onto one with the fewest alone (`resourceLowestWhen`,
+# moments-runtime.mjs gainOneOf).
 [passive, effect 3]
-progressstrike.max += 20;
-progressdodge.max += 20;
-progresswound.max += 20;
+progressstrike.max += 97;
+progressdodge.max += 97;
+progresswound.max += 97;
+allow lowest.progress;
 
-# (4) A Steadfast Check failed: left. The stacks go back to 2 with it (chat.mjs holdToMost); Life at 0 and Ki below 1/4: the table's.
+# (4) A Steadfast Check failed: left. The stacks go back to 2 with it, however it is left (chat.mjs holdToMost).
 [automatic/steadfast-failed, effect 4]
 leaveState(flow);

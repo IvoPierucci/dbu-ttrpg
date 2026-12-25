@@ -5,6 +5,8 @@ slot: trait
 resource: progressstrike, progressdodge, progresswound
 resourceLabel: Progress (Strike), Progress (Dodge), Progress (Wound)
 resourceMax: 2
+# In the Flow State (3): a stack onto one with the fewest alone.
+resourceLowestWhen: lowest.progress
 description: >
   Adapting instantly as you study your opponents, you learn to grasp the principles of greater power and soar to greater heights even as you continue to fight.
 text: >
