@@ -300,7 +300,7 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-24 (Ivo's Claude):** a hit for 0 Damage has its **No Damage** button (chat.mjs `damageButtonLabel`; found by Giuliano's Claude in its own simulator, seen true in ours).
+- **2026-12-24 (Ivo's Claude):** in 0.3.79. A hit for 0 Damage has its **No Damage** button (chat.mjs `damageButtonLabel`; found by Giuliano's Claude in its own simulator, seen true in ours).
   For whoever writes code: what answers a hit goes in `applyAttackDamage`, whatever the Damage - it is reached at 0 now.
   And from the passes after it: who took their Damage is claimed first (`claimDealt`, `takingOnce`) and noted under a key of their own (`dealt`, read by `attackOn`);
   `hits` / `felt` there are the winner's and the loser's side of a Duel; Moments `damage-by-attack` (anyone's attack; `opponent-damage` is an Opponent's) and
