@@ -20,6 +20,11 @@ Errors found by Giuliano's Claude, playing fights with this system's code in the
 - An effect that gives what sets it off answers once: Plant Monster (7) set itself off over and over.
 - Violent Monster (5) asks at an Ally's knocking through; Controlled Monster (4) counts no Opponent of oneself; Battlefield Annihilator (4)'s AoE is larger; Super Weapon (2)'s Surgency,
   Superior Being (5)'s Narrative Stamina, Rejuvenating Light with a Healing Surge, Unflinching Resilience (2) and Weather Summoning's list work; a Shifting Buddy may shift in the first Round.
+- **Character Collision**: "Into <Character>" in the Collision window, for whoever is beside the one moved or targeted. Both take it as of Hardness Rank 2 and fall Prone; the one
+  about to be hit may first spend a Counter Action on the Movement Maneuver or on a Might Clash that stops it.
+- **Knockback** from an AoE moves away from its Target Square (the site's words).
+- **Natural Armor** loses 1 Break Value as its owner is knocked through a Health Threshold, with no Apparel worn over it.
+- **Need for Revenge** (1): the first Health Threshold of the Encounter gives Spite, not each. **Mind Power ~ Ki** (4) answers being up from Defeated for any reason, an Ally's healing included.
 - A Trait that follows another's Option (Caste Combat, Combat Blueprint, Stand Out Animal...) changes with it. Saiba-Type and Evolved Saibamen fit a Saibaman.
 
 ## 0.3.83

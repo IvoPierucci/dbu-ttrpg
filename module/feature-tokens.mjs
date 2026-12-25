@@ -12,6 +12,7 @@
  */
 
 import { featureQuality, hardnessValue, HARDNESS_RANKS } from "./features.mjs";
+import { isCharacter } from "./actor-types.mjs";
 
 const SCOPE = "dbu-ttrpg";
 const CHANNEL = `system.${SCOPE}`;
@@ -427,13 +428,24 @@ export async function qualitiesInSquares(scene, squares, added) {
  */
 export function featuresBeside(actor) {
   const targeted = targetedFeatures();
+  return [...targeted.filter(each => each.actor), ...tokensBeside(actor).filter(each => isFeatureToken(each) && each.actor && !targeted.includes(each))];
+}
+
+/** The tokens with a Square next to one of theirs, or on it. */
+function tokensBeside(actor) {
   const token = actor?.token ?? Array.from(globalThis.canvas?.scene?.tokens ?? []).find(each => each.actorLink && (each.actorId === actor?.id));
   const size = token?.parent?.grid?.size;
-  if (!token || !size) return targeted;
+  if (!token || !size) return [];
   const squares = token2squares(token, size);
-  const beside = Array.from(token.parent.tokens).filter(each => isFeatureToken(each) && each.actor && !targeted.includes(each)
+  return Array.from(token.parent.tokens).filter(each => (each !== token)
     && token2squares(each, size).some(([i, j]) => squares.some(([a, b]) => Math.max(Math.abs(i - a), Math.abs(j - b)) <= 1)));
-  return [...targeted.filter(each => each.actor), ...beside];
+}
+
+/** The Characters this one may be moved into, as featuresBeside has the Features: those targeted, then those beside them. Each once. */
+export function charactersBeside(actor, user = game.user) {
+  const found = [...Array.from(user?.targets ?? []).map(token => token.document), ...tokensBeside(actor)]
+    .filter(each => each && !isFeatureToken(each)).map(each => each.actor).filter(each => isCharacter(each) && (each.uuid !== actor?.uuid));
+  return [...new Map(found.map(each => [each.uuid, each])).values()];
 }
 
 /**
@@ -472,7 +484,6 @@ export async function splinteredBy(token) {
   if (!reading.qualities.includes("splintering")) return [];
   const { actorsIn, sphereSquares, tokenSquares } = await import("./zones.mjs");
   const squares = tokenSquares(token).flatMap(square => sphereSquares(square, "minor"));
-  const { isCharacter } = await import("./actor-types.mjs");
   return actorsIn(token.parent, squares).filter(isCharacter)
     .map(actor => ({ uuid: actor.uuid, name: actor.name, damage: hardnessValue(reading.rank, actor.system.baseTierOfPower ?? 1) }));
 }

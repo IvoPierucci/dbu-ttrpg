@@ -8,9 +8,10 @@ summary: Damage them: a Might Clash; win, push them up to your Might in Squares.
 description: >
   Your technique pushes the opponent away.
 text: >
-  If you successfully Damage an Opponent with this Signature Technique, after the
-  Wound Roll, you may make a Might Clash. If you win, move the target a number of
-  Squares in a straight line away from you in any direction up to your Might.
+  Knockback: Your technique pushes the opponent away.
+  –TP Cost: 4
+  –Requirement: N/A
+  –Effect: If you successfully Damage an Opponent with this Signature Technique, after the Wound Roll, you may make a Might Clash. If you win, move the target a number of Squares in a straight line away from you (or the Target Square if this Attacking Maneuver is an AoE) in any direction up to your Might.
 
 ---
 
@@ -27,7 +28,7 @@ text: >
 # it. "You may" is still a choice - nothing is rolled until both sides say so.
 #
 # Winning it is where the system stops. The direction is "any direction away from
-# you", the distance is "up to your Might", and both are the attacker's to pick on
+# you" - from the Target Square of an AoE, which the card says -, the distance is "up to your Might", and both are the attacker's to pick on
 # the map - the Squares are right there to count.
 #
 # What the movement causes is Collision Damage, which is a Life Point reduction:

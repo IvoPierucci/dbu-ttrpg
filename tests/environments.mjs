@@ -1115,7 +1115,7 @@ function standingOn(environment) {
     check("and the distance is worked out with it",
       CHAT.includes("const might = attacker.system.might + extra;")
       && CHAT.includes("let squares = might + forceful;")
-      && CHAT.includes("${squares} Squares in a straight line away from you."), true);
+      && CHAT.includes("${squares} Squares in a straight line away from ${awayFrom}."), true);
     check("the Clash rolling it for the challenger alone",
       CHAT.includes("...(((uuid === clash.challengerUuid) && clash.mightBonus)"), true);
     check("named on the card rather than folded into the Might",
@@ -1208,6 +1208,8 @@ function standingOn(environment) {
       "listed", "groundIgnored", "setCondition",
       // The Features on the map (feature-tokens.mjs): none here.
       "collisionDamageToFeature", "damageFeature", "featureOutcome", "featuresBeside",
+      // Nor any Character to be moved into (its own checks: table-report.mjs).
+      "charactersBeside", "CHARACTER_COLLISION", "CHARACTER_COLLISION_RANK", "collideCharacters",
       `${cut}\nreturn askCollisionDamage;`)(
         COLLISION_DAMAGE, COLLISION_QUALITIES, HARDNESS_RANKS, hardnessValue,
         actor => getTrait(actor.system.battlefield.environment),
@@ -1216,7 +1218,8 @@ function standingOn(environment) {
         async () => {}, async () => [],
         { create: async () => {}, getSpeaker: () => ({}) }, n => n.join(" and "),
         groundIgnored, async () => true,
-        () => 0, async () => null, () => "", () => []);
+        () => 0, async () => null, () => "", () => [],
+        () => [], "", 2, async () => null);
 
     const hitting = async rank => {
       await ask({ name: "Kale", system: {

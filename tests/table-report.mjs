@@ -153,5 +153,48 @@ check("an Option changed takes what follows it along", RACIAL.includes("if (answ
 check("a Factor for the \"Saibamen\" is the Saibaman's", RACIAL.includes('.replace(/men$/, "man")'), true);
 check("Super Weapon (2) asks of the last Maximum there was", read("traits", "transformations", "awakenings", "super-android", "traits", "super-weapon.dbu").includes("if (kiBelowQuarter) {"), true);
 
+// --- The owner's answers to it (2026-12-25), and the two rules it found missing.
+const revenge = blocks("races", "tuffle", "need-for-revenge.dbu");
+check("Need for Revenge (1): the first Health Threshold of the Encounter alone; each Ally's first Defeat, however many",
+  [revenge.find(block => block.moment === "threshold").budget, revenge.find(block => block.moment === "ally-defeated").budget], [{ encounter: 1 }, null]);
+const mind = blocks("transformations", "awakenings", "lone-warrior", "traits", "mind-power-ki.dbu");
+check("Mind Power ~ Ki (4): up from Defeated for any reason - told as Life Points are written, not as a roll is taken back", [mind.some(block => block.moment === "defeat-ended"),
+  mind.some(block => block.moment === "defeat-escaped"), /if \(!now\) \{[\s\S]{0,700}!options\.dbuUndone && !options\.dbuMirror[\s\S]{0,200}answerFor\(actor, "defeat-ended", \{\}\)/.test(COMBAT)], [true, false, true]);
+check("Knockback: away from the Target Square where it is an AoE", CHAT.includes('const awayFrom = attackArea(attack) ? "the Target Square of its AoE" : "you";')
+  && (CHAT.match(/in a straight line away from \$\{awayFrom\}/g) ?? []).length === 2, true);
+// Two of base Tier 3 and 1, the one moved by a Launching attack: 4(bT) each - 12 doubled, and 4.
+{
+  const people = {}, notes = [], clashes = [];
+  const person = (uuid, base, isOwner = true) => (people[uuid] = { uuid, name: uuid, isOwner, items: [{ type: "maneuver", system: { movement: true } }], system: { baseTierOfPower: base, conditions: {}, actionsSpent: {}, life: { value: 100 } } });
+  let pick = "take", left = 1;
+  const setCondition = async (who, key, n) => { who.system.conditions[key] = n; return true; };
+  const world = { hardnessValue: (rank, base) => 2 * rank * base, CHARACTER_COLLISION_RANK: 2, CHARACTER_COLLISION: "", OOS_OFFERS_FLAG: "o", SCOPE: "s", CLASH_FLAG: "c", Handlebars, fromUuidSync: uuid => people[uuid],
+    ChatMessage: { create: async data => { notes.push(data); }, getSpeaker: () => ({}) }, game: { combat: { started: true } }, actionsWithin: () => left, actionsLeft: () => left,
+    askPlayerChoice: async (who, title, options) => (options.some(each => each.value === pick) ? pick : null), spendActions: async who => { who.system.actionsSpent.counter = 1; return true; },
+    requestActorUpdate: async (who, changes) => { for (const [key, value] of Object.entries(changes)) foundry.utils.setProperty(who, key, value); }, recordManeuverType: async () => {},
+    postMightClash: async (one, two, what) => { clashes.push([one.uuid, two.uuid, what.winEffects.collisionInto]); }, collisionAmount: (who, amount) => amount,
+    takeCollision: async (who, amount) => { who.system.life.value -= amount; return { taken: amount }; }, bouncyMovementOffer: () => null, settledNote: async (card, text) => { notes.push(text); }, whoWonClash: result => result, load: { setCondition } };
+  const text = ["answerCollision", "counterSpentFor", "collideCharacters", "undergoCollision", "settleCollisionInto"].map(source).join("\n").replace(/await import\([^)]*\)/g, "load");
+  const run = new Function(...Object.keys(world), `${text}\nreturn { collideCharacters, settleCollisionInto };`)(...Object.values(world));
+  const life = () => ["A", "B"].map(id => [people[id].system.life.value, people[id].system.conditions.prone ?? 0]);
+  const hit = async (choice, counters = 1, causer = true) => {
+    person("A", 3); person("B", 1); person("C", 2);
+    pick = choice; left = counters; clashes.length = 0;
+    const done = await run.collideCharacters(people.A, people.B, { doubled: true, doubledBy: "Launching", causer: causer ? people.C : null, claim: async () => true });
+    return [life(), done === null, clashes.length, people.B.system.actionsSpent.counter ?? 0];
+  };
+  check("Character Collision: both take it, by each one's own Tier, and fall; out of the way, neither, and something else may yet be hit",
+    [await hit("take"), await hit("clash", 0), await hit("move")], [[[[76, 1], [96, 1]], false, 0, 0], [[[76, 1], [96, 1]], false, 0, 0], [[[100, 0], [100, 0]], true, 0, 1]]);
+  check("... stopped outright where no Character is behind it", await hit("clash", 1, false), [[[100, 0], [100, 0]], false, 0, 1]);
+  const clashed = await hit("clash");
+  const told = clashes[0][2], message = { flag: null, getFlag() { return this.flag; }, async setFlag(scope, key, value) { this.flag = value; } };
+  const clash = result => ({ result, winEffects: { collisionInto: told } });
+  await run.settleCollisionInto(message, clash("defender"), people.B, null, null);
+  const lostIt = life();
+  await run.settleCollisionInto(message, clash("challenger"), people.B, "defender", message.flag.winEffects.done);
+  check("... a Might Clash at whoever is behind it: lost, both do; rerolled and won, all of it given back", [clashed, clashes[0].slice(0, 2), lostIt, life()],
+    [[[[100, 0], [100, 0]], false, 1, 1], ["B", "C"], [[76, 1], [96, 1]], [[100, 0], [100, 0]]]);
+}
+
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

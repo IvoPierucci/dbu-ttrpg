@@ -851,6 +851,13 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   by their clock, spent on an effect, or taken off by one (durations.mjs edgeReached and registerPowerLossHooks). Initial Power's own
   exception - Overflowing Power (2)'s spending - stays.
 
+- **Natural Armor** loses 1 Break Value as its owner is knocked through a Health Threshold (the owner's, 2026-12-25). *My reading:* with Apparel worn over it, that piece loses it
+  instead - "it only applies to the Top Layer".
+- **Need for Revenge (1)**: the first time in the Encounter that you are knocked through any Health Threshold, and the first time each Ally is Defeated (the owner's, 2026-12-25).
+- **Mind Power ~ Ki (4)** "for any reason": an Ally's healing through Will to Survive too (the owner's, 2026-12-25).
+- **Character Collision** - *my readings*: what doubles or halves the Damage (Launching, Sudden Stop) is the moved one's alone; gone out of the way, the one moved may still hit something else;
+  from the Battlefields tab nobody is taken to be behind it, so the Counter Action stops it with no Clash.
+
 ## Adversary Transformations (the second contributor's owner, 2026-11-28)
 
 - **Melee Range is the adjacent Squares** (the 8 around you): the predicate `opponentInMelee` (conditions.mjs).

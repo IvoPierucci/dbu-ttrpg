@@ -36,13 +36,13 @@ if (desperateBattle && allyDefeated) {
 }
 
 # (4) An Ally Defeated (not a Minion), or you up from Defeated: the Power Up or the Transformation Maneuver out of sequence - buttons on that
-# card, one taken. Up from Defeated through one of your own Triggered/Defeated effects is the `defeat-escaped` Moment; brought back by
-# anything else (an Ally's Healing, Lone Warrior (5)): the table's, nothing fires for it.
+# card, one taken. Up "for any reason" (`defeat-ended`): an effect of yours, an Ally's healing through Will to Survive (the owner's,
+# 2026-12-25), (5) below.
 [triggered/ally-defeated, 1/encounter, outOfSequence, effect 4]
 requires !defeatedMinion;
 offerOneOf(power-up, transformation);
 
-[triggered/defeat-escaped, 1/encounter, outOfSequence, effect 4]
+[triggered/defeat-ended, 1/encounter, outOfSequence, effect 4]
 offerOneOf(power-up, transformation);
 
 # (5) Defeated as a Round begins, in a Desperate Battle: on the Round's card, your Life Points 1 below the Critical Health Threshold's line

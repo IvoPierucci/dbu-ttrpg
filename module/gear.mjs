@@ -1154,7 +1154,7 @@ async function writeActor(actor, changes) {
  * Lower the Break Value of what a character wears, by 1: "Apparel loses 1 Break Value if you are
  * knocked through a Health Threshold", and a Called Shot at it. "If your Break Value would be
  * lowered by any rule or effect, it only applies to the Top Layer" - the Top, or whichever Layer
- * worn is highest. Not a piece that cannot have it reduced (Unbreakable); not, the first time in
+ * worn is highest, or Natural Armor with none over it. Not a piece that cannot have it reduced (Unbreakable); not, the first time in
  * a Combat Encounter it would be lowered from its most, one with Joint Protection.
  *
  * Brought to 0 it breaks - "that piece of Apparel no longer fully functions" - and is taken off,
@@ -1164,9 +1164,12 @@ async function writeActor(actor, changes) {
  * @returns {Promise<string>} what the table is told, or "" when nothing is worn.
  */
 export async function breakApparel(actor, getTrait, { amount = 1 } = {}) {
-  const top = topLayerPiece(Array.from(actor?.items ?? []));
+  // With no Apparel over it, the Natural Armor they were given - Integrated Armor, Apparel like any other to the rule (the owner's, 2026-12-25).
+  const items = Array.from(actor?.items ?? []);
+  const top = topLayerPiece(items) ?? items.find(item => isNaturalArmor(item) && item.system?.equipped) ?? null;
   if (!top) return "";
   const reading = craftedReading(top.system.crafted, { getTrait, difficulties: {} });
+  if (reading.breakLeft === 0) return "";
   if (reading.unbreakable) return `${top.name} cannot have its Break Value reduced.`;
 
   const lost = Number(top.system.crafted.breakLost) || 0;
@@ -1183,7 +1186,7 @@ export async function breakApparel(actor, getTrait, { amount = 1 } = {}) {
   await writeActor(actor, { items: [{ _id: top.id, "system.crafted.breakLost": lost + loss,
     ...(left ? {} : { "system.equipped": false, "system.layer": "" }) }] });
   if (left) return `${top.name} loses ${loss} Break Value: ${left}/${reading.breakValue}.`;
-  let said = `${top.name} breaks, and is taken off.`;
+  let said = isNaturalArmor(top) ? `${top.name} breaks.` : `${top.name} breaks, and is taken off.`;
   if (top.system.crafted.category === "weights") {
     const doff = await grantDoffBonus(actor, top, getTrait);
     if (doff) said += ` ${doff}`;

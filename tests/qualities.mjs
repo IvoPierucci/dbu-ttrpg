@@ -166,7 +166,7 @@ const check = (label, actual, expected) => {
   // builds on the card - so what is pinned is the dialog itself: the collision window
   // offers the filtered five and never the whole ten.
   check("the chat reads both from features.mjs",
-    CHAT.includes('import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, '
+    CHAT.includes('import { CHARACTER_COLLISION, CHARACTER_COLLISION_RANK, COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, '
       + 'HARDNESS_RANKS, hardnessValue }'), true);
   {
     const at = CHAT.search(/async function askCollisionDamage\(/);
@@ -432,7 +432,7 @@ const check = (label, actual, expected) => {
 // --- The dialog offers them, and a cancel is a cancel -------------------------------------------
 {
   check("the window asks which Hardness Rank they hit rather than for a number",
-    CHAT.includes('<select name="hardness">${featureRows}${ranks}</select>')
+    CHAT.includes('<select name="hardness">${featureRows}${ranks}${characterRows}</select>')
       && !CHAT.includes('<input type="number" name="collision"'), true);
   check("with every Rank in it, its Damage worked out, and what it is made of",
     CHAT.includes("const ranks = HARDNESS_RANKS.map(hardness =>")

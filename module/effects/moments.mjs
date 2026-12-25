@@ -262,6 +262,9 @@ const TABLE = [
   { key: "defeat-escaped", label: "A Triggered/Defeated effect of yours used, and you are not Defeated after it", provides: [],
     doc: "Fired once an effect answering your Defeat left you standing (combat.mjs beginDefeat, chat.mjs on the Defeated card) - "
        + "Genetic Zenkai's." },
+  { key: "defeat-ended", label: "You stop being Defeated, for any reason", provides: [],
+    doc: "Fired as Life Points written leave you Defeated no longer in a Combat Encounter (combat.mjs registerDefeatHooks) - an Ally's healing and Will to "
+       + "Survive, an effect of yours, a hand on the sheet; not a roll taken back, nor a Defeat still held till an attack is over. Mind Power ~ Ki (4)'s." },
   { key: "damaged-opponent", label: "Your Attacking Maneuver deals an Opponent Damage", provides: [],
     doc: "Fired for whoever made the Attacking Maneuver, once it dealt an Opponent of theirs Damage (chat.mjs applyAttackDamage), with them as "
        + "`targetUuid` - Genetic Aggressor's." },

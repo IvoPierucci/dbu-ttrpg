@@ -25,8 +25,9 @@ if (hasResource("spite")) {
     defenseValue += floor(spite.stacks * 1(T) / 2);
 }
 
-# (1) Knocked through a Health Threshold - the Moment's own limit, once for each Threshold a Combat Encounter. Automatic by default, its Triggered/Automatic button.
-[triggered/threshold, effect 1]
+# (1) Knocked through a Health Threshold for the first time in the Combat Encounter - the first of them, whichever it is, not once for each (the
+# owner's, 2026-12-25). Automatic by default, its Triggered/Automatic button.
+[triggered/threshold, 1/encounter, effect 1]
 spite.stacks += 1;
 
 # (1) An Ally of yours Defeated, not a Minion - that Ally's first time this Combat Encounter (combat.mjs). Automatic by default, its Triggered/Automatic button.

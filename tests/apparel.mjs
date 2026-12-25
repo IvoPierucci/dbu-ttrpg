@@ -2300,10 +2300,10 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
   const writes = [];
   const doffed = [];
   const lower = (items, { combat = false, used = [] } = {}) => new Function("game", "topLayerPiece",
-    "craftedReading", "writeActor", "grantDoffBonus", `${cut}\nreturn breakApparel;`)(
+    "craftedReading", "writeActor", "grantDoffBonus", "isNaturalArmor", `${cut}\nreturn breakApparel;`)(
       { combat: { started: combat } }, topLayerPiece, reading,
       async (actor, changes) => { writes.push(changes); },
-      async (actor, item) => { doffed.push(item.id); return "Doff Bonus!"; })(
+      async (actor, item) => { doffed.push(item.id); return "Doff Bonus!"; }, GEAR_MODULE.isNaturalArmor)(
       { items, system: { usedManeuvers: used } }, getTrait);
   const run = async (items, options) => {
     writes.length = 0;
@@ -2320,6 +2320,12 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
   const middleOnly = made("combat-clothing", "middle");
   check("with nothing on top, the highest Layer worn", (await run([middleOnly]))[1][0].items[0]._id, middleOnly.id);
   check("nothing worn: nothing", await run([]), ["", [], []]);
+  // Natural Armor's (the owner's, 2026-12-25): with no Apparel over it - its own flag on the same piece; broken already, nothing.
+  const natural = made("armor", "", [], {});
+  natural.flags = { "dbu-ttrpg": { naturalArmor: true } };
+  natural.system.equipped = true;
+  check("Natural Armor's with none over it, the worn piece's alone with one, none of a broken one's", [(await run([natural]))[1][0]?.items[0]._id === natural.id,
+    (await run([natural, topPiece]))[1][0].items[0]._id === topPiece.id], [true, true]);
   const last = made("combat-clothing", "top", [], { lost: 2 });
   check("brought to 0 it breaks, and is taken off",
     await run([last]), [`${last.name} breaks, and is taken off.`,

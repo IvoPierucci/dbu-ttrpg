@@ -1694,6 +1694,10 @@ export function registerDefeatHooks() {
     if (!now) {
       // Healed back above zero. Nothing to announce: the sheet already shows it - Will to Survive counted as it was written.
       if (actor.getFlag?.("dbu-ttrpg", "defeatSettled")) await actor.unsetFlag("dbu-ttrpg", "defeatSettled");
+      // Up again, whatever did it: what answers that. Not put back as it was (a roll made again), nor where the Defeat had not come yet.
+      if (game.combat?.started && !options.dbuUndone && !options.dbuMirror && !actor.getFlag?.("dbu-ttrpg", "finalChance")) {
+        await (await import("./chat.mjs")).answerFor(actor, "defeat-ended", {});
+      }
       return;
     }
 

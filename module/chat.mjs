@@ -1,5 +1,5 @@
 import { deletionsAsKeys, deletionsAsOperators, unset } from "./deletions.mjs";
-import { applyFeature, collisionDamageToFeature, coverCaughtBy, damageFeature, featureOutcome, featuresBeside, isFeatureToken, targetedFeatures }
+import { applyFeature, charactersBeside, collisionDamageToFeature, coverCaughtBy, damageFeature, featureOutcome, featuresBeside, isFeatureToken, targetedFeatures }
   from "./feature-tokens.mjs";
 import { unitedPending, unitedStrikeParts, unitedWoundParts, withJoiner } from "./united-attack.mjs";
 import { commandedNow, isCharacter, isMinion, isVehicle, typicalMinion } from "./actor-types.mjs";
@@ -31,7 +31,7 @@ import { adjacent, areAllies, areOpponents, masterOf, minionsOf, opponentsOnScen
 import { belowInjured, optionalRule, overkills } from "./optional-rules.mjs";
 import { dimensionalClash } from "./gravity.mjs";
 import { changeLifeforce } from "./planets.mjs";
-import { COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANKS, hardnessValue }
+import { CHARACTER_COLLISION, CHARACTER_COLLISION_RANK, COLLISION_DAMAGE, COLLISION_QUALITIES, FEATURE_QUALITIES, HARDNESS_RANKS, hardnessValue }
   from "./features.mjs";
 // `environmentOf` lives beside the breath: "what are they standing in" had to be
 // answered there first, and two answers to one question is how they come to disagree.
@@ -43621,6 +43621,8 @@ async function openKnockback(attack, attacker, target, { extra = 0, from = "" } 
   // number of Squares the target(s) are moved" - both, and they are the same number
   // twice: the Clash rolls Might and the distance is Might in Squares. Carried on the
   // card so both read it rather than each working it out.
+  // "In a straight line away from you (or the Target Square if this Attacking Maneuver is an AoE)."
+  const awayFrom = attackArea(attack) ? "the Target Square of its AoE" : "you";
   const might = attacker.system.might + extra;
 
   // A Signature Technique's: Forceful Launch - "Increase the amount of Squares an Opponent is moved
@@ -43656,7 +43658,7 @@ async function openKnockback(attack, attacker, target, { extra = 0, from = "" } 
     return postMightClash(attacker, target, {
       maneuverName: "Knockback",
       reason: `${attack.maneuverName} · Super Launch: won, and ${target.name} is moved up to ${squares} `
-        + "Squares in a straight line away from you.",
+        + `Squares in a straight line away from ${awayFrom}.`,
       collision,
       ...volley,
       result: {
@@ -43674,7 +43676,7 @@ async function openKnockback(attack, attacker, target, { extra = 0, from = "" } 
     mightBonus: extra,
     challengerRows: forceful ? [{ label: "Forceful Launch", value: forceful }] : [],
     reason: `${attack.maneuverName} · win and move ${target.name} up to `
-      + `${squares} Squares in a straight line away from you.${notes.length ? ` (${notes.join(", ")})` : ""}${
+      + `${squares} Squares in a straight line away from ${awayFrom}.${notes.length ? ` (${notes.join(", ")})` : ""}${
         extra ? ` ${from} adds ${extra} to your Might for this.`
         : from ? ` ${from} gave this attack its Knockback.` : ""}`,
     collision,
@@ -44277,6 +44279,105 @@ async function applyFeatureQualities(target, qualities, source) {
   return said;
 }
 
+/** What the one about to be hit does about it: "take", "move" or "clash" - asked of whoever plays them, where they have a Counter Action to spend. */
+async function answerCollision(other, target, causer) {
+  const able = !other.system?.defeated && !((Number(other.system?.conditions?.sleeping) || 0) > 0)
+    && (!game.combat?.started || (actionsWithin(other, "counter") >= 1));
+  if (!able) return "take";
+  const movement = Array.from(other.items ?? []).some(item => (item.type === "maneuver") && item.system.movement);
+  const options = [...(movement ? [{ value: "move", label: "The Movement Maneuver, before it - 1 Counter Action" }] : []),
+    ...((causer?.uuid === other.uuid) ? [] : [{ value: "clash", label: causer ? `A Might Clash against ${causer.name}: won, it stops - 1 Counter Action`
+      : "Stop it: no Character behind it, so it is won - 1 Counter Action" }]),
+    { value: "take", label: "Neither: the Collision" }];
+  if (options.length === 1) return "take";
+  return (await askPlayerChoice(other, `${other.name}: ${target.name} is about to collide with you`, options, { text: CHARACTER_COLLISION })) ?? "take";
+}
+
+/** A Counter Action of somebody who may be another's: spent here where they may be written, else through the GM - an Action turned into one where none is left. */
+async function counterSpentFor(actor) {
+  if (!game.combat?.started) return true;
+  if (actor.isOwner) return spendActions(actor, 1, "counter");
+  const spent = actor.system.actionsSpent ?? {};
+  const short = actionsLeft(actor, "counter") < 1;
+  if (short && (actionsWithin(actor, "counter") < 1)) return false;
+  await requestActorUpdate(actor, { "system.actionsSpent.counter": (Number(spent.counter) || 0) + 1, ...(short
+    ? { "system.actionsSpent.standard": (Number(spent.standard) || 0) + 1, "system.actionsSpent.converted": (Number(spent.converted) || 0) + 1 } : {}) });
+  return true;
+}
+
+/**
+ * Character Collision: one moved into another's Square. The other answers first - out of the way, or a Might Clash at whoever is behind it - and with
+ * neither, or that Clash lost, both take it (undergoCollision). What doubles or halves it is the moved one's: "double any Collision Damage they suffer
+ * due to this movement"; the other's is that of the Rank. `null` where it did not come to that, and they may hit something else yet.
+ */
+async function collideCharacters(target, other, { causer = null, doubled = false, doubledBy = "", halved = false, halvedBy = "", extra = 0, extraLabel = "",
+                                                  claim = null, card = null } = {}) {
+  const worth = who => hardnessValue(CHARACTER_COLLISION_RANK, who.system.baseTierOfPower ?? 1);
+  const told = { targetUuid: target.uuid, otherUuid: other.uuid,
+    amount: Math.floor(worth(target) * (doubled ? 2 : 1) * (halved ? 0.5 : 1)) + Math.max(0, Number(extra) || 0), theirs: worth(other),
+    why: [doubled ? `doubled by ${doubledBy}` : "", halved ? `halved by ${halvedBy}` : "", extra ? `+${extra} ${extraLabel}` : ""].filter(Boolean).join(", ") };
+  const said = (text, flags = {}) => ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: other }), flags: { [SCOPE]: flags },
+    content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(text)}</div>` });
+  const answer = await answerCollision(other, target, causer);
+  if ((answer === "move") && await counterSpentFor(other)) {
+    await recordManeuverType(other, "counter");
+    // Free, its Counter Action paid: where to is moved on the map. Not taken yet - they may be moved into something else.
+    await said(`${other.name} gets out of the way of ${target.name}, before the Collision.`, { [OOS_OFFERS_FLAG]: [{ actorUuid: other.uuid, actorName: other.name,
+      maneuverId: "movement", maneuverName: "Movement", reason: "Character Collision - before it" }] });
+    return null;
+  }
+  if (claim && !await claim()) return null;
+  if ((answer === "clash") && await counterSpentFor(other)) {
+    if (causer) {
+      await postMightClash(other, causer, { maneuverName: "Character Collision", clashLabel: "Might Clash",
+        reason: `Win and ${target.name} is stopped: neither suffers the Collision. Lose, and both do.`, winEffects: { applied: false, collisionInto: told } });
+    }
+    else await said(`${other.name} stops ${target.name}: neither suffers the Collision.`);
+    return { taken: 0, stopped: true };
+  }
+  return undergoCollision(told, { card });
+}
+
+/** Both of a Character Collision's take it: as of Hardness Rank 2, by each one's own base Tier of Power, and Prone. What each lost, and who fell, for a reroll. */
+async function undergoCollision(told, { card = null } = {}) {
+  const target = fromUuidSync(told.targetUuid), other = fromUuidSync(told.otherUuid);
+  if (!target || !other) return { taken: 0, both: [] };
+  const { setCondition } = await import("./conditions.mjs");
+  const both = [], offers = [];
+  for (const [who, into, amount, why] of [[target, other, told.amount, told.why], [other, target, told.theirs, ""]]) {
+    const { taken } = await takeCollision(who, collisionAmount(who, amount), `Collision Damage, ${into.name} - Hardness Rank ${CHARACTER_COLLISION_RANK}${why ? `, ${why}` : ""}`);
+    const fell = !((Number(who.system.conditions?.prone) || 0) > 0) && (await setCondition(who, "prone", 1)) !== false;
+    both.push({ uuid: who.uuid, taken, fell });
+    // Bouncy Physique (3): the one moved, on the card that moved them (applyCollisionDamage); else on this note.
+    const bounce = ((taken > 0) && !(card && (who === target))) ? bouncyMovementOffer(who) : null;
+    if (bounce) offers.push(bounce);
+  }
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: target }), ...(offers.length ? { flags: { [SCOPE]: { [OOS_OFFERS_FLAG]: offers } } } : {}),
+    content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${target.name} collides with ${other.name}: both knocked Prone.`)}</div>` });
+  return { taken: both[0].taken, both };
+}
+
+/** The Might Clash of the one about to be hit, settled: won, neither suffers it; lost, both do. Rerolled into the other side's win, what was done taken back. */
+async function settleCollisionInto(message, clash, challenger, undo, done) {
+  const told = clash.winEffects.collisionInto;
+  const target = fromUuidSync(told.targetUuid);
+  if (whoWonClash(clash.result) === "challenger") {
+    if (undo && done?.both) {
+      const { setCondition } = await import("./conditions.mjs");
+      for (const each of done.both) {
+        const who = fromUuidSync(each.uuid);
+        if (!who) continue;
+        if (each.taken > 0) await requestActorUpdate(who, { "system.life.value": (Number(who.system.life?.value) || 0) + each.taken });
+        if (each.fell) await setCondition(who, "prone", 0, { ended: true });
+      }
+    }
+    return settledNote(message, `${challenger.name} stops ${target?.name ?? "them"}: neither suffers the Collision.`);
+  }
+  const { both } = await undergoCollision(told);
+  const now = message.getFlag(SCOPE, CLASH_FLAG) ?? clash;
+  await message.setFlag(SCOPE, CLASH_FLAG, { ...now, winEffects: { ...now.winEffects, done: { both } } });
+}
+
 /**
  * The Collision Damage window: how hard what they hit was, and what it was made of.
  *
@@ -44297,11 +44398,13 @@ async function applyFeatureQualities(target, qualities, source) {
 async function askCollisionDamage(target, { title = "Collision Damage", doubled = false,
                                             doubledBy = "", halved = false,
                                             halvedBy = "", extra = 0, extraLabel = "",
-                                            groundFirst = false, causer = null, claim = null } = {}) {
+                                            groundFirst = false, causer = null, claim = null, card = null } = {}) {
   const baseTier = Math.max(1, target.system.baseTierOfPower ?? 1);
   // The Features on the map they may have hit: beside them, or targeted (feature-tokens.mjs) - each its own answer, its Hardness Rank and
   // its Qualities its own, and the Collision Damage it takes back asked as it is applied.
   const nearby = featuresBeside(target);
+  // And the Characters they may have been moved into: a Character Collision, both of them (collideCharacters).
+  const others = charactersBeside(target);
 
   // Each Rank with its Value already worked out for this character. "6(bT)" is not an
   // answer to "what does this cost me", and the point of a dropdown is that nobody should
@@ -44365,6 +44468,8 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
     Handlebars.escapeExpression((token.actor.system.qualities ?? []).join(" "))}">${
     Handlebars.escapeExpression(token.name)} &middot; ${hardnessValue(token.actor.system.hardnessRank, baseTier)} Damage &middot; Hardness Rank ${
     token.actor.system.hardnessRank}</option>`).join("");
+  const characterRows = others.map((other, at) => `<option value="character:${at}">Into ${Handlebars.escapeExpression(other.name)} &middot; ${
+    hardnessValue(CHARACTER_COLLISION_RANK, baseTier)} Damage &middot; both of them hit, and knocked Prone</option>`).join("");
   // "The Damage inflicted is equal to 1/2 (rounded up) of the Tier of Power of the Character whose Maneuver or Effect caused the Collision."
   const backDamage = causer ? collisionDamageToFeature(causer.system?.tierOfPower) : 0;
 
@@ -44373,7 +44478,7 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
   // everything else does.
   const howItWorks = `${COLLISION_DAMAGE} The Value is twice the Rank a base Tier of `
     + `Power - Rank 0 is 1(bT) - worked out here against ${target.name}'s base Tier of `
-    + `Power of ${baseTier}, and taken past their Soak Value and Damage Reduction.`;
+    + `Power of ${baseTier}, and taken past their Soak Value and Damage Reduction.${others.length ? ` ${CHARACTER_COLLISION}` : ""}`;
 
   // What the Feature they hit was made of. A name to tick, and the rule on hover.
   //
@@ -44396,7 +44501,7 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
       <label class="dbu-wager dbu-hardness"
              data-tooltip="${Handlebars.escapeExpression(howItWorks)}">
         <span>Hardness Rank</span>
-        <select name="hardness">${featureRows}${ranks}</select>${(doubled || halved) ? `
+        <select name="hardness">${featureRows}${ranks}${characterRows}</select>${(doubled || halved) ? `
         <em>${[
           doubled ? `${Handlebars.escapeExpression(doubledBy)} doubles it.` : "",
           halved ? `${Handlebars.escapeExpression(halvedBy)} halves it.` : ""
@@ -44455,6 +44560,10 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
   // a halved nothing still burns whoever it caught - so only a window that was closed
   // stops here.
   if (!chosen) return null;
+
+  // Another Character, not a Feature nor the ground: no Feature Quality, and both of them in it.
+  const into = String(chosen.picked).startsWith("character:") ? others[Number(String(chosen.picked).slice(10))] ?? null : null;
+  if (into) return collideCharacters(target, into, { causer, doubled, doubledBy, halved, halvedBy, extra, extraLabel, claim, card });
 
   // A Feature on the map: its Rank, and its Qualities with whatever was ticked.
   const hitFeature = String(chosen.picked).startsWith("feature:") ? nearby[Number(String(chosen.picked).slice(8))] ?? null : null;
@@ -44577,6 +44686,7 @@ async function applyCollisionDamage(message, drawn) {
     title: `${clash.maneuverName} - Collision Damage`,
     // Whose Maneuver threw them: what the Feature they hit takes back is theirs.
     causer: fromUuidSync(clash.challengerUuid ?? "") ?? null,
+    card: message,
     doubled: Boolean(clash.collision?.doubles),
     doubledBy: clash.collision?.doubledBy ?? "",
     halved: Boolean(clash.collision?.halves),
@@ -50930,6 +51040,7 @@ export async function settleWinEffects(message, clash) {
   if (!challenger || !target) return;
   // Won or lost, the attack it answers waits on it (`saviour.pending`); rerolled, it has its own way back.
   if (clash.winEffects.saviour) return settleSaviour(message, clash, challenger);
+  if (clash.winEffects.collisionInto) return settleCollisionInto(message, clash, challenger, undo, done);
   if (undo) await undoWinEffects(message, clash, undo, done, challenger, target);
   if (whoWonClash(clash.result) !== "challenger") {
     // Time Lag's "Exploitable: If you fail the Clash for the effects of Time Lag, that Opponent's Exploit Maneuver is triggered."
