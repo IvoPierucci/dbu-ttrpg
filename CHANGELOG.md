@@ -18,7 +18,7 @@ Errors found by Giuliano's Claude, playing fights with this system's code in the
 - The **Signature Technique** Maneuver opens on the one charged. **Time Reversion** can be used, from the sheet. **Planet Burst** answered with a Duel goes on. **One-Man Army** and
   **Magic Trick** at somebody work. **Massive Blow** can be declared, 5(T) over its Profile, its Destructive AoE asked.
 - An effect that gives what sets it off answers once: Plant Monster (7) set itself off over and over.
-- Violent Monster (5) asks at an Ally's knocking through; Controlled Monster (4) counts no Opponent of oneself; Battlefield Annihilator (4)'s AoE is larger; Super Weapon (2)'s Surgency,
+- Violent Monster (5) asks at an Ally's knocking through, and is at the one knocked through; Controlled Monster (4) counts no Opponent of oneself; Battlefield Annihilator (4)'s AoE is larger; Super Weapon (2)'s Surgency,
   Superior Being (5)'s Narrative Stamina, Rejuvenating Light with a Healing Surge, Unflinching Resilience (2) and Weather Summoning's list work; a Shifting Buddy may shift in the first Round.
 - **Character Collision**: "Into <Character>" in the Collision window, for whoever is beside the one moved or targeted. Both take it as of Hardness Rank 2 and fall Prone; the one
   about to be hit may first spend a Counter Action on the Movement Maneuver or on a Might Clash that stops it.

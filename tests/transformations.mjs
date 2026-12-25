@@ -5314,7 +5314,7 @@ allow counter.free;`).program.blocks[0].requires;
     [CH.includes('await answerFor(target, "hit-below-soak", { attackerUuid: attack?.attackerUuid ?? "", cardId: message?.id ?? "", ...uncounted });'),
      // `into` carried too since 2026-12-12 (a Transformation Maneuver granted for one thing only).
      CH.includes(': await ownOutOfSequence(actor, oneOf.id, "", { extraCharges: Number(oneOf.charges) || 0, into: oneOf.into ?? "", intoBy: oneOf.intoBy ?? "",\n      determined: Boolean(oneOf.determined) });'),
-     CH.includes("{ outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;"), PA.includes('"knockedByAttack",'),
+     CH.includes("{ outOfSequence: true, ...(targetUuid ? { targetUuid } : {}), ...(extraCharges ? { extraCharges } : {}) }) : null;"), PA.includes('"knockedByAttack",'),
      MO.includes('key: "hit-below-soak"'), RT.includes("(context?.threshold ? actor : null);")], Array(6).fill(true));
 }
 

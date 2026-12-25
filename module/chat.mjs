@@ -23976,9 +23976,12 @@ export async function namelessStrike(actor) {
  * The Basic Attack Maneuver as an Out-of-Sequence Maneuver - Pieces of the Hive (1)'s, Nameless Horde (5)'s; made through another Maneuver
  * where one is named (`madeThrough` on the attack - Coup de Grace (2)'s, read by Unending Pressure (3)). Unspent where none is made.
  */
-export async function basicStrike(actor, through = "") {
+export async function basicStrike(actor, through = "", context = {}) {
   const { UNSPENT } = await import("./effects/moments-runtime.mjs");
-  return (await ownOutOfSequence(actor, "basic-attack", through)) ? undefined : UNSPENT;
+  // An Opponent knocked through a Health Threshold is whom it is at: "you must target the Opponent knocked through" (Violent Monster (5)). An Ally is not.
+  const knocked = fromUuidSync(context?.knockedUuid ?? "");
+  const targetUuid = (knocked && actor && (knocked.uuid !== actor.uuid) && areOpponents(knocked, actor)) ? knocked.uuid : "";
+  return (await ownOutOfSequence(actor, "basic-attack", through, { targetUuid })) ? undefined : UNSPENT;
 }
 
 /**
@@ -24495,7 +24498,7 @@ export async function maneuverOutOfSequence(actor, id) {
   return (await ownOutOfSequence(actor, id)) ? undefined : UNSPENT;
 }
 
-async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, into = "", intoBy = "", enteringThrough = null, determined = false } = {}) {
+async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, into = "", intoBy = "", enteringThrough = null, determined = false, targetUuid = "" } = {}) {
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
   const own = Array.from(actor?.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === id));
   const found = own ? definitionOf(own) : getManeuver(id);
@@ -24505,7 +24508,7 @@ async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, int
   // Made in the Determined State for its duration (use-maneuver.mjs declarationTaken).
   const maneuver = (entering && determined) ? { ...entering, determinedFor: true } : entering;
   return maneuver ? useManeuver(actor, through ? { ...maneuver, madeThrough: through } : maneuver,
-    { outOfSequence: true, ...(extraCharges ? { extraCharges } : {}) }) : null;
+    { outOfSequence: true, ...(targetUuid ? { targetUuid } : {}), ...(extraCharges ? { extraCharges } : {}) }) : null;
 }
 
 /**

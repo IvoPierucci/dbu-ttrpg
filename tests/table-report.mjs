@@ -119,15 +119,16 @@ check("an attack that hit is told the same way to what is offered and what answe
 // --- Maneuvers.
 check("Planet Burst: no \"No Duel\" once somebody answered with one", CHAT.includes("!attack.duel && !(attack.pending ?? []).some(entry => getManeuver(entry.answer?.counter)?.duel)) {"), true);
 check("a Technique charged is the one its Maneuver opens on", USE.includes("  const held = charged ? techniques.find(technique => technique.itemId === charged) : null;\n  if (held) return held;"), true);
-check("Time Reversion is played from the sheet", USE.includes('(maneuver.tags ?? []).includes("uniqueAbility") && !answersAnyManeuver(actor, maneuver)) {')
-  && read("traits", "transformations", "enhancements", "time-power", "unique", "time-reversion.dbu").includes("[on used]\ntimeReversion();"), true);
+check("Time Reversion is played from the sheet", USE.includes('(maneuver.tags ?? []).includes("uniqueAbility") && !maneuver.answersAny) {')
+  && read("traits", "transformations", "enhancements", "time-power", "unique", "time-reversion.dbu").includes("[on used]\ntimeReversion();")
+  && read("module", "sheets", "actor-character-sheet.mjs").includes('playable: !["counter", "outOfSequence"].includes(item.system.type) || definitionOf(item).answersAny,'), true);
 const villain = read("module", "villainous.mjs");
 check("One-Man Army's Maneuver is no second Instant", villain.indexOf('"system.instantPlayed": { held: false') < villain.indexOf('useManeuver(actor, { ...plan.chosen, type: "instant"')
   && villain.includes('"system.instantPlayed": { held: false'), true);
 const massive = read("traits", "transformations", "awakenings", "corruption", "maneuvers", "massive-blow.dbu");
 check("Massive Blow: of any Profile, 5(T) over it, its AoE asked - its file, its Item and the window alike",
   [/^profile: any$/m.test(massive), /^kiCostPerTier: 5$/m.test(massive), /^gainsDestructiveArea: true$/m.test(massive), read("module", "data", "item-maneuver.mjs").includes("gainsDestructiveArea: new fields.BooleanField("),
-    MAN.includes("gainsDestructiveArea: Boolean(trait.gainsDestructiveArea),"), USE.includes("gainsDestructiveArea: Boolean(item.system.gainsDestructiveArea),"), USE.includes("gainsDestructiveArea: Boolean(definition.gainsDestructiveArea),"),
+    MAN.includes("gainsDestructiveArea: Boolean(trait.gainsDestructiveArea),"), USE.includes("gainsDestructiveArea: Boolean(item.system.gainsDestructiveArea || old),"), USE.includes("gainsDestructiveArea: Boolean(definition.gainsDestructiveArea),"),
     MAN.includes('maneuver.gainsDestructiveArea ? { ...slots, "area.destructiveAdded": true } : slots')], Array(8).fill(true));
 check("a number read off a Slot is worked out, not the Slot itself made a number (Resilient Foe's price, Spiritual Elite's Allies)",
   [/Number\(\w*[sS]lots(Now)?\??\.?\["[^"]+"\]\)/.test(CHAT + MAN + USE), /Number\([\w.?]*effects\?\.slots\?\.\["[^"]+"\]\)/.test(CHAT + MAN + USE)], [false, false]);
@@ -142,6 +143,13 @@ check("an effect counts as used before what it gives is written", [pass.indexOf(
 check("no file asks for a Battlefield by a folder there is none of", /traitsOfKind\("battlefield"\)/.test(CHAT), false);
 check("Controlled Monster (4): oneself is no Opponent", CHAT.includes("filter(other => other && (other.uuid !== actor.uuid) && !other.system?.defeated && areOpponents(other, actor));\n  return others.length > 0 && others.every("), true);
 check("whoever answers another's knocking through is found by what they have, not by a list of names", COMBAT.includes('!triggersFor(other, ["opponent-knocked"]).length) continue;') && !COMBAT.includes("const answering = new Set("), true);
+{
+  const aimed = [], people = { foe: { uuid: "foe", side: 1 }, ally: { uuid: "ally", side: 0 } };
+  const strike = new Function("ownOutOfSequence", "fromUuidSync", "areOpponents", "load", `${source("basicStrike").replace(/await import\([^)]*\)/, "load")}\nreturn basicStrike;`)(
+    async (who, id, through, { targetUuid }) => { aimed.push(targetUuid); return true; }, uuid => people[uuid] ?? null, (one, other) => one.side !== other.side, { UNSPENT: "unspent" });
+  for (const knockedUuid of ["foe", "ally", ""]) await strike({ uuid: "me", side: 0 }, "", { knockedUuid });
+  check("... at the Opponent knocked through, no target taken for an Ally's (Pieces of the Hive) or for nobody's", aimed, ["foe", "", ""]);
+}
 check("a Healing Surge says whether it is the Surge Maneuver's", CHAT.includes('fireMoment(actor, "healing-surge", surgeContext, { quiet: true })'), true);
 check("Superior Being (5) loses what Narrative Stamina is left", read("traits", "transformations", "awakenings", "weak-slayer", "traits", "superior-being.dbu").includes("\nmultiplyStamina(0);"), true);
 const { shiftProblem } = await import(modUrl("gear.mjs"));

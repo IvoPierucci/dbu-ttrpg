@@ -2768,12 +2768,12 @@ export default class DBUCharacterSheet extends HandlebarsApplicationMixin(ActorS
         area: unique.area,
         // Binding: who it holds.
         held: unique.binds ? (fromUuidSync(unique.boundUuid ?? "")?.name ?? "") : "",
-        usesGranted: Boolean(grantedBy) && !["counter", "outOfSequence"].includes(item.system.type),
+        usesGranted: Boolean(grantedBy) && (!["counter", "outOfSequence"].includes(item.system.type) || definitionOf(item).answersAny),
         libraryId: unique.libraryId,
         name: item.name,
         // A Counter or an Out-of-Sequence one is played from the card it answers, not from here - as the
-        // Maneuvers tab's are.
-        playable: !["counter", "outOfSequence"].includes(item.system.type),
+        // Maneuvers tab's are. But for one that finds the Maneuver it answers itself (Time Reversion): its name here is all there is to use it by.
+        playable: !["counter", "outOfSequence"].includes(item.system.type) || definitionOf(item).answersAny,
         // Manage's As Instant on: its Instant button too - a Unique Ability is a Maneuver (the user's, 2026-11-28).
         instantMode: !grantedBy && fitsAsInstant(definitionOf(item), instantMode(actor)),
         instantCost: instantActionCost(definitionOf(item), instantMode(actor)),

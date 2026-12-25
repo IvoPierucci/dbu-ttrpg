@@ -1001,7 +1001,7 @@ export const VERBS = Object.freeze({
   },
   basicStrike: {
     args: [0, 0],
-    doc: "The Basic Attack out of sequence - Pieces of the Hive (1)'s (chat.mjs basicStrike)."
+    doc: "The Basic Attack out of sequence - Pieces of the Hive (1)'s (chat.mjs basicStrike); at the Opponent knocked through a Health Threshold, where that is what it answers."
   },
   injuryTransfer: {
     args: [0, 0],

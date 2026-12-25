@@ -1329,7 +1329,7 @@ async function runVerb(actor, call, context) {
     case "weaponizedPower": return (await import("../chat.mjs")).weaponizedPower(actor);
     case "casteKnightStrike": return (await import("../chat.mjs")).casteKnightStrike(actor);
     case "castePawnStrike": return (await import("../chat.mjs")).castePawnStrike(actor);
-    case "basicStrike": return (await import("../chat.mjs")).basicStrike(actor);
+    case "basicStrike": return (await import("../chat.mjs")).basicStrike(actor, "", context);
     case "adaptationOffer": return (await import("../chat.mjs")).adaptationOffer(actor, String(args[0] ?? ""), Number(args[1]) || 0,
       String(args[2] ?? ""), context);
     case "surgeRevive": return (await import("../chat.mjs")).surgeRevive(actor);

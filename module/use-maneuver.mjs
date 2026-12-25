@@ -2054,12 +2054,6 @@ function provisionalDeclared(maneuver) {
   return { profile, foundation, advantages, kiWager: 0 };
 }
 
-/** Whether a Counter Maneuver's own script finds the Maneuver it answers, rather than being played from the card of an attack aimed at you. */
-function answersAnyManeuver(actor, maneuver) {
-  const script = actor?.items?.get(maneuver?.itemId ?? "")?.system?.script || getTrait(maneuver?.id ?? "")?.script || "";
-  return /\btimeReversion\s*\(/.test(String(script));
-}
-
 function defaultTechnique(actor) {
   const techniques = signatureTechniquesOf(actor);
   if (!techniques.length) {
@@ -3545,7 +3539,12 @@ function byItsRound(item, definition) {
 }
 
 function makeDefinition(item) {
+  // An Item made before its file said what it is of and what its attack gains (Massive Blow, till 2026-12-25): as the file has it now.
+  const file = getManeuver(item.system.maneuverId || "");
+  const old = (file?.gainsDestructiveArea && !item.system.gainsDestructiveArea) ? file : null;
   return {
+    // A Counter Maneuver whose own script finds the Maneuver it answers: played from the sheet, not from the card of an attack aimed at you.
+    answersAny: /\btimeReversion\s*\(/.test(String(item.system.script ?? "")),
     id: item.system.maneuverId || item.id,
     itemId: item.id,
     name: item.name,
@@ -3605,7 +3604,7 @@ function makeDefinition(item) {
     adversaryActionCost: item.system.adversaryActionCost,
     magicTrick: item.system.magicTrick,
     exploitOnLoss: item.system.exploitOnLoss,
-    gainsDestructiveArea: Boolean(item.system.gainsDestructiveArea),
+    gainsDestructiveArea: Boolean(item.system.gainsDestructiveArea || old),
     clashSaves: [...(item.system.clashSaves ?? [])],
     clashDefenderSaves: [...(item.system.clashDefenderSaves ?? [])],
     moveSkill: item.system.moveSkill,
@@ -3716,7 +3715,7 @@ function makeDefinition(item) {
     stressPerAction: Number(item.system.stressPerAction) || 0,
     noStressTest: item.system.noStressTest,
     ...(item.system.godStrikeProfile ? { appliedProfiles: [item.system.godStrikeProfile] } : {}),
-    kiCostPerTier: item.system.kiCostPerTier,
+    kiCostPerTier: old?.kiCostPerTier ?? item.system.kiCostPerTier,
     kiCostGrowsPerBaseTier: Number(item.system.kiCostGrowsPerBaseTier) || 0,
     /**
      * Whether this Maneuver *is* a Signature Technique, which is a different question
@@ -3736,7 +3735,7 @@ function makeDefinition(item) {
     noEffort: item.system.noEffort,
     throws: item.system.throws,
     efforts: item.system.efforts ?? [],
-    profile: item.system.profile,
+    profile: old?.profile ?? item.system.profile,
     tags: item.system.tags ?? [],
     source: item.system.source,
     description: item.system.description,
@@ -6580,7 +6579,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
   // A Counter Unique Ability answers an attack aimed at you - the Afterimage Technique - so it is played from
   // that attack's Respond, never from the sheet or the hotbar. But one that answers another's Maneuver, whoever that is aimed at: from the
   // sheet, it finds the one waiting to be answered itself (Time Reversion).
-  if ((maneuver.type === "counter") && (maneuver.tags ?? []).includes("uniqueAbility") && !answersAnyManeuver(actor, maneuver)) {
+  if ((maneuver.type === "counter") && (maneuver.tags ?? []).includes("uniqueAbility") && !maneuver.answersAny) {
     ui.notifications.warn(`${maneuver.name} is a Counter Maneuver: use Declare Defense on the card of the attack aimed at you.`);
     return false;
   }
