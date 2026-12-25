@@ -134,6 +134,9 @@ async function startRound(combat) {
     if (lastUses.length) await actor.setFlag("dbu-ttrpg", "lastRoundUses", { combat: combat.id, round: (combat.round ?? 1) - 1, ids: lastUses });
     await actor.update(newRoundFor(actor));
     if (actor.system.foresight?.opponentUuid) await actor.update({ "system.foresight": FORESEEN_NOTHING });
+    // The Chaos Die first (`chaos.die`): what the start of the Round lets them choose reads its result - Directed Chaos (3)'s Initiative, a stack of
+    // Channeled Chaos to spend, the Superior State of a 6. Its own block finds it rolled.
+    if (actor.system.effects?.slots?.["chaos.die"] === true) await (await import("./chat.mjs")).rollChaosDie(actor, { start: true });
     // What it says - Lord of Balance's Life and Ki back - on the Round's card, not a card each (the user's, 2026-12-11).
     roundLines.push(...await (await import("./effects/moments-runtime.mjs")).withAnnouncementsHeld(["start-of-round"],
       () => fireMoment(actor, "start-of-round")));
@@ -886,6 +889,10 @@ export function registerCombatHooks() {
   // Born for Battle's window never asked). A turn change reaches every client once the Round is written.
 
   Hooks.on("combatTurnChange", async (combat, previous, current) => {
+    // As they are now: Foundry keeps one `previous` and writes over it at the next change of the Combat - an Initiative put back below was one, and the new
+    // Round was no new Round any more: not begun, for anybody (found 2026-12-25, playing Pure Form's Chaos Die).
+    previous = { ...previous };
+    current = { ...current };
     if (!game.users.activeGM || (game.users.activeGM !== game.user)) return;
 
     // Nothing before the Encounter has begun. Pressing Begin Combat moves the turn from

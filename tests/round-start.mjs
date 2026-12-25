@@ -17,6 +17,12 @@ const begun = body.indexOf("if (Number(current?.round) > Number(previous?.round)
 check("begun in the turn change, the GM's, as the Round moves forward", begun > 0 && body.includes("game.users.activeGM !== game.user"));
 check("after the last turn's end", begun > body.indexOf('await fireMoment(leaving, "end-of-turn");') && begun > body.indexOf("edgeReached(leaving, EDGES.END)"));
 check("before the first turn's beginning, and before a resumed turn returns", begun < body.indexOf("await beginTurn(arriving)") && begun < body.indexOf("const resumed = "));
+// Foundry writes over its one `previous` at the next change of the Combat: an Initiative put back in here made the new Round no new one (2026-12-25).
+check("the turn change read as it was announced, before anything is awaited", body.includes("previous = { ...previous };") && body.indexOf("previous = { ...previous };") < body.indexOf("await "));
+const round = COMBAT.slice(COMBAT.indexOf("async function startRound(combat)"));
+const die = round.indexOf("rollChaosDie(actor, { start: true })");
+check("the Chaos Die rolled before what the start of the Round lets them choose, after the last one's end", die > round.indexOf("edgeReached(actor, EDGES.ROUND)")
+  && die < round.indexOf('fireMoment(actor, "start-of-round")'));
 check("never the first Round - combatStart's", body.indexOf("if (!(Number(previous?.round) > 0)) return;") < begun);
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

@@ -5,7 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- A **Combat Round** begins for everybody again where the last one to act had their Initiative changed for that Round (Pure Form's reroll, Precognition...):
+  nobody got their Actions back, and nothing of the start of the Round happened.
+- **Chaos Die** (Pure Form): last Round's result goes whole as the Round ends, not down by 1; it is rolled before what is chosen at the start of the Round, so
+  Directed Chaos (3) reads this Round's result.
 
 ## 0.3.82
 

@@ -4,6 +4,8 @@ kind: conditions
 maxStacks: 6
 # Not a Combat Condition: the Chaos Die's result, as its stacks, till the end of the Combat Round (chat.mjs rollChaosDie).
 combatCondition: no
+# The result, not so many of it: gone whole as the Round ends (durations.mjs) - it went down by 1.
+stacksAnAmount: true
 source: Pure Form
 # What each result does, said on its card.
 result1: Defense Value and Soak Value 1(bT) lower

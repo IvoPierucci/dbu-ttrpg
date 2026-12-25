@@ -886,7 +886,7 @@ function standingOn(environment) {
   await takeOff({ system: { conditions: { ruled: 3 } } }, { kind: KINDS.CONDITION, key: "ruled" });
   check("a mark whose stacks are an amount - Ruler's Tier - comes off whole", asked, ["ruled", 0]);
   check("and so do those like it", ["supporter-mark", "cheered", "risky-bet-mark", "desperate-rally-mark", "free-flowing-stance-mark", "life-burned", "dance-for-us-mark",
-    "stand-strong-mark", "shell-burst", "shell-dodge", "love-struck", "power-of-love-mark"].filter(id => getTrait(id)?.stacksAnAmount !== true), []);
+    "stand-strong-mark", "shell-burst", "shell-dodge", "love-struck", "power-of-love-mark", "chaos-die"].filter(id => getTrait(id)?.stacksAnAmount !== true), []);
 
   const holding = broken => ({ system: { conditions: { broken } } });
 

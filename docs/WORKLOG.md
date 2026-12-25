@@ -300,6 +300,8 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-25 (Ivo's Claude):** Pure Form's Chaos Die played in the simulator. `combatTurnChange` takes a copy of `previous`: Foundry keeps one and writes over it at
+  the next change of the Combat, so an Initiative put back there left the new Round never begun. The die is rolled before the other start-of-Round effects.
 - **2026-12-25 (Ivo's Claude):** in 0.3.80 to 0.3.82. The review of the No Damage button, on: a Parry or a Dodge saved after the hit offers what avoiding an attack does
   (`avoidedAfterAll`), an offer closed gives back all it took (`takeOutOfSequence`'s `undo`), Life Points given back give back what they did (`crossingBack`), Agile
   Warrior (2). Stopped by the owner before two passes in a row came out clean; its last commit (89db990d) reviewed after. Untested in Foundry.
