@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.82
+
 - A roll made **twice** (Twin-Linked, Dead-Link, Blessed by Fate) has on both what was spent on it, asked and paid once: the second went without, and a Dead-Link kept it.
 - **Collision Damage** is taken once, though the GM and the player both have its window open.
 

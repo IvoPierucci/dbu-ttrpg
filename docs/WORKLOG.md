@@ -300,7 +300,7 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-25 (Ivo's Claude):** in 0.3.80 and 0.3.81. The review of the No Damage button, on: a Parry or a Dodge saved after the hit offers what avoiding an attack does
+- **2026-12-25 (Ivo's Claude):** in 0.3.80 to 0.3.82. The review of the No Damage button, on: a Parry or a Dodge saved after the hit offers what avoiding an attack does
   (`avoidedAfterAll`), an offer closed gives back all it took (`takeOutOfSequence`'s `undo`), Life Points given back give back what they did (`crossingBack`), Agile
   Warrior (2). Stopped by the owner before two passes in a row came out clean; its last commit (89db990d) reviewed after. Untested in Foundry.
 - **2026-12-24 (Ivo's Claude):** in 0.3.79. A hit for 0 Damage has its **No Damage** button (chat.mjs `damageButtonLabel`; found by Giuliano's Claude in its own simulator, seen true in ours).
