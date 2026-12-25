@@ -1177,6 +1177,27 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   Object.assign(system, { life: { value: 27, max: 30 }, states: {} });
   await U.undoDeclaration(actor, U.declarationSnapshot(actor), { lifePaid: 6 });
   check("never past their most", written?.["system.life.value"], 30);
+  // And what they did going down through a Health Threshold: Reduced Momentum, the Break Value (found by the passes, 2026-12-24).
+  {
+    const worn = { id: "gi", name: "Gi", system: { equipped: true, layer: "top", crafted: { breakLost: 1 } } }, writes = [], items = [worn]; items.get = id => items.find(item => item.id === id);
+    const payer = { name: "Kale", items, flags: {}, system: { life: { value: 20, max: 30 }, momentum: { pending: 0 }, usedManeuvers: [] },
+      update: async changes => { writes.push(changes); }, updateEmbeddedDocuments: async (type, changes) => { writes.push(changes); } };
+    const hadCard = globalThis.ChatMessage; const cards = []; globalThis.ChatMessage = { create: async data => { cards.push(data.content); }, getSpeaker: () => ({}) };
+    const before = U.declarationSnapshot(payer);
+    payer.system = { ...payer.system, life: { value: 8, max: 30 }, momentum: { pending: 1 } }; worn.system = { equipped: false, layer: "", crafted: { breakLost: 2 } };
+    await U.undoDeclaration(payer, before, { lifePaid: 12 });
+    check("not made: no Reduced Momentum for them, the Apparel's Break Value back and worn again - said once",
+      [writes.some(each => each["system.life.value"] === 20), writes.some(each => each["system.momentum.pending"] === 0),
+       writes.find(Array.isArray)?.[0], cards.length], [true, true, { _id: "gi", "system.crafted.breakLost": 1, "system.equipped": true, "system.layer": "top" }, 1]);
+    writes.length = 0; await U.undoDeclaration(payer, U.declarationSnapshot(payer));
+    check("no Life Points paid: neither touched", writes.length, 0);
+    globalThis.ChatMessage = hadCard;
+  }
+  const lifeLoss = /export async function reduceLifePoints\([\s\S]*?\n}\n/.exec(read("module", "chat.mjs"))[0];
+  check("what is given back is what was lost, a Dead one's half - not what counts for the Wound Roll", [lifeLoss.includes("return { taken, knockedThrough, lost };"),
+    (read("module", "maneuvers.mjs").match(/lifePaid: \(Number\(declared\.lifePaid\) \|\| 0\) \+ lost,/g) ?? []).length, read("module", "use-maneuver.mjs").includes("lifePaid += lost;")], [true, 2, true]);
+  check("True God of Power (5) against a Category that cannot be reduced: neither lowered nor the Soak doubled", [read("module", "chat.mjs").includes("else if (!attack.categoryLocked) standard = true;"),
+    read("module", "chat.mjs").includes("Boolean(attack.categoryLocked) ||")], [true, false]);
   // A Vehicle's Life Points Way of the Pilot took, given back - to its most.
   let vehicleWritten = null;
   const vehicle = { uuid: "Actor.ship", isOwner: true, system: { life: { value: 40, max: 50 } }, update: async changes => { vehicleWritten = changes; } };
@@ -1191,7 +1212,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      USE.includes("if (!used && undo.snapshot) await undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid?.() ?? 0, vehiclePaid: undo.vehiclePaid?.() ?? null });")], [true, true, true]);
   const MAN = read("module", "maneuvers.mjs");
   check("Apoplectic Beast's and Ferocious Assault's Life Points carried on the attack, and Questing Wisdom's and Way of the Warrior's",
-    [(MAN.match(/lifePaid: \(Number\(declared\.lifePaid\) \|\| 0\) \+ taken/g) ?? []).length,
+    [(MAN.match(/lifePaid: \(Number\(declared\.lifePaid\) \|\| 0\) \+ lost/g) ?? []).length,
      USE.includes("if (lifePaid) answers.lifePaid = (Number(declared.lifePaid) || 0) + lifePaid;")], [2, true]);
 }
 
@@ -1255,7 +1276,7 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
      read("module", "vehicles.mjs").includes("...(declared.dry ? {} : { vehiclePaid: { uuid: vehicle.uuid, amount } }) };")], [true, true]);
   const CHAT = read("module", "chat.mjs");
   check("a rehearsed character answers no Moment, loses no Life, enters no State",
-    [CHAT.includes("if (actor.dbuRehearsal) return null;"), CHAT.includes("if (target.dbuRehearsal) return { taken, knockedThrough: false };"),
+    [CHAT.includes("if (actor.dbuRehearsal) return null;"), CHAT.includes("if (target.dbuRehearsal) return { taken, knockedThrough: false, lost: taken };"),
      read("module", "effects", "moments-runtime.mjs").includes("if (actor?.dbuRehearsal) return false;")], [true, true, true]);
 }
 

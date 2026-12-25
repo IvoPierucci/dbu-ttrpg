@@ -1872,9 +1872,9 @@ export async function askApoplecticBeast(actor, declared) {
     text: `${amount} Life Points for +${amount} on this Wound Roll?` });
   if (!yes) return declared;
   const { reduceLifePoints } = await import("./chat.mjs");
-  const { taken } = await reduceLifePoints(actor, amount, { reason: "Apoplectic Beast", own: true });
+  const { taken, lost } = await reduceLifePoints(actor, amount, { reason: "Apoplectic Beast", own: true });
   await (await import("./chat.mjs")).ragingLifeAsKi(actor, taken);
-  return { ...declared, lifePaid: (Number(declared.lifePaid) || 0) + taken, woundExtra: [...(declared.woundExtra ?? []), { label: "Apoplectic Beast", written: `+${level}(T)`, value: amount }] };
+  return { ...declared, lifePaid: (Number(declared.lifePaid) || 0) + lost, woundExtra: [...(declared.woundExtra ?? []), { label: "Apoplectic Beast", written: `+${level}(T)`, value: amount }] };
 }
 
 /**
@@ -2014,8 +2014,8 @@ export async function askFerociousAssault(actor, declared) {
   await actor.setFlag("dbu-ttrpg", "ferociousAssaultEncounter", encounter);
   await actor.setFlag("dbu-ttrpg", "steadfastAutoPass", { threshold: "critical", by: "Ferocious Assault" });
   const { reduceLifePoints } = await import("./chat.mjs");
-  const { taken } = await reduceLifePoints(actor, reduction, { reason: "Ferocious Assault", own: true });
-  return { ...declared, lifePaid: (Number(declared.lifePaid) || 0) + taken, woundExtra: [...(declared.woundExtra ?? []), { label: "Ferocious Assault", value: reduction }] };
+  const { lost } = await reduceLifePoints(actor, reduction, { reason: "Ferocious Assault", own: true });
+  return { ...declared, lifePaid: (Number(declared.lifePaid) || 0) + lost, woundExtra: [...(declared.woundExtra ?? []), { label: "Ferocious Assault", value: reduction }] };
 }
 
 /**

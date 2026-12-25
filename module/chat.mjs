@@ -13591,15 +13591,16 @@ async function divineMuscleOnHit(message, actor, maneuver) {
   const encounter = game.combat?.id ?? "none";
   const own = targetResult(attack, actor.uuid);
   if ((actor.system.effects?.slots?.["divineMuscle.standard"] === true) && (actor.getFlag?.(SCOPE, "divineMuscleEncounter") !== encounter)) {
-    // Nor set lower where it "cannot be reduced by any means": the Soak Value doubled then.
-    const already = Boolean(attack.categoryLocked) || (own?.damageCategory ?? resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0)) === "standard";
+    const already = (own?.damageCategory ?? resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0)) === "standard";
     const take = await askPlayerChoice(actor, `${actor.name}: True God of Power`, [
-      { value: "yes", label: already ? "Your Soak Value doubled (once an Encounter)" : "The Damage Category Standard for you (once an Encounter)" },
+      // One that "cannot be reduced by any means" is not, nor the Soak Value doubled for it: that is where it was Standard already (the owner's, 2026-12-25).
+      { value: "yes", label: already ? "Your Soak Value doubled (once an Encounter)" : attack.categoryLocked
+        ? "Nothing: this attack's Damage Category cannot be reduced (once an Encounter)" : "The Damage Category Standard for you (once an Encounter)" },
       { value: "no", label: "Not now" }]);
     if (take === "yes") {
       await requestActorUpdate(actor, { [`flags.${SCOPE}.divineMuscleEncounter`]: encounter });
       if (already) doubleSoak = true;
-      else standard = true;
+      else if (!attack.categoryLocked) standard = true;
     }
   }
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
@@ -43378,9 +43379,9 @@ export function crossesThreshold(actor, from, to, max = Number(actor?.system?.li
 
 export async function reduceLifePoints(target, amount, { reason = "Life Point reduction", own = false, momentum = true } = {}) {
   const taken = Math.max(0, Math.floor(amount));
-  if (!taken) return { taken: 0, knockedThrough: false };
+  if (!taken) return { taken: 0, knockedThrough: false, lost: 0 };
   // A declaration rehearsed (use-maneuver.mjs rehearsalActor): as much, nothing written nor said.
-  if (target.dbuRehearsal) return { taken, knockedThrough: false };
+  if (target.dbuRehearsal) return { taken, knockedThrough: false, lost: taken };
 
   // Dead (2): "Halve any Life Points you lose through your own effects (this still counts as having lost the full amount for your effects)".
   const settled = target.system.life.value - ((own && (target.system.effects?.slots?.["life.ownLossHalved"] === true)) ? Math.floor(taken / 2) : taken);
@@ -43389,6 +43390,8 @@ export async function reduceLifePoints(target, amount, { reason = "Life Point re
   const floor = target.system.effects?.slots?.["life.allowNegative"]
     ? settled
     : Math.max(least, settled);
+  // What it truly took of them - half while Dead, no more than there was - to be given back should it come to nothing; `taken` counts whole.
+  const lost = Math.max(0, target.system.life.value - floor);
 
   // Whether it knocked them through a Health Threshold - read off both sides of the one
   // write, as the Wound Roll does - for whoever asked for the reduction and cares: the
@@ -43419,7 +43422,7 @@ export async function reduceLifePoints(target, amount, { reason = "Life Point re
   if (knockedThrough && own && momentum) await reducedMomentum(target);
   // "... or any other Character's effects": not of their own doing.
   if (!own) await lifeTaken(target, taken);
-  return { taken, knockedThrough };
+  return { taken, knockedThrough, lost };
 }
 
 /**

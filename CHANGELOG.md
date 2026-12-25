@@ -7,6 +7,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **Kamikaze Ghost**: gone with the last of its Damage where its blast missed somebody too; not gone off twice.
 - **Reflect**: the Wound Roll of an attack thrown at somebody else can be made again by whoever rolled it; Last Legs does nothing for who throws it back.
+- An attack or a Power Up paid for in **Life Points and not made** gives back what they did on the way down too: no Reduced Momentum, the Apparel's Break Value back.
+  While Dead, as many Life Points as were lost, not twice that.
+- **Minion Mark**'s loss does give the Minion Reduced Momentum. **True God of Power** (5) does nothing against a Damage Category that cannot be reduced.
 - What a **Parry** offers (Reflect, Attack Absorption, Wild Counter...) goes if Homing or a reroll hits after all.
 
 ## 0.3.79

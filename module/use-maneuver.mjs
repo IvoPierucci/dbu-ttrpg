@@ -1650,9 +1650,9 @@ export async function askTechniqueDeclaration(actor, technique, declared, target
   if (answers.questingLife > 0) {
     await actor.setFlag("dbu-ttrpg", "questingLifeRound", round);
     const { reduceLifePoints } = await import("./chat.mjs");
-    const { taken } = await reduceLifePoints(actor, answers.questingLife, { reason: "Questing Wisdom", own: true, momentum: false });
+    const { taken, lost } = await reduceLifePoints(actor, answers.questingLife, { reason: "Questing Wisdom", own: true, momentum: false });
     if (taken) woundExtra.push({ label: "Questing Wisdom", value: taken });
-    lifePaid += taken;
+    lifePaid += lost;
   }
   if (lifePaid) answers.lifePaid = (Number(declared.lifePaid) || 0) + lifePaid;
   delete answers.questingLife;
@@ -6034,7 +6034,39 @@ export function declarationSnapshot(actor) {
   const system = actor?.system ?? {};
   return foundry.utils.deepClone({ ki: system.ki?.value, capacity: system.capacity?.spent, divine: system.divineKi?.value,
     stamina: system.narrativeStamina?.value, resources: system.resources ?? {}, used: system.usedManeuvers ?? [],
-    uses: system.talentUses ?? {}, actions: system.actionsSpent ?? {}, states: system.states ?? {}, flags: actor?.flags?.["dbu-ttrpg"] ?? {} });
+    uses: system.talentUses ?? {}, actions: system.actionsSpent ?? {}, states: system.states ?? {}, flags: actor?.flags?.["dbu-ttrpg"] ?? {},
+    crossing: crossingBefore(actor) });
+}
+
+/** What Life Points paid through a Health Threshold may change besides: Reduced Momentum, the Break Value of what is worn. */
+function crossingBefore(actor) {
+  return { momentum: Number(actor?.system?.momentum?.pending) || 0,
+    spares: (actor?.system?.usedManeuvers ?? []).filter(key => String(key).startsWith("encounter:spare.")),
+    worn: Array.from(actor?.items ?? []).filter(item => item.system?.crafted && item.system.equipped)
+      .map(item => ({ _id: item.id, breakLost: Number(item.system.crafted.breakLost) || 0, layer: item.system.layer ?? "" })) };
+}
+
+/** Those Life Points given back, what was paid for not done: the Momentum and the Break Value as they were, too - said, their cards being up. */
+async function crossingBack(actor, before) {
+  if (!actor || !before) return;
+  const said = [], changes = {};
+  if (!before.momentum && ((Number(actor.system.momentum?.pending) || 0) > 0)) {
+    changes["system.momentum.pending"] = 0;
+    said.push("no Reduced Momentum");
+  }
+  const spares = (actor.system.usedManeuvers ?? []).filter(key => String(key).startsWith("encounter:spare.") && !before.spares.includes(key));
+  if (spares.length) changes["system.usedManeuvers"] = actor.system.usedManeuvers.filter(key => !spares.includes(key));
+  if (Object.keys(changes).length) await actor.update(changes, { dbuUndone: true });
+  const items = [];
+  for (const { _id, breakLost, layer } of before.worn) {
+    const item = actor.items?.get(_id);
+    if (!item || ((Number(item.system.crafted?.breakLost) || 0) <= breakLost)) continue;
+    items.push({ _id, "system.crafted.breakLost": breakLost, "system.equipped": true, "system.layer": layer });
+    said.push(`${item.name}'s Break Value back`);
+  }
+  if (items.length) await actor.updateEmbeddedDocuments("Item", items);
+  if (said.length) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${actor.name}: not made - ${said.join(", ")}.`)}</div>` });
 }
 
 /**
@@ -6085,6 +6117,8 @@ export async function undoDeclaration(actor, snapshot, { lifePaid = 0, vehiclePa
   // Narrative Stamina), not a Power lost.
   if (Object.keys(changes).length) await actor.update(changes, { dbuKiRaw: true, dbuNoStamina: true, dbuPowerKept: true,
     dbuRegainAnyway: true, dbuHighRisk: true, dbuVampire: true, dbuForceUp: true, dbuUndone: true });
+  // And what those Life Points did going down through a Health Threshold.
+  if (lifePaid > 0) await crossingBack(actor, snapshot.crossing);
 }
 
 /**
@@ -6333,7 +6367,7 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
     ...(declaredAdvantages ? { advantages: declaredAdvantages } : {}),
     ...(glassDeclared ? { glass: true } : {}), ...(declared?.glassForced ? { glassForced: true } : {}) });
   // What its effects give back is said on its own card, each source on hover (chat.mjs gainsHtml) - not on cards of their own.
-  const poolsBefore = { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
+  const poolsBefore = { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0, crossing: crossingBefore(actor) };
   // The Maneuvers it offers out of sequence (offerOneOf) wait for its own card, made once it is done (`holding`: useManeuver puts them on it) - Rampaging Assault (4)'s Throw.
   let declaring = null;
   const held = holding ? (await import("./effects/moments-runtime.mjs")).withOffersHeld : async run => { await run(); return []; };
@@ -8956,6 +8990,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       const took = -(usedMoment.slots?.["life.value"]?.parts ?? []).filter(part => (part.op === "add") && (Number(part.value) < 0)).reduce((sum, part) => sum + Number(part.value), 0);
       const lifeNow = Number(actor.system.life?.value) || 0;
       if ((took > 0) && (lifeNow < poolsBefore.life)) await actor.update({ "system.life.value": Math.min(poolsBefore.life, lifeNow + took) });
+      // And what it did on the way down through a Health Threshold.
+      if (took > 0) await crossingBack(actor, poolsBefore.crossing);
     }
     const uses = [...(actor.system.usedManeuvers ?? [])];
     const at = uses.lastIndexOf(`${maneuver.usageLimit?.per}:${maneuver.id}`);

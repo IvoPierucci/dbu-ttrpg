@@ -2346,7 +2346,7 @@ const DIFFICULTIES = DBUCharacterData.DIFFICULTIES;
   const damageAt = CHAT.slice(damageStart, CHAT.replace(/\r\n/g, "\n") === CHAT ? CHAT.indexOf("\n}\n", damageStart) : CHAT.indexOf("\r\n}\r\n", damageStart));
   check("knocked through a Health Threshold - by an attack, or by any Life Point reduction",
     [damageAt.includes("if (knockedThrough) await sayApparelBreak(target, breaks);"),
-     /if \(knockedThrough\) await sayApparelBreak\(target\);\n[^]{0,400}return \{ taken, knockedThrough \};/.test(CHAT)],
+     /if \(knockedThrough\) await sayApparelBreak\(target\);\n[^]{0,400}return \{ taken, knockedThrough, lost \};/.test(CHAT)],
     [true, true]);
   check("a Called Shot at a piece of Apparel that hit: half the Damage, and 1 off the Top Layer's",
     [damageAt.includes("const settledDamage = (damageOverride !== null) ? damageOverride : ((atApparel && !own.apparelHalved) ? Math.floor(own.damage / 2) : own.damage);"),

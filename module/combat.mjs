@@ -224,13 +224,13 @@ async function powerAdvantages(combat) {
  */
 async function markedMinionsBleed(combat) {
   // Minion Mark (1): "A Marked Minion loses 4(bT) Life Points at the start of each Combat Round" - the Master's base Tier, kept as the mark's
-  // stacks. Their Master's Talent, not an effect of their own: no Reduced Momentum, not halved while Dead.
+  // stacks. Reduced Momentum as for any of their own (the owner's, 2026-12-25: nothing says they do not have it).
   const told = [];
   for (const minion of combatants(combat).filter(actor => !actor.system?.defeated)) {
     const stacks = Number(minion.system?.conditions?.["marked-minion"]) || 0;
     if (stacks <= 0) continue;
     const { reduceLifePoints } = await import("./chat.mjs");
-    const { taken } = await reduceLifePoints(minion, 4 * stacks, { reason: "Minion Mark" });
+    const { taken } = await reduceLifePoints(minion, 4 * stacks, { reason: "Minion Mark", own: true });
     if (taken) told.push(`Minion Mark: ${minion.name} loses ${taken} Life Points.`);
   }
   return told;

@@ -758,6 +758,11 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Delayed and an Intervene** (the owner's, 2026-12-24): whoever takes the Wound Roll in an Ally's place takes no Damage either till it is
   detonated; the Imminent is theirs. **A Delayed Technique that won a Duel** holds its Damage all the same, though the winner "does not count this
   Attacking Maneuver as having hit".
+- **Reflect** (confirmed by the owner, 2026-12-25): of a Signature Technique thrown back, only what is its Wound Roll's goes with it - its Condition, Sustained and the
+  rest say "an Opponent", and it is usually thrown back at its maker or an Ally of theirs.
+- **Minion Mark (1)** (the owner's, 2026-12-25): the Minion does have Reduced Momentum for being knocked through a Health Threshold by it.
+- **True God of Power (5)** (the owner's, 2026-12-25): against an attack whose Damage Category "cannot be reduced by any means" it does nothing. The Soak Value is doubled
+  only where the Category was Standard to begin with.
 - **A hit for no Damage is still a hit, with its button** (the owner's, 2026-12-24): "No Damage" on the card, for the one hit to press - not settled
   by itself, since a Re-do Wound may still make it Damage. Not for one an Ally stood in front of, nor a Vehicle.
 - **What answers the Damage is in Deal Damage** (the user's, 2026-12-12: "los efectos del daño aparecen en el apply effects después",

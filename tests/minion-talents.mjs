@@ -141,7 +141,7 @@ const blocks = id => compile(getTrait(id).script).program.blocks.filter(b => b.m
     + "Encounter; its Defense Wall for you with no Counter Action, half its Life Points instead",
     [CH.includes('await setCondition(minion, "marked-minion", Math.max(1, Number(actor.system.baseTierOfPower) || 1));'),
      CH.includes("minion && typicalMinion(minion) && !minion.system?.defeated"),
-     CB.includes('const { taken } = await reduceLifePoints(minion, 4 * stacks, { reason: "Minion Mark" });'),
+     CB.includes('const { taken } = await reduceLifePoints(minion, 4 * stacks, { reason: "Minion Mark", own: true });'),
      CB.includes("...await markedMinionsBleed(combat), ...advantaged];"),
      CB.includes('if ((Number(actor.system.conditions?.["marked-minion"]) || 0) > 0) await setCondition(actor, "marked-minion", 0);'),
      CH.includes('&& (markMaster.uuid === allyActor.uuid) && (markMaster.system?.effects?.slots?.["minionMark.wall"] === true)'),
