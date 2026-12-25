@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.84
+
 Errors found by Giuliano's Claude, playing fights with this system's code in the combat simulator of the owners' other project.
 
 - **Slowed**: a stack takes 1 Action in the Round it comes, not 2. **Stress Exhaustion**, and the Impediment of the Exhausting Aspect, end by themselves at the end of your next turn.

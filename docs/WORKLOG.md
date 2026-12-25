@@ -300,10 +300,10 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-25 (Ivo's Claude):** what that report left for the owner, answered and built: Natural Armor's Break Value (gear.mjs breakApparel), Need for Revenge (1), Mind Power ~ Ki (4)
+- **2026-12-25 (Ivo's Claude):** in 0.3.84. What that report left for the owner, answered and built: Natural Armor's Break Value (gear.mjs breakApparel), Need for Revenge (1), Mind Power ~ Ki (4)
   (the `defeat-ended` Moment, combat.mjs), Knockback from an AoE, and Character Collision (chat.mjs `collideCharacters`, `undergoCollision`; `charactersBeside` in feature-tokens.mjs).
   Played in the simulator, each of them. Left to the table: who is behind it where the window is opened from the Battlefields tab - it takes nobody to be. Not tried in Foundry.
-- **2026-12-25 (Ivo's Claude):** the report of 38 errors by Giuliano's Claude (written against 0.3.77), gone through one by one on 0.3.83. Fixed already by then: 1/Encounter
+- **2026-12-25 (Ivo's Claude):** in 0.3.84. The report of 38 errors by Giuliano's Claude (written against 0.3.77), gone through one by one on 0.3.83. Fixed already by then: 1/Encounter
   defeats escaped, Blessed by Fate (1), Transfiguration's card, Sleeping, a hit for no Damage, Lead Up, Survivor (6), Power Battery, Demon Clansman, and 8 of its 9 texts,
   Big Life Pool and Lifeless Weapon (3). Fixed now: the rest, and two of the same kind it did not name (`Number(slots["..."])` on a Slot, which is no number: Resilient Foe (6), Spiritual
   Elite (3)). What to use from now on: `untilNextTurnEnds` (durations.mjs) for a Condition had or not "until the end of your next turn"; `changesWound` and `dodgeOnly`
