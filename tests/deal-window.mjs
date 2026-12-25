@@ -26,7 +26,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   const held = { "opponent-damage": [], "hit-unharmed": [] };
   const choices = new Function("held", `const DAMAGE_MOMENTS = { taken: ["opponent-damage"], none: ["hit-unharmed"] }, reactiveFor = () => [], answeredWithCounter = () => false,
     requiresMet = () => true, staminaLeft = () => 0, fromUuidSync = () => null, areOpponents = () => false, divineHealingOpen = () => false,
-    uncountedHit = () => ({}), unarmedTriggers = (who, moment) => held[moment] ?? [];\n${cut("dealDamageChoices")}\nreturn dealDamageChoices;`)(held);
+    hitContext = () => ({}), unarmedTriggers = (who, moment) => held[moment] ?? [];\n${cut("dealDamageChoices")}\nreturn dealDamageChoices;`)(held);
   const any = damage => Boolean(choices({ system: {} }, { damage }).any);
   const seen = [any(0), any(4)]; held["opponent-damage"] = [{ blockId: "a" }]; seen.push(any(0), any(4));
   held["opponent-damage"] = []; held["hit-unharmed"] = [{ blockId: "b" }]; seen.push(any(0));
@@ -105,7 +105,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
 {
   const deal = CHAT.slice(CHAT.indexOf("async function applyAttackDamage("), CHAT.indexOf("await techniqueAfterDamage(message, attack, attacker, target"));
   check("Time Prison, Dark Saiya Power (4): two spaces in, asked at 0 Damage; Rubbery Body off a hit that landed; Mimicry of Bestial Resilience (2) off an Absolute miss too",
-    ["\n  if (hits && armsUser) await timePrisonOffer(", "\n  if (felt && armsUser && (armsUser.uuid !== target.uuid)) await berserkClash(", '\n  if (hits && (attack.foundation === "physical")) {\n    offerRubberyMove(',
+    ["\n  if (hits && armsUser) await timePrisonOffer(", "\n  if (felt && !denied && armsUser && (armsUser.uuid !== target.uuid)) await berserkClash(", '\n  if (hits && (attack.foundation === "physical")) {\n    offerRubberyMove(',
       "\n  if (struck && armsUser && (armsUser.uuid !== target.uuid)) await pseudoAfterHit("].every(row => deal.includes(row)));
   const cut = (head, end) => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf(end, from) + end.length).replace("export ", ""); };
   const { attackOn, dealtKey } = new Function(`const SCOPE = "s", ATTACK_FLAG = "attack", DEALT_FLAG = "dealt";\n${cut("const dealtKey = ", ";\n")}\n${cut("function steppedDealt(", "\n}\n")}\n${cut("const steppedMark = ", ";\n")}\n${
@@ -273,19 +273,33 @@ check("a Defeat held for an attack nobody dealt is theirs as the Combat ends, be
   check("a Critical Result on a Wound Roll thrown back is its maker's, not the thrower's, nor a Power Flare's", (await scores("M")).criticalCharged === true && !(await scores("R")).criticalCharged && !(await scores("M", {}, { flare: true })).criticalCharged);
   {
     // What avoiding an attack does - at once, or by a defence made again after (found by the passes, 2026-12-25: a Parry saved by Karma offered no Reflect).
-    const told = async (defense, opts) => { const said = [];
-      const names = ["offerReflect", "offerAbsorb", "offerWildCounter", "offerElasticLaunch", "offerShockTornado", "offerOnMiss", "notHitBy"];
-      const run = new Function("requestEdit", "missContext", "defenceFor", "targetResult", "replaceTarget", "isAbsoluteMiss", "fromUuidSync", "DODGE_DEFENCES", ...names,
+    const told = async (defense, opts, more = {}) => { const said = [];
+      const names = ["offerReflect", "offerAbsorb", "offerWildCounter", "offerElasticLaunch", "offerShockTornado", "offerOnMiss", "notHitBy", "offerDisarming", "offerWatcherPowerUp", "offerTornadoStrike", "majinRaisedMiss"];
+      const run = new Function("requestEdit", "missContext", "defenceFor", "targetResult", "replaceTarget", "isAbsoluteMiss", "fromUuidSync", "DODGE_DEFENCES", "absoluteReach", "DEFEND_OPTIONS", "punishResolved", "divineCounterResolved", ...names,
         `${cut("function forMissing(")}\n${cut("async function avoidedOffers(")}\n${cut("async function avoidedAfterAll(")}\nreturn avoidedAfterAll;`);
       const missContext = { uuid: "" };
-      await run((m, r) => said.push(`${r.offer.maneuverId}@${missContext.uuid}`), missContext, () => ({ evade: { offer: "movement", name: "Afterimage" } }), (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid),
-        (attack, uuid, change) => attack.result.targets.map(each => (each.uuid === uuid) ? { ...each, ...change } : each), () => false, uuid => uuid, ["dodge"],
+      await run((m, r) => { if (r.offer) said.push(`${r.offer.maneuverId}@${missContext.uuid}`); }, missContext, () => ({ evade: { offer: "movement", name: "Afterimage" } }), (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid),
+        (attack, uuid, change) => attack.result.targets.map(each => (each.uuid === uuid) ? { ...each, ...change } : each), () => false, uuid => uuid, ["dodge"], () => false, { parry: {} }, async () => {}, async () => {},
         ...names.map(name => (...args) => said.push((name === "notHitBy") ? `notHit ${args[2].dodged}` : `${name.replace("offer", "")}${name === "OnMiss" ? "" : `@${missContext.uuid}`}`)))(
-        {}, { attackerUuid: "A", result: { targets: [{ uuid: "B", hit: true, defense }] } }, { uuid: "B", name: "B" }, { answer: { total: 9 } }, opts);
+        {}, { attackerUuid: "A", result: { targets: [{ uuid: "B", hit: true, defense, ...more }] } }, { uuid: "B", name: "B" }, { answer: { total: 9 } }, opts);
       return said.join(" "); };
     check("a Parry that avoids it after all: all it offers, each tagged with the miss; a Dodge: Afterimage's alone, dodged; hit but for another roll: no Parry's",
-      (await told("parry", { parried: true })) === "notHit false OnMiss@ movement@B Reflect@B Absorb@B WildCounter@B ElasticLaunch@B ShockTornado@"
-      && (await told("dodge", {})) === "notHit true OnMiss@ movement@B" && (await told("parry", { dodged: true })) === "notHit true OnMiss@ movement@B");
+      (await told("parry", { parried: true })) === "notHit false Disarming@ OnMiss@ WatcherPowerUp@ TornadoStrike@ movement@B Reflect@B Absorb@B WildCounter@B ElasticLaunch@B ShockTornado@ majinRaisedMiss@"
+      && (await told("dodge", {})) === "notHit true Disarming@ OnMiss@ TornadoStrike@ movement@B majinRaisedMiss@"
+      && (await told("parry", { dodged: true })) === "notHit true Disarming@ OnMiss@ WatcherPowerUp@ TornadoStrike@ movement@B majinRaisedMiss@");
+    {
+      const deal = cut("async function applyAttackDamage(");
+      const said = [], names = ["offerWatchfulGaze", "offerFlowExploit", "offerUnscathedExploit", "offerAngelicCounter", "offerGravityTechnique", "offerFelineTechnique", "genieOffer", "offerRebuke", "offerRetractable", "offerSinisterUnharmed"];
+      new Function("missContext", "fromUuidSync", "absoluteReach", ...names, `${cut("function offerOnMiss(")}\nreturn offerOnMiss;`)({ uuid: "" }, uuid => ({ uuid }), () => true, ...names.map(name => () => said.push(name)))({}, { attackerUuid: "A", absolute: true }, { uuid: "B", hit: false, defense: "dodge", answer: {} }, { uuid: "A" });
+      check("an Absolute Attack's miss offers nothing for taking no Damage: its half is still to come", said.join() === "offerWatchfulGaze,offerRebuke,offerRetractable,offerSinisterUnharmed");
+      check("Majin-Raised (4) for any miss; Divine Flex not behind a Bubble; Spirit Sword and Aggressive Taunt at an Opponent", CHAT.includes("?.hit) await majinRaisedMiss(attacker, target);") && deal.includes("!own.buddyHit && !bubble.said)")
+        && deal.includes("if (attack.spiritSword && armsUser && areOpponents(armsUser, target)") && deal.includes("if (armsUser && areOpponents(armsUser, target) && (damage > 0) && !isAbsoluteMiss(own)) {\n    await countDamagingAttack("));
+      check("Agile Warrior's first attack gives no Diminishing Defense; Sweeping doubles what the Strike gave", CHAT.includes("      else if (!agileFree) {\n        diminished = ") && deal.includes("(own.diminished !== 0)") && deal.includes("(helping * target.system.diminishing.defense.perAttack)"));
+      check("Infused with Blue: nothing Triggered that answers being hit, as the button is pressed either", ["offerSlimy(", "berserkClash(", "offerBouncyMove(", "offerPhysiqueStrike(", "unflinchingWeapon("].every(each => new RegExp(`felt && !denied[^\\n]*${each.replace("(", "\\(")}`).test(deal))
+        && deal.includes("const uncounted = hitContext(attack, target, own);") && fs.readFileSync(path.join(process.argv[2], "module", "effects", "moments-runtime.mjs"), "utf8").includes("!context.without.includes(entry.blockId)"));
+    }
+    check("told of not being hit once an attack, its offers each time; one missed already, nothing again", (await told("dodge", {}, { notHitTold: true })) === "Disarming@ OnMiss@ TornadoStrike@ movement@B majinRaisedMiss@"
+      && (await told("dodge", {}, { hit: false })) === "");
     check("every defence made again goes that way", ["async function mishapRedodge(", "async function artfulParry(", "async function redefendWith(", "async function resettleAttack("].every(name => cut(name).includes("await avoidedAfterAll("))
       && (CHAT.match(/await notHitBy\(/g) ?? []).length === 2 && CHAT.includes("shockTornado: true, onMiss: actor.uuid"));
     check("a Ghost goes with its blast's Damage, not another attack's", cut("async function makerCeases(").includes("(attack?.ghostBlast && maker?.getFlag?.(SCOPE, \"ceasesAfterAttack\"))"));

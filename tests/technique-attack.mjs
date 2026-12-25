@@ -177,7 +177,7 @@ check("per target: Long Shot, Short Range, Trick Attack, Sky Assault, Condition,
 check("the Damage: the Technique's parts, Armor-Piercing, Broken at the hit, Peppering Blows",
   ["const extra = techniqueDamageParts(attacker, attack, target, taken);", "+ armorPiercing(attacker, attack,",
    "const onHit = await techniqueOnHit(attacker, attack, target);",
-   "* (attack.technique?.diminishingDefenseTimes ?? 1)"].every(bit => CHAT.includes(bit)), true);
+   "diminished = (attack.technique?.diminishingDefenseTimes ?? 1) * (attack.doublesDiminishing ? 2 : 1);"].every(bit => CHAT.includes(bit)), true);
 check("every Profile read sees Multi-Profile's second", [CHAT.includes("PROFILES[attack.profile]"),
   CHAT.includes("function profileFor(attack) {")], [false, true]);
 

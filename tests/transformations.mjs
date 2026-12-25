@@ -1688,7 +1688,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   check("wired: Evil Points on the Wound and the Damage Reduction, spent heard; the area Clash settled; Berserk's Clash; Battle Born for Evil Points",
     [CH.includes('const evilWound = await evilPointsAsked(attacker, "evilPoints.onWound", "the Wound Roll");'), CH.includes("+ fullCounter + wiseReduction") && CH.includes('{ label: "Power of Evil", value: Number(own?.evilReduction) || 0 },'),
      CH.includes('await answerFor(actor, "evil-points-spent", { spent: before - capped });'), CH.includes("await withoutJournal(() => settleWinEffects(message, clash));"),
-     CH.includes("if (felt && armsUser && (armsUser.uuid !== target.uuid)) await berserkClash(target, armsUser, attack);"), CH.includes('if (then === "evil-points") {')], Array(6).fill(true));
+     CH.includes("if (felt && !denied && armsUser && (armsUser.uuid !== target.uuid)) await berserkClash(target, armsUser, attack);"), CH.includes('if (then === "evil-points") {')], Array(6).fill(true));
 }
 
 // --- Autonomous Ultra Instinct, True Angel: what was the table's ----------------------------------------------------------------

@@ -1202,8 +1202,13 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     const CHM = read("module", "chat.mjs"), one = name => { const from = CHM.indexOf(name); return CHM.slice(from, CHM.indexOf("\n}\n", from)); };
     const oos = one("async function takeOutOfSequence("), offer = one("async function takeOffer("), malice = one("async function maliceOutOfSequence(");
     check("out of sequence as in it: an attack declared and not made takes nothing; Majin Malice's Life Points back where nothing was made of them",
-      [oos.includes("if (!went && !undo.made && undo.snapshot)"), offer.indexOf("undo.snapshot =") > offer.indexOf("await declareAttack("), offer.indexOf("undo.made = true;") > offer.indexOf("await spendManeuverCost(actor, maneuver, price)"),
+      [oos.includes("if (!went && !undo.made && undo.snapshot)"), offer.indexOf("const asPressed = declarationSnapshot(actor);") < offer.indexOf("actor.setFlag("), offer.lastIndexOf("undo.made = true;") > offer.indexOf("await spendManeuverCost(actor, maneuver, price)"),
        malice.includes("if (!went && !undo.made) await undoDeclaration(actor, before, { lifePaid: lost });")], [true, true, true, true]);
+    const since = U.snapshotSince({ ki: 50, actions: { counter: 0 }, flags: { weaponMaster: 1, studied: "a" }, resources: { greed: { stacks: 2 } }, crossing: 1 },
+      [[{ ki: 50, actions: { counter: 1 }, flags: { weaponMaster: 2, studied: "a" }, resources: { greed: { stacks: 2 } } }, { ki: 44, actions: { counter: 1 }, flags: { weaponMaster: 2, studied: "b", hurt: true }, resources: {} }]]);
+    check("an Exploit closed gives its Counter Action and what was counted before its window back - not what another did to them while it was open",
+      since, { ki: 44, actions: { counter: 0 }, flags: { weaponMaster: 1, studied: "b", hurt: true }, resources: {}, crossing: 1 });
+    check("the Energy Charge out of sequence declares what it feeds, and costs nothing where it is not", [offer.includes("if (maneuver.charge) {"), offer.includes("ownOutOfSequence(actor, maneuver.id)")], [true, true]);
     check("Life Points given back are never taken for regained ones", [(read("module", "use-maneuver.mjs").match(/\{ \.\.\.GIVEN_BACK \}/g) ?? []).length, one("async function giveBackLeaving(").includes("{ ...GIVEN_BACK }")], [2, true]);
     check("Sleeping ends for Poisoned and Compelled, a Master's Minion Mark; not for Suffocating, Lightning nor Gravity",
       [read("module", "effects", "moments-runtime.mjs").includes("/^condition:(poisoned|compelled)$/"), read("module", "combat.mjs").includes("at Weather Tier ${tier}`, wakes: false }"), read("module", "gravity.mjs").includes("wakes: false }")], [true, true, true]);

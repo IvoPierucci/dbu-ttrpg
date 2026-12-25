@@ -1444,9 +1444,9 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
   const missContext = { uuid: "" };
   const make = (name, grants) => (message, target) => sent.push({ name, onMiss: missContext.uuid, grants, target: target?.uuid });
   const onMiss = new Function("missContext", "fromUuidSync", "offerWatchfulGaze", "offerFlowExploit", "offerUnscathedExploit", "offerAngelicCounter",
-    "offerGravityTechnique", "offerFelineTechnique", "offerRebuke", "offerSinisterUnharmed", `${cut("offerOnMiss")}; return offerOnMiss;`)(
+    "offerGravityTechnique", "offerFelineTechnique", "offerRebuke", "offerSinisterUnharmed", "absoluteReach", "genieOffer", "offerRetractable", `${cut("offerOnMiss")}; return offerOnMiss;`)(
     missContext, uuid => ({ uuid }), make("watchful"), make("flow"), make("unscathed"), make("angelic"), make("gravity"), make("feline"),
-    make("rebuke"), make("sinister"));
+    make("rebuke"), make("sinister"), attack => attack.absolute === true, make("genie"), make("retractable"));
   onMiss({}, { attackerUuid: "a" }, { uuid: "angel", hit: false, defense: "dodge", answer: { total: 15 } }, { uuid: "a" });
   onMiss({}, { attackerUuid: "a" }, { uuid: "b", hit: true }, { uuid: "a" });
   const afterward = missContext.uuid;
@@ -1463,8 +1463,8 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [sent.map(each => `${each.name}:${each.onMiss}`).join(","), afterward, (written ?? []).map(offer => offer.actorUuid).join(","),
      C.includes('if ((request?.type === "offer") && missContext.uuid) request = { ...request, offer: { ...request.offer, onMiss: missContext.uuid } };'),
      C.includes('if (now.hit) await hitAfterMiss(message, attack, entry.uuid);') && C.includes('  await requestEdit(message, { type: "missOffersDropped", uuid });'),
-     C.includes("await avoidedAfterAll(message, next, fromUuidSync(entry.uuid), now, { parried: true });")],
-    ["watchful:angel,flow:angel,unscathed:angel,angelic:angel,gravity:angel,feline:angel,rebuke:angel,sinister:angel", "", "sereh,ally",
+     C.includes("await avoidedAfterAll(message, { ...next, result: attack.result }, fromUuidSync(entry.uuid), now, { parried: true });")],
+    ["watchful:angel,flow:angel,unscathed:angel,angelic:angel,gravity:angel,feline:angel,genie:angel,rebuke:angel,retractable:angel,sinister:angel", "", "sereh,ally",
      true, true, true]);
 }
 

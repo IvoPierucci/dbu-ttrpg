@@ -17,6 +17,15 @@ What each version brought, in broad strokes. Every change is described in its co
 - **Sleeping** is not ended by Suffocating, Lightning nor Gravity.
 - Completion of Ultra Instinct (2) and Injury Transfer are Life Points of one's own doing as any others: the Apparel's Break Value, Reduced Momentum, Dead's half.
   Desolated and Shapeshift's Vehicle or Weapon destroyed take the Break Value.
+- **Agile Warrior** (2) works: the first Attacking Maneuver at you each Round gave its Diminishing Defense all the same.
+- An **Exploit** closed or refused gives its Counter Action back, with whatever else was counted before its window. An **Energy Charge out of sequence** (Majin
+  Malice, Practiced Charger...) declares the attack it feeds and charges it: it took its cost and did nothing.
+- **Majin-Raised** (4), **Genie** (4) and **Retractable Limbs** (3) answer an attack that misses, not only one for no Damage. What answers no Damage waits for an
+  Absolute Attack's half.
+- **Infused with Blue**: nothing Triggered that answers being hit, as Damage is dealt either.
+- Sweeping doubles as many stacks of Diminishing Defense as its Strike gave. Spirit Sword and Aggressive Taunt go by an Opponent. Divine Flex does not strike back
+  where a Protective Bubble took the Damage.
+- One attack is dodged once, however many times its Strike is made again.
 - What a **Parry** offers (Reflect, Attack Absorption, Wild Counter...) goes if Homing or a reroll hits after all.
 
 ## 0.3.79

@@ -232,7 +232,7 @@ function arlian(items, { at = null } = {}) {
      MAN.includes("return { ...declared, damageAttribute: { label: `${label} + Caste Combat`, value: value + bonus } };"),
      read("module", "use-maneuver.mjs").includes("declared = await (await import(\"./maneuvers.mjs\")).askCasteKing(actor, declared);"),
      CH.includes("if (dodged) await answerFor(target, \"dodged-attack\", { attackerUuid });")
-       && CH.includes("await notHitBy(fromUuidSync(entry.uuid), attack, { dodged: Boolean(entry.answer) && DODGE_DEFENCES.includes(entry.defense), absolute: isAbsoluteMiss(entry) });"),
+       && CH.includes("await notHitBy(fromUuidSync(entry.uuid), attack, { dodged: Boolean(entry.answer) && DODGE_DEFENCES.includes(entry.defense), absolute: absoluteReach(attack, entry) });"),
      CH.includes("if (granted?.borrowedAdvantages?.length) declared = { ...declared, borrowedAdvantages: [...granted.borrowedAdvantages] };"),
      CH.includes("...borrowedAdvantages], weapon, thrown, charges, squaresCharged },")],
     Array(13).fill(true));

@@ -96,6 +96,8 @@ export async function fireMoment(actor, moment, context = {}, { only = null, sta
   // `on applied` is about the thing being applied, not about everything the character
   // happens to be carrying, so a Moment can be narrowed to one source.
   if (only) entries = entries.filter(entry => entry.sourceId === only);
+  // What the thing it answers denies them (chat.mjs hitContext).
+  if (context?.without?.length) entries = entries.filter(entry => !context.without.includes(entry.blockId));
   // Entering a Transformation: what is that one's, not what another in use with it does as it is entered (registry.mjs answersEntering).
   if (moment === "transform") entries = entries.filter(entry => answersEntering(actor, entry, context.enteredIds));
 

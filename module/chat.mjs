@@ -2600,6 +2600,12 @@ export async function answerFor(actor, moment, context = {}) {
   return fireMoment(actor, moment, context);
 }
 
+/** What answering this hit is told: a Duel's Not hit (uncountedHit), and what of theirs the attack denies (`without` - Infused with Blue). */
+const hitContext = (attack, target, own) => {
+  const without = deniedBlocks(attack, target);
+  return { ...uncountedHit(own), ...(without.length ? { without } : {}) };
+};
+
 async function uniqueClashWon(message) {
   const clash = message.getFlag(SCOPE, CLASH_FLAG);
   if (!clash?.result || clash.uniqueWon || !uniqueClashOf(clash)) return;
@@ -9066,22 +9072,28 @@ function forMissing(uuid, work) {
  * Raised Gravity (2), Feline Build (4), Violent Rebuke (3), Sinister Dragon - each offer tagged with whom it missed: a reroll that
  * turns the miss to a hit takes back what was not taken (the user's), one that turns a hit to a miss makes them.
  */
-function offerOnMiss(message, attack, entry, attacker) {
+function offerOnMiss(message, attack, entry, attacker, { dodged = true } = {}) {
   if (entry.hit || (entry.uuid === attack.attackerUuid)) return;
   const target = fromUuidSync(entry.uuid);
   missContext.uuid = entry.uuid;
   try {
     // Watchful Gaze (4): an Angel's Counter Action, for their Basic Attack - a Dodge that beat it.
-    if ((entry.defense === "dodge") && entry.answer) offerWatchfulGaze(message, target, attacker);
-    // Flow of Combat, Scarlet Spotter: no Damage from it - the Exploit at who made it. Angelic Offense (3): the Basic Attack.
-    offerFlowExploit(message, target, attacker);
-    offerUnscathedExploit(message, target, attacker);
-    offerAngelicCounter(message, target, attacker);
-    // Raised Gravity (2): dodged - the Signature Technique Maneuver.
-    offerGravityTechnique(message, target, attacker);
-    // Feline Build (4): no Damage from it - a Copied Technique; Violent Rebuke (3): the Basic Attack back, hit or not.
-    offerFelineTechnique(message, target);
+    if (dodged && (entry.defense === "dodge") && entry.answer) offerWatchfulGaze(message, target, attacker);
+    // What answers no Damage from it: not yet where an Absolute Attack's half is still to come - as that is dealt (applyAttackDamage).
+    if (!absoluteReach(attack, entry)) {
+      // Flow of Combat, Scarlet Spotter: the Exploit at who made it. Angelic Offense (3): the Basic Attack.
+      offerFlowExploit(message, target, attacker);
+      offerUnscathedExploit(message, target, attacker);
+      offerAngelicCounter(message, target, attacker);
+      // Raised Gravity (2): the Signature Technique Maneuver.
+      offerGravityTechnique(message, target, attacker);
+      // Feline Build (4): a Copied Technique. Genie (4): "due to any means" - the Surge.
+      offerFelineTechnique(message, target);
+      if (attacker) genieOffer(message, target, attacker);
+    }
+    // Violent Rebuke (3): the Basic Attack back, hit or not. Retractable Limbs (3): a Called Shot avoided.
     offerRebuke(message, target, attacker);
+    offerRetractable(message, attack, target, attacker);
     // Sinister Dragon: an Impaired Opponent's attack that missed you.
     offerSinisterUnharmed(message, target, attacker);
   } finally {
@@ -9193,7 +9205,7 @@ async function resettleAttack(message, situation, given = null) {
     const now = settledTargets.find(line => line.uuid === entry.uuid);
     if (!now || (Boolean(now.hit) === Boolean(entry.own.hit))) continue;
     if (now.hit) await hitAfterMiss(message, attack, entry.uuid);
-    else if (fromUuidSync(entry.uuid)) await avoidedAfterAll(message, next, fromUuidSync(entry.uuid), now, { parried: true });
+    else if (fromUuidSync(entry.uuid)) await avoidedAfterAll(message, { ...next, result: attack.result }, fromUuidSync(entry.uuid), now, { parried: true });
   }
 
   return true;
@@ -10493,9 +10505,15 @@ async function maliceOutOfSequence(actor, card) {
       { action: "energy-charge", label: "Energy Charge" }, { action: "cancel", label: "Cancel" }],
     rejectClose: false
   });
-  if (!choice || (choice === "cancel") || !card) return;
   const { declarationSnapshot, undoDeclaration } = await import("./use-maneuver.mjs");
   const before = declarationSnapshot(actor);
+  // Its use, counted as it was ticked: not in what is given back.
+  const id = reactiveFor(actor).find(entry => JSON.stringify(entry.program ?? null).includes("malice.outOfSequence"))?.blockId;
+  for (const key of ["round", "encounter"]) {
+    const uses = Array.from(before.uses?.[key] ?? []), at = uses.lastIndexOf(id);
+    if (at >= 0) before.uses[key] = uses.filter((use, index) => index !== at);
+  }
+  if (!choice || (choice === "cancel") || !card) return undoDeclaration(actor, before);
   const { lost } = await payOwnLife(actor, cost);
   const offer = (choice === "signature")
     ? { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "signature-technique", maneuverName: "Signature Technique",
@@ -10636,7 +10654,7 @@ async function payCounterCosts(actor, offered) {
  */
 function unarmedTriggers(actor, moment, context = {}, { unmet = false } = {}) {
   const bare = String(moment).split(/[(/]/)[0];
-  return triggersFor(actor, [bare]).filter(entry => !entry.armed
+  return triggersFor(actor, [bare]).filter(entry => !entry.armed && !context?.without?.includes(entry.blockId)
     && ((bare === moment) || (String(entry.program.blocks?.[0]?.moment ?? "") === moment))
     // Only what may answer it now - Majin Style's, with a Default Costume to mend. `unmet`: all of it, for a window that asks as it goes.
     && (unmet || requiresMet(actor, entry, context))
@@ -13652,8 +13670,8 @@ export function dealDamageChoices(target, own, attack = null) {
   const maker = attack ? fromUuidSync(attack.attackerUuid ?? "") : null;
   const allied = Boolean(maker) && alliesOnScene(target).some(ally => ally.uuid === maker.uuid);
   const heavy = (Number(own?.damage) || 0) >= Math.ceil((Number(target.system?.life?.max) || 0) / 4);
-  const taken = DAMAGE_MOMENTS.taken.filter(moment => !((allied && ["opponent-damage", "heavy-hit"].includes(moment)) || (!heavy && (moment === "heavy-hit")))).flatMap(moment => unarmedTriggers(target, moment, uncountedHit(own)));
-  const none = DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment, uncountedHit(own)));
+  const taken = DAMAGE_MOMENTS.taken.filter(moment => !((allied && ["opponent-damage", "heavy-hit"].includes(moment)) || (!heavy && (moment === "heavy-hit")))).flatMap(moment => unarmedTriggers(target, moment, hitContext(attack, target, own)));
+  const none = DAMAGE_MOMENTS.none.flatMap(moment => unarmedTriggers(target, moment, hitContext(attack, target, own)));
   // What answers taking Damage by where it leaves their Life Points (attack-damage - Pride of Sadala (4)): each read again as the window's
   // ticks change the Damage (`meets`).
   const left = ((Number(own?.damage) || 0) > 0) ? unarmedTriggers(target, "attack-damage", {}, { unmet: true }) : [];
@@ -29918,6 +29936,15 @@ export async function mutantConsume(actor) {
   if (["weapon", "apparel"].includes(integratedKind(item))) await masterfulMove(actor, item);
 }
 
+/** Retractable Limbs (3): "If you successfully avoid or otherwise take 0 Damage from an Opponent's Called Shot" - the Basic Attack, out of sequence, once a Round. */
+function offerRetractable(message, attack, target, attacker) {
+  if (!attacker || (attacker.uuid === target.uuid) || !isCalledShot(attack) || (target.system?.effects?.slots?.["retractable.counter"] !== true)
+    || (target.getFlag?.(SCOPE, "retractableRound") === roundKey()) || alliesOnScene(target).some(ally => ally.uuid === attacker.uuid)
+    || (message.getFlag(SCOPE, OOS_OFFERS_FLAG) ?? []).some(offer => (offer.grants?.roundFlag === "retractableRound") && (offer.actorUuid === target.uuid))) return;
+  requestEdit(message, { type: "offer", offer: { actorUuid: target.uuid, actorName: target.name, maneuverId: "basic-attack",
+    maneuverName: "Basic Attack", reason: "Retractable Limbs - once a Round", grants: { roundFlag: "retractableRound" } } });
+}
+
 /** Genie (4): no Damage from an Opponent's attack at you - the Surge offered on its card, a quarter of the Surgency. Once a Round. */
 function genieOffer(message, target, attacker) {
   if ((target?.system?.effects?.slots?.["genie.surge"] !== true) || (target.getFlag?.(SCOPE, "genieRound") === roundKey())) return;
@@ -30937,7 +30964,7 @@ async function cunningDodge(message, target) {
   const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total);
   const lines = [...withoutOutcome(side.lines ?? []), fromOutcome(diceLine(extra, "Critical - Cunning Dodge"))];
   const answer = { ...side, total, outcome: "critical", lines, breakdown: breakdownText(lines, total) };
-  const hit = (Number(branch.against) || 0) > total;
+  const hit = Boolean(branch.automatic) || ((Number(branch.against) || 0) > total);
   await rewriteBranch(message, target.uuid, () => ({ answer, hit }));
   // Dodged after all: "If you dodge an Attacking Maneuver".
   if (!hit && branch.hit) await avoidedAfterAll(message, attack, target, { answer }, { dodged: true });
@@ -31293,7 +31320,7 @@ async function artfulParry(message, target) {
   const total = Math.max(0, (Number.isFinite(side.beforeOutcome) ? side.beforeOutcome : side.total) + extra.total);
   const lines = [...withoutOutcome(side.lines ?? []), fromOutcome(diceLine(extra, "Critical - Artful Strike"))];
   const answer = { ...side, total, outcome: "critical", lines, breakdown: breakdownText(lines, total) };
-  const hit = (Number(branch.against) || 0) > total;
+  const hit = Boolean(branch.automatic) || ((Number(branch.against) || 0) > total);
   await rewriteBranch(message, target.uuid, () => ({ answer, hit }));
   if (!hit && branch.hit) {
     await avoidedAfterAll(message, attack, target, { answer }, { parried: true });
@@ -34810,7 +34837,11 @@ async function takeOutOfSequence(message, actor, offer, undo = {}) {
   try {
     const went = await takeOffer(message, actor, offer, undo);
     // An attack declared and not made takes nothing, out of sequence as in it (useManeuver): refused after its window - no Focus of theirs, too little Ki.
-    if (!went && !undo.made && undo.snapshot) await (await import("./use-maneuver.mjs")).undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid() });
+    // And what was paid before it - an Exploit's Counter Action, a use counted: as they were as it was pressed, but for what changed while a window was open.
+    if (!went && !undo.made && undo.snapshot) {
+      const { snapshotSince, undoDeclaration } = await import("./use-maneuver.mjs");
+      await undoDeclaration(actor, snapshotSince(undo.snapshot, undo.during), { lifePaid: undo.lifePaid() });
+    }
     return went;
   } finally {
     duringAttack = before;
@@ -34818,6 +34849,8 @@ async function takeOutOfSequence(message, actor, offer, undo = {}) {
 }
 
 async function takeOffer(message, actor, offer, undo = {}) {
+  const { declarationSnapshot } = await import("./use-maneuver.mjs");
+  const asPressed = declarationSnapshot(actor);
   // Time Freeze: no Out-of-Sequence Maneuver in a Frozen Turn - another's but Surges, or your own.
   if (frozenTurnOf(actor) || (frozenBy(actor) && !offer.surge)) {
     ui.notifications.warn("Time is frozen: no Out-of-Sequence Maneuvers.");
@@ -35135,6 +35168,14 @@ async function takeOffer(message, actor, offer, undo = {}) {
     if (!picked) return null;
     return takeOutOfSequence(message, actor, { ...offer, anyStandard: false, maneuverId: picked.id, maneuverName: picked.name });
   }
+  // From here on, what it takes is given back should nothing be made of it (takeOutOfSequence). `within`: another use, which gives its own back.
+  Object.assign(undo, { snapshot: asPressed, during: [], lifePaid: () => 0 });
+  const within = async work => {
+    const before = declarationSnapshot(actor);
+    const done = await work();
+    undo.during.push([before, declarationSnapshot(actor)]);
+    return done;
+  };
   // An offer that costs a Counter Action to take - Environment Shift's Movement.
   if (offer.counterCost && !await spendActions(actor, offer.counterCost, "counter")) return;
   // A God Maneuver taken through an offer - Divine Judgement's Basic Attack: its Divine Ki Points and its use, as it is taken.
@@ -35149,7 +35190,10 @@ async function takeOffer(message, actor, offer, undo = {}) {
   // Inherited Freedom's price as well: "If you do, you cannot use a Counter Maneuver until the start of your next turn."
   if (offer.noCounterAfter) await actor.setFlag(SCOPE, "noCounterUntilTurn", true);
   // Energy Gathering's Energy Charge, for the Genki Dramatic Finisher.
-  if (offer.genki) return takeGenkiCharge(message, actor, offer);
+  if (offer.genki) {
+    undo.snapshot = null;
+    return takeGenkiCharge(message, actor, offer);
+  }
   let maneuver = getManeuver(offer.maneuverId);
   if (!maneuver) return;
   // A Profile the offer names - Volleyball Time!'s "Basic Attack Maneuver of the Launching Profile".
@@ -35169,6 +35213,17 @@ async function takeOffer(message, actor, offer, undo = {}) {
   if (closed && !offer.grantsAccess) {
     ui.notifications.warn(closed);
     return;
+  }
+
+  // The Energy Charge: as in sequence - what it feeds declared, the Charge on it - but for its Action.
+  if (maneuver.charge) {
+    const charged = await within(() => offer.free ? markedEnergyCharge(actor, "", 1).then(done => done !== "unspent") : ownOutOfSequence(actor, maneuver.id));
+    if (!charged) return;
+    undo.made = true;
+    if (offer.grants?.roundFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.roundFlag}`]: roundKey() });
+    if (offer.grants?.encounterFlag) await requestActorUpdate(actor, { [`flags.${SCOPE}.${offer.grants.encounterFlag}`]: game.combat?.id ?? "none" });
+    requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
+    return true;
   }
 
   // Exploit is a Counter Maneuver whose whole effect is an Out-of-Sequence Basic Attack:
@@ -35302,22 +35357,25 @@ async function takeOffer(message, actor, offer, undo = {}) {
       });
       if (which === "grapple") {
         const { useManeuver } = await import("./use-maneuver.mjs");
-        if (!await useManeuver(actor, grapple, { outOfSequence: true, targetUuid: exploited.uuid })) return;
+        if (!await within(() => useManeuver(actor, grapple, { outOfSequence: true, targetUuid: exploited.uuid }))) return;
         requestEdit(message, { type: "offerTaken", actorUuid: actor.uuid });
         return true;
       }
       if (which === "signature") {
-        return takeTechniqueOffer(message, actor, { ...offer, maneuverName: "Signature Technique (Exploit)",
-          technique: { via: "exploit", feature: "exploiting-technique" } });
+        return within(() => takeTechniqueOffer(message, actor, { ...offer, maneuverName: "Signature Technique (Exploit)",
+          technique: { via: "exploit", feature: "exploiting-technique" } }));
       }
     }
 
-    return takeOutOfSequence(message, actor, {
+    const inner = {};
+    const went = await within(() => takeOutOfSequence(message, actor, {
       ...offer,
       maneuverId: "basic-attack",
       maneuverName: "Basic Attack",
       exploited: true
-    });
+    }, inner));
+    undo.made = Boolean(inner.made);
+    return went;
   }
 
   // Played out of sequence or not, an attack still has to be aimed and declared, and
@@ -35388,12 +35446,13 @@ async function takeOffer(message, actor, offer, undo = {}) {
     const foundations = granted?.foundations?.length
       ? Object.fromEntries(Object.entries(DBUCharacterData.FOUNDATIONS).filter(([key]) => granted.foundations.includes(key)))
       : DBUCharacterData.FOUNDATIONS;
+    const opened = declarationSnapshot(actor);
     declared = await declareAttack(maneuver, foundations, actor, {
       noArea: Boolean(granted?.noArea),
       wagerCap: granted?.wagerCap
     });
+    undo.during.push([opened, declarationSnapshot(actor)]);
     if (!declared) return;
-    undo.snapshot = (await import("./use-maneuver.mjs")).declarationSnapshot(actor);
     undo.lifePaid = () => Number(declared?.lifePaid) || 0;
     // Adamantine Muscle (2): its Life back with the Damage.
     if (granted?.adamantineHeal) declared = { ...declared, adamantineHeal: true };
@@ -39448,7 +39507,7 @@ async function resolveAttackWork(message, attack) {
     // Opponent who was initially targeted ... receives Diminishing Defense".
     // Sonic Sway: "You do not gain stacks of Diminishing Defense from an Attacking Maneuver you used the
     // Afterimage Technique in response to."
-    let agileFree = false;
+    let agileFree = false, diminished = 0;
     if (defence.gainsDiminishingDefense && answer && !attack.homing && !defenceFor(attack, uuid)?.evade?.noDiminishing) {
       // Sweeping doubles what a target takes, but only "if you deal Damage with this
       // Attacking Maneuver" - which is not known yet. So the multiplier travels with
@@ -39470,11 +39529,12 @@ async function resolveAttackWork(message, attack) {
         agileFree = true;
         await requestActorUpdate(dodger, { [`flags.${SCOPE}.threeEyesDefense`]: { round: roundKey(), from: [...seenThisRound, attack.attackerUuid] } });
       }
-      else await requestActorUpdate(dodger, {
-        "system.diminishingDefense":
-          dodger.system.diminishingDefense + (dodger.system.diminishing.defense.perAttack
-            * (attack.technique?.diminishingDefenseTimes ?? 1) * (attack.doublesDiminishing ? 2 : 1))
-      });
+      // (Agile Warrior's own first gave its stack all the same: this ran for it, found 2026-12-25.)
+      else if (!agileFree) {
+        diminished = (attack.technique?.diminishingDefenseTimes ?? 1) * (attack.doublesDiminishing ? 2 : 1);
+        await requestActorUpdate(dodger, { "system.diminishingDefense":
+          dodger.system.diminishingDefense + (dodger.system.diminishing.defense.perAttack * diminished) });
+      }
     }
 
     // Tough Warrior (2): Ki spent as the hit is, as much Damage Reduction - and Superior Durability (3)'s Category down.
@@ -39487,6 +39547,10 @@ async function resolveAttackWork(message, attack) {
 
     branches.push({
       ...((hit && !duelChoice) ? { onHitDone: true } : {}),
+      // Told of it below, once an attack (avoidedAfterAll).
+      ...(hit ? {} : { notHitTold: true }),
+      // How many attacks' Diminishing Defense it gave them, for Sweeping to double.
+      diminished,
       uuid,
       defense,
       defenseLabel: defence.label,
@@ -39628,7 +39692,7 @@ async function resolveAttackWork(message, attack) {
   for (const entry of branches) {
     // A Cross Counter's is a Dodge Roll too. Not hit any other way - a Parry - is not-hit alone.
     if (!entry.hit && (entry.uuid !== attack.attackerUuid)) {
-      await notHitBy(fromUuidSync(entry.uuid), attack, { dodged: Boolean(entry.answer) && DODGE_DEFENCES.includes(entry.defense), absolute: isAbsoluteMiss(entry) });
+      await notHitBy(fromUuidSync(entry.uuid), attack, { dodged: Boolean(entry.answer) && DODGE_DEFENCES.includes(entry.defense), absolute: absoluteReach(attack, entry) });
     }
   }
   for (const entry of branches) {
@@ -39694,6 +39758,10 @@ async function resolveAttackWork(message, attack) {
     const own = branches.find(entry => entry.uuid === uuid);
     if (own && !own.hit) await avoidedOffers(message, attack, target, own);
   }
+  // Majin-Raised (4): "If you fail to hit an Opponent with an Attacking Maneuver" - the Clash, asked, last of all: it waits on nobody's card.
+  for (const { uuid, actor: target } of targets) {
+    if (attacker && (uuid !== attack.attackerUuid) && !branches.find(entry => entry.uuid === uuid)?.hit) await majinRaisedMiss(attacker, target);
+  }
 }
 
 /** What avoiding an attack lets this one do - as its Strike is settled, or by a defence made again after (avoidedAfterAll). Taken back with the miss (forMissing). */
@@ -39744,11 +39812,27 @@ async function avoidedOffers(message, attack, target, own, { parried = true } = 
  * roll of the defence they made, so that a Parry's is a Parry's.
  */
 async function avoidedAfterAll(message, attack, target, change = {}, { dodged = null, parried = false } = {}) {
-  const own = { ...targetResult(attack, target.uuid), hit: false, ...change, uuid: target.uuid };
+  const was = targetResult(attack, target.uuid), attacker = fromUuidSync(attack.attackerUuid ?? "");
+  // One it had missed already (Perfect Defense against an Absolute's half): all of it was done then.
+  if (was && !was.hit) return;
+  const own = { ...was, hit: false, ...change, uuid: target.uuid };
   const now = { ...attack, result: { ...attack.result, targets: replaceTarget(attack, target.uuid, own) } };
-  await notHitBy(target, now, { dodged: dodged ?? (Boolean(own.answer) && DODGE_DEFENCES.includes(own.defense)), absolute: isAbsoluteMiss(own) });
-  offerOnMiss(message, now, own, fromUuidSync(attack.attackerUuid ?? ""));
+  const by = dodged ?? (Boolean(own.answer) && DODGE_DEFENCES.includes(own.defense));
+  // Told once an attack: missed, found by a later Strike, avoided again.
+  if (!own.notHitTold) {
+    await requestEdit(message, { type: "attackPart", uuid: target.uuid, changes: { notHitTold: true } });
+    await notHitBy(target, now, { dodged: by, absolute: absoluteReach(now, own) });
+  }
+  // As the first settling has it (resolveAttackWork): the hold a Punisher Guard's or a Divine Counter's Basic Attack was for, Disarming Demeanor's Bluff,
+  // a miss's offers, Skill of the Watcher (5)'s Power Up, Tornado Attack's Basic Attack.
+  if (now.punish) await punishResolved(now, now.result.targets);
+  if (now.divineCounter) await divineCounterResolved(now, now.result.targets);
+  offerDisarming(message, attacker, target);
+  offerOnMiss(message, now, own, attacker, { dodged: by });
+  if (Object.keys(DEFEND_OPTIONS).includes(own.defense)) offerWatcherPowerUp(message, target, "no Damage from an attack you Defended against");
+  offerTornadoStrike(message, now, target, "missed");
   await avoidedOffers(message, now, target, own, { parried });
+  if (attacker) await majinRaisedMiss(attacker, target);
 }
 
 /**
@@ -42201,7 +42285,7 @@ async function rollAttackWoundWork(message, attack) {
     spendWriting(attacker, onHit, "attack.doublesDiminishing");
     const raised = attack.doublesDiminishing || ((attack.technique?.diminishingDefenseTimes ?? 1) > 1) || attack.homing;
     for (const { actor: target, own } of targets) {
-      if (raised || !own.hit || own.forced || own.agileFree || !DEFENCES[own.defense]?.gainsDiminishingDefense) continue;
+      if (raised || !own.hit || own.forced || own.agileFree || (own.diminished === 0) || !DEFENCES[own.defense]?.gainsDiminishingDefense) continue;
       await requestActorUpdate(target, { "system.diminishingDefense":
         (Number(target.system.diminishingDefense) || 0) + (Number(target.system.diminishing?.defense?.perAttack) || 0) });
     }
@@ -45716,7 +45800,9 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   const hits = Boolean(own.hit) && !isAbsoluteMiss(own) && !duelLoser && !own.excess;
   const felt = struck && !(duelLoser && (own.duelHit === false)) && !own.excess;
   // The Moments of it are both: those worded on the hit `requires !hitUncounted`, those on the Damage, or on none, answer all the same.
-  const uncounted = uncountedHit(own);
+  const uncounted = hitContext(attack, target, own);
+  // Nothing Triggered of theirs that answers being hit by it (Infused with Blue - answersDenied).
+  const denied = answersDenied(attack, target);
   // Delayed: "instead of your Opponent taking any Damage, keep a record of the Dice Score of your
   // Wound Roll and apply a stack of Imminent to the target(s)".
   // Not for an Ally caught by it: "your Opponent".
@@ -45763,7 +45849,9 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     && profileFor(attack)?.doublesDiminishingDefense
     && DEFENCES[own.defense]?.gainsDiminishingDefense
     && !own.forced
-    && !own.agileFree;
+    && !own.agileFree
+    && (own.diminished !== 0);
+  const helping = Math.max(1, Number(own.diminished) || 1);
 
   // Multiple Arms: "[1/Round, Triggered] If you hit an Opponent with a Physical Attack, apply additional stack(s)
   // of Diminishing Defense ..." - offered, below, for the attacker to apply or keep for a later hit this Round.
@@ -45834,7 +45922,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     ...((doubled && !isVehicle(target))
       ? {
         "system.diminishingDefense":
-          target.system.diminishingDefense + target.system.diminishing.defense.perAttack
+          target.system.diminishingDefense + (helping * target.system.diminishing.defense.perAttack)
       }
       : {}),
     // Tides of Time: the Damage taken from the Ki Points.
@@ -45872,7 +45960,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   if (isVehicle(target)) {
     // Sweeping's second helping: its Pilot's, who rolled its Dodge and had the first.
     const pilot = doubled ? fromUuidSync((attack.vehicleDodges ?? []).find(each => each.uuid === target.uuid)?.pilotUuid ?? "") : null;
-    if (pilot) await requestActorUpdate(pilot, { "system.diminishingDefense": (Number(pilot.system.diminishingDefense) || 0) + (Number(pilot.system.diminishing?.defense?.perAttack) || 0) });
+    if (pilot) await requestActorUpdate(pilot, { "system.diminishingDefense": (Number(pilot.system.diminishingDefense) || 0) + helping * (Number(pilot.system.diminishing?.defense?.perAttack) || 0) });
     await doneDealt(message, target.uuid, Math.max(0, damage), attack.stepped);
     if (armsUser && !damageToCome(endedHere(attackOn(message) ?? attack, attack.stepped, result), target.uuid)) await releaseHeldDefeat(armsUser, message);
     if (!buttonsLeft(endedHere(attackOn(message) ?? attack, attack.stepped, result), target.uuid)) await makerCeases(attack);
@@ -45912,17 +46000,11 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     offerElasticLaunch(message, attack, target);
   }
   // Slimy Consistency (3): a Physical Attack's hit for no Damage - the Grapple, the Basic Attack, or a Might Clash for their Weapon.
-  if (felt && (damage <= 0) && armsUser && (armsUser.uuid !== target.uuid)) offerSlimy(message, attack, target, armsUser);
+  if (felt && !denied && (damage <= 0) && armsUser && (armsUser.uuid !== target.uuid)) offerSlimy(message, attack, target, armsUser);
   // Team Reliance (3): hit - the Basic Attack at its maker for each adjacent Ally of theirs holding it, once a Round.
   if (felt) offerTeamReliance(message, attack, target);
-  // Retractable Limbs (3): an Opponent's Called Shot avoided, or for no Damage - the Basic Attack, out of sequence, once a Round.
-  if ((damage <= 0) && armsUser && (armsUser.uuid !== target.uuid) && isCalledShot(attack)
-    && (target.system?.effects?.slots?.["retractable.counter"] === true) && (target.getFlag?.(SCOPE, "retractableRound") !== roundKey())
-    && !alliesOnScene(target).some(ally => ally.uuid === armsUser.uuid)
-    && !(message.getFlag(SCOPE, OOS_OFFERS_FLAG) ?? []).some(offer => (offer.grants?.roundFlag === "retractableRound") && (offer.actorUuid === target.uuid))) {
-    requestEdit(message, { type: "offer", offer: { actorUuid: target.uuid, actorName: target.name, maneuverId: "basic-attack",
-      maneuverName: "Basic Attack", reason: "Retractable Limbs - once a Round", grants: { roundFlag: "retractableRound" } } });
-  }
+  // Retractable Limbs (3): an Opponent's Called Shot for no Damage.
+  if (damage <= 0) offerRetractable(message, attack, target, armsUser);
   // Feast (1): "If you deal Damage to an Opponent with an Attacking Maneuver made through the effects of the Bite Maneuver, regain Life
   // Points equal to 1/2 of the Damage dealt." The Draining Attack: "regain Life Points equal to the Damage inflicted ... and regain Ki
   // Points equal to 1/2 of the Damage inflicted".
@@ -45959,7 +46041,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Heart of Evil (3): an Opponent knocked through - the Might Clash, asked.
   if (knockedFor && struck && armsUser && (armsUser.uuid !== target.uuid)) await heartOfEvilKnock(armsUser, target);
   // Mimicry of Bestial Hunger (2), Resilience (2), Rending Claws (3).
-  if (struck && armsUser && (armsUser.uuid !== target.uuid)) await pseudoAfterHit(message, armsUser, target, damage, knockedFor, { felt, landed: Boolean(own.hit) && !isAbsoluteMiss(own) });
+  if (struck && armsUser && (armsUser.uuid !== target.uuid)) await pseudoAfterHit(message, armsUser, target, damage, knockedFor, { felt: felt && !denied, landed: Boolean(own.hit) && !isAbsoluteMiss(own) });
   // Oni-Raised (2): an Opponent hit, Injured or worse - the Might Clash, asked.
   if (hits && armsUser && (armsUser.uuid !== target.uuid)) await oniBreak(armsUser, target);
   // Saiyan-Raised (4): Damage from an Opponent's attack - the Basic Attack out of sequence, Superior for it, once an Encounter.
@@ -45973,8 +46055,6 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Heran-Raised (2), (3): an Opponent hit with an Ally beside them - that Ally's Movement; knocked through - an Ally beside you, the
   // Basic Attack at them.
   if (struck && armsUser && (armsUser.uuid !== target.uuid)) heranOffers(message, armsUser, target, knockedFor, { landed: hits });
-  // Majin-Raised (4): "If you fail to hit an Opponent with an Attacking Maneuver" - the Clash, asked.
-  if ((!own.hit || isAbsoluteMiss(own)) && armsUser && (armsUser.uuid !== target.uuid)) await majinRaisedMiss(armsUser, target);
   // Fangs' Venomous: Damage dealt by the Bite Attack - a Clash (Corporeal), asked, twice an Encounter.
   if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)
     && (attack.maneuverId === "bite-attack")) await venomousBite(armsUser, target);
@@ -45996,7 +46076,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     await answerFor(target, "hit-below-soak", { attackerUuid: attack?.attackerUuid ?? "", cardId: message?.id ?? "", ...uncounted });
   }
   // Unflinching Resilience (2): by an Armed Attack with a Physical Weapon - that Weapon's Life Points, by their Soak Value.
-  if (felt && (damage <= 0)) await unflinchingWeapon(message, attack, armsUser, target);
+  if (felt && !denied && (damage <= 0)) await unflinchingWeapon(message, attack, armsUser, target);
   // Rubbery Body: "Upon hitting an Opponent with a Physical Attacking Maneuver" - not off an Absolute Attack that missed; the one hit moved.
   if (hits && (attack.foundation === "physical")) {
     offerRubberyMove(message, armsUser, target, { stretched: Boolean(attack.stretched) });
@@ -46004,11 +46084,11 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // Time Prison: "If you hit an Opponent with a Signature Technique that possesses the Time-Skipped Disadvantage" - whatever its Damage; its Clash, asked.
   if (hits && armsUser) await timePrisonOffer(armsUser, target, attack);
   // Dark Saiya Power (4): "If a Saiyan ... hits you with a Physical Attack", whatever its Damage and whosever side - the Clash into Berserk, asked.
-  if (felt && armsUser && (armsUser.uuid !== target.uuid)) await berserkClash(target, armsUser, attack);
+  if (felt && !denied && armsUser && (armsUser.uuid !== target.uuid)) await berserkClash(target, armsUser, attack);
   // Bouncy Physique: hit, the Damage worked out - moving away.
-  if (felt) offerBouncyMove(message, target, armsUser);
+  if (felt && !denied) offerBouncyMove(message, target, armsUser);
   // Powerful Physique: hit by it, the Basic Attack back once it is done.
-  if (felt && armsUser && (armsUser.uuid !== target.uuid)) offerPhysiqueStrike(message, target, armsUser);
+  if (felt && !denied && armsUser && (armsUser.uuid !== target.uuid)) offerPhysiqueStrike(message, target, armsUser);
   // Boom: "Apply a stack of Broken to the Character(s) that take Damage from this Attacking Maneuver" - one a stack of
   // Tension spent.
   if ((damage > 0) && !isAbsoluteMiss(own) && attack.boom?.condition && (Number(attack.boom.stacks) > 0)) {
@@ -46073,10 +46153,10 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   if (struck && (damage <= 0) && Object.keys(DEFEND_OPTIONS).includes(own.defense)) {
     offerWatcherPowerUp(message, target, "no Damage from an attack you Defended against");
   }
-  // Divine Flex: 0 Damage from it, and nothing else took it - an Intervene, a Weapon or a Buddy it landed on.
+  // Divine Flex: 0 Damage from it, and nothing else took it - an Intervene, a Weapon or a Buddy it landed on, a Protective Bubble.
   const flexed = defenceFor(attack, target.uuid)?.divineFlex;
   if (flexed && armsUser && (armsUser.uuid !== target.uuid) && (damage <= 0)
-    && !own.shieldedBy && !own.weaponHit && !own.buddyHit) {
+    && !own.shieldedBy && !own.weaponHit && !own.buddyHit && !bubble.said) {
     await divineFlexBack(target, armsUser, flexed.name);
   }
   // Divine Judgement: hit and Damage taken from an Opponent - offered on the card, with the other Out-of-Sequence Maneuvers. Divine Healing:
@@ -46087,7 +46167,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   }
   // Tornado Attack: hit, and dealt 0 Damage - the Basic Attack back, offered.
   if (struck && (damage <= 0)) offerTornadoStrike(message, attack, target, "no Damage");
-  if (attack.spiritSword && armsUser && (armsUser.uuid !== target.uuid) && (damage > 0) && !isAbsoluteMiss(own)) {
+  if (attack.spiritSword && armsUser && areOpponents(armsUser, target) && (damage > 0) && !isAbsoluteMiss(own)) {
     await spiritSwordLanded(message, attack, armsUser, target, knockedFor);
   }
   // Punisher Guard's Basic Attack, landed: through a Health Threshold or Defeated, the Exploit it answers is cancelled.
@@ -46112,7 +46192,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     else if (target.system.minion && (floor <= 0) && !wasDefeated) await bonusMomentum(armsUser, `${target.name}, a Minion, Defeated`);
   }
   // Aggressive Taunt counts the attacks that dealt Damage to an Opponent on their maker's turn.
-  if (armsUser && (armsUser.uuid !== target.uuid) && (damage > 0) && !isAbsoluteMiss(own)) {
+  if (armsUser && areOpponents(armsUser, target) && (damage > 0) && !isAbsoluteMiss(own)) {
     await countDamagingAttack(armsUser, message.id);
   }
   // Fake Death, on Damage from an Opponent's Attacking Maneuver; Like the Dead, struck while faking it.
@@ -50944,6 +51024,7 @@ async function notHitTaken(message, target) {
   if (!branch || (branch.notHit !== "offered")) return;
   await requestActorUpdate(target, { [`flags.${SCOPE}.notHitRound`]: roundKey() });
   await rewriteBranch(message, target.uuid, () => ({ hit: false, absolute: false, notHit: "done" }));
+  await avoidedAfterAll(message, attack, target, { absolute: false }, { dodged: false });
 }
 
 /**

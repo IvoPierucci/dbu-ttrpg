@@ -763,6 +763,8 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
 - **Minion Mark (1)** (the owner's, 2026-12-25): the Minion does have Reduced Momentum for being knocked through a Health Threshold by it.
 - **True God of Power (5)** (the owner's, 2026-12-25): against an attack whose Damage Category "cannot be reduced by any means" it does nothing. The Soak Value is doubled
   only where the Category was Standard to begin with.
+- **Injury Transfer** (confirmed by the owner, 2026-12-25): the Life Points you swap down are your own doing - Reduced Momentum where they cross a Health Threshold, its
+  text waiving only the Steadfast Check. **Shapeshift**'s Vehicle or Weapon destroyed takes 1 Break Value and gives no Reduced Momentum: it is not your doing.
 - **A hit for no Damage is still a hit, with its button** (the owner's, 2026-12-24): "No Damage" on the card, for the one hit to press - not settled
   by itself, since a Re-do Wound may still make it Damage. Not for one an Ally stood in front of, nor a Vehicle.
 - **What answers the Damage is in Deal Damage** (the user's, 2026-12-12: "los efectos del daño aparecen en el apply effects después",

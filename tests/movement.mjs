@@ -290,7 +290,7 @@ const someone = (tier = 3, normal = 6, boosted = 12) => ({
 
   // The Exploit's own recursion spreads the offer, so it arrives with nothing added.
   check("the Exploit hands it on untouched",
-    CHAT.includes("return takeOutOfSequence(message, actor, {\n      ...offer,"), true);
+    CHAT.includes("within(() => takeOutOfSequence(message, actor, {\n      ...offer,"), true);
   // The options object grew a third entry when the Reflect Maneuver arrived, so this asks
   // for the part it is about rather than for the line as it was written that day.
   // The options object has grown twice now - the Reflect Maneuver, and then the grants a

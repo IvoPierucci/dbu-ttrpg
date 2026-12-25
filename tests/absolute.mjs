@@ -208,7 +208,7 @@ check("an Absolute miss: the one reached's answers as for a hit (Incorporeal, He
   [CHAT.includes("const struck = Boolean(own.hit) || isAbsoluteMiss(own);"),
    CHAT.includes("if ((damage > 0) && ((Number(target.system?.states?.incorporeal) || 0) > 0)) await incorporealShaken(target);"),
    CHAT.includes("if ((damage > 0) && armsUser && areOpponents(armsUser, target)) offerWhiteMagicHeal(message, target);"),
-   CHAT.includes(".flatMap(moment => unarmedTriggers(target, moment, uncountedHit(own)));\n  const none = DAMAGE_MOMENTS.none"),
+   CHAT.includes(".flatMap(moment => unarmedTriggers(target, moment, hitContext(attack, target, own)));\n  const none = DAMAGE_MOMENTS.none"),
    CHAT.includes("if (landed && areOpponents(armsUser, target)) {"),
    CHAT.includes("vampireBite(message, armsUser, target);") && CHAT.includes("if ((damage > 0) && own.hit && !isAbsoluteMiss(own) && armsUser && (armsUser.uuid !== target.uuid)) vampireBite")],
   [true, true, true, true, true, true]);

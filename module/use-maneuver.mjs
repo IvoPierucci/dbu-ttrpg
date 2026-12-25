@@ -6048,6 +6048,30 @@ export const GIVEN_BACK = Object.freeze({ dbuKiRaw: true, dbuNoStamina: true, db
 /** A use an Encounter counts as a worn piece is broken: Joint Protection's, a Doff Bonus's. */
 const onBreaking = key => /^encounter:(spare|doff)\./.test(String(key));
 
+/**
+ * A snapshot (declarationSnapshot) moved on by what changed while a window of its was open, or another use was made (`during`, [before, after] of each): another's
+ * doing, or given back by that use itself - so not to be given back by this one.
+ */
+export function snapshotSince(snapshot, during = []) {
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const out = foundry.utils.deepClone(snapshot);
+  for (const [before, after] of during) {
+    for (const key of Object.keys(after)) {
+      if ((key === "crossing") || same(before[key], after[key])) continue;
+      if (!["flags", "resources", "states"].includes(key)) {
+        out[key] = foundry.utils.deepClone(after[key]);
+        continue;
+      }
+      for (const each of new Set([...Object.keys(before[key] ?? {}), ...Object.keys(after[key] ?? {})])) {
+        if (same(before[key]?.[each], after[key]?.[each])) continue;
+        if (each in (after[key] ?? {})) out[key] = { ...out[key], [each]: foundry.utils.deepClone(after[key][each]) };
+        else if (out[key]) delete out[key][each];
+      }
+    }
+  }
+  return out;
+}
+
 /** What Life Points paid through a Health Threshold may change besides: Reduced Momentum, the Break Value of what is worn. */
 export function crossingBefore(actor) {
   return { momentum: Number(actor?.system?.momentum?.pending) || 0,
