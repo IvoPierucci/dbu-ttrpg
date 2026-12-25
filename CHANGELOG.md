@@ -9,6 +9,7 @@ What each version brought, in broad strokes. Every change is described in its co
   nobody got their Actions back, and nothing of the start of the Round happened.
 - **Chaos Die** (Pure Form): last Round's result goes whole as the Round ends, not down by 1; it is rolled before what is chosen at the start of the Round, so
   Directed Chaos (3) reads this Round's result.
+- **Unpredictable** (5) and (6): what Channeled Chaos is spent on is always asked, on the Round's card; no Triggered/Automatic button.
 
 ## 0.3.82
 

@@ -1000,6 +1000,8 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       [CH.includes('if (actor.getFlag?.(SCOPE, "chaosRound") === roundKey()) return;'), CH.includes('await answerFor(actor, "chaos-die", { natural: result });'),
        getTrait("pure-form-erratic-majin").script.includes("chaosDie(start);"), getTrait("internalized-chaos-chaotic-entity").script.includes("allow chaos.reroll;"),
        getTrait("pure-form-unpredictable").script.includes("allow chaos.nudge;")], [true, true, true, true, true]);
+    check("Unpredictable (5)(6): asked every Round, never Automatic (the user's)", ["chosen, effect 5]", "chosen, effect 6]"]
+      .map(each => getTrait("pure-form-unpredictable").script.includes(`[triggered/start-of-round, ${each}`)), [true, true]);
   }
 }
 
