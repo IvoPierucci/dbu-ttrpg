@@ -160,6 +160,26 @@ check("Need for Revenge (1): the first Health Threshold of the Encounter alone; 
 const mind = blocks("transformations", "awakenings", "lone-warrior", "traits", "mind-power-ki.dbu");
 check("Mind Power ~ Ki (4): up from Defeated for any reason - told as Life Points are written, not as a roll is taken back", [mind.some(block => block.moment === "defeat-ended"),
   mind.some(block => block.moment === "defeat-escaped"), /if \(!now\) \{[\s\S]{0,700}!options\.dbuUndone && !options\.dbuMirror[\s\S]{0,200}answerFor\(actor, "defeat-ended", \{\}\)/.test(COMBAT)], [true, false, true]);
+// Its Break Value lowered with its owner's own write, or alone: told either way, once, and not as it is mended.
+{
+  const hooks = {}, told = [];
+  globalThis.Hooks = { on: (name, work) => { (hooks[name] ??= []).push(work); } };
+  const text = read("module", "natural-armor.mjs"), at = text.indexOf("export function registerNaturalArmorHooks()");
+  new Function("isNaturalArmor", "isCharacter", "naturalArmorGrade", "load", `${text.slice(at, text.indexOf("\n}\n", at) + 3).replace("export ", "").replace(/await import\([^)]*\)/g, "load")}\nregisterNaturalArmorHooks();`)(
+    () => true, () => true, () => 1, { answerFor: async (who, moment) => { told.push(moment); } });
+  game.user = { id: "me" };
+  const item = { id: "n", system: { crafted: { grade: 1, breakLost: 0 } } }, owner = { items: [item], updateEmbeddedDocuments: async () => {} };
+  item.parent = owner;
+  const write = async (kind, doc, changes, to) => {
+    const options = {};
+    for (const work of hooks[`preUpdate${kind}`] ?? []) work(doc, changes, options);
+    item.system.crafted.breakLost = to;
+    for (const work of hooks[`update${kind}`] ?? []) await work(doc, changes, options, "me");
+    return told.splice(0).length;
+  };
+  check("Natural Armor's Break Value lowered: told however it is written, once - not mended, nor another change of its owner's",
+    [await write("Actor", owner, { items: [{ _id: "n" }] }, 1), await write("Item", item, {}, 2), await write("Actor", owner, { items: [{ _id: "n" }] }, 0), await write("Actor", owner, { system: {} }, 0)], [1, 1, 0, 0]);
+}
 check("Knockback: away from the Target Square where it is an AoE", CHAT.includes('const awayFrom = attackArea(attack) ? "the Target Square of its AoE" : "you";')
   && (CHAT.match(/in a straight line away from \$\{awayFrom\}/g) ?? []).length === 2, true);
 // Two of base Tier 3 and 1, the one moved by a Launching attack: 4(bT) each - 12 doubled, and 4.

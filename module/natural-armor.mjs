@@ -129,15 +129,29 @@ export function naturalArmorMendable(actor) {
 export function registerNaturalArmorHooks() {
   // "If your Plating has its Break Value reduced" (Arcosian Genes' Genetic Survivor): Break Value lost, or the piece destroyed - by
   // whoever lowered it, the Break Value it had before kept for the comparison.
+  const breakOf = item => ({ lost: Number(item.system.crafted?.breakLost) || 0, destroyed: Boolean(item.system.crafted?.destroyed) });
+  const lowered = (before, item) => {
+    const now = breakOf(item);
+    return (now.lost > before.lost) || (now.destroyed && !before.destroyed);
+  };
   Hooks.on("preUpdateItem", (item, changes, options) => {
-    if (!isNaturalArmor(item)) return;
-    options.dbuBreakBefore = { lost: Number(item.system.crafted?.breakLost) || 0, destroyed: Boolean(item.system.crafted?.destroyed) };
+    if (isNaturalArmor(item)) options.dbuBreakBefore = breakOf(item);
+  });
+  // Written with its owner (gear.mjs breakApparel), where Foundry tells of no Item's update: read off the owner's.
+  Hooks.on("preUpdateActor", (actor, changes, options) => {
+    if (!Array.isArray(changes.items)) return;
+    const worn = Array.from(actor.items ?? []).filter(isNaturalArmor);
+    if (worn.length) options.dbuBreaksBefore = Object.fromEntries(worn.map(item => [item.id, breakOf(item)]));
+  });
+  Hooks.on("updateActor", async (actor, changes, options, userId) => {
+    if ((userId !== game.user.id) || !options.dbuBreaksBefore) return;
+    if (Array.from(actor.items ?? []).some(item => options.dbuBreaksBefore[item.id] && lowered(options.dbuBreaksBefore[item.id], item))) {
+      await (await import("./chat.mjs")).answerFor(actor, "plating-reduced", {});
+    }
   });
   Hooks.on("updateItem", async (item, changes, options, userId) => {
     if ((userId !== game.user.id) || !options.dbuBreakBefore || !item.parent) return;
-    const lost = Number(item.system.crafted?.breakLost) || 0;
-    const reduced = (lost > options.dbuBreakBefore.lost) || (Boolean(item.system.crafted?.destroyed) && !options.dbuBreakBefore.destroyed);
-    if (reduced) await (await import("./chat.mjs")).answerFor(item.parent, "plating-reduced", {});
+    if (lowered(options.dbuBreakBefore, item)) await (await import("./chat.mjs")).answerFor(item.parent, "plating-reduced", {});
   });
   Hooks.on("updateActor", async (actor, changes, options, userId) => {
     if ((!isCharacter(actor)) || (userId !== game.user.id)) return;
