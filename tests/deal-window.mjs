@@ -228,7 +228,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
 // Blessed by Fate (4)'s second Wound Roll: made with the attacker's parts - a list of the loop's own of the same name hid the function, and the roll threw.
 {
   const from = CHAT.indexOf("async function rollAttackWoundWork("), work = CHAT.slice(from, CHAT.indexOf("\n}\n", from));
-  check("nothing in the Wound's own work hides the functions it calls", !/(?:const|let) (woundParts|woundDice|rollSide|damageAnswers|beingHitParts|damageTaken)\b/.test(work) && work.includes("() => rollWound({ ...woundOptions, collect: false })"));
+  check("nothing in the Wound's own work hides the functions it calls", !/(?:const|let) (woundParts|woundDice|rollSide|damageAnswers|beingHitParts|damageTaken)\b/.test(work) && work.includes("() => rollWound({ ...woundOptions, collect: false, carried: spentOn })"));
   check("the second is the first made again: the same parts, read before Overwhelm is spent, a Critical Result's own on both", work.indexOf("const madeOf = woundParts(attacker, attack);") < work.indexOf("let wound = await rollWound();")
     && (work.match(/woundParts\(attacker, attack\)/g) ?? []).length === 1 && work.indexOf("Brutal Kata (Critical)") < work.indexOf("    return wound;\n  };"));
 }
@@ -295,6 +295,7 @@ check("a Defeat held for an attack nobody dealt is theirs as the Combat ends, be
       check("Majin-Raised (4) for any miss; Divine Flex not behind a Bubble; Spirit Sword and Aggressive Taunt at an Opponent", (CHAT.match(/  if \(attacker\) askMajinRaised\(attacker, /g) ?? []).length === 2 && deal.includes("!own.buddyHit && !bubble.said)")
         && deal.includes("if (attack.spiritSword && armsUser && areOpponents(armsUser, target)") && deal.includes("if (armsUser && areOpponents(armsUser, target) && (damage > 0) && !isAbsoluteMiss(own)) {\n    await countDamagingAttack("));
       check("Agile Warrior's first attack gives no Diminishing Defense; Sweeping doubles what the Strike gave", CHAT.includes("      else if (!agileFree) {\n        diminished = ") && deal.includes("(own.diminished !== 0)") && deal.includes("(helping * target.system.diminishing.defense.perAttack)"));
+      check("Collision Damage claimed before it is taken, the window closed claiming nothing", (text => text.indexOf("if (!chosen) return null;") < text.indexOf("if (claim && !await claim()) return null;") && text.indexOf("if (claim && !await claim())") < text.indexOf("await takeCollision("))(cut("async function askCollisionDamage(")));
       check("the Energy Charge out of sequence takes no Action", fs.readFileSync(path.join(process.argv[2], "module", "use-maneuver.mjs"), "utf8").replace(/\r\n/g, "\n").includes("    if (!outOfSequence) await payActions(actor, maneuver);\n    const divineBefore ="));
       check("Infused with Blue: nothing Triggered that answers being hit, as the button is pressed either", ["offerSlimy(", "berserkClash(", "offerBouncyMove(", "offerPhysiqueStrike(", "unflinchingWeapon("].every(each => new RegExp(`felt && !denied[^\\n]*${each.replace("(", "\\(")}`).test(deal))
         && deal.includes("const uncounted = hitContext(attack, target, own);") && fs.readFileSync(path.join(process.argv[2], "module", "effects", "moments-runtime.mjs"), "utf8").includes("!context.without.includes(entry.blockId)"));

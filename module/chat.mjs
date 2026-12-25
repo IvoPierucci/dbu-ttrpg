@@ -15213,7 +15213,9 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
                                            minimumNatural = 0, criticalTarget = null,
                                            botchUnlessCritical = false,
                                            naturalAdd = 0, linked = "", linkedLabel = "", fixedTotal = null, urgent = false,
-                                           foundation = "", forceCritical = false, armedRoll = false, absolute = false, skipBlocks = [] } = {}) {
+                                           foundation = "", forceCritical = false, armedRoll = false, absolute = false, skipBlocks = [],
+                                           // The same roll made twice: what was spent on the first (`record`), on the second (`carried`), asked and spent once.
+                                           record = null, carried = null } = {}) {
   // Angelic Technique (3): "The minimum Natural Result of your Strike and Dodge Rolls is 2" - and more beside another.
   if (combatRoll && ["strike", "dodge"].includes(slot)) {
     minimumNatural = Math.max(Number(minimumNatural) || 0, Number(actor?.system?.effects?.slots?.["strikeDodge.minimumNatural"]?.add) || 0);
@@ -15258,8 +15260,9 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
       // And which Foundation's it is: what is a Wound Roll's by its Foundation is the second roll's too.
       criticalTarget, botchUnlessCritical, naturalAdd, foundation, absolute, skipBlocks };
     const clone = () => ((typeof modifiers === "number") ? modifiers : modifiers.map(part => ({ ...part })));
-    const first = await rollSide(actor, clone(), { ...again, collect });
-    const second = await rollSide(actor, clone(), { ...again, collect: false });
+    const spentOn = record ?? {};
+    const first = await rollSide(actor, clone(), { ...again, collect, record: spentOn, carried });
+    const second = await rollSide(actor, clone(), { ...again, collect: false, carried: carried ?? (collect ? spentOn : null) });
     const { kept, dropped } = linkedPick(first, second, linked);
     // Asked on the first alone: Combat Blueprint's Energy Charge stands whichever is kept.
     if (first.blueprintCharge) kept.blueprintCharge = true;
@@ -15285,12 +15288,12 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   // as an exchange - Combination's three follow-up Strikes. A one-shot effect answers
   // the roll it was armed for, and offering it once per repetition would spend it three
   // more times over.
-  const answered = (combatRoll && collect)
+  let answered = (combatRoll && collect)
     ? atMoment(actor, "combat-roll", { roll: true, attackingManeuver }, { skipBlocks })
     : null;
   // Lingering Instincts (2): on a Strike or Dodge Roll, a Counter Action spent - or nothing, with none to spend - for a
   // Natural Result of 9, no Critical and no Botch.
-  const lingering = (answered?.slots?.["lingering.nine"] === true) && ["strike", "dodge"].includes(slot)
+  let lingering = (answered?.slots?.["lingering.nine"] === true) && ["strike", "dodge"].includes(slot)
     && await spendActions(actor, 1, "counter");
   // Artificial Warrior (2): ticked in the window - how many Adaptation Points, asked; 1(T) on this Combat Roll's Dice Score each.
   const adapted = (answered?.slots?.["adaptationSpend.roll"] === true) ? await spendAdaptation(actor, "this Combat Roll") : 0;
@@ -15423,6 +15426,11 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     await requestActorUpdate(actor, { [`flags.${SCOPE}.warriorClanRound`]: roundKey() });
     parts.push({ label: "Genes of a Warrior Clan", value: clanAdd });
   }
+  if (record) Object.assign(record, { parts: parts.map(part => ({ ...part })), answered, lingering, naturalAdd, extraDice, forceCritical });
+  if (carried?.parts) {
+    parts.splice(0, parts.length, ...carried.parts.map(part => ({ ...part })));
+    ({ answered, lingering, naturalAdd, extraDice, forceCritical } = carried);
+  }
   const baseDie = lingering ? { ...(answered.slots.baseDie ?? {}), add: 0, multiply: 1, set: 9, min: null, max: null }
     : (answered?.slots?.baseDie ?? null);
   const forcedNatural = baseDie?.set ?? null;
@@ -15553,7 +15561,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
   // Anything the player armed for this roll has now been used, whether it set the Base
   // Die or added to the total. Only the armed ones: an automatic effect swept up by the
   // same collection is not consumed by applying.
-  if (answered) spendChosen(actor, answered);
+  if (answered && !carried) spendChosen(actor, answered);
 
   // The die was rolled at its face value and then adjusted, so the sum it was rolled
   // into carries the same adjustment. Shown beside the die rather than among the
@@ -42350,8 +42358,8 @@ async function rollAttackWoundWork(message, attack) {
     fixedTotal: Number.isFinite(attack.fixedWound) ? attack.fixedWound : null
   };
   // Its parts read once, before what it spends is spent (Overwhelm, Concentrated Ki): the second is the same Wound Roll, a Critical Result's own on it too.
-  const madeOf = woundParts(attacker, attack);
-  const rollWound = async (options = woundOptions) => {
+  const madeOf = woundParts(attacker, attack), spentOn = {};
+  const rollWound = async (options = { ...woundOptions, record: spentOn }) => {
     let wound = await rollSide(attacker, madeOf.map(part => ({ ...part })), options);
     // Wrath of the Dragon (1): "Increase the Dice Score of your Wound Roll by 2(T) if you scored a Critical Result on that Wound
     // Roll."
@@ -42565,7 +42573,7 @@ async function rollAttackWoundWork(message, attack) {
           alreadyConditioned: conditionAlreadyOn(attack, target) }) }].filter(p => p.value);
     // Blessed by Fate (4): the Wound Roll twice, the lower - asked of the one hit, once for this attack, kept as it is settled again.
     const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,
-      () => rollWound({ ...woundOptions, collect: false }));
+      () => rollWound({ ...woundOptions, collect: false, carried: spentOn }));
     if (fated) againstParts.push({ label: "Blessed by Fate (the lower Wound Roll)", value: fated });
     own.fatedWound = fated;
     const analysis = againstParts.reduce((sum, p) => sum + p.value, 0);
@@ -44260,7 +44268,7 @@ async function applyFeatureQualities(target, qualities, source) {
 async function askCollisionDamage(target, { title = "Collision Damage", doubled = false,
                                             doubledBy = "", halved = false,
                                             halvedBy = "", extra = 0, extraLabel = "",
-                                            groundFirst = false, causer = null } = {}) {
+                                            groundFirst = false, causer = null, claim = null } = {}) {
   const baseTier = Math.max(1, target.system.baseTierOfPower ?? 1);
   // The Features on the map they may have hit: beside them, or targeted (feature-tokens.mjs) - each its own answer, its Hardness Rank and
   // its Qualities its own, and the Collision Damage it takes back asked as it is applied.
@@ -44463,6 +44471,8 @@ async function askCollisionDamage(target, { title = "Collision Damage", doubled 
     + (changed ? `, ${changed}` : "")
     + (extra ? `, +${extra} ${extraLabel}` : "");
 
+  // Taken once, whoever else had its window open.
+  if (claim && !await claim()) return null;
   const { taken } = await takeCollision(target, received, reason);
 
   // What this Environment does to whoever lands on it. "If a Character collides with a
@@ -44544,16 +44554,23 @@ async function applyCollisionDamage(message, drawn) {
     halvedBy: clash.collision?.halvedBy ?? "",
     extra: Number(clash.collision?.extra) || 0,
     extraLabel: clash.collision?.extraLabel ?? "",
-    groundFirst: Boolean(clash.collision?.groundFirst)
+    groundFirst: Boolean(clash.collision?.groundFirst),
+    // Marked on the Clash that allowed it, so one win buys one collision - as it is about to be taken: the GM and the player may both have the
+    // window open. Another character thrown by the same Maneuver has a Clash of their own, and is asked their own question.
+    claim: async () => {
+      const now = message.getFlag(SCOPE, CLASH_FLAG) ?? clash;
+      if (now.collisionApplied) {
+        ui.notifications.info(`${target.name}: this Collision Damage has been taken already.`);
+        return false;
+      }
+      await requestEdit(message, { type: "clash", clash: { ...(message.getFlag(SCOPE, CLASH_FLAG) ?? clash), collisionApplied: true } });
+      return true;
+    }
   });
   if (!settled) return;
   // Bouncy Physique (3): Collision Damage received - the Movement, out of sequence, on this card.
   const bounce = (settled.taken > 0) ? bouncyMovementOffer(target) : null;
   if (bounce) await requestEdit(message, { type: "offer", offer: bounce });
-
-  // Marked on the Clash that allowed it, so one win buys one collision. Another character
-  // thrown by the same Maneuver has a Clash of their own, and is asked their own question.
-  return requestEdit(message, { type: "clash", clash: { ...(message.getFlag(SCOPE, CLASH_FLAG) ?? clash), collisionApplied: true } });
   });
 }
 

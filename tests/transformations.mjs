@@ -4345,7 +4345,7 @@ allow counter.free;`).program.blocks[0].requires;
     [CH.includes("const LUCKY_CHANCE = \":chance\";"), CH.includes("return { verb: \"reroll\", forced: true, label: option.name, lucky: holder.uuid, noChance: byChance };"),
      CH.includes("return (await firedFor(holder, \"lucky-higher\")) > 0;"),
      // Ticked in Apply effects since 2026-12-12 (hitSpends, `blessedByFate`); rolled again here, nothing asked.
-     CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,") && CH.includes("if (!own.blessedByFate) return 0;") && CH.includes("() => rollWound({ ...woundOptions, collect: false }));"),
+     CH.includes("const fated = own.fatedWound ?? await fatedWound(target, attacker, wound, own,") && CH.includes("if (!own.blessedByFate) return 0;") && CH.includes("() => rollWound({ ...woundOptions, collect: false, carried: spentOn }));"),
      CH.includes("if (String(key).startsWith(`${CHANCE_NATURAL}:`)) return takeChanceNatural(message, situation, key);"),
      MR.includes('case "actionOnRoll": {')],
     [true, true, true, true, true, true]);
