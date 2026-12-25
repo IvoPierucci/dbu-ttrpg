@@ -5,6 +5,7 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+- An attack's **Ki Point Cost paid in Divine Ki** with a Ki Wager in Ki can be declared: the window asked both of the Divine Ki.
 - **Flow State** (Pure Progress): Progress has no limit, and a stack goes onto a Combat Roll with the fewest alone; it is left by itself with no Life Points or as Ki Points
   go down under 1/4 of the Maximum; nothing of yours adds to a Steadfast Check in it.
 

@@ -90,7 +90,7 @@ import { emptiesCapacity } from "./signature.mjs";
 import { inAFormOrTranscended } from "./transformations.mjs";
 import { ULTIMATES_PER_ENCOUNTER, buildArea, choicesOf, isBuilt, isUltimate, signatureOf,
   techniqueKiPerTier, techniqueKiSplit, techniqueKiParts } from "./technique.mjs";
-import { MAGNITUDES, atLongRange, desperationLifeOf, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
+import { MAGNITUDES, atLongRange, attackKiFloor, desperationLifeOf, kiCostWritten, magnitudeIndex, throughBasicAttack } from "./maneuvers.mjs";
 import { disadvantagesOf, ignoringDisadvantage, mayIgnoreDisadvantage, techniqueUseEntries, ultimatesUsed, waivedAgainst, waivedDisadvantage,
   whyNotTechnique, whyNotTechniqueAgainst }
   from "./technique-use.mjs";
@@ -821,10 +821,23 @@ async function energyHomingAffordable(actor, technique, declared) {
  * it - a piloted Vehicle, Evil Points, Stored Ki - nor a God Maneuver's, its wager paid apart (spendManeuverCost); nor a Capacity worked
  * out later (Perfect Strike's half): its Ki alone then.
  */
-export function priceShort(actor, maneuver, declared, price) {
+export function priceShort(actor, maneuver, declared, price, modifierKi = Number(declared?.modifierKi) || 0) {
   const need = Math.max(0, Number(price) || 0);
   if (!need || pilotedBy(actor) || maneuver?.godManeuver || ["ep", "sk"].includes(declared?.costPool)) return "";
   const perfect = maneuver?.ultimate && (declared?.advantages ?? []).includes("perfect-strike");
+  // The Ki Point Cost in Divine Ki with a Ki Wager in Ki: two instances of paying, each asked of its own - the two together were asked of the Divine Ki, and
+  // the window would not declare it (found playing Sereh, 2026-12-25). What the Modifiers cost is Ki. An effect that takes some off it paid so, taken off.
+  if ((declared?.costPool === "dkp") && actor?.system?.divineKi?.active && (declared.wagerPool === "ki")) {
+    const wager = (declared.wagerFromLife || declared.wagerFromDivine) ? 0 : Math.max(0, (Number(declared.kiWager) || 0) - desperationLifeOf(declared));
+    const inKi = Math.min(need, wager + Math.max(0, Number(modifierKi) || 0));
+    const listed = need - inKi;
+    const least = maneuver?.attacking ? Math.max(0, attackKiFloor(maneuver, declared, actor) - wager) : listed;
+    const off = Math.min(Math.max(0, listed - least), Math.max(0, -(Number(actor.system.effects?.slots?.["attack.divineKiCost"]?.add) || 0)));
+    const inDivine = listed - off;
+    const asked = (id, amount, capacity) => kiPayers(actor, { amount, capacity: perfect ? 0 : capacity }).find(each => each.id === id);
+    const divine = asked("dkp", inDivine, inDivine), ki = asked("ki", inKi, inKi + Math.ceil(inDivine / 2));
+    return (divine && !divine.ok && divine.why) || (inKi && ki && !ki.ok && ki.why) || "";
+  }
   const payers = kiPayers(actor, { amount: need, capacity: perfect ? 0 : need });
   // The Ki Wager by a chip of its own (the user's, 2026-11-29): where either is Narrative Stamina, the two together as Stamina and Ki.
   const split = declared?.wagerPool && (declared.wagerPool !== (declared.costPool || "ki")) && [declared.costPool, declared.wagerPool].includes("ns");
@@ -8762,7 +8775,8 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
 
   // Its own price affordable before a Modifier is paid (the user's report, 2026-11-29: a Called Shot's Action and its once a Round spent
   // on a Signature Technique whose Ki could not be paid) - the Modifiers' Ki counted with it.
-  const short = crossing ? "" : priceShort(actor, maneuver, declared, price + modifiers.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0));
+  const modifiersKi = modifiers.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0);
+  const short = crossing ? "" : priceShort(actor, maneuver, declared, price + modifiersKi, modifiersKi);
   if (short) {
     ui.notifications.warn(`${actor.name} cannot pay for ${maneuver.name}: ${short}.`);
     return false;

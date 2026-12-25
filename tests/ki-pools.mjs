@@ -133,7 +133,7 @@ check("an amount asked: the label on its own line, the number never squeezed, it
 // A Called Shot spent on a Signature Technique whose Ki could not be paid (the user's report, 2026-11-29): the price is checked before
 // any Modifier is paid.
 check("the Maneuver's price checked before its Modifiers are paid - theirs counted with it",
-  [UM.includes("const short = crossing ? \"\" : priceShort(actor, maneuver, declared, price + modifiers.reduce((sum, entry) => sum + (Number(entry?.ki) || 0), 0));"),
+  [UM.includes("const short = crossing ? \"\" : priceShort(actor, maneuver, declared, price + modifiersKi, modifiersKi);"),
    UM.indexOf("const short = crossing ?") < UM.indexOf("if (!await applyModifiers(actor, modifiers, { maneuver, declared })) return false;")],
   [true, true]);
 

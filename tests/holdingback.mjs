@@ -306,6 +306,10 @@ const check = (label, actual, expected) => {
      priceShort(who(5, 30), { name: "Beam" }, { costPool: "dkp" }, 15), priceShort(who(30, 5), { name: "Beam" }, { costPool: "dkp" }, 15),
      priceShort(who(0), { name: "Beam" }, { costPool: "ep" }, 15), priceShort(who(0), { name: "God", godManeuver: true }, {}, 15)],
     ["15 Ki Points, 10 held", "", "", "15 Divine Ki Points, 5 held", "", ""]);
+  // The Cost in Divine Ki, the Ki Wager in Ki (2026-12-25): each asked of its own, Capacity of both - half of what is Divine Ki.
+  const split = (ki, divine, wager, price, mods = 0) => priceShort(who(ki, divine), { name: "Beam" }, { costPool: "dkp", wagerPool: "ki", kiWager: wager }, price, mods);
+  check("the Ki Point Cost in Divine Ki and the Ki Wager in Ki, each asked of its own", [split(20, 10, 20, 30), split(20, 9, 20, 30), split(19, 10, 20, 30), split(25, 10, 20, 35, 5), split(40, 20, 30, 50), split(40, 20, 31, 51)],
+    ["", "10 Divine Ki Points, 9 held", "20 Ki Points, 19 held", "", "", "41 Capacity, 40 left this Round"]);
 }
 
 console.log(`${failed} failing`);
