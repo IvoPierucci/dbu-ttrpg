@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.81
+
 - The **Energy Charge out of sequence** takes no Action (Majin Malice, Practiced Charger, Concentrated Blue...).
 - An attack does not stay under way while Majin-Raised (4)'s question is unanswered.
 
