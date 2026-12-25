@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.80
+
 - **Kamikaze Ghost**: gone with the last of its Damage where its blast missed somebody too; not gone off twice.
 - **Reflect**: the Wound Roll of an attack thrown at somebody else can be made again by whoever rolled it; Last Legs does nothing for who throws it back.
 - An attack or a Power Up paid for in **Life Points and not made** gives back what they did on the way down too: no Reduced Momentum, the Apparel's Break Value back.
