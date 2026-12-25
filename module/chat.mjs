@@ -110,7 +110,7 @@ import { kiCostTier,
   throughBasicAttack
 } from "./maneuvers.mjs";
 import { appliedTraits, boughtTraits, evasionOf, uniqueDefinitionOf } from "./unique.mjs";
-import { definitionOf } from "./use-maneuver.mjs";
+import { GIVEN_BACK, crossingBack, crossingBefore, definitionOf } from "./use-maneuver.mjs";
 import { traitActive } from "./conditions.mjs";
 
 /** Flag scope for everything this system stores on a ChatMessage. */
@@ -9189,12 +9189,11 @@ async function resettleAttack(message, situation, given = null) {
   await requestEdit(message, { type: "attack", attack: next });
 
   // A miss rerolled to a hit takes back what the miss offered; a hit rerolled to a miss offers it (the user's).
-  const attacker = fromUuidSync(attack.attackerUuid ?? "");
   for (const entry of branches) {
     const now = settledTargets.find(line => line.uuid === entry.uuid);
     if (!now || (Boolean(now.hit) === Boolean(entry.own.hit))) continue;
     if (now.hit) await hitAfterMiss(message, attack, entry.uuid);
-    else offerOnMiss(message, next, { ...now, uuid: entry.uuid }, attacker);
+    else if (fromUuidSync(entry.uuid)) await avoidedAfterAll(message, next, fromUuidSync(entry.uuid), now, { parried: true });
   }
 
   return true;
@@ -10495,13 +10494,19 @@ async function maliceOutOfSequence(actor, card) {
     rejectClose: false
   });
   if (!choice || (choice === "cancel") || !card) return;
-  await payOwnLife(actor, cost);
+  const { declarationSnapshot, undoDeclaration } = await import("./use-maneuver.mjs");
+  const before = declarationSnapshot(actor);
+  const { lost } = await payOwnLife(actor, cost);
   const offer = (choice === "signature")
     ? { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "signature-technique", maneuverName: "Signature Technique",
         reason: "Majin Malice", technique: { via: "", any: true } }
     : { actorUuid: actor.uuid, actorName: actor.name, maneuverId: choice,
         maneuverName: (choice === "energy-charge") ? "Energy Charge" : "Basic Attack", reason: "Majin Malice" };
-  return takeOutOfSequence(card, actor, offer);
+  const undo = {};
+  const went = await takeOutOfSequence(card, actor, offer, undo);
+  // Not made after all - nobody targeted, its window closed: the Life Points and the use back.
+  if (!went && !undo.made) await undoDeclaration(actor, before, { lifePaid: lost });
+  return went;
 }
 
 /**
@@ -20785,7 +20790,10 @@ export async function shapeDestroyed(actor, itemId) {
   const form = item?.system?.unique?.shapeForm;
   if (!item?.system?.unique?.applied || !["vehicle", "weapon"].includes(form)) return;
   const to = shapeDestroyedLife(actor);
-  if (to !== (Number(actor.system.life?.value) || 0)) await actor.update({ "system.life.value": to });
+  if (to !== (Number(actor.system.life?.value) || 0)) {
+    await actor.update({ "system.life.value": to });
+    await sayApparelBreak(actor);
+  }
   await endShape(actor, item);
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
     content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(item.name)}: the ${form === "vehicle" ? "Vehicle" : "Weapon"} destroyed - `
@@ -21508,7 +21516,7 @@ async function mirrorEnds(attack, message) {
 /** The Duplicate whose one attack this was - Mirrored Attack's, its Duel won; a Kamikaze Ghost's - gone: its attack missed, or the last of its Damage dealt. */
 async function makerCeases(attack) {
   const maker = fromUuidSync(attack?.attackerUuid ?? "");
-  if (maker?.getFlag?.(SCOPE, "ceasesAfterAttack") || (attack?.fromDuel && maker?.getFlag?.(SCOPE, "mirrorOf"))) await requestDismissDuplicates([maker]);
+  if ((attack?.ghostBlast && maker?.getFlag?.(SCOPE, "ceasesAfterAttack")) || (attack?.fromDuel && maker?.getFlag?.(SCOPE, "mirrorOf"))) await requestDismissDuplicates([maker]);
 }
 
 /** Whether anybody's button on the attack's card is still to be pressed - who it reached, who stepped in, their Ally's excess. */
@@ -26608,6 +26616,7 @@ async function redefendWith(message, target, defence, wager = 0, foundation = "e
       categoryShift: shift, damageCategory: resolveDamageCategory(attack.damageCategory, shift), disarming: "done",
       // A Power Flare of the defence before is not this one's.
       counterWound: null, flareWagered: false, flareClaim: null }) } } });
+  if (!hit) await avoidedAfterAll(message, withDefence, target, { defense: defence, answer }, { parried: true });
   // Cross Counter made again strikes back as the first would have.
   if (chosen.counterAttacks === true) {
     requestEdit(message, { type: "offer", offer: { actorUuid: target.uuid, actorName: target.name, maneuverId: "basic-attack",
@@ -26645,7 +26654,7 @@ async function angelicRedodge(message, target) {
   const hit = !(answer && (answer.total > (Number(branch.against) || 0)));
   await rewriteBranch(message, target.uuid, () => ({ answer, hit, angelic: "done" }));
   // Dodged after all: "If you dodge an Attacking Maneuver" - Aerodynamic's.
-  if (!hit) await notHitBy(target, attack);
+  if (!hit) await avoidedAfterAll(message, attack, target, { answer }, { dodged: true });
 }
 
 /** Not hit by an Attacking Maneuver: what answers a Dodge that beat it (dodged-attack), then what answers not being hit at all (not-hit). */
@@ -26680,7 +26689,7 @@ async function mishapRedodge(message, target) {
     slot: parrying ? "strike" : "dodge", urgent: Boolean(attack.urgentRolls) });
   const hit = !(answer && (answer.total > (Number(branch.against) || 0)));
   await rewriteBranch(message, target.uuid, () => ({ answer, hit, mishap: "done" }));
-  if (!hit) await notHitBy(target, attack, { dodged: !parrying });
+  if (!hit) await avoidedAfterAll(message, attack, target, { answer }, { dodged: !parrying, parried: parrying });
 }
 
 /**
@@ -26750,7 +26759,7 @@ async function altWarriorRoll(message, target, kind) {
     criticalDice: target.system.dice.critical.formula, combatRoll: true, slot: kind, urgent: Boolean(attack.urgentRolls) });
   const hit = !(answer && (answer.total > (Number(branch.against) || 0)));
   await rewriteBranch(message, target.uuid, () => ({ ...(hit ? {} : { answer }), hit, altWarrior: "done" }));
-  if (!hit) await notHitBy(target, attack, { dodged: kind === "dodge" });
+  if (!hit) await avoidedAfterAll(message, attack, target, { answer }, { dodged: kind === "dodge" });
 }
 
 /**
@@ -30931,7 +30940,7 @@ async function cunningDodge(message, target) {
   const hit = (Number(branch.against) || 0) > total;
   await rewriteBranch(message, target.uuid, () => ({ answer, hit }));
   // Dodged after all: "If you dodge an Attacking Maneuver".
-  if (!hit && branch.hit) await notHitBy(target, attack);
+  if (!hit && branch.hit) await avoidedAfterAll(message, attack, target, { answer }, { dodged: true });
   await answerFor(target, "critical-scored", { rollKind: "dodge" });
 }
 
@@ -30953,7 +30962,7 @@ async function instinctualRedodge(message, target, paid = null) {
   const hit = !(answer && (answer.total > (Number(branch.against) || 0)));
   await rewriteBranch(message, target.uuid, () => ({ answer, hit }));
   // Dodged after all: "If you dodge an Attacking Maneuver".
-  if (!hit) await notHitBy(target, attack);
+  if (!hit) await avoidedAfterAll(message, attack, target, { answer }, { dodged: true });
 }
 
 /**
@@ -31287,11 +31296,7 @@ async function artfulParry(message, target) {
   const hit = (Number(branch.against) || 0) > total;
   await rewriteBranch(message, target.uuid, () => ({ answer, hit }));
   if (!hit && branch.hit) {
-    offerReflect(message, attack, target, "Reflect - your Parry turned it aside");
-    offerAbsorb(message, attack, target, "Attack Absorption - your Parry turned it aside");
-    offerWildCounter(message, attack, target);
-    await offerShockTornado(message, attack, target);
-    offerElasticLaunch(message, attack, target);
+    await avoidedAfterAll(message, attack, target, { answer }, { parried: true });
   }
   await answerFor(target, "critical-scored", {});
 }
@@ -34798,18 +34803,21 @@ async function takeTechniqueOffer(message, actor, offer) {
  * This never touches `lastManeuverWasInstant`: an Out-of-Sequence Maneuver played off
  * the back of an Instant does not count as a Maneuver in its place.
  */
-async function takeOutOfSequence(message, actor, offer) {
+async function takeOutOfSequence(message, actor, offer, undo = {}) {
   const before = duringAttack;
   const attack = attackAnsweredBy(message, actor);
   duringAttack = attack ? { uuid: actor.uuid, attack } : null;
   try {
-    return await takeOffer(message, actor, offer);
+    const went = await takeOffer(message, actor, offer, undo);
+    // An attack declared and not made takes nothing, out of sequence as in it (useManeuver): refused after its window - no Focus of theirs, too little Ki.
+    if (!went && !undo.made && undo.snapshot) await (await import("./use-maneuver.mjs")).undoDeclaration(actor, undo.snapshot, { lifePaid: undo.lifePaid() });
+    return went;
   } finally {
     duringAttack = before;
   }
 }
 
-async function takeOffer(message, actor, offer) {
+async function takeOffer(message, actor, offer, undo = {}) {
   // Time Freeze: no Out-of-Sequence Maneuver in a Frozen Turn - another's but Surges, or your own.
   if (frozenTurnOf(actor) || (frozenBy(actor) && !offer.surge)) {
     ui.notifications.warn("Time is frozen: no Out-of-Sequence Maneuvers.");
@@ -35385,6 +35393,8 @@ async function takeOffer(message, actor, offer) {
       wagerCap: granted?.wagerCap
     });
     if (!declared) return;
+    undo.snapshot = (await import("./use-maneuver.mjs")).declarationSnapshot(actor);
+    undo.lifePaid = () => Number(declared?.lifePaid) || 0;
     // Adamantine Muscle (2): its Life back with the Damage.
     if (granted?.adamantineHeal) declared = { ...declared, adamantineHeal: true };
 
@@ -35572,6 +35582,8 @@ async function takeOffer(message, actor, offer) {
   if (price && !fromStore && !await spendManeuverCost(actor, maneuver, price)) return;
   if (paysLife) await spendLifeWager(actor, declared);
   if (declared) declared = { ...declared, paid: paidSince(actor, before) };
+  // Paid for: made from here.
+  undo.made = true;
 
   // An Out-of-Sequence Maneuver counts as having used another kind - unless the thing
   // that offered it was the Instant still holding you, which is what the message id is
@@ -39677,13 +39689,21 @@ async function resolveAttackWork(message, attack) {
       targetUuid: dodger.uuid, reason: `Fake Out - ${dodger.name} dodged` } });
   }
 
+  // What avoiding it lets them do - the Afterimage Technique's Movement, a Parry's Reflect...
+  for (const { uuid, actor: target } of targets) {
+    const own = branches.find(entry => entry.uuid === uuid);
+    if (own && !own.hit) await avoidedOffers(message, attack, target, own);
+  }
+}
+
+/** What avoiding an attack lets this one do - as its Strike is settled, or by a defence made again after (avoidedAfterAll). Taken back with the miss (forMissing). */
+async function avoidedOffers(message, attack, target, own, { parried = true } = {}) {
+  const uuid = target.uuid;
   // The Afterimage Technique: "If you avoid the Attacking Maneuver, you can use the Movement Maneuver as an
   // Out-of-Sequence Action. This Movement Maneuver does not trigger the Exploit Maneuver." Wild Sense offers the
   // Basic Attack beside it - one of the two is taken; Afterimage Strike's Clash goes with the Movement.
-  for (const { uuid, actor: target } of targets) {
-    const own = branches.find(entry => entry.uuid === uuid);
-    const evaded = defenceFor(attack, uuid)?.evade;
-    if (!evaded?.offer || !own || own.hit) continue;
+  const evaded = defenceFor(attack, uuid)?.evade;
+  if (evaded?.offer) {
     const names = { movement: "Movement", "basic-attack": "Basic Attack" };
     forMissing(uuid, () => {
       requestEdit(message, { type: "offer", offer: { actorUuid: uuid, actorName: target.name, maneuverId: evaded.offer,
@@ -39700,25 +39720,35 @@ async function resolveAttackWork(message, attack) {
   // "If you avoid an Attacking Maneuver due to using the Parry option of the Defend
   // Maneuver." Avoided, not merely answered: a Parry that lost is a Parry that was hit,
   // and there is nothing in your hands to throw.
-  for (const { uuid, actor: target } of targets) {
-    const own = branches.find(entry => entry.uuid === uuid);
-    if (!["parry", "stardust"].includes(own?.defense) || own.hit) continue;
-    forMissing(uuid, () => {
-      offerReflect(message, attack, target, (own.defense === "stardust")
-        ? "Reflect - your Stardust Barrier turned it aside" : "Reflect - your Parry turned it aside");
-      // The other thing that can be done with a caught attack, from the same moment. Both
-      // are offered and one may be taken, which is the whole of the exclusion between them.
-      // Attack Absorption names the Parry alone.
-      if (own.defense !== "parry") return;
-      offerAbsorb(message, attack, target, "Attack Absorption - your Parry turned it aside");
-      // Wild Counter: the Basic Attack back at its maker.
-      offerWildCounter(message, attack, target);
-      // Super Elastic Body (3): the Launch at its maker.
-      offerElasticLaunch(message, attack, target);
-    });
-    // Shock Tornado: the Thrust.
-    if (own.defense === "parry") await offerShockTornado(message, attack, target);
-  }
+  if (!parried || !["parry", "stardust"].includes(own?.defense)) return;
+  forMissing(uuid, () => {
+    offerReflect(message, attack, target, (own.defense === "stardust")
+      ? "Reflect - your Stardust Barrier turned it aside" : "Reflect - your Parry turned it aside");
+    // The other thing that can be done with a caught attack, from the same moment. Both
+    // are offered and one may be taken, which is the whole of the exclusion between them.
+    // Attack Absorption names the Parry alone.
+    if (own.defense !== "parry") return;
+    offerAbsorb(message, attack, target, "Attack Absorption - your Parry turned it aside");
+    // Wild Counter: the Basic Attack back at its maker.
+    offerWildCounter(message, attack, target);
+    // Super Elastic Body (3): the Launch at its maker.
+    offerElasticLaunch(message, attack, target);
+  });
+  // Shock Tornado: the Thrust.
+  if (own.defense === "parry") await offerShockTornado(message, attack, target);
+}
+
+/**
+ * One it had hit, not hit after all - a reroll, a defence made again, an effect that says so (`change`: what their line says now): what answers not being
+ * hit, what a miss offers, what avoiding it does (found by the passes, 2026-12-25: only the first settling offered a Parry's Reflect). `parried`: by the
+ * roll of the defence they made, so that a Parry's is a Parry's.
+ */
+async function avoidedAfterAll(message, attack, target, change = {}, { dodged = null, parried = false } = {}) {
+  const own = { ...targetResult(attack, target.uuid), hit: false, ...change, uuid: target.uuid };
+  const now = { ...attack, result: { ...attack.result, targets: replaceTarget(attack, target.uuid, own) } };
+  await notHitBy(target, now, { dodged: dodged ?? (Boolean(own.answer) && DODGE_DEFENCES.includes(own.defense)), absolute: isAbsoluteMiss(own) });
+  offerOnMiss(message, now, own, fromUuidSync(attack.attackerUuid ?? ""));
+  await avoidedOffers(message, now, target, own, { parried });
 }
 
 /**
@@ -43377,7 +43407,7 @@ export function crossesThreshold(actor, from, to, max = Number(actor?.system?.li
   return at(to) > at(from);
 }
 
-export async function reduceLifePoints(target, amount, { reason = "Life Point reduction", own = false, momentum = true } = {}) {
+export async function reduceLifePoints(target, amount, { reason = "Life Point reduction", own = false, momentum = true, wakes = !own } = {}) {
   const taken = Math.max(0, Math.floor(amount));
   if (!taken) return { taken: 0, knockedThrough: false, lost: 0 };
   // A declaration rehearsed (use-maneuver.mjs rehearsalActor): as much, nothing written nor said.
@@ -43421,7 +43451,8 @@ export async function reduceLifePoints(target, amount, { reason = "Life Point re
   // Not where the effect waives it - Questing Wisdom's.
   if (knockedThrough && own && momentum) await reducedMomentum(target);
   // "... or any other Character's effects": not of their own doing.
-  if (!own) await lifeTaken(target, taken);
+  // Nor the Battlefield's (`wakes: false`): nobody's effect.
+  if (wakes) await lifeTaken(target, taken);
   return { taken, knockedThrough, lost };
 }
 
@@ -47786,7 +47817,7 @@ const LEAVING_OWED = ["paymentOnLeave", "lossOnLeave", "conditionsOnLeave"];
 /** Life, Ki, Conditions and what is owed, as they are written now: read before leaving Transformations, for what it cost (leavingCost). */
 function leavingLedger(actor) {
   const pool = key => Number(actor._source?.system?.[key]?.value ?? actor.system[key]?.value) || 0;
-  return { life: pool("life"), ki: pool("ki"), conditions: { ...(actor.system.conditions ?? {}) },
+  return { life: pool("life"), ki: pool("ki"), crossing: crossingBefore(actor), conditions: { ...(actor.system.conditions ?? {}) },
     owed: Object.fromEntries(LEAVING_OWED.map(key => [key, JSON.stringify(Array.from(actor.getFlag?.(SCOPE, key) ?? []))])) };
 }
 
@@ -47796,7 +47827,7 @@ function leavingCost(before, actor) {
   const owed = LEAVING_OWED.filter(key => before.owed[key] !== now.owed[key]).map(key => ({ key, was: before.owed[key] }));
   // Points only where some were owed: else their Maximum came down with it (Ki past it), which cost nothing.
   const paid = owed.some(entry => entry.key !== "conditionsOnLeave");
-  return { life: paid ? Math.max(0, before.life - now.life) : 0, ki: paid ? Math.max(0, before.ki - now.ki) : 0,
+  return { crossing: before.crossing, life: paid ? Math.max(0, before.life - now.life) : 0, ki: paid ? Math.max(0, before.ki - now.ki) : 0,
     conditions: Object.keys(now.conditions).map(key => ({ key, count: (Number(now.conditions[key]) || 0) - (Number(before.conditions[key]) || 0) })).filter(entry => entry.count > 0), owed };
 }
 
@@ -47835,7 +47866,9 @@ async function giveBackLeaving(actor, cost, { owed = true, except = [] } = {}) {
   if (cost.ki > 0) changes["system.ki.value"] = now.ki + cost.ki;
   // Not what one never entered owed (`except`, their transformationIds).
   if (owed) for (const entry of cost.owed ?? []) changes[`flags.${SCOPE}.${entry.key}`] = JSON.parse(entry.was).filter(each => !except.includes(each?.id ?? each));
-  if (Object.keys(changes).length) await actor.update(changes);
+  // Given back, not regained - and what they did going down through a Health Threshold, too.
+  if (Object.keys(changes).length) await actor.update(changes, { ...GIVEN_BACK });
+  if (cost.life > 0) await crossingBack(actor, cost.crossing);
   const { setCondition } = await import("./conditions.mjs");
   for (const { key, count } of cost.conditions ?? []) await setCondition(actor, key, Math.max(0, (Number(actor.system.conditions?.[key]) || 0) - count));
 }
@@ -50139,7 +50172,7 @@ export async function injuryTransfer(actor) {
   const before = Data.thresholdKey(mine, Number(actor.system.life?.max) || 1, actor.system.typicalMinion);
   const after = Data.thresholdKey(theirs, Number(actor.system.life?.max) || 1, actor.system.typicalMinion);
   if (after !== before) await actor.setFlag(SCOPE, "steadfastAutoFail", { threshold: after, by: "Injury Transfer" });
-  await actor.update({ "system.life.value": theirs });
+  await setOwnLife(actor, theirs);
   await requestActorUpdate(ally, { "system.life.value": Math.min(allyMax, mine) });
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(
     `Injury Transfer: ${actor.name} and ${ally.name} swap their Life Points.`)}</div>` });
@@ -50608,7 +50641,7 @@ async function adaptationDodge(message, target) {
   await requestActorUpdate(target, { [`flags.${SCOPE}.adaptationDodgeEncounter`]: game.combat?.id ?? "none" });
   await setResource(target, "adaptation", held - most);
   await rewriteBranch(message, target.uuid, () => ({ hit: false, absolute: false, perfectDefense: "done" }));
-  await notHitBy(target, attack);
+  await avoidedAfterAll(message, attack, target, { absolute: false }, { dodged: true });
 }
 
 /**
@@ -50932,7 +50965,7 @@ async function autoDodgeTaken(message, target) {
   if (!branch || (branch.autoDodge !== "offered")) return;
   await requestActorUpdate(target, { [`flags.${SCOPE}.autoDodgeEncounter`]: game.combat?.id ?? "none" });
   await rewriteBranch(message, target.uuid, () => ({ hit: false, autoDodge: "done" }));
-  await notHitBy(target, attack);
+  await avoidedAfterAll(message, attack, target, {}, { dodged: true });
 }
 
 /**

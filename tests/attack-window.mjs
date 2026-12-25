@@ -1189,6 +1189,8 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
     check("not made: no Reduced Momentum for them, the Apparel's Break Value back and worn again - said once",
       [writes.some(each => each["system.life.value"] === 20), writes.some(each => each["system.momentum.pending"] === 0),
        writes.find(Array.isArray)?.[0], cards.length], [true, true, { _id: "gi", "system.crafted.breakLost": 1, "system.equipped": true, "system.layer": "top" }, 1]);
+    check("a Doff Bonus the Weights gave as they broke goes too, once an Encounter as before", [/const onBreaking = key => \/\^encounter:\(spare\|doff\)/.test(read("module", "use-maneuver.mjs")),
+      read("module", "use-maneuver.mjs").includes('await clockOff(actor, KINDS.CONDITION, ["doff-bonus"]);')], [true, true]);
     writes.length = 0; await U.undoDeclaration(payer, U.declarationSnapshot(payer));
     check("no Life Points paid: neither touched", writes.length, 0);
     globalThis.ChatMessage = hadCard;
@@ -1196,6 +1198,16 @@ check("any number of the window capped at its most as typed - the Ki Wager by it
   const lifeLoss = /export async function reduceLifePoints\([\s\S]*?\n}\n/.exec(read("module", "chat.mjs"))[0];
   check("what is given back is what was lost, a Dead one's half - not what counts for the Wound Roll", [lifeLoss.includes("return { taken, knockedThrough, lost };"),
     (read("module", "maneuvers.mjs").match(/lifePaid: \(Number\(declared\.lifePaid\) \|\| 0\) \+ lost,/g) ?? []).length, read("module", "use-maneuver.mjs").includes("lifePaid += lost;")], [true, 2, true]);
+  {
+    const CHM = read("module", "chat.mjs"), one = name => { const from = CHM.indexOf(name); return CHM.slice(from, CHM.indexOf("\n}\n", from)); };
+    const oos = one("async function takeOutOfSequence("), offer = one("async function takeOffer("), malice = one("async function maliceOutOfSequence(");
+    check("out of sequence as in it: an attack declared and not made takes nothing; Majin Malice's Life Points back where nothing was made of them",
+      [oos.includes("if (!went && !undo.made && undo.snapshot)"), offer.indexOf("undo.snapshot =") > offer.indexOf("await declareAttack("), offer.indexOf("undo.made = true;") > offer.indexOf("await spendManeuverCost(actor, maneuver, price)"),
+       malice.includes("if (!went && !undo.made) await undoDeclaration(actor, before, { lifePaid: lost });")], [true, true, true, true]);
+    check("Life Points given back are never taken for regained ones", [(read("module", "use-maneuver.mjs").match(/\{ \.\.\.GIVEN_BACK \}/g) ?? []).length, one("async function giveBackLeaving(").includes("{ ...GIVEN_BACK }")], [2, true]);
+    check("Sleeping ends for Poisoned and Compelled, a Master's Minion Mark; not for Suffocating, Lightning nor Gravity",
+      [read("module", "effects", "moments-runtime.mjs").includes("/^condition:(poisoned|compelled)$/"), read("module", "combat.mjs").includes("at Weather Tier ${tier}`, wakes: false }"), read("module", "gravity.mjs").includes("wakes: false }")], [true, true, true]);
+  }
   check("True God of Power (5) against a Category that cannot be reduced: neither lowered nor the Soak doubled", [read("module", "chat.mjs").includes("else if (!attack.categoryLocked) standard = true;"),
     read("module", "chat.mjs").includes("Boolean(attack.categoryLocked) ||")], [true, false]);
   // A Vehicle's Life Points Way of the Pilot took, given back - to its most.

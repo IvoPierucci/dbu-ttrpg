@@ -136,7 +136,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     cut("export async function damageAnswers(").includes("if (delayedHold(attack, line, target)) return { damage: rolled, workedDamage: worked };")
     && cut("export function dealDamageChoices(").includes("if (attack && (delayedHold(attack, own, target) ||") && !cut("async function takeAsChosen(").includes("narrativeStamina.value"));
   check("Sleeping's end told: an attack's Damage, who stepped in, their Ally's excess, any other's effect - not one's own",
-    deal.includes("await lifeTaken(") && cut("export async function reduceLifePoints(").includes("if (!own) await lifeTaken(target, taken);")
+    deal.includes("await lifeTaken(") && cut("export async function reduceLifePoints(").includes("if (wakes) await lifeTaken(target, taken);")
     && cut("async function lifeTaken(").includes('answerFor(target, "damage-applied"'));
   check("Terrain Slam at those it missed as the attack is concluded, once each", cut("async function frozenTurnAfterAttack(").includes("if (line.weaponHit || line.buddyHit || !(line.hit || isAbsoluteMiss(line))) await terrainSlam(")
     && cut("async function terrainSlam(").includes('?.[dealtKey(target.uuid)]) return;'));
@@ -271,7 +271,25 @@ check("a Defeat held for an attack nobody dealt is theirs as the Combat ends, be
   const turned = new Function("answerFor", `${cut("export async function criticalTurned(")}\nreturn criticalTurned;`)(async () => ({ slots: { "attack.energyCharges": { add: 1 } } }));
   const scores = (actor, more, opts) => turned({ attackerUuid: "R", woundBy: "M", energyCharges: 1, ...more }, { uuid: actor }, { outcome: "" }, { outcome: "critical" }, "wound", opts);
   check("a Critical Result on a Wound Roll thrown back is its maker's, not the thrower's, nor a Power Flare's", (await scores("M")).criticalCharged === true && !(await scores("R")).criticalCharged && !(await scores("M", {}, { flare: true })).criticalCharged);
-  check("the Parry's own offers go with the miss, too", ["offerReflect(message, attack, target,", "offerAbsorb(message, attack, target,", "offerWildCounter(message, attack, target)", "offerElasticLaunch(message, attack, target)"].every(each => /forMissing\(uuid, \(\) => \{\n      offerReflect[\s\S]*?\n    \}\);/.exec(CHAT)[0].includes(each)) && CHAT.includes("shockTornado: true, onMiss: actor.uuid"));
+  {
+    // What avoiding an attack does - at once, or by a defence made again after (found by the passes, 2026-12-25: a Parry saved by Karma offered no Reflect).
+    const told = async (defense, opts) => { const said = [];
+      const names = ["offerReflect", "offerAbsorb", "offerWildCounter", "offerElasticLaunch", "offerShockTornado", "offerOnMiss", "notHitBy"];
+      const run = new Function("requestEdit", "missContext", "defenceFor", "targetResult", "replaceTarget", "isAbsoluteMiss", "fromUuidSync", "DODGE_DEFENCES", ...names,
+        `${cut("function forMissing(")}\n${cut("async function avoidedOffers(")}\n${cut("async function avoidedAfterAll(")}\nreturn avoidedAfterAll;`);
+      const missContext = { uuid: "" };
+      await run((m, r) => said.push(`${r.offer.maneuverId}@${missContext.uuid}`), missContext, () => ({ evade: { offer: "movement", name: "Afterimage" } }), (attack, uuid) => attack.result.targets.find(each => each.uuid === uuid),
+        (attack, uuid, change) => attack.result.targets.map(each => (each.uuid === uuid) ? { ...each, ...change } : each), () => false, uuid => uuid, ["dodge"],
+        ...names.map(name => (...args) => said.push((name === "notHitBy") ? `notHit ${args[2].dodged}` : `${name.replace("offer", "")}${name === "OnMiss" ? "" : `@${missContext.uuid}`}`)))(
+        {}, { attackerUuid: "A", result: { targets: [{ uuid: "B", hit: true, defense }] } }, { uuid: "B", name: "B" }, { answer: { total: 9 } }, opts);
+      return said.join(" "); };
+    check("a Parry that avoids it after all: all it offers, each tagged with the miss; a Dodge: Afterimage's alone, dodged; hit but for another roll: no Parry's",
+      (await told("parry", { parried: true })) === "notHit false OnMiss@ movement@B Reflect@B Absorb@B WildCounter@B ElasticLaunch@B ShockTornado@"
+      && (await told("dodge", {})) === "notHit true OnMiss@ movement@B" && (await told("parry", { dodged: true })) === "notHit true OnMiss@ movement@B");
+    check("every defence made again goes that way", ["async function mishapRedodge(", "async function artfulParry(", "async function redefendWith(", "async function resettleAttack("].every(name => cut(name).includes("await avoidedAfterAll("))
+      && (CHAT.match(/await notHitBy\(/g) ?? []).length === 2 && CHAT.includes("shockTornado: true, onMiss: actor.uuid"));
+    check("a Ghost goes with its blast's Damage, not another attack's", cut("async function makerCeases(").includes("(attack?.ghostBlast && maker?.getFlag?.(SCOPE, \"ceasesAfterAttack\"))"));
+  }
   check("dealt off the Wound Roll it was, whatever a Re-do comes to; an attack on oneself absorbed by nobody", CHAT.includes("Number.isFinite(own.dealtWound)) ? { ...attack.result.wound, total: own.dealtWound }") && cut("async function postHostileChase(").includes("absorbed: null, modifiers:"));
   check("a Vehicle thrown an attack back at is hit as any; Sweeping's second helping is its Pilot's", !CHAT.includes("(!reflecting && everyone.some(isVehicle))") && CHAT.includes("const pilot = doubled ? fromUuidSync((attack.vehicleDodges ?? [])"));
 }

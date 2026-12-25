@@ -184,12 +184,12 @@ function source(name) {
     CHAT.indexOf('offerReflect(message, attack, target, "Reflect - your Parry turned it aside");')
       < CHAT.indexOf("offerAbsorb(message, attack, target,"), true);
   check("both inside the loop over Parries that were not hit",
-    CHAT.indexOf('if ((own?.defense !== "parry") || own.hit) continue;')
+    CHAT.indexOf('if (own.defense !== "parry") return;')
       < CHAT.indexOf("offerAbsorb(message, attack, target,"), true);
-  check("and offered from nowhere else but a Parry made a Critical by Artful Strike",
-    (CHAT.match(/\n\s+offerAbsorb\(message/g) ?? []).length, 3);
-  check("where Reflect is offered from three places (one an Artful Strike Parry)",
-    (CHAT.match(/\n\s+offerReflect\(message/g) ?? []).length, 4);
+  check("and offered from one place, for a Parry that avoided it at once or after all",
+    (CHAT.match(/\n\s+offerAbsorb\(message/g) ?? []).length, 2);
+  check("where Reflect is offered from three places: the Parry, a won Deflect, Super Elastic Body's Direct Hit",
+    (CHAT.match(/\n\s+offerReflect\(message/g) ?? []).length, 3);
 
   // Only to somebody who holds it, and only when it has been opened: an offer nobody may
   // take is worse than no offer.

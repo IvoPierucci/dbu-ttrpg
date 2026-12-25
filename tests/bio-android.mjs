@@ -1463,7 +1463,7 @@ const blocks = script => compile(script).program.blocks.filter(b => b.mode !== "
     [sent.map(each => `${each.name}:${each.onMiss}`).join(","), afterward, (written ?? []).map(offer => offer.actorUuid).join(","),
      C.includes('if ((request?.type === "offer") && missContext.uuid) request = { ...request, offer: { ...request.offer, onMiss: missContext.uuid } };'),
      C.includes('if (now.hit) await hitAfterMiss(message, attack, entry.uuid);') && C.includes('  await requestEdit(message, { type: "missOffersDropped", uuid });'),
-     C.includes("else offerOnMiss(message, next, { ...now, uuid: entry.uuid }, attacker);")],
+     C.includes("await avoidedAfterAll(message, next, fromUuidSync(entry.uuid), now, { parried: true });")],
     ["watchful:angel,flow:angel,unscathed:angel,angelic:angel,gravity:angel,feline:angel,rebuke:angel,sinister:angel", "", "sereh,ally",
      true, true, true]);
 }

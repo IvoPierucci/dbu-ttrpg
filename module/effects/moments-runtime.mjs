@@ -438,7 +438,7 @@ async function writeStateful(actor, slots, { paying = false } = {}) {
   if (!foundry.utils.isEmpty(updates)) await actor.update(updates, { ...((kiPrice > 0) ? { dbuNoStamina: true } : {}), ...(by ? { dbuKnockedAs: by } : {}) });
   // Life Points a Combat Condition takes - Poisoned's, Compelled's: ends Sleeping (chat.mjs lifeTaken). What a Trait of theirs costs them does not.
   const sapped = (Number.isFinite(updates["system.life.value"]) ? slots["life.value"]?.parts ?? [] : [])
-    .filter(part => (Number(part.value) < 0) && /^condition:/.test(part.sourceId ?? "")).reduce((sum, part) => sum - Number(part.value), 0);
+    .filter(part => (Number(part.value) < 0) && /^condition:(poisoned|compelled)$/.test(part.sourceId ?? "")).reduce((sum, part) => sum - Number(part.value), 0);
   if (sapped > 0) await (await import("../chat.mjs")).lifeTaken(actor, sapped);
   // Through a Health Threshold by it: "Apparel loses 1 Break Value"; and "If you reduce your Life Points below a Health Threshold through your own effects",
   // Reduced Momentum - but Kaioken's (2), said in its script (`life.noReduced`), and Deep Red (7)'s, answered as an Opponent's.
@@ -1002,8 +1002,8 @@ async function runVerb(actor, call, context) {
       const { requestActorUpdate, sayApparelBreak } = await import("../chat.mjs");
       const written = await requestActorUpdate(actor, { "system.life.value": set });
       // `knocked` - "trigger any effects that would occur for being knocked through a Health Threshold": the Steadfast Check and what answers
-      // it come of the Life Points written (combat.mjs announceThreshold); the Apparel's Break Value is taken here.
-      if ((String(args[1] ?? "").toLowerCase() === "knocked") && (line !== null)) await sayApparelBreak(actor);
+      // it come of the Life Points written (combat.mjs announceThreshold); the Apparel's Break Value is taken here, a line crossed either way.
+      if (line !== null) await sayApparelBreak(actor);
       return written;
     }
 

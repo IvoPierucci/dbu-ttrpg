@@ -132,7 +132,7 @@ const check = (label, actual, expected) => {
   // "If you avoid an Attacking Maneuver due to using the Parry option." Avoided, not
   // merely answered: a Parry that lost is a Parry that was hit.
   check("a Parry that turned it aside is offered it",
-    CHAT.includes('if (!["parry", "stardust"].includes(own?.defense) || own.hit) continue;'), true);
+    CHAT.includes('if (!parried || !["parry", "stardust"].includes(own?.defense)) return;') && CHAT.includes("if (own && !own.hit) await avoidedOffers(message, attack, target, own);"), true);
   check("and said as that", CHAT.includes('"Reflect - your Parry turned it aside"'), true);
 
   // "Or succeed at the Might Clash for the Deflect or Distant Deflect options." Asked as

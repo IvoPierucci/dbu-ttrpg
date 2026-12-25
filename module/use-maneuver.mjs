@@ -6038,24 +6038,37 @@ export function declarationSnapshot(actor) {
     crossing: crossingBefore(actor) });
 }
 
+/**
+ * What is given back written as that: not regained (Protector of the Dragon Ball, Crimson Sacrifice, High Risk Battler, Vampire, Will to Survive), not paid
+ * (an Adversary's Narrative Stamina), not a Power lost.
+ */
+export const GIVEN_BACK = Object.freeze({ dbuKiRaw: true, dbuNoStamina: true, dbuPowerKept: true,
+  dbuRegainAnyway: true, dbuHighRisk: true, dbuVampire: true, dbuForceUp: true, dbuUndone: true });
+
+/** A use an Encounter counts as a worn piece is broken: Joint Protection's, a Doff Bonus's. */
+const onBreaking = key => /^encounter:(spare|doff)\./.test(String(key));
+
 /** What Life Points paid through a Health Threshold may change besides: Reduced Momentum, the Break Value of what is worn. */
-function crossingBefore(actor) {
+export function crossingBefore(actor) {
   return { momentum: Number(actor?.system?.momentum?.pending) || 0,
-    spares: (actor?.system?.usedManeuvers ?? []).filter(key => String(key).startsWith("encounter:spare.")),
+    spares: (actor?.system?.usedManeuvers ?? []).filter(onBreaking),
+    // The Doff Bonus Weights give as they break.
+    doff: { held: Number(actor?.system?.conditions?.["doff-bonus"]) || 0, bonus: foundry.utils.deepClone(actor?.system?.doffBonus ?? null) },
     worn: Array.from(actor?.items ?? []).filter(item => item.system?.crafted && item.system.equipped)
       .map(item => ({ _id: item.id, breakLost: Number(item.system.crafted.breakLost) || 0, layer: item.system.layer ?? "" })) };
 }
 
 /** Those Life Points given back, what was paid for not done: the Momentum and the Break Value as they were, too - said, their cards being up. */
-async function crossingBack(actor, before) {
+export async function crossingBack(actor, before, used = null) {
   if (!actor || !before) return;
   const said = [], changes = {};
   if (!before.momentum && ((Number(actor.system.momentum?.pending) || 0) > 0)) {
     changes["system.momentum.pending"] = 0;
     said.push("no Reduced Momentum");
   }
-  const spares = (actor.system.usedManeuvers ?? []).filter(key => String(key).startsWith("encounter:spare.") && !before.spares.includes(key));
-  if (spares.length) changes["system.usedManeuvers"] = actor.system.usedManeuvers.filter(key => !spares.includes(key));
+  // `used`: as they were counted before an undo set them back whole.
+  const spares = (used ?? actor.system.usedManeuvers ?? []).filter(key => onBreaking(key) && !before.spares.includes(key));
+  if (spares.some(key => (actor.system.usedManeuvers ?? []).includes(key))) changes["system.usedManeuvers"] = actor.system.usedManeuvers.filter(key => !spares.includes(key));
   if (Object.keys(changes).length) await actor.update(changes, { dbuUndone: true });
   const items = [];
   for (const { _id, breakLost, layer } of before.worn) {
@@ -6065,6 +6078,15 @@ async function crossingBack(actor, before) {
     said.push(`${item.name}'s Break Value back`);
   }
   if (items.length) await actor.updateEmbeddedDocuments("Item", items);
+  // Weights that had come off with it: no Doff Bonus for that - or the smaller one held before.
+  if (spares.some(key => String(key).startsWith("encounter:doff."))) {
+    if (!before.doff.held) {
+      await (await import("./conditions.mjs")).setCondition(actor, "doff-bonus", 0);
+      const { clockOff, KINDS } = await import("./durations.mjs");
+      await clockOff(actor, KINDS.CONDITION, ["doff-bonus"]);
+    }
+    if (before.doff.bonus) await actor.update({ "system.doffBonus": before.doff.bonus }, { dbuUndone: true });
+  }
   if (said.length) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
     content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(`${actor.name}: not made - ${said.join(", ")}.`)}</div>` });
 }
@@ -6087,6 +6109,7 @@ export async function undoDeclaration(actor, snapshot, { lifePaid = 0, vehiclePa
       Math.min(Number(vehicle.system?.life?.max) || (life + vehiclePaid.amount), life + Number(vehiclePaid.amount)) });
   }
   const now = declarationSnapshot(actor);
+  const usedNow = [...(actor.system?.usedManeuvers ?? [])];
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const changes = {};
   if (!same(now.ki, snapshot.ki) && (snapshot.ki !== undefined)) changes["system.ki.value"] = snapshot.ki;
@@ -6113,12 +6136,9 @@ export async function undoDeclaration(actor, snapshot, { lifePaid = 0, vehiclePa
     if (key in snapshot.flags) changes[`flags.dbu-ttrpg.${key}`] = (was && (typeof was === "object") && !Array.isArray(was)) ? replaceObject(was) : was;
     else changes[`flags.dbu-ttrpg.-=${key}`] = null;
   }
-  // Not regained (Protector of the Dragon Ball, Crimson Sacrifice, High Risk Battler, Vampire, Will to Survive), not paid (an Adversary's
-  // Narrative Stamina), not a Power lost.
-  if (Object.keys(changes).length) await actor.update(changes, { dbuKiRaw: true, dbuNoStamina: true, dbuPowerKept: true,
-    dbuRegainAnyway: true, dbuHighRisk: true, dbuVampire: true, dbuForceUp: true, dbuUndone: true });
+  if (Object.keys(changes).length) await actor.update(changes, { ...GIVEN_BACK });
   // And what those Life Points did going down through a Health Threshold.
-  if (lifePaid > 0) await crossingBack(actor, snapshot.crossing);
+  if (lifePaid > 0) await crossingBack(actor, snapshot.crossing, usedNow);
 }
 
 /**
@@ -8989,7 +9009,7 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
       // And the Life Points its own script took (Sparks of Red (4)'s 4(bT)): no higher than they were.
       const took = -(usedMoment.slots?.["life.value"]?.parts ?? []).filter(part => (part.op === "add") && (Number(part.value) < 0)).reduce((sum, part) => sum + Number(part.value), 0);
       const lifeNow = Number(actor.system.life?.value) || 0;
-      if ((took > 0) && (lifeNow < poolsBefore.life)) await actor.update({ "system.life.value": Math.min(poolsBefore.life, lifeNow + took) });
+      if ((took > 0) && (lifeNow < poolsBefore.life)) await actor.update({ "system.life.value": Math.min(poolsBefore.life, lifeNow + took) }, { ...GIVEN_BACK });
       // And what it did on the way down through a Health Threshold.
       if (took > 0) await crossingBack(actor, poolsBefore.crossing);
     }

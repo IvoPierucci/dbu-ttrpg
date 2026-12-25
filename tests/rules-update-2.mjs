@@ -347,7 +347,7 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
   // What leaving cost, given back where a Stress Test is rerolled into a pass.
   const names = ["SCOPE", "setCondition"];
   const code = ["leavingLedger", "leavingCost", "giveBackLeaving"].map(name => source(CHAT, name)).join("\n").replace(/const \{ setCondition \} = await import\([^)]*\);/, "");
-  const ledger = new Function(...names, `const LEAVING_OWED = ["paymentOnLeave", "lossOnLeave", "conditionsOnLeave"];\n${code}\nreturn { leavingLedger, leavingCost, giveBackLeaving };`)("dbu-ttrpg",
+  const ledger = new Function(...names, `const LEAVING_OWED = ["paymentOnLeave", "lossOnLeave", "conditionsOnLeave"], GIVEN_BACK = {}, crossingBefore = () => "before", crossingBack = async (actor, was) => { actor.crossedBack = was; };\n${code}\nreturn { leavingLedger, leavingCost, giveBackLeaving };`)("dbu-ttrpg",
     async (actor, key, count) => { actor.system.conditions[key] = count; });
   const paid = async owed => {
     const actor = make("kaioken");
@@ -358,6 +358,7 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
     actor.system.life.value = 25; actor.system.ki.value = 25; actor.flags.lossOnLeave = [];
     Object.assign(actor.system.conditions, { drained: 2, impediment: 1 });
     await ledger.giveBackLeaving(actor, ledger.leavingCost(before, actor), { owed });
+    if (actor.crossedBack !== "before") return "what it did going down through a Health Threshold kept";
     return [actor.system.life.value, actor.system.ki.value, actor.system.conditions, actor.flags.lossOnLeave.length];
   };
   check("what leaving a Transformation cost is given back, and owed again where it is in use again - not where it was never entered",
@@ -369,7 +370,7 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
     const conditions = { setCondition: async (who, key, count) => { who.system.conditions[key] = count; } };
     const body = ["leavingLedger", "leavingCost", "leaveKept", "putBack", "giveBackLeaving", "unsettleStress", "enteredRecord", "stressTestFailed"].map(name => source(CHAT, name)).join("\n")
       .replace(/await import\("\.\/transformations\.mjs"\)/g, "TF").replace(/await import\("\.\/conditions\.mjs"\)/g, "conditions");
-    const run = new Function("SCOPE", "TF", "conditions", "fromUuidSync", `const LEAVING_OWED = ["paymentOnLeave", "lossOnLeave", "conditionsOnLeave"];\n${body}\nreturn { unsettleStress, enteredRecord, stressTestFailed };`)(
+    const run = new Function("SCOPE", "TF", "conditions", "fromUuidSync", `const LEAVING_OWED = ["paymentOnLeave", "lossOnLeave", "conditionsOnLeave"], GIVEN_BACK = {}, crossingBefore = () => "before", crossingBack = async (actor, was) => { actor.crossedBack = was; };\n${body}\nreturn { unsettleStress, enteredRecord, stressTestFailed };`)(
       "dbu-ttrpg", T, conditions, () => actor);
     const seen = [];
     let done = null;

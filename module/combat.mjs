@@ -224,13 +224,14 @@ async function powerAdvantages(combat) {
  */
 async function markedMinionsBleed(combat) {
   // Minion Mark (1): "A Marked Minion loses 4(bT) Life Points at the start of each Combat Round" - the Master's base Tier, kept as the mark's
-  // stacks. Reduced Momentum as for any of their own (the owner's, 2026-12-25: nothing says they do not have it).
+  // stacks. Their Master's effect - it wakes them - with Reduced Momentum all the same (the owner's, 2026-12-25: nothing says they do not have it).
   const told = [];
   for (const minion of combatants(combat).filter(actor => !actor.system?.defeated)) {
     const stacks = Number(minion.system?.conditions?.["marked-minion"]) || 0;
     if (stacks <= 0) continue;
-    const { reduceLifePoints } = await import("./chat.mjs");
-    const { taken } = await reduceLifePoints(minion, 4 * stacks, { reason: "Minion Mark", own: true });
+    const { reduceLifePoints, reducedMomentum } = await import("./chat.mjs");
+    const { taken, knockedThrough } = await reduceLifePoints(minion, 4 * stacks, { reason: "Minion Mark" });
+    if (knockedThrough) await reducedMomentum(minion);
     if (taken) told.push(`Minion Mark: ${minion.name} loses ${taken} Life Points.`);
   }
   return told;
@@ -795,7 +796,7 @@ export async function strikeLightning(actor) {
 
   const { reduceLifePoints } = await import("./chat.mjs");
   await reduceLifePoints(actor, 6 * tier * baseTier,
-    { reason: `Struck by Lightning - 6(WT) at Weather Tier ${tier}` });
+    { reason: `Struck by Lightning - 6(WT) at Weather Tier ${tier}`, wakes: false });
 
   // "If you are struck by Lightning, you suffer from the Impediment Combat Condition until
   // the end of the Combat Round." Cataclysmic only, and only when the strike landed.

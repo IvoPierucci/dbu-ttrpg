@@ -10,6 +10,13 @@ What each version brought, in broad strokes. Every change is described in its co
 - An attack or a Power Up paid for in **Life Points and not made** gives back what they did on the way down too: no Reduced Momentum, the Apparel's Break Value back.
   While Dead, as many Life Points as were lost, not twice that.
 - **Minion Mark**'s loss does give the Minion Reduced Momentum. **True God of Power** (5) does nothing against a Damage Category that cannot be reduced.
+- A **Parry** or a Dodge saved by Karma, or by a defence made again, offers all it would have at once: Reflect, Attack Absorption, Wild Counter, the Afterimage
+  Technique's Movement, what answers dodging. It offered none of it.
+- **Out of sequence**, an attack refused after its window takes nothing, as in sequence; **Majin Malice** gives its Life Points and its use back where nothing was
+  made of them. A Stress Test rerolled into a pass gives back what leaving had cost whole, Kaioken or not.
+- **Sleeping** is not ended by Suffocating, Lightning nor Gravity.
+- Completion of Ultra Instinct (2) and Injury Transfer are Life Points of one's own doing as any others: the Apparel's Break Value, Reduced Momentum, Dead's half.
+  Desolated and Shapeshift's Vehicle or Weapon destroyed take the Break Value.
 - What a **Parry** offers (Reflect, Attack Absorption, Wild Counter...) goes if Homing or a reroll hits after all.
 
 ## 0.3.79

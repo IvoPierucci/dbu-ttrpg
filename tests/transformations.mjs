@@ -2181,7 +2181,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      TR.includes("for (const id of enhancementsLeftWith(items, [...leaving], item)) leaving.add(id);"),
      TR.includes('if (level("exhausting") && !higher && !higherStageOf(into, item, items)) {'),
      CH.includes("...defendingClashBonus(actor, clash, uuid), ...otherOpenedClashBonus(actor, clash, uuid),"),
-     TR.includes('"system.ki.value": lower(ki, Number(actor.system.ki?.max) || 0, 0) });'),
+     TR.includes('{ "system.ki.value": lower(ki, Math.floor((Number(actor.system.ki?.max) || 0) / part), 0) });') && TR.includes('setOwnLife(actor, lower(life, ownLifeLoss(actor,'),
      // The offers on the Declare Defense card, and Blue Flame of Power (4)'s half kept off an attack reflected back.
      CH.includes('if (branch.absoluteIgnore === "offered") {'), CH.includes('if (branch.autoDodge === "offered") {'),
      CH.includes('...((halfDivineWager && !reflecting) ? { halfDivineWager: true } : {}),')],
@@ -3323,7 +3323,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
       const list = [...items];
       list.get = id => list.find(each => each.id === id);
       const flags = {};
-      const actor = { name: "Goku", uuid: "Actor.w", items: list, system, getFlag: (scope, key) => flags[key],
+      const actor = { name: "Goku", uuid: "Actor.w", isOwner: true, items: list, system, getFlag: (scope, key) => flags[key],
         setFlag: async (scope, key, value) => { flags[key] = value; }, unsetFlag: async (scope, key) => { delete flags[key]; },
         update: async changes => { for (const [key, value] of Object.entries(changes)) foundry.utils.setProperty(actor, key, value); },
         updateEmbeddedDocuments: async (type, updates) => {

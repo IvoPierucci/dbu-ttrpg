@@ -87,7 +87,7 @@ export async function gravityOnProne(actor) {
   const { suffered } = gravityOf(actor);
   if (suffered < 4) return;
   const { reduceLifePoints } = await import("./chat.mjs");
-  await reduceLifePoints(actor, Math.ceil((Number(actor.system.life.max) || 0) / 4), { reason: `Knocked Prone at a Gravity Intensity of ${suffered}` });
+  await reduceLifePoints(actor, Math.ceil((Number(actor.system.life.max) || 0) / 4), { reason: `Knocked Prone at a Gravity Intensity of ${suffered}`, wakes: false });
 }
 
 // --- The Power Threshold ------------------------------------------------------------------------------------------------------------
