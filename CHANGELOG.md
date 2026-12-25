@@ -5,7 +5,22 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+Errors found by Giuliano's Claude, playing fights with this system's code in the combat simulator of the owners' other project.
+
+- **Slowed**: a stack takes 1 Action in the Round it comes, not 2. **Stress Exhaustion**, and the Impediment of the Exhausting Aspect, end by themselves at the end of your next turn.
+- Life Points that may not be regained (Kaioken...) no longer clear the Steadfast Checks above.
+- **"When making any Combat Roll"** (Power of the Z-Warrior (2), Artificial Warrior (2)) is offered on the Wound Roll too.
+- What answers hitting with an area or a Magic Attack (Overwhelming Pressure (2), Baneful Black Magic (2)) is asked; it never was.
+- **Karmic Chance** and the rest after another change to the same roll: nothing of that change lost, a raised Natural Result included; what answered a Critical Result
+  goes with it, and a stated Base Die leaves no other die off the card.
+- **Desperation**: the Life Points put in the Ki Wager are paid in Life Points, not in Ki.
+- Effects at a Counter Action's price are always asked, never Automatic - which was for free. Resilient Foe (6)'s AoE costs its Adversary Action; Spiritual Elite (3)'s Allies are asked.
+- The **Signature Technique** Maneuver opens on the one charged. **Time Reversion** can be used, from the sheet. **Planet Burst** answered with a Duel goes on. **One-Man Army** and
+  **Magic Trick** at somebody work. **Massive Blow** can be declared, 5(T) over its Profile, its Destructive AoE asked.
+- An effect that gives what sets it off answers once: Plant Monster (7) set itself off over and over.
+- Violent Monster (5) asks at an Ally's knocking through; Controlled Monster (4) counts no Opponent of oneself; Battlefield Annihilator (4)'s AoE is larger; Super Weapon (2)'s Surgency,
+  Superior Being (5)'s Narrative Stamina, Rejuvenating Light with a Healing Surge, Unflinching Resilience (2) and Weather Summoning's list work; a Shifting Buddy may shift in the first Round.
+- A Trait that follows another's Option (Caste Combat, Combat Blueprint, Stand Out Animal...) changes with it. Saiba-Type and Evolved Saibamen fit a Saibaman.
 
 ## 0.3.83
 

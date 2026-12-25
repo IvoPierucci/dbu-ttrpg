@@ -187,7 +187,21 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
   const pools = quiet ? null : { life: Number(actor.system.life?.value) || 0, ki: Number(actor.system.ki?.value) || 0 };
   // What a Triggered effect spends of Ki is a price, the player's to pay with what pays Ki (the user's, 2026-11-28): asked in the
   // chip's window where something besides Ki could (ki-pools.mjs). An Automatic one's Ki taken (the Draining Aspect's) is a loss.
-  const price = await writeStateful(actor, slots, { paying: mode === "triggered" });
+  // Counted as used while they run (registry.mjs usesLeft), till their uses are written below - from before anything is written: a stack it gives
+  // is itself a Moment, and one that answers gaining a stack answered its own, a 1/Encounter over and over (Plant Monster (7), 2026-12-25).
+  // Its own taken off after, from what is there then: a pass begun inside another and ended after it (a State entered, its own effects) put the outer
+  // one's back for good, and every 1/Round of it read as used for the rest of the session (found going over the owner's characters, 2026-12-22).
+  const own = spent.map(use => `${use.sourceId}#${use.block}`);
+  usesRunning.set(actor.uuid, [...(usesRunning.get(actor.uuid) ?? []), ...own]);
+  const ranOut = () => {
+    const still = [...(usesRunning.get(actor.uuid) ?? [])];
+    for (const id of own) { const at = still.indexOf(id); if (at >= 0) still.splice(at, 1); }
+    if (still.length) usesRunning.set(actor.uuid, still);
+    else usesRunning.delete(actor.uuid);
+  };
+  let price;
+  try { price = await writeStateful(actor, slots, { paying: mode === "triggered" }); }
+  catch (error) { ranOut(); throw error; }
   const regained = pools ? regainedLines(actor, slots, pools) : [];
   // A verb that did nothing because the player chose nothing - Patient Sniper's "None" - leaves its use unspent.
   const declined = new Set();
@@ -196,11 +210,6 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
   const unplaced = [];
   // `alone`: all there was to it - a Surge not to be had then leaves the use; beside something else, had all the same, it does not.
   const alone = (scope.queue.length === 1) && !Object.keys(slots).length;
-  // Counted as used while they run (registry.mjs usesLeft), till their uses are written below.
-  // Its own taken off after, from what is there then: a pass begun inside another and ended after it (a State entered, its own effects) put the outer
-  // one's back for good, and every 1/Round of it read as used for the rest of the session (found going over the owner's characters, 2026-12-22).
-  const own = spent.map(use => `${use.sourceId}#${use.block}`);
-  usesRunning.set(actor.uuid, [...(usesRunning.get(actor.uuid) ?? []), ...own]);
   try {
     for (const call of scope.queue) {
       const result = await runVerb(actor, { ...call, alone }, context);
@@ -210,10 +219,7 @@ async function runPass(actor, moment, definition, entries, context, mode, quiet 
       if (result?.says && pools) regained.push(`<li>${Handlebars.escapeExpression(result.says)}</li>`);
     }
   } finally {
-    const still = [...(usesRunning.get(actor.uuid) ?? [])];
-    for (const id of own) { const at = still.indexOf(id); if (at >= 0) still.splice(at, 1); }
-    if (still.length) usesRunning.set(actor.uuid, still);
-    else usesRunning.delete(actor.uuid);
+    ranOut();
   }
   if (unplaced.length) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
@@ -1186,8 +1192,9 @@ async function runVerb(actor, call, context) {
           return UNSPENT;
         }
         next = held - amount;
-      } else next = Math.floor(held * (Number(args[0]) || 1));
-      if (next === held) return (verb === "spendStamina") ? undefined : UNSPENT;
+      } else next = Math.floor(held * (Number.isFinite(Number(args[0])) ? Math.max(0, Number(args[0])) : 1));
+      // None to lose, all of it lost: done all the same (Superior Being (5)).
+      if (next === held) return ((verb === "spendStamina") || ((verb === "multiplyStamina") && !held)) ? undefined : UNSPENT;
       return actor.update({ "system.narrativeStamina.value": next });
     }
 

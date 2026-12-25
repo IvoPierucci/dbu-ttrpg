@@ -151,8 +151,14 @@ export async function villainousAfter(actor, maneuver, plan = {}, card = null) {
   if (maneuver.id === "one-man-army") {
     const { useManeuver } = await import("./use-maneuver.mjs");
     // "use a Standard Maneuver with an Action Cost of 1 Action as an Instant Maneuver" - the 2 Adversary Actions spent once it is.
+    // It is the one Instant played, not a second after One-Man Army itself - which had just been noted as one, and refused it every time.
+    const held = foundry.utils.deepClone(actor.system.instantPlayed ?? { held: false, messageId: "", turn: "" });
+    await actor.update({ "system.instantPlayed": { held: false, messageId: "", turn: "" } });
     const used = await useManeuver(actor, { ...plan.chosen, type: "instant", actionCost: 0 });
-    if (used === false) return;
+    if (used === false) {
+      await actor.update({ "system.instantPlayed": held });
+      return;
+    }
     const { spendActions } = await import("./combat.mjs");
     await spendActions(actor, 2, "counter");
     return;

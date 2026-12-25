@@ -35,8 +35,8 @@ attack.categoryUp += 1;
 allow maneuver.villainous-boast;
 
 # (5) Your turn beginning: a Basic Attack out of sequence, at one in your Melee Range, no AoE. The Ki Wager of 1/4 (rounded up) of
-# your Narrative Stamina, then all of it lost: the Wager the table's to add, the Stamina emptied here.
+# your Narrative Stamina, then all of it lost: the Wager the table's to add, the Stamina emptied here - whatever is left of it by then.
 [triggered/start-of-turn, outOfSequence, effect 5]
 requires opponentInMelee;
 maneuverOutOfSequence(basic-attack);
-spendStamina(narrativeStamina.value);
+multiplyStamina(0);

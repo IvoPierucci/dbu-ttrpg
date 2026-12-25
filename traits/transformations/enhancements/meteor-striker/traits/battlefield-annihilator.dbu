@@ -28,7 +28,7 @@ offerOneOf(basic-attack, signature-technique);
 [passive, effect 3]
 diminishing.offense.perStack *= 0;
 
-# (4) An AoE from a Profile 1 Magnitude higher - as the attack is declared.
+# (4) An AoE from a Profile 1 Magnitude higher - as the attack is declared (use-maneuver.mjs profileAreaGrown).
 [automatic/declare-maneuver, effect 4]
 requires attackingManeuver;
 area.size += 1;

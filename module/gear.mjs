@@ -2921,7 +2921,8 @@ export function shiftProblem(actor, item, getTrait, round = 0) {
   if (!limit || !round) return "";
   const used = (actor?.system?.usedManeuvers ?? []).filter(entry => entry === `encounter:shift.${item.id}`).length;
   if (used >= limit) return `Shifted ${limit} times this Combat Encounter already.`;
-  if (item.system.buddy?.shiftRound === (round - 1)) return "It shifted last Combat Round.";
+  // In the first Round there is no last one - 0 is its never having shifted.
+  if ((round > 1) && (item.system.buddy?.shiftRound === (round - 1))) return "It shifted last Combat Round.";
   return "";
 }
 

@@ -496,7 +496,8 @@ function raceWords(race) {
  */
 function requirementOf(factor) {
   const text = [].concat(factor?.requirement ?? []).join(", ").trim();
-  const names = list => list.split(/,|\bor\b|\band\b/i).map(each => each.trim().toLowerCase()).filter(Boolean);
+  // One of them, where the Factor says several: "Saibamen" is the Saibaman's.
+  const names = list => list.split(/,|\bor\b|\band\b/i).map(each => each.trim().toLowerCase().replace(/men$/, "man")).filter(Boolean);
   // "Any Minion Race" (Minion No More's): a Minion Race, whichever - not any race.
   if (/^any minion races?$/i.test(text)) return { any: false, races: [], except: [], minionRaces: true };
   const any = /^any\b/i.exec(text);
@@ -3227,6 +3228,13 @@ export async function changeRacialOption(item, optionId, replacing = "", prepare
   }, option.name);
   // Saiyan Heritage's Tailed: the Oozaru - gone with the Option, as all it gives (above).
   await giveTransformations(actor, item, trait, listOf(option.grantsTransformation), option.id);
+  // What follows this one's Option (`optionsFollow` - Caste Combat's, Combat Blueprint's...) goes on to the one that answers it.
+  for (const follower of Array.from(actor.items)) {
+    const followerId = follower.flags?.["dbu-ttrpg"]?.sourceId ?? "";
+    if (!followerId || (follower.id === item.id) || (String(getTrait(followerId)?.optionsFollow ?? "") !== sourceId)) continue;
+    const answering = racialOptionsOf(followerId).find(each => String(each.follows ?? "") === optionId);
+    if (answering) await changeRacialOption(follower, answering.id);
+  }
   return true;
 }
 

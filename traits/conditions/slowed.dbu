@@ -15,8 +15,10 @@ text: >
 
 ---
 
-# Applies immediately means the Actions are gone now, not next round, which
-# is what the on applied block is for.
+# Applies immediately means the Actions are gone now, not next round - which the
+# passive does by itself: what is left is the Round's allowance less what was spent,
+# so 1 off the allowance is 1 off what is left. An [on applied] taking one more made
+# a stack cost 2 Actions in the Round it came.
 # Reducing Speeds by 1/4 leaves three quarters of them.
 
 [passive per stack]
@@ -29,6 +31,3 @@ if (stacks >= 3) {
     forbid maneuvers;
     skipTurn = true;
 }
-
-[on applied per stack]
-actions.remaining -= 1;

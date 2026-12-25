@@ -366,6 +366,8 @@ export default class DBUManeuverData extends foundry.abstract.TypeDataModel {
        * the door that hands the ordinary ones out.
        */
       exploitOnLoss: new fields.BooleanField({ required: true, initial: false }),
+      /** Its attack gains a Destructive AoE of your choice, asked as it is declared where it has none (Massive Blow's). */
+      gainsDestructiveArea: new fields.BooleanField({ required: true, initial: false }),
       moveSkill: new fields.StringField({ required: true, blank: true, initial: "" }),
       movePerRank: new fields.NumberField({ required: true, integer: true, initial: 0 }),
       /**

@@ -132,6 +132,21 @@ export async function lasting(actor, { kind, key, edge, next = false, source = "
 }
 
 /**
+ * A Combat Condition "until the end of your next turn" that is had or not, never more of: Stress Exhaustion, and the Impediment the Exhausting
+ * Aspect gives with it. Had already on a turn's clock, that clock is this one now - the later of the two; had with none, or for the whole
+ * Encounter, it is left as it is.
+ */
+export async function untilNextTurnEnds(actor, key, source = "") {
+  const held = (Number(actor?.system?.conditions?.[key]) || 0) > 0;
+  const clocks = (actor?.system?.timed ?? []).filter(entry => (entry.kind === KINDS.CONDITION) && (entry.key === key) && !entry.on);
+  if (held && (!clocks.length || clocks.some(entry => entry.edge === EDGES.ENCOUNTER))) return true;
+  if (!held && ((await setCondition(actor, key, 1)) === false)) return false;
+  if (clocks.length) await clockOff(actor, KINDS.CONDITION, [key]);
+  await lasting(actor, { kind: KINDS.CONDITION, key, edge: EDGES.END, next: true, source });
+  return true;
+}
+
+/**
  * Whether it is this character's turn right now.
  *
  * The one question the wording cannot answer for itself, and the reason a duration is

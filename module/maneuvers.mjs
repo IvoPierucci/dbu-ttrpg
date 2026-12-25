@@ -2368,8 +2368,8 @@ export async function askBoughtAreas(actor, maneuver, declared, { noArea = false
   // An effect's "you may apply an AoE of your choice to that Attacking Maneuver" (slot area.anyAdded, its own limit and price in
   // area.anyAddedRound / area.anyAddedAdversaryCost) and "that Attacking Maneuver gains a Destructive AoE of your choice"
   // (area.destructiveAdded): the shape asked, on one with no AoE.
-  if (!noArea && !area() && ((slots["area.anyAdded"] === true) || (slots["area.destructiveAdded"] === true))) {
-    declared = await askAnyAddedArea(actor, declared, slots);
+  if (!noArea && !area() && ((slots["area.anyAdded"] === true) || (slots["area.destructiveAdded"] === true) || maneuver.gainsDestructiveArea)) {
+    declared = await askAnyAddedArea(actor, declared, maneuver.gainsDestructiveArea ? { ...slots, "area.destructiveAdded": true } : slots, maneuver);
   }
   // Stand Out Animal's Mystical: "When you use an Attacking Maneuver that has your Favored Element for a Profile, you may apply an AoE of your
   // choice to that Attacking Maneuver. If that Attacking Maneuver already has an AoE, instead apply an Energy Charge" - once a Round: a
@@ -2522,13 +2522,13 @@ async function askSparedAllies(actor, title, perBaseTier) {
  * Standard. Its limit once a Round where an effect says so (area.anyAddedRound), its price in Adversary Actions where one is
  * named (area.anyAddedAdversaryCost) - refused without them. Asked; declined, nothing spent.
  */
-async function askAnyAddedArea(actor, declared, slots) {
+async function askAnyAddedArea(actor, declared, slots, maneuver = null) {
   const slot = (slots["area.destructiveAdded"] === true) ? "area.destructiveAdded" : "area.anyAdded";
   const destructive = slots["area.destructiveAdded"] === true;
   const round = `${game.combat?.id ?? "none"}:${game.combat?.round ?? 0}`;
   const onceARound = !destructive && (slots["area.anyAddedRound"] === true);
   if (onceARound && (actor.getFlag?.("dbu-ttrpg", "anyAreaRound") === round)) return declared;
-  const cost = destructive ? 0 : Math.max(0, Number(slots["area.anyAddedAdversaryCost"]) || 0);
+  const cost = destructive ? 0 : Math.max(0, applySlot(slots, "area.anyAddedAdversaryCost", 0));
   if (cost) {
     const { actionsLeft } = await import("./combat.mjs");
     if (!actor.system?.adversaryNarrative || (game.combat?.started && (actionsLeft(actor, "counter") < cost))) return declared;
@@ -2541,7 +2541,8 @@ async function askAnyAddedArea(actor, declared, slots) {
     buttons: [{ action: "sphere", label: "Sphere" }, { action: "cone", label: "Cone" }, { action: "line", label: "Line" },
       { action: "no", label: "No" }],
     rejectClose: false
-  }, { slot });
+  // The Maneuver's own is no effect's: no Trait's text to show for it.
+  }, maneuver?.gainsDestructiveArea ? {} : { slot });
   if (!["sphere", "cone", "line"].includes(shape)) return declared;
   if (onceARound) await actor.setFlag("dbu-ttrpg", "anyAreaRound", round);
   if (cost && game.combat?.started) await (await import("./combat.mjs")).spendActions(actor, cost, "counter");
@@ -3639,8 +3640,9 @@ export async function declareAttack(maneuver, foundations, actor, limits = {}) {
     // Power of Movement (2)'s Ki, paid with the attack.
     ...(maneuver.powerOfMovementKi ? { kiSurcharge: maneuver.powerOfMovementKi } : {}),
     // What its chips chose to pay with - the Ki Point Cost's and the Ki Wager's (the user's report, 2026-11-29: left behind here, the
-    // Narrative Stamina on Auto paid the whole of it, whatever the chips said).
-    ...Object.fromEntries(["costPool", "payStamina", "wagerPool"].filter(key => declared[key] !== undefined).map(key => [key, declared[key]]))
+    // Narrative Stamina on Auto paid the whole of it, whatever the chips said). And the Life Points Desperation adds to the wager: left behind,
+    // they counted in it and were paid in Ki.
+    ...Object.fromEntries(["costPool", "payStamina", "wagerPool", "desperationLife"].filter(key => declared[key] !== undefined).map(key => [key, declared[key]]))
   };
   if (!profile) {
     return withGreedCharges(actor, maneuver,
@@ -6759,6 +6761,7 @@ export async function loadManeuvers() {
     makes: String(trait.makes ?? "").trim(),
     magicTrick: Boolean(trait.magicTrick),
     exploitOnLoss: Boolean(trait.exploitOnLoss),
+    gainsDestructiveArea: Boolean(trait.gainsDestructiveArea),
     clashDefenderSaves: [].concat(trait.clashDefenderSaves ?? []),
     // A list however the header wrote it, like `clashDefenderSkills`: one Saving Throw
     // named is a string and two are a list.

@@ -1910,11 +1910,10 @@ async function announceThreshold(actor, before, knockedBy = "", pinpoint = false
     if (theirs) await (await import("./chat.mjs")).focusArcosianSurge(knocker);
     // Whoever answers anybody's knocking through - Wrath of the Dragon's "you or an Ally", Mental Warfare's "by an Attacking
     // Maneuver".
-    const { answerFor } = await import("./chat.mjs");
-    const answering = new Set(["wrath-of-the-dragon", "mental-warfare", "opportunist"]);
+    const { answerFor, triggersFor } = await import("./chat.mjs");
     for (const other of new Map((canvas?.tokens?.placeables ?? []).map(token => [token.actor?.uuid, token.actor])).values()) {
       if (!other || other.system?.defeated || (!theirs && (other.uuid === knocker.uuid))
-        || !Array.from(other.items ?? []).some(item => answering.has(item.flags?.["dbu-ttrpg"]?.sourceId))) continue;
+        || !triggersFor(other, ["opponent-knocked"]).length) continue;
       await answerFor(other, "opponent-knocked", { knockedUuid: actor.uuid, knockerUuid: knocker.uuid });
     }
   }

@@ -16,7 +16,8 @@ function check(what, got, wanted) {
 
 // Unflinching Resilience (2): "This effect does not trigger if the Attacking Maneuver possessed an AoE."
 check("Unflinching Resilience (2): not from an attack with an AoE", [
-  CHAT.includes("  if ((target?.system?.effects?.slots?.[\"unflinching.weapon\"] !== true) || !attacker || (attacker.uuid === target.uuid)) return;\n  if (attackArea(attack)) return;"),
+  // By its Triggered block's Moment: read off the standing Slots, where nothing Triggered ever is, it never did anything (2026-12-25).
+  CHAT.includes("  const answers = target ? triggersFor(target, [\"unflinching-weapon\"]) : [];\n  if (!answers.length || !attacker || (attacker.uuid === target.uuid)) return;\n  if (attackArea(attack)) return;"),
   read("traits", "talents", "unflinching-resilience.dbu").includes("This effect does not trigger if the Attacking Maneuver possessed an AoE.")],
   [true, true]);
 

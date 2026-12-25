@@ -115,6 +115,14 @@ Don't read these from the site yourself; ask an owner for the text or link.
 - **Others:** Teleport (Adventuring Maneuver), Consumed Lifeforce, Unify's full text, Tamagami, a few cut descriptions
   (Battle Yardrat's "Y", All-Out Super Saiyan's "T", Master of Ki's Refined Control "D", 13 Bio-Android Genetic Focus descriptions).
 
+### From the report of 2026-12-25: for the owners (Ivo's Claude)
+
+- **Knockback**: the site has "away from you or the Target Square if this Attacking Maneuver is an AoE"; ours is the text before it. Waits on its words.
+- **Character Collision**: a rule we do not have. Waits on its words.
+- **Natural Armor**: whether its Break Value goes down as its owner is knocked through a Health Threshold (Genetic Survivor's Adaptation Point answers it).
+- **Need for Revenge (1)**: "for the first time in a Combat Encounter" - once a Threshold, or once in the whole Encounter.
+- **Mind Power ~ Ki (4)**: "for any reason" - whether being healed by an Ally out of Defeat counts.
+
 ### Left to the table on purpose
 Each file says so in its comments, with the word "the table's". To list them all:
 `grep -rn "the table's" traits/`. Most are map placement (which Squares, where a token goes) or things the group
@@ -300,6 +308,13 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
+- **2026-12-25 (Ivo's Claude):** the report of 38 errors by Giuliano's Claude (written against 0.3.77), gone through one by one on 0.3.83. Fixed already by then: 1/Encounter
+  defeats escaped, Blessed by Fate (1), Transfiguration's card, Sleeping, a hit for no Damage, Lead Up, Survivor (6), Power Battery, Demon Clansman, and 8 of its 9 texts,
+  Big Life Pool and Lifeless Weapon (3). Fixed now: the rest, and two of the same kind it did not name (`Number(slots["..."])` on a Slot, which is no number: Resilient Foe (6), Spiritual
+  Elite (3)). What to use from now on: `untilNextTurnEnds` (durations.mjs) for a Condition had or not "until the end of your next turn"; `changesWound` and `dodgeOnly`
+  (registry.mjs) for what a block touches; `gainsDestructiveArea` in a Maneuver's file. Held by `tests/table-report.mjs`. Played in the simulator: Slowed, Stress Exhaustion,
+  regains shut, the Z-Warrior on a Wound, a reroll, Desperation, Massive Blow, One-Man Army, Time Reversion, Magic Trick, a followed Option. The others by the harness alone.
+  Not tried in Foundry.
 - **2026-12-25 (Ivo's Claude):** in 0.3.83. Pure Form's Chaos Die played in the simulator. `combatTurnChange` takes a copy of `previous`: Foundry keeps one and writes over it at
   the next change of the Combat, so an Initiative put back there left the new Round never begun. The die is rolled before the other start-of-Round effects.
 - **2026-12-25 (Ivo's Claude):** in 0.3.80 to 0.3.82. The review of the No Damage button, on: a Parry or a Dodge saved after the hit offers what avoiding an attack does

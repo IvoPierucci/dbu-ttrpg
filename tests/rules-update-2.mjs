@@ -370,7 +370,7 @@ check("Weapon Seal: no Integrated Weapon", CHAT.includes("return weapon && !item
     const conditions = { setCondition: async (who, key, count) => { who.system.conditions[key] = count; } };
     const body = ["leavingLedger", "leavingCost", "leaveKept", "putBack", "giveBackLeaving", "unsettleStress", "enteredRecord", "stressTestFailed"].map(name => source(CHAT, name)).join("\n")
       .replace(/await import\("\.\/transformations\.mjs"\)/g, "TF").replace(/await import\("\.\/conditions\.mjs"\)/g, "conditions");
-    const run = new Function("SCOPE", "TF", "conditions", "fromUuidSync", `const LEAVING_OWED = ["paymentOnLeave", "lossOnLeave", "conditionsOnLeave"], GIVEN_BACK = {}, crossingBefore = () => "before", crossingBack = async (actor, was) => { actor.crossedBack = was; };\n${body}\nreturn { unsettleStress, enteredRecord, stressTestFailed };`)(
+    const run = new Function("SCOPE", "TF", "conditions", "fromUuidSync", `const KINDS = {}, clockOff = async () => {}, untilNextTurnEnds = async (actor, key) => conditions.setCondition(actor, key, 1); const LEAVING_OWED = ["paymentOnLeave", "lossOnLeave", "conditionsOnLeave"], GIVEN_BACK = {}, crossingBefore = () => "before", crossingBack = async (actor, was) => { actor.crossedBack = was; };\n${body}\nreturn { unsettleStress, enteredRecord, stressTestFailed };`)(
       "dbu-ttrpg", T, conditions, () => actor);
     const seen = [];
     let done = null;

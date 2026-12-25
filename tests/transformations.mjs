@@ -3475,7 +3475,7 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
      CB.includes("    holdRegains(actor, changes);"),
      CH.includes("const once = attack?.wagerFromDivine && attack?.halfDivineWager && !divine;"),
      UM.includes('if (declaring?.slots?.["attack.halfDivineWager"] === true) declared = { ...declared, halfDivineWager: true };'),
-     CH.includes("charges: Number(attack.energyCharges) || 0 });"),
+     CH.includes("charges: Number(attack.energyCharges) || 0 };"),
      getTrait("born-for-battle").script.includes("gainOneOf(battlebornstrike, battleborndodge, battlebornwound, divinebattleborn);"),
      // Ignited (4)'s two Battle Born paid before the Divine Battle Born is had - all given back if one is not (chat.mjs spendBattleBorn).
      getTrait("super-saiyan-god-ignited-crimson-flame").script.includes("spendBattleBorn(divine-battle-born, 2);")
@@ -4708,7 +4708,7 @@ allow counter.free;`).program.blocks[0].requires;
     [CHR.includes("get stress() { return [STRESS_FLAG, unsettleStress, settleStress]; }"),
      CHR.includes('settles: { kind: "stress", messageId: outcome.id }, against: { tn: Number(requirement) || 0 } });'),
      (CHR.match(/markStressCheck\(rollMessage,/g) ?? []).length, CHR.includes("return record(card, true, done);") && CHR.includes("return { card, done: { was, leftIds, preludes, cost, cameIds: usedNow.filter(id => !usedBefore.includes(id)), leftStates:"),
-     CHR.includes('if (made.done.success) {') && CHR.includes("if (!made.done.wasExhausted) await (await import(\"./conditions.mjs\")).setCondition(actor, \"stress-exhaustion\", 0);"),
+     CHR.includes('if (made.done.success) {') && CHR.includes("if (!made.done.wasExhausted) {\n    await (await import(\"./conditions.mjs\")).setCondition(actor, \"stress-exhaustion\", 0);\n    await clockOff("),
      CHR.includes("done: { success, rolled: total, ...kept, wasExhausted, lifted: made.done?.lifted ?? 0 }")],
     [true, true, 3, true, true, true]);
 }

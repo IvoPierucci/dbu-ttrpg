@@ -2241,9 +2241,9 @@ export async function leftTransformation(actor, item, { into = null, intoTier = 
     await actor.update({ "system.ki.value": Number(actor.system.ki?.max) || 0 });
   }
   if (level("exhausting") && !higher && !higherStageOf(into, item, items)) {
-    const { setCondition } = await import("./conditions.mjs");
-    await setCondition(actor, "stress-exhaustion", 1);
-    await setCondition(actor, "impediment", 1);
+    const { untilNextTurnEnds } = await import("./durations.mjs");
+    await untilNextTurnEnds(actor, "stress-exhaustion", "Exhausting");
+    await untilNextTurnEnds(actor, "impediment", "Exhausting");
   }
   // Power and Payment: "After leaving this Transformation, gain the Drained Combat Condition and reduce your Life Points by 1/4 (rounded up)
   // of your Maximum Life Points" - owed by its Burst Limit (`paymentOnLeave`).
@@ -3821,8 +3821,8 @@ export function registerAspectHooks() {
     if ((userId !== game.user.id) || !foundry.utils.getProperty(changes, "flags.dbu-ttrpg.tailLost")) return;
     const tailed = transformationsInUse(actor).filter(item => aspectsOf(item, actor.items).some(aspect => aspect.id === "blutz-wave"));
     if (!tailed.length) return;
-    const { setCondition } = await import("./conditions.mjs");
-    await setCondition(actor, "stress-exhaustion", 1);
+    const { untilNextTurnEnds } = await import("./durations.mjs");
+    await untilNextTurnEnds(actor, "stress-exhaustion", "Blutz Wave");
     await leaveTransformations(actor, tailed.map(item => item.id));
     ui.notifications.info(`${actor.name}: the tail lost - ${tailed.map(item => item.name).join(", ")} left (Blutz Wave), Stress Exhaustion.`);
   });

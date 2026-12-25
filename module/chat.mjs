@@ -18,14 +18,14 @@ import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelPar
   woundResourceStacks, woundResources } from "./duel.mjs";
 import { featureDef } from "./technique.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
-import { answersEntering, automaticIds, burstLimitBlock, chosenAsItHappens, dodgeOnly, momentOf, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
+import { answersEntering, automaticIds, burstLimitBlock, changesWound, chosenAsItHappens, dodgeOnly, momentOf, qualitiesSuffered, reactiveFor, transformationOwnerOf, usesLeft } from "./effects/registry.mjs";
 import { bondOf, evaluate as evaluateCondition, partnerOf as partnerOfSync, suffers } from "./effects/conditions.mjs";
 import { permits } from "./effects/interpreter.mjs";
 import { actionsLeft, actionsWithin, convertActions, convertibleActions, frozenBy, frozenTurnOf, refundActions, spendActions, strikeLightning, weatherToRoll }
   from "./combat.mjs";
 import { activeBuddy, activeBuddies, apparelQualitiesInEffect, buddyAttribute, buddyHeader, craftedReading, damageWeapon, soarElsewhere, weaponAttack,
   recordedLabel, weaponHit, wieldedWeapons } from "./gear.mjs";
-import { EDGES, KINDS, endedBy, lasting } from "./durations.mjs";
+import { EDGES, KINDS, clockOff, endedBy, lasting, untilNextTurnEnds } from "./durations.mjs";
 import { actorsIn, applyZone, mayApplyZone, middleSquare, openZone, pickSquare, sphereSquares, squaresFrom, tokenSquares, zonesOpen, magnitudeStep } from "./zones.mjs";
 import { adjacent, areAllies, areOpponents, masterOf, minionsOf, opponentsOnScene, withinSquares } from "./allies.mjs";
 import { belowInjured, optionalRule, overkills } from "./optional-rules.mjs";
@@ -2013,14 +2013,16 @@ async function clashWon(message) {
  * update, checklist 2026-12-18). The Weapon it was made with; its button Automatic, done; Triggered, asked.
  */
 async function unflinchingWeapon(message, attack, attacker, target) {
-  if ((target?.system?.effects?.slots?.["unflinching.weapon"] !== true) || !attacker || (attacker.uuid === target.uuid)) return;
+  // Its Triggered block, by its Moment: what a Triggered effect allows is never among the standing Slots.
+  const answers = target ? triggersFor(target, ["unflinching-weapon"]) : [];
+  if (!answers.length || !attacker || (attacker.uuid === target.uuid)) return;
   if (attackArea(attack)) return;
   const weapon = attack?.weapon;
   if (!weapon || weapon.unarmed || (weapon.weaponType !== "physical") || !weapon.itemId) return;
   const item = attacker.items?.get(weapon.itemId);
   const soak = Math.max(0, Number(target.system.soakValue) || 0);
   if (!item || !soak) return;
-  const automatic = triggersFor(target, ["unflinching-weapon"]).some(entry => automaticIds(target).has(entry.blockId));
+  const automatic = answers.some(entry => automaticIds(target).has(entry.blockId));
   if (!automatic && ((await askPlayerChoice(target, `${target.name}: Unflinching Resilience`,
     [{ value: "yes", label: `${item.name} loses ${soak} Life Points` }, { value: "no", label: "No" }])) !== "yes")) return;
   const said = await damageWeapon(attacker, item, soak, getTrait);
@@ -9484,10 +9486,19 @@ export async function rerollBaseDie(actor, side, { forced = false, label = "Karm
       total += rules.onCritical;
       lines.push(onCriticalLine(rules.onCritical));
     }
+    if (rules.onCriticalAnswered) {
+      total += rules.onCriticalAnswered;
+      lines.push(criticalMoreLine(rules.onCriticalAnswered));
+    }
   }
 
   // Floored like every finished roll: a Botch takes what it takes, never past zero.
   return { total: Math.max(0, total), outcome, lines, natural, beforeOutcome };
+}
+
+/** What answered a Critical Result adds to it (Celestial Potential's), as a row - gone with it, as onCriticalLine's, and back with another. */
+function criticalMoreLine(value) {
+  return fromOutcome(partLine({ label: "Critical, more", value }));
 }
 
 /** What a Critical Result brings besides its dice, as a row - gone with the Critical Result where the Base Die is replaced. */
@@ -9532,6 +9543,10 @@ async function shiftNatural(actor, side, moved, label) {
   if ((now === "critical") && rules.onCritical) {
     total += rules.onCritical;
     lines.push(onCriticalLine(rules.onCritical));
+  }
+  if ((now === "critical") && rules.onCriticalAnswered) {
+    total += rules.onCriticalAnswered;
+    lines.push(criticalMoreLine(rules.onCriticalAnswered));
   }
   return { total: Math.max(0, total), outcome: now, lines, natural, beforeOutcome };
 }
@@ -9647,6 +9662,8 @@ async function applyAfterTheFact(actor, side, { slots, queue }) {
     const roll = new Roll(granted.formula);
     await roll.evaluate();
     total += roll.total;
+    // No part of the Base Die's outcome: still there where that die is replaced afterwards.
+    if (Number.isFinite(Number(beforeOutcome))) beforeOutcome = Number(beforeOutcome) + roll.total;
     // Named by whatever granted it rather than lumped under "Karma": the Karmic Effect
     // that did it is the only thing worth knowing about a die that arrived late.
     lines.push(diceLine(roll, granted.source || "Karma"));
@@ -9656,6 +9673,7 @@ async function applyAfterTheFact(actor, side, { slots, queue }) {
   if (settled !== total) {
     // Named where what changed it says so - Tai Chi Master's Might for yours.
     lines.push(partLine({ label: slots["roll.total"]?.label || "Karma", value: settled - total }));
+    if (Number.isFinite(Number(beforeOutcome))) beforeOutcome = Number(beforeOutcome) + settled - total;
   }
 
   if (slots["clash.succeed"] === true) {
@@ -10465,7 +10483,7 @@ export function opponentTurnWatchers(actor, others) {
     && triggersFor(other, ["opponent-start-of-turn"]).length).map(other => other.uuid);
 }
 
-function triggersFor(actor, moments) {
+export function triggersFor(actor, moments) {
   if (!actor || !moments.length) return [];
 
   return reactiveFor(actor).filter(entry =>
@@ -15170,11 +15188,12 @@ function diceTermCount(formula) {
  * Energy Charges are worth, the Critical Extra Dice. They were rolled together, but
  * "where did this die come from" is the question a player actually asks of them.
  *
- * The Base Die is `roll.dice[0]`: the formula is built with it first for exactly this
+ * The Base Die is `roll.dice[0]`, where it was rolled: the formula is built with it first for exactly this
  * reason, and the groups follow it in the order they were joined.
  */
 function rolledDice(roll, { rolled, natural, forcedNatural }, groups = [], criticalTerms = []) {
-  const [base, ...extras] = roll.dice ?? [];
+  // Stated, the Base Die is not among the dice at all: the first of them is an Extra Die already.
+  const [base, ...extras] = (forcedNatural === null) ? (roll.dice ?? []) : [null, ...(roll.dice ?? [])];
   const rows = [baseDieLine(base?.expression ?? DBUCharacterData.BASE_DIE,
     { rolled, natural, forcedNatural })];
 
@@ -15698,7 +15717,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     criticalTerms = extra.dice;
     if (turned) {
       total += turned;
-      lines.push(partLine({ label: "Critical, more", value: turned }));
+      lines.push(criticalMoreLine(turned));
     }
     if (onCritical) {
       total += onCritical;
@@ -15719,7 +15738,7 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
       outcome = "critical";
       if (turned) {
         total += turned;
-        lines.push(partLine({ label: "Critical, more", value: turned }));
+        lines.push(criticalMoreLine(turned));
       }
       if (onCritical) {
         total += onCritical;
@@ -15787,17 +15806,20 @@ export async function rollSide(actor, modifiers, { extraDice = "", criticalDice,
     // Karmic Chance replaces the Base Die and re-reads the result from scratch, so it
     // needs the total without the old die's consequences already baked in.
     //
-    // With the Skill's own move to the Natural Result in it, where there was one, because
-    // Karmic Chance moves the new die the same way and takes the old one out whole.
+    // With every move of the Natural Result in it, because the old Natural Result comes out
+    // whole, moves and all, and the new die is moved the same way.
     // The additional Base Die is no part of what is replaced: its own move and its own Critical Extra Dice are in it.
-    beforeOutcome: roll.total + (naturalAdd ? naturalShift : 0) + ((againRolled === null) ? 0 : againNatural - againRolled) + againDice,
+    beforeOutcome: roll.total + (natural - rolled) + ((againRolled === null) ? 0 : againNatural - againRolled) + againDice,
     // What this particular roll does that the character's own sheet does not say, kept
     // with it because Karmic Chance replaces the Base Die and settles the outcome again
     // from scratch. Read off the sheet alone, that second reading loses whatever the
     // Profile brought - a Cutting attack rerolled into a 9 stopped being a Botch, which
     // is the one thing Cutting says it always is.
-    rules: { minimumNatural, criticalTarget: aimed, botchUnlessCritical, naturalAdd, askedFor,
-             ...(onCritical ? { onCritical } : {}), ...(againCritical ? { againCritical: true } : {}),
+    rules: { minimumNatural, criticalTarget: aimed, botchUnlessCritical, askedFor,
+             // Everything that moves the Natural Result moves the new die's too, as it does an additional Base Die's.
+             naturalAdd: (Number(naturalAdd) || 0) + (Number(ownNatural) || 0) + (Number(baseDie?.add) || 0),
+             ...(onCritical ? { onCritical } : {}),
+             ...(((outcome === "critical") && turned) ? { onCriticalAnswered: turned } : {}), ...(againCritical ? { againCritical: true } : {}),
              // The range this roll was measured against, so Karmic Chance rolls the
              // replacement under it rather than under whichever one it guesses at.
              botchRange: botchRangeFor(actor, true) },
@@ -25389,7 +25411,7 @@ const SUMMON_FLAG = "weatherSummon";
 
 /** The Battle Weathers, by their files. */
 function battleWeathers() {
-  return traitsOfKind("battlefield").filter(trait => trait.weather === true)
+  return traitsOfKind("battlefields").filter(trait => trait.weather === true)
     .map(trait => ({ id: trait.id, name: trait.name }));
 }
 
@@ -38736,6 +38758,7 @@ export function declarationMomentPreview(actor, context, { answers = {}, glassFo
   const forStacks = slotForStacks(slots, "stackCharges");
   const stacked = forStacks ? Math.min(forStacks.count, Number(actor.system.resources?.[forStacks.name]?.stacks) || 0, Math.max(1, Number(answers.stackCharges) || 0)) : 0;
   out.charges = Math.max(0, Number(slots["attack.energyCharges"]?.add) || 0) + bio + born + counters + stacked + (glassForced ? 1 : 0);
+  if (slots["area.size"]) out.areaSlots = { "area.size": slots["area.size"] };
   if (slots["attack.determined"] === true) Object.assign(out, { autoHit: true, determinedNow: true });
   if (slots["attack.divineWound"] === true) out.divineWound = true;
   // Blue Flame of Power (4): half the Divine Ki Points wagered on its Wound Roll, this attack alone (halfWagerParts).
@@ -40941,9 +40964,8 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
   const armedHit = Boolean(attack.weapon && !attack.weapon.unarmed);
   // Ferocious Assault (2): whether it was made through the Basic Attack Maneuver, and whom it hit.
   const basicAttack = throughBasicAttack(attack);
-  await offerTriggers(attacker, "hit-opponent", { armed: armedHit, basicAttack, struck: struck.map(entry => entry.uuid) });
-  const { fireMoment } = await import("./effects/moments-runtime.mjs");
-  const answered = await fireMoment(attacker, "hit-opponent", { maneuver: { id: attack.maneuverId }, hits: struck.length,
+  // The one account of it, for what is asked and what answers: asked with less, what needs an area or a Foundation was never offered.
+  const told = { maneuver: { id: attack.maneuverId }, hits: struck.length,
     armed: armedHit, basicAttack,
     area: Boolean(attackArea(attack)), oblivious: struck.some(({ own }) => own.oblivious),
     // Glass Shards (1): of the Glass Profile, and whom it hit.
@@ -40953,7 +40975,10 @@ async function answerHitNow(message, attack, attacker, struck, script, answer) {
     // Parasitic Biology (3): the Revenge Points spent on it.
     revengeSpent: Number(attack.revengeSpentDone) || 0,
     // Blue Flame of Power (3): its Energy Charges (chargesAtLeast).
-    charges: Number(attack.energyCharges) || 0 });
+    charges: Number(attack.energyCharges) || 0 };
+  await offerTriggers(attacker, "hit-opponent", told);
+  const { fireMoment } = await import("./effects/moments-runtime.mjs");
+  const answered = await fireMoment(attacker, "hit-opponent", told);
   // Variable Champion (2): the other kind of attack, out of sequence - on this card.
   offerVariableChampion(message, attacker, armedHit);
   answer.pressure = answered?.slots?.["wound.pressure"] === true;
@@ -41241,6 +41266,10 @@ async function woundStage(message, attack, { missed = false } = {}) {
   // what answers the Wound Roll itself is.
   const triggers = relevantTriggers(attacker, message, "hit").filter(entry => anyoneHit(attack)
     || (String(entry.program?.blocks?.[0]?.moment ?? "").split(/[(/]/)[0] !== "hit"));
+  // "When making any Combat Roll": a Wound Roll is one too - none for a Wound recorded when it hit, which is not rolled.
+  if (!Number.isFinite(attack.fixedWound)) {
+    triggers.push(...triggersFor(attacker, ["combat-roll"]).filter(entry => changesWound(entry.program?.blocks?.[0]) && requiresMet(attacker, entry, { roll: true, attackingManeuver: true })));
+  }
   const category = DAMAGE_CATEGORIES[resolveDamageCategory(attack.damageCategory, attack.damageCategoryShift ?? 0)]?.label ?? "";
   let windowElement = null;
   const ready = await prepareRoll(attacker, triggers, `Wound Roll - ${attacker.name} · ${attack.maneuverName ?? ""}`,
@@ -41455,7 +41484,7 @@ function thresholdsBelow(actor) {
  * their pool. What they give, for the Empower to add to its own and say on its note: `{ total, said }`.
  */
 export async function empowerAlliesLend(actor, target) {
-  const most = Math.max(0, Math.floor(Number(actor?.system?.effects?.slots?.["empower.allies"]) || 0));
+  const most = Math.max(0, applySlot(actor?.system?.effects?.slots, "empower.allies", 0));
   if (!most || !target) return { total: 0, said: "" };
   const round = `${game.combat?.id ?? "none"}-${game.combat?.round ?? 0}`;
   if (actor.getFlag?.(SCOPE, "empowerAlliesRound") === round) return { total: 0, said: "" };
@@ -47981,8 +48010,7 @@ async function giveBackLeaving(actor, cost, { owed = true, except = [] } = {}) {
  * that fails into it was on (Golden Beast (1), `failsInto: original`). What was left, by name.
  */
 async function stressTestFailed(actor, failed = null, kept = null) {
-  const { setCondition } = await import("./conditions.mjs");
-  await setCondition(actor, "stress-exhaustion", 1);
+  await untilNextTurnEnds(actor, "stress-exhaustion", "Stress Test");
   const T = await import("./transformations.mjs");
   const into = (each => each && (T.kindOf(T.fileOf(each)) === "evolved") && (String(T.fileOf(each)?.failsInto ?? "") === "original"));
   const falling = [failed, ...T.transformationsInUse(actor)].find(into);
@@ -48044,7 +48072,10 @@ async function unsettleStress(made) {
     await giveBackLeaving(actor, gone?.cost, { except: came.map(id => actor.items.get(id)?.system?.transformationId) });
     return giveBackLeaving(actor, made.done.cost);
   }
-  if (!made.done.wasExhausted) await (await import("./conditions.mjs")).setCondition(actor, "stress-exhaustion", 0);
+  if (!made.done.wasExhausted) {
+    await (await import("./conditions.mjs")).setCondition(actor, "stress-exhaustion", 0);
+    await clockOff(actor, KINDS.CONDITION, ["stress-exhaustion"]);
+  }
   await putBack(actor, made.done.leftIds ?? [], { states: made.done.leftStates ?? [], preludes: made.done.preludes ?? [] });
   // Nor what leaving them cost (Exhausting's Impediment, Completion of Ultra Instinct's Life and Ki Points, Power and Payment).
   if ((made.done.leftIds ?? []).length) await giveBackLeaving(actor, made.done.cost);
@@ -48153,8 +48184,7 @@ export async function kiEmptied(actor) {
     { text: "With 0 Ki Points you leave any Transformation you are in and suffer from Stress Exhaustion until the end of your next turn - after "
       + "the Maneuver that did it is concluded." });
   if (answer !== "leave") return;
-  const { setCondition } = await import("./conditions.mjs");
-  await setCondition(actor, "stress-exhaustion", 1);
+  await untilNextTurnEnds(actor, "stress-exhaustion", "0 Ki Points");
   await T.leaveTransformations(actor, using.map(item => item.id));
 }
 
@@ -48421,9 +48451,11 @@ async function surgeTaken(actor, kind, { source, dicePerBaseTier, lifeMultiplier
     if (game.combat?.started) await requestActorUpdate(actor, { [`flags.${SCOPE}.healingSurgeRound`]: roundKey() });
     // "If you would use a Healing Surge" - what answers it is the player's, asked in a window first: Blood of the
     // Warrior's Surgency doubled for it.
-    await offerTriggers(actor, "healing-surge");
+    // Whether it is the Surge Maneuver's (`bySurgeManeuver`), as the Ki Surge says it.
+    const surgeContext = { surgeManeuver: viaManeuver === "surge" };
+    await offerTriggers(actor, "healing-surge", surgeContext);
     const { fireMoment } = await import("./effects/moments-runtime.mjs");
-    const answered = await fireMoment(actor, "healing-surge", {}, { quiet: true });
+    const answered = await fireMoment(actor, "healing-surge", surgeContext, { quiet: true });
     if (answered?.slots?.surgency) surgency = applySlot(answered.slots, "surgency", surgency);
 
     // Will of Nine Lives (2): on your turn - an Active Integrated Majin-Dama put aside till the start of your next, your Surgency once more.
@@ -49552,7 +49584,8 @@ function renderAttack(message, html) {
       container.append(readyRow(() => changeAttacker(message, attacker)));
     }
     // Planet Burst (a Villainous Maneuver), answered by no Duel (the user's): nothing rolled - the planet destroyed, no Damage.
-    if (attack.planetBurst && attacker?.isOwner && !attack.duel) {
+    // Not where one of them has answered with it: their answer is carried out once every side is ready, the attacker among them.
+    if (attack.planetBurst && attacker?.isOwner && !attack.duel && !(attack.pending ?? []).some(entry => getManeuver(entry.answer?.counter)?.duel)) {
       const gone = document.createElement("button");
       gone.type = "button";
       gone.className = "dbu-clash-button";
@@ -50614,9 +50647,10 @@ function lowerThresholdStrike(attacker, attack) {
   return [{ label: "Violent Monster (a lower Health Threshold)", value: add }];
 }
 
-// Controlled Monster (4)'s question: every Opponent in the Combat Encounter below the Bruised Health Threshold.
+// Controlled Monster (4)'s question: every Opponent in the Combat Encounter below the Bruised Health Threshold - not themselves, which
+// areOpponents takes for one (two tokens of one unlinked character may be).
 useTransformationQuestion("opponentsBelowBruised", actor => {
-  const others = (game.combat?.combatants ?? []).map(combatant => combatant.actor).filter(other => other && !other.system?.defeated && areOpponents(other, actor));
+  const others = (game.combat?.combatants ?? []).map(combatant => combatant.actor).filter(other => other && (other.uuid !== actor.uuid) && !other.system?.defeated && areOpponents(other, actor));
   return others.length > 0 && others.every(other => ["bruised", "injured", "critical"].includes(other.system?.threshold?.key ?? "healthy"));
 });
 

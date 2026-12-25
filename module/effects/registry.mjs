@@ -1151,6 +1151,8 @@ export const WINDOW_MOMENTS = Object.freeze(["power", "declare-maneuver", "botch
  * over an Out-of-Sequence Maneuver (`outOfSequence`) - Born for Battle's Ki Surge, offered on the Threshold's card.
  */
 export function chosenAsItHappens(block) {
+  // At a Counter Action's price: paid as it is ticked, so answering by itself it was had for nothing.
+  if ((block?.mode === "triggered") && (Number(block?.budget?.counter) || 0)) return true;
   // `toggle`: a window's, with the button all the same (the user's: Heroic Style's, Calculating Style's).
   if (block?.modifiers?.toggle) return false;
   return WINDOW_MOMENTS.includes(momentOf(block)) || Boolean(block?.modifiers?.outOfSequence)
@@ -1199,15 +1201,26 @@ export function answersEntering(actor, entry, entered) {
     || keptThrough(actor, source, entry?.program?.blocks?.[0]?.modifiers?.effect).some(id => entered.includes(id));
 }
 
-/** Whether all a block does is change Dodge Rolls. */
-export function dodgeOnly(block) {
+/** The Slots a block writes, allows or forbids, whatever `if` they are under. */
+function slotsWritten(block) {
   const slots = [];
   const read = list => { for (const s of list ?? []) {
     if (s.type === "if") { read(s.then); read(s.else); }
     else slots.push((s.type === "assign") ? String(s.slot) : (s.type === "forbid") ? String(s.what) : "");
   } };
   read(block?.statements);
+  return slots;
+}
+
+/** Whether all a block does is change Dodge Rolls. */
+export function dodgeOnly(block) {
+  const slots = slotsWritten(block);
   return slots.length > 0 && slots.every(slot => /^dodge(\.|$)/.test(slot));
+}
+
+/** Whether what a block answers "when making any Combat Roll" with is anything to a Wound Roll: its Base Die, every Combat Roll's or its own. */
+export function changesWound(block) {
+  return slotsWritten(block).some(slot => /^(baseDie|combatRolls|wound|adaptationSpend\.roll)(\.|$)/.test(slot));
 }
 
 /** A block's moment, without its parameter. */

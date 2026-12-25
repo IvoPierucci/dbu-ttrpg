@@ -5,8 +5,12 @@ actionCost: 1
 kiCost: 0
 attacking: true
 requiresTarget: true
+profile: any
 usageLimit: 1/round
-# KP Cost: 5(T) over its Profile's - the table's to add as it is declared.
+# KP Cost: 5(T) over its Profile's.
+kiCostPerTier: 5
+# "That Attacking Maneuver gains a Destructive AoE of your choice" - its shape asked as it is declared (maneuvers.mjs askBoughtAreas).
+gainsDestructiveArea: true
 # Opened while its Awakening applies (allow maneuver.<id>); a Special Maneuver, not a Villainous one - those every Adversary has.
 special: true
 source: Core Rule
@@ -23,8 +27,4 @@ text: >
 ---
 
 # Exploitable: whoever may Exploit it, and that a Damage taken from it makes it fail - the table's, as every Exploit is called.
-# An Attacking Maneuver of any Profile with a Destructive AoE of your choice (asked as it is declared); the Squares it covers Desolated
-# for 2 Combat Rounds afterwards: the table's (traits/qualities/desolated.dbu says what it does).
-[automatic/declare-maneuver]
-requires using("massive-blow");
-allow area.destructiveAdded;
+# The Squares it covers Desolated for 2 Combat Rounds afterwards: the table's (traits/qualities/desolated.dbu says what it does).

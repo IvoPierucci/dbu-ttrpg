@@ -36,7 +36,7 @@ import { registerRaceTraitHooks, resetRaceTraits } from "./race-traits.mjs";
 import { getTrait, loadTraits } from "./effects/traits.mjs";
 import { shapesFavored } from "./favored.mjs";
 import { payKiWithStamina } from "./adversary.mjs";
-import { registerCombatHooks, registerBreathHooks, registerDefeatHooks, registerWornBreathHooks, registerRacialLifeHooks }
+import { holdRegains, registerCombatHooks, registerBreathHooks, registerDefeatHooks, registerWornBreathHooks, registerRacialLifeHooks }
   from "./combat.mjs";
 import { registerConditionHooks } from "./conditions.mjs";
 import { registerPowerLossHooks } from "./durations.mjs";
@@ -237,8 +237,11 @@ Hooks.once("init", () => {
 
 // Recovering above a Health Threshold clears the Steadfast Check recorded there, so
 // that dropping back down calls for a fresh one rather than reusing the old result.
-Hooks.on("preUpdateActor", (actor, changes) => {
+Hooks.on("preUpdateActor", (actor, changes, options) => {
   if (!isCharacter(actor)) return;
+  // What may not be regained is not: held here first, this hook running before the one that holds it (combat.mjs) - the Checks above were
+  // cleared for Life Points that never rose.
+  if (!options.dbuForceUp && !options.dbuRegainAnyway) holdRegains(actor, changes);
 
   const life = foundry.utils.getProperty(changes, "system.life.value");
   if (life === undefined) return;

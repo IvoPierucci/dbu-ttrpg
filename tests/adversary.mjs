@@ -377,7 +377,7 @@ const ADV = await import(modUrl("adversary.mjs"));
      MANS.includes("const apart = (maneuver?.godManeuver || maneuver?.wagerPool) ? Math.min(cost, Math.max(0, Number(maneuver.wagerApart) || 0)) : 0;"),
      USE.includes('else if (wagered && ["ki", "ns"].includes(declared?.wagerPool) && (declared.wagerPool !== (maneuver.costPool || "ki"))) {'),
      // The attack's declaration carries the chips' answers on (the user's report: left behind, the Stamina on Auto paid it all).
-     MANS.includes('...Object.fromEntries(["costPool", "payStamina", "wagerPool"].filter(key => declared[key] !== undefined).map(key => [key, declared[key]]))')],
+     MANS.includes('...Object.fromEntries(["costPool", "payStamina", "wagerPool", "desperationLife"].filter(key => declared[key] !== undefined).map(key => [key, declared[key]]))')],
     [["ki", "ns"], true, true, true, true, true]);
 }
 

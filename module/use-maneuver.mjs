@@ -2054,6 +2054,12 @@ function provisionalDeclared(maneuver) {
   return { profile, foundation, advantages, kiWager: 0 };
 }
 
+/** Whether a Counter Maneuver's own script finds the Maneuver it answers, rather than being played from the card of an attack aimed at you. */
+function answersAnyManeuver(actor, maneuver) {
+  const script = actor?.items?.get(maneuver?.itemId ?? "")?.system?.script || getTrait(maneuver?.id ?? "")?.script || "";
+  return /\btimeReversion\s*\(/.test(String(script));
+}
+
 function defaultTechnique(actor) {
   const techniques = signatureTechniquesOf(actor);
   if (!techniques.length) {
@@ -2061,6 +2067,10 @@ function defaultTechnique(actor) {
     return null;
   }
   const usable = technique => !whyNotTechnique(actor, technique) && (maneuverUsesLeft(actor, technique) > 0);
+  // One charged: that one, the only one that goes through the Maneuver till it is thrown.
+  const charged = actor.system.charging?.maneuverId;
+  const held = charged ? techniques.find(technique => technique.itemId === charged) : null;
+  if (held) return held;
   const last = actor.getFlag?.("dbu-ttrpg", "lastTechnique") ?? "";
   const found = techniques.find(technique => (technique.itemId === last) && usable(technique)) ?? techniques.find(usable) ?? null;
   if (!found) ui.notifications.warn(`${actor.name}: no Signature Technique can be used now.`);
@@ -3595,6 +3605,7 @@ function makeDefinition(item) {
     adversaryActionCost: item.system.adversaryActionCost,
     magicTrick: item.system.magicTrick,
     exploitOnLoss: item.system.exploitOnLoss,
+    gainsDestructiveArea: Boolean(item.system.gainsDestructiveArea),
     clashSaves: [...(item.system.clashSaves ?? [])],
     clashDefenderSaves: [...(item.system.clashDefenderSaves ?? [])],
     moveSkill: item.system.moveSkill,
@@ -6371,15 +6382,22 @@ export async function rehearseDeclaration(actor, maneuver, draft, state, target,
         favoredProfile: M.favoredElement(actor, declared.profile), profiles: profilesOf(maneuver, declared), advantages, ...(glass ? { glass: true } : {}),
         ...(declared.earthlingCharge ? { chargedBy: declared.earthlingCharge } : {}),
         ...(declared.glassForced ? { glassForced: true } : {}) }, { answers: state.answers ?? {}, glassForced: Boolean(declared.glassForced) });
-      const { charges: momentCharges = 0, ...onIt } = answered;
+      const { charges: momentCharges = 0, areaSlots = null, ...onIt } = answered;
       collected += momentCharges;
-      declared = { ...declared, ...onIt };
+      declared = profileAreaGrown({ ...declared, ...onIt }, areaSlots, profilesOf(maneuver, declared));
     }
   }
   catch (err) {
     console.warn("DBU TTRPG | the attack window's Strike and Wound, its effects", err);
   }
   return { maneuver, declared, collected };
+}
+
+/** "Increase the Magnitude of any AoE you gain through the effects of a Profile" (`area.size`): where one of its Profiles gives it one. */
+export function profileAreaGrown(declared, slots, profiles) {
+  const steps = Math.max(0, applySlot(slots, "area.size", 0));
+  if (!steps || !(profiles ?? []).some(id => PROFILES[id]?.area)) return declared;
+  return { ...declared, boughtMagnitude: (Number(declared.boughtMagnitude) || 0) + steps };
 }
 
 /**
@@ -6452,6 +6470,7 @@ export async function declarationTaken(actor, maneuver, targetActor, declared, {
   if (declared) {
     const momentCategory = (await import("./chat.mjs")).momentCategoryOf(declaring?.slots);
     if (momentCategory) declared = { ...declared, momentCategory };
+    declared = profileAreaGrown(declared, declaring?.slots, profilesOf(maneuver, declared));
   }
   // Crimson Sacrifice (5): dice on its Strike and Wound, and Wound, for this attack alone.
   if (declared && maneuver.attacking) {
@@ -6559,8 +6578,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     return false;
   }
   // A Counter Unique Ability answers an attack aimed at you - the Afterimage Technique - so it is played from
-  // that attack's Respond, never from the sheet or the hotbar.
-  if ((maneuver.type === "counter") && (maneuver.tags ?? []).includes("uniqueAbility")) {
+  // that attack's Respond, never from the sheet or the hotbar. But one that answers another's Maneuver, whoever that is aimed at: from the
+  // sheet, it finds the one waiting to be answered itself (Time Reversion).
+  if ((maneuver.type === "counter") && (maneuver.tags ?? []).includes("uniqueAbility") && !answersAnyManeuver(actor, maneuver)) {
     ui.notifications.warn(`${maneuver.name} is a Counter Maneuver: use Declare Defense on the card of the attack aimed at you.`);
     return false;
   }
@@ -8016,6 +8036,9 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     // of the three open a Clash and the third does not - the answer decides what the rest
     // of this function does, so it cannot wait until after it.
     if (maneuver.magicTrick) {
+      // Two of its three effects are at a Character, so the one targeted - the Maneuver itself asks for none, moving yourself needing none.
+      const aimed = targetActor ?? (targetUuid ? fromUuidSync(targetUuid) : null) ?? game.user.targets.first()?.actor ?? null;
+      targetActor = (aimed && (aimed.uuid !== actor.uuid)) ? aimed : null;
       trick = await askMagicTrick(actor, maneuver, targetActor);
       if (!trick) return false;
       // Whimsical Magic (8): every Opponent not at Long Range - its Encounter spent.
@@ -10243,6 +10266,7 @@ export function maneuverItemFrom(definition) {
       adversaryActionCost: Number(definition.adversaryActionCost) || 0,
       magicTrick: Boolean(definition.magicTrick),
       exploitOnLoss: Boolean(definition.exploitOnLoss),
+      gainsDestructiveArea: Boolean(definition.gainsDestructiveArea),
       clashSaves: [].concat(definition.clashSaves ?? []),
       clashDefenderSaves: [].concat(definition.clashDefenderSaves ?? []),
       moveSkill: definition.moveSkill ?? "",

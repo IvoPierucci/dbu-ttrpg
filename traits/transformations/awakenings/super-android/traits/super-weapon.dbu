@@ -29,7 +29,7 @@ if (!belowThreshold("bruised")) {
 
 # (2) Ki Points below 1/4 of the Maximum: Surgency 2(T).
 [passive, effect 2]
-if (ki.value < ki.max / 4) {
+if (kiBelowQuarter) {
     surgency += 2(T);
 }
 

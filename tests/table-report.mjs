@@ -1,0 +1,157 @@
+// The errors found by playing fights with this system's own code outside Foundry (the owners' report, 2026-12-25): what each one was, held here so
+// that none comes back. What an area's own harness already looks at is there; this is the rest.
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+
+const ROOT = process.argv[2];
+const APP = (process.env.FOUNDRY_APP || String.raw`C:\Program Files\Foundry Virtual Tabletop\resources\app`);
+const appUrl = p => pathToFileURL(path.join(APP, p)).href;
+const modUrl = p => pathToFileURL(path.join(ROOT, "module", p)).href;
+const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
+const CHAT = read("module", "chat.mjs"), USE = read("module", "use-maneuver.mjs"), MAN = read("module", "maneuvers.mjs"), COMBAT = read("module", "combat.mjs");
+
+globalThis.CONST = {};
+globalThis.foundry = {};
+await import(appUrl("common/primitives/_module.mjs"));
+globalThis.foundry.utils = { ...await import(appUrl("common/utils/_module.mjs")) };
+globalThis.foundry.data = { ...await import(appUrl("common/data/_module.mjs")) };
+globalThis.foundry.data.operators = { ForcedReplacement: { create: value => value } };
+globalThis.foundry.abstract = { DataModel: class {}, TypeDataModel: class {} };
+globalThis.ui = { notifications: { warn: () => {}, error: () => {}, info: () => {} } };
+globalThis.game = { combat: null, user: {} };
+globalThis.Handlebars = { escapeExpression: each => String(each) };
+
+let failed = 0;
+function check(what, got, wanted) {
+  const same = JSON.stringify(got) === JSON.stringify(wanted);
+  if (!same) failed++;
+  console.log(`${same ? "ok   " : "FAIL "} ${what}${same ? "" : `\n        expected ${JSON.stringify(wanted)}\n        got      ${JSON.stringify(got)}`}`);
+}
+/** A function of chat.mjs, its own text. */
+const source = name => {
+  const at = CHAT.search(new RegExp(`^(export )?(async )?function ${name}\\(`, "m"));
+  return CHAT.slice(at, CHAT.indexOf("\n}\n", at) + 3).replace(/^export /, "");
+};
+
+const { parseScript, compile } = await import(modUrl("effects/parser.mjs"));
+const blocks = (...parts) => {
+  const text = read("traits", ...parts);
+  return compile(text.slice(text.indexOf("\n---") + 4)).program.blocks;
+};
+const { changesWound, chosenAsItHappens, dodgeOnly } = await import(modUrl("effects/registry.mjs"));
+const { fromOutcome, withoutOutcome } = await import(modUrl("breakdown.mjs"));
+
+// --- "When making any Combat Roll": the Wound Roll too.
+const combatRoll = (...parts) => blocks(...parts).find(block => block.moment === "combat-roll");
+check("any Combat Roll's effects are offered on the Wound Roll - not a Dodge's, nor a Strike or Dodge's alone",
+  [["talents", "power-of-the-z-warrior.dbu"], ["races", "bio-android", "artificial-warrior.dbu"], ["races", "android", "technological-being", "enhanced-reflexes.dbu"],
+    ["races", "angel", "lingering-instincts.dbu"]].map(parts => changesWound(combatRoll(...parts))), [true, true, false, false]);
+check("... a Dodge's still known for one", dodgeOnly(combatRoll("races", "android", "technological-being", "enhanced-reflexes.dbu")), true);
+check("... in the Wound's window, none where the Wound was recorded and is not rolled",
+  /if \(!Number\.isFinite\(attack\.fixedWound\)\) \{\n    triggers\.push\(\.\.\.triggersFor\(attacker, \["combat-roll"\]\)\.filter\(entry => changesWound\(/.test(source("woundStage")), true);
+
+// --- What costs a Counter Action is never Automatic: it answered by itself without being paid for.
+const costing = [["transformations", "awakenings", "raid-boss", "traits", "foe-of-the-people.dbu"], ["races", "angel", "divine-physique.dbu"],
+  ["transformations", "enhancements", "adversary-burst", "traits", "villainous-crash.dbu"]].map(parts => blocks(...parts).find(block => block.budget?.counter));
+check("an effect at a Counter Action's price is chosen as it happens, never Automatic", costing.map(chosenAsItHappens), [true, true, true]);
+
+// --- A roll's Base Die replaced after something else moved it.
+globalThis.Roll = class { constructor(formula) { this.formula = formula; } async evaluate() { this.total = Roll.next.shift(); this.dice = []; return this; } };
+const DATA = { BASE_DIE: "1d10", BOTCH_PENALTY: 2 };
+const tools = { DBUCharacterData: DATA, fromOutcome, withoutOutcome, partLine: line => ({ kind: "part", ...line }), noteLine: text => ({ kind: "note", source: text }),
+  diceLine: (roll, label) => ({ kind: "dice", label, value: roll.total }), keepTheFirstRoll: async () => false, breakdownText: () => "", LUCKY: 0,
+  applySlot: (slots, key, base) => base + (slots?.[key]?.add ?? 0), luckyHigher: async () => false };
+const roller = new Function(...Object.keys(tools), `${["swapBaseRow", "isSwapRow", "shiftNatural", "rerollBaseDie", "criticalMoreLine", "onCriticalLine", "applyAfterTheFact"].map(source).join("\n")}
+return { rerollBaseDie, applyAfterTheFact };`)(...Object.values(tools));
+const actor = { system: { criticalTarget: 10, botchRange: 1, dice: { critical: { formula: "1d10" } }, botch: { penalty: 2 } } };
+// 6 on the die, 20 more: 26. A Karmic Effect's 1d6 - 4 -, then Karmic Chance's 8 in place of the 6.
+Roll.next = [4];
+const lent = await roller.applyAfterTheFact(actor, { natural: 6, beforeOutcome: 26, total: 26, outcome: "", lines: [], rules: {} }, { slots: { "roll.dice": [{ formula: "1d6" }], "roll.total": { add: 3 } }, queue: [] });
+Roll.next = [8];
+const again = await roller.applyAfterTheFact(actor, lent, { slots: {}, queue: [{ verb: "reroll" }] });
+check("Karmic Chance after another Karmic Effect: what that one added stays", [lent.total, again.total], [33, 35]);
+// A Critical Result with 5 more from what answered it: gone with it, and back with another.
+const critical = { natural: 10, beforeOutcome: 30, total: 45, outcome: "critical", lines: [fromOutcome({ kind: "part", label: "Critical, more", value: 5 })], rules: { onCriticalAnswered: 5 } };
+Roll.next = [4];
+const lost = await roller.applyAfterTheFact(actor, critical, { slots: {}, queue: [{ verb: "reroll", forced: true }] });
+Roll.next = [10, 7];
+const kept = await roller.applyAfterTheFact(actor, critical, { slots: {}, queue: [{ verb: "reroll", forced: true }] });
+check("what answered a Critical Result goes with it, its row and its value, and comes back with another",
+  [lost.total, lost.lines.some(line => line.label === "Critical, more"), kept.total, kept.lines.filter(line => line.label === "Critical, more").length], [24, false, 42, 1]);
+check("... and is kept with the roll for that", [CHAT.includes('...(((outcome === "critical") && turned) ? { onCriticalAnswered: turned } : {}),'),
+  (CHAT.match(/lines\.push\(partLine\(\{ label: "Critical, more"/g) ?? []).length], [true, 0]);
+check("a Natural Result moved by anything comes out of the total with the die it was on, and moves the new one",
+  [CHAT.includes("beforeOutcome: roll.total + (natural - rolled) +"), CHAT.includes("naturalAdd: (Number(naturalAdd) || 0) + (Number(ownNatural) || 0) + (Number(baseDie?.add) || 0),")], [true, true]);
+const dice = new Function("diceTermCount", "extraDiceLine", "baseDieLine", "fromOutcome", "DBUCharacterData", `${source("rolledDice")}\nreturn rolledDice;`)(
+  () => 1, (terms, label) => (terms.length ? { label, shown: terms.map(term => term.total) } : null), (die, how) => ({ die, ...how }), line => line, DATA);
+check("a Base Die that is stated is none of the dice rolled: no other left off the card",
+  [dice({ dice: [{ total: 3 }, { total: 5 }] }, { rolled: 10, natural: 10, forcedNatural: 10 }, [{ label: "Extra dice", formula: "1d6" }, { label: "Greater dice", formula: "1d8" }]).slice(1),
+    dice({ dice: [{ total: 9 }, { total: 5 }] }, { rolled: 9, natural: 9, forcedNatural: null }, [{ label: "Extra dice", formula: "1d6" }]).slice(1)],
+  [[{ label: "Extra dice", shown: [3] }, { label: "Greater dice", shown: [5] }], [{ label: "Extra dice", shown: [5] }]]);
+
+// --- "Until the end of your next turn": Stress Exhaustion, Exhausting's Impediment.
+const DUR = read("module", "durations.mjs");
+const till = DUR.slice(DUR.indexOf("export async function untilNextTurnEnds("), DUR.indexOf("\n}\n", DUR.indexOf("export async function untilNextTurnEnds(")) + 3).replace("export ", "");
+const kinds = { KINDS: { CONDITION: "condition" }, EDGES: { END: "end", ENCOUNTER: "encounter" } };
+const clocked = async (held, timed, refused = false) => {
+  const who = { system: { conditions: held ? { x: 1 } : {}, timed: [...timed] } };
+  const run = new Function("KINDS", "EDGES", "setCondition", "clockOff", "lasting", `${till}\nreturn untilNextTurnEnds;`)(kinds.KINDS, kinds.EDGES,
+    async (a, key, n) => (refused ? false : (a.system.conditions[key] = n)), async a => { a.system.timed = []; }, async (a, entry) => { a.system.timed.push({ edge: entry.edge, next: entry.next }); });
+  await run(who, "x", "test");
+  return [who.system.conditions.x ?? 0, who.system.timed.map(entry => entry.edge + (entry.next ? " next" : ""))];
+};
+const clock = edge => ({ kind: "condition", key: "x", edge });
+check("gained with its clock; again, the later clock alone; one held for good, or for the Encounter, left; refused, no clock",
+  [await clocked(false, []), await clocked(true, [clock("end")]), await clocked(true, []), await clocked(true, [clock("encounter")]), await clocked(false, [], true)],
+  [[1, ["end next"]], [1, ["end next"]], [1, []], [1, ["encounter"]], [0, []]]);
+check("every Stress Exhaustion given is given that way", [/setCondition\(actor, "stress-exhaustion", 1\)/.test(CHAT + read("module", "transformations.mjs")),
+  (CHAT.match(/untilNextTurnEnds\(actor, "stress-exhaustion"/g) ?? []).length, (read("module", "transformations.mjs").match(/untilNextTurnEnds\(actor, "(stress-exhaustion|impediment)"/g) ?? []).length], [false, 2, 3]);
+check("Slowed: 1 Action less a stack, once", blocks("conditions", "slowed.dbu").map(block => block.mode === "passive"), [true, true]);
+check("Life Points that may not be regained clear no Steadfast Check", read("module", "dbu-ttrpg.mjs").includes("  if (!options.dbuForceUp && !options.dbuRegainAnyway) holdRegains(actor, changes);\n\n  const life"), true);
+
+// --- What an AoE hit, told to what is asked as to what answers.
+const hit = source("answerHitNow");
+check("an attack that hit is told the same way to what is offered and what answers it",
+  [hit.includes('await offerTriggers(attacker, "hit-opponent", told);'), hit.includes('await fireMoment(attacker, "hit-opponent", told);')], [true, true]);
+
+// --- Maneuvers.
+check("Planet Burst: no \"No Duel\" once somebody answered with one", CHAT.includes("!attack.duel && !(attack.pending ?? []).some(entry => getManeuver(entry.answer?.counter)?.duel)) {"), true);
+check("a Technique charged is the one its Maneuver opens on", USE.includes("  const held = charged ? techniques.find(technique => technique.itemId === charged) : null;\n  if (held) return held;"), true);
+check("Time Reversion is played from the sheet", USE.includes('(maneuver.tags ?? []).includes("uniqueAbility") && !answersAnyManeuver(actor, maneuver)) {')
+  && read("traits", "transformations", "enhancements", "time-power", "unique", "time-reversion.dbu").includes("[on used]\ntimeReversion();"), true);
+const villain = read("module", "villainous.mjs");
+check("One-Man Army's Maneuver is no second Instant", villain.indexOf('"system.instantPlayed": { held: false') < villain.indexOf('useManeuver(actor, { ...plan.chosen, type: "instant"')
+  && villain.includes('"system.instantPlayed": { held: false'), true);
+const massive = read("traits", "transformations", "awakenings", "corruption", "maneuvers", "massive-blow.dbu");
+check("Massive Blow: of any Profile, 5(T) over it, its AoE asked - its file, its Item and the window alike",
+  [/^profile: any$/m.test(massive), /^kiCostPerTier: 5$/m.test(massive), /^gainsDestructiveArea: true$/m.test(massive), read("module", "data", "item-maneuver.mjs").includes("gainsDestructiveArea: new fields.BooleanField("),
+    MAN.includes("gainsDestructiveArea: Boolean(trait.gainsDestructiveArea),"), USE.includes("gainsDestructiveArea: Boolean(item.system.gainsDestructiveArea),"), USE.includes("gainsDestructiveArea: Boolean(definition.gainsDestructiveArea),"),
+    MAN.includes('maneuver.gainsDestructiveArea ? { ...slots, "area.destructiveAdded": true } : slots')], Array(8).fill(true));
+check("a number read off a Slot is worked out, not the Slot itself made a number (Resilient Foe's price, Spiritual Elite's Allies)",
+  [/Number\(\w*[sS]lots(Now)?\??\.?\["[^"]+"\]\)/.test(CHAT + MAN + USE), /Number\([\w.?]*effects\?\.slots\?\.\["[^"]+"\]\)/.test(CHAT + MAN + USE)], [false, false]);
+
+// --- An effect that gives what sets it off: once, not until it has run out of numbers.
+const RUN = read("module", "effects", "moments-runtime.mjs");
+const pass = RUN.slice(RUN.indexOf("async function runPass("));
+check("an effect counts as used before what it gives is written", [pass.indexOf("usesRunning.set(actor.uuid, [...(usesRunning.get(actor.uuid) ?? []), ...own]);") > 0,
+  pass.indexOf("usesRunning.set(actor.uuid, [...") < pass.indexOf("await writeStateful(actor, slots,"), pass.includes("catch (error) { ranOut(); throw error; }")], [true, true, true]);
+
+// --- Traits and gear.
+check("no file asks for a Battlefield by a folder there is none of", /traitsOfKind\("battlefield"\)/.test(CHAT), false);
+check("Controlled Monster (4): oneself is no Opponent", CHAT.includes("filter(other => other && (other.uuid !== actor.uuid) && !other.system?.defeated && areOpponents(other, actor));\n  return others.length > 0 && others.every("), true);
+check("whoever answers another's knocking through is found by what they have, not by a list of names", COMBAT.includes('!triggersFor(other, ["opponent-knocked"]).length) continue;') && !COMBAT.includes("const answering = new Set("), true);
+check("a Healing Surge says whether it is the Surge Maneuver's", CHAT.includes('fireMoment(actor, "healing-surge", surgeContext, { quiet: true })'), true);
+check("Superior Being (5) loses what Narrative Stamina is left", read("traits", "transformations", "awakenings", "weak-slayer", "traits", "superior-being.dbu").includes("\nmultiplyStamina(0);"), true);
+const { shiftProblem } = await import(modUrl("gear.mjs"));
+const buddy = shiftRound => ({ id: "b", system: { buddy: { shiftRound }, script: "" } });
+check("a Shifting Buddy never shifted may in the first Round; one that did, not in the next",
+  [shiftProblem({ system: {} }, buddy(0), () => null, 1), shiftProblem({ system: {} }, buddy(1), () => null, 2) !== "", shiftProblem({ system: {} }, buddy(1), () => null, 3)], ["", true, ""]);
+const RACIAL = read("module", "racial.mjs");
+check("an Option changed takes what follows it along", RACIAL.includes("if (answering) await changeRacialOption(follower, answering.id);"), true);
+check("a Factor for the \"Saibamen\" is the Saibaman's", RACIAL.includes('.replace(/men$/, "man")'), true);
+check("Super Weapon (2) asks of the last Maximum there was", read("traits", "transformations", "awakenings", "super-android", "traits", "super-weapon.dbu").includes("if (kiBelowQuarter) {"), true);
+
+console.log(failed ? `${failed} failing` : "all passing");
+process.exit(failed ? 1 : 0);

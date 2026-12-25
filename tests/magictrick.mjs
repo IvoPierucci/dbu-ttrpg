@@ -181,7 +181,10 @@ function source(text, name) {
 
   // Asked before anything is paid for.
   check("the question is asked at the door",
-    USE.includes("    if (maneuver.magicTrick) {\n      trick = await askMagicTrick("), true);
+    /    if \(maneuver\.magicTrick\) \{\n(?:.*\n){3}      trick = await askMagicTrick\(/.test(USE), true);
+  // Two of its three effects are at a Character: refused for want of one, whoever was targeted, till 2026-12-25.
+  check("... at the one targeted, though the Maneuver itself asks for no target",
+    USE.includes("      targetActor = (aimed && (aimed.uuid !== actor.uuid)) ? aimed : null;"), true);
   check("and dropping it leaves the Maneuver unused",
     USE.includes("      if (!trick) return false;"), true);
   check("before the Ki is spent",
