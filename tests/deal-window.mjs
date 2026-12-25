@@ -161,11 +161,22 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   check("the excess: under way, not yet; done, theirs; none where they were not Defeated; less by what they regained",
     JSON.stringify([dealtLine(entry).outcome.dealing, dealtLine(entry, { took: 30 }).outcome.dealing, dealtLine(entry, { took: 30, standing: true }).outcome.spill.damage, dealtLine(entry, { took: 30, lost: 27 }).outcome.spill.damage,
       dealtLine(entry, { took: 30 }).outcome.spill.damage]) === "[true,false,0,3,6]"
-    && CHAT.includes("(spill && (!entry.outcome.applied || entry.outcome.dealing || !(took.damage > 0)))"));
+    && CHAT.includes("(spill && (!entry.outcome.applied || (entry.outcome.dealing && (entry.outcome.took === undefined)) || !(took.damage > 0)))"));
+  check("not said to be Defeated where they stand", dealtLine({ ...entry, outcome: { ...entry.outcome, defeated: true } }, { took: 30, standing: true }).outcome.defeated === false);
+  // The last of them done on a client the card is not written by: the held Defeat goes, by what the card will say.
+  {
+    const come = new Function(`${cut("function damageToCome(")}\nreturn damageToCome;`)();
+    const here = new Function(`const interventions = attack => attack.interventions ?? [];\n${cut("function steppedDealt(")}\n${/const endedHere = [\s\S]*?;\n/.exec(CHAT)[0]}\nreturn endedHere;`)();
+    const now = more => ({ result: { targets: [] }, interventions: [{ ...entry, outcome: { ...entry.outcome, applied: true, dealing: true, ...more } }] }), whose = { uuid: "B", allyUuid: "S" };
+    check("whoever stepped in done, none over; some over still to come; the excess done; a Delayed Technique's hold", JSON.stringify([come(now({})), come(here(now({}), whose, { took: 30, lost: 24 })), come(here(now({}), whose, { took: 30, lost: 30 })),
+      come(here(now({ dealing: false, took: 30 }), { ...whose, spill: true }, { took: 6 })), come(here({ ...now({}), interventions: [{ ...entry, outcome: { damage: 30, spill: null } }] }, whose))]) === "[true,false,true,false,false]");
+    const life = deal => deal.indexOf('stepped: attack.stepped, ...result, dealing: true }') > deal.indexOf('"system.life.value": lifeAfter') && deal.indexOf('...result, dealing: true }') < deal.indexOf("await lifeTaken(");
+    check("what is over known as their Life Points are written, before anything more is asked", life(cut("async function applyAttackDamage(")));
+  }
   check("the excess dealt keeps what it was, its Ally standing or not", JSON.stringify([dealtLine(entry, { spill: true, took: 6, standing: true }).outcome.spill.damage, dealtLine(entry, { spill: true, took: 4 }).outcome.spill.took]) === "[6,4]");
   const elsewhere = stepped({ targetUuid: "T1", targetName: "T1", result: { wound: { total: 40 }, targets: [{ uuid: "S", hit: true }] }, modifiers: [] }, entry);
   check("in front of somebody an Area caught: not the one a Grenade was thrown at", elsewhere.targetUuid === "T1" && elsewhere.targets[0].uuid === "B");
-  check("a hold on the Ally's attack waits for the excess, and goes on where there is none after all", CHAT.includes("await releaseHolds(attack, inTheirPlace.allyUuid);") && CHAT.includes("> 0))) await releaseHolds(attack, line.uuid);"));
+  check("a hold on the Ally's attack waits for the excess, and goes on where there is none after all", CHAT.includes("if (!over) await releaseHolds(attack, attack.stepped.allyUuid);") && CHAT.includes("> 0))) await releaseHolds(attack, line.uuid);"));
   check("no answer to taking none from a hit a Delayed Technique holds", CHAT.includes("if (!who || delayedHold(attack, line, who)) continue;"));
   check("the last Maneuver's hits, a Basic Attack's too", cut("async function applyAttackDamage(").includes("await lastHit(message, attack, own, target);")
     && !cut("async function techniqueAfterDamage(").includes("lastManeuver"));
@@ -239,5 +250,26 @@ check("Express Ticket's, the spikes' and the Collision's button: marked, then ta
   && CHAT.includes('return takingOnce(message, "collision", async () => {'));
 check("a Defeat held for an attack nobody dealt is theirs as the Combat ends, before anything is regained", (text => text.indexOf("await releaseFinalChance(actor);") < text.indexOf("await endEncounterFor(actor);"))(
   (all => all.slice(all.indexOf('Hooks.on("deleteCombat"')))(fs.readFileSync(path.join(process.argv[2], "module", "combat.mjs"), "utf8").replace(/\r\n/g, "\n"))));
+// Hits that are not plain (found by the passes, 2026-12-24).
+{
+  const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2).replace("export ", ""); };
+  check("every Strike that finds one it had missed does as a hit does", ["async function homingRetry(", "async function focusedRetry(", "async function mishapRestrike("].every(name => { const text = cut(name);
+    return text.includes("await becomesHit(attack, own, target)") && text.includes("if (hit) await hitAfterMiss(message, attack, uuid);"); })
+    && cut("async function declareStrikeCritical(").includes("await hitAfterMiss(message, attack, line.uuid);") && cut("async function resettleAttack(").includes("await hitAfterMiss(message, attack, entry.uuid);"));
+  const broken = async (more, own) => { const said = [];
+    await new Function("requestEdit", "fromUuidSync", "targetResult", "techniqueOnHit", "settledNote", `${cut("async function hitAfterMiss(")}\nreturn hitAfterMiss;`)(async (m, r) => said.push(r.type), uuid => (uuid ? { uuid } : null), () => own, async () => { said.push("broken"); return []; }, async () => null)({}, { attackerUuid: "A", ...more }, "B");
+    return said.join(); };
+  check("the miss's offers gone, Penetration once, none for a Duel's winner", (await broken({}, {})) === "missOffersDropped,broken" && (await broken({}, { onHitDone: true })) === "missOffersDropped" && (await broken({ duelLosers: ["B"] }, {})) === "missOffersDropped");
+  const thrown = new Function(`${cut("function reflectedTechnique(")}\nreturn reflectedTechnique;`)()({ itemId: "T", ultimate: true, secondProfile: "cutting", superProfile: "karmic", absolute: true, features: ["powerbomb", "delayed", "homing", "condition", "accurate"], linked: { strike: "high", wound: "low" }, choices: {} });
+  check("a Technique thrown back: its Wound Roll's, nothing of the Strike's nor after it", JSON.stringify([thrown.features, thrown.secondProfile, thrown.superProfile, thrown.absolute, thrown.linked]) === JSON.stringify([["powerbomb"], "cutting", "", false, { strike: "", wound: "low" }]));
+  check("its Wound Roll made again is the one's it was thrown back from; striking again, the one's who threw it", cut("function woundSides(").includes("uuid: attack.woundBy || attack.attackerUuid,")
+    && cut("async function settleWoundAgain(").includes("const attacker = woundRoller(attack);") && cut("async function woundStage(").includes("const attacker = missed ? striker : woundRoller(attack);"));
+  const left = new Function("damageButtonLabel", "isVehicle", "fromUuidSync", "interventions", `${cut("function buttonsLeft(")}\nreturn buttonsLeft;`)(own => (own.shieldedBy ? "" : "Deal"), () => false, uuid => uuid, attack => attack.interventions ?? []);
+  check("a Duplicate goes with the last of its attack's Damage, not as its Wound is rolled", left({ result: { targets: [{ uuid: "A" }, { uuid: "B", applied: true }] } }) && !left({ result: { targets: [{ uuid: "A" }] } }, "A")
+    && !left({ result: { targets: [{ uuid: "A", shieldedBy: "C" }] }, interventions: [{ outcome: { applied: true, damage: 4, spill: { applied: true, damage: 2 } } }] }) && left({ interventions: [{ outcome: { applied: true, damage: 4, spill: { damage: 2 } } }] })
+    && cut("async function explodeGhost(").includes("ceasesAfterAttack`]: true"));
+  check("dealt off the Wound Roll it was, whatever a Re-do comes to; an attack on oneself absorbed by nobody", CHAT.includes("Number.isFinite(own.dealtWound)) ? { ...attack.result.wound, total: own.dealtWound }") && cut("async function postHostileChase(").includes("absorbed: null, modifiers:"));
+  check("a Vehicle thrown an attack back at is hit as any; Sweeping's second helping is its Pilot's", !CHAT.includes("(!reflecting && everyone.some(isVehicle))") && CHAT.includes("const pilot = doubled ? fromUuidSync((attack.vehicleDodges ?? [])"));
+}
 console.log(failed ? `${failed} failing` : "all passing");
 process.exit(failed ? 1 : 0);

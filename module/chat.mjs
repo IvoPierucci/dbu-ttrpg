@@ -404,8 +404,10 @@ function applyRequest(request) {
         // One who stepped in, dealt what they took.
         ...(request.stepped ? { interventions: interventions(attack).map(line => (((line.uuid === request.stepped.uuid) && (line.allyUuid === request.stepped.allyUuid))
           ? steppedDealt(line, { spill: request.stepped.spill, took: request.took ?? null, lost: request.lost ?? request.took ?? null,
-            standing: Boolean(request.standing) }) : line)) } : {}),
-        ...(request.changes ? { result: { ...attack.result, targets: replaceTarget(attack, request.uuid, request.changes) } } : {}) };
+            standing: Boolean(request.standing), ...(("dealing" in request) ? { dealing: request.dealing } : {}) }) : line)) } : {}),
+        // Dealt off this Wound Roll, whatever one made again after comes to (outcomeFor).
+        ...(request.changes ? { result: { ...attack.result, targets: replaceTarget(attack, request.uuid, { ...request.changes,
+          ...((request.changes.applied && attack.result?.wound) ? { dealtWound: attack.result.wound.total } : {}) }) } } : {}) };
       // Dealt: noted under their own key too, in the same write (attackOn).
       const dealt = request.stepped ? { [steppedMark(request.stepped)]: { applied: true } }
         : (request.changes?.applied ? { [dealtKey(request.uuid)]: request.changes } : null);
@@ -906,13 +908,13 @@ const steppedMark = stepped => dealtKey(stepped.uuid, `${stepped.allyUuid || "-"
 /**
  * One who stepped in, dealt what they took - or, `spill`, its excess on their Ally dealt. `took`: what it came to in the end; `lost`, the Life Points: so much
  * less of the excess where a Protective Bubble or their Narrative Stamina had part of it, or they regained some - and none, `standing`: "If you are Defeated by
- * this Attacking Maneuver". Till it is done (`dealing`), the excess is not known: theirs to take only then.
+ * this Attacking Maneuver". Known (`took`) as their Life Points are written, theirs to take from then; `dealing`, till all that goes with it is done.
  */
 function steppedDealt(line, { spill = false, took = null, lost = took, standing = false, dealing = took === null } = {}) {
   if (!line.outcome) return line;
   const less = (!spill && (lost !== null)) ? Math.max(0, (Number(line.outcome.damage) || 0) - lost) : 0;
   const excess = line.outcome.spill, ended = (took !== null) ? { took } : {};
-  return { ...line, outcome: { ...line.outcome, ...(spill ? {} : { applied: true, dealing, ...ended }),
+  return { ...line, outcome: { ...line.outcome, ...(spill ? {} : { applied: true, dealing, ...ended, ...(standing ? { defeated: false } : {}) }),
     spill: excess ? { ...excess, ...(spill ? { applied: true, dealing, ...ended } : {}), damage: (standing && !spill) ? 0 : Math.max(0, (Number(excess.damage) || 0) - less) } : null } };
 }
 
@@ -978,13 +980,19 @@ async function takingOnce(message, who, work) {
 /** This one takes the attack's Damage: noted on the card first, before any of it is done (found 2026-12-24: noted last, it could be taken twice). */
 async function claimDealt(message, uuid, changes = {}, stepped = null) {
   DEALT_HERE.add(`${message?.id}:${stepped ? steppedKey(stepped) : uuid}`);
-  await requestEdit(message, stepped ? { type: "attackPart", stepped } : { type: "attackPart", uuid, changes: { ...changes, applied: true } });
+  // A Delayed Technique's, held: nothing of it under way.
+  await requestEdit(message, stepped ? { type: "attackPart", stepped, dealing: !changes.delayed } : { type: "attackPart", uuid, changes: { ...changes, applied: true } });
 }
 
 /** Done with it: what it came to for them in the end (`took`) - a Bubble, an Ally or Numb took part of it - and no more of theirs to come. */
-async function doneDealt(message, uuid, took, stepped = null, { lost = took, standing = false } = {}) {
-  await requestEdit(message, stepped ? { type: "attackPart", stepped, took, lost, standing } : { type: "attackPart", uuid, changes: { dealing: false, took } });
+async function doneDealt(message, uuid, took, stepped = null) {
+  await requestEdit(message, stepped ? { type: "attackPart", stepped, dealing: false, ...(stepped.spill ? { took } : {}) }
+    : { type: "attackPart", uuid, changes: { dealing: false, took } });
 }
+
+/** The attack with one who stepped in done with theirs, or with its excess: as the card will be, where the GM writes it (requestEdit) and it is not yet here. */
+const endedHere = (now, stepped, result = {}) => (!stepped ? now : { ...now, interventions: interventions(now).map(line => (((line.uuid !== stepped.uuid) || (line.allyUuid !== stepped.allyUuid))
+  ? line : steppedDealt(line, { spill: stepped.spill, ...((!stepped.spill && (line.outcome?.took !== undefined)) ? {} : result), dealing: false }))) });
 
 /**
  * An attack as it is for one who takes it in an Ally's place - whoever Intervened: "the target changed" - or, `spill`, for that Ally, its excess on them:
@@ -7901,7 +7909,8 @@ function woundSides(attack, result) {
   // One Wound Roll, so one side for it - lost if any flare beat it, since that is the
   // one Karmic Boost would be spent to undo.
   const sides = [{
-    uuid: attack.attackerUuid,
+    // Whose roll it is: a reflected attack's, the one it was thrown back from.
+    uuid: attack.woundBy || attack.attackerUuid,
     side: result.wound,
     lost: flares.some(entry => flareBeats(entry.own.counterWound, result.wound, entry.own.woundBonus)),
     answering: false
@@ -8792,7 +8801,7 @@ export async function becomesHit(attack, own, target) {
   await beingHitAnswered(target, incoming, context);
   const categoryShift = (Number(own.categoryShift ?? attack.damageCategoryShift) || 0) + step;
   const whileHit = whileHitReductionFor(target, incoming, null, own.uuid);
-  return { hit: true, beingHitAsked: true, incomingDamage: incoming.slots?.["incoming.damage"] ?? null, categoryShift, ...(beingHitStep ? { beingHitStep } : {}),
+  return { hit: true, beingHitAsked: true, onHitDone: true, incomingDamage: incoming.slots?.["incoming.damage"] ?? null, categoryShift, ...(beingHitStep ? { beingHitStep } : {}),
     damageCategory: defenceFor(attack, own.uuid)?.divineMuscle?.standard ? own.damageCategory : resolveDamageCategory(attack.damageCategory, categoryShift),
     sizeSoak: await sizeSoakFor(target, attacker, incoming), taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid),
     whileHitReduction: whileHit.value, whileHitLabel: whileHit.label, ...whileHitSoakFor(target, incoming, null, own.uuid),
@@ -9095,6 +9104,18 @@ async function chargedWound(attacker, attack, wound) {
   return { ...wound, criticalCharged: true, total, lines, breakdown: breakdownText(lines, total) };
 }
 
+/**
+ * One a later Strike found - Homing's, a reroll's, Focused Strike's, a declared Critical's (`attack` as it was: missed): what the miss offered is taken
+ * back, and what the Technique does on a hit (Penetration's Broken) done - once, whatever becomes of the hit after. A Duel's winner has hit nobody.
+ */
+async function hitAfterMiss(message, attack, uuid) {
+  await requestEdit(message, { type: "missOffersDropped", uuid });
+  const attacker = fromUuidSync(attack.attackerUuid ?? ""), target = fromUuidSync(uuid);
+  if (!attacker || !target || targetResult(attack, uuid)?.onHitDone || (attack.duelLosers ?? []).includes(uuid)) return;
+  const onHit = await techniqueOnHit(attacker, attack, target);
+  if (onHit.length) await settledNote(message, onHit.join(" "));
+}
+
 async function resettleAttack(message, situation, given = null) {
   const attack = message.getFlag(SCOPE, ATTACK_FLAG);
   const result = attack?.result;
@@ -9161,7 +9182,7 @@ async function resettleAttack(message, situation, given = null) {
   for (const entry of branches) {
     const now = settledTargets.find(line => line.uuid === entry.uuid);
     if (!now || (Boolean(now.hit) === Boolean(entry.own.hit))) continue;
-    if (now.hit) await requestEdit(message, { type: "missOffersDropped", uuid: entry.uuid });
+    if (now.hit) await hitAfterMiss(message, attack, entry.uuid);
     else offerOnMiss(message, next, { ...now, uuid: entry.uuid }, attacker);
   }
 
@@ -9176,7 +9197,7 @@ async function resettleAttack(message, situation, given = null) {
  * changed is redone rather than the whole exchange.
  */
 async function resettleWound(message, situation, attack, result, given = null) {
-  const isAttacker = attack.attackerUuid === situation.actor.uuid;
+  const isAttacker = (attack.woundBy || attack.attackerUuid) === situation.actor.uuid;
 
   // One Wound Roll, and one line of consequences per person it reached. The attacker
   // rescuing their own roll redoes the Damage for all of them; a defender's Power Flare
@@ -9222,7 +9243,7 @@ function woundRedoBranches(attack) {
  */
 async function settleWoundAgain(message, attack, result, wound, branches, { isAttacker = true, counterWound: flared = null } = {}) {
   let settledTargets = result.targets ?? [];
-  const attacker = fromUuidSync(attack.attackerUuid);
+  const attacker = woundRoller(attack);
 
   // Whoever took the Wound in somebody's place takes the new one, not once it is dealt: as they were settled, among the rest.
   const steppers = isAttacker ? interventions(attack).filter(entry => takesWoundFor(entry) && entry.outcome && !entry.outcome.applied).map(entry => {
@@ -12551,7 +12572,7 @@ function possibleSaviours(attack) {
     if (!item || (maneuverUsesLeft(user, uniqueDefinitionOf(item)) <= 0)) continue;
     if ((game.combat?.started && (actionsWithin(user, "counter") < 1)) || timeFrozen(user)) continue;
     const allies = targetResults(attack).filter(({ uuid, own }) => own?.hit && !isAbsoluteMiss(own) && !own.saviour
-      && !interventionFor(attack, uuid) && areAllies(user, fromUuidSync(uuid)))
+      && !coveredBy(attack, uuid) && areAllies(user, fromUuidSync(uuid)))
       .map(({ uuid }) => ({ uuid, name: fromUuidSync(uuid)?.name ?? "" }));
     if (allies.length) found.push({ user, item, allies });
   }
@@ -12701,6 +12722,7 @@ function runHitAnswers(message, attack) {
         const fresh = message.getFlag(SCOPE, ATTACK_FLAG);
         const entry = actor ? hitEntries(message, fresh).find(each => each.actor.uuid === actor.uuid) : null;
         if (entry) await applyHitChoice(message, fresh, { ...next.answer, actor, entry });
+        else if (next.answer?.man && actor) ui.notifications.info(`${actor.name}: the Counter Maneuver picked has nobody left to be for - not used, nothing paid.`);
       } catch (error) {
         console.error("DBU TTRPG | Could not answer the hit", next, error);
         ui.notifications.error("DBU TTRPG | An answer to the hit failed. See the console.");
@@ -20969,7 +20991,7 @@ export async function explodeGhost(actor, item) {
   // attack its own. None made: counted on the Item alone, as the table runs it.
   const own = actor.getFlag?.(SCOPE, "minionKind") === "kamikaze";
   const made = own ? [actor] : minionsOf(actor).map(id => game.actors?.get(id))
-    .filter(minion => minion && (minion.getFlag?.(SCOPE, "minionKind") === "kamikaze") && !minion.system?.defeated);
+    .filter(minion => minion && (minion.getFlag?.(SCOPE, "minionKind") === "kamikaze") && !minion.system?.defeated && !minion.getFlag(SCOPE, "ceasesAfterAttack"));
   if (!left && !made.length) return;
   const caught = Array.from(game.user.targets ?? []).map(token => token.actor).filter(Boolean);
   if (!caught.length) return ui.notifications.warn("Target who the blast catches first.");
@@ -21006,7 +21028,8 @@ export async function explodeGhost(actor, item) {
   const went = await takeOutOfSequence(card, bomber, offer);
   if (!went) return;
   // "After using this effect, the Kamikaze Ghost is Defeated" - one made gone, counted down as it goes (minion-make.mjs).
-  if (ghost) await requestDismissDuplicates([ghost]);
+  // Its attack is its own: gone as the last of it is dealt, or the turn passes (mirrorEnds) - before, the card had nobody to make its rolls.
+  if (ghost) await requestActorUpdate(ghost, { [`flags.${SCOPE}.ceasesAfterAttack`]: true });
   else await item.update({ "system.unique.ghosts": Math.max(0, left - 1) });
   await settledNote(card, `A Kamikaze Ghost goes off, and is Defeated - ${Math.max(0, left - 1)} left.`);
 }
@@ -21459,7 +21482,23 @@ async function mirrorEnds(attack, message) {
   const gone = [attack?.attackerUuid, ...attackTargets(attack ?? {}).map(entry => entry.uuid)]
     .map(uuid => fromUuidSync(uuid ?? "")).filter(who => who?.getFlag?.(SCOPE, "mirrorOf")
       && ((who.getFlag(SCOPE, "mirrorOf") === message?.id) || (attack.fromDuel && (who.uuid === attack.attackerUuid))));
-  await requestDismissDuplicates([...new Set(gone)]);
+  // The attack's own maker: while it has Damage to deal, what that does is still its doing (makerCeases).
+  const made = gone.filter(who => who.uuid === attack?.attackerUuid);
+  await requestDismissDuplicates([...new Set(gone)].filter(who => !made.includes(who)));
+  if (!owesWound(attack)) await makerCeases(attack);
+}
+
+/** The Duplicate whose one attack this was - Mirrored Attack's, its Duel won; a Kamikaze Ghost's - gone: its attack missed, or the last of its Damage dealt. */
+async function makerCeases(attack) {
+  const maker = fromUuidSync(attack?.attackerUuid ?? "");
+  if (maker?.getFlag?.(SCOPE, "ceasesAfterAttack") || (attack?.fromDuel && maker?.getFlag?.(SCOPE, "mirrorOf"))) await requestDismissDuplicates([maker]);
+}
+
+/** Whether anybody's button on the attack's card is still to be pressed - who it reached, who stepped in, their Ally's excess. */
+function buttonsLeft(attack, except = "") {
+  return (attack?.result?.targets ?? []).some(line => (line.uuid !== except) && !line.applied && damageButtonLabel(line, "x", { vehicle: isVehicle(fromUuidSync(line.uuid)) }))
+    || interventions(attack ?? {}).some(({ outcome }) => outcome && ((!outcome.applied && ((Number(outcome.damage) || 0) > 0 || outcome.noted))
+      || (outcome.spill && !outcome.spill.applied && ((Number(outcome.spill.damage) || 0) > 0))));
 }
 
 /** Mirrored Attack's Duplicate, its Duel ended with the attack - tied, or escaped: gone. */
@@ -26655,6 +26694,7 @@ async function mishapRestrike(message, attacker, uuid) {
   requestEdit(message, { type: "attack", attack: { ...attack,
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { mishapStrike: { total: roll.total, outcome: roll.outcome },
       ...(hit ? { ...landed, hit: true, ...line } : {}) }) } } });
+  if (hit) await hitAfterMiss(message, attack, uuid);
 }
 
 /**
@@ -31276,6 +31316,7 @@ async function declareStrikeCritical(message, attacker, { via = "eye" } = {}) {
   }
   const settled = { ...result, strike, targets: settledTargets };
   await requestEdit(message, { type: "attack", attack: { ...attack, result: settled } });
+  for (const line of settledTargets) if (line.hit && !targetResult(attack, line.uuid)?.hit) await hitAfterMiss(message, attack, line.uuid);
   // Once it is on the card: what answers it may be asked.
   const turned = await criticalTurned(attack, attacker, side, strike, "strike");
   if (turned.criticalCharged) {
@@ -35084,7 +35125,7 @@ async function takeOffer(message, actor, offer) {
   let maneuver = getManeuver(offer.maneuverId);
   if (!maneuver) return;
   // A Profile the offer names - Volleyball Time!'s "Basic Attack Maneuver of the Launching Profile".
-  if (offer.grants?.profile) maneuver = { ...maneuver, profile: offer.grants.profile };
+  if (offer.grants?.profile) maneuver = { ...maneuver, profile: offer.grants.profile, profileGiven: true };
   // And its Foundation - Threaded Energy's "Simple Profile (Energy Foundation)".
   if (offer.grants?.profileFoundation) maneuver = { ...maneuver, profileFoundation: offer.grants.profileFoundation };
   // Or a few of them - Tornado Attack's "Launching, Sweeping, or Elemental (Wind)".
@@ -35380,7 +35421,7 @@ async function takeOffer(message, actor, offer) {
 
     // The Foundation's own demand of the attacker. No exception out of sequence, as
     // with the Melee Range above.
-    const wrongFoundation = !favoredElement(actor, declared.profile) && whyNotThisFoundation(actor, declared.foundation,
+    const wrongFoundation = !maneuver.profileGiven && !favoredElement(actor, declared.profile) && whyNotThisFoundation(actor, declared.foundation,
       DBUCharacterData.FOUNDATIONS[declared.foundation]?.label);
     if (wrongFoundation) {
       ui.notifications.warn(wrongFoundation);
@@ -35924,7 +35965,7 @@ export async function postAttack(actor, target, maneuver,
                                    reflecting = null, modifiers = [],
                                    defencesAllowed = [], declarationCard = null } = {}) {
   // A Vehicle's crew (vehicle-crew.mjs): an attack at someone in a Vehicle is at the Vehicle - once, an area's too - but a Called Shot.
-  if (!reflecting && target) ({ target, extraTargets } = vehicleTargets(target, extraTargets, isCalledShot({ modifiers })));
+  if (target) ({ target, extraTargets } = vehicleTargets(target, extraTargets, isCalledShot({ modifiers })));
   // Swaggering Wager (2): "if you have used at least 1 Attacking Maneuver since the start of your previous turn".
   if (actor?.getFlag?.(SCOPE, "swagger")?.count && !actor.getFlag(SCOPE, "swagger").attacked) {
     await requestActorUpdate(actor, { [`flags.${SCOPE}.swagger.attacked`]: true });
@@ -36017,7 +36058,7 @@ export async function postAttack(actor, target, maneuver,
   }
   const everyone = [target, ...extraTargets.map(entry => fromUuidSync(entry.uuid)).filter(Boolean)];
   // The Vehicles among them (vehicles.mjs): ready at once, its Pilot's Dodge Roll with its Defense Value - or none, with no Pilot.
-  const vehicleSide = (!reflecting && everyone.some(isVehicle))
+  const vehicleSide = everyone.some(isVehicle)
     ? await (await import("./vehicles.mjs")).vehicleDefences(everyone) : null;
   // Surging (1): "Apply an Energy Charge to all of your Attacking Maneuvers that include your Focus as a target."
   const focus = ((Number(actor.system.states?.surging) || 0) > 0) ? (actor.getFlag?.(SCOPE, "surgingFocus") ?? "") : "";
@@ -36859,7 +36900,7 @@ async function spilloverTo(ally, excess, attack, previous = null, pierced = 0, a
   const category = allyCategory ?? own?.damageCategory ?? attack.damageCategory;
 
   // With what is on it for this attack (Full Metal Body (4), Petrification Plating, Party Tactics) - and what the attack goes through of both.
-  const { soak, reduction } = pastPiercing(fromUuidSync(attack.attackerUuid ?? ""), attack, { base: ally.system.soakValue ?? 0, category, held: Math.max(0, ally.system.damageReduction ?? 0),
+  const { soak, reduction } = pastPiercing(woundRoller(attack), attack, { base: ally.system.soakValue ?? 0, category, held: Math.max(0, ally.system.damageReduction ?? 0),
     other: (attack.partyReduction ?? []).filter(entry => entry.uuid === ally.uuid).reduce((sum, entry) => sum + (Number(entry.value) || 0), 0), pierced });
 
   const raw = Math.max(0, excess - soak - reduction);
@@ -37571,6 +37612,8 @@ function squareRider(attack) {
  * attacker says the Area covers. Empty Squares and Features are said on the card.
  */
 async function markArea(message, attack, { others = false } = {}) {
+  // Off whoever stepped in, too: every one it targeted.
+  if (attack.stepped) attack = attackOn(message) ?? attack;
   const rider = squareRider(attack);
   const area = attackArea(attack);
   if (!rider || !area) return;
@@ -37731,7 +37774,7 @@ async function techniqueAfterDamage(message, attack, attacker, target, { damage,
     said.push(`Weather Calling: ${tech.weather.name} (${tech.weather.tier}) in a Sphere centred on `
       + `${target.name} - set it on Battlefields.`);
   }
-  if (landed && has("transformation-flare") && (target.uuid === attack.targetUuid)) {
+  if (landed && !own.excess && has("transformation-flare") && (target.uuid === attack.targetUuid)) {
     said.push("Transformation Flare: you may Transform out of sequence now, and leave it once this attack's Damage is done.");
   }
   if (said.length) await settledNote(message, said.join(" "));
@@ -37796,7 +37839,7 @@ async function holdDelayed(message, attack, target) {
     { attackerUuid: attack.attackerUuid, attackerName: attack.attackerName,
       itemId: attack.technique?.itemId ?? "", name: attack.maneuverName }] });
   await settledNote(message, `${target.name} takes no Damage yet: Imminent (${wound}).`);
-  if (attacker && !damageToCome(attackOn(message) ?? attack, target.uuid)) await releaseHeldDefeat(attacker, message);
+  if (attacker && !damageToCome(endedHere(attackOn(message) ?? attack, attack.stepped), target.uuid)) await releaseHeldDefeat(attacker, message);
 }
 
 /**
@@ -39411,6 +39454,7 @@ async function resolveAttackWork(message, attack) {
     const adapt = (hit || attack.absolute) ? await adaptationReductionFor(target, attack, uuid) : { value: 0, step: 0, soak: 0 };
 
     branches.push({
+      ...((hit && !duelChoice) ? { onHitDone: true } : {}),
       uuid,
       defense,
       defenseLabel: defence.label,
@@ -40014,8 +40058,18 @@ function reflectOf(attack) {
     signature: Boolean(attack.signature),
     advantages: attack.advantages ?? [],
     powerShotRanks: attack.powerShotRanks ?? 0,
-    squaresCharged: attack.squaresCharged ?? 0
+    squaresCharged: attack.squaresCharged ?? 0,
+    chargeCategories: attack.chargeCategories ?? 0,
+    technique: reflectedTechnique(attack.technique)
   };
+}
+
+/** What of a Technique goes with its Wound Roll, thrown back (Reflect): its dice, its parts, its second Profile - nothing its maker's on the Strike, or after the Damage. */
+function reflectedTechnique(technique) {
+  if (!technique) return null;
+  const wound = ["low-penetration", "last-legs", "splitting", "powerbomb", "power-shot", "super-advantage", "long-shot", "short-range", "compressed-element"];
+  return { ...technique, features: (technique.features ?? []).filter(id => wound.includes(id)), area: null, bonusCharges: [], superProfile: "", absolute: false,
+    attacksCounted: 1, diminishingDefenseTimes: 1, followUpRolls: 0, superStacks: 0, weather: null, linked: { strike: "", wound: technique.linked?.wound ?? "" } };
 }
 
 /**
@@ -41013,9 +41067,11 @@ function bindStrikeAgain(element, dialog, offers) {
 }
 
 async function woundStage(message, attack, { missed = false } = {}) {
-  const attacker = woundRoller(attack);
+  // Striking again is whoever's the Strike was - a reflected attack's Wound Roll is another's.
+  const striker = fromUuidSync(attack.attackerUuid ?? "");
+  const attacker = missed ? striker : woundRoller(attack);
   if (!attacker) return;
-  const offers = strikeAgainOffers(message, attack, attacker);
+  const offers = (attacker === striker) ? strikeAgainOffers(message, attack, attacker) : [];
   // No one hit: Strike again alone, from the card's gold button - nothing to roll the Wound for.
   if (missed) {
     return prepareRoll(attacker, [], `Strike again - ${attacker.name}`, "", { rolling: false, offerWilling: false,
@@ -41871,12 +41927,15 @@ async function homingRetry(message, attack, uuid) {
     linked: attack.technique?.linked?.strike ?? ""
   });
   const { against, hit, line } = struckAgain(attack, own, roll.total);
+  const target = hit ? fromUuidSync(uuid) : null;
+  const landed = target ? await becomesHit(attack, own, target) : {};
   // A Botch on any Strike Roll of it sets Hostile Chase off, once.
   const chased = (roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase")
     && !attack.hostileChased;
   requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { homingTries: misses,
-      ...(hit ? { hit: true, ...line } : {}) }) } } });
+      ...(hit ? { ...landed, hit: true, ...line } : {}) }) } } });
+  if (hit) await hitAfterMiss(message, attack, uuid);
   await settledNote(message, `Homing: Strike ${against} against ${own.answer?.total ?? 0} - `
     + `${hit ? "it finds them." : "missed again."}`);
   if (chased) await postHostileChase(attack, attacker);
@@ -41909,6 +41968,7 @@ async function focusedRetry(message, attacker, uuid, paid = null) {
   requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { [paid ? "paidStrike" : "focused"]: { total: roll.total, outcome: roll.outcome },
       ...(hit ? { ...landed, hit: true, ...line } : {}) }) } } });
+  if (hit) await hitAfterMiss(message, attack, uuid);
   if (chased) await postHostileChase(attack, attacker);
 }
 
@@ -41927,6 +41987,8 @@ async function postHostileChase(attack, attacker) {
       targetUuid: attacker.uuid, targetName: attacker.name,
       urgentWound: true,
       punchingUp: false,
+      // Nobody absorbs this one, and a Called Shot was at what the other holds.
+      absorbed: null, modifiers: (attack.modifiers ?? []).map(each => ({ ...each, atApparel: false, atWeapon: null, atBuddy: null })),
       ready: [], defences: [], interventions: [], hitPending: [], woundHeld: false, concluded: false, pendingUse: null, overwhelmSpent: 0, concentratedEnds: false, chargesTaken: true,
       result: { strike: attack.result?.strike ?? null, wound: null,
         targets: [{ uuid: attacker.uuid, defense: "dodge", defenseLabel: "Hostile Chase", answer: null,
@@ -45705,7 +45767,7 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
     // Whatever took their last Life Points since is not this attack: noted only as it Defeats them.
     ...((((damage > 0) || own.goblinDropped) && !wasDefeated)
       ? { [`flags.${SCOPE}.lastAttackDamage`]: (lifeAfter <= least) ? { damage: Number(damage) || 0, round: roundKey() } : null } : {}),
-    ...(doubled
+    ...((doubled && !isVehicle(target))
       ? {
         "system.diminishingDefense":
           target.system.diminishingDefense + target.system.diminishing.defense.perAttack
@@ -45733,11 +45795,23 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
       // Pain Resistant (2): none of theirs answers it.
       ...(painDenied ? { dbuKnockerDenied: true } : {}) } : {})
   });
+  // For one who stepped in, what is over for their Ally is known now, whatever is still asked below: theirs to take from here.
+  const result = { took: Math.max(0, damage), lost: Math.max(0, losing - regained), standing: lifeAfter > least };
+  let over = true;
+  if (attack.stepped && !attack.stepped.spill) {
+    const line = interventions(attackOn(message) ?? {}).find(each => (each.uuid === attack.stepped.uuid) && (each.allyUuid === attack.stepped.allyUuid));
+    over = (Number(line ? steppedDealt(line, result).outcome?.spill?.damage : 0) || 0) > 0;
+    await requestEdit(message, { type: "attackPart", stepped: attack.stepped, ...result, dealing: true });
+  }
   // A Vehicle: its Life Points and nothing else - "A Vehicle cannot obtain Combat Conditions", no Health Threshold, nothing of a
   // Character's answering the hit. Destroyed at 0 (vehicles.mjs).
   if (isVehicle(target)) {
+    // Sweeping's second helping: its Pilot's, who rolled its Dodge and had the first.
+    const pilot = doubled ? fromUuidSync((attack.vehicleDodges ?? []).find(each => each.uuid === target.uuid)?.pilotUuid ?? "") : null;
+    if (pilot) await requestActorUpdate(pilot, { "system.diminishingDefense": (Number(pilot.system.diminishingDefense) || 0) + (Number(pilot.system.diminishing?.defense?.perAttack) || 0) });
     await doneDealt(message, target.uuid, Math.max(0, damage), attack.stepped);
-    if (armsUser && !damageToCome(attackOn(message) ?? attack, target.uuid)) await releaseHeldDefeat(armsUser, message);
+    if (armsUser && !damageToCome(endedHere(attackOn(message) ?? attack, attack.stepped, result), target.uuid)) await releaseHeldDefeat(armsUser, message);
+    if (!buttonsLeft(endedHere(attackOn(message) ?? attack, attack.stepped, result), target.uuid)) await makerCeases(attack);
     return;
   }
   // Life Points taken by an attack's Damage - Sleeping's end.
@@ -46136,14 +46210,13 @@ async function applyAttackDamage(message, target, attack, { damageOverride = nul
   // One it dealt none to is Shaken already, as the Wound was settled.
   if (attacker && attack.powerDuel && !own.duelShaken) await powerDuelShaken(attacker, target);
   // Done: what it came to, where a Bubble, an Ally or Numb took part of it - no more of theirs to come.
-  const ended = { lost: Math.max(0, losing - regained), standing: lifeAfter > least };
-  const inTheirPlace = (attack.stepped && !attack.stepped.spill) ? interventions(attackOn(message) ?? {}).find(line => (line.uuid === attack.stepped.uuid) && (line.allyUuid === attack.stepped.allyUuid)) : null;
-  await doneDealt(message, target.uuid, Math.max(0, damage), attack.stepped, ended);
+  await doneDealt(message, target.uuid, Math.max(0, damage), attack.stepped);
   // None over for the Ally after all: what a Punisher Guard's or a Divine Counter's Basic Attack at them held goes on.
-  if (inTheirPlace && !((Number(steppedDealt(inTheirPlace, { took: Math.max(0, damage), ...ended }).outcome?.spill?.damage) || 0) > 0)) await releaseHolds(attack, inTheirPlace.allyUuid);
+  if (!over) await releaseHolds(attack, attack.stepped.allyUuid);
   // A Defeat held for the attack (Final Chance's, Lifeless Weapon (4)'s on a Basic Attack too), once the last of its targets has taken what it did -
   // by the card as it is now.
-  if (attacker && !damageToCome(attackOn(message) ?? attack, target.uuid)) await releaseHeldDefeat(attacker, message);
+  if (attacker && !damageToCome(endedHere(attackOn(message) ?? attack, attack.stepped, result), target.uuid)) await releaseHeldDefeat(attacker, message);
+  if (!buttonsLeft(endedHere(attackOn(message) ?? attack, attack.stepped, result), target.uuid)) await makerCeases(attack);
 }
 
 /**
@@ -49041,7 +49114,7 @@ function outcomeFor(attack, { own, uuid }) {
     return `hit - ${own.barrier.name}${(raiser && maySeeRolls(raiser)) ? ` ${own.barrier.total}` : ""}`;
   }
 
-  const { wound } = attack.result;
+  const wound = (own.applied && Number.isFinite(own.dealtWound)) ? { ...attack.result.wound, total: own.dealtWound } : attack.result.wound;
   const { counterWound, soak, reduction, damage, effectiveWound, damageCategory } = own;
 
   if (flareBeats(counterWound, wound, own.woundBonus)) {
@@ -49554,7 +49627,7 @@ function renderAttack(message, html) {
     for (const spill of [false, true]) {
       const took = spill ? entry.outcome?.spill : entry.outcome;
       // An outcome from before these had a button at no Damage has none.
-      if (!took || (spill && (!entry.outcome.applied || entry.outcome.dealing || !(took.damage > 0))) || (!(took.damage > 0) && !entry.outcome.noted)) continue;
+      if (!took || (spill && (!entry.outcome.applied || (entry.outcome.dealing && (entry.outcome.took === undefined)) || !(took.damage > 0))) || (!(took.damage > 0) && !entry.outcome.noted)) continue;
       const theirs = steppedAttack(attack, entry, { spill }), who = fromUuidSync(theirs.targets[0].uuid);
       if (!who?.isOwner) continue;
       const own = targetResult(theirs, who.uuid);

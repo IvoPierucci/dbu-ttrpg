@@ -714,7 +714,7 @@ check("Follower: a Minion not Commanded skips its Act Phase - its turn's start h
      /await endFrozenTurn\(attacker\);\n  await mirrorEnds\(attack, message\);/.test(CHAT),
      /"The Duel tied" \}\);\n    await mirrorGone\(duel\);/.test(CHAT),
      /its Ki and its wager do not\.`\);\n  await mirrorGone\(attack\.duel\);/.test(CHAT),
-     COMBAT.includes('const mirrored = combatants(combat).filter(actor => actor.getFlag?.("dbu-ttrpg", "mirrorOf"));'),
+     COMBAT.includes('const mirrored = combatants(combat).filter(actor => actor.getFlag?.("dbu-ttrpg", "mirrorOf") || actor.getFlag?.("dbu-ttrpg", "ceasesAfterAttack"));'),
      (CHAT.match(/game\.socket\.emit\(CHANNEL, \{ type: "dismissDuplicates"/g) ?? []).length],
     [true, true, false, true, true, true, true, 1]);
 }

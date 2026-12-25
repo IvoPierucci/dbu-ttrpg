@@ -72,6 +72,14 @@ What each version brought, in broad strokes. Every change is described in its co
 - Stepping in for somebody an Area caught does not take the thrown Item's Collision Damage with it.
 - A **Delayed Technique**'s hit for 0 offers what answers taking no Damage as it is detonated, not as it hits too.
 - A Counter Maneuver kept for somebody an Ally stood in front of since is not used, and costs nothing.
+- **Reflect** throws a Signature Technique back with what is its Wound Roll's: its Energy Charges' dice, its Advantages on the Wound, its second Profile. Its
+  Wound Roll is made again by whoever rolled it, not by who threw it back; one that misses is struck again by who did. At a Vehicle, it is answered as any attack.
+- **Homing**, a reroll, Focused Strike, Majin Mishaps or a declared Critical that finds one it had missed does all a hit does: what being hit brings (Homing did
+  not), Penetration's and Pinpoint Precision's Broken; and what the miss had offered is gone.
+- A **Kamikaze Ghost** can go off whatever its Force Score, and its explosion is rolled and dealt: it was gone before its own attack. Mirrored Attack's Duplicate
+  stays till its Duel's Damage is dealt.
+- A hit dealt before a **Re-do Wound** still says the Wound Roll it was dealt off. Hostile Chase's hit on oneself gives Attack Absorption nothing more.
+- Sweeping's second Diminishing Defense from a hit on a Vehicle is its Pilot's.
 
 ## 0.3.78
 

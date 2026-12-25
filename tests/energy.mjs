@@ -140,7 +140,7 @@ check("and the Damage Categories",
   check("the reasons are gathered in one place",
     (MANEUVERS.match(/function shutFoundations\(actor, foundations\)/g) ?? []).length, 1);
   check("and both Profile pickers ask for them",
-    (MANEUVERS.match(/const shut = shutFoundations\(actor, foundations\);/g) ?? []).length, 3);
+    (MANEUVERS.match(/const shut = (?:\(fixed && maneuver\.profileGiven\) \? \{\} : )?shutFoundations\(actor, foundations\);/g) ?? []).length, 3);
 
   // The group is drawn as a plain block, not a <details>: one that is merely closed is a
   // single click from being open, and the point is that it does not open.

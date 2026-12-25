@@ -174,7 +174,8 @@ function weatherCalled(profiles, ultimate, maximized) {
 /** What the Technique adds to its Strike Roll, the same for everyone it reaches. */
 export function techniqueStrikeParts(attacker, attack) {
   const tech = attack.technique;
-  if (!tech) return [];
+  // Thrown back (Reflect): the Strike is another's, only the Wound Roll its maker's.
+  if (!tech || attack.woundBy) return [];
   const tier = tierOf(attacker);
   const ranks = id => featureRanks(tech.features, id);
   const doubled = id => (tech.features.includes("super-advantage") && (tech.choices["super-advantage"] === id)) ? 2 : 1;
@@ -233,7 +234,7 @@ export function techniqueStrikeAgainst(attacker, attack, facts = {}) {
  */
 export function techniqueStrikePartsAgainst(attacker, attack, { longRange = false, outsideMelee = false, tricked = false } = {}) {
   const tech = attack.technique;
-  if (!tech) return [];
+  if (!tech || attack.woundBy) return [];
   const tier = tierOf(attacker);
   const baseTier = baseTierOf(attacker);
   const ranks = id => featureRanks(tech.features, id);

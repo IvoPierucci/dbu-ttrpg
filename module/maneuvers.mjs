@@ -4703,7 +4703,8 @@ async function pickProfile(maneuver, foundations, actor, limits = {}) {
   // simply nothing to choose between, so only the wager is asked.
   const noProfile = !maneuver.profile;
 
-  const shut = shutFoundations(actor, foundations);
+  // The Profile an effect says to use is open to them, whatever their Score in its Foundation - a Kamikaze Ghost's Clearing (found 2026-12-24).
+  const shut = (fixed && maneuver.profileGiven) ? {} : shutFoundations(actor, foundations);
   const tabs = profileTabs(maneuver, foundations, actor, fixed ? [{ id: maneuver.profile, ...fixed }] : groups.flatMap(group => group.profiles),
     shut);
   const active = openProfileTab(actor, tabs);
