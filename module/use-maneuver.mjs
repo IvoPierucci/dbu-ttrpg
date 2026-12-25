@@ -6856,10 +6856,11 @@ async function useManeuverOnce(actor, maneuver, { atFeature = false, techniqueId
     if (maneuver.chargeMark) await actor.update({ "system.charging.mark": maneuver.chargeMark });
     for (let more = Math.max(0, Number(maneuver.chargeMore) || 0); more > 0; more--) if (!await declareCharge(actor)) break;
 
-    await payActions(actor, maneuver);
+    // Out of sequence, its Action Cost is ignored (found 2026-12-25: Concentrated Blue's and any other's took it).
+    if (!outOfSequence) await payActions(actor, maneuver);
     const divineBefore = Number(actor.system.divineKi?.value) || 0;
     if (!await spendManeuverCost(actor, maneuver, maneuverKiCost(maneuver, null, actor))) {
-      await refundActions(actor, actionCostOf(maneuver).amount, actionCostOf(maneuver).kind);
+      if (!outOfSequence) await refundActions(actor, actionCostOf(maneuver).amount, actionCostOf(maneuver).kind);
       return false;
     }
     // God Class Up's Berserker: paid in Divine Ki Points, an additional Energy Charge - Triggered, so asked; it counts as a use for

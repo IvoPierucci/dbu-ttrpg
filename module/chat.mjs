@@ -28706,6 +28706,13 @@ async function majinRaisedMiss(attacker, target) {
     clash: { skill: "bluff", defenderSkills: ["perception", "intuition"] } }, { majinRaised: { applied: false } });
 }
 
+/** That, of each one missed, one after another - beside the attack, which goes on. */
+function askMajinRaised(attacker, missed) {
+  (async () => {
+    for (const target of missed) await majinRaisedMiss(attacker, target);
+  })().catch(error => console.error("DBU TTRPG | Majin-Raised could not be asked", error));
+}
+
 async function settleMajinRaised(message, clash) {
   await message.setFlag(SCOPE, CLASH_FLAG, { ...clash, majinRaised: { ...clash.majinRaised, applied: true } });
   if (whoWonClash(clash.result) !== "challenger") return settledNote(message, "Majin-Raised: they keep their wits.");
@@ -39758,10 +39765,8 @@ async function resolveAttackWork(message, attack) {
     const own = branches.find(entry => entry.uuid === uuid);
     if (own && !own.hit) await avoidedOffers(message, attack, target, own);
   }
-  // Majin-Raised (4): "If you fail to hit an Opponent with an Attacking Maneuver" - the Clash, asked, last of all: it waits on nobody's card.
-  for (const { uuid, actor: target } of targets) {
-    if (attacker && (uuid !== attack.attackerUuid) && !branches.find(entry => entry.uuid === uuid)?.hit) await majinRaisedMiss(attacker, target);
-  }
+  // Majin-Raised (4): "If you fail to hit an Opponent with an Attacking Maneuver" - the Clash, asked: nothing waits on the answer.
+  if (attacker) askMajinRaised(attacker, targets.filter(({ uuid }) => (uuid !== attack.attackerUuid) && !branches.find(entry => entry.uuid === uuid)?.hit).map(entry => entry.actor));
 }
 
 /** What avoiding an attack lets this one do - as its Strike is settled, or by a defence made again after (avoidedAfterAll). Taken back with the miss (forMissing). */
@@ -39832,7 +39837,7 @@ async function avoidedAfterAll(message, attack, target, change = {}, { dodged = 
   if (Object.keys(DEFEND_OPTIONS).includes(own.defense)) offerWatcherPowerUp(message, target, "no Damage from an attack you Defended against");
   offerTornadoStrike(message, now, target, "missed");
   await avoidedOffers(message, now, target, own, { parried });
-  if (attacker) await majinRaisedMiss(attacker, target);
+  if (attacker) askMajinRaised(attacker, [target]);
 }
 
 /**
