@@ -5,7 +5,9 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
-(Nothing yet.)
+- **Kamikaze Ghost**: gone with the last of its Damage where its blast missed somebody too; not gone off twice.
+- **Reflect**: the Wound Roll of an attack thrown at somebody else can be made again by whoever rolled it; Last Legs does nothing for who throws it back.
+- What a **Parry** offers (Reflect, Attack Absorption, Wild Counter...) goes if Homing or a reroll hits after all.
 
 ## 0.3.79
 

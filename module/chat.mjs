@@ -7590,7 +7590,7 @@ function rerollNeed(message, situation) {
   if (situation.stage === "wound") {
     // With what is on the Wound Roll against the one who flared alone (flareBeats).
     const against = uuid => Number(targetResult(attack, uuid)?.woundBonus) || 0;
-    if (situation.uuid !== attack.attackerUuid) return (Number(result.wound?.total) || 0) + against(situation.uuid) + 1;
+    if (situation.answering || (situation.uuid !== (attack.woundBy || attack.attackerUuid))) return (Number(result.wound?.total) || 0) + against(situation.uuid) + 1;
     const flares = targetResults(attack).filter(entry => Number.isFinite(entry.own?.counterWound?.total)).map(entry => entry.own.counterWound.total - against(entry.uuid));
     // Of those that beat it - one it beats already is not what it needs.
     const standing = flares.filter(total => total > (Number(result.wound?.total) || 0));
@@ -8942,8 +8942,8 @@ async function takeOnCheck(message, actor, check, key) {
  * Returns null when they are not currently losing anything on this message, which is
  * the only time these three are worth offering.
  */
-export function afterTheFactFor(message, actor) {
-  const situation = clashSides(message).find(entry => entry.actor.uuid === actor.uuid);
+export function afterTheFactFor(message, actor, { answering = null } = {}) {
+  const situation = clashSides(message).find(entry => (entry.actor.uuid === actor.uuid) && ((answering === null) || (Boolean(entry.answering) === answering)));
   if (!situation) return null;
 
   const options = offerableTo(situation, message);
@@ -9051,6 +9051,16 @@ export function grappleTurned(clash, result) {
 /** Whom the offers being made are for missing - set only while offerOnMiss makes them (requestEdit tags them). */
 const missContext = { uuid: "" };
 
+/** Offers made for missing this one, taken back should a later Strike find them (missOffersDropped). `work` makes them at once. */
+function forMissing(uuid, work) {
+  missContext.uuid = uuid;
+  try {
+    return work();
+  } finally {
+    missContext.uuid = "";
+  }
+}
+
 /**
  * What an attack that missed a target offers - Watchful Gaze (4) for a Dodge, Flow of Combat, Scarlet Spotter, Angelic Offense (3),
  * Raised Gravity (2), Feline Build (4), Violent Rebuke (3), Sinister Dragon - each offer tagged with whom it missed: a reroll that
@@ -9083,8 +9093,9 @@ function offerOnMiss(message, attack, entry, attacker) {
  * An attack's roll settled again, a Critical Result now or no longer (a Karmic Effect, a nudge, one declared so): scored now, what answers it
  * (critical-scored), with the Energy Charge that may apply; no longer one, the Charge it had applied to the attack off. What it leaves on the attack.
  */
-export async function criticalTurned(attack, actor, before, after, rollKind) {
-  const attackRoll = actor.uuid === attack.attackerUuid;
+export async function criticalTurned(attack, actor, before, after, rollKind, { flare = false } = {}) {
+  // Its Wound Roll is whoever's it is (Reflect) - not a Power Flare at it.
+  const attackRoll = !flare && (actor.uuid === ((rollKind === "wound") ? (attack.woundBy || attack.attackerUuid) : attack.attackerUuid));
   if ((after?.outcome === "critical") && (before?.outcome !== "critical")) {
     const scored = await answerFor(actor, "critical-scored", { rollKind, ...(attackRoll ? { attackRoll: true, ...(attack.foundation ? { foundation: attack.foundation } : {}) } : {}) });
     const charged = attackRoll && !attack.criticalCharged && ((Number(scored?.slots?.["attack.energyCharges"]?.add) || 0) > 0);
@@ -9169,7 +9180,7 @@ async function resettleAttack(message, situation, given = null) {
     }
 
     settledTargets = settledTargets.map(line =>
-      (line.uuid === entry.uuid) ? { ...own, answer, against, ...(isAttacker ? { restruck: false } : {}), ...((!isAttacker && own.restruck) ? {} : { strikeBase: strike.total }), ...landed, hit } : line);
+      (line.uuid === entry.uuid) ? { ...own, answer, against, ...(isAttacker ? { restruck: false } : {}), ...((!isAttacker && own.restruck) ? {} : { strikeBase: strike.total }), ...landed, ...((hit && !own.hit) ? { onHitDone: true } : {}), hit } : line);
   }
 
   const turned = await criticalTurned(attack, situation.actor, mineNow, settled, isAttacker ? "strike" : (branches[0].own.defense === "parry") ? "strike" : "dodge");
@@ -9197,7 +9208,7 @@ async function resettleAttack(message, situation, given = null) {
  * changed is redone rather than the whole exchange.
  */
 async function resettleWound(message, situation, attack, result, given = null) {
-  const isAttacker = (attack.woundBy || attack.attackerUuid) === situation.actor.uuid;
+  const isAttacker = !situation.answering && ((attack.woundBy || attack.attackerUuid) === situation.actor.uuid);
 
   // One Wound Roll, and one line of consequences per person it reached. The attacker
   // rescuing their own roll redoes the Damage for all of them; a defender's Power Flare
@@ -9219,7 +9230,7 @@ async function resettleWound(message, situation, attack, result, given = null) {
 
   let settled = await applyAfterTheFact(situation.actor, mineNow, answered);
   spendChosen(situation.actor, answered);
-  const turned = await criticalTurned(attack, situation.actor, mineNow, settled, "wound");
+  const turned = await criticalTurned(attack, situation.actor, mineNow, settled, "wound", { flare: !isAttacker });
   if (isAttacker && turned.criticalCharged) settled = await chargedWound(situation.actor, attack, settled);
 
   const wound = isAttacker ? settled : result.wound;
@@ -20986,7 +20997,10 @@ export async function postKamikaze(actor, maneuver, plan) {
  * sheet as a Duplicate's would be, its Ki the table's; the ones caught are the tokens targeted.
  */
 export async function explodeGhost(actor, item) {
-  const left = Number(item?.system?.unique?.ghosts) || 0;
+  // Those gone off already, their attacks not over yet: still counted on the Item till they go.
+  const goneOff = minionsOf(actor).map(id => game.actors?.get(id)).filter(minion => minion?.getFlag?.(SCOPE, "ceasesAfterAttack")).length;
+  const left = Math.max(0, (Number(item?.system?.unique?.ghosts) || 0) - goneOff);
+  if (actor.getFlag?.(SCOPE, "ceasesAfterAttack")) return ui.notifications.warn(`${actor.name} has gone off already.`);
   // A Ghost made (minion-make.mjs): its own sheet's, or one of its maker's asked - its own Life Points on the Wound Roll, the
   // attack its own. None made: counted on the Item alone, as the table runs it.
   const own = actor.getFlag?.(SCOPE, "minionKind") === "kamikaze";
@@ -21030,7 +21044,7 @@ export async function explodeGhost(actor, item) {
   // "After using this effect, the Kamikaze Ghost is Defeated" - one made gone, counted down as it goes (minion-make.mjs).
   // Its attack is its own: gone as the last of it is dealt, or the turn passes (mirrorEnds) - before, the card had nobody to make its rolls.
   if (ghost) await requestActorUpdate(ghost, { [`flags.${SCOPE}.ceasesAfterAttack`]: true });
-  else await item.update({ "system.unique.ghosts": Math.max(0, left - 1) });
+  else await item.update({ "system.unique.ghosts": Math.max(0, (Number(item.system.unique.ghosts) || 0) - 1) });
   await settledNote(card, `A Kamikaze Ghost goes off, and is Defeated - ${Math.max(0, left - 1)} left.`);
 }
 
@@ -21485,7 +21499,9 @@ async function mirrorEnds(attack, message) {
   // The attack's own maker: while it has Damage to deal, what that does is still its doing (makerCeases).
   const made = gone.filter(who => who.uuid === attack?.attackerUuid);
   await requestDismissDuplicates([...new Set(gone)].filter(who => !made.includes(who)));
-  if (!owesWound(attack)) await makerCeases(attack);
+  // Nothing to roll, or nobody with a button to press.
+  const now = attackOn(message) ?? attack;
+  if (!owesWound(attack) || (now?.result?.wound && !buttonsLeft(now))) await makerCeases(attack);
 }
 
 /** The Duplicate whose one attack this was - Mirrored Attack's, its Duel won; a Kamikaze Ghost's - gone: its attack missed, or the last of its Damage dealt. */
@@ -21496,9 +21512,12 @@ async function makerCeases(attack) {
 
 /** Whether anybody's button on the attack's card is still to be pressed - who it reached, who stepped in, their Ally's excess. */
 function buttonsLeft(attack, except = "") {
-  return (attack?.result?.targets ?? []).some(line => (line.uuid !== except) && !line.applied && damageButtonLabel(line, "x", { vehicle: isVehicle(fromUuidSync(line.uuid)) }))
-    || interventions(attack ?? {}).some(({ outcome }) => outcome && ((!outcome.applied && ((Number(outcome.damage) || 0) > 0 || outcome.noted))
-      || (outcome.spill && !outcome.spill.applied && ((Number(outcome.spill.damage) || 0) > 0))));
+  // One it missed has none; one pressed is still under way till it is done.
+  const open = line => !line.applied || line.dealing;
+  return (attack?.result?.targets ?? []).some(line => (line.uuid !== except) && (line.hit || isAbsoluteMiss(line)) && open(line)
+      && (line.dealing || damageButtonLabel(line, "x", { vehicle: isVehicle(fromUuidSync(line.uuid)) })))
+    || interventions(attack ?? {}).some(({ outcome }) => outcome && ((open(outcome) && (((Number(outcome.damage) || 0) > 0) || outcome.noted))
+      || (outcome.spill && open(outcome.spill) && ((Number(outcome.spill.damage) || 0) > 0))));
 }
 
 /** Mirrored Attack's Duplicate, its Duel ended with the attack - tied, or escaped: gone. */
@@ -26693,7 +26712,7 @@ async function mishapRestrike(message, attacker, uuid) {
   const landed = target ? await becomesHit(attack, own, target) : {};
   requestEdit(message, { type: "attack", attack: { ...attack,
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { mishapStrike: { total: roll.total, outcome: roll.outcome },
-      ...(hit ? { ...landed, hit: true, ...line } : {}) }) } } });
+      ...(hit ? { ...landed, hit: true, onHitDone: true, ...line } : {}) }) } } });
   if (hit) await hitAfterMiss(message, attack, uuid);
 }
 
@@ -31312,7 +31331,7 @@ async function declareStrikeCritical(message, attacker, { via = "eye" } = {}) {
     const target = (hit && !own.hit && !attack.absolute) ? fromUuidSync(entry.uuid) : null;
     const landed = target ? await becomesHit(attack, own, target) : {};
     settledTargets = settledTargets.map(line =>
-      (line.uuid === entry.uuid) ? { ...own, against, restruck: false, strikeBase: strike.total, ...landed, hit } : line);
+      (line.uuid === entry.uuid) ? { ...own, against, restruck: false, strikeBase: strike.total, ...landed, ...((hit && !own.hit) ? { onHitDone: true } : {}), hit } : line);
   }
   const settled = { ...result, strike, targets: settledTargets };
   await requestEdit(message, { type: "attack", attack: { ...attack, result: settled } });
@@ -38916,7 +38935,7 @@ function strikeParts(attacker, attack) {
       ? []
       : [{ label: "Dim. Offense", value: -attacker.system.diminishing.offense.penalty }]),
     // Last Legs: "Ignore all Health Threshold penalties during this Attacking Maneuver."
-    ...(attack.technique?.noThresholdPenalty ? [] : thresholdPenalty(attacker)),
+    ...((attack.technique?.noThresholdPenalty && !attack.woundBy) ? [] : thresholdPenalty(attacker)),
     // Rebound's retry at another target: Homing's "+1(T) for each time you've missed".
     ...(attack.homing?.bonus ? [{ label: `Homing (${attack.homing.misses} missed)`, value: attack.homing.bonus }] : []),
     // What was added to it as it was declared - Injuring Wound's.
@@ -39665,14 +39684,16 @@ async function resolveAttackWork(message, attack) {
     const evaded = defenceFor(attack, uuid)?.evade;
     if (!evaded?.offer || !own || own.hit) continue;
     const names = { movement: "Movement", "basic-attack": "Basic Attack" };
-    requestEdit(message, { type: "offer", offer: { actorUuid: uuid, actorName: target.name, maneuverId: evaded.offer,
-      maneuverName: names[evaded.offer] ?? evaded.offer, reason: `${evaded.name} - avoided`,
-      noExploit: true,
-      ...(evaded.clash ? { evadeClash: { ...evaded.clash, attackerUuid: attack.attackerUuid, name: evaded.name } } : {}) } });
-    for (const also of evaded.also ?? []) {
-      requestEdit(message, { type: "offer", offer: { actorUuid: uuid, actorName: target.name, maneuverId: also,
-        maneuverName: names[also] ?? also, reason: `${evaded.alsoFrom?.join(", ") || evaded.name} - instead` } });
-    }
+    forMissing(uuid, () => {
+      requestEdit(message, { type: "offer", offer: { actorUuid: uuid, actorName: target.name, maneuverId: evaded.offer,
+        maneuverName: names[evaded.offer] ?? evaded.offer, reason: `${evaded.name} - avoided`,
+        noExploit: true,
+        ...(evaded.clash ? { evadeClash: { ...evaded.clash, attackerUuid: attack.attackerUuid, name: evaded.name } } : {}) } });
+      for (const also of evaded.also ?? []) {
+        requestEdit(message, { type: "offer", offer: { actorUuid: uuid, actorName: target.name, maneuverId: also,
+          maneuverName: names[also] ?? also, reason: `${evaded.alsoFrom?.join(", ") || evaded.name} - instead` } });
+      }
+    });
   }
 
   // "If you avoid an Attacking Maneuver due to using the Parry option of the Defend
@@ -39681,18 +39702,21 @@ async function resolveAttackWork(message, attack) {
   for (const { uuid, actor: target } of targets) {
     const own = branches.find(entry => entry.uuid === uuid);
     if (!["parry", "stardust"].includes(own?.defense) || own.hit) continue;
-    offerReflect(message, attack, target, (own.defense === "stardust")
-      ? "Reflect - your Stardust Barrier turned it aside" : "Reflect - your Parry turned it aside");
-    // The other thing that can be done with a caught attack, from the same moment. Both
-    // are offered and one may be taken, which is the whole of the exclusion between them.
-    // Attack Absorption names the Parry alone.
-    if (own.defense !== "parry") continue;
-    offerAbsorb(message, attack, target, "Attack Absorption - your Parry turned it aside");
-    // Wild Counter: the Basic Attack back at its maker. Shock Tornado: the Thrust.
-    offerWildCounter(message, attack, target);
-    await offerShockTornado(message, attack, target);
-    // Super Elastic Body (3): the Launch at its maker.
-    offerElasticLaunch(message, attack, target);
+    forMissing(uuid, () => {
+      offerReflect(message, attack, target, (own.defense === "stardust")
+        ? "Reflect - your Stardust Barrier turned it aside" : "Reflect - your Parry turned it aside");
+      // The other thing that can be done with a caught attack, from the same moment. Both
+      // are offered and one may be taken, which is the whole of the exclusion between them.
+      // Attack Absorption names the Parry alone.
+      if (own.defense !== "parry") return;
+      offerAbsorb(message, attack, target, "Attack Absorption - your Parry turned it aside");
+      // Wild Counter: the Basic Attack back at its maker.
+      offerWildCounter(message, attack, target);
+      // Super Elastic Body (3): the Launch at its maker.
+      offerElasticLaunch(message, attack, target);
+    });
+    // Shock Tornado: the Thrust.
+    if (own.defense === "parry") await offerShockTornado(message, attack, target);
   }
 }
 
@@ -39754,7 +39778,7 @@ async function offerShockTornado(message, attack, actor) {
   const { whyNotWithinMelee } = await import("./maneuvers.mjs");
   if (whyNotWithinMelee(actor, attacker, "")) return;
   requestEdit(message, { type: "offer", offer: { actorUuid: actor.uuid, actorName: actor.name, maneuverId: "thrust",
-    maneuverName: "Thrust", targetUuid: attacker.uuid, reason: "Shock Tornado - your Parry turned it aside", shockTornado: true } });
+    maneuverName: "Thrust", targetUuid: attacker.uuid, reason: "Shock Tornado - your Parry turned it aside", shockTornado: true, onMiss: actor.uuid } });
 }
 
 /** Whether the Attacking Maneuver being charged is an Energy Attack: a Technique's own Foundation, or its Profile's. */
@@ -41934,7 +41958,7 @@ async function homingRetry(message, attack, uuid) {
     && !attack.hostileChased;
   requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { homingTries: misses,
-      ...(hit ? { ...landed, hit: true, ...line } : {}) }) } } });
+      ...(hit ? { ...landed, hit: true, onHitDone: true, ...line } : {}) }) } } });
   if (hit) await hitAfterMiss(message, attack, uuid);
   await settledNote(message, `Homing: Strike ${against} against ${own.answer?.total ?? 0} - `
     + `${hit ? "it finds them." : "missed again."}`);
@@ -41967,7 +41991,7 @@ async function focusedRetry(message, attacker, uuid, paid = null) {
   const chased = (roll.outcome === "botch") && attack.technique?.features?.includes("hostile-chase") && !attack.hostileChased;
   requestEdit(message, { type: "attack", attack: { ...attack, ...(chased ? { hostileChased: true } : {}),
     result: { ...attack.result, targets: replaceTarget(attack, uuid, { [paid ? "paidStrike" : "focused"]: { total: roll.total, outcome: roll.outcome },
-      ...(hit ? { ...landed, hit: true, ...line } : {}) }) } } });
+      ...(hit ? { ...landed, hit: true, onHitDone: true, ...line } : {}) }) } } });
   if (hit) await hitAfterMiss(message, attack, uuid);
   if (chased) await postHostileChase(attack, attacker);
 }
@@ -43866,6 +43890,11 @@ async function blockStage(message, attack, target, shields) {
  * for the remainder of the Combat Encounter": dismissed and locked, by the table's ruling.
  */
 async function settleBuddyHit(message, target, attack, saved) {
+  await buddyHitSettled(message, target, attack, saved);
+  if (!buttonsLeft(attackOn(message) ?? attack, target.uuid)) await makerCeases(attack);
+}
+
+async function buddyHitSettled(message, target, attack, saved) {
   const own = targetResult(attack, target.uuid);
   if (!own?.buddyHit || own.applied || dealtAlready(message, target.uuid)) return;
   const buddy = target.items?.get(own.buddyHit.itemId);
@@ -43981,6 +44010,7 @@ async function applyWeaponHit(message, target, attack) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: target }),
       content: `<div class="dbu-settled-note">${Handlebars.escapeExpression(said)}</div>` });
   }
+  if (!buttonsLeft(attackOn(message) ?? attack, target.uuid)) await makerCeases(attack);
 }
 
 /**
@@ -49435,13 +49465,17 @@ function renderAttack(message, html) {
   // Flare makes it a Clash as well - Wound against Wound - which is when Karmic Boost
   // becomes worth offering too.
   if (result.wound) {
-    for (const uuid of attackParticipants(attack)) {
+    // And who owes the Wound Roll of an attack thrown back at somebody else (Reflect).
+    for (const uuid of new Set([...attackParticipants(attack), ...[woundRoller(attack)?.uuid].filter(Boolean)])) {
       const who = fromUuidSync(uuid);
       if (!who?.isOwner) continue;
       // The one who rolled the Wound: one gold "Re-do Wound" (the user's, 2026-12-10) - its rerolls and Bruising Wound (2) together.
       if (uuid === woundRoller(attack)?.uuid) {
         const redo = woundRedo(message, attack, who);
         if (redo) container.append(rerollButton(message, who, redo.situation, redo.options, "Re-do Wound"));
+        // Thrown back at its own maker, who flared at it: their Power Flare's beside it.
+        const flare = targetResult(attack, uuid)?.counterWound ? afterTheFactFor(message, who, { answering: true }) : null;
+        if (flare) container.append(rerollButton(message, who, flare.situation, flare.options, `${who.name}: Reroll`));
         continue;
       }
       const karmic = afterTheFactFor(message, who);

@@ -296,6 +296,13 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
   - Sinful Soliloquy's and Meteor Striker's descriptions read "Y" on the site (copied as they are).
   - Map placement: which Squares an AoE, Kill Box, Directional Defense or Desolated covers, and moving tokens.
 
+- **Found by the passes on 0.3.79, not fixed yet (2026-12-24, Ivo's Claude) - both about Life Points given back:**
+  1. A Life Point cost given back keeps its Reduced Momentum and its lost Break Value: `handsOver: all` (use-maneuver.mjs, Dangerous Amplification, Sparks of Red (4)
+     with the Power Up cancelled) and `undoDeclaration` (Way of the Warrior, Apoplectic Beast, Ferocious Assault on an attack refused after). Have the payment
+     say what it did (momentum.pending set, which piece lost Break Value) and undo it with the rest.
+  2. Dead: `reduceLifePoints(..., { own: true })` halves the loss but returns the whole as `taken`, and `undoDeclaration` gives `lifePaid` back whole. Return
+     what was truly lost beside `taken`, and give that back (maneuvers.mjs Apoplectic Beast, Ferocious Assault; use-maneuver.mjs Questing Wisdom).
+
 ## Log
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
