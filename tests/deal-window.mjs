@@ -47,7 +47,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
 // What was dealt stays dealt, whatever copy of the attack is written after it - and the Damage is not taken again from it.
 {
   const cut = head => { const from = CHAT.indexOf(head); return CHAT.slice(from, CHAT.indexOf("\n}\n", from) + 2).replace("export ", ""); };
-  const kept = new Function(`${cut("export function dealtKept(")}\nreturn dealtKept;`)();
+  const kept = new Function(`${/const asDealt = .*/.exec(CHAT)[0]}\n${cut("export function dealtKept(")}\nreturn dealtKept;`)();
   const of = (...targets) => ({ result: { wound: { total: 9 }, targets } }), line = (uuid, more = {}) => ({ uuid, damage: 10, ...more });
   const same = (what, got, wanted) => check(what, JSON.stringify(got) === JSON.stringify(wanted));
   same("two of an area at once: both dealt, each as it left it",
@@ -58,6 +58,10 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
     [kept(of(line("A")), again) === again, kept({ result: { targets: [line("A", { applied: true })] } }, again) === again, kept(undefined, again) === again], [true, true, true]);
   same("one who stepped in, the same", kept({ interventions: [{ uuid: "C", allyUuid: "A", outcome: { applied: true } }] },
     { interventions: [{ uuid: "C", allyUuid: "A", outcome: { damage: 5 } }] }).interventions, [{ uuid: "C", allyUuid: "A", outcome: { applied: true } }]);
+  same("done since an older copy that had it under way: done, for what it came to - who was hit and who stepped in",
+    [kept(of(line("A", { applied: true, dealing: false, took: 4 })), of(line("A", { applied: true, dealing: true, duelShaken: true }))).result.targets[0],
+     kept({ interventions: [{ uuid: "C", allyUuid: "A", outcome: { applied: true, spill: { damage: 5 } } }] }, { interventions: [{ uuid: "C", allyUuid: "A", outcome: { applied: true, spill: { damage: 30 } } }] }).interventions[0].outcome.spill.damage],
+    [line("A", { applied: true, dealing: false, duelShaken: true, took: 4 }), 5]);
   // Each deals by its own line alone, on the card as it stands; the whole attack is written at once, never held back behind another (a Strike's
   // result, and the use it was made through settled beside it: the second, waiting, would have sent the card back without its result).
   check("nobody's Damage written with the whole attack; the whole attack never queued",
@@ -73,7 +77,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
 {
   const deal = CHAT.slice(CHAT.indexOf("async function applyAttackDamage("), CHAT.indexOf("await techniqueAfterDamage(message, attack, attacker, target"));
   check("Defeated by another since: no Death intent; none dealt is not what Defeated them", deal.includes("if (wasDefeated && (own.downThen ?? (damage > 0)) && armsUser")
-    && deal.includes("...(((damage > 0) || own.goblinDropped)\n      ? { [`flags.${SCOPE}.lastAttackDamage`]"));
+    && deal.includes("...((((damage > 0) || own.goblinDropped) && !wasDefeated)\n      ? { [`flags.${SCOPE}.lastAttackDamage`]"));
   check("a Duel's loser who chose Not hit answers no hit; its winner has hit nobody",
     ["offerSlimy(", "offerTeamReliance(", "unflinchingWeapon(", "offerBouncyMove(", "offerPhysiqueStrike("]
       .every(name => deal.split("\n").some(row => row.includes(name) && row.includes("if (felt")))
@@ -153,6 +157,16 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   const dealtLine = new Function(`${cut("function steppedDealt(")}\nreturn steppedDealt;`)();
   check("a Bubble's part off the excess; the excess dealt apart", JSON.stringify([dealtLine(entry, { took: 26 }).outcome.spill.damage, dealtLine(entry, { took: 26 }).outcome.applied, Boolean(dealtLine(entry).outcome.spill.applied),
     dealtLine(entry, { spill: true }).outcome.spill.applied, Boolean(dealtLine(entry, { spill: true }).outcome.applied)]) === "[2,true,false,true,false]");
+  // What is over is known only once they are done; none of it where they stand (Dragon of Light, God of Many), less by what they regained.
+  check("the excess: under way, not yet; done, theirs; none where they were not Defeated; less by what they regained",
+    JSON.stringify([dealtLine(entry).outcome.dealing, dealtLine(entry, { took: 30 }).outcome.dealing, dealtLine(entry, { took: 30, standing: true }).outcome.spill.damage, dealtLine(entry, { took: 30, lost: 27 }).outcome.spill.damage,
+      dealtLine(entry, { took: 30 }).outcome.spill.damage]) === "[true,false,0,3,6]"
+    && CHAT.includes("(spill && (!entry.outcome.applied || entry.outcome.dealing || !(took.damage > 0)))"));
+  check("the excess dealt keeps what it was, its Ally standing or not", JSON.stringify([dealtLine(entry, { spill: true, took: 6, standing: true }).outcome.spill.damage, dealtLine(entry, { spill: true, took: 4 }).outcome.spill.took]) === "[6,4]");
+  const elsewhere = stepped({ targetUuid: "T1", targetName: "T1", result: { wound: { total: 40 }, targets: [{ uuid: "S", hit: true }] }, modifiers: [] }, entry);
+  check("in front of somebody an Area caught: not the one a Grenade was thrown at", elsewhere.targetUuid === "T1" && elsewhere.targets[0].uuid === "B");
+  check("a hold on the Ally's attack waits for the excess, and goes on where there is none after all", CHAT.includes("await releaseHolds(attack, inTheirPlace.allyUuid);") && CHAT.includes("> 0))) await releaseHolds(attack, line.uuid);"));
+  check("no answer to taking none from a hit a Delayed Technique holds", CHAT.includes("if (!who || delayedHold(attack, line, who)) continue;"));
   check("the last Maneuver's hits, a Basic Attack's too", cut("async function applyAttackDamage(").includes("await lastHit(message, attack, own, target);")
     && !cut("async function techniqueAfterDamage(").includes("lastManeuver"));
   const RT = fs.readFileSync(path.join(process.argv[2], "module", "effects", "moments-runtime.mjs"), "utf8");
@@ -166,7 +180,7 @@ check("Punching Down still rolled 2+ Categories down, on Damage there is",
   check("under way: still to come; done, Delayed, or their own: not", JSON.stringify([come(of({})), come(of({ applied: true, dealing: true })), come(of({ applied: true, dealing: false })),
     come(of({ applied: true, delayed: true })), come(of({ applied: true, dealing: true }), "A")]) === "[true,true,false,false,false]");
   check("what a Punisher Guard's or Divine Counter's Basic Attack held goes on where another took its blow", CHAT.includes("settledTargets.filter(each => each.shieldedBy || each.weaponHit || each.buddyHit)")
-    && CHAT.includes("await punishRelease(attack.punish.cardId, false);\n    if (attack.divineCounter?.attackerUuid"));
+    && CHAT.includes("await punishRelease(attack.punish.cardId, false);\n  if (attack.divineCounter?.attackerUuid"));
 }
 // Life Points of one's own: one way to pay them (payOwnLife), whatever effect asks.
 {

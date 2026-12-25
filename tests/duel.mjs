@@ -263,7 +263,7 @@ console.log(`\n${failed} failing`);
     [true, true, true, 2, 3]);
   check("Hitting in Duels: Hit settled as the Wound is rolled - the Triggered being-hit answers, the Category they add", [
     CHAT.includes("  await settlePendingUse(message, attack);\n  // Hitting in Duels: what being hit brings each loser who counts it as hitting them - Hit, by default.\n  attack = await settleDuelHits(message, attack);"),
-    CHAT.includes("const due = (attack?.result?.targets ?? []).filter(own => losers.includes(own.uuid) && own.hit && (own.duelHit !== false) && !own.duelSettled);"),
+    CHAT.includes("const due = (attack?.result?.targets ?? []).filter(own => losers.includes(own.uuid) && own.hit && (own.duelHit !== false) && !own.duelSettled\n"),
     CHAT.includes("taiChiReduction: taiChiReductionFor(target, attacker, incoming, null, own.uuid) || (Number(own.taiChiReduction) || 0),")
       && CHAT.includes("whileHitReduction: (Number(own.whileHitReduction) || 0) + whileHit.value,"),
     // Off the card as it stands, its use settled just before not written back; the Category from every step, none left at 0.

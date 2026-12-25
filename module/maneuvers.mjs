@@ -2999,7 +2999,8 @@ export function whyNotIntervene(actor, allyUuid,
     return `${actor.name} was targeted by this Attacking Maneuver, so they cannot Intervene against it.`;
   }
 
-  const taken = interventions.find(entry => entry.allyUuid === allyUuid);
+  // Not a Float Mirror or a Conduit of Spirit of that Ally's own, kept beside them: no Intervene.
+  const taken = interventions.find(entry => (entry.allyUuid === allyUuid) && (!entry.effect || INTERVENE_OPTIONS[entry.effect]));
   if (taken) return `${taken.name} has already Intervened for them against this attack.`;
 
   return null;

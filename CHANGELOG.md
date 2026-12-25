@@ -67,6 +67,11 @@ What each version brought, in broad strokes. Every change is described in its co
 - Express Ticket's full run, the Spiked Apparel and Collision Damage are taken once however often their button is pressed.
 - Brigand Combat (2) goes by the Damage taken; Wondrous White Magic (6) is offered for each Ally hurt; Refined Combat's Opponent stops being Studied whoever rolled
   the Wound; an Invisible Character hit in an Ally's place takes the Category up too; "Stay above the line" counts what is ticked above it.
+- The **excess of a Defense Wall** has its button once whoever stepped in is done with theirs, for what it came to; none where they were not Defeated after all
+  (Dragon of Light, God of Many). A Punisher Guard's or Divine Counter's hold on the Ally waits for it.
+- Stepping in for somebody an Area caught does not take the thrown Item's Collision Damage with it.
+- A **Delayed Technique**'s hit for 0 offers what answers taking no Damage as it is detonated, not as it hits too.
+- A Counter Maneuver kept for somebody an Ally stood in front of since is not used, and costs nothing.
 
 ## 0.3.78
 

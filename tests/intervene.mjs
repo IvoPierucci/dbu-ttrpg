@@ -294,7 +294,16 @@ check("only the chosen Ally is shielded",
   const choose = part("async function applyHitChoice(");
   check("an Intervene too late turns no Action and arms nothing; one an Ally stood in front of spends nothing; the Intervenes answered first",
     [choose.indexOf("if (late) return") < choose.indexOf("convertActions("), choose.includes('else if (choice.man !== "intervene") await turnAndArm();'),
-     CHAT.includes("const covered = Boolean(own && interventionFor(attack, actor.uuid));"), CHAT.includes('pending.find(each => each.answer?.man === "intervene") ?? pending[0];')], [true, true, true, true]);
+     CHAT.includes("const covered = Boolean(own && coveredBy(attack, actor.uuid));"), CHAT.includes('pending.find(each => each.answer?.man === "intervene") ?? pending[0];')], [true, true, true, true]);
+  // Who is covered: whoever has the Wound Roll taken for them - not after a Distant Deflect lost, nor by a Float Mirror or Conduit of their own.
+  const who = new Function("INTERVENE_OPTIONS", ["interventions", "interventionFor", "coveredBy", "takesWoundFor"].map(name => part(`function ${name}(`)).join("\n") + "\nreturn [interventionFor, coveredBy];")(INTERVENE_OPTIONS);
+  const seen = entry => who.map(find => Boolean(find({ interventions: [{ uuid: "B", allyUuid: "S", ...entry }] }, "S")));
+  check("covered by a Defense Wall or a lost Deflect; not by a Distant Deflect lost, a Float Mirror or a Conduit lost - the last two no Intervene",
+    [seen({ effect: "defenseWall" }), seen({ effect: "deflect", clash: { won: false } }), seen({ effect: "distantDeflect", clash: { won: false } }),
+     seen({ effect: "floatMirror", clash: { won: false } }), seen({ effect: "conduit", clash: { won: false } })],
+    [[true, true], [true, true], [true, false], [false, false], [false, false]]);
+  check("a Counter Maneuver with nobody left to be for is not played nor paid", [choose.includes('if (gone) choice = { ...choice, man: "", convert: 0, counterAnswered: false };'),
+    choose.indexOf("const gone =") < choose.indexOf("const turnAndArm")], [true, true]);
   const stepped = hit(made(), { uuid: "B", allyUuid: "S", effect: "defenseWall", hitLine: line });
   check("and through the Wound with them", [stepped.own.toughReduction, stepped.own.refinedSoak, stepped.own.wallSoak], [4, 2, 4]);
   const stepLine = new Function("targetResult", `${part("function steppingLine(")}\nreturn steppingLine;`)((attack, uuid) => attack.result.targets.find(each => each.uuid === uuid));
@@ -303,7 +312,7 @@ check("only the chosen Ally is shielded",
   check("armed, paid and spent only once the Wound Roll is theirs - a Deflect won costs none of it",
     [play.indexOf("if (triggers.length) {") > play.indexOf("if (takesWoundFor(entry)) {"), play.indexOf("if (triggers.length) {") < play.indexOf("...await becomesHit("),
      play.indexOf("await hitSpendValues(actor, attack, steppingLine(attack, actor.uuid, [ally]), spends)") > play.indexOf("...await becomesHit("),
-     CHAT.includes("const now = (choice.triggers ?? []).filter(id => entry.stepping ? entry.counterTriggers.some(effect => effect.blockId === id) : open.has(id));"), CHAT.includes('stepRows.hidden = redoing || (man !== "intervene");')], [true, true, true, true, true]);
+     CHAT.includes("const open = new Set([...(entry.stepping ? [] : entry.triggers), ...(choice.man ? entry.counterTriggers : [])].map(effect => effect.blockId));"), CHAT.includes('stepRows.hidden = redoing || (man !== "intervene");')], [true, true, true, true, true]);
   check("the Battle Born they owe, and whom they no longer Study, as the attack is over",
     [CHAT.includes("...[...attackTargets(attack ?? {}), ...interventions(attack ?? {})].map(entry => fromUuidSync(entry.uuid))"), CHAT.includes("...interventions(attack ?? {}).flatMap(entry => entry?.hitLine?.unstudy ?? [])")], [true, true]);
 }
@@ -340,7 +349,7 @@ check("only the chosen Ally is shielded",
       .test(CHAT), true);
   // The Ally may well be somebody else's character: the excess is theirs to take, with a button of its own.
   check("and the Ally's own player takes what is over",
-    CHAT.includes("for (const spill of [false, true]) {") && CHAT.includes("const theirs = steppedAttack(attack, entry, { spill }), who = fromUuidSync(theirs.targetUuid);\n      if (!who?.isOwner) continue;"), true);
+    CHAT.includes("for (const spill of [false, true]) {") && CHAT.includes("const theirs = steppedAttack(attack, entry, { spill }), who = fromUuidSync(theirs.targets[0].uuid);\n      if (!who?.isOwner) continue;"), true);
 }
 
 // --- Paying for it ----------------------------------------------------------------------
