@@ -46,7 +46,7 @@ export default async (sim, goku, vegeta) => {
 | Step | What it does |
 |---|---|
 | `sim.use(a, "power-up")` | Uses a Maneuver, by its name or id. A third argument is whom on. |
-| `sim.attack(a, b, "Basic Attack", {...})` | Declares it and takes it to its end. `foundation: "energy"`, `profile: /Beam/`, `wager: 20` or `"max"`, `ticks: true` or `/some/`, `not: /but these/`, `hits: true` for the other to fail the defence on purpose. |
+| `sim.attack(a, b, "Basic Attack", {...})` | Declares it and takes it to its end. `foundation: "energy"`, `profile: /Beam/`, `wager: 20` or `"max"`, `ticks: true` or `/some/`, `not: /but these/`, `choose: { awGranted: /Annihilation/ }` for its lists by their names, `hits: true` for the other to fail the defence on purpose. |
 | `sim.transform(a, ["Form", "Evolved Stage"], { grade: 3 })` | Into those together. The Stress Test is passed, unless `luck: 0`. |
 | `sim.charge(a, "Attack")` | The Energy Charge Maneuver on it. |
 | `sim.next()`, `sim.turnOf(a)` | The next turn; turns passed until it is theirs, taking what their card offers. |

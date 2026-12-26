@@ -297,7 +297,7 @@ sim.charge = (actor, attack) => sim.step(`${actor.name} charges ${attack}`, asyn
 });
 
 /** An attack's window filled in: `foundation`, `profile` (/re/), `wager` (a number or "max"), `ticks` (true, or /re/ for some), `not` (/re/ for none of those). */
-const filled = ({ foundation, profile, wager, ticks = false, not = null }) => async (app, element) => {
+const filled = ({ foundation, profile, wager, ticks = false, not = null, choose = {} }) => async (app, element) => {
   const said = [];
   // Until it is all there: its lists are drawn after it opens, and later the more the computer has to do.
   for (let n = 0, last = -1, same = 0; (n < 60) && (same < 4); n++) {
@@ -321,6 +321,14 @@ const filled = ({ foundation, profile, wager, ticks = false, not = null }) => as
       said.push(`ticked ${label.slice(0, 90) || box.name}`);
       await sim.wait(40);
     }
+  }
+  // Its lists, by their names, set to the option that reads so - `choose: { awGranted: /Annihilation/ }`.
+  for (const [name, wanted] of Object.entries(choose)) {
+    const list = element.querySelector(`select[name="${name}"]`), pick = [...(list?.options ?? [])].find(option => !option.disabled && wanted.test(option.text));
+    if (!pick) { said.push(`no ${wanted} in ${name}`); continue; }
+    change(list, pick.value);
+    said.push(`${name}: ${pick.text}`);
+    await sim.wait(80);
   }
   const ki = element.querySelector("input[name=kiWager]");
   if ((wager !== undefined) && ki) {
