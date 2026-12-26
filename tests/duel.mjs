@@ -177,6 +177,18 @@ const U = await import(modUrl("united-attack.mjs"));
     duel: { returned: [{ uuid: "a", amount: 12, life: false }, { uuid: "k", amount: 0 }] } };
   check("won: the Action Cost back, its Diminishing Offense off, and the wagers given back taken again",
     D.duelEscapeUndo(attack), { actions: 1, attacksCounted: 2, wagers: [{ uuid: "a", amount: 12, life: false }] });
+  {
+    const system = { ki: { value: 50, max: 60 }, divineKi: { value: 20, max: 40 }, life: { value: 30, max: 90 }, capacity: { spent: 25, max: 45 } };
+    check("a wager goes back to the pool that paid it as the Duel starts - Divine Ki at half the Capacity - and is taken from it on an escape", [
+      D.wagerReturnChanges(system, { amount: 15 }), D.wagerReturnChanges(system, { amount: 15, divine: true }), D.wagerReturnChanges(system, { amount: 15, life: true }),
+      D.wagerReturnChanges(system, { amount: 15 }, -1), D.wagerReturnChanges(system, { amount: 15, divine: true }, -1), D.wagerReturnChanges(system, { amount: 15, life: true }, -1)],
+      [{ "system.ki.value": 60, "system.capacity.spent": 10 }, { "system.divineKi.value": 35, "system.capacity.spent": 17 }, { "system.life.value": 45, "system.capacity.spent": 10 },
+       { "system.ki.value": 35, "system.capacity.spent": 40 }, { "system.divineKi.value": 5, "system.capacity.spent": 33 }, { "system.life.value": 15, "system.capacity.spent": 40 }]);
+    const chat = read("module", "chat.mjs");
+    check("both ways through it, the Divine Ki wager marked", [chat.includes("await requestActorUpdate(who, wagerReturnChanges(who.system, entry));"),
+      chat.includes("await requestActorUpdate(who, wagerReturnChanges(who.system, entry, -1));"), chat.includes("(attack.wagerFromDivine && !life) ? { divine: true }")],
+      [true, true, true]);
+  }
   check("an Out-of-Sequence attack spent no Action to give back",
     D.duelEscapeUndo({ ...attack, outOfSequence: true }).actions, 0);
   check("an escaped Duel is an attack that is over",
@@ -203,7 +215,7 @@ const U = await import(modUrl("united-attack.mjs"));
     CHAT.includes("if (!attackIsReady(attack) || (attack.pending ?? []).length || duelRunning(attack) || endedByDuel(attack) || attack.sacrifice?.pending\n"), true);
   check("the others wait for its winner",
     CHAT.includes("const waiting = unresolved && (duelRunning(attack) || Boolean(duelSideOf(attack, actor.uuid)));"), true);
-  check("the attacker gets their wager back", CHAT.includes("await giveBack(attacker, own, Boolean(attack.wagerFromLife));"), true);
+  check("the attacker gets their wager back", CHAT.includes("const returned = [{ uuid: attack.attackerUuid, amount: own, life,"), true);
   check("both kinds of Diminishing for the initiator",
     /"system\.attacksThisRound": \(Number\(actor\.system\.attacksThisRound\) \|\| 0\) \+ 1,\s*"system\.diminishingDefense"/.test(CHAT),
     true);

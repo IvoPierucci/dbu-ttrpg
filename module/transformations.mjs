@@ -2471,6 +2471,23 @@ export async function leaveTransformations(actor, ids) {
   return states;
 }
 
+/**
+ * Those in use one is to leave for No Energy: "If your Ki Points reach 0, you will instantly leave any Form or Enhancement you are in" - and
+ * for those with the God Ki Aspect it "depends on your Divine Ki Points rather than your Ki Points". An Evolved Stage has its Original Form's
+ * Aspects; what is Linked to one left is left with it (Ultra Instinct "Sign" and "Complete", with Autonomous Ultra Instinct).
+ */
+export function outOfEnergy(actor) {
+  const empty = pool => (Number(actor?.system?.[pool]?.value) || 0) <= 0;
+  const using = transformationsInUse(actor).filter(item => kindOf(fileOf(item)) !== "awakening");
+  const out = new Set(using.filter(item => empty(aspectsWithOriginal(item, actor.items).some(aspect => aspect.id === "god-ki") ? "divineKi" : "ki"))
+    .map(item => item.id));
+  for (let size = -1; size !== out.size;) {
+    size = out.size;
+    for (const each of linkedTo(actor, out)) out.add(each.id);
+  }
+  return using.filter(item => out.has(item.id));
+}
+
 /** Those in use Linked to one of these left ("If you have to leave the Linked Enhancement due to any effects, also leave this Transformation"). */
 function linkedTo(actor, leaving) {
   const left = [...leaving].map(id => actor.items.get?.(id) ?? Array.from(actor.items ?? []).find(each => each.id === id)).filter(Boolean);
@@ -2944,10 +2961,12 @@ export function registerTransformationHooks() {
     const off = wildCardsLeft(item);
     if (off.length) await item.parent.updateEmbeddedDocuments("Item", off);
   });
-  // Ki at 0 in a Form or Enhancement: said to whoever plays them, from the client that brought it there (chat.mjs kiEmptied).
+  // Ki, or Divine Ki, at 0 in a Form or Enhancement: said to whoever plays them, from the client that brought it there (chat.mjs kiEmptied).
   Hooks.on("updateActor", async (actor, changes, options, userId) => {
-    if ((userId !== game.user.id) || !foundry.utils.hasProperty(changes, "system.ki.value")) return;
-    if ((Number(foundry.utils.getProperty(changes, "system.ki.value")) || 0) > 0) return;
+    if (userId !== game.user.id) return;
+    const emptied = ["system.ki.value", "system.divineKi.value"].some(path => foundry.utils.hasProperty(changes, path)
+      && ((Number(foundry.utils.getProperty(changes, path)) || 0) <= 0));
+    if (!emptied) return;
     (await import("./chat.mjs")).kiEmptied(actor);
   });
   Hooks.on("deleteItem", async (item, options, userId) => {

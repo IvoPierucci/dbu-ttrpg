@@ -671,6 +671,15 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
   Signature Technique Maneuver"), and the Duel only says "you can use a Signature Technique" - within an Opponent's Melee Range too. It still
   takes that Maneuver's use of the Round.
 
+- **A Duel gives a wager back to the pool that paid it** (the owner's, 2026-12-26): one made in Divine Ki Points comes back as Divine Ki, and a
+  Duel Escape takes it from there again. The Capacity it had used, half, with it.
+- **No Energy** (dbu-rpg.com/transformation-rules, read at the owner's word, 2026-12-26): "If your Ki Points reach 0, you will instantly leave any
+  Form or Enhancement you are in and suffer from Stress Exhaustion until the end of your next turn (if your Ki Points reached 0 while using a
+  Maneuver or due to the Ki Point Cost for that Maneuver, do not leave your Transformations until after concluding that Maneuver). You cannot
+  enter any Form or Enhancement while your Ki Points are 0." With the God Ki State's "depends on your Divine Ki Points rather than your Ki Points
+  for Transformations with the God Ki Aspect". Asked in a window, never done by itself. **Our reading, not yet confirmed:** each Transformation
+  in use by its own pool - in Super Saiyan Blue and Enraged, 0 Ki leaves Enraged alone and 0 Divine Ki leaves Blue - with what is Linked to it.
+
 ## The attack window (the owner's, 2026-12-03)
 
 - **One window, of fixed size**, for using an Attacking Maneuver: not resizable; its measures are set (900x580) and changed only

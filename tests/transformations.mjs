@@ -847,6 +847,18 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
        fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8").includes('(await import("./chat.mjs")).kiEmptied(actor);')],
       [true, true, true]);
   }
+  // No Energy: those with the God Ki Aspect by the Divine Ki, any other by the Ki; what is Linked to one left goes with it.
+  {
+    const left = (ki, divine, list) => T.outOfEnergy({ ...owner(list), system: { ki: { value: ki }, divineKi: { value: divine } } })
+      .map(item => item.system.transformationId).sort();
+    const blue = () => [transformation("super-saiyan-blue", { active: true }), transformation("super-saiyan-blue-evolved", { active: true }), transformation("enraged", { active: true })];
+    const instinct = () => [transformation("ultra-instinct-sign", { active: true }), transformation("autonomous-ultra-instinct", { active: true })];
+    check("No Energy: Blue and its Evolved Stage at 0 Divine Ki, Enraged at 0 Ki; Ultra Instinct with its Linked Enhancement; nothing while both last",
+      [left(5, 0, blue()), left(0, 5, blue()), left(0, 0, blue()), left(5, 5, blue()), left(5, 0, instinct()), left(0, 5, instinct()), left(0, 0, [transformation("super-saiyan-1", { active: false })])],
+      [["super-saiyan-blue", "super-saiyan-blue-evolved"], ["enraged"], ["enraged", "super-saiyan-blue", "super-saiyan-blue-evolved"], [],
+       ["autonomous-ultra-instinct", "ultra-instinct-sign"], ["ultra-instinct-sign"], []]);
+    check("asked as either comes to 0", fs.readFileSync(path.join(ROOT, "module", "transformations.mjs"), "utf8").includes('["system.ki.value", "system.divineKi.value"].some(path =>'), true);
+  }
   // New Level of Power.
   {
     const lifted = holding([transformation("super-saiyan-1", { active: true, newLevel: true })]);

@@ -14,7 +14,7 @@ import { alliesRuling, alliesWithin, bestTier, guidanceRangeGap, guidingAllies, 
 import { entryEffectLine, plainText, slotEffectLine } from "./racial.mjs";
 import { getRace } from "./races.mjs";
 import { duelEscapeOpen, duelEscapeUndo, duelClashRows, duelFoundations, duelParticipants, duelRunning, duelSideOf, duelSides, duelTieLoss,
-  duelTotal, duelUnderway, duelWaitingOn, duelWagerCap, duelWagerRows, endedByDuel, powerDuelWound, settleDuelClash, whyNotDuel,
+  duelTotal, duelUnderway, duelWaitingOn, duelWagerCap, duelWagerRows, endedByDuel, powerDuelWound, settleDuelClash, wagerReturnChanges, whyNotDuel,
   woundResourceStacks, woundResources } from "./duel.mjs";
 import { featureDef } from "./technique.mjs";
 import DBUCharacterData from "./data/actor-character.mjs";
@@ -45037,18 +45037,14 @@ async function enterDuel(message, actor) {
 async function returnInitialWagers(attack, attacker) {
   const joinersWager = (attack.united ?? []).reduce((sum, entry) => sum + (Number(entry.wager) || 0), 0);
   const own = Math.max(0, (Number(attack.kiWager) || 0) - joinersWager);
-  const giveBack = async (who, amount, life = false) => {
-    if (!who || !amount) return;
-    await requestActorUpdate(who, life
-      ? { "system.life.value": Math.min(who.system.life.ceiling ?? who.system.life.max, who.system.life.value + amount),
-          "system.capacity.spent": Math.max(0, who.system.capacity.spent - amount) }
-      : { "system.ki.value": Math.min(who.system.ki.refund ?? who.system.ki.max, who.system.ki.value + amount),
-          "system.capacity.spent": Math.max(0, who.system.capacity.spent - amount) });
-  };
-  await giveBack(attacker, own, Boolean(attack.wagerFromLife));
-  for (const entry of attack.united ?? []) await giveBack(fromUuidSync(entry.uuid), Number(entry.wager) || 0);
-  return [{ uuid: attack.attackerUuid, amount: own, life: Boolean(attack.wagerFromLife) },
+  const life = Boolean(attack.wagerFromLife);
+  const returned = [{ uuid: attack.attackerUuid, amount: own, life, ...((attack.wagerFromDivine && !life) ? { divine: true } : {}) },
     ...(attack.united ?? []).map(entry => ({ uuid: entry.uuid, amount: Number(entry.wager) || 0, life: false }))];
+  for (const [at, entry] of returned.entries()) {
+    const who = at ? fromUuidSync(entry.uuid) : attacker;
+    if (who && entry.amount) await requestActorUpdate(who, wagerReturnChanges(who.system, entry));
+  }
+  return returned;
 }
 
 /**
@@ -45356,11 +45352,7 @@ async function settleDuelEscape(message, clash) {
   for (const entry of undo.wagers) {
     const who = fromUuidSync(entry.uuid);
     if (!who) continue;
-    await requestActorUpdate(who, entry.life
-      ? { "system.life.value": Math.max(Math.min(0, Number(who.system.life?.min) || 0), who.system.life.value - entry.amount),
-          "system.capacity.spent": who.system.capacity.spent + entry.amount }
-      : { "system.ki.value": Math.max(0, who.system.ki.value - entry.amount),
-          "system.capacity.spent": who.system.capacity.spent + entry.amount });
+    await requestActorUpdate(who, wagerReturnChanges(who.system, entry, -1));
   }
   await settledNote(message, `${clash.challengerName} escapes the Duel. ${attack.maneuverName} is nullified: `
     + `its Action Cost comes back, its Ki and its wager do not.`);
@@ -48310,21 +48302,24 @@ export async function forcedStressTest(actor, reason = "Stress Test", { less = 0
 }
 
 /**
- * "If your Ki Points are reduced to 0, you leave any Transformation you are in and suffer from Stress Exhaustion until the end of your next
- * turn" - "if this occurred due to a Maneuver or its cost, after concluding that Maneuver". Said in a window to whoever plays them (the
- * user's: nothing in the chat, nothing done by itself); leaving, if they choose it there.
+ * No Energy: "If your Ki Points reach 0, you will instantly leave any Form or Enhancement you are in and suffer from Stress Exhaustion until the
+ * end of your next turn (if your Ki Points reached 0 while using a Maneuver ... after concluding that Maneuver)" - the Divine Ki Points for one
+ * with the God Ki Aspect (transformations.mjs outOfEnergy). Said in a window to whoever plays them (the user's: nothing in the chat, nothing
+ * done by itself); leaving, if they choose it there.
  */
 export async function kiEmptied(actor) {
   if (!actor) return;
   const T = await import("./transformations.mjs");
-  const using = T.transformationsInUse(actor).filter(item => T.kindOf(T.fileOf(item)) !== "awakening");
+  const using = T.outOfEnergy(actor);
   if (!using.length) return;
-  const answer = await askPlayerChoice(actor, `${actor.name}: 0 Ki Points`,
+  // Which pool it was: Ki, or the Divine Ki of those with the God Ki Aspect.
+  const divine = (Number(actor.system.ki?.value) || 0) > 0, pool = divine ? "Divine Ki Points" : "Ki Points";
+  const answer = await askPlayerChoice(actor, `${actor.name}: 0 ${pool}`,
     [{ value: "leave", label: `Leave ${using.map(item => item.name).join(" + ")} - Stress Exhaustion` }, { value: "later", label: "Not now" }],
-    { text: "With 0 Ki Points you leave any Transformation you are in and suffer from Stress Exhaustion until the end of your next turn - after "
-      + "the Maneuver that did it is concluded." });
+    { text: `With 0 ${pool} you leave ${using.map(item => item.name).join(" + ")} and suffer from Stress Exhaustion until the end of your next turn - `
+      + "after the Maneuver that did it is concluded. A Transformation with the God Ki Aspect depends on your Divine Ki Points, any other on your Ki Points." });
   if (answer !== "leave") return;
-  await untilNextTurnEnds(actor, "stress-exhaustion", "0 Ki Points");
+  await untilNextTurnEnds(actor, "stress-exhaustion", `0 ${pool}`);
   await T.leaveTransformations(actor, using.map(item => item.id));
 }
 

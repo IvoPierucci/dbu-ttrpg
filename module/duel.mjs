@@ -71,6 +71,27 @@ export function duelEscapeUndo(attack) {
   };
 }
 
+/**
+ * A Ki Wager given back as the Duel starts (`sign` 1), or taken again by a Duel Escape (-1): to and from the pool that paid it - Life Points
+ * (`life`), Divine Ki Points at half the Capacity (`divine`, the owner's, 2026-12-26), else Ki. What is written on the character.
+ */
+export function wagerReturnChanges(system, { amount = 0, life = false, divine = false } = {}, sign = 1) {
+  const number = value => Number(value) || 0;
+  const counted = divine ? Math.ceil(number(amount) / 2) : number(amount);
+  const spent = { "system.capacity.spent": Math.max(0, number(system.capacity?.spent) - sign * counted) };
+  if (life) {
+    const now = number(system.life?.value) + sign * number(amount);
+    return { "system.life.value": (sign > 0) ? Math.min(number(system.life?.ceiling ?? system.life?.max), now)
+      : Math.max(Math.min(0, number(system.life?.min)), now), ...spent };
+  }
+  if (divine) {
+    const held = number(system.divineKi?.value), now = held + sign * number(amount);
+    return { "system.divineKi.value": (sign > 0) ? Math.min(Math.max(number(system.divineKi?.max), held), now) : Math.max(0, now), ...spent };
+  }
+  const now = number(system.ki?.value) + sign * number(amount);
+  return { "system.ki.value": (sign > 0) ? Math.min(number(system.ki?.refund ?? system.ki?.max), now) : Math.max(0, now), ...spent };
+}
+
 /** Whether the first Duel Clash has been rolled or wagered on: nobody joins after that. */
 export function duelUnderway(duel) {
   return Boolean(duel && ((duel.clashes ?? []).length || (duel.wagers ?? []).length));
