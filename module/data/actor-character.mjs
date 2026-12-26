@@ -2569,7 +2569,8 @@ export default class DBUCharacterData extends foundry.abstract.TypeDataModel {
       atts[key].unmoved = atts[key].score;
       const added = slot(this, `${key}.score`);
       if (!added) continue;
-      atts[key].score += added;
+      // Never under 0, whatever is taken off it (the owner's, 2026-12-26).
+      atts[key].score = Math.max(0, atts[key].score + added);
       scoresMoved = true;
     }
     // And held at 0 past what an effect adds to it.

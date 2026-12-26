@@ -17,6 +17,7 @@ What each version brought, in broad strokes. Every change is described in its co
 - A wager made in Divine Ki comes back as Divine Ki as a Duel starts.
 - **No Energy:** a Transformation with the God Ki Aspect is left at 0 Divine Ki Points, not at 0 Ki. The window that asks opens for either.
 - **Full Power** on Ultra Instinct "Sign" (Mastered) no longer warns that no Evolved Stage fits: its Pinnacle LV2 may be left unapplied.
+- A Stress Test Requirement and an Attribute Score never go under 0: Autonomous Ultra Instinct beside Full Power took 2 off the whole Requirement.
 - **Flow State** (Pure Progress): Progress has no limit, and a stack goes onto a Combat Roll with the fewest alone; it is left by itself with no Life Points or as Ki Points
   go down under 1/4 of the Maximum; nothing of yours adds to a Steadfast Check in it.
 

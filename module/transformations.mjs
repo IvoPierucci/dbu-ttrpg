@@ -1739,7 +1739,8 @@ export function ownStressRequirement(item, { grade, scales, prelude } = {}, item
   const s = Math.max(0, Number(scales ?? scalesOf(item, items)) || 0);
   // Pure Chaos (1): "Increase the Stress Test Requirement of this Transformation by 9" - its Traits that apply (`stressAdd:`).
   const added = ownTraitHeaders(item, items, "stressAdd").reduce((sum, value) => sum + (Number(value) || 0), 0);
-  return base + added + (2 * s) - ((prelude ?? item?.system?.prelude) ? 3 : 0) - stressTakenOff(item, items);
+  // Never under 0, as no value is (the owner's, 2026-12-26).
+  return Math.max(0, base + added + (2 * s) - ((prelude ?? item?.system?.prelude) ? 3 : 0) - stressTakenOff(item, items));
 }
 
 /** The files of the Options chosen on a Trait's Item. */
@@ -1767,7 +1768,7 @@ export function evolvedAdd(item, { grade, scales, prelude } = {}, items = item?.
   // And what it asks on a Form of a Line with Stages, by which it is (`stagedStress:` - Empowered Staged Forms).
   const add = (Number(/\+\s*(\d+)/.exec(written)?.[1]) || 0) + stagedValue(file, "stagedStress", stagedOn(item, items, original ?? undefined));
   const s = Math.max(0, Number(scales ?? item?.system?.scales) || 0);
-  return add + (2 * s) - ((prelude ?? item?.system?.prelude) ? 3 : 0) - stressTakenOff(item, items);
+  return Math.max(0, add + (2 * s) - ((prelude ?? item?.system?.prelude) ? 3 : 0) - stressTakenOff(item, items));
 }
 
 /**
@@ -2019,7 +2020,7 @@ export function stressRequirementFor(actor, item, options = {}) {
   const together = [...new Set([item, ...stages, ...others, ...outgoing])];
   const natural = together.every(each => aspectsOf(each, items).some(aspect => aspect.id === "natural"))
     || (oneTransformation(together) && together.some(each => narrativeFor(each, items)));
-  return { requirement, parts, rows, natural, automatic: newLevelPasses(together), leaving: [...leaving], outgoing: outgoing.map(each => each.id), unlinked: [...unlinked] };
+  return { requirement: Math.max(0, requirement), parts, rows, natural, automatic: newLevelPasses(together), leaving: [...leaving], outgoing: outgoing.map(each => each.id), unlinked: [...unlinked] };
 }
 
 /**
@@ -2120,7 +2121,8 @@ function combinedRequirement(list, items, entered, options) {
     if (per && rest.length) {
       const top = Math.max(0, ...rest.flatMap(one => (one.item === form) ? [form, ...evolved] : [one.item])
         .map(each => tierRequirementOf(each, fileOf(each), items, form)));
-      entry.value -= per * top;
+      // 0 at the least: Autonomous Ultra Instinct's 12 less 14 beside Full Power on Ultra Instinct "Sign" takes nothing off the others.
+      entry.value = Math.max(0, entry.value - per * top);
       entry.less = per * top;
     }
   }

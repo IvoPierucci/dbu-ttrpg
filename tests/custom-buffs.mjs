@@ -407,6 +407,7 @@ const partsFrom = (actor, row) => Object.entries(actor.system.effects.slots)
     [cost(plain) > 0, cost(pricey) === cost(plain) * 2, cost(triple) === cost(plain) * 3, cost(free),
      MANEUVERS.maneuverKiCost(move, { kiWager: 5 }, pricey) - cost(pricey)], [true, true, true, 0, 5]);
 
+  check("an Attribute Score is 0 at the least, whatever is taken off it", holding([buff("force.score", { flat: -99 })]).system.attributes.force.score, 0);
   const strong = holding([buff("clash.might", { name: "Grip", flat: 2, perBase: 1 }), buff("clash.duel", { name: "Nerve", flat: 4 })]);
   const cut = name => {
     const at = chat.indexOf(`function ${name}(`);

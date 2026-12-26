@@ -2047,6 +2047,9 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
   {
     const under = id => T.evolvedUnmet(transformation(id), [signFull, transformation(id)]);
     const full = transformation("full-power-evolved", { active: true }), top = transformation("true-ultra-instinct");
+    // Every value 0 at the least: 12 less 2 x 7 is 0, not 2 off Sign's 35, True's 2 and Full Power's 2.
+    check("Autonomous Ultra Instinct's Requirement beside Full Power on Sign: 0, never under it", T.stressRequirementInUse({ system: {}, items: [signFull, full,
+      transformation("true-ultra-instinct", { active: true }), transformation("autonomous-ultra-instinct", { active: true })] }).requirement, 39);
     check("on Sign Mastered: Perfected Constraint and Full Power; True Ultra Instinct on top of Full Power", [
       under("perfected-constraint"), under("full-power-evolved"), T.evolvedTogether(top, full),
       (T.inUseChanges([signFull, full, top], top, true) ?? []).filter(c => c["system.active"] === false).length], ["", "", true, 0]);

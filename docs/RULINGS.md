@@ -9,6 +9,9 @@ the rule and how it is applied in the code.
 - **Rounding is down** unless the text says "rounded up". Use `floor` everywhere else; `ceil` only for "rounded up".
 - **"1/2 of G(T)" halves the whole amount**, G × T: `ceil($G * 1(T) / 2)`, never `ceil($G / 2) * 1(T)`. Read the
   wording, though: "x(T), where x is 1/2 of Y" halves Y first.
+- **Every value is 0 at the least** (the owner's, 2026-12-26), unless something says otherwise: Undying and Survivor say in so many words that your
+  Life Points may go under 0. A Dice Score, an Attribute Score, a Soak Value, a Stress Test Requirement: Autonomous Ultra Instinct's 12, less 14 beside
+  Full Power, is 0 and takes nothing off the others. A penalty, or a size step down, is no value of its own and stays negative.
 - **Doublings stack.** Two *different* effects that each double the same value multiply (×4). Build them as a
   multiplier per source, not a boolean.
 - **Double Dip goes by name, not by effect.**
