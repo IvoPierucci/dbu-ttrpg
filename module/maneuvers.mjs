@@ -6321,6 +6321,15 @@ export function kiCostTip(maneuver, declared, actor) {
 }
 
 /**
+ * What may be made where an effect has them use the Power Up, beside it: a Maneuver "considered the Power Up Maneuver for any effects"
+ * (`asPowerUp` - Divine Flame), open to them, with a use left and its Cost held (the owner's, 2026-12-25).
+ */
+export function standInsForPowerUp(actor) {
+  return allManeuvers().filter(each => each.asPowerUp && !whyNotSpecial(actor, each) && (maneuverUsesLeft(actor, each) > 0)
+    && (!each.godManeuver || ((Number(actor?.system?.divineKi?.value) || 0) >= maneuverKiCost(each, null, actor))));
+}
+
+/**
  * How many uses of a limited Maneuver a character has left. A Maneuver with no limit
  * is always available, so it reports Infinity rather than a number to compare.
  */
@@ -6343,7 +6352,9 @@ export function maneuverUsesLeft(actor, maneuver) {
   // One that only makes another (header makes) - "use the Power Up Maneuver as an Instant Maneuver": none of that one's uses left, none
   // of this one's, so nothing is paid for it.
   const made = maneuver.makes ?? getManeuver(maneuver.id)?.makes;
-  if (made && (made !== maneuver.id) && getManeuver(made)) left = Math.min(left, maneuverUsesLeft(actor, getManeuver(made)));
+  if (made && (made !== maneuver.id) && getManeuver(made)) {
+    left = Math.min(left, maneuverUsesLeft(actor, getManeuver(made)) || (((made === "power-up") && standInsForPowerUp(actor).length) ? 1 : 0));
+  }
   // A second limit over the first - Divine Movement's "[1/Round, 3/Encounter]" - counted on its own.
   return maneuver.encounterLimit
     ? Math.min(left, effectUsesLeft(actor, maneuver, "encounter", { amount: maneuver.encounterLimit }))

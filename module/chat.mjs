@@ -24500,6 +24500,19 @@ export async function maneuverOutOfSequence(actor, id) {
 
 async function ownOutOfSequence(actor, id, through = "", { extraCharges = 0, into = "", intoBy = "", enteringThrough = null, determined = false, targetUuid = "" } = {}) {
   const { useManeuver, definitionOf } = await import("./use-maneuver.mjs");
+  // The Power Up: what is "considered the Power Up Maneuver for any effects" (Divine Flame) may be made in its place, its own Cost paid and
+  // its own use taken - asked, where one is open to them; the Power Up with no use left, that one alone (the owner's, 2026-12-25).
+  if (id === "power-up") {
+    const { maneuverUsesLeft, standInsForPowerUp } = await import("./maneuvers.mjs");
+    const beside = standInsForPowerUp(actor), itself = getManeuver("power-up");
+    const open = [...((itself && (maneuverUsesLeft(actor, itself) > 0)) ? [itself] : []), ...beside];
+    if (beside.length) {
+      const which = (open.length === 1) ? open[0].id : await askPlayerChoice(actor, `${actor.name}: the Power Up Maneuver, made as`,
+        open.map(each => ({ value: each.id, label: each.name })));
+      if (!which) return null;
+      id = which;
+    }
+  }
   const own = Array.from(actor?.items ?? []).find(each => (each.type === "maneuver") && (each.flags?.[SCOPE]?.sourceId === id));
   const found = own ? definitionOf(own) : getManeuver(id);
   // Granted for one thing only (transformations.mjs intoTerms): the window lists only that.
@@ -44915,7 +44928,7 @@ function duelButtons(message, attack, container) {
     element.className = "dbu-clash-button";
     element.textContent = `Duel wager: ${actor.name}`;
     element.dataset.tooltip = entry.primary
-      ? "Up to 1/2 of your Max Capacity, whatever Capacity is left; nobody sees it until the Clash is rolled."
+      ? "Up to 1/3 of your Max Capacity and what the Duel Wager adds, whatever Capacity is left; nobody sees it until the Clash is rolled."
       : "Up to 1/10 of your Max Capacity, added to your side's roll; nobody sees it until the Clash is rolled.";
     element.addEventListener("click", () => submitDuelWager(message, actor));
     container.append(element);

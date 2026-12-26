@@ -641,7 +641,9 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
     text allows is offered, however little it would be worth to the player. Ask first rather than hide it.
   - Blue Flame of Power (4) is a box in the attack window, as every Triggered effect of a declared attack is - no window of its own.
   - Divine Flame, "considered the Power Up Maneuver for any effects", lets a stack of Power be dropped first as the Power Up does
-    ("everyone plays it so").
+    ("everyone plays it so"). And an effect that has you use the Power Up - as an Instant, out of sequence: Blue Saiyan (2) - may be taken
+    with it (the owner's, 2026-12-25): asked which, its own Cost paid and its 1/Round used. maneuvers.mjs `standInsForPowerUp`, chat.mjs
+    `ownOutOfSequence`.
   - **Not requiring the lower Stage is not not inheriting** (Super Saiyan Rosé, "does not require access to the lower stage"): held
     without a Stage 1 Form it carries Super Saiyan God's Traits all the same - Battle of Gods, Song of Hope - not its Mastery Trait (it
     wants that Form Mastered); with a Stage 1 Form held, it inherits from that one as any higher Stage. Header `carriesStage`.

@@ -2639,6 +2639,16 @@ check("a Trait of a Transformation not had is not among the Racial Traits had",
     // Floored where it is made cheaper, not only at the end: what is added after (Straining Time Freeze's 2(T)) is paid in full.
     const strained = actor => ({ ...actor, getFlag: (scope, key) => (key === "frozenTurn") ? { straining: true } : undefined });
     const flameOf = actor => MNK.maneuverKiCost(MNK.allManeuvers().find(m => m.id === "divine-flame"), null, actor);
+    // Divine Flame in the Power Up's place, where an effect has you use it (the owner's, 2026-12-25).
+    const flaming = ({ slots = { "maneuver.divine-flame": true }, active = true, value = 40, used = [] } = {}) => ({ items: [],
+      system: { effects: { slots }, tierOfPower: 2, baseTierOfPower: 2, divineKi: { active, value }, usedManeuvers: used } });
+    const standing = given => MNK.standInsForPowerUp(flaming(given)).map(each => each.id);
+    const chatText = fs.readFileSync(path.join(ROOT, "module", "chat.mjs"), "utf8").replace(/\r\n/g, "\n");
+    const funnel = chatText.slice(chatText.indexOf("async function ownOutOfSequence("), chatText.indexOf("async function ownOutOfSequence(") + 1900);
+    check("an effect's Power Up may be made as Divine Flame - granted, in God Ki, its Cost held - and asked which, at the one place they all go through",
+      [standing(), standing({ slots: {} }), standing({ active: false }), standing({ value: 3 }), standing({ value: 4 }),
+       funnel.includes("standInsForPowerUp(actor)") && funnel.includes("the Power Up Maneuver, made as")],
+      [["divine-flame"], [], [], [], ["divine-flame"], true]);
     check("a God Maneuver made cheaper costs nothing at the least, never less - what is added after it paid in full",
       [flameOf(lavish), flameOf(strained(lavish)), flameOf(strained(plain)) - flameOf(plain) > 0], [0, flameOf(strained(plain)) - flameOf(plain), true]);
   }
