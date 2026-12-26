@@ -300,9 +300,10 @@ Built from dbu-rpg.com/brilliant-evolution/ (the owner's link). tests/evolved.mj
 
 Newest first. Keep it to one or two lines per item; the commit message has the detail.
 
-- **2026-12-26 (Ivo's Claude):** What fights between Gali and Sereh in the simulator turned up, none of it tried in Foundry. No Energy by the Divine Ki
+- **2026-12-26 (Ivo's Claude):** in 0.3.85. What fights between Gali and Sereh in the simulator turned up, none of it tried in Foundry. No Energy by the Divine Ki
   for God Ki Transformations (transformations.mjs `outOfEnergy`); a Duel's wagers payable in Divine Ki and given back to the pool that paid them
-  (duel.mjs `wagerReturnChanges`, ki-pools.mjs `kiPoolFor`); Super Stacks from effects in the Duel Wager; Flow State as written; the Cost in Divine Ki
+  (duel.mjs `wagerReturnChanges`, ki-pools.mjs `kiPoolFor`); Super Stacks from effects in the Duel Wager; every value 0 at the least; Full Power on
+  Ultra Instinct "Sign"; Flow State as written; the Cost in Divine Ki
   with a wager in Ki; Divine Flame in the Power Up's place; the Base Die as rolled in the window before a roll. In the simulator: `choose`, and a Ki
   Wager lowered where the attack has no room for it. The fights themselves settle nothing: Sereh stayed in Ultra Instinct at 0 Divine Ki in four of ten.
 - **2026-12-25 (Ivo's Claude):** in 0.3.84. What that report left for the owner, answered and built: Natural Armor's Break Value (gear.mjs breakApparel), Need for Revenge (1), Mind Power ~ Ki (4)

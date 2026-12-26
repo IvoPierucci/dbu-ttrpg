@@ -5,6 +5,10 @@ What each version brought, in broad strokes. Every change is described in its co
 
 ## Unreleased
 
+(Nothing yet.)
+
+## 0.3.85
+
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan
   (2), Among Gods (3), High Power (2)...) and Divine Flame is open to you, it asks which of the two you make.
 - The window before a roll shows its **Base Die as it is rolled**: `2d10kh` where an effect rolls it twice (Willpower (2) on a Saving
