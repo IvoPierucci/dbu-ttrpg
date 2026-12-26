@@ -94,6 +94,13 @@ const U = await import(modUrl("united-attack.mjs"));
   const actor = (max, ki) => ({ system: { capacity: { max }, ki: { value: ki } } });
   check("a primary: 1/3 of Max Capacity, whatever is left of it", D.duelWagerCap(actor(45, 100), { primary: true }), 15);
   check("the Duel Wager on top", D.duelWagerCap(actor(45, 100), { primary: true, bonus: 6 }), 21);
+  check("no more than the pool that pays it holds, Divine Ki as well as Ki", D.duelWagerCap(actor(45, 2), { primary: true, held: 14 }), 14);
+  {
+    const chat = read("module", "chat.mjs");
+    check("the window's most is the fullest pool's, paid from the chip's, and a tie gives it back to that pool", [
+      chat.includes("held: kiHeldMost(actor) });"), chat.includes('reason: "the Duel\'s Ki Wager", capacity: 0, pool: asked.pool })'),
+      chat.includes('await requestActorUpdate(who, (entry.pool === "dkp")')], [true, true, true]);
+  }
   check("everyone else: 1/10", D.duelWagerCap(actor(45, 100)), 4);
   check("never more Ki than they have", D.duelWagerCap(actor(45, 9), { primary: true }), 9);
   check("a joiner doubled (Teamwork), and doubled by two effects each its own (Teamwork and the Fusion of Ki): 2 and 4 times", [D.duelWagerCap(actor(45, 100), { doubled: true }), D.duelWagerCap(actor(45, 100), { doubled: 4 })], [8, 16]);

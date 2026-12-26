@@ -12,6 +12,7 @@ What each version brought, in broad strokes. Every change is described in its co
 - The Duel's wager button says 1/3 of your Max Capacity, as the rule does: it said 1/2. The wager itself was right.
 - An attack's **Ki Point Cost paid in Divine Ki** with a Ki Wager in Ki can be declared: the window asked both of the Divine Ki.
 - **Duel Wager:** a Super Stack an effect gives (Muscular Warrior, Bulky) raises what you may wager on a Duel Clash, as one written on the sheet did.
+  It can be **paid in Divine Ki**, the chip beside the number: the most was held to the Ki Points left, however much Divine Ki there was.
   The wager's window also shows what an effect puts on the Clash itself (Blue Flame of Power (1), Battle of Gods...); the roll already had it.
 - **Flow State** (Pure Progress): Progress has no limit, and a stack goes onto a Combat Roll with the fewest alone; it is left by itself with no Life Points or as Ki Points
   go down under 1/4 of the Maximum; nothing of yours adds to a Steadfast Check in it.

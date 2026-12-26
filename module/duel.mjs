@@ -142,15 +142,15 @@ export function whyNotDuel(actor, attack, { counterLeft = 1 } = {}) {
 /**
  * The most one character may wager on one Duel Clash: "up to 1/3 of their Max Capacity (ignoring
  * their current Capacity)" for a primary, "up to 1/10th of their Max Capacity" for everyone else -
- * the Duel Wager's `bonus` on top - and never Ki they have not got.
+ * the Duel Wager's `bonus` on top - and never Ki they have not got: `held`, the most one pool of theirs has (ki-pools.mjs kiHeldMost).
  */
-export function duelWagerCap(actor, { primary = false, doubled = false, bonus = 0 } = {}) {
+export function duelWagerCap(actor, { primary = false, doubled = false, bonus = 0, held = actor?.system?.ki?.value } = {}) {
   const max = Number(actor?.system?.capacity?.max) || 0;
   // Teamwork (1)'s, a United Attack's joiner: twice the 1/10th. A number where several effects double it, each its own (the
   // user's): Teamwork and the Fusion of Ki's both, four times.
   const times = (typeof doubled === "number") ? Math.max(1, doubled) : (doubled ? 2 : 1);
   const cap = Math.floor(max / (primary ? 3 : 10)) * times + Math.max(0, Number(bonus) || 0);
-  return Math.max(0, Math.min(cap, Number(actor?.system?.ki?.value) || 0));
+  return Math.max(0, Math.min(cap, Number(held) || 0));
 }
 
 /** "The higher of each Character's Force or Magic Modifier". */

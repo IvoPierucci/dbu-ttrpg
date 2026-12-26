@@ -8,7 +8,7 @@ import { hasRace, karmaAvailable, racesOf } from "./fusion.mjs";
 import { DANCE_CARD, DANCE_SIDE, danceFuse, danceMishap, danceOutcome, danceRoll, settleDanceSide } from "./fusion-dance.mjs";
 import { renderKiSync } from "./fusion-of-ki.mjs";
 import { staminaLeft, staminaToStay, thresholdLines } from "./adversary.mjs";
-import { canPayKi, kiChipHtml, kiHeldMost, payKi, setKiChip, wireKiChips } from "./ki-pools.mjs";
+import { canPayKi, kiChipHtml, kiHeldMost, kiPoolFor, payKi, setKiChip, wireKiChips } from "./ki-pools.mjs";
 import { desperationCost, desperationEffect, desperationHolders, payDesperation } from "./desperation.mjs";
 import { alliesRuling, alliesWithin, bestTier, guidanceRangeGap, guidingAllies, opponentsWithin, SPHERE_RADIUS, withinGuidance } from "./guidance.mjs";
 import { entryEffectLine, plainText, slotEffectLine } from "./racial.mjs";
@@ -45391,33 +45391,40 @@ async function submitDuelWager(message, actor) {
     : 1;
   // Duel Wager: the two who roll may wager more.
   const raised = primary ? duelSideWager(attack, side) : [];
-  const cap = duelWagerCap(actor, { primary, doubled: teamworked, bonus: raised.reduce((sum, row) => sum + row.value, 0) });
+  // Out of whichever pool pays it - Ki or Divine Ki ("as if they were normal Ki Points") - the chip beside the number.
+  const cap = duelWagerCap(actor, { primary, doubled: teamworked, bonus: raised.reduce((sum, row) => sum + row.value, 0), held: kiHeldMost(actor) });
+  const pays = amount => ({ amount, capacity: 0, use: "wager" });
   const raisedBy = raised.map(row => `${row.label} ${row.written}`).join(", ");
   // The side's roll, before the wagers: whose dice they are - the attacker's or the Initiator's.
   const roller = fromUuidSync((side === "attacker") ? attack.attackerUuid : attack.duel.initiatorUuid);
   const formula = roller ? formulaHtml({ base: DBUCharacterData.BASE_DIE,
     dice: [{ label: "Extra Dice (Tier of Power)", formula: roller.system.dice.extra.formula }],
     parts: [...duelSideRows(attack, side), ...duelClashBonus(roller)] }) : "";
-  const amount = await foundry.applications.api.DialogV2.wait({
+  const asked = await foundry.applications.api.DialogV2.wait({
     classes: ["dbu-dialog"],
     window: { title: `${actor.name} - Duel Clash ${(attack.duel.clashes?.length ?? 0) + 1}` },
     content: `${formula ? `<p class="dbu-formula">${formula}</p>` : ""}<label class="dbu-wager"><span${raisedBy ? ` data-tooltip="Duel Wager: ${Handlebars.escapeExpression(raisedBy)}"` : ""}>Ki Wager (max ${cap})</span>
-        <input type="number" name="wager" value="0" min="0" max="${cap}"/></label>
+        <span class="dbu-wager-ki"><input type="number" name="wager" value="0" min="0" max="${cap}"/>${
+          kiChipHtml("wagerPool", kiPoolFor(actor, pays(cap)))}</span></label>
       <p class="dbu-respond-hint">Nobody sees it until the Clash is rolled. It does not touch your Capacity.</p>`,
     buttons: [
       { action: "confirm", label: "Wager",
-        callback: (event, button, dialog) => Number(dialog.element.querySelector('input[name="wager"]')?.value) || 0 },
+        callback: (event, button, dialog) => ({ amount: Number(dialog.element.querySelector('input[name="wager"]')?.value) || 0,
+          pool: dialog.element.querySelector('input[name="wagerPool"]')?.value || "ki" }) },
       { action: "cancel", label: "Close" }
     ],
+    render: (event, dialog) => wireKiChips(dialog.element, actor, { wagerPool: () => pays(Math.max(0, Math.min(cap,
+      Math.floor(Number(dialog.element.querySelector('input[name="wager"]')?.value) || 0)))) }),
     rejectClose: false
   });
-  if (!Number.isFinite(amount)) return;
-  const wager = Math.max(0, Math.min(Math.floor(amount), cap));
-  if (wager && !await payEffectKi(actor, wager, { reason: "the Duel's Ki Wager", capacity: 0 })) return;
+  if (!Number.isFinite(asked?.amount)) return;
+  const wager = Math.max(0, Math.min(Math.floor(asked.amount), cap));
+  const paid = wager ? await payEffectKi(actor, wager, { reason: "the Duel's Ki Wager", capacity: 0, pool: asked.pool }) : "";
+  if (wager && !paid) return;
 
   const fresh = message.getFlag(SCOPE, ATTACK_FLAG) ?? attack;
   const next = { ...fresh, duel: { ...fresh.duel,
-    wagers: [...(fresh.duel.wagers ?? []), { uuid: actor.uuid, name: actor.name, side, amount: wager }] } };
+    wagers: [...(fresh.duel.wagers ?? []), { uuid: actor.uuid, name: actor.name, side, amount: wager, ...((paid === "dkp") ? { pool: paid } : {}) }] } };
   if (duelWaitingOn(next).length) return requestEdit(message, { type: "attack", attack: next });
   return rollDuelClash(message, next);
 }
@@ -45484,7 +45491,10 @@ async function rollDuelClash(message, attack) {
   clashes[clashes.length - 1] = { ...clashes[clashes.length - 1], attackerRoll: mine, defenderRoll: theirs };
   for (const entry of settled.refund) {
     const who = fromUuidSync(entry.uuid);
-    if (who) await requestActorUpdate(who, { "system.ki.value": Math.min(who.system.ki.refund ?? who.system.ki.max, who.system.ki.value + entry.amount) });
+    // Back to the pool it came from.
+    if (who) await requestActorUpdate(who, (entry.pool === "dkp")
+      ? { "system.divineKi.value": Math.min(Math.max(who.system.divineKi.max, who.system.divineKi.value), who.system.divineKi.value + entry.amount) }
+      : { "system.ki.value": Math.min(who.system.ki.refund ?? who.system.ki.max, who.system.ki.value + entry.amount) });
   }
   const next = { ...attack, duel: { ...settled.duel, clashes } };
   if (!next.duel.outcome) return requestEdit(message, { type: "attack", attack: next });

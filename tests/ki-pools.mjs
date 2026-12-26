@@ -60,6 +60,9 @@ check("Ki always, first; Divine Ki with God Ki - at half the Capacity; Narrative
   [[["ki", true]], [["ki", false], ["dkp", true]], [["ki", false], ["ns", true]]]);
 check("short of it: greyed with why",
   K.kiPayers(someone({ ki: 4, divine: 3 }), { amount: 10 }).map(each => each.why), ["10 Ki Points, 4 held", "10 Divine Ki Points, 3 held"]);
+check("a chip starts on Ki where it pays, else on what does; the Stamina of an Adversary on Auto",
+  [K.kiPoolFor(someone({ divine: 30 }), { amount: 10, capacity: 0 }), K.kiPoolFor(someone({ ki: 4, divine: 30 }), { amount: 10, capacity: 0 }),
+   K.kiPoolFor(someone({ stamina: 20 }), { amount: 10 }), K.kiPoolFor(someone({ stamina: 20, mode: "ask" }), { amount: 10 })], ["ki", "dkp", "ns", "ki"]);
 check("an Evil Technique's cost: half as many Evil Points; a Stored Ki for an Energy or Magic attack only; Life for a wager its Profile allows",
   [ids(K.kiPayers(someone({ evil: 4 }), { use: "cost", amount: 9, evilResource: "evilpoints" })),
    ids(K.kiPayers(someone(), { use: "cost", amount: 9, foundation: "physical", store: { system: { charges: 20, paysAttacks: ["energy", "magic"] } } })),

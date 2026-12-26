@@ -236,6 +236,16 @@ export function hasOtherKi(actor) {
 
 export { SCOPE as KI_SCOPE };
 
+/**
+ * The pool a chip starts on for this price: Ki where it can pay it, else the first that can. The Narrative Stamina of an Adversary that
+ * is not asked about it (its setting), as askKiPool has it.
+ */
+export function kiPoolFor(actor, options = {}) {
+  const open = kiPayers(actor, options).filter(each => each.ok).map(each => each.id);
+  if (open.includes("ns") && !asksStamina(actor)) return "ns";
+  return open[0] ?? "ki";
+}
+
 /** Whether anything could pay this price - Ki or what stands in for it (a check before a button pays, the Ki alone no more). */
 export function canPayKi(actor, amount, capacity = amount) {
   return kiPayers(actor, { amount, capacity }).some(each => each.ok);
