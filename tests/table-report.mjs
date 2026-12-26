@@ -35,6 +35,16 @@ const source = name => {
   return CHAT.slice(at, CHAT.indexOf("\n}\n", at) + 3).replace(/^export /, "");
 };
 
+// A window's Base Die is the one rolled: twice, the highest kept, where an effect says so (Willpower (2), Critical Wound (1)).
+{
+  const die = new Function("DBUCharacterData", `${source("baseDieFormula")}; return baseDieFormula;`)({ BASE_DIE: "1d10" });
+  const holder = { system: { effects: { slots: { "save.baseDieTwice": true } } } };
+  check("a window shows the Base Die as it is rolled: 2d10kh for a Saving Throw with Willpower, 1d10 for the rest",
+    [die(holder, "save"), die(holder, "strike"), die({}, "save"),
+     /base: DBUCharacterData\.BASE_DIE,\s+dice: combatDiceGroups\(/.test(CHAT), CHAT.includes('baseDieFormula(actor, (kind.family === "save") ? "save"')],
+    ["2d10kh", "1d10", "1d10", false, true]);
+}
+
 const { parseScript, compile } = await import(modUrl("effects/parser.mjs"));
 const blocks = (...parts) => {
   const text = read("traits", ...parts);

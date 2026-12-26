@@ -7,6 +7,8 @@ What each version brought, in broad strokes. Every change is described in its co
 
 - **Divine Flame in the Power Up's place:** where an effect has you use the Power Up Maneuver as an Instant or out of sequence (Blue Saiyan
   (2), Among Gods (3), High Power (2)...) and Divine Flame is open to you, it asks which of the two you make.
+- The window before a roll shows its **Base Die as it is rolled**: `2d10kh` where an effect rolls it twice (Willpower (2) on a Saving
+  Throw, Critical Wound (1), Masterful Dodge (1)). It said `1d10`; the roll itself was right.
 - The Duel's wager button says 1/3 of your Max Capacity, as the rule does: it said 1/2. The wager itself was right.
 - An attack's **Ki Point Cost paid in Divine Ki** with a Ki Wager in Ki can be declared: the window asked both of the Divine Ki.
 - **Flow State** (Pure Progress): Progress has no limit, and a stack goes onto a Combat Roll with the fewest alone; it is left by itself with no Life Points or as Ki Points
