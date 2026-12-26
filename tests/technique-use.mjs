@@ -50,6 +50,8 @@ check("a use writes its own Round's use (Technique Master's), the Ultimate count
   ["round:t1.technique", U.ULTIMATE_USE, "encounter:t1.ascended", U.FAKE_OUT_USE]);
 
 // --- The door-level Disadvantages ------------------------------------------------------------------
+// The owner's, 2026-12-26: Concentration bars the Signature Technique Maneuver alone - never a Duel, within a Melee Range or not.
+check("Concentration keeps no Technique out of a Duel", U.whyNotTechnique(actor(), tech(["concentration"]), { via: "duel" }), "");
 check("Fake Out once a Round", [U.whyNotTechnique(actor(), tech(["fake-out"])),
   Boolean(U.whyNotTechnique(actor({ usedManeuvers: [U.FAKE_OUT_USE] }), tech(["fake-out"])))], ["", true]);
 check("Required Counter only through Counter",

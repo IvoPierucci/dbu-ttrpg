@@ -667,6 +667,9 @@ From the page the owner gave (dbu-rpg.com/fission/); module/fission.mjs, traits/
     Transformation window offers the Form in use, picked alone, for it.
 - **A Technique used through a Duel or a United Attack is used** (the owner's, 2026-12-21): Sign of Mastery (4)'s "If you use your Favored
   Technique" ignores a Disadvantage there too, the one that keeps it from being used included.
+- **Concentration does not keep a Technique out of a Duel** (the owner's, 2026-12-26): it bars the Signature Technique Maneuver alone ("through the
+  Signature Technique Maneuver"), and the Duel only says "you can use a Signature Technique" - within an Opponent's Melee Range too. It still
+  takes that Maneuver's use of the Round.
 
 ## The attack window (the owner's, 2026-12-03)
 
