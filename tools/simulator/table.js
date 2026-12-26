@@ -337,10 +337,25 @@ const filled = ({ foundation, profile, wager, ticks = false, not = null, choose 
     said.push(`wager ${ki.value} of ${most}`);
     await sim.wait(80);
   }
+  // A wager that leaves no room for the Profile's own Cost: lowered by what is short, not the attack given up.
+  const refused = () => buttonsOf(app).find(button => button.dataset.action === "confirm")?.disabled;
+  // Its button and its totals follow a moment after what was changed (maneuvers.mjs preview), so each look waits for them.
+  if (ki && (Number(ki.value) > 0)) await sim.wait(400);
+  for (let n = 0; (n < 5) && refused(); n++) {
+    const field = element.querySelector("input[name=kiWager]"), had = Number(field?.value) || 0;
+    said.push(`refused: ${text(element.querySelector("[data-aw-blocked]")) || "?"}`);
+    if (!had) break;
+    const short = Math.max(0, ...[...element.innerText.matchAll(/→\s*-(\d+)/g)].map(found => Number(found[1])));
+    change(field, Math.max(0, had - (short || Math.ceil(had / 2))));
+    said.push(`wager lowered to ${field.value}`);
+    // Counted anew behind it, and dropped where changed again before it is done: a moment, or some seconds of a busy computer.
+    const was = text(element.querySelector("[data-aw-blocked]"));
+    for (let k = 0; (k < 40) && refused() && (text(element.querySelector("[data-aw-blocked]")) === was); k++) await sim.wait(200);
+  }
   sim.note("  offered:", [...element.querySelectorAll("input[type=checkbox]")].filter(visible)
     .map(box => `[${box.checked ? "x" : " "}]${box.disabled ? " (off)" : ""} ${labelOf(box).replace(/\n/g, " ").slice(0, 110)}`).join(" ; "));
   // What cannot be paid, or may not be used now: its button off.
-  if (buttonsOf(app).find(button => button.dataset.action === "confirm")?.disabled) {
+  if (refused()) {
     sim.press(app, "cancel");
     return [...said, "not to be had: cancel"].join("; ");
   }
